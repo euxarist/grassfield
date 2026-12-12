@@ -28,6 +28,19 @@ Column {
     width: parent ? parent.width : implicitWidth
     spacing: Tokens.spacingXs
 
+    // Whether the list's height glides when it gains or loses rows (M6). Quick Settings turns it off while it swaps its content
+    // (a detail opening or closing): then the panel's own height glides, one owner per change.
+    property bool glide: true
+    // The rows as shown: the scan's order (Connectivity.networks), held while the pointer or the keyboard is on the list, so a
+    // network whose signal changes does not jump under the pointer (UI audit of 2026-12-12, M6; Model.holdOrder). Back to the
+    // scan's order as soon as the list is let go.
+    property var rows: Connectivity.networks
+    readonly property bool held: listHover.hovered || list.activeFocus
+    function refreshRows(): void {
+        root.rows = root.held ? Model.holdOrder(root.rows, Connectivity.networks) : Connectivity.networks;
+    }
+    onHeldChanged: root.refreshRows()
+
     // Collapsing the section or closing the panel drops the typed password and the attempt.
     onVisibleChanged: if (!visible)
         root.reset()
@@ -130,6 +143,7 @@ Column {
         function onNetworksChanged() {
             if (Connectivity.networks.length > 0)
                 root.scanTimedOut = false;
+            root.refreshRows();
         }
     }
 
@@ -153,7 +167,22 @@ Column {
         clip: true
         interactive: contentHeight > height
         visible: Connectivity.wifiEnabled
-        model: Connectivity.networks
+        model: root.rows
+
+        // A network found or lost: the list grows or shrinks over motion.normal on the standard curve, and Quick Settings follows
+        // it frame by frame (M6). Under Reduce Motion it takes its height at once.
+        Behavior on height {
+            enabled: root.glide && !Appearance.reduceMotion
+            NumberAnimation {
+                duration: Appearance.duration(Tokens.motionNormal)
+                easing.type: Easing.BezierSpline
+                easing.bezierCurve: Appearance.curve
+            }
+        }
+
+        HoverHandler {
+            id: listHover
+        }
 
         delegate: ListRow {
             id: row

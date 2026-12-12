@@ -43,6 +43,42 @@ TestCase {
         compare(out.map(d => d.name).join(","), "Mouse,Alpha,Zed");
     }
 
+    // M6 (UI audit of 2026-12-12): a list does not re-sort under the pointer. While held, the rows on screen keep their order and
+    // take their fresh values, a row gone leaves, a new one comes last; with nothing shown the fresh order is the order.
+    function test_holdOrderKeepsTheRowsOnScreen() {
+        const shown = Model.sortNetworks([net("a", 0.9), net("b", 0.6), net("c", 0.3)]);
+        // c grew strongest and d appeared: sorted, c would jump to the top under the pointer.
+        const fresh = Model.sortNetworks([net("a", 0.5), net("b", 0.6), net("c", 0.95), net("d", 0.8)]);
+        compare(fresh.map(n => n.name).join(","), "c,d,b,a");
+        const held = Model.holdOrder(shown, fresh);
+        compare(held.map(n => n.name).join(","), "a,b,c,d", "the order on screen, the new row last");
+        compare(held[2].strength, 0.95, "a held row takes its fresh values");
+        compare(held[0], fresh[3], "the fresh row objects, not the old ones");
+    }
+
+    function test_holdOrderDropsGoneRows() {
+        const shown = [net("a", 0.9), net("b", 0.6), net("c", 0.3)];
+        const held = Model.holdOrder(shown, [net("c", 0.3), net("a", 0.9)]);
+        compare(held.map(n => n.name).join(","), "a,c");
+    }
+
+    function test_holdOrderWithNothingShownIsTheFreshOrder() {
+        const fresh = [net("x", 0.9), net("y", 0.1)];
+        compare(Model.holdOrder([], fresh), fresh);
+        compare(Model.holdOrder(null, fresh), fresh);
+        compare(Model.holdOrder([net("a", 1)], []).length, 0, "everything gone");
+    }
+
+    function test_holdOrderByKey() {
+        // Two Bluetooth devices may share a name: the key is the device.
+        const d1 = {id: 1}, d2 = {id: 2};
+        const shown = [{name: "Buds", dev: d2}, {name: "Buds", dev: d1}];
+        const fresh = [{name: "Buds", dev: d1, connected: true}, {name: "Buds", dev: d2}];
+        const held = Model.holdOrder(shown, fresh, r => r.dev.id);
+        compare(held.map(r => r.dev.id).join(","), "2,1");
+        verify(held[1].connected);
+    }
+
     function test_batteryText() {
         compare(Model.batteryText(-1), "");
         compare(Model.batteryText(0.456), "46%");
@@ -114,13 +150,28 @@ TestCase {
         return xhr.responseText;
     }
 
+    // M6 (UI audit of 2026-12-12): the panel's height glides when a detail opens or closes, a list's height glides when it gains
+    // or loses rows (one owner per change, motion.normal on the standard curve; at once under Reduce Motion), and the lists hold
+    // their order while the pointer or the keyboard is on them.
+    function test_heightsGlide() {
+        const cc = source("shell/overlay/QuickSettings.qml");
+        verify(/Behavior on height \{\s*enabled: root\.swapping && !Appearance\.reduceMotion/.test(cc), "the panel glides on a swap only");
+        verify(cc.indexOf("Appearance.duration(Tokens.motionNormal)") >= 0, "on motion.normal");
+        verify(/WifiList \{\s*glide: !root\.swapping\s*\}/.test(cc) && /BluetoothList \{\s*glide: !root\.swapping\s*\}/.test(cc), "the lists glide between swaps");
+        for (const f of ["shell/overlay/controlcenter/WifiList.qml", "shell/overlay/controlcenter/BluetoothList.qml"]) {
+            const src = source(f);
+            verify(/Behavior on height \{\s*enabled: root\.glide && !Appearance\.reduceMotion/.test(src), f + ": its height glides");
+            verify(src.indexOf("Model.holdOrder(") >= 0 && /HoverHandler \{\s*id: listHover/.test(src), f + ": held under the pointer");
+        }
+    }
+
     // Quick Settings opens without building what it does not show (audit note): each detail section (Wi-Fi, Bluetooth, Sound,
     // Appearance) is a Loader active only while it is the opened one, and the whole panel is made once in the background
     // after start (its types compiled before the first click), then let go.
     function test_sectionsBuiltWhenOpened() {
         const cc = source("shell/overlay/QuickSettings.qml");
         for (const pair of [["wifi", "WifiList"], ["bluetooth", "BluetoothList"], ["sound", "SoundList"], ["appearance", "AppearanceSection"]]) {
-            const re = new RegExp("Loader \\{\\s*width: parent.width\\s*active: root.expanded === \"" + pair[0] + "\"\\s*visible: active\\s*sourceComponent: " + pair[1] + " \\{\\}");
+            const re = new RegExp("Loader \\{\\s*width: parent.width\\s*active: root.expanded === \"" + pair[0] + "\"\\s*visible: active\\s*sourceComponent: " + pair[1] + " \\{[^{}]*\\}");
             verify(re.test(cc), pair[1] + " is made only while open");
         }
         const overlay = source("shell/overlay/Overlay.qml");
