@@ -76,13 +76,15 @@ TestCase {
     }
 
     // The hovers that were off the scale take the hover role (UI audit of 2026-12-12, K2: Settings' gesture rows at 0.03,
-    // Glance's close at 0.42, Files' scope bar without a hover and its buttons at 0.06), at once and fading out (Q-46).
+    // Glance's close at 0.42, Files' scope bar without a hover and its buttons at 0.06), at once and fading out (Q-46). Glance's
+    // close and the scope bar's Save and + buttons are now the shared buttons (K3): their hover is the shared button's, so the
+    // file draws `hovers` hand-made hovers and names the shared buttons it uses (`shared`).
     function test_theOffScaleHoversTakeTheRole_data() {
         return [
-            {tag: "a gesture row", path: "apps/settings/qml/GestureRow.qml", off: "settingsGestureHoverOpacity", hovers: 1},
-            {tag: "Glance's close", path: "apps/preview/qml/Glance.qml", off: "materialHoverActiveFactor * 2", hovers: 1},
-            {tag: "Files' scope bar", path: "apps/files/qml/ScopeBar.qml", off: "filesScopeButtonOpacity", hovers: 2},
-            {tag: "the Overview's strip", path: "shell/overview/OverviewWindow.qml", off: "mini.focused || miniMouse.containsMouse", hovers: 1}
+            {tag: "a gesture row", path: "apps/settings/qml/GestureRow.qml", off: "settingsGestureHoverOpacity", hovers: 1, shared: []},
+            {tag: "Glance's close", path: "apps/preview/qml/Glance.qml", off: "materialHoverActiveFactor * 2", hovers: 0, shared: ["ToolButton {"]},
+            {tag: "Files' scope bar", path: "apps/files/qml/ScopeBar.qml", off: "filesScopeButtonOpacity", hovers: 1, shared: ["Button {", "ToolButton {"]},
+            {tag: "the Overview's strip", path: "shell/overview/OverviewWindow.qml", off: "mini.focused || miniMouse.containsMouse", hovers: 1, shared: []}
         ];
     }
 
@@ -90,7 +92,25 @@ TestCase {
         const text = source(data.path);
         verify(text.indexOf(data.off) < 0, data.path + ": no " + data.off);
         verify(text.split("Appearance.withAlpha(Appearance.colors.hover, Tokens.materialHoverOpacity)").length - 1 >= data.hovers, data.path + ": the hover ink at material.hoverOpacity");
-        verify(/duration: \w+\.targetValue > 0 \? 0 : Appearance\.duration\(Tokens\.motionFast\)/.test(text), data.path + ": at once, a fade out in motion.fast");
+        if (data.hovers > 0)
+            verify(/duration: \w+\.targetValue(\.a)? > 0 \? 0 : Appearance\.duration\(Tokens\.motionFast\)/.test(text), data.path + ": at once, a fade out in motion.fast");
+        for (const s of data.shared)
+            verify(text.indexOf(s) >= 0, data.path + ": the shared " + s.replace(" {", ""));
+    }
+
+    // The shared buttons that took those hovers over carry the role themselves: the hover ink at material.hoverOpacity, at once,
+    // a fade out in motion.fast (Q-46).
+    function test_theSharedButtonsCarryTheHoverRole_data() {
+        return [
+            {tag: "ToolButton", path: "ui/Grassfield/Ui/ToolButton.qml"},
+            {tag: "Button", path: "ui/Grassfield/Ui/Button.qml"}
+        ];
+    }
+
+    function test_theSharedButtonsCarryTheHoverRole(data) {
+        const text = source(data.path);
+        verify(/Appearance\.withAlpha\(Appearance\.colors\.hover, ([\w.]+ \? Tokens\.controlPressedOpacity : )?Tokens\.materialHoverOpacity\)/.test(text), data.path + ": the hover ink at material.hoverOpacity");
+        verify(/duration: \w+\.targetValue(\.a)? > 0 \? 0 : Appearance\.duration\(Tokens\.motionFast\)/.test(text), data.path + ": at once, a fade out in motion.fast");
     }
 
     // The Overview's minimized strip: the pointer's thumbnail has the hover ink, the keyboard's the selection ring and the
