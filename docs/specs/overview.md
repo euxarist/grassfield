@@ -61,6 +61,8 @@ reason for any value.
   compositor (the nested scenarios, v2 with the plugin, the events' order on a real session, the frames of the staggered open,
   P3 on it), captures of the new row.
 
+**Components (UI audit of 2026-12-12, K2, K5).** A desktop's name is renamed in the shared `TextField` (one fill, `control.fieldHeight`, the focus ring outside). In the minimized strip the keyboard's thumbnail wears the selection ring and the neutral selection, the pointer's the hover ink alone (at once, a fade out in motion.fast).
+
 ## macOS reference behavior (described in words; history, not a reason)
 - Ctrl+Up or a 3/4-finger swipe up zooms out: all windows of the current Desktop spread without overlap,
   scaled, keeping relative positions, with app name labels under hovered windows; the desktop dims slightly.

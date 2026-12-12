@@ -503,7 +503,9 @@ Focus ring as section 11.
 `density.minHit` around it, even when the disc drawn is smaller.
 
 ### 12.8 Fields and search
-Fields: `fieldFill`, radius 6, placeholder `fieldPlaceholder`. Search field: one component, `SearchField` (a flat field
+Fields: `fieldFill`, radius 6, placeholder `fieldPlaceholder`; every text entry is `TextField`, `SearchField`,
+`PasswordField` or `SpinBox` (one fill, `control.fieldHeight`, the focus ring outside; UI audit of 2026-12-12, K5: nine fields
+were made by hand), Files' toolbar search included; `tests/ci/components.py` refuses an editable text role elsewhere. Search field: one component, `SearchField` (a flat field
 `toolbar.searchHeight` 26 tall, its glyph, its clear button), in the windows' sidebars and toolbars, the Apps panel and
 Search. Search panel (UI audit of 2026-12-09, 5.7; owner decision Q-35): width 520, Mist overlay class, the Apps panel's
 floating corner (18) and place, the field as its first row (not a separate field above it), results in the type scale (title
@@ -511,7 +513,16 @@ floating corner (18) and place, the field as its first row (not a separate field
 
 ### 12.9 Sidebars and toolbars
 Sidebar edge to edge, `sidebarFill` with the sidebar class; section headers Inter 11/600 uppercase tracking +0.06 em;
-selection in `accent` (active) or `inactiveSelection`. A sidebar row's symbol is monochrome on the Mist, on no tile, in the window's
+selection in `accent` (active) or `inactiveSelection`.
+
+**The one row** (UI audit of 2026-12-12, K1: five apps drew five selection rules and three row heights) is Grassfield.Ui's
+`SidebarRow`: the selected row is filled with the accent (`colors.selection`, its text `selectionText`) while the window is key
+(active, or held key by a shell menu) and with `inactiveSelection` while it is not, whether the list has the keyboard focus or
+not; the pointer's row takes the hover ink (section 8, Hover); the corner is `radius.highlight`; a row is `sidebar.rowHeight`
+(32) unless it holds more (Activity's resources: a graph and three lines; a page's thumbnail); the keyboard's ring stands
+outside the row. Every sidebar (Settings, Files, the Store, Activity, the Viewer, Preview's thumbnails) and every list of an app
+window (Files' views, Activity's processes, Settings' pickers, input sources and sound table) follows this one rule; there is no
+"unemphasized" grey. A sidebar row's symbol is monochrome on the Mist, on no tile, in the window's
 secondary ink (the selection's text colour on the accent), one symbol per meaning (UI audit 2026-12-09, 5.10). Toolbars: unified
 with the titlebar, 52 px, capsule groups.
 
@@ -535,8 +546,11 @@ window capsule's form carries across the whole bar:
   own view-switcher geometry (`files.viewSegmentWidth`, `viewGroupPadding`, `viewPill*`, `viewSeparator*`).
 
 ### 12.10 Sheets, alerts, popovers
-Sheets drop from the toolbar, radius 16.7, Mist panel class. Alerts: radius 26, Fraunces never; title Inter 13/600; buttons
-full width. **A destructive button is never the default** (docs/specs/system-dialogs.md section 3): it is drawn with the
+Sheets drop from the toolbar, radius 16.7, Mist panel class: an app's sheet is Grassfield.Ui's `Sheet` (it fills its window, drops
+from the toolbar, Return and Esc; UI audit of 2026-12-12, K7); the shell's floating sheets (Force Quit, Share, an app's About)
+are the sheet shape of `shell/overlay/Dialog.qml`, the same corner and footer. Alerts: radius 26, Fraunces never; title Inter
+13/600; buttons full width. Every alert is `AlertFrame` with `AlertButtons`, the shell's confirmations and notices included
+(`Dialog.qml` draws them since K7). **A destructive button is never the default** (docs/specs/system-dialogs.md section 3): it is drawn with the
 destructive label, Cancel is the filled default and takes Return and Esc; the one written exception (Files' copy and move
 conflict, Q18) sets `destructiveDefault` on the sheet. `Sheet` and the shell's confirmation apply it by themselves. Popovers: radius 18, a tail of 19 × 13.
 
@@ -545,7 +559,11 @@ two Mist classes): the panel class at the menu's elevation, `radius.popover`, an
 `popover.tailHeight`) on one edge pointing at what opened it, kept clear of the corners, filled with the body's Mist and
 overlapping it by one device pixel. The host's blur region takes `radius` and the tail. Now Playing draws it (no tail: it
 hangs under the bar), and the In Progress popover with its tail rising to the bar under its item; the sound menu and the
-layout menu are menus of the menu class.
+layout menu are menus of the menu class. Every other floating panel opened from a place or an item draws it too (UI audit of
+2026-12-12, K6): Settings' colour well (its tail on the edge facing the well), the Viewer's Info (its tail at the Info button),
+About This Wallpaper, the tiling suggestions, Emoji & Characters and the weather location (no tail: opened at a point or
+centred in a zone). A tail is never drawn by hand (`tests/ci/components.py`); the Dock menu's tail (a menu), the tooltip's
+pointer and the Dock stack (a Mist panel with a panel's elevation, R-4.2.3) are the written exceptions.
 
 **One form for every system prompt** (UI audit of 2026-12-09, section 10.5; ADR-0035 9-18 and 5a-4 amended). The polkit sheet,
 the secret sheets and their notices, the safe-mode alert and the portal's permission alerts draw Grassfield.Ui's `AlertFrame`:
@@ -1324,19 +1342,19 @@ although marked fixed (its D2). Its remediation plan is its section 7.
 |---|---|---|
 | Window chrome (capsule, horizon line, plugin titlebar) | Symbols, motion and the toolbar grammar fixed (2026-12-09); one pixel grid (2026-12-12, ADR-0073): the capsule on device pixels with one outline width in the apps and the plugin (P6), symbols at their whole device width (P8: the 2026-12-09 fix left grey rows at 1x), the plugin's titlebar hairline one thickness wherever the window is (P7); the dark appearance's window shadows pushed (50 % and 35 %), Glance decorated, scroll bars clear the window's corner (2026-12-12, O1, O3, O7) | Plugin titlebar unverified on Hyprland; captures at 1, 1.25 and 2 (`docs/testing/ui-audit-2026-12-12.md` section 8); the inactive shadow keeps the active size (O2, plugin work); third-party double shadows unverified (O12) |
 | Menu bar and menus | Menu motion, plate and glyphs fixed (2026-12-09); the bar's items and the menus' padding, rows and separators on device pixels (2026-12-12, P2, P5) | 5.1 (popover scale, overflow, shortcuts); the bar's text shadow is still a layer (now aligned, unverified on Hyprland) |
-| Dock | Horizon line ink fixed (2026-12-09); `Magnify.js` and its tokens removed (2026-12-10); the shelf, spacing, padding, separator and lines on device pixels (2026-12-12, P1, P9) | 5.2; an icon size that is not a multiple of 4 is still a fraction at 1.25 |
+| Dock | Horizon line ink fixed (2026-12-09); `Magnify.js` and its tokens removed (2026-12-10); the shelf, spacing, padding, separator and lines on device pixels (2026-12-12, P1, P9) | 5.2; an icon size that is not a multiple of 4 is still a fraction at 1.25; the stack's tail is drawn by hand (a Mist panel with a panel's elevation: on `Popover` it would take the menu's shadow; to judge in session, `tests/ci/components.py` exemption) |
 | Desktop and widgets | Clock widget in Fraunces (2026-12-09); Weather, Calendar, selection plate, panel corner, segmented size (2026-12-10) | Captures on Hyprland; the desktop icon plate unverified |
 | Quick Settings | Appearance symbol, levels, media strip, hover, inset (2026-12-09) | 5.4 (shared detail components) |
 | The Feed and banners | One close symbol (2026-12-09); the banners' shadow no longer cut by their window's side (2026-12-12, O10) | 5.5 |
-| Overview and Plateaus | Gaps | 5.6 |
-| Search and Apps | Field in the panel, type scale, still delete mode (2026-12-10); the panel and the grid's cells on device pixels (2026-12-12, P3, P4) | 5.7: the shell/apps rename, the grid column; the selection ring marked done on 2026-12-10 is the hover plate with a focus ring (audit 2026-12-12, K11) |
+| Overview and Plateaus | The minimized strip's hover apart from its keyboard selection, a desktop's name in the shared field, the Plateaus' keyboard tier in the selection ring and their hover a plate (2026-12-12, K2, K5, K11) | 5.6 |
+| Search and Apps | Field in the panel, type scale, still delete mode (2026-12-10); the panel and the grid's cells on device pixels (2026-12-12, P3, P4); the selected app wears the selection ring, the hover plate is the pointer's alone (2026-12-12, K11) | 5.7: the shell/apps rename, the grid column |
 | Switcher, OSD, capture, What's New | Switcher, OSD and capture bar recomposed (Q-35, 2026-12-10); the Switcher's and the overlay alerts' blur follows their 96 % entrance (2026-12-12, O6) | 5.8: What's New's alert form; captures on Hyprland |
 | Lock and login | Gaps (R12) | 5.9 |
-| Settings | Pane headings and About Grassfield (2026-12-09); sidebar, About, resolution, Mist level, one row anatomy, fluid layout, Desktop & Dock split (2026-12-10) | About keeps the opaque window, not the Mist panel class (ADR-0040 amendment 2026-12-09) |
-| Files | One close symbol, the toolbar grammar (2026-12-09) | 5.11; the tab close target is 16 px (R-5.4.3) |
-| Store | Headings, button, sidebar, carousels in Grassfield's forms (2026-12-09); its body, sidebar, lockup names and hero text at 13 px (Q-50, 2026-12-12) | 5.12: the Store without a catalogue (owner decision 5) |
-| Activity, Memos, Viewer, Screenshot | Toolbar grammar and titles; Memos' titlebar, paper translucency and alerts (2026-12-09) | 5.13: the shared symbol set (Memos' papers from the palette and Activity's three views and summary band done, 2026-12-10) |
-| Grassfield.Ui and tokens | Corners by role, token references (2026-12-09); one pixel grid, `PixelGrid`, with the window's ratio, adopted by the shared controls, the shell and the apps, `tst_pixelgrid` at 1, 1.25 and 2 and `tests/ci/pixel_grid.py` (2026-12-12, ADR-0073, C2, K10); app menus open without a selected row unless from the keyboard, hit targets at least 24 px, the concentric plates of Settings' groups, Glance's close on `CloseGlyph` (2026-12-12, K4, K9, K13, K15) | T3, T4, 5.14 (lot B: spacing, opacity and type scales; shared components); `radius.dialog` retired, system prompts on `AlertFrame` (R12 review pending); scales referenced, SelectionRing, SectionHeader, Popover (2026-12-10); SectionHeader adopted in Settings, Quick Settings, Files and the Store (left: Files' Group By headers, Search's group headers, Emoji categories); In Progress on Popover with its tail; the sound and layout menus stay menus |
+| Settings | Pane headings and About Grassfield (2026-12-09); sidebar, About, resolution, Mist level, one row anatomy, fluid layout, Desktop & Dock split (2026-12-10); the sidebar, pickers and input sources on the one row rule, the colour well on `Popover`, the accent swatches on `Swatch` (2026-12-12, K1, K6, K12) | About keeps the opaque window, not the Mist panel class (ADR-0040 amendment 2026-12-09) |
+| Files | One close symbol, the toolbar grammar (2026-12-09); the sidebar and every view on the one row rule, the hand-made fields and the toolbar search on the shared fields, the scope bar's hover (2026-12-12, K1, K2, K5) | 5.11; the tab close target is 16 px (R-5.4.3) |
+| Store | Headings, button, sidebar, carousels in Grassfield's forms (2026-12-09); its body, sidebar, lockup names and hero text at 13 px (Q-50, 2026-12-12); the sidebar on the one row rule, rows of 32 (2026-12-12, K1) | 5.12: the Store without a catalogue (owner decision 5) |
+| Activity, Memos, Viewer, Screenshot | Toolbar grammar and titles; Memos' titlebar, paper translucency and alerts (2026-12-09); Activity's and the Viewer's sidebars and Preview's thumbnails on the one row rule, the Viewer's Info on `Popover`, Screenshot's colours on `SwatchRow` (2026-12-12, K1, K6, K12) | 5.13: the shared symbol set (Memos' papers from the palette and Activity's three views and summary band done, 2026-12-10) |
+| Grassfield.Ui and tokens | Corners by role, token references (2026-12-09); one pixel grid, `PixelGrid`, with the window's ratio, adopted by the shared controls, the shell and the apps, `tst_pixelgrid` at 1, 1.25 and 2 and `tests/ci/pixel_grid.py` (2026-12-12, ADR-0073, C2, K10); app menus open without a selected row unless from the keyboard, hit targets at least 24 px, the concentric plates of Settings' groups, Glance's close on `CloseGlyph` (2026-12-12, K4, K9, K13, K15); one component per role, part 1 (2026-12-12): `SidebarRow`, the one selection rule of sidebars and lists (K1), the floating popovers on `Popover` (K6), the hand-made fields on `TextField`, `SearchField` and `PasswordField` (K5), the overlay's alerts on `AlertFrame` (K7), the grids' keyboard selection on `SelectionRing` (K11), one swatch form, `Swatch` (K12), the off-scale hovers on the hover role (K2), locked by `tests/ci/components.py`; not seen on screen | T3, T4, 5.14 (lot B: spacing, opacity and type scales; shared components); `radius.dialog` retired, system prompts on `AlertFrame` (R12 review pending); scales referenced, SelectionRing, SectionHeader, Popover (2026-12-10); SectionHeader adopted in Settings, Quick Settings, Files and the Store (left: Files' Group By headers, Search's group headers, Emoji categories); In Progress on Popover with its tail; the sound and layout menus stay menus |
 | Icons | Fallback tile, Appearance symbol (2026-12-09); symbols at the optical sizes 16 and 20 only (Q-49), the bar's overflow and Files' path and server buttons on shared symbols (2026-12-12, T1, T2) | 5.15 (owner decision 1) |
 | Motion, system-wide | One scale and one set of curves, alert entrance, hover fades (2026-12-09); (2026-12-09); the blur switches in mid-fade (Q-47), light and dark in one frame, Auto on the minute, icons and pictures kept while they reload, the Dock's launch line settles, one scroll end (2026-12-12, C3, M1, M2, M4, M5, M7, M9, M10); (2026-12-09); one hover rule, at once and a fade out (Q-46), on the shared controls, the capsule, the Dock's veil and 16 hand-drawn hover fills (2026-12-12, D1, K2; the "hover fades" of 2026-12-09 had left 20 fills without a fade, D2) | T5: the apps' alerts' 96 % entrance, the Dock's dissolve, the Overview's stagger with the plugin, the grain during a sheet's slide |
 | Third-party apps | GTK 3, GTK 4, libadwaita, Qt and KDE (colour scheme, live) verified on Xvfb in light, dark and HC; window-*-symbolic in the icon theme (2026-12-10); the window on `windowBackground`, cards on `groupFill` (Q-48), Increase Contrast keeps the grounds, GTK 4 and libadwaita select in `inactiveSelection` in a window in the background (2026-12-12, C4, A1 to A3) | Not yet on Hyprland or at 1.25; browsers' title buttons not checked |

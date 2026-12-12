@@ -19,9 +19,10 @@ Link** (« Créer un lien »; the link is named "%1 link", « %1 (lien) », and 
 - Window and sidebar (macOS 27 Finder, ADR-0024 lot 2): a white content area (#292929 in the dark appearance); the sidebar
   edge to edge in Mist (cahier des charges § 6.3; ADR-0068 lot 4, which replaced the floating panel of ADR-0024's amendment
   2026-11-03): `SidebarPanel`, `color.*.sidebarFill` with the sidebar class's grain and a matt edge on the content's side, its rows
-  `window.sidebarPanelInset` from the window's edges as before; icons in the text colour; 32-pt rows under 34-pt section headers; the current place
-  a neutral fill (`files.sidebarSelectionOpacity`, 10 from both sidebar edges, radius 8) under a bold label, not the
-  accent. A focused selection in the views is the selection pair (white on the light accent in both appearances).
+  `window.sidebarPanelInset` from the window's edges as before; icons in the window's secondary ink; 32-pt rows under 34-pt section
+  headers; the current place on the one sidebar row (`SidebarRow`: the accent while the window is key, the inactive selection
+  while it is not; UI audit of 2026-12-12, K1, which replaced Files' neutral fill). A selection in the views is the selection pair
+  (white on the light accent in both appearances) while the window is key.
 - Icon view shows large icons or thumbnails with names below; a selected item gets a grey rounded backdrop and an
   accent pill behind its name. List view has sortable columns (Name, Date Modified, Size, Kind), folders show "--"
   as size, dates read "Today at 14:05". Column view shows one column per folder level with a preview column for a
@@ -239,6 +240,8 @@ selection").
       tag; history, tabs and Back work as for folders. In the results, rename, cut, copy, Move to Trash and tags work;
       nothing can be created (New Folder, Paste, Duplicate are off); Show in Enclosing Folder opens the item's folder
       with the item selected; a drop on the results or on the tag's path segment tags the dropped items.
+
+**Components (UI audit of 2026-12-12, K1, K2, K5).** The sidebar's current place is the one sidebar row (`SidebarRow`): the accent while the window is key, the inactive selection while it is not, its symbol in the window's secondary ink and the selection's text colour on the accent (it was a neutral fill of Files' own). Every view follows the same rule: the list (`SidebarRow` over the stripes), the icon and gallery views and the column view's active column take the accent while the window is key, with the focus in the view or not; the path's folders in the other columns and every selection of a window in the background take the inactive selection (the unemphasized grey is gone). Go to Folder's path, Customize Folder's colour and symbol, the preview pane's tags and the inline rename are the shared `TextField` (one fill, `control.fieldHeight`, the focus ring outside); the rename keeps the name's size. The toolbar search is the shared `SearchField` in a toolbar, folded to a single-button group while it has neither the focus nor text; Escape clears the words, a second Escape goes back to the view. The scope bar's pills and buttons show the hover ink (Q-46); the buttons rest on the shared control fill.
 
 ## Acceptance criteria
 | ID | Test | Level |

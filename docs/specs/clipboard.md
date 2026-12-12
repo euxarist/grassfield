@@ -118,6 +118,8 @@ WebP, link previews or any network access, the primary selection, Share (no Linu
 | Leave the view | Backspace in the empty field | — |
 | Close | Esc (clears the query first, as Search), Super+Ctrl+V | click outside |
 
+**Components (UI audit of 2026-12-12, K6, K11).** Emoji & Characters is the one `Popover` without a tail (it opens at the pointer). The keyboard's cell wears the selection ring on the cell's own edge (it was a full accent square); the pointer's cell the hover ink, at once and fading out (Q-46); the glyph keeps the text colour.
+
 ## Privacy requirements
 | ID | Requirement |
 |---|---|
