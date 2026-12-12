@@ -94,6 +94,8 @@ Dialog {
 
             ListView {
                 id: list
+                // Stops at its ends, as every scrolling view of Grassfield (UI audit of 2026-12-12, M10: no bounce here alone).
+                boundsBehavior: Flickable.StopAtBounds
                 anchors.fill: parent
                 anchors.margins: Tokens.spacingXs
                 clip: true

@@ -178,7 +178,15 @@ Item {
                         fillMode: Image.PreserveAspectFit
                         asynchronous: true
                         smooth: true
-                        visible: status === Image.Ready
+                        // From one thumbnail to the next the previous one stays until the new one is decoded: the generic icon no
+                        // longer flashes in between (UI audit of 2026-12-12, M9). A file without a thumbnail shows its icon at once.
+                        retainWhileLoading: true
+                        property bool everReady: false
+                        visible: String(source) !== "" && (status === Image.Ready || (status === Image.Loading && everReady))
+                        onStatusChanged: {
+                            if (status === Image.Ready)
+                                everReady = true;
+                        }
                     }
 
                     FileIcon {

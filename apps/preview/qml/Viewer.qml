@@ -735,6 +735,8 @@ Window {
             // a short list of names.
             ListView {
                 id: fileList
+                // Stops at its ends, as every scrolling view of Grassfield (UI audit of 2026-12-12, M10: no bounce here alone).
+                boundsBehavior: Flickable.StopAtBounds
 
                 readonly property bool compact: viewerWin.isPdf
 
