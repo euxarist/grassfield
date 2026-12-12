@@ -309,8 +309,10 @@ Item {
         opacity: root.contentOpacity
         spacing: Tokens.spacingSm
 
-        // The user's message (Settings > Lock Screen > Show message when locked): plain text, at most two lines.
-        ElidedText {
+        // The user's message (Settings > Lock Screen > Show message when locked): plain text, at most two lines, cut with an
+        // ellipsis; its whole text is its accessible name. A plain Text, not ElidedText: the lock draws the dark palette only, and
+        // ElidedText's tooltip follows the user's appearance (tests/security/lock_palette.py); nothing hovers a lock's message.
+        Text {
             visible: root.lockMessage !== ""
             anchors.horizontalCenter: parent.horizontalCenter
             width: Math.min(implicitWidth, Tokens.lockMessageMaxWidth)

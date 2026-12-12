@@ -64,9 +64,11 @@ check bash -c 'grep -q "readonly property PanelMotion panelMotion: PanelMotion {
   && grep -q "opacity: root.panelMotion.opacity" "$0" \
   && ! grep -qE "Behavior on (slide|entrance)" "$0"' shell/overlay/QuickSettings.qml
 
-desc="Stack panel: it opens in place with no motion of its own, nothing springs out of the tile (no animation, no Behavior)"
-check bash -c '! grep -qE "Animation \{|Behavior on |easing\.|Appearance\.curve" "$0" \
-  && grep -q "opacity: root.loaded ? 1 : 0" "$0"' shell/overlay/StackPopup.qml
+desc="Stack panel: it opens in place with no motion of its own, nothing springs out of the tile (no animation, no Behavior but a row's hover fade-out, Q-46)"
+check bash -c 'awk "/Behavior on opacity \{/ { b = 1 } b && /id: hoverFade/ { skip = 1 } { buf = buf \$0 \"\\n\" } /^ *\}/ && b { if (!skip) printf \"%s\", buf; buf = \"\"; b = 0; skip = 0; next } !b { printf \"%s\", buf; buf = \"\" }" "$0" > /tmp/rmw-stack.$$ \
+  && ! grep -qE "Animation \{|Behavior on |easing\.|Appearance\.curve" /tmp/rmw-stack.$$ \
+  && [ "$(grep -c "id: hoverFade" "$0")" -le 1 ] \
+  && grep -q "opacity: root.loaded ? 1 : 0" "$0"; r=$?; rm -f /tmp/rmw-stack.$$; exit $r' shell/overlay/StackPopup.qml
 
 desc="Banner: dropped short of dismissing, it is back in place at once under Reduce Motion"
 check bash -c 'grep -B1 -A1 "else if (Appearance.reduceMotion)" "$0" | grep -q "card.dragX = 0;"' shell/notifications/Banner.qml
