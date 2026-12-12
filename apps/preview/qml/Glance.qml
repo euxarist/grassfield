@@ -200,38 +200,20 @@ Window {
         doubleClickAction: "none"
         accessibleName: qsTr("Glance")
 
-        // Close: a glyph circle at the left (controls at the top left, CLAUDE.md §2), the Space and Esc keys do the same.
-        Item {
+        // Close: the compact icon button with the one close symbol (CloseGlyph), round, at the left (controls at the top left,
+        // CLAUDE.md §2); the Space and Esc keys do the same. Not a Tab stop: the keys already close the Glance (UI audit of
+        // 2026-12-12, K3 and K14: a 13 px disc of its own with its own hover strength).
+        ToolButton {
             id: closeButton
             x: Tokens.spacingMd
             anchors.verticalCenter: parent.verticalCenter
-            width: Tokens.previewGlanceGlyphSize
-            height: Tokens.previewGlanceGlyphSize
-            activeFocusOnTab: false
-            Accessible.role: Accessible.Button
-            Accessible.name: qsTr("Close")
-            Accessible.onPressAction: Qt.quit()
-
-            Rectangle {
-                anchors.fill: parent
-                radius: width / 2
-                color: Appearance.withAlpha(Appearance.colors.fill, closeMouse.containsMouse ? Tokens.materialFillOpacity * Tokens.materialHoverActiveFactor * 2 : Tokens.materialFillOpacity * Tokens.materialHoverActiveFactor)
-            }
-            // The one close symbol (CloseGlyph, its "field" span in a small disc: docs/design-system.md sections 8.3 and 12.10; UI audit
-            // of 2026-12-12, K13: a fifth drawing of the cross, about 0.66 px thick).
-            CloseGlyph {
-                anchors.centerIn: parent
-                variant: "field"
-                ink: Appearance.windowSecondary
-            }
-            // The click target is density.minHit round the disc (R-5.4.3; K4: it was 21 px).
-            MouseArea {
-                id: closeMouse
-                anchors.fill: parent
-                anchors.margins: -(Tokens.densityMinHit - parent.width) / 2
-                hoverEnabled: true
-                onClicked: Qt.quit()
-            }
+            compact: true
+            capsule: true
+            focusPolicy: Qt.NoFocus
+            iconName: "close-glyph"
+            tint: Appearance.windowSecondary
+            accessibleName: qsTr("Close")
+            onClicked: Qt.quit()
         }
 
         ElidedText {
