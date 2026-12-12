@@ -44,7 +44,7 @@ FocusScope {
     property real pixelRatio: PixelGrid.ratio(Window.window, Screen.devicePixelRatio)
     readonly property real footerY: PixelGrid.snapUp(root.pad + column.implicitHeight + Tokens.spacingLg, root.pixelRatio)
 
-    width: PixelGrid.snap(Tokens.panelAlertWidth, root.pixelRatio)
+    width: Tokens.panelAlertWidth
     height: PixelGrid.snapUp(footerItem.height > 0 ? root.footerY + footerItem.height + root.pad : root.pad + column.implicitHeight + root.pad, root.pixelRatio)
 
     // The window's paper under an app window's alert.
