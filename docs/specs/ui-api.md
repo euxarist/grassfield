@@ -275,6 +275,16 @@ Properties added to a public type (not machine-checked: the block above tracks t
 - 2026-12-12 `UnifiedToolbar.horizonLine` removed with the key window's horizon line (owner decision Q-44, R-4.1.8 as
   amended); its only other user was Files' panel. Tests: `tests/unit/tst_windowcontrols.qml`.
 
+- 2026-12-12 `PixelGrid` (ADR-0073) and `pixelRatio` (real, default `PixelGrid.ratio(Window.window, Screen.devicePixelRatio)`,
+  the window's device pixels per logical pixel; a host may set it) on `Material`, `RimmedCapsule`, `Popover`, `PopupMenu`,
+  `MenuItem`, `MenuSeparator`, `Button`, `CheckBox`, `RadioButton`, `ComboBox`, `Switch`, `Toggle`, `Slider`, `SpinBox`,
+  `ProgressBar`, `SegmentedControl`, `ToolButton`, `Tooltip`, `FieldFrame`, `SwatchRow`, `SidebarPanel`, `FocusRing`,
+  `SelectionRing`, `DropRing`, `WindowControls`, `CapsuleButton`, `Icon`, `MistGrain`; `WindowGlyph.dpr` is no longer read-only.
+  Added `Icon.devicePixels`, `Icon.drawnSize` (the icon's implicit size is now its drawn size, whole device pixels),
+  `FocusRing.ringWidth`, `SelectionRing.ringWidth`, `DropRing.ringWidth`, `WindowGlyph.drawnStroke`, `PopupMenu.padding`;
+  `Icon.size` is a real (was an int). Existing users unchanged at scale 1. Tests: `tests/unit/tst_pixelgrid.qml` (at 1, 1.25
+  and 2), `tests/ci/pixel_grid.py`.
+
 ## Compiled types of `Grassfield.I18n`
 `Grassfield.Ui` is QML and JS only; the one compiled plugin the shell loads is `Grassfield.I18n` (`ui/i18n`), so a compiled
 public type lives there. Not machine-checked (the block above tracks the qmldir). Append-only, one line each.
