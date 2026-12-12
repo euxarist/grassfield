@@ -287,7 +287,10 @@ generator checks they agree) and its `source` names the role.
 | Dock tile | 0 2 6 at 24 %, inner rim 1 px | Dock component |
 | Notification | 0 12 32 at 20 % | `shadow.*` |
 
-The Hyprland shadow values move to these in lot 4; nothing is measured from macOS.
+The Hyprland shadow values move to these in lot 4; nothing is measured from macOS. Hyprland holds one shadow colour pair for
+every window: the shell pushes the pair of the appearance shown (the dark opacities in the dark appearance; UI audit of
+2026-12-12, O1). It holds one size too, so an inactive window keeps the active one's 0 24 60 until the plugin draws the
+reduced shadow (O2).
 
 ---
 
@@ -1287,15 +1290,15 @@ displays, long translations, plurals and right-to-left; Omarchy coexistence. Its
 
 | Surface | Status | Gaps (`docs/testing/ui-audit-2026-12-09.md`) |
 |---|---|---|
-| Window chrome (capsule, horizon line, plugin titlebar) | Symbols, motion and the toolbar grammar fixed (2026-12-09); one pixel grid (2026-12-12, ADR-0073): the capsule on device pixels with one outline width in the apps and the plugin (P6), symbols at their whole device width (P8: the 2026-12-09 fix left grey rows at 1x), the plugin's titlebar hairline one thickness wherever the window is (P7) | Plugin titlebar unverified on Hyprland; captures at 1, 1.25 and 2 (`docs/testing/ui-audit-2026-12-12.md` section 8) |
+| Window chrome (capsule, horizon line, plugin titlebar) | Symbols, motion and the toolbar grammar fixed (2026-12-09); one pixel grid (2026-12-12, ADR-0073): the capsule on device pixels with one outline width in the apps and the plugin (P6), symbols at their whole device width (P8: the 2026-12-09 fix left grey rows at 1x), the plugin's titlebar hairline one thickness wherever the window is (P7); the dark appearance's window shadows pushed (50 % and 35 %), Glance decorated, scroll bars clear the window's corner (2026-12-12, O1, O3, O7) | Plugin titlebar unverified on Hyprland; captures at 1, 1.25 and 2 (`docs/testing/ui-audit-2026-12-12.md` section 8); the inactive shadow keeps the active size (O2, plugin work); third-party double shadows unverified (O12) |
 | Menu bar and menus | Menu motion, plate and glyphs fixed (2026-12-09); the bar's items and the menus' padding, rows and separators on device pixels (2026-12-12, P2, P5) | 5.1 (popover scale, overflow, shortcuts); the bar's text shadow is still a layer (now aligned, unverified on Hyprland) |
 | Dock | Horizon line ink fixed (2026-12-09); `Magnify.js` and its tokens removed (2026-12-10); the shelf, spacing, padding, separator and lines on device pixels (2026-12-12, P1, P9) | 5.2; an icon size that is not a multiple of 4 is still a fraction at 1.25 |
 | Desktop and widgets | Clock widget in Fraunces (2026-12-09); Weather, Calendar, selection plate, panel corner, segmented size (2026-12-10) | Captures on Hyprland; the desktop icon plate unverified |
 | Quick Settings | Appearance symbol, levels, media strip, hover, inset (2026-12-09) | 5.4 (shared detail components) |
-| The Feed and banners | One close symbol (2026-12-09) | 5.5 |
+| The Feed and banners | One close symbol (2026-12-09); the banners' shadow no longer cut by their window's side (2026-12-12, O10) | 5.5 |
 | Overview and Plateaus | Gaps | 5.6 |
 | Search and Apps | Field in the panel, type scale, still delete mode (2026-12-10); the panel and the grid's cells on device pixels (2026-12-12, P3, P4) | 5.7: the shell/apps rename, the grid column; the selection ring marked done on 2026-12-10 is the hover plate with a focus ring (audit 2026-12-12, K11) |
-| Switcher, OSD, capture, What's New | Switcher, OSD and capture bar recomposed (Q-35, 2026-12-10) | 5.8: What's New's alert form; captures on Hyprland |
+| Switcher, OSD, capture, What's New | Switcher, OSD and capture bar recomposed (Q-35, 2026-12-10); the Switcher's and the overlay alerts' blur follows their 96 % entrance (2026-12-12, O6) | 5.8: What's New's alert form; captures on Hyprland |
 | Lock and login | Gaps (R12) | 5.9 |
 | Settings | Pane headings and About Grassfield (2026-12-09); sidebar, About, resolution, Mist level, one row anatomy, fluid layout, Desktop & Dock split (2026-12-10) | About keeps the opaque window, not the Mist panel class (ADR-0040 amendment 2026-12-09) |
 | Files | One close symbol, the toolbar grammar (2026-12-09) | 5.11; the tab close target is 16 px (R-5.4.3) |
@@ -1306,6 +1309,6 @@ displays, long translations, plurals and right-to-left; Omarchy coexistence. Its
 | Motion, system-wide | One scale and one set of curves, alert entrance, hover fades (2026-12-09) | T5: the apps' alerts' 96 % entrance, the Dock's dissolve, the Overview's stagger with the plugin, the grain during a sheet's slide |
 | Third-party apps | GTK 3, GTK 4, libadwaita, Qt and KDE (colour scheme, live) verified on Xvfb in light, dark and HC; window-*-symbolic in the icon theme (2026-12-10); the window on `windowBackground`, cards on `groupFill` (Q-48), Increase Contrast keeps the grounds, GTK 4 and libadwaita select in `inactiveSelection` in a window in the background (2026-12-12, C4, A1 to A3) | Not yet on Hyprland or at 1.25; browsers' title buttons not checked |
 | Cursors | One family, horizon-arc busy form, still twin, dconf + portal for GTK/Flatpak (2026-12-10) | Rendering in a live Hyprland session unverified |
-| Portals: print sheet and Choose Application | Recomposed in Grassfield's forms (2026-12-10) | 10.4: Open/Save panels still on the opaque window; the sheet's Mist blur unverified on Hyprland; the sheet opened by the Viewer and Memos is not attached to their window (ADR-0072 decision 4) |
+| Portals: print sheet and Choose Application | Recomposed in Grassfield's forms (2026-12-10); the permission alert is its window, rounded and edged by Hyprland at radius.alert (2026-12-12, O4) | 10.4: Open/Save panels still on the opaque window; the sheet's Mist blur unverified on Hyprland; the sheet opened by the Viewer and Memos is not attached to their window (ADR-0072 decision 4) |
 | Software Update | Recomposed, the run told in the pane, no terminal by itself (2026-12-10) | R12 review of the helper's Cancel and reason tokens; the tool setups still use the terminal sheet |
 | Login, boot and install | SDDM dropped, greetd account picker, written errors, Plymouth from tokens, installer French (2026-12-10) | R12 review; greeter_nested and lock_palette_render need a compositor (not run) |

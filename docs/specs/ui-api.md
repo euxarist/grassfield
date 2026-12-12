@@ -285,6 +285,14 @@ Properties added to a public type (not machine-checked: the block above tracks t
   `Icon.size` is a real (was an int). Existing users unchanged at scale 1. Tests: `tests/unit/tst_pixelgrid.qml` (at 1, 1.25
   and 2), `tests/ci/pixel_grid.py`.
 
+- 2026-12-12 `AlertFrame.windowCut` (bool, default `false`) and `AlertFrame.drawnRadius`: an alert that fills its window, whose
+  corner the compositor cuts to radius.alert and edges (the portal's permission alerts): the frame draws square, without a matt
+  edge or an entrance of its own (UI audit of 2026-12-12, O4). Existing users unchanged. Test: `tests/unit/tst_accessalert.qml`.
+
+- 2026-12-12 `ScrollBar.windowCorner` (bool, default `false`) and `ScrollBar.cornerPadding`: a bar along a window's rounded
+  bottom-right corner stops `control.scrollbarCornerClearance` short of it (Settings' panes, the Store's pages, Preview's picture;
+  UI audit of 2026-12-12, O7). Existing users unchanged. Test: `tests/unit/tst_controlsmisc.qml`.
+
 ## Compiled types of `Grassfield.I18n`
 `Grassfield.Ui` is QML and JS only; the one compiled plugin the shell loads is `Grassfield.I18n` (`ui/i18n`), so a compiled
 public type lives there. Not machine-checked (the block above tracks the qmldir). Append-only, one line each.

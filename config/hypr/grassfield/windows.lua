@@ -106,11 +106,13 @@ hl.window_rule({ name = "gf-client-chrome-panel", match = { xdg_tag = "^file-pan
 -- The permission alerts (grassfield-portal, ADR-0035 D-5) draw the alert shape, its own buttons and no lights: no plugin
 -- titlebar.
 hl.window_rule({ name = "gf-client-chrome-alert", match = { xdg_tag = "^access-alert$" }, tag = "+grassfield-client-chrome" })
--- They draw the one form of every alert themselves (Grassfield.Ui's AlertFrame: radius.alert 26 on its own paper with its own
--- matt edge; docs/design-system.md section 12.10, the UI audit of 2026-12-09, section 10.5), in a window transparent outside
--- the alert's corners, since a rule cannot round a window past 20 (ADR-0035 5a-4): no border round the window (its corner, 17,
--- would show outside the alert's) and no blur behind those transparent corners. The window's shadow stays.
-hl.window_rule({ name = "gf-access-alert-frame", match = { xdg_tag = "^access-alert$" }, border_size = 0, no_blur = true })
+-- They draw the one form of every alert (Grassfield.Ui's AlertFrame, docs/design-system.md section 12.10, the UI audit of
+-- 2026-12-09, section 10.5) filling the window, and the window's corner is the alert's: rounding 20 at the session's
+-- rounding_power 2.6 is a corner of 26 pt on screen (Hyprland's perceived radius, rounding x power / 2), radius.alert, within
+-- what a rule can round (ADR-0035 5a-4). Hyprland's border and shadow then follow the alert's corner: a round alert of 26 in a
+-- window cut at 17 left transparent crescents between the alert and the shadow, and the window's edge crossed them (UI audit
+-- of 2026-12-12, O4). tests/unit/tst_accessalert.qml holds 20 to radius.alert.
+hl.window_rule({ name = "gf-access-alert-frame", match = { xdg_tag = "^access-alert$" }, rounding = 20 })
 
 -- Get Info and Customize Folder draw the titlebar-only style (role "info"). One radius for every window (cahier des charges
 -- R-4.5.1, owner decision Q-11; ADR-0024 C-1 replaced ADR-0015 Q5's 26 / 12): 17, the global decoration.rounding
@@ -128,8 +130,12 @@ hl.window_rule({ name = "gf-third-party-rounding", match = { class = "negative:^
 -- client could claim: the worst a claim gets is square corners (ADR-0051 D-6).
 hl.window_rule({ name = "gf-memos-square", match = { class = "^org\\.grassfield\\.Memos$" }, rounding = 0 })
 
--- Glance (quick look of Preview): a floating panel centered on the screen, without the plugin titlebar.
-hl.window_rule({ name = "gf-glance", match = { class = "^org\\.grassfield\\.Preview\\.Glance$" }, float = true, center = true, decorate = false })
+-- Glance (quick look of Preview): a floating panel centered on the screen, without the plugin titlebar. It draws its own
+-- header and close button, so it takes the client chrome tag (no plugin titlebar), and keeps its decorations: with
+-- `decorate = false` it had no border, no shadow and no dark rim, and nothing set it apart from a dark window under it (UI
+-- audit of 2026-12-12, O3; "Never decorate = false" above). The tag is taken from the class alone (Glance sets no xdg tag): a
+-- client that claims the class only loses the plugin titlebar.
+hl.window_rule({ name = "gf-glance", match = { class = "^org\\.grassfield\\.Preview\\.Glance$" }, float = true, center = true, tag = "+grassfield-client-chrome" })
 
 -- Grassfield shell surfaces (layer-shell namespaces start with "grassfield-").
 -- Blur behind them comes from BackgroundEffect when available; this rule is the fallback (§5.5).
@@ -137,6 +143,9 @@ hl.layer_rule({ name = "gf-shell-blur", match = { namespace = "^grassfield-(menu
 -- The desktop's context menu is an xdg popup of the icons layer; Hyprland 0.56.2 left it unblurred with
 -- BackgroundEffect alone. Only its popups blur (never the icons layer itself), limited to the menu's own pixels.
 hl.layer_rule({ name = "gf-desktop-menu-blur", match = { namespace = "^grassfield-desktop-icons$" }, blur_popups = true, ignore_alpha = 0.01 })
+-- The menu bar's desktop tooltip (MenuBar.qml desktopTip) is an xdg popup of the bar's layer, drawn in Mist: its popups blur the
+-- same way, limited to the tooltip's own pixels (UI audit of 2026-12-12, O5: its Mist was not blurred).
+hl.layer_rule({ name = "gf-menubar-popup-blur", match = { namespace = "^grassfield-menubar$" }, blur_popups = true, ignore_alpha = 0.01 })
 
 -- The menu bar and dock must appear instantly, and never fade out either (they are not unmapped in use). The other shell layers
 -- appear at once too and leave by a fade of motion.fast (looknfeel.lua layersIn, fadeLayersOut), but the overlay and the panels

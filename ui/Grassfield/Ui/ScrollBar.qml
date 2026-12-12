@@ -12,12 +12,20 @@ T.ScrollBar {
 
     readonly property bool standalone: root.flickable !== null
     readonly property real thumbMin: Tokens.controlScrollbarMinLength
+    // The bar runs along a window's rounded bottom-right corner (a pane that fills the window's bottom right): its lane stops
+    // control.scrollbarCornerClearance short of that corner, so the window's cut never slices the thumb (UI audit of
+    // 2026-12-12, O7). A vertical bar clears its bottom end, a horizontal one both ends.
+    property bool windowCorner: false
+    readonly property real cornerPadding: root.windowCorner ? Math.max(Tokens.controlScrollbarInset, Tokens.controlScrollbarCornerClearance) : Tokens.controlScrollbarInset
 
     // The thumb (scrollbarWidth) sits scrollbarInset inside its lane, clear of the view's edge and of its corners (
     // UI audit 2026-11-05 U31: it filled the 10-pt lane, flush with the edge).
     implicitWidth: orientation === Qt.Vertical ? Tokens.controlScrollbarWidth + 2 * Tokens.controlScrollbarInset : 0
     implicitHeight: orientation === Qt.Horizontal ? Tokens.controlScrollbarWidth + 2 * Tokens.controlScrollbarInset : 0
     padding: Tokens.controlScrollbarInset
+    bottomPadding: orientation === Qt.Vertical ? root.cornerPadding : Tokens.controlScrollbarInset
+    leftPadding: orientation === Qt.Horizontal ? root.cornerPadding : Tokens.controlScrollbarInset
+    rightPadding: orientation === Qt.Horizontal ? root.cornerPadding : Tokens.controlScrollbarInset
     visible: standalone ? (root.flickable.visibleArea.heightRatio < 1 && root.flickable.contentHeight > 0) : policy !== T.ScrollBar.AlwaysOff && size < 1
     hoverEnabled: true
     focusPolicy: Qt.NoFocus

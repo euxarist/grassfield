@@ -54,8 +54,10 @@ hl.config({
     -- An inactive window has the reduced shadow: color_inactive's alpha is window.shadowInactiveOpacity (41 / 255).
     -- Hyprland 0.56.2 holds one range and one offset for every window (no window rule sets them; its only shadow rule is
     -- no_shadow), so the inactive shadow keeps the active one's size: section 7's 0 10 28 is not drawn
-    -- (docs/specs/compositor.md FR3). These are the light appearance's opacities; nothing pushes the dark appearance's
-    -- (window.shadow*OpacityDark) yet. tests/unit/tst_windowshadow.qml holds these values to the tokens.
+    -- (docs/specs/compositor.md FR3). These are the light appearance's opacities: the shell pushes the pair of the appearance
+    -- shown (window.shadow*OpacityDark, 50 % and 35 %, in the dark one) at start, on a change and after a reload
+    -- (shell/platform/Compositor.qml pushShadow; UI audit of 2026-12-12, O1). tests/unit/tst_windowshadow.qml holds these
+    -- values to the tokens.
     shadow = {
       enabled = true,
       range = 60,
