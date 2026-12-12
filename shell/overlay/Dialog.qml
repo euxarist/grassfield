@@ -76,6 +76,8 @@ FocusScope {
             font.pixelSize: Tokens.typographyBodySize
             font.weight: Tokens.typographyTitleWeight
             wrapMode: Text.WordWrap
+            lineHeightMode: Text.FixedHeight
+            lineHeight: Tokens.typographyBodyLineHeight
         }
 
         Text {
@@ -88,6 +90,8 @@ FocusScope {
             font.pixelSize: Tokens.typographyBodySize
             font.weight: Tokens.typographySmallWeight
             wrapMode: Text.WordWrap
+            lineHeightMode: Text.FixedHeight
+            lineHeight: Tokens.typographyBodyLineHeight
         }
 
         Column {

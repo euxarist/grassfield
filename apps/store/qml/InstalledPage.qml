@@ -62,6 +62,8 @@ ScrollPage {
         textFormat: Text.PlainText
         text: qsTr("No apps from the Store’s sources are installed.")
         wrapMode: Text.Wrap
+        lineHeightMode: Text.FixedHeight
+        lineHeight: Tokens.typographyBodyLineHeight
         color: Appearance.windowSecondary
         font.family: Appearance.fontFamily
         font.pixelSize: Tokens.typographyBodySize

@@ -86,6 +86,8 @@ Flickable {
             width: parent.width
             textFormat: Text.PlainText
             wrapMode: Text.Wrap
+            lineHeightMode: Text.FixedHeight
+            lineHeight: Tokens.typographyCalloutLineHeight
             text: root.headingDetail
             color: Appearance.windowSecondary
             font.family: Appearance.fontFamily

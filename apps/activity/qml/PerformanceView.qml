@@ -430,6 +430,8 @@ Item {
                             width: pair.width * 0.45
                             textFormat: Text.PlainText
                             wrapMode: Text.Wrap
+                            lineHeightMode: Text.FixedHeight
+                            lineHeight: Tokens.typographyBodyLineHeight
                             text: pair.modelData.label
                             color: Appearance.windowSecondary
                             font.family: Appearance.fontFamily
@@ -439,6 +441,8 @@ Item {
                             width: pair.width * 0.55 - pair.spacing
                             textFormat: Text.PlainText
                             wrapMode: Text.WrapAtWordBoundaryOrAnywhere
+                            lineHeightMode: Text.FixedHeight
+                            lineHeight: Tokens.typographyBodyLineHeight
                             text: pair.modelData.value
                             color: Appearance.colors.text
                             font.family: Appearance.fontFamily

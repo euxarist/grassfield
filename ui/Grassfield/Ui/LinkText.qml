@@ -66,6 +66,8 @@ Item {
         width: root.width
         textFormat: Text.PlainText
         wrapMode: Text.WrapAnywhere
+        lineHeightMode: Text.FixedHeight
+        lineHeight: Tokens.typographyBodyLineHeight
         maximumLineCount: root.maximumLineCount
         text: root.text
         font.underline: true

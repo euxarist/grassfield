@@ -45,6 +45,8 @@ ScrollPage {
         textFormat: Text.PlainText
         text: root.apps.length === 0 ? qsTr("No apps in this category.") : qsTr("No apps from this source in this category.")
         wrapMode: Text.Wrap
+        lineHeightMode: Text.FixedHeight
+        lineHeight: Tokens.typographyBodyLineHeight
         color: Appearance.windowSecondary
         font.family: Appearance.fontFamily
         font.pixelSize: Tokens.typographyBodySize

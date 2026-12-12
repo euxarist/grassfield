@@ -1052,6 +1052,8 @@ Window {
                 anchors.margins: Tokens.spacingSm
                 text: banner.text
                 wrapMode: Text.Wrap
+                lineHeightMode: Text.FixedHeight
+                lineHeight: Tokens.typographyBodyLineHeight
                 color: Appearance.colors.destructiveText
                 font.family: Appearance.fontFamily
                 font.pixelSize: Tokens.typographyBodySize

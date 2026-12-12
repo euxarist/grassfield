@@ -66,6 +66,8 @@ ScrollPage {
         textFormat: Text.PlainText
         text: qsTr("No Results for “%1”").arg(root.query)
         wrapMode: Text.Wrap
+        lineHeightMode: Text.FixedHeight
+        lineHeight: Tokens.typographyBodyLineHeight
         color: Appearance.windowSecondary
         font.family: Appearance.fontFamily
         font.pixelSize: Tokens.typographyBodySize
@@ -98,6 +100,8 @@ ScrollPage {
             textFormat: Text.PlainText
             text: root.aurLine()
             wrapMode: Text.Wrap
+            lineHeightMode: Text.FixedHeight
+            lineHeight: Tokens.typographyCalloutLineHeight
             color: Appearance.windowSecondary
             font.family: Appearance.fontFamily
             font.pixelSize: Tokens.storeBadgeSize

@@ -137,6 +137,8 @@ Window {
             x: labelText.width + Tokens.spacingSm
             width: fact.width - x
             wrapMode: fact.full !== "" ? Text.NoWrap : Text.Wrap
+            lineHeightMode: Text.FixedHeight
+            lineHeight: Tokens.typographyCaptionLineHeight
             elide: fact.full !== "" ? Text.ElideMiddle : Text.ElideNone
             textFormat: Text.PlainText
             text: fact.value
@@ -294,6 +296,8 @@ Window {
             width: parent.width
             horizontalAlignment: Text.AlignHCenter
             wrapMode: Text.Wrap
+            lineHeightMode: Text.FixedHeight
+            lineHeight: Tokens.typographyCaptionLineHeight
             textFormat: Text.PlainText
             text: qsTr("Built for Omarchy · based on Arch Linux")
             color: Appearance.colors.textSecondary

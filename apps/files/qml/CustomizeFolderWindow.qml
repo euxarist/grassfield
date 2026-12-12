@@ -440,6 +440,8 @@ Window {
                 width: parent.width
                 text: root.errorText !== "" ? root.errorText : root.note
                 wrapMode: Text.Wrap
+                lineHeightMode: Text.FixedHeight
+                lineHeight: Tokens.typographyCaptionLineHeight
                 color: root.errorText !== "" ? Appearance.colors.danger : Appearance.windowSecondary
                 font.family: Appearance.fontFamily
                 font.pixelSize: Tokens.typographyCaptionSize

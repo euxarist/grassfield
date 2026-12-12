@@ -34,6 +34,8 @@ Column {
         textFormat: Text.PlainText
         text: qsTr("What “%1” can reach beyond its own window and files, as Flatpak grants it.").arg(root.appName)
         wrapMode: Text.Wrap
+        lineHeightMode: Text.FixedHeight
+        lineHeight: Tokens.typographyCalloutLineHeight
         color: Appearance.windowSecondary
         font.family: Appearance.fontFamily
         font.pixelSize: Tokens.storeBadgeSize
@@ -106,6 +108,8 @@ Column {
                         textFormat: Text.PlainText
                         text: card.modelData.title
                         wrapMode: Text.Wrap
+                        lineHeightMode: Text.FixedHeight
+                        lineHeight: Tokens.typographyBodyLineHeight
                         color: Appearance.colors.text
                         font.family: Appearance.fontFamily
                         font.pixelSize: Tokens.storePermissionTitleSize
@@ -130,6 +134,8 @@ Column {
                                 textFormat: Text.PlainText
                                 text: item.modelData.text
                                 wrapMode: Text.Wrap
+                                lineHeightMode: Text.FixedHeight
+                                lineHeight: Tokens.typographyBodyLineHeight
                                 color: Appearance.colors.text
                                 font.family: Appearance.fontFamily
                                 font.pixelSize: Tokens.storeInfoValueSize
@@ -142,6 +148,8 @@ Column {
                                 textFormat: Text.PlainText
                                 text: item.modelData.note
                                 wrapMode: Text.Wrap
+                                lineHeightMode: Text.FixedHeight
+                                lineHeight: Tokens.typographyCalloutLineHeight
                                 color: Appearance.windowSecondary
                                 font.family: Appearance.fontFamily
                                 font.pixelSize: Tokens.storeInfoLabelSize
@@ -156,6 +164,8 @@ Column {
                         textFormat: Text.PlainText
                         text: card.modelData.footnote
                         wrapMode: Text.Wrap
+                        lineHeightMode: Text.FixedHeight
+                        lineHeight: Tokens.typographyCalloutLineHeight
                         color: Appearance.windowSecondary
                         font.family: Appearance.fontFamily
                         font.pixelSize: Tokens.storeInfoLabelSize

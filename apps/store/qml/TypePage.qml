@@ -33,6 +33,8 @@ ScrollPage {
         textFormat: Text.PlainText
         text: qsTr("No apps in the Store open “%1” documents.").arg(root.description)
         wrapMode: Text.Wrap
+        lineHeightMode: Text.FixedHeight
+        lineHeight: Tokens.typographyBodyLineHeight
         color: Appearance.windowSecondary
         font.family: Appearance.fontFamily
         font.pixelSize: Tokens.typographyBodySize

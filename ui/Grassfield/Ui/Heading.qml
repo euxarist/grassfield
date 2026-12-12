@@ -12,6 +12,13 @@ ElidedText {
     property string role: "page"
 
     readonly property int roleSize: role === "large" ? Tokens.typographyHeadingLarge : role === "small" ? Tokens.typographyHeadingSmall : Tokens.typographyHeading
+    // The role's line height (typography.heading*LineHeight), the distance between two lines when the heading wraps (UI audit of
+    // 2026-12-12, T7). A heading on one line keeps the font's own height, so the layouts that place it by its baseline do not
+    // move; a host that sets its own lineHeight keeps it.
+    readonly property int roleLineHeight: role === "large" ? Tokens.typographyHeadingLargeLineHeight : role === "small" ? Tokens.typographyHeadingSmallLineHeight : Tokens.typographyHeadingLineHeight
+
+    lineHeightMode: root.wrapMode === Text.NoWrap ? Text.ProportionalHeight : Text.FixedHeight
+    lineHeight: root.wrapMode === Text.NoWrap ? 1 : root.roleLineHeight
 
     textFormat: Text.PlainText
     color: Appearance.colors.text

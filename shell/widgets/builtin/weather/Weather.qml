@@ -178,6 +178,8 @@ WidgetBase {
                 size: Tokens.typographyHeadlineSize
                 font.weight: Tokens.typographyTitleWeight
                 wrapMode: Text.WordWrap
+                lineHeightMode: Text.FixedHeight
+                lineHeight: Tokens.typographyBodyLineHeight
                 maximumLineCount: 2
             }
         }

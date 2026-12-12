@@ -109,6 +109,8 @@ ScrollPage {
             textFormat: Text.PlainText
             text: qsTr("The Store Isn’t Available Right Now")
             wrapMode: Text.Wrap
+            lineHeightMode: Text.FixedHeight
+            lineHeight: Tokens.typographyTitleLineHeight
             color: Appearance.colors.text
             font.family: Appearance.fontFamily
             font.pixelSize: Tokens.typographyTitleSize
@@ -123,6 +125,8 @@ ScrollPage {
             textFormat: Text.PlainText
             text: Store.unavailableReason(root.catalog, root.appData, root.online)
             wrapMode: Text.Wrap
+            lineHeightMode: Text.FixedHeight
+            lineHeight: Tokens.typographyBodyLineHeight
             color: Appearance.windowSecondary
             font.family: Appearance.fontFamily
             font.pixelSize: Tokens.typographyBodySize

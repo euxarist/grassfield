@@ -109,6 +109,8 @@ Item {
                     width: parent.width
                     textFormat: Text.PlainText
                     wrapMode: Text.Wrap
+                    lineHeightMode: Text.FixedHeight
+                    lineHeight: Tokens.typographyBodyLineHeight
                     text: root.text
                     color: Appearance.colors.text
                     font.family: Appearance.fontFamily
@@ -123,6 +125,8 @@ Item {
                     width: parent.width
                     textFormat: Text.PlainText
                     wrapMode: Text.Wrap
+                    lineHeightMode: Text.FixedHeight
+                    lineHeight: Tokens.typographyCalloutLineHeight
                     text: root.detail
                     color: Appearance.windowSecondary
                     font.family: Appearance.fontFamily
@@ -136,6 +140,8 @@ Item {
                     width: parent.width
                     textFormat: Text.PlainText
                     wrapMode: Text.Wrap
+                    lineHeightMode: Text.FixedHeight
+                    lineHeight: Tokens.typographyCalloutLineHeight
                     text: root.step
                     color: Appearance.windowSecondary
                     font.family: Appearance.fontFamily

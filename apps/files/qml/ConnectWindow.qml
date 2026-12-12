@@ -119,6 +119,8 @@ Window {
             text: root.errorText !== "" ? root.errorText : qsTr("Favorite Servers:")
             color: root.errorText !== "" ? Appearance.colors.destructive : Appearance.colors.text
             wrapMode: Text.Wrap
+            lineHeightMode: Text.FixedHeight
+            lineHeight: Tokens.typographyBodyLineHeight
             font.family: Appearance.fontFamily
             font.pixelSize: Tokens.typographyBodySize
         }

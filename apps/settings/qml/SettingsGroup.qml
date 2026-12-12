@@ -90,5 +90,7 @@ Item {
         font.family: Appearance.fontFamily
         font.pixelSize: Tokens.typographyCaptionSize
         wrapMode: Text.Wrap
+        lineHeightMode: Text.FixedHeight
+        lineHeight: Tokens.typographyCaptionLineHeight
     }
 }

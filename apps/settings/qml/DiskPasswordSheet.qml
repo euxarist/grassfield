@@ -141,6 +141,8 @@ Sheet {
             textFormat: Text.PlainText
             width: parent.width
             wrapMode: Text.Wrap
+            lineHeightMode: Text.FixedHeight
+            lineHeight: Tokens.typographyCaptionLineHeight
             text: root.layoutDiffers && root.inUse !== null
                 ? qsTr("When the computer starts, this password is typed with the start-up keyboard layout, %1, not with %2, the one in use now: choose a password that types the same with both.").arg(root.startupName()).arg(Keyboard.sourceName(root.inUse, root.layoutNames))
                 : qsTr("When the computer starts, this password is typed with the start-up keyboard layout, %1.").arg(root.startupName())
@@ -154,6 +156,8 @@ Sheet {
             visible: verify.text !== "" && next.text !== verify.text
             width: parent.width
             wrapMode: Text.Wrap
+            lineHeightMode: Text.FixedHeight
+            lineHeight: Tokens.typographyCaptionLineHeight
             text: qsTr("The new passwords do not match.")
             color: Appearance.colors.textSecondary
             font.family: Appearance.fontFamily

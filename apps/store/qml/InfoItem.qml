@@ -33,6 +33,8 @@ Column {
         textFormat: Text.PlainText
         text: root.value
         wrapMode: Text.Wrap
+        lineHeightMode: Text.FixedHeight
+        lineHeight: Tokens.typographyBodyLineHeight
         maximumLineCount: 6
         color: Appearance.colors.text
         font.family: Appearance.fontFamily

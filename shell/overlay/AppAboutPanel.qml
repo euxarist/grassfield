@@ -20,6 +20,8 @@ Dialog {
         textFormat: Text.PlainText
         width: parent.width
         wrapMode: Text.WordWrap
+        lineHeightMode: Text.FixedHeight
+        lineHeight: Tokens.typographyBodyLineHeight
         color: Appearance.colors.textSecondary
         font.family: Appearance.fontFamily
         font.pixelSize: Tokens.typographyBodySize

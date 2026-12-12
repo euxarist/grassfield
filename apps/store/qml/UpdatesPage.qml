@@ -46,6 +46,8 @@ ScrollPage {
             textFormat: Text.PlainText
             text: Store.updatesStatus(root.updates)
             wrapMode: Text.Wrap
+            lineHeightMode: Text.FixedHeight
+            lineHeight: Tokens.typographyBodyLineHeight
             color: Appearance.windowSecondary
             font.family: Appearance.fontFamily
             font.pixelSize: Tokens.storeBodySize
@@ -82,6 +84,8 @@ ScrollPage {
             textFormat: Text.PlainText
             text: qsTr("%1 %2 is available (installed: %3).").arg(modelData.name).arg(modelData.release.available).arg(modelData.release.installed || "?")
             wrapMode: Text.Wrap
+            lineHeightMode: Text.FixedHeight
+            lineHeight: Tokens.typographyBodyLineHeight
             color: Appearance.colors.text
             font.family: Appearance.fontFamily
             font.pixelSize: Tokens.storeBodySize
@@ -155,6 +159,8 @@ ScrollPage {
         textFormat: Text.PlainText
         text: qsTr("Some packages are newer in the repositories than on this computer. Nothing installs from the repositories until the system update is finished.")
         wrapMode: Text.Wrap
+        lineHeightMode: Text.FixedHeight
+        lineHeight: Tokens.typographyBodyLineHeight
         color: Appearance.colors.text
         font.family: Appearance.fontFamily
         font.pixelSize: Tokens.storeBodySize
@@ -177,6 +183,8 @@ ScrollPage {
         textFormat: Text.PlainText
         text: qsTr("Apps from the repositories update with the whole system, in Settings > General > Updates.")
         wrapMode: Text.Wrap
+        lineHeightMode: Text.FixedHeight
+        lineHeight: Tokens.typographyCalloutLineHeight
         color: Appearance.windowSecondary
         font.family: Appearance.fontFamily
         font.pixelSize: Tokens.storeBadgeSize
@@ -215,6 +223,8 @@ ScrollPage {
         textFormat: Text.PlainText
         text: Store.flatpakUpdatesLine(root.flatpak)
         wrapMode: Text.Wrap
+        lineHeightMode: Text.FixedHeight
+        lineHeight: Tokens.typographyBodyLineHeight
         color: Appearance.windowSecondary
         font.family: Appearance.fontFamily
         font.pixelSize: Tokens.storeBodySize
@@ -227,6 +237,8 @@ ScrollPage {
         textFormat: Text.PlainText
         text: qsTr("Apps that ask for more than before update only when you update them one by one.")
         wrapMode: Text.Wrap
+        lineHeightMode: Text.FixedHeight
+        lineHeight: Tokens.typographyCalloutLineHeight
         color: Appearance.windowSecondary
         font.family: Appearance.fontFamily
         font.pixelSize: Tokens.storeBadgeSize

@@ -300,6 +300,8 @@ Item {
                         visible: text !== ""
                         text: !root.info ? "" : root.info.isDir || root.info.size < 0 ? root.info.kind : qsTr("%1 – %2").arg(root.info.kind).arg(root.info.sizeText)
                         wrapMode: Text.Wrap
+                        lineHeightMode: Text.FixedHeight
+                        lineHeight: Tokens.typographyBodyLineHeight
                         color: Appearance.windowSecondary
                         font.family: Appearance.fontFamily
                         font.pixelSize: Tokens.typographyBodySize

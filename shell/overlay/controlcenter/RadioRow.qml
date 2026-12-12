@@ -152,6 +152,8 @@ NavItem {
                 font.pixelSize: Tokens.typographyHeadlineSize
                 font.weight: Tokens.typographyTitleWeight
                 wrapMode: Text.WordWrap
+                lineHeightMode: Text.FixedHeight
+                lineHeight: Tokens.typographyBodyLineHeight
                 maximumLineCount: 2
                 elide: Text.ElideRight
             }
@@ -171,6 +173,8 @@ NavItem {
                     text: root.subtitle
                     font.pixelSize: Tokens.typographyCalloutSize
                     wrapMode: Text.WordWrap
+                    lineHeightMode: Text.FixedHeight
+                    lineHeight: Tokens.typographyCalloutLineHeight
                     maximumLineCount: 2
                 }
 

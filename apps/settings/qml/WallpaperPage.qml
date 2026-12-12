@@ -739,6 +739,8 @@ SettingsPage {
                 width: parent.width
                 textFormat: Text.PlainText
                 wrapMode: Text.Wrap
+                lineHeightMode: Text.FixedHeight
+                lineHeight: Tokens.typographyCaptionLineHeight
                 text: root.targetText
                 color: Appearance.colors.textSecondary
                 font.family: Appearance.fontFamily
@@ -1098,6 +1100,8 @@ SettingsPage {
                 topPadding: Tokens.settingsWallpaperTilesTop
                 textFormat: Text.PlainText
                 wrapMode: Text.Wrap
+                lineHeightMode: Text.FixedHeight
+                lineHeight: Tokens.typographyCaptionLineHeight
                 text: qsTr("Once a day Grassfield contacts the source you choose: commons.wikimedia.org, thumb.wikimedia.org and upload.wikimedia.org, or api.nasa.gov and apod.nasa.gov. These services see your IP address.")
                 color: Appearance.windowSecondary
                 font.family: Appearance.fontFamily
@@ -1126,6 +1130,8 @@ SettingsPage {
                         width: parent.width
                         textFormat: Text.PlainText
                         wrapMode: Text.Wrap
+                        lineHeightMode: Text.FixedHeight
+                        lineHeight: Tokens.typographyBodyLineHeight
                         text: root.disclosedProvider === "apod" ? qsTr("Grassfield will download NASA's Astronomy Picture of the Day once a day. It contacts api.nasa.gov and apod.nasa.gov, and only while you are online on a connection that is not metered. These services see your IP address and the day you ask for; the shared demonstration key is used, so no account is involved. A picture that has a copyright holder is shown with its credit. Nothing is contacted until you choose Use Picture of the Day.") : qsTr("Grassfield will download the Wikimedia Commons Picture of the Day once a day. It contacts commons.wikimedia.org, thumb.wikimedia.org and upload.wikimedia.org, and only while you are online on a connection that is not metered. These services see your IP address and the picture you ask for. Nothing is contacted until you choose Use Picture of the Day.")
                         color: Appearance.colors.text
                         font.family: Appearance.fontFamily
@@ -1246,6 +1252,8 @@ SettingsPage {
                 width: parent.width
                 textFormat: Text.PlainText
                 wrapMode: Text.Wrap
+                lineHeightMode: Text.FixedHeight
+                lineHeight: Tokens.typographyCaptionLineHeight
                 text: qsTr("No pictures were found in the Pictures folder.")
                 color: Appearance.windowSecondary
                 font.family: Appearance.fontFamily
@@ -1267,6 +1275,8 @@ SettingsPage {
             topPadding: Tokens.settingsWallpaperTilesTop
             textFormat: Text.PlainText
             wrapMode: Text.Wrap
+            lineHeightMode: Text.FixedHeight
+            lineHeight: Tokens.typographyCaptionLineHeight
             text: root.refusal
             color: Appearance.windowSecondary
             font.family: Appearance.fontFamily

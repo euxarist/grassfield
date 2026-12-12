@@ -777,6 +777,8 @@ Variants {
                 // The Clipboard view's notices may take two lines; Search's own notice keeps one.
                 maximumLineCount: win.clipView ? 2 : 1
                 wrapMode: win.clipView ? Text.WordWrap : Text.NoWrap
+                lineHeightMode: Text.FixedHeight
+                lineHeight: Tokens.typographyTitleLineHeight
                 textFormat: Text.PlainText
                 text: win.clipView ? panel.clipStatus : qsTr("No Results for “%1”").arg(root.controller.query.trim())
                 color: Appearance.colors.textSecondary
@@ -806,6 +808,8 @@ Variants {
                     text: qsTr("Allow results from the clipboard in Search?")
                     textFormat: Text.PlainText
                     wrapMode: Text.WordWrap
+                    lineHeightMode: Text.FixedHeight
+                    lineHeight: Tokens.typographyTitleLineHeight
                     color: Appearance.colors.text
                     font.family: Appearance.fontFamily
                     font.pixelSize: Tokens.typographyTitleSize
@@ -817,6 +821,8 @@ Variants {
                     text: qsTr("Personal and sensitive information may appear in the results. You can change this at any time in Search settings.")
                     textFormat: Text.PlainText
                     wrapMode: Text.WordWrap
+                    lineHeightMode: Text.FixedHeight
+                    lineHeight: Tokens.typographyBodyLineHeight
                     color: Appearance.colors.textSecondary
                     font.family: Appearance.fontFamily
                     font.pixelSize: Tokens.typographyBodySize
@@ -1031,7 +1037,7 @@ Variants {
                                     anchors.margins: Tokens.searchClipPageInset
                                     text: row.entry !== null ? row.entry.excerpt : ""
                                     textFormat: Text.PlainText
-                                    wrapMode: Text.WrapAnywhere
+                                    wrapMode: Text.WrapAnywhere // line-height-ok: a texture of tiny text standing for the page (search.clipPageTextSize), not lines to read
                                     elide: Text.ElideRight
                                     color: Appearance.colors.textSecondary
                                     font.family: Appearance.fontFamily
@@ -1232,6 +1238,8 @@ Variants {
                 textFormat: Text.PlainText
                 text: root.controller.clipNotice
                 wrapMode: Text.Wrap
+                lineHeightMode: Text.FixedHeight
+                lineHeight: Tokens.typographyCalloutLineHeight
                 maximumLineCount: 2
                 // Said in the dev status so that the nested test proves the whole notice shows. Only the screen Search is shown on
                 // writes it (a hidden panel of another screen lays the text out at a stale width).
@@ -1334,6 +1342,8 @@ Variants {
                 horizontalAlignment: Text.AlignHCenter
                 verticalAlignment: Text.AlignVCenter
                 wrapMode: Text.WordWrap
+                lineHeightMode: Text.FixedHeight
+                lineHeight: Tokens.typographyBodyLineHeight
                 textFormat: Text.PlainText
                 text: qsTr("No Preview")
                 color: Appearance.colors.textSecondary
@@ -1360,6 +1370,8 @@ Variants {
                     text: root.controller.clipPreviewText
                     textFormat: Text.PlainText
                     wrapMode: Text.WrapAtWordBoundaryOrAnywhere
+                    lineHeightMode: Text.FixedHeight
+                    lineHeight: Tokens.typographyBodyLineHeight
                     color: Appearance.colors.text
                     font.family: Appearance.fontFamily
                     font.pixelSize: Tokens.searchClipPreviewTextSize

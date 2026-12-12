@@ -223,6 +223,8 @@ Window {
                         width: parent.width
                         text: DisplayName.text(root.info.name)
                         wrapMode: Text.WrapAtWordBoundaryOrAnywhere
+                        lineHeightMode: Text.FixedHeight
+                        lineHeight: Tokens.typographyTitleLineHeight
                         color: Appearance.colors.text
                         font.family: Appearance.fontFamily
                         font.pixelSize: Tokens.typographyTitleSize
@@ -357,6 +359,8 @@ Window {
                         width: parent.width - x
                         text: line.isHeader ? "" : (line.modelData.value ?? "")
                         wrapMode: Text.WrapAtWordBoundaryOrAnywhere
+                        lineHeightMode: Text.FixedHeight
+                        lineHeight: Tokens.typographyCaptionLineHeight
                         color: Appearance.colors.text
                         font.family: Appearance.fontFamily
                         font.pixelSize: Tokens.typographyCaptionSize
@@ -390,6 +394,8 @@ Window {
                     textFormat: Text.PlainText
                     width: content.width
                     wrapMode: Text.Wrap
+                    lineHeightMode: Text.FixedHeight
+                    lineHeight: Tokens.typographyCaptionLineHeight
                     text: qsTr("Use this application to open all documents like this one.")
                     color: Appearance.windowSecondary
                     font.family: Appearance.fontFamily
@@ -495,6 +501,8 @@ Window {
                         width: parent.width - Tokens.menuIconSize - Tokens.spacingSm
                         text: root.permissions.reason || ""
                         wrapMode: Text.Wrap
+                        lineHeightMode: Text.FixedHeight
+                        lineHeight: Tokens.typographyCaptionLineHeight
                         color: Appearance.windowSecondary
                         font.family: Appearance.fontFamily
                         font.pixelSize: Tokens.typographyCaptionSize

@@ -43,6 +43,8 @@ Item {
             textFormat: Text.PlainText
             text: root.text
             wrapMode: Text.Wrap
+            lineHeightMode: Text.FixedHeight
+            lineHeight: Tokens.typographyBodyLineHeight
             color: root.color
             font.family: Appearance.fontFamily
             font.pixelSize: Tokens.typographyHeadlineSize

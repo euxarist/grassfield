@@ -444,6 +444,8 @@ Window {
             bottomPadding: Tokens.spacingXs
             textFormat: Text.PlainText
             wrapMode: Text.Wrap
+            lineHeightMode: Text.FixedHeight
+            lineHeight: Tokens.typographyCaptionLineHeight
             text: qsTr("UDP traffic, such as some video, is counted only in the totals above.")
             color: Appearance.windowSecondary
             font.family: Appearance.fontFamily

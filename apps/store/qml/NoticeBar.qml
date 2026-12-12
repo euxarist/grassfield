@@ -44,6 +44,8 @@ Rectangle {
         textFormat: Text.PlainText
         text: root.text
         wrapMode: Text.Wrap
+        lineHeightMode: Text.FixedHeight
+        lineHeight: Tokens.typographyCalloutLineHeight
         maximumLineCount: 3
         color: Appearance.colors.text
         font.family: Appearance.fontFamily

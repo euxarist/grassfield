@@ -731,6 +731,8 @@
  {"path": "tests/ci/gfc_parity.py", "layer": "logic"},
  {"path": "tests/ci/hold_parity.py", "layer": "logic"},
  {"path": "tests/ci/ui_api.py", "layer": "logic"},
+ {"path": "tests/ci/line_heights.py", "layer": "logic"},
+ {"path": "tests/ci/type_roles.py", "layer": "logic"},
  {"path": "tests/ci/inventory.py", "layer": "logic"},
  {"path": "tests/ci/qml_warnings.py", "layer": "logic"},
  {"path": "tests/ci/qmldir_types.py", "layer": "logic"},

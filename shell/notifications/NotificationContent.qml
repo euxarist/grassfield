@@ -136,6 +136,8 @@ Item {
             textFormat: Text.StyledText
             color: Appearance.colors.text
             wrapMode: Text.Wrap
+            lineHeightMode: Text.FixedHeight
+            lineHeight: Tokens.typographyBodyLineHeight
             maximumLineCount: root.maxBodyLines
             elide: Text.ElideRight
             font.family: Appearance.fontFamily

@@ -610,6 +610,8 @@ Window {
             anchors.centerIn: parent
             width: parent.width - 2 * Tokens.spacingLg
             wrapMode: Text.Wrap
+            lineHeightMode: Text.FixedHeight
+            lineHeight: Tokens.typographyBodyLineHeight
             horizontalAlignment: Text.AlignHCenter
             textFormat: Text.PlainText
             text: editorWin.failureSentence(editorWin.backend.lastError)

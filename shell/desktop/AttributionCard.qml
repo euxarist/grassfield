@@ -91,6 +91,8 @@ FocusScope {
             width: parent.width
             textFormat: Text.PlainText
             wrapMode: Text.Wrap
+            lineHeightMode: Text.FixedHeight
+            lineHeight: Tokens.typographyTitleLineHeight
             text: root.entry.title || qsTr("Picture of the Day")
             color: Appearance.colors.text
             font.family: Appearance.fontFamily
@@ -105,6 +107,8 @@ FocusScope {
             width: parent.width
             textFormat: Text.PlainText
             wrapMode: Text.Wrap
+            lineHeightMode: Text.FixedHeight
+            lineHeight: Tokens.typographyCaptionLineHeight
             maximumLineCount: 4
             text: root.entry.caption || ""
             color: Appearance.colors.textSecondary
@@ -142,6 +146,8 @@ FocusScope {
                     textFormat: Text.PlainText
                     // At word boundaries, a word wider than the card anywhere (UI audit 2026-11-05, LOW: it broke titles mid-word).
                     wrapMode: Text.WrapAtWordBoundaryOrAnywhere
+                    lineHeightMode: Text.FixedHeight
+                    lineHeight: Tokens.typographyBodyLineHeight
                     maximumLineCount: 3
                     text: row.modelData.value
                     color: Appearance.colors.text

@@ -342,6 +342,8 @@ Item {
         width: root.width
         horizontalAlignment: Text.AlignHCenter
         wrapMode: Text.WordWrap
+        lineHeightMode: Text.FixedHeight
+        lineHeight: Tokens.typographyCalloutLineHeight
         textFormat: Text.PlainText
         color: Appearance.darkColors.danger
         font.family: Appearance.fontFamily

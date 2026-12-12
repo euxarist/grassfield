@@ -85,6 +85,8 @@ Item {
             width: parent.width
             textFormat: Text.PlainText
             wrapMode: Text.Wrap
+            lineHeightMode: Text.FixedHeight
+            lineHeight: Tokens.typographyBodyLineHeight
             horizontalAlignment: root.leading ? Text.AlignLeft : Text.AlignHCenter
             text: root.text
             color: root.color
@@ -100,6 +102,8 @@ Item {
             width: parent.width
             textFormat: Text.PlainText
             wrapMode: Text.Wrap
+            lineHeightMode: Text.FixedHeight
+            lineHeight: Tokens.typographyCalloutLineHeight
             horizontalAlignment: sentence.horizontalAlignment
             text: root.detail
             color: root.color

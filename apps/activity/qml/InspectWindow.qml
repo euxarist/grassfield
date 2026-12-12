@@ -117,6 +117,8 @@ Window {
             horizontalAlignment: Text.AlignRight
             textFormat: Text.PlainText
             wrapMode: Text.Wrap // a narrow window: the label on two lines rather than cut
+            lineHeightMode: Text.FixedHeight
+            lineHeight: Tokens.typographyBodyLineHeight
             text: pair.label
             color: Appearance.windowSecondary
             font.family: Appearance.fontFamily
@@ -129,6 +131,8 @@ Window {
             width: pair.width - x
             textFormat: Text.PlainText
             wrapMode: Text.WrapAtWordBoundaryOrAnywhere
+            lineHeightMode: Text.FixedHeight
+            lineHeight: Tokens.typographyBodyLineHeight
             text: pair.value
             color: Appearance.colors.text
             font.family: Appearance.fontFamily
@@ -157,6 +161,8 @@ Window {
                 horizontalAlignment: Text.AlignRight
                 textFormat: Text.PlainText
                 wrapMode: Text.Wrap
+                lineHeightMode: Text.FixedHeight
+                lineHeight: Tokens.typographyBodyLineHeight
                 text: root.headerLabels[0]
                 color: Appearance.windowSecondary
                 font.family: Appearance.fontFamily
@@ -246,6 +252,8 @@ Window {
                 height: visible ? implicitHeight + Tokens.spacingSm : 0
                 textFormat: Text.PlainText
                 wrapMode: Text.Wrap
+                lineHeightMode: Text.FixedHeight
+                lineHeight: Tokens.typographyBodyLineHeight
                 text: root.inspection.filesNote
                 color: Appearance.windowSecondary
                 font.family: Appearance.fontFamily
@@ -294,6 +302,8 @@ Window {
                             width: parent.width - x
                             textFormat: Text.PlainText
                             wrapMode: Text.WrapAtWordBoundaryOrAnywhere
+                            lineHeightMode: Text.FixedHeight
+                            lineHeight: Tokens.typographyBodyLineHeight
                             text: line.modelData.text
                             color: Appearance.colors.text
                             font.family: Appearance.fontFamily

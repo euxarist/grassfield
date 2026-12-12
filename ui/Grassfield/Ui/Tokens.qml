@@ -257,6 +257,14 @@ QtObject {
     readonly property int typographyCalloutLineHeight: Math.round(15 * Appearance.textScale)
     // R-5.1.3, R-5.3: a step of the line-height scale, the distance between two lines of one type size; follows the text size (textScale) as its text does. Body (13): its lines 17 apart, a paragraph of running text (docs/design-system.md section 5) [ref: docs/cahier-des-charges.md; docs/design-system.md § 5. Typography; docs/testing/ui-audit-2026-12-09.md]
     readonly property int typographyBodyLineHeight: Math.round(17 * Appearance.textScale)
+    // R-5.1.3, R-5.3: a step of the line-height scale, the distance between two lines of one type size; follows the text size (textScale) as its text does. Title (15): its lines 19 apart, the text steps' ratio (about 1.27, as Caption 14 and Callout 15), for a window title or a product's summary that wraps (UI audit of 2026-12-12, T7: wrapping texts at 15 had no line height) [ref: docs/cahier-des-charges.md; docs/design-system.md § 5. Typography; docs/testing/ui-audit-2026-12-12.md § 10.4 Étape 3 : typographie et symboles]
+    readonly property int typographyTitleLineHeight: Math.round(19 * Appearance.textScale)
+    // R-5.1.3, R-5.3: a step of the line-height scale, the distance between two lines of one type size; follows the text size (textScale) as its text does. Heading small (26): its lines 30 apart, the display steps set at about 1.15 their size on a whole pixel, a section or card title of two lines (UI audit of 2026-12-12, T7) [ref: docs/cahier-des-charges.md; docs/design-system.md § 5. Typography; docs/testing/ui-audit-2026-12-12.md § 10.4 Étape 3 : typographie et symboles]
+    readonly property int typographyHeadingSmallLineHeight: Math.round(30 * Appearance.textScale)
+    // R-5.1.3, R-5.3: a step of the line-height scale, the distance between two lines of one type size; follows the text size (textScale) as its text does. Heading (34): its lines 39 apart, the display steps set at about 1.15 their size on a whole pixel, a page title of two lines (UI audit of 2026-12-12, T7) [ref: docs/cahier-des-charges.md; docs/design-system.md § 5. Typography; docs/testing/ui-audit-2026-12-12.md § 10.4 Étape 3 : typographie et symboles]
+    readonly property int typographyHeadingLineHeight: Math.round(39 * Appearance.textScale)
+    // R-5.1.3, R-5.3: a step of the line-height scale, the distance between two lines of one type size; follows the text size (textScale) as its text does. Heading large (44): its lines 51 apart, the display steps set at about 1.15 their size on a whole pixel (UI audit of 2026-12-12, T7) [ref: docs/cahier-des-charges.md; docs/design-system.md § 5. Typography; docs/testing/ui-audit-2026-12-12.md § 10.4 Étape 3 : typographie et symboles]
+    readonly property int typographyHeadingLargeLineHeight: Math.round(51 * Appearance.textScale)
     // R-5.3: Fraunces for titles, Inter for text; type scale [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
     readonly property int typographyCalloutSize: Math.round(12 * Appearance.textScale)
 
@@ -1214,8 +1222,8 @@ QtObject {
     readonly property int searchClipPreviewMinWidth: 240
     // the preview panel's gap to the results panel, beside or under it: one step of the spacing scale (it was the gap of the field that stood above the panel) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/specs/clipboard.md; ADR-0034]
     readonly property int searchClipPreviewGap: spacingMd
-    // estimate: the preview's plain text, a reading size (CB-11) [ref: docs/specs/clipboard.md; ADR-0034]
-    readonly property int searchClipPreviewTextSize: Math.round(14 * Appearance.textScale)
+    // the clipboard preview's plain text, px: Body (13, docs/design-system.md section 5), with Body's line height; it was 14, off the scale (UI audit of 2026-12-12, T6 and T7) [ref: docs/specs/clipboard.md; docs/design-system.md § 5. Typography; docs/testing/ui-audit-2026-12-12.md § 10.4 Étape 3 : typographie et symboles]
+    readonly property int searchClipPreviewTextSize: typographyBodySize
     // the first-use prompt's margins inside the results panel (CB-6) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/specs/clipboard.md; ADR-0034]
     readonly property int searchClipPromptPadding: spacingXl
     // estimate: the Actions list to the right edge of the results panel, the capsule-to-panel gap (search.capsuleGap) [ref: docs/specs/command-palette.md § 3.3 Actions panel; ADR-0067 D-1]
@@ -3523,8 +3531,8 @@ QtObject {
     readonly property real storeHeroEyebrowBaseline: 59.5
     // the Store: the hero title's first baseline under the hero's top, px; kept from the Store's first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 5. Typography; docs/specs/store.md § Functional requirements]
     readonly property int storeHeroTitleBaseline: 98
-    // the Store: the hero title's line pitch, px; kept from the Store's first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 5. Typography; docs/specs/store.md § Functional requirements]
-    readonly property int storeHeroTitleLineHeight: Math.round(30 * Appearance.textScale)
+    // the Store: the hero title's line pitch, px: Heading small's line height (typography.headingSmallLineHeight, docs/design-system.md section 5) [ref: docs/cahier-des-charges.md; docs/design-system.md § 5. Typography; docs/specs/store.md § Functional requirements]
+    readonly property int storeHeroTitleLineHeight: typographyHeadingSmallLineHeight
     // the Store: the hero text's baseline under the title's last, px; kept from the Store's first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 5. Typography; docs/specs/store.md § Functional requirements]
     readonly property int storeHeroTextGap: Math.round(35 * Appearance.textScale)
     // the Store: the hero's text, px: Body (typography.bodySize; owner decision Q-50; UI audit of 2026-12-12, T6: it was 14) [ref: docs/cahier-des-charges.md § 13. Décisions du propriétaire; docs/design-system.md § 5. Typography]
@@ -3565,8 +3573,8 @@ QtObject {
     readonly property int storeCardTitleSize: typographyHeadingSmall
     // the Store: a card title's first baseline under the card's top, px; kept from the Store's first layout, off the 4 px grid [ref: docs/cahier-des-charges.md; docs/design-system.md § 5. Typography; docs/specs/store.md § Functional requirements]
     readonly property real storeCardTitleBaseline: 63.5
-    // the Store: a card title's line pitch, px; kept from the Store's first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 5. Typography; docs/specs/store.md § Functional requirements]
-    readonly property int storeCardTitleLineHeight: Math.round(28 * Appearance.textScale)
+    // the Store: a card title's line pitch, px: the line height of its size, 26 (typography.headingSmallLineHeight, docs/design-system.md section 5; it was 28 for a title of 25: UI audit of 2026-12-12, T6 and T7) [ref: docs/cahier-des-charges.md; docs/design-system.md § 5. Typography; docs/specs/store.md § Functional requirements; docs/testing/ui-audit-2026-12-12.md § 10.4 Étape 3 : typographie et symboles]
+    readonly property int storeCardTitleLineHeight: typographyHeadingSmallLineHeight
     // the Store: a card's title in the regular weight, so the artwork leads the card (Fraunces is kept for page headings, docs/design-system.md section 5) [ref: docs/cahier-des-charges.md; docs/design-system.md § 5. Typography; docs/specs/store.md § Functional requirements]
     readonly property int storeCardTitleWeight: 400
     // the Store: a card's secondary line's baseline under the title's last, px; kept from the Store's first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 5. Typography; docs/specs/store.md § Functional requirements]
@@ -3617,8 +3625,8 @@ QtObject {
     readonly property int storeBadgeSize: typographyCalloutSize
     // the Store: a description, the Updates lines, px: Body (typography.bodySize), the body of every app (owner decision Q-50; UI audit of 2026-12-12, T6: it was 14) [ref: docs/cahier-des-charges.md § 13. Décisions du propriétaire; docs/design-system.md § 5. Typography]
     readonly property int storeBodySize: typographyBodySize
-    // estimate: a description's line height (proportional) [ref: docs/audits/store-2026-10-27/parity.md]
-    readonly property real storeBodyLineHeight: 1.25
+    // the Store: a description's and a release note's line pitch, px: Body's line height (typography.bodyLineHeight, docs/design-system.md section 5), fixed (lineHeightMode: Text.FixedHeight); it was 1.25 proportional, beside every other app's 17 (UI audit of 2026-12-12, T7) [ref: docs/cahier-des-charges.md; docs/design-system.md § 5. Typography; docs/specs/store.md § Functional requirements; docs/testing/ui-audit-2026-12-12.md § 10.4 Étape 3 : typographie et symboles]
+    readonly property int storeBodyLineHeight: typographyBodyLineHeight
     // estimate: the longest line of a description [ref: docs/audits/store-2026-10-27/parity.md]
     readonly property int storeTextMaxWidth: 680
     // estimate: an empty page's message under the title area [ref: docs/audits/store-2026-10-27/parity.md]

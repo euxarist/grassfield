@@ -250,6 +250,8 @@ T.AbstractButton {
                 text: root.title
                 visible: root.title !== ""
                 wrapMode: Text.Wrap
+                lineHeightMode: Text.FixedHeight
+                lineHeight: Tokens.typographyBodyLineHeight
                 maximumLineCount: 2
                 color: root.selected ? Appearance.colors.selectionText : Appearance.colors.text
                 font.family: Appearance.fontFamily
@@ -278,6 +280,8 @@ T.AbstractButton {
                     width: parent.width - (root.hasDot ? Tokens.settingsRowDotSize + parent.spacing : 0)
                     text: root.subtitle
                     wrapMode: Text.Wrap
+                    lineHeightMode: Text.FixedHeight
+                    lineHeight: Tokens.typographyCaptionLineHeight
                     color: root.selected ? Appearance.colors.selectionText : Appearance.windowSecondary
                     font.family: Appearance.fontFamily
                     font.pixelSize: Tokens.typographyCaptionSize

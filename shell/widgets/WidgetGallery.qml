@@ -134,6 +134,8 @@ FocusScope {
                 color: Appearance.colors.textSecondary
                 size: Tokens.typographyCaptionSize
                 wrapMode: Text.WordWrap
+                lineHeightMode: Text.FixedHeight
+                lineHeight: Tokens.typographyCaptionLineHeight
                 elide: Text.ElideNone
             }
 

@@ -148,6 +148,8 @@ Sheet {
                                     font.pixelSize: Tokens.typographyBodySize
                                     font.weight: Tokens.typographyTitleWeight
                                     wrapMode: Text.Wrap
+                                    lineHeightMode: Text.FixedHeight
+                                    lineHeight: Tokens.typographyBodyLineHeight
                                 }
                                 Text {
                                     textFormat: Text.PlainText
@@ -157,6 +159,8 @@ Sheet {
                                     font.family: Appearance.fontFamily
                                     font.pixelSize: Tokens.typographyBodySize
                                     wrapMode: Text.Wrap
+                                    lineHeightMode: Text.FixedHeight
+                                    lineHeight: Tokens.typographyBodyLineHeight
                                 }
                             }
                         }
@@ -200,6 +204,8 @@ Sheet {
                 visible: root.topic === "others" && root.view.otherPackagesTruncated
                 width: parent.width
                 wrapMode: Text.Wrap
+                lineHeightMode: Text.FixedHeight
+                lineHeight: Tokens.typographyCaptionLineHeight
                 text: qsTr("The list was too long to show in full.")
                 color: Appearance.windowSecondary
                 font.family: Appearance.fontFamily
