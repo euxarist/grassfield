@@ -1249,8 +1249,6 @@ QtObject {
     readonly property int emojiBarHeight: emojiCellSize
     // a category button of the bar: the tool button, its hover and selected square [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/specs/clipboard.md; ADR-0045]
     readonly property int emojiBarButtonSize: controlToolButtonSize
-    // a category's glyph (clock, face, paw, cup, ball, car, light bulb, number sign, flag): the symbol grid's 16 optical size (docs/design-system.md section 10); now the regular icon button's symbol in its 28 box, one of the two icon-button sizes (UI audit of 2026-12-12, K14: it was 16 in a 28 box) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/specs/clipboard.md; ADR-0045]
-    readonly property int emojiBarGlyphSize: controlToolIconSize
 
     // the lock and login faces (docs/design-system.md section 12.16; the same Grassfield.Ui parts on both): the date and clock block's distance below the screen's top, px; on the 4 px grid; off the spacing scale (docs/design-system.md section 3), kept at 64: the nearest step (32) would move it by 32, a change of look (UI audit of 2026-12-09, T3) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.16 Lock and login; docs/specs/security.md § The lock screen's look]
     readonly property int lockTopMargin: 64
@@ -1731,8 +1729,6 @@ QtObject {
     readonly property real settingsFooterFillOpacity: opacityO05
     // the footer's + and − buttons: 24 wide each, a 1-pt divider after each; the compact icon button, one of the two icon-button sizes (UI audit of 2026-12-12, K14) [ref: docs/audits/settings-parity-2026-10-26.md § Login Items]
     readonly property int settingsFooterButtonWidth: controlToolButtonCompactSize
-    // the + and − of a list's footer, px: the optical size 16 in the footer's 24 px button (owner decision Q-49; UI audit of 2026-12-12, T1: it was 14); the compact icon button's symbol (UI audit of 2026-12-12, K14) [ref: docs/cahier-des-charges.md § 13. Décisions du propriétaire; docs/design-system.md § 10. Iconography]
-    readonly property int settingsFooterGlyphSize: controlToolIconCompactSize
     // estimate: Login Items' application list shows eight 38-tall rows in its sheet [ref: docs/audits/settings-parity-2026-10-26.md § Login Items]
     readonly property int settingsPickerListHeight: 312
     // Storage's volume card: 87.5 tall, on the 1-pt grid [ref: docs/audits/settings-parity-2026-10-26.md § Storage]
@@ -2515,14 +2511,8 @@ QtObject {
     readonly property int filesScopePillGap: 8
     // Files' search scope bar: the chosen pill: the text colour at this opacity; the pills are radio buttons whose checked state is announced, so the choice is not colour alone (R-8.4); on the opacity scale's 0.14 (opacity.o14, docs/design-system.md section 3.1), moved from 0.125: within 0.02, nothing visible [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.8 Fields and search; docs/specs/files.md § Search]
     readonly property real filesScopePillOpacity: opacityO14
-    // Files' search scope bar: the Save button's room on each side of its text, px: on the spacing scale (12, docs/design-system.md section 3) [ref: docs/cahier-des-charges.md; docs/design-system.md § 3. Space, size and density; docs/specs/files.md § Search]
-    readonly property int filesScopeButtonPadding: 12
-    // Files' search scope bar: the + button, px; on the 4 px grid; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.8 Fields and search; docs/specs/files.md § Search]
-    readonly property int filesScopeAddWidth: 32
     // Files' search scope bar: from Save to +, px; off the spacing scale (docs/design-system.md section 3), kept at 2: the nearest step (4) would move it by 2, a change of look (UI audit of 2026-12-09, T3) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.8 Fields and search; docs/specs/files.md § Search]
     readonly property int filesScopeButtonGap: 2
-    // UI audit 2026-11-05 (found with U13): Save and + on a light grey, the text colour at half the chosen pill's 12.5% so that pressed (12.5%) reads darker; they borrowed toolbar.capsuleFillOpacity, which became 0.7 of white on 2026-11-03 and turned them dark grey [ref: docs/specs/files.md § Search]
-    readonly property real filesScopeButtonOpacity: 0.06
     // Files' search scope bar: from + to the window edge, px; off the spacing scale (docs/design-system.md section 3), kept at 10: the nearest step (8) would move it by 2, a change of look (UI audit of 2026-12-09, T3) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.8 Fields and search; docs/specs/files.md § Search]
     readonly property int filesScopeTrailingInset: 10
     // a filter row of a search, px: as tall as the scope bar above it, so the search's rows line up (estimate) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.8 Fields and search; docs/specs/files.md § Search]
@@ -2591,8 +2581,6 @@ QtObject {
     readonly property int filesProgressBarHeight: 8
     // Files' copy and move progress window: the bar ends this far before the window edge, px, room for the stop button; kept from the first layout; a half pixel, off the grid at 1x [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.20 States; docs/specs/files.md § File operations]
     readonly property real filesProgressBarEnd: 33.5
-    // Files' copy and move progress window: the stop button, px (its click target is at least density.minHit); kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.7 Buttons and controls; docs/specs/files.md § File operations]
-    readonly property int filesProgressStopSize: 11
     // Files' copy and move progress window: the stop button sits this far inside the window edge, px; off the spacing scale (docs/design-system.md section 3), kept at 13.5, a half pixel off the grid at 1x: the nearest step (12) would move it by 1.5, a change of look (UI audit of 2026-12-09, T3) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.20 States; docs/specs/files.md § File operations]
     readonly property real filesProgressStopInset: 13.5
     // estimate: ms Go to Folder waits for the typed text's completions after a Return before it resolves the text as it stands [ref: docs/specs/files.md § File operations]
@@ -2690,8 +2678,6 @@ QtObject {
     readonly property int previewInfoWidth: 248
     // a row of Viewer's inspector, px: one line of body text with its leading; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.9 Sidebars and toolbars; docs/specs/preview.md § Behavior]
     readonly property int previewInfoRowHeight: 23
-    // Glance (docs/design-system.md section 13): a header glyph's disc (close, full screen), px: the close symbol (CloseGlyph, docs/design-system.md section 12.7) on a small disc; the click target is at least density.minHit round it [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.7 Buttons and controls; docs/specs/preview.md § Behavior]
-    readonly property int previewGlanceGlyphSize: 13
     // Glance (docs/design-system.md section 13): the open-with capsule in the header, px: a push button's 24 (docs/design-system.md section 12.7) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.7 Buttons and controls; docs/specs/preview.md § Behavior]
     readonly property int previewGlanceOpenButtonHeight: 24
     // Glance (docs/design-system.md section 13): the content's inset inside the Glance window, px, so a picture never touches the window's rounded edge; on the spacing scale's 4 (spacing.xs, docs/design-system.md section 3), moved from 5: one pixel [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.10 Sheets, alerts, popovers; docs/specs/preview.md § Behavior]
@@ -3627,14 +3613,10 @@ QtObject {
     readonly property int storeButtonMinWidth: 72
     // estimate: the label's inset in the button (docs/design-system.md section 12.7; the UI audit of 2026-12-09, 5.12: the grey capsule with a bold accent label was another store's button) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
     readonly property int storeButtonPadding: 14
-    // the push button's label size (docs/design-system.md section 12.7; the UI audit of 2026-12-09, 5.12: the grey capsule with a bold accent label was another store's button) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
-    readonly property int storeButtonTextSize: typographyMenuSize
     // the product page's button: the alert buttons' height, the window's main action (docs/design-system.md section 12.7; the UI audit of 2026-12-09, 5.12: the grey capsule with a bold accent label was another store's button) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
     readonly property int storeButtonLargeHeight: controlAlertButtonHeight
     // estimate: the product page's narrowest button [ref: docs/audits/store-2026-10-27/parity.md]
     readonly property int storeButtonLargeMinWidth: 80
-    // the product page's button keeps the push button's label size; its height says it is the main action (docs/design-system.md section 12.7; the UI audit of 2026-12-09, 5.12: the grey capsule with a bold accent label was another store's button) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
-    readonly property int storeButtonLargeTextSize: typographyMenuSize
     // estimate: the package rows an install or uninstall sheet shows before it scrolls [ref: docs/audits/store-2026-10-27/parity.md]
     readonly property int storeSheetListMaxRows: 8
     // estimate: one package row of that list [ref: docs/audits/store-2026-10-27/parity.md]
@@ -3804,8 +3786,6 @@ QtObject {
     readonly property int captureThumbnailEdgeMargin: 16
     // estimate: a hover button of the card (Copy, Show in Files, Move to Trash, Close), a round button over the picture's corners; now the compact icon button, one of the two icon-button sizes, so the four hover buttons cover less of the picture (UI audit of 2026-12-12, K14: it was 28 with a 16 symbol) [ref: docs/specs/capture-suite.md § 3.2 Floating thumbnail]
     readonly property int captureThumbnailButtonSize: controlToolButtonCompactSize
-    // the glyph of a floating thumbnail's hover button, px: the optical size 16 (owner decision Q-49; UI audit of 2026-12-12, T1: it was 14); the compact icon button's symbol (UI audit of 2026-12-12, K14) [ref: docs/cahier-des-charges.md § 13. Décisions du propriétaire; docs/design-system.md § 10. Iconography]
-    readonly property int captureThumbnailButtonIconSize: controlToolIconCompactSize
     // ADR-0066 D-1: cards stacked at once; a new capture pushes the oldest out
     readonly property int captureThumbnailMax: 3
     // estimate: how long the cards stay unmapped before the shell tells the helper they are gone (the acknowledgement of the shooting phase, ADR-0066 D-1): three frames at 60 Hz, so the compositor has unmapped and repainted
