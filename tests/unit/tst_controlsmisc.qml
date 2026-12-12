@@ -489,6 +489,16 @@ TestCase {
 
     // Overlay scroll bars (owner report 2026-11-02): nothing over a still view; the thumb shows while the view moves,
     // stays a moment after it stops, then fades out.
+    // A bar along a window's rounded bottom-right corner stops short of it (UI audit of 2026-12-12, O7); other bars keep the inset.
+    function test_scrollBarClearsAWindowCorner() {
+        compare(scroll.bottomPadding, Tokens.controlScrollbarInset);
+        scroll.windowCorner = true;
+        compare(scroll.bottomPadding, Tokens.controlScrollbarCornerClearance);
+        compare(scroll.topPadding, Tokens.controlScrollbarInset, "only the corner's end");
+        scroll.windowCorner = false;
+        compare(scroll.bottomPadding, Tokens.controlScrollbarInset);
+    }
+
     function test_scrollBarHidesWhileTheViewIsStill() {
         verify(scroll.visible);
         flick.contentY = 0;

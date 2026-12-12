@@ -814,6 +814,8 @@ QtObject {
     readonly property int controlScrollbarWidth: 6
     // the overlay scroll bar's thumb sits this far inside its lane, from the view's edge and from the lane's ends, so it clears the corners; the lane stays control.scrollbarWidth + 2 x inset = 10 wide (UI audit 2026-11-05 U31) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.7 Buttons and controls; docs/specs/ui.md § Controls on QtQuick.Templates]
     readonly property int controlScrollbarInset: 2
+    // how far a scroll bar that runs along a window's bottom-right corner stops short of it (UI audit of 2026-12-12, O7): the window's corner is a superellipse of radius.sheet 17 at rounding_power 2.6, 22 pt on screen, and 2 pt from the edge (the thumb's outer side, control.scrollbarInset) it cuts about 10 pt deep, so a thumb running to the lane's end was sliced by the corner [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.7 Buttons and controls; docs/specs/ui.md § Controls on QtQuick.Templates]
+    readonly property int controlScrollbarCornerClearance: 10
     // the shortest scroll bar thumb, px: density.minHit, so a long list's thumb can still be grabbed (R-5.4.3) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.7 Buttons and controls; docs/specs/ui.md § Controls on QtQuick.Templates]
     readonly property int controlScrollbarMinLength: 24
     // overlay scroll bars are hidden while the view is still and shown while it scrolls or under the pointer (owner report 2026-11-02: a half-visible bar on a still Settings sidebar) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.7 Buttons and controls; docs/specs/ui.md § Controls on QtQuick.Templates]

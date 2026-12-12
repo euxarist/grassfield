@@ -120,8 +120,13 @@ Item {
         contentHeight: Math.max(height, holder.height)
 
         // A zoomed picture shows where it is, as every scrolling view of the apps (ADR-0039 step 16).
-        ScrollBar.vertical: ScrollBar {}
-        ScrollBar.horizontal: ScrollBar {}
+        // The picture fills the window's bottom: both bars clear its rounded corners (O7).
+        ScrollBar.vertical: ScrollBar {
+            windowCorner: true
+        }
+        ScrollBar.horizontal: ScrollBar {
+            windowCorner: true
+        }
 
         Item {
             id: holder
