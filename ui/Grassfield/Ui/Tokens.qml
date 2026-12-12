@@ -1761,8 +1761,8 @@ QtObject {
     readonly property int settingsPreviewItemGap: 17
     // the lock and check mark of a Wi-Fi row, px: the optical size 16 (owner decision Q-49; UI audit of 2026-12-12, T1: it was 15) [ref: docs/cahier-des-charges.md § 13. Décisions du propriétaire; docs/design-system.md § 10. Iconography]
     readonly property int settingsWifiGlyphSize: 16
-    // the signal glyph: ink 14.5 x 10.5 (14 x 10.7 at 14) [ref: docs/audits/settings-parity-2026-10-26.md § Wi-Fi]
-    readonly property int settingsWifiSignalSize: 14
+    // the Wi-Fi rows' signal glyph, px: the optical size 16 (owner decision Q-49: symbols at 16, 20 and 24 only; it was 14) [ref: docs/cahier-des-charges.md § 13. Décisions du propriétaire; docs/design-system.md § 10. Iconography]
+    readonly property int settingsWifiSignalSize: 16
     // the spinner's right edge from the group edge, centred on the section title [ref: docs/audits/settings-parity-2026-10-26.md § Wi-Fi]
     readonly property real settingsSpinnerInset: 12.5
     // how long a requested scan shows the spinner (NetworkManager answers RequestScan at once and scans for a few seconds) [ref: docs/audits/settings-parity-2026-10-26.md § Wi-Fi]
