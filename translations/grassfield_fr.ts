@@ -10840,6 +10840,14 @@
         <translation>Texte du mémo</translation>
     </message>
     <message>
+        <source>Your first memo</source>
+        <translation>Votre premier mémo</translation>
+    </message>
+    <message>
+        <source>Type here. Memos keeps what you write.</source>
+        <translation>Écrivez ici. Mémos garde ce que vous écrivez.</translation>
+    </message>
+    <message>
         <source>Not saved: %1</source>
         <translation>Non enregistré&#xa0;: %1</translation>
     </message>
