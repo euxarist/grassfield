@@ -31,10 +31,14 @@ T.ToolButton {
     property color checkedColor: Appearance.withAlpha(Appearance.colors.fill, Appearance.fillOpacity * Tokens.materialHoverActiveFactor)
     // Icon and caption colour (a button on the destructive banner uses destructiveText).
     property color tint: Appearance.colors.text
-    property real buttonSize: Tokens.controlToolButtonSize
+    // One of the two icon-button sizes (UI audit of 2026-12-12, K14; docs/design-system.md section 12.7): the regular 28 box
+    // with a 20 symbol, or `compact`, the 24 box with a 16 symbol, for a dense row (a list footer, a notification, a playback
+    // transport). A site takes one of the two; only a toolbar group's buttons set their own width (toolbar.groupButtonWidth).
+    property bool compact: false
+    property real buttonSize: root.compact ? Tokens.controlToolButtonCompactSize : Tokens.controlToolButtonSize
     // Its width without a caption (a toolbar group's buttons are wider than tall: toolbar.groupButtonWidth).
     property real buttonWidth: root.buttonSize
-    property real glyphSize: Tokens.controlToolIconSize
+    property real glyphSize: root.compact ? Tokens.controlToolIconCompactSize : Tokens.controlToolIconSize
     // Glyphs drawn by the app (a view glyph, a theme icon): centred in the button, in `glyphColor`.
     default property alias glyph: slot.data
     // What the tooltip under the button says while the pointer rests on it: an icon-only button names itself (ADR-0039
