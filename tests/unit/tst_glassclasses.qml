@@ -211,6 +211,57 @@ TestCase {
         verify(/width: Tokens\.panelAlertWidth/.test(frame));
     }
 
+    // The shell's alerts are that one form too (UI audit of 2026-12-12, K7: shell/overlay/Dialog.qml drew its own frame and a copy
+    // of the buttons' layout): a confirmation and a notice draw AlertFrame with AlertButtons; the sheet shape (Force Quit, Share,
+    // an app's About) keeps the sheet's corner and footer, the shell's sheet form, beside Grassfield.Ui's Sheet for the apps.
+    Component {
+        id: alertButton
+        Button {}
+    }
+
+    function test_theShellsAlertsAreTheAlertFrame() {
+        const text = source("shell/overlay/Dialog.qml");
+        compare((text.match(/\bAlertFrame \{/g) ?? []).length, 1, "the alert frame");
+        compare((text.match(/\bAlertButtons \{/g) ?? []).length, 1, "the alert's buttons");
+        verify(/Material \{\s*id: sheetMaterial\s*visible: root\.sheet/.test(text), "a Material of its own for the sheet only");
+        verify(!/\bstacked\s*=/.test(text), "no copy of the buttons' stacking");
+        const component = Qt.createComponent(Qt.resolvedUrl("../../shell/overlay/Dialog.qml"));
+        compare(component.status, Component.Ready, component.errorString());
+        const dialog = createTemporaryObject(component, tc, {title: "Empty the Trash?", message: "The items are deleted.", icon: "info"});
+        verify(dialog !== null);
+        const cancel = createTemporaryObject(alertButton, null, {text: "Cancel"});
+        const empty = createTemporaryObject(alertButton, null, {text: "Empty Trash", primary: true});
+        dialog.buttons = [cancel, empty];
+        wait(50);
+        let frame = dialog.surface;
+        while (frame && frame.drawnRadius === undefined)
+            frame = frame.parent;
+        verify(frame !== null, "the surface is the alert frame's Mist");
+        compare(dialog.surface.radius, Tokens.radiusAlert);
+        compare(dialog.surface.elevation, "alert");
+        compare(dialog.width, Tokens.panelAlertWidth);
+        compare(frame.entrance, false, "the Overlay owns the entrance");
+        verify(cancel.parent.stacked !== undefined && cancel.parent === empty.parent, "the buttons are in AlertButtons");
+        verify(cancel.capsule && empty.capsule, "capsules");
+        compare(cancel.width, empty.width, "one width");
+        compare(dialog.height, frame.height, "the dialog is the frame's size");
+        const title = find(frame, it => it.text === "Empty the Trash?");
+        verify(title !== null, "the title is in the frame");
+        compare(title.mapToItem(dialog, 0, 0).x, Tokens.panelAlertTextInset, "left-aligned panel.alertTextInset from the edge");
+    }
+
+    function find(root, test) {
+        const stack = [root];
+        while (stack.length > 0) {
+            const it = stack.shift();
+            if (test(it))
+                return it;
+            for (let i = 0; i < it.children.length; i++)
+                stack.push(it.children[i]);
+        }
+        return null;
+    }
+
     function tailPath(item) {
         const stack = [item];
         while (stack.length > 0) {
