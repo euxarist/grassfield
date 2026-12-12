@@ -105,8 +105,8 @@ namespace {
     constexpr double kBar = 32;
 } // namespace
 
-TEST(WindowRim, ItsTokensAreMacOs27sRim) {
-    // 1 pt of white at 0.10 on the key window, 0.08 on the others (Appearance Dark release captures).
+TEST(WindowRim, ItsTokensAreTheDarkRim) {
+    // 1 pt of white at 0.10 on the key window, 0.08 on the others (window.rimDark*).
     EXPECT_EQ(gf::theme::tokens::kWindowRimDarkWidth, 1);
     EXPECT_DOUBLE_EQ(gf::theme::tokens::kWindowRimDarkActiveOpacity, 0.10);
     EXPECT_DOUBLE_EQ(gf::theme::tokens::kWindowRimDarkInactiveOpacity, 0.08);
@@ -199,7 +199,7 @@ TEST(WindowRim, ItIsOnePointInWholeDevicePixelsAsHyprlandsBorder) {
     EXPECT_EQ(gf::rim::widthPx(1, 0.F), 0);
 }
 
-TEST(WindowRim, ItKeepsMacOs27sLightPerPointAtEveryScale) {
+TEST(WindowRim, ItKeepsTheLightPerPointAtEveryScale) {
     for (const float s : kScales) {
         for (const double perPt : {0.10, 0.08}) {
             const double px = gf::rim::pixelOpacity(perPt, 1, s);
