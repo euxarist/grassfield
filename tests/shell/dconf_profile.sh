@@ -42,8 +42,8 @@ desc="the dconf pointer is the session's default, the one cursor.lua gives the c
 check bash -c 'grep -q "^local DEFAULT_THEME = \"grassfield-cursors\"" "$1" && grep -q "or 24$" "$1"' _ "$root/config/hypr/grassfield/cursor.lua"
 desc="with the profile, other keys still come from the user database and stay writable"
 check test "$(g "$tmp/profile" get $KEY color-scheme)" = "'prefer-dark'" -a "$(g "$tmp/profile" writable $KEY color-scheme)" = true
-desc="with the profile, the GTK font defaults are Inter 10, grayscale and slight"
-check test "$(g "$tmp/profile" get $KEY font-name)" = "'Inter 10'" -a "$(g "$tmp/profile" get $KEY document-font-name)" = "'Inter 10'" \
+desc="with the profile, the GTK font defaults are Inter 9.75 (13 px, typography.bodySize), grayscale and slight"
+check test "$(g "$tmp/profile" get $KEY font-name)" = "'Inter 9.75'" -a "$(g "$tmp/profile" get $KEY document-font-name)" = "'Inter 9.75'" \
   -a "$(g "$tmp/profile" get $KEY font-antialiasing)" = "'grayscale'" -a "$(g "$tmp/profile" get $KEY font-hinting)" = "'slight'"
 WM=org.gnome.desktop.wm.preferences
 desc="with the profile, the window buttons are close, minimize, zoom on the left (ADR-0002), locked (ADR-0015 amendment 2026-12-09)"

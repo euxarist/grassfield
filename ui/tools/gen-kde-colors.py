@@ -16,7 +16,8 @@ offers them.
 
 Colours (the roles of the generated GTK themes and of the plugin's palette, gen-gtk-themes.py palette(), so that a KDE app shows
 one palette under the Grassfield title bar):
-  Window        the appearance's groupFill; alternate rows the fill colour laid on it at files.stripeOpacity (Files' stripes)
+  Window        windowBackground, the Grassfield apps' window ground (owner decision Q-48; UI audit of 2026-12-12, C4); alternate
+                rows the fill colour laid on it at files.stripeOpacity (Files' stripes)
   View          windowBackground; alternate rows the same stripe (the plugin's AlternateBase)
   Button        the control fill over the window (Button.qml), alternate alike
   Selection     the selection pair (the light accent and its text colour; color.selectionDark in the dark appearance), every

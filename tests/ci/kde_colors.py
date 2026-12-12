@@ -74,7 +74,8 @@ for title, name, dark, hc, groups in gen.schemes(tokens):
     col = {s: {k: hexof(ini[s][k]) for k in KEYS} for s in SETS}
     a = color["dark" if dark else "light"]
     text_c = v(a["text"]).upper()
-    view, window = v(a["windowBackground"]).upper(), v(a["groupFill"]).upper()
+    # Owner decision Q-48 (UI audit of 2026-12-12, C4): the window ground is the Grassfield apps' windowBackground, as the views.
+    view, window = v(a["windowBackground"]).upper(), v(a["windowBackground"]).upper()
     if dark:
         sel, sel_text = v(color["selectionDark"][name]), v(color["selectionDark"][name + "Text"])
     elif name == "multicolor":
@@ -86,7 +87,7 @@ for title, name, dark, hc, groups in gen.schemes(tokens):
     check(col["Colors:View"]["BackgroundNormal"] == view and col["Colors:Window"]["BackgroundNormal"] == window
           and col["Colors:Tooltip"]["BackgroundNormal"] == view and col["Colors:Header"]["BackgroundNormal"] == title_bar
           and col["Colors:Header][Inactive"]["BackgroundNormal"] == title_bar,
-          f"{title}: grounds from the tokens (view windowBackground, window groupFill, header titlebar.background)")
+          f"{title}: grounds from the tokens (view and window windowBackground, header titlebar.background)")
     check(col["Colors:Selection"]["BackgroundNormal"] == sel.upper()
           and all(col["Colors:Selection"][k] == sel_text.upper() for k in gen.FOREGROUNDS),
           f"{title}: the selection pair of Accent.js, every text role on it in the selection's text colour")
