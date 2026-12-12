@@ -105,24 +105,12 @@ Sheet {
                         }
                     }
 
-                    Row {
-                        anchors.centerIn: parent
+                    // The shared StateMessage, busy while the network is searched (UI audit of 2026-12-12, K8).
+                    StateMessage {
+                        anchors.fill: parent
                         visible: list.count === 0
-                        spacing: Tokens.spacingSm
-
-                        Spinner {
-                            visible: !root.answered
-                            anchors.verticalCenter: parent.verticalCenter
-                        }
-
-                        Text {
-                            textFormat: Text.PlainText
-                            anchors.verticalCenter: parent.verticalCenter
-                            text: root.answered ? qsTr("No printers were found on your network.") : qsTr("Looking for printers…")
-                            color: Appearance.windowSecondary
-                            font.family: Appearance.fontFamily
-                            font.pixelSize: Tokens.typographyBodySize
-                        }
+                        busy: !root.answered
+                        text: root.answered ? qsTr("No printers were found on your network.") : qsTr("Looking for printers…")
                     }
                 }
             }

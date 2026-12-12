@@ -129,14 +129,11 @@ Sheet {
                         }
                     }
 
-                    Text {
-                        textFormat: Text.PlainText
-                        anchors.centerIn: parent
+                    // The shared StateMessage (UI audit of 2026-12-12, K8).
+                    StateMessage {
+                        anchors.fill: parent
                         visible: list.count === 0
                         text: qsTr("No applications")
-                        color: Appearance.windowSecondary
-                        font.family: Appearance.fontFamily
-                        font.pixelSize: Tokens.typographyBodySize
                     }
                 }
             }

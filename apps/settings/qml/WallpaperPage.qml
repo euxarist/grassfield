@@ -1241,17 +1241,12 @@ SettingsPage {
             readonly property var drawn: root.pictures.slice(0, picturesSection.grid.shown)
             onDrawnChanged: root.requestThumbs(picturesSection.drawn)
 
-            Text {
+            // A leading StateMessage under the section's title (UI audit of 2026-12-12, K8).
+            StateMessage {
                 visible: root.pictures.length === 0
                 width: parent.width
-                textFormat: Text.PlainText
-                wrapMode: Text.Wrap
+                leading: true
                 text: qsTr("No pictures were found in the Pictures folder.")
-                color: Appearance.windowSecondary
-                font.family: Appearance.fontFamily
-                font.pixelSize: Tokens.typographyCaptionSize
-                Accessible.role: Accessible.StaticText
-                Accessible.name: text
             }
         }
 
