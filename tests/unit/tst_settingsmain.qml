@@ -251,9 +251,8 @@ TestCase {
         t.win.requestActivate();
         tryVerify(() => t.win.active, 2000);
         wait(50);
-        const fillOf = () => find(t.win.contentItem, i => String(i).indexOf("QQuickRectangle") === 0 && i.visible
-                                  && (Qt.colorEqual(i.color, Appearance.colors.selection)
-                                      || Qt.colorEqual(i.color, Appearance.colors.inactiveSelection)));
+        // The selected row's plate: the one sidebar row (SidebarRow, UI audit of 2026-12-12, K1).
+        const fillOf = () => find(t.win.contentItem, i => i.objectName === "sidebarSelection" && i.visible && i.selected);
         let fill = fillOf();
         verify(fill !== null, "the selected row's fill");
         verify(Qt.colorEqual(fill.color, Appearance.colors.selection), "key: the accent");

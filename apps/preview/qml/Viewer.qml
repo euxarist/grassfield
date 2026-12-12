@@ -897,7 +897,7 @@ Window {
                         // A file name may contain line breaks: keep one line, shown as the return symbol.
                         text: DisplayName.text(row.modelData.name)
                         verticalAlignment: Text.AlignVCenter
-                        color: row.selected && viewerWin.keyLook ? Appearance.colors.selectionText : Appearance.colors.text
+                        color: plate.textColor
                         font.family: Appearance.fontFamily
                         font.pixelSize: fileList.compact ? Tokens.typographyBodySize : Tokens.typographyCaptionSize
                     }
