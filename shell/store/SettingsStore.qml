@@ -347,8 +347,8 @@ Scope {
     readonly property int dockSize: read("dock.size")
     // Screen edge of the Dock (Settings > Position on screen).
     readonly property string dockPosition: read("dock.position")
-    // The Dock's form (cahier des charges R-4.2.6, Settings > Desktop & Dock > Dock form): "horizon" (the default) or "shelf";
-    // the same on every display. There is no magnification (R-4.2.1): a file that still holds dock.magnification or
+    // The Dock's form (cahier des charges R-4.2.6, Settings > Desktop & Dock > Dock form): "horizon" (the default), "shelf" or
+    // "open" (Open air, Q-58); the same on every display. There is no magnification (R-4.2.1): a file that still holds dock.magnification or
     // dock.magnificationEnabled keeps them, unread.
     readonly property string dockForm: read("dock.form")
     readonly property bool dockAutohide: read("dock.autohide")

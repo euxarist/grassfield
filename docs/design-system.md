@@ -453,13 +453,18 @@ Unified toolbar 52 px, title Inter 15/600, sidebar edge to edge in `sidebarFill`
 - Tokens: `window.capsule*`, `window.closeColor`, `window.minimizeColor`, `window.zoomColor`.
 
 ### 12.4 Dock (R-4.2)
-Two forms, chosen live in Settings › Desktop and Dock › Dock form (`dock.form`: `horizon` default, `shelf`).
+Three forms, chosen live in Settings › Desktop and Dock › Dock form (`dock.form`: `horizon` default, `shelf`, `open`).
 - **Horizon line** (default): no shelf. Icons rest on a 2 px line (`dock.lineThickness`, 88 % of the ground colour). Under an
   open app the line thickens to 4 px over a length that tells the window count: one window 25 % of the icon width, two
   50 %, three or more 70 % (`dock.indicatorOne/Two/Many`). A 1 px separator before Downloads and Trash.
 - **Mist shelf**: a Mist shelf, radius 24, grain and rim, same lines under the icons.
-- **Hover**: the name and window count as a tooltip; Horizon line raises a Mist veil behind the icon (inset 14, radius 24,
-  60 %); Mist shelf lifts the icon 3 px.
+- **Open air** (owner decision Q-58, "completely transparent"): nothing under the icons, neither shelf nor long line. The
+  icons stand on the wallpaper with their 4 px lines alone under the open apps (same lengths, same ink: the ground colour
+  with the better worst-case contrast over the strip under them, 3:1 or more, A2) and the 1 px separator. It is not a
+  material: no new transparency, Highland Mist stays the only translucent one. Nothing else changes: the icons' tone follows
+  the wallpaper under them as with the Horizon line.
+- **Hover**: the name and window count as a tooltip; Horizon line and Open air raise a Mist veil behind the icon (inset 14,
+  radius 24, 60 %); Mist shelf lifts the icon 3 px.
 - **States**: launching = pale line (40 %) pulsing; minimized-only = pale line (45 %); attention = veil pulsing three times
   then a static plate; badges (counter) top right; progress bar under the icon.
 - **Folders**: open in a Mist panel, grid or list. No fan, no pile.

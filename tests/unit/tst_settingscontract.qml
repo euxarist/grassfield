@@ -69,10 +69,10 @@ TestCase {
         compare(file.version, SettingsContract.VERSION);
     }
 
-    // The Dock's form (cahier des charges R-4.2.6): the Horizon line or the Mist shelf, and the schema's default is the token's
+    // The Dock's form (cahier des charges R-4.2.6): the Horizon line, the Mist shelf or Open air (Q-58), and the schema's default is the token's
     // (ui/tokens/tokens.json dock.form).
     function test_dockFormDefaultIsTheToken() {
-        compare(SettingsContract.RULES["dock.form"], {type: "enum", values: ["horizon", "shelf"]});
+        compare(SettingsContract.RULES["dock.form"], {type: "enum", values: ["horizon", "shelf", "open"]});
         compare(SettingsContract.DEFAULTS["dock.form"], readJson("../../ui/tokens/tokens.json").dock.form.value);
     }
 

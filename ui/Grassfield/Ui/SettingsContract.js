@@ -374,7 +374,7 @@ const RULES = {
     "accessibility.visualAlert": {"type": "boolean"},
     "dock.size": {"type": "integer", "min": 32, "max": 96},
     "dock.position": {"type": "enum", "values": ["left", "bottom", "right"]},
-    "dock.form": {"type": "enum", "values": ["horizon", "shelf"]},
+    "dock.form": {"type": "enum", "values": ["horizon", "shelf", "open"]},
     "dock.autohide": {"type": "boolean"},
     "dock.showRecents": {"type": "boolean"},
     "dock.folders": {"type": "pathList"},

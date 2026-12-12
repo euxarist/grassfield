@@ -6,7 +6,7 @@ import qs.dock
 import qs.platform
 import qs.services
 
-// The real Dock (shell/dock/Dock.qml, staged by tests/shell/dock_forms.sh with a PanelWindow stand-in), offscreen, in its two forms
+// The real Dock (shell/dock/Dock.qml, staged by tests/shell/dock_forms.sh with a PanelWindow stand-in), offscreen, in its three forms
 // (cahier des charges R-4.2.1 to R-4.2.6; docs/design-system.md section 12.4):
 //   - the horizon line by default: the shelf is not drawn (Material.surfaceVisible false) and blurs nothing; the line runs along the
 //     whole Dock, its middle dock.indicatorGap + half the thick line below the icons;
@@ -15,6 +15,7 @@ import qs.services
 //   - a hovered icon raises the Mist veil behind it (the Dock then blurs under the veil only);
 //   - the Mist shelf (Settings dock.form "shelf", live): the shelf is drawn as Highland Mist, the long line goes, a hovered icon
 //     rises dock.shelfLift and no veil shows;
+//   - open air (dock.form "open", live; Q-58): neither shelf nor long line, and a hovered icon raises the veil and stays still;
 //   - a tile carries its own kind's items only (one icon per tile, no capture outside a minimized tile);
 //   - Remove from Dock (docs/design-system.md section 8): the icon dissolves into Mist where it was let go, in motion.normal, the
 //     removal sound with it; it neither moves nor grows; under Reduce Motion a fade within motion.reducedMax, no veil; then it
@@ -267,6 +268,37 @@ ShellRoot {
                 const captures = root.find(t, c => c.captureSource !== undefined, []);
                 root.check("no capture in a " + t.modelData.kind + " tile", captures.length === 0);
             }
+            Settings.setDockForm("open");
+            openSettle.start();
+        }
+    }
+
+    // ---- open air (Q-58) ----
+    Timer {
+        id: openSettle
+        interval: 300
+        onTriggered: {
+            const w = root.win;
+            root.check("open air follows the setting live (" + w.form + ")", w.form === "open");
+            const shelf = root.named("dockShelf")[0];
+            root.check("open air draws no shelf", shelf && !shelf.surfaceVisible && !shelf.blurActive);
+            const line = root.named("dockHorizon")[0];
+            root.check("and no long line", line && !line.visible);
+            root.hoverTile.hoverHeld = true;
+            openVeilSettle.start();
+        }
+    }
+
+    Timer {
+        id: openVeilSettle
+        interval: 400
+        onTriggered: {
+            const w = root.win;
+            const veil = root.find(root.hoverTile, c => c.objectName === "dockVeil", [])[0];
+            root.check("in open air the veil rises behind the hovered icon", veil !== undefined && veil.visible && veil.mist && veil.mistClass === "dock");
+            root.check("the Dock blurs under that veil only", w.veilItem !== null);
+            root.check("open air keeps the icon still", root.hoverTile.hoverLift === 0);
+            root.hoverTile.hoverHeld = false;
             Settings.setDockForm("horizon");
             root.dissolveStage(false);
         }

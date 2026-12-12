@@ -40,6 +40,7 @@ ShellRoot {
         // The Dock's form (R-4.2.6): an unknown form reads as the Horizon line.
         ["dock.form", "shelf", () => Settings.dockForm === "shelf"],
         ["dock.form", "round", () => Settings.dockForm === "horizon"],
+        ["dock.form", "open", () => Settings.dockForm === "open"],
         ["dock.form", "shelf", () => Settings.dockForm === "shelf"],
         // The retired magnification (R-4.2.1) as an older file holds it: nothing reads it, and every key after it still applies
         // from a file that keeps it to the end.
