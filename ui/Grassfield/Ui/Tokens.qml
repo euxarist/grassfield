@@ -1779,8 +1779,8 @@ QtObject {
     readonly property int settingsWifiRescanMs: 30000
     // an empty list's group (VPN: No VPN configurations): 36 tall, the text centred in the secondary colour [ref: docs/audits/settings-parity-2026-10-26.md § Network and VPN]
     readonly property int settingsEmptyListHeight: 36
-    // the glyph of a list row's end button, the (i) and the (...) alike: the symbol grid's 20 optical size (docs/design-system.md section 10), in a hit target of density.minHit (R-5.4.3; the UI audit of 2026-12-09, 5.10: the buttons were 17 to 22 and their glyphs two sizes) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
-    readonly property int settingsInfoSize: 20
+    // the glyph of a list row's end button, the (i) and the (...) alike: the symbol grid's 20 optical size (docs/design-system.md section 10), in a hit target of density.minHit (R-5.4.3; the UI audit of 2026-12-09, 5.10: the buttons were 17 to 22 and their glyphs two sizes); now the compact icon button's symbol, the row buttons being compact icon buttons in the 38 row (UI audit of 2026-12-12, K14: 20 in a 24 box was a third size) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
+    readonly property int settingsInfoSize: controlToolIconCompactSize
     // estimate: the red count of available updates on the sidebar's General row and General's Software Update row (U19), a capsule at the 11-pt caption size [ref: docs/specs/updates.md § Functional requirements; ADR-0033]
     readonly property int settingsCountBadgeSize: 16
     // the charts' first row: the segmented control 10 from the edges and the top, the status under it (baseline 55), 68 tall [ref: docs/audits/settings-parity-2026-10-26.md § Battery]

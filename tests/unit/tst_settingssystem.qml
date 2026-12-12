@@ -1165,7 +1165,8 @@ TestCase {
     // The ring a row or a button draws for its focus: a FocusRing (a row's is in its background, SettingsRow), or the row's own
     // outline.
     function ringOf(item) {
-        const queue = item.background ? [item.background] : item.children.slice();
+        // A shared button (ToolButton) draws its ring beside its background, not in it.
+        const queue = item.background && item.glyphColor === undefined ? [item.background] : item.children.slice();
         while (queue.length > 0) {
             const c = queue.shift();
             if (c.border !== undefined && c.border.color === Appearance.focusRingColor && c.color.a === 0)
@@ -1193,9 +1194,10 @@ TestCase {
         for (const item of [host.network, host.device, host.info]) {
             const ring = ringOf(item);
             verify(ring, item.toString());
-            // A click focuses it without the ring (a control's visualFocus).
+            // A click focuses it without the ring (a control's visualFocus); the (i) button, a ToolButton, does not take the focus
+            // from a click at all (UI audit of 2026-12-12, K3).
             mouseClick(item, 5, item.height / 2);
-            verify(item.activeFocus, item.toString());
+            verify(item.activeFocus || item.focusPolicy === Qt.TabFocus, item.toString());
             verify(!item.visualFocus, item.toString());
             verify(!ringShown(ring), item.toString());
             // Tab away and back: the keyboard's focus shows it.
@@ -1205,9 +1207,11 @@ TestCase {
             item.forceActiveFocus(Qt.TabFocusReason);
             verify(item.visualFocus, item.toString());
             verify(ringShown(ring), item.toString());
-            // A click on the focused item takes it away again.
-            mouseClick(item, 5, item.height / 2);
-            verify(!ringShown(ring), item.toString());
+            // A click on the focused item takes it away again (a row; a ToolButton keeps the keyboard's focus it holds).
+            if (item.focusPolicy !== Qt.TabFocus) {
+                mouseClick(item, 5, item.height / 2);
+                verify(!ringShown(ring), item.toString());
+            }
             testCase.forceActiveFocus();
         }
         // The (…) button: its menu takes the keyboard and hands it back as the menu was opened.
