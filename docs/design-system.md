@@ -638,6 +638,10 @@ Reduce Motion). A target that does not take the drag over it shows the ring in t
 its corner (`drop.markSize`, `drop.markStroke`): a refusal is a shape, not only a missing highlight (R-8.4). A drop target is
 never drawn in the keyboard focus colour. A target that opens under a resting drag (a Files tab, folder or sidebar place)
 opens after the one spring delay, `drop.springDelay` 500 ms (`files.springDelay` refers to it). (UI audit 10.6.)
+**Everywhere** (the finish plan of 2026-12-12, J5): Files' tabs (their pill), Settings' wallpaper preview and a memo's writing
+area wear it too. A DropArea that is not a target the ring can wear (the insertion slot between Files' tabs, a whole window, the
+bare desktop whose folders wear it) says why above it (`// drop-ring-exempt: <reason>`); `tests/ci/drop_rings.py` (run by
+`just check-literals`) fails on any other DropArea in a file without a `DropRing`.
 
 ### 12.20 States
 `StateMessage` (Grassfield.Ui) is the one form for empty, loading, failed, missing-service and offline views: an optional
