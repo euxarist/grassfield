@@ -678,8 +678,10 @@ shell no longer relies on that alone:
   requester's; no control, no focus: a press on it reaches the backdrop, which ends the linger, and the keys stay on the
   sink; blurred like the sheet), only while the sink lingers (not over a held request's sheet). The sheet's blur region follows
   the sheet's entrance scale and is asked for from half its entrance fade (owner decision Q-47; UI audit of 2026-12-12, C3,
-  O6), as every Mist surface that fades; the polkit and the secret sheets alike. Cut texts in the sheets, the notices and the
-  lock's name line are `ElidedText` (the whole text in a tooltip, R-8.5; T11); their titles are at the title weight (T5). The window's `visible`
+  O6), as every Mist surface that fades; the polkit and the secret sheets alike. Cut texts in the sheets and the notices are
+  `ElidedText` (the whole text in a tooltip, R-8.5; T11); the lock's message stays a plain `Text` cut with an ellipsis, its whole
+  text its accessible name (the lock draws the dark palette only and `ElidedText`'s tooltip follows the user's appearance,
+  `tests/security/lock_palette.py`); their titles are at the title weight (T5). The window's `visible`
   and `takesKeys` read the base state only (`requestOpen`, `locked`, the hold, `sinkingKeys`), and `arrive` starts the
   linger from it too: through an intermediate binding (`shown`, `lingering`) a change could be read before that binding saw
   it, so the window went unmapped for a moment (a hidden PanelWindow is destroyed and made again, the compositor giving the
