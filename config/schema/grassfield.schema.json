@@ -148,10 +148,11 @@
           "type": "string",
           "enum": [
             "horizon",
-            "shelf"
+            "shelf",
+            "open"
           ],
           "default": "horizon",
-          "description": "The Dock's form (cahier des charges R-4.2.6; docs/design-system.md section 12.4; Settings > Desktop & Dock > Dock form, applied live; one form for every display, not a per-display field): `horizon`, the Horizon line (the default, the token `dock.form`): no shelf, the icons rest on a 2 px line that thickens under the open apps; `shelf`, the Mist shelf: a rounded shelf of Highland Mist under the same lines. Any other stored value reads as `horizon`."
+          "description": "The Dock's form (cahier des charges R-4.2.6; docs/design-system.md section 12.4; Settings > Desktop & Dock > Dock form, applied live; one form for every display, not a per-display field): `horizon`, the Horizon line (the default, the token `dock.form`): no shelf, the icons rest on a 2 px line that thickens under the open apps; `shelf`, the Mist shelf: a rounded shelf of Highland Mist under the same lines; `open`, Open air (owner decision Q-58): nothing under the icons, neither shelf nor long line, the same thick lines alone under the open apps and the Mist veil behind a hovered icon. Any other stored value reads as `horizon`."
         },
         "magnification": {
           "description": "Retired with the Dock's magnification (cahier des charges R-4.2.1: no magnification, not even as an option; lot 3 of ADR-0068). Not a setting: no default, read by nothing, never written. Named here only so that a file written by an earlier version still validates; such a file keeps it as it is and loads every other key.",

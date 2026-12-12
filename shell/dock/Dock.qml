@@ -861,7 +861,7 @@ Scope {
             return w ? String(w.sizeNow) : "";
         }
 
-        // The Dock's form, "horizon" or "shelf" (R-4.2.6), through the settings (fixtures only), like autohide.
+        // The Dock's form, "horizon", "shelf" or "open" (R-4.2.6), through the settings (fixtures only), like autohide.
         function form(name: string): void {
             if (!VisualFixtures.active)
                 return;
@@ -1012,8 +1012,8 @@ Scope {
             // Position on screen (Settings > Position on screen): the window is anchored to this edge. "main" is the direction along
             // the Dock, "cross" the one away from the screen edge (Geometry.js: one formula for the three edges).
             readonly property string edge: cfg.position
-            // The Dock's form (Settings > Desktop and Dock > Dock form, live; R-4.2.6): "horizon" (no shelf, the icons on a line) or
-            // "shelf" (a Mist shelf).
+            // The Dock's form (Settings > Desktop and Dock > Dock form, live; R-4.2.6): "horizon" (no shelf, the icons on a line),
+            // "shelf" (a Mist shelf) or "open" (open air, Q-58: nothing under the icons but their own lines).
             readonly property string form: Indicators.form(Settings.dockForm)
             readonly property bool vertical: Geometry.isVertical(edge)
             readonly property var outDir: Geometry.outward(edge)
@@ -1251,7 +1251,7 @@ Scope {
             readonly property var baseCenters: Geometry.centersFor(widths, Tokens.dockSpacing, (mainTotal - baseTotal) / 2)
 
             readonly property bool pointerActive: areaHover.hovered || (isDockScreen && root.testPointerX >= 0)
-            // What the icons stand on (R7-REQ-13, ADR-0014): with the horizon line nothing is drawn under them and the Mist shelf is translucent, so their tone is the
+            // What the icons stand on (R7-REQ-13, ADR-0014): with the horizon line and in open air nothing is drawn under them and the Mist shelf is translucent, so their tone is the
             // wallpaper's under the Dock (through the Mist with the shelf), not the system appearance's.
             // The shelf's RESTING strip on the output (output px, centred along the edge: no drag or gap, so a hover frame does not re-measure it), the effective
             // luminance of the surface over the wallpaper there with the alpha the Dock really draws (win.tintAlpha: none with the horizon line, the Mist density with the shelf; opaque under Reduce Transparency, raised under
@@ -1276,7 +1276,7 @@ Scope {
             // with auto-hide (no reserved zone, DockModel.reservedHeight; the shelf slides over windows) and in full screen a window may be, and the wallpaper says nothing about it.
             // Then the only known backdrop is the bare-output one (Appearance.backdrops: no window on the workspace), else -1 and the icons follow the system appearance. With the
             // reserved zone a floating window can still overlap the shelf for a moment: its tone is not read (the Mist blurs it), a documented limit (ui.md).
-            // What lies under the icons: the wallpaper alone with the horizon line (nothing is drawn), the Mist at its dock density with the shelf.
+            // What lies under the icons: the wallpaper alone with the horizon line and in open air (nothing is drawn), the Mist at its dock density with the shelf.
             readonly property real tintAlpha: form === "shelf" ? Appearance.mistAlpha("dock", Appearance.effectiveTransparency, win.screen ? win.screen.name : "", win.shelfStrip) : 0
             readonly property bool wallpaperOnly: !autohide && !fullscreen
             readonly property var wallpaperStrip: win.screen && win.wallpaperOnly ? Backdrop.wallpaperUnder(win.screen.name, win.shelfStrip) : null
@@ -1305,7 +1305,7 @@ Scope {
                 }
             }
             // The luminance span of what lies under a strip as the Dock draws it: the wallpaper's span there (Backdrop.wallpaperUnder: the grid cells
-            // under it) with the horizon line, each end seen through the Mist (win.tintAlpha) with the shelf; null when the wallpaper is not what lies
+            // under it) with the horizon line and in open air, each end seen through the Mist (win.tintAlpha) with the shelf; null when the wallpaper is not what lies
             // there (auto-hide, full screen) or is not measured (a video, a picture without statistics).
             function spanUnder(strip: rect): var {
                 const r = win.screen && win.wallpaperOnly ? Backdrop.wallpaperUnder(win.screen.name, strip) : null;
@@ -1566,8 +1566,8 @@ Scope {
             // Only the dock itself (or the reveal strip while hidden) takes input.
             // qmllint disable missing-type
             mask: win.reveal ? hitMask : emptyMask
-            // Blur under the Mist: the shelf, or with the horizon line the veil behind a hovered icon while it shows.
-            BackgroundEffect.blurRegion: !win.reveal ? null : (shelf.blurActive ? blurRegion : (win.form === "horizon" && win.veilItem && win.veilItem.blurActive ? veilRegion : null))
+            // Blur under the Mist: the shelf, or with the horizon line and in open air the veil behind a hovered icon while it shows.
+            BackgroundEffect.blurRegion: !win.reveal ? null : (shelf.blurActive ? blurRegion : (Indicators.hasVeil(win.form) && win.veilItem && win.veilItem.blurActive ? veilRegion : null))
             // qmllint enable missing-type
 
             Region {
@@ -1779,8 +1779,9 @@ Scope {
                     height: r.h
                     opacity: Appearance.reduceMotion ? AutoHide.ease(win.hideMachine.visible) : 1
                     radius: Tokens.radiusDock
-                    // The Mist shelf (R-4.2.6): Highland Mist at the dock class, its grain, dew rim and matt edge. With the horizon line the
-                    // shelf is not drawn at all: it only lays the tiles out (Material.surfaceVisible), and the line below carries the Dock.
+                    // The Mist shelf (R-4.2.6): Highland Mist at the dock class, its grain, dew rim and matt edge. With the horizon line and
+                    // in open air the shelf is not drawn at all: it only lays the tiles out (Material.surfaceVisible); the line below carries
+                    // the horizon-line Dock, and in open air the icons and their own lines stand on the wallpaper alone.
                     mistClass: "dock"
                     surfaceVisible: win.form === "shelf"
 
@@ -1848,7 +1849,7 @@ Scope {
                         id: horizonLine
                         objectName: "dockHorizon"
                         readonly property var r: Indicators.horizonRect(win.edge, shelf.width, shelf.height, Tokens.dockPadding, win.iconSize, win.lineMiddle, Tokens.dockLineThickness)
-                        visible: win.form === "horizon"
+                        visible: Indicators.hasHorizonLine(win.form)
                         x: r.x
                         y: r.y
                         width: r.w
@@ -2162,7 +2163,7 @@ Scope {
                                 // The veil (the horizon line form, R-4.2.1): Highland Mist rising behind the hovered icon, the icon inset
                                 // dock.veilInset / 2 in it, dock.veilRadius round, at dock.veilOpacity; it fades in and out on motion.fast
                                 // (Reduce Motion: at most motion.reducedMax). Created only while it shows; the Dock blurs under it (win.veilItem).
-                                readonly property bool veilWanted: win.form === "horizon" && hoverHeld && !dragging && !isSeparator && !Popups.active && win.dragFrom < 0
+                                readonly property bool veilWanted: Indicators.hasVeil(win.form) && hoverHeld && !dragging && !isSeparator && !Popups.active && win.dragFrom < 0
                                 onVeilWantedChanged: {
                                     if (veilWanted && veilLoader.item)
                                         win.veilItem = veilLoader.item;

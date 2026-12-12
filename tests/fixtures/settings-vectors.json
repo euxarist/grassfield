@@ -103,6 +103,7 @@
     {"name": "dock position left", "path": "dock.position", "stored": "left", "read": "left", "valid": true},
     {"name": "dock form shelf", "path": "dock.form", "stored": "shelf", "read": "shelf", "valid": true},
     {"name": "dock form horizon", "path": "dock.form", "stored": "horizon", "read": "horizon", "valid": true},
+    {"name": "dock form open air (Q-58)", "path": "dock.form", "stored": "open", "read": "open", "valid": true},
     {"name": "dock form absent is the horizon line", "path": "dock.form", "absent": true, "default": true},
     {"name": "dock form unknown is the default", "path": "dock.form", "stored": "glass", "default": true, "valid": false},
     {"name": "dock form in another case is the default", "path": "dock.form", "stored": "Shelf", "default": true, "valid": false},

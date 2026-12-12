@@ -143,13 +143,16 @@ TestCase {
         const form = named(t.page.contentItem, "Dock form");
         verify(form, "the Dock form pop-up");
         verify(form.inline);
-        compare(form.model.map(m => m.id), ["horizon", "shelf"]);
-        compare(form.model.map(m => m.text), ["Horizon line", "Mist shelf"]);
+        compare(form.model.map(m => m.id), ["horizon", "shelf", "open"]);
+        compare(form.model.map(m => m.text), ["Horizon line", "Mist shelf", "Open air"]);
         compare(form.value, "horizon", "the Horizon line by default (the token dock.form)");
         compare(form.value, SettingsContract.DEFAULTS["dock.form"]);
         form.picked("shelf");
         compare(last(t.store), {"dock.form": "shelf"});
         compare(form.value, "shelf", "the pop-up shows the stored form");
+        form.picked("open");
+        compare(last(t.store), {"dock.form": "open"}, "Open air (Q-58)");
+        compare(form.value, "open");
         // Above the Size slider, under the Dock caption, and not in the group whose rows follow the display chosen.
         const size = named(t.page.contentItem, "Size");
         verify(form.mapToItem(t.page.contentItem, 0, 0).y < size.mapToItem(t.page.contentItem, 0, 0).y, "the form comes first");

@@ -4918,6 +4918,10 @@
         <translation>Étagère en Brume</translation>
     </message>
     <message>
+        <source>Open air</source>
+        <translation>Plein air</translation>
+    </message>
+    <message>
         <source>Size, Position and Automatically hide apply to %1 only.</source>
         <translation>La taille, la position et le masquage automatique ne s’appliquent qu’à %1.</translation>
     </message>

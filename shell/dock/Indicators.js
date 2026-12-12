@@ -5,11 +5,23 @@
 //
 // Horizon line (the default form): no shelf is drawn; the icons rest on a `dock.lineThickness` line along the whole Dock, and
 // under an open app the line thickens to `dock.indicatorThickness` over a share of the icon's width that says how many windows
-// it has. Mist shelf: a Mist shelf with the same thick lines under the icons, without the long line. Never a dot.
+// it has. Mist shelf: a Mist shelf with the same thick lines under the icons, without the long line. Open air (owner decision
+// Q-58): nothing is drawn under the icons, neither shelf nor long line; the same thick lines stand alone under the open apps and
+// the hovered icon raises the same veil as with the horizon line. Never a dot.
 
-// "horizon" or "shelf"; anything else reads as the default, the horizon line.
+// "horizon", "shelf" or "open"; anything else reads as the default, the horizon line.
 function form(value) {
-    return value === "shelf" ? "shelf" : "horizon";
+    return value === "shelf" || value === "open" ? value : "horizon";
+}
+
+// Does a hovered icon raise the Mist veil behind it? With the horizon line and in open air (R-4.2.1); the shelf lifts it instead.
+function hasVeil(formName) {
+    return formName === "horizon" || formName === "open";
+}
+
+// Is the long horizon line drawn along the Dock? With the horizon line only: it is that form.
+function hasHorizonLine(formName) {
+    return formName === "horizon";
 }
 
 // What an app's line says. windows: its windows, minimized ones included; minimized: how many of them are minimized;
@@ -137,8 +149,8 @@ function dissolvePlan(reduceMotion, normal, reducedMax) {
     return reduceMotion ? {duration: Math.min(normal, reducedMax), veil: false} : {duration: normal, veil: true};
 }
 
-// How far a hovered icon rises (the shelf form, R-4.2.1): `lift` away from the screen edge, none with the horizon line (it has
-// the veil) or under Reduce Motion (it would jump).
+// How far a hovered icon rises (the shelf form, R-4.2.1): `lift` away from the screen edge, none with the horizon line or in
+// open air (they have the veil) or under Reduce Motion (it would jump).
 function hoverLift(formName, hovered, reduceMotion, lift) {
     return formName === "shelf" && hovered && !reduceMotion ? lift : 0;
 }
