@@ -1,6 +1,6 @@
 # ADR-0074: The In Progress capsule (amends ADR-0052 D6)
 
-Status: **Proposed** — nothing is built; waits for the owner's decision Q-51 (the questions are at the end) · Date: 2026-12-12 ·
+Status: **Accepted** (owner decision Q-51, 2026-12-12: every question answered with its recommended option, (a)) · Date: 2026-12-12 ·
 Decider: owner · Related: ADR-0052 (ongoing activities: the bus service, the identity, the lock, the menu bar items and the
 popover), ADR-0068 (the direction change), ADR-0073 (the pixel grid), cahier des charges § 6.1 (menu bar), R-4.1.8, R-7.3,
 R-7.7, R-8, owner decisions Q-19, Q-22, Q-42, Q-46, Q-47 · Number: 0074 (the next free number after ADR-0073, itself
@@ -119,6 +119,8 @@ Motion uses the existing `motion.sprout*`, `motion.normal`, `motion.curveExit` a
   announcement; a visual scenario for the finish matrix (`tests/visual/scenarios/`).
 
 ## Questions for the owner (Q-51)
+
+Answered on 2026-12-12: 1 (a), 2 (a), 3 (a), 4 (a), 5 (a) (cahier des charges § 13, Q-51).
 
 1. **When does the capsule come forward by itself?** (a) at moments only: done, failed or stopped, a timer's end, an incoming
    call (recommended); (b) also when an activity starts; (c) never by itself: on hover or never, the popover on a click.

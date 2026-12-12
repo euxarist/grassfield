@@ -184,6 +184,8 @@ partage). Les teintes nouvelles qu'elle montre sont indicatives : chacune doit e
 
 ## 4. Les décisions du propriétaire
 
+**Tranchées le 12 décembre** : Q-51 à Q-57, chacune avec la recommandation ci-dessous (cahier des charges § 13). Restent le réglage XWayland (après le test de J7) et M11 (revue de sécurité).
+
 À écrire au cahier des charges § 13 (en français) avant le jalon qui en dépend. Une recommandation accompagne chaque question.
 
 | Question | Objet | Recommandation | Jalon |
