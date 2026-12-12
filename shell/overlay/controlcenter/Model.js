@@ -51,11 +51,12 @@ function holdOrder(shown, fresh, keyOf) {
     if (!shown || shown.length === 0)
         return fresh;
     const key = keyOf || (r => r.name);
-    const byKey = {};
+    // No prototype: the keys are network names, anyone's strings ("constructor").
+    const byKey = Object.create(null);
     for (let i = 0; i < fresh.length; i++)
         byKey[key(fresh[i])] = fresh[i];
     const out = [];
-    const placed = {};
+    const placed = Object.create(null);
     for (let i = 0; i < shown.length; i++) {
         const k = key(shown[i]);
         if (byKey[k] !== undefined && !placed[k]) {

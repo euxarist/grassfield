@@ -187,6 +187,32 @@ letter of `fallbackLabel` (the app's name) in the brand ink (`color.brand.ink`, 
 the tile, Inter 600, from `iconMode.minSize` up (a smaller tile shows no letter). A file icon sets no fallback and draws
 nothing of its own. Test: `tests/unit/tst_iconfallback.qml`.
 
+## Icons decoded ahead (UI audit of 2026-12-12, M8; gates P5 and P2)
+
+The first opening of Apps, the Switcher and Search showed each icon late, fading in as its decode ended: the shapes were read
+ahead (`IconShapePrewarm`), the pictures were not. `IconDecodePrewarm` (Grassfield.Ui), hosted by the first output's menu bar
+next to `IconShapePrewarm`, decodes them ahead:
+
+- **What**: the apps with a window at the Switcher's size (`switcher.iconSize`, at most `iconMode.decodeSwitcher` 12), the most
+  recently opened apps (`RecentItems.applications`) at Search's row size (`search.rowIconSize` × `search.iconOversample`, at most
+  `iconMode.decodeSearch` 8), and the Apps panel's first screen in its order (`Apps.listedIconSources`, `launcher.iconSize`, at
+  most `iconMode.decodeApps` 42 = 7 columns × 6 rows at 1366 × 768), deduplicated, in that order.
+- **How**: one hidden `Image` per request, made exactly as the panel's `TintedIcon` makes it (source, `sourceSize` of size ×
+  oversample, `PreserveAspectFit`, asynchronous). Qt's image cache keys a decoded picture by that request and keeps it while an
+  Image holds it, so the panel's icon, made later, is ready in the turn it is made (`tst_icondecodeprewarm.qml`, with a control:
+  a request not decoded ahead is still loading when made). An effect mode that gives an icon its own tile decodes it at another
+  size (`TintedIcon.artScale`): that icon still decodes on first show.
+- **When**: nothing before the session is usable (`Usable.announced`, gate P5's marker), then `iconMode.decodeDelayMs` (1000)
+  later, one picture at a time, `iconMode.prewarmGapMs` (40) apart, the next only once the previous has decoded; the decoding
+  runs on Qt's image reader thread. P5 is not affected by construction: the work starts after its marker.
+- **Memory** (P2): at most 62 pictures; the largest, the Switcher's, are 192 × 192 px at 1x (147 KB) and 384 × 384 at 2x
+  (590 KB): about 6 MB at 1x and 24 MB at 2x in the worst case, within P2's 150 MB.
+- **How it is measured** (not verified here: it needs the session): `just gate-startup --boots 5` before and after (P5 must
+  not move: the decodes start after the marker); `just gate-rss --real --baseline-pid PID` a minute after login (P2, the held
+  pictures included); the first opening of Apps with `tests/visual/icon-modes-apps-perf.sh 3 default` right after login (no
+  icon fades in; frames on time as before or better), and Super+Tab and a one-letter query in Search on a fresh session (no
+  icon appears late).
+
 ## Folder colours (owner request 2026-10-19)
 Folder icons are recoloured by a step separate from the icon modes: `FolderIcon { source, size, folderColor?, folderGlyph? }` wraps a `TintedIcon` (modes unchanged) and, when a colour applies, recolours it: in an icon mode the icon shader maps the luminance of the artwork onto the colour after the mode and before the system plate (`TintedIcon.recolor`; the plate keeps its look, so a black folder keeps a visible plate on a black wallpaper), in default mode (and when the shader failed) a layer with one `FolderEffect` (`MultiEffect`, colorization 1 over the luminance of the theme's folder; tokens `folderIcon*`) does the same arithmetic. The colour is the folder's own (`folderColor`: `theme`, `accent`, `#rrggbb`, `""` = none) else the global `icons.folderColor` (`Appearance.folderColorSetting`); `theme` means the icon theme's own colour and creates no layer and no effect (`FolderStyle.recolors`). The optional `folderGlyph` is a `Text` over the effect, in a clipped box the size of the icon, at `folderIcon.glyphCenterY` with edge `glyphScale` x the icon: emoji opaque in their own colours, a plain symbol an engraved shade of the plate under it with >= 3:1 against the plate: the raw icon's pixels under the symbol are read once per icon file and size bucket and the plate of every mode, colour and appearance is computed from them with the arithmetic of the icon shader (its per-pixel recolouring, over the system plate) and of MultiEffect (`FolderPlate`, `FolderStyle.plateThrough`, `glyphShade`, `glyphMinContrast`; one engraving direction per icon mode; the symbol shows at once with an estimate and settles with a cross-fade; details and measurements in docs/specs/files.md); the symbol rule (one grapheme cluster, no control or bidi characters) is `FolderStyle.normalizeGlyph`, the same as the C++ side (one algorithm over generated data, `tests/fixtures/glyph-vectors.json`). `SwatchRow` puts its keyboard ring on the chosen swatch, else the first, as soon as it has the focus. `FolderStyle.js` is pure: validation (`theme|accent|#rrggbb`), precedence, folder icon names, the effect parameters from tokens, the parser of a folder's stored value, of `getfattr` output and of the per-user store (shell side, used by the desktop). The setting is `icons.folderColor` in the contract (schema `pattern`, defaults, `Store.js`, shell store, Files and Settings read it live); Settings > Appearance > Folder colour row (Theme, Accent, eight swatches). The per-folder storage, fallback and Customize Folder are specified in docs/specs/files.md. `tests/unit/tst_foldercolors.qml`.
 

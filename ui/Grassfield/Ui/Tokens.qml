@@ -2871,6 +2871,14 @@ QtObject {
     readonly property real iconModeClearPlateWallpaperLuma: 0.05
     // ms between two shape reads of the prewarm (IconShapePrewarm), one icon file at a time in the idle moments after the list of apps is known, so the Apps panel does not read about a hundred files while it opens (PERF-01, UX-13; gate P5) [ref: docs/cahier-des-charges.md; docs/design-system.md § 10. Iconography; docs/specs/ui.md § Icon shader]
     readonly property int iconModePrewarmGapMs: 40
+    // after the session is usable (gate P5's marker: the menu bar and the Dock of every output drew a frame), the wait before the first icon is decoded ahead (IconDecodePrewarm), so the decodes start after the entrance has played and never count toward P5's 2 s, ms (UI audit of 2026-12-12, M8) [ref: docs/cahier-des-charges.md; docs/design-system.md § 10. Iconography; docs/specs/ui.md § Icon shader; docs/testing/gates.md P5]
+    readonly property int iconModeDecodeDelayMs: 1000
+    // app icons the Apps panel shows first that are decoded ahead at its size: the first screen of its grid at 1366 x 768, launcher.columns 7 x 6 rows, in the panel's alphabetical order (UI audit of 2026-12-12, M8); bounds the memory held (gate P2) [ref: docs/cahier-des-charges.md; docs/design-system.md § 10. Iconography; docs/specs/ui.md § Icon shader; docs/testing/gates.md P2]
+    readonly property int iconModeDecodeApps: 42
+    // app icons decoded ahead at the Switcher's size: the apps with a window, the Switcher's own list, at most this many (UI audit of 2026-12-12, M8); bounds the memory held (gate P2) [ref: docs/cahier-des-charges.md; docs/design-system.md § 10. Iconography; docs/specs/switcher.md; docs/testing/gates.md P2]
+    readonly property int iconModeDecodeSwitcher: 12
+    // app icons decoded ahead at Search's row size: the most recently opened apps, which a query most often brings up first, at most this many (UI audit of 2026-12-12, M8); bounds the memory held (gate P2) [ref: docs/cahier-des-charges.md; docs/design-system.md § 10. Iconography; docs/specs/search.md; docs/testing/gates.md P2]
+    readonly property int iconModeDecodeSearch: 8
     // ADR-0014 own-tile rule, Tinted in the light appearance: the plate under a tile icon (seen only in the antialiased fringe of the tile's edge) is the tint at this fraction of its brightness, dark, so that the edge keeps its contrast against a light material (A2 rule E, 32 px)
     readonly property real iconModeTileTintedPlateScaleLight: 0.3
     // ADR-0014 own-tile rule, Clear in the light appearance: opacity of the plate under a tile icon (seen only in the fringe of its edge)

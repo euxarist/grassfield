@@ -1111,6 +1111,34 @@ Scope {
                 sources: Screens.list.length > 0 && win.screen && Screens.list[0].name === (win.screen ? win.screen.name : "") ? Apps.listedIconSources : []
             }
 
+            // And the pictures of the first opening of the Switcher, Search and Apps, decoded ahead once the session is usable
+            // (UI audit of 2026-12-12, M8; IconDecodePrewarm): the apps with a window, the recently opened apps, the Apps
+            // panel's first screen. The first output's bar only.
+            IconDecodePrewarm {
+                readonly property bool host: Screens.list.length > 0 && win.screen !== null && Screens.list[0].name === win.screen.name
+                ready: host && Usable.announced
+                switcherSources: {
+                    if (!host)
+                        return [];
+                    void Apps.revision;
+                    const tops = Compositor.toplevels ? Compositor.toplevels.values : [];
+                    const out = [];
+                    for (let i = 0; i < tops.length; i++) {
+                        const entry = Apps.lookup(tops[i].appId);
+                        if (entry)
+                            out.push(ThemeIcons.appIcon(entry.icon, "application-x-executable"));
+                    }
+                    return out;
+                }
+                searchSources: {
+                    if (!host)
+                        return [];
+                    void Apps.revision;
+                    return RecentItems.applications.map(a => Apps.lookup(a.id)).filter(e => !!e).map(e => ThemeIcons.appIcon(e.icon, "application-x-executable"));
+                }
+                appsSources: host ? Apps.listedIconSources : []
+            }
+
             HoverHandler {
                 id: winHover
                 onPointChanged: if (hovered)
