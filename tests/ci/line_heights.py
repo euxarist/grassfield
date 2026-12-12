@@ -15,10 +15,8 @@ A wrapping text that must keep the font's spacing (a texture of tiny text standi
 size) says so on its wrapMode line: `// line-height-ok: <reason>`. Editors (TextEdit, TextArea, TextInput) have no line height
 and are not read.
 
-Exempt paths (R12, ALLOWED): the security process and the lock and login faces change only with the dedicated security review;
-their wrapping texts are counted and listed with --list-r12, for that review's pull request.
-
-  python3 -I tests/ci/line_heights.py --list-r12  the wrapping texts of the exempt paths that still lack a line height
+No path is exempt: the security process and the lock and login faces (R12) took their roles' line heights in the R12 security
+review's pull request of the finish campaign, and the check covers them since.
 """
 import importlib.util
 import re
@@ -29,10 +27,7 @@ REPO = Path(__file__).resolve().parents[2]
 ROOTS = ("shell", "apps", "ui/Grassfield")
 TEXT_TYPES = {"Text", "ElidedText", "Label"}
 MARKER = "line-height-ok:"
-ALLOWED = {
-    "shell/security/": "R12: the lock screen, the authorization and secret prompts and safe mode change with the security review",
-    "ui/Grassfield/Ui/LockMessage.qml": "R12: the lock and login faces' message (the greeter draws it too), with the security review",
-}
+ALLOWED = {}
 
 _spec = importlib.util.spec_from_file_location("qml_scan", REPO / "tests" / "visual" / "qml_scan.py")
 qml_scan = importlib.util.module_from_spec(_spec)
@@ -145,13 +140,14 @@ def selftest():
     found = components(files)
     if found != {"Heading": True, "WidgetLabel": False, "Deeper": False}:
         failed.append(f"components: {found}")
+    # The R12 paths are covered like every other (no exemption since the R12 security review of the finish campaign).
+    if any(allowed(p) for p in ("shell/security/lock/LockView.qml", "ui/Grassfield/Ui/LockMessage.qml", "shell/menubar/MenuBar.qml")):
+        failed.append("a path is exempt")
     for n in failed:
         print("FAIL: line_heights selftest:", n)
-    if not allowed("shell/security/lock/LockView.qml") or not allowed("ui/Grassfield/Ui/LockMessage.qml") or allowed("shell/menubar/MenuBar.qml"):
-        failed.append("allowed paths")
     if failed:
         return 1
-    print(f"PASS: line_heights selftest ({len(cases)} samples, components, exempt paths)")
+    print(f"PASS: line_heights selftest ({len(cases)} samples, components, no exempt path)")
     return 0
 
 
@@ -159,17 +155,13 @@ def main():
     if "--selftest" in sys.argv[1:]:
         return selftest()
     found, exempt, wrapping, comps = scan()
-    if "--list-r12" in sys.argv[1:]:
-        for p in exempt:
-            print(p)
-        return 0
-    for p in found:
+    for p in found + exempt:
         print("FAIL:", p)
-    if found:
-        print(f"line_heights: {len(found)} wrapping text(s) without a line height")
+    if found or exempt:
+        print(f"line_heights: {len(found) + len(exempt)} wrapping text(s) without a line height")
         return 1
     print(f"line_heights: ok ({wrapping} wrapMode settings read; every wrapping text sets its role's line height; "
-          f"{len(comps)} text components; {len(exempt)} in R12 paths left for the security review, --list-r12)")
+          f"{len(comps)} text components; no exempt path)")
     return 0
 
 

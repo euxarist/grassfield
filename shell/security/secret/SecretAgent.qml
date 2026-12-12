@@ -464,6 +464,8 @@ Scope {
                 font.pixelSize: Tokens.typographyBodySize
                 font.weight: Tokens.typographyTitleWeight
                 wrapMode: Text.Wrap
+                lineHeightMode: Text.FixedHeight
+                lineHeight: Tokens.typographyBodyLineHeight
                 Accessible.role: Accessible.AlertMessage
                 Accessible.name: text
             }
@@ -477,6 +479,8 @@ Scope {
                 font.pixelSize: Tokens.typographyBodySize
                 font.weight: Tokens.typographySmallWeight
                 wrapMode: Text.Wrap
+                lineHeightMode: Text.FixedHeight
+                lineHeight: Tokens.typographyBodyLineHeight
                 Accessible.role: Accessible.StaticText
                 Accessible.name: text
             }

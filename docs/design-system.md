@@ -258,8 +258,8 @@ The Mist follows the light of the Highlands: where an output shows a wallpaper w
   height** (`lineHeightMode: Text.FixedHeight`, `lineHeight: Tokens.typography*LineHeight`; UI audit of 2026-12-12, T7: 157
   wrapping texts took the font's own spacing, 15.7 for Body). `Heading`, and Quick Settings' `Label` and `Caption`, set theirs
   when they wrap; a text on one line keeps the font's height. `tests/ci/line_heights.py` (in `just check-literals`) fails on a
-  `wrapMode` without a line height; the R12 surfaces (29 texts of `shell/security/` and the lock face's message) wait for the
-  security review (`--list-r12`); a texture of tiny text says so on its line (`// line-height-ok:`).
+  `wrapMode` without a line height, in every path: the R12 surfaces (29 texts of `shell/security/` and the lock face's message)
+  took theirs in the R12 security review's pull request and lost their exemption; a texture of tiny text says so on its line (`// line-height-ok:`).
 - **Text Size reaches every text**: `typography.menuSize` (menu bar and menus), desktop icon labels, the Go to Folder field and
   Capture's readout follow it (they did not: UI audit of 2026-12-12, T6). Content keeps its size (Viewer's code and Markdown,
   ADR-0039 step 3), and so does a picture drawn at a fixed scale (the Mist preview's caption). No text under 11 px (Storage's

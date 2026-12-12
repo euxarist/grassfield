@@ -223,6 +223,8 @@ FocusScope {
             font.pixelSize: Tokens.typographyBodySize
             font.weight: Tokens.typographyTitleWeight
             wrapMode: Text.Wrap
+            lineHeightMode: Text.FixedHeight
+            lineHeight: Tokens.typographyBodyLineHeight
             maximumLineCount: root.titleLines
             elide: Text.ElideRight
             Accessible.role: Accessible.Heading
@@ -241,6 +243,8 @@ FocusScope {
             font.family: Appearance.fontFamily
             font.pixelSize: Tokens.typographyCaptionSize
             wrapMode: Text.Wrap
+            lineHeightMode: Text.FixedHeight
+            lineHeight: Tokens.typographyCaptionLineHeight
             Accessible.role: Accessible.StaticText
             Accessible.name: text
         }
@@ -256,6 +260,8 @@ FocusScope {
             font.family: Appearance.fontFamily
             font.pixelSize: Tokens.typographyCaptionSize
             wrapMode: Text.WrapAnywhere
+            lineHeightMode: Text.FixedHeight
+            lineHeight: Tokens.typographyCaptionLineHeight
             maximumLineCount: root.titleLines
             elide: Text.ElideMiddle
             Accessible.role: Accessible.StaticText
@@ -273,6 +279,8 @@ FocusScope {
             font.family: Appearance.fontFamily
             font.pixelSize: Tokens.typographyBodySize
             wrapMode: Text.Wrap
+            lineHeightMode: Text.FixedHeight
+            lineHeight: Tokens.typographyBodyLineHeight
             Accessible.role: Accessible.StaticText
             Accessible.name: text
         }
@@ -306,6 +314,8 @@ FocusScope {
             font.family: Appearance.fontFamily
             font.pixelSize: Tokens.typographyCaptionSize
             wrapMode: Text.Wrap
+            lineHeightMode: Text.FixedHeight
+            lineHeight: Tokens.typographyCaptionLineHeight
             Accessible.role: Accessible.StaticText
             Accessible.name: text
         }
@@ -321,6 +331,8 @@ FocusScope {
             font.family: Tokens.typographyMonoFamily
             font.pixelSize: Tokens.typographyCaptionSize
             wrapMode: Text.WrapAnywhere
+            lineHeightMode: Text.FixedHeight
+            lineHeight: Tokens.typographyCaptionLineHeight
             Accessible.role: Accessible.StaticText
             Accessible.name: text
         }
@@ -351,6 +363,8 @@ FocusScope {
                     font.pixelSize: Tokens.typographyCaptionSize
                     font.italic: true
                     wrapMode: Text.Wrap
+                    lineHeightMode: Text.FixedHeight
+                    lineHeight: Tokens.typographyCaptionLineHeight
                     Accessible.role: Accessible.StaticText
                     Accessible.name: text
                 }
@@ -370,6 +384,8 @@ FocusScope {
                         font.pixelSize: Tokens.typographyCaptionSize
                         font.weight: Tokens.typographySmallWeight
                         wrapMode: Text.Wrap
+                        lineHeightMode: Text.FixedHeight
+                        lineHeight: Tokens.typographyCaptionLineHeight
                         maximumLineCount: modelData.lines
                         elide: Text.ElideRight
                         Accessible.role: Accessible.StaticText
@@ -387,6 +403,8 @@ FocusScope {
                     font.family: Appearance.fontFamily
                     font.pixelSize: Tokens.typographyCaptionSize
                     wrapMode: Text.Wrap
+                    lineHeightMode: Text.FixedHeight
+                    lineHeight: Tokens.typographyCaptionLineHeight
                     maximumLineCount: root.warningLines
                     elide: Text.ElideRight
                     Accessible.role: Accessible.StaticText
@@ -406,6 +424,8 @@ FocusScope {
             font.pixelSize: Tokens.typographyCaptionSize
             font.weight: Tokens.typographyTitleWeight
             wrapMode: Text.Wrap
+            lineHeightMode: Text.FixedHeight
+            lineHeight: Tokens.typographyCaptionLineHeight
             Accessible.role: Accessible.StaticText
             Accessible.name: text
         }
@@ -422,6 +442,8 @@ FocusScope {
             font.family: Appearance.fontFamily
             font.pixelSize: Tokens.typographyCaptionSize
             wrapMode: Text.WrapAnywhere
+            lineHeightMode: Text.FixedHeight
+            lineHeight: Tokens.typographyCaptionLineHeight
             maximumLineCount: 2
             elide: Text.ElideRight
             Accessible.role: Accessible.StaticText
@@ -530,6 +552,8 @@ FocusScope {
                 font.family: Appearance.fontFamily
                 font.pixelSize: Tokens.typographyCaptionSize
                 wrapMode: Text.Wrap
+                lineHeightMode: Text.FixedHeight
+                lineHeight: Tokens.typographyCaptionLineHeight
                 Accessible.role: Accessible.StaticText
                 Accessible.name: text
             }
@@ -572,6 +596,8 @@ FocusScope {
             font.family: Appearance.fontFamily
             font.pixelSize: Tokens.typographyCaptionSize
             wrapMode: Text.Wrap
+            lineHeightMode: Text.FixedHeight
+            lineHeight: Tokens.typographyCaptionLineHeight
             Accessible.role: Accessible.StaticText
             Accessible.name: text
         }
@@ -586,6 +612,8 @@ FocusScope {
             font.family: Appearance.fontFamily
             font.pixelSize: Tokens.typographyCaptionSize
             wrapMode: Text.Wrap
+            lineHeightMode: Text.FixedHeight
+            lineHeight: Tokens.typographyCaptionLineHeight
             Accessible.role: Accessible.AlertMessage
             Accessible.name: text
         }
