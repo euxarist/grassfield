@@ -228,6 +228,8 @@ Item {
             font.pixelSize: Math.max(1, Math.round(root.size * Tokens.folderIconGlyphScale))
 
             Behavior on color {
+                // Not while the appearance changes: the control changes with its window, in one frame (UI audit of 2026-12-12, M1).
+                enabled: !Appearance.switching
                 ColorAnimation {
                     duration: Appearance.duration(Tokens.motionNormal)
                     easing.type: Easing.BezierSpline

@@ -113,12 +113,27 @@ TestCase {
     function test_aCentredPanelFades() {
         const m = make({enter: "none", fades: true});
         m.shown = false;
-        compare(m.blurred, false, "a fade's blur goes as it starts (it never outlives the Mist)");
-        wait(Tokens.motionNormal / 2);
+        // Owner decision Q-47 (UI audit of 2026-12-12, C3): the blur stays while the panel is at least half drawn, and goes in
+        // mid-fade, never as the fade starts nor after the Mist has gone.
+        compare(m.blurred, true, "the blur stays while the Mist is whole");
+        tryVerify(() => m.opacity < Tokens.materialBlurThreshold, 2000);
+        compare(m.blurred, false, "under half drawn: no blur");
         compare(m.away, 0, "it does not move");
-        verify(m.opacity > 0 && m.opacity < 1, "it fades: " + m.opacity);
+        verify(m.opacity > 0 || !m.present, "it fades: " + m.opacity);
         tryCompare(m, "present", false, 2000);
         compare(m.opacity, 0);
+        compare(m.blurred, false);
+    }
+
+    // Q-47 (UI audit of 2026-12-12, C3): a panel that fades in has no blur at the start of its fade, and its blur from half way.
+    function test_aFadeInBlursFromHalfway() {
+        const m = make({enter: "fade", fades: true, shown: false});
+        m.shown = true;
+        compare(m.blurred, false, "no frosted rectangle under a Mist not yet drawn");
+        tryVerify(() => m.opacity >= Tokens.materialBlurThreshold, 2000);
+        compare(m.blurred, true, "from half way, the blur");
+        tryCompare(m, "presence", 1, 2000);
+        compare(m.blurred, true);
     }
 
     function test_reduceMotionIsAShortFade() {
@@ -130,7 +145,8 @@ TestCase {
         m.shown = false;
         verify(m.exitMotion.duration <= Tokens.motionReducedMax, "within motion.reducedMax: " + m.exitMotion.duration);
         compare(m.away, 0, "nothing slides");
-        compare(m.blurred, false);
+        // Q-47: a fade keeps its blur until it is under half drawn.
+        tryVerify(() => !m.blurred, 1000, "the blur goes in mid-fade");
         tryCompare(m, "present", false, 1000);
         verify(Date.now() - start < Tokens.motionNormal + slack, "shorter than the exit it stands for");
         compare(m.opacity, 0);

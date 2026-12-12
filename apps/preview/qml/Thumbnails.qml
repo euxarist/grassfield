@@ -7,6 +7,8 @@ import Grassfield.Ui
 // its number under it.
 ListView {
     id: root
+    // Stops at its ends, as every scrolling view of Grassfield (UI audit of 2026-12-12, M10: no bounce here alone).
+    boundsBehavior: Flickable.StopAtBounds
 
     property var document: null
     property var pdfView: null

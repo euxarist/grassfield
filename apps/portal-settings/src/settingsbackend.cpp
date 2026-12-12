@@ -142,8 +142,10 @@ SettingsBackend::SettingsBackend(Options options, QObject *parent)
     connect(&m_watcher, &QFileSystemWatcher::fileChanged, &m_debounce, qOverload<>(&QTimer::start));
     connect(&m_watcher, &QFileSystemWatcher::directoryChanged, &m_debounce, qOverload<>(&QTimer::start));
     // The "auto" schedule: only the clock is read again each recheck interval, and only while the appearance is "auto";
-    // nothing is signalled unless a value changed.
-    m_recheck.setInterval(m_options.recheckMs);
+    // nothing is signalled unless a value changed. At the schedule's own resolution it is read on the wall clock's minute, as
+    // every other process with "auto" (autoappearance.h msToNextMinute; UI audit of 2026-12-12, M2); a test's short interval
+    // is kept as it is.
+    m_recheck.setSingleShot(true);
     connect(&m_recheck, &QTimer::timeout, this, &SettingsBackend::recompute);
     // ADR-0020 §2: a read that hangs (a home on a network mount that stops answering) is not waited for: the calls keep
     // being answered from memory with the last settings, and the read that answers late is applied then.
@@ -317,7 +319,9 @@ void SettingsBackend::recompute()
     if (m_input.appearance != QLatin1String("auto"))
         m_recheck.stop();
     else if (!m_recheck.isActive())
-        m_recheck.start();
+        m_recheck.start(m_options.recheckMs == grassfield::apps::kAutoRecheckMs && m_options.clock
+                            ? grassfield::apps::msToNextMinute(m_options.clock())
+                            : m_options.recheckMs);
     const Values next = values(m_input, m_options.clock(), m_cursorStamp);
     if (next == m_values)
         return;

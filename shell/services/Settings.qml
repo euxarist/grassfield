@@ -388,8 +388,10 @@ Singleton {
         store.setCaptureOption(key, value);
     }
 
+    // On the wall clock's minute (UI audit of 2026-12-12, M2): the interval is what is left of the minute after each reading,
+    // so the shell and every app with "auto" change appearance in the same second.
     Timer {
-        interval: Tokens.autoAppearanceRecheckInterval
+        interval: AutoAppearance.msToNextMinute(root.now)
         repeat: true
         running: store.appearance === "auto"
         triggeredOnStart: true

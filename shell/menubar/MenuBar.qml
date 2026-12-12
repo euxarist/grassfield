@@ -1063,8 +1063,9 @@ Scope {
             // Quickshell qmltypes name this property's type PendingRegion/FileViewAdapter without exporting it (metadata quirk).
             // qmllint disable missing-type
             // The band while any of it is in view, the indicator's piece while it shows (ADR-0035 7-14), both during the slide; the
-            // band not before the entrance (a blurred strip under an invisible band would show the bar in two steps, review of 3a5e1b80).
-            BackgroundEffect.blurRegion: win.entered && win.bandBlurred ? (win.pinnedBlurred ? bandAndPinnedRegion : blurRegion) : (win.pinnedBlurred ? pinnedRegion : null)
+            // band not before the entrance (a blurred strip under an invisible band would show the bar in two steps, review of 3a5e1b80),
+            // and from the entrance's middle on, when the band's tint carries it (owner decision Q-47; UI audit of 2026-12-12, C3).
+            BackgroundEffect.blurRegion: win.entered && Appearance.blurShown(win.entrance) && win.bandBlurred ? (win.pinnedBlurred ? bandAndPinnedRegion : blurRegion) : (win.pinnedBlurred ? pinnedRegion : null)
             // The bar, or only the top edge strip while it is away.
             mask: Region {
                 item: hitItem

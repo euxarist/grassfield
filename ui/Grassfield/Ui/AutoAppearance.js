@@ -22,3 +22,11 @@ function isDark(setting, date, darkFrom, darkTo) {
         return nightAt(date, darkFrom, darkTo);
     return true;
 }
+
+// Milliseconds from `date` to the next whole minute of the wall clock, at least 1 (UI audit of 2026-12-12, M2): every process
+// with "auto" re-reads the schedule on the minute rather than each minute from its own start, so the shell and the apps change
+// appearance in the same second. apps/autoappearance.h msToNextMinute is the same rule for the apps' C++.
+function msToNextMinute(date) {
+    const minute = 60000;
+    return Math.max(1, minute - (date.getSeconds() * 1000 + date.getMilliseconds()));
+}

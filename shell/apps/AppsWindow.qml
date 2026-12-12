@@ -55,7 +55,8 @@ Scope {
         // The whole surface takes input while shown; nothing once it closed: it stays mapped for the fade and the keyboard
         // release, and a click then belongs to the window under it (never to a tile that is fading out).
         mask: shown ? null : passThrough
-        BackgroundEffect.blurRegion: Appearance.effectiveTransparency > 0 && shown ? blur : null
+        // The blur from the middle of the panel's fade (win.progress), in and out (owner decision Q-47; UI audit of 2026-12-12, C3).
+        BackgroundEffect.blurRegion: Appearance.effectiveTransparency > 0 && Appearance.blurShown(win.progress) ? blur : null
         // qmllint enable missing-type
 
         Region {

@@ -57,7 +57,8 @@ Variants {
         // The whole surface takes input during the switch; nothing once it ended: it stays mapped a moment for the
         // keyboard release, and a click then belongs to the window under it.
         mask: win.grabbing ? null : passThrough
-        BackgroundEffect.blurRegion: Appearance.effectiveTransparency > 0 && win.shown ? blur : null
+        // The blur from the middle of the panel's fade, in and out (owner decision Q-47; UI audit of 2026-12-12, C3).
+        BackgroundEffect.blurRegion: Appearance.effectiveTransparency > 0 && Appearance.blurShown(panel.opacity) ? blur : null
         // qmllint enable missing-type
 
         // The panel as drawn: it grows from switcher.fadeScale about its centre, and a Region that follows an item ignores the

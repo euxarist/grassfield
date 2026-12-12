@@ -795,7 +795,9 @@ SettingsPage {
                     // The artwork and the variant the desktop shows (its phase of the day from the shell's report).
                     GrassfieldArtwork {
                         anchors.fill: parent
-                        visible: root.source === "builtin" || (root.source !== "color" && preparedImage.status !== Image.Ready)
+                        // Only while no picture has shown yet: between two choices the previous picture stays (retainWhileLoading),
+                        // the default artwork no longer flashes in (UI audit of 2026-12-12, M5).
+                        visible: root.source === "builtin" || (root.source !== "color" && !preparedImage.shown)
                         artwork: root.artwork
                         variant: WallpaperConfig.artworkVariantFor(root.artwork, root.artworkVariant, Appearance.dark, root.status.phase ?? "")
                     }
@@ -808,6 +810,18 @@ SettingsPage {
                         source: root.previewFile !== "" ? "file://" + root.previewFile : ""
                         asynchronous: true
                         cache: false
+                        retainWhileLoading: true
+                        // A picture is on screen: the one ready, or the previous one kept while the next decodes.
+                        property bool everReady: false
+                        readonly property bool shown: status === Image.Ready || (status === Image.Loading && everReady)
+                        onStatusChanged: {
+                            if (status === Image.Ready)
+                                everReady = true;
+                        }
+                        onSourceChanged: {
+                            if (String(source) === "")
+                                everReady = false;
+                        }
                         fillMode: Image.PreserveAspectCrop
                         sourceSize: Qt.size(Tokens.settingsWallpaperThumbWidth * 2, Tokens.settingsWallpaperThumbWidth * 2)
                     }
