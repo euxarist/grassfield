@@ -8,6 +8,9 @@ import Grassfield.Ui
 Item {
     id: root
 
+
+    // The window's device pixels per logical pixel (PixelGrid, ADR-0073).
+    property real pixelRatio: PixelGrid.ratio(Window.window, Screen.devicePixelRatio)
     property bool canAdd: true
     property bool canRemove: false
     property string addName: ""
@@ -33,7 +36,7 @@ Item {
     }
     Rectangle {
         width: parent.width
-        height: Tokens.appsBorderWidth
+        height: PixelGrid.stroke(Tokens.appsBorderWidth, root.pixelRatio)
         color: Appearance.withAlpha(Appearance.colors.separator, Appearance.separatorOpacity)
     }
 
@@ -64,7 +67,7 @@ Item {
                 Rectangle {
                     x: Tokens.settingsFooterButtonWidth
                     anchors.verticalCenter: parent.verticalCenter
-                    width: Tokens.appsBorderWidth
+                    width: PixelGrid.stroke(Tokens.appsBorderWidth, root.pixelRatio)
                     height: parent.height - 2 * Tokens.spacingXs
                     color: Appearance.withAlpha(Appearance.colors.separator, Appearance.separatorOpacity)
                 }

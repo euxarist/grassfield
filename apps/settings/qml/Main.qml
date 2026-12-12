@@ -10,6 +10,9 @@ import "Power.js" as Power
 Window {
     id: root
 
+
+    // The window's device pixels per logical pixel (PixelGrid, ADR-0073).
+    property real pixelRatio: PixelGrid.ratio(root, Screen.devicePixelRatio)
     // Set by the launcher (src/main.cpp).
     required property var backend
     // The registrar is there (kept up to date by src/main.cpp): the window exports its menus to the global menu bar.
@@ -674,7 +677,7 @@ Window {
                     Item {
                         id: glyph
                         objectName: "sidebarGlyph"
-                        readonly property real pixelRatio: Math.max(1, glyph.Window.window ? glyph.Window.window.devicePixelRatio : Screen.devicePixelRatio)
+                        readonly property real pixelRatio: PixelGrid.ratio(glyph.Window.window, Screen.devicePixelRatio)
                         readonly property point origin: {
                             void entry.y;
                             void entry.gap;
@@ -685,8 +688,8 @@ Window {
                             return glyph.parent.mapToItem(null, 0, 0);
                         }
                         readonly property color ink: entry.selected && root.keyLook ? Appearance.colors.selectionText : Appearance.windowSecondary
-                        x: Math.round((glyph.origin.x + Tokens.spacingSm) * glyph.pixelRatio) / glyph.pixelRatio - glyph.origin.x
-                        y: Math.round((glyph.origin.y + (glyph.parent.height - height) / 2) * glyph.pixelRatio) / glyph.pixelRatio - glyph.origin.y
+                        x: PixelGrid.snap(glyph.origin.x + Tokens.spacingSm, glyph.pixelRatio) - glyph.origin.x
+                        y: PixelGrid.snap(glyph.origin.y + (glyph.parent.height - height) / 2, glyph.pixelRatio) - glyph.origin.y
                         width: Tokens.settingsSidebarIconSize
                         height: Tokens.settingsSidebarIconSize
 
@@ -875,7 +878,7 @@ Window {
             readonly property Flickable flick: root.pageItem as Flickable
             anchors.top: detailToolbar.bottom
             width: parent.width
-            height: Tokens.appsBorderWidth
+            height: PixelGrid.stroke(Tokens.appsBorderWidth, root.pixelRatio)
             z: 1
             visible: !banner.visible && toolbarRule.flick !== null && toolbarRule.flick.contentY > toolbarRule.flick.originY
             color: Appearance.withAlpha(Appearance.colors.separator, Appearance.separatorOpacity)

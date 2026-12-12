@@ -11,6 +11,9 @@ import Grassfield.Ui
 Item {
     id: root
 
+
+    // The window's device pixels per logical pixel (PixelGrid, ADR-0073).
+    property real pixelRatio: PixelGrid.ratio(Window.window, Screen.devicePixelRatio)
     required property var backend
     // Device pixels per point of the capture (the capture's own scale, else the screen's): a width or size in points times this.
     required property real unit
@@ -109,7 +112,7 @@ Item {
                             height: width
                             radius: width / 2
                             color: swatch.modelData.color
-                            border.width: Tokens.appsBorderWidth
+                            border.width: PixelGrid.stroke(Tokens.appsBorderWidth, root.pixelRatio)
                             border.color: Appearance.withAlpha(Appearance.colors.separator, Appearance.separatorOpacity)
                         }
                         // The chosen colour is ringed outside its disc, as Settings' accent swatches.
@@ -140,7 +143,7 @@ Item {
                 height: width
                 radius: width / 2
                 color: root.backend.toolColor
-                border.width: Tokens.appsBorderWidth
+                border.width: PixelGrid.stroke(Tokens.appsBorderWidth, root.pixelRatio)
                 border.color: Appearance.withAlpha(Appearance.colors.separator, Appearance.separatorOpacity)
                 Accessible.role: Accessible.StaticText
                 Accessible.name: qsTr("Current colour %1").arg(root.backend.toolColor)

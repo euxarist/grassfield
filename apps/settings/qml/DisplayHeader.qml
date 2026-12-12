@@ -10,6 +10,9 @@ import "Displays.js" as Displays
 Item {
     id: root
 
+
+    // The window's device pixels per logical pixel (PixelGrid, ADR-0073).
+    property real pixelRatio: PixelGrid.ratio(Window.window, Screen.devicePixelRatio)
     property var monitors: []
     property string selected: ""
     // The main display's output name (ADR-0044): with several displays, "Main display" under its name.
@@ -56,7 +59,7 @@ Item {
         x: -root.columnX
         y: Tokens.settingsDisplaySeparatorY - Tokens.settingsContentTop
         width: root.paneWidth
-        height: Tokens.appsBorderWidth
+        height: PixelGrid.stroke(Tokens.appsBorderWidth, root.pixelRatio)
         color: Appearance.withAlpha(Appearance.colors.separator, Appearance.separatorOpacity)
     }
 

@@ -9,6 +9,9 @@ import Grassfield.Ui
 Item {
     id: root
 
+
+    // The window's device pixels per logical pixel (PixelGrid, ADR-0073).
+    property real pixelRatio: PixelGrid.ratio(Window.window, Screen.devicePixelRatio)
     // Rows: nodeId, name, kind, isDefault (System.syncModel keeps them in place across a refresh).
     property var model: null
     // The device being chosen, selected until the next reading says which one is the default (-1: none).
@@ -70,7 +73,7 @@ Item {
 
     Rectangle {
         width: parent.width
-        height: Tokens.appsBorderWidth
+        height: PixelGrid.stroke(Tokens.appsBorderWidth, root.pixelRatio)
         color: Appearance.withAlpha(root.lineColor, Tokens.settingsSoundTableTopLineOpacity)
     }
 
@@ -110,7 +113,7 @@ Item {
         id: headerLine
         y: 1 + Tokens.settingsSoundTableHeaderHeight
         width: parent.width
-        height: Tokens.appsBorderWidth
+        height: PixelGrid.stroke(Tokens.appsBorderWidth, root.pixelRatio)
         color: Appearance.withAlpha(root.lineColor, Tokens.settingsSoundTableHeaderLineOpacity)
     }
 

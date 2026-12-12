@@ -167,9 +167,11 @@ TestCase {
 
     function test_theRestInTheSource() {
         const lockup = source("apps/store/qml/AppLockup.qml");
-        // One point through the token, in whole device pixels (UI audit 2026-11-05 U37: 1 px at 1.25, not a soft 1.25 px).
-        verify(lockup.indexOf("height: root.hairline") > 0 && lockup.indexOf("Math.round(Tokens.appsBorderWidth * Screen.devicePixelRatio)") > 0,
-               "the separator is one point, through the token, snapped to device pixels");
+        // One point through the token, in whole device pixels of the WINDOW (UI audit 2026-11-05 U37: 1 px at 1.25, not a soft
+        // 1.25 px; UI audit 2026-12-12 C2: the screen's ratio is 2 at 1.25, so the formula reads the window's, PixelGrid, ADR-0073).
+        verify(lockup.indexOf("height: root.hairline") > 0 && lockup.indexOf("PixelGrid.stroke(Tokens.appsBorderWidth, pixelRatio)") > 0
+               && lockup.indexOf("PixelGrid.ratio(Window.window, Screen.devicePixelRatio)") > 0,
+               "the separator is one point, through the token, snapped to the window's device pixels");
         for (const [path, id] of [["apps/store/qml/CardShelf.qml", "shelfFocus"], ["apps/store/qml/CategoriesPage.qml", "tileFocus"],
                                   ["apps/store/qml/HeroCarousel.qml", "heroFocus"], ["apps/store/qml/ProductPage.qml", "moreFocus"],
                                   ["apps/store/qml/StoreButton.qml", "ringFocus"]]) {

@@ -10,6 +10,9 @@ import Grassfield.Ui
 Item {
     id: root
 
+
+    // The window's device pixels per logical pixel (PixelGrid, ADR-0073).
+    property real pixelRatio: PixelGrid.ratio(Window.window, Screen.devicePixelRatio)
     property string choice: "light"
 
     component Desktop: Item {
@@ -119,7 +122,7 @@ Item {
         anchors.fill: parent
         radius: Tokens.settingsAppearanceThumbRadius
         color: "transparent"
-        border.width: Tokens.appsBorderWidth
+        border.width: PixelGrid.stroke(Tokens.appsBorderWidth, root.pixelRatio)
         border.color: Appearance.withAlpha(Appearance.colors.separator, Appearance.separatorOpacity)
     }
 }

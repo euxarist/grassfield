@@ -17,6 +17,9 @@ import "Displays.js" as Displays
 SettingsPage {
     id: root
 
+
+    // The window's device pixels per logical pixel (PixelGrid, ADR-0073).
+    property real pixelRatio: PixelGrid.ratio(Window.window, Screen.devicePixelRatio)
     required property var store
     required property var backend
 
@@ -935,7 +938,7 @@ SettingsPage {
                     Rectangle {
                         x: Tokens.settingsRowInset
                         width: parent.width - 2 * Tokens.settingsRowInset
-                        height: Tokens.appsBorderWidth
+                        height: PixelGrid.stroke(Tokens.appsBorderWidth, root.pixelRatio)
                         color: Appearance.withAlpha(Appearance.colors.separator, Appearance.separatorOpacity)
                     }
 
@@ -998,7 +1001,7 @@ SettingsPage {
                 x: -root.columnX
                 y: Math.max(preview.y + preview.height + Tokens.settingsWallpaperSeparatorPreviewGap, (buttons.height > 0 ? buttons.y + buttons.height : options.y + options.height) + Tokens.settingsWallpaperSeparatorGap)
                 width: root.width
-                height: Tokens.appsBorderWidth
+                height: PixelGrid.stroke(Tokens.appsBorderWidth, root.pixelRatio)
                 color: Appearance.withAlpha(Appearance.colors.separator, Appearance.separatorOpacity)
             }
         }

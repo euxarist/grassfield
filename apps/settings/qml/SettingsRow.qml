@@ -23,6 +23,9 @@ import Grassfield.Ui
 T.AbstractButton {
     id: root
 
+
+    // The window's device pixels per logical pixel (PixelGrid, ADR-0073).
+    property real pixelRatio: PixelGrid.ratio(Window.window, Screen.devicePixelRatio)
     property string title: ""
     property string subtitle: ""
     // Read-only value shown before the controls (About, Keyboard), or before the chevron of a navigation row.
@@ -75,7 +78,7 @@ T.AbstractButton {
 
     readonly property bool interactive: root.navigation || root.activatable
     // The separator above every row but the first takes its pixel.
-    readonly property int separator: root.Positioner.index > 0 ? Tokens.appsBorderWidth : 0
+    readonly property real separator: root.Positioner.index > 0 ? PixelGrid.stroke(Tokens.appsBorderWidth, root.pixelRatio) : 0
     readonly property bool hasSymbol: root.symbol !== ""
     // A picture (an app's icon, a printer) makes the row the tall step; a leading mark no wider than a symbol (Wi-Fi's check) does not.
     readonly property bool hasPicture: root.useAppIcon || root.leadingWidth > Tokens.settingsRowSymbolSize
@@ -149,7 +152,7 @@ T.AbstractButton {
             visible: root.separator > 0 && !root.selected
             x: Tokens.settingsRowInset
             width: parent.width - 2 * Tokens.settingsRowInset
-            height: Tokens.appsBorderWidth
+            height: PixelGrid.stroke(Tokens.appsBorderWidth, root.pixelRatio)
             color: Appearance.withAlpha(Appearance.colors.separator, Appearance.separatorOpacity)
         }
 

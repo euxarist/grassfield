@@ -10,6 +10,9 @@ import Grassfield.Ui
 FocusScope {
     id: root
 
+
+    // The window's device pixels per logical pixel (PixelGrid, ADR-0073).
+    property real pixelRatio: PixelGrid.ratio(Window.window, Screen.devicePixelRatio)
     // [{color, name}], in the order of Accent.NAMES; the first one is Grassfield (the default).
     property var model: []
     property int currentIndex: -1
@@ -96,7 +99,7 @@ FocusScope {
                 anchors.fill: parent
                 radius: width / 2
                 color: "transparent"
-                border.width: Tokens.appsBorderWidth
+                border.width: PixelGrid.stroke(Tokens.appsBorderWidth, root.pixelRatio)
                 border.color: Appearance.withAlpha(Appearance.colors.separator, Appearance.separatorOpacity)
             }
 
