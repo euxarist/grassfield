@@ -104,8 +104,10 @@ rendering DBusMenu menus (that is `grassfield-menu-bridge` and the shell, step B
   window (its only shadow window rule is `no_shadow`), so the inactive shadow keeps the active size and section 7's
   inactive 0 10 28 is not drawn (a plugin-drawn shadow would be needed); the offset box draws an even band of the full
   alpha for 24 pt under the window where section 7's Gaussian fades; and the config holds the light appearance's
-  opacities: nothing pushes the dark appearance's (`window.shadowActiveOpacityDark` 0.5,
-  `window.shadowInactiveOpacityDark` 0.35). `tst_windowshadow` holds the config to the tokens; nested,
+  opacities, the shell pushing the pair of the appearance shown (`window.shadowActiveOpacityDark` 0.5,
+  `window.shadowInactiveOpacityDark` 0.35 in the dark one; `shell/platform/Compositor.qml` `pushShadow`,
+  `Minimized.shadowCall`: at start, on a change of appearance with the window edge, and after a config reload; UI audit of
+  2026-12-12, O1). `tst_windowshadow` holds the config to the tokens; nested,
   `tests/compositor/window_edge.sh` checks the render against Hyprland's model at those values (within 0.03) and logs
   the difference to section 7's box shadow. The look of the new shadow on a screen is not verified (no nested session in
   lot 4's container). The window border is a dark contact pixel, pushed by the shell with the appearance (ADR-0024 note

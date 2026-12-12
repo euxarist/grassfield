@@ -54,6 +54,17 @@ TestCase {
 
     // The window edge per appearance (ADR-0039 step 6, C-4; ADR-0024 note 2026-11-03): a dark device pixel in both appearances,
     // fainter in the light one; a value that is not a colour or an alpha sends nothing.
+    // The window shadow of each appearance (docs/design-system.md section 7; UI audit of 2026-12-12, O1): the dark one's 50 % and
+    // 35 %, the light one's 28 % and 16 %, black, as one Lua call; nothing for a malformed colour or alpha.
+    function test_shadowCallIsBuiltPerAppearance() {
+        compare(Minimized.shadowCall(Tokens.colorDark.shadow, Tokens.windowShadowActiveOpacityDark, Tokens.windowShadowInactiveOpacityDark),
+                "function() hl.config({ decoration = { shadow = { color = \"rgba(00000080)\", color_inactive = \"rgba(00000059)\" } } }) end");
+        compare(Minimized.shadowCall(Tokens.colorLight.shadow, Tokens.windowShadowActiveOpacity, Tokens.windowShadowInactiveOpacity),
+                "function() hl.config({ decoration = { shadow = { color = \"rgba(00000047)\", color_inactive = \"rgba(00000029)\" } } }) end");
+        compare(Minimized.shadowCall("#000", 0.5, 0.35), "");
+        compare(Minimized.shadowCall("#000000", 1.5, 0.35), "");
+    }
+
     function test_edgeCallIsBuiltPerAppearance() {
         compare(Minimized.edgeCall(Tokens.windowEdgeLight, Tokens.windowEdgeActiveOpacityLight, Tokens.windowEdgeInactiveOpacityLight),
                 "function() hl.config({ general = { col = { active_border = \"rgba(00000020)\", inactive_border = \"rgba(0000001c)\" } } }) end");

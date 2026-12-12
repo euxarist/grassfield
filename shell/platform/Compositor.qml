@@ -515,6 +515,29 @@ Singleton {
     property bool edgeRejected: false
     property int edgePushes: 0
 
+    // The window shadow follows the appearance too (docs/design-system.md section 7; UI audit of 2026-12-12, O1): Hyprland holds
+    // one shadow colour pair for every window, so the shell sends the pair of the current appearance with the edge (same debounce,
+    // at start, on a change and after a config reload, which restores looknfeel.lua's light pair). A refusal stops these pushes
+    // only, until the next change.
+    readonly property string shadowCall: Appearance.dark
+        ? Minimized.shadowCall(Tokens.colorDark.shadow, Tokens.windowShadowActiveOpacityDark, Tokens.windowShadowInactiveOpacityDark)
+        : Minimized.shadowCall(Tokens.colorLight.shadow, Tokens.windowShadowActiveOpacity, Tokens.windowShadowInactiveOpacity)
+    onShadowCallChanged: {
+        root.shadowRejected = false;
+        edgeDebounce.restart();
+    }
+    property bool shadowRejected: false
+    property int shadowPushes: 0
+
+    function pushShadow(): void {
+        const path = Hyprland.requestSocketPath || "";
+        if (root.shadowRejected || root.shadowCall === "" || path === "")
+            return;
+        root.shadowPushes++;
+        console.info("grassfield-shell: push window shadow (" + (Appearance.dark ? "dark" : "light") + ")");
+        requestSocket.createObject(root, {"path": path, "line": "dispatch " + root.shadowCall, "what": "shadow"});
+    }
+
     function pushEdge(): void {
         const path = Hyprland.requestSocketPath || "";
         if (root.edgeRejected || root.edgeCall === "" || path === "")
@@ -576,7 +599,7 @@ Singleton {
         Socket {
             id: sock
             property string line: ""
-            // What the request sets ("blur", "edge", "ground"), and the ground it sent: a refusal stops the pushes of that one only.
+            // What the request sets ("blur", "edge", "shadow", "ground"), and the ground it sent: a refusal stops the pushes of that one only.
             property string what: "blur"
             property string value: ""
             property string reply: ""
@@ -596,6 +619,9 @@ Singleton {
                     if (sock.what === "edge" && !root.edgeRejected) {
                         root.edgeRejected = true;
                         console.info("grassfield-shell: Hyprland rejected the window edge request (" + sock.reply.trim() + "); the edge stays as configured until the next change");
+                    } else if (sock.what === "shadow" && !root.shadowRejected) {
+                        root.shadowRejected = true;
+                        console.info("grassfield-shell: Hyprland rejected the window shadow request (" + sock.reply.trim() + "); the shadow stays as configured until the next change");
                     } else if (sock.what === "ground" && !root.groundRejected) {
                         root.groundRejected = true;
                         console.info("grassfield-shell: Hyprland rejected the ground request (" + sock.reply.trim() + "); the background stays as configured until the next change");
@@ -648,7 +674,10 @@ Singleton {
     Timer {
         id: edgeDebounce
         interval: Tokens.motionFast
-        onTriggered: root.pushEdge()
+        onTriggered: {
+            root.pushEdge();
+            root.pushShadow();
+        }
     }
 
     Connections {
@@ -666,6 +695,7 @@ Singleton {
             Ground.accepted = Tokens.sessionGround;
             root.pushGround();
             root.pushEdge();
+            root.pushShadow();
         }
     }
 
@@ -1078,6 +1108,7 @@ Singleton {
         // And the ground, once known (ADR-0040 ID-2; onGroundKnownChanged otherwise).
         pushGround();
         pushEdge();
+        pushShadow();
     }
 
     function isMinimized(toplevel: var): bool {
