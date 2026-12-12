@@ -159,9 +159,12 @@ namespace gf::titlebar {
         // square's sides fall on whole pixels instead of greying two rows (the UI audit of 2026-12-09, section 8.1).
         const double n     = sizePx;
         const double unit  = n / theme::kGlyphSize;
-        const double half  = std::min(strokePx, n) / 2.0;
-        const double mid   = n / 2.0;
+        // The stroke is drawn at its width in whole device pixels (1 at 1, 2 at 1.25, 3 at 2 for the 1.4 chrome weight), the width
+        // onGrid centres it for: a 1.4 px stroke on a pixel's centre left a grey row either side (UI audit of 2026-12-12, P8). The
+        // apps' WindowGlyph draws the same width (PixelGrid.stroke, ADR-0073).
         const long   width = std::max(1L, std::lround(strokePx));
+        const double half  = std::min(static_cast<double>(width), n) / 2.0;
+        const double mid   = n / 2.0;
         const auto   onGrid = [width](double v) { return width % 2 == 1 ? std::floor(v) + 0.5 : std::round(v); };
 
         std::vector<uint8_t> mask(static_cast<size_t>(sizePx) * static_cast<size_t>(sizePx), 0);
