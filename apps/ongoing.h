@@ -126,9 +126,11 @@ inline QVariantMap state(const OngoingActivity &a)
         m.insert(QStringLiteral("subtitle"), subtitle);
     if (a.progress >= 0)
         m.insert(QStringLiteral("progress"), qMin(a.progress, 1.0));
+    // Both when both are set (ADR-0052 D1: two keys, not one or the other): a timer that knows its start and its end shows the
+    // countdown and fills its horizon line from start to end (shell/platform/Ongoing.js).
     if (a.started > 0)
         m.insert(QStringLiteral("started"), a.started);
-    else if (a.ends > 0)
+    if (a.ends > 0)
         m.insert(QStringLiteral("ends"), a.ends);
     if (!a.actions.isEmpty()) {
         QList<OngoingButton> buttons;

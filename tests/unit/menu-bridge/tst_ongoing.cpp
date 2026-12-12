@@ -711,4 +711,12 @@ TEST(OngoingClient, FitsTheHostsLimits) {
     EXPECT_FALSE(client::state(a).contains(QStringLiteral("progress")));
     EXPECT_FALSE(client::state(a).contains(QStringLiteral("started")));
     EXPECT_FALSE(client::state(a).contains(QStringLiteral("ends")));
+    // A timer with a start and an end sends both (it lost its end before, so the bar showed elapsed time, never the countdown).
+    a.started = 1'000;
+    a.ends = 61'000;
+    EXPECT_EQ(client::state(a).value(QStringLiteral("started")).toLongLong(), 1'000);
+    EXPECT_EQ(client::state(a).value(QStringLiteral("ends")).toLongLong(), 61'000);
+    a.started = 0;
+    EXPECT_FALSE(client::state(a).contains(QStringLiteral("started")));
+    EXPECT_EQ(client::state(a).value(QStringLiteral("ends")).toLongLong(), 61'000);
 }
