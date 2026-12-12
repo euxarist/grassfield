@@ -311,8 +311,7 @@ FocusScope {
                 checkable: true
                 radio: true
                 checked: root.topSection === index
-                buttonSize: Tokens.emojiBarButtonSize
-                glyphSize: Tokens.emojiBarGlyphSize
+                // The regular icon button, its 28 box and 20 symbol (UI audit of 2026-12-12, K14: a 16 symbol in the 28 box).
                 onClicked: root.goTo(index)
             }
         }

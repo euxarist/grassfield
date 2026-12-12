@@ -481,7 +481,7 @@ PanelWindow {
                 width: Tokens.captureThumbnailButtonSize
                 height: Tokens.captureThumbnailButtonSize
                 capsule: true
-                buttonSize: Tokens.captureThumbnailButtonSize
+                compact: true
                 iconName: "close-glyph"
                 accessibleName: qsTr("Close")
                 onClicked: win.controller.dismiss(win.cardId)
@@ -514,8 +514,7 @@ PanelWindow {
                     width: visible ? Tokens.captureThumbnailButtonSize : 0
                     height: Tokens.captureThumbnailButtonSize
                     capsule: true
-                    buttonSize: Tokens.captureThumbnailButtonSize
-                    glyphSize: Tokens.captureThumbnailButtonIconSize
+                    compact: true
                     iconName: "copy"
                     accessibleName: qsTr("Copy")
                     onClicked: win.controller.act("copy", win.cardId)
@@ -525,8 +524,7 @@ PanelWindow {
                     width: Tokens.captureThumbnailButtonSize
                     height: Tokens.captureThumbnailButtonSize
                     capsule: true
-                    buttonSize: Tokens.captureThumbnailButtonSize
-                    glyphSize: Tokens.captureThumbnailButtonIconSize
+                    compact: true
                     iconName: "folder"
                     accessibleName: qsTr("Show in Files")
                     onClicked: win.controller.act("reveal", win.cardId)
@@ -536,8 +534,7 @@ PanelWindow {
                     width: Tokens.captureThumbnailButtonSize
                     height: Tokens.captureThumbnailButtonSize
                     capsule: true
-                    buttonSize: Tokens.captureThumbnailButtonSize
-                    glyphSize: Tokens.captureThumbnailButtonIconSize
+                    compact: true
                     iconName: "trash"
                     accessibleName: qsTr("Move to Trash")
                     onClicked: win.controller.act("trash", win.cardId)

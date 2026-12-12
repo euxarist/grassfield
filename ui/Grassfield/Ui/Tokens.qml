@@ -2233,8 +2233,8 @@ QtObject {
     readonly property real filesTabPillOpacityLight: 0.76
     // Files' tab bar: the + button's glyph box, px: the optical size 16, arms of 0.75 of the box (ViewGlyph; owner decision Q-49; UI audit of 2026-12-12, T1) [ref: docs/cahier-des-charges.md § 13. Décisions du propriétaire; docs/design-system.md § 10. Iconography]
     readonly property int filesTabPlusGlyph: 16
-    // own value: the close button of a hovered tab (no capture of the hover state) [ref: docs/specs/files.md § Tabs and windows]
-    readonly property int filesTabCloseSize: 16
+    // own value: the close button of a hovered tab (no capture of the hover state); now the compact icon button, a 24 target in the 28 tab (UI audit of 2026-12-12, K14; R-5.4.3: it was 16) [ref: docs/specs/files.md § Tabs and windows]
+    readonly property int filesTabCloseSize: controlToolButtonCompactSize
     // Files opens a tab, a folder or a sidebar place a drag rests on after the one spring delay of every drop target (drop.springDelay) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/specs/files.md § Tabs and windows]
     readonly property int filesSpringDelay: dropSpringDelay
     // own value: a window size is kept this long after the last resize step (one write per resize, not per frame) [ref: docs/specs/files.md § Tabs and windows]
