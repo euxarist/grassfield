@@ -28,6 +28,9 @@ Item {
 
     signal clicked
     signal hovered
+    // Where the pointer is over the row (its coordinates), as of the last `hovered`: the menu reads it to tell a pointer that
+    // heads for an open submenu (submenu aim, MenuNav.aimsAtSubmenu).
+    readonly property point pointer: Qt.point(rowArea.mouseX, rowArea.mouseY)
 
     readonly property color foreground: !enabled ? Appearance.withAlpha(Appearance.colors.text, Tokens.materialDisabledOpacity)
         : highlighted ? Appearance.colors.accentText
@@ -160,6 +163,7 @@ Item {
     }
 
     MouseArea {
+        id: rowArea
         anchors.fill: parent
         hoverEnabled: true
         enabled: root.enabled

@@ -69,6 +69,13 @@ TestCase {
         compare(Model.holdOrder([net("a", 1)], []).length, 0, "everything gone");
     }
 
+    function test_holdOrderTakesAnyName() {
+        // A network's name is anyone's string: one called "constructor" or "__proto__" is a row like the others.
+        const shown = [net("constructor", 0.9), net("__proto__", 0.5)];
+        const held = Model.holdOrder(shown, [net("__proto__", 0.8), net("constructor", 0.4), net("toString", 0.3)]);
+        compare(held.map(n => n.name).join(","), "constructor,__proto__,toString");
+    }
+
     function test_holdOrderByKey() {
         // Two Bluetooth devices may share a name: the key is the device.
         const d1 = {id: 1}, d2 = {id: 2};

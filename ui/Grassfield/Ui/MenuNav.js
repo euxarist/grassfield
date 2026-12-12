@@ -82,3 +82,30 @@ function handleKey(items, index, key, isSubmenu) {
     }
     return {index: index, action: ""};
 }
+
+// ---- Submenu aim (the finish plan of 2026-12-12, J5; docs/design-system.md section 8, "Submenu aim") ----
+// A pointer that leaves a submenu's row toward the open submenu crosses the rows below or above it on the way. While it heads for
+// the submenu, those rows do not take the highlight and the submenu stays open; a pointer that stops on a row, or turns away,
+// gets that row at once (or after Tokens.menuSubmenuAimMs at most, the host's timer).
+
+// Whether the point p lies strictly inside the triangle (a, b, c): the same side of all three edges, none on an edge.
+function insideTriangle(p, a, b, c) {
+    const d1 = (p.x - b.x) * (a.y - b.y) - (a.x - b.x) * (p.y - b.y);
+    const d2 = (p.x - c.x) * (b.y - c.y) - (b.x - c.x) * (p.y - c.y);
+    const d3 = (p.x - a.x) * (c.y - a.y) - (c.x - a.x) * (p.y - a.y);
+    return (d1 > 0 && d2 > 0 && d3 > 0) || (d1 < 0 && d2 < 0 && d3 < 0);
+}
+
+// Whether the pointer, moving from `from` to `to` (points in the menu's coordinates), heads for the open submenu `sub` ({x, y,
+// width, height}, the same coordinates): `to` lies inside the triangle whose apex is `from` and whose base is the submenu's near
+// edge (its left edge when it lies right of the pointer, its right edge when it opened to the left). A pointer that did not
+// move, that moves straight up or down, or that moves away from the submenu does not aim at it.
+function aimsAtSubmenu(from, to, sub) {
+    if (!from || !to || !sub || sub.width <= 0 || sub.height <= 0)
+        return false;
+    const right = sub.x >= from.x;
+    const nearX = right ? sub.x : sub.x + sub.width;
+    if (right ? to.x <= from.x : to.x >= from.x)
+        return false;
+    return insideTriangle(to, from, {x: nearX, y: sub.y}, {x: nearX, y: sub.y + sub.height});
+}

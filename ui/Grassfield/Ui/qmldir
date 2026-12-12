@@ -100,3 +100,4 @@ SidebarPanel 1.0 SidebarPanel.qml
 BatteryLogic 1.0 BatteryLogic.js
 PixelGrid 1.0 PixelGrid.js
 IconDecodePrewarm 1.0 IconDecodePrewarm.qml
+TypeAhead 1.0 TypeAhead.js

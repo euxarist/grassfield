@@ -689,6 +689,8 @@ QtObject {
     readonly property int menuShortcutGap: 24
     // a submenu overlaps its parent menu by this much, px, so the pointer crosses no gap on its way into it; on the 4 px grid [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.6 Menus and context menus; docs/specs/ui.md § Controls on QtQuick.Templates]
     readonly property int menuSubmenuOverlap: 4
+    // a submenu stays open this long for a pointer that crosses another row of its menu on its way toward it and stops there, ms: the pointer's path inside the triangle from where it was to the submenu's near edge keeps the submenu (the finish plan of 2026-12-12, J5, submenu aim); long enough for the diagonal across a row at an unhurried pace, short enough that resting on a row opens its own submenu without a felt wait; a delay, not a motion [ref: docs/cahier-des-charges.md; docs/design-system.md § 8. Motion; docs/design-system.md § 12.6 Menus and context menus]
+    readonly property int menuSubmenuAimMs: 300
     // a colour swatch of a swatch row (Files' tags in a menu), px: the symbol grid's smallest optical size (16, docs/design-system.md section 10) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.6 Menus and context menus; docs/specs/ui.md § Controls on QtQuick.Templates]
     readonly property int menuSwatchSize: 16
     // the gap between two swatches, px: on the spacing scale (spacing.sm, docs/design-system.md section 3) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.6 Menus and context menus; docs/specs/ui.md § Controls on QtQuick.Templates]
@@ -732,6 +734,8 @@ QtObject {
     readonly property real controlFocusRingMinContrast: 3.5
     // the dwell on a control before its tooltip shows, ms: long enough that a pointer crossing a toolbar shows none; a delay before a fade, not a motion of the scale (docs/design-system.md section 8) [ref: docs/cahier-des-charges.md; docs/design-system.md § 8. Motion; docs/specs/ui.md § Controls on QtQuick.Templates]
     readonly property int controlTooltipDelay: 500
+    // type to select: keystrokes closer than this build one prefix, a pause this long starts a new one, ms; one delay for the menus, the lists and Files (keyboard access, R-8.3; the finish plan of 2026-12-12, J5) [ref: docs/cahier-des-charges.md; docs/design-system.md § 8. Motion; docs/design-system.md § 11. Accessibility; docs/specs/ui.md § Controls on QtQuick.Templates]
+    readonly property int controlTypeAheadResetMs: 1000
     // a push button's smallest width, px, so a short label (OK) still makes a button the pointer finds (docs/design-system.md section 12.7: height 24); kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.7 Buttons and controls; docs/specs/ui.md § Controls on QtQuick.Templates]
     readonly property int controlButtonMinWidth: 64
     // a slider's width when its layout gives none, px; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.7 Buttons and controls; docs/specs/ui.md § Controls on QtQuick.Templates]
@@ -2285,8 +2289,8 @@ QtObject {
     readonly property int filesCustomizeHexWidth: 140
     // Files' Customize Folder window: the per-user storage note stays this long before the window closes, ms: long enough to read one sentence [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.1 Window and titlebar; docs/specs/files.md § Folder colours and Customize Folder]
     readonly property int filesCustomizeNoteMs: 1800
-    // Files: type to select: a pause this long starts a new search, ms (keyboard access, R-8.3) [ref: docs/cahier-des-charges.md; docs/design-system.md § 11. Accessibility; docs/specs/files.md § Views and selection]
-    readonly property int filesTypeaheadResetMs: 1000
+    // Files: type to select: a pause this long starts a new search, ms; the one type-ahead delay of the menus and lists (keyboard access, R-8.3) [ref: docs/cahier-des-charges.md; docs/design-system.md § 11. Accessibility; docs/specs/files.md § Views and selection]
+    readonly property int filesTypeaheadResetMs: controlTypeAheadResetMs
     // Files: an error banner in the window the person last worked in stays this long, ms: long enough to read a sentence (a failure that needs an answer is an alert instead, docs/design-system.md section 12.20) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.20 States; docs/specs/files.md § File operations]
     readonly property int filesBannerTimeout: 6000
     // Files: a transient notice in the window stays this long, ms [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.20 States; docs/specs/files.md § File operations]
