@@ -50,6 +50,7 @@
    {"file": "shell/overlay/controlcenter/ListRow.qml", "class": "secondary", "count": 1},
    {"file": "shell/search/SearchPanel.qml", "class": "secondary", "count": 7},
    {"file": "shell/osd/OsdWindow.qml", "class": "secondary", "count": 1},
+   {"file": "shell/menubar/OngoingCapsule.qml", "class": "secondary", "count": 1},
    {"file": "ui/Grassfield/Ui/PasswordField.qml", "class": "secondary", "count": 1},
    {"file": "shell/security/polkit/AuthDialog.qml", "class": "secondary", "count": 2},
    {"file": "shell/security/secret/SecretSheet.qml", "class": "secondary", "count": 9},
@@ -121,6 +122,7 @@
     {"file": "shell/overlay/EmojiPanel.qml", "class": "opacity-dynamic", "count": 5},
     {"file": "shell/overlay/NowPlayingPopover.qml", "class": "opacity-dynamic", "count": 1},
     {"file": "shell/overlay/OngoingPopover.qml", "class": "opacity-dynamic", "count": 6},
+    {"file": "shell/menubar/OngoingCapsule.qml", "class": "opacity-dynamic", "count": 2},
     {"file": "shell/whatsnew/WhatsNewPanel.qml", "class": "opacity-dynamic", "count": 4},
     {"file": "shell/plateaus/Plateaus.qml", "class": "opacity-dynamic", "count": 1},
     {"file": "shell/plateaus/Tier.qml", "class": "opacity-dynamic", "count": 2}
