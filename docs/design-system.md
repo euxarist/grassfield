@@ -1281,6 +1281,13 @@ saver; the clipboard, Emoji & Symbols, the print sheet and the wallpaper chooser
 boot and login; edge states (empty, loading, error, missing service, battery), keyboard paths, drag and drop; several
 displays, long translations, plurals and right-to-left; Omarchy coexistence. Its priorities are 16 to 25 there.
 
+The third pass of 2026-12-12 (`docs/testing/ui-audit-2026-12-12.md`) covers the pixel grid at 1.25, the seams between the
+shell, the compositor and the apps (ghost, clipped and missing shadows), transitions and first frames, component and
+typography consistency, and the third-party grounds. It finds four root causes (a layer blur rule that blurs every pixel
+above 1 % alpha, hairlines computed from the screen's integer pixel ratio, a blur that switches on and off while the Mist
+fades, third-party window grounds taken from the group fill) and lists the rows of this table that it found still open
+although marked fixed (its D2). Its remediation plan is its section 7.
+
 | Surface | Status | Gaps (`docs/testing/ui-audit-2026-12-09.md`) |
 |---|---|---|
 | Window chrome (capsule, horizon line, plugin titlebar) | Symbols, motion and the toolbar grammar fixed (2026-12-09) | Plugin titlebar unverified on Hyprland |
