@@ -296,6 +296,15 @@ Properties added to a public type (not machine-checked: the block above tracks t
 - 2026-12-12 `MenuPopup.byKeyboard` (bool, default `false`): opened from the keyboard, the menu selects its first row; opened
   with the pointer, none (UI audit of 2026-12-12, K9). Existing users unchanged but for the first row no longer lit under a
   click. Test: `tests/unit/tst_menupopup.qml`.
+- 2026-12-12 `Material.fillEnabled` (bool, default `true`): `false` leaves the tint fill to a host that draws it in a shape of
+  its own, the shadow, grain and rim kept. `Popover.outline` (the one Shape of the body and its tail), `Popover.hasTail`,
+  `Popover.tailWidth`, `Popover.tailHeight`, `Popover.tailStart` (the tail's size and place on the device grid) and
+  `Popover.outlinePath(inset, topOnly)`; `Popover.tail` is now the tail's box (an Item, still the host's blur region), no
+  longer a Shape (UI audit of 2026-12-12, P11). Existing users unchanged. Test: `tests/unit/tst_popover.qml`
+  (`test_noRowIsTintedTwice` reads the device pixels back).
+- 2026-12-12 `pixelRatio` on `TextField` (and so `SearchField`), `AlertFrame`, `AlertButtons`, `Sheet` and
+  `UnifiedToolbar`; `AlertFrame.footerY`. Their heights and their rows' places are whole device pixels (UI audit of
+  2026-12-12, P9); unchanged at scale 1 and 2. Test: `tests/unit/tst_pixelgrid.qml` (a scene per shared surface).
 
 ## Compiled types of `Grassfield.I18n`
 `Grassfield.Ui` is QML and JS only; the one compiled plugin the shell loads is `Grassfield.I18n` (`ui/i18n`), so a compiled

@@ -21,7 +21,8 @@ TextField {
     // Now, Allow) move the shared ring themselves, so a ring on the field would stand beside theirs.
     property bool focusRing: true
 
-    implicitHeight: Tokens.toolbarSearchHeight
+    // Whole device pixels (26 is 32.5 at 1.25; PixelGrid, ADR-0073; UI audit of 2026-12-12, P9).
+    implicitHeight: PixelGrid.snapUp(Tokens.toolbarSearchHeight, root.pixelRatio)
     fieldRadius: height / 2
     leftPadding: Tokens.spacingSm + Tokens.menuIconSize + Tokens.spacingSm
     rightPadding: Tokens.spacingSm + (clearButton.visible ? Tokens.menuIconSize + Tokens.spacingSm : 0)
@@ -61,7 +62,7 @@ TextField {
         size: Tokens.menuIconSize
         color: Appearance.colors.textSecondary
         x: Tokens.spacingSm
-        anchors.verticalCenter: parent.verticalCenter
+        y: PixelGrid.snap((root.height - height) / 2, root.pixelRatio)
     }
 
     T.AbstractButton {

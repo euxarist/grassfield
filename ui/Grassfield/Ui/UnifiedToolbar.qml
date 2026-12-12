@@ -61,6 +61,9 @@ Item {
     // What a double-click on empty space did last (tests read it; "" before any).
     property string lastDoubleClick: ""
 
+    // The window's device pixels per logical pixel (PixelGrid, ADR-0073): the rows of items sit on the device grid, centred.
+    property real pixelRatio: PixelGrid.ratio(Window.window, Screen.devicePixelRatio)
+
     implicitHeight: root.titlebarStyle ? Tokens.windowTitlebarHeight : Tokens.windowUnifiedHeight
     height: implicitHeight
     Accessible.role: Accessible.ToolBar
@@ -133,8 +136,10 @@ Item {
 
     Row {
         id: leadingRow
-        x: root.contentStart
-        anchors.verticalCenter: parent.verticalCenter
+        x: PixelGrid.snap(root.contentStart, root.pixelRatio)
+        // Centred on the device grid, not on the logical one (anchors round a centre to whole logical pixels: 16.25 device px at
+        // 1.25; UI audit of 2026-12-12, P9).
+        y: PixelGrid.snap((root.height - leadingRow.height) / 2, root.pixelRatio)
         spacing: Tokens.windowItemsGap
     }
 
@@ -157,9 +162,8 @@ Item {
 
     Row {
         id: trailingRow
-        anchors.right: parent.right
-        anchors.rightMargin: root.contentEnd
-        anchors.verticalCenter: parent.verticalCenter
+        x: PixelGrid.snap(root.width - root.contentEnd - trailingRow.width, root.pixelRatio)
+        y: PixelGrid.snap((root.height - trailingRow.height) / 2, root.pixelRatio)
         spacing: Tokens.windowItemsGap
     }
 }
