@@ -116,7 +116,7 @@ Item {
                         width: label.width + 2 * Tokens.spacingXs
                         height: parent.height
                         activeFocusOnTab: true
-                        Accessible.role: Accessible.Button
+                        Accessible.role: Accessible.Button  // button-ok: a path segment, a symbol and a name, also a drop target
                         Accessible.name: DisplayName.text(segment.modelData.label)
                         Accessible.focusable: true
                         Accessible.onPressAction: segment.activate()

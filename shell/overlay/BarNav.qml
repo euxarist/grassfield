@@ -17,7 +17,7 @@ Item {
     width: 0
     height: 0
     focus: true
-    Accessible.role: Accessible.Button
+    Accessible.role: Accessible.Button  // button-ok: the menu bar's keyboard proxy, named for each item it reaches
     Accessible.name: root.spokenName
     Accessible.focusable: true
     Accessible.focused: root.activeFocus

@@ -15,7 +15,7 @@ FocusScope {
 
     signal opened(string id)
 
-    Accessible.role: Accessible.Button
+    Accessible.role: Accessible.Button  // button-ok: a card that opens a story
     Accessible.name: [root.item.title, root.app.name, Store.sourceLabel(root.app.kind, root.app.repo), root.item.text].filter(t => t && t !== "").join(", ")
     Accessible.onPressAction: root.opened(root.app.id)
 

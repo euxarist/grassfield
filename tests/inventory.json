@@ -751,6 +751,7 @@
  {"path": "tests/ci/token_primitives.py", "layer": "logic"},
  {"path": "tests/ci/rings.py", "layer": "logic"},
  {"path": "tests/ci/pixel_grid.py", "layer": "logic"},
+ {"path": "tests/ci/buttons.py", "layer": "logic"},
  {"path": "tests/ci/socket_errors.py", "layer": "logic"},
  {"path": "tests/ci/no_privileged_containers.py", "layer": "logic"},
  {"path": "tests/shell/update_migrate_refusal.sh", "layer": "logic"},

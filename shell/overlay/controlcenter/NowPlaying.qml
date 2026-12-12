@@ -71,7 +71,7 @@ Tile {
         height: art.height
         enabled: Media.available
         cursorShape: Qt.ArrowCursor
-        Accessible.role: Accessible.Button
+        Accessible.role: Accessible.Button  // button-ok: the artwork and title area, which opens the player
         Accessible.name: qsTr("Open the app that is playing")
         Accessible.onPressAction: root.openApp()
         onClicked: root.openApp()

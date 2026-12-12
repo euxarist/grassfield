@@ -543,7 +543,7 @@ Item {
                     height: actionColumn.implicitHeight
                     // A Tab stop that Space or Return runs, with the shared ring on keyboard focus (ADR-0039 step 23).
                     activeFocusOnTab: true
-                    Accessible.role: Accessible.Button
+                    Accessible.role: Accessible.Button  // button-ok: a quick action, a symbol over its caption in the pane's strip
                     Accessible.name: action.modelData.text
                     Accessible.focusable: true
                     Accessible.onPressAction: root.runAction(action.modelData.id, action)

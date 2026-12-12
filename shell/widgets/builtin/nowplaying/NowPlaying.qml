@@ -90,7 +90,7 @@ WidgetBase {
         height: root.isSmall ? text.y + text.height - art.y : art.height
         enabled: root.transportEnabled && root.hasTrack
         cursorShape: Qt.ArrowCursor
-        Accessible.role: Accessible.Button
+        Accessible.role: Accessible.Button  // button-ok: the artwork and title area, which opens the player
         Accessible.name: qsTr("Open the app that is playing")
         Accessible.onPressAction: Media.openPlayerApp(false)
         onClicked: Media.openPlayerApp(false)

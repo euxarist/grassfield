@@ -847,7 +847,7 @@ Variants {
 
                         // What the desktop is called: its own name, "Desktop N" by its position, or its pair's apps (Desktops.labelOf).
                         readonly property string tileLabel: isPlus ? "" : Desktops.labelOf(desk)
-                        Accessible.role: Accessible.Button
+                        Accessible.role: Accessible.Button  // button-ok: a desktop's tile in the strip
                         Accessible.name: isPlus ? qsTr("Add Desktop") : tileLabel
                         Accessible.description: !isPlus && desk.active ? qsTr("Current desktop") : ""
                         Accessible.onPressAction: win.activateTile(index)
@@ -997,7 +997,7 @@ Variants {
                                 onTriggered: win.activateTile(tile.index)
                             }
 
-                            Accessible.role: Accessible.Button
+                            Accessible.role: Accessible.Button  // button-ok: a desktop's name under its tile (rename)
                             Accessible.name: qsTr("Rename %1").arg(tile.tileLabel)
                             Accessible.ignored: tile.isPlus || !Desktops.renamable(tile.desk)
                             Accessible.onPressAction: win.startRename(tile.index)
@@ -1165,7 +1165,7 @@ Variants {
                         easing.type: Easing.BezierSpline
                         easing.bezierCurve: Appearance.curveEnter
                     }
-                    Accessible.role: Accessible.Button
+                    Accessible.role: Accessible.Button  // button-ok: a window's thumbnail
                     Accessible.name: info ? (info.title !== "" ? info.title : Apps.nameFor(info.appId)) : ""
                     Accessible.onPressAction: win.activateWindow(key)
 
@@ -1406,7 +1406,7 @@ Variants {
                     width: box.w
                     height: box.h + Tokens.overviewMinimizedLabelHeight
                     opacity: Appearance.reduceMotion ? win.progress : win.rowProgress
-                    Accessible.role: Accessible.Button
+                    Accessible.role: Accessible.Button  // button-ok: a minimized window's thumbnail
                     Accessible.name: qsTr("%1, minimized").arg(name)
                     Accessible.onPressAction: win.activateMinimized(index)
 

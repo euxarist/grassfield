@@ -162,7 +162,7 @@ Sheet {
                         border.width: PixelGrid.stroke(Tokens.appsBorderWidth, root.pixelRatio)
                         border.color: Appearance.colors.separator
                         activeFocusOnTab: true
-                        Accessible.role: Accessible.Button
+                        Accessible.role: Accessible.Button  // button-ok: a display's picture, dragged to arrange
                         Accessible.name: Displays.isBuiltIn(tile.modelData) ? qsTr("Built-in Display") : (String(tile.modelData.model).trim() || tile.modelData.name)
                         Accessible.description: tile.isMain ? qsTr("Main display. At %1, %2").arg(tile.where.x).arg(tile.where.y) : qsTr("At %1, %2").arg(tile.where.x).arg(tile.where.y)
                         readonly property bool isMain: tile.modelData.name === root.barOn

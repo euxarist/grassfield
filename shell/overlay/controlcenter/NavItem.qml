@@ -26,7 +26,7 @@ T.Control {
     signal arrow(int direction)
 
     activeFocusOnTab: true
-    Accessible.role: checkable ? Accessible.CheckBox : Accessible.Button
+    Accessible.role: checkable ? Accessible.CheckBox : Accessible.Button  // button-ok: Quick Settings' grid control, the shared control of its arrow-key grid
     Accessible.name: accessibleName
     Accessible.focusable: true
     Accessible.checkable: checkable

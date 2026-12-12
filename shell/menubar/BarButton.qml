@@ -46,7 +46,7 @@ Item {
     implicitWidth: PixelGrid.snapUp(row.implicitWidth + root.leftPadding + root.padding, root.pixelRatio)
     implicitHeight: Tokens.menubarHeight
     activeFocusOnTab: true
-    Accessible.role: Accessible.Button
+    Accessible.role: Accessible.Button  // button-ok: the menu bar's item, the bar's own shared component
     Accessible.name: root.accessibleName
     Accessible.focusable: true
     Accessible.onPressAction: root.activated()

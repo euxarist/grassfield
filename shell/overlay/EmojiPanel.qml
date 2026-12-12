@@ -204,7 +204,7 @@ FocusScope {
 
                         width: Tokens.emojiCellSize
                         height: Tokens.emojiCellSize
-                        Accessible.role: Accessible.Button
+                        Accessible.role: Accessible.Button  // button-ok: a cell of the emoji grid
                         // The glyph and its first keyword (a grinning face, "grinning"): more than the raw glyph (R-8.2).
                         Accessible.name: Logic.cellName(cell.modelData, Emoji.keywords[cell.modelData])
                         Accessible.selected: cell.selected

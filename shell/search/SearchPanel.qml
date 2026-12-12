@@ -669,7 +669,7 @@ Variants {
                 width: Math.max(Tokens.searchClipMoreSize, Tokens.searchClipMoreHit)
                 height: width
                 visible: more || field.text === ""
-                Accessible.role: Accessible.Button
+                Accessible.role: Accessible.Button  // button-ok: the field's end button, its focus the controller's zone
                 Accessible.name: more ? qsTr("More") : qsTr("Clipboard")
                 Accessible.focused: focused
                 Accessible.onPressAction: if (capsuleButton.visible)

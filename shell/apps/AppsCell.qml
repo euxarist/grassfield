@@ -40,7 +40,7 @@ Item {
 
     width: cellW
     height: cellH
-    Accessible.role: Accessible.Button
+    Accessible.role: Accessible.Button  // button-ok: a cell of the Apps grid
     Accessible.name: info.name
     Accessible.focused: selected
     Accessible.onPressAction: root.activated()

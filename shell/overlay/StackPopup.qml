@@ -235,7 +235,7 @@ FocusScope {
             y: root.view === "list" ? Tokens.menuPadding : root.panelPad
             width: parent.width - 2 * x
             height: Tokens.menuItemHeight
-            Accessible.role: Accessible.Button
+            Accessible.role: Accessible.Button  // button-ok: the back row of a stack, a menu row
             Accessible.name: qsTr("Back to %1").arg(root.nested && root.trail.length > 1 ? DisplayName.text(root.trailNames[root.trailNames.length - 2]) : DisplayName.text(root.info.name))
             Accessible.onPressAction: root.back()
 
@@ -321,7 +321,7 @@ FocusScope {
 
                 width: Tokens.dockStackCellWidth
                 height: Tokens.dockStackCellHeight
-                Accessible.role: Accessible.Button
+                Accessible.role: Accessible.Button  // button-ok: a cell of the stack's grid
                 Accessible.name: DisplayName.text(modelData.name)
                 Accessible.onPressAction: root.open(index)
 

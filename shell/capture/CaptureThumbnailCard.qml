@@ -206,7 +206,7 @@ PanelWindow {
         x: restX + plate.outward * ((Appearance.reduceMotion ? 0 : (1 - win.arrival) * Tokens.captureThumbnailDismissSlide + win.departure * plate.width) + plate.swipeOffset)
         y: plate.snapped(win.height - win.edge - plate.height)
         opacity: win.arrival * (1 - win.departure) * (1 - Math.min(1, Math.abs(plate.swipeOffset) / (2 * Tokens.captureThumbnailDismissDistance)))
-        Accessible.role: win.isText ? Accessible.StaticText : Accessible.Button
+        Accessible.role: win.isText ? Accessible.StaticText : Accessible.Button  // button-ok: the floating thumbnail card itself
         Accessible.name: win.isText ? win.textTitle + (win.card !== null && win.card.text !== "" ? ", " + win.card.text : "") : win.recording ? qsTr("Screen recording") : (win.card !== null && win.card.pixels !== null ? qsTr("Screenshot, %1 × %2").arg(win.card.pixels.w).arg(win.card.pixels.h) : qsTr("Screenshot"))
         Accessible.description: win.isText ? "" : (win.recording ? qsTr("Opens it in Viewer") : qsTr("Opens it for editing"))
         Accessible.onPressAction: {

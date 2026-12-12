@@ -196,7 +196,7 @@ Variants {
                     y: Tokens.switcherPadding + Math.floor(index / win.layout.columns) * panel.cell
                     width: panel.cell
                     height: panel.cell
-                    Accessible.role: Accessible.Button
+                    Accessible.role: Accessible.Button  // button-ok: an app's tile in the Switcher
                     Accessible.name: modelData.entry ? Apps.displayName(modelData.entry) : modelData.name
                     Accessible.focused: current
                     Accessible.onPressAction: root.controller.click(index)

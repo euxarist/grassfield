@@ -84,7 +84,7 @@ Item {
         readonly property bool waiting: !!op && op.state === "waiting"
         stop: ring.waiting || (!!op && op.stoppable === true)
         activeFocusOnTab: visible && stop
-        Accessible.role: stop ? Accessible.Button : Accessible.ProgressBar
+        Accessible.role: stop ? Accessible.Button : Accessible.ProgressBar  // button-ok: the shared ProgressRing while it can stop the operation
         Accessible.name: ring.waiting ? qsTr("Remove %1 from the queue").arg(root.appName)
                        : ring.stop ? (ring.op && ring.op.kind === "update" ? qsTr("Stop updating %1").arg(root.appName) : qsTr("Stop installing %1").arg(root.appName))
                        : root.appName

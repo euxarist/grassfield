@@ -41,7 +41,7 @@ ScrollPage {
                 width: grid.cellWidth
                 height: Tokens.storeCategoryHeight
                 activeFocusOnTab: true
-                Accessible.role: Accessible.Button
+                Accessible.role: Accessible.Button  // button-ok: a category tile that opens its page
                 Accessible.name: qsTr("%1, apps: %2").arg(modelData.title).arg(modelData.count)
                 Accessible.onPressAction: root.categoryRequested(modelData.id)
                 Keys.onPressed: event => {
