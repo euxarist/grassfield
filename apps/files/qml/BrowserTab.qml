@@ -1448,25 +1448,12 @@ FocusScope {
             onTriggered: loadingNote.delayed = true
         }
 
-        Column {
-            anchors.centerIn: parent
-            spacing: Tokens.spacingSm
-
-            Spinner {
-                anchors.horizontalCenter: parent.horizontalCenter
-                running: loadingNote.visible
-            }
-
-            Text {
-                textFormat: Text.PlainText
-                anchors.horizontalCenter: parent.horizontalCenter
-                text: root.folder && root.folder.isSearch ? qsTr("Searching…") : qsTr("Loading…")
-                color: Appearance.windowSecondary
-                font.family: Appearance.fontFamily
-                font.pixelSize: Tokens.typographyCaptionSize
-                Accessible.role: Accessible.StaticText
-                Accessible.name: text
-            }
+        // The shared StateMessage, busy: the Spinner over its one line (UI audit of 2026-12-12, K8).
+        StateMessage {
+            objectName: "loadingState"
+            anchors.fill: parent
+            busy: loadingNote.visible
+            text: root.folder && root.folder.isSearch ? qsTr("Searching…") : qsTr("Loading…")
         }
     }
 

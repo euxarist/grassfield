@@ -23,7 +23,8 @@ Item {
     // A symbol of the shared set (Icon), "" for none. Hidden while busy.
     property string glyph: ""
     // The illustration slot (owner decision Q-55): "folder" (an empty folder), "search" (no result), "feed" (the Feed has nothing
-    // new), "memo" (the first memo), "" for none. It stands where the glyph would and wins over it; hidden while busy.
+    // new), "memo" (the first memo), "" for none. It stands where the glyph would and wins over it; hidden while busy, in a
+    // leading message and in a column narrower than the picture (the glyph shows then).
     property string scene: ""
     // Something is under way: the shared Spinner stands where the glyph would.
     property bool busy: false
@@ -70,7 +71,8 @@ Item {
             objectName: "stateScene"
             kind: root.scene
             pixelRatio: root.pixelRatio
-            visible: !root.busy && illustration.known
+            // Only in a centred message whose column has room for the whole picture (a narrow column of Files keeps the glyph).
+            visible: !root.busy && illustration.known && !root.leading && root.columnWidth >= illustration.implicitWidth
             x: root.leading ? 0 : PixelGrid.snap((parent.width - width) / 2, root.pixelRatio)
         }
 

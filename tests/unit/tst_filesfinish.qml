@@ -208,7 +208,7 @@ TestCase {
         compare(pane.indexOf("shapeRadius: 0"), -1, "the tags ring is rounded");
         verify(/delegate: Item \{\s*id: action[\s\S]*?activeFocusOnTab: true[\s\S]*?ActivationKeys\.activation[\s\S]*?KeyFocus/.test(pane), "the preview pane's actions take the keyboard");
         const tab = source("apps/files/qml/BrowserTab.qml");
-        verify(/id: loadingNote[\s\S]*?Tokens\.filesLoadingDelay[\s\S]*?Spinner \{/.test(tab), "a slow listing shows the shared spinner in the view");
+        verify(/id: loadingNote[\s\S]*?Tokens\.filesLoadingDelay[\s\S]*?StateMessage \{[\s\S]*?busy: loadingNote\.visible/.test(tab), "a slow listing shows the shared busy state in the view (K8)");
         const win = source("apps/files/qml/BrowserWindow.qml");
         // Share, Tags and Action are one toolbar group, as every toolbar's buttons (docs/design-system.md section 12.9; Share
         // since ADR-0045 OC-13, while LocalSend is installed).

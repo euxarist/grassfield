@@ -654,25 +654,11 @@ FocusScope {
                 onTriggered: colLoading.delayed = true
             }
 
-            Column {
-                anchors.centerIn: parent
-                spacing: Tokens.spacingSm
-
-                Spinner {
-                    anchors.horizontalCenter: parent.horizontalCenter
-                    running: colLoading.visible
-                }
-
-                Text {
-                    textFormat: Text.PlainText
-                    anchors.horizontalCenter: parent.horizontalCenter
-                    text: col.model && col.model.isSearch ? qsTr("Searching…") : qsTr("Loading…")
-                    color: Appearance.windowSecondary
-                    font.family: Appearance.fontFamily
-                    font.pixelSize: Tokens.typographyCaptionSize
-                    Accessible.role: Accessible.StaticText
-                    Accessible.name: text
-                }
+            // The shared StateMessage, busy (UI audit of 2026-12-12, K8).
+            StateMessage {
+                anchors.fill: parent
+                busy: colLoading.visible
+                text: col.model && col.model.isSearch ? qsTr("Searching…") : qsTr("Loading…")
             }
         }
 
