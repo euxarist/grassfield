@@ -234,6 +234,8 @@ Item {
                     x: -Tokens.menuItemPadding
                     accessibleName: qsTr("Preset colours")
                     caption: ""
+                    // One colour is chosen: its swatch wears the selection ring (SwatchRow's choice).
+                    exclusive: true
                     activeFocusOnTab: true
                     model: root.presets.map(p => ({
                                 color: p.color,

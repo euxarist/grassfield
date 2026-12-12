@@ -111,6 +111,7 @@ add Popover
 add ElidedText
 add PixelGrid
 add SidebarRow
+add Swatch
 ```
 
 ## Property changes of public types
@@ -303,6 +304,14 @@ Properties added to a public type (not machine-checked: the block above tracks t
   `accented`, `textColor`, `symbolColor`, `secondaryColor`; the accent while the window is key, `inactiveSelection` while it is
   not, `sidebar.rowHeight`, `radius.highlight`. Adopted by Files', the Store's, Settings' and Activity's sidebars and Preview's
   thumbnails. Test: `tests/unit/tst_sidebarrow.qml`.
+
+- 2026-12-12 `Swatch` added and `SwatchRow` moved onto it: one colour swatch (UI audit of 2026-12-12, K12): `color`, `size`,
+  `room`, `mark`, `chosen`, `hovered`, `focusShown`, `dimmed`, `ringColor`, `pixelRatio`; the chosen colour of a choice in
+  SelectionRing, the pointer's on a halo of the hover ink (never a ring), the keyboard's focus ring. `SwatchRow` adds
+  `exclusive` (bool, default `false`: a choice of one, state 2 ringed instead of checked), `swatchSize` (default
+  `menu.swatchSize`), `captionShown` (default `true`), read-only `ringRoom`; its hover and menu cursor are the halo (they were
+  the ring), its keyboard swatch the focus ring. Settings' accent picker draws `Swatch`, Screenshot's colours and the colour
+  well's presets are exclusive rows. Test: `tests/unit/tst_controlsbuttons.qml` (`SwatchRow`).
 
 - 2026-12-12 `SearchField.glyphInset` (real, default `spacing.sm`): the glyph's inset from the field's start; Files' toolbar
   search, which folds to a single-button group while closed, centres it there (UI audit of 2026-12-12, K5). Existing users

@@ -4,9 +4,10 @@ import Grassfield.Ui
 
 // The accent colours of Settings > Appearance > Theme (docs/audits/settings-parity-2026-10-26.md § Appearance):
 // one round swatch per accent, in its colour in the current appearance (the first, "Grassfield", the brand green: ADR-0040
-// step 1c), the chosen one in an accent ring with its name under it. One focus stop:
-// Left/Right (and Up/Down) move the choice; the keyboard focus is a ring in the focus colour outside the selection ring. The
-// box is the swatches with room for the ring; the name may reach past it.
+// step 1c), the chosen one with its name under it. Each is the one swatch (Swatch, the one SwatchRow draws; UI audit of 2026-12-12, K12): the
+// chosen colour in the selection ring, the pointer's on a halo of the hover ink, the keyboard focus a ring in the focus colour
+// outside the selection ring. One focus stop: Left/Right (and Up/Down) move the choice. The box is the swatches with room for
+// the ring; the name may reach past it.
 FocusScope {
     id: root
 
@@ -58,57 +59,36 @@ FocusScope {
     Repeater {
         model: root.model
 
-        delegate: Item {
+        delegate: Swatch {
             id: swatch
 
             required property var modelData
             required property int index
             readonly property bool selected: swatch.index === root.currentIndex
-            readonly property real size: Tokens.settingsAccentSwatchSize
 
-            x: root.ringPad + swatch.index * root.pitch
-            y: root.ringPad
-            width: swatch.size
-            height: swatch.size
+            x: swatch.index * root.pitch
+            y: 0
+            room: root.ringPad
+            size: Tokens.settingsAccentSwatchSize
+            color: swatch.modelData.color
+            chosen: swatch.selected
+            hovered: swatchMouse.containsMouse
+            focusShown: swatch.selected && root.activeFocus
+            // The swatch's own vivid colour where it holds the focus ring's contrast on the window, else the accent.
+            ringColor: Accent.focusRing(swatch.modelData.color, Appearance.windowFill, Appearance.colors.accent, Tokens.controlFocusRingMinContrast)
+            pixelRatio: root.pixelRatio
             Accessible.role: Accessible.RadioButton
             Accessible.name: swatch.modelData.name
             Accessible.checkable: true
             Accessible.checked: swatch.selected
             Accessible.onPressAction: root.chosen(swatch.index)
 
-            // The selection ring (the shared one, outside the swatch) and, outside it, the keyboard's focus ring.
-            SelectionRing {
-                visible: swatch.selected
-                shapeRadius: swatch.size / 2
-                // The swatch's own vivid colour where it holds the focus ring's contrast on the window, else the accent.
-                ringColor: Accent.focusRing(swatch.modelData.color, Appearance.windowFill, Appearance.colors.accent, Tokens.controlFocusRingMinContrast)
-
-                FocusRing {
-                    visible: swatch.selected && root.activeFocus
-                    shapeRadius: parent.radius
-                }
-            }
-
-            Rectangle {
-                anchors.fill: parent
-                radius: width / 2
-                color: swatch.modelData.color
-            }
-
-            Rectangle {
-                anchors.fill: parent
-                radius: width / 2
-                color: "transparent"
-                border.width: PixelGrid.stroke(Tokens.appsBorderWidth, root.pixelRatio)
-                border.color: Appearance.withAlpha(Appearance.colors.separator, Appearance.separatorOpacity)
-            }
-
             Text {
                 visible: swatch.selected
                 textFormat: Text.PlainText
                 // Centred under its swatch, kept inside the picture row (the first and last names do not hang past it).
-                x: Math.round(Math.max(root.ringPad - swatch.x, Math.min(root.width - root.ringPad - swatch.x - width, (swatch.size - width) / 2)))
-                y: swatch.size + Tokens.settingsAccentCaptionBaseline - baselineOffset
+                x: Math.round(Math.max(root.ringPad - swatch.x, Math.min(root.width - root.ringPad - swatch.x - width, swatch.room + (swatch.size - width) / 2)))
+                y: swatch.room + swatch.size + Tokens.settingsAccentCaptionBaseline - baselineOffset
                 text: swatch.modelData.name
                 color: Appearance.windowSecondary
                 font.family: Appearance.fontFamily
@@ -116,8 +96,10 @@ FocusScope {
             }
 
             MouseArea {
+                id: swatchMouse
                 anchors.fill: parent
-                anchors.margins: -Tokens.settingsAccentSwatchGap / 2
+                anchors.margins: swatch.room - Tokens.settingsAccentSwatchGap / 2
+                hoverEnabled: true
                 cursorShape: Qt.ArrowCursor
                 onClicked: {
                     root.forceActiveFocus();

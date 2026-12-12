@@ -100,3 +100,4 @@ SidebarPanel 1.0 SidebarPanel.qml
 BatteryLogic 1.0 BatteryLogic.js
 PixelGrid 1.0 PixelGrid.js
 SidebarRow 1.0 SidebarRow.qml
+Swatch 1.0 Swatch.qml
