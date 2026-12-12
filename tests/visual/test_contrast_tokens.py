@@ -1321,21 +1321,59 @@ class ContrastTokens(unittest.TestCase):
             self.assertGreaterEqual(role_ratio(self.tok, accent, ap, 0.25, (255, 255, 255)), 4.5)
 
     def test_files_tag_dots_are_identifiable(self):
-        # Graphics need 3:1 (WCAG 1.4.11). A tag dot is identifiable when its fill or its edge (the colour darkened by
-        # files.tagDotOutlineDarker, as Qt.darker does: HSV value divided by the factor) reaches 3:1 against the opaque
-        # Files window colour (TagDots.qml). Yellow, orange and green fills alone fail in the light appearance.
+        # Graphics need 3:1 (WCAG 1.4.11). A tag dot is identifiable when its fill or its edge (files.tag*Edge: the colour with
+        # its HSV value divided by 1.6, a token since the UI audit of 2026-12-12, T12) reaches 3:1 against the opaque Files
+        # window colour (TagDots.qml). Yellow, orange and green fills alone fail in the light appearance.
         import colorsys
-        factor = self.tok.path("files.tagDotOutlineDarker")
         for ap in APPEARANCES:
             window = self.tok.color("colors", ap, "materialTint")
             for name in ("Red", "Orange", "Yellow", "Green", "Blue", "Purple", "Gray"):
                 fill = hex_rgb(self.tok.path("files.tag" + name))
+                edge = hex_rgb(self.tok.path("files.tag%sEdge" % name))
                 h, s, v = colorsys.rgb_to_hsv(*(c / 255 for c in fill))
-                edge = tuple(c * 255 for c in colorsys.hsv_to_rgb(h, s, v / factor))
+                recipe = tuple(c * 255 for c in colorsys.hsv_to_rgb(h, s, v / 1.6))
+                for i in range(3):
+                    self.assertLessEqual(abs(edge[i] - recipe[i]), 1, "%s edge follows its recipe" % name)
                 best = max(wcag(fill, window), wcag(edge, window))
                 self.assertGreaterEqual(best, 3.0, "%s dot in the %s appearance: %.2f:1" % (name, ap, best))
                 if ap == "light":
                     self.assertGreaterEqual(wcag(edge, window), 3.0, "%s edge on the light window" % name)
+
+    def test_computed_colours_are_tokens_that_follow_their_recipe(self):
+        # UI audit of 2026-12-12, T12: the colours QML computed with Qt.tint are tokens; each stays its recipe (a colour at an
+        # opacity over an opaque ground, within one channel step), so moving a source without the token fails here.
+        recipes = (
+            ("knobPressed", "shadow", "material.hoverOpacity", "knob"),
+            ("listFooterFill", "text", "settings.footerFillOpacity", "groupFill"),
+            ("storageFree", "text", "settings.storageFreeOpacity", "groupFill"),
+        )
+        for ap in APPEARANCES:
+            for token, fg, alpha, bg in recipes:
+                want = over(hex_rgb(self.tok.path("color.%s.%s" % (ap, fg))), self.tok.path(alpha),
+                            hex_rgb(self.tok.path("color.%s.%s" % (ap, bg))))
+                got = hex_rgb(self.tok.path("color.%s.%s" % (ap, token)))
+                for i in range(3):
+                    self.assertLessEqual(abs(got[i] - want[i]), 1, "color.%s.%s follows its recipe" % (ap, token))
+            text = hex_rgb(self.tok.path("color.%s.text" % ap))
+            # Storage's free space carries its size in the text colour (caption): 4.5:1.
+            self.assertGreaterEqual(wcag(text, hex_rgb(self.tok.path("color.%s.storageFree" % ap))), 4.5, ap)
+            # The list footer's + and - are text-coloured symbols: 3:1.
+            self.assertGreaterEqual(wcag(text, hex_rgb(self.tok.path("color.%s.listFooterFill" % ap))), 3.0, ap)
+
+    def test_no_colour_is_computed_in_qml(self):
+        # UI audit of 2026-12-12, T12: Qt.lighter, Qt.darker and Qt.tint make colours no token names, outside D1a and A2.
+        found = []
+        for top in ("shell", "apps", "ui"):
+            for dirpath, _, files in os.walk(os.path.join(ROOT, top)):
+                for f in files:
+                    if not f.endswith((".qml", ".js")):
+                        continue
+                    with open(os.path.join(dirpath, f), encoding="utf-8") as fh:
+                        for n, line in enumerate(fh, 1):
+                            code = line.split("//", 1)[0]
+                            if re.search(r"\bQt\.(lighter|darker|tint)\s*\(", code):
+                                found.append("%s:%d" % (os.path.relpath(os.path.join(dirpath, f), ROOT), n))
+        self.assertEqual(found, [], "computed colours: make them tokens")
 
     def test_swatch_mark_on_every_tag_colour(self):
         mark = hex_rgb(self.tok.path("menu.swatchMark"))

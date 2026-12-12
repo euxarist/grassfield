@@ -177,7 +177,7 @@ SettingsPage {
                         id: free
                         width: card.widths[card.parts.length] ?? 0
                         height: bar.height
-                        color: Qt.tint(Appearance.colors.groupFill, Appearance.withAlpha(Appearance.colors.text, Tokens.settingsStorageFreeOpacity))
+                        color: Appearance.colors.storageFree
 
                         Text {
                             textFormat: Text.PlainText

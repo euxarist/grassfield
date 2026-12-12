@@ -195,8 +195,8 @@ T.Control {
         radius: height / 2
         x: root.position * root.travel
         anchors.verticalCenter: parent.verticalCenter
-        // Pressed, the knob darkens a step while it is held: the shadow colour (black in both appearances) over it.
-        color: dragArea.pressed && root.enabled ? Qt.tint(Appearance.colors.knob, Appearance.withAlpha(Appearance.colors.shadow, Tokens.materialHoverOpacity)) : Appearance.colors.knob
+        // Pressed, the knob darkens a step while it is held (colors.knobPressed: the shadow colour over the knob, a token).
+        color: dragArea.pressed && root.enabled ? Appearance.colors.knobPressed : Appearance.colors.knob
         // The switch knob's look (UI audit 2026-11-05, LOW: a ring here, a soft shadow there): a soft drop shadow and a
         // device-pixel edge in the shadow colour; the full outline where white holds under 3:1 on the fill, or with Increase
         // Contrast.
