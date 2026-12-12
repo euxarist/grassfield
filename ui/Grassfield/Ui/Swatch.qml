@@ -67,6 +67,8 @@ Item {
             border.color: Appearance.withAlpha(Appearance.colors.separator, Appearance.separatorOpacity)
 
             Icon {
+                // A swatch's mark sits in a fixed disc: it keeps its size at every Text Size.
+                followsText: false
                 anchors.centerIn: parent
                 visible: root.mark === 2
                 name: "checkmark"

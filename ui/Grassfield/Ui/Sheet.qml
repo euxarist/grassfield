@@ -243,6 +243,8 @@ Item {
                     height: PixelGrid.snapUp(implicitHeight, root.pixelRatio)
                     text: root.title
                     wrapMode: Text.Wrap
+                    lineHeightMode: Text.FixedHeight
+                    lineHeight: Tokens.typographyTitleLineHeight
                     color: Appearance.colors.text
                     font.family: Appearance.fontFamily
                     font.pixelSize: Tokens.typographyTitleSize
@@ -277,6 +279,8 @@ Item {
                             height: PixelGrid.snapUp(implicitHeight, root.pixelRatio)
                             text: root.message
                             wrapMode: Text.Wrap
+                            lineHeightMode: Text.FixedHeight
+                            lineHeight: Tokens.typographyBodyLineHeight
                             color: Appearance.colors.textSecondary
                             font.family: Appearance.fontFamily
                             font.pixelSize: Tokens.typographyBodySize
@@ -320,6 +324,8 @@ Item {
                     height: PixelGrid.snapUp(implicitHeight, root.pixelRatio)
                     text: root.errorText
                     wrapMode: Text.Wrap
+                    lineHeightMode: Text.FixedHeight
+                    lineHeight: Tokens.typographyCaptionLineHeight
                     color: Appearance.colors.danger
                     font.family: Appearance.fontFamily
                     font.pixelSize: Tokens.typographyCaptionSize

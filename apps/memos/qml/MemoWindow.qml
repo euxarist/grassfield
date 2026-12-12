@@ -512,6 +512,8 @@ Window {
                 text: qsTr("Not saved: %1").arg(memo.saveError)
                 textFormat: Text.PlainText
                 wrapMode: Text.Wrap
+                lineHeightMode: Text.FixedHeight
+                lineHeight: Tokens.typographyCaptionLineHeight
                 color: Tokens.memosInk
                 font.family: Appearance.fontFamily
                 font.pixelSize: Tokens.typographyCaptionSize
@@ -597,6 +599,8 @@ Window {
                 text: qsTr("Delete this memo?")
                 textFormat: Text.PlainText
                 wrapMode: Text.Wrap
+                lineHeightMode: Text.FixedHeight
+                lineHeight: Tokens.typographyBodyLineHeight
                 horizontalAlignment: Text.AlignHCenter
                 color: Tokens.memosInk
                 font.family: Appearance.fontFamily
@@ -609,6 +613,8 @@ Window {
                 text: qsTr("Its text can’t be recovered.")
                 textFormat: Text.PlainText
                 wrapMode: Text.Wrap
+                lineHeightMode: Text.FixedHeight
+                lineHeight: Tokens.typographyCaptionLineHeight
                 horizontalAlignment: Text.AlignHCenter
                 color: Tokens.memosInk
                 font.family: Appearance.fontFamily
@@ -683,6 +689,8 @@ Window {
                 text: qsTr("Quit without saving?")
                 textFormat: Text.PlainText
                 wrapMode: Text.Wrap
+                lineHeightMode: Text.FixedHeight
+                lineHeight: Tokens.typographyBodyLineHeight
                 horizontalAlignment: Text.AlignHCenter
                 color: Tokens.memosInk
                 font.family: Appearance.fontFamily
@@ -696,6 +704,8 @@ Window {
                 text: memo.saveError !== "" ? memo.saveError : qsTr("Your latest changes couldn’t be saved.")
                 textFormat: Text.PlainText
                 wrapMode: Text.Wrap
+                lineHeightMode: Text.FixedHeight
+                lineHeight: Tokens.typographyCaptionLineHeight
                 horizontalAlignment: Text.AlignHCenter
                 color: Tokens.memosInk
                 font.family: Appearance.fontFamily

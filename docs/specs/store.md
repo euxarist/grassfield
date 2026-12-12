@@ -69,7 +69,9 @@ Window and navigation (step 2)
   under it (`ScrollPage.headerHeight`: a section title follows, one step further than Settings' groups); a page without a title starts at `store.heroTop`. A section's title inside a page
   (a shelf's title, What's New, Information, Permissions, an Installed group, System and Flatpak in Updates) is the small heading role
   (`SectionHeading.qml`), and so is the hero card's title (two lines at most). Running text, buttons, rows and the sidebar
-  stay in Inter.
+  stay in Inter. A Discover card's title is on the type scale's 26 (`store.cardTitleSize` refers to `typography.headingSmall`)
+  in Inter Display (a card title is not a page title, R-5.3.2), up to three lines 30 apart (`typography.headingSmallLineHeight`),
+  following Text Size (UI audit of 2026-12-12, T6 and T7: it was Inter 25 with lines 28 apart).
 
 Discover and sections (step 2)
 - SR4. Blocks: `hero` (the carousel: one card in the content's width, 340 tall, the card role's corner (radius.group); its

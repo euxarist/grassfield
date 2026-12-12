@@ -253,6 +253,7 @@ FocusScope {
         height: width
 
         Icon {
+            followsText: false
             id: glyph
             anchors.centerIn: parent
             size: Tokens.quicksettingsLevelGlyph
@@ -488,6 +489,7 @@ FocusScope {
                             onActivated: Audio.toggleMute()
 
                             Icon {
+                                followsText: false
                                 anchors.centerIn: parent
                                 size: Tokens.quicksettingsLevelGlyph
                                 name: Audio.iconName

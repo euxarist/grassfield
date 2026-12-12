@@ -45,6 +45,8 @@ Window {
             text: win.reason === "newer" ? qsTr("Your memos were saved by a newer version of Memos.") : qsTr("Memos can’t read your memos.")
             textFormat: Text.PlainText
             wrapMode: Text.Wrap
+            lineHeightMode: Text.FixedHeight
+            lineHeight: Tokens.typographyBodyLineHeight
             color: Appearance.colors.text
             font.family: Appearance.fontFamily
             font.pixelSize: Tokens.typographyBodySize
@@ -57,6 +59,8 @@ Window {
                                          : qsTr("Nothing was changed. Check that the memos folder can be read, then open Memos again.")
             textFormat: Text.PlainText
             wrapMode: Text.Wrap
+            lineHeightMode: Text.FixedHeight
+            lineHeight: Tokens.typographyCaptionLineHeight
             color: Appearance.windowSecondary
             font.family: Appearance.fontFamily
             font.pixelSize: Tokens.typographyCaptionSize

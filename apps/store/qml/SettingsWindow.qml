@@ -281,6 +281,8 @@ Window {
         width: parent ? parent.width : 0
         textFormat: Text.PlainText
         wrapMode: Text.Wrap
+        lineHeightMode: Text.FixedHeight
+        lineHeight: Tokens.typographyCalloutLineHeight
         color: Appearance.windowSecondary
         font.family: Appearance.fontFamily
         font.pixelSize: Tokens.storeBadgeSize
@@ -318,6 +320,8 @@ Window {
                 textFormat: Text.PlainText
                 text: line.detail
                 wrapMode: Text.Wrap
+                lineHeightMode: Text.FixedHeight
+                lineHeight: Tokens.typographyCalloutLineHeight
                 color: Appearance.windowSecondary
                 font.family: Appearance.fontFamily
                 font.pixelSize: Tokens.storeBadgeSize

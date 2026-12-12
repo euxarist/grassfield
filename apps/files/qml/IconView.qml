@@ -703,6 +703,8 @@ FocusScope {
             horizontalAlignment: Text.AlignHCenter
             text: DisplayName.text(cell.name)
             wrapMode: Text.WrapAtWordBoundaryOrAnywhere
+            lineHeightMode: Text.FixedHeight
+            lineHeight: Tokens.typographyCalloutLineHeight
             maximumLineCount: Tokens.filesIconLabelLines
             color: cell.selected && cell.focused ? Appearance.colors.selectionText : Appearance.colors.text
             font.family: Appearance.fontFamily

@@ -60,6 +60,7 @@ TextField {
     }
 
     Icon {
+        followsText: false
         objectName: "searchGlyph"
         name: root.glyph
         size: Tokens.menuIconSize

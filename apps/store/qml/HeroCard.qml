@@ -36,7 +36,25 @@ FocusScope {
             }
             GradientStop {
                 position: 1
-                color: Qt.lighter(root.tint, Tokens.storeHeroGradientLift)
+                color: root.tint
+            }
+        }
+
+        // Lighter towards the icon: a veil of the brand's surface colour over the tint's last stretch (tokens; UI audit of
+        // 2026-12-12, T12: it was Qt.lighter).
+        Rectangle {
+            anchors.fill: parent
+            radius: parent.radius
+            gradient: Gradient {
+                orientation: Gradient.Horizontal
+                GradientStop {
+                    position: Tokens.storeHeroGradientStart
+                    color: Appearance.withAlpha(Tokens.colorBrand.surface, 0)
+                }
+                GradientStop {
+                    position: 1
+                    color: Appearance.withAlpha(Tokens.colorBrand.surface, Tokens.storeHeroGradientVeilOpacity)
+                }
             }
         }
     }

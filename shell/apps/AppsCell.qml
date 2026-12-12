@@ -109,7 +109,10 @@ Item {
         asynchronous: true
     }
 
-    Text {
+    // The app's name: two lines at most, then an ellipsis and the whole name in the shared tooltip on hover or while the
+    // keyboard's selection is on the cell (R-8.5; UI audit of 2026-12-12, T11).
+    ElidedText {
+        hostFocused: root.selected
         x: Tokens.spacingXs
         y: root.iconTop + Tokens.launcherIconSize + Tokens.launcherLabelGap
         width: root.cellW - 2 * Tokens.spacingXs

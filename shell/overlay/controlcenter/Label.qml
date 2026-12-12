@@ -9,4 +9,7 @@ ElidedText {
     font.family: Appearance.fontFamily
     font.pixelSize: Tokens.typographyBodySize
     font.weight: Tokens.typographyMenuWeight
+    // Its role's line height when a caller lets it wrap (UI audit of 2026-12-12, T7); one line keeps the font's own height.
+    lineHeightMode: wrapMode === Text.NoWrap ? Text.ProportionalHeight : Text.FixedHeight
+    lineHeight: wrapMode === Text.NoWrap ? 1 : Tokens.typographyBodyLineHeight
 }

@@ -106,6 +106,24 @@ TestCase {
         }
     }
 
+    // A styled body in two lines at most (a notification's): cut after its last line, the tooltip in plain words.
+    Item {
+        id: styledRow
+        x: 200
+        y: 10
+        width: 120
+        height: 60
+
+        ElidedText {
+            id: styled
+            width: parent.width
+            textFormat: Text.StyledText
+            wrapMode: Text.Wrap
+            maximumLineCount: 2
+            text: "<b>Backup</b> finished &amp; verified on the external drive, three folders skipped<br>See the log"
+        }
+    }
+
     function init() {
         mouseMove(tc, tc.width - 2, tc.height - 2);
         tryVerify(() => !cut.hostHovered && !whole.hostHovered);
@@ -116,7 +134,7 @@ TestCase {
     function tipOf(text) {
         for (const child of text.Window.contentItem.children) {
             const tip = child.item ?? null;
-            if (tip && tip.hasOwnProperty("maxWidth") && tip.hasOwnProperty("tailSide") && tip.text === text.text)
+            if (tip && tip.hasOwnProperty("maxWidth") && tip.hasOwnProperty("tailSide") && tip.text === text.tipText)
                 return tip;
         }
         return null;
@@ -207,5 +225,42 @@ TestCase {
         verify(!cut.truncated);
         tryVerify(() => !cut.tipShown);
         row.width = 120;
+    }
+
+    function test_aStyledTextCutAfterItsLinesShowsItsWordsInTheTooltip() {
+        verify(styled.truncated, "two lines, then cut");
+        compare(styled.lineCount, 2);
+        compare(styled.tipText, "Backup finished & verified on the external drive, three folders skipped\nSee the log");
+        compare(styled.Accessible.name, styled.tipText, "the screen reader hears the words, not the markup");
+        mouseMove(tc, styledRow.x + 4, styledRow.y + 4);
+        tryVerify(() => styled.tipShown, Tokens.controlTooltipDelay * 4);
+        const tip = tipOf(styled);
+        verify(tip !== null);
+        compare(tip.text, styled.tipText);
+        compare(cut.tipText, cut.text, "a plain text shows itself");
+    }
+
+    // The three places the UI audit of 2026-12-12 (T11) found cut without a tooltip: the Apps grid's names, Show Card's labels,
+    // a notification's body.
+    function test_theAuditsCutTextsAreElidedText() {
+        const read = path => {
+            const xhr = new XMLHttpRequest();
+            xhr.open("GET", Qt.resolvedUrl(path), false);
+            xhr.send();
+            return xhr.responseText;
+        };
+        const cases = [
+            ["../../shell/apps/AppsCell.qml", "text: root.info.name"],
+            ["../../apps/files/qml/InfoWindow.qml", "id: labelText"],
+            ["../../shell/notifications/NotificationContent.qml", "text: root.body"],
+        ];
+        for (const [path, marker] of cases) {
+            const src = read(path);
+            const at = src.indexOf(marker);
+            verify(at > 0, marker + " in " + path);
+            const open = src.lastIndexOf("{", at);
+            const head = src.slice(src.lastIndexOf("\n", open) + 1, open).trim();
+            compare(head, "ElidedText", path + ": the cut text is ElidedText");
+        }
     }
 }

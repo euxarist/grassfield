@@ -143,6 +143,10 @@ check-literals:
     python3 -I tests/ci/components.py
     python3 -I tests/ci/buttons.py --selftest
     python3 -I tests/ci/buttons.py
+    python3 -I tests/ci/line_heights.py --selftest
+    python3 -I tests/ci/line_heights.py
+    python3 -I tests/ci/type_roles.py --selftest
+    python3 -I tests/ci/type_roles.py
 
 # The upstream Omarchy files the security forks derive from are unchanged (docs/upstream/omarchy.lock, GF-031); after a
 # review of an upstream change: scripts/dev/upstream-drift.sh --update.

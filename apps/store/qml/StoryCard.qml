@@ -79,7 +79,14 @@ FocusScope {
         radius: width * Tokens.radiusTileRatio
         x: root.width - width - Tokens.storeCardArtworkInset
         anchors.verticalCenter: parent.verticalCenter
-        color: Qt.tint(Appearance.colors.windowBackground, Appearance.withAlpha(root.tint, Tokens.storeCardArtworkWash))
+        color: Appearance.colors.windowBackground
+
+        // The wash of the app's tint over the window colour, drawn rather than computed (UI audit of 2026-12-12, T12).
+        Rectangle {
+            anchors.fill: parent
+            radius: parent.radius
+            color: Appearance.withAlpha(root.tint, Tokens.storeCardArtworkWash)
+        }
 
         AppIcon {
             anchors.centerIn: parent

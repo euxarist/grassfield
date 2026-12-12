@@ -292,6 +292,8 @@ Sheet {
                     textFormat: Text.PlainText
                     text: infoRow.modelData[0]
                     wrapMode: Text.Wrap // a long label ("Download from the repositories") takes a second line
+                    lineHeightMode: Text.FixedHeight
+                    lineHeight: Tokens.typographyBodyLineHeight
                     color: Appearance.colors.textSecondary
                     font.family: Appearance.fontFamily
                     font.pixelSize: Tokens.typographyBodySize
@@ -365,6 +367,8 @@ Sheet {
         text: root.plan && !root.updating && ["", "unavailable", "notOnAur", "repository", "outdated"].indexOf(root.refusal) < 0
               ? (root.refusal === "unfinished" ? (root.plan.unfinished || []).slice(0, 6).join("\n") : (root.plan.detail || "")) : ""
         wrapMode: Text.WrapAnywhere
+        lineHeightMode: Text.FixedHeight
+        lineHeight: Tokens.typographyCaptionLineHeight
         maximumLineCount: 6
         color: Appearance.colors.textSecondary
         font.family: Appearance.fontFamily

@@ -105,6 +105,7 @@ Variants {
                 height: Tokens.osdRowHeight
 
                 Icon {
+                    followsText: false
                     id: glyph
                     anchors.verticalCenter: parent.verticalCenter
                     size: Tokens.osdIconSize

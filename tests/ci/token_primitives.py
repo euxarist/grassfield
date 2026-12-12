@@ -35,7 +35,9 @@ SCALES = {
     "textSize": ("typography.captionSize", "typography.calloutSize", "typography.bodySize", "typography.headlineSize",
                  "typography.menuSize", "typography.titleSize", "typography.headingSmall", "typography.heading",
                  "typography.headingLarge", "typography.clockSize"),
-    "lineHeight": ("typography.captionLineHeight", "typography.calloutLineHeight", "typography.bodyLineHeight"),
+    "lineHeight": ("typography.captionLineHeight", "typography.calloutLineHeight", "typography.bodyLineHeight",
+                   "typography.titleLineHeight", "typography.headingSmallLineHeight", "typography.headingLineHeight",
+                   "typography.headingLargeLineHeight"),
 }
 
 # The kind of a token, from the last part of its name. Checked in this order: "inactiveSelectionOpacity" is an opacity, and

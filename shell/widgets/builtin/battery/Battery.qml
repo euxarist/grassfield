@@ -89,7 +89,7 @@ WidgetBase {
             text: root.present ? BatteryLogic.percentText(root.percent) : "-"
             // Tabular figures: a changing number keeps its width and does not move what stands beside it (UI audit of 2026-12-12, T4).
             font.features: {"tnum": 1}
-            size: Tokens.widgetGlyphSize / 1.5
+            size: Tokens.widgetBatteryDigitSize
             font.weight: Tokens.typographyTitleWeight
             fontSizeMode: Text.Fit
             minimumPixelSize: Tokens.typographyCaptionSize

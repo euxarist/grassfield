@@ -157,6 +157,7 @@ WidgetBase {
             height: Math.max(glyph.height, word.height)
 
             Icon {
+                followsText: false
                 id: glyph
                 objectName: "weatherGlyph"
                 name: root.now.symbol
@@ -177,6 +178,8 @@ WidgetBase {
                 size: Tokens.typographyHeadlineSize
                 font.weight: Tokens.typographyTitleWeight
                 wrapMode: Text.WordWrap
+                lineHeightMode: Text.FixedHeight
+                lineHeight: Tokens.typographyBodyLineHeight
                 maximumLineCount: 2
             }
         }
@@ -217,6 +220,7 @@ WidgetBase {
                 spacing: Tokens.spacingXs
 
                 Icon {
+                    followsText: false
                     id: arrow
                     anchors.verticalCenter: placeLabel.verticalCenter
                     visible: WeatherSampler.byIp
@@ -279,6 +283,7 @@ WidgetBase {
                     }
 
                     Icon {
+                        followsText: false
                         id: slotGlyph
                         anchors.right: slotTemp.left
                         anchors.rightMargin: Tokens.spacingSm

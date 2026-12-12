@@ -347,6 +347,7 @@
  {"path": "tests/unit/files/tst_tagsearch.cpp", "layer": "logic"},
  {"path": "tests/unit/files/tst_search.cpp", "layer": "logic"},
  {"path": "tests/unit/files/tst_navlogic.cpp", "layer": "logic"},
+ {"path": "tests/unit/files/tst_placesymbols.cpp", "layer": "logic"},
  {"path": "tests/unit/files/tst_renamelogic.cpp", "layer": "logic"},
  {"path": "tests/unit/files/tst_archive.cpp", "layer": "logic"},
  {"path": "tests/unit/files/tst_permissionlogic.cpp", "layer": "logic"},
@@ -730,6 +731,8 @@
  {"path": "tests/ci/gfc_parity.py", "layer": "logic"},
  {"path": "tests/ci/hold_parity.py", "layer": "logic"},
  {"path": "tests/ci/ui_api.py", "layer": "logic"},
+ {"path": "tests/ci/line_heights.py", "layer": "logic"},
+ {"path": "tests/ci/type_roles.py", "layer": "logic"},
  {"path": "tests/ci/inventory.py", "layer": "logic"},
  {"path": "tests/ci/qml_warnings.py", "layer": "logic"},
  {"path": "tests/ci/qmldir_types.py", "layer": "logic"},
@@ -1003,6 +1006,8 @@
  {"path": "tests/unit/tst_failurenotice.qml", "layer": "headless"},
  {"path": "compositor/tests/WindowShadowTest.cpp", "layer": "logic"},
  {"path": "tests/unit/tst_sidebarrow.qml", "layer": "headless"},
- {"path": "tests/ci/components.py", "layer": "logic"}
+ {"path": "tests/ci/components.py", "layer": "logic"},
+ {"path": "tests/unit/tst_symboltextsize.qml", "layer": "headless"},
+ {"path": "tests/unit/tst_textsizelayout.qml", "layer": "headless"}
 ]
 }

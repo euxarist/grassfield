@@ -140,6 +140,7 @@ T.ToolButton {
 
     contentItem: Item {
         Icon {
+            followsText: false
             visible: root.iconName !== "" && root.iconName !== "close-glyph" && root.navigation === ""
             anchors.centerIn: parent
             name: root.iconName

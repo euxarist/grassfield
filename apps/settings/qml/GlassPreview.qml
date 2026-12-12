@@ -102,11 +102,13 @@ Item {
                 spacing: Tokens.settingsGlassControlHeight - Tokens.menuIconSize
 
                 Icon {
+                    followsText: false
                     name: "plus"
                     size: Tokens.menuIconSize
                     color: Appearance.colors.text
                 }
                 Icon {
+                    followsText: false
                     name: "list"
                     size: Tokens.menuIconSize
                     color: Appearance.colors.text
@@ -122,6 +124,7 @@ Item {
             height: Tokens.settingsGlassControlHeight
 
             Icon {
+                followsText: false
                 anchors.centerIn: parent
                 name: "overview"
                 size: Tokens.menuIconSize
@@ -142,6 +145,7 @@ Item {
                 spacing: Tokens.spacingSm
 
                 Icon {
+                    followsText: false
                     anchors.verticalCenter: parent.verticalCenter
                     name: "search"
                     size: Tokens.menuIconSize
@@ -196,6 +200,7 @@ Item {
         height: Tokens.controlSliderKnob
 
         Icon {
+            followsText: false
             id: clearSymbol
             anchors.verticalCenter: parent.verticalCenter
             name: "glass-clear"
@@ -218,6 +223,7 @@ Item {
         }
 
         Icon {
+            followsText: false
             anchors.right: parent.right
             anchors.verticalCenter: parent.verticalCenter
             name: "glass-tinted"

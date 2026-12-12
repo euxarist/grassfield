@@ -438,12 +438,14 @@ FocusScope {
             }
         }
 
-        ThemeIcon {
+        // Grassfield's own symbol of the place (PlaceSymbols names a file of branding/icons/symbolic; UI audit of 2026-12-12, T3:
+        // the third-party icon theme's drawings stood here). It follows Text Size with the name beside it.
+        Icon {
             id: glyph
             visible: !entry.isTag
             x: Tokens.spacingSm
             anchors.verticalCenter: parent.verticalCenter
-            name: entry.iconName
+            name: entry.isTag ? "" : entry.iconName
             size: Tokens.filesSidebarIconSize
             // Monochrome in the window's secondary ink; the selection's text colour on the accent (SidebarRow).
             color: plate.symbolColor
@@ -486,14 +488,14 @@ FocusScope {
             accessibleName: qsTr("Eject %1").arg(DisplayName.text(entry.name))
             onClicked: root.places.eject(entry.index)
 
-            ThemeIcon {
-                id: ejectGlyph
+            Icon {
                 anchors.centerIn: parent
-                name: "media-eject-symbolic"
+                name: "eject"
                 size: Tokens.filesSidebarEjectSize
-                tint: true
+                // Inside a tool button's fixed box.
+                followsText: false
                 // On the row's plate: the selection's text colour on the accent.
-                color: plate.accented ? plate.symbolColor : Appearance.glyphTint(ejectGlyph)
+                color: plate.accented ? plate.symbolColor : eject.glyphColor
             }
         }
 

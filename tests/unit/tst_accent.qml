@@ -256,7 +256,7 @@ TestCase {
         Appearance.textScale = 1.3;
         compare(Tokens.typographyBodySize, Math.round(body * 1.3));
         verify(Tokens.typographyCaptionSize > 11);
-        compare(Tokens.typographyMenuSize, 13, "the menu bar and menus keep their size");
+        compare(Tokens.typographyMenuSize, Math.round(13 * 1.3), "the menu bar and menus follow Text Size too (UI audit of 2026-12-12, T6)");
         Appearance.textScale = 1;
         compare(Tokens.typographyBodySize, body);
     }

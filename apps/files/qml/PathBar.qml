@@ -46,7 +46,7 @@ Item {
         if (n < 3 || root.natural <= flick.width)
             return Infinity;
         // Each middle segment keeps its chevron and the label's padding; the labels share the rest.
-        const fixed = (root.naturals[0] || 0) + (root.naturals[n - 1] || 0) + (n - 2) * (Tokens.filesChevronSize + 3 * Tokens.spacingXs) + (n - 1) * row.spacing;
+        const fixed = (root.naturals[0] || 0) + (root.naturals[n - 1] || 0) + (n - 2) * (Appearance.symbolSize(Tokens.filesChevronSize) + 3 * Tokens.spacingXs) + (n - 1) * row.spacing;
         return Math.max(Tokens.filesPathSegmentMinWidth, Math.floor((flick.width - fixed) / (n - 2)));
     }
 
@@ -89,7 +89,7 @@ Item {
                     readonly property bool last: segment.index === root.shownSegments.length - 1
                     readonly property bool middle: segment.index > 0 && !segment.last
                     // Its whole width, chevron included (the bar's measure).
-                    readonly property real natural: label.implicitWidth + 2 * Tokens.spacingXs + (segment.index > 0 ? Tokens.filesChevronSize + Tokens.spacingXs : 0)
+                    readonly property real natural: label.implicitWidth + 2 * Tokens.spacingXs + (segment.index > 0 ? Appearance.symbolSize(Tokens.filesChevronSize) + Tokens.spacingXs : 0)
                     onNaturalChanged: root.setNatural(segment.index, segment.natural)
                     Component.onCompleted: root.setNatural(segment.index, segment.natural)
                     // A search result's own segment: shown in its folder rather than opened as a location.

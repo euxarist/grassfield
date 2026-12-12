@@ -96,6 +96,8 @@ Column {
             font.family: Appearance.fontFamily
             font.pixelSize: Tokens.typographyCaptionSize
             wrapMode: Text.WrapAnywhere
+            lineHeightMode: Text.FixedHeight
+            lineHeight: Tokens.typographyCaptionLineHeight
             maximumLineCount: root.maximumLines
             Accessible.role: Accessible.StaticText
             Accessible.name: text

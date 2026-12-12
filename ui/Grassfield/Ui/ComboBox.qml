@@ -168,6 +168,7 @@ T.ComboBox {
         }
 
         Icon {
+            followsText: false
             x: PixelGrid.snap((parent.width - width) / 2, root.pixelRatio)
             y: PixelGrid.snap((parent.height - height) / 2, root.pixelRatio)
             // Up and down chevrons in both forms: the list opens over the value, not below it.

@@ -213,7 +213,7 @@ user accounts, editing shortcuts. Wallpaper is a v1 section since ADR-0016 (loca
      `tests/shell/diagnostic_report.sh`. Not shown: the serial number (root-only), coverage, System Report.
    - Storage (General > Storage since PR #6; the macOS 15 structure, the macOS 27 look; `StoragePage.qml`): the start-up volume's
      card (its name, else "Startup Disk"; "257.39 GB of 1.00 TB used" in decimal units; an "All Volumes…" capsule; a bar with
-     one segment per category, 1 apart, a tiny one still 1 wide, the free space last with its size; a legend that wraps), then
+     one segment per category, 1 apart, a tiny one still 1 wide, the free space last with its size, in `colors.storageFree`; a legend that wraps, at Caption 11 like the words on the bar: UI audit of 2026-12-12, T6 and T12), then
      one row per category, largest first, with its monochrome symbol and size (the bar and its legend keep the category colours, from the brand palette): Installed Software (the sum of `pacman -Qi`'s installed
      sizes), the user's Documents, Downloads, Desktop, Pictures, Music, Videos and Trash (`du -s -x --block-size=1 --`, the
      guard's exact vector, folders inside the home only), and Other (what is used and not counted). Both counts run in the

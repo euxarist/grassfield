@@ -97,6 +97,8 @@ ScrollPage {
                 textFormat: Text.PlainText
                 text: root.app.name || ""
                 wrapMode: Text.Wrap
+                lineHeightMode: Text.FixedHeight
+                lineHeight: Tokens.typographyHeadingSmallLineHeight
                 maximumLineCount: 2
                 color: Appearance.colors.text
                 font.family: Appearance.fontFamilyFor(Tokens.storeProductNameSize)
@@ -113,6 +115,8 @@ ScrollPage {
                 textFormat: Text.PlainText
                 text: root.app.summary || ""
                 wrapMode: Text.Wrap
+                lineHeightMode: Text.FixedHeight
+                lineHeight: Tokens.typographyTitleLineHeight
                 maximumLineCount: 2
                 color: Appearance.windowSecondary
                 font.family: Appearance.fontFamily
@@ -212,6 +216,8 @@ ScrollPage {
                     textFormat: Text.PlainText
                     text: Store.resultText(root.result)
                     wrapMode: Text.Wrap
+                    lineHeightMode: Text.FixedHeight
+                    lineHeight: Tokens.typographyCalloutLineHeight
                     color: Appearance.colors.danger
                     font.family: Appearance.fontFamily
                     font.pixelSize: Tokens.storeBadgeSize
@@ -250,6 +256,8 @@ ScrollPage {
                 textFormat: Text.PlainText
                 text: Store.uninstallReasonText(root.actions.uninstall || "", root.app.kind)
                 wrapMode: Text.Wrap
+                lineHeightMode: Text.FixedHeight
+                lineHeight: Tokens.typographyCalloutLineHeight
                 color: Appearance.windowSecondary
                 font.family: Appearance.fontFamily
                 font.pixelSize: Tokens.storeBadgeSize
@@ -261,6 +269,8 @@ ScrollPage {
                 textFormat: Text.PlainText
                 text: qsTr("This app has no window of its own: it runs in a terminal.")
                 wrapMode: Text.Wrap
+                lineHeightMode: Text.FixedHeight
+                lineHeight: Tokens.typographyCalloutLineHeight
                 color: Appearance.windowSecondary
                 font.family: Appearance.fontFamily
                 font.pixelSize: Tokens.storeBadgeSize
@@ -313,6 +323,8 @@ ScrollPage {
                         width: parent.width - 2 * Tokens.spacingLg
                         horizontalAlignment: Text.AlignHCenter
                         wrapMode: Text.Wrap
+                        lineHeightMode: Text.FixedHeight
+                        lineHeight: Tokens.typographyCalloutLineHeight
                         textFormat: Text.PlainText
                         text: !root.backend.sources.screenshots ? qsTr("Screenshots are turned off.")
                             : !root.backend.online ? qsTr("Screenshots are not loaded while this computer is offline.")
@@ -354,6 +366,7 @@ ScrollPage {
         textFormat: Text.PlainText
         text: root.app.description || ""
         wrapMode: Text.Wrap
+        lineHeightMode: Text.FixedHeight
         lineHeight: Tokens.storeBodyLineHeight
         color: Appearance.colors.text
         font.family: Appearance.fontFamily
@@ -390,6 +403,7 @@ ScrollPage {
             textFormat: Text.PlainText
             text: whatsNew.release ? whatsNew.release.notes : ""
             wrapMode: Text.Wrap
+            lineHeightMode: Text.FixedHeight
             lineHeight: Tokens.storeBodyLineHeight
             color: Appearance.colors.text
             font.family: Appearance.fontFamily
@@ -478,6 +492,8 @@ ScrollPage {
             textFormat: Text.PlainText
             text: qsTr("The AUR doesn’t have this package anymore.")
             wrapMode: Text.Wrap
+            lineHeightMode: Text.FixedHeight
+            lineHeight: Tokens.typographyCalloutLineHeight
             color: Appearance.windowSecondary
             font.family: Appearance.fontFamily
             font.pixelSize: Tokens.storeBadgeSize

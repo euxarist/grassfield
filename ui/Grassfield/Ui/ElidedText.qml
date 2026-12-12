@@ -18,6 +18,9 @@ Text {
     property bool hostFocused: root.effectiveHost !== root && root.hostObject.visualFocus === true
     // False keeps the tooltip off (a host that already shows the whole text in a tooltip of its own).
     property bool tipEnabled: true
+    // The whole text the tooltip shows: the text itself, or for a styled text (a notification's body) the text without its
+    // markup, as the tooltip shows plain text.
+    property string tipText: root.textFormat === Text.PlainText ? root.text : root.plainOf(root.text)
     // The tooltip's delay: the shared one, none for the keyboard's focus.
     property int tipDelay: root.hostFocused ? 0 : Tokens.controlTooltipDelay
 
@@ -36,6 +39,12 @@ Text {
     // An item read without a type of its own (a Control's or a MouseArea's properties, looked up by name).
     function untyped(item: var): var {
         return item;
+    }
+
+    // A styled text's words: line breaks kept, tags dropped, the five entities of the styled subset read.
+    function plainOf(styled: string): string {
+        return styled.replace(/<br\s*\/?>/gi, "\n").replace(/<[^>]*>/g, "").replace(/&lt;/g, "<").replace(/&gt;/g, ">")
+            .replace(/&quot;/g, "\"").replace(/&#39;|&apos;/g, "'").replace(/&nbsp;/g, " ").replace(/&amp;/g, "&");
     }
 
     function isHoverArea(item: var): bool {
@@ -65,7 +74,7 @@ Text {
     textFormat: Text.PlainText
     elide: Text.ElideRight
     Accessible.role: Accessible.StaticText
-    Accessible.name: root.text
+    Accessible.name: root.tipText
 
     onParentChanged: root.foundHost = root.findHost()
     Component.onCompleted: root.foundHost = root.findHost()
@@ -106,7 +115,7 @@ Text {
         sourceComponent: Tooltip {
             maxWidth: tipLoader.window.width
             delay: root.tipDelay
-            text: root.text
+            text: root.tipText
             // From false once it exists: the tooltip's delay starts on the change.
             shown: root.tipWanted && tipLoader.status === Loader.Ready
         }

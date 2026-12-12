@@ -202,6 +202,7 @@ FocusScope {
         }
 
         Icon {
+            followsText: false
             anchors.centerIn: parent
             name: "chevron-right"
             size: Tokens.menuIconSize

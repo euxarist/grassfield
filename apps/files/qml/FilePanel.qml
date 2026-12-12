@@ -892,6 +892,7 @@ Window {
                                     spacing: Tokens.spacingXs
 
                                     Icon {
+                                        followsText: false
                                         anchors.verticalCenter: parent.verticalCenter
                                         name: "folder"
                                         size: Tokens.menuIconSize
@@ -911,6 +912,7 @@ Window {
                                     }
 
                                     Icon {
+                                        followsText: false
                                         anchors.verticalCenter: parent.verticalCenter
                                         name: "chevron-down"
                                         size: Tokens.filesViewPopupChevronSize

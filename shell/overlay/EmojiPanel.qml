@@ -287,6 +287,8 @@ FocusScope {
         horizontalAlignment: Text.AlignHCenter
         verticalAlignment: Text.AlignVCenter
         wrapMode: Text.WordWrap
+        lineHeightMode: Text.FixedHeight
+        lineHeight: Tokens.typographyBodyLineHeight
         textFormat: Text.PlainText
         text: Emoji.state === "missing" ? qsTr("Emoji list not available") : qsTr("No Results")
         color: Appearance.colors.textSecondary

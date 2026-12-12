@@ -302,6 +302,8 @@ PanelWindow {
             width: Tokens.captureThumbnailWidth - 2 * win.controller.textPad
             textFormat: Text.PlainText
             wrapMode: Text.Wrap
+            lineHeightMode: Text.FixedHeight
+            lineHeight: Tokens.typographyBodyLineHeight
             maximumLineCount: Tokens.captureThumbnailTextLines
             text: win.isText && win.card !== null && !win.isQr ? win.card.text : ""
             font.family: Appearance.fontFamily
@@ -336,6 +338,8 @@ PanelWindow {
                 text: win.isText && win.card !== null && !win.isQr ? win.card.text : ""
                 color: Appearance.colors.textSecondary
                 wrapMode: Text.Wrap
+                lineHeightMode: Text.FixedHeight
+                lineHeight: Tokens.typographyBodyLineHeight
                 maximumLineCount: win.entry ? Math.max(1, win.entry.lines) : 1
                 font.family: Appearance.fontFamily
                 font.pixelSize: Tokens.typographyBodySize

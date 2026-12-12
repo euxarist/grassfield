@@ -177,6 +177,8 @@ FocusScope {
                 width: root.captionWidth
                 horizontalAlignment: Text.AlignHCenter
                 wrapMode: Text.WordWrap
+                lineHeightMode: Text.FixedHeight
+                lineHeight: Tokens.typographyCalloutLineHeight
                 x: Math.round((root.pictureWidth - width) / 2)
                 y: root.pictureHeight + root.captionBaseline - baselineOffset
                 text: cell.modelData.text

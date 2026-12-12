@@ -67,7 +67,7 @@ Row {
                 radius: width / 2
                 color: dot.fill
                 border.width: root.hairline
-                border.color: Qt.darker(dot.fill, Tokens.filesTagDotOutlineDarker)
+                border.color: TagColors.edgeAt(Tokens, dot.modelData)
             }
         }
     }

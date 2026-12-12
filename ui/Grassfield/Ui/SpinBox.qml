@@ -105,10 +105,11 @@ T.SpinBox {
         }
 
         Icon {
+            followsText: false
             anchors.centerIn: parent
             name: "chevron-down"
             rotation: 180
-            size: Tokens.controlStepperWidth - Tokens.spacingXs
+            size: Tokens.controlChevronSize
             color: Appearance.colors.text
         }
     }
@@ -129,9 +130,10 @@ T.SpinBox {
         }
 
         Icon {
+            followsText: false
             anchors.centerIn: parent
             name: "chevron-down"
-            size: Tokens.controlStepperWidth - Tokens.spacingXs
+            size: Tokens.controlChevronSize
             color: Appearance.colors.text
         }
     }

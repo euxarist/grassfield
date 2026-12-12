@@ -19,10 +19,16 @@ Link** (« Créer un lien »; the link is named "%1 link", « %1 (lien) », and 
 - Window and sidebar (macOS 27 Finder, ADR-0024 lot 2): a white content area (#292929 in the dark appearance); the sidebar
   edge to edge in Mist (cahier des charges § 6.3; ADR-0068 lot 4, which replaced the floating panel of ADR-0024's amendment
   2026-11-03): `SidebarPanel`, `color.*.sidebarFill` with the sidebar class's grain and a matt edge on the content's side, its rows
-  `window.sidebarPanelInset` from the window's edges as before; icons in the window's secondary ink; 32-pt rows under 34-pt section
-  headers; the current place on the one sidebar row (`SidebarRow`: the accent while the window is key, the inactive selection
-  while it is not; UI audit of 2026-12-12, K1, which replaced Files' neutral fill). A selection in the views is the selection pair
-  (white on the light accent in both appearances) while the window is key.
+  `window.sidebarPanelInset` from the window's edges as before; icons in the window's secondary ink, Grassfield's own symbols (UI
+  audit of 2026-12-12, T3: `PlaceSymbols`, `apps/files/src/placesymbols.cpp`, names a file of `branding/icons/symbolic` for every
+  place: Recents `clock`, Home `home`, Desktop `desktop`, Documents `document`, Downloads `download`, Pictures `wallpaper`, Music
+  `music-note`, Videos `film`, Applications `apps`, a folder `folder` or, on a server, `globe`, a saved search `search`, Computer
+  `drive`, a volume `drive`, `drive-external` (removable, USB, card), `disc` (optical), `phone` or `camera` from its backend's
+  icon name, Network `globe`, Trash `trash` or `trash-full`, Eject `eject`; never the installed theme's `-symbolic` icons; the
+  Open and Save panels show the same; `tst_placesymbols.cpp`, `tst_filessidebar.qml`); they follow Text Size with the names;
+  32-pt rows under 34-pt section headers; the current place on the one sidebar row (`SidebarRow`: the accent while the window is
+  key, the inactive selection while it is not; UI audit of 2026-12-12, K1, which replaced Files' neutral fill). A selection in the
+  views is the selection pair (white on the light accent in both appearances) while the window is key.
 - Icon view shows large icons or thumbnails with names below; a selected item gets a grey rounded backdrop and an
   accent pill behind its name. List view has sortable columns (Name, Date Modified, Size, Kind), folders show "--"
   as size, dates read "Today at 14:05". Column view shows one column per folder level with a preview column for a
@@ -511,7 +517,7 @@ installed (not built here).
   follow the Finder with Cmd as Ctrl; Cmd+Option makes a symbolic link, which, unlike an alias, does not follow a moved
   original.
 - The path bar shows home-relative paths inside home, otherwise from `/` ("Computer"); long paths are clipped on the left.
-- The sidebar shows "Trash full" only if the icon theme has `user-trash-full-symbolic`.
+- The sidebar's Trash shows `trash-full` when the trash holds items (Grassfield's symbol, whatever the icon theme).
 - Accessibility tree not verified with a screen reader (no AT-SPI bus in the nested session).
 - French catalog: `translations/grassfield_fr.ts` (gate I1, `just check-i18n`).
 

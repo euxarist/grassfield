@@ -22,8 +22,9 @@ Item {
     width: parent ? parent.width : implicitWidth
     implicitHeight: Tokens.settingsFooterHeight
 
-    // The fill (opaque, so the two shapes do not add up), its top corners square, its bottom ones the group's.
-    readonly property color fill: Qt.tint(Appearance.colors.groupFill, Appearance.withAlpha(Appearance.colors.text, Tokens.settingsFooterFillOpacity))
+    // The fill (opaque, so the two shapes do not add up; colors.listFooterFill, a token), its top corners square, its bottom
+    // ones the group's.
+    readonly property color fill: Appearance.colors.listFooterFill
     Rectangle {
         anchors.fill: parent
         radius: Tokens.radiusGroup

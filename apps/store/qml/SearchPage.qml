@@ -96,6 +96,8 @@ ScrollPage {
             textFormat: Text.PlainText
             text: root.aurLine()
             wrapMode: Text.Wrap
+            lineHeightMode: Text.FixedHeight
+            lineHeight: Tokens.typographyCalloutLineHeight
             color: Appearance.windowSecondary
             font.family: Appearance.fontFamily
             font.pixelSize: Tokens.storeBadgeSize

@@ -171,6 +171,13 @@ QtObject {
     // display cut); the text family below, and when the display cut is not installed.
     readonly property string displayFamily: Qt.fontFamilies().indexOf(Tokens.typographyDisplayFamily) !== -1 ? Tokens.typographyDisplayFamily : fontFamily
 
+    // The size a symbol that accompanies text is drawn at (Icon.followsText; docs/design-system.md section 10): its optical size
+    // times Text Size, up to the largest optical size (control.textSymbolMax); a larger symbol is a picture and keeps its size.
+    // Layouts that reserve room for such a symbol measure it with this, so the room grows with the symbol.
+    function symbolSize(size: real): real {
+        return size <= Tokens.controlTextSymbolMax ? size * appearance.textScale : size;
+    }
+
     function fontFamilyFor(pixelSize: real): string {
         return pixelSize >= Tokens.typographyDisplayFrom ? displayFamily : fontFamily;
     }

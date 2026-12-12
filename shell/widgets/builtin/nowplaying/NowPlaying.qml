@@ -65,6 +65,7 @@ WidgetBase {
         }
 
         Icon {
+            followsText: false
             anchors.centerIn: parent
             size: parent.width / 2
             name: "media-play"
@@ -111,6 +112,8 @@ WidgetBase {
             font.pixelSize: root.isSmall ? Tokens.typographyBodySize : Tokens.typographyTitleSize
             color: root.hasTrack ? Appearance.colors.text : Appearance.colors.textSecondary
             wrapMode: root.isSmall ? Text.Wrap : Text.NoWrap
+            lineHeightMode: Text.FixedHeight
+            lineHeight: root.isSmall ? Tokens.typographyBodyLineHeight : Tokens.typographyTitleLineHeight
             maximumLineCount: root.isSmall ? 2 : 1
         }
 
