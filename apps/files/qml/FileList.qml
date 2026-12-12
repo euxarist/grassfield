@@ -327,7 +327,9 @@ FocusScope {
             required property var tagColors
 
             readonly property bool renaming: root.tab.isRenaming(root.model, row.url)
-            readonly property bool emphasized: row.selected && list.activeFocus
+            // The one row rule (SidebarRow, docs/design-system.md section 12.9; UI audit of 2026-12-12, K1): the accent while the
+            // window is key, with the focus or not; the inactive selection while it is not.
+            readonly property bool emphasized: plate.accented
 
             // Reused (reuseItems): in the pool a row is hidden but kept; what it held for its old row ends there, as when it
             // was destroyed: a rename it showed is canceled (a field taken out of the view cancels, RenameField), a band
@@ -351,18 +353,25 @@ FocusScope {
             Accessible.selected: row.selected
             Accessible.onPressAction: root.tab.activate(row.index, root.model, Qt.NoModifier)
 
+            // The stripe of every other row, under the plate.
             Rectangle {
+                anchors.fill: plate
+                radius: plate.radius
+                visible: !row.selected && row.index % 2 === 1
+                color: Appearance.withAlpha(Appearance.colors.fill, Tokens.filesStripeOpacity)
+            }
+
+            SidebarRow {
+                id: plate
                 anchors.fill: parent
                 anchors.leftMargin: Tokens.spacingXs
                 anchors.rightMargin: Tokens.spacingXs
-                radius: Tokens.radiusControl
-                color: row.selected ? (row.emphasized ? Appearance.colors.selection : Appearance.unemphasizedSelection)
-                     : row.index % 2 === 1 ? Appearance.withAlpha(Appearance.colors.fill, Tokens.filesStripeOpacity) : "transparent"
+                selected: row.selected
 
                 // A folder under a drag: the one drop target (design-system 12.19).
                 DropRing {
                     active: rowDrop.containsDrag
-                    shapeRadius: Tokens.radiusControl
+                    shapeRadius: plate.radius
                 }
             }
 

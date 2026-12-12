@@ -81,17 +81,20 @@ TestCase {
         compare(t.win.pageKind, "section", "clearing goes back, as Esc does");
     }
 
-    function test_theSelectionIsLighterWhileNotKey() {
+    // The one sidebar rule (SidebarRow, docs/design-system.md section 12.9; UI audit of 2026-12-12, K1): the accent while the
+    // window is key (or held key by a shell menu), the inactive selection while it is not.
+    function test_theSelectionIsTheSidebarRule() {
         const t = make();
-        const sidebar = find(t.win.contentItem, it => it.selectionFill !== undefined);
-        verify(sidebar !== null);
-        verify(near(sidebar.selectionFill, Appearance.withAlpha(Appearance.colors.text, Tokens.storeSidebarSelectionOpacity)), "key: the measured neutral");
+        const plate = find(t.win.contentItem, it => it.objectName === "storeSidebarRow" && it.selected);
+        verify(plate !== null);
+        tryVerify(() => t.win.active, 2000);
+        verify(near(plate.color, Appearance.colors.selection), "key: the accent");
         const other = createTemporaryObject(otherWindow, null);
         other.requestActivate();
         tryVerify(() => !t.win.active, 2000);
-        verify(near(sidebar.selectionFill, Appearance.withAlpha(Appearance.colors.hover, Appearance.inactiveSelectionOpacity)), "not key: the inactive selection");
+        tryVerify(() => near(plate.color, Appearance.colors.inactiveSelection), 1000, "not key: the inactive selection");
         Appearance.heldKeyWindow = t.win;
-        verify(near(sidebar.selectionFill, Appearance.withAlpha(Appearance.colors.text, Tokens.storeSidebarSelectionOpacity)), "held key by a shell menu: the key one");
+        verify(near(plate.color, Appearance.colors.selection), "held key by a shell menu: the key one");
         Appearance.heldKeyWindow = null;
         other.close();
     }

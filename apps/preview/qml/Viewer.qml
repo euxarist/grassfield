@@ -796,8 +796,6 @@ Window {
                     readonly property real cellWidth: Math.round(row.cellHeight / row.aspect)
                     // The name's strip under the picture, inside the plate.
                     readonly property real captionHeight: Math.max(Tokens.previewPlateCaption, labelText.implicitHeight + Tokens.spacingSm)
-                    // The accent in the key window, the shared unemphasized grey otherwise (UI audit 2026-11-05 U16).
-                    readonly property color plateColor: viewerWin.keyLook ? Appearance.colors.selection : Appearance.unemphasizedSelection
                     // The plate: the page thumbnails' (a fixed width, 8 in from the list's left edge, the right gap holding the scroll bar).
                     readonly property real plateSlot: Tokens.previewThumbnailWidth + 2 * Tokens.previewPlatePad
                     // The plate hugs the picture: the same padding on all sides, centred in the slot (a portrait one is narrower).
@@ -810,27 +808,21 @@ Window {
                     Accessible.name: DisplayName.text(row.modelData.name)
                     Accessible.selected: row.selected
 
-                    // Selection (as the page thumbnails): the picture and its name on a rounded plate, the accent
-                    // for the current file (compact: the row filled the same way, as a list); a light plate under the
-                    // hovered one. The list never takes the keyboard, so no focus ring.
-                    Rectangle {
+                    // Selection (as the page thumbnails): the picture and its name on the one sidebar row's plate (SidebarRow,
+                    // docs/design-system.md section 12.9; UI audit of 2026-12-12, K1), the accent for the current file while the
+                    // window is key, the inactive selection while it is not (compact: the row filled the same way, as a list);
+                    // the hover ink under the hovered one. The list never takes the keyboard, so no focus ring.
+                    SidebarRow {
+                        id: plate
+                        objectName: "filePlate"
                         anchors {
                             fill: parent
                             leftMargin: fileList.compact ? 0 : row.plateX
                             rightMargin: fileList.compact ? 0 : Math.max(0, row.width - row.plateX - row.plateWidth)
                         }
-                        radius: fileList.compact ? Tokens.radiusControl : Tokens.previewPlateRadius
-                        color: row.selected ? row.plateColor
-                            : rowMouse.containsMouse ? Appearance.withAlpha(Appearance.colors.hover, Tokens.materialHoverOpacity) : "transparent"
-                        // Hover shows at once and fades out in motion.fast (owner decision Q-46; UI audit of 2026-12-12, K2).
-                        Behavior on color {
-                            id: hoverFade
-                            ColorAnimation {
-                                duration: hoverFade.targetValue.a > 0 ? 0 : Appearance.duration(Tokens.motionFast)
-                                easing.type: Easing.BezierSpline
-                                easing.bezierCurve: Appearance.curve
-                            }
-                        }
+                        selected: row.selected
+                        hovered: rowMouse.containsMouse
+                        keyLook: viewerWin.keyLook
                     }
 
                     Item {

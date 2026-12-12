@@ -108,11 +108,15 @@ Item {
             Accessible.name: resource.modelData.title + ", " + resource.modelData.value
             Accessible.selected: resource.chosen
 
-            Rectangle {
+            // The one sidebar row (SidebarRow, docs/design-system.md section 12.9; UI audit of 2026-12-12, K1: the accent only
+            // with the focus, radius 6): the accent while the window is key, the inactive selection while it is not, the row
+            // role's corner; this row holds a graph and three lines, so it is taller than a text row.
+            SidebarRow {
+                id: plate
+                objectName: "performanceRow"
                 anchors.fill: parent
-                radius: Tokens.radiusControl
-                color: resource.chosen ? (sidebarItem.activeFocus ? Appearance.colors.selection : Appearance.unemphasizedSelection)
-                     : mouse.containsMouse ? Appearance.withAlpha(Appearance.colors.hover, Tokens.materialHoverOpacity) : "transparent"
+                selected: resource.chosen
+                hovered: mouse.containsMouse
             }
 
             Rectangle {
@@ -151,8 +155,7 @@ Item {
                         width: parent.width
                         textFormat: Text.PlainText
                         text: modelData
-                        color: resource.chosen && sidebarItem.activeFocus ? Appearance.colors.selectionText
-                             : index === 0 ? Appearance.colors.text : Appearance.windowSecondary
+                        color: index === 0 ? plate.textColor : plate.secondaryColor
                         font.family: Appearance.fontFamily
                         font.pixelSize: index === 0 ? Tokens.typographyBodySize : Tokens.typographyCaptionSize
                         font.weight: index === 0 ? Tokens.typographyTitleWeight : Tokens.typographyMenuWeight

@@ -147,7 +147,11 @@ Item {
                 required property bool isDefault
 
                 readonly property bool selected: root.isSelected(row.nodeId, row.isDefault)
-                readonly property bool emphasized: row.selected && root.activeFocus
+                // The one row rule (docs/design-system.md section 12.9, SidebarRow; UI audit of 2026-12-12, K1): the accent while
+                // the window is key, with the focus or not; the inactive selection while it is not. The plate keeps the table's
+                // own shape (the last row's corners are the group's).
+                readonly property bool keyLook: Appearance.looksKey(row.Window.window, row.Window.active)
+                readonly property bool emphasized: row.selected && row.keyLook
                 readonly property bool last: row.index === root.count - 1
                 readonly property real cornerRadius: root.roundBottom && row.last ? Tokens.radiusGroup : 0
 
@@ -164,7 +168,7 @@ Item {
                     bottomLeftRadius: row.cornerRadius
                     bottomRightRadius: row.cornerRadius
                     color: row.emphasized ? Appearance.colors.selection
-                        : row.selected ? Appearance.withAlpha(Appearance.colors.fill, Tokens.settingsSoundTableSelectionOpacity)
+                        : row.selected ? Appearance.colors.inactiveSelection
                         : row.index % 2 === 1 ? Appearance.withAlpha(Appearance.colors.fill, Tokens.settingsSoundTableStripeOpacity) : "transparent"
                 }
 

@@ -110,6 +110,7 @@ add SectionHeader
 add Popover
 add ElidedText
 add PixelGrid
+add SidebarRow
 ```
 
 ## Property changes of public types
@@ -296,6 +297,16 @@ Properties added to a public type (not machine-checked: the block above tracks t
 - 2026-12-12 `MenuPopup.byKeyboard` (bool, default `false`): opened from the keyboard, the menu selects its first row; opened
   with the pointer, none (UI audit of 2026-12-12, K9). Existing users unchanged but for the first row no longer lit under a
   click. Test: `tests/unit/tst_menupopup.qml`.
+
+- 2026-12-12 `SidebarRow` added: the selection plate of a sidebar or list row (UI audit of 2026-12-12, K1; docs/design-system.md
+  section 12.9): `selected`, `hovered`, `keyboardFocus`, `keyLook` (default `Appearance.looksKey` of its window), read-only
+  `accented`, `textColor`, `symbolColor`, `secondaryColor`; the accent while the window is key, `inactiveSelection` while it is
+  not, `sidebar.rowHeight`, `radius.highlight`. Adopted by Files', the Store's, Settings' and Activity's sidebars and Preview's
+  thumbnails. Test: `tests/unit/tst_sidebarrow.qml`.
+
+- 2026-12-12 `SearchField.glyphInset` (real, default `spacing.sm`): the glyph's inset from the field's start; Files' toolbar
+  search, which folds to a single-button group while closed, centres it there (UI audit of 2026-12-12, K5). Existing users
+  unchanged. Test: `tests/unit/tst_filesfinish.qml`.
 
 ## Compiled types of `Grassfield.I18n`
 `Grassfield.Ui` is QML and JS only; the one compiled plugin the shell loads is `Grassfield.I18n` (`ui/i18n`), so a compiled

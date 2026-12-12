@@ -396,10 +396,11 @@ FocusScope {
                 width: Tokens.filesGalleryStripIconSize + 2 * Tokens.filesIconBackdropPadding
                 height: width
                 radius: Tokens.radiusControl
-                // Selected: a fill as every content view, the accent while the strip has the focus, the shared unemphasized
-                // grey otherwise (UI audit 2026-11-05 U16, LOW); a ring only for the keyboard's focus.
-                color: cell.selected && strip.activeFocus ? Appearance.colors.selection
-                    : cell.selected ? Appearance.unemphasizedSelection : Appearance.withAlpha(Appearance.colors.fill, Tokens.materialFillOpacity)
+                // Selected: a fill as every content view, the one selection rule (docs/design-system.md section 12.9; UI audit of
+                // 2026-12-12, K1): the accent while the window is key, the inactive selection while it is not; a ring only for
+                // the keyboard's focus.
+                color: cell.selected && Appearance.looksKey(cellPlate.Window.window, cellPlate.Window.active) ? Appearance.colors.selection
+                    : cell.selected ? Appearance.colors.inactiveSelection : Appearance.withAlpha(Appearance.colors.fill, Tokens.materialFillOpacity)
                 visible: cell.selected
 
                 // The keyboard's focus: outside the plate (FocusRing), never inside it.

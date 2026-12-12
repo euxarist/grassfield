@@ -313,7 +313,9 @@ FocusScope {
             required property bool group
             required property bool notResponding
 
-            readonly property bool emphasized: row.selected && list.activeFocus
+            // The one row rule (SidebarRow, docs/design-system.md section 12.9; UI audit of 2026-12-12, K1): the accent while the
+            // window is key, with the focus or not; the inactive selection while it is not.
+            readonly property bool emphasized: plate.accented
             readonly property color foreground: row.emphasized ? Appearance.colors.selectionText : Appearance.colors.text
 
             width: list.contentWidth
@@ -332,13 +334,20 @@ FocusScope {
                 }
             }
 
+            // The stripe of every other row, under the plate.
             Rectangle {
+                anchors.fill: plate
+                radius: plate.radius
+                visible: !row.selected && row.index % 2 === 1
+                color: Appearance.withAlpha(Appearance.colors.fill, Tokens.activityRowAlternate)
+            }
+
+            SidebarRow {
+                id: plate
                 anchors.fill: parent
                 anchors.leftMargin: Tokens.spacingXs
                 anchors.rightMargin: Tokens.spacingXs
-                radius: Tokens.radiusControl
-                color: row.selected ? (row.emphasized ? Appearance.colors.selection : Appearance.unemphasizedSelection)
-                     : row.index % 2 === 1 ? Appearance.withAlpha(Appearance.colors.fill, Tokens.activityRowAlternate) : "transparent"
+                selected: row.selected
             }
 
             Row {

@@ -654,28 +654,17 @@ Window {
                     width: parent.width
                     height: Tokens.settingsSidebarItemHeight
 
-                    // The selection (R-4.1.8; docs/design-system.md sections 2.2 and 12.9): the accent while the window is key, the
-                    // inactive selection role while it is not; the hover ink under the pointer.
-                    Rectangle {
+                    // The selection (R-4.1.8; docs/design-system.md sections 2.2 and 12.9): the one sidebar row (SidebarRow), the
+                    // accent while the window is key, the inactive selection role while it is not; the hover ink under the
+                    // pointer; the keyboard's ring outside the selected row (docs/design-system.md section 11).
+                    SidebarRow {
+                        id: plate
                         objectName: "sidebarSelection"
                         anchors.fill: parent
-                        radius: Tokens.settingsSidebarItemRadius
-                        color: entry.selected ? (root.keyLook ? Appearance.colors.selection : Appearance.colors.inactiveSelection) : (hover.containsMouse ? Appearance.withAlpha(Appearance.colors.hover, Tokens.materialHoverOpacity) : "transparent")
-                        // Hover shows at once and fades out in motion.fast (owner decision Q-46; UI audit of 2026-12-12, K2).
-                        Behavior on color {
-                            id: hoverFade
-                            ColorAnimation {
-                                duration: hoverFade.targetValue.a > 0 ? 0 : Appearance.duration(Tokens.motionFast)
-                                easing.type: Easing.BezierSpline
-                                easing.bezierCurve: Appearance.curve
-                            }
-                        }
-                    }
-
-                    // The keyboard's ring, outside the selected row (docs/design-system.md section 11).
-                    FocusRing {
-                        shapeRadius: Tokens.settingsSidebarItemRadius
-                        visible: entry.selected && list.activeFocus && list.keyboardRing
+                        selected: entry.selected
+                        hovered: hover.containsMouse
+                        keyLook: root.keyLook
+                        keyboardFocus: entry.selected && list.activeFocus && list.keyboardRing
                     }
 
                     // The section's symbol, monochrome on the Mist, on no tile (docs/design-system.md section 10; UI audit of
@@ -696,7 +685,7 @@ Window {
                             void search.height;
                             return glyph.parent.mapToItem(null, 0, 0);
                         }
-                        readonly property color ink: entry.selected && root.keyLook ? Appearance.colors.selectionText : Appearance.windowSecondary
+                        readonly property color ink: plate.symbolColor
                         x: PixelGrid.snap(glyph.origin.x + Tokens.spacingSm, glyph.pixelRatio) - glyph.origin.x
                         y: PixelGrid.snap(glyph.origin.y + (glyph.parent.height - height) / 2, glyph.pixelRatio) - glyph.origin.y
                         width: Tokens.settingsSidebarIconSize
@@ -721,7 +710,7 @@ Window {
                         anchors.verticalCenter: parent.verticalCenter
                         width: Math.min(implicitWidth, titleText.room)
                         text: entry.modelData.title
-                        color: entry.selected && root.keyLook ? Appearance.colors.selectionText : Appearance.colors.text
+                        color: plate.textColor
                         font.family: Appearance.fontFamily
                         font.pixelSize: Tokens.typographyBodySize
                         font.weight: Tokens.typographyMenuWeight

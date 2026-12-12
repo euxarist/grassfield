@@ -31,8 +31,6 @@ ListView {
         required property int index
         readonly property size pageSize: root.document ? root.document.pagePointSize(cell.index) : Qt.size(1, 1)
         readonly property bool selected: cell.index === root.currentIndex
-        // The accent plate while the window is key, a neutral one while it is not (ADR-0039 step 17).
-        readonly property bool keyLook: Appearance.looksKey(root.Window.window, root.Window.active)
 
         width: root.width
         height: plate.height
@@ -40,26 +38,18 @@ ListView {
         Accessible.name: qsTr("Page %1").arg(cell.index + 1)
         Accessible.selected: cell.selected
 
-        // The plate (gs-092-232): the page and its number on a rounded plate, filled in the selection colour for
-        // the current page (the inactive selection while the window is not key), a light plate under the hovered one. Its size
-        // is fixed by the tokens, not by the list's width: the list keeps its place when the sidebar is hidden and shown again.
-        Rectangle {
+        // The plate: the page and its number on the one sidebar row's plate (SidebarRow, docs/design-system.md section 12.9; UI
+        // audit of 2026-12-12, K1), the accent for the current page while the window is key, the inactive selection while it is
+        // not, the hover ink under the hovered one. Its size is fixed by the tokens, not by the list's width: the list keeps its
+        // place when the sidebar is hidden and shown again.
+        SidebarRow {
             id: plate
+            objectName: "thumbnailPlate"
             x: Tokens.spacingSm
             width: Tokens.previewThumbnailWidth + 2 * Tokens.previewPlatePad
             height: Tokens.previewPlatePad + thumb.height + Tokens.previewPlateCaption
-            radius: Tokens.previewPlateRadius
-            color: cell.selected ? (cell.keyLook ? Appearance.colors.selection : Appearance.withAlpha(Appearance.colors.hover, Appearance.inactiveSelectionOpacity))
-                : cellMouse.containsMouse ? Appearance.withAlpha(Appearance.colors.hover, Tokens.materialHoverOpacity) : "transparent"
-            // Hover shows at once and fades out in motion.fast (owner decision Q-46; UI audit of 2026-12-12, K2).
-            Behavior on color {
-                id: hoverFade
-                ColorAnimation {
-                    duration: hoverFade.targetValue.a > 0 ? 0 : Appearance.duration(Tokens.motionFast)
-                    easing.type: Easing.BezierSpline
-                    easing.bezierCurve: Appearance.curve
-                }
-            }
+            selected: cell.selected
+            hovered: cellMouse.containsMouse
         }
 
         // The page, square-cornered: a corner mask (MultiEffect) blurred the text and left jagged corners on a 1.25 output.
@@ -98,7 +88,7 @@ ListView {
             verticalAlignment: Text.AlignVCenter
             textFormat: Text.PlainText
             text: cell.index + 1
-            color: cell.selected ? (cell.keyLook ? Appearance.colors.selectionText : Appearance.colors.text) : (cellMouse.containsMouse ? Appearance.colors.text : Appearance.windowSecondary)
+            color: plate.accented ? plate.textColor : (cell.selected || cellMouse.containsMouse ? Appearance.colors.text : Appearance.windowSecondary)
             font.family: Appearance.fontFamily
             font.pixelSize: Tokens.typographyBodySize
             font.weight: Tokens.typographySmallWeight
