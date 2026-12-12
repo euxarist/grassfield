@@ -259,4 +259,10 @@ namespace gf::theme::tokens {
     inline constexpr double kMotionCurveExit[] = {0.4, 0.0, 1.0, 1.0, 1.0, 1.0};
     // estimate, no measured value yet, F1 sign-off pending (no F1 capture) [ref: docs/specs/ui.md § Functional requirements; no F1 capture of motion exists]
     inline constexpr int kMotionSlow = 350;
+    // R-7.2: the share of its size a window grows from when it sprouts (motion spec, section 8): Hyprland's popin, the core's one growth, which starts from the window's centre; from here motion.curveSprout takes it to 1 + motion.sproutOvershoot before it settles (tests/unit/tst_sprout.qml) [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+    inline constexpr double kMotionSproutFrom = 0.85;
+    // R-7.2: sprout and fold gestures (motion spec) [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+    inline constexpr int kMotionSproutDuration = 350;
+    // R-7.2: the sprout's curve (motion spec, section 8; Easing.BezierSpline control points, gfSprout in config/hypr/grassfield/looknfeel.lua): it rises, passes its end by a fifth of the travel at about 0.6 of motion.sproutDuration and settles with no speed left, so a window growing from motion.sproutFrom tops out at 1 + motion.sproutOvershoot (tests/unit/tst_sprout.qml). A fixed-length cubic stands in for the spring of motion.sproutStiffness and sproutDamping: Hyprland 0.56.2's spring ignores the leaf's duration, and at damping 0.82 it passes its end by 1.1 % of the travel, 0.2 % of a growing window [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+    inline constexpr double kMotionCurveSprout[] = {0.5, 1.86, 0.7, 1.0, 1.0, 1.0};
 } // namespace gf::theme::tokens

@@ -1477,7 +1477,18 @@ Scope {
                 return Geometry.menuAnchor(win.edge, win.screen.width, win.screen.height, centre, shelfHeight, Tokens.dockBottomMargin, Tokens.dockMenuTailGap, Tokens.dockMenuTailHeight);
             }
 
-            // The stack of a folder tile (Grid or List in a Mist panel: Stacks.js, R-4.2.3); toggles when it is already open.
+            // The tile a Dock menu or a folder's panel sprouts from (owner decision Q-54): its rectangle in its output's coordinates
+            // (Popups' payload `source`, read by the Overlay's SproutScale).
+            function tileSource(index: int): var {
+                const t = tileRepeater.itemAt(index);
+                if (!t)
+                    return null;
+                const p = t.mapToItem(null, 0, 0);
+                return {x: win.origin.x + p.x, y: win.origin.y + p.y, w: t.width, h: t.height};
+            }
+
+            // The stack of a folder tile (Grid or List in a Mist panel: Stacks.js, R-4.2.3); toggles when it is already open; it
+            // sprouts from its tile.
             function openStack(index: int): void {
                 root.keyboardMode = false;
                 const item = root.items[index];
@@ -1485,7 +1496,7 @@ Scope {
                     return;
                 const at = popupAnchor(index);
                 const o = Stacks.optionsFor(Settings.dockStackOptions, item.path);
-                Popups.toggle("dockstack", win.screen.name, at.x, at.y, at.align, {path: item.path, name: item.name, sort: o.sort, view: o.view});
+                Popups.toggle("dockstack", win.screen.name, at.x, at.y, at.align, {path: item.path, name: item.name, sort: o.sort, view: o.view, source: win.tileSource(index)});
             }
 
             function openMenu(index: int): void {
@@ -1501,16 +1512,17 @@ Scope {
                 if (item.kind === "folder") {
                     // The folder menu: Sort by, View content as, Remove from Dock, Open in Files.
                     const o = Stacks.optionsFor(Settings.dockStackOptions, item.path);
-                    Popups.open("dock", win.screen.name, at.x, at.y, at.align, {kind: "folder", key: item.key, path: item.path, name: item.name, sort: o.sort, view: o.view, windows: [], running: false});
+                    Popups.open("dock", win.screen.name, at.x, at.y, at.align, {kind: "folder", key: item.key, path: item.path, name: item.name, sort: o.sort, view: o.view, windows: [], running: false, source: win.tileSource(index)});
                     return;
                 }
                 if (item.kind === "trash") {
                     // The Trash menu: Open, Empty Trash…
                     Trash.refresh();
-                    Popups.open("dock", win.screen.name, at.x, at.y, at.align, {kind: "trash", key: "trash", windows: [], running: false});
+                    Popups.open("dock", win.screen.name, at.x, at.y, at.align, {kind: "trash", key: "trash", windows: [], running: false, source: win.tileSource(index)});
                     return;
                 }
                 Popups.open("dock", win.screen.name, at.x, at.y, at.align, {
+                    source: win.tileSource(index),
                     key: item.key,
                     entry: item.entry,
                     pinned: item.pinned,

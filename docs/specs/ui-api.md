@@ -112,6 +112,8 @@ add ElidedText
 add PixelGrid
 add HorizonProgress
 add HorizonPager
+add SproutScale
+add SproutPath
 ```
 
 ## Property changes of public types

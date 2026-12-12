@@ -96,6 +96,36 @@ TestCase {
             verify(PopupKinds.fadesOut(k) || PopupKinds.panels.indexOf(k) >= 0 || k === "barnav", k);
     }
 
+    // Entering (owner decision Q-54): menus, status menus, the Dock's menus and folder panels and the tiling popovers sprout from
+    // their source in the Overlay; the panels run their own entrance, the dialogs an alert's, the bar's keyboard mode draws nothing.
+    function test_whatSprouts() {
+        for (const k of ["system", "app", "appfile", "appwindow", "appbridge", "tray", "volume", "network", "battery", "screenshare",
+                "input", "dock", "dockstack", "tiling", "tilingSuggest", "nowplaying"])
+            verify(PopupKinds.sprouts(k), k + " sprouts");
+        for (const k of ["controlcenter", "ongoing", "emoji"].concat(PopupKinds.dialogs, ["barnav", "", "about"]))
+            verify(!PopupKinds.sprouts(k), k + ": not the Overlay's sprout");
+        // Now Playing's own motion has no entrance: the sprout is its way in, its PanelMotion its way out.
+        verify(/enter: "none"/.test(source("shell/overlay/NowPlayingPopover.qml")));
+    }
+
+    // The Overlay grows a popup from the payload's source with Grassfield.Ui's SproutScale, its blur region follows the drawn
+    // box, and the places that open a popup from something visible pass that thing's rectangle (Q-54).
+    function test_popupsSproutFromTheirSource() {
+        const overlay = source("shell/overlay/Overlay.qml");
+        verify(/const s = Popups\.data\.source;/.test(overlay), "the payload's source");
+        verify(/transform: SproutScale \{\s*id: sprout/.test(overlay), "the shared transform");
+        verify(/opacity: \(item \? 1 : 0\) \* win\.menuFade \* sprout\.ink/.test(overlay), "its ink");
+        verify(/x: holder\.drawn\.x/.test(overlay) && /SproutPath\.drawnRect\(/.test(overlay), "the blur follows the drawn box");
+        verify(/if \(win\.open && !holder\.swapping && PopupKinds\.sprouts\(Popups\.kind\)\)\s*sprout\.play\(\);/.test(overlay), "only a popup that opens on a closed overlay sprouts");
+        const bar = source("shell/menubar/MenuBar.qml");
+        verify(/Popups\.toggle\(kind, [^\n]*source: win\.sourceOf\(button\)/.test(bar), "the bar's menus from their title");
+        verify((bar.match(/source: win\.sourceOf\(button\)/g) || []).length >= 4, "the app's own menus, the overflow and the status items too");
+        const dock = source("shell/dock/Dock.qml");
+        verify(/Popups\.toggle\("dockstack", [^\n]*source: win\.tileSource\(index\)/.test(dock), "a Dock folder's panel from its tile");
+        verify((dock.match(/source: win\.tileSource\(index\)/g) || []).length >= 4, "the Dock's menus from their tile");
+        verify(/source: anchor\.light/.test(source("shell/services/TilingHover.qml")), "the tiling popover from the zoom light");
+    }
+
     // The panels are the Overlay's: each one it holds by its PanelMotion is in PopupKinds.panels, and the other way round.
     function test_thePanelsAreTheOverlays() {
         const overlay = source("shell/overlay/Overlay.qml");

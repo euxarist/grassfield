@@ -42,6 +42,8 @@ ComboBox 1.0 ComboBox.qml
 ProgressBar 1.0 ProgressBar.qml
 HorizonProgress 1.0 HorizonProgress.qml
 HorizonPager 1.0 HorizonPager.qml
+SproutScale 1.0 SproutScale.qml
+SproutPath 1.0 SproutPath.js
 Spinner 1.0 Spinner.qml
 StateMessage 1.0 StateMessage.qml
 ProgressRing 1.0 ProgressRing.qml
