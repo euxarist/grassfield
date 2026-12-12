@@ -30,7 +30,8 @@ overshoot 3 %, settle), the one hover rule (Q-46), the blur rule for fades (Q-47
 
 1. **Item** (as built, ADR-0052 D6): the kind's symbol and its short text in the menu bar, right of the third-party status
    items.
-2. **Capsule** (new): the item grows *downward from its own place* into a capsule of Highland Mist hanging just under the bar,
+2. **Capsule** (new; the word names the state, not a pill shape: its corner is `radius.menu`, P4): the item grows *downward from
+   its own place* into a capsule of Highland Mist hanging just under the bar,
    its leading edge under the item's leading edge, never centred on the screen. One row: the publishing app's icon (the
    desktop entry the bridge verified, 20 px, an optical size), the title (Inter 13/600, elided with its tooltip, R-8.5), the
    time or the percent (tabular figures), and the progress as a **horizon line** along the capsule's lower edge
@@ -64,8 +65,10 @@ overshoot 3 %, settle), the one hover rule (Q-46), the blur rule for fades (Q-47
 ### P4. Look
 
 - Mist of the **menu** class (the density of menus and popovers, `mist.class*`), the menu elevation's shadow
-  (`shadow.menu*`) kept inside the bar's layer margin (no clipped shadow, UI audit O10), the Full corner role (half its height),
-  the dew rim and the matt edge of every Mist, on the pixel grid (ADR-0073). Opaque under Reduce Transparency; edge doubled
+  (`shadow.menu*`) kept inside the bar's layer margin (no clipped shadow, UI audit O10), the corner of the system's scale for its
+  role: a menu-class surface hanging from the bar takes the menus' and groups' corner, `radius.menu` (12, owner decision Q-11),
+  never the Full role of a pill (half its height, 18: a capsule of that shape was neither on the scale nor clear of another
+  system's form; owner remark of 12 December). The dew rim and the matt edge of every Mist, on the pixel grid (ADR-0073). Opaque under Reduce Transparency; edge doubled
   under Increase Contrast.
 - Height `ongoing.capsuleHeight`: the menu bar's height plus `spacing.md` (36 px); the gap to the bar `spacing.xs`; at most
   `ongoing.popoverWidth` wide, at least the item's own width.
@@ -89,6 +92,7 @@ D1 to D5; the item and the popover of D6; the producers of D7. This proposal add
 
 | Token | Value | Source to write |
 |---|---|---|
+| `ongoing.capsuleRadius` | 12 | ref `radius.menu`: the corner of the system's scale for a menu-class surface, never a pill |
 | `ongoing.capsuleHeight` | 36 | `menubar.height` + `spacing.md` (ref and plus): one row of the body size with the menu's padding |
 | `ongoing.capsuleGap` | 4 | ref `spacing.xs`: under the bar's lower edge |
 | `ongoing.capsuleMaxWidth` | 300 | ref `ongoing.popoverWidth`: the capsule never outgrows the popover it opens |

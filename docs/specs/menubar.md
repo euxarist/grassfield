@@ -87,7 +87,8 @@ Per-screen top bar with the system menu, the application menus (T0: app, File, W
 ### Proposed: the In Progress capsule (ADR-0074; owner decision Q-51 pending; NOT BUILT)
 
 Nothing here is built or decided; it is the proposal the owner decides with Q-51 (the questions are in ADR-0074). An ongoing
-activity has three states from its own place in the bar: the item (above), a **capsule** of Mist (menu class) that grows
+activity has three states from its own place in the bar: the item (above), a **capsule** of Mist (menu class, the menus'
+corner `radius.menu` 12, never a pill) that grows
 downward from the item and hangs `ongoing.capsuleGap` under the bar (icon 20 px, title, time or percent, the progress as a
 horizon line along its lower edge; `ongoing.capsuleHeight` 36, at most `ongoing.capsuleMaxWidth`), and the popover (above) on a
 click. The capsule comes at a **moment** (an activity done, failed or stopped, a timer's end, an incoming call: read from the

@@ -459,9 +459,10 @@ others), the clock. The open item's plate has the menus' highlight radius (7) an
 every item. Compact mode follows density.
 
 **Proposed, not a rule** (ADR-0074, owner decision Q-51 pending): the In Progress capsule. An ongoing activity's item grows
-downward from its own place in the bar into a one-row capsule of menu-class Mist (icon, title, time or percent, the progress
+downward from its own place in the bar into a one-row capsule of menu-class Mist at the menus' corner (`radius.menu` 12, never a
+pill) (icon, title, time or percent, the progress
 as a horizon line along its lower edge) at a moment (done, failed, a timer's end, an incoming call), for 4 s, then folds back;
-Sprout in, exit curve out, a fade under Reduce Motion. Never centred, never black, never shaped round anything: the habit of
+Sprout in, exit curve out, a fade under Reduce Motion. Never centred, never black, never a pill, never shaped round anything: the habit of
 glancing at what is going on, in Grassfield's form.
 
 ### 12.6 Menus and context menus
