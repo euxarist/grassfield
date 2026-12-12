@@ -105,7 +105,7 @@ ListView {
             anchors.fill: parent
             radius: height / 2
             // Same backing as the x of a card (A2: the label must stay legible on any wallpaper).
-            color: Appearance.withAlpha(Appearance.colors.materialTint, Appearance.fixedMistAlpha(Tokens.notificationCloseTintOpacity))
+            color: Appearance.withAlpha(Appearance.mistTintOn(Screen.name, Appearance.dark), Appearance.fixedMistAlpha(Tokens.notificationCloseTintOpacity))
             // One device pixel at every scale.
             border.width: PixelGrid.hairline(PixelGrid.ratio(Window.window, Screen.devicePixelRatio))
             border.color: Appearance.withAlpha(Appearance.colors.materialBorder, Tokens.materialBorderOpacity * Tokens.notificationCloseBorderScale)
@@ -893,7 +893,7 @@ ListView {
                 Rectangle {
                     anchors.fill: parent
                     radius: width / 2
-                    color: Appearance.withAlpha(Appearance.colors.materialTint, Appearance.fixedMistAlpha(Tokens.notificationCloseTintOpacity))
+                    color: Appearance.withAlpha(Appearance.mistTintOn(Screen.name, Appearance.dark), Appearance.fixedMistAlpha(Tokens.notificationCloseTintOpacity))
                     // One device pixel at every scale (UI audit 2026-11-05 U37).
                     border.width: PixelGrid.hairline(PixelGrid.ratio(Window.window, Screen.devicePixelRatio))
                     border.color: Appearance.withAlpha(Appearance.colors.materialBorder, Tokens.materialBorderOpacity * Tokens.notificationCloseBorderScale)

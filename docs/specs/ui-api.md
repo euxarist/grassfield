@@ -110,6 +110,7 @@ add SectionHeader
 add Popover
 add ElidedText
 add PixelGrid
+add MistPhase
 ```
 
 ## Property changes of public types
@@ -296,6 +297,13 @@ Properties added to a public type (not machine-checked: the block above tracks t
 - 2026-12-12 `MenuPopup.byKeyboard` (bool, default `false`): opened from the keyboard, the menu selects its first row; opened
   with the pointer, none (UI audit of 2026-12-12, K9). Existing users unchanged but for the first row no longer lit under a
   click. Test: `tests/unit/tst_menupopup.qml`.
+
+- 2026-12-12 `MistPhase` (ADR-0075, owner decision Q-52: the Mist follows the time of day) and on `Appearance`: `dayPhase`
+  (string, default `""`), `mistPhased` (`{output: true}`, default `{}`), `mistPhaseNow` (the glided `{light, dark, shadow}`),
+  `mistPhaseShown(output)`, `mistTintOn(output, darkTone)`, `shadowOn(output)`; `mistFloor()` and `mistTint()` take an optional
+  tint, `mistBand()` and `barBand()` an optional output (their result carries `tint`). `Material.tintColor` defaults to
+  `Appearance.mistTintOn(screenName, Appearance.dark)` and its shadow to `Appearance.shadowOn(screenName)`. Existing users
+  unchanged while the host sets neither (the apps). Test: `tests/unit/tst_mistphase.qml`.
 
 ## Compiled types of `Grassfield.I18n`
 `Grassfield.Ui` is QML and JS only; the one compiled plugin the shell loads is `Grassfield.I18n` (`ui/i18n`), so a compiled

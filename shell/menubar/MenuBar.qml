@@ -356,7 +356,7 @@ Scope {
             // The Mist band judged over the strip under the bar (a picture or a video), only while that strip is what lies behind it
             // (BarHide.bandOnWallpaper); else the appearance's own Mist at the worst case (Appearance.barBand).
             readonly property var bandRange: BarHide.bandOnWallpaper(win.hideMode, win.fullscreen) ? BarTone.rangeOf(win.outputName) : null
-            readonly property var band: Appearance.barBand(bandRange, BarTone.bandDarkOf(win.outputName))
+            readonly property var band: Appearance.barBand(bandRange, BarTone.bandDarkOf(win.outputName), win.outputName)
             // Without a measured strip (the artwork, a colour, a picture the bar's tone was not measured on) the band is the
             // appearance's bar Mist over the wallpaper under the bar (Backdrop.wallpaperUnder): while the bar keeps its strip
             // nothing else lies behind it, windows open below it or not. It took Appearance's backdrop of the output before, which is
@@ -364,7 +364,7 @@ Scope {
             // nearly opaque, and a bare one translucent (owner 2026-11-07, "not translucent on every display"). Unknown wallpaper,
             // a bar over windows or a full-screen window: null, the worst case.
             readonly property var wallpaperStrip: BarHide.bandOnWallpaper(win.hideMode, win.fullscreen) ? Backdrop.wallpaperUnder(win.outputName, Qt.rect(0, 0, win.width, Tokens.menubarHeight)) : null
-            readonly property real bandAlpha: win.band ? win.band.alpha : (win.wallpaperStrip ? Appearance.mistTint("bar", Appearance.effectiveTransparency, win.wallpaperStrip) : -1)
+            readonly property real bandAlpha: win.band ? win.band.alpha : (win.wallpaperStrip ? Appearance.mistTint("bar", Appearance.effectiveTransparency, win.wallpaperStrip, Appearance.mistTintOn(win.outputName, Appearance.dark)) : -1)
             readonly property bool darkTone: BarTone.toneOf(win.outputName) === "dark"
             readonly property var barPalette: darkTone ? Appearance.lightColors : Appearance.darkColors
             readonly property var foreground: Appearance.barForeground(showBackground, band, darkTone)
@@ -1199,7 +1199,7 @@ Scope {
                 // appearance's own Opaque Mist. Its alpha: the band's, else the bar class over the wallpaper under the bar. No dew
                 // rim along the screen's top edge; the hairline along the bottom is its edge.
                 tintAlphaOverride: win.bandAlpha
-                tintColor: win.band ? win.band.colors.materialTint : Appearance.colors.materialTint
+                tintColor: win.band ? win.band.tint : Appearance.mistTintOn(win.outputName, Appearance.dark)
                 radius: Tokens.radiusMenuBar
                 shadowEnabled: false
                 highlightEnabled: false
@@ -1902,7 +1902,7 @@ Scope {
                 mistClass: "bar"
                 backdropRect: Qt.rect(x, y, width, height)
                 tintAlphaOverride: win.band ? win.band.alpha : -1
-                tintColor: win.band ? win.band.colors.materialTint : Appearance.colors.materialTint
+                tintColor: win.band ? win.band.tint : Appearance.mistTintOn(win.outputName, Appearance.dark)
                 shadowEnabled: false
                 Accessible.role: Accessible.Indicator
                 Accessible.name: qsTr("Screen Sharing")

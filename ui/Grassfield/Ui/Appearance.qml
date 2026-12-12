@@ -236,6 +236,69 @@ QtObject {
     // narrows the range to what lies under one surface. On any other output the backdrop is unknown: the worst case.
     property var backdrops: ({})
 
+    // Highland Mist follows the time of day (owner decision Q-52, ADR-0075; docs/design-system.md sections 4 and 7; MistPhase.js).
+    // The host sets the phase the wallpaper shows (`dayPhase`: "dawn", "day", "evening", "night", or "" unknown) and the outputs
+    // whose wallpaper has phases (`mistPhased`: {output name: true}, the Grassfield artwork in its "Time of day" variant). A Mist
+    // surface on such an output takes the phase's tint and shadow colour (mistTintOn, shadowOn) while the Mist is not opaque and
+    // Increase Contrast is off; anywhere else, and in the apps (whose Mist is opaque), the day's. `colors.materialTint` and
+    // `colors.shadow` never change: the scrims, fills and checks that read them keep the day's values.
+    property string dayPhase: ""
+    property var mistPhased: ({})
+    // The glide (MistPhase.plan): from the colours on screen when the phase changed toward the new phase's, in steps of one unit
+    // of 255 over wallpaper.phaseFadeMs (Reduce Motion: within motion.reducedMax). The first phase known is a cut.
+    property string mistLastPhase: ""
+    property var mistFrom: MistPhase.colours("day", Tokens)
+    property var mistTarget: MistPhase.colours("day", Tokens)
+    property int mistStep: 0
+    property int mistSteps: 0
+    // The phase colours on screen now: {light, dark, shadow}.
+    readonly property var mistPhaseNow: MistPhase.mixColours(mistFrom, mistTarget, MistPhase.share(mistStep, mistSteps))
+    onDayPhaseChanged: {
+        const how = MistPhase.transition(mistLastPhase, dayPhase);
+        mistLastPhase = MistPhase.valid(dayPhase) ? dayPhase : "";
+        if (how === "none")
+            return;
+        mistGlideTimer.stop();
+        const from = mistPhaseNow;
+        const to = MistPhase.colours(dayPhase, Tokens);
+        const glide = MistPhase.plan(from, to, how === "phase" ? duration(Tokens.wallpaperPhaseFadeMs) : 0);
+        mistFrom = from;
+        mistTarget = to;
+        mistSteps = glide.steps;
+        mistStep = 0;
+        if (glide.steps > 0) {
+            mistGlideTimer.interval = glide.interval;
+            mistGlideTimer.start();
+        }
+    }
+    readonly property Timer mistGlideTimer: Timer {
+        repeat: true
+        onTriggered: {
+            appearance.mistStep += 1;
+            if (appearance.mistStep >= appearance.mistSteps)
+                stop();
+        }
+    }
+
+    // Whether a Mist surface on `screenName` takes the phase's colours (MistPhase.open).
+    function mistPhaseShown(screenName: string): bool {
+        return MistPhase.open(mistPhased[screenName] ?? false, effectiveTransparency, increaseContrast);
+    }
+
+    // The Mist tint of a surface on `screenName` in the dark (`darkTone` true) or light tint: the phase's while mistPhaseShown,
+    // else the palette's own (mist.tintDark, mist.tintLight).
+    function mistTintOn(screenName: string, darkTone: bool): color {
+        if (mistPhaseShown(screenName))
+            return darkTone ? mistPhaseNow.dark : mistPhaseNow.light;
+        return darkTone ? darkColors.materialTint : lightColors.materialTint;
+    }
+
+    // The colour of the elevation shadows (docs/design-system.md section 7) of a surface on `screenName`: the phase's while
+    // mistPhaseShown, else the appearance's shadow colour.
+    function shadowOn(screenName: string): color {
+        return mistPhaseShown(screenName) ? mistPhaseNow.shadow : colors.shadow;
+    }
+
     // The backdrop under `rect` (output px; optional) on an output: {lumMin, lumMax}, or null when the shell does not know it.
     function backdropUnder(screenName: string, rect: var): var {
         const known = backdrops[screenName] ?? null;
@@ -258,18 +321,20 @@ QtObject {
     // The legibility floor over `backdrop` ({lumMin, lumMax}; null: the worst case, black to white): the smallest tint alpha that
     // keeps the appearance's text and secondary text at 4.5:1 there (plus mist.contrastMargin over a measured backdrop), bare and
     // under the fill of a row or a tile (GlassTint.legibleFloor). A2 on every level (cahier des charges § 5.2 "Contraste").
-    function mistFloor(backdrop: var): real {
-        return GlassTint.legibleFloor(backdrop, colors.materialTint, [colors.text, colors.textSecondary], colors.fill, Tokens.materialFillOpacity, Tokens.mistContrastMargin);
+    // `tint`: the tint drawn (mistTintOn); omitted, the appearance's own.
+    function mistFloor(backdrop: var, tint: var): real {
+        return GlassTint.legibleFloor(backdrop, tint ?? colors.materialTint, [colors.text, colors.textSecondary], colors.fill, Tokens.materialFillOpacity, Tokens.mistContrastMargin);
     }
 
     // The tint alpha of `mistClass` at transparency `t` over `backdrop` (null: unknown), before Increase Contrast: Opaque
     // (mist.levelOpaque) at 0; else the class density, never under the floor for a class with text, never over Opaque.
-    function mistTint(mistClass: string, t: real, backdrop: var): real {
+    // `tint`: the tint drawn (mistTintOn); omitted, the appearance's own.
+    function mistTint(mistClass: string, t: real, backdrop: var, tint: var): real {
         if (t <= 0)
             return Tokens.mistLevelOpaque;
         const entry = mistClasses[mistClass] ?? mistClasses.panel;
         const a = mistDensity(mistClass, t, dark);
-        return Math.min(Tokens.mistLevelOpaque, entry.legible ? Math.max(a, mistFloor(backdrop)) : a);
+        return Math.min(Tokens.mistLevelOpaque, entry.legible ? Math.max(a, mistFloor(backdrop, tint)) : a);
     }
 
     // What a Mist surface draws for a tint alpha `a` at transparency `t`: Opaque at 0 (Reduce Transparency), else `a` raised by
@@ -285,7 +350,7 @@ QtObject {
     // The tint alpha a Mist surface of `mistClass` draws at transparency `t` over the backdrop under `rect` (output px) on an
     // output (Material.tintAlpha): mistTint raised by Increase Contrast.
     function mistAlpha(mistClass: string, t: real, screenName: string, rect: var): real {
-        return mistRaised(mistTint(mistClass, t, backdropUnder(screenName, rect)), t);
+        return mistRaised(mistTint(mistClass, t, backdropUnder(screenName, rect), mistTintOn(screenName, dark)), t);
     }
 
     // The tint alpha of a small piece of Mist with no blur under it (a close capsule over a card's corner) whose own alpha is `a`:
@@ -320,13 +385,17 @@ QtObject {
     // judged. Returns {dark, alpha, colors}, alpha before Increase Contrast (Material raises it), above Opaque (up to 1) only where
     // nothing under it keeps the text legible (the tone the bar does not choose over that strip); Reduce Transparency (t <= 0) and
     // an unknown range keep the appearance's own colours and the bar class's own tint.
-    function mistBand(t: real, backdrop: var, darkTone: bool): var {
+    // `screenName` (optional): the band's output, whose phase tint (mistTintOn) the band draws and is judged on; `tint` in the
+    // result is that colour.
+    function mistBand(t: real, backdrop: var, darkTone: bool, screenName: var): var {
+        const output = screenName ?? "";
         if (t <= 0 || !backdrop)
-            return {dark: dark, alpha: mistTint("bar", t, backdrop), colors: colors};
+            return {dark: dark, alpha: mistTint("bar", t, backdrop, mistTintOn(output, dark)), colors: colors, tint: mistTintOn(output, dark)};
         const palette = darkTone ? darkColors : lightColors;
+        const tint = mistTintOn(output, darkTone);
         const least = Math.min(Tokens.mistLevelOpaque, mistDensity("bar", t, darkTone));
-        const alpha = GlassTint.bandAlpha(least, backdrop, palette.materialTint, palette.text, palette.hover, Tokens.materialHoverOpacity * Tokens.materialHoverActiveFactor, Tokens.menubarInactiveOpacity, 4.5, 3, Tokens.mistContrastMargin);
-        return {dark: darkTone, alpha: alpha, colors: palette};
+        const alpha = GlassTint.bandAlpha(least, backdrop, tint, palette.text, palette.hover, Tokens.materialHoverOpacity * Tokens.materialHoverActiveFactor, Tokens.menubarInactiveOpacity, 4.5, 3, Tokens.mistContrastMargin);
+        return {dark: darkTone, alpha: alpha, colors: palette, tint: tint};
     }
 
     // The foreground of the menu bar, {text, hover}: over the band the band's own palette (its tone), or the appearance's when
@@ -342,10 +411,10 @@ QtObject {
 
     // The menu bar's band for the strip under it, or null when there is none to judge it on: no range (the artwork, a colour, a
     // bar that overlaps windows or a full-screen window) or Reduce Transparency (the appearance's own Opaque Mist).
-    function barBand(range: var, darkTone: bool): var {
+    function barBand(range: var, darkTone: bool, screenName: var): var {
         if (!range || effectiveTransparency <= 0)
             return null;
-        return mistBand(effectiveTransparency, range, darkTone);
+        return mistBand(effectiveTransparency, range, darkTone, screenName);
     }
 
     // Compositor blur follows the transparency (GF-125, docs/specs/ui.md "Material blur"): Hyprland carries one blur size and

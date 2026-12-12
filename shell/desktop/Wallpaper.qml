@@ -460,6 +460,9 @@ Scope {
                 if (!win.modelData)
                     return;
                 Ground.report(win.modelData.name, WallpaperConfig.groundOf(desc, slot.artPalette.ground, Tokens.sessionGround));
+                // Whether the Mist on this output follows the time of day (owner decision Q-52, ADR-0075): the artwork with phases is
+                // on screen (not under the dev image override, which shows a picture).
+                Backdrop.reportPhased(win.modelData.name, VisualFixtures.wallpaperFile === "" && MistPhase.phasedWallpaper(desc, feed.cfg.artworkVariant));
                 WallpaperState.setShown(win.modelData.name, desc, {artwork: feed.cfg.artwork, variant: win.artVariant, src: WallpaperConfig.sourceKey(feed.cfg)});
             }
             // The default artwork is a FALLBACK for a source that failed, never a replacement for a wallpaper that is still
@@ -511,6 +514,8 @@ Scope {
                 }
             }
             Component.onDestruction: {
+                if (win.modelData)
+                    Backdrop.reportPhased(win.modelData.name, false);
                 if (win.firstReady)
                     Journal.hidden("wallpaper", win.modelData ? win.modelData.name : "");
                 else

@@ -349,6 +349,12 @@ QtObject {
     readonly property int shadowNotificationOffsetY: 12
     // docs/design-system.md section 7 (Elevation and shadow; cahier des charges 6.3, the shadows of the windows and surfaces): the same: the opacity of the shadow colour [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
     readonly property real shadowNotificationOpacity: opacityO20
+    // Q-52 (cahier des charges section 13: the Mist follows the time of day) and docs/design-system.md section 4: the colour of the elevation shadows (docs/design-system.md section 7) at dawn, a warm near-black at the same opacities; day keeps the palettes' black; passes D1a and A2 on the Opaque, Mist and Light Mist levels without a nudge (tests/visual/test_contrast_tokens.py) [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0075]
+    readonly property string shadowColorDawn: "#120A08"
+    // Q-52 (cahier des charges section 13: the Mist follows the time of day) and docs/design-system.md section 4: the colour of the elevation shadows in the evening, a warmer near-black at the same opacities; passes D1a and A2 on the Opaque, Mist and Light Mist levels without a nudge (tests/visual/test_contrast_tokens.py) [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0075]
+    readonly property string shadowColorEvening: "#1A0E05"
+    // Q-52 (cahier des charges section 13: the Mist follows the time of day) and docs/design-system.md section 4: the colour of the elevation shadows at night, a blue near-black at the same opacities; passes D1a and A2 on the Opaque, Mist and Light Mist levels without a nudge (tests/visual/test_contrast_tokens.py) [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0075]
+    readonly property string shadowColorNight: "#000814"
 
     // estimate, no measured value yet, F1 sign-off pending (no F1 capture) [ref: docs/specs/ui.md § Functional requirements; no F1 capture of motion exists]
     readonly property int motionFast: 120
@@ -4207,6 +4213,18 @@ QtObject {
     readonly property int mistGridRows: 10
     // R-5.2 (Contraste: A2 at every level; the adaptive tint from the wallpaper luminance is kept) and docs/design-system.md section 4.3: pixels per cell side in the small grab the grid is read from (128 x 80 for 16 x 10 cells); moved from glass.gridSample in lot 4 [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
     readonly property int mistGridSample: 8
+    // Q-52 (cahier des charges section 13: the Mist follows the time of day) and docs/design-system.md section 4: the Mist tint of the light appearance at dawn, a little warmer and greyer than the day tint; passes D1a and A2 on the Opaque, Mist and Light Mist levels without a nudge (tests/visual/test_contrast_tokens.py) [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0075]
+    readonly property string mistTintLightDawn: "#ECEFE6"
+    // Q-52 (cahier des charges section 13: the Mist follows the time of day) and docs/design-system.md section 4: the Mist tint of the light appearance in the evening, warmer than the day tint; passes D1a and A2 on the Opaque, Mist and Light Mist levels without a nudge (tests/visual/test_contrast_tokens.py) [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0075]
+    readonly property string mistTintLightEvening: "#EFEEE2"
+    // Q-52 (cahier des charges section 13: the Mist follows the time of day) and docs/design-system.md section 4: the Mist tint of the light appearance at night, cooler and a little deeper than the day tint; passes D1a and A2 on the Opaque, Mist and Light Mist levels without a nudge (tests/visual/test_contrast_tokens.py) [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0075]
+    readonly property string mistTintLightNight: "#E6ECE7"
+    // Q-52 (cahier des charges section 13: the Mist follows the time of day) and docs/design-system.md section 4: the Mist tint of the dark appearance at dawn, a little warmer than the day tint; passes D1a and A2 on the Opaque, Mist and Light Mist levels without a nudge (tests/visual/test_contrast_tokens.py) [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0075]
+    readonly property string mistTintDarkDawn: "#1B221D"
+    // Q-52 (cahier des charges section 13: the Mist follows the time of day) and docs/design-system.md section 4: the Mist tint of the dark appearance in the evening, the vegetal green turned to a warm earth; passes D1a and A2 on the Opaque, Mist and Light Mist levels without a nudge (tests/visual/test_contrast_tokens.py) [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0075]
+    readonly property string mistTintDarkEvening: "#211F1A"
+    // Q-52 (cahier des charges section 13: the Mist follows the time of day) and docs/design-system.md section 4: the Mist tint of the dark appearance at night, deeper and cooler than the day tint; passes D1a and A2 on the Opaque, Mist and Light Mist levels without a nudge (tests/visual/test_contrast_tokens.py) [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0075]
+    readonly property string mistTintDarkNight: "#141C1B"
 
     // the drawing grid of the cursor sources (branding/cursors/src, ADR-0014 amendment 2026-12-10): every cursor is drawn on 32 units, hotspots and the values below are in its units [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
     readonly property int cursorGrid: 32

@@ -99,3 +99,4 @@ SoundEffects 1.0 SoundEffects.js
 SidebarPanel 1.0 SidebarPanel.qml
 BatteryLogic 1.0 BatteryLogic.js
 PixelGrid 1.0 PixelGrid.js
+MistPhase 1.0 MistPhase.js

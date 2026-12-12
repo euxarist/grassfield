@@ -67,9 +67,10 @@ Item {
     // Where the surface's top-left corner lies in its window, measured with the backdrop area (measureRect), for hosts that place
     // things against the window. The grain does not need it: its shader lays it by the fragment's own window position.
     property point windowOrigin: Qt.point(0, 0)
-    // The tint colour: the material tint, which is the Mist tint (mist.tintLight, mist.tintDark). A host that adapts its tone to
-    // the backdrop sets it (the menu bar's band: the tint of its tone, Appearance.mistBand).
-    property color tintColor: Appearance.colors.materialTint
+    // The tint colour: the Mist tint of the appearance on this surface's output (mist.tintLight, mist.tintDark, or the phase's
+    // where the output's wallpaper has phases: Appearance.mistTintOn, owner decision Q-52, ADR-0075). A host that adapts its tone
+    // to the backdrop sets it (the menu bar's band: the tint of its tone, Appearance.mistBand).
+    property color tintColor: Appearance.mistTintOn(root.screenName, Appearance.dark)
     // The output this surface is shown on (the Screen attached property of its window).
     readonly property string screenName: Screen.name
     // Where the surface lies on that output (output px), for the backdrop under it (the legibility floor, Appearance.mistAlpha):
@@ -136,7 +137,8 @@ Item {
         // Uniforms (names match shaders/shadow.frag). The shadow's box, radius and falloff are RectangularShadow's for this
         // blur (qquickrectangularshadow.cpp, antialiased, no spread), at the elevation's blur, drop and opacity.
         readonly property real b: root.shadowBlur
-        readonly property color color: Appearance.withAlpha(Appearance.colors.shadow, root.shadowOpacity)
+        // The shadow colour of this output: black, or the phase's (Appearance.shadowOn, Q-52).
+        readonly property color color: Appearance.withAlpha(Appearance.shadowOn(root.screenName), root.shadowOpacity)
         readonly property size boxSize: Qt.size(shadow.width, shadow.height)
         readonly property rect shapeRect: Qt.rect(root.shadowMargin, root.shadowMargin, root.width, root.height)
         readonly property real shapeRadius: Math.max(0, Math.min(root.radius, root.width / 2, root.height / 2))
