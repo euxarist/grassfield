@@ -480,7 +480,8 @@ Window {
     Item {
         id: sidebar
         z: 1 // above the detail pane
-        width: Tokens.settingsSidebarWidth
+        // Whole device pixels (223 is 278.75 at 1.25: the sidebar's edge and the detail pane on half a pixel; PixelGrid, P9).
+        width: PixelGrid.snap(Tokens.settingsSidebarWidth, root.pixelRatio)
         height: parent.height
 
         // The sidebar, edge to edge in Mist (cahier des charges § 6.3, docs/design-system.md section 12.9), the detail pane

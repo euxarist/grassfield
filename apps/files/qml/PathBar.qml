@@ -50,7 +50,7 @@ Item {
         return Math.max(Tokens.filesPathSegmentMinWidth, Math.floor((flick.width - fixed) / (n - 2)));
     }
 
-    implicitHeight: Tokens.filesPathBarHeight
+    implicitHeight: PixelGrid.snapUp(Tokens.filesPathBarHeight, root.pixelRatio)
     Accessible.role: Accessible.ToolBar
     Accessible.name: qsTr("Path")
 

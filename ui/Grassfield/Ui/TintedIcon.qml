@@ -10,7 +10,9 @@ Item {
 
     // Image URL: a theme icon path, image://icon/<name> or a file URL.
     property url source: ""
-    property int size: Tokens.dockIconSize
+    // A real: a host on the device grid gives a size of whole device pixels, which is not a whole logical number at 1.25 (the
+    // Dock's tiles, PixelGrid, UI audit of 2026-12-12, P9).
+    property real size: Tokens.dockIconSize
     // Overridable per use (previews); the settings value otherwise.
     property string mode: Appearance.iconMode
     property color tint: Appearance.iconTint

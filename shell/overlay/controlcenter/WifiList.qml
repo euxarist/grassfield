@@ -11,6 +11,9 @@ import "Model.js" as Model
 Column {
     id: root
 
+    // A row's height in whole device pixels (panel.ccRowHeight 34 is 42.5 at 1.25; PixelGrid, ADR-0073; UI audit of 2026-12-12, P9).
+    readonly property real rowHeight: PixelGrid.snapUp(Tokens.panelCcRowHeight, PixelGrid.ratio(Window.window, Screen.devicePixelRatio))
+
     // The network waiting for a password (name; the row objects are rebuilt on every scan update).
     property string pendingName: ""
     // The network of the last join attempt: kept after submit so a late failure still reaches us.
@@ -149,7 +152,7 @@ Column {
         // Stops at its ends, as every scrolling view of Grassfield (UI audit of 2026-12-12, M10: no bounce here alone).
         boundsBehavior: Flickable.StopAtBounds
         width: parent.width
-        height: Math.min(contentHeight, Tokens.panelCcListMaxRows * Tokens.panelCcRowHeight)
+        height: Math.min(contentHeight, Tokens.panelCcListMaxRows * root.rowHeight)
         clip: true
         interactive: contentHeight > height
         visible: Connectivity.wifiEnabled
@@ -178,7 +181,7 @@ Column {
 
         Rectangle {
             width: parent.width - join.width - parent.spacing
-            height: Tokens.panelCcRowHeight
+            height: root.rowHeight
             radius: Tokens.radiusControl
             color: Appearance.withAlpha(Appearance.colors.fill, Tokens.materialFillOpacity)
 
@@ -224,7 +227,7 @@ Column {
         NavItem {
             id: join
             width: Tokens.panelCcJoinButton
-            height: Tokens.panelCcRowHeight
+            height: root.rowHeight
             accessibleName: qsTr("Join network")
             ringRadius: width / 2
             onActivated: root.submit()

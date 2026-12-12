@@ -9,7 +9,9 @@ Item {
     id: root
 
     property string label: ""
-    property int size: Tokens.dockIconSize
+    // A real: a host on the device grid gives a size of whole device pixels, which is not a whole logical number at 1.25 (the
+    // Dock's tiles, PixelGrid, UI audit of 2026-12-12, P9).
+    property real size: Tokens.dockIconSize
     readonly property string initial: root.label.trim().charAt(0).toLocaleUpperCase()
 
     Rectangle {
