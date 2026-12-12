@@ -1,5 +1,6 @@
 import QtQuick
 import QtTest
+import Grassfield.Ui
 
 // ADR-0040 step 4a (ID-7, ID-2, ID-15; ADR-0016 section 6, W8): the lock's backdrop and data, ready before they are needed.
 // The modules need Quickshell, so their contract is read from the sources (the pure parts, WallpaperConfig.lockBackdropOf and
@@ -155,6 +156,14 @@ TestCase {
         verify(/id: still/.test(backdrop) && /GrassfieldArtwork \{/.test(backdrop), "the backdrop's block");
         verify(!/contentOpacity/.test(backdrop), "the wallpaper does not fade");
         verify(/duration: Appearance\.duration\(root\.releasing \? Tokens\.lockFadeOutMs : Tokens\.lockFadeInMs\)/.test(v));
+        // Both fades are a fade of the motion scale (UI audit of 2026-12-12, M11; ADR-0040 amendment 2026-12-12): 220, not
+        // ADR-0040's 200; Reduce Motion caps them at motion.reducedMax (P-7), the release with them.
+        compare(Tokens.lockFadeInMs, Tokens.motionNormal, "the fade in");
+        compare(Tokens.lockFadeOutMs, Tokens.motionNormal, "the fade out, the release's timer");
+        const reduced = Appearance.reduceMotion;
+        Appearance.reduceMotion = true;
+        verify(Appearance.duration(Tokens.lockFadeInMs) <= Tokens.motionReducedMax && Appearance.duration(Tokens.lockFadeOutMs) <= Tokens.motionReducedMax, "Reduce Motion caps both");
+        Appearance.reduceMotion = reduced;
         // The view knows nothing of the release: no signal, no call back into the lock.
         verify(!/signal\s+released|unlockRequested|controller\./.test(v));
     }

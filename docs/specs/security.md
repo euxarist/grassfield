@@ -2331,8 +2331,9 @@ and text fade out over `lock.fadeOutMs` while the session is still locked (it co
 success (never by the view's animation), unlocks; a lock request (any reason, `Lock.lock` → `interruptRelease`), an abort
 or an error during it → `locked`, a lost lock → `locking`, and the PAM success is spent: unlocking needs a new one. No
 input during `releasing` (the field is disabled, `canSubmit` false). The content fades in over `lock.fadeInMs` once a
-surface shows, on the standard curve (`motion.curveStandard`; UI audit of 2026-12-12, M11: it was linear; its 200 ms of
-ADR-0040 stays, off the 220 of the scale, for the security review to settle); the field takes input from the first frame (opacity stops no input). Reduce Motion caps both
+surface shows, on the standard curve (`motion.curveStandard`; UI audit of 2026-12-12, M11: it was linear); both fades refer
+to `motion.normal`, 220 ms (M11, settled by the R12 review: the 200 of ADR-0040 was off the scale; ADR-0040 amendment
+2026-12-12), so the release holds the session locked 220 ms after the PAM success; the field takes input from the first frame (opacity stops no input). Reduce Motion caps both
 (`Appearance.duration`). Unknown states/events never unlock (exhaustive test, and every two-event path from `locking`
 or `locked`).
 
