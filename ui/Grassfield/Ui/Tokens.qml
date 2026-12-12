@@ -904,8 +904,8 @@ QtObject {
     readonly property int panelCcJoinButton: 30
     // a Now Playing transport button in the Quick Settings 2 x 2 tile, px: the window capsule's height (26, docs/design-system.md section 12.3), a hit target above density.minHit [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.12 Quick Settings; docs/specs/controlcenter.md § Layout and motion]
     readonly property int panelCcTransportButton: 26
-    // a transport button of the Now Playing desktop widget, px: the capsule's button (22, docs/design-system.md section 12.3) in the widget's smaller frame [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.18 Desktop; docs/specs/widgets.md]
-    readonly property int panelWidgetTransportButton: 22
+    // a transport button of the Now Playing desktop widget, px: the least hit target, density.minHit (R-5.4.3; UI audit of 2026-12-12, K4: it was 22) [ref: docs/cahier-des-charges.md; docs/design-system.md § 3. Space, size and density; ADR-0068]
+    readonly property int panelWidgetTransportButton: densityMinHit
     // a list row of an opened Quick Settings detail (networks, devices), px: a menu row (24) with room for a second line of state; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.12 Quick Settings; docs/specs/controlcenter.md § Layout and motion]
     readonly property int panelCcRowHeight: 34
     // the chevron that opens a tile's detail, px: below the symbol grid's smallest optical size (16), so it reads as a mark beside the tile's symbol, not a second symbol; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 10. Iconography; docs/specs/controlcenter.md § Layout and motion]
@@ -1485,6 +1485,12 @@ QtObject {
     // a hairline border, px, shared by the Files, Settings and Grassfield.Ui components (the Apps panel itself uses the launcher.* tokens) [ref: docs/cahier-des-charges.md; docs/design-system.md § 4. Highland Mist; docs/specs/apps.md § Functional requirements]
     readonly property int appsBorderWidth: 1
 
+    // how far a settings row's selected or pressed plate stands inside the row, px: half of spacing.xs, so the plate keeps the group's edge visible (docs/design-system.md section 6.1, the nested role) [ref: docs/cahier-des-charges.md; docs/design-system.md § 6.1 Roles: every other corner comes from the scale]
+    readonly property int settingsRowPlateInset: 2
+    // the nested role (docs/design-system.md section 6.1): a settings row's plate hugs its group's 12 corner at its 2 inset, concentric (UI audit of 2026-12-12, K15: it was the row highlight 7) [ref: docs/cahier-des-charges.md; docs/design-system.md § 6.1 Roles: every other corner comes from the scale]
+    readonly property int settingsRowPlateRadius: radiusGroup - settingsRowPlateInset
+    // the nested role (docs/design-system.md section 6.1): a list's selected plate inside a 12 group at the spacing.xs inset (the input sources sheet), concentric (UI audit of 2026-12-12, K15: it was 7) [ref: docs/cahier-des-charges.md; docs/design-system.md § 6.1 Roles: every other corner comes from the scale]
+    readonly property int settingsListPlateRadius: radiusGroup - spacingXs
     // Settings' default window width, px: the sidebar and a pane of settings.contentMaxWidth groups with their margins, inside 1366 x 768 (docs/design-system.md section 3); kept from the pane's first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.1 Window and titlebar; docs/specs/settings.md § Group 1: General]
     readonly property int settingsWindowWidth: 740
     // Settings' default window height, px, inside 1366 x 768 with the menu bar and the Dock; kept from the pane's first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.1 Window and titlebar; docs/specs/settings.md § Group 1: General]

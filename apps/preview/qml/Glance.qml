@@ -217,16 +217,18 @@ Window {
                 radius: width / 2
                 color: Appearance.withAlpha(Appearance.colors.fill, closeMouse.containsMouse ? Tokens.materialFillOpacity * Tokens.materialHoverActiveFactor * 2 : Tokens.materialFillOpacity * Tokens.materialHoverActiveFactor)
             }
-            Glyph {
+            // The one close symbol (CloseGlyph, its "field" span in a small disc: docs/design-system.md sections 8.3 and 12.10; UI audit
+            // of 2026-12-12, K13: a fifth drawing of the cross, about 0.66 px thick).
+            CloseGlyph {
                 anchors.centerIn: parent
-                kind: "close"
-                size: parent.width - Tokens.spacingXs
-                color: Appearance.windowSecondary
+                variant: "field"
+                ink: Appearance.windowSecondary
             }
+            // The click target is density.minHit round the disc (R-5.4.3; K4: it was 21 px).
             MouseArea {
                 id: closeMouse
                 anchors.fill: parent
-                anchors.margins: -Tokens.spacingXs
+                anchors.margins: -(Tokens.densityMinHit - parent.width) / 2
                 hoverEnabled: true
                 onClicked: Qt.quit()
             }

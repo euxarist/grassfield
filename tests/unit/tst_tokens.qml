@@ -145,7 +145,8 @@ TestCase {
         compare(Tokens.panelCcJoinButton, 30);
         verify(Tokens.panelCcJoinButton <= Tokens.panelCcRowHeight);
         compare(Tokens.panelCcTransportButton, 26);
-        compare(Tokens.panelWidgetTransportButton, 22);
+        // At least density.minHit (R-5.4.3; UI audit of 2026-12-12, K4: it was 22).
+        compare(Tokens.panelWidgetTransportButton, Tokens.densityMinHit);
         compare(Tokens.notificationCenterWidth, Tokens.notificationBannerWidth);
         fuzzyCompare(Tokens.materialSeparatorOpacityLight, 0.08, 1e-9);
         Appearance.dark = false;
