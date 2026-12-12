@@ -35,8 +35,10 @@ desc="the Overview keeps one accent border, its drag ghost"
 check test "$(grep -cE "border\.color: Appearance\.colors\.accent$" shell/overview/OverviewWindow.qml)" -eq 1
 
 desc="the Feed's head takes the keyboard: Calm, then Clear All, the Tab stops before the cards"
-check bash -c 'awk "/id: clearAll$/,/MouseArea \\{/" "$0" | grep -q "activeFocusOnTab: true" \
-  && awk "/id: clearAll$/,/MouseArea \\{/" "$0" | grep -q "visible: clearAllFocus.active"' shell/notifications/FeedHead.qml
+# Clear All is the shared ToolButton (UI audit of 2026-12-12, K3), which takes Tab (focusPolicy Qt.TabFocus) and draws the shared
+# focus ring for the keyboard only.
+check bash -c 'grep -B1 "id: clearAll$" "$0" | grep -q "ToolButton {" \
+  && grep -q "focusPolicy: Qt.TabFocus" "$1" && grep -q "FocusRing {" "$1"' shell/notifications/FeedHead.qml ui/Grassfield/Ui/ToolButton.qml
 desc="the Feed hands the list its head's Tab stops"
 check bash -c 'grep -q "headTarget: head.calmSwitch" "$0" && grep -q "clearTarget: head.clearAllButton" "$0"' shell/notifications/Feed.qml
 
