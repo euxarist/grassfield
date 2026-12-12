@@ -1,0 +1,4 @@
+# weston-60.txt cut in two windows (tests/shell/frame_pacing_probe.sh, owner decision Q-57): frames 0 to 60 hold one
+# late interval (98.3 % on time: above P3's 95 %, below P3s' 99 %), frames 61 to 92 none
+apps 1795076233836953088 1013.615
+sprout 1795076234865234688 526.022

@@ -91,7 +91,10 @@ FocusScope {
         // A scroll by the user wins over one still waiting.
         onMovementStarted: root.pendingScroll = -1
 
-        ScrollBar.vertical: ScrollBar {}
+        ScrollBar.vertical: ScrollBar {
+            // The page fills the window's bottom right: clear its rounded corner (O7).
+            windowCorner: true
+        }
 
         Item {
             id: header

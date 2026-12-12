@@ -26,6 +26,10 @@ FocusScope {
 
     readonly property real cornerRadius: frame.cornerRadius
     readonly property Item surface: frame.surface
+    // The frame as drawn during its entrance (it grows from motion.alertFrom while it fades in): the host's blur region follows
+    // its scale and comes from half its fade (owner decision Q-47; UI audit of 2026-12-12, C3 and O6).
+    readonly property real frameScale: frame.scale
+    readonly property real frameOpacity: frame.opacity
     // Rendered line caps of untrusted text (elided past them; the Store's request scrolls past storeLines) and visible
     // identity rows.
     readonly property int messageLines: 4
@@ -122,8 +126,10 @@ FocusScope {
             color: Appearance.colors.text
             font.family: Appearance.fontFamily
             font.pixelSize: Tokens.typographyBodySize
-            font.weight: Tokens.typographyMenuBoldWeight
+            font.weight: Tokens.typographyTitleWeight
             wrapMode: Text.Wrap
+            lineHeightMode: Text.FixedHeight
+            lineHeight: Tokens.typographyBodyLineHeight
             Accessible.role: Accessible.Heading
             Accessible.name: text
         }
@@ -176,7 +182,7 @@ FocusScope {
                     event.accepted = true;
                 }
 
-                Text {
+                ElidedText {
                     id: message
                     objectName: "polkitMessage"
                     width: messageView.width
@@ -187,6 +193,8 @@ FocusScope {
                     font.pixelSize: Tokens.typographyBodySize
                     font.weight: Tokens.typographySmallWeight
                     wrapMode: Text.Wrap
+                    lineHeightMode: Text.FixedHeight
+                    lineHeight: Tokens.typographyBodyLineHeight
                     // Every line of the Store's request (at most 64 names of 128 characters: fewer lines than characters).
                     maximumLineCount: root.model.storeRequest ? text.length : root.messageLines
                     elide: Text.ElideRight
@@ -222,6 +230,8 @@ FocusScope {
             font.pixelSize: Tokens.typographyBodySize
             font.weight: Tokens.typographySmallWeight
             wrapMode: Text.Wrap
+            lineHeightMode: Text.FixedHeight
+            lineHeight: Tokens.typographyBodyLineHeight
             Accessible.role: Accessible.StaticText
             Accessible.name: text
         }
@@ -235,8 +245,10 @@ FocusScope {
             color: Appearance.colors.text
             font.family: Appearance.fontFamily
             font.pixelSize: Tokens.typographyCaptionSize
-            font.weight: Tokens.typographyMenuBoldWeight
+            font.weight: Tokens.typographyTitleWeight
             wrapMode: Text.Wrap
+            lineHeightMode: Text.FixedHeight
+            lineHeight: Tokens.typographyCaptionLineHeight
             Accessible.role: Accessible.StaticText
             Accessible.name: text
         }
@@ -251,10 +263,12 @@ FocusScope {
             font.family: Appearance.fontFamily
             font.pixelSize: Tokens.typographyCaptionSize
             wrapMode: Text.Wrap
+            lineHeightMode: Text.FixedHeight
+            lineHeight: Tokens.typographyCaptionLineHeight
         }
 
         // Identity: a label for one, a choice for several (e.g. several admin users).
-        Text {
+        ElidedText {
             width: parent.width
             textFormat: Text.PlainText
             text: qsTr("User: %1").arg(root.model.identityName)
@@ -338,7 +352,7 @@ FocusScope {
                             visible: identityRow.selected
                         }
 
-                        Text {
+                        ElidedText {
                             id: identityName
                             anchors {
                                 left: check.right
@@ -394,7 +408,7 @@ FocusScope {
             }
         }
 
-        Text {
+        ElidedText {
             width: parent.width
             textFormat: Text.PlainText
             text: root.model.feedback
@@ -403,6 +417,8 @@ FocusScope {
             font.family: Appearance.fontFamily
             font.pixelSize: Tokens.typographyCaptionSize
             wrapMode: Text.Wrap
+            lineHeightMode: Text.FixedHeight
+            lineHeight: Tokens.typographyCaptionLineHeight
             maximumLineCount: root.detailLines
             elide: Text.ElideRight
             Accessible.role: Accessible.AlertMessage

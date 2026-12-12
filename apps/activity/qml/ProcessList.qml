@@ -10,7 +10,10 @@ FocusScope {
     id: root
     // A rule or frame: one point (apps.borderWidth, ADR-0039 D5) in whole device pixels, 1 px at 1.25 where 1 pt drew a soft
     // 1.25 px (UI audit 2026-11-05 U37); 1 px at 1x and 2 px at 2x as before.
-    readonly property real hairline: Math.max(1, Math.round(Tokens.appsBorderWidth * Screen.devicePixelRatio)) / Math.max(1, Screen.devicePixelRatio)
+    // The window's device pixels per logical pixel, and the app border as whole device pixels (PixelGrid, ADR-0073; the screen's
+    // ratio is 2 on a 1.25 output, UI audit of 2026-12-12, C2).
+    property real pixelRatio: PixelGrid.ratio(Window.window, Screen.devicePixelRatio)
+    readonly property real hairline: PixelGrid.stroke(Tokens.appsBorderWidth, pixelRatio)
 
     required property var backend
     readonly property var table: root.backend.table
@@ -34,10 +37,10 @@ FocusScope {
         id: headerMetrics
         font.family: Appearance.fontFamily
         font.pixelSize: Tokens.typographyCaptionSize
-        font.weight: Tokens.typographyMenuBoldWeight
+        font.weight: Tokens.typographyTitleWeight
     }
     function headerWidth(column: var): real {
-        return Math.ceil(headerMetrics.advanceWidth(column.title)) + 2 * Tokens.spacingSm + Tokens.spacingXs + Tokens.activityChevronSize;
+        return Math.ceil(headerMetrics.advanceWidth(column.title)) + 2 * Tokens.spacingSm + Tokens.spacingXs + Appearance.symbolSize(Tokens.activityChevronSize);
     }
 
     function baseWidth(column: var): real {
@@ -108,6 +111,15 @@ FocusScope {
                 Rectangle {
                     anchors.fill: parent
                     color: headerMouse.containsMouse ? Appearance.withAlpha(Appearance.colors.hover, Tokens.materialHoverOpacity) : "transparent"
+                    // Hover shows at once and fades out in motion.fast (owner decision Q-46; UI audit of 2026-12-12, K2).
+                    Behavior on color {
+                        id: hoverFade
+                        ColorAnimation {
+                            duration: hoverFade.targetValue.a > 0 ? 0 : Appearance.duration(Tokens.motionFast)
+                            easing.type: Easing.BezierSpline
+                            easing.bezierCurve: Appearance.curve
+                        }
+                    }
                 }
 
                 Rectangle {
@@ -130,7 +142,7 @@ FocusScope {
                     color: column.active ? Appearance.colors.text : Appearance.windowSecondary
                     font.family: Appearance.fontFamily
                     font.pixelSize: Tokens.typographyCaptionSize
-                    font.weight: column.active ? Tokens.typographyMenuBoldWeight : Tokens.typographyMenuWeight
+                    font.weight: column.active ? Tokens.typographyTitleWeight : Tokens.typographyMenuWeight
                 }
 
                 Icon {
@@ -301,7 +313,9 @@ FocusScope {
             required property bool group
             required property bool notResponding
 
-            readonly property bool emphasized: row.selected && list.activeFocus
+            // The one row rule (SidebarRow, docs/design-system.md section 12.9; UI audit of 2026-12-12, K1): the accent while the
+            // window is key, with the focus or not; the inactive selection while it is not.
+            readonly property bool emphasized: plate.accented
             readonly property color foreground: row.emphasized ? Appearance.colors.selectionText : Appearance.colors.text
 
             width: list.contentWidth
@@ -320,13 +334,20 @@ FocusScope {
                 }
             }
 
+            // The stripe of every other row, under the plate.
             Rectangle {
+                anchors.fill: plate
+                radius: plate.radius
+                visible: !row.selected && row.index % 2 === 1
+                color: Appearance.withAlpha(Appearance.colors.fill, Tokens.activityRowAlternate)
+            }
+
+            SidebarRow {
+                id: plate
                 anchors.fill: parent
                 anchors.leftMargin: Tokens.spacingXs
                 anchors.rightMargin: Tokens.spacingXs
-                radius: Tokens.radiusControl
-                color: row.selected ? (row.emphasized ? Appearance.colors.selection : Appearance.unemphasizedSelection)
-                     : row.index % 2 === 1 ? Appearance.withAlpha(Appearance.colors.fill, Tokens.activityRowAlternate) : "transparent"
+                selected: row.selected
             }
 
             Row {
@@ -391,7 +412,7 @@ FocusScope {
                             color: cell.isName && row.notResponding && !row.emphasized ? Appearance.colors.danger : row.foreground
                             font.family: Appearance.fontFamily
                             font.pixelSize: Tokens.typographyBodySize
-                            font.weight: row.group ? Tokens.typographyMenuBoldWeight : Tokens.typographyMenuWeight
+                            font.weight: row.group ? Tokens.typographyTitleWeight : Tokens.typographyMenuWeight
                             font.features: cell.modelData.numeric ? {"tnum": 1} : {}
                         }
                     }
@@ -414,7 +435,7 @@ FocusScope {
                     // The disclosure triangle (and a little around it) opens or closes the row; elsewhere a click selects.
                     const triangle = Tokens.spacingSm + row.depth * Tokens.activityTreeIndent;
                     if (root.outline && row.expandable && mouse.x >= triangle - Tokens.spacingXs
-                        && mouse.x <= triangle + Tokens.activityChevronSize + Tokens.spacingXs) {
+                        && mouse.x <= triangle + Appearance.symbolSize(Tokens.activityChevronSize) + Tokens.spacingXs) {
                         root.table.toggleExpanded(row.index);
                         return;
                     }

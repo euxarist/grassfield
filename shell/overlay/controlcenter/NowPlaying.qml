@@ -71,7 +71,7 @@ Tile {
         height: art.height
         enabled: Media.available
         cursorShape: Qt.ArrowCursor
-        Accessible.role: Accessible.Button
+        Accessible.role: Accessible.Button  // button-ok: the artwork and title area, which opens the player
         Accessible.name: qsTr("Open the app that is playing")
         Accessible.onPressAction: root.openApp()
         onClicked: root.openApp()
@@ -139,9 +139,12 @@ Tile {
                     visible: press.pressed
                 }
 
+                // The compact icon button's symbol in its 24 box (UI audit of 2026-12-12, K14); the button stays a NavItem so it
+                // joins Quick Settings' arrow-key grid.
                 Icon {
+                    followsText: false
                     anchors.centerIn: parent
-                    size: Tokens.menuIconSize
+                    size: Tokens.controlToolIconCompactSize
                     name: button.modelData.icon
                 }
 

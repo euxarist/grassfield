@@ -109,6 +109,16 @@ add SelectionRing
 add SectionHeader
 add Popover
 add ElidedText
+add PixelGrid
+add SidebarRow
+add Swatch
+add IconDecodePrewarm
+add TypeAhead
+add HorizonProgress
+add HorizonPager
+add SproutScale
+add SproutPath
+add MistPhase
 ```
 
 ## Property changes of public types
@@ -273,6 +283,101 @@ Properties added to a public type (not machine-checked: the block above tracks t
 - 2026-12-10 `SectionHeader.baselineOffset`: the title's first baseline, for hosts that place a caption on a baseline; the title now wraps instead of eliding (R-8.5).
 - 2026-12-12 `UnifiedToolbar.horizonLine` removed with the key window's horizon line (owner decision Q-44, R-4.1.8 as
   amended); its only other user was Files' panel. Tests: `tests/unit/tst_windowcontrols.qml`.
+
+- 2026-12-12 `PixelGrid` (ADR-0073) and `pixelRatio` (real, default `PixelGrid.ratio(Window.window, Screen.devicePixelRatio)`,
+  the window's device pixels per logical pixel; a host may set it) on `Material`, `RimmedCapsule`, `Popover`, `PopupMenu`,
+  `MenuItem`, `MenuSeparator`, `Button`, `CheckBox`, `RadioButton`, `ComboBox`, `Switch`, `Toggle`, `Slider`, `SpinBox`,
+  `ProgressBar`, `SegmentedControl`, `ToolButton`, `Tooltip`, `FieldFrame`, `SwatchRow`, `SidebarPanel`, `FocusRing`,
+  `SelectionRing`, `DropRing`, `WindowControls`, `CapsuleButton`, `Icon`, `MistGrain`; `WindowGlyph.dpr` is no longer read-only.
+  Added `Icon.devicePixels`, `Icon.drawnSize` (the icon's implicit size is now its drawn size, whole device pixels),
+  `FocusRing.ringWidth`, `SelectionRing.ringWidth`, `DropRing.ringWidth`, `WindowGlyph.drawnStroke`, `PopupMenu.padding`;
+  `Icon.size` is a real (was an int). Existing users unchanged at scale 1. Tests: `tests/unit/tst_pixelgrid.qml` (at 1, 1.25
+  and 2), `tests/ci/pixel_grid.py`.
+
+- 2026-12-12 `AlertFrame.windowCut` (bool, default `false`) and `AlertFrame.drawnRadius`: an alert that fills its window, whose
+  corner the compositor cuts to radius.alert and edges (the portal's permission alerts): the frame draws square, without a matt
+  edge or an entrance of its own (UI audit of 2026-12-12, O4). Existing users unchanged. Test: `tests/unit/tst_accessalert.qml`.
+
+- 2026-12-12 `ScrollBar.windowCorner` (bool, default `false`) and `ScrollBar.cornerPadding`: a bar along a window's rounded
+  bottom-right corner stops `control.scrollbarCornerClearance` short of it (Settings' panes, the Store's pages, Preview's picture;
+  UI audit of 2026-12-12, O7). Existing users unchanged. Test: `tests/unit/tst_controlsmisc.qml`.
+
+- 2026-12-12 `MenuPopup.byKeyboard` (bool, default `false`): opened from the keyboard, the menu selects its first row; opened
+  with the pointer, none (UI audit of 2026-12-12, K9). Existing users unchanged but for the first row no longer lit under a
+  click. Test: `tests/unit/tst_menupopup.qml`.
+- 2026-12-12 `Material.fillEnabled` (bool, default `true`): `false` leaves the tint fill to a host that draws it in a shape of
+  its own, the shadow, grain and rim kept. `Popover.outline` (the one Shape of the body and its tail), `Popover.hasTail`,
+  `Popover.tailWidth`, `Popover.tailHeight`, `Popover.tailStart` (the tail's size and place on the device grid) and
+  `Popover.outlinePath(inset, topOnly)`; `Popover.tail` is now the tail's box (an Item, still the host's blur region), no
+  longer a Shape (UI audit of 2026-12-12, P11). Existing users unchanged. Test: `tests/unit/tst_popover.qml`
+  (`test_noRowIsTintedTwice` reads the device pixels back).
+- 2026-12-12 `pixelRatio` on `TextField` (and so `SearchField`), `AlertFrame`, `AlertButtons`, `Sheet` and
+  `UnifiedToolbar`; `AlertFrame.footerY`. Their heights and their rows' places are whole device pixels (UI audit of
+  2026-12-12, P9); unchanged at scale 1 and 2. Test: `tests/unit/tst_pixelgrid.qml` (a scene per shared surface).
+
+- 2026-12-12 `SidebarRow` added: the selection plate of a sidebar or list row (UI audit of 2026-12-12, K1; docs/design-system.md
+  section 12.9): `selected`, `hovered`, `keyboardFocus`, `keyLook` (default `Appearance.looksKey` of its window), read-only
+  `accented`, `textColor`, `symbolColor`, `secondaryColor`; the accent while the window is key, `inactiveSelection` while it is
+  not, `sidebar.rowHeight`, `radius.highlight`. Adopted by Files', the Store's, Settings' and Activity's sidebars and Preview's
+  thumbnails. Test: `tests/unit/tst_sidebarrow.qml`.
+
+- 2026-12-12 `Swatch` added and `SwatchRow` moved onto it: one colour swatch (UI audit of 2026-12-12, K12): `color`, `size`,
+  `room`, `mark`, `chosen`, `hovered`, `focusShown`, `dimmed`, `ringColor`, `pixelRatio`; the chosen colour of a choice in
+  SelectionRing, the pointer's on a halo of the hover ink (never a ring), the keyboard's focus ring. `SwatchRow` adds
+  `exclusive` (bool, default `false`: a choice of one, state 2 ringed instead of checked), `swatchSize` (default
+  `menu.swatchSize`), `captionShown` (default `true`), read-only `ringRoom`; its hover and menu cursor are the halo (they were
+  the ring), its keyboard swatch the focus ring. Settings' accent picker draws `Swatch`, Screenshot's colours and the colour
+  well's presets are exclusive rows. Test: `tests/unit/tst_controlsbuttons.qml` (`SwatchRow`).
+
+- 2026-12-12 `SearchField.glyphInset` (real, default `spacing.sm`): the glyph's inset from the field's start; Files' toolbar
+  search, which folds to a single-button group while closed, centres it there (UI audit of 2026-12-12, K5). Existing users
+  unchanged. Test: `tests/unit/tst_filesfinish.qml`.
+
+- 2026-12-12 `ToolButton.compact` (bool, default `false`: the 24 box and 16 symbol instead of 28 and 20), `ToolButton.menuButton`
+  (bool, default `false`: role ButtonMenu), `ToolButton.dimsWithWindow` (bool, default `true`: false on a surface with no key
+  state), `Button.labelWeight` (int, default `typography.menuWeight`): the hand-made buttons move onto the shared ones (UI audit
+  of 2026-12-12, K3, K14). Existing users unchanged. Tests: `tests/unit/tst_tokens.qml`, `tests/unit/tst_storefinish.qml`,
+  `tests/ci/buttons.py`.
+
+- 2026-12-12 `StateMessage.scene` (string, default `""`: "folder", "search", "feed" or "memo"), `StateMessage.sceneDark`
+  (bool, default `Appearance.dark`) and `StateMessage.pixelRatio`: the illustration slot of owner decision Q-55, drawn by the
+  internal `StateScene` (`internal StateScene StateScene.qml`, not public); the message's column now snaps to the device grid.
+  Existing users unchanged at scale 1. Test: `tests/unit/tst_statemessage.qml`.
+
+- 2026-12-12 `MenuPopup`: opened from the keyboard (`byKeyboard`), it gives the focus back to `focusBack` with the keyboard's
+  reason, so a shared control shows its ring again. Test: `tests/unit/tst_settingssystem.qml`.
+
+- 2026-12-12 `add IconDecodePrewarm`: decodes app icons ahead of their panels' first opening (Apps, the Switcher, Search), after
+  the session is usable, one at a time, capped per panel (UI audit of 2026-12-12, M8; docs/specs/ui.md, "Icons decoded ahead").
+  Test: `tests/unit/tst_icondecodeprewarm.qml`.
+
+- 2026-12-12 `add TypeAhead` (JS): type to select, the one helper of the menus (`PopupMenu`), the lists and Files (`extend`,
+  `accepts`, `find`; reset delay `control.typeAheadResetMs`). Test: `tests/unit/tst_typeahead.qml`.
+- 2026-12-12 `PopupMenu`: type to select (the first letters select a row) and submenu aim (a pointer on its way to the open
+  submenu does not give the highlight to the rows it crosses; `MenuNav.aimsAtSubmenu`, `menu.submenuAimMs`); new signal
+  `pointerArrived`, new read-only `MenuItem.pointer`. Existing users unchanged. Test: `tests/unit/tst_popupmenu.qml`.
+
+- 2026-12-12 add HorizonProgress (owner decision Q-53; docs/design-system.md section 12.22): the horizon line as progress,
+  `value` (0 to 1), `indeterminate`, `waiting` with `waitDuration` (default `drop.springDelay`), `color` (default
+  `colors.accentLine`), `thickness`, `accessibleName`, `pixelRatio`; read-only `sweeping`, `drawnThickness`, `lineWidth`,
+  `filled`, `fillWidth`. Add HorizonPager: pages as dashes, `count`, `current`, `label`, `vertical`, `restColor`, `shownColor`,
+  `pixelRatio`, signal `picked(index)` (the Store's `CarouselPager` is now one). `ProgressBar` draws a HorizonProgress as its
+  `contentItem` (no background); its API is unchanged. `Slider` with a knob draws the horizon line as its track: `fillColor`
+  defaults to `colors.accentLine` while key, `knobOutlined` is always `false`, `trackHeight` is the knobless track's only.
+  Tests: `tests/unit/tst_horizonprogress.qml` (at 1, 1.25 and 2), `tst_pixelgrid`, `tst_controlsmisc`, `tst_onfill`.
+
+- 2026-12-12 add SproutScale and SproutPath (owner decision Q-54; docs/design-system.md section 8): `SproutScale` is a `Scale`
+  transform with `box`, `source` ({x, y, w, h} in the item's coordinates, or null), read-only `form` ("sprout", "fade" or
+  "reduced"), `at`, `running`, `grow`, `ink` (the host's opacity), `play()`, `settle()`; `SproutPath` is its pure geometry
+  (`hasSource`, `form`, `origin`, `drawnRect`, `startScale`, `fadeDuration`, `scaleAt`). Used by the shell's Overlay. Test:
+  `tests/unit/tst_sprout.qml`.
+
+- 2026-12-12 `MistPhase` (ADR-0075, owner decision Q-52: the Mist follows the time of day) and on `Appearance`: `dayPhase`
+  (string, default `""`), `mistPhased` (`{output: true}`, default `{}`), `mistPhaseNow` (the glided `{light, dark, shadow}`),
+  `mistPhaseShown(output)`, `mistTintOn(output, darkTone)`, `shadowOn(output)`; `mistFloor()` and `mistTint()` take an optional
+  tint, `mistBand()` and `barBand()` an optional output (their result carries `tint`). `Material.tintColor` defaults to
+  `Appearance.mistTintOn(screenName, Appearance.dark)` and its shadow to `Appearance.shadowOn(screenName)`. Existing users
+  unchanged while the host sets neither (the apps). Test: `tests/unit/tst_mistphase.qml`.
 
 ## Compiled types of `Grassfield.I18n`
 `Grassfield.Ui` is QML and JS only; the one compiled plugin the shell loads is `Grassfield.I18n` (`ui/i18n`), so a compiled

@@ -91,11 +91,12 @@ Sheet {
                         Accessible.name: entry.modelData.name
                         Accessible.selected: entry.isChosen
 
-                        Rectangle {
+                        // The one row rule (SidebarRow, docs/design-system.md section 12.9; UI audit of 2026-12-12, K1): the
+                        // accent while the window is key, the inactive selection while it is not.
+                        SidebarRow {
+                            id: plate
                             anchors.fill: parent
-                            visible: entry.isChosen
-                            radius: Tokens.radiusHighlight
-                            color: Appearance.colors.selection
+                            selected: entry.isChosen
                         }
 
                         ElidedText {
@@ -104,7 +105,7 @@ Sheet {
                             width: parent.width - 2 * Tokens.settingsRowInset
                             anchors.verticalCenter: parent.verticalCenter
                             text: entry.modelData.name
-                            color: entry.isChosen ? Appearance.colors.selectionText : Appearance.colors.text
+                            color: plate.textColor
                             font.family: Appearance.fontFamily
                             font.pixelSize: Tokens.typographyBodySize
                         }
@@ -119,14 +120,11 @@ Sheet {
                         }
                     }
 
-                    Text {
-                        textFormat: Text.PlainText
-                        anchors.centerIn: parent
+                    // The shared StateMessage (UI audit of 2026-12-12, K8).
+                    StateMessage {
+                        anchors.fill: parent
                         visible: list.count === 0
                         text: qsTr("No layouts")
-                        color: Appearance.windowSecondary
-                        font.family: Appearance.fontFamily
-                        font.pixelSize: Tokens.typographyBodySize
                     }
                 }
             }

@@ -20,6 +20,7 @@
 #include "printsystem.h"
 #include "runmode.h"
 #include "testbus.h"
+#include "textrender.h"
 #include "translationloader.h"
 #include "windowchrome.h"
 
@@ -82,8 +83,12 @@ int main(int argc, char *argv[])
     std::unique_ptr<QCoreApplication> app(gui ? new QApplication(argc, argv) : new QCoreApplication(argc, argv));
     // It quits when idle (FileChooser::idle), never because its last panel closed or KIO's last job released its quit lock.
     QCoreApplication::setQuitLockEnabled(false);
-    if (gui)
+    if (gui) {
         QGuiApplication::setQuitOnLastWindowClosed(false);
+        // The panels and sheets load Files' QML: their text is rendered as Files' is, before any window (textrender.h; UI audit
+        // of 2026-12-12, T8: ADR-0039 G21 measured 7.7 % less ink at 1x, 19.5 % at 2x without it).
+        grassfield::apps::applyTextRenderType();
+    }
     QCoreApplication::setApplicationName(QStringLiteral("grassfield-portal"));
     QCoreApplication::setOrganizationName(QStringLiteral("Grassfield"));
     QCoreApplication::setApplicationVersion(QStringLiteral(GRASSFIELD_VERSION));

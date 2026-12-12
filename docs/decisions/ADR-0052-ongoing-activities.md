@@ -1,7 +1,8 @@
 # ADR-0052: Ongoing activities ("In Progress" items in the menu bar)
 Status: Accepted as built (owner ratification of 2026-11-08: every Proposed ADR accepted at once for 1.0). Before:
 Proposed (2026-11-05), applied provisionally (owner standing instruction: decide alone, macOS model first) ·
-Date: 2026-11-05 · Decider: owner (revisit), integrator (merge) · Number: 0052
+Date: 2026-11-05 · Decider: owner (revisit), integrator (merge) · Number: 0052 · Amended by ADR-0074 (the In Progress
+capsule: D6 gains a capsule that grows from the item at moments; owner decision Q-51, accepted and built on 2026-12-12)
 
 Inspired by Project Luma's Live Extensions (`src/luma-platform`: the semantics library, the Semantic Broker's `core.py`,
 `identity.py`, `validation.py`, `docs/developer-platform/live-extensions.md`; Apache-2.0). Mechanism only, reimplemented in
@@ -77,7 +78,9 @@ At most 3 activities per verified app (not per connection: a second instance sha
 cannot be left behind); the cap of 64 connections counts those being looked up or holding an activity: a verified connection
 holding none gives its place to a newcomer, and a connection refused at the cap leaves no state behind. The shared client
 (`apps/ongoing.h`) publishes at most 3 activities per app (the first ones asked for; a fourth copy job waits for a place
-instead of being refused at each update), sends at most 2 updates a second per activity and retries a failed End once.
+instead of being refused at each update), sends at most 2 updates a second per activity (an activity that ends right after an
+update the limit held back gets that update first, then its End: ADR-0074 reads "done" from a progress at 1) and retries a
+failed End once.
 An activity belongs to the connection that created it (another connection of the same app gets AccessDenied for
 that id). An activity ends with `End`, when its publisher's unique name leaves the bus (NameOwnerChanged; watched before the
 first reply, then confirmed with NameHasOwner as ScreenSaver does), or 10 minutes after its `ends` time.

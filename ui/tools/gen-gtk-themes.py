@@ -39,9 +39,10 @@ Colours (the same rules as the shell, Accent.js):
   focus       the accent where it holds control.focusRingMinContrast against the window, else the text colour (focusRing),
               control.focusOutline wide, control.focusGap off the shape, opaque (control.focusOutlineOpacity)
   link        one blue in every accent (accentLight.blue / accentDark.blue), so that a link never reads as a selection
-  grounds     the vegetal grounds (cahier des charges R-5.5.2), not in the -hc themes (GTK's high-contrast grounds stay): the
-              window ground is the appearance's groupFill, views, lists, menus and popovers its windowBackground, header bars
-              the plugin's own title bar colour (titlebar.background*), text its text colour
+  grounds     the vegetal grounds (cahier des charges R-5.5.2), in the -hc themes too (Increase Contrast keeps the grounds as
+              the Grassfield apps do; GTK's high-contrast widgets stay): the window ground, views and lists are the appearance's
+              windowBackground, cards, boxed lists, menus and popovers its groupFill (owner decision Q-48), header bars the
+              plugin's own title bar colour (titlebar.background*), text its text colour
   widgets     fields fieldFill (light; the text colour at the control fill opacity in dark, as the shared TextField), buttons
               the control fill (Button.qml), radii radius.control, menus radius.menu with rows at radius.highlight, popovers
               radius.popover (docs/design-system.md sections 6.1, 12.6 to 12.8)
@@ -214,12 +215,14 @@ def palette(tokens, name, dark):
     focus = accent if contrast(accent, window) >= minimum else text
     # The accent as text (libadwaita's accent_color: links of its own, .accent labels): the accent where it holds A2's 4.5:1 on
     # the window and view grounds, else the text colour.
-    ground_window = value(appearance["groupFill"])
-    accent_ink = accent if min(contrast(accent, window), contrast(accent, ground_window)) >= TEXT_CONTRAST else text
+    ground_card = value(appearance["groupFill"])
+    accent_ink = accent if min(contrast(accent, window), contrast(accent, ground_card)) >= TEXT_CONTRAST else text
     link = value(color["accentDark" if dark else "accentLight"]["blue"])
     # The shell's overlays: hover and pressed lay the appearance's hover colour on a fill, a border its material border colour.
     overlay, border = value(appearance["hover"]), value(appearance["materialBorder"])
-    grounds = {"groundWindow": value(appearance["groupFill"]), "groundView": window, "ink": text,
+    # Owner decision Q-48 (UI audit of 2026-12-12, C4): a third-party window has the Grassfield apps' ground, windowBackground,
+    # its views and lists too (Files' list is on it); cards, boxed lists and popovers are raised on groupFill, as Settings' groups.
+    grounds = {"groundWindow": window, "groundView": window, "groundCard": ground_card, "ink": text,
                "groundTitlebar": value(tokens["titlebar"]["backgroundDark" if dark else "backgroundLight"]),
                "groundSidebar": value(appearance["sidebarFill"])}
     return {**grounds, **capsule(tokens, dark, text, accent, accent_text), **widgets(tokens, dark, grounds["groundWindow"], window),
@@ -583,8 +586,8 @@ def gtk3_grounds(p):
 .view, iconview, .view text, iconview text, textview text, treeview.view, list {{ color: {ink}; background-color: {gv}; }}
 .view:backdrop, iconview:backdrop, .view text:backdrop, iconview text:backdrop, textview text:backdrop, treeview.view:backdrop,
 list:backdrop {{ background-color: {gv}; }}
-popover.background, menu, .menu, .context-menu {{ background-color: {gv}; }}
-popover.background:backdrop, menu:backdrop, .menu:backdrop, .context-menu:backdrop {{ background-color: {gv}; }}
+popover.background, menu, .menu, .context-menu {{ background-color: {p["groundCard"]}; }}
+popover.background:backdrop, menu:backdrop, .menu:backdrop, .context-menu:backdrop {{ background-color: {p["groundCard"]}; }}
 stacksidebar list, stacksidebar row, .sidebar, .sidebar:backdrop, placessidebar list {{ background-color: {p["groundSidebar"]}; }}
 headerbar, .titlebar:not(headerbar), headerbar:backdrop, .titlebar:not(headerbar):backdrop {{
   background-color: {gt};
@@ -596,9 +599,11 @@ headerbar, .titlebar:not(headerbar), headerbar:backdrop, .titlebar:not(headerbar
 def gtk3_css(name, dark, hc, p, tokens):
     a, s, st, link = p["accent"], p["selection"], p["selectionText"], p["link"]
     hl, hlt, sb, w = p["highlight"], p["highlightText"], p["selectionBorder"], p["tabIndicator"]
-    plain = "" if hc else gtk3_grounds(p) + widgets_css(3, p)
-    # A window that is not active selects in the inactive selection colour (R-4.1.8); -hc keeps the selection.
-    inactive, inactive_text = (s, st) if hc else (p["inactiveSelection"], p["ink"])
+    # Increase Contrast keeps the Grassfield grounds (UI audit of 2026-12-12, A2: the -hc themes fell back to HighContrast's greys,
+    # while the Grassfield apps keep their grounds and strengthen their edges); GTK's high-contrast drawing of the widgets stays.
+    plain = gtk3_grounds(p) + ("" if hc else widgets_css(3, p))
+    # A window that is not active selects in the inactive selection colour (R-4.1.8), with Increase Contrast too, as the apps do.
+    inactive, inactive_text = p["inactiveSelection"], p["ink"]
     return header(name, dark, hc, 3) + f"""@import url("{GTK3_IMPORT[dark, hc]}");
 {plain}{capsule_css(3, hc, p, tokens)}
 @define-color theme_selected_bg_color {s};
@@ -702,10 +707,11 @@ def gtk4_grounds(p):
 @define-color view_bg_color {gv};
 @define-color view_fg_color {ink};
 @define-color headerbar_bg_color {gt};
-@define-color popover_bg_color {gv};
+@define-color popover_bg_color {p["groundCard"]};
+@define-color card_bg_color {p["groundCard"]};
 window.background, .background {{ color: {ink}; background-color: {gw}; }}
 .view, textview > text, iconview, listview, columnview, gridview, list, treeview.view {{ color: {ink}; background-color: {gv}; }}
-popover > contents, popover > arrow, popover.menu > contents {{ background-color: {gv}; }}
+popover > contents, popover > arrow, popover.menu > contents {{ background-color: {p["groundCard"]}; }}
 headerbar, headerbar:backdrop {{ background-color: {gt}; background-image: none; }}
 .navigation-sidebar, stacksidebar, stacksidebar > scrolledwindow > viewport > list, .sidebar {{ background-color: {p["groundSidebar"]}; }}
 """
@@ -714,13 +720,24 @@ headerbar, headerbar:backdrop {{ background-color: {gt}; background-image: none;
 def gtk4_css(name, dark, hc, p, tokens):
     a, s, st, link = p["accent"], p["selection"], p["selectionText"], p["link"]
     hl, hlt, sb, w = p["highlight"], p["highlightText"], p["selectionBorder"], p["tabIndicator"]
-    plain = "" if hc else gtk4_grounds(p) + widgets_css(4, p)
+    # Increase Contrast keeps the grounds (A2), and a window that is not active selects in inactiveSelection (R-4.1.8; UI audit of
+    # 2026-12-12, A3: GTK 4 kept the accent in a window in the background, GTK 3, Qt and the Grassfield apps did not).
+    plain = gtk4_grounds(p) + ("" if hc else widgets_css(4, p))
+    inactive, inactive_text = p["inactiveSelection"], p["ink"]
     return header(name, dark, hc, 4) + f"""@import url("{GTK4_IMPORT[dark, hc]}");
 {plain}{capsule_css(4, hc, p, tokens)}
 @define-color theme_selected_bg_color {s};
 @define-color theme_selected_fg_color {st};
-@define-color theme_unfocused_selected_bg_color {s};
-@define-color theme_unfocused_selected_fg_color {st};
+@define-color theme_unfocused_selected_bg_color {inactive};
+@define-color theme_unfocused_selected_fg_color {inactive_text};
+
+/* A window that is not active: its selection in inactiveSelection (R-4.1.8) */
+window:backdrop *:selected, window:backdrop row:selected, window:backdrop .view:selected, window:backdrop iconview:selected,
+window:backdrop gridview > child:selected, window:backdrop listview > row:selected,
+window:backdrop columnview > listview > row:selected, window:backdrop flowbox > flowboxchild:selected {{
+  background-color: {inactive};
+  color: {inactive_text};
+}}
 
 /* Selected rows and cells */
 *:selected, row:selected, .view:selected, .view:selected:focus, textview > text:selected, iconview:selected,
@@ -808,11 +825,12 @@ def libadwaita_colours(p):
             "headerbar_bg_color": p["groundTitlebar"], "headerbar_fg_color": p["ink"], "headerbar_backdrop_color": p["groundTitlebar"],
             "headerbar_border_color": p["ink"],
             "sidebar_bg_color": p["groundSidebar"], "sidebar_fg_color": p["ink"], "sidebar_backdrop_color": p["groundSidebar"],
-            "secondary_sidebar_bg_color": p["groundWindow"], "secondary_sidebar_fg_color": p["ink"],
-            "card_bg_color": p["groundView"], "card_fg_color": p["ink"],
-            "popover_bg_color": p["groundView"], "popover_fg_color": p["ink"],
+            "secondary_sidebar_bg_color": p["groundCard"], "secondary_sidebar_fg_color": p["ink"],
+            "card_bg_color": p["groundCard"], "card_fg_color": p["ink"],
+            "popover_bg_color": p["groundCard"], "popover_fg_color": p["ink"],
             "dialog_bg_color": p["groundWindow"], "dialog_fg_color": p["ink"],
-            "thumbnail_bg_color": p["groundView"], "thumbnail_fg_color": p["ink"]}
+            "thumbnail_bg_color": p["groundView"], "thumbnail_fg_color": p["ink"],
+            "grassfield_inactive_selection": p["inactiveSelection"]}
 
 
 def libadwaita_css(tokens, name):
@@ -860,6 +878,10 @@ def libadwaita_css(tokens, name):
             f"button:not(.pill):not(.circular), entry, spinbutton, dropdown > button, splitbutton > button, "
             f"menubutton > button:not(.pill):not(.circular) {{ border-radius: {p['radiusControl']}px; }}\n"
             f"selection, text > selection:focus-within, label > selection {{ color: @accent_fg_color; background-color: @accent_bg_color; }}\n"
+            f"/* A window that is not active selects in inactiveSelection (R-4.1.8; UI audit of 2026-12-12, A3) */\n"
+            f"window:backdrop row:selected, window:backdrop listview > row:selected, window:backdrop gridview > child:selected, "
+            f"window:backdrop columnview > listview > row:selected, window:backdrop flowbox > flowboxchild:selected "
+            f"{{ color: @window_fg_color; background-color: @grassfield_inactive_selection; }}\n"
             f".card, list.boxed-list, list.content, .boxed-list, preferencesgroup .card {{ border-radius: {p['radiusGroup']}px; }}\n"
             f"popover > contents {{ border-radius: {p['radiusPopover']}px; }}\n"
             f"popover.menu > contents {{ border-radius: {p['radiusMenu']}px; padding: {p['menuPadding']}px; }}\n"

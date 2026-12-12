@@ -14,11 +14,11 @@ T.RadioButton {
     readonly property bool accentFill: root.checked && root.keyLook
 
     // Whole pixels, so that the next control in a row stays on the pixel grid.
-    implicitWidth: Math.ceil(Math.max(implicitBackgroundWidth + leftInset + rightInset, implicitContentWidth + leftPadding + rightPadding))
+    implicitWidth: PixelGrid.snapUp(Math.max(implicitBackgroundWidth + leftInset + rightInset, implicitContentWidth + leftPadding + rightPadding), root.pixelRatio)
     implicitHeight: Math.max(Tokens.controlButtonHeight, implicitContentHeight + topPadding + bottomPadding)
     // Whole device pixels, as CheckBox: the measured gap (5.5) would start the label between two pixels at scale 1.
-    readonly property real pixelRatio: Math.max(1, Screen.devicePixelRatio)
-    leftPadding: Math.round((Tokens.controlCheckBoxSize + Tokens.controlCheckBoxGap) * root.pixelRatio) / root.pixelRatio
+    property real pixelRatio: PixelGrid.ratio(Window.window, Screen.devicePixelRatio)
+    leftPadding: PixelGrid.snap(Tokens.controlCheckBoxSize + Tokens.controlCheckBoxGap, root.pixelRatio)
     hoverEnabled: true
     focusPolicy: Qt.StrongFocus
     Accessible.role: Accessible.RadioButton
@@ -66,16 +66,18 @@ T.RadioButton {
 
     indicator: Rectangle {
         x: 0
-        y: (root.height - height) / 2
-        width: Tokens.controlCheckBoxSize
-        height: Tokens.controlCheckBoxSize
+        y: PixelGrid.snap((root.height - height) / 2, root.pixelRatio)
+        width: PixelGrid.snap(Tokens.controlCheckBoxSize, root.pixelRatio)
+        height: PixelGrid.snap(Tokens.controlCheckBoxSize, root.pixelRatio)
         radius: width / 2
         color: root.accentFill ? Appearance.colors.selection : Appearance.withAlpha(Appearance.colors.fill, Appearance.fillOpacity)
-        border.width: Appearance.increaseContrast || !root.accentFill ? Tokens.controlBorderWidth : 0
+        border.width: Appearance.increaseContrast || !root.accentFill ? PixelGrid.stroke(Tokens.controlBorderWidth, root.pixelRatio) : 0
         border.color: Appearance.withAlpha(Appearance.colors.materialBorder, Tokens.materialBorderOpacity)
         opacity: Appearance.dimsDisabled(root) ? Tokens.materialDisabledOpacity : 1
 
         Behavior on color {
+            // Not while the appearance changes: the control changes with its window, in one frame (UI audit of 2026-12-12, M1).
+            enabled: !Appearance.switching
             ColorAnimation {
                 duration: Appearance.duration(Tokens.motionFast)
                 easing.type: Easing.BezierSpline
@@ -91,9 +93,12 @@ T.RadioButton {
         }
 
         Rectangle {
-            anchors.centerIn: parent
-            // Whole pixels, with the parity of the disc so that it centres on the grid: a sharp dot.
-            width: Math.round(parent.width / 3) + (parent.width - Math.round(parent.width / 3)) % 2
+            // Whole device pixels, with the parity of the disc so that it centres on the grid: a sharp dot (PixelGrid, ADR-0073).
+            readonly property int disc: Math.round(parent.width * root.pixelRatio)
+            readonly property int dot: Math.round(disc / 3) + (disc - Math.round(disc / 3)) % 2
+            x: (disc - dot) / 2 / root.pixelRatio
+            y: x
+            width: dot / root.pixelRatio
             height: width
             radius: width / 2
             color: root.accentFill ? Appearance.colors.selectionText : Appearance.colors.text

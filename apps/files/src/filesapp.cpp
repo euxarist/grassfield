@@ -341,12 +341,13 @@ FilesApp::FilesApp(const QList<QUrl> &initialUrls, QObject *parent)
     connect(&m_watcher, &QFileSystemWatcher::directoryChanged, this, reread);
     readAppearance();
     // Auto appearance: the schedule is re-evaluated each minute while the setting is "auto".
-    m_autoTimer.setInterval(grassfield::apps::kAutoRecheckMs);
+    // On the wall clock's minute, as every process with "auto" (autoappearance.h armOnTheMinute; UI audit of 2026-12-12, M2).
     connect(&m_autoTimer, &QTimer::timeout, this, [this] {
+        grassfield::apps::armOnTheMinute(m_autoTimer);
         if (m_autoAppearance)
             readAppearance();
     });
-    m_autoTimer.start();
+    grassfield::apps::armOnTheMinute(m_autoTimer);
 
     // The sidebar's Tags section (the tags seen in use: on shown items, set or searched in Files) and the sidebar's Favorites
     // as the user edited them (FP-27), kept across sessions and shared with the other processes (rereadShared).

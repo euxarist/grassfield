@@ -254,12 +254,13 @@ TestCase {
         }
     }
 
-    // The Dock's form (cahier des charges R-4.2.6): horizon (the default) or shelf; anything else is refused on write and reads as
-    // the default.
+    // The Dock's form (cahier des charges R-4.2.6): horizon (the default), shelf or open (Q-58); anything else is refused on write
+    // and reads as the default.
     function test_dockForm() {
         compare(Store.DEFAULTS["dock.form"], "horizon");
         compare(Store.validate("dock.form", "shelf"), "");
         compare(Store.validate("dock.form", "horizon"), "");
+        compare(Store.validate("dock.form", "open"), "");
         verify(Store.validate("dock.form", "glass") !== "");
         verify(Store.validate("dock.form", 1) !== "");
         const r = Store.setValue('{"version":1,"dock":{"size":60,"magnification":2}}', "dock.form", "shelf");

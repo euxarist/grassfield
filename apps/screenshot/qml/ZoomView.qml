@@ -19,7 +19,7 @@ Item {
     // 100% shows one picture pixel on one device pixel, so the base picture is never resampled; at 1.25 an 800 px picture is 640
     // logical px wide. A test sets it to prove other scales.
     // The window's own (fractional-scale) ratio, which is what its buffer uses; the screen's may be the rounded-up integer one.
-    property real dpr: root.Window.window && root.Window.window.devicePixelRatio > 0 ? root.Window.window.devicePixelRatio : (Screen.devicePixelRatio > 0 ? Screen.devicePixelRatio : 1)
+    property real dpr: PixelGrid.ratio(root.Window.window, Screen.devicePixelRatio)
     // Logical pixels per picture pixel: what the picture holder and the layers over it are scaled by.
     readonly property real sceneScale: root.viewScale / root.dpr
     readonly property real fitScale: Math.min(1, Math.min(flick.width * root.dpr / Math.max(1, root.natW), flick.height * root.dpr / Math.max(1, root.natH)))
@@ -28,7 +28,7 @@ Item {
     readonly property real viewScale: root.fitMode ? root.fitScale : root.zoom
     // The nearest device pixel, as a logical length (a place or a size on the device grid).
     function snap(value: real): real {
-        return Math.round(value * root.dpr) / root.dpr;
+        return PixelGrid.snap(value, root.dpr);
     }
     readonly property string zoomLabel: Math.round(root.viewScale * 100) + "%"
     // The content has scrolled under the window's toolbar: the toolbar draws its rule (ADR-0039 D3, step 16).

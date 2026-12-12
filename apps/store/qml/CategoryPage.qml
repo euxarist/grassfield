@@ -37,18 +37,12 @@ ScrollPage {
 
     // An empty category says so, as the Installed page does (ADR-0039 step 24): no apps of its own, or none from the chosen
     // source.
-    Text {
+    StateMessage {
         visible: root.shown.length === 0
         width: root.contentWidth
-        topPadding: Tokens.storeEmptyTop
-        horizontalAlignment: Text.AlignHCenter
-        textFormat: Text.PlainText
+        height: implicitHeight
+        // Under the title area (UI audit of 2026-12-12, K8: the shared StateMessage, not a Text of the page's own).
+        padding: Tokens.storeEmptyTop
         text: root.apps.length === 0 ? qsTr("No apps in this category.") : qsTr("No apps from this source in this category.")
-        wrapMode: Text.Wrap
-        color: Appearance.windowSecondary
-        font.family: Appearance.fontFamily
-        font.pixelSize: Tokens.typographyBodySize
-        Accessible.role: Accessible.StaticText
-        Accessible.name: text
     }
 }

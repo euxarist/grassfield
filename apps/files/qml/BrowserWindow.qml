@@ -11,7 +11,10 @@ Window {
     id: browserWin
     // A rule or frame: one point (apps.borderWidth, ADR-0039 D5) in whole device pixels, 1 px at 1.25 where 1 pt drew a soft
     // 1.25 px (UI audit 2026-11-05 U37); 1 px at 1x and 2 px at 2x as before.
-    readonly property real hairline: Math.max(1, Math.round(Tokens.appsBorderWidth * Screen.devicePixelRatio)) / Math.max(1, Screen.devicePixelRatio)
+    // The window's device pixels per logical pixel, and the app border as whole device pixels (PixelGrid, ADR-0073; the screen's
+    // ratio is 2 on a 1.25 output, UI audit of 2026-12-12, C2).
+    property real pixelRatio: PixelGrid.ratio(browserWin, Screen.devicePixelRatio)
+    readonly property real hairline: PixelGrid.stroke(Tokens.appsBorderWidth, pixelRatio)
 
     required property var app
     // Main.qml: the windows, closed tabs and moves of tabs between windows.
@@ -751,6 +754,7 @@ Window {
 
     // A dragged tab anywhere over the window (under every other drop target): over its own window nothing happens (the
     // drag is not a tear-off); over another window the tab moves there, last (Main.qml dropTab).
+    // drop-ring-exempt: the whole window is the target; a ring outside its shape would fall outside the window
     DropArea {
         anchors.fill: parent
         keys: [TabsLogic.tabMimeType]
@@ -863,8 +867,9 @@ Window {
 
                 // Group By (Finder): a capsule with the groups glyph and a chevron; its menu groups and sorts the folder.
                 RimmedCapsule {
-                    width: Tokens.filesGroupButtonWidth
-                    height: Tokens.toolbarCapsule
+                    // Whole device pixels, as tall as a ToolbarGroup (46.5 x 26 is 58.125 x 32.5 at 1.25; PixelGrid, P9).
+                    width: PixelGrid.snap(Tokens.filesGroupButtonWidth, browserWin.pixelRatio)
+                    height: PixelGrid.snapUp(Tokens.toolbarCapsule, browserWin.pixelRatio)
                     fillOpacity: Tokens.toolbarCapsuleFillOpacity
                     anchors.verticalCenter: parent.verticalCenter
 
@@ -895,6 +900,7 @@ Window {
                             }
 
                             Icon {
+                                followsText: false
                                 x: Tokens.filesGroupButtonInset + Tokens.filesGroupGlyphWidth + Tokens.filesGroupChevronGap
                                 anchors.verticalCenter: parent.verticalCenter
                                 name: "chevron-down"
@@ -1048,6 +1054,8 @@ Window {
                 anchors.margins: Tokens.spacingSm
                 text: banner.text
                 wrapMode: Text.Wrap
+                lineHeightMode: Text.FixedHeight
+                lineHeight: Tokens.typographyBodyLineHeight
                 color: Appearance.colors.destructiveText
                 font.family: Appearance.fontFamily
                 font.pixelSize: Tokens.typographyBodySize
@@ -1092,7 +1100,7 @@ Window {
             // A search shows the selected result's path (Finder-Search, FP-74) whatever View > Show Path Bar says.
             visible: browserWin.app.pathBarShown || (browserWin.tab !== null && browserWin.tab.fileSearch)
             width: parent.width
-            height: visible ? Tokens.filesPathBarHeight : 0
+            height: visible ? PixelGrid.snapUp(Tokens.filesPathBarHeight, browserWin.pixelRatio) : 0
             tab: browserWin.tab
         }
 
@@ -1103,7 +1111,7 @@ Window {
             // The copy window takes KIO's jobs (FP-68, decision F-11); Compress and Expand still report here.
             visible: browserWin.app.statusBarShown || browserWin.notice !== "" || (browserWin.app.activity !== "" && browserWin.app.jobs.length === 0)
             width: parent.width
-            height: visible ? Tokens.filesStatusBarHeight : 0
+            height: visible ? PixelGrid.snapUp(Tokens.filesStatusBarHeight, browserWin.pixelRatio) : 0
             Accessible.role: Accessible.StatusBar
             Accessible.name: statusText.text
 

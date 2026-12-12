@@ -4246,13 +4246,6 @@
     </message>
 </context>
 <context>
-    <name>CarouselPager</name>
-    <message>
-        <source>%1 %2 of %3</source>
-        <translation>%1 %2 sur %3</translation>
-    </message>
-</context>
-<context>
     <name>CategoriesPage</name>
     <message>
         <source>Categories</source>
@@ -4918,6 +4911,10 @@
         <translation>Étagère en Brume</translation>
     </message>
     <message>
+        <source>Open air</source>
+        <translation>Plein air</translation>
+    </message>
+    <message>
         <source>Size, Position and Automatically hide apply to %1 only.</source>
         <translation>La taille, la position et le masquage automatique ne s’appliquent qu’à %1.</translation>
     </message>
@@ -5274,6 +5271,11 @@
         <translation>%1, dossier</translation>
     </message>
     <message>
+        <source>%1 % done</source>
+        <comment>a Dock item&apos;s progress; %1 is a whole percentage</comment>
+        <translation>terminé à %1&#xa0;%</translation>
+    </message>
+    <message>
         <source>%1, minimized windows only</source>
         <translation>%1, fenêtres réduites seulement</translation>
     </message>
@@ -5315,6 +5317,11 @@
     <message>
         <source>Remove</source>
         <translation>Retirer</translation>
+    </message>
+    <message>
+        <source>%1 · %2</source>
+        <comment>a Dock item&apos;s label, then its progress</comment>
+        <translation>%1 · %2</translation>
     </message>
     <message>
         <source>%1 · %2</source>
@@ -8595,6 +8602,13 @@
     </message>
 </context>
 <context>
+    <name>HorizonPager</name>
+    <message>
+        <source>%1 %2 of %3</source>
+        <translation>%1 %2 sur %3</translation>
+    </message>
+</context>
+<context>
     <name>IconMenu</name>
     <message>
         <source>Desktop menu</source>
@@ -10642,6 +10656,10 @@
         <translation>Le catalogue Grassfield n’est pas disponible&#xa0;: les apps d’Arch sont affichées.</translation>
     </message>
     <message>
+        <source>Loading</source>
+        <translation>Chargement</translation>
+    </message>
+    <message>
         <source>Don’t Uninstall “%1”</source>
         <translation>Ne pas désinstaller «&#xa0;%1&#xa0;»</translation>
     </message>
@@ -10836,6 +10854,14 @@
         <translation>Texte du mémo</translation>
     </message>
     <message>
+        <source>Your first memo</source>
+        <translation>Votre premier mémo</translation>
+    </message>
+    <message>
+        <source>Type here. Memos keeps what you write.</source>
+        <translation>Écrivez ici. Mémos garde ce que vous écrivez.</translation>
+    </message>
+    <message>
         <source>Not saved: %1</source>
         <translation>Non enregistré&#xa0;: %1</translation>
     </message>
@@ -10881,6 +10907,14 @@
     <message>
         <source>%1: %2</source>
         <translation>%1&#xa0;: %2</translation>
+    </message>
+    <message>
+        <source>%1, done</source>
+        <translation>%1, terminé</translation>
+    </message>
+    <message>
+        <source>%1, stopped</source>
+        <translation>%1, arrêté</translation>
     </message>
     <message>
         <source>Grassfield menu</source>
@@ -11652,6 +11686,37 @@
     <message>
         <source>Now Playing</source>
         <translation>En cours de lecture</translation>
+    </message>
+</context>
+<context>
+    <name>OngoingCapsule</name>
+    <message>
+        <source>In Progress</source>
+        <translation>En cours</translation>
+    </message>
+    <message>
+        <source>%1%</source>
+        <translation>%1&#xa0;%</translation>
+    </message>
+    <message>
+        <source>Stopped</source>
+        <translation>Arrêté</translation>
+    </message>
+    <message>
+        <source>%1: %2</source>
+        <translation>%1&#xa0;: %2</translation>
+    </message>
+    <message>
+        <source>%1, done</source>
+        <translation>%1, terminé</translation>
+    </message>
+    <message>
+        <source>%1, stopped</source>
+        <translation>%1, arrêté</translation>
+    </message>
+    <message>
+        <source>%1, incoming call</source>
+        <translation>%1, appel entrant</translation>
     </message>
 </context>
 <context>
@@ -14612,10 +14677,6 @@
     <message>
         <source>Search</source>
         <translation>Recherche</translation>
-    </message>
-    <message>
-        <source>Clear search</source>
-        <translation>Effacer la recherche</translation>
     </message>
 </context>
 <context>
@@ -17945,6 +18006,10 @@
     <message>
         <source>Graphite</source>
         <translation>Graphite</translation>
+    </message>
+    <message>
+        <source>Colour</source>
+        <translation>Couleur</translation>
     </message>
     <message>
         <source>Current colour %1</source>

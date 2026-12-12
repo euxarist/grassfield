@@ -9,7 +9,10 @@ FocusScope {
     id: root
     // A rule or frame: one point (apps.borderWidth, ADR-0039 D5) in whole device pixels, 1 px at 1.25 where 1 pt drew a soft
     // 1.25 px (UI audit 2026-11-05 U37); 1 px at 1x and 2 px at 2x as before.
-    readonly property real hairline: Math.max(1, Math.round(Tokens.appsBorderWidth * Screen.devicePixelRatio)) / Math.max(1, Screen.devicePixelRatio)
+    // The window's device pixels per logical pixel, and the app border as whole device pixels (PixelGrid, ADR-0073; the screen's
+    // ratio is 2 on a 1.25 output, UI audit of 2026-12-12, C2).
+    property real pixelRatio: PixelGrid.ratio(Window.window, Screen.devicePixelRatio)
+    readonly property real hairline: PixelGrid.stroke(Tokens.appsBorderWidth, pixelRatio)
 
     required property var app
     property real iconSize: Tokens.storeLockupIconSize
@@ -23,7 +26,7 @@ FocusScope {
 
     implicitHeight: Math.max(root.iconSize, texts.implicitHeight) + 2 * Tokens.storeLockupPadding
     activeFocusOnTab: root.openable
-    Accessible.role: Accessible.Button
+    Accessible.role: Accessible.Button  // button-ok: a lockup (icon, name, button) that opens an app's page
     Accessible.name: [root.app.name, Store.sourceLabel(root.app.kind, root.app.repo), root.app.summary].filter(t => t && t !== "").join(", ")
     Accessible.onPressAction: root.open()
 
@@ -48,7 +51,17 @@ FocusScope {
         anchors.rightMargin: -Tokens.storeLockupHoverInset
         radius: Tokens.storeLockupHoverRadius
         color: Appearance.withAlpha(Appearance.colors.hover, Tokens.materialHoverOpacity)
-        visible: root.openable && hover.hovered
+        // Hover shows at once and fades out in motion.fast (owner decision Q-46; UI audit of 2026-12-12, K2).
+        opacity: (root.openable && hover.hovered) ? 1 : 0
+        visible: opacity > 0
+        Behavior on opacity {
+            id: hoverFade
+            NumberAnimation {
+                duration: hoverFade.targetValue > 0 ? 0 : Appearance.duration(Tokens.motionFast)
+                easing.type: Easing.BezierSpline
+                easing.bezierCurve: Appearance.curve
+            }
+        }
     }
 
     FocusRing {

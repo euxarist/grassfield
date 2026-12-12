@@ -147,7 +147,7 @@ Dialog {
             radius: Tokens.radiusControl
             color: Appearance.dark ? Appearance.withAlpha(Appearance.colors.fill, Tokens.materialFillOpacity / 2) : Appearance.lightWellFill
             // One device pixel at every scale (UI audit 2026-11-05 U37).
-            border.width: 1 / Math.max(1, Screen.devicePixelRatio)
+            border.width: PixelGrid.hairline(PixelGrid.ratio(Window.window, Screen.devicePixelRatio))
             border.color: Appearance.withAlpha(Appearance.colors.separator, Appearance.separatorOpacity)
 
             // The well keeps its hairline; the shared ring goes round it while the grid or the region has the keyboard
@@ -166,6 +166,8 @@ Dialog {
 
             GridView {
                 id: grid
+                // Stops at its ends, as every scrolling view of Grassfield (UI audit of 2026-12-12, M10: no bounce here alone).
+                boundsBehavior: Flickable.StopAtBounds
 
                 visible: root.tab !== "region"
                 anchors.fill: parent
@@ -446,14 +448,12 @@ Dialog {
                 }
             }
 
-            Text {
-                anchors.centerIn: parent
+            // The shared StateMessage (UI audit of 2026-12-12, K8).
+            StateMessage {
+                anchors.fill: parent
                 visible: root.tiles.length === 0 && root.tab !== "region"
-                textFormat: Text.PlainText
-                text: root.tab === "screen" ? qsTr("No display can be shared.") : qsTr("No window can be shared.")
                 color: Appearance.colors.textSecondary
-                font.family: Appearance.fontFamily
-                font.pixelSize: Tokens.typographyBodySize
+                text: root.tab === "screen" ? qsTr("No display can be shared.") : qsTr("No window can be shared.")
             }
         },
         CheckBox {

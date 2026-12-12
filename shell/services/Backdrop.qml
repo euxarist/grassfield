@@ -18,6 +18,9 @@ Singleton {
     // {output name: luminance grid} of what the output shows (GlassTint.gridOf, reported by Wallpaper.qml with the range): it
     // narrows the range to the part of the output under each surface (GlassTint.gridRange). No entry: the whole range.
     property var grids: ({})
+    // {output name: true} where the wallpaper settled on screen has phases (the Grassfield artwork in its "Time of day" variant,
+    // MistPhase.phasedWallpaper): the Mist there follows the time of day (owner decision Q-52, ADR-0075; Appearance.mistPhased).
+    property var phased: ({})
 
     readonly property var known: {
         const out = {};
@@ -44,6 +47,17 @@ Singleton {
         else
             delete next[output];
         root.grids = next;
+    }
+
+    function reportPhased(output: string, on: bool): void {
+        if ((root.phased[output] === true) === on)
+            return;
+        const next = Object.assign({}, root.phased);
+        if (on)
+            next[output] = true;
+        else
+            delete next[output];
+        root.phased = next;
     }
 
     function reportWallpaper(output: string, range: var): void {

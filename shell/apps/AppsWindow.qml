@@ -55,7 +55,8 @@ Scope {
         // The whole surface takes input while shown; nothing once it closed: it stays mapped for the fade and the keyboard
         // release, and a click then belongs to the window under it (never to a tile that is fading out).
         mask: shown ? null : passThrough
-        BackgroundEffect.blurRegion: Appearance.effectiveTransparency > 0 && shown ? blur : null
+        // The blur from the middle of the panel's fade (win.progress), in and out (owner decision Q-47; UI audit of 2026-12-12, C3).
+        BackgroundEffect.blurRegion: Appearance.effectiveTransparency > 0 && Appearance.blurShown(win.progress) ? blur : null
         // qmllint enable missing-type
 
         Region {
@@ -486,7 +487,8 @@ Scope {
                         // below the chips (rows scroll up to them).
                         topMargin: Tokens.spacingSm + Tokens.launcherGridGap
                         bottomMargin: Tokens.spacingMd
-                        cellWidth: root.controller.grid.cellW
+                        // Whole device pixels, so every cell starts on the grid (PixelGrid, ADR-0073; UI audit of 2026-12-12, P4).
+                        cellWidth: PixelGrid.snapDown(root.controller.grid.cellW, PixelGrid.ratio(Window.window, Screen.devicePixelRatio))
                         cellHeight: root.controller.grid.cellH
                         items: root.controller.items
                         keepScroll: root.controller.listRefresh
@@ -498,12 +500,6 @@ Scope {
                         onDeleteRequested: item => root.controller.requestDelete(item)
                         onHoldStarted: root.controller.startEditing()
                         onContentYChanged: host.updateView()
-                        // The indicator shows while the user scrolls (it lingers after the movement) and when the keyboard
-                        // scrolls; not when a filter or an opening resets the view.
-                        onMovingChanged: {
-                            if (!moving)
-                                scrollbar.poke();
-                        }
                         onHeightChanged: host.updateView()
                     }
 
@@ -520,39 +516,27 @@ Scope {
                         text: qsTr("No results")
                     }
 
-                    // Overlay scroll indicator: shown while scrolling, fades after Tokens.launcherScrollbarIdleMs.
-                    Rectangle {
-                        id: scrollbar
+                    // The grid's pages (owner decision Q-53, docs/design-system.md section 12.22): a line of dashes along the panel's
+                    // edge, beside the grid, one per screenful of rows (PageUp and PageDown's step), the current page's dash longer
+                    // and in the horizon line's colour; told by its length, never by colour alone, and named "Apps 2 of 3" for
+                    // assistive technologies. A click on a dash scrolls to its page. Hidden while the apps fit in one screen.
+                    HorizonPager {
+                        id: pager
+                        objectName: "appsPager"
 
-                        readonly property bool needed: grid.contentHeight > grid.height
-                        property bool recent: false
+                        readonly property int pageRows: Model.visibleRows(grid.height, root.controller.grid.cellH)
+                        readonly property var at: Model.pages(root.controller.items.length, root.controller.grid.cols, pager.pageRows, (grid.contentY - grid.originY + grid.topMargin) / root.controller.grid.cellH, grid.atYEnd)
 
-                        function poke(): void {
-                            recent = true;
-                            idle.restart();
-                        }
-
-                        x: grid.x + grid.width + (Tokens.launcherPadding - width) / 2
-                        y: grid.y + (grid.contentHeight > 0 ? grid.height * (grid.contentY + grid.topMargin) / (grid.contentHeight + grid.topMargin + grid.bottomMargin) : 0)
-                        width: Tokens.launcherScrollbarWidth
-                        height: grid.contentHeight > 0 ? Math.max(Tokens.launcherScrollbarWidth * Tokens.launcherScrollbarMinLengthFactor, grid.height * grid.height / (grid.contentHeight + grid.topMargin + grid.bottomMargin)) : 0
-                        radius: width / 2
-                        color: Appearance.withAlpha(Appearance.colors.fill, Tokens.launcherScrollbarOpacity)
-                        visible: needed && opacity > 0.01
-                        opacity: recent || grid.moving ? 1 : 0
-
-                        Behavior on opacity {
-                            NumberAnimation {
-                                duration: Appearance.duration(Tokens.motionNormal)
-                                easing.type: Easing.BezierSpline
-                                easing.bezierCurve: Appearance.curve
-                            }
-                        }
-
-                        Timer {
-                            id: idle
-                            interval: Tokens.launcherScrollbarIdleMs
-                            onTriggered: scrollbar.recent = false
+                        x: PixelGrid.snap(grid.x + grid.width + (Tokens.launcherPadding - width) / 2, pixelRatio)
+                        y: PixelGrid.snap(grid.y + (grid.height - height) / 2, pixelRatio)
+                        vertical: true
+                        count: pager.at.count
+                        current: pager.at.current
+                        label: qsTr("Apps")
+                        onPicked: index => {
+                            const top = grid.originY - grid.topMargin;
+                            const last = grid.originY + grid.contentHeight + grid.bottomMargin - grid.height;
+                            grid.contentY = Math.max(top, Math.min(last, top + Model.pageFirstRow(index, pager.pageRows) * root.controller.grid.cellH));
                         }
                     }
                 }

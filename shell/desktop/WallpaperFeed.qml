@@ -32,7 +32,7 @@ Scope {
     // uses for an output's pixels; the layer surface's whole-number ratio (2 at 1.5) only when Hyprland does not know the output.
     // A 1.5 display no longer gets its picture prepared at 2x (about 1.8 times the pixels: P2; audit 10.1).
     readonly property real scale: Compositor.monitorByName(outputName) ? Compositor.outputScale(outputName)
-        : (screenInfo && screenInfo.devicePixelRatio > 0 ? screenInfo.devicePixelRatio : 1)
+        : (screenInfo && screenInfo.devicePixelRatio > 0 ? screenInfo.devicePixelRatio : 1) // pixel-ok: the output's picture, decoded at the whole-number ratio only when Hyprland does not know the output
     readonly property int pixelWidth: Math.max(1, Math.round((screenInfo ? screenInfo.width : 0) * scale))
     readonly property int pixelHeight: Math.max(1, Math.round((screenInfo ? screenInfo.height : 0) * scale))
     // The same identity Settings and the Dock overrides use (DisplayScope.identity: serialNumber when the monitor reports one).

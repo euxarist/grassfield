@@ -412,9 +412,13 @@ TestCase {
     function test_progressBar() {
         fuzzyCompare(bar.visualPosition, 0.5, 1e-9);
         bar.value = 10;
-        // The fill grows to the new value (Behavior on width, UI audit 2026-11-05 LOW).
-        tryVerify(() => Math.abs(bar.contentItem.children[0].width - bar.width) <= 1, 1000, "the fill reaches the new value");
+        // The bar is the horizon line (Q-53): its fill grows to the new value (Behavior on width, UI audit 2026-11-05 LOW).
+        const line = bar.contentItem;
+        verify(line instanceof HorizonProgress, "a ProgressBar draws the horizon line");
+        const fill = findChild(line, "horizonFill");
+        tryVerify(() => Math.abs(fill.width - bar.width) <= 1, 1000, "the fill reaches the new value");
         compare(bar.height, Tokens.controlProgressHeight);
+        compare(line.drawnThickness, PixelGrid.stroke(Tokens.horizonThickness, bar.pixelRatio), "the line is horizon.thickness in device pixels");
         compare(bar.Accessible.name, "Copy");
         bar.indeterminate = true;
         Appearance.reduceMotion = true;
@@ -489,6 +493,16 @@ TestCase {
 
     // Overlay scroll bars (owner report 2026-11-02): nothing over a still view; the thumb shows while the view moves,
     // stays a moment after it stops, then fades out.
+    // A bar along a window's rounded bottom-right corner stops short of it (UI audit of 2026-12-12, O7); other bars keep the inset.
+    function test_scrollBarClearsAWindowCorner() {
+        compare(scroll.bottomPadding, Tokens.controlScrollbarInset);
+        scroll.windowCorner = true;
+        compare(scroll.bottomPadding, Tokens.controlScrollbarCornerClearance);
+        compare(scroll.topPadding, Tokens.controlScrollbarInset, "only the corner's end");
+        scroll.windowCorner = false;
+        compare(scroll.bottomPadding, Tokens.controlScrollbarInset);
+    }
+
     function test_scrollBarHidesWhileTheViewIsStill() {
         verify(scroll.visible);
         flick.contentY = 0;

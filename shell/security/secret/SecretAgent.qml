@@ -378,13 +378,22 @@ Scope {
         WlrLayershell.keyboardFocus: win.takesKeys ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
         WlrLayershell.namespace: "grassfield-secret"
         // qmllint disable missing-type
-        BackgroundEffect.blurRegion: Appearance.effectiveTransparency > 0 && (win.shown || root.lingering) ? blurRegion : null
+        // The blur from the middle of the sheet's entrance fade (owner decision Q-47; UI audit of 2026-12-12, C3): a full-size frosted
+        // rectangle no longer shows under a sheet that is not drawn yet.
+        BackgroundEffect.blurRegion: Appearance.effectiveTransparency > 0 && (root.lingering || (win.shown && Appearance.blurShown(holder.item ? holder.item.frameOpacity : 0))) ? blurRegion : null
         // qmllint enable missing-type
 
+        // The sheet as drawn: it grows from motion.alertFrom about its centre, and a Region that follows an item ignores the item's
+        // scale (UI audit of 2026-12-12, O6). The sheet's parent fills the window: its coordinates are the window's.
         Region {
             id: blurRegion
-            item: root.lingering ? endedNotice : holder
-            radius: Tokens.radiusAlert
+            readonly property Item shape: root.lingering ? endedNotice : holder
+            readonly property real k: !root.lingering && holder.item ? holder.item.frameScale : 1
+            x: shape.x + shape.width * (1 - k) / 2
+            y: shape.y + shape.height * (1 - k) / 2
+            width: shape.width * k
+            height: shape.height * k
+            radius: Tokens.radiusAlert * k
         }
 
         // The keys the window keeps stop here: no field, nothing underneath. Esc cancels a held request; a key while the
@@ -453,8 +462,10 @@ Scope {
                 color: Appearance.colors.text
                 font.family: Appearance.fontFamily
                 font.pixelSize: Tokens.typographyBodySize
-                font.weight: Tokens.typographyMenuBoldWeight
+                font.weight: Tokens.typographyTitleWeight
                 wrapMode: Text.Wrap
+                lineHeightMode: Text.FixedHeight
+                lineHeight: Tokens.typographyBodyLineHeight
                 Accessible.role: Accessible.AlertMessage
                 Accessible.name: text
             }
@@ -468,6 +479,8 @@ Scope {
                 font.pixelSize: Tokens.typographyBodySize
                 font.weight: Tokens.typographySmallWeight
                 wrapMode: Text.Wrap
+                lineHeightMode: Text.FixedHeight
+                lineHeight: Tokens.typographyBodyLineHeight
                 Accessible.role: Accessible.StaticText
                 Accessible.name: text
             }

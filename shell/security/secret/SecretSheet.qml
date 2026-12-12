@@ -44,6 +44,10 @@ FocusScope {
 
     readonly property real cornerRadius: frame.cornerRadius
     readonly property Item surface: frame.surface
+    // The frame as drawn during its entrance (it grows from motion.alertFrom while it fades in): the host's blur region follows
+    // its scale and comes from half its fade (owner decision Q-47; UI audit of 2026-12-12, C3 and O6).
+    readonly property real frameScale: frame.scale
+    readonly property real frameOpacity: frame.opacity
     readonly property real pad: frame.pad
     // Rendered line caps of the caller's text (elided past them; assistive technologies read the whole block).
     readonly property int titleLines: 2
@@ -209,7 +213,7 @@ FocusScope {
         }
 
         // The title: who asks (the bridge's requester, in Grassfield's words) and for what. Never the caller's text.
-        Text {
+        ElidedText {
             objectName: "secretTitle"
             width: parent.width
             textFormat: Text.PlainText
@@ -217,8 +221,10 @@ FocusScope {
             color: Appearance.colors.text
             font.family: Appearance.fontFamily
             font.pixelSize: Tokens.typographyBodySize
-            font.weight: Tokens.typographyMenuBoldWeight
+            font.weight: Tokens.typographyTitleWeight
             wrapMode: Text.Wrap
+            lineHeightMode: Text.FixedHeight
+            lineHeight: Tokens.typographyBodyLineHeight
             maximumLineCount: root.titleLines
             elide: Text.ElideRight
             Accessible.role: Accessible.Heading
@@ -237,12 +243,14 @@ FocusScope {
             font.family: Appearance.fontFamily
             font.pixelSize: Tokens.typographyCaptionSize
             wrapMode: Text.Wrap
+            lineHeightMode: Text.FixedHeight
+            lineHeight: Tokens.typographyCaptionLineHeight
             Accessible.role: Accessible.StaticText
             Accessible.name: text
         }
 
         // An unidentified program's executable, as the bridge read it from the caller's pidfd.
-        Text {
+        ElidedText {
             objectName: "secretPath"
             width: parent.width
             textFormat: Text.PlainText
@@ -252,6 +260,8 @@ FocusScope {
             font.family: Appearance.fontFamily
             font.pixelSize: Tokens.typographyCaptionSize
             wrapMode: Text.WrapAnywhere
+            lineHeightMode: Text.FixedHeight
+            lineHeight: Tokens.typographyCaptionLineHeight
             maximumLineCount: root.titleLines
             elide: Text.ElideMiddle
             Accessible.role: Accessible.StaticText
@@ -269,6 +279,8 @@ FocusScope {
             font.family: Appearance.fontFamily
             font.pixelSize: Tokens.typographyBodySize
             wrapMode: Text.Wrap
+            lineHeightMode: Text.FixedHeight
+            lineHeight: Tokens.typographyBodyLineHeight
             Accessible.role: Accessible.StaticText
             Accessible.name: text
         }
@@ -284,7 +296,7 @@ FocusScope {
             color: Appearance.colors.text
             font.family: Tokens.typographyMonoFamily
             font.pixelSize: Tokens.typographyTitleSize
-            font.weight: Tokens.typographyMenuBoldWeight
+            font.weight: Tokens.typographyTitleWeight
             font.letterSpacing: Tokens.secretCodeTracking
             Accessible.role: Accessible.StaticText
             Accessible.name: text.split("").join(" ")
@@ -302,6 +314,8 @@ FocusScope {
             font.family: Appearance.fontFamily
             font.pixelSize: Tokens.typographyCaptionSize
             wrapMode: Text.Wrap
+            lineHeightMode: Text.FixedHeight
+            lineHeight: Tokens.typographyCaptionLineHeight
             Accessible.role: Accessible.StaticText
             Accessible.name: text
         }
@@ -317,6 +331,8 @@ FocusScope {
             font.family: Tokens.typographyMonoFamily
             font.pixelSize: Tokens.typographyCaptionSize
             wrapMode: Text.WrapAnywhere
+            lineHeightMode: Text.FixedHeight
+            lineHeight: Tokens.typographyCaptionLineHeight
             Accessible.role: Accessible.StaticText
             Accessible.name: text
         }
@@ -347,6 +363,8 @@ FocusScope {
                     font.pixelSize: Tokens.typographyCaptionSize
                     font.italic: true
                     wrapMode: Text.Wrap
+                    lineHeightMode: Text.FixedHeight
+                    lineHeight: Tokens.typographyCaptionLineHeight
                     Accessible.role: Accessible.StaticText
                     Accessible.name: text
                 }
@@ -354,7 +372,7 @@ FocusScope {
                 Repeater {
                     model: [{key: "title", text: root.model.callerTitle, lines: root.titleLines}, {key: "message", text: root.model.callerMessage, lines: root.messageLines}, {key: "description", text: root.model.callerDescription, lines: root.descriptionLines}]
 
-                    Text {
+                    ElidedText {
                         required property var modelData
                         objectName: "secretCaller_" + modelData.key
                         width: callerColumn.width
@@ -366,6 +384,8 @@ FocusScope {
                         font.pixelSize: Tokens.typographyCaptionSize
                         font.weight: Tokens.typographySmallWeight
                         wrapMode: Text.Wrap
+                        lineHeightMode: Text.FixedHeight
+                        lineHeight: Tokens.typographyCaptionLineHeight
                         maximumLineCount: modelData.lines
                         elide: Text.ElideRight
                         Accessible.role: Accessible.StaticText
@@ -373,7 +393,7 @@ FocusScope {
                     }
                 }
 
-                Text {
+                ElidedText {
                     objectName: "secretCaller_warning"
                     width: parent.width
                     visible: text !== ""
@@ -383,6 +403,8 @@ FocusScope {
                     font.family: Appearance.fontFamily
                     font.pixelSize: Tokens.typographyCaptionSize
                     wrapMode: Text.Wrap
+                    lineHeightMode: Text.FixedHeight
+                    lineHeight: Tokens.typographyCaptionLineHeight
                     maximumLineCount: root.warningLines
                     elide: Text.ElideRight
                     Accessible.role: Accessible.StaticText
@@ -400,15 +422,17 @@ FocusScope {
             color: Appearance.colors.text
             font.family: Appearance.fontFamily
             font.pixelSize: Tokens.typographyCaptionSize
-            font.weight: Tokens.typographyMenuBoldWeight
+            font.weight: Tokens.typographyTitleWeight
             wrapMode: Text.Wrap
+            lineHeightMode: Text.FixedHeight
+            lineHeight: Tokens.typographyCaptionLineHeight
             Accessible.role: Accessible.StaticText
             Accessible.name: text
         }
 
         // A WPA2 Enterprise network's username, as the connection holds it: read-only, since NetworkManager keeps only
         // secrets from an agent's reply (opus review of step 9c, MAJOR).
-        Text {
+        ElidedText {
             objectName: "secretIdentity"
             width: parent.width
             textFormat: Text.PlainText
@@ -418,6 +442,8 @@ FocusScope {
             font.family: Appearance.fontFamily
             font.pixelSize: Tokens.typographyCaptionSize
             wrapMode: Text.WrapAnywhere
+            lineHeightMode: Text.FixedHeight
+            lineHeight: Tokens.typographyCaptionLineHeight
             maximumLineCount: 2
             elide: Text.ElideRight
             Accessible.role: Accessible.StaticText
@@ -526,6 +552,8 @@ FocusScope {
                 font.family: Appearance.fontFamily
                 font.pixelSize: Tokens.typographyCaptionSize
                 wrapMode: Text.Wrap
+                lineHeightMode: Text.FixedHeight
+                lineHeight: Tokens.typographyCaptionLineHeight
                 Accessible.role: Accessible.StaticText
                 Accessible.name: text
             }
@@ -568,6 +596,8 @@ FocusScope {
             font.family: Appearance.fontFamily
             font.pixelSize: Tokens.typographyCaptionSize
             wrapMode: Text.Wrap
+            lineHeightMode: Text.FixedHeight
+            lineHeight: Tokens.typographyCaptionLineHeight
             Accessible.role: Accessible.StaticText
             Accessible.name: text
         }
@@ -582,6 +612,8 @@ FocusScope {
             font.family: Appearance.fontFamily
             font.pixelSize: Tokens.typographyCaptionSize
             wrapMode: Text.Wrap
+            lineHeightMode: Text.FixedHeight
+            lineHeight: Tokens.typographyCaptionLineHeight
             Accessible.role: Accessible.AlertMessage
             Accessible.name: text
         }

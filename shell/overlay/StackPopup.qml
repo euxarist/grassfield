@@ -235,7 +235,7 @@ FocusScope {
             y: root.view === "list" ? Tokens.menuPadding : root.panelPad
             width: parent.width - 2 * x
             height: Tokens.menuItemHeight
-            Accessible.role: Accessible.Button
+            Accessible.role: Accessible.Button  // button-ok: the back row of a stack, a menu row
             Accessible.name: qsTr("Back to %1").arg(root.nested && root.trail.length > 1 ? DisplayName.text(root.trailNames[root.trailNames.length - 2]) : DisplayName.text(root.info.name))
             Accessible.onPressAction: root.back()
 
@@ -250,7 +250,17 @@ FocusScope {
                     anchors.fill: parent
                     radius: parent.radius
                     color: Appearance.withAlpha(Appearance.colors.hover, Tokens.materialHoverOpacity)
-                    visible: backMouse.containsMouse
+                    // Hover shows at once and fades out in motion.fast (owner decision Q-46; UI audit of 2026-12-12, K2).
+                    opacity: (backMouse.containsMouse) ? 1 : 0
+                    visible: opacity > 0
+                    Behavior on opacity {
+                        id: hoverFade
+                        NumberAnimation {
+                            duration: hoverFade.targetValue > 0 ? 0 : Appearance.duration(Tokens.motionFast)
+                            easing.type: Easing.BezierSpline
+                            easing.bezierCurve: Appearance.curve
+                        }
+                    }
                 }
             }
 
@@ -274,7 +284,7 @@ FocusScope {
                 font.family: Appearance.fontFamily
                 font.pixelSize: Tokens.typographyMenuSize
                 font.letterSpacing: Appearance.tracking(Tokens.typographyMenuSize)
-                font.weight: Tokens.typographyMenuBoldWeight
+                font.weight: Tokens.typographyTitleWeight
             }
 
             MouseArea {
@@ -311,7 +321,7 @@ FocusScope {
 
                 width: Tokens.dockStackCellWidth
                 height: Tokens.dockStackCellHeight
-                Accessible.role: Accessible.Button
+                Accessible.role: Accessible.Button  // button-ok: a cell of the stack's grid
                 Accessible.name: DisplayName.text(modelData.name)
                 Accessible.onPressAction: root.open(index)
 

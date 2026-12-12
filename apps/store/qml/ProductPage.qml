@@ -97,11 +97,13 @@ ScrollPage {
                 textFormat: Text.PlainText
                 text: root.app.name || ""
                 wrapMode: Text.Wrap
+                lineHeightMode: Text.FixedHeight
+                lineHeight: Tokens.typographyHeadingSmallLineHeight
                 maximumLineCount: 2
                 color: Appearance.colors.text
                 font.family: Appearance.fontFamilyFor(Tokens.storeProductNameSize)
                 font.pixelSize: Tokens.storeProductNameSize
-                font.weight: Tokens.typographyMenuBoldWeight
+                font.weight: Tokens.typographyTitleWeight
                 font.letterSpacing: Appearance.trackingFor(Tokens.storeProductNameSize)
                 Accessible.role: Accessible.Heading
                 Accessible.name: text
@@ -113,6 +115,8 @@ ScrollPage {
                 textFormat: Text.PlainText
                 text: root.app.summary || ""
                 wrapMode: Text.Wrap
+                lineHeightMode: Text.FixedHeight
+                lineHeight: Tokens.typographyTitleLineHeight
                 maximumLineCount: 2
                 color: Appearance.windowSecondary
                 font.family: Appearance.fontFamily
@@ -145,51 +149,28 @@ ScrollPage {
                     large: true
                 }
 
-                // "…": Uninstall… for an installed app (SR22), dimmed with the reason when the Store may not remove it.
-                Item {
+                // "…": Uninstall… for an installed app (SR22), dimmed with the reason when the Store may not remove it. The shared
+                // icon button, round, its ring for the keyboard only (UI audit of 2026-12-12, K3).
+                ToolButton {
                     id: more
                     anchors.verticalCenter: parent.verticalCenter
                     visible: root.actions.installed === true
-                    width: Tokens.storeButtonLargeHeight
-                    height: Tokens.storeButtonLargeHeight
-                    activeFocusOnTab: visible
-                    Accessible.role: Accessible.ButtonMenu
-                    Accessible.name: qsTr("More for %1").arg(root.app.name || "")
-                    Accessible.onPressAction: more.openMenu()
+                    capsule: true
+                    menuButton: true
+                    iconName: "ellipsis-circle"
+                    tint: Appearance.windowSecondary
+                    accessibleName: qsTr("More for %1").arg(root.app.name || "")
+                    // A ToolButton does not take the focus from a click: one that holds the keyboard's focus was pressed from the keyboard.
+                    onClicked: {
+                        moreMenu.byKeyboard = more.visualFocus;
+                        more.openMenu();
+                    }
 
                     function openMenu(): void {
                         moreMenu.items = [{id: "uninstall", text: qsTr("Uninstall…"), destructive: true,
                                            enabled: root.actions.uninstall === "" && !root.busy}];
                         moreMenu.focusBack = more;
                         moreMenu.openAt(0, more.height + Tokens.spacingXs);
-                    }
-
-                    Keys.onPressed: event => {
-                        if (ActivationKeys.activation(event.key)) {
-                            more.openMenu();
-                            event.accepted = true;
-                        }
-                    }
-
-                    Icon {
-                        anchors.centerIn: parent
-                        name: "ellipsis-circle"
-                        size: Tokens.storeButtonLargeHeight
-                        color: Appearance.windowSecondary
-                    }
-
-                    // The keyboard's ring only: the menu gives the focus back after a click too (ADR-0039 step 24, G7).
-                    FocusRing {
-                        shapeRadius: more.width / 2
-                        visible: moreFocus.active
-                    }
-
-                    KeyFocus {
-                        id: moreFocus
-                    }
-
-                    TapHandler {
-                        onTapped: more.openMenu()
                     }
 
                     MenuPopup {
@@ -235,6 +216,8 @@ ScrollPage {
                     textFormat: Text.PlainText
                     text: Store.resultText(root.result)
                     wrapMode: Text.Wrap
+                    lineHeightMode: Text.FixedHeight
+                    lineHeight: Tokens.typographyCalloutLineHeight
                     color: Appearance.colors.danger
                     font.family: Appearance.fontFamily
                     font.pixelSize: Tokens.storeBadgeSize
@@ -273,6 +256,8 @@ ScrollPage {
                 textFormat: Text.PlainText
                 text: Store.uninstallReasonText(root.actions.uninstall || "", root.app.kind)
                 wrapMode: Text.Wrap
+                lineHeightMode: Text.FixedHeight
+                lineHeight: Tokens.typographyCalloutLineHeight
                 color: Appearance.windowSecondary
                 font.family: Appearance.fontFamily
                 font.pixelSize: Tokens.storeBadgeSize
@@ -284,6 +269,8 @@ ScrollPage {
                 textFormat: Text.PlainText
                 text: qsTr("This app has no window of its own: it runs in a terminal.")
                 wrapMode: Text.Wrap
+                lineHeightMode: Text.FixedHeight
+                lineHeight: Tokens.typographyCalloutLineHeight
                 color: Appearance.windowSecondary
                 font.family: Appearance.fontFamily
                 font.pixelSize: Tokens.storeBadgeSize
@@ -336,6 +323,8 @@ ScrollPage {
                         width: parent.width - 2 * Tokens.spacingLg
                         horizontalAlignment: Text.AlignHCenter
                         wrapMode: Text.Wrap
+                        lineHeightMode: Text.FixedHeight
+                        lineHeight: Tokens.typographyCalloutLineHeight
                         textFormat: Text.PlainText
                         text: !root.backend.sources.screenshots ? qsTr("Screenshots are turned off.")
                             : !root.backend.online ? qsTr("Screenshots are not loaded while this computer is offline.")
@@ -377,6 +366,7 @@ ScrollPage {
         textFormat: Text.PlainText
         text: root.app.description || ""
         wrapMode: Text.Wrap
+        lineHeightMode: Text.FixedHeight
         lineHeight: Tokens.storeBodyLineHeight
         color: Appearance.colors.text
         font.family: Appearance.fontFamily
@@ -413,6 +403,7 @@ ScrollPage {
             textFormat: Text.PlainText
             text: whatsNew.release ? whatsNew.release.notes : ""
             wrapMode: Text.Wrap
+            lineHeightMode: Text.FixedHeight
             lineHeight: Tokens.storeBodyLineHeight
             color: Appearance.colors.text
             font.family: Appearance.fontFamily
@@ -501,6 +492,8 @@ ScrollPage {
             textFormat: Text.PlainText
             text: qsTr("The AUR doesn’t have this package anymore.")
             wrapMode: Text.Wrap
+            lineHeightMode: Text.FixedHeight
+            lineHeight: Tokens.typographyCalloutLineHeight
             color: Appearance.windowSecondary
             font.family: Appearance.fontFamily
             font.pixelSize: Tokens.storeBadgeSize

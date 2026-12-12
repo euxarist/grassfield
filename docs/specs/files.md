@@ -19,9 +19,16 @@ Link** (« Créer un lien »; the link is named "%1 link", « %1 (lien) », and 
 - Window and sidebar (macOS 27 Finder, ADR-0024 lot 2): a white content area (#292929 in the dark appearance); the sidebar
   edge to edge in Mist (cahier des charges § 6.3; ADR-0068 lot 4, which replaced the floating panel of ADR-0024's amendment
   2026-11-03): `SidebarPanel`, `color.*.sidebarFill` with the sidebar class's grain and a matt edge on the content's side, its rows
-  `window.sidebarPanelInset` from the window's edges as before; icons in the text colour; 32-pt rows under 34-pt section headers; the current place
-  a neutral fill (`files.sidebarSelectionOpacity`, 10 from both sidebar edges, radius 8) under a bold label, not the
-  accent. A focused selection in the views is the selection pair (white on the light accent in both appearances).
+  `window.sidebarPanelInset` from the window's edges as before; icons in the window's secondary ink, Grassfield's own symbols (UI
+  audit of 2026-12-12, T3: `PlaceSymbols`, `apps/files/src/placesymbols.cpp`, names a file of `branding/icons/symbolic` for every
+  place: Recents `clock`, Home `home`, Desktop `desktop`, Documents `document`, Downloads `download`, Pictures `wallpaper`, Music
+  `music-note`, Videos `film`, Applications `apps`, a folder `folder` or, on a server, `globe`, a saved search `search`, Computer
+  `drive`, a volume `drive`, `drive-external` (removable, USB, card), `disc` (optical), `phone` or `camera` from its backend's
+  icon name, Network `globe`, Trash `trash` or `trash-full`, Eject `eject`; never the installed theme's `-symbolic` icons; the
+  Open and Save panels show the same; `tst_placesymbols.cpp`, `tst_filessidebar.qml`); they follow Text Size with the names;
+  32-pt rows under 34-pt section headers; the current place on the one sidebar row (`SidebarRow`: the accent while the window is
+  key, the inactive selection while it is not; UI audit of 2026-12-12, K1, which replaced Files' neutral fill). A selection in the
+  views is the selection pair (white on the light accent in both appearances) while the window is key.
 - Icon view shows large icons or thumbnails with names below; a selected item gets a grey rounded backdrop and an
   accent pill behind its name. List view has sortable columns (Name, Date Modified, Size, Kind), folders show "--"
   as size, dates read "Today at 14:05". Column view shows one column per folder level with a preview column for a
@@ -63,7 +70,8 @@ selection").
    Date Modified, Date Created, Size, Tags) and Group By; Keep Folders on Top; ascending/descending (the dates and Size
    default descending, the others ascending: `FileLogic::defaultDescending`); show hidden files; name filter (search field).
 3. F3 Selection: click, Shift (range), Ctrl (toggle), Ctrl+A, rubber band (icon, list and column views), keyboard arrows, Home/End,
-   PageUp/PageDown, type-to-select (1 s reset). The selection is keyed by URL and survives re-sorting.
+   PageUp/PageDown, type-to-select (`files.typeaheadResetMs`, which refers to the one delay `control.typeAheadResetMs`, 1 s;
+   the prefix through Grassfield.Ui's `TypeAhead.extend`, shared with the menus and Settings' lists). The selection is keyed by URL and survives re-sorting.
 4. F4 Views: Icon (thumbnails), List (sortable headers), Columns (miller columns + preview column), Gallery (F15);
    Ctrl+1/2/3/4, View As (item and background menus), the global View menu and the toolbar switcher. The view and the
    sort chosen in a folder are that folder's (decision F-3, `files-views.json`): a folder opens in its own view, a folder
@@ -240,6 +248,8 @@ selection").
       nothing can be created (New Folder, Paste, Duplicate are off); Show in Enclosing Folder opens the item's folder
       with the item selected; a drop on the results or on the tag's path segment tags the dropped items.
 
+**Components (UI audit of 2026-12-12, K1, K2, K5).** The sidebar's current place is the one sidebar row (`SidebarRow`): the accent while the window is key, the inactive selection while it is not, its symbol in the window's secondary ink and the selection's text colour on the accent (it was a neutral fill of Files' own). Every view follows the same rule: the list (`SidebarRow` over the stripes), the icon and gallery views and the column view's active column take the accent while the window is key, with the focus in the view or not; the path's folders in the other columns and every selection of a window in the background take the inactive selection (the unemphasized grey is gone). Go to Folder's path, Customize Folder's colour and symbol, the preview pane's tags and the inline rename are the shared `TextField` (one fill, `control.fieldHeight`, the focus ring outside); the rename keeps the name's size. The toolbar search is the shared `SearchField` in a toolbar, folded to a single-button group while it has neither the focus nor text; Escape clears the words, a second Escape goes back to the view. The scope bar's pills and buttons show the hover ink (Q-46); the buttons rest on the shared control fill.
+
 ## Acceptance criteria
 | ID | Test | Level |
 |---|---|---|
@@ -340,7 +350,10 @@ installed (not built here).
   server isn’t responding."…, `tests/unit/files/tst_kioprompts.cpp`), never KIO's `errorString()`, which goes to the journal and
   behind the view's Show Details (`FolderModel.errorDetail`). A listing stopped on purpose says nothing. The list, icon, gallery
   and column views say their states with one component, `FolderState` (StateMessage, docs/specs/ui.md, States): "No results",
-  that sentence, or "This folder is empty.".
+  that sentence, or "This folder is empty."; an empty folder and a search without a result show their Highlands scene (an open,
+  empty folder; a cairn) where the view has room for it (owner decision Q-55). A slow listing and a column still listing say
+  "Loading…" or "Searching…" with the same component, busy (UI audit of 2026-12-12, K8). The search scope bar's Save is a push
+  `Button`, its + and − compact `ToolButton`s; a copy's Stop is the compact icon button with the close symbol (K3, K14).
 - No thumbnailer for a type: the theme icon for the MIME type.
 - No udisks2/Solid backend: only Computer under Locations.
 - No KIO network worker: no Network entry.
@@ -505,7 +518,7 @@ installed (not built here).
   follow the Finder with Cmd as Ctrl; Cmd+Option makes a symbolic link, which, unlike an alias, does not follow a moved
   original.
 - The path bar shows home-relative paths inside home, otherwise from `/` ("Computer"); long paths are clipped on the left.
-- The sidebar shows "Trash full" only if the icon theme has `user-trash-full-symbolic`.
+- The sidebar's Trash shows `trash-full` when the trash holds items (Grassfield's symbol, whatever the icon theme).
 - Accessibility tree not verified with a screen reader (no AT-SPI bus in the nested session).
 - French catalog: `translations/grassfield_fr.ts` (gate I1, `just check-i18n`).
 
@@ -628,7 +641,7 @@ Every new chord is checked against `bindings.lua` and `forwarding.lua` in its PR
 | FP-65 | Open With: the list, Other…, Change All… | done (combined PR 3–5): Other… (the Choose Application panel, ADR-0035), Change All… in Get Info (mimeapps.list) | Finder-Get-Info | KApplicationTrader, `mimeapps.list` | — | 5 |
 | FP-66 | Drag modifiers: ⌥ copies, ⌘ moves, ⌥⌘ makes an alias | done (PR 2) | none | `FilesApp.drop` | ⌘ is Ctrl: Ctrl-drag moves, Alt-drag copies, Ctrl+Alt makes a link (PR 2) | 2 |
 | FP-67 | File-exists sheet: Keep Both / Stop / Replace, Apply to All | done (ADR-0035 step 4a): Keep Both / Skip / Stop / Replace, Merge for folders, Apply to All | Finder-Replace | KIO `AskUserActionInterface` (ADR-0022) | — | 5 |
-| FP-68 | Copy progress window (name, bar, "41.9 MB of 111.6 MB – About 10 seconds", ×) | done (combined PR 3–5): the copy window (measured on Finder-Copy) with the bar, amounts, time left and a stop button; a paste follows the copy or move KIO's PasteJob runs inside (`FilesApp::forwardSubjobAmounts`), so it shows amounts too; the title names the items asked for and the folder they go to ("Copying 12 items to “Docs”", `FileLogic::copyTitle`), the line says "Preparing…" and the bar sweeps while KIO has no total (it is looking through the folders to copy) | Finder-Copy | KJob speed and size signals | the progress pie on the destination icon: later | 5 |
+| FP-68 | Copy progress window (name, bar, "41.9 MB of 111.6 MB – About 10 seconds", ×) | done (combined PR 3–5): the copy window (measured on Finder-Copy) with the bar, amounts, time left and a stop button; a paste follows the copy or move KIO's PasteJob runs inside (`FilesApp::forwardSubjobAmounts`), so it shows amounts too; the title names the items asked for and the folder they go to ("Copying 12 items to “Docs”", `FileLogic::copyTitle`), the line says "Preparing…" and the bar sweeps while KIO has no total (it is looking through the folders to copy); the bar is the horizon line under the job's title, which names the items (the shared `ProgressBar`, owner decision Q-53), the amounts in words under it | Finder-Copy | KJob speed and size signals | the progress pie on the destination icon: later | 5 |
 | FP-69 | Print ⌘P | missing | none | the default application's print | — | later |
 | FP-70 | Show Package Contents, Burn to Disc | n/a | — | — | no bundles or optical burning in scope | never |
 
@@ -855,10 +868,10 @@ PR 1 of the Finder parity brief (matrix rows FP-1 to FP-16, FP-25; ADR-0026).
   inside it, so a drop is only recorded (`Main.qml` `draggedTab`): the tab moves, and an emptied source window closes,
   once the drag has ended and its handlers have returned (`Qt.callLater` from the drag's end; a target window closed
   meanwhile is not used). A torn-off tab's window opens the same way.
-- **Files dropped on a tab** are moved or copied into its folder like a drop on a folder (FilesApp.drop: same file system
+- **Files dropped on a tab** (the tab's pill wears the drop ring while they are over it, `DropRing`) are moved or copied into its folder like a drop on a folder (FilesApp.drop: same file system
   moves, else copies); the source application is told "copy" (as at every drop point of Files), so it never deletes its
   files while Files still copies them. A tab hovered for `files.springDelay` (500 ms) during a file drag comes to the
-  front, so the drop can also land in its view. Search results take no drop.
+  front, so the drop can also land in its view; the horizon line fills along the tab's foot meanwhile (Q-53). Search results take no drop.
 - **Title menu**: a right click or Cmd-click on the window title lists the enclosing folders, the shown one first; a plain
   press still moves the window.
 - **Window size** (ADR-0026 part 1): the size of the last browser window resized (in its normal state, not zoomed or full
@@ -989,7 +1002,10 @@ Finder-Home and Finder-Search (toolbar), the macOS
   taken ends there; so does a list band started on a row when that row scrolls out of the cached rows (about 20 rows
   away) while it runs.
 - **Spring-loaded folders** (FP-42): a drag resting on a folder of the icon, list or column view, or on a sidebar place,
-  opens it in the tab after `files.springDelay`. When a drag Files started ends without a drop (released outside the
+  opens it in the tab after `files.springDelay`; meanwhile the horizon line fills under the target, from empty to full over the
+  delay (owner decision Q-53, docs/design-system.md sections 12.19 and 12.22: Grassfield.Ui's `HorizonProgress` `waiting`, bound to
+  `BrowserTab.springWaiting` and `springTarget`): along the bottom of a list row under its name, of a column entry, of a sidebar
+  place, of an icon's plate; a still full line under Reduce Motion. When a drag Files started ends without a drop (released outside the
   windows, cancelled), the tab goes back to where it was; a drop or the user's own navigation keeps it. A drag from
   another application springs too; when it leaves the window (or is cancelled over it) the window's tabs go back, and a
   drop on the window keeps them where they are, whichever view took it (`FilesApp.outsideDragEnded`). The folder opened under a resting pointer becomes the drop target at once

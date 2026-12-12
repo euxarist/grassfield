@@ -476,21 +476,23 @@ TestCase {
 
     // The selection of a page or a file plate: the selection colour with its text (white on the deeper fill, ADR-0024), as the Settings
     // sidebar pill and the Files icon selection; never the accent with the accent's dark ink.
+    // Since the UI audit of 2026-12-12, K1, both plates are the one sidebar row (SidebarRow): the selection colour and its text
+    // while the window is key, the inactive selection while it is not.
     function test_thePlateUsesTheSelectionPair() {
         for (const file of ["../../apps/preview/qml/Thumbnails.qml", "../../apps/preview/qml/Viewer.qml"]) {
             const xhr = new XMLHttpRequest();
             xhr.open("GET", Qt.resolvedUrl(file), false);
             xhr.send();
             const text = xhr.responseText;
-            verify(text.indexOf("Appearance.colors.selectionText") > 0, file + ": the selection text");
+            verify(/SidebarRow \{\s*id: plate/.test(text), file + ": the one sidebar row's plate");
             verify(text.indexOf("Appearance.colors.accentText") < 0, file + ": no accent text");
         }
-        const thumbs = Qt.resolvedUrl("../../apps/preview/qml/Thumbnails.qml");
+        const row = Qt.resolvedUrl("../../ui/Grassfield/Ui/SidebarRow.qml");
         const x = new XMLHttpRequest();
-        x.open("GET", thumbs, false);
+        x.open("GET", row, false);
         x.send();
-        verify(x.responseText.indexOf("Appearance.colors.selection :") > 0, "the plate fill is the selection colour");
-        verify(x.responseText.indexOf("Appearance.colors.hover, Appearance.inactiveSelectionOpacity") > 0, "neutral when not key");
+        verify(x.responseText.indexOf("Appearance.colors.selection : Appearance.colors.inactiveSelection") > 0, "the selection colour, the inactive selection when not key");
+        verify(x.responseText.indexOf("Appearance.colors.selectionText") > 0, "the selection text");
         for (const dark of [false, true]) {
             const c = dark ? Appearance.accentedDark : Appearance.accentedLight;
             function lum(hex) {

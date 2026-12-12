@@ -54,7 +54,8 @@ PanelWindow {
         right: true
     }
     // No layer-shell margins: the offset under the menu bar lives inside the transparent window.
-    implicitWidth: Tokens.notificationBannerWidth + 2 * win.pad
+    // The cards, the pad to the screen's edge, and on their left the room their shadow needs (BannerStack.sideRoom; O10).
+    implicitWidth: Tokens.notificationBannerWidth + win.pad + stack.sideRoom
     // A fixed height (the screen's): the surface is never resized while banners move, so no frame shows a resized or
     // stale surface (UI audit U1); the input mask and the blur regions follow the cards.
     implicitHeight: win.targetScreen ? win.targetScreen.height : 0

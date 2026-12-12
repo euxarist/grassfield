@@ -178,14 +178,15 @@ TEST(GlyphMask, CloseIsASymmetricCross) {
 }
 
 TEST(GlyphMask, AtOneTheBarIsOneCrispRow) {
-    // At scale 1 the 1.4 stroke is one device pixel wide: the bar sits on a pixel's centre, one row whole, its neighbours faint.
+    // At scale 1 the 1.4 stroke is one device pixel wide: the bar sits on a pixel's centre, one row whole, its neighbours empty
+    // (drawn at its whole width, UI audit of 2026-12-12, P8: a 1.4 px stroke left them grey).
     const int  n    = 10;
     const auto mask = glyphMask(Button::Minimize, n, gf::theme::kGlyphStroke);
     ASSERT_EQ(mask.size(), static_cast<size_t>(n * n));
     for (int x = 2; x < n - 2; ++x) {
         EXPECT_EQ(at(mask, n, x, 5), 255) << x;
-        EXPECT_LT(at(mask, n, x, 4), 64) << x;
-        EXPECT_LT(at(mask, n, x, 6), 64) << x;
+        EXPECT_EQ(at(mask, n, x, 4), 0) << x;
+        EXPECT_EQ(at(mask, n, x, 6), 0) << x;
     }
     EXPECT_LT(at(mask, n, 0, 5), 255) << "the bar spans window.capsuleMinimizeSpan: only its round cap reaches the box's first pixel";
     EXPECT_EQ(at(mask, n, 5, 0), 0) << "nothing above it";

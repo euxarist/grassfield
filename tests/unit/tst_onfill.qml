@@ -8,6 +8,8 @@ import Grassfield.Ui
 // share the selection colour, in both appearances and for every accent: before, a switch and a slider took the bright dark
 // accent, on which the white knob held 1.5 to 2.8:1. The knob's edge reaches 3:1 (WCAG 1.4.11) against that fill: the white
 // knob itself (4.85:1 or more), or, on the yellow and green fills that keep dark marks, the outline drawn in their mark colour.
+// The slider left the family with owner decision Q-53: its track is the horizon line, filled in colors.accentLine, and its knob
+// rests on the surface beside a 2 px line, never outlined for a fill.
 TestCase {
     id: tc
 
@@ -74,7 +76,7 @@ TestCase {
         const stack = [slider];
         while (stack.length > 0) {
             const it = stack.shift();
-            if (String(it).indexOf("QQuickRectangle") === 0 && it.visible && it.height === Tokens.controlSliderTrack && it.width < slider.width - 1 && it.width > 0)
+            if (String(it).indexOf("QQuickRectangle") === 0 && it.visible && it.objectName === "horizonFill" && it.width < slider.width - 1 && it.width > 0)
                 return it;
             for (let i = 0; i < it.children.length; i++)
                 stack.push(it.children[i]);
@@ -107,7 +109,8 @@ TestCase {
                 tryVerify(() => Qt.colorEqual(t2.color, fill), Tokens.motionSlow * 4, "a Switch that is on, " + what + ": " + t2.color);
                 const f = sliderFill();
                 verify(f !== null, "the slider's fill");
-                compare(f.color, fill, "a slider's fill, " + what);
+                compare(f.color, Qt.color(Appearance.colors.accentLine), "a slider's fill is the horizon line (Q-53), " + what);
+                compare(f.height, PixelGrid.stroke(Tokens.horizonThickness, PixelGrid.ratio(slider.Window.window, Screen.devicePixelRatio)), "as thick as the horizon line, " + what);
                 compare((defaultButton.background as Rectangle).color, fill, "a default button, " + what);
                 verify(rects(box, Tokens.controlCheckBoxSize, Tokens.controlCheckBoxSize).some(r => Qt.colorEqual(r.color, fill)), "a checked box, " + what);
             }
@@ -122,7 +125,9 @@ TestCase {
                 const what = name + (dark ? " dark" : " light");
                 const fill = Appearance.colors.selection;
                 const white = ratio(Appearance.colors.knob, fill);
-                for (const c of [{control: toggle, knob: knob(toggle)}, {control: switchControl, knob: knob(switchControl)}, {control: slider, knob: sliderKnob()}]) {
+                verify(!slider.knobOutlined, what + ": the slider's knob rests beside the horizon line, never outlined for a fill");
+                verify(sliderKnob().border.width > 0, what + ": the slider's knob keeps its hairline edge");
+                for (const c of [{control: toggle, knob: knob(toggle)}, {control: switchControl, knob: knob(switchControl)}]) {
                     const k = c.knob;
                     const outlined = c.control.knobOutlined;
                     compare(outlined, white < Tokens.controlKnobMinContrast, what + ": outlined exactly where white holds under 3:1");
@@ -131,7 +136,7 @@ TestCase {
                     if (outlined) {
                         verify(k.border.width > 0, what + ": an outline is drawn");
                         verify(Qt.colorEqual(k.border.color, Appearance.colors.selectionText), what + ": in the mark colour");
-                    } else if (c.control !== slider) {
+                    } else {
                         compare(k.border.width, 0, what + ": no outline where white holds");
                     }
                 }
@@ -141,10 +146,10 @@ TestCase {
         Appearance.dark = true;
         for (const name of ["yellow", "green"]) {
             Appearance.accentSetting = name;
-            verify(toggle.knobOutlined && switchControl.knobOutlined && slider.knobOutlined, name);
+            verify(toggle.knobOutlined && switchControl.knobOutlined, name);
         }
         Appearance.accentSetting = "multicolor";
-        verify(!toggle.knobOutlined && !switchControl.knobOutlined && !slider.knobOutlined, "the Grassfield green holds white");
+        verify(!toggle.knobOutlined && !switchControl.knobOutlined, "the Grassfield green holds white");
     }
 
     function test_offHasNoOutline() {

@@ -2,6 +2,7 @@
 
 #include "applicationslogic.h"
 #include "navlogic.h"
+#include "placesymbols.h"
 #include "recents.h"
 #include "runmode.h"
 #include "taglogic.h"
@@ -18,7 +19,6 @@
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
-#include <QIcon>
 #include <QSocketNotifier>
 #include <QStandardPaths>
 
@@ -44,12 +44,6 @@ namespace
 bool devSession()
 {
     return grassfield::apps::runmode::dev();
-}
-
-QString symbolic(const QString &icon, const QString &fallback)
-{
-    const QString name = icon + QStringLiteral("-symbolic");
-    return QIcon::hasThemeIcon(name) ? name : fallback;
 }
 
 Solid::StorageDrive *driveOf(const Solid::Device &device)
@@ -383,7 +377,7 @@ void PlacesModel::setTrashEmpty(bool empty)
     emit trashEmptyChanged();
     for (int i = 0; i < m_places.size(); ++i) {
         if (m_places[i].kind == QLatin1String("trash")) {
-            m_places[i].iconName = empty ? QStringLiteral("user-trash-symbolic") : symbolic(QStringLiteral("user-trash-full"), QStringLiteral("user-trash-symbolic"));
+            m_places[i].iconName = PlaceSymbols::trash(empty);
             emit dataChanged(index(i), index(i), {IconNameRole});
         }
     }
@@ -425,22 +419,22 @@ void PlacesModel::relist()
     recents.section = QStringLiteral("recents");
     recents.name = tr("Recents");
     recents.url = Recents::locationUrl();
-    recents.iconName = symbolic(QStringLiteral("document-open-recent"), QStringLiteral("folder-symbolic"));
+    recents.iconName = PlaceSymbols::recents();
     recents.kind = QStringLiteral("recents");
     places.append(recents);
     struct Standard {
         QStandardPaths::StandardLocation location;
         QString name;
-        QString icon;
     };
+    // Each with Grassfield's own symbol (PlaceSymbols; UI audit of 2026-12-12, T3), never the installed icon theme's.
     const QList<Standard> standard = {
-        {QStandardPaths::HomeLocation, tr("Home"), QStringLiteral("user-home-symbolic")},
-        {QStandardPaths::DesktopLocation, tr("Desktop"), QStringLiteral("user-desktop-symbolic")},
-        {QStandardPaths::DocumentsLocation, tr("Documents"), QStringLiteral("folder-documents-symbolic")},
-        {QStandardPaths::DownloadLocation, tr("Downloads"), QStringLiteral("folder-download-symbolic")},
-        {QStandardPaths::PicturesLocation, tr("Pictures"), QStringLiteral("folder-pictures-symbolic")},
-        {QStandardPaths::MusicLocation, tr("Music"), QStringLiteral("folder-music-symbolic")},
-        {QStandardPaths::MoviesLocation, tr("Videos"), QStringLiteral("folder-videos-symbolic")},
+        {QStandardPaths::HomeLocation, tr("Home")},
+        {QStandardPaths::DesktopLocation, tr("Desktop")},
+        {QStandardPaths::DocumentsLocation, tr("Documents")},
+        {QStandardPaths::DownloadLocation, tr("Downloads")},
+        {QStandardPaths::PicturesLocation, tr("Pictures")},
+        {QStandardPaths::MusicLocation, tr("Music")},
+        {QStandardPaths::MoviesLocation, tr("Videos")},
     };
     for (const Standard &s : standard) {
         // Finder's Favorites: the Applications folder comes before Desktop, Documents and Downloads.
@@ -449,7 +443,7 @@ void PlacesModel::relist()
             apps.section = QStringLiteral("favorites");
             apps.name = tr("Applications");
             apps.url = ApplicationsLogic::locationUrl();
-            apps.iconName = symbolic(QStringLiteral("folder-applications"), symbolic(QStringLiteral("applications-all"), QStringLiteral("folder-symbolic")));
+            apps.iconName = PlaceSymbols::applications();
             apps.kind = QStringLiteral("applications");
             places.append(apps);
         }
@@ -468,7 +462,7 @@ void PlacesModel::relist()
         p.section = QStringLiteral("favorites");
         p.name = s.name;
         p.url = QUrl::fromLocalFile(path);
-        p.iconName = s.icon;
+        p.iconName = PlaceSymbols::forLocation(s.location);
         p.kind = QStringLiteral("folder");
         p.unavailable = kind == DiskProbe::kNotResponding;
         places.append(p);
@@ -484,7 +478,7 @@ void PlacesModel::relist()
         const QString path = url.isLocalFile() ? url.toLocalFile() : QString();
         p.name = path == QLatin1String("/") ? tr("Computer") : !url.fileName().isEmpty() ? url.fileName() : url.host().isEmpty() ? url.toDisplayString() : url.host();
         p.url = url;
-        p.iconName = url.isLocalFile() ? QStringLiteral("folder-symbolic") : symbolic(QStringLiteral("folder-remote"), QStringLiteral("folder-symbolic"));
+        p.iconName = PlaceSymbols::folder(url.isLocalFile());
         p.kind = QStringLiteral("pinned");
         const int kind = path.isEmpty() ? 2 : m_folderKinds.value(path, 2);
         p.unavailable = kind == 0 || kind == 1 || kind == DiskProbe::kNotResponding;
@@ -497,7 +491,7 @@ void PlacesModel::relist()
         p.section = QStringLiteral("favorites");
         p.name = search.name;
         p.url = search.url;
-        p.iconName = symbolic(QStringLiteral("folder-saved-search"), QStringLiteral("folder-symbolic"));
+        p.iconName = PlaceSymbols::savedSearch();
         p.kind = QStringLiteral("savedSearch");
         p.tag = search.file;
         places.append(p);
@@ -507,7 +501,7 @@ void PlacesModel::relist()
     computer.section = QStringLiteral("locations");
     computer.name = tr("Computer");
     computer.url = QUrl::fromLocalFile(QStringLiteral("/"));
-    computer.iconName = symbolic(QStringLiteral("drive-harddisk"), QStringLiteral("folder-symbolic"));
+    computer.iconName = PlaceSymbols::computer();
     computer.kind = QStringLiteral("volume");
     places.append(computer);
     places += devicePlaces();
@@ -517,7 +511,7 @@ void PlacesModel::relist()
         network.section = QStringLiteral("locations");
         network.name = tr("Network");
         network.url = QUrl(QStringLiteral("remote:/"));
-        network.iconName = symbolic(QStringLiteral("network-workgroup"), QStringLiteral("folder-remote-symbolic"));
+        network.iconName = PlaceSymbols::network();
         network.kind = QStringLiteral("network");
         places.append(network);
     }
@@ -527,7 +521,7 @@ void PlacesModel::relist()
         trash.section = QStringLiteral("locations");
         trash.name = tr("Trash");
         trash.url = QUrl(QStringLiteral("trash:/"));
-        trash.iconName = m_trashEmpty ? QStringLiteral("user-trash-symbolic") : symbolic(QStringLiteral("user-trash-full"), QStringLiteral("user-trash-symbolic"));
+        trash.iconName = PlaceSymbols::trash(m_trashEmpty);
         trash.kind = QStringLiteral("trash");
         places.append(trash);
     }
@@ -656,7 +650,7 @@ QList<PlacesModel::Place> PlacesModel::devicePlaces()
         p.udi = device.udi();
         p.mounted = access->isAccessible();
         p.url = p.mounted ? QUrl::fromLocalFile(access->filePath()) : QUrl();
-        p.iconName = symbolic(device.icon(), symbolic(QStringLiteral("drive-removable-media"), QStringLiteral("folder-symbolic")));
+        p.iconName = PlaceSymbols::forDevice(device.icon());
         p.kind = QStringLiteral("volume");
         p.ejectable = p.mounted && drive && (drive->isRemovable() || drive->isHotpluggable());
         out.append(p);
@@ -674,7 +668,7 @@ QList<PlacesModel::Place> PlacesModel::devicePlaces()
         p.udi = volume.path;
         p.mounted = !volume.mountPoint.isEmpty();
         p.url = p.mounted ? QUrl::fromLocalFile(volume.mountPoint) : QUrl();
-        p.iconName = symbolic(volume.icon, symbolic(QStringLiteral("drive-removable-media"), QStringLiteral("folder-symbolic")));
+        p.iconName = PlaceSymbols::forDevice(volume.icon);
         p.kind = QStringLiteral("volume");
         p.udisks = true;
         out.append(p);

@@ -84,6 +84,7 @@ SettingsRow {
         height: Math.max(slider.implicitHeight, root.lowGlyphSize, root.highGlyphSize)
 
         Icon {
+            followsText: false
             name: root.lowGlyph
             size: root.lowGlyphSize
             color: Appearance.windowSecondary
@@ -111,6 +112,7 @@ SettingsRow {
         }
 
         Icon {
+            followsText: false
             name: root.highGlyph
             size: root.highGlyphSize
             color: Appearance.windowSecondary

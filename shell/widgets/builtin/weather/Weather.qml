@@ -157,6 +157,7 @@ WidgetBase {
             height: Math.max(glyph.height, word.height)
 
             Icon {
+                followsText: false
                 id: glyph
                 objectName: "weatherGlyph"
                 name: root.now.symbol
@@ -177,6 +178,8 @@ WidgetBase {
                 size: Tokens.typographyHeadlineSize
                 font.weight: Tokens.typographyTitleWeight
                 wrapMode: Text.WordWrap
+                lineHeightMode: Text.FixedHeight
+                lineHeight: Tokens.typographyBodyLineHeight
                 maximumLineCount: 2
             }
         }
@@ -217,6 +220,7 @@ WidgetBase {
                 spacing: Tokens.spacingXs
 
                 Icon {
+                    followsText: false
                     id: arrow
                     anchors.verticalCenter: placeLabel.verticalCenter
                     visible: WeatherSampler.byIp
@@ -242,7 +246,7 @@ WidgetBase {
             x: Math.round(root.padding + root.nowWidth + root.padding / 2)
             y: root.padding
             // One device pixel at every scale (UI audit 2026-11-05 U37).
-            width: 1 / Math.max(1, Screen.devicePixelRatio)
+            width: PixelGrid.hairline(PixelGrid.ratio(Window.window, Screen.devicePixelRatio))
             height: root.height - 2 * root.padding
             color: Appearance.withAlpha(Appearance.colors.separator, Appearance.separatorOpacity)
         }
@@ -279,6 +283,7 @@ WidgetBase {
                     }
 
                     Icon {
+                        followsText: false
                         id: slotGlyph
                         anchors.right: slotTemp.left
                         anchors.rightMargin: Tokens.spacingSm

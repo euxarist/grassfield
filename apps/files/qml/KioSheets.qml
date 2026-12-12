@@ -136,6 +136,8 @@ Item {
             width: parent ? parent.width : 0
             textFormat: Text.PlainText
             wrapMode: Text.Wrap
+            lineHeightMode: Text.FixedHeight
+            lineHeight: Tokens.typographyCaptionLineHeight
             text: {
                 if (!root.detailsShown || !root.request)
                     return "";

@@ -72,7 +72,7 @@ Column {
                 color: Appearance.colors.textSecondary
                 font.family: Appearance.fontFamily
                 font.pixelSize: Tokens.typographyCaptionSize
-                font.weight: Tokens.typographyMenuBoldWeight
+                font.weight: Tokens.typographyTitleWeight
                 Accessible.ignored: true
             }
         }
@@ -96,6 +96,8 @@ Column {
             font.family: Appearance.fontFamily
             font.pixelSize: Tokens.typographyCaptionSize
             wrapMode: Text.WrapAnywhere
+            lineHeightMode: Text.FixedHeight
+            lineHeight: Tokens.typographyCaptionLineHeight
             maximumLineCount: root.maximumLines
             Accessible.role: Accessible.StaticText
             Accessible.name: text

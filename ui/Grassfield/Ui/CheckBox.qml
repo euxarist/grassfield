@@ -14,11 +14,11 @@ T.CheckBox {
     readonly property bool accentFill: root.checkState !== Qt.Unchecked && root.keyLook
 
     // Whole pixels, so that the next control in a row stays on the pixel grid.
-    implicitWidth: Math.ceil(Math.max(implicitBackgroundWidth + leftInset + rightInset, implicitContentWidth + leftPadding + rightPadding))
+    implicitWidth: PixelGrid.snapUp(Math.max(implicitBackgroundWidth + leftInset + rightInset, implicitContentWidth + leftPadding + rightPadding), root.pixelRatio)
     implicitHeight: Math.max(Tokens.controlButtonHeight, implicitContentHeight + topPadding + bottomPadding)
     // Whole device pixels: the measured gap (5.5) would start the label between two pixels at scale 1 (it stays 5.5 at 2x).
-    readonly property real pixelRatio: Math.max(1, Screen.devicePixelRatio)
-    leftPadding: Math.round((Tokens.controlCheckBoxSize + Tokens.controlCheckBoxGap) * root.pixelRatio) / root.pixelRatio
+    property real pixelRatio: PixelGrid.ratio(Window.window, Screen.devicePixelRatio)
+    leftPadding: PixelGrid.snap(Tokens.controlCheckBoxSize + Tokens.controlCheckBoxGap, root.pixelRatio)
     hoverEnabled: true
     focusPolicy: Qt.StrongFocus
     Accessible.role: Accessible.CheckBox
@@ -39,16 +39,18 @@ T.CheckBox {
 
     indicator: Rectangle {
         x: 0
-        y: (root.height - height) / 2
-        width: Tokens.controlCheckBoxSize
-        height: Tokens.controlCheckBoxSize
+        y: PixelGrid.snap((root.height - height) / 2, root.pixelRatio)
+        width: PixelGrid.snap(Tokens.controlCheckBoxSize, root.pixelRatio)
+        height: PixelGrid.snap(Tokens.controlCheckBoxSize, root.pixelRatio)
         radius: Tokens.controlCheckRadius
         color: root.accentFill ? Appearance.colors.selection : Appearance.withAlpha(Appearance.colors.fill, Appearance.fillOpacity)
-        border.width: Appearance.increaseContrast || !root.accentFill ? Tokens.controlBorderWidth : 0
+        border.width: Appearance.increaseContrast || !root.accentFill ? PixelGrid.stroke(Tokens.controlBorderWidth, root.pixelRatio) : 0
         border.color: Appearance.withAlpha(Appearance.colors.materialBorder, Tokens.materialBorderOpacity)
         opacity: Appearance.dimsDisabled(root) ? Tokens.materialDisabledOpacity : 1
 
         Behavior on color {
+            // Not while the appearance changes: the control changes with its window, in one frame (UI audit of 2026-12-12, M1).
+            enabled: !Appearance.switching
             ColorAnimation {
                 duration: Appearance.duration(Tokens.motionFast)
                 easing.type: Easing.BezierSpline
@@ -64,9 +66,14 @@ T.CheckBox {
         }
 
         Icon {
-            anchors.centerIn: parent
+            followsText: false
+            // Whole device pixels with the parity of the box, so the mark centres on the grid (PixelGrid, ADR-0073).
+            readonly property int boxPixels: Math.round(parent.width * root.pixelRatio)
+            readonly property int markPixels: Math.round((parent.width - 2 * Tokens.controlCheckMarkInset) * root.pixelRatio)
+            x: (boxPixels - devicePixels) / 2 / root.pixelRatio
+            y: x
             name: root.checkState === Qt.PartiallyChecked ? "minimize-glyph" : "checkmark"
-            size: parent.width - 2 * Tokens.controlCheckMarkInset
+            size: (markPixels - (boxPixels - markPixels) % 2) / root.pixelRatio
             color: root.accentFill ? Appearance.colors.selectionText : Appearance.colors.text
             visible: root.checkState !== Qt.Unchecked
         }

@@ -513,9 +513,10 @@ Variants {
             // the field as far from the panel's foot as from its top.
             readonly property bool used: chipsShown || hasResults || notice || prompt
 
-            x: (win.width - width) / 2
+            // On the device grid (PixelGrid, ADR-0073; UI audit of 2026-12-12, P3: 169.56 px at 1080), as Apps rounds its panel.
+            x: PixelGrid.snap((win.width - width) / 2, PixelGrid.ratio(win, Screen.devicePixelRatio))
             // Where Apps opens (cahier des charges section 6.9): Search and Apps are one form.
-            y: win.height * Tokens.searchTopFraction
+            y: PixelGrid.snap(win.height * Tokens.searchTopFraction, PixelGrid.ratio(win, Screen.devicePixelRatio))
             width: Math.min(Tokens.searchWidth, win.width - 2 * Tokens.searchEdgeMargin)
             // The height the panel glides to (the Behavior below): its Mist is judged over the panel at rest, so a keystroke
             // that changes the row count does not measure the backdrop again on every frame of the glide (audit B-03).
@@ -668,7 +669,7 @@ Variants {
                 width: Math.max(Tokens.searchClipMoreSize, Tokens.searchClipMoreHit)
                 height: width
                 visible: more || field.text === ""
-                Accessible.role: Accessible.Button
+                Accessible.role: Accessible.Button  // button-ok: the field's end button, its focus the controller's zone
                 Accessible.name: more ? qsTr("More") : qsTr("Clipboard")
                 Accessible.focused: focused
                 Accessible.onPressAction: if (capsuleButton.visible)
@@ -682,6 +683,7 @@ Variants {
                 }
 
                 Icon {
+                    followsText: false
                     anchors.centerIn: parent
                     size: Tokens.searchClipMoreSize
                     name: capsuleButton.more ? "ellipsis-circle" : "clipboard"
@@ -689,6 +691,8 @@ Variants {
 
                     // The hover fades in and out (docs/design-system.md section 8).
                     Behavior on color {
+                        // Not while the appearance changes: the control changes with its window, in one frame (UI audit of 2026-12-12, M1).
+                        enabled: !Appearance.switching
                         ColorAnimation {
                             duration: Appearance.duration(Tokens.motionFast)
                             easing.type: Easing.BezierSpline
@@ -773,6 +777,8 @@ Variants {
                 // The Clipboard view's notices may take two lines; Search's own notice keeps one.
                 maximumLineCount: win.clipView ? 2 : 1
                 wrapMode: win.clipView ? Text.WordWrap : Text.NoWrap
+                lineHeightMode: Text.FixedHeight
+                lineHeight: Tokens.typographyTitleLineHeight
                 textFormat: Text.PlainText
                 text: win.clipView ? panel.clipStatus : qsTr("No Results for “%1”").arg(root.controller.query.trim())
                 color: Appearance.colors.textSecondary
@@ -802,6 +808,8 @@ Variants {
                     text: qsTr("Allow results from the clipboard in Search?")
                     textFormat: Text.PlainText
                     wrapMode: Text.WordWrap
+                    lineHeightMode: Text.FixedHeight
+                    lineHeight: Tokens.typographyTitleLineHeight
                     color: Appearance.colors.text
                     font.family: Appearance.fontFamily
                     font.pixelSize: Tokens.typographyTitleSize
@@ -813,6 +821,8 @@ Variants {
                     text: qsTr("Personal and sensitive information may appear in the results. You can change this at any time in Search settings.")
                     textFormat: Text.PlainText
                     wrapMode: Text.WordWrap
+                    lineHeightMode: Text.FixedHeight
+                    lineHeight: Tokens.typographyBodyLineHeight
                     color: Appearance.colors.textSecondary
                     font.family: Appearance.fontFamily
                     font.pixelSize: Tokens.typographyBodySize
@@ -983,6 +993,7 @@ Variants {
                             }
 
                             Icon {
+                                followsText: false
                                 anchors.centerIn: parent
                                 visible: row.info.glyph !== undefined
                                 size: Tokens.searchRowIconSize * Tokens.searchGlyphScale
@@ -1026,7 +1037,7 @@ Variants {
                                     anchors.margins: Tokens.searchClipPageInset
                                     text: row.entry !== null ? row.entry.excerpt : ""
                                     textFormat: Text.PlainText
-                                    wrapMode: Text.WrapAnywhere
+                                    wrapMode: Text.WrapAnywhere // line-height-ok: a texture of tiny text standing for the page (search.clipPageTextSize), not lines to read
                                     elide: Text.ElideRight
                                     color: Appearance.colors.textSecondary
                                     font.family: Appearance.fontFamily
@@ -1058,6 +1069,7 @@ Variants {
                             }
 
                             Icon {
+                                followsText: false
                                 anchors.centerIn: parent
                                 visible: row.entry !== null && (row.entry.kind === "files" || (row.entry.kind === "image" && row.entry.thumbnail === ""))
                                 size: Tokens.searchRowIconSize * Tokens.searchGlyphScale
@@ -1143,7 +1155,9 @@ Variants {
                             Repeater {
                                 model: ["pin", "copy"]
 
-                                Rectangle {
+                                // Pin and Copy: the shared compact icon button, round (UI audit of 2026-12-12, K3 and K14: 26 px discs
+                                // of their own). The keyboard reaches them through the row (the controller), never by Tab.
+                                ToolButton {
                                     id: clipButton
 
                                     required property string modelData
@@ -1154,28 +1168,20 @@ Variants {
                                     // A pinned row shows its pin even when neither selected nor hovered.
                                     readonly property bool shown: row.buttons || (pin && pinned)
 
-                                    width: Tokens.searchClipButtonSize
-                                    height: Tokens.searchClipButtonSize
-                                    radius: width / 2
-                                    // The disc and its glyph fade in and out with the hover and the selection (docs/design-system.md
+                                    compact: true
+                                    capsule: true
+                                    dimsWithWindow: false
+                                    focusPolicy: Qt.NoFocus
+                                    enabled: clipButton.shown
+                                    // The button and its glyph fade in and out with the hover and the selection (docs/design-system.md
                                     // section 8); a press acts at once.
                                     opacity: shown ? 1 : 0
-                                    color: row.buttons ? Appearance.buttonFill : "transparent"
-                                    Accessible.role: Accessible.Button
-                                    Accessible.name: pin ? (pinned ? qsTr("Unpin") : qsTr("Pin")) : qsTr("Copy")
-                                    Accessible.onPressAction: if (clipButton.shown)
-                                        clipButton.press()
+                                    iconName: pin ? (pinned ? "pin-fill" : "pin") : "copy"
+                                    accessibleName: pin ? (pinned ? qsTr("Unpin") : qsTr("Pin")) : qsTr("Copy")
+                                    onClicked: clipButton.press()
 
                                     Behavior on opacity {
                                         NumberAnimation {
-                                            duration: Appearance.duration(Tokens.motionFast)
-                                            easing.type: Easing.BezierSpline
-                                            easing.bezierCurve: Appearance.curve
-                                        }
-                                    }
-
-                                    Behavior on color {
-                                        ColorAnimation {
                                             duration: Appearance.duration(Tokens.motionFast)
                                             easing.type: Easing.BezierSpline
                                             easing.bezierCurve: Appearance.curve
@@ -1187,20 +1193,6 @@ Variants {
                                             root.controller.clipTogglePin(row.info);
                                         else
                                             root.controller.clipCopy(row.info);
-                                    }
-
-                                    Icon {
-                                        anchors.centerIn: parent
-                                        size: Tokens.searchClipButtonGlyph
-                                        name: clipButton.pin ? (clipButton.pinned ? "pin-fill" : "pin") : "copy"
-                                        color: Appearance.colors.text
-                                    }
-
-                                    MouseArea {
-                                        anchors.fill: parent
-                                        enabled: clipButton.shown
-                                        acceptedButtons: Qt.LeftButton
-                                        onClicked: clipButton.press()
                                     }
                                 }
                             }
@@ -1223,6 +1215,8 @@ Variants {
                 textFormat: Text.PlainText
                 text: root.controller.clipNotice
                 wrapMode: Text.Wrap
+                lineHeightMode: Text.FixedHeight
+                lineHeight: Tokens.typographyCalloutLineHeight
                 maximumLineCount: 2
                 // Said in the dev status so that the nested test proves the whole notice shows. Only the screen Search is shown on
                 // writes it (a hidden panel of another screen lays the text out at a stale width).
@@ -1325,6 +1319,8 @@ Variants {
                 horizontalAlignment: Text.AlignHCenter
                 verticalAlignment: Text.AlignVCenter
                 wrapMode: Text.WordWrap
+                lineHeightMode: Text.FixedHeight
+                lineHeight: Tokens.typographyBodyLineHeight
                 textFormat: Text.PlainText
                 text: qsTr("No Preview")
                 color: Appearance.colors.textSecondary
@@ -1351,6 +1347,8 @@ Variants {
                     text: root.controller.clipPreviewText
                     textFormat: Text.PlainText
                     wrapMode: Text.WrapAtWordBoundaryOrAnywhere
+                    lineHeightMode: Text.FixedHeight
+                    lineHeight: Tokens.typographyBodyLineHeight
                     color: Appearance.colors.text
                     font.family: Appearance.fontFamily
                     font.pixelSize: Tokens.searchClipPreviewTextSize
@@ -1411,9 +1409,9 @@ Variants {
 
             z: 901
             // Whole device pixels (the panel is on the 1.25 grid like its width: an 11 px gap is 13.75 device px)
-            readonly property real dpr: Math.max(1, win.devicePixelRatio)
-            x: Math.round(placed.x * dpr) / dpr
-            y: Math.round(placed.y * dpr) / dpr
+            readonly property real dpr: PixelGrid.ratio(win, Screen.devicePixelRatio)
+            x: PixelGrid.snap(placed.x, dpr)
+            y: PixelGrid.snap(placed.y, dpr)
             width: (item as Item)?.width ?? 0
             height: (item as Item)?.height ?? 0
             active: win.actionsPlaced

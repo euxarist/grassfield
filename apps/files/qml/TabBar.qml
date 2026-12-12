@@ -13,7 +13,10 @@ Item {
     id: root
     // A rule or frame: one point (apps.borderWidth, ADR-0039 D5) in whole device pixels, 1 px at 1.25 where 1 pt drew a soft
     // 1.25 px (UI audit 2026-11-05 U37); 1 px at 1x and 2 px at 2x as before.
-    readonly property real hairline: Math.max(1, Math.round(Tokens.appsBorderWidth * Screen.devicePixelRatio)) / Math.max(1, Screen.devicePixelRatio)
+    // The window's device pixels per logical pixel, and the app border as whole device pixels (PixelGrid, ADR-0073; the screen's
+    // ratio is 2 on a 1.25 output, UI audit of 2026-12-12, C2).
+    property real pixelRatio: PixelGrid.ratio(Window.window, Screen.devicePixelRatio)
+    readonly property real hairline: PixelGrid.stroke(Tokens.appsBorderWidth, pixelRatio)
 
     // BrowserWindow.qml.
     required property var win
@@ -226,6 +229,13 @@ Item {
                         spring.stop();
                         root.dropFiles(drop, tabItem.modelData);
                     }
+
+                    // The tab's pill wears the one drop ring while files are over it (DropRing, docs/design-system.md 12.19).
+                    DropRing {
+                        anchors.margins: Tokens.filesTabPillInset
+                        active: fileDrop.containsDrag
+                        shapeRadius: height / 2
+                    }
                 }
 
                 Timer {
@@ -234,12 +244,25 @@ Item {
                     onTriggered: root.win.selectTab(tabItem.index)
                 }
 
+                // The spring delay running: the horizon line fills along the bottom of the tab until it comes to the front
+                // (owner decision Q-53; docs/design-system.md section 12.19); a still line under Reduce Motion.
+                HorizonProgress {
+                    objectName: "springLine"
+                    x: Tokens.filesTabPillInset + Tokens.spacingSm
+                    y: parent.height - height - Tokens.horizonThickness
+                    width: parent.width - 2 * (Tokens.filesTabPillInset + Tokens.spacingSm)
+                    waitDuration: spring.interval
+                    waiting: spring.running
+                    visible: waiting
+                }
+
                 ToolButton {
                     visible: tabHover.hovered && root.dragFrom < 0
                     anchors.left: parent.left
                     anchors.leftMargin: Tokens.filesTabPillInset + Tokens.spacingXs
                     anchors.verticalCenter: parent.verticalCenter
-                    buttonSize: Tokens.filesTabCloseSize
+                    // The compact icon button: a 24 target in the 28 tab (UI audit of 2026-12-12, K14; R-5.4.3: it was 16).
+                    compact: true
                     capsule: true
                     iconName: "close-glyph"
                     tint: Appearance.windowSecondary
@@ -279,6 +302,7 @@ Item {
     }
 
     // A dragged tab over this bar: the slot it would take opens; dropped, it moves here (Main.qml dropTab).
+    // drop-ring-exempt: an insertion, not a target: the slot that opens between the tabs is the sign
     DropArea {
         anchors.fill: parent
         keys: [TabsLogic.tabMimeType]

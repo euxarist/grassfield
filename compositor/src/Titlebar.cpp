@@ -14,6 +14,7 @@
 #include "core/Protocol.hpp"
 #include "core/Theme.hpp"
 #include "core/Tiling.hpp"
+#include "core/WindowRim.hpp"
 
 #include <hyprland/src/config/ConfigValue.hpp>
 #include <hyprland/src/config/shared/actions/ConfigActions.hpp>
@@ -1110,9 +1111,11 @@ void CGrassfieldTitlebar::drawBar(const PHLMONITOR& monitor, const PHLWINDOW& w,
     CBox clipBox = bar;
     addRect(bgBox.scale(scale).round(), bgColor, roundPx, power, clipBox.scale(scale).round());
 
-    // The hairline under the bar, the apps' toolbar rule: the bar is the window's own colour (ADR-0039 Q8, step 21).
-    CBox rule{bar.x, bar.y + bar.h - theme::kTitlebarRuleWidth, bar.w, theme::kTitlebarRuleWidth};
-    addRect(rule.scale(scale).round(), toColor(palette.rule, alpha), 0, power);
+    // The hairline under the bar, the apps' toolbar rule: the bar is the window's own colour (ADR-0039 Q8, step 21). One thickness
+    // wherever the window is (gf::rim::bottomLine: whole device pixels on the bar's snapped bottom edge; P7).
+    const auto ruleBox = gf::rim::bottomLine(gf::rim::Box{.x = bar.x, .y = bar.y, .w = bar.w, .h = bar.h}, theme::tokens::kTitlebarRuleWidth, scale);
+    if (ruleBox.h > 0)
+        addRect(CBox{ruleBox.x, ruleBox.y, ruleBox.w, ruleBox.h}, toColor(palette.rule, alpha), 0, power);
 
     const bool active = Desktop::focusState() && Desktop::focusState()->window() == w;
     const bool fixed  = gf::tiler::fixedSize(w);

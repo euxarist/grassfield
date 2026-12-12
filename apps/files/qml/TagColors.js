@@ -7,6 +7,19 @@ function list(tokens) {
             tokens.filesTagPurple, tokens.filesTagGray];
 }
 
+// Each tag's edge, in the same order: its colour darkened to 3:1 against the window (files.tag*Edge, tokens; UI audit of
+// 2026-12-12, T12: no colour computed in QML).
+function edges(tokens) {
+    return [tokens.filesTagRedEdge, tokens.filesTagOrangeEdge, tokens.filesTagYellowEdge, tokens.filesTagGreenEdge, tokens.filesTagBlueEdge,
+            tokens.filesTagPurpleEdge, tokens.filesTagGrayEdge];
+}
+
+// The edge of palette index `index`, "" when out of range.
+function edgeAt(tokens, index) {
+    const colors = edges(tokens);
+    return index >= 0 && index < colors.length ? colors[index] : "";
+}
+
 // Colour of palette index `index`, "" when out of range.
 function at(tokens, index) {
     const colors = list(tokens);

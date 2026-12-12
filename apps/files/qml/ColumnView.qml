@@ -11,7 +11,10 @@ FocusScope {
     id: root
     // A rule or frame: one point (apps.borderWidth, ADR-0039 D5) in whole device pixels, 1 px at 1.25 where 1 pt drew a soft
     // 1.25 px (UI audit 2026-11-05 U37); 1 px at 1x and 2 px at 2x as before.
-    readonly property real hairline: Math.max(1, Math.round(Tokens.appsBorderWidth * Screen.devicePixelRatio)) / Math.max(1, Screen.devicePixelRatio)
+    // The window's device pixels per logical pixel, and the app border as whole device pixels (PixelGrid, ADR-0073; the screen's
+    // ratio is 2 on a 1.25 output, UI audit of 2026-12-12, C2).
+    property real pixelRatio: PixelGrid.ratio(Window.window, Screen.devicePixelRatio)
+    readonly property real hairline: PixelGrid.stroke(Tokens.appsBorderWidth, pixelRatio)
 
     required property var tab
 
@@ -424,7 +427,10 @@ FocusScope {
                 required property var tagColors
 
                 readonly property bool renaming: root.tab.isRenaming(col.model, entry.url)
-                readonly property bool emphasized: entry.selected && col.active && lv.activeFocus
+                // The one selection rule (docs/design-system.md section 12.9, SidebarRow; UI audit of 2026-12-12, K1): the accent in
+                // the column the keyboard works in while the window is key; the path's folders in the other columns, and every
+                // selection of a window in the background, the inactive selection.
+                readonly property bool emphasized: entry.selected && col.active && Appearance.looksKey(entry.Window.window, entry.Window.active)
 
                 // Reused (reuseItems): in the pool a row is hidden but kept; a rename it showed is canceled (a field taken out
                 // of the view cancels, RenameField) and a click's pending collapse is dropped. Taken again, its required
@@ -450,7 +456,7 @@ FocusScope {
                     anchors.rightMargin: Tokens.spacingXs
                     radius: Tokens.radiusControl
                     visible: entry.selected
-                    color: entry.emphasized ? Appearance.colors.selection : Appearance.unemphasizedSelection
+                    color: entry.emphasized ? Appearance.colors.selection : Appearance.colors.inactiveSelection
                 }
 
                 // A folder under a drag: the one drop target (design-system 12.19).
@@ -460,6 +466,17 @@ FocusScope {
                         active: entryDrop.containsDrag
                         shapeRadius: Tokens.radiusControl
                     }
+                }
+
+                // The spring delay running: the horizon line fills along the bottom of the entry until the folder opens (owner
+                // decision Q-53; docs/design-system.md section 12.19); a still line under Reduce Motion.
+                HorizonProgress {
+                    objectName: "springLine"
+                    x: entryPlate.x + entryPlate.radius
+                    y: entryPlate.y + entryPlate.height - height - Tokens.horizonThickness
+                    width: entryPlate.width - 2 * entryPlate.radius
+                    waiting: root.tab.springWaiting === true && String(root.tab.springTarget) === String(entry.url)
+                    visible: waiting
                 }
 
                 FileIcon {
@@ -651,25 +668,11 @@ FocusScope {
                 onTriggered: colLoading.delayed = true
             }
 
-            Column {
-                anchors.centerIn: parent
-                spacing: Tokens.spacingSm
-
-                Spinner {
-                    anchors.horizontalCenter: parent.horizontalCenter
-                    running: colLoading.visible
-                }
-
-                Text {
-                    textFormat: Text.PlainText
-                    anchors.horizontalCenter: parent.horizontalCenter
-                    text: col.model && col.model.isSearch ? qsTr("Searching…") : qsTr("Loading…")
-                    color: Appearance.windowSecondary
-                    font.family: Appearance.fontFamily
-                    font.pixelSize: Tokens.typographyCaptionSize
-                    Accessible.role: Accessible.StaticText
-                    Accessible.name: text
-                }
+            // The shared StateMessage, busy (UI audit of 2026-12-12, K8).
+            StateMessage {
+                anchors.fill: parent
+                busy: colLoading.visible
+                text: col.model && col.model.isSearch ? qsTr("Searching…") : qsTr("Loading…")
             }
         }
 

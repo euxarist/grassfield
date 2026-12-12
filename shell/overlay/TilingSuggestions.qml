@@ -106,13 +106,12 @@ FocusScope {
         event.accepted = true;
     }
 
-    // A popover of window thumbnails: the panel class with a popover's shadow (docs/design-system.md sections 4.3 and 7; the
-    // overlay blurs a popup at the menu radius).
-    Material {
+    // A popover of window thumbnails: the one popover (Grassfield.Ui's Popover, docs/design-system.md section 12.10; UI audit of
+    // 2026-12-12, K6), the panel Mist at the menu's elevation and the floating corner, which the Overlay's blur takes
+    // (PopupKinds.blurCorner). No tail: it stands in the middle of the zone it offers to fill, not under what opened it.
+    Popover {
+        objectName: "tilingSuggestPopover"
         anchors.fill: parent
-        mistClass: "panel"
-        elevation: "menu"
-        radius: Tokens.radiusMenu
     }
 
     Grid {

@@ -29,9 +29,9 @@ Window {
 
     // Set when the changes are given up (Don't Save): the window then closes without asking.
     property bool discarding: false
-    // Device pixels per point of the capture (its own scale when the file says, else this window's screen): what a width or a size
+    // Device pixels per point of the capture (its own scale when the file says, else this window's ratio, PixelGrid): what a width or a size
     // in points is, in the picture's pixels.
-    readonly property real unit: editorWin.backend.captureScale > 0 ? editorWin.backend.captureScale : editorWin.screen.devicePixelRatio
+    readonly property real unit: editorWin.backend.captureScale > 0 ? editorWin.backend.captureScale : PixelGrid.ratio(editorWin, editorWin.screen.devicePixelRatio)
     // A text is being typed: the letters, Delete, the arrows and the undo keys are the text's.
     readonly property bool typing: editorWin.backend.textEditing
     readonly property real toolbarMin: Math.max(toolbar.contentStart, Tokens.windowItemsInset) + editorWin.toolbarRest + toolbar.contentEnd - Tokens.windowItemsInset
@@ -610,6 +610,8 @@ Window {
             anchors.centerIn: parent
             width: parent.width - 2 * Tokens.spacingLg
             wrapMode: Text.Wrap
+            lineHeightMode: Text.FixedHeight
+            lineHeight: Tokens.typographyBodyLineHeight
             horizontalAlignment: Text.AlignHCenter
             textFormat: Text.PlainText
             text: editorWin.failureSentence(editorWin.backend.lastError)

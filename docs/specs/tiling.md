@@ -297,7 +297,8 @@ the top (M04, Overview) and a Desktop change on a held edge (M05, Desktops); res
   long (the long press: `CHoverDwell::hold`, whose release then zooms nothing, `openedByHold`), makes the plugin post
   `tile-hover` (enter) with the window and the button's rectangle; leaving the button posts leave. A press released sooner
   is a click: it zooms, and the button waits until the pointer has left it. The shell opens the popover (popup kind `tiling` of `qs.overlay`) below the light, without a tail (owner's
-  captures gs-068-161, gs-069-175), shifted sideways or placed above when the output has no room. It closes on Esc, a
+  captures gs-068-161, gs-069-175), shifted sideways or placed above when the output has no room; it sprouts from the zoom
+  button (owner decision Q-54: the payload's `source` is the button's rectangle, `docs/specs/menubar.md` 2e). It closes on Esc, a
   click outside, an action, the window closing or losing its tile eligibility, a capabilities change without the
   feature, and when the pointer has been outside both the light and the popover for `tiling.hoverDelay`.
   Step 3 as built: core `CHoverDwell` (the light under the pointer, its delay, a press ends a hover until the pointer left
@@ -668,6 +669,8 @@ the top (M04, Overview) and a Desktop change on a held edge (M05, Desktops); res
   `SessionState.refuses` first, and the plugin's `split` and `unsplit` refuse while locked (no Desktop made or shown);
   `Compositor.tile` and `Compositor.fillAlone` refuse first too, and services/TilingSuggest sends no fill while locked
   (integrator review of c7a6b6e, MAJOR 2).
+
+**Components (UI audit of 2026-12-12, K6).** The tiling suggestions (TL28) are drawn on the one `Popover` without a tail (centred in the zone); the Overlay's blur takes its corner (`PopupKinds.blurCorner("tilingSuggest")`, radius.popover).
 
 ## Appearance (F1 strict, ADR-0024)
 - Targets: geometry within ±1 pt of the owner's captures, tints within ±0.1, contrast A2, motion by tokens. Tokens only;

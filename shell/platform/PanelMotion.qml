@@ -43,8 +43,10 @@ QtObject {
     readonly property bool present: shown || leaving
     // Pointer and keys reach the panel only while it is open: never while it leaves.
     readonly property bool interactive: shown
-    // The blur follows a sliding panel to its edge; a fading panel's blur goes as the fade starts, so it never outlives the Mist.
-    readonly property bool blurred: shown || (leaving && slides)
+    // The blur follows a sliding panel to its edge (its Mist is whole all the way). A fading panel has its blur while its tint is
+    // at least material.blurThreshold of its alpha, in and out (owner decision Q-47; UI audit of 2026-12-12, C3): the compositor
+    // cannot vary a blur, so the switch falls in mid-fade, never at the first frame of the way in or the first of the way out.
+    readonly property bool blurred: slides ? present : present && Appearance.blurShown(root.opacity)
 
     // The exit has ended (the panel is gone).
     signal finished

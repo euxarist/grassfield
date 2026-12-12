@@ -76,11 +76,12 @@ Sheet {
                         Accessible.name: label.text
                         Accessible.selected: entry.isChosen
 
-                        Rectangle {
+                        // The one row rule (SidebarRow, docs/design-system.md section 12.9; UI audit of 2026-12-12, K1): the
+                        // accent while the window is key, the inactive selection while it is not.
+                        SidebarRow {
+                            id: plate
                             anchors.fill: parent
-                            visible: entry.isChosen
-                            radius: Tokens.radiusHighlight
-                            color: Appearance.colors.selection
+                            selected: entry.isChosen
                         }
 
                         ElidedText {
@@ -90,7 +91,7 @@ Sheet {
                             width: parent.width - 2 * Tokens.settingsRowInset
                             anchors.verticalCenter: parent.verticalCenter
                             text: entry.modelData.name.replace(/_+/g, " ")
-                            color: entry.isChosen ? Appearance.colors.selectionText : Appearance.colors.text
+                            color: plate.textColor
                             font.family: Appearance.fontFamily
                             font.pixelSize: Tokens.typographyBodySize
                         }
@@ -105,24 +106,12 @@ Sheet {
                         }
                     }
 
-                    Row {
-                        anchors.centerIn: parent
+                    // The shared StateMessage, busy while the network is searched (UI audit of 2026-12-12, K8).
+                    StateMessage {
+                        anchors.fill: parent
                         visible: list.count === 0
-                        spacing: Tokens.spacingSm
-
-                        Spinner {
-                            visible: !root.answered
-                            anchors.verticalCenter: parent.verticalCenter
-                        }
-
-                        Text {
-                            textFormat: Text.PlainText
-                            anchors.verticalCenter: parent.verticalCenter
-                            text: root.answered ? qsTr("No printers were found on your network.") : qsTr("Looking for printers…")
-                            color: Appearance.windowSecondary
-                            font.family: Appearance.fontFamily
-                            font.pixelSize: Tokens.typographyBodySize
-                        }
+                        busy: !root.answered
+                        text: root.answered ? qsTr("No printers were found on your network.") : qsTr("Looking for printers…")
                     }
                 }
             }

@@ -18,6 +18,10 @@ Item {
     property bool defaultOnTop: true
     readonly property real gap: Tokens.controlAlertButtonGap
     readonly property bool stacked: priv.stacked
+    // The window's device pixels per logical pixel (PixelGrid, ADR-0073): each capsule starts and ends on a device pixel edge, so
+    // two capsules sharing a row may differ by one device pixel rather than both stand on half pixels (UI audit of 2026-12-12, P9).
+    property real pixelRatio: PixelGrid.ratio(Window.window, Screen.devicePixelRatio)
+    onPixelRatioChanged: root.relayout()
 
     implicitHeight: priv.rowHeight
     height: implicitHeight
@@ -75,20 +79,21 @@ Item {
             let y = 0;
             for (const kid of order) {
                 kid.x = 0;
-                kid.y = y;
+                kid.y = PixelGrid.snap(y, root.pixelRatio);
                 kid.width = room;
                 y += kid.implicitHeight + root.gap;
             }
             priv.stacked = true;
-            priv.rowHeight = y - root.gap;
+            priv.rowHeight = PixelGrid.snapUp(y - root.gap, root.pixelRatio);
             return;
         }
         const each = count === 1 ? room : count > 0 ? Math.max(widest, (room - (count - 1) * root.gap) / count) : 0;
         let x = 0;
         for (const kid of shown) {
-            kid.x = x;
+            const left = PixelGrid.snap(x, root.pixelRatio);
+            kid.x = left;
             kid.y = 0;
-            kid.width = each;
+            kid.width = PixelGrid.snap(x + each, root.pixelRatio) - left;
             x += each + root.gap;
         }
         priv.stacked = false;

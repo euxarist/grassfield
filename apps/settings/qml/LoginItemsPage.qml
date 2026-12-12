@@ -123,7 +123,7 @@ SettingsPage {
         captionDetail: qsTr("These items open automatically when you log in.")
         footnote: root.writeError !== "" ? qsTr("The change could not be saved: %1.").arg(root.writeError) : ""
 
-        // The list is one focus stop: Up and Down move the selection, Delete removes it.
+        // The list is one focus stop: Up and Down move the selection, typing selects by name, Delete removes it.
         FocusScope {
             id: list
             width: parent.width
@@ -132,9 +132,19 @@ SettingsPage {
             Accessible.role: Accessible.List
             Accessible.name: qsTr("Open at Login")
 
+            // Type to select (TypeAhead): the first letters of an item's name select it.
+            property var typeState: null
+
             Keys.onPressed: event => {
                 const i = root.items.findIndex(it => it.file === root.selectedFile);
-                if (event.key === Qt.Key_Down || event.key === Qt.Key_Up) {
+                const chord = (event.modifiers & (Qt.ControlModifier | Qt.AltModifier | Qt.MetaModifier)) !== 0;
+                const typed = TypeAhead.key(typeState, event.text, chord, root.items.map(it => it.name), i, Date.now(), Tokens.controlTypeAheadResetMs);
+                typeState = typed;
+                if (typed.taken) {
+                    if (typed.index >= 0)
+                        root.selectedFile = root.items[typed.index].file;
+                    event.accepted = true;
+                } else if (event.key === Qt.Key_Down || event.key === Qt.Key_Up) {
                     if (root.items.length > 0)
                         root.selectedFile = root.items[Math.max(0, Math.min(root.items.length - 1, i < 0 ? 0 : i + (event.key === Qt.Key_Down ? 1 : -1)))].file;
                     event.accepted = true;

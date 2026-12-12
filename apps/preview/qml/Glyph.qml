@@ -5,6 +5,7 @@ import Grassfield.Ui
 // R-4.9.2, 1.31 pt at the toolbar size, round caps and joins; tests/ci/icon_strokes.py), recoloured by the shared Icon.
 // `kind` is the file name in icons/.
 Icon {
+    followsText: false
     property string kind: "info"
 
     name: kind

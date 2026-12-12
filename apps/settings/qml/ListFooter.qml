@@ -8,6 +8,9 @@ import Grassfield.Ui
 Item {
     id: root
 
+
+    // The window's device pixels per logical pixel (PixelGrid, ADR-0073).
+    property real pixelRatio: PixelGrid.ratio(Window.window, Screen.devicePixelRatio)
     property bool canAdd: true
     property bool canRemove: false
     property string addName: ""
@@ -19,8 +22,9 @@ Item {
     width: parent ? parent.width : implicitWidth
     implicitHeight: Tokens.settingsFooterHeight
 
-    // The fill (opaque, so the two shapes do not add up), its top corners square, its bottom ones the group's.
-    readonly property color fill: Qt.tint(Appearance.colors.groupFill, Appearance.withAlpha(Appearance.colors.text, Tokens.settingsFooterFillOpacity))
+    // The fill (opaque, so the two shapes do not add up; colors.listFooterFill, a token), its top corners square, its bottom
+    // ones the group's.
+    readonly property color fill: Appearance.colors.listFooterFill
     Rectangle {
         anchors.fill: parent
         radius: Tokens.radiusGroup
@@ -33,7 +37,7 @@ Item {
     }
     Rectangle {
         width: parent.width
-        height: Tokens.appsBorderWidth
+        height: PixelGrid.stroke(Tokens.appsBorderWidth, root.pixelRatio)
         color: Appearance.withAlpha(Appearance.colors.separator, Appearance.separatorOpacity)
     }
 
@@ -53,8 +57,8 @@ Item {
                 ToolButton {
                     width: Tokens.settingsFooterButtonWidth
                     height: parent.height
-                    buttonSize: Tokens.settingsFooterButtonWidth
-                    glyphSize: Tokens.settingsFooterGlyphSize
+                    // The compact icon button (UI audit of 2026-12-12, K14).
+                    compact: true
                     iconName: cell.modelData.add ? "plus" : "minus"
                     tint: Appearance.windowSecondary
                     enabled: cell.modelData.add ? root.canAdd : root.canRemove
@@ -64,7 +68,7 @@ Item {
                 Rectangle {
                     x: Tokens.settingsFooterButtonWidth
                     anchors.verticalCenter: parent.verticalCenter
-                    width: Tokens.appsBorderWidth
+                    width: PixelGrid.stroke(Tokens.appsBorderWidth, root.pixelRatio)
                     height: parent.height - 2 * Tokens.spacingXs
                     color: Appearance.withAlpha(Appearance.colors.separator, Appearance.separatorOpacity)
                 }

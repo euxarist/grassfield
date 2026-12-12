@@ -152,6 +152,22 @@ function visibleRows(height, cellH) {
     return Math.max(1, Math.floor(height / cellH));
 }
 
+// The grid's pages, as the panel's pager shows them (owner decision Q-53: dashes whose length marks the current page): a page is
+// a screenful of rows, the step of PageUp and PageDown. `scrolledRows` is how many rows lie above the view; `atEnd` is true when
+// the view rests at the end of the list (the last page is current there, even a short one). {count, current}.
+function pages(n, cols, pageRows, scrolledRows, atEnd) {
+    const rows = n > 0 && cols > 0 ? Math.ceil(n / cols) : 0;
+    const per = Math.max(1, pageRows);
+    const count = Math.max(1, Math.ceil(rows / per));
+    const current = atEnd ? count - 1 : Math.round(Math.max(0, scrolledRows) / per);
+    return {count: count, current: Math.max(0, Math.min(count - 1, current))};
+}
+
+// The first row of page `page` (pages above), for the pager's click.
+function pageFirstRow(page, pageRows) {
+    return Math.max(0, page) * Math.max(1, pageRows);
+}
+
 // Keyboard selection in the grid (reading order, no pages). Left/Right walk the order, Up/Down move by a
 // row and stay put at the first/last row (the caller then moves the focus to the chips, or ignores it),
 // PageUp/PageDown move by `pageRows` rows, Home/End jump. Returns the new index.

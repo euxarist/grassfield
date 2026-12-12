@@ -21,9 +21,9 @@ automatic, D1b is a blind test with people, D1c is the legal review.
 
 ## D1b: blind test
 
-The thresholds, the panel size and the three captures are the cahier's. The rest (who may sit on the panel, the screen, the
-order, how long the brand kit is shown, what counts as recognised) is the integrator's proposal where the cahier is silent;
-the owner can change it before the first run.
+The thresholds, the panel size and the three captures are the cahier's; the fourth is ADR-0074's. The rest (who may sit on the
+panel, the screen, the order, how long the brand kit is shown, what counts as recognised) is the integrator's proposal where the
+cahier is silent; the owner can change it before the first run.
 
 ### Panel
 - At least **8 people**, at least **4 of them Mac users** (a Mac as their main computer for a year or more).
@@ -31,11 +31,17 @@ the owner can change it before the first run.
   use daily. No name in the report.
 
 ### Material
-- **Three captures**, taken with `just shot` at 1920 × 1080, scale 1.25, in the default settings (light appearance, default
+- **Four captures**, taken with `just shot` at 1920 × 1080, scale 1.25, in the default settings (light appearance, default
   accent, Mist level, the default Dock form Ligne d'horizon, the default Grassfield wallpaper):
   1. **the desktop**: menu bar, Dock, desktop icons, no window;
   2. **an app window**: Files or Settings, active, over the desktop, with its capsule and sidebar visible;
   3. **the Overview**: three named desktops and four windows, one of them minimized.
+  4. **the In Progress capsule** (ADR-0074, owner decision Q-51: a fourth capture, judged as the others): the desktop of capture 1
+     with a "done" moment out, its capsule hanging under its menu bar item. In the nested session, within the moment's 4 s:
+     `tests/visual/ipc.sh menubar ongoingTest transfer "Copying 3 items to “Docs”" 1`, then
+     `tests/visual/ipc.sh menubar ongoingTestEnd` and `just shot d1b-capsule` (or the scenario
+     `tests/visual/scenarios/ongoing-capsule.sh`, which checks that the capsule is out before it captures). A failure sends the
+     capsule's form back to the owner before any release.
 - A second set with the **Étagère en Brume** Dock form, shown to a separate half of the panel or after the first set: its
   result is reported apart and goes to the legal review (D1c); D1b is judged on the default form.
 - No Grassfield name, logo or wallpaper credit may be readable at the shown size beyond what the default desktop shows; the
@@ -44,7 +50,7 @@ the owner can change it before the first run.
 
 ### Procedure
 For each person, in a quiet place, on a screen of at least 24 inches or a laptop at full screen:
-1. Say only: "You will see three screens of a computer, one at a time, each for a few seconds."
+1. Say only: "You will see four screens of a computer, one at a time, each for a few seconds."
 2. **Question 1, "not a Mac"**: show each capture full screen for **3 seconds**, then a grey screen. Ask: "Was that a Mac?"
    Record yes, no or unsure, and the time to answer. Unsure counts as a failure.
 3. Show the brand kit sheet for 20 seconds, without comment.
@@ -62,7 +68,7 @@ For each person, in a quiet place, on a screen of at least 24 inches or a laptop
 ### When
 - A first D1b at the **end of lot 3**, on the desktop and app-window captures. If it fails, the forms are reworked before
   lot 4.
-- The full D1b (three captures, both Dock forms) in lot 7, before rc10.
+- The full D1b (four captures, both Dock forms) in lot 7, before rc10.
 
 ### Report
 One file per run in `docs/testing/runs/`, `<UTC stamp>-d1b.md`: the commit and build of the captures, the captures' hashes,

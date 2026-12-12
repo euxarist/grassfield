@@ -1,5 +1,6 @@
 pragma ComponentBehavior: Bound
 import QtQuick
+import QtQuick.Window
 import Grassfield.Ui
 
 // What a view says when it has nothing to show, is loading, failed, misses a service or is offline: one component for every
@@ -10,6 +11,8 @@ import Grassfield.Ui
 // for the kind of failure and puts the raw text in the journal first.
 // Centred in its parent by default (an empty list, a view that loads); `leading` sets it at the start of a column with no
 // padding of its own (a note under a list, a line in a menu or a panel).
+// An empty view or a first launch may show a small Highlands scene above the sentence instead of the glyph (`scene`, owner
+// decision Q-55; StateScene): decorative, so the sentence still says everything.
 Item {
     id: root
 
@@ -19,6 +22,12 @@ Item {
     property string detail: ""
     // A symbol of the shared set (Icon), "" for none. Hidden while busy.
     property string glyph: ""
+    // The illustration slot (owner decision Q-55): "folder" (an empty folder), "search" (no result), "feed" (the Feed has nothing
+    // new), "memo" (the first memo), "" for none. It stands where the glyph would and wins over it; hidden while busy, in a
+    // leading message and in a column narrower than the picture (the glyph shows then).
+    property string scene: ""
+    // The scene's dark form follows the appearance; a surface that stays light in both (a memo's paper) sets false.
+    property bool sceneDark: Appearance.dark
     // Something is under way: the shared Spinner stands where the glyph would.
     property bool busy: false
     // The label of the one action ("Wi-Fi Settings…", "Try Again"), "" for none; `actionTriggered` when pressed.
@@ -37,6 +46,9 @@ Item {
 
     signal actionTriggered
 
+    // The window's device pixels per logical pixel (PixelGrid, ADR-0073): the column and the scene sit on whole device pixels.
+    property real pixelRatio: PixelGrid.ratio(Window.window, Screen.devicePixelRatio)
+
     // Round the message: none for a leading one; a row that has its own height (an empty list inside a group) sets 0.
     property real padding: root.leading ? 0 : Tokens.stateMessagePadding
     readonly property real columnWidth: root.leading ? Math.max(0, root.width) : Math.max(0, Math.min(root.width - 2 * root.padding, Tokens.stateMessageMaxWidth))
@@ -51,13 +63,24 @@ Item {
 
     Column {
         id: column
-        x: root.leading ? 0 : Math.round((root.width - width) / 2)
-        y: root.leading ? 0 : Math.round(Math.max(root.padding, (root.height - height) / 2))
+        x: root.leading ? 0 : PixelGrid.snap((root.width - width) / 2, root.pixelRatio)
+        y: root.leading ? 0 : PixelGrid.snap(Math.max(root.padding, (root.height - height) / 2), root.pixelRatio)
         width: root.columnWidth
         spacing: Tokens.stateMessageGap
 
+        StateScene {
+            id: illustration
+            objectName: "stateScene"
+            kind: root.scene
+            dark: root.sceneDark
+            pixelRatio: root.pixelRatio
+            // Only in a centred message whose column has room for the whole picture (a narrow column of Files keeps the glyph).
+            visible: !root.busy && illustration.known && !root.leading && root.columnWidth >= illustration.implicitWidth
+            x: root.leading ? 0 : PixelGrid.snap((parent.width - width) / 2, root.pixelRatio)
+        }
+
         Item {
-            visible: root.busy || root.glyph !== ""
+            visible: root.busy || (root.glyph !== "" && !illustration.visible)
             width: parent.width
             height: Tokens.stateMessageGlyphSize
 
@@ -72,7 +95,7 @@ Item {
 
             Icon {
                 x: root.leading ? 0 : Math.round((parent.width - width) / 2)
-                visible: !root.busy && root.glyph !== ""
+                visible: !root.busy && root.glyph !== "" && !illustration.visible
                 size: Tokens.stateMessageGlyphSize
                 name: root.glyph
                 color: root.color
@@ -85,6 +108,8 @@ Item {
             width: parent.width
             textFormat: Text.PlainText
             wrapMode: Text.Wrap
+            lineHeightMode: Text.FixedHeight
+            lineHeight: Tokens.typographyBodyLineHeight
             horizontalAlignment: root.leading ? Text.AlignLeft : Text.AlignHCenter
             text: root.text
             color: root.color
@@ -100,6 +125,8 @@ Item {
             width: parent.width
             textFormat: Text.PlainText
             wrapMode: Text.Wrap
+            lineHeightMode: Text.FixedHeight
+            lineHeight: Tokens.typographyCalloutLineHeight
             horizontalAlignment: sentence.horizontalAlignment
             text: root.detail
             color: root.color

@@ -47,10 +47,12 @@ Item {
         antialiasing: true
         color: Appearance.withAlpha(plate.tone, plate.fillOpacity)
         // One device pixel at every scale.
-        border.width: 1 / Math.max(1, Screen.devicePixelRatio)
+        border.width: PixelGrid.hairline(PixelGrid.ratio(Window.window, Screen.devicePixelRatio))
         border.color: Appearance.withAlpha(plate.tone, Math.min(1, plate.outlineOpacity))
 
         Behavior on color {
+            // Not while the appearance changes: the control changes with its window, in one frame (UI audit of 2026-12-12, M1).
+            enabled: !Appearance.switching
             ColorAnimation {
                 duration: Appearance.duration(Tokens.motionFast)
                 easing.type: Easing.BezierSpline

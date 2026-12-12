@@ -10,6 +10,9 @@ import qs.services
 Item {
     id: root
 
+
+    // The window's device pixels per logical pixel (PixelGrid, ADR-0073).
+    property real pixelRatio: PixelGrid.ratio(Window.window, Screen.devicePixelRatio)
     // Display item {key, id, name, rec}.
     required property var info
     property real cellW: Tokens.launcherMinCellWidth
@@ -29,7 +32,7 @@ Item {
     signal holdStarted
 
     readonly property real labelHeight: Tokens.launcherLabelSize * Tokens.launcherLabelLineHeight * Tokens.launcherLabelLines
-    readonly property real iconTop: (cellH - Tokens.launcherIconSize - Tokens.launcherLabelGap - labelHeight) / 2
+    readonly property real iconTop: PixelGrid.snap((cellH - Tokens.launcherIconSize - Tokens.launcherLabelGap - labelHeight) / 2, root.pixelRatio)
     readonly property real highlightSize: Tokens.launcherIconSize + 2 * Tokens.spacingXs
     // Concentric with the icon (UI audit 2026-11-05 LOW): the app icon's corner (launcher.highlightRadiusScale of its side)
     // plus the highlight's inset around it; it had the icon's own corner, too tight for the larger plate.
@@ -37,7 +40,7 @@ Item {
 
     width: cellW
     height: cellH
-    Accessible.role: Accessible.Button
+    Accessible.role: Accessible.Button  // button-ok: a cell of the Apps grid
     Accessible.name: info.name
     Accessible.focused: selected
     Accessible.onPressAction: root.activated()
@@ -58,34 +61,46 @@ Item {
     }
 
     Rectangle {
-        // Hover highlight.
-        x: (root.cellW - width) / 2
+        // Hover highlight: a plate (a fill), never the selection's ring, so the pointer's app and the keyboard's read apart by
+        // their form (UI audit of 2026-12-12, K11).
+        objectName: "appsHoverPlate"
+        x: PixelGrid.snap((root.cellW - width) / 2, root.pixelRatio)
         y: root.iconTop - Tokens.spacingXs
         width: root.highlightSize
         height: root.highlightSize
         radius: root.highlightRadius
-        visible: area.containsMouse && !root.selected
+        // Hover shows at once and fades out in motion.fast (owner decision Q-46; UI audit of 2026-12-12, K2).
+        opacity: area.containsMouse ? 1 : 0
+        visible: opacity > 0
+        Behavior on opacity {
+            id: hoverFade
+            NumberAnimation {
+                duration: hoverFade.targetValue > 0 ? 0 : Appearance.duration(Tokens.motionFast)
+                easing.type: Easing.BezierSpline
+                easing.bezierCurve: Appearance.curve
+            }
+        }
         color: Appearance.withAlpha(Appearance.colors.hover, Tokens.materialHoverOpacity)
     }
 
-    Rectangle {
-        // The selection: the hover plate, and the shared ring 3 px outside it (FocusRing: the accent, or the text colour where
-        // the accent does not hold 3:1; R-8.3, ADR-0039 step 7). It shows while the keyboard or a query owns the selection.
+    Item {
+        // The selection: the one selection ring (SelectionRing, docs/design-system.md section 12.13) round the icon's box,
+        // concentric with it, in the horizon line's colour or the text colour where that falls short on the Mist. It shows while
+        // the keyboard or a query owns the selection (UI audit of 2026-12-12, K11: it was the hover plate with a focus ring).
+        objectName: "appsSelection"
         visible: root.selected
-        x: (root.cellW - width) / 2
+        x: PixelGrid.snap((root.cellW - width) / 2, root.pixelRatio)
         y: root.iconTop - Tokens.spacingXs
         width: root.highlightSize
         height: root.highlightSize
-        radius: root.highlightRadius
-        color: Appearance.withAlpha(Appearance.colors.hover, Tokens.materialHoverOpacity)
 
-        FocusRing {
+        SelectionRing {
             shapeRadius: root.highlightRadius
         }
     }
 
     TintedIcon {
-        x: (root.cellW - width) / 2
+        x: PixelGrid.snap((root.cellW - width) / 2, root.pixelRatio)
         y: root.iconTop
         size: Tokens.launcherIconSize
         source: ThemeIcons.appIcon(root.info.rec.icon, "application-x-executable")
@@ -94,7 +109,10 @@ Item {
         asynchronous: true
     }
 
-    Text {
+    // The app's name: two lines at most, then an ellipsis and the whole name in the shared tooltip on hover or while the
+    // keyboard's selection is on the cell (R-8.5; UI audit of 2026-12-12, T11).
+    ElidedText {
+        hostFocused: root.selected
         x: Tokens.spacingXs
         y: root.iconTop + Tokens.launcherIconSize + Tokens.launcherLabelGap
         width: root.cellW - 2 * Tokens.spacingXs
@@ -122,7 +140,7 @@ Item {
 
         visible: root.editing && root.removable
         z: 2
-        x: Math.round((root.cellW - width) / 2)
+        x: PixelGrid.snap((root.cellW - width) / 2, root.pixelRatio)
         y: Math.round(root.iconTop + Tokens.launcherIconSize - height / 2)
         width: Math.min(implicitWidth, root.cellW - 2 * Tokens.spacingXs)
         push: true

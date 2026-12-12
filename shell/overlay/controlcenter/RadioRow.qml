@@ -74,6 +74,8 @@ NavItem {
         color: root.on ? Appearance.colors.selection : "transparent"
 
         Behavior on color {
+            // Not while the appearance changes: the control changes with its window, in one frame (UI audit of 2026-12-12, M1).
+            enabled: !Appearance.switching
             ColorAnimation {
                 duration: Appearance.duration(Tokens.motionFast)
                 easing.type: Easing.BezierSpline
@@ -100,6 +102,7 @@ NavItem {
         }
 
         Icon {
+            followsText: false
             anchors.centerIn: parent
             size: Tokens.quicksettingsDiskGlyph
             name: root.iconName
@@ -149,6 +152,8 @@ NavItem {
                 font.pixelSize: Tokens.typographyHeadlineSize
                 font.weight: Tokens.typographyTitleWeight
                 wrapMode: Text.WordWrap
+                lineHeightMode: Text.FixedHeight
+                lineHeight: Tokens.typographyBodyLineHeight
                 maximumLineCount: 2
                 elide: Text.ElideRight
             }
@@ -168,6 +173,8 @@ NavItem {
                     text: root.subtitle
                     font.pixelSize: Tokens.typographyCalloutSize
                     wrapMode: Text.WordWrap
+                    lineHeightMode: Text.FixedHeight
+                    lineHeight: Tokens.typographyCalloutLineHeight
                     maximumLineCount: 2
                 }
 

@@ -30,6 +30,9 @@ Window {
     // Main.qml is deleting it: the close goes through.
     property bool deleting: false
     property string firstLine: ""
+    // The first memo of a first launch (Main.qml): until something is typed, the paper shows the Memos scene (owner decision
+    // Q-55).
+    property bool first: false
 
     readonly property alias editor: textEdit
     readonly property bool keyLook: Appearance.looksKey(memo, memo.active)
@@ -428,6 +431,9 @@ Window {
                 font.pixelSize: Tokens.memosTextSize
                 Accessible.name: qsTr("Memo text")
                 onTextChanged: textPush.restart()
+                // The first memo's scene goes for good with the first character.
+                onLengthChanged: if (textEdit.length > 0)
+                    memo.first = false
                 onCursorRectangleChanged: flick.ensureVisible(cursorRectangle)
 
                 // Paste (Ctrl+V, Shift+Insert) is plain text, before the TextEdit's own rich paste.
@@ -440,8 +446,24 @@ Window {
             }
         }
 
-        // A drop is plain text too, at the place it lands.
+        // The first launch's first memo, while it is empty: the shared StateMessage with the Memos scene, a sprout on the
+        // near hill, in the paper's light form and its ink (owner decision Q-55). Decorative under the text: it takes no
+        // pointer and no key, so a click and typing reach the memo; it goes with the first character.
+        StateMessage {
+            objectName: "firstMemoState"
+            anchors.fill: flick
+            visible: memo.first && !memo.collapsed && textEdit.length === 0
+            scene: "memo"
+            sceneDark: false
+            color: Tokens.memosInk
+            text: qsTr("Your first memo")
+            detail: qsTr("Type here. Memos keeps what you write.")
+        }
+
+        // A drop is plain text too, at the place it lands; while text is over the memo its writing area wears the one drop ring
+        // (DropRing, docs/design-system.md section 12.19).
         DropArea {
+            id: textDrop
             anchors.fill: flick
             enabled: !memo.collapsed && !memo.confirmingClose
             keys: ["text/plain"]
@@ -450,6 +472,10 @@ Window {
                 textEdit.select(p, p);
                 memo.pastePlain(drop.text);
                 drop.accept(Qt.CopyAction);
+            }
+
+            DropRing {
+                active: textDrop.containsDrag
             }
         }
 
@@ -492,6 +518,8 @@ Window {
                 text: qsTr("Not saved: %1").arg(memo.saveError)
                 textFormat: Text.PlainText
                 wrapMode: Text.Wrap
+                lineHeightMode: Text.FixedHeight
+                lineHeight: Tokens.typographyCaptionLineHeight
                 color: Tokens.memosInk
                 font.family: Appearance.fontFamily
                 font.pixelSize: Tokens.typographyCaptionSize
@@ -577,6 +605,8 @@ Window {
                 text: qsTr("Delete this memo?")
                 textFormat: Text.PlainText
                 wrapMode: Text.Wrap
+                lineHeightMode: Text.FixedHeight
+                lineHeight: Tokens.typographyBodyLineHeight
                 horizontalAlignment: Text.AlignHCenter
                 color: Tokens.memosInk
                 font.family: Appearance.fontFamily
@@ -589,6 +619,8 @@ Window {
                 text: qsTr("Its text can’t be recovered.")
                 textFormat: Text.PlainText
                 wrapMode: Text.Wrap
+                lineHeightMode: Text.FixedHeight
+                lineHeight: Tokens.typographyCaptionLineHeight
                 horizontalAlignment: Text.AlignHCenter
                 color: Tokens.memosInk
                 font.family: Appearance.fontFamily
@@ -663,6 +695,8 @@ Window {
                 text: qsTr("Quit without saving?")
                 textFormat: Text.PlainText
                 wrapMode: Text.Wrap
+                lineHeightMode: Text.FixedHeight
+                lineHeight: Tokens.typographyBodyLineHeight
                 horizontalAlignment: Text.AlignHCenter
                 color: Tokens.memosInk
                 font.family: Appearance.fontFamily
@@ -676,6 +710,8 @@ Window {
                 text: memo.saveError !== "" ? memo.saveError : qsTr("Your latest changes couldn’t be saved.")
                 textFormat: Text.PlainText
                 wrapMode: Text.Wrap
+                lineHeightMode: Text.FixedHeight
+                lineHeight: Tokens.typographyCaptionLineHeight
                 horizontalAlignment: Text.AlignHCenter
                 color: Tokens.memosInk
                 font.family: Appearance.fontFamily

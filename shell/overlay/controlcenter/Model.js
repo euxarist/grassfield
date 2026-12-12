@@ -43,6 +43,37 @@ function sortDevices(rows) {
     });
 }
 
+// A list that does not re-sort under the pointer (UI audit of 2026-12-12, M6): while the pointer or the keyboard is on the list,
+// the rows keep the order they are shown in. `shown` is the order on screen, `fresh` the newly sorted rows, `keyOf` a row's
+// identity (its network name, its device). A row still there keeps its place and takes its fresh values; a row gone leaves;
+// a new row comes last, in the fresh order. With nothing on screen the fresh order is the order.
+function holdOrder(shown, fresh, keyOf) {
+    if (!shown || shown.length === 0)
+        return fresh;
+    const key = keyOf || (r => r.name);
+    // No prototype: the keys are network names, anyone's strings ("constructor").
+    const byKey = Object.create(null);
+    for (let i = 0; i < fresh.length; i++)
+        byKey[key(fresh[i])] = fresh[i];
+    const out = [];
+    const placed = Object.create(null);
+    for (let i = 0; i < shown.length; i++) {
+        const k = key(shown[i]);
+        if (byKey[k] !== undefined && !placed[k]) {
+            out.push(byKey[k]);
+            placed[k] = true;
+        }
+    }
+    for (let i = 0; i < fresh.length; i++) {
+        const k = key(fresh[i]);
+        if (!placed[k]) {
+            out.push(fresh[i]);
+            placed[k] = true;
+        }
+    }
+    return out;
+}
+
 function batteryText(battery) {
     return battery >= 0 ? Math.round(battery * 100) + "%" : "";
 }

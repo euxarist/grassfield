@@ -14,7 +14,7 @@ Rectangle {
 
     // The window's own ratio (what its surface is drawn at), the screen's where there is no window yet: on a fractional-scale
     // surface the two can differ.
-    readonly property real pixelRatio: Math.max(1, root.Window.window ? root.Window.window.devicePixelRatio : Screen.devicePixelRatio)
+    property real pixelRatio: PixelGrid.ratio(Window.window, Screen.devicePixelRatio)
     // The side the content lies on: the matt edge runs down it ("right" for a sidebar on the window's left).
     property string contentSide: "right"
 
@@ -38,7 +38,7 @@ Rectangle {
     Rectangle {
         objectName: "sidebarEdge"
         x: root.contentSide === "right" ? root.width - width : 0
-        width: Appearance.increaseContrast ? Tokens.controlBorderWidth : mist.hairline
+        width: Appearance.increaseContrast ? PixelGrid.stroke(Tokens.controlBorderWidth, root.pixelRatio) : mist.hairline
         height: root.height
         color: Appearance.increaseContrast ? Appearance.withAlpha(Appearance.colors.materialBorder, Tokens.materialBorderOpacity)
             : Appearance.withAlpha(mist.mistEdgeColor, mist.mistEdgeOpacity)

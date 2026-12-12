@@ -52,7 +52,8 @@ TestCase {
     }
 
     function test_theGeometry() {
-        compare(group.height, Tokens.windowCapsuleHeight, "as tall as the window capsule");
+        // Both on whole device pixels the same way (26 is 33 device px at 1.25: WindowControls snaps its capsule, PixelGrid).
+        compare(group.height, PixelGrid.snap(Tokens.windowCapsuleHeight, group.pixelRatio), "as tall as the window capsule");
         compare(group.width, 3 * Tokens.toolbarGroupButtonWidth, "no padding of its own");
         compare(group.radius, group.height / 2);
         for (const b of [first, second, third]) {
@@ -68,9 +69,12 @@ TestCase {
     function test_aDividerBetweenTwoButtons() {
         tryVerify(() => tc.dividers().length === 2, 1000, "2 dividers: " + tc.dividers().length);
         const d = dividers();
-        compare(d[0].height, Tokens.toolbarDividerHeight);
+        compare(d[0].height, PixelGrid.snap(Tokens.toolbarDividerHeight, group.pixelRatio));
         compare(d[0].width, group.hairline);
-        compare(d[0].x + d[0].width / 2, Tokens.toolbarGroupButtonWidth, "on the boundary");
+        // On the boundary, within half a device pixel: the hairline covers one whole device pixel (PixelGrid, ADR-0073; it stood on
+        // two half pixels at 1x before the UI audit of 2026-12-12, P9).
+        fuzzyCompare(d[0].x + d[0].width / 2, Tokens.toolbarGroupButtonWidth, group.hairline / 2 + 0.001, "on the boundary");
+        verify(PixelGrid.onGrid(d[0].mapToItem(null, 0, 0).x, group.pixelRatio), "on a device pixel edge");
     }
 
     function test_noDividerBesideTheSelected() {

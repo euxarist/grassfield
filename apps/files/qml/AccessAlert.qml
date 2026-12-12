@@ -59,14 +59,15 @@ Window {
     readonly property real pad: frame.pad
     readonly property real textInset: frame.textInset
 
-    // ADR-0015: the alert draws its own frame; the compositor plugin draws no titlebar on it, and Hyprland draws no border round
-    // the window (config/hypr/grassfield/windows.lua, gf-client-chrome-alert, gf-access-alert-frame): the alert's corner is
-    // radius.alert, past what a window rule can round.
+    // ADR-0015: the alert draws its own frame; the compositor plugin draws no titlebar on it (config/hypr/grassfield/windows.lua,
+    // gf-client-chrome-alert). The window is the alert: Hyprland rounds it to radius.alert (gf-access-alert-frame) and draws its
+    // edge and shadow round that corner, so nothing transparent is left between the alert and its shadow (UI audit of 2026-12-12,
+    // O4).
     property string gfChromeRole: "access-alert"
 
     title: String(alert.request.title)
-    // The alert paints its own paper (AlertFrame `paper`): outside its corners the window shows what is under it.
-    color: "transparent"
+    // The window's paper: the alert fills the window, whose corner the compositor cuts.
+    color: Appearance.colors.windowBackground
     modality: alert.request.modal && alert.request.parented ? Qt.WindowModal : Qt.NonModal
     // One size, the content's: the alert is not resized.
     readonly property real contentHeight: frame.height
@@ -200,6 +201,7 @@ Window {
         AlertFrame {
             id: frame
             paper: true
+            windowCut: true
 
             Item {
                 width: Tokens.panelAlertIconFrame
@@ -236,8 +238,10 @@ Window {
                 color: Appearance.colors.text
                 font.family: Appearance.fontFamily
                 font.pixelSize: Tokens.typographyBodySize
-                font.weight: Tokens.typographyMenuBoldWeight
+                font.weight: Tokens.typographyTitleWeight
                 wrapMode: Text.WordWrap
+                lineHeightMode: Text.FixedHeight
+                lineHeight: Tokens.typographyBodyLineHeight
             }
 
             Text {
@@ -250,6 +254,8 @@ Window {
                 font.pixelSize: Tokens.typographyBodySize
                 font.weight: Tokens.typographySmallWeight
                 wrapMode: Text.WordWrap
+                lineHeightMode: Text.FixedHeight
+                lineHeight: Tokens.typographyBodyLineHeight
             }
 
             Text {
@@ -261,6 +267,8 @@ Window {
                 font.family: Appearance.fontFamily
                 font.pixelSize: Tokens.typographyCaptionSize
                 wrapMode: Text.WordWrap
+                lineHeightMode: Text.FixedHeight
+                lineHeight: Tokens.typographyCaptionLineHeight
             }
 
             // The frontend's choices: a pop-up with its label, or a check box.
@@ -282,6 +290,8 @@ Window {
                         font.family: Appearance.fontFamily
                         font.pixelSize: Tokens.typographyBodySize
                         wrapMode: Text.WordWrap
+                        lineHeightMode: Text.FixedHeight
+                        lineHeight: Tokens.typographyBodyLineHeight
                     }
 
                     ComboBox {
@@ -369,6 +379,8 @@ Window {
                     font.family: Appearance.fontFamily
                     font.pixelSize: Tokens.typographyCaptionSize
                     wrapMode: Text.WordWrap
+                    lineHeightMode: Text.FixedHeight
+                    lineHeight: Tokens.typographyCaptionLineHeight
                 }
             }
         }

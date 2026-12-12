@@ -117,36 +117,14 @@ FocusScope {
             color: Appearance.withAlpha(Appearance.colors.separator, Appearance.separatorOpacity)
         }
 
-        Item {
+        // Play and Pause: the shared icon button, the regular size (UI audit of 2026-12-12, K3 and K14).
+        ToolButton {
             id: playButton
             x: Tokens.spacingMd
             anchors.verticalCenter: parent.verticalCenter
-            width: Tokens.previewToolbarButtonSize
-            height: Tokens.previewToolbarButtonSize
-            activeFocusOnTab: true
-            Accessible.role: Accessible.Button
-            Accessible.name: root.playing ? qsTr("Pause") : qsTr("Play")
-            Accessible.focusable: true
-            Accessible.onPressAction: root.togglePlay()
-
-            Rectangle {
-                anchors.fill: parent
-                radius: Tokens.radiusControl
-                color: Appearance.withAlpha(Appearance.colors.hover, Tokens.materialHoverOpacity)
-                visible: playMouse.containsMouse || playButton.activeFocus
-            }
-            Icon {
-                anchors.centerIn: parent
-                name: root.playing ? "media-pause" : "media-play"
-                size: Tokens.menuIconSize
-                color: Appearance.colors.text
-            }
-            MouseArea {
-                id: playMouse
-                anchors.fill: parent
-                hoverEnabled: true
-                onClicked: root.togglePlay()
-            }
+            iconName: root.playing ? "media-pause" : "media-play"
+            accessibleName: root.playing ? qsTr("Pause") : qsTr("Play")
+            onClicked: root.togglePlay()
         }
 
         Text {

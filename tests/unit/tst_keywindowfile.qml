@@ -171,7 +171,8 @@ TestCase {
 
     // Every window look of step 17 reads Appearance.looksKey, and every app holds its window key from the file.
     function test_theAppsDrawIt() {
-        for (const path of ["ui/Grassfield/Ui/UnifiedToolbar.qml", "ui/Grassfield/Ui/ToolButton.qml", "apps/store/qml/Sidebar.qml", "apps/preview/qml/Thumbnails.qml"]) {
+        // The sidebars' and lists' rows read it through the one row (SidebarRow, UI audit of 2026-12-12, K1).
+        for (const path of ["ui/Grassfield/Ui/UnifiedToolbar.qml", "ui/Grassfield/Ui/ToolButton.qml", "apps/store/qml/Sidebar.qml", "ui/Grassfield/Ui/SidebarRow.qml"]) {
             const text = source(path);
             verify(text.indexOf("Appearance.looksKey(root.Window.window, root.Window.active)") > 0, path);
             compare(text.indexOf("root.Window.active ?"), -1, path + ": no bare Window.active left");
@@ -179,11 +180,12 @@ TestCase {
         verify(source("ui/Grassfield/Ui/WindowControls.qml").indexOf("property bool active: root.window ? Appearance.looksKey(root.window, root.window.active) : true") > 0, "the lights");
         const settings = source("apps/settings/qml/Main.qml");
         verify(settings.indexOf("readonly property bool keyLook: Appearance.looksKey(root, root.active)") > 0);
-        compare(settings.split("root.keyLook").length - 1, 3, "the sidebar's selection, its label and its tile");
+        compare(settings.split("root.keyLook").length - 1, 1, "the sidebar's row (SidebarRow), whose label and symbol follow it");
+        verify(/SidebarRow \{[\s\S]{0,300}keyLook: root\.keyLook/.test(settings));
         const viewer = source("apps/preview/qml/Viewer.qml");
         verify(viewer.indexOf("readonly property bool keyLook: Appearance.looksKey(viewerWin, viewerWin.active)") > 0);
-        compare(viewer.split("viewerWin.keyLook ?").length - 1, 3, "the title, the file plate and its name");
-        verify(viewer.indexOf("viewerWin.keyLook ? Appearance.colors.selection : Appearance.unemphasizedSelection") > 0, "the plate keeps the key look");
+        compare(viewer.split("viewerWin.keyLook ?").length - 1, 1, "the title");
+        verify(/SidebarRow \{[\s\S]{0,800}keyLook: viewerWin\.keyLook/.test(viewer), "the file plate keeps the key look (SidebarRow), its name follows it");
         compare(viewer.indexOf("viewerWin.active ?"), -1);
         for (const app of ["activity", "files", "preview", "settings", "store"]) {
             const main = source("apps/" + app + "/src/main.cpp");

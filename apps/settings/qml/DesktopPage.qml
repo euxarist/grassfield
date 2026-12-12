@@ -41,10 +41,10 @@ SettingsPage {
 
     title: qsTr("Desktop & Dock")
 
-    // The Dock's form (cahier des charges R-4.2.6; docs/design-system.md section 12.4): the Horizon line (the default) or the Mist
-    // shelf, applied live. One form for every display, so it opens the Dock's settings in a group of its own, above the group whose
-    // rows follow the display chosen (the settings that are the same everywhere stay outside the ScopeGroup). There is no
-    // magnification, not even as an option (R-4.2.1).
+    // The Dock's form (cahier des charges R-4.2.6; docs/design-system.md section 12.4): the Horizon line (the default), the Mist
+    // shelf or Open air (Q-58: nothing under the icons but their own lines), applied live. One form for every display, so it opens
+    // the Dock's settings in a group of its own, above the group whose rows follow the display chosen (the settings that are the
+    // same everywhere stay outside the ScopeGroup). There is no magnification, not even as an option (R-4.2.1).
     SettingsGroup {
         caption: qsTr("Dock")
 
@@ -53,7 +53,7 @@ SettingsPage {
             ComboBox {
                 inline: true
                 accessibleName: qsTr("Dock form")
-                model: [{id: "horizon", text: qsTr("Horizon line")}, {id: "shelf", text: qsTr("Mist shelf")}]
+                model: [{id: "horizon", text: qsTr("Horizon line")}, {id: "shelf", text: qsTr("Mist shelf")}, {id: "open", text: qsTr("Open air")}]
                 value: root.store.value("dock.form")
                 onPicked: id => root.store.set("dock.form", id)
             }

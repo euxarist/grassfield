@@ -100,12 +100,29 @@ rendering DBusMenu menus (that is `grassfield-menu-bridge` and the shell, step B
   falloff `(1 - d / range)^power` then holds as much shadow outside the window as a Gaussian of sigma = blur / 2 at that
   opacity: range / (power + 1) against blur / (2 sqrt(2 pi)) = 0.1995 blur); an inactive window gets the reduced one,
   `color_inactive` at 41/255 (`window.shadowInactiveOpacity`). Before lot 4 it was a fit to measured captures (range 68,
-  render_power 4, black 0.25, offset 0 16). Known limits: Hyprland 0.56.2 holds one range and one offset for every
-  window (its only shadow window rule is `no_shadow`), so the inactive shadow keeps the active size and section 7's
-  inactive 0 10 28 is not drawn (a plugin-drawn shadow would be needed); the offset box draws an even band of the full
-  alpha for 24 pt under the window where section 7's Gaussian fades; and the config holds the light appearance's
-  opacities: nothing pushes the dark appearance's (`window.shadowActiveOpacityDark` 0.5,
-  `window.shadowInactiveOpacityDark` 0.35). `tst_windowshadow` holds the config to the tokens; nested,
+  render_power 4, black 0.25, offset 0 16). Hyprland 0.56.2 and 0.57.2 hold one range and one offset for every window
+  (their only shadow window rule is `no_shadow`), so with the plugin loaded the plugin draws the window shadow (ADR-0076;
+  UI audit of 2026-12-12, O2): a decoration on Hyprland's BOTTOM layer (`CGrassfieldShadow`, one per window next to its
+  titlebar and rim) draws the renderer's own `drawShadow` at the key window's elevation, range `window.shadowActiveBlur` 60
+  and drop `window.shadowActiveOffsetY` 24, or at the reduced one of a window that is not key, `window.shadowInactiveBlur` 28
+  and `window.shadowInactiveOffsetY` 10; the box is Hyprland's drop shadow's (the frame with the titlebar grown by the range,
+  moved by the drop, scaled and rounded as `CBox::round`), the corner Hyprland's (rounding plus border, its diagonal taken
+  back under a power of 2), the opacity and colour Hyprland's `color` and `color_inactive` as the shell pushes them. A change
+  of key window is a crossfade of `motion.reducedMax` (100 ms), its own Reduce Motion form. Hyprland's own drop shadow is
+  turned off on each window with `no_shadow` at the set-prop priority, which no rule re-evaluation resets; a window's own
+  `no_shadow` rule (window or workspace rule) is still read and wins, and so do `decorate = false`, an X11 window that wants
+  no border, full screen and `decoration.shadow.enabled = false`. The unload gives every window back to Hyprland's shadow
+  (gate C2); without the plugin the inactive shadow keeps the active size, as before. Core `gf::shadow` (`WindowShadowTest`:
+  elevations, layout, whole device pixels at 1, 1.25, 1.5 and 2, corner, crossfade, extents, rules); the Hyprland side
+  (`compositor/src/WindowShadow.cpp`, `HyprCompat.hpp` `drawShadow`, `CCustomPassElement`, `setPluginNoShadow`) not
+  compiled nor seen on a screen in the change that brings it (nested: `tests/compositor/edge_measure.py`, gate P3). A
+  `hyprctl setprop no_shadow` uses the same priority: while the plugin is loaded such a value is the plugin's. Known limits:
+  the offset box draws an even band of the full
+  alpha for the drop (24 pt, 10 pt under a window that is not key) under the window where section 7's Gaussian fades; and the config holds the light appearance's
+  opacities, the shell pushing the pair of the appearance shown (`window.shadowActiveOpacityDark` 0.5,
+  `window.shadowInactiveOpacityDark` 0.35 in the dark one; `shell/platform/Compositor.qml` `pushShadow`,
+  `Minimized.shadowCall`: at start, on a change of appearance with the window edge, and after a config reload; UI audit of
+  2026-12-12, O1). `tst_windowshadow` holds the config to the tokens; nested,
   `tests/compositor/window_edge.sh` checks the render against Hyprland's model at those values (within 0.03) and logs
   the difference to section 7's box shadow. The look of the new shadow on a screen is not verified (no nested session in
   lot 4's container). The window border is a dark contact pixel, pushed by the shell with the appearance (ADR-0024 note
@@ -1330,6 +1347,29 @@ plugin observes `input.mouse.button` and never cancels it, for presses and relea
   (keybinds such as SUPER+drag on the bar, decoration routing, focus hold during the drag, refocus after the
   release), and the plugin would have to re-implement it; nothing is gained because the default path
   already keeps both events from clients.
+
+## Sprout from the Dock tile (owner decision Q-54): planned, core only
+
+A window opened from its Dock tile should grow from that tile (cahier des charges R-7.2 and section 13, Q-54; docs/design-system.md
+section 8), as the shell's menus and panels already grow from their source (`docs/specs/menubar.md` 2e). Today Hyprland's
+`windowsIn` popin grows every new window from its own centre (`config/hypr/grassfield/looknfeel.lua`), and its styles take no
+origin. State of the work:
+
+- **Done, core** (`src/core/Sprout.hpp`, `compositor/tests/SproutTest.cpp`, pure C++): the launch bookkeeping (`announce`: an app id
+  checked like a desktop entry's, a tile that is a valid animation target as the fold's, a newer launch of the same app replacing
+  the older, at most `kMaxPending`; `take`: the first window of that app within `kLaunchWindowMs`), the origin (the tile's centre
+  brought inside the window's box: a window above a bottom Dock grows from its bottom edge over the tile), the drawn box at a scale
+  and the scale along `motion.curveSprout` from `motion.sproutFrom` (tokens exported to `ThemeTokens.hpp`). The same geometry as
+  the shell's `SproutPath`.
+- **To do, glue** (not written: it needs an ADR, as it crosses the shell, gfc/1 and the plugin, and a build against Hyprland):
+  a request `hl.plugin.grassfield.sprout(appId, x, y, w, h)` behind a capability `sprout` (the shell sends it from
+  `Dock.launchItem` with the tile's global rectangle, as `Compositor.dockRect` does for the fold, and never under Reduce Motion;
+  `tests/ci/gfc_parity.py` holds both sides); on `openWindow`, a window whose class takes a pending launch gets a window
+  transformer (`src/WindowTransform.hpp` `drawFitted`) that draws it at `boxAt(surface, origin, scaleAt(t))` for
+  `motion.sproutDuration`, with Hyprland's own popin turned off for that window. The desktop's folders open in Files, a window:
+  the same path would let the desktop announce the icon it opened from.
+
+Not verified: everything on a compositor (no Hyprland in the development container); `just check` with the plugin built.
 
 ## Hyprland versions: 0.56 and 0.57 (one source, `src/HyprCompat.hpp`)
 

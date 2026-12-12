@@ -159,6 +159,55 @@ Scope {
             return JSON.stringify({showBackground: bar.showBackground, blurred: bar.bandBlurred, measured: bar.band !== null, strip: bar.wallpaperStrip, alpha: alpha});
         }
 
+        // Test hook (tests/visual/scenarios/ongoing-capsule.sh, the D1b capture of docs/testing/d1-protocol.md): a test activity of
+        // the dev session, as if Files had published it (ADR-0074): `kind` transfer, install, progress, timer or call; `value` its
+        // progress 0..1 (negative: none told) or, for a timer, the seconds to its end. It goes through the bridge's own path
+        // (MenuBridge.receiveOngoing), so its moments are the real ones. Refused outside a dev session (SEC-04).
+        function ongoingTest(kind: string, title: string, value: real): string {
+            if (!VisualFixtures.dev)
+                return "refused";
+            const now = Date.now();
+            const item = OngoingLogic.parse({
+                id: root.testOngoingId,
+                app: "org.grassfield.Files",
+                kind: kind,
+                title: title,
+                subtitle: "",
+                progress: kind === "timer" || kind === "call" || value < 0 ? null : value,
+                started: kind === "timer" || kind === "call" ? now : null,
+                ends: kind === "timer" ? now + Math.max(1, Math.round(value)) * 1000 : null,
+                actions: [],
+                redacted: false
+            });
+            if (!item)
+                return "invalid";
+            MenuBridge.receiveOngoing(item);
+            return "ok";
+        }
+
+        // Test hook: ends the test activity (its moment, if it makes one, comes forward). Dev session only.
+        function ongoingTestEnd(): string {
+            if (!VisualFixtures.dev)
+                return "refused";
+            MenuBridge.receiveOngoingEnd(root.testOngoingId);
+            return "ok";
+        }
+
+        // Test hook (tests/visual/scenarios/ongoing-capsule.sh): the In Progress capsule of the bar of `screen` as JSON {moment
+        // (the shown moment's id and outcome, or null), waiting, wanted, visible, folding, drawn, grow, fade, spoken, title,
+        // trailing, line, x, y, w, h (the capsule in output coordinates), itemX, itemW (its item)}. Read-only, dev session only.
+        function capsuleState(screen: string): string {
+            if (!VisualFixtures.dev)
+                return "refused";
+            const all = bars.instances;
+            let bar = all.length > 0 ? all[0] : null;
+            for (let i = 0; i < all.length; i++) {
+                if (all[i].screen.name === screen)
+                    bar = all[i];
+            }
+            return bar ? JSON.stringify(bar.capsuleState()) : "{}";
+        }
+
         // Test hook (tests/integration/global_menus.sh): JSON with the shown window, the bridge state, the bar's
         // left titles and, when a bridge menu is open, its rows (submenus included), in output coordinates.
         function bridgeState(screen: string): string {
@@ -276,6 +325,104 @@ Scope {
         }
     }
 
+    // ---- the In Progress capsule's moments (ADR-0074, owner decision Q-51) ----
+    // One queue for the session (Ongoing.js: {shown, queue}): a moment of an activity (MenuBridge.ongoingMoment: done, stopped, a
+    // timer's end, an incoming call) comes forward on the active display's bar (Q-22) for ongoing.momentMs, one at a time, at
+    // most ongoing.momentQueueMax waiting; never while the session is locked, over a full-screen window or while a menu of that
+    // bar is open; during Calm only an incoming call from an app Calm lets through (Q-51.2).
+    property var moments: OngoingLogic.noMoments()
+    // The dev session's test activity (IPC ongoingTest): a key the bridge never gives (it hashes its own).
+    readonly property string testOngoingId: "ffffffffffff0001"
+    readonly property string capsuleScreen: Compositor.activeScreenName
+    readonly property var capsuleBar: {
+        const all = bars.instances;
+        for (let i = 0; i < all.length; i++) {
+            if (all[i].outputName === root.capsuleScreen)
+                return all[i];
+        }
+        return null;
+    }
+    // Calm lets the app through: one of its allowed apps, by name or by its desktop id (docs/specs/notifications.md, Calm).
+    function calmLetsThrough(app: string): bool {
+        if (app === "")
+            return false;
+        const list = Settings.calmAllowedApps;
+        return NotificationPrefs.allowedIn(list, Apps.nameFor(app)) || NotificationPrefs.allowedIn(list, app);
+    }
+    function momentContext(m: var): var {
+        const bar = root.capsuleBar;
+        return {
+            locked: SessionState.locked,
+            // No bar on the active display: nowhere to show it.
+            fullscreen: bar ? bar.fullscreen : true,
+            menuOpen: bar ? bar.menuOpen : false,
+            calm: Notifications.calm,
+            calmAllows: m && m.item ? root.calmLetsThrough(m.item.app) : false
+        };
+    }
+    Connections {
+        target: MenuBridge
+
+        function onOngoingMoment(moment: var): void {
+            root.moments = OngoingLogic.offer(root.moments, moment, OngoingLogic.admits(moment, root.momentContext(moment)), Tokens.ongoingMomentQueueMax, Date.now());
+        }
+    }
+    // The lock, a full-screen window or an open menu folds the shown capsule at once and drops the waiting moments: nothing stale
+    // comes back after it.
+    readonly property bool momentsBlocked: OngoingLogic.blocks({
+        locked: SessionState.locked,
+        fullscreen: root.capsuleBar ? root.capsuleBar.fullscreen : false,
+        menuOpen: root.capsuleBar ? root.capsuleBar.menuOpen : false
+    })
+    onMomentsBlockedChanged: {
+        if (root.momentsBlocked)
+            root.moments = OngoingLogic.noMoments();
+    }
+    // Its time: ongoing.momentMs from when it came forward; held while the pointer rests on the capsule or its item, folded as the
+    // pointer leaves.
+    property bool momentDue: false
+    readonly property real momentAt: root.moments.shown ? root.moments.shown.at : 0
+    onMomentAtChanged: {
+        root.momentDue = false;
+        if (root.momentAt > 0)
+            momentTimer.restart();
+        else
+            momentTimer.stop();
+    }
+    readonly property bool momentHeld: root.capsuleBar ? root.capsuleBar.capsuleHolds : false
+    onMomentHeldChanged: root.foldDue()
+    Timer {
+        id: momentTimer
+        interval: Tokens.ongoingMomentMs
+        onTriggered: {
+            root.momentDue = true;
+            root.foldDue();
+        }
+    }
+    function foldDue(): void {
+        if (root.momentDue && !root.momentHeld) {
+            root.momentDue = false;
+            root.moments = OngoingLogic.next(root.moments, Date.now());
+        }
+    }
+    // Esc on the bar (its keyboard mode) folds the shown moment; the next waiting one comes. False when none is shown.
+    function dismissMoment(): bool {
+        if (root.moments.shown === null)
+            return false;
+        root.moments = OngoingLogic.next(root.moments, Date.now());
+        return true;
+    }
+    // The shown moment's item is not in the bar (crowded out): it has no place to grow from, the next one comes.
+    function skipMoment(id: string): void {
+        if (root.moments.shown !== null && root.moments.shown.id === id)
+            root.moments = OngoingLogic.next(root.moments, Date.now());
+    }
+    // What the bars draw while moments are out (and while a moment's capsule folds back): an ended activity keeps its item. A
+    // capsule shown by hover keeps none (it was no moment).
+    function lingering(folding: var): var {
+        return {shown: root.moments.shown, queue: folding && folding.outcome ? root.moments.queue.concat([folding]) : root.moments.queue};
+    }
+
     // One rule for every display (owner decision Q-45, 2026-12-12): the band the bar shows by itself (a wallpaper strip over
     // which neither tone reaches 4.5:1, BarTone.assistOf; a full-screen window under the bar) shows on every display's bar as
     // soon as one display needs it, so the bars never differ, one transparent and the next banded. The explicit
@@ -356,7 +503,7 @@ Scope {
             // The Mist band judged over the strip under the bar (a picture or a video), only while that strip is what lies behind it
             // (BarHide.bandOnWallpaper); else the appearance's own Mist at the worst case (Appearance.barBand).
             readonly property var bandRange: BarHide.bandOnWallpaper(win.hideMode, win.fullscreen) ? BarTone.rangeOf(win.outputName) : null
-            readonly property var band: Appearance.barBand(bandRange, BarTone.bandDarkOf(win.outputName))
+            readonly property var band: Appearance.barBand(bandRange, BarTone.bandDarkOf(win.outputName), win.outputName)
             // Without a measured strip (the artwork, a colour, a picture the bar's tone was not measured on) the band is the
             // appearance's bar Mist over the wallpaper under the bar (Backdrop.wallpaperUnder): while the bar keeps its strip
             // nothing else lies behind it, windows open below it or not. It took Appearance's backdrop of the output before, which is
@@ -364,7 +511,7 @@ Scope {
             // nearly opaque, and a bare one translucent (owner 2026-11-07, "not translucent on every display"). Unknown wallpaper,
             // a bar over windows or a full-screen window: null, the worst case.
             readonly property var wallpaperStrip: BarHide.bandOnWallpaper(win.hideMode, win.fullscreen) ? Backdrop.wallpaperUnder(win.outputName, Qt.rect(0, 0, win.width, Tokens.menubarHeight)) : null
-            readonly property real bandAlpha: win.band ? win.band.alpha : (win.wallpaperStrip ? Appearance.mistTint("bar", Appearance.effectiveTransparency, win.wallpaperStrip) : -1)
+            readonly property real bandAlpha: win.band ? win.band.alpha : (win.wallpaperStrip ? Appearance.mistTint("bar", Appearance.effectiveTransparency, win.wallpaperStrip, Appearance.mistTintOn(win.outputName, Appearance.dark)) : -1)
             readonly property bool darkTone: BarTone.toneOf(win.outputName) === "dark"
             readonly property var barPalette: darkTone ? Appearance.lightColors : Appearance.darkColors
             readonly property var foreground: Appearance.barForeground(showBackground, band, darkTone)
@@ -384,11 +531,14 @@ Scope {
             // Applications' ongoing activities (ADR-0052 D6): one item each, the Tokens.ongoingBarMax most recently started, right
             // of the third-party items. Redacted again here while locked (the bridge already sends them so, and the bar is
             // under the lock surface then). Optional: they give way when the bar is crowded, as Now Playing.
-            readonly property var ongoingItems: OngoingLogic.barItems(MenuBridge.ongoing, Tokens.ongoingBarMax).map(it => OngoingLogic.view(it, SessionState.locked))
+            // An activity that ended keeps its item while its moment is out and while its capsule folds back into it (ADR-0074).
+            readonly property var ongoingItems: OngoingLogic.barItems(OngoingLogic.withLingering(MenuBridge.ongoing, root.lingering(capsule.foldingMoment)), Tokens.ongoingBarMax).map(it => OngoingLogic.view(it, SessionState.locked))
             // A timer's time moves once a second while one is shown: the clock is MenuBridge's, shared with the popover.
             readonly property real ongoingNow: MenuBridge.ongoingNow
             // The text of an item: a time, a percent, or "" (indeterminate).
             function ongoingText(item: var): string {
+                if (item.ended === true)
+                    return "";
                 const shown = OngoingLogic.compact(item, win.ongoingNow);
                 return shown.kind === "time" ? shown.text : (shown.kind === "percent" ? qsTr("%1%").arg(shown.value) : "");
             }
@@ -397,7 +547,86 @@ Scope {
                 if (item.redacted || item.title === "")
                     return qsTr("In Progress");
                 const app = item.app !== "" ? Apps.nameFor(item.app) : "";
-                return app !== "" ? qsTr("%1: %2").arg(app).arg(item.title) : item.title;
+                const name = app !== "" ? qsTr("%1: %2").arg(app).arg(item.title) : item.title;
+                // An ended activity's item, while its moment is out: what became of it, in words.
+                if (item.ended === true && item.outcome === "done")
+                    return qsTr("%1, done").arg(name);
+                if (item.ended === true && item.outcome === "stopped")
+                    return qsTr("%1, stopped").arg(name);
+                return name;
+            }
+            // The bar item of an activity (null when it is not in the bar).
+            function ongoingButton(id: string): Item {
+                const kids = rightRow.children;
+                for (let i = 0; i < kids.length; i++) {
+                    if (kids[i].objectName === "menubar-ongoing" && kids[i]["ongoingId"] === id)
+                        return kids[i];
+                }
+                return null;
+            }
+
+            // ---- the In Progress capsule (ADR-0074) ----
+            // A menu or popover of this bar is open (the keyboard's ring alone is not one).
+            readonly property bool menuOpen: Popups.active && Popups.screenName === win.outputName && Popups.kind !== "barnav"
+            readonly property bool capsuleHere: win.outputName === root.capsuleScreen
+            // Never over the lock (ADR-0052 D4), over a full-screen window, with a menu of the bar open, before the entrance or with
+            // the bar away (auto-hide): it hangs from the bar's item.
+            readonly property bool capsuleSuppressed: SessionState.locked || win.fullscreen || win.menuOpen || !win.entered || win.away
+            // The ongoing item under the pointer, and the one it has rested on for control.tooltipDelay (owner decisions Q-51.4,
+            // Q-56); the one the keyboard's ring is on shows its capsule at once (the ring's equivalent of resting on it).
+            property string hoveredOngoingId: ""
+            property string restingOngoingId: ""
+            readonly property string ringOngoingId: win.navButton !== null && win.navButton.objectName === "menubar-ongoing" ? String(win.navButton["ongoingId"]) : ""
+            readonly property var capsuleWanted: win.capsuleSuppressed ? null : OngoingLogic.capsuleOf(win.capsuleHere ? root.moments.shown : null, win.ringOngoingId !== "" ? win.ringOngoingId : win.restingOngoingId)
+            // The shown moment is held while the pointer rests on the capsule or on the moment's own item.
+            readonly property bool capsuleHolds: capsule.hovered || (root.moments.shown !== null && win.hoveredOngoingId === root.moments.shown.id)
+            function ongoingHovered(id: string, on: bool): void {
+                if (on) {
+                    win.hoveredOngoingId = id;
+                    // Already resting on another item's capsule: the next one shows at once, as a sweep of tooltips.
+                    if (win.restingOngoingId !== "")
+                        win.restingOngoingId = id;
+                    else
+                        capsuleRest.restart();
+                } else if (win.hoveredOngoingId === id) {
+                    win.hoveredOngoingId = "";
+                    Qt.callLater(win.leaveCapsule);
+                }
+            }
+            // The pointer left the item and the capsule (it may cross from one to the other): the hover capsule folds.
+            function leaveCapsule(): void {
+                if (win.hoveredOngoingId === "" && !capsule.hovered) {
+                    capsuleRest.stop();
+                    win.restingOngoingId = "";
+                }
+            }
+            // Esc in the bar's keyboard mode (shell/overlay/BarNav.qml): folds a moment shown here; false when there is none.
+            function foldCapsule(): bool {
+                return win.capsuleHere && root.dismissMoment();
+            }
+            // Test hook data (MenuBar's IPC capsuleState).
+            function capsuleState(): var {
+                const b = capsule.drawn ? win.ongoingButton(capsule.drawn.id) : null;
+                return {
+                    moment: root.moments.shown ? {id: root.moments.shown.id, outcome: root.moments.shown.outcome} : null,
+                    waiting: root.moments.queue.length,
+                    wanted: win.capsuleWanted,
+                    visible: capsule.visible,
+                    folding: capsule.folding,
+                    drawn: capsule.drawn ? {id: capsule.drawn.id, outcome: capsule.drawn.outcome} : null,
+                    grow: capsule.grow,
+                    fade: capsule.fade,
+                    spoken: capsule.spoken,
+                    title: capsule.title,
+                    trailing: capsule.trailing,
+                    line: capsule.line,
+                    x: capsule.capsuleX,
+                    y: capsule.capsuleTop,
+                    w: capsule.capsuleWidth,
+                    h: Tokens.ongoingCapsuleHeight,
+                    itemX: b ? Math.round(b.mapToItem(null, 0, 0).x) : -1,
+                    itemW: b ? Math.round(b.width) : -1
+                };
             }
             // Width of an item for the crowding decision: the glyph, and its text at the widest digits of its form.
             function ongoingWidth(item: var): real {
@@ -676,7 +905,7 @@ Scope {
                     return;
                 }
                 const x = button.mapToItem(null, button.width, 0).x;
-                Popups.open("tray", (win.screen ? win.screen.name : ""), x, Tokens.menubarHeight, "right", {item: item});
+                Popups.open("tray", (win.screen ? win.screen.name : ""), x, Tokens.menubarHeight, "right", {item: item, source: win.sourceOf(button)});
             }
 
             // Left titles that open a menu, in bar order: [{kind, button, menu}] (menu: the bridge entry, else null). A title past
@@ -919,10 +1148,17 @@ Scope {
                 }
             }
 
-            // Opens a popup under (left) or aligned to the right edge of (right) a bar button.
+            // The bar button a menu or a popover sprouts from (owner decision Q-54): its rectangle in the bar's coordinates, which
+            // are its output's (Popups' payload `source`, read by the Overlay's SproutScale).
+            function sourceOf(button: Item): var {
+                const p = button.mapToItem(null, 0, 0);
+                return {x: p.x, y: p.y, w: button.width, h: button.height};
+            }
+
+            // Opens a popup under (left) or aligned to the right edge of (right) a bar button; it sprouts from the button.
             function openFor(kind: string, button: Item, alignment: string, payload: var): void {
                 const x = button.mapToItem(null, alignment === "right" ? button.width : 0, 0).x;
-                Popups.toggle(kind, (win.screen ? win.screen.name : ""), x, Tokens.menubarHeight, alignment, payload);
+                Popups.toggle(kind, (win.screen ? win.screen.name : ""), x, Tokens.menubarHeight, alignment, Object.assign({}, payload, {source: win.sourceOf(button)}));
             }
 
             // Opens (or closes, if it is open) one of the app's own menus under its title.
@@ -934,7 +1170,7 @@ Scope {
                     return;
                 }
                 const x = button.mapToItem(null, 0, 0).x;
-                Popups.open("appbridge", (win.screen ? win.screen.name : ""), x, Tokens.menubarHeight, "left", {dbusId: menu.dbusId, window: MenuBridge.window, title: menu.title});
+                Popups.open("appbridge", (win.screen ? win.screen.name : ""), x, Tokens.menubarHeight, "left", {dbusId: menu.dbusId, window: MenuBridge.window, title: menu.title, source: win.sourceOf(button)});
                 MenuBridge.aboutToShow(menu.dbusId);
             }
 
@@ -950,7 +1186,7 @@ Scope {
                 if (hidden.length === 0)
                     return;
                 const x = button.mapToItem(null, 0, 0).x;
-                Popups.open("appbridge", (win.screen ? win.screen.name : ""), x, Tokens.menubarHeight, "left", {dbusId: -1, overflow: true, window: MenuBridge.window, title: "", menus: hidden});
+                Popups.open("appbridge", (win.screen ? win.screen.name : ""), x, Tokens.menubarHeight, "left", {dbusId: -1, overflow: true, window: MenuBridge.window, title: "", menus: hidden, source: win.sourceOf(button)});
                 for (let i = 0; i < hidden.length; i++) {
                     if (hidden[i].enabled)
                         MenuBridge.aboutToShow(hidden[i].dbusId);
@@ -1063,8 +1299,9 @@ Scope {
             // Quickshell qmltypes name this property's type PendingRegion/FileViewAdapter without exporting it (metadata quirk).
             // qmllint disable missing-type
             // The band while any of it is in view, the indicator's piece while it shows (ADR-0035 7-14), both during the slide; the
-            // band not before the entrance (a blurred strip under an invisible band would show the bar in two steps, review of 3a5e1b80).
-            BackgroundEffect.blurRegion: win.entered && win.bandBlurred ? (win.pinnedBlurred ? bandAndPinnedRegion : blurRegion) : (win.pinnedBlurred ? pinnedRegion : null)
+            // band not before the entrance (a blurred strip under an invisible band would show the bar in two steps, review of 3a5e1b80),
+            // and from the entrance's middle on, when the band's tint carries it (owner decision Q-47; UI audit of 2026-12-12, C3).
+            BackgroundEffect.blurRegion: win.entered && Appearance.blurShown(win.entrance) && win.bandBlurred ? (win.pinnedBlurred ? bandAndPinnedRegion : blurRegion) : (win.pinnedBlurred ? pinnedRegion : null)
             // The bar, or only the top edge strip while it is away.
             mask: Region {
                 item: hitItem
@@ -1108,6 +1345,34 @@ Scope {
             // bar only), so that the Apps panel opens with every icon's shape known (PERF-01).
             IconShapePrewarm {
                 sources: Screens.list.length > 0 && win.screen && Screens.list[0].name === (win.screen ? win.screen.name : "") ? Apps.listedIconSources : []
+            }
+
+            // And the pictures of the first opening of the Switcher, Search and Apps, decoded ahead once the session is usable
+            // (UI audit of 2026-12-12, M8; IconDecodePrewarm): the apps with a window, the recently opened apps, the Apps
+            // panel's first screen. The first output's bar only.
+            IconDecodePrewarm {
+                readonly property bool host: Screens.list.length > 0 && win.screen !== null && Screens.list[0].name === win.screen.name
+                ready: host && Usable.announced
+                switcherSources: {
+                    if (!host)
+                        return [];
+                    void Apps.revision;
+                    const tops = Compositor.toplevels ? Compositor.toplevels.values : [];
+                    const out = [];
+                    for (let i = 0; i < tops.length; i++) {
+                        const entry = Apps.lookup(tops[i].appId);
+                        if (entry)
+                            out.push(ThemeIcons.appIcon(entry.icon, "application-x-executable"));
+                    }
+                    return out;
+                }
+                searchSources: {
+                    if (!host)
+                        return [];
+                    void Apps.revision;
+                    return RecentItems.applications.map(a => Apps.lookup(a.id)).filter(e => !!e).map(e => ThemeIcons.appIcon(e.icon, "application-x-executable"));
+                }
+                appsSources: host ? Apps.listedIconSources : []
             }
 
             HoverHandler {
@@ -1198,7 +1463,7 @@ Scope {
                 // appearance's own Opaque Mist. Its alpha: the band's, else the bar class over the wallpaper under the bar. No dew
                 // rim along the screen's top edge; the hairline along the bottom is its edge.
                 tintAlphaOverride: win.bandAlpha
-                tintColor: win.band ? win.band.colors.materialTint : Appearance.colors.materialTint
+                tintColor: win.band ? win.band.tint : Appearance.mistTintOn(win.outputName, Appearance.dark)
                 radius: Tokens.radiusMenuBar
                 shadowEnabled: false
                 highlightEnabled: false
@@ -1331,13 +1596,13 @@ Scope {
                             opensMenu: true
                             onEntered: win.hoverSwitchOverflow(overflowButton)
 
-                            Text {
-                                textFormat: Text.PlainText
-                                text: "»" // i18n-ignore: a sign; the accessible name says it
+                            // The shared chevron in the bar's bold weight, not a "»" typed in the menu font (UI audit of 2026-12-12,
+                            // T2: a text sign stood for a symbol that exists); the accessible name says what it opens.
+                            Icon {
+                                name: "chevron-right"
+                                heavy: true
+                                size: Tokens.menuIconSize
                                 color: win.overflowEnabled ? win.barText : win.barTextDisabled
-                                font.family: Appearance.fontFamily
-                                font.pixelSize: Tokens.typographyMenuSize
-                                font.weight: Tokens.typographyMenuWeight
                             }
                         }
 
@@ -1392,7 +1657,8 @@ Scope {
                         id: rightRow
                         anchors {
                             right: parent.right
-                            rightMargin: Tokens.menubarInsetRight - Tokens.menubarItemPadding
+                            // On the device grid (PixelGrid, P2): the inset is 18.5 less the item padding.
+                            rightMargin: PixelGrid.snap(Tokens.menubarInsetRight - Tokens.menubarItemPadding, PixelGrid.ratio(Window.window, Screen.devicePixelRatio))
                             verticalCenter: parent.verticalCenter
                         }
                         spacing: 0
@@ -1451,7 +1717,9 @@ Scope {
                         }
 
                         // Ongoing activities (ADR-0052 D6): the kind's glyph and its time or percent; a click opens the
-                        // activity's popover (OngoingPopover: the app, its text, its progress and buttons).
+                        // activity's popover (OngoingPopover: the app, its text, its progress and buttons). Resting on it shows its
+                        // In Progress capsule (ADR-0074). An activity that ended keeps its item while its moment is out: the check
+                        // when done, its glyph when stopped, no text; a click folds the moment (there is nothing left to open).
                         Repeater {
                             model: win.ongoingItems
 
@@ -1471,15 +1739,29 @@ Scope {
                                 visible: !win.hiddenStatus["ongoing" + modelData.id]
                                 accessibleName: win.ongoingName(modelData)
                                 active: win.isOpen("ongoing") && Popups.data.id === modelData.id
-                                opensMenu: true
-                                onActivated: win.openOngoing(ongoingButton)
-                                onEntered: win.hoverSwitchOngoing(ongoingButton)
+                                opensMenu: modelData.ended !== true
+                                onActivated: {
+                                    if (ongoingButton.modelData.ended === true)
+                                        root.dismissMoment();
+                                    else
+                                        win.openOngoing(ongoingButton);
+                                }
+                                onEntered: {
+                                    if (ongoingButton.modelData.ended !== true)
+                                        win.hoverSwitchOngoing(ongoingButton);
+                                }
+                                onHoveredChanged: win.ongoingHovered(ongoingButton.ongoingId, ongoingButton.hovered)
+                                // An item that goes under the pointer (its activity ended) is left: no hover is kept for it.
+                                Component.onDestruction: {
+                                    if (win.hoveredOngoingId === ongoingButton.ongoingId)
+                                        win.ongoingHovered(ongoingButton.ongoingId, false);
+                                }
 
                                 Icon {
                                     size: Tokens.menubarIconSize
                                     heavy: true
                                     color: win.barText
-                                    name: OngoingLogic.symbolOf(ongoingButton.modelData.kind)
+                                    name: ongoingButton.modelData.ended === true && ongoingButton.modelData.outcome === "done" ? "checkmark" : OngoingLogic.symbolOf(ongoingButton.modelData.kind)
                                 }
 
                                 Text {
@@ -1728,6 +2010,8 @@ Scope {
                                 textFormat: Text.PlainText
                                 visible: Settings.menubarShowBatteryPercentage
                                 text: Battery.percentText
+                                // Tabular figures: a changing number keeps its width and does not move what stands beside it (UI audit of 2026-12-12, T4).
+                                font.features: {"tnum": 1}
                                 color: win.barText
                                 font.family: Appearance.fontFamily
                                 font.pixelSize: Tokens.typographyMenuSize
@@ -1882,6 +2166,36 @@ Scope {
                 }
             }
 
+            // The In Progress capsule (ADR-0074, owner decision Q-51): a popup of this bar's surface that grows from an ongoing item at
+            // a moment (the session's queue, on the active display) or after the pointer rests on the item (control.tooltipDelay).
+            OngoingCapsule {
+                id: capsule
+                bar: win
+                wanted: win.capsuleWanted
+                suppressed: win.capsuleSuppressed
+                onHoveredChanged: {
+                    if (!capsule.hovered)
+                        Qt.callLater(win.leaveCapsule);
+                }
+                onNoPlace: id => {
+                    root.skipMoment(id);
+                    if (win.restingOngoingId === id)
+                        win.restingOngoingId = "";
+                }
+                onClicked: id => {
+                    const b = win.ongoingButton(id);
+                    if (b && b.opensMenu)
+                        win.openOngoing(b);
+                    else
+                        root.dismissMoment();
+                }
+            }
+            Timer {
+                id: capsuleRest
+                interval: Tokens.controlTooltipDelay
+                onTriggered: win.restingOngoingId = win.hoveredOngoingId
+            }
+
             // The screen-sharing indicator while the bar is away (pinnedShareOpacity, ADR-0035 7-14): the status item's glyph on
             // a plate of the band's Mist (the bar class) shaped as the bar's highlight plate, where a status item sits, at the bar's right inset. Never dimmed with an
             // inactive display's bar; it takes no input (the edge strip still brings the bar, and its status item, back).
@@ -1898,7 +2212,7 @@ Scope {
                 mistClass: "bar"
                 backdropRect: Qt.rect(x, y, width, height)
                 tintAlphaOverride: win.band ? win.band.alpha : -1
-                tintColor: win.band ? win.band.colors.materialTint : Appearance.colors.materialTint
+                tintColor: win.band ? win.band.tint : Appearance.mistTintOn(win.outputName, Appearance.dark)
                 shadowEnabled: false
                 Accessible.role: Accessible.Indicator
                 Accessible.name: qsTr("Screen Sharing")

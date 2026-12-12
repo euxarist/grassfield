@@ -582,7 +582,7 @@ def main(argv):
             ("a Material in LockView", {VIEW: lambda s: s.replace(anchor, "    Material {\n    }\n" + anchor, 1)}),
             ("Appearance aliased in LockView", {VIEW: lambda s: s.replace(anchor, "    readonly property var look: Appearance\n" + anchor, 1)}),
             ("Appearance spelled with spaces in LockView", {VIEW: lambda s: s.replace(anchor, "    readonly property color probe: Appearance . windowSecondary\n" + anchor, 1)}),
-            ("a light Tokens colour on the lock surface", {LOCK: lambda s: s.replace("Tokens.colorDark", "Tokens.colorLight", 1)}),
+            ("a light Tokens colour on the lock surface", {LOCK: lambda s: s.replace("color: root.groundOf(\"\")", "color: Tokens.colorLight.shadow", 1)}),
             ("the view's palette following the appearance", {VIEW: lambda s: s.replace("readonly property var colors: Appearance.darkColors", "readonly property var colors: Appearance.colors", 1)}),
             ("the field's focus ring left on", {VIEW: lambda s: s.replace("                focusRing: false\n", "", 1)}),
             ("the field's text colour left to its default", {VIEW: lambda s: s.replace("                textColor: root.colors.text\n", "", 1)}),
@@ -616,7 +616,7 @@ def main(argv):
             ("NIT-2: a Loader source URL in LockView", {VIEW: lambda s: s.replace(anchor, "    Loader {\n        source: \"Other.qml\"\n    }\n" + anchor, 1)}),
             ("NIT-2: the lock's view loader given a source URL", {"shell/security/lock/LockViewLoader.qml": lambda s: s.replace("        root.sourceComponent = view;\n", "        root.sourceComponent = view;\n        root.source = \"Other.qml\";\n", 1)}),
             ("NIT-2: setSource on the view loader", {"shell/security/lock/LockViewLoader.qml": lambda s: s.replace("        root.sourceComponent = view;\n", "        root.sourceComponent = view;\n        root.setSource(\"Other.qml\", {});\n", 1)}),
-            ("NIT-3: Tokens subscripted", {LOCK: lambda s: s.replace("Tokens.colorDark", "Tokens[\"colorLight\"]", 1)}),
+            ("NIT-3: Tokens subscripted", {LOCK: lambda s: s.replace("color: root.groundOf(\"\")", "color: Tokens[\"colorLight\"].shadow", 1)}),
             ("NIT-3: Appearance subscripted", {VIEW: lambda s: s.replace(anchor, "    readonly property color probe: Appearance[\"colors\"].text\n" + anchor, 1)}),
             # The delta opus review of 00eff2bd: MINOR-A, MINOR-C and the NITs that passed.
             ("MINOR-A: a second Icon with a nested block in PasswordField", {FIELD: lambda s: s.rstrip("\n").rstrip("}") + "    Icon {\n        anchors {\n            left: parent.left\n        }\n        name: \"lock\"\n    }\n}\n"}),

@@ -11,6 +11,9 @@ import "Model.js" as Model
 Column {
     id: root
 
+    // A row's height in whole device pixels (panel.ccRowHeight 34 is 42.5 at 1.25; PixelGrid, ADR-0073; UI audit of 2026-12-12, P9).
+    readonly property real rowHeight: PixelGrid.snapUp(Tokens.panelCcRowHeight, PixelGrid.ratio(Window.window, Screen.devicePixelRatio))
+
     // The network waiting for a password (name; the row objects are rebuilt on every scan update).
     property string pendingName: ""
     // The network of the last join attempt: kept after submit so a late failure still reaches us.
@@ -28,14 +31,27 @@ Column {
     width: parent ? parent.width : implicitWidth
     spacing: Tokens.spacingXs
 
+    // Whether the list's height glides when it gains or loses rows (M6). Quick Settings turns it off while it swaps its content
+    // (a detail opening or closing): then the panel's own height glides, one owner per change.
+    property bool glide: true
+    // The rows as shown: the scan's order (Connectivity.networks), held while the pointer or the keyboard is on the list, so a
+    // network whose signal changes does not jump under the pointer (UI audit of 2026-12-12, M6; Model.holdOrder). Back to the
+    // scan's order as soon as the list is let go.
+    property var rows: Connectivity.networks
+    readonly property bool held: listHover.hovered || list.activeFocus
+    function refreshRows(): void {
+        root.rows = root.held ? Model.holdOrder(root.rows, Connectivity.networks) : Connectivity.networks;
+    }
+    onHeldChanged: root.refreshRows()
+
     // Collapsing the section or closing the panel drops the typed password and the attempt.
     onVisibleChanged: if (!visible)
         root.reset()
 
-    Component.onDestruction: password.text = ""
+    Component.onDestruction: password.clear()
 
     function reset(): void {
-        password.text = "";
+        password.clear();
         root.pendingName = "";
         root.watchName = "";
         root.failure = "";
@@ -75,7 +91,7 @@ Column {
     function activateRow(row: var): void {
         root.failure = "";
         root.watchName = "";
-        password.text = "";
+        password.clear();
         const action = Connectivity.activate(row);
         root.pendingName = action === "password" ? row.name : "";
         if (action === "password")
@@ -95,18 +111,22 @@ Column {
     function cancelPassword(): void {
         root.releaseFocus();
         root.pendingName = "";
-        password.text = "";
+        password.clear();
     }
 
+    // Join: the field hands its text over once and empties itself in the same step (PasswordField.submit), then join().
     function submit(): void {
-        if (password.text === "" || root.watchNet === null)
+        password.submit();
+    }
+
+    function join(secret: string): void {
+        if (root.watchNet === null)
             return;
         const row = Connectivity.networks.find(r => r.name === root.pendingName);
         if (!row)
             return;
         root.watchName = root.pendingName;
-        Connectivity.connectWithPassword(row, password.text);
-        password.text = "";
+        Connectivity.connectWithPassword(row, secret);
         root.releaseFocus();
         root.pendingName = "";
     }
@@ -130,6 +150,7 @@ Column {
         function onNetworksChanged() {
             if (Connectivity.networks.length > 0)
                 root.scanTimedOut = false;
+            root.refreshRows();
         }
     }
 
@@ -146,12 +167,29 @@ Column {
 
     ListView {
         id: list
+        // Stops at its ends, as every scrolling view of Grassfield (UI audit of 2026-12-12, M10: no bounce here alone).
+        boundsBehavior: Flickable.StopAtBounds
         width: parent.width
-        height: Math.min(contentHeight, Tokens.panelCcListMaxRows * Tokens.panelCcRowHeight)
+        height: Math.min(contentHeight, Tokens.panelCcListMaxRows * root.rowHeight)
         clip: true
         interactive: contentHeight > height
         visible: Connectivity.wifiEnabled
-        model: Connectivity.networks
+        model: root.rows
+
+        // A network found or lost: the list grows or shrinks over motion.normal on the standard curve, and Quick Settings follows
+        // it frame by frame (M6). Under Reduce Motion it takes its height at once.
+        Behavior on height {
+            enabled: root.glide && !Appearance.reduceMotion
+            NumberAnimation {
+                duration: Appearance.duration(Tokens.motionNormal)
+                easing.type: Easing.BezierSpline
+                easing.bezierCurve: Appearance.curve
+            }
+        }
+
+        HoverHandler {
+            id: listHover
+        }
 
         delegate: ListRow {
             id: row
@@ -174,55 +212,30 @@ Column {
         spacing: Tokens.spacingSm
         visible: root.pendingName !== ""
 
-        Rectangle {
+        // The shared password field (PasswordField: the shared field's box, one height, control.fieldHeight, its focus ring;
+        // Password echo, no prediction or learning by the input method, no copy; UI audit of 2026-12-12, K5: it was a field of
+        // its own). Return joins; Escape empties it first, then gives up the password.
+        PasswordField {
+            id: password
+            objectName: "wifiPassword"
+            anchors.verticalCenter: parent.verticalCenter
             width: parent.width - join.width - parent.spacing
-            height: Tokens.panelCcRowHeight
-            radius: Tokens.radiusControl
-            color: Appearance.withAlpha(Appearance.colors.fill, Tokens.materialFillOpacity)
-
-            // A text field's ring shows while it has the focus, outside the field (the shared ring; ADR-0039 step 7).
-            FocusRing {
-                visible: password.activeFocus
-            }
-
-            TextInput {
-                id: password
-                TextCursor {}
-                anchors.fill: parent
-                anchors.leftMargin: Tokens.spacingSm
-                anchors.rightMargin: Tokens.spacingSm
-                verticalAlignment: TextInput.AlignVCenter
-                echoMode: TextInput.Password
-                // A secret (GF-118, as the lock and polkit fields, Grassfield.Ui's PasswordField.qml): no prediction, no
-                // learning by the input method, no capitalisation.
-                inputMethodHints: Qt.ImhSensitiveData | Qt.ImhNoPredictiveText | Qt.ImhNoAutoUppercase | Qt.ImhHiddenText
-                clip: true
-                color: Appearance.colors.text
-                font.family: Appearance.fontFamily
-                font.pixelSize: Tokens.typographyBodySize
-                activeFocusOnTab: true
-                Accessible.name: qsTr("Password for %1").arg(root.pendingName)
-                Accessible.role: Accessible.EditableText
-                onAccepted: root.submit()
-                Keys.onEscapePressed: event => {
-                    root.cancelPassword();
-                    event.accepted = true;
-                }
-            }
-
-            Caption {
-                anchors.fill: parent
-                anchors.leftMargin: Tokens.spacingSm
-                verticalAlignment: Text.AlignVCenter
-                visible: password.text === ""
-                text: qsTr("Password for %1").arg(root.pendingName)
+            height: Tokens.controlFieldHeight
+            activeFocusOnTab: true
+            placeholder: qsTr("Password for %1").arg(root.pendingName)
+            accessibleName: qsTr("Password for %1").arg(root.pendingName)
+            submitName: qsTr("Join network")
+            onSubmitted: secret => root.join(secret)
+            Keys.onEscapePressed: event => {
+                root.cancelPassword();
+                event.accepted = true;
             }
         }
 
         NavItem {
             id: join
             width: Tokens.panelCcJoinButton
-            height: Tokens.panelCcRowHeight
+            height: root.rowHeight
             accessibleName: qsTr("Join network")
             ringRadius: width / 2
             onActivated: root.submit()
@@ -232,13 +245,13 @@ Column {
                 width: Tokens.panelCcJoinButton
                 height: width
                 radius: width / 2
-                color: password.text !== "" ? Appearance.colors.selection : Appearance.withAlpha(Appearance.colors.fill, Tokens.materialFillOpacity)
+                color: !password.empty ? Appearance.colors.selection : Appearance.withAlpha(Appearance.colors.fill, Tokens.materialFillOpacity)
 
                 Icon {
                     anchors.centerIn: parent
                     size: Tokens.menuIconSize
                     name: "checkmark"
-                    color: password.text !== "" ? Appearance.colors.selectionText : Appearance.colors.text
+                    color: !password.empty ? Appearance.colors.selectionText : Appearance.colors.text
                 }
             }
 

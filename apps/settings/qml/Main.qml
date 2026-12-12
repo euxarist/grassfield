@@ -10,6 +10,9 @@ import "Power.js" as Power
 Window {
     id: root
 
+
+    // The window's device pixels per logical pixel (PixelGrid, ADR-0073).
+    property real pixelRatio: PixelGrid.ratio(root, Screen.devicePixelRatio)
     // Set by the launcher (src/main.cpp).
     required property var backend
     // The registrar is there (kept up to date by src/main.cpp): the window exports its menus to the global menu bar.
@@ -477,7 +480,8 @@ Window {
     Item {
         id: sidebar
         z: 1 // above the detail pane
-        width: Tokens.settingsSidebarWidth
+        // Whole device pixels (223 is 278.75 at 1.25: the sidebar's edge and the detail pane on half a pixel; PixelGrid, P9).
+        width: PixelGrid.snap(Tokens.settingsSidebarWidth, root.pixelRatio)
         height: parent.height
 
         // The sidebar, edge to edge in Mist (cahier des charges § 6.3, docs/design-system.md section 12.9), the detail pane
@@ -606,9 +610,20 @@ Window {
             onActiveFocusChanged: if (!activeFocus)
                 keyboardRing = false
 
+            // Type to select (TypeAhead): the first letters of a pane's name select it, as the arrows do.
+            property var typeState: null
+
             Keys.onPressed: event => {
                 keyboardRing = true;
-                if (event.key === Qt.Key_Up) {
+                const chord = (event.modifiers & (Qt.ControlModifier | Qt.AltModifier | Qt.MetaModifier)) !== 0;
+                const current = root.filtered.findIndex(e => e.id === root.selectedId || e.id === root.parentOf(root.selectedId));
+                const typed = TypeAhead.key(typeState, event.text, chord, root.filtered.map(e => e.title), current, Date.now(), Tokens.controlTypeAheadResetMs);
+                typeState = typed;
+                if (typed.taken) {
+                    if (typed.index >= 0)
+                        root.select(root.filtered[typed.index].id);
+                    event.accepted = true;
+                } else if (event.key === Qt.Key_Up) {
                     root.stepSection(-1);
                     event.accepted = true;
                 } else if (event.key === Qt.Key_Down) {
@@ -651,19 +666,17 @@ Window {
                     width: parent.width
                     height: Tokens.settingsSidebarItemHeight
 
-                    // The selection (R-4.1.8; docs/design-system.md sections 2.2 and 12.9): the accent while the window is key, the
-                    // inactive selection role while it is not; the hover ink under the pointer.
-                    Rectangle {
+                    // The selection (R-4.1.8; docs/design-system.md sections 2.2 and 12.9): the one sidebar row (SidebarRow), the
+                    // accent while the window is key, the inactive selection role while it is not; the hover ink under the
+                    // pointer; the keyboard's ring outside the selected row (docs/design-system.md section 11).
+                    SidebarRow {
+                        id: plate
                         objectName: "sidebarSelection"
                         anchors.fill: parent
-                        radius: Tokens.settingsSidebarItemRadius
-                        color: entry.selected ? (root.keyLook ? Appearance.colors.selection : Appearance.colors.inactiveSelection) : (hover.containsMouse ? Appearance.withAlpha(Appearance.colors.hover, Tokens.materialHoverOpacity) : "transparent")
-                    }
-
-                    // The keyboard's ring, outside the selected row (docs/design-system.md section 11).
-                    FocusRing {
-                        shapeRadius: Tokens.settingsSidebarItemRadius
-                        visible: entry.selected && list.activeFocus && list.keyboardRing
+                        selected: entry.selected
+                        hovered: hover.containsMouse
+                        keyLook: root.keyLook
+                        keyboardFocus: entry.selected && list.activeFocus && list.keyboardRing
                     }
 
                     // The section's symbol, monochrome on the Mist, on no tile (docs/design-system.md section 10; UI audit of
@@ -674,7 +687,7 @@ Window {
                     Item {
                         id: glyph
                         objectName: "sidebarGlyph"
-                        readonly property real pixelRatio: Math.max(1, glyph.Window.window ? glyph.Window.window.devicePixelRatio : Screen.devicePixelRatio)
+                        readonly property real pixelRatio: PixelGrid.ratio(glyph.Window.window, Screen.devicePixelRatio)
                         readonly property point origin: {
                             void entry.y;
                             void entry.gap;
@@ -684,9 +697,9 @@ Window {
                             void search.height;
                             return glyph.parent.mapToItem(null, 0, 0);
                         }
-                        readonly property color ink: entry.selected && root.keyLook ? Appearance.colors.selectionText : Appearance.windowSecondary
-                        x: Math.round((glyph.origin.x + Tokens.spacingSm) * glyph.pixelRatio) / glyph.pixelRatio - glyph.origin.x
-                        y: Math.round((glyph.origin.y + (glyph.parent.height - height) / 2) * glyph.pixelRatio) / glyph.pixelRatio - glyph.origin.y
+                        readonly property color ink: plate.symbolColor
+                        x: PixelGrid.snap(glyph.origin.x + Tokens.spacingSm, glyph.pixelRatio) - glyph.origin.x
+                        y: PixelGrid.snap(glyph.origin.y + (glyph.parent.height - height) / 2, glyph.pixelRatio) - glyph.origin.y
                         width: Tokens.settingsSidebarIconSize
                         height: Tokens.settingsSidebarIconSize
 
@@ -709,7 +722,7 @@ Window {
                         anchors.verticalCenter: parent.verticalCenter
                         width: Math.min(implicitWidth, titleText.room)
                         text: entry.modelData.title
-                        color: entry.selected && root.keyLook ? Appearance.colors.selectionText : Appearance.colors.text
+                        color: plate.textColor
                         font.family: Appearance.fontFamily
                         font.pixelSize: Tokens.typographyBodySize
                         font.weight: Tokens.typographyMenuWeight
@@ -861,6 +874,8 @@ Window {
                 }
                 text: root.bannerText
                 wrapMode: Text.Wrap
+                lineHeightMode: Text.FixedHeight
+                lineHeight: Tokens.typographyBodyLineHeight
                 color: Appearance.colors.destructiveText
                 font.family: Appearance.fontFamily
                 font.pixelSize: Tokens.typographyBodySize
@@ -875,7 +890,7 @@ Window {
             readonly property Flickable flick: root.pageItem as Flickable
             anchors.top: detailToolbar.bottom
             width: parent.width
-            height: Tokens.appsBorderWidth
+            height: PixelGrid.stroke(Tokens.appsBorderWidth, root.pixelRatio)
             z: 1
             visible: !banner.visible && toolbarRule.flick !== null && toolbarRule.flick.contentY > toolbarRule.flick.originY
             color: Appearance.withAlpha(Appearance.colors.separator, Appearance.separatorOpacity)

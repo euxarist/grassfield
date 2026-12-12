@@ -84,7 +84,7 @@ const tk::Accent &accentOf(uint32_t rgb, bool known)
 } // namespace
 
 // Grassfield's palette of one appearance and accent (the roles of the generated GTK themes, ui/tools/gen-gtk-themes.py):
-// window groupFill, views windowBackground and their alternate rows the fill colour at files.stripeOpacity (Files' stripes), text,
+// window and views windowBackground (owner decision Q-48: the Grassfield apps' ground) and their alternate rows the fill colour at files.stripeOpacity (Files' stripes), text,
 // buttons the control fill over the window, placeholder fieldPlaceholder, links
 // one blue, selection the accent's selection pair (the light accent and its text colour; color.selectionDark in the dark
 // appearance), a window that is not active selects in inactiveSelection with the text colour (R-4.1.8), the accent role the

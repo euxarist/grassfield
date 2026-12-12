@@ -173,22 +173,8 @@ Variants {
 
             signal clicked
 
-            implicitWidth: Math.max(Tokens.notificationCenterPillWidth, label.implicitWidth + 2 * Tokens.spacingMd)
+            implicitWidth: Math.max(Tokens.notificationCenterPillWidth, pillButton.implicitWidth + Tokens.spacingSm)
             implicitHeight: Tokens.notificationCenterPillHeight
-            activeFocusOnTab: true
-            Accessible.role: Accessible.Button
-            Accessible.name: pill.text
-            Accessible.focusable: true
-            // Accessibility press and keys act only while the pill is shown and enabled (R12).
-            Accessible.onPressAction: if (pill.visible && pill.enabled)
-                pill.clicked()
-            Keys.onPressed: event => {
-                if (event.key === Qt.Key_Space || event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
-                    if (pill.visible && pill.enabled)
-                        pill.clicked();
-                    event.accepted = true;
-                }
-            }
 
             Material {
                 id: pillSurface
@@ -199,32 +185,15 @@ Variants {
                 Component.onCompleted: pill.surfaceHost.addSurface(pillSurface, false, Math.floor(height / 2), null)
             }
 
-            ElidedText {
-                id: label
-                anchors.centerIn: parent
-                width: Math.min(implicitWidth, parent.width - 2 * Tokens.spacingSm)
-                horizontalAlignment: Text.AlignHCenter
-                textFormat: Text.PlainText
-                text: pill.text
-                color: Appearance.colors.textSecondary
-                font.family: Appearance.fontFamily
-                font.pixelSize: Tokens.notificationPillTextSize
-                font.weight: Tokens.typographyMenuWeight
-            }
-
-            // The shared ring outside the pill, after a key only (ADR-0039 step 7).
-            KeyFocus {
-                id: pillFocus
-            }
-
-            FocusRing {
-                shapeRadius: height / 2
-                visible: pillFocus.active
-            }
-
-            MouseArea {
+            // The shared icon button with a caption, round, on the pill's Mist (UI audit of 2026-12-12, K3); it acts only while the
+            // pill is shown and enabled, by key or by assistive technology too (ToolButton.activate, R12).
+            ToolButton {
+                id: pillButton
                 anchors.fill: parent
-                cursorShape: Qt.ArrowCursor
+                capsule: true
+                dimsWithWindow: false
+                text: pill.text
+                tint: Appearance.colors.textSecondary
                 onClicked: pill.clicked()
             }
         }
@@ -605,21 +574,12 @@ Variants {
                         onClicked: panelItem.galleryOpen = true
                     }
 
+                    // Close: the footer's Mist disc with the shared compact icon button on it, round, the one close symbol
+                    // (UI audit of 2026-12-12, K3 and K14).
                     Item {
                         id: closeDisk
                         width: Tokens.notificationCenterCloseDisk
                         height: width
-                        activeFocusOnTab: true
-                        Accessible.role: Accessible.Button
-                        Accessible.name: qsTr("Close")
-                        Accessible.focusable: true
-                        Accessible.onPressAction: Notifications.closeCenter()
-                        Keys.onPressed: event => {
-                            if (event.key === Qt.Key_Space || event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
-                                Notifications.closeCenter();
-                                event.accepted = true;
-                            }
-                        }
 
                         Material {
                             id: closeSurface
@@ -632,28 +592,13 @@ Variants {
                             Component.onCompleted: hostItem.addSurface(closeSurface, false, Math.floor(width / 2), null)
                         }
 
-                        CloseGlyph {
-
-                            anchors.centerIn: parent
-
-                        }
-
-                        // The shared ring outside the disc, after a key only (ADR-0039 step 7).
-                        KeyFocus {
-                            id: closeDiskFocus
-                        }
-
-                        FocusRing {
-                            shapeRadius: width / 2
-                            visible: closeDiskFocus.active
-                        }
-
-                        MouseArea {
-                            anchors.centerIn: parent
-                            // The click target reaches density.minHit around the symbol (R-5.4.3).
-                            width: Math.max(parent.width, Tokens.densityMinHit)
-                            height: Math.max(parent.height, Tokens.densityMinHit)
-                            cursorShape: Qt.ArrowCursor
+                        ToolButton {
+                            anchors.fill: parent
+                            compact: true
+                            capsule: true
+                            dimsWithWindow: false
+                            iconName: "close-glyph"
+                            accessibleName: qsTr("Close")
                             onClicked: Notifications.closeCenter()
                         }
                     }

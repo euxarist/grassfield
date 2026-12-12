@@ -57,13 +57,19 @@ Variants {
         // The whole surface takes input during the switch; nothing once it ended: it stays mapped a moment for the
         // keyboard release, and a click then belongs to the window under it.
         mask: win.grabbing ? null : passThrough
-        BackgroundEffect.blurRegion: Appearance.effectiveTransparency > 0 && win.shown ? blur : null
+        // The blur from the middle of the panel's fade, in and out (owner decision Q-47; UI audit of 2026-12-12, C3).
+        BackgroundEffect.blurRegion: Appearance.effectiveTransparency > 0 && Appearance.blurShown(panel.opacity) ? blur : null
         // qmllint enable missing-type
 
+        // The panel as drawn: it grows from switcher.fadeScale about its centre, and a Region that follows an item ignores the
+        // item's scale (UI audit of 2026-12-12, O6). The panel's parent fills the window: its coordinates are the window's.
         Region {
             id: blur
-            item: panel
-            radius: Tokens.switcherPanelRadius
+            x: panel.x + panel.width * (1 - panel.scale) / 2
+            y: panel.y + panel.height * (1 - panel.scale) / 2
+            width: panel.width * panel.scale
+            height: panel.height * panel.scale
+            radius: Tokens.switcherPanelRadius * panel.scale
         }
 
         Region {
@@ -190,7 +196,7 @@ Variants {
                     y: Tokens.switcherPadding + Math.floor(index / win.layout.columns) * panel.cell
                     width: panel.cell
                     height: panel.cell
-                    Accessible.role: Accessible.Button
+                    Accessible.role: Accessible.Button  // button-ok: an app's tile in the Switcher
                     Accessible.name: modelData.entry ? Apps.displayName(modelData.entry) : modelData.name
                     Accessible.focused: current
                     Accessible.onPressAction: root.controller.click(index)

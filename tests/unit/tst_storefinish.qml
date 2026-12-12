@@ -81,17 +81,20 @@ TestCase {
         compare(t.win.pageKind, "section", "clearing goes back, as Esc does");
     }
 
-    function test_theSelectionIsLighterWhileNotKey() {
+    // The one sidebar rule (SidebarRow, docs/design-system.md section 12.9; UI audit of 2026-12-12, K1): the accent while the
+    // window is key (or held key by a shell menu), the inactive selection while it is not.
+    function test_theSelectionIsTheSidebarRule() {
         const t = make();
-        const sidebar = find(t.win.contentItem, it => it.selectionFill !== undefined);
-        verify(sidebar !== null);
-        verify(near(sidebar.selectionFill, Appearance.withAlpha(Appearance.colors.text, Tokens.storeSidebarSelectionOpacity)), "key: the measured neutral");
+        const plate = find(t.win.contentItem, it => it.objectName === "storeSidebarRow" && it.selected);
+        verify(plate !== null);
+        tryVerify(() => t.win.active, 2000);
+        verify(near(plate.color, Appearance.colors.selection), "key: the accent");
         const other = createTemporaryObject(otherWindow, null);
         other.requestActivate();
         tryVerify(() => !t.win.active, 2000);
-        verify(near(sidebar.selectionFill, Appearance.withAlpha(Appearance.colors.hover, Appearance.inactiveSelectionOpacity)), "not key: the inactive selection");
+        tryVerify(() => near(plate.color, Appearance.colors.inactiveSelection), 1000, "not key: the inactive selection");
         Appearance.heldKeyWindow = t.win;
-        verify(near(sidebar.selectionFill, Appearance.withAlpha(Appearance.colors.text, Tokens.storeSidebarSelectionOpacity)), "held key by a shell menu: the key one");
+        verify(near(plate.color, Appearance.colors.selection), "held key by a shell menu: the key one");
         Appearance.heldKeyWindow = null;
         other.close();
     }
@@ -126,9 +129,16 @@ TestCase {
         compare(comp.status, Component.Ready, comp.errorString());
         const b = createTemporaryObject(comp, testCase, {app: {id: "x", name: "X", installed: false, kind: "repo"}});
         verify(b !== null && !b.canAct);
+        // The shared Button in its Store variant: the whole button dims, once, as every Button (UI audit of 2026-12-12, K3: the
+        // label alone dimmed and the grey kept its strength).
+        const button = find(b, it => it.labelWeight !== undefined);
+        verify(button !== null, "StoreButton is a variant of the shared Button");
+        compare(button.labelWeight, Tokens.typographyTitleWeight, "the label at the title weight");
+        verify(Qt.colorEqual(button.labelColor, Appearance.colors.accentInk), "in the accent ink");
+        fuzzyCompare(button.opacity, Tokens.materialDisabledOpacity, 0.005, "disabled: all dimmed");
         const label = find(b, it => it.textFormat !== undefined && it.text !== undefined && it.text !== "");
         verify(label !== null);
-        fuzzyCompare(Qt.color(label.color).a, Tokens.materialDisabledOpacity, 0.005);
+        fuzzyCompare(Qt.color(label.color).a, 1, 0.005, "the label is not dimmed a second time");
     }
 
     function test_theSharedIndicatorsAndMenuHost() {
@@ -167,15 +177,19 @@ TestCase {
 
     function test_theRestInTheSource() {
         const lockup = source("apps/store/qml/AppLockup.qml");
-        // One point through the token, in whole device pixels (UI audit 2026-11-05 U37: 1 px at 1.25, not a soft 1.25 px).
-        verify(lockup.indexOf("height: root.hairline") > 0 && lockup.indexOf("Math.round(Tokens.appsBorderWidth * Screen.devicePixelRatio)") > 0,
-               "the separator is one point, through the token, snapped to device pixels");
+        // One point through the token, in whole device pixels of the WINDOW (UI audit 2026-11-05 U37: 1 px at 1.25, not a soft
+        // 1.25 px; UI audit 2026-12-12 C2: the screen's ratio is 2 at 1.25, so the formula reads the window's, PixelGrid, ADR-0073).
+        verify(lockup.indexOf("height: root.hairline") > 0 && lockup.indexOf("PixelGrid.stroke(Tokens.appsBorderWidth, pixelRatio)") > 0
+               && lockup.indexOf("PixelGrid.ratio(Window.window, Screen.devicePixelRatio)") > 0,
+               "the separator is one point, through the token, snapped to the window's device pixels");
         for (const [path, id] of [["apps/store/qml/CardShelf.qml", "shelfFocus"], ["apps/store/qml/CategoriesPage.qml", "tileFocus"],
-                                  ["apps/store/qml/HeroCarousel.qml", "heroFocus"], ["apps/store/qml/ProductPage.qml", "moreFocus"],
-                                  ["apps/store/qml/StoreButton.qml", "ringFocus"]]) {
+                                  ["apps/store/qml/HeroCarousel.qml", "heroFocus"], ["apps/store/qml/StoreButton.qml", "ringFocus"]]) {
             const text = source(path);
             verify(text.indexOf("id: " + id) > 0 && text.indexOf(id + ".active") > 0, path + ": its ring on keyboard focus only");
         }
         verify(source("apps/settings/qml/MoreButton.qml").indexOf("MenuPopup {") > 0, "Settings' (…) button on the shared host");
+        // The product page's (…) is the shared icon button, a menu button, its ring the keyboard's only (UI audit of 2026-12-12, K3).
+        const product = source("apps/store/qml/ProductPage.qml");
+        verify(product.indexOf("ToolButton {\n                    id: more") > 0 && product.indexOf("menuButton: true") > 0, "the (…) is a ToolButton");
     }
 }

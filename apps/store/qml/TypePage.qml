@@ -24,19 +24,13 @@ ScrollPage {
         onOpened: id => root.opened(id)
     }
 
-    Text {
+    StateMessage {
         id: empty
         visible: root.apps.length === 0
         width: root.contentWidth
-        topPadding: Tokens.storeEmptyTop
-        horizontalAlignment: Text.AlignHCenter
-        textFormat: Text.PlainText
+        height: implicitHeight
+        padding: Tokens.storeEmptyTop
+        alert: true
         text: qsTr("No apps in the Store open “%1” documents.").arg(root.description)
-        wrapMode: Text.Wrap
-        color: Appearance.windowSecondary
-        font.family: Appearance.fontFamily
-        font.pixelSize: Tokens.typographyBodySize
-        Accessible.role: Accessible.AlertMessage
-        Accessible.name: text
     }
 }

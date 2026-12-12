@@ -474,8 +474,8 @@ TestCase {
     }
 
     // The one form of every alert (the UI audit of 2026-12-09, section 10.5): Grassfield.Ui's AlertFrame on the window's paper,
-    // radius.alert, the panel Mist without a shadow of its own; the window is transparent outside the alert's corners and as
-    // tall as the alert.
+    // radius.alert, the panel Mist without a shadow of its own. The window is the alert (UI audit of 2026-12-12, O4): its paper,
+    // as tall as the alert; the compositor rounds it to radius.alert and draws its edge, so the frame draws square and edgeless.
     function test_the_alerts_form(): void {
         const alert = test.openAlert({});
         const frame = test.find(alert.contentItem, i => i.paper !== undefined && i.cornerRadius !== undefined);
@@ -484,8 +484,27 @@ TestCase {
         compare(frame.cornerRadius, Tokens.radiusAlert);
         compare(frame.surface.mistClass, "panel");
         verify(!frame.surface.shadowEnabled, "the compositor's shadow");
-        verify(Qt.colorEqual(alert.color, "transparent"), "the window shows nothing outside the alert");
+        verify(frame.windowCut, "the window's corner is the alert's");
+        compare(frame.drawnRadius, 0);
+        verify(!frame.surface.borderEnabled, "the compositor's edge, not a second one");
+        verify(!frame.entrance, "the compositor's window animation is the entrance");
+        verify(Qt.colorEqual(alert.color, Appearance.colors.windowBackground), "the window's paper");
         compare(alert.height, frame.height);
+    }
+
+    // The rule that rounds the alert's window gives radius.alert on screen: Hyprland's corner is rounding x rounding_power / 2.
+    function test_the_window_rule_rounds_to_the_alert_radius(): void {
+        const xhr = new XMLHttpRequest();
+        xhr.open("GET", Qt.resolvedUrl("../../config/hypr/grassfield/windows.lua"), false);
+        xhr.send();
+        const rule = /name = "gf-access-alert-frame"[^\n]*rounding = ([0-9.]+)/.exec(xhr.responseText);
+        verify(rule !== null, "gf-access-alert-frame rounds the window");
+        const look = new XMLHttpRequest();
+        look.open("GET", Qt.resolvedUrl("../../config/hypr/grassfield/looknfeel.lua"), false);
+        look.send();
+        const power = /rounding_power = ([0-9.]+)/.exec(look.responseText);
+        verify(power !== null, "rounding_power");
+        fuzzyCompare(Number(rule[1]) * Number(power[1]) / 2, Tokens.radiusAlert, 0.01);
     }
 
     // Dev plumbing: the integration test's answers.

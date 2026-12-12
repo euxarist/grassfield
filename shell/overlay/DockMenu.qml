@@ -213,7 +213,7 @@ PopupMenu {
     // Each tail overlaps the menu by one device pixel only, the body's rim it has to cover: it overlapped by a logical
     // pixel (1.25 device pixels at 1.25), a band where the tail's glass lay over the body's and the tint doubled (LOW, UI
     // audit 2026-11-05).
-    readonly property real tailSeam: 1 / Math.max(1, Screen.devicePixelRatio)
+    readonly property real tailSeam: PixelGrid.hairline(root.pixelRatio)
 
     Shape {
         visible: Popups.align === "above"

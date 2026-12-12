@@ -45,7 +45,8 @@ TestCase {
         verify(/Toggle \{[^}]*?checked: root\.calm[^}]*?accessibleName: qsTr\("Calm"\)[^}]*?onToggled: value => root\.calmToggled\(value\)/.test(head),
                "Calm's switch, asking the host");
         verify(head.indexOf("text: qsTr(\"Calm\")") > 0, "the switch's name is written beside it");
-        verify(/id: clearAll\n[\s\S]*?visible: root\.clearShown/.test(head), "Clear All while there is something to clear");
+        verify(/id: clearAllBadge\n[\s\S]*?visible: root\.clearShown/.test(head), "Clear All while there is something to clear");
+        verify(/ToolButton \{\s*id: clearAll\n[\s\S]*?compact: true[\s\S]*?iconName: "close-glyph"/.test(head), "on the shared compact icon button (K3, K14)");
         verify(head.indexOf("implicitHeight: Math.max(Tokens.notificationHeadHeight, headTitle.implicitHeight + 2 * Tokens.spacingSm)") > 0,
                "it grows with Text Size");
         verify(Tokens.notificationHeadHeight >= Tokens.densityMinHit);

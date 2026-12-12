@@ -17,6 +17,9 @@ import "Displays.js" as Displays
 SettingsPage {
     id: root
 
+
+    // The window's device pixels per logical pixel (PixelGrid, ADR-0073).
+    property real pixelRatio: PixelGrid.ratio(Window.window, Screen.devicePixelRatio)
     required property var store
     required property var backend
 
@@ -714,7 +717,7 @@ SettingsPage {
                     color: Appearance.colors.text
                     font.family: Appearance.fontFamily
                     font.pixelSize: Tokens.typographyBodySize
-                    font.weight: Font.DemiBold
+                    font.weight: Tokens.typographyTitleWeight
                 }
 
                 ComboBox {
@@ -736,6 +739,8 @@ SettingsPage {
                 width: parent.width
                 textFormat: Text.PlainText
                 wrapMode: Text.Wrap
+                lineHeightMode: Text.FixedHeight
+                lineHeight: Tokens.typographyCaptionLineHeight
                 text: root.targetText
                 color: Appearance.colors.textSecondary
                 font.family: Appearance.fontFamily
@@ -766,14 +771,21 @@ SettingsPage {
                 Accessible.role: Accessible.Graphic
                 Accessible.name: root.currentDisplay !== null ? qsTr("Current wallpaper of %1: %2").arg(root.currentDisplay.label).arg(root.headline) : qsTr("Current wallpaper: %1").arg(root.headline)
 
-                // Dropping a file, a folder or a video on the preview sets it (ADR-0016 section 8).
+                // Dropping a file, a folder or a video on the preview sets it (ADR-0016 section 8); while a file is over it the
+                // preview wears the one drop ring (DropRing, docs/design-system.md section 12.19).
                 DropArea {
+                    id: previewDrop
                     anchors.fill: parent
                     keys: ["text/uri-list"]
                     onDropped: drop => {
                         if (drop.urls.length > 0)
                             root.dropped(root.urlToPath(drop.urls[0]));
                     }
+                }
+
+                DropRing {
+                    active: previewDrop.containsDrag
+                    shapeRadius: Tokens.settingsWallpaperPreviewRadius
                 }
 
                 Item {
@@ -792,7 +804,9 @@ SettingsPage {
                     // The artwork and the variant the desktop shows (its phase of the day from the shell's report).
                     GrassfieldArtwork {
                         anchors.fill: parent
-                        visible: root.source === "builtin" || (root.source !== "color" && preparedImage.status !== Image.Ready)
+                        // Only while no picture has shown yet: between two choices the previous picture stays (retainWhileLoading),
+                        // the default artwork no longer flashes in (UI audit of 2026-12-12, M5).
+                        visible: root.source === "builtin" || (root.source !== "color" && !preparedImage.shown)
                         artwork: root.artwork
                         variant: WallpaperConfig.artworkVariantFor(root.artwork, root.artworkVariant, Appearance.dark, root.status.phase ?? "")
                     }
@@ -805,6 +819,18 @@ SettingsPage {
                         source: root.previewFile !== "" ? "file://" + root.previewFile : ""
                         asynchronous: true
                         cache: false
+                        retainWhileLoading: true
+                        // A picture is on screen: the one ready, or the previous one kept while the next decodes.
+                        property bool everReady: false
+                        readonly property bool shown: status === Image.Ready || (status === Image.Loading && everReady)
+                        onStatusChanged: {
+                            if (status === Image.Ready)
+                                everReady = true;
+                        }
+                        onSourceChanged: {
+                            if (String(source) === "")
+                                everReady = false;
+                        }
                         fillMode: Image.PreserveAspectCrop
                         sourceSize: Qt.size(Tokens.settingsWallpaperThumbWidth * 2, Tokens.settingsWallpaperThumbWidth * 2)
                     }
@@ -935,7 +961,7 @@ SettingsPage {
                     Rectangle {
                         x: Tokens.settingsRowInset
                         width: parent.width - 2 * Tokens.settingsRowInset
-                        height: Tokens.appsBorderWidth
+                        height: PixelGrid.stroke(Tokens.appsBorderWidth, root.pixelRatio)
                         color: Appearance.withAlpha(Appearance.colors.separator, Appearance.separatorOpacity)
                     }
 
@@ -998,7 +1024,7 @@ SettingsPage {
                 x: -root.columnX
                 y: Math.max(preview.y + preview.height + Tokens.settingsWallpaperSeparatorPreviewGap, (buttons.height > 0 ? buttons.y + buttons.height : options.y + options.height) + Tokens.settingsWallpaperSeparatorGap)
                 width: root.width
-                height: Tokens.appsBorderWidth
+                height: PixelGrid.stroke(Tokens.appsBorderWidth, root.pixelRatio)
                 color: Appearance.withAlpha(Appearance.colors.separator, Appearance.separatorOpacity)
             }
         }
@@ -1081,6 +1107,8 @@ SettingsPage {
                 topPadding: Tokens.settingsWallpaperTilesTop
                 textFormat: Text.PlainText
                 wrapMode: Text.Wrap
+                lineHeightMode: Text.FixedHeight
+                lineHeight: Tokens.typographyCaptionLineHeight
                 text: qsTr("Once a day Grassfield contacts the source you choose: commons.wikimedia.org, thumb.wikimedia.org and upload.wikimedia.org, or api.nasa.gov and apod.nasa.gov. These services see your IP address.")
                 color: Appearance.windowSecondary
                 font.family: Appearance.fontFamily
@@ -1109,6 +1137,8 @@ SettingsPage {
                         width: parent.width
                         textFormat: Text.PlainText
                         wrapMode: Text.Wrap
+                        lineHeightMode: Text.FixedHeight
+                        lineHeight: Tokens.typographyBodyLineHeight
                         text: root.disclosedProvider === "apod" ? qsTr("Grassfield will download NASA's Astronomy Picture of the Day once a day. It contacts api.nasa.gov and apod.nasa.gov, and only while you are online on a connection that is not metered. These services see your IP address and the day you ask for; the shared demonstration key is used, so no account is involved. A picture that has a copyright holder is shown with its credit. Nothing is contacted until you choose Use Picture of the Day.") : qsTr("Grassfield will download the Wikimedia Commons Picture of the Day once a day. It contacts commons.wikimedia.org, thumb.wikimedia.org and upload.wikimedia.org, and only while you are online on a connection that is not metered. These services see your IP address and the picture you ask for. Nothing is contacted until you choose Use Picture of the Day.")
                         color: Appearance.colors.text
                         font.family: Appearance.fontFamily
@@ -1224,17 +1254,12 @@ SettingsPage {
             readonly property var drawn: root.pictures.slice(0, picturesSection.grid.shown)
             onDrawnChanged: root.requestThumbs(picturesSection.drawn)
 
-            Text {
+            // A leading StateMessage under the section's title (UI audit of 2026-12-12, K8).
+            StateMessage {
                 visible: root.pictures.length === 0
                 width: parent.width
-                textFormat: Text.PlainText
-                wrapMode: Text.Wrap
+                leading: true
                 text: qsTr("No pictures were found in the Pictures folder.")
-                color: Appearance.windowSecondary
-                font.family: Appearance.fontFamily
-                font.pixelSize: Tokens.typographyCaptionSize
-                Accessible.role: Accessible.StaticText
-                Accessible.name: text
             }
         }
 
@@ -1250,6 +1275,8 @@ SettingsPage {
             topPadding: Tokens.settingsWallpaperTilesTop
             textFormat: Text.PlainText
             wrapMode: Text.Wrap
+            lineHeightMode: Text.FixedHeight
+            lineHeight: Tokens.typographyCaptionLineHeight
             text: root.refusal
             color: Appearance.windowSecondary
             font.family: Appearance.fontFamily

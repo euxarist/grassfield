@@ -124,7 +124,8 @@ TestCase {
         compare(nav.border.width, Appearance.increaseContrast ? Tokens.controlBorderWidth : nav.hairline, "the group's hairline rim");
         tc.forceActiveFocus(); // the window may give the field the first focus
         tryVerify(() => !search.expanded, 1000, "collapsed without the focus or text");
-        compare(search.fillOpacity, Tokens.toolbarCapsuleFillOpacity, "collapsed: a button of the toolbar");
+        // The shared search field (SearchField, UI audit of 2026-12-12, K5): its background is the toolbar group's capsule.
+        compare(search.background.fillOpacity, Tokens.toolbarCapsuleFillOpacity, "collapsed: a button of the toolbar");
         tryCompare(search, "width", Tokens.toolbarGroupButtonWidth, 1000, "closed: a single-button group");
     }
 
@@ -134,8 +135,8 @@ TestCase {
         verify(!ring.visible);
         search.focusField();
         tryVerify(() => search.expanded);
-        compare(search.fillOpacity, Tokens.toolbarCapsuleFillOpacity, "open: still the lifted toolbar capsule");
-        verify(!search.field, "no flat field in a toolbar");
+        compare(search.background.fillOpacity, Tokens.toolbarCapsuleFillOpacity, "open: still the lifted toolbar capsule");
+        verify(!search.background.field, "no flat field in a toolbar");
         verify(ring.visible, "the ring outside the field while it has the focus");
         const clear = find(search, it => it.objectName === "clearButton");
         verify(clear !== null);
@@ -201,14 +202,16 @@ TestCase {
     function test_theRestInTheSource() {
         const customize = source("apps/files/qml/CustomizeFolderWindow.qml");
         compare(customize.indexOf("Tokens.materialFillOpacity"), -1, "Customize Folder's wells are no longer the dark fill");
-        compare(customize.split("Appearance.withAlpha(Appearance.colors.fill, Appearance.fillOpacity)").length - 1, 2, "both wells on the appearance's fill");
-        compare(customize.split("FocusRing {").length - 1, 3, "both wells and the symbol grid's keyboard cell ring outside");
+        // Both fields are the shared field (TextField: its fill and its focus ring outside it; UI audit of 2026-12-12, K5).
+        compare(customize.split("Appearance.withAlpha(Appearance.colors.fill, Appearance.fillOpacity)").length - 1, 0, "no well of its own");
+        verify(/TextField \{\s*id: hexField/.test(customize) && /TextField \{\s*id: glyphField/.test(customize), "both fields are the shared field");
+        compare(customize.split("FocusRing {").length - 1, 1, "the symbol grid's keyboard cell ring outside; the fields bring theirs");
         compare(customize.indexOf("? Tokens.controlFocusOutline : 0"), -1, "no focus border drawn inside a cell");
         const pane = source("apps/files/qml/PreviewPane.qml");
         compare(pane.indexOf("shapeRadius: 0"), -1, "the tags ring is rounded");
         verify(/delegate: Item \{\s*id: action[\s\S]*?activeFocusOnTab: true[\s\S]*?ActivationKeys\.activation[\s\S]*?KeyFocus/.test(pane), "the preview pane's actions take the keyboard");
         const tab = source("apps/files/qml/BrowserTab.qml");
-        verify(/id: loadingNote[\s\S]*?Tokens\.filesLoadingDelay[\s\S]*?Spinner \{/.test(tab), "a slow listing shows the shared spinner in the view");
+        verify(/id: loadingNote[\s\S]*?Tokens\.filesLoadingDelay[\s\S]*?StateMessage \{[\s\S]*?busy: loadingNote\.visible/.test(tab), "a slow listing shows the shared busy state in the view (K8)");
         const win = source("apps/files/qml/BrowserWindow.qml");
         // Share, Tags and Action are one toolbar group, as every toolbar's buttons (docs/design-system.md section 12.9; Share
         // since ADR-0045 OC-13, while LocalSend is installed).

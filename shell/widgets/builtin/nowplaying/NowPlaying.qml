@@ -65,6 +65,7 @@ WidgetBase {
         }
 
         Icon {
+            followsText: false
             anchors.centerIn: parent
             size: parent.width / 2
             name: "media-play"
@@ -90,7 +91,7 @@ WidgetBase {
         height: root.isSmall ? text.y + text.height - art.y : art.height
         enabled: root.transportEnabled && root.hasTrack
         cursorShape: Qt.ArrowCursor
-        Accessible.role: Accessible.Button
+        Accessible.role: Accessible.Button  // button-ok: the artwork and title area, which opens the player
         Accessible.name: qsTr("Open the app that is playing")
         Accessible.onPressAction: Media.openPlayerApp(false)
         onClicked: Media.openPlayerApp(false)
@@ -107,10 +108,12 @@ WidgetBase {
         WidgetLabel {
             width: parent.width
             text: root.hasTrack ? Media.title : qsTr("Not Playing")
-            font.weight: Tokens.typographyMenuBoldWeight
+            font.weight: Tokens.typographyTitleWeight
             font.pixelSize: root.isSmall ? Tokens.typographyBodySize : Tokens.typographyTitleSize
             color: root.hasTrack ? Appearance.colors.text : Appearance.colors.textSecondary
             wrapMode: root.isSmall ? Text.Wrap : Text.NoWrap
+            lineHeightMode: Text.FixedHeight
+            lineHeight: root.isSmall ? Tokens.typographyBodyLineHeight : Tokens.typographyTitleLineHeight
             maximumLineCount: root.isSmall ? 2 : 1
         }
 
@@ -129,7 +132,7 @@ WidgetBase {
         x: text.x
         y: root.height - height - root.padding
         spacing: Tokens.spacingMd
-        opacity: root.transportEnabled ? 1 : Tokens.materialDisabledOpacity
+        // A disabled transport dims itself, once (ToolButton).
 
         Repeater {
             model: [
@@ -150,63 +153,20 @@ WidgetBase {
                 }
             ]
 
-            delegate: Item {
+            // The shared compact icon button, round: the same transport as Quick Settings' (UI audit of 2026-12-12, K3 and K14:
+            // 22 px with a resting disc here, 26 without one there).
+            delegate: ToolButton {
                 id: button
 
                 required property var modelData
 
-                width: Tokens.panelWidgetTransportButton
-                height: width
-                activeFocusOnTab: root.transportEnabled
-                Accessible.role: Accessible.Button
-                Accessible.name: modelData.name
-                Accessible.focusable: true
-                Accessible.onPressAction: root.transport(modelData.action)
-
-                Keys.onPressed: event => {
-                    if (event.key === Qt.Key_Space || event.key === Qt.Key_Return) {
-                        root.transport(button.modelData.action);
-                        event.accepted = true;
-                    }
-                }
-
-                Rectangle {
-                    anchors.fill: parent
-                    radius: width / 2
-                    color: Appearance.withAlpha(Appearance.colors.fill, Tokens.materialFillOpacity)
-                }
-
-                // Pressed: the shared pressed fill over the disk (LOW, UI audit 2026-11-05).
-                Rectangle {
-                    anchors.fill: parent
-                    radius: width / 2
-                    color: Appearance.withAlpha(Appearance.colors.hover, Tokens.controlPressedOpacity)
-                    visible: press.pressed
-                }
-
-                // The shared ring outside the button, after a key only (ADR-0039 step 7).
-                KeyFocus {
-                    id: buttonFocus
-                }
-
-                FocusRing {
-                    shapeRadius: width / 2
-                    visible: buttonFocus.active
-                }
-
-                Icon {
-                    anchors.centerIn: parent
-                    size: Tokens.menuIconSize
-                    name: button.modelData.icon
-                }
-
-                MouseArea {
-                    id: press
-                    anchors.fill: parent
-                    enabled: root.transportEnabled
-                    cursorShape: Qt.ArrowCursor
-                    onClicked: root.transport(button.modelData.action)
-                }
+                compact: true
+                capsule: true
+                dimsWithWindow: false
+                enabled: root.transportEnabled
+                iconName: modelData.icon
+                accessibleName: modelData.name
+                onClicked: root.transport(button.modelData.action)
             }
         }
     }

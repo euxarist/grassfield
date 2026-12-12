@@ -41,7 +41,7 @@ ScrollPage {
                 width: grid.cellWidth
                 height: Tokens.storeCategoryHeight
                 activeFocusOnTab: true
-                Accessible.role: Accessible.Button
+                Accessible.role: Accessible.Button  // button-ok: a category tile that opens its page
                 Accessible.name: qsTr("%1, apps: %2").arg(modelData.title).arg(modelData.count)
                 Accessible.onPressAction: root.categoryRequested(modelData.id)
                 Keys.onPressed: event => {
@@ -64,7 +64,17 @@ ScrollPage {
                         anchors.fill: parent
                         radius: parent.radius
                         color: Appearance.withAlpha(Appearance.colors.hover, Tokens.materialHoverOpacity)
-                        visible: hover.hovered
+                        // Hover shows at once and fades out in motion.fast (owner decision Q-46; UI audit of 2026-12-12, K2).
+                        opacity: (hover.hovered) ? 1 : 0
+                        visible: opacity > 0
+                        Behavior on opacity {
+                            id: hoverFade
+                            NumberAnimation {
+                                duration: hoverFade.targetValue > 0 ? 0 : Appearance.duration(Tokens.motionFast)
+                                easing.type: Easing.BezierSpline
+                                easing.bezierCurve: Appearance.curve
+                            }
+                        }
                     }
                 }
 

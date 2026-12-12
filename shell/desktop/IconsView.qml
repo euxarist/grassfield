@@ -17,6 +17,9 @@ import "IconsLogic.js" as Logic
 FocusScope {
     id: root
 
+
+    // The window's device pixels per logical pixel (PixelGrid, ADR-0073).
+    property real pixelRatio: PixelGrid.ratio(Window.window, Screen.devicePixelRatio)
     // Screen and window of the hosting surface (the context menu is a PopupWindow anchored to it).
     required property ShellScreen screen
     required property var hostWindow
@@ -183,8 +186,8 @@ FocusScope {
             return Qt.rect(0, 0, 0, 0);
         const s = Logic.slotPos(lay[name].col, lay[name].row, areaW, Tokens.desktopIconCellWidth, Tokens.desktopIconCellHeight);
         // On whole device pixels: the icons and labels stay crisp at a fractional scale (UI audit 2026-11-05, LOW).
-        const dpr = Math.max(1, Screen.devicePixelRatio);
-        return Qt.rect(Math.round((leftInset + s.x) * dpr) / dpr, Math.round((topInset + s.y) * dpr) / dpr, Tokens.desktopIconCellWidth, Tokens.desktopIconCellHeight);
+        const dpr = root.pixelRatio;
+        return Qt.rect(PixelGrid.snap(leftInset + s.x, dpr), PixelGrid.snap(topInset + s.y, dpr), Tokens.desktopIconCellWidth, Tokens.desktopIconCellHeight);
     }
 
     function iconAt(x: real, y: real): string {
@@ -685,6 +688,7 @@ FocusScope {
         }
     }
 
+    // drop-ring-exempt: the bare desktop; the folder under the drag wears the ring (DesktopIcon.dropTarget, DropRing)
     DropArea {
         anchors.fill: parent
         enabled: root.iconsHere
@@ -755,7 +759,7 @@ FocusScope {
         radius: Tokens.desktopIconSelectionRadius / 2
         color: Appearance.withAlpha(Appearance.colors.accent, Tokens.desktopIconRubberBandOpacity)
         // One device pixel (UI audit 2026-11-05, LOW).
-        border.width: 1 / Math.max(1, Screen.devicePixelRatio)
+        border.width: PixelGrid.hairline(PixelGrid.ratio(Window.window, Screen.devicePixelRatio))
         border.color: Appearance.withAlpha(Appearance.colors.accent, Tokens.desktopIconSelectionOpacity)
     }
 
@@ -885,7 +889,8 @@ FocusScope {
         Region {
             id: aboutBlur
             item: aboutLoader
-            radius: Tokens.radiusMenu
+            // The card is the one popover (AttributionCard, Popover): its corner.
+            radius: Tokens.radiusPopover
         }
 
         Loader {

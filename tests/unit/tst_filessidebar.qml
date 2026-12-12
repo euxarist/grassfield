@@ -28,7 +28,7 @@ TestCase {
             section: "favorites"
             name: "Home"
             url: "file:///home/u"
-            iconName: "user-home"
+            iconName: "home"
             kind: "folder"
             mounted: true
             ejectable: false
@@ -42,7 +42,7 @@ TestCase {
             section: "locations"
             name: "USB"
             url: "file:///media/usb"
-            iconName: "drive-removable-media"
+            iconName: "drive-external"
             kind: "volume"
             mounted: true
             ejectable: true
@@ -56,7 +56,7 @@ TestCase {
             section: "locations"
             name: "Busy disk"
             url: "file:///media/busy"
-            iconName: "drive-removable-media"
+            iconName: "drive-external"
             kind: "volume"
             mounted: true
             ejectable: true
@@ -71,7 +71,7 @@ TestCase {
             section: "favorites"
             name: "Applications"
             url: "grassfield-apps:/"
-            iconName: "folder-applications"
+            iconName: "apps"
             kind: "applications"
             mounted: true
             ejectable: false
@@ -85,7 +85,7 @@ TestCase {
             section: "recents"
             name: "Recents"
             url: "grassfield-recents:/"
-            iconName: "document-open-recent"
+            iconName: "clock"
             kind: "recents"
             mounted: true
             ejectable: false
@@ -178,6 +178,9 @@ TestCase {
         function navigate(url, record): void {
             fakeTab.navigated = fakeTab.navigated.concat([String(url)]);
         }
+        // BrowserTab's spring state, set by the test: the target that waits and whether its delay runs.
+        property bool springWaiting: false
+        property url springTarget
         property var hovered: []
         function springHover(url): void {
             fakeTab.hovered = fakeTab.hovered.concat([String(url)]);
@@ -247,6 +250,37 @@ TestCase {
         verify(list.y + list.height <= panel.y + panel.height - inset, "the window's inset from the bottom edge");
     }
 
+    // Grassfield's symbols, not the installed icon theme's (UI audit of 2026-12-12, T3): each row draws the model's symbol name
+    // with Grassfield.Ui's Icon from branding/icons/symbolic, and Eject is the set's own eject symbol.
+    function test_theRowsWearGrassfieldsSymbols() {
+        const glyphs = [];
+        let ejectGlyph = null;
+        const stack = [sidebar];
+        while (stack.length > 0) {
+            const it = stack.shift();
+            if (it.directory !== undefined && it.followsText !== undefined && it.name !== undefined) {
+                if (it.name === "eject")
+                    ejectGlyph = it;
+                else if (it.name !== "" && it.visible)
+                    glyphs.push(it);
+            }
+            verify(!(it.tint !== undefined && it.name !== undefined && String(it.name).endsWith("-symbolic")), "no theme icon: " + it.name);
+            for (let i = 0; i < it.children.length; i++)
+                stack.push(it.children[i]);
+        }
+        const names = glyphs.map(g => g.name);
+        for (const n of ["home", "drive-external", "apps", "clock", "folder"])
+            verify(names.indexOf(n) >= 0, n + " drawn: " + names);
+        for (const g of glyphs) {
+            verify(String(g.directory).endsWith("/icons/"), "the shared set: " + g.directory);
+            verify(g.followsText, "a place's symbol follows Text Size with its name: " + g.name);
+            compare(g.size, Tokens.filesSidebarIconSize);
+        }
+        verify(ejectGlyph !== null, "Eject draws the set's eject symbol");
+        verify(!ejectGlyph.followsText, "inside the eject button's fixed box");
+        compare(ejectGlyph.size, Tokens.filesSidebarEjectSize);
+    }
+
     function test_theVolumeShownIsTheEjectTarget() {
         compare(sidebar.ejectRow, 1);
         verify(sidebar.eject());
@@ -289,6 +323,31 @@ TestCase {
         // A busy volume row has no menu.
         mouseClick(listView.itemAtIndex(2), 20, 8, Qt.RightButton);
         compare(tc.menus.length, 1);
+    }
+
+    // The spring delay of a place under a resting drag shows as the horizon line filling along the place's bottom (owner
+    // decision Q-53, docs/design-system.md section 12.19); only on the place that waits, a still full line under Reduce Motion.
+    function test_theSpringWaitIsTheHorizonLine() {
+        const listView = findList(sidebar);
+        const home = listView.itemAtIndex(0);
+        const other = listView.itemAtIndex(1);
+        const lineOf = item => findChild(item, "springLine");
+        verify(lineOf(home) !== null, "every place can show the wait");
+        verify(!lineOf(home).visible, "no line while nothing waits");
+        fakeTab.springTarget = "file:///home/u";
+        fakeTab.springWaiting = true;
+        verify(lineOf(home).visible && lineOf(home).waiting, "Home waits to open");
+        verify(!lineOf(other).visible, "only the place that waits");
+        tryVerify(() => lineOf(home).filled > 0.5, Tokens.dropSpringDelay * 2, "the line fills over drop.springDelay");
+        compare(lineOf(home).waitDuration, Tokens.dropSpringDelay);
+        fakeTab.springWaiting = false;
+        verify(!lineOf(home).visible, "gone when the delay ends");
+        Appearance.reduceMotion = true;
+        fakeTab.springWaiting = true;
+        compare(lineOf(home).filled, 1, "a still full line under Reduce Motion");
+        fakeTab.springWaiting = false;
+        Appearance.reduceMotion = false;
+        fakeTab.springTarget = "";
     }
 
     // Recents takes no drop and does not spring open (Finder); a folder place takes the drag and springs.

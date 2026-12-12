@@ -23,6 +23,10 @@ import "../services/PopupKinds.js" as PopupKinds
 //    payload); any popup opening ends that fade at once and opens with no wait, the same menu again included (a new instance);
 // meanwhile the surface stays mapped and the popup loaded and drawn in its place, while the keyboard and the input already go
 // (`engaged` follows `open`; a press is swallowed).
+// Entering (owner decision Q-54): a menu, a status menu, a Dock menu, a Dock folder's panel and the tiling popover sprout from
+// their source (Popups' payload `source`: the title, the status item, the tile, the zoom light), drawn and taking input from the
+// first frame; with no source they fade in; under Reduce Motion a fade within motion.reducedMax (Grassfield.Ui's SproutScale).
+// Walking the bar from one menu to the next swaps them at once: only a popup that opens on a closed overlay sprouts.
 Variants {
     id: root
 
@@ -109,7 +113,7 @@ Variants {
 
             target: win
             property: "menuFade"
-            from: 1
+            // From the value on screen (ADR-0059; a menu is whole, 1, when it starts to leave: set just above).
             to: 0
             duration: Appearance.duration(Tokens.motionFast)
             easing.type: Easing.BezierSpline
@@ -179,9 +183,11 @@ Variants {
         mask: win.engaged && !Popups.pointerHeld ? openMask : passThrough
         // Quick Settings lists its Mist surfaces (one panel, cahier des charges § 6.7): a region each, on the surface itself, so the
         // blur follows the panel while it comes in from the edge (R-7.7). Everything else is one surface (a Dock stack too: its
-        // Mist panel, R-4.2.3). A leaving panel keeps its blur while it slides to its edge, never through a fade (PanelMotion.blurred;
-        // a fading menu's blur goes as its fade starts, so it never outlives the Mist).
-        BackgroundEffect.blurRegion: Appearance.effectiveTransparency > 0 && (win.open || (win.panelLeaving && win.panelMotion !== null && win.panelMotion.blurred)) ? (win.drawnKind === "controlcenter" ? modulesRegion : blurRegion) : null
+        // Mist panel, R-4.2.3). A leaving panel keeps its blur while it slides to its edge (PanelMotion.blurred). A surface that fades
+        // (an alert coming in, a menu going) has its blur while it is at least half drawn (owner decision Q-47; UI audit of
+        // 2026-12-12, C3): it switches in mid-fade, never as the fade starts.
+        BackgroundEffect.blurRegion: Appearance.effectiveTransparency > 0 && (((win.open || win.menuLeaving) && Appearance.blurShown(holder.opacity))
+            || (win.panelLeaving && win.panelMotion !== null && win.panelMotion.blurred)) ? (win.drawnKind === "controlcenter" ? modulesRegion : blurRegion) : null
         // qmllint enable missing-type
 
         // The whole output, the menu bar strip included: the strip is handed to the bar below (Popups.bars). Leaving it out
@@ -300,10 +306,17 @@ Variants {
 
         Region {
             id: blurRegion
-            item: holder
+            // The holder as drawn: an alert grows from motion.alertFrom about its centre, and a Region that follows an item ignores
+            // the item's scale, which left a frosted rim round the growing alert (UI audit of 2026-12-12, O6; DesktopWidgets does
+            // the same for a lifted tile). The holder's parent fills the window: its coordinates are the window's.
+            // A popup that sprouts grows about its source's point (Q-54): the region follows the drawn box (SproutPath.drawnRect).
+            x: holder.drawn.x
+            y: holder.drawn.y
+            width: holder.drawn.w
+            height: holder.drawn.h
             // A dialog states the corner it draws (an alert's radius.alert, a sheet's radius.sheet: Force Quit, an app's About):
             // the blur takes it, so its corners are the glass's own (ADR-0039 step 4, G2; PopupKinds.blurCorner).
-            radius: PopupKinds.blurCorner(win.drawnKind, (holder.item as Dialog)?.cornerRadius, Tokens)
+            radius: PopupKinds.blurCorner(win.drawnKind, (holder.item as Dialog)?.cornerRadius, Tokens) * holder.scale * sprout.grow
 
             // A menu's open submenu (Move & Resize, an app's own submenus, the tiling popover's Full Screen ›) is blurred too, and
             // its own open submenu.
@@ -461,10 +474,11 @@ Variants {
 
             // On whole device pixels (UI audit 2026-11-05 U36: centring on an anchor and the dialog raise put popups on half
             // pixels at 1.25, their text and rims soft).
-            readonly property real dpr: Math.max(1, Screen.devicePixelRatio)
+            // The window's ratio (PixelGrid, ADR-0073): the screen's is 2 on a 1.25 output, which put the U36 fix on a half-pixel grid.
+            readonly property real dpr: PixelGrid.ratio(Window.window, Screen.devicePixelRatio)
 
             // Where it is while open; a leaving panel stays where it was (another popup opening elsewhere moves the anchor).
-            readonly property point placed: Qt.point(Math.round(Math.max(margin, Math.min(win.width - width - margin, wantedX)) * dpr) / dpr, Math.round(Math.max(0, Math.min(win.height - height - margin, wantedY)) * dpr) / dpr)
+            readonly property point placed: Qt.point(PixelGrid.snap(Math.max(margin, Math.min(win.width - width - margin, wantedX)), dpr), PixelGrid.snap(Math.max(0, Math.min(win.height - height - margin, wantedY)), dpr))
             property point heldPlace: Qt.point(0, 0)
             Binding on heldPlace {
                 when: win.open
@@ -476,19 +490,55 @@ Variants {
             // A panel that failed to load, or is gone, has no exit to wait for: nothing keeps the window mapped for it.
             onStatusChanged: if (status === Loader.Error && !win.open)
                 win.panelKept = false
-            onItemChanged: if (item === null && !win.open)
-                win.panelKept = false
             x: win.open ? placed.x : heldPlace.x
             y: win.open ? placed.y : heldPlace.y
-            opacity: (item ? 1 : 0) * win.menuFade
+            opacity: (item ? 1 : 0) * win.menuFade * sprout.ink
+
+            // Sprout from the source (owner decision Q-54; docs/design-system.md section 8): the payload's `source`, in output
+            // coordinates, as the holder's own; null without one (the popup then fades in).
+            readonly property var sproutSource: {
+                const s = Popups.data.source;
+                if (!PopupKinds.sprouts(win.drawnKind) || !SproutPath.hasSource(s))
+                    return null;
+                return {x: s.x - holder.x, y: s.y - holder.y, w: s.w, h: s.h};
+            }
+            transform: SproutScale {
+                id: sprout
+                box: Qt.rect(0, 0, holder.width, holder.height)
+                source: holder.sproutSource
+            }
+            // The holder as drawn (window coordinates): grown about its source while it sprouts, about its centre while an alert
+            // enters.
+            readonly property var drawn: holder.scale !== 1 ? {x: holder.x + holder.width * (1 - holder.scale) / 2, y: holder.y + holder.height * (1 - holder.scale) / 2, w: holder.width * holder.scale, h: holder.height * holder.scale} : SproutPath.drawnRect({x: holder.x, y: holder.y, w: holder.width, h: holder.height}, sprout.at, sprout.grow)
+            // A popup that opens on this output while none was drawn sprouts once its item exists. A swap while open (the bar
+            // walked from one menu to the next: the old item goes before the new one exists) shows at once.
+            property bool swapping: false
+            onItemChanged: {
+                if (item === null) {
+                    // A panel that failed to load, or is gone, has no exit to wait for: nothing keeps the window mapped for it.
+                    if (!win.open) {
+                        win.panelKept = false;
+                        holder.swapping = false;
+                        sprout.settle();
+                    } else {
+                        holder.swapping = true;
+                    }
+                    return;
+                }
+                if (win.open && !holder.swapping && PopupKinds.sprouts(Popups.kind))
+                    sprout.play();
+                else
+                    sprout.settle();
+                holder.swapping = false;
+            }
             // A centred dialog (About, Force Quit, a confirmation) is an alert: it grows from motion.alertFrom (96 %) while it fades
             // in, in motion.normal on the enter curve (docs/design-system.md section 8, Alert; the UI audit of 2026-12-09, T5: it
             // only faded in 120 ms). Under Reduce Motion it fades where it stands within motion.reducedMax.
             readonly property bool alertEntrance: Popups.align === "center" && !Appearance.reduceMotion
             scale: alertEntrance && !item ? Tokens.motionAlertFrom : 1
 
-            // Menus and the menu bar's popovers appear at once (cahier des charges R-7.7: menus are instant; Quick Settings runs its
-            // own entrance).
+            // Menus and the menu bar's popovers are drawn from their first frame and sprout from their source (owner decision Q-54;
+            // R-7.7: menus are instant; SproutScale above); Quick Settings runs its own entrance; an alert grows from its centre.
             Behavior on opacity {
                 // The alert's fade in; its fade out is the menus' (menuFade), drawn as it comes.
                 enabled: Popups.align === "center" && !win.menuLeaving

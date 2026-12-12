@@ -86,11 +86,13 @@ FocusScope {
             width: parent.width
             textFormat: Text.PlainText
             wrapMode: Text.WordWrap
+            lineHeightMode: Text.FixedHeight
+            lineHeight: Tokens.typographyBodyLineHeight
             text: qsTr("What’s New")
             color: Appearance.colors.text
             font.family: Appearance.fontFamily
             font.pixelSize: Tokens.typographyBodySize
-            font.weight: Tokens.typographyMenuBoldWeight
+            font.weight: Tokens.typographyTitleWeight
             Accessible.role: Accessible.Heading
             Accessible.name: title.text
         }
@@ -143,6 +145,8 @@ FocusScope {
                         width: entry.width - x
                         textFormat: Text.PlainText
                         wrapMode: Text.Wrap
+                        lineHeightMode: Text.FixedHeight
+                        lineHeight: Tokens.typographyBodyLineHeight
                         maximumLineCount: 4
                         text: entry.modelData
                         color: Appearance.colors.text

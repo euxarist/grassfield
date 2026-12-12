@@ -55,6 +55,19 @@ TestCase {
         }
     }
 
+    // A submenu on the first row, rows under it: the pointer crosses them on its way to the submenu (submenu aim).
+    Component {
+        id: aimMenuComponent
+        PopupMenu {
+            model: [
+                {id: "share", text: "Share", submenu: [{id: "s1", text: "Mail"}, {id: "s2", text: "Messages"}, {id: "s3", text: "Nearby"},
+                        {id: "s4", text: "Notes"}, {id: "s5", text: "Memos"}]},
+                {id: "export", text: "Export"},
+                {id: "yank", text: "Yank"}
+            ]
+        }
+    }
+
     Component {
         id: itemComponent
         MenuItem {
@@ -237,7 +250,8 @@ TestCase {
         compare(header.mapToItem(m, 0, 0).x, label.mapToItem(m, 0, 0).x, "the header starts with the labels");
         compare(header.parent.height, Tokens.menuItemHeight, "a row tall");
         compare(header.font.pixelSize, Tokens.typographyCaptionSize);
-        compare(header.font.weight, Tokens.typographyMenuBoldWeight);
+        // The title weight, 600: 700 is the menu bar's app name only (UI audit of 2026-12-12, T5).
+        compare(header.font.weight, Tokens.typographyTitleWeight);
         verify(Qt.colorEqual(header.color, Appearance.colors.textSecondary));
         compare(header.parent.Accessible.role, Accessible.Heading);
     }
@@ -702,5 +716,91 @@ TestCase {
         verify(label !== null);
         compare(label.elide, Text.ElideMiddle);
         verify(label.truncated, "the label is shortened");
+    }
+
+    // Type to select (the finish plan of 2026-12-12, J5): the first letters select the first row they begin; a repeated letter
+    // steps on; disabled rows and separators are skipped; a pause starts a new prefix; Space alone still activates.
+    function test_typeAheadSelectsARow() {
+        const m = makeMenu();
+        keyClick(Qt.Key_G, Qt.NoModifier);
+        compare(m.currentIndex, 3, "g: Gamma");
+        keyClick(Qt.Key_A, Qt.NoModifier);
+        compare(m.currentIndex, 3, "ga: still Gamma");
+        wait(Tokens.controlTypeAheadResetMs + 50);
+        keyClick(Qt.Key_B, Qt.NoModifier);
+        compare(m.currentIndex, 3, "b: Beta is disabled, the selection stays");
+        wait(Tokens.controlTypeAheadResetMs + 50);
+        keyClick(Qt.Key_D, Qt.NoModifier);
+        compare(m.currentIndex, 4, "after a pause, d: Delta");
+        compare(m.openIndex, -1, "typing selects, it does not open the submenu");
+        compare(activatedSpy.count, 0);
+        wait(Tokens.controlTypeAheadResetMs + 50);
+        keyClick(Qt.Key_Space);
+        compare(m.openIndex, 4, "Space alone keeps its meaning: it opens Delta's submenu");
+    }
+
+    function test_typeAheadIgnoresShortcuts() {
+        const m = makeMenu();
+        keyClick(Qt.Key_G, Qt.ControlModifier);
+        compare(m.currentIndex, -1, "Ctrl+G is a shortcut, not a letter");
+    }
+
+    // Submenu aim (the finish plan of 2026-12-12, J5; MenuNav.aimsAtSubmenu): the pointer leaves the submenu's row toward the
+    // submenu across the next row: the submenu stays open and the crossed row waits; it stops there, and the row takes the
+    // highlight menu.submenuAimMs later at most. Moving straight down gives the row at once.
+    function test_submenuAimKeepsTheSubmenuOpen() {
+        // The test's own pointer away from the menus: only the relayed pointer moves here.
+        mouseMove(testCase, testCase.width - 1, testCase.height - 1);
+        const m = createTemporaryObject(aimMenuComponent, testCase);
+        m.forceActiveFocus();
+        wait(50);
+        const share = centreOf(m, "Share");
+        const exportRow = centreOf(m, "Export");
+        const right = m.mapToItem(null, m.width, 0).x;
+        m.trackPointer(right - 24, share.y);
+        compare(m.openIndex, 0);
+        wait(50);
+        verify(m.submenuItem !== null);
+        // Down and right, inside the triangle toward the submenu's left edge, onto Export.
+        m.trackPointer(right - 14, exportRow.y);
+        compare(m.currentIndex, 0, "the crossed row does not take the highlight");
+        compare(m.openIndex, 0, "the submenu stays open");
+        compare(m.aimIndex, 1);
+        tryCompare(m, "currentIndex", 1, Tokens.menuSubmenuAimMs + 500, "stopped on Export: it takes the highlight");
+        compare(m.openIndex, -1, "and the submenu closes");
+    }
+
+    function test_movingStraightDownIsNoAim() {
+        mouseMove(testCase, testCase.width - 1, testCase.height - 1);
+        const m = createTemporaryObject(aimMenuComponent, testCase);
+        wait(50);
+        const share = centreOf(m, "Share");
+        const exportRow = centreOf(m, "Export");
+        m.trackPointer(share.x, share.y);
+        compare(m.openIndex, 0);
+        wait(50);
+        m.trackPointer(share.x, exportRow.y);
+        compare(m.currentIndex, 1, "straight down: Export at once");
+        compare(m.openIndex, -1);
+    }
+
+    function test_reachingTheSubmenuEndsTheAim() {
+        mouseMove(testCase, testCase.width - 1, testCase.height - 1);
+        const m = createTemporaryObject(aimMenuComponent, testCase);
+        wait(50);
+        const share = centreOf(m, "Share");
+        const exportRow = centreOf(m, "Export");
+        const right = m.mapToItem(null, m.width, 0).x;
+        m.trackPointer(right - 24, share.y);
+        wait(50);
+        m.trackPointer(right - 14, exportRow.y);
+        compare(m.aimIndex, 1);
+        const notes = centreOf(m.submenuItem, "Notes");
+        m.trackPointer(notes.x, notes.y);
+        compare(m.aimIndex, -1, "the pointer reached the submenu");
+        wait(Tokens.menuSubmenuAimMs + 100);
+        compare(m.openIndex, 0, "the submenu is still open");
+        compare(m.currentIndex, 0);
+        compare(m.submenuItem.currentIndex, 3);
     }
 }

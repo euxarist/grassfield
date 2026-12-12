@@ -138,7 +138,7 @@ Pour chaque élément : l'état actuel du dépôt, puis la règle. Les valeurs s
 
 *Aujourd'hui* : étagère flottante centrée en bas, en verre presque transparent ; grossissement en vague (`Magnify.js`) ; rebond au lancement et sauts d'attention ; effet « poof » au retrait ; piles en éventail ; point sous les apps ouvertes. Fichiers : `shell/dock/`, `docs/specs/dock.md`, tokens `dock.*`.
 
-- **R-4.2.1** Pas de grossissement en vague, ni par défaut, ni en option. Au survol, l'icône affiche son nom et le nombre de ses fenêtres. Avec la Ligne d'horizon, un voile de Brume se lève derrière l'icône. Avec l'Étagère, l'icône se soulève de 3 px.
+- **R-4.2.1** Pas de grossissement en vague, ni par défaut, ni en option. Au survol, l'icône affiche son nom et le nombre de ses fenêtres. Avec la Ligne d'horizon et en Plein air, un voile de Brume se lève derrière l'icône. Avec l'Étagère, l'icône se soulève de 3 px.
 - **R-4.2.2** Pas de rebond au lancement. Le lancement est signalé par l'indicateur (R-4.2.4).
 - **R-4.2.3** Pas d'effet « poof » ni de piles en éventail. Les dossiers du Dock s'ouvrent en panneau de Brume, en grille ou en liste.
 - **R-4.2.4** L'indicateur d'app ouverte est un **trait dont la longueur dit le nombre de fenêtres**. Pas de point.
@@ -146,10 +146,12 @@ Pour chaque élément : l'état actuel du dépôt, puis la règle. Les valeurs s
   - En lancement : trait pâle qui pulse.
   - Seulement des fenêtres réduites : trait pâle fixe.
   - Avec la Ligne d'horizon, le trait est un épaississement de la ligne elle-même.
+  - En Plein air, le trait est posé seul sous l'icône, sans ligne ni étagère ; son encre reste celle qui tient 3:1 sur le fond d'écran (A2).
 - **R-4.2.5** Le Dock sait sur quel bureau sont les fenêtres, et peut les filtrer ou les grouper par bureau.
-- **R-4.2.6** **Silhouette** : le Dock reste **flottant et centré en bas**, mais avec une **forme originale**. Deux formes au choix dans Réglages › Bureau et Dock › Forme du Dock, appliquées en direct :
+- **R-4.2.6** **Silhouette** : le Dock reste **flottant et centré en bas**, mais avec une **forme originale**. Trois formes au choix dans Réglages › Bureau et Dock › Forme du Dock, appliquées en direct :
   - **Ligne d'horizon** (par défaut) : pas d'étagère ; les icônes reposent sur une ligne de 2 px qui s'épaissit à 4 px sous les apps ouvertes ;
-  - **Étagère en Brume** : une étagère arrondie (rayon 24) en Brume, avec grain, liseré, traits et séparateur.
+  - **Étagère en Brume** : une étagère arrondie (rayon 24) en Brume, avec grain, liseré, traits et séparateur ;
+  - **Plein air** (décision Q-58) : rien n'est dessiné sous les icônes, ni étagère ni ligne ; il reste les icônes, leurs traits sous les apps ouvertes, le séparateur et, au survol, le voile de Brume. Ce n'est pas un matériau : aucune transparence nouvelle, la Brume reste la seule matière translucide.
 - **R-4.2.7** Conservés : vraie réduction vers le Dock, compteurs, barre de progression, glisser-déposer, masquage automatique, Dock à gauche ou à droite. **Un Dock sur chaque écran** par défaut ; un réglage garde un seul Dock qui suit l'écran actif (décision Q-21). L'**écran actif** est celui qui tient la fenêtre active ; sans fenêtre active, celui du pointeur. L'OSD, les bannières, Le Fil et la Recherche s'ouvrent sur l'écran actif (Q-22).
 - **R-4.2.8** **L'attention ne fait pas sauter l'icône** : le voile pulse trois fois (période de 1,5 s), puis reste en plaque fixe jusqu'à ce que l'utilisateur réponde.
 
@@ -222,7 +224,7 @@ Pour chaque élément : l'état actuel du dépôt, puis la règle. Les valeurs s
 | Recopie vidéo | Écrans en miroir | Mirror Displays |
 | Mise à jour logicielle | Mises à jour | Updates |
 
-Les noms propres sont : Brume / Mist, Ligne d'horizon / Horizon Line, Étagère en Brume / Mist Shelf, Capsule, Plateaux / Plateaus, Vue d'ensemble / Overview, Bureaux nommés / Named Desktops, Recherche / Search, Pousse / Sprout, Repli / Fold. Les termes génériques (Fichier, Édition, Présentation, Fenêtre, Aide, Favoris, Étiquettes) ne changent pas.
+Les noms propres sont : Brume / Mist, Ligne d'horizon / Horizon Line, Étagère en Brume / Mist Shelf, Plein air / Open Air, Capsule, Plateaux / Plateaus, Vue d'ensemble / Overview, Bureaux nommés / Named Desktops, Recherche / Search, Pousse / Sprout, Repli / Fold. Les termes génériques (Fichier, Édition, Présentation, Fenêtre, Aide, Favoris, Étiquettes) ne changent pas.
 
 ### 4.9 Icônes [design § 10]
 
@@ -324,7 +326,7 @@ Pour chaque composant : ce qui est construit et conservé, puis ce qui change. L
 
 ### 6.2 Dock
 Voir § 4.2. Réglages › Bureau et Dock regroupe :
-- la forme du Dock (Ligne d'horizon ou Étagère en Brume) ;
+- la forme du Dock (Ligne d'horizon, Étagère en Brume ou Plein air) ;
 - sa position (en bas, à gauche, à droite) ;
 - le masquage automatique ;
 - les traits indicateurs de fenêtres.
@@ -393,7 +395,7 @@ Après une mise à jour, une fenêtre présente les notes signées de `grassfiel
   - rien ne bouge sous le pointeur pendant un clic ;
   - le grain de la Brume ne bouge jamais ;
   - la Vue d'ensemble s'ouvre en 300 ms environ : la rangée des bureaux descend, les fenêtres glissent l'une après l'autre (décalage de 70 ms) et la bande des réduites monte ;
-  - les menus sont instantanés ;
+  - les menus sont instantanés : dessinés et utilisables dès la première image, ils poussent depuis leur titre (décision Q-54) ;
   - les panneaux et Le Fil entrent par leur bord en 650 ms, avec un léger dépassement.
 
 ---
@@ -486,7 +488,7 @@ Une proposition est validée si :
 
 **Point d'attention.** Avec un Dock centré en bas, des contrôles en haut à gauche, les arrondis de macOS 27, des icônes en carré arrondi et une Vue d'ensemble à la disposition conservée, la silhouette reste celle d'un Mac. Le test D1b repose donc sur les formes : la capsule, la ligne d'horizon du Dock, la Brume, les couleurs, Fraunces et les mots.
 - Un **premier D1b est passé à la fin du lot 3**, sur les captures du bureau et d'une fenêtre d'app. S'il échoue, les formes sont reprises avant de continuer.
-- D1b se juge sur la forme du Dock par défaut, la Ligne d'horizon. L'Étagère en Brume, plus proche du Mac, est testée aussi, et son résultat est transmis à la revue juridique (D1c).
+- D1b se juge sur la forme du Dock par défaut, la Ligne d'horizon. L'Étagère en Brume, plus proche du Mac, et le Plein air sont testés aussi, et leurs résultats sont transmis à la revue juridique (D1c).
 - Si la Vue d'ensemble fait échouer D1b, sa disposition est rouverte (§ 13, Q-13).
 
 **Tests conservés** : A2 (contraste), P1 à P5 (performance), sécurité (R12), C1 (stabilité sur longue durée), Q1 et Q3 (qualité du code).
@@ -559,6 +561,19 @@ La 1.0 publique attend la fin du changement de direction et un test D1 réussi. 
 | Q-43 | 12 déc. | Chromium et la barre de titre du système | **Cadre propre dans la session Grassfield** : au lancement, Chromium fermé, le lanceur de la session décoche « Utiliser la barre de titre et les bordures du système » dans le profil ouvert, pour que la capsule soit dans la barre d'onglets ; le réglage étant celui du profil, Chromium dessine aussi son cadre dans la session Omarchy (sans boutons, Omarchy les vide). |
 | Q-44 | 12 déc. | Ligne de la fenêtre active | **Retirée** : aucune fenêtre ne porte plus de ligne de 2 px en haut, ni dans les apps ni dans les barres de titre du plugin (demande du propriétaire sur la session réelle). La fenêtre active se reconnaît à son ombre, sa sélection en accent, sa capsule pleine et son titre (R-4.1.8). La ligne d'horizon reste la forme du Dock ; D1b se juge sans la ligne de fenêtre. |
 | Q-45 | 12 déc. | Transparence de la barre de menus sur plusieurs écrans | **Une règle pour tous les écrans** : la bande que la barre affiche d'elle-même (fond d'écran sur lequel aucun ton de texte ne tient 4,5:1, fenêtre plein écran) s'affiche sur la barre de chaque écran dès qu'un écran en a besoin ; la barre n'est plus transparente sur un écran et en bande sur l'autre. Le réglage « Afficher l'arrière-plan » choisi pour un écran précis reste propre à cet écran (§ 6.1). |
+| Q-46 | 12 déc. | Survol des contrôles (audit du 12 déc., D1) | **Immédiat, fondu en sortie** : le fond de survol est visible dans l'image où le pointeur arrive, et s'efface en `motion.fast` quand il part ; un appui se voit aussitôt. Une seule règle pour tous les contrôles, le Dock et la capsule (`docs/design-system.md` § 8 et § 16.1). |
+| Q-47 | 12 déc. | Flou pendant un fondu (audit du 12 déc., C3) | **Seuil de teinte** : le flou d'une surface en Brume qui fond s'allume quand sa teinte passe un seuil à l'entrée et s'éteint quand elle repasse sous ce seuil à la sortie ; le saut a lieu en milieu de fondu, jamais à la première ni à la dernière image. |
+| Q-48 | 12 déc. | Fond des fenêtres tierces (audit du 12 déc., C4) | **Aligné sur les apps Grassfield** : une fenêtre GTK, libadwaita, Qt ou KDE prend `windowBackground` comme fond ; ses cartes et listes encadrées prennent `groupFill`, comme les groupes de Réglages. |
+| Q-49 | 12 déc. | Tailles de symboles (audit du 12 déc., T1) | **Les tailles optiques 16, 20 et 24 seulement** : les symboles dessinés à 14 passent à 16, ceux à 18 et 22 passent à 20 ; les boîtes des boutons ne changent pas. |
+| Q-50 | 12 déc. | Corps du Store (audit du 12 déc., T6) | **13 px, comme les autres apps** : le Store suit l'échelle typographique commune et Taille du texte ; pas d'exception. |
+| Q-51 | 12 déc. | Capsule « En cours » (ADR-0074) | **Construite comme l'ADR la recommande** : elle s'avance d'elle-même aux moments seulement (fin, échec ou arrêt, fin d'une minuterie, appel entrant) ; pendant Calme, aucun moment sauf un appel d'une app que Calme laisse passer ; une ligne (icône, titre, temps ou pourcentage, ligne d'horizon) ; le survol de l'élément l'ouvre après le délai des infobulles ; le nom « En cours » / « In Progress » est gardé ; l'arrondi est celui des menus (`radius.menu`), jamais une pilule. |
+| Q-52 | 12 déc. | La Brume selon le moment du jour | **Oui** : la teinte de la Brume et la couleur des ombres suivent les phases du fond d'écran (aube, jour, soir, nuit), chaque teinte de phase étant un jeton qui passe D1a et A2 sur les trois niveaux ; le passage suit celui du fond (`wallpaper.phaseFadeMs`) ; Contraste accru, Réduire la transparence, la Brume opaque et un fond sans phases reprennent la teinte du jour. |
+| Q-53 | 12 déc. | La ligne d'horizon, fil conducteur | **Oui** : la ligne de 2 px du Dock devient la forme de tout progrès et de toute attente (copies, téléchargements, pistes des curseurs, chargement, pages d'Apps, attente d'un dépôt à ressort) ; jamais en haut d'une fenêtre (Q-44), jamais seule porteuse du sens (un nombre, une longueur ou un mot l'accompagne). |
+| Q-54 | 12 déc. | Sprout pour tout ce qui naît d'un endroit | **Oui** : une fenêtre depuis sa tuile du Dock, un menu depuis son titre, un dossier depuis son icône, la capsule depuis son élément poussent depuis leur source (`motion.sprout*`) ; sans source visible, un fondu ; sous Réduire les animations, un fondu de 100 ms au plus. |
+| Q-55 | 12 déc. | Illustrations des états vides | **Oui** : les états vides et les premiers lancements prennent une petite scène des Highlands (famille `GrassfieldArtwork`) dans `StateMessage` ; décorative, le titre et la phrase portent le sens ; chaque dessin passe la revue juridique D1c. |
+| Q-56 | 12 déc. | Délai des infobulles | **500 ms partout** : un seul délai (`control.tooltipDelay`) ; le Dock s'aligne (il était à 250 ms) ; l'infobulle suivante dans la fenêtre de chaleur reste immédiate. |
+| Q-57 | 12 déc. | Fluidité des gestes phares | **99 % d'images à l'heure** sur la Vue d'ensemble, le changement de bureau, Sprout et le redimensionnement des fenêtres ; la porte P3 générale reste à 95 % (`docs/testing/gates.md`). |
+| Q-58 | 12 déc. | Troisième forme du Dock | **Plein air** (nom confirmé par le propriétaire), « complètement transparent » (demande du propriétaire) : ni étagère ni ligne d'horizon, les icônes seules sur le fond d'écran avec leurs traits (R-4.2.4), le séparateur et le voile de Brume au survol (R-4.2.1, R-4.2.6). La Ligne d'horizon reste la forme par défaut. Valeur `dock.form` : `open`. |
 
 Toutes les questions de direction sont tranchées.
 
@@ -574,7 +589,7 @@ Toutes les questions de direction sont tranchées.
 | Réfraction prévue (ADR-0024 § 2.7) | Pas de réfraction (R-4.4.1) |
 | Traffic lights à couleurs décalées | Capsule monochrome, à gauche par défaut, menu de disposition (§ 4.1) |
 | Fenêtre active : seuls les feux changent | Capsule pleine ou en contour, ombre et sélection propres (R-4.1.8) |
-| Dock : grossissement, rebond, poof, éventail, point | Ligne d'horizon ou Étagère en Brume ; trait proportionnel ; voile au survol ; attention sans saut (§ 4.2) |
+| Dock : grossissement, rebond, poof, éventail, point | Ligne d'horizon, Étagère en Brume ou Plein air ; trait proportionnel ; voile au survol ; attention sans saut (§ 4.2) |
 | Effet Genie | Repli Grassfield (§ 4.3) |
 | Inter « proche de SF Pro » partout | Inter pour le texte, Fraunces pour les titres (§ 5.3) |
 | Arrondis mesurés sur macOS 27 | Conservés par décision (R-4.5.1) |
@@ -590,6 +605,7 @@ Toutes les questions de direction sont tranchées.
 
 - **Brume** : le matériau translucide de Grassfield (§ 5.2).
 - **Ligne d'horizon** : la forme par défaut du Dock (la ligne de la fenêtre active est retirée, Q-44).
+- **Plein air** : la forme du Dock sans étagère ni ligne, les icônes seules sur le fond d'écran (Q-58).
 - **Capsule** : le groupe des contrôles de fenêtre (§ 4.1).
 - **Pousse** : le mouvement d'ouverture (R-7.2). **Repli** : la réduction (§ 4.3).
 - **Plateaux / Plateaus** : le mode qui groupe les fenêtres d'une tâche, anciennement Stages.

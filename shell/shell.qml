@@ -229,6 +229,20 @@ ShellRoot {
         value: Backdrop.known
     }
 
+    // Highland Mist follows the time of day (owner decision Q-52, ADR-0075): the phase the artwork shows, and the outputs whose
+    // wallpaper has phases. The glide and the gates (Increase Contrast, Reduce Transparency, the Opaque level) are Appearance's.
+    Binding {
+        target: Appearance
+        property: "dayPhase"
+        value: DayPhase.shown
+    }
+
+    Binding {
+        target: Appearance
+        property: "mistPhased"
+        value: Backdrop.phased
+    }
+
     // Menu shortcuts: keycap symbols on an Apple keyboard, the text on a PC (keyboard.shortcutStyle, owner decision 2026-10-26).
     Binding {
         target: Appearance

@@ -10,6 +10,9 @@ import QtQuick.Window
 T.ToolButton {
     id: root
 
+
+    // The window's device pixels per logical pixel (PixelGrid, ADR-0073).
+    property real pixelRatio: PixelGrid.ratio(Window.window, Screen.devicePixelRatio)
     // A symbolic icon's name; "close-glyph" draws the one close symbol (CloseGlyph, R-4.9.2) at `closeVariant`.
     property string iconName: ""
     property string closeVariant: "regular"
@@ -19,6 +22,8 @@ T.ToolButton {
     property string accessibleName: ""
     // One choice of a group of sibling buttons.
     property bool radio: false
+    // The button opens a menu ("…", More): announced as a menu button (role ButtonMenu).
+    property bool menuButton: false
     // Fully rounded shape (a capsule group) instead of the control radius.
     property bool capsule: false
     // How far inside the button its hover, pressed and checked plate is drawn: a button of a toolbar group (ToolbarGroup)
@@ -28,10 +33,14 @@ T.ToolButton {
     property color checkedColor: Appearance.withAlpha(Appearance.colors.fill, Appearance.fillOpacity * Tokens.materialHoverActiveFactor)
     // Icon and caption colour (a button on the destructive banner uses destructiveText).
     property color tint: Appearance.colors.text
-    property real buttonSize: Tokens.controlToolButtonSize
+    // One of the two icon-button sizes (UI audit of 2026-12-12, K14; docs/design-system.md section 12.7): the regular 28 box
+    // with a 20 symbol, or `compact`, the 24 box with a 16 symbol, for a dense row (a list footer, a notification, a playback
+    // transport). A site takes one of the two; only a toolbar group's buttons set their own width (toolbar.groupButtonWidth).
+    property bool compact: false
+    property real buttonSize: root.compact ? Tokens.controlToolButtonCompactSize : Tokens.controlToolButtonSize
     // Its width without a caption (a toolbar group's buttons are wider than tall: toolbar.groupButtonWidth).
     property real buttonWidth: root.buttonSize
-    property real glyphSize: Tokens.controlToolIconSize
+    property real glyphSize: root.compact ? Tokens.controlToolIconCompactSize : Tokens.controlToolIconSize
     // Glyphs drawn by the app (a view glyph, a theme icon): centred in the button, in `glyphColor`.
     default property alias glyph: slot.data
     // What the tooltip under the button says while the pointer rests on it: an icon-only button names itself (ADR-0039
@@ -49,8 +58,11 @@ T.ToolButton {
             root.tipDismissed = false;
     }
 
+    // A button on a surface that has no key state of its own (a desktop widget, a shell panel) sets false: its glyphs do not dim
+    // with the window.
+    property bool dimsWithWindow: true
     // Not key: a toolbar's glyphs dim (ADR-0039 step 17); disabled and not key dim together.
-    readonly property bool windowInactive: root.Window.window !== null && !Appearance.looksKey(root.Window.window, root.Window.active)
+    readonly property bool windowInactive: root.dimsWithWindow && root.Window.window !== null && !Appearance.looksKey(root.Window.window, root.Window.active)
     readonly property real dimAlpha: (root.enabled ? 1 : Tokens.materialDisabledOpacity) * (root.windowInactive ? Appearance.inactiveTextOpacity : 1)
     // Icon, caption and text colour of the button's own content, dimmed (disabled, not key).
     readonly property color foreground: root.dimAlpha === 1 ? root.tint : Appearance.withAlpha(root.tint, root.dimAlpha)
@@ -72,7 +84,7 @@ T.ToolButton {
     // pressed with the pointer (Space after a click still goes to the view), and every control is reachable by keyboard,
     // toolbars included (docs/design-system.md section 16; UI audit T6). The ring shows on keyboard focus only.
     focusPolicy: Qt.TabFocus
-    Accessible.role: root.checkable ? (root.radio ? Accessible.RadioButton : Accessible.CheckBox) : Accessible.Button
+    Accessible.role: root.checkable ? (root.radio ? Accessible.RadioButton : Accessible.CheckBox) : (root.menuButton ? Accessible.ButtonMenu : Accessible.Button)
     Accessible.name: root.accessibleName !== "" ? root.accessibleName : root.text
     // An assistive technology's press (AT-SPI) acts only like the pointer and the keys would: never hidden or disabled (R12).
     Accessible.onPressAction: root.activate()
@@ -110,14 +122,16 @@ T.ToolButton {
         color: root.checked && root.checkedColor.a > 0 ? root.checkedColor
              : (root.enabled && root.down ? Appearance.withAlpha(Appearance.colors.hover, Tokens.controlPressedOpacity)
              : (root.enabled && root.hovered ? Appearance.withAlpha(Appearance.colors.hover, Tokens.materialHoverOpacity) : "transparent"))
-        border.width: Appearance.increaseContrast && root.checked && root.checkedColor.a > 0 ? Tokens.controlBorderWidth : 0
+        border.width: Appearance.increaseContrast && root.checked && root.checkedColor.a > 0 ? PixelGrid.stroke(Tokens.controlBorderWidth, root.pixelRatio) : 0
         border.color: Appearance.withAlpha(Appearance.colors.materialBorder, Tokens.materialBorderOpacity)
 
-        // Hover fades in and out in motion.fast (docs/design-system.md section 8, Hover); a press shows at once.
+        // Hover shows at once and fades out in motion.fast (owner decision Q-46; docs/design-system.md section 8, Hover); a press
+        // shows at once.
         Behavior on color {
-            enabled: !root.down
+            id: hoverFade
+            enabled: !root.down && !Appearance.switching
             ColorAnimation {
-                duration: Appearance.duration(Tokens.motionFast)
+                duration: hoverFade.targetValue.a > 0 ? 0 : Appearance.duration(Tokens.motionFast)
                 easing.type: Easing.BezierSpline
                 easing.bezierCurve: Appearance.curve
             }
@@ -126,6 +140,7 @@ T.ToolButton {
 
     contentItem: Item {
         Icon {
+            followsText: false
             visible: root.iconName !== "" && root.iconName !== "close-glyph" && root.navigation === ""
             anchors.centerIn: parent
             name: root.iconName

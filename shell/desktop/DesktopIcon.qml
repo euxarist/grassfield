@@ -236,12 +236,10 @@ Item {
         y: tint.y + tint.height + Tokens.spacingXs
         // As wide as the widest line drawn (a wrapped name's pill does not span its unwrapped width).
         width: root.renaming ? root.width - Tokens.spacingXs : Math.min(root.width - Tokens.spacingXs, labelText.contentWidth + 2 * Tokens.spacingXs)
-        height: (field.visible ? field.height : labelText.implicitHeight) + Tokens.spacingXs
-        // Bare over the selection plate; the rename field keeps its own fill and radius.
+        height: field.visible ? field.height : labelText.implicitHeight + Tokens.spacingXs
+        // Bare over the selection plate; while renaming, the shared field (below) draws the box.
         radius: Tokens.desktopIconSelectionRadius
-        color: root.renaming ? Appearance.withAlpha(Appearance.colors.fieldFill, Tokens.desktopIconRenameFillOpacity) : "transparent"
-        border.width: root.renaming ? Tokens.controlFocusOutline : 0 // ring-ok: the rename field's own edge, a filled field, not a ring round another shape
-        border.color: root.renameError !== "" ? Appearance.darkColors.danger : Appearance.colors.accent
+        color: "transparent"
         onWidthChanged: Qt.callLater(root.measureLabel)
         onHeightChanged: Qt.callLater(root.measureLabel)
         // The halo of a white label (gate A2: white text must stay legible on a white wallpaper): the glyphs' one pixel outline
@@ -293,26 +291,24 @@ Item {
             }
         }
 
-        TextInput {
+        // The rename field: the shared field (TextField: one fill, the focus ring outside it; UI audit of 2026-12-12, K5: it was a
+        // field of its own with the accent as its edge), at least control.fieldHeight tall and growing with a long name that
+        // wraps; the name keeps the size and weight of the label it replaces. A refused name is said under it in words.
+        TextField {
             id: field
-            TextCursor {}
+            objectName: "desktopRenameField"
             visible: root.renaming
             // Disabled outside a rename: a hidden field can never hold focus or commit.
             enabled: root.renaming
             anchors.horizontalCenter: parent.horizontalCenter
             anchors.top: parent.top
-            anchors.topMargin: Tokens.spacingXs / 2
-            width: root.width - 3 * Tokens.spacingXs
+            width: parent.width
+            implicitHeight: Math.max(Tokens.controlFieldHeight, contentHeight + topPadding + bottomPadding)
             horizontalAlignment: TextInput.AlignHCenter
             wrapMode: TextInput.WrapAnywhere
-            selectByMouse: true
-            color: Appearance.colors.fieldText
-            selectionColor: Appearance.highlight
-            selectedTextColor: Appearance.highlightText
-            font.family: Appearance.fontFamily
             font.pixelSize: Tokens.desktopIconLabelSize
             font.weight: Tokens.typographyMenuWeight
-            Accessible.name: qsTr("Rename %1").arg(DisplayName.text(root.label))
+            accessibleName: qsTr("Rename %1").arg(DisplayName.text(root.label))
             onAccepted: if (root.renaming && visible)
                 root.renameAccepted(text)
             onTextChanged: if (root.renaming)
@@ -342,6 +338,8 @@ Item {
         width: root.width
         horizontalAlignment: Text.AlignHCenter
         wrapMode: Text.WordWrap
+        lineHeightMode: Text.FixedHeight
+        lineHeight: Tokens.typographyCalloutLineHeight
         textFormat: Text.PlainText
         color: Appearance.darkColors.danger
         font.family: Appearance.fontFamily

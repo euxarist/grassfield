@@ -562,25 +562,11 @@ Window {
                 onTriggered: loadingNote.delayed = true
             }
 
-            Column {
-                anchors.centerIn: parent
-                spacing: Tokens.spacingSm
-
-                Spinner {
-                    anchors.horizontalCenter: parent.horizontalCenter
-                    running: loadingNote.visible
-                }
-
-                Text {
-                    anchors.horizontalCenter: parent.horizontalCenter
-                    textFormat: Text.PlainText
-                    text: qsTr("Loading apps…")
-                    color: Appearance.windowSecondary
-                    font.family: Appearance.fontFamily
-                    font.pixelSize: Tokens.storeBodySize
-                    Accessible.role: Accessible.StaticText
-                    Accessible.name: text
-                }
+            // The shared StateMessage, busy (UI audit of 2026-12-12, K8): the Spinner over its one line.
+            StateMessage {
+                anchors.fill: parent
+                busy: loadingNote.visible
+                text: qsTr("Loading apps…")
             }
         }
 
@@ -660,6 +646,21 @@ Window {
                     return qsTr("The Grassfield catalog isn’t available: Arch’s apps are shown.");
                 return "";
             }
+        }
+
+        // A page loading (the catalogue, a refresh, a search that runs): the horizon line along the toolbar's bottom edge (owner
+        // decision Q-53, docs/design-system.md section 12.22), indeterminate; a still full line under Reduce Motion. Never alone: the
+        // page says "Loading apps…" while it has nothing to show, and the search page says it is searching.
+        HorizonProgress {
+            id: pageLoading
+            objectName: "storePageLoading"
+            readonly property bool searchRuns: pageLoader.page === "search" && ((pageLoader.item as SearchPage)?.searching ?? false)
+            z: 1
+            y: toolbar.height - height
+            width: parent.width
+            visible: root.backend.loading || pageLoading.searchRuns
+            indeterminate: true
+            accessibleName: qsTr("Loading")
         }
 
         UnifiedToolbar {

@@ -269,4 +269,24 @@ TestCase {
         verify(m.grainHeld, "held again while the leaving image goes");
         tryVerify(() => !m.grainHeld, 3000);
     }
+
+    // ADR-0059 (the finish plan of 2026-12-12, J5): closed during its drop-in, the sheet's image leaves from where it is on screen,
+    // above its place, never from its place at rest (it jumped down to it first).
+    function test_closedDuringItsDropInItLeavesFromWhereItIs() {
+        Appearance.reduceMotion = false;
+        tryVerify(() => sheet.leaving === null, 3000);
+        // At rest first: where the panel's image leaves from when the sheet is closed after its drop-in.
+        sheet.open();
+        wait(Tokens.motionPanel + 200);
+        sheet.close();
+        verify(sheet.leaving !== null);
+        const atRest = sheet.leaving.panelY;
+        tryVerify(() => sheet.leaving === null, 3000);
+        sheet.open();
+        wait(Tokens.motionPanel / 4);
+        sheet.close();
+        verify(sheet.leaving !== null, "a leaving image");
+        verify(sheet.leaving.panelY < atRest - 1, "it leaves from above the place at rest, where it was: " + sheet.leaving.panelY + " < " + atRest);
+        tryVerify(() => sheet.leaving === null, 3000);
+    }
 }

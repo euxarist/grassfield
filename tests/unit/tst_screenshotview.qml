@@ -394,13 +394,15 @@ TestCase {
 
     function test_theSwatchesAndTheWidthsCallTheBackendWithTheTokensValues() {
         backendItem.tool = "pen";
+        // The one row of swatches (SwatchRow, UI audit of 2026-12-12, K12): a choice of one, the chosen colour ringed.
+        const row = findChild(editor.contentItem, "colorSwatches");
         const green = findChild(editor.contentItem, "swatch_green");
-        verify(green);
+        verify(row && green);
         verify(green.Accessible.name !== "");
-        green.clicked();
+        row.chosen(row.model.findIndex(m => m.id === "green"));
         compare(backendItem.toolColor, String(Qt.color(Tokens.colorSwatch.green)), "the swatch is the design token's colour");
-        compare(green.current, true);
-        compare(findChild(editor.contentItem, "swatch_red").current, false);
+        compare(findChild(editor.contentItem, "swatch_green").chosen, true);
+        compare(findChild(editor.contentItem, "swatch_red").chosen, false);
         // The widths are the tokens' points times the capture's scale.
         backendItem.captureScale = 1.25;
         const width = findChild(editor.contentItem, "widthChoice");
@@ -431,7 +433,7 @@ TestCase {
         compare(findChild(editor.contentItem, "colorSwatches").visible, true, "the strip stays while the eyedropper is at hand");
         backendItem.toolColor = "#123456";
         compare(String(findChild(editor.contentItem, "colorWell").color), "#123456");
-        compare(findChild(editor.contentItem, "swatch_red").current, false, "a picked colour is none of the swatches");
+        compare(findChild(editor.contentItem, "swatch_red").chosen, false, "a picked colour is none of the swatches");
     }
 
     function test_theCropControlsCallTheBackend() {

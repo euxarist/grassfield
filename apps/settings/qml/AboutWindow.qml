@@ -18,6 +18,9 @@ import "General.js" as General
 Window {
     id: root
 
+
+    // The window's device pixels per logical pixel (PixelGrid, ADR-0073).
+    property real pixelRatio: PixelGrid.ratio(root, Screen.devicePixelRatio)
     // Set by the launcher (src/main.cpp).
     required property var backend
     // The running Settings (src/settingsinstance.h): Details in Settings asks it for the Settings window at General > About.
@@ -134,6 +137,8 @@ Window {
             x: labelText.width + Tokens.spacingSm
             width: fact.width - x
             wrapMode: fact.full !== "" ? Text.NoWrap : Text.Wrap
+            lineHeightMode: Text.FixedHeight
+            lineHeight: Tokens.typographyCaptionLineHeight
             elide: fact.full !== "" ? Text.ElideMiddle : Text.ElideNone
             textFormat: Text.PlainText
             text: fact.value
@@ -207,7 +212,7 @@ Window {
         }
 
         Item {
-            width: Tokens.appsBorderWidth
+            width: PixelGrid.stroke(Tokens.appsBorderWidth, root.pixelRatio)
             height: Tokens.spacingMd
         }
 
@@ -246,7 +251,7 @@ Window {
         }
 
         Item {
-            width: Tokens.appsBorderWidth
+            width: PixelGrid.stroke(Tokens.appsBorderWidth, root.pixelRatio)
             height: Tokens.spacingLg
         }
 
@@ -271,7 +276,7 @@ Window {
         }
 
         Item {
-            width: Tokens.appsBorderWidth
+            width: PixelGrid.stroke(Tokens.appsBorderWidth, root.pixelRatio)
             height: Tokens.spacingMd
         }
 
@@ -283,7 +288,7 @@ Window {
         }
 
         Item {
-            width: Tokens.appsBorderWidth
+            width: PixelGrid.stroke(Tokens.appsBorderWidth, root.pixelRatio)
             height: Tokens.spacingMd
         }
 
@@ -291,6 +296,8 @@ Window {
             width: parent.width
             horizontalAlignment: Text.AlignHCenter
             wrapMode: Text.Wrap
+            lineHeightMode: Text.FixedHeight
+            lineHeight: Tokens.typographyCaptionLineHeight
             textFormat: Text.PlainText
             text: qsTr("Built for Omarchy · based on Arch Linux")
             color: Appearance.colors.textSecondary

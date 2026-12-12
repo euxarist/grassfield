@@ -13,7 +13,10 @@ FocusScope {
     id: root
     // A rule or frame: one point (apps.borderWidth, ADR-0039 D5) in whole device pixels, 1 px at 1.25 where 1 pt drew a soft
     // 1.25 px (UI audit 2026-11-05 U37); 1 px at 1x and 2 px at 2x as before.
-    readonly property real hairline: Math.max(1, Math.round(Tokens.appsBorderWidth * Screen.devicePixelRatio)) / Math.max(1, Screen.devicePixelRatio)
+    // The window's device pixels per logical pixel, and the app border as whole device pixels (PixelGrid, ADR-0073; the screen's
+    // ratio is 2 on a 1.25 output, UI audit of 2026-12-12, C2).
+    property real pixelRatio: PixelGrid.ratio(Window.window, Screen.devicePixelRatio)
+    readonly property real hairline: PixelGrid.stroke(Tokens.appsBorderWidth, pixelRatio)
 
     required property var tab
     required property var model
@@ -423,7 +426,7 @@ FocusScope {
                             color: Appearance.colors.text
                             font.family: Appearance.fontFamily
                             font.pixelSize: Tokens.typographyBodySize
-                            font.weight: Tokens.typographyMenuBoldWeight
+                            font.weight: Tokens.typographyTitleWeight
                             Accessible.role: Accessible.Heading
                             Accessible.name: text
                         }
@@ -434,27 +437,16 @@ FocusScope {
                             height: Tokens.filesIconGroupHeight
                         }
 
-                        Text {
+                        // Show All / Show Less: the shared icon button with a caption, in the accent ink (UI audit of 2026-12-12, K3).
+                        ToolButton {
                             id: showAll
-                            textFormat: Text.PlainText
                             anchors.right: parent.right
                             anchors.rightMargin: Tokens.spacingSm
                             anchors.verticalCenter: header.verticalCenter
                             visible: section.overflows || section.full
                             text: section.full ? qsTr("Show Less") : qsTr("Show All")
-                            color: Appearance.colors.accentInk
-                            font.family: Appearance.fontFamily
-                            font.pixelSize: Tokens.typographyBodySize
-                            Accessible.role: Accessible.Button
-                            Accessible.name: text
-                            Accessible.onPressAction: root.setExpanded(section.title, !section.full)
-
-                            MouseArea {
-                                anchors.fill: parent
-                                anchors.margins: -Tokens.spacingXs
-                                cursorShape: Qt.PointingHandCursor
-                                onClicked: root.setExpanded(section.title, !section.full)
-                            }
+                            tint: Appearance.colors.accentInk
+                            onClicked: root.setExpanded(section.title, !section.full)
                         }
 
                         DelegateModel {
@@ -590,7 +582,9 @@ FocusScope {
         required property var tagColors
 
         readonly property bool renaming: root.tab.isRenaming(root.model, cell.url)
-        readonly property bool focused: root.activeFocus
+        // The one selection rule of a window's rows and items (docs/design-system.md section 12.9, SidebarRow; UI audit of
+        // 2026-12-12, K1): the accent while the window is key, with the focus or not; the inactive selection while it is not.
+        readonly property bool focused: Appearance.looksKey(cell.Window.window, cell.Window.active)
         // Room taken by the tag dots left of the name.
         readonly property real dotsRoom: dots.visible ? dots.width + Tokens.spacingXs : 0
 
@@ -664,6 +658,18 @@ FocusScope {
             }
         }
 
+        // The spring delay running: the horizon line fills along the bottom of the icon's plate until the folder opens (owner
+        // decision Q-53; docs/design-system.md section 12.19); a still line under Reduce Motion.
+        HorizonProgress {
+            objectName: "springLine"
+            z: 1
+            x: backdrop.x + backdrop.radius
+            y: backdrop.y + backdrop.height - height - Tokens.horizonThickness
+            width: backdrop.width - 2 * backdrop.radius
+            waiting: root.tab.springWaiting === true && String(root.tab.springTarget) === String(cell.url)
+            visible: waiting
+        }
+
         FileIcon {
             id: icon
             anchors.horizontalCenter: parent.horizontalCenter
@@ -685,7 +691,7 @@ FocusScope {
             width: Math.min(label.paintedWidth + 2 * Tokens.spacingXs, cell.width - Tokens.spacingXs)
             height: label.paintedHeight + Tokens.spacingXs
             radius: Tokens.radiusSmall
-            color: cell.focused ? Appearance.colors.selection : Appearance.unemphasizedSelection
+            color: cell.focused ? Appearance.colors.selection : Appearance.colors.inactiveSelection
         }
 
         // Colour tags: dots before the first line of the name; dots and name are centred together.
@@ -709,6 +715,8 @@ FocusScope {
             horizontalAlignment: Text.AlignHCenter
             text: DisplayName.text(cell.name)
             wrapMode: Text.WrapAtWordBoundaryOrAnywhere
+            lineHeightMode: Text.FixedHeight
+            lineHeight: Tokens.typographyCalloutLineHeight
             maximumLineCount: Tokens.filesIconLabelLines
             color: cell.selected && cell.focused ? Appearance.colors.selectionText : Appearance.colors.text
             font.family: Appearance.fontFamily

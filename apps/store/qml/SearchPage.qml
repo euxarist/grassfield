@@ -57,20 +57,18 @@ ScrollPage {
         onOpened: id => root.opened(id)
     }
 
-    Text {
+    // No result: the shared StateMessage with the Store's scene, a cairn on empty hills (owner decision Q-55; UI audit of
+    // 2026-12-12, K8). Announced, as it was, so a search typed blind hears that nothing matched.
+    StateMessage {
         id: empty
+        objectName: "searchEmpty"
         visible: !root.anyResult && !root.searching
         width: root.contentWidth
-        topPadding: Tokens.storeEmptyTop
-        horizontalAlignment: Text.AlignHCenter
-        textFormat: Text.PlainText
+        height: implicitHeight
+        padding: Tokens.storeEmptyTop
+        scene: "search"
+        alert: true
         text: qsTr("No Results for “%1”").arg(root.query)
-        wrapMode: Text.Wrap
-        color: Appearance.windowSecondary
-        font.family: Appearance.fontFamily
-        font.pixelSize: Tokens.typographyBodySize
-        Accessible.role: Accessible.AlertMessage
-        Accessible.name: text
     }
 
     // The AUR's section (SR7): only while its source is on.
@@ -98,6 +96,8 @@ ScrollPage {
             textFormat: Text.PlainText
             text: root.aurLine()
             wrapMode: Text.Wrap
+            lineHeightMode: Text.FixedHeight
+            lineHeight: Tokens.typographyCalloutLineHeight
             color: Appearance.windowSecondary
             font.family: Appearance.fontFamily
             font.pixelSize: Tokens.storeBadgeSize

@@ -4,6 +4,9 @@ import QtQuick
 Item {
     id: root
 
+
+    // The window's device pixels per logical pixel (PixelGrid, ADR-0073).
+    property real pixelRatio: PixelGrid.ratio(Window.window, Screen.devicePixelRatio)
     property string text: ""
     // An item's name for the label's "%1" (Compress “%1”, Glance at “%1”): drawn shortened in its middle to menu.nameMaxWidth,
     // its start and its end kept, so that a long file name never widens the menu (owner report 2026-11-07). The
@@ -25,6 +28,9 @@ Item {
 
     signal clicked
     signal hovered
+    // Where the pointer is over the row (its coordinates), as of the last `hovered`: the menu reads it to tell a pointer that
+    // heads for an open submenu (submenu aim, MenuNav.aimsAtSubmenu).
+    readonly property point pointer: Qt.point(rowArea.mouseX, rowArea.mouseY)
 
     readonly property color foreground: !enabled ? Appearance.withAlpha(Appearance.colors.text, Tokens.materialDisabledOpacity)
         : highlighted ? Appearance.colors.accentText
@@ -32,13 +38,13 @@ Item {
         : Appearance.colors.text
 
     // Where the icon (if any) and the label start: the check column or the plain inset, then the icon and its gap.
-    readonly property real iconX: root.checkColumn || root.checked ? Tokens.menuCheckInset : Tokens.menuItemPadding
-    readonly property real labelX: root.iconX + (root.iconName !== "" || root.glyph ? Tokens.menuIconSize + Tokens.spacingSm : 0)
+    readonly property real iconX: PixelGrid.snap(root.checkColumn || root.checked ? Tokens.menuCheckInset : Tokens.menuItemPadding, root.pixelRatio)
+    readonly property real labelX: root.iconX + PixelGrid.snap(root.iconName !== "" || root.glyph ? Tokens.menuIconSize + Tokens.spacingSm : 0, root.pixelRatio)
 
     // The shortcut and the chevron sit in their own right-aligned column (docs/specs/ui.md); the
     // minimum gap to the label is unchanged. Whole pixels, so that the menu's edges and right-aligned shortcuts are sharp.
     readonly property real trailRoom: trail.implicitWidth > 0 ? Tokens.menuShortcutGap + 2 * Tokens.spacingSm + trail.implicitWidth : 0
-    implicitWidth: Math.ceil(root.labelX + label.implicitWidth + root.trailRoom + Tokens.menuItemPadding)
+    implicitWidth: PixelGrid.snapUp(root.labelX + label.implicitWidth + root.trailRoom + Tokens.menuItemPadding, root.pixelRatio)
     implicitHeight: Tokens.menuItemHeight
     // The label as drawn, and as told to assistive technologies (the whole name).
     readonly property string shownText: root.name !== "" ? root.text.arg(nameMetrics.elidedText(root.name, Qt.ElideMiddle, Tokens.menuNameMaxWidth)) : root.text
@@ -64,8 +70,8 @@ Item {
     // The check, centred in the check column.
     Icon {
         visible: root.checked
-        x: Math.round((Tokens.menuCheckInset - Tokens.menuIconSize) / 2)
-        y: Math.round((root.height - height) / 2)
+        x: PixelGrid.snap((Tokens.menuCheckInset - Tokens.menuIconSize) / 2, root.pixelRatio)
+        y: PixelGrid.snap((root.height - height) / 2, root.pixelRatio)
         size: Tokens.menuIconSize
         name: "checkmark"
         color: root.foreground
@@ -74,7 +80,7 @@ Item {
     Icon {
         visible: root.iconName !== ""
         x: root.iconX
-        y: Math.round((root.height - height) / 2)
+        y: PixelGrid.snap((root.height - height) / 2, root.pixelRatio)
         size: Tokens.menuIconSize
         name: root.iconName
         color: root.foreground
@@ -83,7 +89,7 @@ Item {
     TileGlyph {
         visible: !!root.glyph
         x: root.iconX
-        y: Math.round((root.height - height) / 2)
+        y: PixelGrid.snap((root.height - height) / 2, root.pixelRatio)
         width: Tokens.menuIconSize
         zones: root.glyph ? root.glyph.zones : []
         own: root.glyph && root.glyph.own !== undefined ? root.glyph.own : 0
@@ -116,9 +122,10 @@ Item {
         id: trail
         anchors {
             right: parent.right
-            rightMargin: Tokens.menuItemPadding
-            verticalCenter: parent.verticalCenter
+            // On the device grid, so the right-aligned chevron's right edge lands on a whole pixel (PixelGrid).
+            rightMargin: PixelGrid.snap(Tokens.menuItemPadding, root.pixelRatio)
         }
+        y: PixelGrid.snap((root.height - height) / 2, root.pixelRatio)
         spacing: Tokens.spacingSm
 
         Text {
@@ -148,7 +155,7 @@ Item {
 
         Icon {
             visible: root.hasSubmenu
-            anchors.verticalCenter: parent.verticalCenter
+            y: PixelGrid.snap((trail.height - height) / 2, root.pixelRatio)
             size: Tokens.menuIconSize
             name: "chevron-right"
             color: root.foreground
@@ -156,6 +163,7 @@ Item {
     }
 
     MouseArea {
+        id: rowArea
         anchors.fill: parent
         hoverEnabled: true
         enabled: root.enabled

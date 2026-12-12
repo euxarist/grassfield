@@ -88,7 +88,7 @@ Item {
                 color: root.color
                 font.family: Appearance.fontFamily
                 font.pixelSize: Math.max(1, Math.min(zone.height, zone.width) * Tokens.tilingGlyphNumberScale)
-                font.weight: Tokens.typographyMenuBoldWeight
+                font.weight: Tokens.typographyTitleWeight
             }
 
             MouseArea {

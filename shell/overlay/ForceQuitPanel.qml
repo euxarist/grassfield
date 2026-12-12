@@ -77,7 +77,7 @@ Dialog {
             radius: Tokens.radiusControl
             color: Appearance.dark ? Appearance.withAlpha(Appearance.colors.fill, Tokens.materialFillOpacity / 2) : Appearance.lightWellFill
             // One device pixel at every scale (UI audit 2026-11-05 U37).
-            border.width: 1 / Math.max(1, Screen.devicePixelRatio)
+            border.width: PixelGrid.hairline(PixelGrid.ratio(Window.window, Screen.devicePixelRatio))
             border.color: Appearance.withAlpha(Appearance.colors.separator, Appearance.separatorOpacity)
 
             // The well keeps its hairline; the shared ring goes round it while the list has the keyboard (ADR-0039 step 7).
@@ -94,6 +94,8 @@ Dialog {
 
             ListView {
                 id: list
+                // Stops at its ends, as every scrolling view of Grassfield (UI audit of 2026-12-12, M10: no bounce here alone).
+                boundsBehavior: Flickable.StopAtBounds
                 anchors.fill: parent
                 anchors.margins: Tokens.spacingXs
                 clip: true

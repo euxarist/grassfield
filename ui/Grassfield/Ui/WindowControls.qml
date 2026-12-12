@@ -25,6 +25,9 @@ import "WindowActions.js" as Actions
 Item {
     id: root
 
+
+    // The window's device pixels per logical pixel (PixelGrid, ADR-0073).
+    property real pixelRatio: PixelGrid.ratio(Window.window, Screen.devicePixelRatio)
     // The QtQuick Window these controls belong to. Null: they draw and signal but act on nothing.
     property var window: null
     // "unified" or "titlebar".
@@ -102,7 +105,7 @@ Item {
             && y <= root.geometry.y0 + root.geometry.height;
     }
 
-    implicitWidth: root.fullScreen ? 0 : root.geometry.extent
+    implicitWidth: root.fullScreen ? 0 : PixelGrid.snapUp(root.geometry.extent, root.pixelRatio)
     implicitHeight: Actions.rowHeight(root.style, {titlebarHeight: Tokens.windowTitlebarHeight, unifiedHeight: Tokens.windowUnifiedHeight})
     visible: !root.fullScreen
     Accessible.role: Accessible.Grouping
@@ -112,10 +115,12 @@ Item {
     Rectangle {
         id: capsule
         objectName: "capsule"
-        x: root.geometry.x0
-        y: root.geometry.y0
-        width: root.geometry.width
-        height: root.geometry.height
+        // Each edge on the device grid, as the plugin's titlebar rounds its capsule (PixelGrid, ADR-0073; UI audit of 2026-12-12,
+        // P6): at 1.25 the capsule 13 px from the row's top would start at 16.25 device px.
+        x: PixelGrid.snap(root.geometry.x0, root.pixelRatio)
+        y: PixelGrid.snap(root.geometry.y0, root.pixelRatio)
+        width: PixelGrid.snap(root.geometry.width, root.pixelRatio)
+        height: PixelGrid.snap(root.geometry.height, root.pixelRatio)
         radius: Tokens.windowCapsuleRadius
         antialiasing: true
         readonly property color tone: root.capsuleState === "hover" || root.capsuleState === "pressed" ? Appearance.colors.accent : Appearance.colors.text
@@ -126,19 +131,28 @@ Item {
         readonly property real outlineOpacity: (root.capsuleState === "hover" || root.capsuleState === "pressed" ? Tokens.windowCapsuleHoverOutlineOpacity : Tokens.windowCapsuleOutlineOpacity)
             * (Appearance.increaseContrast ? 2 : 1)
         color: Appearance.withAlpha(capsule.tone, capsule.fillOpacity)
-        border.width: 1
+        // One device pixel at least, the plugin's edge (max(1, round(scale)), compositor/src/Titlebar.cpp): one width in the
+        // apps, the toolbar's rimmed capsule and the plugin (P6).
+        border.width: PixelGrid.stroke(Tokens.controlBorderWidth, root.pixelRatio)
         border.color: Appearance.withAlpha(capsule.tone, Math.min(1, capsule.outlineOpacity))
-        // The tint comes and goes on motion.fast (docs/design-system.md section 8: "capsule tints, 120 ms"), a fade under Reduce Motion.
+        // The tint comes at once under the pointer (or a press) and goes on motion.fast (owner decision Q-46; docs/design-system.md
+        // section 8, Hover: "the capsule tints"), a fade under Reduce Motion. Coming: the target is at least the hover tint.
         Behavior on color {
+            id: tintFade
+            // Not while the appearance changes: the control changes with its window, in one frame (UI audit of 2026-12-12, M1).
+            enabled: !Appearance.switching
             ColorAnimation {
-                duration: Appearance.duration(Tokens.motionFast)
+                duration: tintFade.targetValue.a >= Tokens.windowCapsuleHoverTintOpacity - Tokens.opacityO05 / 10 ? 0 : Appearance.duration(Tokens.motionFast)
                 easing.type: Easing.BezierSpline
                 easing.bezierCurve: Appearance.curve
             }
         }
         Behavior on border.color {
+            id: outlineFade
+            // Not while the appearance changes: the control changes with its window, in one frame (UI audit of 2026-12-12, M1).
+            enabled: !Appearance.switching
             ColorAnimation {
-                duration: Appearance.duration(Tokens.motionFast)
+                duration: outlineFade.targetValue.a >= Tokens.windowCapsuleHoverOutlineOpacity - Tokens.opacityO05 / 10 ? 0 : Appearance.duration(Tokens.motionFast)
                 easing.type: Easing.BezierSpline
                 easing.bezierCurve: Appearance.curve
             }
@@ -156,8 +170,8 @@ Item {
 
     CapsuleButton {
         id: closeItem
-        x: root.geometry.x0 + root.geometry.padding
-        y: root.geometry.y0 + root.geometry.padding
+        x: PixelGrid.snap(root.geometry.x0 + root.geometry.padding, root.pixelRatio)
+        y: PixelGrid.snap(root.geometry.y0 + root.geometry.padding, root.pixelRatio)
         role: "close"
         glyph: "close"
         accessibleName: qsTr("Close")
@@ -170,8 +184,8 @@ Item {
 
     CapsuleButton {
         id: minimizeItem
-        x: root.geometry.x0 + root.geometry.padding + root.geometry.pitch
-        y: root.geometry.y0 + root.geometry.padding
+        x: PixelGrid.snap(root.geometry.x0 + root.geometry.padding + root.geometry.pitch, root.pixelRatio)
+        y: PixelGrid.snap(root.geometry.y0 + root.geometry.padding, root.pixelRatio)
         role: "minimize"
         glyph: "minimize"
         accessibleName: qsTr("Minimize")
@@ -184,8 +198,8 @@ Item {
 
     CapsuleButton {
         id: zoomItem
-        x: root.geometry.x0 + root.geometry.padding + 2 * root.geometry.pitch
-        y: root.geometry.y0 + root.geometry.padding
+        x: PixelGrid.snap(root.geometry.x0 + root.geometry.padding + 2 * root.geometry.pitch, root.pixelRatio)
+        y: PixelGrid.snap(root.geometry.y0 + root.geometry.padding, root.pixelRatio)
         role: "zoom"
         glyph: Actions.zoomGlyph(root.altHeld)
         accessibleName: qsTr("Zoom")

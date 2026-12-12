@@ -103,6 +103,31 @@ TestCase {
         verify(Tokens.searchSelectionRingWidth * 2 < Tokens.searchRowHeight);
     }
 
+    // The grids a keyboard moves through wear the one selection ring for the keyboard's item, and the pointer's item a plate of
+    // the hover ink, so the two read apart by their form (UI audit of 2026-12-12, K11: Apps had the hover plate with a focus
+    // ring, Emoji & Characters a full accent square, the Plateaus their hover drawn as a focus ring).
+    function test_theGridsWearTheSelectionRing_data() {
+        return [
+            {tag: "Apps", path: "shell/apps/AppsCell.qml", hover: "appsHoverPlate"},
+            {tag: "Emoji & Characters", path: "shell/overlay/EmojiPanel.qml", hover: "emojiHover"},
+            {tag: "Plateaus", path: "shell/plateaus/Tier.qml", hover: "tierHover"}
+        ];
+    }
+
+    function test_theGridsWearTheSelectionRing(data) {
+        const text = source(data.path);
+        compare((text.match(/\bSelectionRing \{/g) ?? []).length, 1, data.path + ": the one selection ring");
+        verify(!/\bFocusRing \{/.test(text), data.path + ": the selection is no focus ring");
+        verify(text.indexOf("color: Appearance.colors.selection\n") < 0, data.path + ": no accent square");
+        verify(!/border\.color: Appearance\.focusRingColor/.test(text), data.path + ": the hover is no ring in the focus colour");
+        const at = text.indexOf("objectName: \"" + data.hover + "\"");
+        verify(at >= 0, data.path + ": a hover plate");
+        const plate = text.slice(at, at + 1400);
+        verify(plate.indexOf("color: Appearance.withAlpha(Appearance.colors.hover, Tokens.materialHoverOpacity)") >= 0, data.path + ": the hover ink");
+        const opacity = plate.match(/\bopacity: ([^\n]*)/);
+        verify(opacity !== null && !/selected/.test(opacity[1]), data.path + ": the hover does not hide behind the selection");
+    }
+
     function test_theStacksBackRowIsAControl() {
         const text = source("shell/overlay/StackPopup.qml");
         const start = text.indexOf("id: backRow");
@@ -111,6 +136,7 @@ TestCase {
         const row = text.slice(start, end);
         verify(row.indexOf("color: Appearance.buttonFill") >= 0, "the control fill");
         verify(row.indexOf("color: Appearance.withAlpha(Appearance.colors.hover, Tokens.materialHoverOpacity)") >= 0, "the control hover");
-        verify(row.indexOf("visible: backMouse.containsMouse") >= 0, "under the pointer");
+        // Under the pointer: at once, a fade out when it goes (owner decision Q-46; UI audit of 2026-12-12, K2).
+        verify(row.indexOf("opacity: (backMouse.containsMouse) ? 1 : 0") >= 0, "under the pointer");
     }
 }

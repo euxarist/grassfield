@@ -87,8 +87,10 @@ WidgetBase {
             width: parent.width - 2 * ring.stroke - Tokens.spacingSm
             horizontalAlignment: Text.AlignHCenter
             text: root.present ? BatteryLogic.percentText(root.percent) : "-"
-            size: Tokens.widgetGlyphSize / 1.5
-            font.weight: Tokens.typographyMenuBoldWeight
+            // Tabular figures: a changing number keeps its width and does not move what stands beside it (UI audit of 2026-12-12, T4).
+            font.features: {"tnum": 1}
+            size: Tokens.widgetBatteryDigitSize
+            font.weight: Tokens.typographyTitleWeight
             fontSizeMode: Text.Fit
             minimumPixelSize: Tokens.typographyCaptionSize
         }
@@ -120,7 +122,7 @@ WidgetBase {
             width: parent.width
             text: root.stateText
             font.pixelSize: Tokens.typographyTitleSize
-            font.weight: Tokens.typographyMenuBoldWeight
+            font.weight: Tokens.typographyTitleWeight
         }
 
         WidgetLabel {

@@ -36,9 +36,9 @@ T.ComboBox {
     displayText: root.valueIndex >= 0 ? (root.model)[root.valueIndex].text : ""
     // Wide enough for the longest choice (a long translation is never cut to "Si la place le pe…").
     // Whole device pixels, so that the disc and the next control in a row stay on the pixel grid (a 3.5-pt inset stays 3.5 at 2x).
-    readonly property real pixelRatio: Math.max(1, Screen.devicePixelRatio)
-    implicitWidth: Math.ceil((root.inline ? widest + Tokens.settingsPopupIndicatorGap + Tokens.settingsPopupIndicatorSize + Tokens.settingsPopupInset
-        : Math.max(root.minimumWidth, widest + Tokens.spacingMd + Tokens.menuIconSize + Tokens.spacingSm + Tokens.spacingXs + Tokens.spacingSm)) * root.pixelRatio) / root.pixelRatio
+    property real pixelRatio: PixelGrid.ratio(Window.window, Screen.devicePixelRatio)
+    implicitWidth: PixelGrid.snapUp(root.inline ? widest + Tokens.settingsPopupIndicatorGap + Tokens.settingsPopupIndicatorSize + Tokens.settingsPopupInset
+        : Math.max(root.minimumWidth, widest + Tokens.spacingMd + Tokens.menuIconSize + Tokens.spacingSm + Tokens.spacingXs + Tokens.spacingSm), root.pixelRatio)
     property real widest: 0
     function measureItems(): void {
         let w = 0;
@@ -108,7 +108,7 @@ T.ComboBox {
         color: root.inline ? "transparent" : Appearance.withAlpha(Appearance.colors.fill, Appearance.fillOpacity)
         // Increase Contrast outlines the bezel; the inline pop-up has none (its text starts at the edge), so its disc takes the
         // outline instead.
-        border.width: Appearance.increaseContrast && !root.inline ? Tokens.controlBorderWidth : 0
+        border.width: Appearance.increaseContrast && !root.inline ? PixelGrid.stroke(Tokens.controlBorderWidth, root.pixelRatio) : 0
         border.color: Appearance.withAlpha(Appearance.colors.materialBorder, Tokens.materialBorderOpacity)
         opacity: Appearance.dimsDisabled(root) ? Tokens.materialDisabledOpacity : 1
 
@@ -150,9 +150,9 @@ T.ComboBox {
 
     indicator: Item {
         // Whole device pixels: the measured inset (3.5) would put the disc's edges between two pixels at scale 1.
-        x: Math.round((root.inline ? root.width - width - Tokens.settingsPopupInset : root.width - width - Tokens.spacingSm) * root.pixelRatio) / root.pixelRatio
-        y: (root.height - height) / 2
-        width: root.inline ? Tokens.settingsPopupIndicatorSize : Tokens.menuIconSize
+        x: PixelGrid.snap(root.inline ? root.width - width - Tokens.settingsPopupInset : root.width - width - Tokens.spacingSm, root.pixelRatio)
+        y: PixelGrid.snap((root.height - height) / 2, root.pixelRatio)
+        width: PixelGrid.snap(root.inline ? Tokens.settingsPopupIndicatorSize : Tokens.menuIconSize, root.pixelRatio)
         height: width
         opacity: Appearance.dimsDisabled(root) ? Tokens.materialDisabledOpacity : 1
 
@@ -161,14 +161,16 @@ T.ComboBox {
             visible: root.inline
             anchors.fill: parent
             radius: width / 2
-            border.width: Appearance.increaseContrast ? Tokens.controlBorderWidth : 0
+            border.width: Appearance.increaseContrast ? PixelGrid.stroke(Tokens.controlBorderWidth, root.pixelRatio) : 0
             border.color: Appearance.withAlpha(Appearance.colors.materialBorder, Tokens.materialBorderOpacity)
             color: Appearance.withAlpha(Appearance.colors.text, root.down ? Tokens.settingsPopupIndicatorOpacity + Tokens.controlPressedOpacity / 2
                 : root.hovered && root.enabled ? Tokens.settingsPopupIndicatorOpacity + Tokens.materialHoverOpacity : Tokens.settingsPopupIndicatorOpacity)
         }
 
         Icon {
-            anchors.centerIn: parent
+            followsText: false
+            x: PixelGrid.snap((parent.width - width) / 2, root.pixelRatio)
+            y: PixelGrid.snap((parent.height - height) / 2, root.pixelRatio)
             // Up and down chevrons in both forms: the list opens over the value, not below it.
             name: "chevron-up-down"
             size: root.inline ? Tokens.settingsPopupGlyphSize : Tokens.menuIconSize

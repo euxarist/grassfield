@@ -105,8 +105,8 @@ namespace {
     constexpr double kBar = 32;
 } // namespace
 
-TEST(WindowRim, ItsTokensAreMacOs27sRim) {
-    // 1 pt of white at 0.10 on the key window, 0.08 on the others (Appearance Dark release captures).
+TEST(WindowRim, ItsTokensAreTheDarkRim) {
+    // 1 pt of white at 0.10 on the key window, 0.08 on the others (window.rimDark*).
     EXPECT_EQ(gf::theme::tokens::kWindowRimDarkWidth, 1);
     EXPECT_DOUBLE_EQ(gf::theme::tokens::kWindowRimDarkActiveOpacity, 0.10);
     EXPECT_DOUBLE_EQ(gf::theme::tokens::kWindowRimDarkInactiveOpacity, 0.08);
@@ -199,7 +199,7 @@ TEST(WindowRim, ItIsOnePointInWholeDevicePixelsAsHyprlandsBorder) {
     EXPECT_EQ(gf::rim::widthPx(1, 0.F), 0);
 }
 
-TEST(WindowRim, ItKeepsMacOs27sLightPerPointAtEveryScale) {
+TEST(WindowRim, ItKeepsTheLightPerPointAtEveryScale) {
     for (const float s : kScales) {
         for (const double perPt : {0.10, 0.08}) {
             const double px = gf::rim::pixelOpacity(perPt, 1, s);
@@ -399,4 +399,20 @@ TEST(WindowRim, ItIsContinuousRoundTheCornerArcsAtTheWindowsRounding) {
             EXPECT_LT(perLength, 1.25 * t) << "scale " << s << ", sector " << (10 * k) << "-" << (10 * k + 10) << " deg: " << perLength;
         }
     }
+}
+
+TEST(WindowRim, TheTitlebarLineHasOneThicknessWhereverTheBarIs) {
+    // The plugin's titlebar hairline (UI audit of 2026-12-12, P7): at 1.25 a one-point line scaled and rounded on its own was
+    // 2 px for one position in four; on the bar's snapped bottom edge it is always widthPx(1, 1.25) = 1 px, and 2 px at 2.
+    for (const float scale : {1.0F, 1.25F, 1.5F, 2.0F}) {
+        for (int step = 0; step < 16; ++step) {
+            const double y    = 100.0 + (step * 0.25);
+            const Box    line = gf::rim::bottomLine(Box{.x = 40.0, .y = y, .w = 300.0, .h = 32.0}, 1, scale);
+            const Box    bar  = gf::rim::snap(Box{.x = 40.0, .y = y, .w = 300.0, .h = 32.0}, scale);
+            EXPECT_EQ(line.h, gf::rim::widthPx(1, scale)) << scale << " at y " << y;
+            EXPECT_EQ(line.y + line.h, bar.y + bar.h) << "on the bar's bottom edge, " << scale << " at y " << y;
+            EXPECT_EQ(line.y, std::round(line.y)) << "on a device row";
+        }
+    }
+    EXPECT_EQ(gf::rim::bottomLine(Box{.x = 0.0, .y = 0.0, .w = 10.0, .h = 10.0}, 0, 1.0F).h, 0.0) << "no line without a point";
 }

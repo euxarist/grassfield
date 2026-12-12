@@ -127,10 +127,11 @@ FocusScope {
         Drag.hotSpot.y: height / 2
         opacity: Tokens.filesHiddenOpacity
 
-        Rectangle {
+        // The dragged place: a row's plate, as an inactive selection (it is no choice of the window's).
+        SidebarRow {
             anchors.fill: parent
-            radius: Tokens.filesSidebarItemRadius
-            color: Appearance.withAlpha(Appearance.colors.fill, Tokens.filesSidebarSelectionOpacity)
+            selected: true
+            keyLook: false
         }
 
         ElidedText {
@@ -331,7 +332,7 @@ FocusScope {
                 color: Appearance.windowSecondary
                 font.family: Appearance.fontFamily
                 font.pixelSize: Tokens.typographyCaptionSize
-                font.weight: Tokens.typographyMenuBoldWeight
+                font.weight: Tokens.typographyTitleWeight
                 Accessible.role: Accessible.Heading
                 Accessible.name: text
             }
@@ -418,36 +419,46 @@ FocusScope {
         Accessible.selected: entry.current
         Accessible.onPressAction: root.openEntry(entry)
 
-        // The current place: a neutral fill under a bold label, not the accent (the sidebar marks where you are, the content
-        // what you chose).
-        Rectangle {
+        // The current place: the one sidebar row (SidebarRow, docs/design-system.md section 12.9; UI audit of 2026-12-12, K1: it
+        // was a neutral fill of Files' own), the accent while the window is key, the inactive selection while it is not; the
+        // hover ink under the pointer; the keyboard's focus outside the row (FocusRing), never inside it.
+        SidebarRow {
+            id: plate
+            objectName: "filesSidebarRow"
             anchors.fill: parent
-            radius: Tokens.filesSidebarItemRadius
-            color: entry.current ? Appearance.withAlpha(Appearance.colors.fill, Tokens.filesSidebarSelectionOpacity)
-                 : mouse.containsMouse ? Appearance.withAlpha(Appearance.colors.hover, Tokens.materialHoverOpacity) : "transparent"
-
-            // The keyboard's focus: outside the row (FocusRing), never inside it.
-            FocusRing {
-                visible: entry.keyed
-                shapeRadius: Tokens.filesSidebarItemRadius
-            }
+            selected: entry.current
+            hovered: mouse.containsMouse
+            keyLook: root.keyLook
+            keyboardFocus: entry.keyed
 
             // A place under a drag: the one drop target (design-system 12.19).
             DropRing {
                 active: drop.containsDrag
-                shapeRadius: Tokens.filesSidebarItemRadius
+                shapeRadius: plate.radius
+            }
+            // The spring delay running: the horizon line fills along the bottom of the place until it opens (owner decision
+            // Q-53; docs/design-system.md section 12.19); a still line under Reduce Motion.
+            HorizonProgress {
+                objectName: "springLine"
+                x: plate.radius
+                y: plate.height - height - Tokens.horizonThickness
+                width: plate.width - 2 * plate.radius
+                waiting: !!root.tab && root.tab.springWaiting === true && String(root.tab.springTarget) === String(entry.url)
+                visible: waiting
             }
         }
 
-        ThemeIcon {
+        // Grassfield's own symbol of the place (PlaceSymbols names a file of branding/icons/symbolic; UI audit of 2026-12-12, T3:
+        // the third-party icon theme's drawings stood here). It follows Text Size with the name beside it.
+        Icon {
             id: glyph
             visible: !entry.isTag
             x: Tokens.spacingSm
             anchors.verticalCenter: parent.verticalCenter
-            name: entry.iconName
+            name: entry.isTag ? "" : entry.iconName
             size: Tokens.filesSidebarIconSize
-            // Monochrome in the text colour; the accent only on the selected row of a key window.
-            color: entry.current && root.keyLook ? Appearance.colors.accentInk : Appearance.colors.text
+            // Monochrome in the window's secondary ink; the selection's text colour on the accent (SidebarRow).
+            color: plate.symbolColor
         }
 
         // A tag: its colour dot, or a hollow ring for a tag without a colour (from another application).
@@ -470,7 +481,7 @@ FocusScope {
             anchors.rightMargin: Tokens.spacingXs
             anchors.verticalCenter: parent.verticalCenter
             text: DisplayName.text(entry.name)
-            color: entry.mounted ? Appearance.colors.text : Appearance.windowSecondary
+            color: plate.accented || entry.mounted ? plate.textColor : Appearance.windowSecondary
             font.family: Appearance.fontFamily
             font.pixelSize: Tokens.typographyBodySize
             font.weight: Tokens.typographyMenuWeight
@@ -487,11 +498,14 @@ FocusScope {
             accessibleName: qsTr("Eject %1").arg(DisplayName.text(entry.name))
             onClicked: root.places.eject(entry.index)
 
-            ThemeIcon {
+            Icon {
                 anchors.centerIn: parent
-                name: "media-eject-symbolic"
+                name: "eject"
                 size: Tokens.filesSidebarEjectSize
-                tint: true
+                // Inside a tool button's fixed box.
+                followsText: false
+                // On the row's plate: the selection's text colour on the accent.
+                color: plate.accented ? plate.symbolColor : eject.glyphColor
             }
         }
 

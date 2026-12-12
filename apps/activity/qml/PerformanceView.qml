@@ -13,7 +13,10 @@ Item {
     id: root
     // A rule or frame: one point (apps.borderWidth, ADR-0039 D5) in whole device pixels, 1 px at 1.25 where 1 pt drew a soft
     // 1.25 px (UI audit 2026-11-05 U37); 1 px at 1x and 2 px at 2x as before.
-    readonly property real hairline: Math.max(1, Math.round(Tokens.appsBorderWidth * Screen.devicePixelRatio)) / Math.max(1, Screen.devicePixelRatio)
+    // The window's device pixels per logical pixel, and the app border as whole device pixels (PixelGrid, ADR-0073; the screen's
+    // ratio is 2 on a 1.25 output, UI audit of 2026-12-12, C2).
+    property real pixelRatio: PixelGrid.ratio(Window.window, Screen.devicePixelRatio)
+    readonly property real hairline: PixelGrid.stroke(Tokens.appsBorderWidth, pixelRatio)
 
     required property var app
     readonly property var performance: root.app.performance
@@ -80,7 +83,8 @@ Item {
         anchors.left: parent.left
         anchors.bottom: parent.bottom
         anchors.margins: Tokens.spacingSm
-        width: Tokens.activityPerformanceSidebarWidth
+        // Whole device pixels (230 is 287.5 at 1.25; PixelGrid, P9).
+        width: PixelGrid.snap(Tokens.activityPerformanceSidebarWidth, root.pixelRatio)
         clip: true
         boundsBehavior: Flickable.StopAtBounds
         focus: true
@@ -105,11 +109,15 @@ Item {
             Accessible.name: resource.modelData.title + ", " + resource.modelData.value
             Accessible.selected: resource.chosen
 
-            Rectangle {
+            // The one sidebar row (SidebarRow, docs/design-system.md section 12.9; UI audit of 2026-12-12, K1: the accent only
+            // with the focus, radius 6): the accent while the window is key, the inactive selection while it is not, the row
+            // role's corner; this row holds a graph and three lines, so it is taller than a text row.
+            SidebarRow {
+                id: plate
+                objectName: "performanceRow"
                 anchors.fill: parent
-                radius: Tokens.radiusControl
-                color: resource.chosen ? (sidebarItem.activeFocus ? Appearance.colors.selection : Appearance.unemphasizedSelection)
-                     : mouse.containsMouse ? Appearance.withAlpha(Appearance.colors.hover, Tokens.materialHoverOpacity) : "transparent"
+                selected: resource.chosen
+                hovered: mouse.containsMouse
             }
 
             Rectangle {
@@ -148,11 +156,10 @@ Item {
                         width: parent.width
                         textFormat: Text.PlainText
                         text: modelData
-                        color: resource.chosen && sidebarItem.activeFocus ? Appearance.colors.selectionText
-                             : index === 0 ? Appearance.colors.text : Appearance.windowSecondary
+                        color: index === 0 ? plate.textColor : plate.secondaryColor
                         font.family: Appearance.fontFamily
                         font.pixelSize: index === 0 ? Tokens.typographyBodySize : Tokens.typographyCaptionSize
-                        font.weight: index === 0 ? Tokens.typographyMenuBoldWeight : Tokens.typographyMenuWeight
+                        font.weight: index === 0 ? Tokens.typographyTitleWeight : Tokens.typographyMenuWeight
                     }
                 }
             }
@@ -231,7 +238,7 @@ Item {
                     color: Appearance.colors.text
                     font.family: Appearance.fontFamily
                     font.pixelSize: Tokens.typographyTitleSize
-                    font.weight: Tokens.typographyMenuBoldWeight
+                    font.weight: Tokens.typographyTitleWeight
                 }
 
                 ElidedText {
@@ -427,6 +434,8 @@ Item {
                             width: pair.width * 0.45
                             textFormat: Text.PlainText
                             wrapMode: Text.Wrap
+                            lineHeightMode: Text.FixedHeight
+                            lineHeight: Tokens.typographyBodyLineHeight
                             text: pair.modelData.label
                             color: Appearance.windowSecondary
                             font.family: Appearance.fontFamily
@@ -436,6 +445,8 @@ Item {
                             width: pair.width * 0.55 - pair.spacing
                             textFormat: Text.PlainText
                             wrapMode: Text.WrapAtWordBoundaryOrAnywhere
+                            lineHeightMode: Text.FixedHeight
+                            lineHeight: Tokens.typographyBodyLineHeight
                             text: pair.modelData.value
                             color: Appearance.colors.text
                             font.family: Appearance.fontFamily

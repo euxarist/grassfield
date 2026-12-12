@@ -153,6 +153,19 @@ TestCase {
         compare(Model.grid(4000, gopts).cols, 7);
     }
 
+    // Q-53: the pager's pages are screenfuls of rows (PageUp and PageDown's step); the last page is current at the end.
+    function test_pages() {
+        compare(Model.pages(0, 7, 5, 0, false), {count: 1, current: 0});
+        compare(Model.pages(35, 7, 5, 0, false), {count: 1, current: 0}, "five rows, one screen");
+        compare(Model.pages(36, 7, 5, 0, false), {count: 2, current: 0}, "a sixth row makes a second page");
+        compare(Model.pages(100, 7, 5, 0, false), {count: 3, current: 0});
+        compare(Model.pages(100, 7, 5, 5, false), {count: 3, current: 1});
+        compare(Model.pages(100, 7, 5, 7, false), {count: 3, current: 1}, "nearest page");
+        compare(Model.pages(100, 7, 5, 9, true), {count: 3, current: 2}, "the short last page at the end");
+        compare(Model.pages(100, 7, 5, 99, false), {count: 3, current: 2}, "never past the last");
+        compare(Model.pageFirstRow(2, 5), 10);
+    }
+
     function test_visibleRows() {
         compare(Model.visibleRows(560, 102), 5);
         compare(Model.visibleRows(50, 102), 1);

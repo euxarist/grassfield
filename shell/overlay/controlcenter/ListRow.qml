@@ -11,8 +11,12 @@ NavItem {
     property string trailingIcon: ""
     property bool selected: false
 
+    // The window's device pixels per logical pixel (PixelGrid, ADR-0073): a row is whole device pixels high (34 is 42.5 at 1.25),
+    // so a list's rows stack on the grid (UI audit of 2026-12-12, P9).
+    readonly property real rowHeight: PixelGrid.snapUp(Tokens.panelCcRowHeight, PixelGrid.ratio(Window.window, Screen.devicePixelRatio))
+
     width: parent ? parent.width : implicitWidth
-    height: Tokens.panelCcRowHeight
+    height: root.rowHeight
     accessibleName: trailing !== "" ? text + ", " + trailing : text
     checkable: true
     checked: selected

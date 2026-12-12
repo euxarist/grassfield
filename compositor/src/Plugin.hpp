@@ -25,6 +25,7 @@
 #include <vector>
 
 class CGrassfieldRim;
+class CGrassfieldShadow;
 class CGrassfieldTitlebar;
 class IHyprWindowDecoration;
 
@@ -101,6 +102,9 @@ namespace gf {
         // Live window rims (WindowRim.hpp, the dark appearance's inner rim), one per window next to its titlebar. Owned by
         // their windows; each removes itself in its destructor.
         std::vector<CGrassfieldRim*> rims;
+        // Live window shadows (WindowShadow.hpp, ADR-0076: the key window's and the reduced shadow), one per window next to its
+        // titlebar. Owned by their windows; each removes itself in its destructor.
+        std::vector<CGrassfieldShadow*> shadows;
 
         // Log lines that requests trigger (see logRequest).
         events::CLogLimiter requestLog{20, std::chrono::seconds(1)};

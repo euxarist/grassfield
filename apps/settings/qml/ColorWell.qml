@@ -11,6 +11,9 @@ import Grassfield.Ui
 Item {
     id: root
 
+
+    // The window's device pixels per logical pixel (PixelGrid, ADR-0073).
+    property real pixelRatio: PixelGrid.ratio(Window.window, Screen.devicePixelRatio)
     property string color: Tokens.settingsColorSquareBlack
     property string accessibleName: ""
     // [{color, name}] shown as swatches.
@@ -105,14 +108,19 @@ Item {
         root.forceActiveFocus();
     }
 
-    // Below the well, flipped above it when that would run past the window bottom, always inside the window.
+    // Below the well, flipped above it when that would run past the window bottom, always inside the window; the popover's tail
+    // (Popover, docs/design-system.md section 12.10) stands on the edge that faces the well and points at its centre, a tail's
+    // height clear of it.
     function place(): void {
-        const below = root.mapToItem(layerItem, 0, root.height + Tokens.spacingXs);
-        const above = root.mapToItem(layerItem, 0, -Tokens.spacingXs - card.height);
+        const gap = Tokens.spacingXs + Tokens.popoverTailHeight;
+        const below = root.mapToItem(layerItem, 0, root.height + gap);
+        const above = root.mapToItem(layerItem, 0, -gap - card.height);
         const maxY = layerItem.height - card.height - Tokens.spacingSm;
-        const y = below.y > maxY && above.y >= Tokens.spacingSm ? above.y : below.y;
+        const flipped = below.y > maxY && above.y >= Tokens.spacingSm;
         card.x = Math.max(Tokens.spacingSm, Math.min(layerItem.width - card.width - Tokens.spacingSm, below.x + root.width - card.width));
-        card.y = Math.max(Tokens.spacingSm, Math.min(maxY, y));
+        card.y = Math.max(Tokens.spacingSm, Math.min(maxY, flipped ? above.y : below.y));
+        card.tailEdge = flipped ? "bottom" : "top";
+        card.tailAt = below.x + root.width / 2 - card.x;
     }
 
     Keys.onPressed: event => {
@@ -154,7 +162,7 @@ Item {
             height: width
             radius: width / 2
             color: root.shown
-            border.width: Tokens.appsBorderWidth
+            border.width: PixelGrid.stroke(Tokens.appsBorderWidth, root.pixelRatio)
             border.color: Appearance.withAlpha(Appearance.colors.separator, Appearance.separatorOpacity)
         }
     }
@@ -193,24 +201,19 @@ Item {
             }
         }
 
-        Item {
+        // The one popover (Grassfield.Ui's Popover, docs/design-system.md section 12.10; UI audit of 2026-12-12, K6): the panel
+        // Mist at the menu's elevation, the floating corner (radius.popover) and its tail pointing at the well (place()).
+        Popover {
             id: card
+            objectName: "colorWellPopover"
             // The square, or the preset swatches when they are wider.
             readonly property real contentWidth: Math.max(Tokens.settingsColorSquareWidth, swatches.implicitWidth - 2 * Tokens.menuItemPadding)
             width: card.contentWidth + 2 * Tokens.spacingMd
             height: column.height + 2 * Tokens.spacingMd
+            tailEdge: "top"
             onHeightChanged: if (layerItem.visible) root.place()
             Accessible.role: Accessible.Dialog
             Accessible.name: root.accessibleName
-
-            // A popover: the panel class with a popover's shadow (docs/design-system.md sections 4.3 and 7), as every popover
-            // Grassfield.Ui draws in an app.
-            Material {
-                anchors.fill: parent
-                mistClass: "panel"
-                elevation: "menu"
-                radius: Tokens.radiusMenu
-            }
 
             // Swallows clicks on the card itself.
             MouseArea {
@@ -231,6 +234,8 @@ Item {
                     x: -Tokens.menuItemPadding
                     accessibleName: qsTr("Preset colours")
                     caption: ""
+                    // One colour is chosen: its swatch wears the selection ring (SwatchRow's choice).
+                    exclusive: true
                     activeFocusOnTab: true
                     model: root.presets.map(p => ({
                                 color: p.color,

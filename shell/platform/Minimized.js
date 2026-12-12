@@ -322,6 +322,18 @@ function edgeCall(colour, active, inactive) {
     return "function() hl.config({ general = { col = { active_border = \"" + rgba(active) + "\", inactive_border = \"" + rgba(inactive) + "\" } } }) end";
 }
 
+// The window shadow of an appearance (docs/design-system.md section 7; UI audit of 2026-12-12, O1): Hyprland's shadow colours,
+// the active and an inactive window's, as one Lua call for the request socket, as edgeCall. Hyprland holds one shadow colour
+// pair for every window, so the shell sends the pair of the appearance shown (the dark appearance's 50 % and 35 %, the light
+// one's 28 % and 16 %). colour "#rrggbb", alphas from 0 to 1; "" when one is not.
+function shadowCall(colour, active, inactive) {
+    const alpha = a => typeof a === "number" && isFinite(a) && a >= 0 && a <= 1;
+    if (typeof colour !== "string" || !/^#[0-9A-Fa-f]{6}$/.test(colour) || !alpha(active) || !alpha(inactive))
+        return "";
+    const rgba = a => "rgba(" + colour.slice(1).toLowerCase() + ("0" + Math.round(a * 255).toString(16)).slice(-2) + ")";
+    return "function() hl.config({ decoration = { shadow = { color = \"" + rgba(active) + "\", color_inactive = \"" + rgba(inactive) + "\" } } }) end";
+}
+
 // Settings the plugin accepts through hl.plugin.grassfield.config(key, value): key -> allowed values.
 // minimizeEffect: Settings dock.minimizeEffect (fold | shrink; the fold of cahier des charges R-4.3.1), or "fade" while Reduce Motion is on (feature
 // "minimize-effect"; older plugins reject the key, so the shell sends it only when the feature is advertised).

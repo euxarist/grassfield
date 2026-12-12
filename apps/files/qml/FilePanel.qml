@@ -22,7 +22,10 @@ Window {
     id: panel
     // A rule or frame: one point (apps.borderWidth, ADR-0039 D5) in whole device pixels, 1 px at 1.25 where 1 pt drew a soft
     // 1.25 px (UI audit 2026-11-05 U37); 1 px at 1x and 2 px at 2x as before.
-    readonly property real hairline: Math.max(1, Math.round(Tokens.appsBorderWidth * Screen.devicePixelRatio)) / Math.max(1, Screen.devicePixelRatio)
+    // The window's device pixels per logical pixel, and the app border as whole device pixels (PixelGrid, ADR-0073; the screen's
+    // ratio is 2 on a 1.25 output, UI audit of 2026-12-12, C2).
+    property real pixelRatio: PixelGrid.ratio(panel, Screen.devicePixelRatio)
+    readonly property real hairline: PixelGrid.stroke(Tokens.appsBorderWidth, pixelRatio)
 
     required property var app
     // FileChooser (apps/portal/src/filechooser.h): the disk probes and, for an Open or Save panel, the answer. Null for Files'
@@ -889,6 +892,7 @@ Window {
                                     spacing: Tokens.spacingXs
 
                                     Icon {
+                                        followsText: false
                                         anchors.verticalCenter: parent.verticalCenter
                                         name: "folder"
                                         size: Tokens.menuIconSize
@@ -904,10 +908,11 @@ Window {
                                         color: pathTool.foreground
                                         font.family: Appearance.fontFamily
                                         font.pixelSize: Tokens.typographyBodySize
-                                        font.weight: Tokens.typographyMenuBoldWeight
+                                        font.weight: Tokens.typographyTitleWeight
                                     }
 
                                     Icon {
+                                        followsText: false
                                         anchors.verticalCenter: parent.verticalCenter
                                         name: "chevron-down"
                                         size: Tokens.filesViewPopupChevronSize

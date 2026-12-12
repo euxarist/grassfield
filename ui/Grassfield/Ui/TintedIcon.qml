@@ -10,7 +10,9 @@ Item {
 
     // Image URL: a theme icon path, image://icon/<name> or a file URL.
     property url source: ""
-    property int size: Tokens.dockIconSize
+    // A real: a host on the device grid gives a size of whole device pixels, which is not a whole logical number at 1.25 (the
+    // Dock's tiles, PixelGrid, UI audit of 2026-12-12, P9).
+    property real size: Tokens.dockIconSize
     // Overridable per use (previews); the settings value otherwise.
     property string mode: Appearance.iconMode
     property color tint: Appearance.iconTint
@@ -43,8 +45,11 @@ Item {
     property alias asynchronous: image.asynchronous
     property alias paintedWidth: image.paintedWidth
     property alias paintedHeight: image.paintedHeight
-    // Nominal edge: the image is decoded once at size x oversample, so a surface that scales the item (a size change, a
-    // panel's scale-in) does not reload it. Decoded pixels per nominal pixel: 2 (hi-dpi outputs) unless a call site needs more.
+    // Nominal edge: the image is decoded at size x oversample, so a surface that scales the item (a panel's scale-in) does not
+    // reload it; a change of `size` itself (the Dock resized, a badge or the Trash changing) does decode it again, and the
+    // previous picture stays shown until the new one is ready (retainWhileLoading: UI audit of 2026-12-12, M4, an asynchronous
+    // reload drew nothing, a white or empty tile, for a frame or more). Decoded pixels per nominal pixel: 2 (hi-dpi outputs)
+    // unless a call site needs more.
     readonly property real defaultOversample: 2
     property real oversample: root.defaultOversample
     // The compiled icon shader; if it fails to load the icon is drawn as it is (the default look), see effectFailed.
@@ -99,6 +104,8 @@ Item {
         fillMode: Image.PreserveAspectFit
         smooth: true
         mipmap: true
+        // A new size or source keeps the previous picture until the new one is decoded (M4).
+        retainWhileLoading: true
         // Hidden while the effect draws it: the image only provides the texture.
         visible: !root.modeActive || root.effectFailed
     }

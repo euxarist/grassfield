@@ -15,7 +15,7 @@ Item {
 
     implicitWidth: text.implicitWidth + 2 * Tokens.launcherChipPadding
     implicitHeight: Tokens.launcherChipHeight
-    Accessible.role: Accessible.Button
+    Accessible.role: Accessible.Button  // button-ok: a filter chip of the Apps panel
     Accessible.name: label
     Accessible.checked: active
     Accessible.focused: focused
@@ -32,7 +32,17 @@ Item {
     Rectangle {
         anchors.fill: parent
         radius: height / 2
-        visible: area.containsMouse && !root.active
+        // Hover shows at once and fades out in motion.fast (owner decision Q-46; UI audit of 2026-12-12, K2).
+        opacity: (area.containsMouse && !root.active) ? 1 : 0
+        visible: opacity > 0
+        Behavior on opacity {
+            id: hoverFade
+            NumberAnimation {
+                duration: hoverFade.targetValue > 0 ? 0 : Appearance.duration(Tokens.motionFast)
+                easing.type: Easing.BezierSpline
+                easing.bezierCurve: Appearance.curve
+            }
+        }
         color: Appearance.withAlpha(Appearance.colors.hover, Tokens.materialHoverOpacity)
     }
 

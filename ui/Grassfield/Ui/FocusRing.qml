@@ -11,15 +11,19 @@ Rectangle {
     // lock face's Mist: the white of lock.focusRingOpacity, the lock face's one ring, 3:1 over any wallpaper).
     property color ringColor: Appearance.focusRingColor
 
+    // The window's device pixels per logical pixel (PixelGrid, ADR-0073): the ring and its gap are whole device pixels at every
+    // scale (3 and 2 at 1x, 4 and 3 at 1.25, 6 and 4 at 2x; UI audit of 2026-12-12, P9).
+    property real pixelRatio: PixelGrid.ratio(Window.window, Screen.devicePixelRatio)
+    readonly property real ringWidth: PixelGrid.stroke(Tokens.controlFocusOutline, pixelRatio)
     // How far the ring's outer edge is from the control's: the gap, then the ring.
-    readonly property real outset: Tokens.controlFocusOutline + Tokens.controlFocusGap
+    readonly property real outset: ringWidth + PixelGrid.stroke(Tokens.controlFocusGap, pixelRatio)
 
     anchors.fill: parent
     anchors.margins: -outset
     // Concentric with the control's corner: the shape's outline offset by the outset.
     radius: shapeRadius + outset
     color: "transparent"
-    border.width: Tokens.controlFocusOutline
+    border.width: ringWidth
     border.color: ringColor
     opacity: Tokens.controlFocusOutlineOpacity
     // Not a target of the pointer: the control under it keeps every click.

@@ -150,7 +150,8 @@ Item {
             easing.bezierCurve: Appearance.curve
         }
 
-        // Close button, top-left corner, only on hover.
+        // Close button, top-left corner, only on hover: the banner's tinted badge with the shared compact icon button on it, round,
+        // the one close symbol (UI audit of 2026-12-12, K3 and K14: a 20 px disc of its own).
         Item {
             id: close
             x: -root.closeOverhang
@@ -158,10 +159,6 @@ Item {
             width: Tokens.notificationCloseSize
             height: width
             opacity: root.hovered ? 1 : 0
-            activeFocusOnTab: false
-            Accessible.role: Accessible.Button
-            Accessible.name: qsTr("Dismiss notification")
-            Accessible.onPressAction: Notifications.dismissBanner(root.key)
 
             Behavior on opacity {
                 NumberAnimation {
@@ -174,34 +171,23 @@ Item {
             Rectangle {
                 anchors.fill: parent
                 radius: width / 2
-                color: Appearance.withAlpha(Appearance.colors.materialTint, Appearance.fixedMistAlpha(Tokens.notificationCloseTintOpacity))
+                color: Appearance.withAlpha(Appearance.mistTintOn(Screen.name, Appearance.dark), Appearance.fixedMistAlpha(Tokens.notificationCloseTintOpacity))
                 // One device pixel at every scale (UI audit 2026-11-05 U37).
-                border.width: 1 / Math.max(1, Screen.devicePixelRatio)
+                border.width: PixelGrid.hairline(PixelGrid.ratio(Window.window, Screen.devicePixelRatio))
                 border.color: Appearance.withAlpha(Appearance.colors.materialBorder, Tokens.materialBorderOpacity * Tokens.notificationCloseBorderScale)
             }
 
-            // Pressed: the shared pressed fill over the badge (LOW, UI audit 2026-11-05).
-            Rectangle {
+            ToolButton {
                 anchors.fill: parent
-                radius: width / 2
-                color: Appearance.withAlpha(Appearance.colors.hover, Tokens.controlPressedOpacity)
-                visible: closeArea.pressed
-            }
-
-            CloseGlyph {
-
-                anchors.centerIn: parent
-
-            }
-
-            MouseArea {
-                id: closeArea
-                anchors.centerIn: parent
-                // The click target reaches density.minHit around the symbol (R-5.4.3).
-                width: Math.max(parent.width, Tokens.densityMinHit)
-                height: Math.max(parent.height, Tokens.densityMinHit)
+                compact: true
+                capsule: true
+                dimsWithWindow: false
+                focusPolicy: Qt.NoFocus
                 enabled: close.opacity > 0
-                cursorShape: Qt.ArrowCursor
+                iconName: "close-glyph"
+                accessibleName: qsTr("Dismiss notification")
+                // The banner's surface is as large as the banner: a tooltip would be cut by it.
+                tooltip: ""
                 onClicked: Notifications.dismissBanner(root.key)
             }
         }

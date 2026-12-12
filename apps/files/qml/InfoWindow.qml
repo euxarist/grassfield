@@ -10,7 +10,10 @@ Window {
     id: root
     // A rule or frame: one point (apps.borderWidth, ADR-0039 D5) in whole device pixels, 1 px at 1.25 where 1 pt drew a soft
     // 1.25 px (UI audit 2026-11-05 U37); 1 px at 1x and 2 px at 2x as before.
-    readonly property real hairline: Math.max(1, Math.round(Tokens.appsBorderWidth * Screen.devicePixelRatio)) / Math.max(1, Screen.devicePixelRatio)
+    // The window's device pixels per logical pixel, and the app border as whole device pixels (PixelGrid, ADR-0073; the screen's
+    // ratio is 2 on a 1.25 output, UI audit of 2026-12-12, C2).
+    property real pixelRatio: PixelGrid.ratio(root, Screen.devicePixelRatio)
+    readonly property real hairline: PixelGrid.stroke(Tokens.appsBorderWidth, pixelRatio)
 
     required property var app
     // FolderModel.info() map.
@@ -220,10 +223,12 @@ Window {
                         width: parent.width
                         text: DisplayName.text(root.info.name)
                         wrapMode: Text.WrapAtWordBoundaryOrAnywhere
+                        lineHeightMode: Text.FixedHeight
+                        lineHeight: Tokens.typographyTitleLineHeight
                         color: Appearance.colors.text
                         font.family: Appearance.fontFamily
                         font.pixelSize: Tokens.typographyTitleSize
-                        font.weight: Tokens.typographyMenuBoldWeight
+                        font.weight: Tokens.typographyTitleWeight
                         Accessible.role: Accessible.Heading
                         Accessible.name: text
                     }
@@ -330,8 +335,9 @@ Window {
                         text: line.isHeader ? line.modelData.header : ""
                     }
 
-                    // Labels align with the first value line.
-                    Text {
+                    // Labels align with the first value line; a cut label shows its whole text in the tooltip (R-8.5; UI audit
+                    // of 2026-12-12, T11).
+                    ElidedText {
                         id: labelText
                         textFormat: Text.PlainText
                         visible: !line.isHeader
@@ -353,6 +359,8 @@ Window {
                         width: parent.width - x
                         text: line.isHeader ? "" : (line.modelData.value ?? "")
                         wrapMode: Text.WrapAtWordBoundaryOrAnywhere
+                        lineHeightMode: Text.FixedHeight
+                        lineHeight: Tokens.typographyCaptionLineHeight
                         color: Appearance.colors.text
                         font.family: Appearance.fontFamily
                         font.pixelSize: Tokens.typographyCaptionSize
@@ -386,6 +394,8 @@ Window {
                     textFormat: Text.PlainText
                     width: content.width
                     wrapMode: Text.Wrap
+                    lineHeightMode: Text.FixedHeight
+                    lineHeight: Tokens.typographyCaptionLineHeight
                     text: qsTr("Use this application to open all documents like this one.")
                     color: Appearance.windowSecondary
                     font.family: Appearance.fontFamily
@@ -491,6 +501,8 @@ Window {
                         width: parent.width - Tokens.menuIconSize - Tokens.spacingSm
                         text: root.permissions.reason || ""
                         wrapMode: Text.Wrap
+                        lineHeightMode: Text.FixedHeight
+                        lineHeight: Tokens.typographyCaptionLineHeight
                         color: Appearance.windowSecondary
                         font.family: Appearance.fontFamily
                         font.pixelSize: Tokens.typographyCaptionSize

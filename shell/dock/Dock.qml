@@ -861,7 +861,7 @@ Scope {
             return w ? String(w.sizeNow) : "";
         }
 
-        // The Dock's form, "horizon" or "shelf" (R-4.2.6), through the settings (fixtures only), like autohide.
+        // The Dock's form, "horizon", "shelf" or "open" (R-4.2.6), through the settings (fixtures only), like autohide.
         function form(name: string): void {
             if (!VisualFixtures.active)
                 return;
@@ -973,47 +973,58 @@ Scope {
             readonly property int sizeNow: root.liveSize >= 0 && root.liveScreen === screenName ? Math.round(root.liveSize) : cfg.size
 
             // Tile size (Settings > Size) shrunk to fit the screen along the Dock (Geometry.fitSize, requirement 26): everything below follows
-            // it (Geometry.metrics). The setting itself is never changed.
-            readonly property int iconSize: {
+            // it (Geometry.metrics). The setting itself is never changed. Whole device pixels, never larger than the fit (a size of 50 is
+            // 62.5 device px at 1.25: the icon, its veil and its lines drew on half pixels; PixelGrid, ADR-0073; UI audit of
+            // 2026-12-12, P9). Unchanged at 1x and 2x.
+            readonly property real iconSize: {
                 const separators = root.items.filter(it => it.kind === "separator").length;
-                return Geometry.fitSize(win.sizeNow, root.items.length - separators, separators, separatorWidth, Tokens.dockSpacing, Tokens.dockPadding, mainTotal - 2 * Tokens.dockFitMargin, Tokens.dockFitMin);
+                return PixelGrid.snapDown(Geometry.fitSize(win.sizeNow, root.items.length - separators, separators, separatorWidth, win.dockSpacing, win.dockPadding, mainTotal - 2 * Tokens.dockFitMargin, Tokens.dockFitMin), win.pixelRatio);
             }
             // The window is as deep as the largest Dock needs, whatever the size now: resizing never reconfigures the layer surface
             // (the pointer's coordinates in it stay put while the separator is dragged). It is transparent and takes input only where the mask says.
             readonly property var largest: Geometry.metrics(Tokens.dockSizeMax, {
                 iconSize: Tokens.dockIconSize,
-                padding: Tokens.dockPadding,
+                padding: win.dockPadding,
                 indicatorSize: Tokens.dockIndicatorSize,
-                spacing: Tokens.dockSpacing,
-                bottomMargin: Tokens.dockBottomMargin,
+                spacing: win.dockSpacing,
+                bottomMargin: win.bottomMargin,
                 separatorHeight: Tokens.dockSeparatorHeight,
                 badgeSize: Tokens.dockBadgeSize,
                 radiusIcon: Tokens.radiusDockIcon
             })
             // The separator is being dragged (resize).
             property bool resizing: false
-            readonly property int separatorWidth: Tokens.dockSeparatorSpace
+            // The window's device pixels per logical pixel (PixelGrid, ADR-0073), and the Dock's lengths along it on that grid: the
+            // spacing, the padding and the separator are whole device pixels and the shelf starts on one, so every tile has the same
+            // phase on the device grid (UI audit of 2026-12-12, P1: with an even number of tiles the whole Dock sat on a half pixel at
+            // 1x; at 1.25 the 55 px pitch was 68.75 device px, four phases, some icons softer than others).
+            readonly property real pixelRatio: PixelGrid.ratio(win, Screen.devicePixelRatio)
+            readonly property real dockSpacing: PixelGrid.snap(Tokens.dockSpacing, win.pixelRatio)
+            readonly property real dockPadding: PixelGrid.snap(Tokens.dockPadding, win.pixelRatio)
+            readonly property real separatorWidth: PixelGrid.snap(Tokens.dockSeparatorSpace, win.pixelRatio)
+            // The gap between the shelf and the screen's edge, on the same grid (dock.bottomMargin 6 is 7.5 device px at 1.25).
+            readonly property real bottomMargin: PixelGrid.snap(Tokens.dockBottomMargin, win.pixelRatio)
             // No magnification, not even as an option (cahier des charges R-4.2.1): every tile is drawn at iconSize, where the
             // layout puts it.
-            readonly property real pitch: iconSize + Tokens.dockSpacing
+            readonly property real pitch: iconSize + win.dockSpacing
             readonly property var dockMetrics: Geometry.metrics(iconSize, {
                 iconSize: Tokens.dockIconSize,
-                padding: Tokens.dockPadding,
+                padding: win.dockPadding,
                 indicatorSize: Tokens.dockIndicatorSize,
-                spacing: Tokens.dockSpacing,
-                bottomMargin: Tokens.dockBottomMargin,
+                spacing: win.dockSpacing,
+                bottomMargin: win.bottomMargin,
                 separatorHeight: Tokens.dockSeparatorHeight,
                 badgeSize: Tokens.dockBadgeSize,
                 radiusIcon: Tokens.radiusDockIcon
             })
             readonly property int indicatorArea: Tokens.dockIndicatorArea
-            readonly property int shelfHeight: DockModel.shelfHeight(dockMetrics)
+            readonly property real shelfHeight: PixelGrid.snapUp(DockModel.shelfHeight(dockMetrics), win.pixelRatio)
             readonly property int tooltipArea: Tokens.dockTooltipArea
             // Position on screen (Settings > Position on screen): the window is anchored to this edge. "main" is the direction along
             // the Dock, "cross" the one away from the screen edge (Geometry.js: one formula for the three edges).
             readonly property string edge: cfg.position
-            // The Dock's form (Settings > Desktop and Dock > Dock form, live; R-4.2.6): "horizon" (no shelf, the icons on a line) or
-            // "shelf" (a Mist shelf).
+            // The Dock's form (Settings > Desktop and Dock > Dock form, live; R-4.2.6): "horizon" (no shelf, the icons on a line),
+            // "shelf" (a Mist shelf) or "open" (open air, Q-58: nothing under the icons but their own lines).
             readonly property string form: Indicators.form(Settings.dockForm)
             readonly property bool vertical: Geometry.isVertical(edge)
             readonly property var outDir: Geometry.outward(edge)
@@ -1039,7 +1050,7 @@ Scope {
             readonly property int dragSlot: dragFrom < 0 ? -1 : DockModel.dropSlot(baseCenters, appItems, baseCenters[dragFrom] + Geometry.dragMain(edge, dragDx, dragDy))
             // How far away from the screen edge (above a bottom Dock) its press point a tile must be to leave the Dock (outside the
             // drop zone: the shelf and the room around it).
-            readonly property real dragOutReach: Tokens.dockPadding + iconSize / 2 + Tokens.dockDragOutDistance
+            readonly property real dragOutReach: win.dockPadding + iconSize / 2 + Tokens.dockDragOutDistance
             readonly property bool dragOut: dragFrom >= 0 && Geometry.dragOutward(edge, dragDx, dragDy) > dragOutReach
             // Set ONLY by the drag handler when the pointer button is really released (exclusive grab ended by a release event)
             // away from the drop zone. Every other end of a drag (cancelled or stolen grab) leaves it false.
@@ -1247,19 +1258,19 @@ Scope {
             readonly property bool autohide: DockModel.hides(cfg.autohide, hasDock, revealPending, fullscreen)
             // The layout along the Dock: tile and separator lengths, their total and their centres (the shelf centred).
             readonly property var widths: root.items.map(it => it.kind === "separator" ? separatorWidth : iconSize)
-            readonly property real baseTotal: Geometry.totalWidth(widths, Tokens.dockSpacing)
-            readonly property var baseCenters: Geometry.centersFor(widths, Tokens.dockSpacing, (mainTotal - baseTotal) / 2)
+            readonly property real baseTotal: Geometry.totalWidth(widths, win.dockSpacing)
+            readonly property var baseCenters: Geometry.centersFor(widths, win.dockSpacing, PixelGrid.snapDown((mainTotal - baseTotal) / 2, win.pixelRatio))
 
             readonly property bool pointerActive: areaHover.hovered || (isDockScreen && root.testPointerX >= 0)
-            // What the icons stand on (R7-REQ-13, ADR-0014): with the horizon line nothing is drawn under them and the Mist shelf is translucent, so their tone is the
+            // What the icons stand on (R7-REQ-13, ADR-0014): with the horizon line and in open air nothing is drawn under them and the Mist shelf is translucent, so their tone is the
             // wallpaper's under the Dock (through the Mist with the shelf), not the system appearance's.
             // The shelf's RESTING strip on the output (output px, centred along the edge: no drag or gap, so a hover frame does not re-measure it), the effective
             // luminance of the surface over the wallpaper there with the alpha the Dock really draws (win.tintAlpha: none with the horizon line, the Mist density with the shelf; opaque under Reduce Transparency, raised under
             // Increase Contrast), and the held decision with a hysteresis band (IconModes.surfaceIsDark): over black the light-appearance Dock is dark, over white the
             // dark-appearance Dock is light, and the icons are drawn for that.
-            readonly property real restWidth: baseTotal + 2 * Tokens.dockPadding
+            readonly property real restWidth: baseTotal + 2 * win.dockPadding
             readonly property rect shelfStrip: {
-                const t = shelfHeight + Tokens.dockBottomMargin;
+                const t = shelfHeight + win.bottomMargin;
                 const w = win.screen ? win.screen.width : 0, h = win.screen ? win.screen.height : 0;
                 switch (edge) {
                 case "left":
@@ -1276,7 +1287,7 @@ Scope {
             // with auto-hide (no reserved zone, DockModel.reservedHeight; the shelf slides over windows) and in full screen a window may be, and the wallpaper says nothing about it.
             // Then the only known backdrop is the bare-output one (Appearance.backdrops: no window on the workspace), else -1 and the icons follow the system appearance. With the
             // reserved zone a floating window can still overlap the shelf for a moment: its tone is not read (the Mist blurs it), a documented limit (ui.md).
-            // What lies under the icons: the wallpaper alone with the horizon line (nothing is drawn), the Mist at its dock density with the shelf.
+            // What lies under the icons: the wallpaper alone with the horizon line and in open air (nothing is drawn), the Mist at its dock density with the shelf.
             readonly property real tintAlpha: form === "shelf" ? Appearance.mistAlpha("dock", Appearance.effectiveTransparency, win.screen ? win.screen.name : "", win.shelfStrip) : 0
             readonly property bool wallpaperOnly: !autohide && !fullscreen
             readonly property var wallpaperStrip: win.screen && win.wallpaperOnly ? Backdrop.wallpaperUnder(win.screen.name, win.shelfStrip) : null
@@ -1291,7 +1302,7 @@ Scope {
             // resting shelf (output px). The lines are judged on it, not on the whole shelf: on the default artwork a dark band lies under the
             // icons while lighter hills fill the shelf's top, and the shelf's middle luminance picked the deep ground there (1.05:1, 2026-12-09 audit).
             readonly property rect lineStrip: {
-                const t = Tokens.dockPadding + Tokens.dockBottomMargin;
+                const t = win.dockPadding + win.bottomMargin;
                 const s = win.shelfStrip;
                 switch (edge) {
                 case "left":
@@ -1305,7 +1316,7 @@ Scope {
                 }
             }
             // The luminance span of what lies under a strip as the Dock draws it: the wallpaper's span there (Backdrop.wallpaperUnder: the grid cells
-            // under it) with the horizon line, each end seen through the Mist (win.tintAlpha) with the shelf; null when the wallpaper is not what lies
+            // under it) with the horizon line and in open air, each end seen through the Mist (win.tintAlpha) with the shelf; null when the wallpaper is not what lies
             // there (auto-hide, full screen) or is not measured (a video, a picture without statistics).
             function spanUnder(strip: rect): var {
                 const r = win.screen && win.wallpaperOnly ? Backdrop.wallpaperUnder(win.screen.name, strip) : null;
@@ -1467,10 +1478,21 @@ Scope {
                 const t = tileRepeater.itemAt(index);
                 const c = t.mapToItem(null, t.width / 2, t.height / 2);
                 const centre = win.vertical ? win.origin.y + c.y : win.origin.x + c.x;
-                return Geometry.menuAnchor(win.edge, win.screen.width, win.screen.height, centre, shelfHeight, Tokens.dockBottomMargin, Tokens.dockMenuTailGap, Tokens.dockMenuTailHeight);
+                return Geometry.menuAnchor(win.edge, win.screen.width, win.screen.height, centre, shelfHeight, win.bottomMargin, Tokens.dockMenuTailGap, Tokens.dockMenuTailHeight);
             }
 
-            // The stack of a folder tile (Grid or List in a Mist panel: Stacks.js, R-4.2.3); toggles when it is already open.
+            // The tile a Dock menu or a folder's panel sprouts from (owner decision Q-54): its rectangle in its output's coordinates
+            // (Popups' payload `source`, read by the Overlay's SproutScale).
+            function tileSource(index: int): var {
+                const t = tileRepeater.itemAt(index);
+                if (!t)
+                    return null;
+                const p = t.mapToItem(null, 0, 0);
+                return {x: win.origin.x + p.x, y: win.origin.y + p.y, w: t.width, h: t.height};
+            }
+
+            // The stack of a folder tile (Grid or List in a Mist panel: Stacks.js, R-4.2.3); toggles when it is already open; it
+            // sprouts from its tile.
             function openStack(index: int): void {
                 root.keyboardMode = false;
                 const item = root.items[index];
@@ -1478,7 +1500,7 @@ Scope {
                     return;
                 const at = popupAnchor(index);
                 const o = Stacks.optionsFor(Settings.dockStackOptions, item.path);
-                Popups.toggle("dockstack", win.screen.name, at.x, at.y, at.align, {path: item.path, name: item.name, sort: o.sort, view: o.view});
+                Popups.toggle("dockstack", win.screen.name, at.x, at.y, at.align, {path: item.path, name: item.name, sort: o.sort, view: o.view, source: win.tileSource(index)});
             }
 
             function openMenu(index: int): void {
@@ -1490,20 +1512,21 @@ Scope {
                 // Centre of the tile along the Dock in screen coordinates; the menu opens above a bottom Dock and beside a side one.
                 const c = t.mapToItem(null, t.width / 2, t.height / 2);
                 const centre = win.vertical ? win.origin.y + c.y : win.origin.x + c.x;
-                const at = Geometry.menuAnchor(win.edge, win.screen.width, win.screen.height, centre, shelfHeight, Tokens.dockBottomMargin, Tokens.dockMenuTailGap, Tokens.dockMenuTailHeight);
+                const at = Geometry.menuAnchor(win.edge, win.screen.width, win.screen.height, centre, shelfHeight, win.bottomMargin, Tokens.dockMenuTailGap, Tokens.dockMenuTailHeight);
                 if (item.kind === "folder") {
                     // The folder menu: Sort by, View content as, Remove from Dock, Open in Files.
                     const o = Stacks.optionsFor(Settings.dockStackOptions, item.path);
-                    Popups.open("dock", win.screen.name, at.x, at.y, at.align, {kind: "folder", key: item.key, path: item.path, name: item.name, sort: o.sort, view: o.view, windows: [], running: false});
+                    Popups.open("dock", win.screen.name, at.x, at.y, at.align, {kind: "folder", key: item.key, path: item.path, name: item.name, sort: o.sort, view: o.view, windows: [], running: false, source: win.tileSource(index)});
                     return;
                 }
                 if (item.kind === "trash") {
                     // The Trash menu: Open, Empty Trash…
                     Trash.refresh();
-                    Popups.open("dock", win.screen.name, at.x, at.y, at.align, {kind: "trash", key: "trash", windows: [], running: false});
+                    Popups.open("dock", win.screen.name, at.x, at.y, at.align, {kind: "trash", key: "trash", windows: [], running: false, source: win.tileSource(index)});
                     return;
                 }
                 Popups.open("dock", win.screen.name, at.x, at.y, at.align, {
+                    source: win.tileSource(index),
                     key: item.key,
                     entry: item.entry,
                     pinned: item.pinned,
@@ -1553,7 +1576,7 @@ Scope {
                 top: win.vertical
             }
             // Across the Dock: shelf, margin and the room for a label or a dragged icon.
-            readonly property real depth: Geometry.depth(DockModel.shelfHeight(largest), Tokens.dockBottomMargin, roomPx)
+            readonly property real depth: Geometry.depth(DockModel.shelfHeight(largest), win.bottomMargin, roomPx)
             implicitWidth: vertical ? depth : 0
             implicitHeight: vertical ? 0 : depth
             // Only the Dock's output reserves room, and not while auto-hide is on.
@@ -1566,8 +1589,11 @@ Scope {
             // Only the dock itself (or the reveal strip while hidden) takes input.
             // qmllint disable missing-type
             mask: win.reveal ? hitMask : emptyMask
-            // Blur under the Mist: the shelf, or with the horizon line the veil behind a hovered icon while it shows.
-            BackgroundEffect.blurRegion: !win.reveal ? null : (shelf.blurActive ? blurRegion : (win.form === "horizon" && win.veilItem && win.veilItem.blurActive ? veilRegion : null))
+            // Blur under the Mist: the shelf, or with the horizon line and in open air the veil behind a hovered icon while it shows. Each from the middle
+            // of its fade on, in and out (owner decision Q-47; UI audit of 2026-12-12, C3): the Dock's entrance fade (area), the veil's
+            // own (its opacity is dock.veilOpacity when whole).
+            BackgroundEffect.blurRegion: !win.reveal || !Appearance.blurShown(area.opacity) ? null : (shelf.blurActive ? blurRegion
+                : (Indicators.hasVeil(win.form) && win.veilItem && win.veilItem.blurActive && Appearance.blurShown(win.veilItem.opacity / Tokens.dockVeilOpacity) ? veilRegion : null))
             // qmllint enable missing-type
 
             Region {
@@ -1602,7 +1628,7 @@ Scope {
                     // Minimize into the application icon: the window goes to (and comes from) its app's tile.
                     const at = root.items.findIndex(it => (it.kind === "app" || it.kind === "files") && it.windows.indexOf(toplevel) >= 0);
                     if (at >= 0)
-                        return globalTileRect(mon, Geometry.centersFor(widths, Tokens.dockSpacing, (Geometry.mainSize(edge, screen.width, screen.height) - Geometry.totalWidth(widths, Tokens.dockSpacing)) / 2)[at]);
+                        return globalTileRect(mon, Geometry.centersFor(widths, win.dockSpacing, PixelGrid.snapDown((Geometry.mainSize(edge, screen.width, screen.height) - Geometry.totalWidth(widths, win.dockSpacing)) / 2, win.pixelRatio))[at]);
                 }
                 if (sep < 0 || !mon || index < 0) {
                     console.warn("grassfield-shell: Dock tileRect refused on", win.screen.name, "(divider at", sep, ", monitor", mon ? mon.name : "unknown to Hyprland", ", slot", index + ")");
@@ -1614,14 +1640,14 @@ Scope {
                     index: index,
                     adding: adding,
                     iconSize: iconSize,
-                    spacing: Tokens.dockSpacing,
+                    spacing: win.dockSpacing,
                     separatorWidth: separatorWidth,
                     edge: edge,
                     screenW: screen.width,
                     screenH: screen.height,
                     depth: depth,
-                    margin: Tokens.dockBottomMargin,
-                    padding: Tokens.dockPadding,
+                    margin: win.bottomMargin,
+                    padding: win.dockPadding,
                     indicatorArea: indicatorArea
                 });
                 return r ? {x: mon.x + r.x, y: mon.y + r.y, w: r.w, h: r.h} : null;
@@ -1633,7 +1659,7 @@ Scope {
                 const sh = screen.height;
                 const winW = vertical ? depth : sw;
                 const winH = vertical ? sh : depth;
-                const r = Geometry.tileRect(edge, winW, winH, mainCenter, iconSize, Tokens.dockBottomMargin, Tokens.dockPadding, indicatorArea);
+                const r = Geometry.tileRect(edge, winW, winH, mainCenter, iconSize, win.bottomMargin, win.dockPadding, indicatorArea);
                 const o = Geometry.windowOrigin(edge, sw, sh, winW, winH);
                 const c = Geometry.clampInto({x: o.x + r.x, y: o.y + r.y, w: r.w, h: r.h}, {x: 0, y: 0, w: sw, h: sh});
                 return {x: mon.x + c.x, y: mon.y + c.y, w: c.w, h: c.h};
@@ -1741,10 +1767,10 @@ Scope {
                         revealed: win.revealed,
                         dragging: win.dragFrom >= 0 || win.resizing,
                         pointerActive: win.pointerActive,
-                        shelfMain0: (win.mainTotal - win.hitLength) / 2,
+                        shelfMain0: PixelGrid.snapDown((win.mainTotal - win.hitLength) / 2, win.pixelRatio),
                         shelfLength: win.hitLength,
                         thickness: win.shelfHeight,
-                        margin: Tokens.dockBottomMargin,
+                        margin: win.bottomMargin,
                         room: win.tipRoom,
                         zone: Tokens.dockRevealZone
                     })
@@ -1757,10 +1783,10 @@ Scope {
                 // Where the blur goes: the shelf, its length by whole steps while it moves (win.blurLength).
                 Item {
                     id: blurItem
-                    readonly property var r: Geometry.shelfRect(win.edge, win.width, win.height, win.blurLength, win.shelfHeight, Tokens.dockBottomMargin, shelf.hidden * (win.shelfHeight + Tokens.dockBottomMargin + shelf.shadowMargin))
+                    readonly property var r: Geometry.shelfRect(win.edge, win.width, win.height, win.blurLength, win.shelfHeight, win.bottomMargin, shelf.hidden * (win.shelfHeight + win.bottomMargin + shelf.shadowMargin))
                     visible: false
-                    x: r.x
-                    y: r.y
+                    x: PixelGrid.snap(r.x, win.pixelRatio)
+                    y: PixelGrid.snap(r.y, win.pixelRatio)
                     width: r.w
                     height: r.h
                 }
@@ -1772,15 +1798,17 @@ Scope {
                     // Under Reduce Motion the Dock fades where it stands instead of sliding (ADR-0039 D2, step 25): in place while
                     // any of it shows, out of the window once hidden (its blur region and input with it).
                     readonly property real hidden: Appearance.reduceMotion ? (win.hideMachine.visible > 0 ? 0 : 1) : 1 - AutoHide.ease(win.hideMachine.visible)
-                    readonly property var r: Geometry.shelfRect(win.edge, win.width, win.height, win.shelfWidth, win.shelfHeight, Tokens.dockBottomMargin, shelf.hidden * (win.shelfHeight + Tokens.dockBottomMargin + shadowMargin))
-                    x: r.x
-                    y: r.y
+                    readonly property var r: Geometry.shelfRect(win.edge, win.width, win.height, win.shelfWidth, win.shelfHeight, win.bottomMargin, shelf.hidden * (win.shelfHeight + win.bottomMargin + shadowMargin))
+                    // On the device grid (PixelGrid): the shelf, and the tiles it lays out, start on a whole device pixel.
+                    x: PixelGrid.snap(r.x, win.pixelRatio)
+                    y: PixelGrid.snap(r.y, win.pixelRatio)
                     width: r.w
                     height: r.h
                     opacity: Appearance.reduceMotion ? AutoHide.ease(win.hideMachine.visible) : 1
                     radius: Tokens.radiusDock
-                    // The Mist shelf (R-4.2.6): Highland Mist at the dock class, its grain, dew rim and matt edge. With the horizon line the
-                    // shelf is not drawn at all: it only lays the tiles out (Material.surfaceVisible), and the line below carries the Dock.
+                    // The Mist shelf (R-4.2.6): Highland Mist at the dock class, its grain, dew rim and matt edge. With the horizon line and
+                    // in open air the shelf is not drawn at all: it only lays the tiles out (Material.surfaceVisible); the line below carries
+                    // the horizon-line Dock, and in open air the icons and their own lines stand on the wallpaper alone.
                     mistClass: "dock"
                     surfaceVisible: win.form === "shelf"
 
@@ -1847,12 +1875,13 @@ Scope {
                     Rectangle {
                         id: horizonLine
                         objectName: "dockHorizon"
-                        readonly property var r: Indicators.horizonRect(win.edge, shelf.width, shelf.height, Tokens.dockPadding, win.iconSize, win.lineMiddle, Tokens.dockLineThickness)
-                        visible: win.form === "horizon"
-                        x: r.x
-                        y: r.y
-                        width: r.w
-                        height: r.h
+                        // Whole device pixels (PixelGrid, ADR-0073; UI audit of 2026-12-12, P9): 2 px at 1x, 3 at 1.25 (not 2.5), 4 at 2x.
+                        readonly property var r: Indicators.horizonRect(win.edge, shelf.width, shelf.height, win.dockPadding, win.iconSize, win.lineMiddle, PixelGrid.stroke(Tokens.dockLineThickness, win.pixelRatio))
+                        visible: Indicators.hasHorizonLine(win.form)
+                        x: PixelGrid.snap(r.x, win.pixelRatio)
+                        y: PixelGrid.snap(r.y, win.pixelRatio)
+                        width: PixelGrid.snap(r.w, win.pixelRatio)
+                        height: PixelGrid.snap(r.h, win.pixelRatio)
                         radius: Math.min(width, height) / 2
                         color: win.horizonInk
                     }
@@ -1868,9 +1897,9 @@ Scope {
                     // A row of tiles, or a column (first tile on top) on a side edge.
                     Grid {
                         id: tiles
-                        x: Tokens.dockPadding
-                        y: Tokens.dockPadding
-                        spacing: Tokens.dockSpacing
+                        x: win.dockPadding
+                        y: win.dockPadding
+                        spacing: win.dockSpacing
                         columns: win.vertical ? 1 : Math.max(1, tileRepeater.count)
 
                         Repeater {
@@ -1956,6 +1985,8 @@ Scope {
                                 readonly property bool updatesBadge: isApp && SoftwareUpdate.count > 0 && DockModel.isApp(modelData, root.settingsId)
                                 // Progress the app set on its tile: 0..1, -1 for no bar.
                                 readonly property real progress: isApp ? DockModel.tileProgress(root.launcherState, modelData) : -1
+                                // The progress in words beside the horizon line (Q-53: never the line alone): "42 % done".
+                                readonly property string progressText: progress >= 0 ? qsTr("%1 % done", "a Dock item's progress; %1 is a whole percentage").arg(Math.round(progress * 100)) : ""
                                 // Neighbours of a dragged tile make room along the Dock (or close the gap while it is dragged out).
                                 readonly property real shiftMain: {
                                     // A folder is dragged over the shelf: the tiles from the slot on make room for it.
@@ -2045,7 +2076,7 @@ Scope {
                                     y: tile.dragging ? win.dragDy + (win.vertical ? tile.collapseShift : 0) : tile.glideY + (win.vertical ? tile.shiftAnim : 0)
                                 }
                                 activeFocusOnTab: !isSeparator
-                                Accessible.role: isSeparator ? Accessible.Separator : Accessible.Button
+                                Accessible.role: isSeparator ? Accessible.Separator : Accessible.Button  // button-ok: a Dock tile
                                 // Whole sentences (R-0.6, UI audit 2026-12-09 § 10.2): the name with its state, then each detail (the
                                 // counter, the attention), joined by a translated "%1, %2" (Indicators.spoken); counts are %n plurals.
                                 Accessible.name: {
@@ -2059,7 +2090,7 @@ Scope {
                                         return qsTr("%1, minimized").arg(label);
                                     const base = lineState === "minimized" ? qsTr("%1, minimized windows only").arg(label) : running ? qsTr("%1, running").arg(label) : lineState === "launching" ? qsTr("%1, opening").arg(label) : label;
                                     const counter = badge <= 0 ? "" : updatesBadge ? (badge === 1 ? qsTr("1 update") : qsTr("%n updates", "", badge)) : (badge === 1 ? qsTr("1 notification") : qsTr("%n notifications", "", badge));
-                                    return Indicators.spoken(base, [counter, attentive ? qsTr("needs attention") : ""], qsTr("%1, %2", "a Dock item's name and state, then one more thing it says"));
+                                    return Indicators.spoken(base, [counter, tile.progressText, attentive ? qsTr("needs attention") : ""], qsTr("%1, %2", "a Dock item's name and state, then one more thing it says"));
                                 }
                                 Accessible.focusable: !isSeparator
                                 Accessible.ignored: isSeparator
@@ -2162,15 +2193,17 @@ Scope {
                                 // The veil (the horizon line form, R-4.2.1): Highland Mist rising behind the hovered icon, the icon inset
                                 // dock.veilInset / 2 in it, dock.veilRadius round, at dock.veilOpacity; it fades in and out on motion.fast
                                 // (Reduce Motion: at most motion.reducedMax). Created only while it shows; the Dock blurs under it (win.veilItem).
-                                readonly property bool veilWanted: win.form === "horizon" && hoverHeld && !dragging && !isSeparator && !Popups.active && win.dragFrom < 0
+                                readonly property bool veilWanted: Indicators.hasVeil(win.form) && hoverHeld && !dragging && !isSeparator && !Popups.active && win.dragFrom < 0
                                 onVeilWantedChanged: {
                                     if (veilWanted && veilLoader.item)
                                         win.veilItem = veilLoader.item;
                                 }
                                 property real veilAmount: veilWanted ? 1 : 0
+                                // At once under the pointer, a fade out when it goes (owner decision Q-46).
                                 Behavior on veilAmount {
+                                    id: veilFade
                                     NumberAnimation {
-                                        duration: Appearance.duration(Tokens.motionFast)
+                                        duration: veilFade.targetValue > 0 ? 0 : Appearance.duration(Tokens.motionFast)
                                         easing.type: Easing.BezierSpline
                                         easing.bezierCurve: Appearance.curve
                                     }
@@ -2181,10 +2214,11 @@ Scope {
                                     readonly property var r: Indicators.veilRect(iconBox.x, iconBox.y, win.iconSize, Tokens.dockVeilInset)
                                     active: tile.veilAmount > 0
                                     z: -1
-                                    x: r.x
-                                    y: r.y
-                                    width: r.w
-                                    height: r.h
+                                    // On the device grid (PixelGrid; P9): the veil's edge and its blur region on whole device pixels.
+                                    x: PixelGrid.snap(r.x, win.pixelRatio)
+                                    y: PixelGrid.snap(r.y, win.pixelRatio)
+                                    width: PixelGrid.snap(r.x + r.w, win.pixelRatio) - x
+                                    height: PixelGrid.snap(r.y + r.h, win.pixelRatio) - y
                                     // The veil the Dock blurs under is the hovered tile's: set when it loads while hovered, and again when the
                                     // pointer comes back to a tile whose veil was still fading (no reload then).
                                     onLoaded: {
@@ -2249,10 +2283,10 @@ Scope {
                                             objectName: "dockAttention"
                                             readonly property var r: Indicators.veilRect(0, 0, win.iconSize, Tokens.dockVeilInset)
                                             visible: tile.attentive
-                                            x: r.x
-                                            y: r.y
-                                            width: r.w
-                                            height: r.h
+                                            x: PixelGrid.snap(r.x, win.pixelRatio)
+                                            y: PixelGrid.snap(r.y, win.pixelRatio)
+                                            width: PixelGrid.snap(r.x + r.w, win.pixelRatio) - x
+                                            height: PixelGrid.snap(r.y + r.h, win.pixelRatio) - y
                                             radius: Tokens.dockVeilRadius
                                             color: Appearance.withAlpha(Appearance.colors.accent, Tokens.dockAttentionHighlightOpacity)
                                             opacity: tile.attentionPulses ? 0 : 1
@@ -2305,26 +2339,32 @@ Scope {
                                             }
                                         }
 
-                                        // Progress an application set on its tile (LauncherEntry): a thin bar near the bottom of the icon (R-4.2.7).
+                                        // Progress an application set on its tile (LauncherEntry, R-4.2.7): the horizon line near the bottom of
+                                        // the icon (owner decision Q-53, docs/design-system.md section 12.22), on a plate of the appearance's fill
+                                        // colour at dock.progressTrackOpacity so the line reads over any icon. Its percentage is in the tile's
+                                        // name and tooltip (Q-53: never the line alone).
                                         Rectangle {
                                             id: progressTrack
                                             objectName: "dockProgress"
                                             visible: tile.progress >= 0
-                                            height: Tokens.dockProgressHeight
+                                            // Whole device pixels (PixelGrid; P9): 5 x inset 6 were 6.25 and 7.5 device px at 1.25.
+                                            height: PixelGrid.stroke(Tokens.dockProgressHeight, win.pixelRatio)
                                             radius: height / 2
                                             anchors.left: appIcon.left
                                             anchors.right: appIcon.right
                                             anchors.bottom: appIcon.bottom
-                                            anchors.leftMargin: Tokens.dockProgressInset
-                                            anchors.rightMargin: Tokens.dockProgressInset
-                                            anchors.bottomMargin: Tokens.dockProgressBottomOffset
+                                            anchors.leftMargin: PixelGrid.snap(Tokens.dockProgressInset, win.pixelRatio)
+                                            anchors.rightMargin: PixelGrid.snap(Tokens.dockProgressInset, win.pixelRatio)
+                                            anchors.bottomMargin: PixelGrid.snap(Tokens.dockProgressBottomOffset, win.pixelRatio)
                                             color: Appearance.withAlpha(Appearance.colors.fill, Tokens.dockProgressTrackOpacity)
 
-                                            Rectangle {
-                                                width: Math.max(0, tile.progress) * parent.width
-                                                height: parent.height
-                                                radius: parent.radius
-                                                color: Appearance.colors.accent
+                                            HorizonProgress {
+                                                objectName: "dockProgressLine"
+                                                anchors.verticalCenter: parent.verticalCenter
+                                                x: parent.radius
+                                                width: parent.width - 2 * parent.radius
+                                                value: Math.max(0, tile.progress)
+                                                Accessible.ignored: true
                                             }
                                         }
 
@@ -2346,10 +2386,12 @@ Scope {
                                                 textFormat: Text.PlainText
                                                 anchors.centerIn: parent
                                                 text: DockModel.badgeText(tile.badge)
+                                                // Tabular figures: a changing number keeps its width and does not move what stands beside it (UI audit of 2026-12-12, T4).
+                                                font.features: {"tnum": 1}
                                                 color: Appearance.colors.destructiveText
                                                 font.family: Appearance.fontFamily
                                                 font.pixelSize: Tokens.typographyCaptionSize * win.dockMetrics.badgeScale
-                                                font.weight: Tokens.typographyMenuBoldWeight
+                                                font.weight: Tokens.typographyTitleWeight
                                             }
                                         }
 
@@ -2466,6 +2508,7 @@ Scope {
                                             color: Appearance.withAlpha(Appearance.colors.fill, Tokens.materialFillOpacity)
 
                                             Icon {
+                                                followsText: false
                                                 anchors.centerIn: parent
                                                 size: Math.round(win.iconSize * Tokens.dockTrashIconScale)
                                                 name: Trash.empty ? "trash" : "trash-full"
@@ -2501,6 +2544,7 @@ Scope {
                                             color: Appearance.colors.selection
 
                                             Icon {
+                                                followsText: false
                                                 anchors.centerIn: parent
                                                 size: Math.round(win.iconSize * Tokens.dockTrashIconScale)
                                                 name: "apps"
@@ -2522,20 +2566,49 @@ Scope {
                                         two: Tokens.dockIndicatorTwo,
                                         many: Tokens.dockIndicatorMany
                                     })
-                                    readonly property var r: Indicators.lineRect(win.edge, win.iconSize, win.lineMiddle, win.iconSize * share, Tokens.dockIndicatorThickness)
+                                    // Whole device pixels (PixelGrid, ADR-0073; P9), as the horizon line.
+                                    readonly property var r: Indicators.lineRect(win.edge, win.iconSize, win.lineMiddle, win.iconSize * share, PixelGrid.stroke(Tokens.dockIndicatorThickness, win.pixelRatio))
                                     readonly property real restOpacity: Indicators.opacity(tile.lineState, {
                                         minimized: Tokens.dockMinimizedOpacity,
                                         launching: Tokens.dockLaunchingOpacity
                                     })
                                     readonly property bool pulsing: Indicators.pulses(tile.lineState, Appearance.reduceMotion, Settings.dockAnimateOpening)
                                     visible: tile.isApp && share > 0 && Settings.dockShowIndicators
-                                    x: r.x
-                                    y: r.y
-                                    width: r.w
-                                    height: r.h
+                                    x: PixelGrid.snap(r.x, win.pixelRatio)
+                                    y: PixelGrid.snap(r.y, win.pixelRatio)
+                                    width: PixelGrid.snap(r.w, win.pixelRatio)
+                                    height: PixelGrid.snap(r.h, win.pixelRatio)
                                     radius: Math.min(width, height) / 2
                                     color: win.lineInk
                                     opacity: restOpacity
+                                    // The line settles (docs/design-system.md section 8, "Launch line settles"; UI audit of 2026-12-12, M7):
+                                    // when the pulse ends it rises to its rest in motion.normal instead of jumping to full ink, and a change of
+                                    // window count moves its length in motion.normal; under Reduce Motion the length changes at once and the
+                                    // ink fades within motion.reducedMax. The pulse itself writes past these behaviours.
+                                    Behavior on opacity {
+                                        enabled: !lineIndicator.pulsing
+                                        NumberAnimation {
+                                            duration: Appearance.duration(Tokens.motionNormal)
+                                            easing.type: Easing.BezierSpline
+                                            easing.bezierCurve: Tokens.motionCurveStandard
+                                        }
+                                    }
+                                    Behavior on x {
+                                        enabled: !Appearance.reduceMotion
+                                        NumberAnimation {
+                                            duration: Tokens.motionNormal
+                                            easing.type: Easing.BezierSpline
+                                            easing.bezierCurve: Tokens.motionCurveStandard
+                                        }
+                                    }
+                                    Behavior on width {
+                                        enabled: !Appearance.reduceMotion
+                                        NumberAnimation {
+                                            duration: Tokens.motionNormal
+                                            easing.type: Easing.BezierSpline
+                                            easing.bezierCurve: Tokens.motionCurveStandard
+                                        }
+                                    }
                                     // Fixtures only: the launching line against the click (tests/visual/dock-launch.sh).
                                     onOpacityChanged: if (VisualFixtures.active && root.launchClickedAt > 0 && tile.lineState === "launching")
                                         console.info("dock-launch: line", Date.now() - root.launchClickedAt, Math.round(opacity * 100) / 100)
@@ -2569,7 +2642,9 @@ Scope {
                                     tailSide: Geometry.tooltipTailSide(win.edge)
                                     // The name and, for an app, how many windows it has (R-4.2.1), as one sentence (R-0.6). Never wider than
                                     // dock.tooltipMaxWidth: a longer label ends in an ellipsis, its accessible name keeps it whole (R-8.5).
-                                    text: tile.dragging ? qsTr("Remove") : tile.isApp ? Indicators.label(tile.label, tile.windowCount, qsTr("%1 · %2", "an app's name, then how many windows it has"), tile.windowCount === 1 ? qsTr("1 window") : qsTr("%n windows", "", tile.windowCount)) : tile.label
+                                    // A progress the app shows on its tile follows, in words (Q-53).
+                                    readonly property string appLabel: tile.isApp ? Indicators.label(tile.label, tile.windowCount, qsTr("%1 · %2", "an app's name, then how many windows it has"), tile.windowCount === 1 ? qsTr("1 window") : qsTr("%n windows", "", tile.windowCount)) : tile.label
+                                    text: tile.dragging ? qsTr("Remove") : tile.progressText !== "" ? qsTr("%1 · %2", "a Dock item's label, then its progress").arg(tooltip.appLabel).arg(tile.progressText) : tooltip.appLabel
                                     maxWidth: Tokens.dockTooltipMaxWidth
                                     delay: (tile.dragging || (tile.activeFocus && root.keyboardMode) || win.tipsWarm) ? 0 : Tokens.dockTooltipDelay
                                     // One turn of the event loop later: `delay` reads tipsWarm and visibleNow reads delay, so setting it from this
@@ -2583,7 +2658,7 @@ Scope {
                                         }
                                     })
                                     shown: tile.dragging ? (win.dragOut && win.dragRemovable) : (tile.label !== "" && (tile.hoverHeld || (tile.activeFocus && root.keyboardMode)) && !tile.tipSuppressed && !Popups.active && win.dragFrom < 0)
-                                    readonly property var at: Geometry.tooltipOrigin(win.edge, tile.width, tile.height, win.iconSize, win.indicatorArea, Tokens.dockTooltipGap, width, height, Tokens.dockPadding)
+                                    readonly property var at: Geometry.tooltipOrigin(win.edge, tile.width, tile.height, win.iconSize, win.indicatorArea, Tokens.dockTooltipGap, width, height, win.dockPadding)
                                     x: at.x
                                     y: at.y
                                 }
@@ -2841,7 +2916,7 @@ Scope {
                                     onTranslationChanged: {
                                         if (active && win.dragFrom === tile.index) {
                                             // Never beyond the point where the "Remove" label would leave the window (away from the screen edge).
-                                            const room = Geometry.crossSize(win.edge, win.width, win.height) - Tokens.dockBottomMargin - Tokens.dockPadding - win.indicatorArea - (win.iconSize + Tokens.dockPadding) - Tokens.dockTooltipGap - (win.vertical ? tooltip.width : tooltip.height);
+                                            const room = Geometry.crossSize(win.edge, win.width, win.height) - win.bottomMargin - win.dockPadding - win.indicatorArea - (win.iconSize + win.dockPadding) - Tokens.dockTooltipGap - (win.vertical ? tooltip.width : tooltip.height);
                                             const drag = Geometry.dragVector(win.edge, Geometry.dragMain(win.edge, translation.x, translation.y), Math.min(Geometry.dragOutward(win.edge, translation.x, translation.y), room));
                                             win.dragDx = drag.x;
                                             win.dragDy = drag.y;

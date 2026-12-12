@@ -12,7 +12,10 @@ Item {
     id: root
     // A rule or frame: one point (apps.borderWidth, ADR-0039 D5) in whole device pixels, 1 px at 1.25 where 1 pt drew a soft
     // 1.25 px (UI audit 2026-11-05 U37); 1 px at 1x and 2 px at 2x as before.
-    readonly property real hairline: Math.max(1, Math.round(Tokens.appsBorderWidth * Screen.devicePixelRatio)) / Math.max(1, Screen.devicePixelRatio)
+    // The window's device pixels per logical pixel, and the app border as whole device pixels (PixelGrid, ADR-0073; the screen's
+    // ratio is 2 on a 1.25 output, UI audit of 2026-12-12, C2).
+    property real pixelRatio: PixelGrid.ratio(Window.window, Screen.devicePixelRatio)
+    readonly property real hairline: PixelGrid.stroke(Tokens.appsBorderWidth, pixelRatio)
 
     required property var tab
     // The listing whose selection is shown (the tab's active folder).
@@ -178,7 +181,15 @@ Item {
                         fillMode: Image.PreserveAspectFit
                         asynchronous: true
                         smooth: true
-                        visible: status === Image.Ready
+                        // From one thumbnail to the next the previous one stays until the new one is decoded: the generic icon no
+                        // longer flashes in between (UI audit of 2026-12-12, M9). A file without a thumbnail shows its icon at once.
+                        retainWhileLoading: true
+                        property bool everReady: false
+                        visible: String(source) !== "" && (status === Image.Ready || (status === Image.Loading && everReady))
+                        onStatusChanged: {
+                            if (status === Image.Ready)
+                                everReady = true;
+                        }
                     }
 
                     FileIcon {
@@ -278,7 +289,7 @@ Item {
                         color: Appearance.colors.text
                         font.family: Appearance.fontFamily
                         font.pixelSize: Tokens.typographyTitleSize
-                        font.weight: Tokens.typographyMenuBoldWeight
+                        font.weight: Tokens.typographyTitleWeight
                         Accessible.role: Accessible.Heading
                         Accessible.name: text
                     }
@@ -289,6 +300,8 @@ Item {
                         visible: text !== ""
                         text: !root.info ? "" : root.info.isDir || root.info.size < 0 ? root.info.kind : qsTr("%1 – %2").arg(root.info.kind).arg(root.info.sizeText)
                         wrapMode: Text.Wrap
+                        lineHeightMode: Text.FixedHeight
+                        lineHeight: Tokens.typographyBodyLineHeight
                         color: Appearance.windowSecondary
                         font.family: Appearance.fontFamily
                         font.pixelSize: Tokens.typographyBodySize
@@ -316,25 +329,14 @@ Item {
                     text: qsTr("Information")
                 }
 
-                Text {
+                // Show More / Show Less: the shared icon button with a caption, in the accent ink (UI audit of 2026-12-12, K3).
+                ToolButton {
                     id: more
-                    textFormat: Text.PlainText
                     anchors.right: parent.right
                     anchors.verticalCenter: parent.verticalCenter
                     text: root.showMore ? qsTr("Show Less") : qsTr("Show More")
-                    color: Appearance.colors.accentInk
-                    font.family: Appearance.fontFamily
-                    font.pixelSize: Tokens.typographyCaptionSize
-                    Accessible.role: Accessible.Button
-                    Accessible.name: text
-                    Accessible.onPressAction: root.showMore = !root.showMore
-
-                    MouseArea {
-                        anchors.fill: parent
-                        anchors.margins: -Tokens.spacingXs
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: root.showMore = !root.showMore
-                    }
+                    tint: Appearance.colors.accentInk
+                    onClicked: root.showMore = !root.showMore
                 }
             }
 
@@ -427,26 +429,41 @@ Item {
                     height: Tokens.filesPreviewTagsFieldGap
                 }
 
-                Rectangle {
+                // The tags field: the shared field (TextField: one fill, one height, control.fieldHeight, its focus ring; UI audit
+                // of 2026-12-12, K5), the item's tags (their dots and names) leading inside it before the caret.
+                TextField {
+                    id: tagInput
+                    objectName: "previewTagInput"
                     width: parent.width
-                    height: Tokens.filesPreviewTagsFieldHeight
-                    // A field's corner, which its ring follows (ADR-0039 step 23; the ring was square).
-                    radius: Tokens.radiusControl
-                    color: Appearance.colors.windowBackground
+                    leftPadding: Tokens.spacingSm + (tagRow.width > 0 ? tagRow.width + Tokens.spacingXs : 0)
+                    placeholderText: tagsBlock.names.length === 0 ? qsTr("Add Tags…") : ""
+                    accessibleName: qsTr("Add Tags")
 
-                    MouseArea {
-                        anchors.fill: parent
-                        cursorShape: Qt.IBeamCursor
-                        onClicked: tagInput.forceActiveFocus()
+                    Keys.onPressed: event => {
+                        if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
+                            if (tagInput.text.trim() !== "")
+                                root.tab.app.addTypedTag(root.tagUrls, tagInput.text);
+                            tagInput.text = "";
+                            event.accepted = true;
+                        } else if (event.key === Qt.Key_Backspace && tagInput.text === "" && tagsBlock.keys.length > 0) {
+                            root.tab.app.removeTag(root.tagUrls, tagsBlock.keys[tagsBlock.keys.length - 1]);
+                            event.accepted = true;
+                        } else if (event.key === Qt.Key_Escape) {
+                            tagInput.text = "";
+                            root.tab.focusView();
+                            event.accepted = true;
+                        }
                     }
 
                     Row {
                         id: tagRow
-                        width: parent.width
-                        height: tagInput.implicitHeight
+                        x: Tokens.spacingSm
+                        anchors.verticalCenter: parent.verticalCenter
                         spacing: Tokens.spacingXs
+                        visible: tagDots.visible || tagNames.visible
 
                         TagDots {
+                            id: tagDots
                             anchors.verticalCenter: parent.verticalCenter
                             visible: colors.length > 0
                             colors: root.selectedCount <= 1 && root.info && root.info.tagColors ? root.info.tagColors : []
@@ -457,57 +474,12 @@ Item {
                             textFormat: Text.PlainText
                             anchors.verticalCenter: parent.verticalCenter
                             visible: text !== ""
-                            width: Math.min(implicitWidth, tagRow.width / 2)
+                            width: Math.min(implicitWidth, tagInput.width / 2)
                             text: tagsBlock.names.join(", ")
                             color: Appearance.colors.text
                             font.family: Appearance.fontFamily
                             font.pixelSize: Tokens.typographyBodySize
                         }
-
-                        TextInput {
-                            id: tagInput
-                            objectName: "previewTagInput"
-                            width: tagRow.width - x
-                            clip: true
-                            color: Appearance.colors.text
-                            selectionColor: Appearance.highlight
-                            selectedTextColor: Appearance.highlightText
-                            font.family: Appearance.fontFamily
-                            font.pixelSize: Tokens.typographyBodySize
-                            selectByMouse: true
-                            Accessible.role: Accessible.EditableText
-                            Accessible.name: qsTr("Add Tags")
-
-                            Text {
-                                textFormat: Text.PlainText
-                                anchors.verticalCenter: parent.verticalCenter
-                                visible: tagInput.text === "" && tagsBlock.names.length === 0
-                                text: qsTr("Add Tags…")
-                                color: Appearance.windowSecondary
-                                font: tagInput.font
-                            }
-
-                            Keys.onPressed: event => {
-                                if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
-                                    if (tagInput.text.trim() !== "")
-                                        root.tab.app.addTypedTag(root.tagUrls, tagInput.text);
-                                    tagInput.text = "";
-                                    event.accepted = true;
-                                } else if (event.key === Qt.Key_Backspace && tagInput.text === "" && tagsBlock.keys.length > 0) {
-                                    root.tab.app.removeTag(root.tagUrls, tagsBlock.keys[tagsBlock.keys.length - 1]);
-                                    event.accepted = true;
-                                } else if (event.key === Qt.Key_Escape) {
-                                    tagInput.text = "";
-                                    root.tab.focusView();
-                                    event.accepted = true;
-                                }
-                            }
-                        }
-                    }
-
-                    FocusRing {
-                        shapeRadius: Tokens.radiusControl
-                        visible: tagInput.activeFocus
                     }
                 }
             }
@@ -543,7 +515,7 @@ Item {
                     height: actionColumn.implicitHeight
                     // A Tab stop that Space or Return runs, with the shared ring on keyboard focus (ADR-0039 step 23).
                     activeFocusOnTab: true
-                    Accessible.role: Accessible.Button
+                    Accessible.role: Accessible.Button  // button-ok: a quick action, a symbol over its caption in the pane's strip
                     Accessible.name: action.modelData.text
                     Accessible.focusable: true
                     Accessible.onPressAction: root.runAction(action.modelData.id, action)
@@ -560,6 +532,7 @@ Item {
                         spacing: Tokens.filesPreviewActionGap
 
                         Icon {
+                            followsText: false
                             anchors.horizontalCenter: parent.horizontalCenter
                             name: action.modelData.icon
                             size: Tokens.filesPreviewActionIcon

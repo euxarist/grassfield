@@ -15,7 +15,10 @@ Item {
     // The target's own corner; the ring's corner stays concentric with it.
     property real shapeRadius: 0
 
-    readonly property real outset: Tokens.dropRingWidth + Tokens.dropRingGap
+    // The window's device pixels per logical pixel (PixelGrid, ADR-0073): the ring and its gap are whole device pixels.
+    property real pixelRatio: PixelGrid.ratio(Window.window, Screen.devicePixelRatio)
+    readonly property real ringWidth: PixelGrid.stroke(Tokens.dropRingWidth, root.pixelRatio)
+    readonly property real outset: root.ringWidth + PixelGrid.stroke(Tokens.dropRingGap, root.pixelRatio)
     readonly property bool shown: root.active || root.refused
 
     anchors.fill: parent
@@ -27,7 +30,7 @@ Item {
         anchors.margins: -root.outset
         radius: root.shapeRadius > 0 ? root.shapeRadius + root.outset : 0
         color: "transparent"
-        border.width: Tokens.dropRingWidth
+        border.width: root.ringWidth
         border.color: root.refused ? Appearance.windowSecondary : Appearance.colors.accentLine
         opacity: root.shown ? 1 : 0
         visible: opacity > 0

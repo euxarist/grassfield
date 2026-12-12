@@ -50,6 +50,7 @@
    {"file": "shell/overlay/controlcenter/ListRow.qml", "class": "secondary", "count": 1},
    {"file": "shell/search/SearchPanel.qml", "class": "secondary", "count": 7},
    {"file": "shell/osd/OsdWindow.qml", "class": "secondary", "count": 1},
+   {"file": "shell/menubar/OngoingCapsule.qml", "class": "secondary", "count": 1},
    {"file": "ui/Grassfield/Ui/PasswordField.qml", "class": "secondary", "count": 1},
    {"file": "shell/security/polkit/AuthDialog.qml", "class": "secondary", "count": 2},
    {"file": "shell/security/secret/SecretSheet.qml", "class": "secondary", "count": 9},
@@ -93,7 +94,7 @@
   {"id": "menu bar text and glyphs, dark foreground (bare bar over a light wallpaper)", "fg": "lightColors.barText", "backdrop": "bar-dark-tone", "kind": "text", "sites": []},
   {"id": "desktop label, dark foreground (over a light wallpaper: the menu bar's rule, ADR-0039 step 25)", "fg": "lightColors.barText", "backdrop": "bar-dark-tone", "kind": "text", "sites": []},
   {"id": "desktop label error (opaque shadow core: ceiling)", "fg": "darkColors.danger", "backdrop": "desktop-label", "kind": "text", "sites": [
-   {"file": "shell/desktop/DesktopIcon.qml", "class": "danger", "count": 2}
+   {"file": "shell/desktop/DesktopIcon.qml", "class": "danger", "count": 1}
   ]},
   {"id": "rename field text", "fg": "colors.fieldText", "backdrop": "rename-field", "kind": "text", "sites": []},
   {"id": "apps label, chip and field text", "fg": "colors.text", "backdrop": "material", "kind": "text", "sites": []},
@@ -105,30 +106,30 @@
     {"file": "shell/apps/AppsWindow.qml", "class": "opacity-dynamic", "count": 4},
     {"file": "shell/desktop/IconsView.qml", "class": "opacity-dynamic", "count": 2},
     {"file": "shell/security/lock/LockView.qml", "class": "opacity-dynamic", "count": 7},
-    {"file": "shell/notifications/Banner.qml", "class": "opacity-dynamic", "count": 1},
+    {"file": "shell/notifications/Banner.qml", "class": "opacity-dynamic", "count": 2},
     {"file": "shell/capture/CaptureThumbnailCard.qml", "class": "opacity-dynamic", "count": 7},
     {"file": "shell/notifications/NotificationList.qml", "class": "opacity-dynamic", "count": 2},
     {"file": "shell/osd/OsdWindow.qml", "class": "opacity-dynamic", "count": 2},
     {"file": "shell/overlay/StackPopup.qml", "class": "opacity-dynamic", "count": 4},
     {"file": "shell/overview/OverviewWindow.qml", "class": "opacity-dynamic", "count": 5},
     {"file": "shell/saver/Saver.qml", "class": "opacity-dynamic", "count": 1},
-    {"file": "shell/search/SearchPanel.qml", "class": "opacity-dynamic", "count": 15},
+    {"file": "shell/search/SearchPanel.qml", "class": "opacity-dynamic", "count": 16},
     {"file": "shell/desktop/DesktopIcon.qml", "class": "opacity-dynamic", "count": 4},
     {"file": "shell/dock/Dock.qml", "class": "opacity-dynamic", "count": 2},
     {"file": "ui/Grassfield/Ui/Tooltip.qml", "class": "opacity-dynamic", "count": 1},
-    {"file": "shell/notifications/Feed.qml", "class": "opacity-dynamic", "count": 3},
-    {"file": "shell/overlay/QuickSettings.qml", "class": "opacity-dynamic", "count": 7},
+    {"file": "shell/notifications/Feed.qml", "class": "opacity-dynamic", "count": 4},
+    {"file": "shell/overlay/QuickSettings.qml", "class": "opacity-dynamic", "count": 6},
     {"file": "shell/overlay/EmojiPanel.qml", "class": "opacity-dynamic", "count": 5},
     {"file": "shell/overlay/NowPlayingPopover.qml", "class": "opacity-dynamic", "count": 1},
     {"file": "shell/overlay/OngoingPopover.qml", "class": "opacity-dynamic", "count": 6},
+    {"file": "shell/menubar/OngoingCapsule.qml", "class": "opacity-dynamic", "count": 2},
     {"file": "shell/whatsnew/WhatsNewPanel.qml", "class": "opacity-dynamic", "count": 4},
     {"file": "shell/plateaus/Plateaus.qml", "class": "opacity-dynamic", "count": 1},
     {"file": "shell/plateaus/Tier.qml", "class": "opacity-dynamic", "count": 2}
   ]},
   {"id": "lock text on the Mist (date, clock, the user's message, name, error and notice lines; the near plane of the lock's Mist under its two text bands at lock.mistBandAlpha, the far plane between them holds no text, ADR-0068 lot 6 over ADR-0040 step 4a's bands; the idle dim carried under them while they fade in, ADR-0040 step 5)", "fg": "darkColors.text", "backdrop": "lock", "kind": "text", "sites": [
    {"file": "shell/security/lock/LockView.qml", "class": "primary", "count": 5},
-   {"file": "shell/security/lock/LockView.qml", "class": "backdrop", "count": 2},
-   {"file": "shell/security/lock/Lock.qml", "class": "backdrop", "count": 1}
+   {"file": "shell/security/lock/LockView.qml", "class": "backdrop", "count": 2}
   ]},
   {"id": "screen saver date and time over the dimmed wallpaper (ADR-0032: saver.wallpaperDimOpacity is lock.dimOpacity, the scrim the lock had before lot 6; the clock alone is the same text at saver.clockOnlyOpacity on black, far above 4.5:1)", "fg": "darkColors.text", "backdrop": "scrim", "kind": "text", "sites": [
    {"file": "shell/saver/SaverView.qml", "class": "opacity-dynamic", "count": 2}
@@ -161,7 +162,7 @@
    "exempt": "the idle dim fades the session to the shadow colour for the last seconds before the lock and draws no text of its own",
    "sites": [{"file": "shell/security/idle/IdleDim.qml", "class": "backdrop", "count": 1}]},
   {"id": "menu bar of an output that is not the active one, light foreground (dimmed)", "fg": "darkColors.barText", "opacity": ["menubar.inactiveOpacity"], "backdrop": "bar-light-tone", "kind": "icon", "sites": [
-   {"file": "shell/menubar/MenuBar.qml", "class": "opacity-dynamic", "count": 12}
+   {"file": "shell/menubar/MenuBar.qml", "class": "opacity-dynamic", "count": 11}
   ]},
   {"id": "menu bar of an output that is not the active one, dark foreground (dimmed)", "fg": "lightColors.barText", "opacity": ["menubar.inactiveOpacity"], "backdrop": "bar-dark-tone", "kind": "icon", "sites": []},
   {"id": "disabled text", "fg": "colors.textSecondary", "opacity": ["material.disabledOpacity"], "backdrop": "material", "kind": "text",
@@ -206,9 +207,9 @@
   ]},
   {"id": "text and glyphs in the accent colour on an app window", "fg": "colors.accentInk", "backdrop": "window-pane", "kind": "text", "sites": [],
    "readers": [{"file": "apps/files/qml/IconView.qml", "count": 1}, {"file": "apps/files/qml/PreviewPane.qml", "count": 1},
-               {"file": "apps/files/qml/Sidebar.qml", "count": 1}, {"file": "apps/settings/qml/FingerprintEnrollSheet.qml", "count": 1},
+               {"file": "apps/settings/qml/FingerprintEnrollSheet.qml", "count": 1},
                {"file": "apps/store/qml/CategoriesPage.qml", "count": 1}, {"file": "apps/store/qml/PermissionCards.qml", "count": 1},
-               {"file": "apps/store/qml/Sidebar.qml", "count": 1}, {"file": "apps/store/qml/StoreButton.qml", "count": 1}]},
+               {"file": "apps/store/qml/StoreButton.qml", "count": 1}]},
   {"id": "text and glyphs in the accent colour on material", "fg": "colors.accentGlass", "backdrop": "mist", "kind": "text", "sites": [],
    "readers": [{"file": "shell/overlay/Dialog.qml", "count": 1}, {"file": "shell/overlay/controlcenter/ListRow.qml", "count": 1},
                {"file": "shell/whatsnew/WhatsNewPanel.qml", "count": 1},

@@ -92,32 +92,17 @@ Window {
                     font.pixelSize: Tokens.typographyBodySize
                 }
 
-                // Stop: a filled disc with a cross (Finder).
-                Rectangle {
-                    width: Tokens.filesProgressStopSize
-                    height: width
-                    radius: width / 2
+                // Stop: the compact icon button with the one close symbol (docs/design-system.md section 12.7: no filled disc with a
+                // knocked-out cross; UI audit of 2026-12-12, K3 and K14).
+                ToolButton {
                     anchors.right: parent.right
                     anchors.rightMargin: Tokens.filesProgressStopInset
                     y: Tokens.filesProgressBarCenter - height / 2
-                    color: Appearance.windowSecondary
-                    Accessible.role: Accessible.Button
-                    Accessible.name: qsTr("Stop")
-                    Accessible.onPressAction: root.app.cancelJob(row.modelData.id)
-
-                    CloseGlyph {
-                        anchors.centerIn: parent
-                        variant: "field"
-                        ink: Appearance.colors.windowBackground
-                    }
-
-                    // The click target reaches density.minHit around the disc (R-5.4.3).
-                    MouseArea {
-                        anchors.centerIn: parent
-                        width: Tokens.densityMinHit
-                        height: Tokens.densityMinHit
-                        onClicked: root.app.cancelJob(row.modelData.id)
-                    }
+                    compact: true
+                    iconName: "close-glyph"
+                    tint: Appearance.windowSecondary
+                    accessibleName: qsTr("Stop")
+                    onClicked: root.app.cancelJob(row.modelData.id)
                 }
             }
         }

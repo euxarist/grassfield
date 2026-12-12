@@ -358,7 +358,7 @@ FocusScope {
 
                             width: Tokens.tilingGlyphPitch
                             height: Tokens.tilingGlyphRowHeight
-                            Accessible.role: Accessible.Button
+                            Accessible.role: Accessible.Button  // button-ok: a menu's glyph item (the menu's highlight and current item)
                             Accessible.name: modelData.text
                             Accessible.description: modelData.shortcut !== undefined ? modelData.shortcut : ""
                             Accessible.onPressAction: if (glyphButton.enabledHere)

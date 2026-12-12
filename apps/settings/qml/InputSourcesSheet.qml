@@ -141,12 +141,15 @@ Sheet {
                             Accessible.name: Keyboard.sourceName(entry.modelData, root.layouts.names)
                             Accessible.selected: entry.isSelected
 
-                            Rectangle {
+                            // The one row rule (SidebarRow, docs/design-system.md section 12.9; UI audit of 2026-12-12, K1: the
+                            // accent only with the focus): the accent while the window is key, the inactive selection while it is
+                            // not; concentric with the group's corner (K15).
+                            SidebarRow {
+                                id: plate
                                 anchors.fill: parent
                                 anchors.margins: Tokens.spacingXs
-                                visible: entry.isSelected
-                                radius: Tokens.radiusHighlight
-                                color: list.activeFocus ? Appearance.colors.selection : Appearance.withAlpha(Appearance.colors.fill, Tokens.settingsSoundTableSelectionOpacity)
+                                radius: Tokens.settingsListPlateRadius
+                                selected: entry.isSelected
                             }
 
                             ElidedText {
@@ -155,7 +158,7 @@ Sheet {
                                 width: parent.width - 2 * Tokens.settingsRowInset
                                 anchors.verticalCenter: parent.verticalCenter
                                 text: entry.Accessible.name
-                                color: entry.isSelected && list.activeFocus ? Appearance.colors.selectionText : Appearance.colors.text
+                                color: plate.textColor
                                 font.family: Appearance.fontFamily
                                 font.pixelSize: Tokens.typographyBodySize
                             }

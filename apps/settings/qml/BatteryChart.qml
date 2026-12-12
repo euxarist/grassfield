@@ -8,6 +8,9 @@ import Grassfield.Ui
 Item {
     id: root
 
+
+    // The window's device pixels per logical pixel (PixelGrid, ADR-0073).
+    property real pixelRatio: PixelGrid.ratio(Window.window, Screen.devicePixelRatio)
     property string title: ""
     // [{level (0-100, -1 for none), charging}]
     property var bars: []
@@ -34,7 +37,7 @@ Item {
         color: Appearance.colors.text
         font.family: Appearance.fontFamily
         font.pixelSize: Tokens.typographyBodySize
-        font.weight: Tokens.typographyMenuBoldWeight
+        font.weight: Tokens.typographyTitleWeight
     }
 
     // The bands' lines and their values (100 %, 50 %, 0 %).
@@ -50,7 +53,7 @@ Item {
                 x: Tokens.settingsChartInset
                 y: band.lineY
                 width: Tokens.settingsChartWidth + 1
-                height: Tokens.appsBorderWidth
+                height: PixelGrid.stroke(Tokens.appsBorderWidth, root.pixelRatio)
                 color: root.lineColor
             }
 
@@ -82,7 +85,7 @@ Item {
                 visible: column.edge
                 x: column.lineX
                 y: Tokens.settingsChartTop
-                width: Tokens.appsBorderWidth
+                width: PixelGrid.stroke(Tokens.appsBorderWidth, root.pixelRatio)
                 height: column.lineBottom - Tokens.settingsChartTop
                 color: root.lineColor
             }
@@ -94,7 +97,7 @@ Item {
                     required property int index
                     x: column.lineX
                     y: Tokens.settingsChartTop + index * 2 * Tokens.settingsChartDash
-                    width: Tokens.appsBorderWidth
+                    width: PixelGrid.stroke(Tokens.appsBorderWidth, root.pixelRatio)
                     height: Tokens.settingsChartDash
                     color: root.lineColor
                 }

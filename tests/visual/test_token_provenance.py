@@ -10,8 +10,9 @@ Two rules on ui/tokens/tokens.json:
    ships (ADR-0068 D-7). REFERENCE_CITING_MAX is the count today: the test fails when it grows, and says so when it shrinks, so
    the next change lowers it.
 2. A token of the direction change (its source cites the cahier des charges, docs/design-system.md or ADR-0068) never cites
-   macOS. The one admitted mention is gate D1a's record of a moved colour ("was #X, 5.7 from the macOS colour #Y; moved to
-   10.5"): it names what the colour moved away from, not a reason for its value.
+   macOS. Gate D1a's record of a moved colour ("was #X, 5.7 from #Y, the nearest colour of the D1a reference list; moved to
+   10.5") names the reference colour it moved away from by its value only: since the UI audit of 2026-12-12 (D3) no source
+   names the platform, even there, nor its file manager or toolkit.
 """
 import json
 import pathlib
@@ -24,9 +25,10 @@ TOKENS = ROOT / "ui" / "tokens" / "tokens.json"
 
 # What counts as citing macOS: the platform or its releases, Apple, the F1 analysis (docs/testing/f1-reference-gaps.md is
 # measured on macOS captures) and the reference captures.
-CITES_REFERENCE = re.compile(r"macOS|Mac OS|\bTahoe\b|Golden Gate|\bApple\b|f1-reference-gaps|design/reference", re.I)
-# Gate D1a's record of a moved colour (docs/design-system.md § 2.3): it names the colour the token moved away from.
-D1A_MOVED = re.compile(r"gate D1a: was #[0-9A-Fa-f]{6}, [0-9.]+ from the macOS colour #[0-9A-Fa-f]{6}; moved to")
+CITES_REFERENCE = re.compile(r"macOS|Mac OS|\bTahoe\b|Golden Gate|\bApple\b|\bFinder\b|AppKit|f1-reference-gaps|design/reference", re.I)
+# Gate D1a's record of a moved colour (docs/design-system.md § 2.3): it names the reference colour the token moved away from, by
+# its value (UI audit of 2026-12-12, D3: it named the platform).
+D1A_MOVED = re.compile(r"gate D1a: was #[0-9A-Fa-f]{6}, [0-9.]+ from #[0-9A-Fa-f]{6}, the nearest colour of the D1a reference list; moved to")
 # A source of the direction change.
 DIRECTION = re.compile(r"ADR-0068|docs/cahier-des-charges\.md|docs/design-system\.md")
 
@@ -82,9 +84,13 @@ class TokenProvenance(unittest.TestCase):
         self.assertTrue(cites_the_reference("measured on macOS 27 release captures at 2 px/pt"))
         self.assertTrue(cites_the_reference("as Tahoe draws it"))
         self.assertFalse(cites_the_reference("R-4.2.1: no magnification [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]"))
-        moved = ("gate D1a: was #D7372F, 5.7 from the macOS colour #DB3339; moved to 10.5 with the same luminance and hue "
-                 "[ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]")
+        moved = ("gate D1a: was #D7372F, 5.7 from #DB3339, the nearest colour of the D1a reference list; moved to 10.5 with the "
+                 "same luminance and hue [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]")
         self.assertFalse(cites_the_reference(moved), "D1a's record of a moved colour is not a citation")
+        old_record = ("gate D1a: was #D7372F, 5.7 from the macOS colour #DB3339; moved to 10.5 with the same luminance and hue "
+                      "[ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]")
+        self.assertTrue(cites_the_reference(old_record), "the record no longer names the platform (D3)")
+        self.assertTrue(cites_the_reference("estimate (no capture of the Finder's grouped list)"), "nor its file manager")
         self.assertTrue(cites_the_reference(moved + "; as macOS does"), "anything more than the record is")
         sample = {"a": {"value": 1, "source": moved}, "b": {"value": 2, "source": "R-5.2: as macOS 27 [ref: ADR-0068]"},
                   "c": {"value": 3, "source": "measured on macOS 27"}}

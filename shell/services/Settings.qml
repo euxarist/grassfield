@@ -35,8 +35,8 @@ Singleton {
     readonly property var dockPinned: store.dockPinned
     readonly property int dockSize: store.dockSize
     readonly property string dockPosition: store.dockPosition
-    // The Dock's form (cahier des charges R-4.2.6): "horizon" (the Horizon line, the default) or "shelf" (the Mist shelf), applied
-    // live; one form for every display (not in dockFor). There is no magnification (R-4.2.1).
+    // The Dock's form (cahier des charges R-4.2.6): "horizon" (the Horizon line, the default), "shelf" (the Mist shelf) or "open"
+    // (Open air, Q-58), applied live; one form for every display (not in dockFor). There is no magnification (R-4.2.1).
     readonly property string dockForm: store.dockForm
     readonly property bool dockAutohide: store.dockAutohide
     readonly property bool dockAllDisplays: store.dockAllDisplays
@@ -311,7 +311,7 @@ Singleton {
         store.setDockPosition(value);
     }
 
-    // "horizon" or "shelf"; another value is the default form.
+    // "horizon", "shelf" or "open"; another value is the default form.
     function setDockForm(value: string): void {
         store.setDockForm(value);
     }
@@ -388,8 +388,10 @@ Singleton {
         store.setCaptureOption(key, value);
     }
 
+    // On the wall clock's minute (UI audit of 2026-12-12, M2): the interval is what is left of the minute after each reading,
+    // so the shell and every app with "auto" change appearance in the same second.
     Timer {
-        interval: Tokens.autoAppearanceRecheckInterval
+        interval: AutoAppearance.msToNextMinute(root.now)
         repeat: true
         running: store.appearance === "auto"
         triggeredOnStart: true

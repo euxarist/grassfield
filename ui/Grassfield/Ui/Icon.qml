@@ -11,13 +11,29 @@ Item {
     property color color: Appearance.glyphTint(root)
     // The bold weight (icons-bar/, stroke 2.25 against the regular 1.75 on the 24 grid, R-4.9.2): the menu bar's status glyphs.
     property bool heavy: false
-    property int size: Tokens.menubarIconSize
+    property real size: Tokens.menubarIconSize
+    // Symbols follow Text Size with the text they accompany (docs/design-system.md section 10; finish plan J3): a row's, a
+    // menu's or a sidebar's symbol is drawn at its optical size (16, 20, 24) times Appearance.textScale, rounded to whole device
+    // pixels below. A symbol larger than the largest optical size (control.textSymbolMax) is a picture and keeps its size. Fixed chrome whose box does not follow Text Size (a tool button, a check box, the Dock, the menu bar's
+    // status items, a preview at a fixed scale) sets it false and keeps `size`; the menu bar's bold status glyphs are fixed by
+    // default (the bar is 24 px at every Text Size).
+    property bool followsText: !root.heavy
+    // The size asked for, after Text Size: `size`, or `size` times the text scale.
+    readonly property real scaledSize: root.followsText ? Appearance.symbolSize(root.size) : root.size
     // Overridable so that an installed layout can point at its own icon directory.
     // `icons` is a symlink to branding/icons/symbolic in the repo and a real directory once installed.
     property url directory: Qt.resolvedUrl(root.heavy ? "icons-bar/" : "icons/")
 
-    implicitWidth: size
-    implicitHeight: size
+    // The window's device pixels per logical pixel (PixelGrid, ADR-0073). The glyph is decoded at the size it is drawn in device
+    // pixels and drawn in a box of whole device pixels, one texel per pixel (UI audit of 2026-12-12, P10: a fixed 2x decode reduced
+    // by mipmaps made the template's strokes miss the pixels at 1 and 1.25). An SVG's sourceSize counts device pixels.
+    property real pixelRatio: PixelGrid.ratio(Window.window, Screen.devicePixelRatio)
+    readonly property int devicePixels: PixelGrid.devicePixels(root.scaledSize, root.pixelRatio)
+    readonly property real drawnSize: root.devicePixels / root.pixelRatio
+
+    // The box as drawn: whole device pixels, so a host that centres the icon puts it on the grid when the room around it is even.
+    implicitWidth: root.drawnSize
+    implicitHeight: root.drawnSize
     Accessible.role: Accessible.Graphic
     Accessible.ignored: true
 
@@ -25,10 +41,9 @@ Item {
         id: glyph
         anchors.fill: parent
         source: root.name !== "" ? root.directory + root.name + ".svg" : ""
-        sourceSize: Qt.size(root.size * 2, root.size * 2)
+        sourceSize: Qt.size(root.devicePixels, root.devicePixels)
         fillMode: Image.PreserveAspectFit
         smooth: true
-        mipmap: true
         visible: false
     }
 
@@ -37,10 +52,10 @@ Item {
     // pass per icon (audit B-07). The effect covers the painted image only, so the texture is not stretched.
     ShaderEffect {
         id: tinted
-        x: (root.width - width) / 2
-        y: (root.height - height) / 2
-        width: glyph.paintedWidth
-        height: glyph.paintedHeight
+        x: PixelGrid.snap((root.width - width) / 2, root.pixelRatio)
+        y: PixelGrid.snap((root.height - height) / 2, root.pixelRatio)
+        width: PixelGrid.snap(glyph.paintedWidth * root.drawnSize / Math.max(1, root.width), root.pixelRatio)
+        height: PixelGrid.snap(glyph.paintedHeight * root.drawnSize / Math.max(1, root.height), root.pixelRatio)
         visible: glyph.status === Image.Ready && !tinted.failed
         // Dev-only glyph mask (Appearance.devGlyphMode, tests/visual): a hidden marker colour hides the icon. Never true in
         // production. Otherwise the colour's alpha is the item's opacity (the ink itself is opaque).

@@ -110,8 +110,9 @@ single instance.
    centred) and released after `motion.normal` (1200x800 PNG on 1920x1080: 1134x796).
    Space, Esc and Ctrl+W close it; Left/Right move through the files (wrapping, fitted into the same window);
    + / - / 0 zoom; Ctrl+O or the button opens the full viewer (`grassfield-preview -- <files>`, detached) and quits.
-   The Hyprland rule `gf-glance` (`config/hypr/grassfield/windows.lua`) floats and centers it and sets
-   `decorate = false` so the compositor plugin draws no titlebar. The header is therefore the panel's title bar (owner
+   The Hyprland rule `gf-glance` (`config/hypr/grassfield/windows.lua`) floats and centers it and tags it
+   `grassfield-client-chrome` so the compositor plugin draws no titlebar; it keeps Hyprland's border and shadow and, in the
+   dark appearance, the plugin's rim (it was `decorate = false`, which dropped all three: UI audit of 2026-12-12, O3). The header is therefore the panel's title bar (owner
    report on 1.0.0-rc9, "the Preview window cannot be moved": it started no move): it is the apps' `UnifiedToolbar`
    (no lights, no title of its own), so a drag on its empty space moves the window (the compositor's interactive move),
    as a Quick Look panel moves by its title bar; a drag from its controls does not; a double-click does nothing (a panel:
@@ -214,6 +215,8 @@ single instance.
     the alert "Can’t print" ("“name” couldn’t be sent to the print sheet. Try again in a moment.", OK), its reason in the
     journal.
 
+**Components (UI audit of 2026-12-12, K1, K2, K6).** The page thumbnails and the Viewer's file plates are `SidebarRow` plates: the accent for the current one while the window is key, the inactive selection while it is not. The Viewer's Info is the one `Popover`, a tail's height under the toolbar, its tail pointing at the Info button. Glance's close hovers with the hover ink at `material.hoverOpacity` (Q-46).
+
 ## Acceptance criteria
 | ID | Test | Level |
 |---|---|---|
@@ -235,7 +238,7 @@ single instance.
 | P9 | nested: 50000 x 50000 PNG header shows the "too large" notice (RSS stays near 160 MB), `http://` and `file://host/` arguments refused | L1 |
 | P7 sizing | nested GF-REF 1920x1080 (`scripts/nestctl clients`): 1200x800 PNG 1134x796, PDF 620x796, text 720x560, video 800x520 | L1 |
 | P10 | `tests/integration/global_menus.sh` T1c: menus in the bar, Go > Next File and File > Close Window clicked with the pointer; phase B (no registrar): T0, clean log | L1 |
-| Encrypted PDF, HEIC, real audio output, compositor titlebar skip (`decorate = false`) | not testable here (no encrypted sample, no HEIC plugin, plugin not loaded in nested) | L2 (owner) |
+| Encrypted PDF, HEIC, real audio output, compositor titlebar skip (the client chrome tag) | not testable here (no encrypted sample, no HEIC plugin, plugin not loaded in nested) | L2 (owner) |
 | P13 with the real tools: a screenshot and a photo (EXIF-rotated) with text, French and English traineddata, a QR link and a QR Wi-Fi code, Ctrl+C and Super+C pasted elsewhere, the clipboard history skipping the QR copy, Glance, tesseract or zbar removed | nested screenshots on the owner's machine (not run yet) | L1 |
 
 ## Interfaces / contracts

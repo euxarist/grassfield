@@ -9,6 +9,9 @@ import "WindowActions.js" as Actions
 Item {
     id: root
 
+
+    // The window's device pixels per logical pixel (PixelGrid, ADR-0073).
+    property real pixelRatio: PixelGrid.ratio(Window.window, Screen.devicePixelRatio)
     // "close", "minimize" or "zoom".
     required property string role
     // The symbol (WindowGlyph.kind).
@@ -33,8 +36,9 @@ Item {
     readonly property color restInk: (root.windowActive || root.groupHovered) && root.buttonEnabled
         ? Appearance.colors.text : Appearance.withAlpha(Appearance.colors.text, Tokens.windowCapsuleInactiveGlyphOpacity)
 
-    width: Tokens.windowCapsuleButtonSize
-    height: Tokens.windowCapsuleButtonSize
+    // Whole device pixels, as the plugin's titlebar rounds each button (PixelGrid, ADR-0073).
+    width: PixelGrid.snap(Tokens.windowCapsuleButtonSize, root.pixelRatio)
+    height: PixelGrid.snap(Tokens.windowCapsuleButtonSize, root.pixelRatio)
     activeFocusOnTab: false
     Accessible.role: Accessible.Button
     Accessible.name: root.accessibleName
@@ -55,9 +59,11 @@ Item {
         color: root.discColor
         opacity: root.hovered ? 1 : 0
         visible: root.hovered || opacity > 0
+        // At once under the pointer, a fade out when it goes (owner decision Q-46).
         Behavior on opacity {
+            id: discFade
             NumberAnimation {
-                duration: Appearance.duration(Tokens.motionFast)
+                duration: discFade.targetValue > 0 ? 0 : Appearance.duration(Tokens.motionFast)
                 easing.type: Easing.BezierSpline
                 easing.bezierCurve: Appearance.curve
             }
@@ -85,7 +91,9 @@ Item {
 
     WindowGlyph {
         objectName: "glyph"
-        anchors.centerIn: parent
+        // The symbol's box on the device grid, so its strokes land on whole pixels (WindowGlyph).
+        x: PixelGrid.snap((parent.width - width) / 2, root.pixelRatio)
+        y: PixelGrid.snap((parent.height - height) / 2, root.pixelRatio)
         kind: root.glyph
         ink: root.hovered ? root.discInk : root.restInk
     }

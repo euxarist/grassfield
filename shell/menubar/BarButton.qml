@@ -10,6 +10,9 @@ import qs.services
 Item {
     id: root
 
+
+    // The window's device pixels per logical pixel (PixelGrid, ADR-0073).
+    property real pixelRatio: PixelGrid.ratio(Window.window, Screen.devicePixelRatio)
     property string accessibleName: ""
     property bool active: false
     // Opens one of the bar's menus: the bar switches to it on hover while another menu is open (menu tracking).
@@ -38,10 +41,12 @@ Item {
     // A press with the right or middle button ("right" | "middle"); the left one is `activated`.
     signal auxPressed(string button)
 
-    implicitWidth: row.implicitWidth + root.leftPadding + root.padding
+    // Whole device pixels (PixelGrid, ADR-0073; UI audit of 2026-12-12, P2): a text's width, the half-pixel status padding
+    // (menubar.statusItemPadding 8.5) and the clock's changing width no longer leave every item to its right on a fraction.
+    implicitWidth: PixelGrid.snapUp(row.implicitWidth + root.leftPadding + root.padding, root.pixelRatio)
     implicitHeight: Tokens.menubarHeight
     activeFocusOnTab: true
-    Accessible.role: Accessible.Button
+    Accessible.role: Accessible.Button  // button-ok: the menu bar's item, the bar's own shared component
     Accessible.name: root.accessibleName
     Accessible.focusable: true
     Accessible.onPressAction: root.activated()
@@ -102,14 +107,16 @@ Item {
     // under dark text (the bar picks the colour from its adaptive tone). Off while a material is behind the bar.
     Item {
         id: contentBox
-        anchors.centerIn: parent
-        anchors.horizontalCenterOffset: (root.leftPadding - root.padding) / 2
-        width: row.implicitWidth
-        height: row.implicitHeight
+        // On the device grid, its size whole device pixels: the shadow layer below then maps one texel to one device pixel, so
+        // the labels and glyphs it carries are not resampled soft (P2).
+        x: PixelGrid.snap((root.width - width) / 2 + (root.leftPadding - root.padding) / 2, root.pixelRatio)
+        y: PixelGrid.snap((root.height - height) / 2, root.pixelRatio)
+        width: PixelGrid.snapUp(row.implicitWidth, root.pixelRatio)
+        height: PixelGrid.snapUp(row.implicitHeight, root.pixelRatio)
 
         Row {
             id: row
-            anchors.centerIn: parent
+            y: PixelGrid.snap((contentBox.height - implicitHeight) / 2, root.pixelRatio)
             spacing: Tokens.spacingXs
             layer.enabled: root.shadowed
             layer.effect: MultiEffect {

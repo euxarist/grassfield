@@ -20,10 +20,14 @@ TextField {
     // text focus the whole time Search is open, its caret marks it, and the zones the keys reach past it (the chips, More, Not
     // Now, Allow) move the shared ring themselves, so a ring on the field would stand beside theirs.
     property bool focusRing: true
+    // The glyph's inset from the field's start: a field that folds to a single-button group while it is closed (Files'
+    // toolbar search) centres it there.
+    property real glyphInset: Tokens.spacingSm
 
-    implicitHeight: Tokens.toolbarSearchHeight
+    // Whole device pixels (26 is 32.5 at 1.25; PixelGrid, ADR-0073; UI audit of 2026-12-12, P9).
+    implicitHeight: PixelGrid.snapUp(Tokens.toolbarSearchHeight, root.pixelRatio)
     fieldRadius: height / 2
-    leftPadding: Tokens.spacingSm + Tokens.menuIconSize + Tokens.spacingSm
+    leftPadding: root.glyphInset + Tokens.menuIconSize + Tokens.spacingSm
     rightPadding: Tokens.spacingSm + (clearButton.visible ? Tokens.menuIconSize + Tokens.spacingSm : 0)
     placeholderText: qsTr("Search")
     inputMethodHints: Qt.ImhNoPredictiveText
@@ -56,12 +60,13 @@ TextField {
     }
 
     Icon {
+        followsText: false
         objectName: "searchGlyph"
         name: root.glyph
         size: Tokens.menuIconSize
         color: Appearance.colors.textSecondary
-        x: Tokens.spacingSm
-        anchors.verticalCenter: parent.verticalCenter
+        x: root.glyphInset
+        y: PixelGrid.snap((root.height - height) / 2, root.pixelRatio)
     }
 
     T.AbstractButton {

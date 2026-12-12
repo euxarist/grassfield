@@ -14,8 +14,9 @@ appearance alignment (category C). Each section follows Appendix G of the master
 measurements.
 
 ## Common rules (every surface of this spec)
-1. **Look.** Built on `Grassfield.Ui` only: the alert shape of `shell/overlay/Dialog.qml` (icon at the top left, bold title,
-   left-aligned message, equal-width capsule buttons) or its sheet shape (title, content, hairline above a 64-pt footer, 24-pt
+1. **Look.** Built on `Grassfield.Ui` only: the alert shape of `shell/overlay/Dialog.qml` (Grassfield.Ui's `AlertFrame` with
+   `AlertButtons` since the UI audit of 2026-12-12, K7: icon at the top left, bold title, left-aligned message, equal-width
+   capsule buttons, stacked with the default on top when they do not fit) or its sheet shape (title, content, hairline above a 64-pt footer, 24-pt
    sheet buttons at the bottom right: rounded rectangles, `Button.sheet`, as macOS 27's Print and Open sheets; ADR-0039 step 10); the frame moves into `Grassfield.Ui` (a public type, `docs/specs/ui-api.md`) in the
    first step whose surface lives outside the shell process. The panel material of ADR-0024 and the existing tokens
    (`Tokens.panelAlertWidth`, `radiusAlert`, `panelSheet*`, `radiusSheet`, `buttonHeight`, `alertButtonHeight`,
@@ -254,8 +255,10 @@ comes until it is added.
 Built in step 5a (`grassfield-portal`'s Access, `apps/files/qml/AccessAlert.qml`; the decisions are ADR-0035 5a-1 to 5a-9):
 - AC1 as written: the one form of every alert (Grassfield.Ui's AlertFrame since the UI audit of 2026-12-09, section 10.5:
   `panel.alertWidth`, `radius.alert`, the panel Mist drawn over the window's paper, an application window staying opaque; the
-  window transparent outside the alert's corners, no compositor border round it: `windows.lua` gf-access-alert-frame; the
-  alert's entrance), the frontend's title in bold, its question, its note in the secondary
+  window is the alert: `windows.lua` gf-access-alert-frame rounds it to radius.alert (rounding 20 at rounding_power 2.6) and
+  Hyprland draws its border and shadow round that corner, the frame drawing square without an edge or an entrance of its own
+  (AlertFrame `windowCut`; the compositor's window animation is the entrance; UI audit of 2026-12-12, O4: a round alert in a
+  window cut at 17 left transparent crescents between the alert and its shadow), the frontend's title in bold, its question, its note in the secondary
   colour, its choices (pop-ups and check boxes), "Don't Allow" and "Allow" (or the frontend's labels) of one width; the
   application's icon from its desktop entry, the frontend's symbolic icon, in the text colour, for an application it cannot
   name; the buttons one above the other when they do not fit side by side, the default on top ("Don't Allow" on top where
@@ -1212,12 +1215,15 @@ apply to every app.
   colour roles (decision 2b-5): the GTK 4 focus ring opaque (`control.focusOutlineOpacity`, decision 2b-15), hover, pressed
   and border shades as the shell's overlays, the selected tab's indicator at GTK's own width (`gtk.tabIndicatorWidth`); no
   CSS colour function. MIT, no copy of Adwaita. `gtk-theme` names the matching one.
-  Every theme but `-hc` also lays the vegetal grounds (window `groupFill`, views, lists, menus and popovers
-  `windowBackground`, header bars `titlebar.background*`, text `text`; `tests/ci/gtk_themes.py` checks them and 7:1 for the
-  text) and, since the UI audit of 2026-12-09, the widgets from the tokens (decision 2b-7's "radii stay GTK's" is retired):
+  Every theme, `-hc` included (UI audit of 2026-12-12, A2: Increase Contrast keeps the grounds, as the Grassfield apps do), also
+  lays the vegetal grounds (owner decision Q-48: the window, views and lists `windowBackground`, the Grassfield apps' ground;
+  cards, boxed lists, menus and popovers `groupFill`; header bars `titlebar.background*`, text `text`; `tests/ci/gtk_themes.py`
+  checks them and 7:1 for the text) and, but in `-hc` (GTK's high-contrast widgets stay), since the UI audit of 2026-12-09, the
+  widgets from the tokens (decision 2b-7's "radii stay GTK's" is retired):
   fields `fieldFill` (light; the control fill in dark) at `radius.control`, buttons the control fill with hover and pressed
   overlays, tabs, menus at `radius.menu` with rows at `radius.highlight` in the accent and its text colour, popovers at
-  `radius.popover`, the header bar's bottom line, and GTK 3's selection of a window that is not active in `inactiveSelection`.
+  `radius.popover`, the header bar's bottom line, and the selection of a window that is not active in `inactiveSelection`, in
+  GTK 3, GTK 4 and the libadwaita sheet alike (UI audit of 2026-12-12, A3: GTK 4 kept the accent).
   Every theme draws the keyboard focus ring `control.focusOutline` wide at `control.focusGap` off the shape (R-8.3).
 - AP4a every theme ships the variant files GTK looks for: GTK 4.24 picks `gtk.css`, `gtk-dark.css`, `gtk-hc.css` or
   `gtk-hc-dark.css` by the interface's colour scheme and contrast and falls back to its own Default stylesheet when the file is
@@ -1248,7 +1254,7 @@ apply to every app.
   variable), GTK 4 (with `GDK_DEBUG=portals`), libadwaita, Qt (`gtk3` theme), Chromium, Electron and Firefox within 1 s; the
   side of the window controls and Text Size reach GTK 3, GTK 4, libadwaita and the browsers through GTK the same way.
 - AP6 Qt apps under the session's portal theme (ADR-0054) take Grassfield's palette from the platform-theme plugin, made from the
-  tokens for the portal's appearance and accent and followed at each change: window `groupFill`, views `windowBackground`, text,
+  tokens for the portal's appearance and accent and followed at each change: window and views `windowBackground` (Q-48), text,
   buttons the control fill, placeholder, links blue, the accent's selection (`inactiveSelection` in a window that is not active),
   the `Accent` role; no widget class keeps a palette of the gtk3 base.
 - AP6a KDE apps under the same theme take Grassfield's KDE colour scheme for what they draw with KColorScheme (view and header

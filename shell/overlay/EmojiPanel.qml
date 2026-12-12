@@ -110,12 +110,12 @@ FocusScope {
         acceptedButtons: Qt.AllButtons
     }
 
-    // A popover: the panel class with a popover's shadow (docs/design-system.md sections 4.3 and 7).
-    Material {
+    // The one popover (Grassfield.Ui's Popover, docs/design-system.md section 12.10; UI audit of 2026-12-12, K6): the panel Mist
+    // at the menu's elevation and the floating corner, which the Overlay's blur takes (PopupKinds.blurCorner). No tail: it opens
+    // at the pointer, with no item to point at.
+    Popover {
+        objectName: "emojiPopover"
         anchors.fill: parent
-        mistClass: "panel"
-        elevation: "menu"
-        radius: Tokens.radiusPopover
     }
 
     SearchField {
@@ -182,7 +182,7 @@ FocusScope {
                 font.family: Appearance.fontFamily
                 font.pixelSize: Tokens.typographyCaptionSize
                 font.letterSpacing: Appearance.tracking(Tokens.typographyCaptionSize)
-                font.weight: Tokens.typographyMenuBoldWeight
+                font.weight: Tokens.typographyTitleWeight
                 Accessible.role: Accessible.Heading
                 Accessible.name: text
             }
@@ -204,45 +204,53 @@ FocusScope {
 
                         width: Tokens.emojiCellSize
                         height: Tokens.emojiCellSize
-                        Accessible.role: Accessible.Button
+                        Accessible.role: Accessible.Button  // button-ok: a cell of the emoji grid
                         // The glyph and its first keyword (a grinning face, "grinning"): more than the raw glyph (R-8.2).
                         Accessible.name: Logic.cellName(cell.modelData, Emoji.keywords[cell.modelData])
                         Accessible.selected: cell.selected
                         Accessible.onPressAction: Emoji.choose(cell.modelData)
 
-                        // The pointer's square, neutral; it fades in and out (docs/design-system.md section 8).
+                        // The pointer's square, neutral: at once under the pointer, a fade out in motion.fast when it goes (owner
+                        // decision Q-46).
                         Rectangle {
+                            objectName: "emojiHover"
                             anchors.fill: parent
                             anchors.margins: Tokens.emojiCellInset
                             radius: Tokens.emojiCellRadius
                             color: Appearance.withAlpha(Appearance.colors.hover, Tokens.materialHoverOpacity)
-                            opacity: cellMouse.containsMouse && !cell.selected ? 1 : 0
+                            opacity: cellMouse.containsMouse ? 1 : 0
 
                             Behavior on opacity {
+                                id: cellHoverFade
                                 NumberAnimation {
-                                    duration: Appearance.duration(Tokens.motionFast)
+                                    duration: cellHoverFade.targetValue > 0 ? 0 : Appearance.duration(Tokens.motionFast)
                                     easing.type: Easing.BezierSpline
                                     easing.bezierCurve: Appearance.curve
                                 }
                             }
                         }
 
-                        // The keyboard selection in the menus' selection role (MenuItem's fill, never the text highlight
-                        // colour the user may set apart): it shows at once, as the keys move it.
-                        Rectangle {
+                        // The keyboard selection: the one selection ring (SelectionRing, docs/design-system.md section 12.13), on
+                        // the square's own edge so it never covers a neighbour; it shows at once, as the keys move it (UI audit of
+                        // 2026-12-12, K11: it was a full accent square).
+                        Item {
                             anchors.fill: parent
                             anchors.margins: Tokens.emojiCellInset
-                            radius: Tokens.emojiCellRadius
                             visible: cell.selected
-                            color: Appearance.colors.selection
+
+                            SelectionRing {
+                                objectName: "emojiSelection"
+                                inside: true
+                                shapeRadius: Tokens.emojiCellRadius
+                            }
                         }
 
                         Text {
                             anchors.centerIn: parent
                             textFormat: Text.PlainText
                             text: cell.modelData
-                            // A glyph drawn as text (a symbol without colour) takes the text colour of its square.
-                            color: cell.selected ? Appearance.colors.selectionText : Appearance.colors.text
+                            // A glyph drawn as text (a symbol without colour) takes the text colour.
+                            color: Appearance.colors.text
                             font.family: Appearance.fontFamily
                             font.pixelSize: Tokens.emojiGlyphSize
                             Accessible.ignored: true
@@ -279,6 +287,8 @@ FocusScope {
         horizontalAlignment: Text.AlignHCenter
         verticalAlignment: Text.AlignVCenter
         wrapMode: Text.WordWrap
+        lineHeightMode: Text.FixedHeight
+        lineHeight: Tokens.typographyBodyLineHeight
         textFormat: Text.PlainText
         text: Emoji.state === "missing" ? qsTr("Emoji list not available") : qsTr("No Results")
         color: Appearance.colors.textSecondary
@@ -311,8 +321,7 @@ FocusScope {
                 checkable: true
                 radio: true
                 checked: root.topSection === index
-                buttonSize: Tokens.emojiBarButtonSize
-                glyphSize: Tokens.emojiBarGlyphSize
+                // The regular icon button, its 28 box and 20 symbol (UI audit of 2026-12-12, K14: a 16 symbol in the 28 box).
                 onClicked: root.goTo(index)
             }
         }

@@ -259,7 +259,7 @@ TestCase {
         verify(heading !== null, "a title");
         compare(heading.text, "What’s New");
         compare(heading.font.family, Appearance.fontFamily, "the alert's title: never Fraunces (design-system 12.10)");
-        compare(heading.font.weight, Tokens.typographyMenuBoldWeight, "bold");
+        compare(heading.font.weight, Tokens.typographyTitleWeight, "the title weight (700 is the menu bar's app name only, T5)");
         verify(find(p, i => i.text === "Grassfield 1.0.1") !== null, "the version");
         for (const thing of host.panel.items)
             verify(find(p, i => i.Accessible.role === Accessible.ListItem && i.Accessible.name === thing) !== null, thing);

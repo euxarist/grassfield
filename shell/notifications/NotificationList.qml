@@ -105,9 +105,9 @@ ListView {
             anchors.fill: parent
             radius: height / 2
             // Same backing as the x of a card (A2: the label must stay legible on any wallpaper).
-            color: Appearance.withAlpha(Appearance.colors.materialTint, Appearance.fixedMistAlpha(Tokens.notificationCloseTintOpacity))
+            color: Appearance.withAlpha(Appearance.mistTintOn(Screen.name, Appearance.dark), Appearance.fixedMistAlpha(Tokens.notificationCloseTintOpacity))
             // One device pixel at every scale.
-            border.width: 1 / Math.max(1, Screen.devicePixelRatio)
+            border.width: PixelGrid.hairline(PixelGrid.ratio(Window.window, Screen.devicePixelRatio))
             border.color: Appearance.withAlpha(Appearance.colors.materialBorder, Tokens.materialBorderOpacity * Tokens.notificationCloseBorderScale)
         }
 
@@ -223,6 +223,8 @@ ListView {
             color: Appearance.colors.textSecondary
             text: parent.degraded ? qsTr("Notifications from apps are not reaching the Feed.") : qsTr("No notifications")
             detail: parent.degraded ? qsTr("Another program is showing them instead.") : ""
+            // The empty Feed's Highlands scene, a low sun over quiet hills (owner decision Q-55); a degraded Feed keeps none.
+            scene: parent.degraded ? "" : "feed"
         }
     }
 
@@ -753,6 +755,7 @@ ListView {
         }
 
         // A new notification arriving while the column is open: slides in from the right and fades in.
+        // retarget-ok: a new card, made for this entrance, which runs once (start() on its arrival); nothing of it was on screen
         ParallelAnimation {
             id: enter
 
@@ -893,9 +896,9 @@ ListView {
                 Rectangle {
                     anchors.fill: parent
                     radius: width / 2
-                    color: Appearance.withAlpha(Appearance.colors.materialTint, Appearance.fixedMistAlpha(Tokens.notificationCloseTintOpacity))
+                    color: Appearance.withAlpha(Appearance.mistTintOn(Screen.name, Appearance.dark), Appearance.fixedMistAlpha(Tokens.notificationCloseTintOpacity))
                     // One device pixel at every scale (UI audit 2026-11-05 U37).
-                    border.width: 1 / Math.max(1, Screen.devicePixelRatio)
+                    border.width: PixelGrid.hairline(PixelGrid.ratio(Window.window, Screen.devicePixelRatio))
                     border.color: Appearance.withAlpha(Appearance.colors.materialBorder, Tokens.materialBorderOpacity * Tokens.notificationCloseBorderScale)
                 }
 

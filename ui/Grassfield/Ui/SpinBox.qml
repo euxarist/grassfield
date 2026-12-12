@@ -7,6 +7,9 @@ import QtQuick.Templates as T
 T.SpinBox {
     id: root
 
+
+    // The window's device pixels per logical pixel (PixelGrid, ADR-0073).
+    property real pixelRatio: PixelGrid.ratio(Window.window, Screen.devicePixelRatio)
     property string accessibleName: ""
 
     implicitWidth: Math.max(Tokens.controlButtonMinWidth, contentItem.implicitWidth + leftPadding + rightPadding)
@@ -102,10 +105,11 @@ T.SpinBox {
         }
 
         Icon {
+            followsText: false
             anchors.centerIn: parent
             name: "chevron-down"
             rotation: 180
-            size: Tokens.controlStepperWidth - Tokens.spacingXs
+            size: Tokens.controlChevronSize
             color: Appearance.colors.text
         }
     }
@@ -126,9 +130,10 @@ T.SpinBox {
         }
 
         Icon {
+            followsText: false
             anchors.centerIn: parent
             name: "chevron-down"
-            size: Tokens.controlStepperWidth - Tokens.spacingXs
+            size: Tokens.controlChevronSize
             color: Appearance.colors.text
         }
     }
@@ -138,7 +143,7 @@ T.SpinBox {
     background: Rectangle {
         radius: Tokens.radiusControl
         color: Appearance.dark ? Appearance.withAlpha(Appearance.colors.fill, Appearance.fillOpacity) : Appearance.colors.windowBackground
-        border.width: Appearance.increaseContrast || !Appearance.dark ? Tokens.controlBorderWidth : 0
+        border.width: Appearance.increaseContrast || !Appearance.dark ? PixelGrid.stroke(Tokens.controlBorderWidth, root.pixelRatio) : 0
         border.color: Appearance.withAlpha(Appearance.colors.materialBorder, Tokens.materialBorderOpacity)
 
         FocusRing {

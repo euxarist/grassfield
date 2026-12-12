@@ -69,11 +69,18 @@ Window and navigation (step 2)
   under it (`ScrollPage.headerHeight`: a section title follows, one step further than Settings' groups); a page without a title starts at `store.heroTop`. A section's title inside a page
   (a shelf's title, What's New, Information, Permissions, an Installed group, System and Flatpak in Updates) is the small heading role
   (`SectionHeading.qml`), and so is the hero card's title (two lines at most). Running text, buttons, rows and the sidebar
-  stay in Inter.
+  stay in Inter. A Discover card's title is on the type scale's 26 (`store.cardTitleSize` refers to `typography.headingSmall`)
+  in Inter Display (a card title is not a page title, R-5.3.2), up to three lines 30 apart (`typography.headingSmallLineHeight`),
+  following Text Size (UI audit of 2026-12-12, T6 and T7: it was Inter 25 with lines 28 apart).
+
+Page loading (owner decision Q-53; docs/design-system.md section 12.22): while the catalogue loads or refreshes, or a search runs,
+the horizon line runs along the toolbar's bottom edge, indeterminate (`HorizonProgress`, accessible name "Loading"), a still full
+line under Reduce Motion; never alone: an empty page says "Loading apps…" and the search page that it is searching. Test:
+`tests/unit/tst_storemain.qml` `test_startPageWaitsForData`.
 
 Discover and sections (step 2)
 - SR4. Blocks: `hero` (the carousel: one card in the content's width, 340 tall, the card role's corner (radius.group); its
-  pages as Grassfield's line indicator under it, `CarouselPager`: the shown page's line longer and in the accent, a click on a
+  pages as dashes on the horizon line under it, `CarouselPager` (Grassfield.Ui's `HorizonPager`, owner decision Q-53): the shown page's dash longer and in the horizon line's colour, a click on a
   line shows its page; no card peeks into the margin and there are no round arrows (the UI audit of 2026-12-09, 5.12); the
   eyebrow in sentence case; the artwork is Grassfield's: the app's icon large on a tint derived from its colours), `cards`
   (two per row, the same pager, the app's icon on a tile of its tint with the icon tile's corner, never a disc), `row` (a titled horizontal list of apps: icon,
@@ -85,7 +92,10 @@ Discover and sections (step 2)
 Search (step 2)
 - SR6. Typing in the sidebar field (Ctrl+F focuses it) shows results while typing from the local merged catalog (our catalog,
   AppStream, the `[omarchy]` list): name, keywords, summary and package name, ranked name-prefix first; Esc clears, then
-  leaves the field. Empty result: "No Results for “…”" (« Aucun résultat pour « … » »). The search runs on a worker
+  leaves the field. Empty result: "No Results for “…”" (« Aucun résultat pour « … » »), the shared StateMessage with the Store's
+  scene, a cairn on empty hills (owner decision Q-55; the category, type and Installed pages and the catalogue's loading line
+  use the same component, UI audit of 2026-12-12, K8). An app's button is the Store variant of the shared `Button` (the accent
+  ink at the title weight; disabled, the whole button dims) and the product page's (…) a round `ToolButton` (K3). The search runs on a worker
   (`searchAsync`, SU-06): typing asks once keys pause (120 ms), an answer to an older query is dropped, and "No Results" waits
   for the answer. The result lists, a category, Installed and a type's apps are virtualized grids (AppGrid: a GridView the
   size of what the page shows, delegates reused, a model keyed by app id); a new snapshot updates the page shown in place
@@ -358,6 +368,8 @@ Dev sessions (ADR-0019)
   for Flathub's); catalogs, keyrings and package roots from fixtures (`GRASSFIELD_STORE_CATALOG_URL`,
   `GRASSFIELD_STORE_KEYRING`, `GRASSFIELD_STORE_FIXTURE`); without them the buttons show "dev: not applied", and Flathub is
   read but never added to the user's installation.
+
+**Components (UI audit of 2026-12-12, K1).** The sidebar's rows are `SidebarRow`, `sidebar.rowHeight` (32; they were 40): the accent while the window is key, the inactive selection while it is not (it was a neutral of the Store's own); the glyph in the window's secondary ink, the selection's text colour on the accent.
 
 ## Keyboard
 | Keys | Action |

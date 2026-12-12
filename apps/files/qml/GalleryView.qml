@@ -12,7 +12,10 @@ FocusScope {
     id: root
     // A rule or frame: one point (apps.borderWidth, ADR-0039 D5) in whole device pixels, 1 px at 1.25 where 1 pt drew a soft
     // 1.25 px (UI audit 2026-11-05 U37); 1 px at 1x and 2 px at 2x as before.
-    readonly property real hairline: Math.max(1, Math.round(Tokens.appsBorderWidth * Screen.devicePixelRatio)) / Math.max(1, Screen.devicePixelRatio)
+    // The window's device pixels per logical pixel, and the app border as whole device pixels (PixelGrid, ADR-0073; the screen's
+    // ratio is 2 on a 1.25 output, UI audit of 2026-12-12, C2).
+    property real pixelRatio: PixelGrid.ratio(Window.window, Screen.devicePixelRatio)
+    readonly property real hairline: PixelGrid.stroke(Tokens.appsBorderWidth, pixelRatio)
 
     required property var tab
     required property var model
@@ -248,7 +251,7 @@ FocusScope {
                     color: Appearance.colors.text
                     font.family: Appearance.fontFamily
                     font.pixelSize: Tokens.typographyBodySize
-                    font.weight: Tokens.typographyMenuBoldWeight
+                    font.weight: Tokens.typographyTitleWeight
                 }
 
                 Loader {
@@ -393,10 +396,11 @@ FocusScope {
                 width: Tokens.filesGalleryStripIconSize + 2 * Tokens.filesIconBackdropPadding
                 height: width
                 radius: Tokens.radiusControl
-                // Selected: a fill as every content view, the accent while the strip has the focus, the shared unemphasized
-                // grey otherwise (UI audit 2026-11-05 U16, LOW); a ring only for the keyboard's focus.
-                color: cell.selected && strip.activeFocus ? Appearance.colors.selection
-                    : cell.selected ? Appearance.unemphasizedSelection : Appearance.withAlpha(Appearance.colors.fill, Tokens.materialFillOpacity)
+                // Selected: a fill as every content view, the one selection rule (docs/design-system.md section 12.9; UI audit of
+                // 2026-12-12, K1): the accent while the window is key, the inactive selection while it is not; a ring only for
+                // the keyboard's focus.
+                color: cell.selected && Appearance.looksKey(cellPlate.Window.window, cellPlate.Window.active) ? Appearance.colors.selection
+                    : cell.selected ? Appearance.colors.inactiveSelection : Appearance.withAlpha(Appearance.colors.fill, Tokens.materialFillOpacity)
                 visible: cell.selected
 
                 // The keyboard's focus: outside the plate (FocusRing), never inside it.

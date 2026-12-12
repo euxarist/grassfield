@@ -40,6 +40,10 @@ SpinBox 1.0 SpinBox.qml
 SegmentedControl 1.0 SegmentedControl.qml
 ComboBox 1.0 ComboBox.qml
 ProgressBar 1.0 ProgressBar.qml
+HorizonProgress 1.0 HorizonProgress.qml
+HorizonPager 1.0 HorizonPager.qml
+SproutScale 1.0 SproutScale.qml
+SproutPath 1.0 SproutPath.js
 Spinner 1.0 Spinner.qml
 StateMessage 1.0 StateMessage.qml
 ProgressRing 1.0 ProgressRing.qml
@@ -87,6 +91,7 @@ internal CapsuleButton CapsuleButton.qml
 internal WindowGlyph WindowGlyph.qml
 internal AppIconFallback AppIconFallback.qml
 internal FieldFrame FieldFrame.qml
+internal StateScene StateScene.qml
 AutoAppearance 1.0 AutoAppearance.js
 NotificationPrefs 1.0 NotificationPrefs.js
 SettingsContract 1.0 SettingsContract.js
@@ -98,3 +103,9 @@ UninstallLogic 1.0 UninstallLogic.js
 SoundEffects 1.0 SoundEffects.js
 SidebarPanel 1.0 SidebarPanel.qml
 BatteryLogic 1.0 BatteryLogic.js
+PixelGrid 1.0 PixelGrid.js
+SidebarRow 1.0 SidebarRow.qml
+Swatch 1.0 Swatch.qml
+IconDecodePrewarm 1.0 IconDecodePrewarm.qml
+TypeAhead 1.0 TypeAhead.js
+MistPhase 1.0 MistPhase.js

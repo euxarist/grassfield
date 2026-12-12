@@ -10,7 +10,10 @@ Window {
     id: root
     // A rule or frame: one point (apps.borderWidth, ADR-0039 D5) in whole device pixels, 1 px at 1.25 where 1 pt drew a soft
     // 1.25 px (UI audit 2026-11-05 U37); 1 px at 1x and 2 px at 2x as before.
-    readonly property real hairline: Math.max(1, Math.round(Tokens.appsBorderWidth * Screen.devicePixelRatio)) / Math.max(1, Screen.devicePixelRatio)
+    // The window's device pixels per logical pixel, and the app border as whole device pixels (PixelGrid, ADR-0073; the screen's
+    // ratio is 2 on a 1.25 output, UI audit of 2026-12-12, C2).
+    property real pixelRatio: PixelGrid.ratio(root, Screen.devicePixelRatio)
+    readonly property real hairline: PixelGrid.stroke(Tokens.appsBorderWidth, pixelRatio)
 
     required property var app
     // The BrowserWindow that opened it (its tab shows the server).
@@ -116,6 +119,8 @@ Window {
             text: root.errorText !== "" ? root.errorText : qsTr("Favorite Servers:")
             color: root.errorText !== "" ? Appearance.colors.destructive : Appearance.colors.text
             wrapMode: Text.Wrap
+            lineHeightMode: Text.FixedHeight
+            lineHeight: Tokens.typographyBodyLineHeight
             font.family: Appearance.fontFamily
             font.pixelSize: Tokens.typographyBodySize
         }
@@ -199,10 +204,11 @@ Window {
                 anchors.verticalCenter: parent.verticalCenter
                 spacing: Tokens.spacingXs
 
-                Button {
-                    push: true
-                    text: "+"
-                    Accessible.name: qsTr("Add to Favorite Servers")
+                // The shared + and − symbols, not typed signs (UI audit of 2026-12-12, T2), as a list's footer draws them.
+                ToolButton {
+                    iconName: "plus"
+                    compact: true
+                    accessibleName: qsTr("Add to Favorite Servers")
                     enabled: String(root.address) !== ""
                     onClicked: {
                         if (!root.app.addFavoriteServer(field.text))
@@ -210,10 +216,10 @@ Window {
                     }
                 }
 
-                Button {
-                    push: true
-                    text: "−"
-                    Accessible.name: qsTr("Remove from Favorite Servers")
+                ToolButton {
+                    iconName: "minus"
+                    compact: true
+                    accessibleName: qsTr("Remove from Favorite Servers")
                     enabled: root.chosen >= 0 && root.chosen < favorites.count
                     onClicked: {
                         root.app.removeFavoriteServer(root.chosen);

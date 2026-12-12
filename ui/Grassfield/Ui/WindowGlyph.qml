@@ -9,8 +9,9 @@ import QtQuick.Shapes
 // the cross): in a `window.capsuleGlyphSize` box the cross spans `window.capsuleCloseSpan`, the bar `window.capsuleMinimizeSpan`,
 // the square's centre line `window.capsuleZoomSpan` with a `window.capsuleZoomRadius` corner, all centred, one
 // `window.capsuleGlyphStroke`. A stroke that runs along a row or a column of pixels (the bar, the square's sides) is centred on
-// the device grid: on a pixel's centre for an odd stroke width in device pixels, on a pixel edge for an even one, so it falls on
-// whole pixels instead of greying two rows. The compositor plugin's titlebar draws the same symbols in device pixels
+// the device grid: on a pixel's centre for an odd stroke width in device pixels, on a pixel edge for an even one, and drawn at that
+// whole width, so it falls on whole pixels instead of greying two rows. The host puts the symbol's box on the device grid
+// (WindowControls snaps it, PixelGrid). The compositor plugin's titlebar draws the same symbols in device pixels
 // (compositor/src/core/TitlebarLayout.cpp glyphMask).
 Item {
     id: root
@@ -20,25 +21,27 @@ Item {
     property color ink: Appearance.colors.text
     readonly property real box: Tokens.windowCapsuleGlyphSize
     readonly property real stroke: Tokens.windowCapsuleGlyphStroke
-    readonly property real mid: root.box / 2
-    // Device pixels per logical pixel of the screen this symbol is shown on.
-    readonly property real dpr: Screen.devicePixelRatio > 0 ? Screen.devicePixelRatio : 1
-    readonly property int deviceStroke: Math.max(1, Math.round(root.stroke * root.dpr))
+    // The box as drawn, whole device pixels (PixelGrid), and its middle.
+    readonly property real mid: root.width / 2
+    // Device pixels per logical pixel of the window this symbol is drawn in (PixelGrid, ADR-0073).
+    property real dpr: PixelGrid.ratio(Window.window, Screen.devicePixelRatio)
+    readonly property int deviceStroke: PixelGrid.devicePixels(root.stroke, root.dpr)
+    // The stroke as drawn: the chrome weight in whole device pixels (1 at 1x, 2 at 1.25, 3 at 2x), so a straight stroke placed by
+    // onGrid covers whole rows instead of greying a second one (UI audit of 2026-12-12, P8).
+    readonly property real drawnStroke: PixelGrid.stroke(root.stroke, root.dpr)
     readonly property real closeHalf: Tokens.windowCapsuleCloseSpan / 2
     readonly property real minimizeHalf: Tokens.windowCapsuleMinimizeSpan / 2
     readonly property real barY: root.onGrid(root.mid)
     readonly property real zoomLow: root.onGrid(root.mid - Tokens.windowCapsuleZoomSpan / 2)
-    readonly property real zoomSide: root.box - root.zoomLow - root.zoomLow
+    readonly property real zoomSide: root.width - root.zoomLow - root.zoomLow
 
     // `v` (logical, in the box) moved onto the device grid for a straight stroke of `deviceStroke` pixels.
     function onGrid(v: real): real {
-        const d = v * root.dpr;
-        const odd = root.deviceStroke % 2 === 1;
-        return (odd ? Math.floor(d) + 0.5 : Math.round(d)) / root.dpr; // literal-ok geometry: half a device pixel is a pixel's centre
+        return PixelGrid.strokeCentre(v, root.stroke, root.dpr);
     }
 
-    width: root.box
-    height: root.box
+    width: PixelGrid.snap(root.box, root.dpr)
+    height: PixelGrid.snap(root.box, root.dpr)
 
     // × : two diagonals of `closeHalf` either side of the middle.
     Shape {
@@ -48,7 +51,7 @@ Item {
         preferredRendererType: Shape.CurveRenderer
         ShapePath {
             strokeColor: root.ink
-            strokeWidth: root.stroke
+            strokeWidth: root.drawnStroke
             fillColor: "transparent"
             capStyle: ShapePath.RoundCap
             startX: root.mid - root.closeHalf
@@ -76,7 +79,7 @@ Item {
         preferredRendererType: Shape.CurveRenderer
         ShapePath {
             strokeColor: root.ink
-            strokeWidth: root.stroke
+            strokeWidth: root.drawnStroke
             fillColor: "transparent"
             capStyle: ShapePath.RoundCap
             startX: root.mid - root.minimizeHalf
@@ -96,7 +99,7 @@ Item {
         preferredRendererType: Shape.CurveRenderer
         ShapePath {
             strokeColor: root.ink
-            strokeWidth: root.stroke
+            strokeWidth: root.drawnStroke
             fillColor: "transparent"
             joinStyle: ShapePath.RoundJoin
             PathRectangle {

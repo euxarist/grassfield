@@ -17,7 +17,9 @@ Rectangle {
     // A field is the sidebar's flat tinted search field; everything else is a toolbar group.
     property bool field: false
     property real fillOpacity: root.field ? Tokens.toolbarFieldFillOpacity : Tokens.toolbarCapsuleFillOpacity
-    readonly property real hairline: 1 / Math.max(1, Screen.devicePixelRatio)
+    // The window's device pixels per logical pixel (PixelGrid, ADR-0073).
+    property real pixelRatio: PixelGrid.ratio(Window.window, Screen.devicePixelRatio)
+    readonly property real hairline: PixelGrid.hairline(root.pixelRatio)
     readonly property real fillAlpha: root.field ? (Appearance.dark ? Tokens.toolbarFieldFillOpacityDark : root.fillOpacity)
         : (Appearance.dark ? Tokens.toolbarCapsuleFillOpacityDark : root.fillOpacity)
     // Kept for hosts that reserve room round a capsule: a flat capsule needs none.
@@ -26,7 +28,7 @@ Rectangle {
     radius: height / 2
     // A field tints the window with the text colour; a group is white (the knob colour) in both appearances.
     color: Appearance.withAlpha(root.field ? Appearance.colors.text : Appearance.colors.knob, root.fillAlpha)
-    border.width: Appearance.increaseContrast ? Tokens.controlBorderWidth : (root.field ? 0 : root.hairline)
+    border.width: Appearance.increaseContrast ? PixelGrid.stroke(Tokens.controlBorderWidth, root.pixelRatio) : (root.field ? 0 : PixelGrid.stroke(Tokens.controlBorderWidth, root.pixelRatio))
     border.color: Appearance.increaseContrast ? Appearance.withAlpha(Appearance.colors.materialBorder, Tokens.materialBorderOpacity)
                                               : Appearance.withAlpha(Appearance.colors.text, Tokens.toolbarCapsuleRimOpacity)
 }

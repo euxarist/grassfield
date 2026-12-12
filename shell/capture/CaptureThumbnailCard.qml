@@ -164,6 +164,7 @@ PanelWindow {
     }
 
     // The slide out toward the screen edge, with a fade; then the card is removed.
+    // retarget-ok: once only: a card that starts to leave is at departure 0 and never comes back (it is removed at the end)
     NumberAnimation {
         id: leave
         target: win
@@ -176,6 +177,7 @@ PanelWindow {
         onFinished: win.controller.remove(win.cardId)
     }
 
+    // retarget-ok: once only (Thumbs.slidesIn): the card's first showing, from off its place; a card mapped again is already in
     NumberAnimation {
         id: arrive
         target: win
@@ -191,10 +193,10 @@ PanelWindow {
         id: plate
 
         readonly property real outward: win.side === "left" ? -1 : 1
-        // A length in points on a whole device pixel.
+        // The window's device pixels per logical pixel (PixelGrid, ADR-0073), and a length in points on a whole device pixel.
+        readonly property real pixelRatio: PixelGrid.ratio(Window.window, Screen.devicePixelRatio)
         function snapped(v: real): real {
-            const k = Math.max(1, Screen.devicePixelRatio);
-            return Math.round(v * k) / k;
+            return PixelGrid.snap(v, plate.pixelRatio);
         }
         // The slide in, and the swipe toward the edge (the card follows the pointer, only toward it).
         property real swipeOffset: 0
@@ -206,7 +208,7 @@ PanelWindow {
         x: restX + plate.outward * ((Appearance.reduceMotion ? 0 : (1 - win.arrival) * Tokens.captureThumbnailDismissSlide + win.departure * plate.width) + plate.swipeOffset)
         y: plate.snapped(win.height - win.edge - plate.height)
         opacity: win.arrival * (1 - win.departure) * (1 - Math.min(1, Math.abs(plate.swipeOffset) / (2 * Tokens.captureThumbnailDismissDistance)))
-        Accessible.role: win.isText ? Accessible.StaticText : Accessible.Button
+        Accessible.role: win.isText ? Accessible.StaticText : Accessible.Button  // button-ok: the floating thumbnail card itself
         Accessible.name: win.isText ? win.textTitle + (win.card !== null && win.card.text !== "" ? ", " + win.card.text : "") : win.recording ? qsTr("Screen recording") : (win.card !== null && win.card.pixels !== null ? qsTr("Screenshot, %1 × %2").arg(win.card.pixels.w).arg(win.card.pixels.h) : qsTr("Screenshot"))
         Accessible.description: win.isText ? "" : (win.recording ? qsTr("Opens it in Viewer") : qsTr("Opens it for editing"))
         Accessible.onPressAction: {
@@ -241,7 +243,7 @@ PanelWindow {
                 visible: !win.recording && !win.isText && status === Image.Ready
                 // The PNG the shell made, never the capture file: no decoder of the shell touches that.
                 source: win.verified && !win.recording && !win.isText ? win.controller.copyUrl(win.cardId) : ""
-                sourceSize: Qt.size(Math.ceil(picture.width * Screen.devicePixelRatio), Math.ceil(picture.height * Screen.devicePixelRatio))
+                sourceSize: Qt.size(PixelGrid.devicePixels(picture.width, plate.pixelRatio), PixelGrid.devicePixels(picture.height, plate.pixelRatio))
                 fillMode: Image.PreserveAspectCrop
                 asynchronous: true
                 cache: false
@@ -302,6 +304,8 @@ PanelWindow {
             width: Tokens.captureThumbnailWidth - 2 * win.controller.textPad
             textFormat: Text.PlainText
             wrapMode: Text.Wrap
+            lineHeightMode: Text.FixedHeight
+            lineHeight: Tokens.typographyBodyLineHeight
             maximumLineCount: Tokens.captureThumbnailTextLines
             text: win.isText && win.card !== null && !win.isQr ? win.card.text : ""
             font.family: Appearance.fontFamily
@@ -336,6 +340,8 @@ PanelWindow {
                 text: win.isText && win.card !== null && !win.isQr ? win.card.text : ""
                 color: Appearance.colors.textSecondary
                 wrapMode: Text.Wrap
+                lineHeightMode: Text.FixedHeight
+                lineHeight: Tokens.typographyBodyLineHeight
                 maximumLineCount: win.entry ? Math.max(1, win.entry.lines) : 1
                 font.family: Appearance.fontFamily
                 font.pixelSize: Tokens.typographyBodySize
@@ -481,7 +487,7 @@ PanelWindow {
                 width: Tokens.captureThumbnailButtonSize
                 height: Tokens.captureThumbnailButtonSize
                 capsule: true
-                buttonSize: Tokens.captureThumbnailButtonSize
+                compact: true
                 iconName: "close-glyph"
                 accessibleName: qsTr("Close")
                 onClicked: win.controller.dismiss(win.cardId)
@@ -514,8 +520,7 @@ PanelWindow {
                     width: visible ? Tokens.captureThumbnailButtonSize : 0
                     height: Tokens.captureThumbnailButtonSize
                     capsule: true
-                    buttonSize: Tokens.captureThumbnailButtonSize
-                    glyphSize: Tokens.captureThumbnailButtonIconSize
+                    compact: true
                     iconName: "copy"
                     accessibleName: qsTr("Copy")
                     onClicked: win.controller.act("copy", win.cardId)
@@ -525,8 +530,7 @@ PanelWindow {
                     width: Tokens.captureThumbnailButtonSize
                     height: Tokens.captureThumbnailButtonSize
                     capsule: true
-                    buttonSize: Tokens.captureThumbnailButtonSize
-                    glyphSize: Tokens.captureThumbnailButtonIconSize
+                    compact: true
                     iconName: "folder"
                     accessibleName: qsTr("Show in Files")
                     onClicked: win.controller.act("reveal", win.cardId)
@@ -536,8 +540,7 @@ PanelWindow {
                     width: Tokens.captureThumbnailButtonSize
                     height: Tokens.captureThumbnailButtonSize
                     capsule: true
-                    buttonSize: Tokens.captureThumbnailButtonSize
-                    glyphSize: Tokens.captureThumbnailButtonIconSize
+                    compact: true
                     iconName: "trash"
                     accessibleName: qsTr("Move to Trash")
                     onClicked: win.controller.act("trash", win.cardId)

@@ -210,6 +210,8 @@ Sheet {
                 width: parent.width
                 horizontalAlignment: Text.AlignHCenter
                 wrapMode: Text.Wrap
+                lineHeightMode: Text.FixedHeight
+                lineHeight: Tokens.typographyBodyLineHeight
                 text: root.messageText(root.enrolment)
                 color: root.failed ? Appearance.colors.danger : Appearance.colors.text
                 font.family: Appearance.fontFamily

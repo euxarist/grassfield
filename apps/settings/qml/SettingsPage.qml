@@ -37,7 +37,10 @@ Flickable {
     clip: true
     boundsBehavior: Flickable.StopAtBounds
     // The pane's overlay scroll bar, shown while it scrolls or under the pointer (UI audit 2026-11-05 U30).
-    ScrollBar.vertical: ScrollBar {}
+    ScrollBar.vertical: ScrollBar {
+        // The pane fills the window's bottom right: clear its rounded corner (O7).
+        windowCorner: true
+    }
     Accessible.role: Accessible.Pane
     Accessible.name: root.title
 
@@ -83,6 +86,8 @@ Flickable {
             width: parent.width
             textFormat: Text.PlainText
             wrapMode: Text.Wrap
+            lineHeightMode: Text.FixedHeight
+            lineHeight: Tokens.typographyCalloutLineHeight
             text: root.headingDetail
             color: Appearance.windowSecondary
             font.family: Appearance.fontFamily

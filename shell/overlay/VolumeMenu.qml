@@ -51,7 +51,7 @@ FocusScope {
             font.family: Appearance.fontFamily
             font.pixelSize: Tokens.typographyMenuSize
             font.letterSpacing: Appearance.tracking(Tokens.typographyMenuSize)
-            font.weight: Tokens.typographyMenuBoldWeight
+            font.weight: Tokens.typographyTitleWeight
         }
 
         // Without an output (the sound service does not answer, or there is no device) the mute button and the slider are
@@ -79,7 +79,7 @@ FocusScope {
                 height: parent.height
                 activeFocusOnTab: true
                 focus: Audio.ready
-                Accessible.role: Accessible.Button
+                Accessible.role: Accessible.Button  // button-ok: a menu's first control, its ring by how the menu opened
                 Accessible.name: Audio.muted ? qsTr("Unmute") : qsTr("Mute")
                 Accessible.onPressAction: Audio.toggleMute()
                 Keys.onPressed: event => {

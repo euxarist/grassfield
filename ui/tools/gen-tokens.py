@@ -27,9 +27,10 @@ SRC = UI / "tokens" / "tokens.json"
 DST = UI / "Grassfield" / "Ui" / "Tokens.qml"
 PLUGIN_DST = UI.parent / "compositor" / "src" / "core" / "ThemeTokens.hpp"
 PLUGIN_GROUPS = ("titlebar", "window", "tiling")  # window: the capsule the apps draw (ADR-0015 P7, R-4.1.6); tiling: ADR-0036
-# Single tokens of other groups the plugin also reads: the fold's timing (cahier des charges R-4.3.1; core/Minimize.hpp).
+# Single tokens of other groups the plugin also reads: the fold's timing (cahier des charges R-4.3.1; core/Minimize.hpp) and the
+# sprout of a window opened from its Dock tile (owner decision Q-54; core/Sprout.hpp).
 PLUGIN_TOKENS = ("motion.foldDuration", "motion.foldTravel", "motion.restoreDuration", "motion.reducedMax", "motion.curveEnter",
-                 "motion.curveExit", "motion.slow")
+                 "motion.curveExit", "motion.slow", "motion.sproutFrom", "motion.sproutDuration", "motion.curveSprout")
 PORTAL_DST = UI.parent / "apps" / "portal-settings" / "src" / "PaletteTokens.hpp"
 QT_THEME_DST = UI.parent / "packaging" / "qt-platform-theme" / "src" / "QtPaletteTokens.hpp"
 CURSOR_DST = UI.parent / "branding" / "cursors" / "tokens.sh"
@@ -57,6 +58,7 @@ def resolve_refs(data):
     them). A leaf may say
         "ref": "radius.group"                  it is that token,
         "minus": "search.rowInset"             less another token (a shape nested at that inset: concentric),
+        "plus": "spacing.md"                   and another token (a row with its padding: the In Progress capsule's height),
         "times": 0.5 or "notification.iconSize" times a number or a token (half a height: full; a ratio: an icon tile),
         "fixed": true                          the primitive's number, not its density or text size scaling,
     and keeps its "value", which must equal what the reference gives (readers of tokens.json see the number). Tokens.qml binds
@@ -94,6 +96,8 @@ def resolve_refs(data):
         v = value_of(leaf["ref"], seen)
         if "minus" in leaf:
             v = v - operand(leaf["minus"], seen)
+        if "plus" in leaf:
+            v = v + operand(leaf["plus"], seen)
         if "times" in leaf:
             v = v * operand(leaf["times"], seen)
         return v
@@ -123,8 +127,8 @@ def resolve_refs(data):
                 raise SystemExit(f"tokens.json: {path}: \"fixed\" is true or absent")
             if not scaled(leaf["ref"]):
                 raise SystemExit(f"tokens.json: {path}: {leaf['ref']} follows neither density nor text size; drop \"fixed\"")
-            if "minus" in leaf or "times" in leaf:
-                raise SystemExit(f"tokens.json: {path}: a fixed reference is the step's number; it takes no minus or times")
+            if "minus" in leaf or "plus" in leaf or "times" in leaf:
+                raise SystemExit(f"tokens.json: {path}: a fixed reference is the step's number; it takes no minus, plus or times")
             leaf["_qml"] = qml_literal(leaf["value"])
             continue
         # The compositor plugin reads its groups as raw constants (generate_plugin): a reference there to a primitive scaled by
@@ -135,6 +139,9 @@ def resolve_refs(data):
         if "minus" in leaf:
             m = leaf["minus"]
             expr += f" - {m!r}" if isinstance(m, (int, float)) else f" - {qml_name(m)}"
+        if "plus" in leaf:
+            a = leaf["plus"]
+            expr += f" + {a!r}" if isinstance(a, (int, float)) else f" + {qml_name(a)}"
         if "times" in leaf:
             t = leaf["times"]
             expr = f"({expr}) * {t!r}" if isinstance(t, (int, float)) else f"({expr}) * {qml_name(t)}"
@@ -355,7 +362,7 @@ def generate_qt_theme(data):
         fill_opacity = material["fillOpacity" + ("Light" if appearance == "light" else "")]["value"]
         separator_opacity = material["separatorOpacity" + ("Light" if appearance == "light" else "")]["value"]
         neutrals.append(
-            f"inline constexpr Neutrals k{appearance.capitalize()}{{{hex6(c['groupFill'])}, {hex6(c['windowBackground'])}, "
+            f"inline constexpr Neutrals k{appearance.capitalize()}{{{hex6(c['windowBackground'])}, {hex6(c['windowBackground'])}, "
             f"{hex6(c['text'])}, {hex6(c['windowTextSecondary'])}, {hex6(c['fieldPlaceholder'])}, {hex6(c['fill'])}, "
             f"{hex6(c['hover'])}, {hex6(c['materialBorder'])}, {hex6(c['separator'])}, {hex6(c['inactiveSelection'])}, "
             f"{hex6(color[accents]['blue'])}, {fill_opacity}, {material['borderOpacity']['value']}, "
@@ -383,7 +390,7 @@ def generate_qt_theme(data):
         "namespace grassfield::qttheme::tokens {",
         "",
         "struct Neutrals {",
-        "    uint32_t window;            // groupFill: the window ground",
+        "    uint32_t window;            // windowBackground: the window ground, the Grassfield apps' (owner decision Q-48)",
         "    uint32_t base;              // windowBackground: views, lists, fields' surroundings",
         "    uint32_t text;",
         "    uint32_t textSecondary;     // windowTextSecondary",

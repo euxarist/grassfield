@@ -249,8 +249,9 @@ Variants {
         readonly property real tileGap: Tokens.overviewTileGap * tileScale
         // The wallpaper this output's desktop shows, under every Desktop miniature (U29).
         readonly property var wallpaper: WallpaperState.lockBackdrop(screenName)
-        // One device pixel: the borders and rules stay crisp at a fractional scale (UI audit 2026-11-05, LOW).
-        readonly property real hairline: 1 / Math.max(1, modelData ? modelData.devicePixelRatio : 1)
+        // One device pixel: the borders and rules stay crisp at a fractional scale (UI audit 2026-11-05, LOW). The ratio is the
+        // window's (its devicePixelRatio, PixelGrid, ADR-0073): the ShellScreen's is 2 on a 1.25 output (UI audit of 2026-12-12, C2).
+        readonly property real hairline: PixelGrid.hairline(PixelGrid.ratio(win, modelData ? modelData.devicePixelRatio : 1))
 
         screen: modelData
         // Mapped only while open or animating, as the backdrop (stability audit 2026-11-30, 4.1). It was kept mapped between
@@ -846,7 +847,7 @@ Variants {
 
                         // What the desktop is called: its own name, "Desktop N" by its position, or its pair's apps (Desktops.labelOf).
                         readonly property string tileLabel: isPlus ? "" : Desktops.labelOf(desk)
-                        Accessible.role: Accessible.Button
+                        Accessible.role: Accessible.Button  // button-ok: a desktop's tile in the strip
                         Accessible.name: isPlus ? qsTr("Add Desktop") : tileLabel
                         Accessible.description: !isPlus && desk.active ? qsTr("Current desktop") : ""
                         Accessible.onPressAction: win.activateTile(index)
@@ -996,7 +997,7 @@ Variants {
                                 onTriggered: win.activateTile(tile.index)
                             }
 
-                            Accessible.role: Accessible.Button
+                            Accessible.role: Accessible.Button  // button-ok: a desktop's name under its tile (rename)
                             Accessible.name: qsTr("Rename %1").arg(tile.tileLabel)
                             Accessible.ignored: tile.isPlus || !Desktops.renamable(tile.desk)
                             Accessible.onPressAction: win.startRename(tile.index)
@@ -1012,72 +1013,53 @@ Variants {
 
                             // The rename field (cahier des charges § 6.4: renamable in place): Return or leaving the field keeps the
                             // name, Esc keeps the old one, nothing gives the default back (Desktops.rename).
-                            Rectangle {
-                                id: fieldBox
+                            // The shared field (TextField: one fill, one height, control.fieldHeight, the focus ring outside it; UI
+                            // audit of 2026-12-12, K5: it was a field of its own edged in the ring colour), centred on the name.
+                            TextField {
+                                id: nameField
+                                objectName: "desktopNameField"
                                 visible: tile.renaming
                                 anchors.centerIn: parent
                                 width: parent.width
-                                height: parent.height + 2 * Tokens.spacingXs
-                                radius: Tokens.radiusControl
-                                color: Appearance.withAlpha(Appearance.colors.fieldFill, Tokens.desktopIconRenameFillOpacity)
-                                border.width: Tokens.controlFocusOutline // ring-ok: the rename field's own edge, a filled field in the ring colour, not a ring round another shape
-                                border.color: win.ringColor
-
-                                TextInput {
-                                    id: nameField
-                                    objectName: "desktopNameField"
-                                    anchors.fill: parent
-                                    anchors.leftMargin: Tokens.spacingXs + Tokens.controlFocusOutline
-                                    anchors.rightMargin: Tokens.spacingXs + Tokens.controlFocusOutline
-                                    enabled: tile.renaming
-                                    verticalAlignment: TextInput.AlignVCenter
-                                    horizontalAlignment: TextInput.AlignHCenter
-                                    clip: true
-                                    selectByMouse: true
-                                    color: Appearance.colors.fieldText
-                                    selectionColor: Appearance.highlight
-                                    selectedTextColor: Appearance.highlightText
-                                    font.family: Appearance.fontFamily
-                                    font.pixelSize: Tokens.typographyBodySize
-                                    Accessible.role: Accessible.EditableText
-                                    Accessible.name: qsTr("Desktop name")
-                                    TextCursor {}
-                                    // At most overview.desktopNameMax characters counted as DesktopNames.clean counts them, in code points
-                                    // (maximumLength counts UTF-16 units: a name of emoji stopped at half the limit).
-                                    onTextEdited: {
-                                        const points = [...text];
-                                        if (points.length > Tokens.overviewDesktopNameMax) {
-                                            const at = cursorPosition;
-                                            text = points.slice(0, Tokens.overviewDesktopNameMax).join("");
-                                            cursorPosition = Math.min(at, text.length);
-                                        }
-                                        win.renameText = text;
+                                enabled: tile.renaming
+                                horizontalAlignment: TextInput.AlignHCenter
+                                clip: true
+                                accessibleName: qsTr("Desktop name")
+                                // At most overview.desktopNameMax characters counted as DesktopNames.clean counts them, in code points
+                                // (maximumLength counts UTF-16 units: a name of emoji stopped at half the limit).
+                                onTextEdited: {
+                                    const points = [...text];
+                                    if (points.length > Tokens.overviewDesktopNameMax) {
+                                        const at = cursorPosition;
+                                        text = points.slice(0, Tokens.overviewDesktopNameMax).join("");
+                                        cursorPosition = Math.min(at, text.length);
                                     }
-                                    Keys.onReturnPressed: event => {
-                                        event.accepted = true;
+                                    win.renameText = text;
+                                }
+                                Keys.onReturnPressed: event => {
+                                    event.accepted = true;
+                                    win.commitRename(text);
+                                }
+                                Keys.onEnterPressed: event => {
+                                    event.accepted = true;
+                                    win.commitRename(text);
+                                }
+                                Keys.onEscapePressed: event => {
+                                    event.accepted = true;
+                                    win.cancelRename();
+                                }
+                                Keys.onTabPressed: event => {
+                                    event.accepted = true;
+                                    win.commitRename(text);
+                                }
+                                Keys.onBacktabPressed: event => {
+                                    event.accepted = true;
+                                    win.commitRename(text);
+                                }
+                                // Leaving the field another way (a click elsewhere, the Overview closing) keeps what it holds.
+                                onActiveFocusChanged: {
+                                    if (!activeFocus && tile.renaming)
                                         win.commitRename(text);
-                                    }
-                                    Keys.onEnterPressed: event => {
-                                        event.accepted = true;
-                                        win.commitRename(text);
-                                    }
-                                    Keys.onEscapePressed: event => {
-                                        event.accepted = true;
-                                        win.cancelRename();
-                                    }
-                                    Keys.onTabPressed: event => {
-                                        event.accepted = true;
-                                        win.commitRename(text);
-                                    }
-                                    Keys.onBacktabPressed: event => {
-                                        event.accepted = true;
-                                        win.commitRename(text);
-                                    }
-                                    // Leaving the field another way (a click elsewhere, the Overview closing) keeps what it holds.
-                                    onActiveFocusChanged: {
-                                        if (!activeFocus && tile.renaming)
-                                            win.commitRename(text);
-                                    }
                                 }
                             }
                         }
@@ -1164,7 +1146,7 @@ Variants {
                         easing.type: Easing.BezierSpline
                         easing.bezierCurve: Appearance.curveEnter
                     }
-                    Accessible.role: Accessible.Button
+                    Accessible.role: Accessible.Button  // button-ok: a window's thumbnail
                     Accessible.name: info ? (info.title !== "" ? info.title : Apps.nameFor(info.appId)) : ""
                     Accessible.onPressAction: win.activateWindow(key)
 
@@ -1405,7 +1387,7 @@ Variants {
                     width: box.w
                     height: box.h + Tokens.overviewMinimizedLabelHeight
                     opacity: Appearance.reduceMotion ? win.progress : win.rowProgress
-                    Accessible.role: Accessible.Button
+                    Accessible.role: Accessible.Button  // button-ok: a minimized window's thumbnail
                     Accessible.name: qsTr("%1, minimized").arg(name)
                     Accessible.onPressAction: win.activateMinimized(index)
 
@@ -1414,10 +1396,28 @@ Variants {
                         width: mini.width
                         height: mini.box.h
                         radius: Tokens.overviewThumbRadius
-                        // The panel's fill at rest; the neutral selection of an item on glass under the pointer or the keyboard
-                        // (one role each, ADR-0039 step 12, G6).
-                        color: mini.focused || miniMouse.containsMouse ? Appearance.withAlpha(Appearance.colors.hover, Tokens.materialSelectionOpacity)
+                        // The panel's fill at rest; the neutral selection of an item on glass for the keyboard's (ADR-0039 step
+                        // 12, G6), the hover ink under the pointer: the two read apart (UI audit of 2026-12-12, K2: the hover was
+                        // the keyboard's selection). The hover shows at once and fades out in motion.fast (owner decision Q-46).
+                        color: mini.focused ? Appearance.withAlpha(Appearance.colors.hover, Tokens.materialSelectionOpacity)
                             : Appearance.withAlpha(Appearance.colors.fill, Tokens.materialFillOpacity)
+
+                        Rectangle {
+                            objectName: "minimizedHover"
+                            anchors.fill: parent
+                            radius: parent.radius
+                            color: Appearance.withAlpha(Appearance.colors.hover, Tokens.materialHoverOpacity)
+                            opacity: miniMouse.containsMouse && !mini.focused ? 1 : 0
+
+                            Behavior on opacity {
+                                id: miniHoverFade
+                                NumberAnimation {
+                                    duration: miniHoverFade.targetValue > 0 ? 0 : Appearance.duration(Tokens.motionFast)
+                                    easing.type: Easing.BezierSpline
+                                    easing.bezierCurve: Appearance.curve
+                                }
+                            }
+                        }
                         border.width: win.hairline
                         border.color: Appearance.withAlpha(Appearance.colors.materialBorder, Tokens.materialBorderOpacity)
 
@@ -1457,14 +1457,14 @@ Variants {
                             asynchronous: true
                         }
 
-                        // Under the pointer or the keyboard: the one selection ring on the plate's own edge, inside it, so the
-                        // strip's thumbnails keep their pitch (O7) and neighbours are never covered.
+                        // The keyboard's: the one selection ring on the plate's own edge, inside it, so the strip's thumbnails keep
+                        // their pitch (O7) and neighbours are never covered; the pointer's has the hover ink alone.
                         SelectionRing {
                             objectName: "minimizedRing"
                             inside: true
                             shapeRadius: plate.radius
                             ringColor: win.ringColor
-                            visible: mini.focused || miniMouse.containsMouse
+                            visible: mini.focused
                         }
                     }
 

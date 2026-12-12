@@ -6,7 +6,10 @@ import Grassfield.Ui
 // moves to another item of the window while it is active). Esc cancels. The window losing its activation (another app, a
 // shell menu) commits nothing: the field stays, and has the keyboard again when the window comes back. A field taken out of
 // the window (its row scrolled out of the view, the folder changed) cancels: a half-typed name is never committed.
-Rectangle {
+// The field is the shared one (TextField: one fill, one height, control.fieldHeight, the focus ring outside it; UI audit of
+// 2026-12-12, K5: it was a field of its own with the focus colour as its edge), centred in the row the view gives it, at the
+// size of the name it edits.
+Item {
     id: root
 
     property string originalName: ""
@@ -17,11 +20,7 @@ Rectangle {
     signal committed(string name)
     signal canceled
 
-    implicitHeight: input.implicitHeight + 2 * Tokens.spacingXs / 2
-    radius: Tokens.radiusSmall
-    color: Appearance.windowFill
-    border.width: Tokens.controlFocusOutline // ring-ok: the field's own edge while it edits, a filled field, not a ring round another shape
-    border.color: Appearance.focusRingColor
+    implicitHeight: Tokens.controlFieldHeight
 
     function finish(commit: bool): void {
         if (root.done)
@@ -47,25 +46,19 @@ Rectangle {
         }
     }
 
-    TextInput {
+    TextField {
         id: input
-        TextCursor {}
-        anchors.fill: parent
-        anchors.leftMargin: Tokens.spacingXs
-        anchors.rightMargin: Tokens.spacingXs
-        verticalAlignment: TextInput.AlignVCenter
+        objectName: "renameInput"
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.verticalCenter: parent.verticalCenter
         horizontalAlignment: root.horizontalAlignment
         text: root.originalName
         clip: true
         focus: true
-        selectByMouse: true
-        color: Appearance.colors.text
-        selectionColor: Appearance.highlight
-        selectedTextColor: Appearance.highlightText
-        font.family: Appearance.fontFamily
+        // The name keeps the size it is drawn at in the view.
         font.pixelSize: Tokens.filesIconLabelSize
-        Accessible.role: Accessible.EditableText
-        Accessible.name: qsTr("Name")
+        accessibleName: qsTr("Name")
 
         Component.onCompleted: {
             input.forceActiveFocus();

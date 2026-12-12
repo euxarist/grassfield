@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import "MenuNav.js" as MenuNav
 import "MenuPlace.js" as MenuPlace
+import "TypeAhead.js" as TypeAhead
 
 // Menu on the frosted material. The host window supplies the blur region (see Material).
 // model: [{id, text, name?, shortcut?, detail?, iconName?, glyph?, enabled?, checked?, destructive?, separator?, header?,
@@ -13,7 +14,9 @@ import "MenuPlace.js" as MenuPlace
 // A row may also be a swatch row (SwatchRow): {id, swatches: [{id, color, name, state}], caption?, enabled?, accessibleName?};
 // choosing a swatch activates the swatch object itself (its own id).
 // Keyboard: Up/Down/Home/End move, Return/Space activate, Right opens a submenu, Left closes it, Esc closes; on a
-// swatch row Left/Right move between the swatches.
+// swatch row Left/Right move between the swatches; typing the first letters of a row selects it (TypeAhead).
+// Pointer: a pointer on its way to the open submenu does not give the highlight to the rows it crosses (submenu aim,
+// MenuNav.aimsAtSubmenu); it stops or turns away, and the row under it takes it (at most Tokens.menuSubmenuAimMs later).
 FocusScope {
     id: root
 
@@ -46,6 +49,8 @@ FocusScope {
         return Qt.size(Math.max(width, sub ? submenuLoader.x + sub.extent.width : 0), Math.max(height, sub ? submenuLoader.y + sub.extent.height : 0));
     }
 
+    // The pointer came onto this menu (a submenu tells the menu that opened it: the pointer reached it, its aim ends).
+    signal pointerArrived
     // A leaf item was chosen; `byPointer`: by a click or a release over its row (false: Return or Space). A host that opens
     // a popup for the item passes it on (the shell's Popups.withPointer), so that a ring shows on open after a key only.
     signal activated(var item, bool byPointer)
@@ -64,8 +69,12 @@ FocusScope {
 
     // Whole pixels: the menu's right edge, its rim and the right-aligned shortcuts stay sharp. Never wider than menu.maxWidth: a
     // longer label is shortened in its middle (MenuItem; UI audit 2026-11-05 U10).
-    width: Math.ceil(Math.max(root.minimumWidth, Math.min(Tokens.menuMaxWidth, rowsWidth + 2 * Tokens.menuPadding)))
-    height: column.implicitHeight + 2 * Tokens.menuPadding
+    // The window's device pixels per logical pixel (PixelGrid, ADR-0073): the menu's size and padding are whole device pixels, so
+    // its rows, separators and highlight land on the grid at every scale (UI audit of 2026-12-12, C2 and P5).
+    property real pixelRatio: PixelGrid.ratio(Window.window, Screen.devicePixelRatio)
+    readonly property real padding: PixelGrid.snap(Tokens.menuPadding, root.pixelRatio)
+    width: PixelGrid.snapUp(Math.max(root.minimumWidth, Math.min(Tokens.menuMaxWidth, rowsWidth + 2 * root.padding)), root.pixelRatio)
+    height: PixelGrid.snapUp(column.implicitHeight + 2 * root.padding, root.pixelRatio)
     activeFocusOnTab: true
     Accessible.role: Accessible.PopupMenu
     Accessible.name: root.accessibleName
@@ -169,22 +178,107 @@ FocusScope {
     function trackPointer(x: real, y: real): void {
         const sub = submenuLoader.item as PopupMenu;
         if (sub && sub.containsPoint(x, y)) {
+            root.endAim();
             sub.trackPointer(x, y);
             return;
         }
+        const p = root.mapFromItem(null, x, y);
         const i = root.rowAt(x, y);
         if (i < 0) {
+            root.aimPoint = p;
+            root.aimKnown = true;
             if (root.openIndex < 0)
                 root.currentIndex = -1;
             return;
         }
-        root.currentIndex = i;
-        if (MenuNav.hasSubmenu(root.displayModel[i])) {
-            if (root.openIndex !== i)
-                root.openSubmenuAt(i, false, false);
+        root.hoverRow(i, p);
+    }
+
+    // ---- Submenu aim (MenuNav.aimsAtSubmenu) ----
+    // The pointer's last place over this menu (its coordinates; aimKnown false: not since it came in), and the row it crossed on
+    // its way to the open submenu (-1: none), which takes the highlight when the pointer stops there or turns away.
+    property point aimPoint: Qt.point(0, 0)
+    property bool aimKnown: false
+    property int aimIndex: -1
+
+    // The open submenu's box in this menu's coordinates (null: none open).
+    function submenuRect(): var {
+        const sub = submenuLoader.item as Item;
+        return sub ? {x: submenuLoader.x, y: submenuLoader.y, width: sub.width, height: sub.height} : null;
+    }
+
+    // The pointer is over row `index` at `p` (this menu's coordinates): the row takes the highlight, unless the pointer is on
+    // its way to the open submenu; then the row waits, for menu.submenuAimMs at most.
+    function hoverRow(index: int, p: point): void {
+        // A copy: a point read from a property follows the property (a value type reference), and aimPoint changes below.
+        const from = root.aimKnown ? {x: root.aimPoint.x, y: root.aimPoint.y} : null;
+        root.aimPoint = p;
+        root.aimKnown = true;
+        if (root.openIndex >= 0 && index !== root.openIndex && MenuNav.aimsAtSubmenu(from, p, root.submenuRect())) {
+            root.aimIndex = index;
+            aimTimer.restart();
+            return;
+        }
+        root.endAim();
+        root.takeHover(index);
+    }
+
+    function endAim(): void {
+        aimTimer.stop();
+        root.aimIndex = -1;
+    }
+
+    // The row takes the highlight: a submenu row opens its submenu, a plain row closes an open one.
+    function takeHover(index: int): void {
+        root.currentIndex = index;
+        if (MenuNav.hasSubmenu(root.displayModel[index])) {
+            if (root.openIndex !== index)
+                root.openSubmenuAt(index, false, false);
         } else if (root.openIndex !== -1) {
             root.openIndex = -1;
         }
+    }
+
+    Timer {
+        id: aimTimer
+        interval: Tokens.menuSubmenuAimMs
+        onTriggered: {
+            const i = root.aimIndex;
+            root.aimIndex = -1;
+            if (i >= 0)
+                root.takeHover(i);
+        }
+    }
+
+    // The pointer on this menu: the menu that opened it ends its aim. Gone: the next path starts afresh.
+    HoverHandler {
+        onHoveredChanged: {
+            if (hovered)
+                root.pointerArrived();
+            else
+                root.aimKnown = false;
+        }
+    }
+
+    // ---- Type to select (TypeAhead) ----
+    property var typeState: null
+
+    // The rows as type-ahead reads them: the label of each row that can be selected (its name in its "%1"), null for the others
+    // (separators, headers, disabled rows, swatch rows).
+    function typeLabels(): var {
+        return root.displayModel.map(item => MenuNav.selectable(item) && !MenuNav.hasSwatches(item) && item.text !== undefined
+            ? String(item.text).replace("%1", item.name !== undefined ? item.name : "") : null);
+    }
+
+    // A printable key: extends the prefix (or starts one after a pause) and selects the first row it begins; true if taken.
+    function typeAhead(text: string, chord: bool): bool {
+        const t = TypeAhead.key(root.typeState, text, chord, root.typeLabels(), root.currentIndex, Date.now(), Tokens.controlTypeAheadResetMs);
+        root.typeState = t;
+        if (t.taken && t.index >= 0) {
+            root.endAim();
+            root.currentIndex = t.index;
+        }
+        return t.taken;
     }
 
     // The button was released at the point: the row under it runs (a submenu row opens its submenu and the menu stays open).
@@ -237,6 +331,13 @@ FocusScope {
 
     Keys.onPressed: event => {
         root.altHeld = event.key === Qt.Key_Alt || (event.modifiers & Qt.AltModifier) !== 0;
+        root.endAim();
+        // Letters select by their first letters; Space too while a prefix is being typed (alone it activates).
+        const chord = (event.modifiers & (Qt.ControlModifier | Qt.AltModifier | Qt.MetaModifier)) !== 0;
+        if (root.typeAhead(event.text, chord)) {
+            event.accepted = true;
+            return;
+        }
         const name = root.keyName(event.key);
         if (name === "")
             return;
@@ -288,9 +389,9 @@ FocusScope {
 
     Column {
         id: column
-        x: Tokens.menuPadding
-        y: Tokens.menuPadding
-        width: root.width - 2 * Tokens.menuPadding
+        x: root.padding
+        y: root.padding
+        width: root.width - 2 * root.padding
 
         Repeater {
             id: rows
@@ -349,6 +450,7 @@ FocusScope {
                 Component {
                     id: itemComponent
                     MenuItem {
+                        id: menuItem
                         text: row.modelData.text !== undefined ? row.modelData.text : ""
                         name: row.modelData.name !== undefined ? row.modelData.name : ""
                         shortcut: row.modelData.shortcut !== undefined ? row.modelData.shortcut : ""
@@ -361,13 +463,7 @@ FocusScope {
                         hasSubmenu: MenuNav.hasSubmenu(row.modelData)
                         checkColumn: root.checkColumns[row.index] === true
                         highlighted: root.currentIndex === row.index
-                        onHovered: {
-                            root.currentIndex = row.index;
-                            if (hasSubmenu)
-                                root.openSubmenuAt(row.index, false, false);
-                            else if (root.openIndex !== -1)
-                                root.openIndex = -1;
-                        }
+                        onHovered: root.hoverRow(row.index, root.mapFromItem(menuItem, menuItem.pointer.x, menuItem.pointer.y))
                         onClicked: root.activateIndex(row.index)
                     }
                 }
@@ -423,6 +519,10 @@ FocusScope {
 
         function onCloseRequested(): void {
             root.closeSubmenu();
+        }
+
+        function onPointerArrived(): void {
+            root.endAim();
         }
     }
 

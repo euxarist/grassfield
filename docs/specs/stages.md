@@ -695,6 +695,8 @@ identifiers), `tests/unit/tst_stages.qml` (the wire: verb, state, fetch), `tests
   blur, the keyboard mode's Exclusive hand-over and the deferred focus after it, the slide with the thumbnails, captures at
   1x and 1.25 in light and dark. Verified offscreen: `tst_plateaus` (geometry, requests, keys, the tier component, the words).
 
+**Components (UI audit of 2026-12-12, K11).** A tier under the pointer shows the hover ink over it (at once, a fade out in motion.fast); the keyboard's tier wears the one selection ring outside it (it was the hover drawn as a focus ring); a drop target the drop ring.
+
 ## Plugin answers to the shell's work items (2026-10-23, plugin 0.13.0-audit)
 
 The shell agent's "Shell side" section (branch of the strip) lists three plugin work items; answers, with unit tests in

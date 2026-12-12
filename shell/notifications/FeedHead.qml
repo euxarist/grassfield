@@ -85,69 +85,33 @@ Item {
             onToggled: value => root.calmToggled(value)
         }
 
+        // Clear All: the head's tinted badge with the shared compact icon button on it, round, the one close symbol (UI audit of
+        // 2026-12-12, K3 and K14). It acts only while shown, by key or by assistive technology too (ToolButton.activate).
         Item {
-            id: clearAll
-            objectName: "clearAllButton"
-
+            id: clearAllBadge
             anchors.verticalCenter: parent.verticalCenter
             visible: root.clearShown
             width: Tokens.notificationTitleCloseSize
             height: width
-            activeFocusOnTab: true
-            Accessible.role: Accessible.Button
-            Accessible.name: qsTr("Clear All")
-            Accessible.focusable: true
-            Accessible.onPressAction: if (root.clearShown)
-                root.clearAllRequested()
-            Keys.onPressed: event => {
-                if (ActivationKeys.activation(event.key)) {
-                    if (root.clearShown)
-                        root.clearAllRequested();
-                    event.accepted = true;
-                }
-            }
-
-            FocusGuard {}
-
-            KeyFocus {
-                id: clearAllFocus
-            }
-
-            FocusRing {
-                shapeRadius: width / 2
-                visible: clearAllFocus.active
-            }
 
             Rectangle {
                 anchors.fill: parent
                 radius: width / 2
-                color: Appearance.withAlpha(Appearance.colors.materialTint, Appearance.fixedMistAlpha(Tokens.notificationCloseTintOpacity))
+                color: Appearance.withAlpha(Appearance.mistTintOn(Screen.name, Appearance.dark), Appearance.fixedMistAlpha(Tokens.notificationCloseTintOpacity))
                 // One device pixel at every scale.
-                border.width: 1 / Math.max(1, Screen.devicePixelRatio)
+                border.width: PixelGrid.hairline(PixelGrid.ratio(Window.window, Screen.devicePixelRatio))
                 border.color: Appearance.withAlpha(Appearance.colors.materialBorder, Tokens.materialBorderOpacity * Tokens.notificationCloseBorderScale)
             }
 
-            // Pressed: the shared pressed fill over the disk.
-            Rectangle {
+            ToolButton {
+                id: clearAll
+                objectName: "clearAllButton"
                 anchors.fill: parent
-                radius: width / 2
-                color: Appearance.withAlpha(Appearance.colors.hover, Tokens.controlPressedOpacity)
-                visible: clearAllArea.pressed
-            }
-
-            CloseGlyph {
-
-                anchors.centerIn: parent
-
-            }
-
-            MouseArea {
-                id: clearAllArea
-                anchors.centerIn: parent
-                // The click target reaches density.minHit around the symbol (R-5.4.3).
-                width: Math.max(parent.width, Tokens.densityMinHit)
-                height: Math.max(parent.height, Tokens.densityMinHit)
-                cursorShape: Qt.ArrowCursor
+                compact: true
+                capsule: true
+                dimsWithWindow: false
+                iconName: "close-glyph"
+                accessibleName: qsTr("Clear All")
                 onClicked: root.clearAllRequested()
             }
         }

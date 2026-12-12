@@ -59,7 +59,7 @@ def ring_tokens(data):
         if path in ROOT_TOKENS:
             return True
         leaf = leaves.get(path)
-        if not leaf or "ref" not in leaf or "minus" in leaf or "times" in leaf or path in seen:
+        if not leaf or "ref" not in leaf or "minus" in leaf or "plus" in leaf or "times" in leaf or path in seen:
             return False
         return ends_at_ring(leaf["ref"], seen + (path,))
 

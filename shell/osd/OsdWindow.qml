@@ -59,7 +59,8 @@ Variants {
         // qmllint disable missing-type
         // Empty input region: clicks go through.
         mask: Region {}
-        BackgroundEffect.blurRegion: Appearance.effectiveTransparency > 0 && win.visible && win.showing ? blur : null
+        // The blur from the middle of the card's fade, in and out (owner decision Q-47; UI audit of 2026-12-12, C3): it no longer outlives the card's fade out.
+        BackgroundEffect.blurRegion: Appearance.effectiveTransparency > 0 && win.visible && Appearance.blurShown(card.opacity) ? blur : null
         // qmllint enable missing-type
 
         Region {
@@ -104,6 +105,7 @@ Variants {
                 height: Tokens.osdRowHeight
 
                 Icon {
+                    followsText: false
                     id: glyph
                     anchors.verticalCenter: parent.verticalCenter
                     size: Tokens.osdIconSize

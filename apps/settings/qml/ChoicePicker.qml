@@ -84,7 +84,7 @@ FocusScope {
             text: modelData.text
             font.family: Appearance.fontFamily
             font.pixelSize: Tokens.settingsCaptionDetailSize
-            font.weight: Tokens.typographyMenuBoldWeight
+            font.weight: Tokens.typographyTitleWeight
             onImplicitWidthChanged: root.measureCaptions()
         }
     }
@@ -177,13 +177,15 @@ FocusScope {
                 width: root.captionWidth
                 horizontalAlignment: Text.AlignHCenter
                 wrapMode: Text.WordWrap
+                lineHeightMode: Text.FixedHeight
+                lineHeight: Tokens.typographyCalloutLineHeight
                 x: Math.round((root.pictureWidth - width) / 2)
                 y: root.pictureHeight + root.captionBaseline - baselineOffset
                 text: cell.modelData.text
                 color: cell.selected ? Appearance.colors.text : Appearance.windowSecondary
                 font.family: Appearance.fontFamily
                 font.pixelSize: Tokens.settingsCaptionDetailSize
-                font.weight: cell.selected ? Tokens.typographyMenuBoldWeight : Tokens.typographyMenuWeight
+                font.weight: cell.selected ? Tokens.typographyTitleWeight : Tokens.typographyMenuWeight
             }
 
             MouseArea {

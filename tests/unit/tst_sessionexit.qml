@@ -1,6 +1,7 @@
 import QtQuick
 import QtTest
 import Grassfield.Ui
+import "../../ui/Grassfield/Ui/Artwork.js" as Artwork
 
 // ADR-0040 step 7, the exit cover (ID-10): its tokens hold together, its ground is the compositor's background colour (ID-2:
 // what shows once the shell itself has stopped is the same colour), the compositor adds no fade of its own and no blur, and its
@@ -25,6 +26,35 @@ TestCase {
         const m = /^\s*background_color = "rgba\(([0-9a-fA-F]{6})ff\)",/m.exec(source("config/hypr/grassfield/looknfeel.lua"));
         verify(m !== null, "looknfeel.lua sets an opaque background_color");
         compare(("#" + m[1]).toUpperCase(), Tokens.sessionGround.toUpperCase());
+    }
+
+    // Session continuity (finish plan J6; ADR-0040 P-1 one ground, ADR-0042, ADR-0071): every stage before a wallpaper is known
+    // starts on the same ground, session.ground, never on black: the boot screen (Plymouth's two colours and the theme's
+    // generated values), the login screen's compositor and its windows, the default artwork they draw (the dark Grassfield
+    // evening, whose ground it is), the session's compositor (above) and the lock's fallback. Only this test reads the greeter's
+    // and the lock's files; it changes none of them (R12).
+    function test_everyStageStartsOnTheGround() {
+        const ground = Tokens.sessionGround.toUpperCase();
+        const plymouth = source("packaging/plymouth/grassfield.plymouth");
+        for (const key of ["BackgroundStartColor", "BackgroundEndColor"]) {
+            const m = new RegExp("^" + key + "=0x([0-9a-fA-F]{6})$", "m").exec(plymouth);
+            verify(m !== null, key);
+            compare(("#" + m[1]).toUpperCase(), ground, "the boot screen's " + key);
+        }
+        compare(/^plymouth_ground='(#[0-9A-Fa-f]{6})'$/m.exec(source("packaging/plymouth/tokens.sh"))[1].toUpperCase(), ground, "the boot theme's images");
+        const greeterLua = /^\s*background_color = "rgba\(([0-9a-fA-F]{6})ff\)",/m.exec(source("packaging/greetd/greeter.lua"));
+        verify(greeterLua !== null, "the login screen's compositor sets an opaque background_color");
+        compare(("#" + greeterLua[1]).toUpperCase(), ground, "the login screen's compositor");
+        const greeter = source("packaging/greetd/ui/GreeterScreen.qml");
+        verify(/^    color: Tokens\.sessionGround$/m.test(greeter), "the login screen's windows");
+        verify(/GrassfieldArtwork \{\s*anchors\.fill: parent\s*\}/.test(greeter), "the login screen draws the default artwork");
+        compare(Artwork.palette(Tokens, "grassfield", Artwork.DEFAULT_VARIANT).ground, ground, "whose ground is the session's");
+        const lock = source("shell/security/lock/Lock.qml");
+        verify(/return root\.stills \? root\.stills\.ground : Tokens\.sessionGround;/.test(lock), "the lock's fallback");
+        // A lock surface whose screen is not known yet shows that ground too, never black (finish plan J6).
+        verify(/WlSessionLockSurface \{\s*id: surface\s*(\/\/[^\n]*\s*)*color: root\.groundOf\(""\)$/m.test(lock), "the lock surface before its screen is known");
+        verify(!/WlSessionLockSurface \{[^}]*colorDark\.shadow/.test(lock), "no shadow colour on the lock surface");
+        verify(/: Tokens\.sessionGround$/m.test(source("shell/security/lock/LockWallpaper.qml")), "the lock's backdrop fallback");
     }
 
     function test_theTimesHoldTogether() {

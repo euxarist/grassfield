@@ -7,9 +7,13 @@ import QtQuick.Window
 // floating corner (radius.popover, section 6.1), with an optional tail of popover.tailWidth x popover.tailHeight on one edge
 // pointing at what opened it. Its content goes inside, at the popover's size; the host sizes it.
 // The tail (`tailEdge` "top", "bottom", "left" or "right"; "none" by default) points at `tailAt`, a position along that edge in
-// the popover's coordinates, kept clear of the corners so it never reaches the curve. It is filled with the body's own Mist
-// fill and overlaps the body by one device pixel, the rim it has to cover (more doubled the tint: the Dock menu's tail, UI
-// audit 2026-11-05). The blur is the host window's: it adds `tail` to its blur region beside the body (`radius`).
+// the popover's coordinates, kept clear of the corners so it never reaches the curve. With a tail, the body and the tail are ONE
+// shape (`outline`): one path filled once with the body's Mist tint and edged once with its matt edge, so no row is tinted twice
+// where the two meet and the edge runs on round the tail (UI audit of 2026-12-12, P11: a tail laid over the body by one device
+// pixel tinted that row twice). The Material then keeps the shadow, the grain and, unless the tail is on top, the dew rim; with
+// a tail on top the rim follows the outline's top, round the tail. Without a tail the Material draws everything as before.
+// The tail's box (`tail`) is on the device grid (PixelGrid, ADR-0073), its size whole device pixels; the blur is the host
+// window's: it adds `tail` to its blur region beside the body (`radius`).
 Item {
     id: root
 
@@ -20,15 +24,63 @@ Item {
 
     // The body's corner, for the host's blur region.
     readonly property real radius: Tokens.radiusPopover
-    // The body (a Material) and the tail, for the host's blur region and for tests.
+    // The body (a Material), the tail's box and the one shape, for the host's blur region and for tests.
     readonly property alias body: body
     readonly property alias tail: tail
+    readonly property alias outline: outline
+    readonly property bool hasTail: root.tailEdge === "top" || root.tailEdge === "bottom" || root.tailAcross
     // The tip clamped clear of the corners on both sides.
     readonly property bool tailAcross: root.tailEdge === "left" || root.tailEdge === "right"
     readonly property real edgeLength: root.tailAcross ? root.height : root.width
-    readonly property real tailTip: Math.max(root.radius + Tokens.popoverTailWidth / 2,
-                                             Math.min(root.edgeLength - root.radius - Tokens.popoverTailWidth / 2, root.tailAt))
-    readonly property real seam: 1 / Math.max(1, Screen.devicePixelRatio)
+    // The window's device pixels per logical pixel (PixelGrid, ADR-0073).
+    property real pixelRatio: PixelGrid.ratio(Window.window, Screen.devicePixelRatio)
+    readonly property real seam: PixelGrid.hairline(root.pixelRatio)
+    // The tail's size in whole device pixels (19 x 13 is 23.75 x 16.25 at 1.25): its tip and its base ends land on pixel edges.
+    readonly property real tailWidth: PixelGrid.snap(Tokens.popoverTailWidth, root.pixelRatio)
+    readonly property real tailHeight: PixelGrid.snap(Tokens.popoverTailHeight, root.pixelRatio)
+    readonly property real tailTip: Math.max(root.radius + root.tailWidth / 2,
+                                             Math.min(root.edgeLength - root.radius - root.tailWidth / 2, root.tailAt))
+    // Where the tail's base starts along its edge, on the device grid and still clear of both corners.
+    readonly property real tailStart: Math.max(PixelGrid.snapUp(root.radius, root.pixelRatio),
+                                               Math.min(PixelGrid.snapDown(root.edgeLength - root.radius - root.tailWidth, root.pixelRatio),
+                                                        PixelGrid.snap(root.tailTip - root.tailWidth / 2, root.pixelRatio)))
+
+    // The outline of the body and its tail as an SVG path, `inset` logical pixels inside the shape (0: the shape itself, filled;
+    // half a stroke: the centre line of a stroke that lies wholly inside, as the Material's edge does). `topOnly`: the part along
+    // the top edge only, from the end of the left corner's curve to the end of the right one (the dew rim). Built in a frame
+    // where the tail stands on top (u along the tail's edge, v across), then turned onto the real edge.
+    function outlinePath(inset: real, topOnly: bool): string {
+        const W = root.width, H = root.height;
+        if (W <= 0 || H <= 0)
+            return "";
+        const edge = root.tailEdge;
+        const L = root.tailAcross ? H : W;
+        const D = root.tailAcross ? W : H;
+        const d = inset;
+        const r = Math.max(0, Math.min(root.radius, L / 2, D / 2));
+        const ri = Math.max(0, r - d);
+        const map = (u, v) => edge === "bottom" ? [u, H - v] : edge === "left" ? [v, u] : edge === "right" ? [W - v, u] : [u, v];
+        // The frame's turn keeps or reverses the path's direction: a corner's sweep follows.
+        const sweep = edge === "bottom" || edge === "left" ? 0 : 1;
+        const pt = (u, v) => {
+            const p = map(u, v);
+            return p[0] + " " + p[1];
+        };
+        const arc = (u, v) => " A " + ri + " " + ri + " 0 0 " + sweep + " " + pt(u, v);
+        let s = topOnly ? "M " + pt(d, r) + arc(r, d) : "M " + pt(r, d);
+        if (root.hasTail) {
+            // The tail's sides moved `d` inwards, met with the top edge moved `d` down (a = half the base, h = the depth).
+            const a = root.tailWidth / 2, h = root.tailHeight, tx = root.tailStart + a;
+            const len = Math.sqrt(a * a + h * h);
+            const along = (d * len - a * d) / h;
+            s += " L " + pt(tx - a + along, d) + " L " + pt(tx, -h + d * len / a) + " L " + pt(tx + a - along, d);
+        }
+        s += " L " + pt(L - r, d) + arc(L - d, r);
+        if (topOnly)
+            return s;
+        s += " L " + pt(L - d, D - r) + arc(L - r, D - d) + " L " + pt(r, D - d) + arc(d, D - r) + " L " + pt(d, r) + arc(r, d) + " Z";
+        return s;
+    }
 
     default property alias content: contentLayer.data
 
@@ -39,38 +91,68 @@ Item {
         mistClass: "panel"
         elevation: "menu"
         radius: root.radius
+        // With a tail the one shape fills and edges the body (and rims it when the tail is on top).
+        fillEnabled: !root.hasTail
+        borderEnabled: !root.hasTail
+        highlightEnabled: root.tailEdge !== "top"
     }
 
-    // The tail: a triangle on the chosen edge, its base along the edge, its tip outwards.
-    Shape {
+    // The tail's box: where the tail stands outside the body (and the one device pixel of the body under its base), on the device
+    // grid, for the host's blur region. It draws nothing: the outline does.
+    Item {
         id: tail
         objectName: "popoverTail"
-        readonly property real depth: Tokens.popoverTailHeight + root.seam
-        visible: root.tailEdge === "top" || root.tailEdge === "bottom" || root.tailAcross
-        x: root.tailEdge === "left" ? -Tokens.popoverTailHeight : root.tailEdge === "right" ? root.width - root.seam : root.tailTip - Tokens.popoverTailWidth / 2
-        y: root.tailEdge === "top" ? -Tokens.popoverTailHeight : root.tailEdge === "bottom" ? root.height - root.seam : root.tailTip - Tokens.popoverTailWidth / 2
-        width: root.tailAcross ? tail.depth : Tokens.popoverTailWidth
-        height: root.tailAcross ? Tokens.popoverTailWidth : tail.depth
+        readonly property real depth: root.tailHeight + root.seam
+        visible: root.hasTail
+        x: root.tailEdge === "left" ? -root.tailHeight : root.tailEdge === "right" ? root.width - root.seam : root.tailStart
+        y: root.tailEdge === "top" ? -root.tailHeight : root.tailEdge === "bottom" ? root.height - root.seam : root.tailStart
+        width: root.tailAcross ? tail.depth : root.tailWidth
+        height: root.tailAcross ? root.tailWidth : tail.depth
+    }
+
+    // The body and the tail in one shape: one fill, one matt edge (one device pixel inside the outline), and the dew rim round the
+    // top when the tail is there.
+    Shape {
+        id: outline
+        objectName: "popoverOutline"
+        anchors.fill: parent
+        visible: root.hasTail && body.surfaceVisible
         preferredRendererType: Shape.CurveRenderer
         Accessible.ignored: true
 
         ShapePath {
-            strokeWidth: 0
+            id: fillPath
+            objectName: "popoverFill"
+            strokeWidth: -1
+            strokeColor: "transparent"
             fillColor: body.fillColor
-            // The base's two ends on the body's side, then the tip.
-            startX: root.tailEdge === "left" ? tail.width : 0
-            startY: root.tailEdge === "top" ? tail.height : 0
-            PathLine {
-                x: root.tailAcross ? (root.tailEdge === "left" ? tail.width : 0) : tail.width
-                y: root.tailAcross ? tail.height : (root.tailEdge === "top" ? tail.height : 0)
+            PathSvg {
+                path: root.hasTail ? root.outlinePath(0, false) : ""
             }
-            PathLine {
-                x: root.tailEdge === "left" ? 0 : root.tailEdge === "right" ? tail.width : tail.width / 2
-                y: root.tailEdge === "top" ? 0 : root.tailEdge === "bottom" ? tail.height : tail.height / 2
+        }
+
+        ShapePath {
+            id: edgePath
+            objectName: "popoverEdge"
+            strokeWidth: root.seam
+            strokeColor: Appearance.withAlpha(body.mistEdgeColor, body.mistEdgeOpacity)
+            fillColor: "transparent"
+            joinStyle: ShapePath.MiterJoin
+            PathSvg {
+                path: root.hasTail ? root.outlinePath(root.seam / 2, false) : ""
             }
-            PathLine {
-                x: root.tailEdge === "left" ? tail.width : 0
-                y: root.tailEdge === "top" ? tail.height : 0
+        }
+
+        ShapePath {
+            id: rimPath
+            objectName: "popoverRim"
+            strokeWidth: root.tailEdge === "top" ? root.seam : -1
+            strokeColor: Appearance.withAlpha(Appearance.colors.materialHighlight, body.mistRimOpacity)
+            fillColor: "transparent"
+            joinStyle: ShapePath.MiterJoin
+            capStyle: ShapePath.FlatCap
+            PathSvg {
+                path: root.tailEdge === "top" ? root.outlinePath(root.seam / 2, true) : ""
             }
         }
     }

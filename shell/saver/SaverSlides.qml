@@ -19,7 +19,7 @@ Scope {
     // Prepared files the cache pruning must keep besides the wallpapers' and this display's slide (the other displays').
     property var keepAlso: []
 
-    readonly property real scale: screenInfo && screenInfo.devicePixelRatio > 0 ? screenInfo.devicePixelRatio : 1
+    readonly property real scale: screenInfo && screenInfo.devicePixelRatio > 0 ? screenInfo.devicePixelRatio : 1 // pixel-ok: the saver's slides are decoded for the whole output; oversampling at the whole-number ratio is the safe side
     readonly property int pixelWidth: Math.max(1, Math.round((screenInfo ? screenInfo.width : 0) * scale))
     readonly property int pixelHeight: Math.max(1, Math.round((screenInfo ? screenInfo.height : 0) * scale))
 

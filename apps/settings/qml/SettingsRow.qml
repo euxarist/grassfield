@@ -23,6 +23,9 @@ import Grassfield.Ui
 T.AbstractButton {
     id: root
 
+
+    // The window's device pixels per logical pixel (PixelGrid, ADR-0073).
+    property real pixelRatio: PixelGrid.ratio(Window.window, Screen.devicePixelRatio)
     property string title: ""
     property string subtitle: ""
     // Read-only value shown before the controls (About, Keyboard), or before the chevron of a navigation row.
@@ -75,16 +78,16 @@ T.AbstractButton {
 
     readonly property bool interactive: root.navigation || root.activatable
     // The separator above every row but the first takes its pixel.
-    readonly property int separator: root.Positioner.index > 0 ? Tokens.appsBorderWidth : 0
+    readonly property real separator: root.Positioner.index > 0 ? PixelGrid.stroke(Tokens.appsBorderWidth, root.pixelRatio) : 0
     readonly property bool hasSymbol: root.symbol !== ""
     // A picture (an app's icon, a printer) makes the row the tall step; a leading mark no wider than a symbol (Wi-Fi's check) does not.
     readonly property bool hasPicture: root.useAppIcon || root.leadingWidth > Tokens.settingsRowSymbolSize
     // The leading column: the check box, then the symbol or the picture.
     readonly property real leadWidth: (root.check ? checkBox.width : 0) + (root.check && (root.hasSymbol || root.hasPicture) ? Tokens.spacingSm : 0)
-        + (root.hasPicture ? Math.max(root.leadingWidth, root.useAppIcon ? Tokens.settingsRowPictureSize : 0) : root.hasSymbol ? Tokens.settingsRowSymbolSize : 0)
+        + (root.hasPicture ? Math.max(root.leadingWidth, root.useAppIcon ? Tokens.settingsRowPictureSize : 0) : root.hasSymbol ? Appearance.symbolSize(Tokens.settingsRowSymbolSize) : 0)
     readonly property real labelX: Tokens.settingsRowInset + (root.leadWidth > 0 ? root.leadWidth + Tokens.spacingMd : 0)
     // The trailing column: the chevron, the count and the value, then the controls before them.
-    readonly property real trailEnd: root.width - (root.navigation ? Tokens.settingsNavChevronInset + Tokens.settingsNavChevronSize + Tokens.settingsNavValueGap : Tokens.settingsRowInset)
+    readonly property real trailEnd: root.width - (root.navigation ? Tokens.settingsNavChevronInset + Appearance.symbolSize(Tokens.settingsNavChevronSize) + Tokens.settingsNavValueGap : Tokens.settingsRowInset)
     readonly property real badgeWidth: countBadge.visible ? countBadge.width + Tokens.settingsNavValueGap : 0
     readonly property bool hasControls: slot.visibleChildren.length > 0
     readonly property real valueNatural: root.valueText !== "" ? Math.ceil(valueMetrics.advanceWidth) : 0
@@ -104,7 +107,7 @@ T.AbstractButton {
     readonly property real minHeight: root.subtitle !== "" || root.hasPicture ? Tokens.settingsRowHeightTall : Tokens.settingsRowHeight
     readonly property real labelsHeight: Math.max(labels.implicitHeight, root.leadWidth > 0 ? leadHeight : 0)
     readonly property real leadHeight: Math.max(root.check ? checkBox.height : 0, root.leadingWidth > 0 ? leadSlot.childrenRect.height : 0,
-        root.useAppIcon ? Tokens.settingsRowPictureSize : root.hasSymbol ? Tokens.settingsRowSymbolSize : 0)
+        root.useAppIcon ? Tokens.settingsRowPictureSize : root.hasSymbol ? Appearance.symbolSize(Tokens.settingsRowSymbolSize) : 0)
     // The text keeps spacing.sm above and below; a control (a 24 px button, a check box) keeps what a one-line row leaves it, so a
     // row with a push button is a one-line row's height (UI audit 2026-11-05 U19).
     readonly property real controlPad: Math.max(0, Math.min(Tokens.spacingSm, (Tokens.settingsRowHeight - Tokens.controlButtonHeight) / 2))
@@ -116,11 +119,12 @@ T.AbstractButton {
     text: root.title
     width: parent ? parent.width : implicitWidth
     implicitWidth: Tokens.settingsContentMaxWidth
-    implicitHeight: root.separator + Math.max(root.minHeight, Math.ceil(root.bodyHeight))
+    // Whole device pixels (settings.rowHeight 38 is 47.5 at 1.25), so a group's rows stack on the grid (PixelGrid, P9).
+    implicitHeight: root.separator + PixelGrid.snapUp(Math.max(root.minHeight, Math.ceil(root.bodyHeight)), root.pixelRatio)
     focusPolicy: root.interactive ? Qt.StrongFocus : Qt.NoFocus
     hoverEnabled: root.interactive
     padding: 0
-    Accessible.role: root.interactive ? Accessible.Button : root.valueText !== "" ? Accessible.StaticText : Accessible.Grouping
+    Accessible.role: root.interactive ? Accessible.Button : root.valueText !== "" ? Accessible.StaticText : Accessible.Grouping  // button-ok: a row that opens a pane (the one row anatomy)
     Accessible.name: {
         const detail = root.badge > 0 ? countBadge.spoken : root.accessibleDetail !== "" ? root.accessibleDetail : root.valueText;
         if (detail === "")
@@ -149,18 +153,19 @@ T.AbstractButton {
             visible: root.separator > 0 && !root.selected
             x: Tokens.settingsRowInset
             width: parent.width - 2 * Tokens.settingsRowInset
-            height: Tokens.appsBorderWidth
+            height: PixelGrid.stroke(Tokens.appsBorderWidth, root.pixelRatio)
             color: Appearance.withAlpha(Appearance.colors.separator, Appearance.separatorOpacity)
         }
 
         // Selected (a list the window acts on) or held down (an interactive row): a plate inside the group's edge.
         Rectangle {
             anchors.fill: parent
-            anchors.topMargin: root.separator + Tokens.spacingXs / 2
-            anchors.leftMargin: Tokens.spacingXs / 2
-            anchors.rightMargin: Tokens.spacingXs / 2
-            anchors.bottomMargin: Tokens.spacingXs / 2
-            radius: Tokens.radiusHighlight
+            anchors.topMargin: root.separator + Tokens.settingsRowPlateInset
+            anchors.leftMargin: Tokens.settingsRowPlateInset
+            anchors.rightMargin: Tokens.settingsRowPlateInset
+            anchors.bottomMargin: Tokens.settingsRowPlateInset
+            // Concentric with the group's corner (K15).
+            radius: Tokens.settingsRowPlateRadius
             visible: root.selected || (root.interactive && root.down)
             color: root.selected ? Appearance.colors.selection : Appearance.withAlpha(Appearance.colors.hover, Tokens.controlPressedOpacity)
         }
@@ -203,7 +208,7 @@ T.AbstractButton {
             id: symbolIcon
             objectName: "rowSymbol"
             visible: root.hasSymbol && !root.hasPicture
-            x: root.labelX - Tokens.spacingMd - Tokens.settingsRowSymbolSize + (Tokens.settingsRowSymbolSize - width) / 2
+            x: root.labelX - Tokens.spacingMd - Appearance.symbolSize(Tokens.settingsRowSymbolSize) + (Appearance.symbolSize(Tokens.settingsRowSymbolSize) - width) / 2
             y: Math.round(parent.leadMiddle - height / 2)
             name: root.symbol
             size: Tokens.settingsRowSymbolSize
@@ -246,6 +251,8 @@ T.AbstractButton {
                 text: root.title
                 visible: root.title !== ""
                 wrapMode: Text.Wrap
+                lineHeightMode: Text.FixedHeight
+                lineHeight: Tokens.typographyBodyLineHeight
                 maximumLineCount: 2
                 color: root.selected ? Appearance.colors.selectionText : Appearance.colors.text
                 font.family: Appearance.fontFamily
@@ -274,6 +281,8 @@ T.AbstractButton {
                     width: parent.width - (root.hasDot ? Tokens.settingsRowDotSize + parent.spacing : 0)
                     text: root.subtitle
                     wrapMode: Text.Wrap
+                    lineHeightMode: Text.FixedHeight
+                    lineHeight: Tokens.typographyCaptionLineHeight
                     color: root.selected ? Appearance.colors.selectionText : Appearance.windowSecondary
                     font.family: Appearance.fontFamily
                     font.pixelSize: Tokens.typographyCaptionSize

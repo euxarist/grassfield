@@ -10,7 +10,10 @@ Window {
     id: root
     // A rule or frame: one point (apps.borderWidth, ADR-0039 D5) in whole device pixels, 1 px at 1.25 where 1 pt drew a soft
     // 1.25 px (UI audit 2026-11-05 U37); 1 px at 1x and 2 px at 2x as before.
-    readonly property real hairline: Math.max(1, Math.round(Tokens.appsBorderWidth * Screen.devicePixelRatio)) / Math.max(1, Screen.devicePixelRatio)
+    // The window's device pixels per logical pixel, and the app border as whole device pixels (PixelGrid, ADR-0073; the screen's
+    // ratio is 2 on a 1.25 output, UI audit of 2026-12-12, C2).
+    property real pixelRatio: PixelGrid.ratio(root, Screen.devicePixelRatio)
+    readonly property real hairline: PixelGrid.stroke(Tokens.appsBorderWidth, pixelRatio)
 
     // The app's backend and this window's inspection (src/inspection.h).
     required property var app
@@ -114,6 +117,8 @@ Window {
             horizontalAlignment: Text.AlignRight
             textFormat: Text.PlainText
             wrapMode: Text.Wrap // a narrow window: the label on two lines rather than cut
+            lineHeightMode: Text.FixedHeight
+            lineHeight: Tokens.typographyBodyLineHeight
             text: pair.label
             color: Appearance.windowSecondary
             font.family: Appearance.fontFamily
@@ -126,6 +131,8 @@ Window {
             width: pair.width - x
             textFormat: Text.PlainText
             wrapMode: Text.WrapAtWordBoundaryOrAnywhere
+            lineHeightMode: Text.FixedHeight
+            lineHeight: Tokens.typographyBodyLineHeight
             text: pair.value
             color: Appearance.colors.text
             font.family: Appearance.fontFamily
@@ -154,6 +161,8 @@ Window {
                 horizontalAlignment: Text.AlignRight
                 textFormat: Text.PlainText
                 wrapMode: Text.Wrap
+                lineHeightMode: Text.FixedHeight
+                lineHeight: Tokens.typographyBodyLineHeight
                 text: root.headerLabels[0]
                 color: Appearance.windowSecondary
                 font.family: Appearance.fontFamily
@@ -243,6 +252,8 @@ Window {
                 height: visible ? implicitHeight + Tokens.spacingSm : 0
                 textFormat: Text.PlainText
                 wrapMode: Text.Wrap
+                lineHeightMode: Text.FixedHeight
+                lineHeight: Tokens.typographyBodyLineHeight
                 text: root.inspection.filesNote
                 color: Appearance.windowSecondary
                 font.family: Appearance.fontFamily
@@ -291,6 +302,8 @@ Window {
                             width: parent.width - x
                             textFormat: Text.PlainText
                             wrapMode: Text.WrapAtWordBoundaryOrAnywhere
+                            lineHeightMode: Text.FixedHeight
+                            lineHeight: Tokens.typographyBodyLineHeight
                             text: line.modelData.text
                             color: Appearance.colors.text
                             font.family: Appearance.fontFamily

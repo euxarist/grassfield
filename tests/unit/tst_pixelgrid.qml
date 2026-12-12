@@ -2,17 +2,25 @@ import QtQuick
 import QtTest
 import Grassfield.Ui
 
-// The shared controls draw their edges on whole pixels at scale 1 (ADR-0024, docs/audits/ui-finesse-2026-10-25.md F5): a
-// rectangle, image or effect whose scene position or size has a fraction is drawn as a soft half-tone column or row on a
-// 1x screen. Laid out as hosts lay them out (rows of text-sized controls, a menu with right-aligned shortcuts, the window
-// lights). Text is not checked (its glyphs are placed at fractional positions by design), nor a slider's value-dependent fill
-// and knob.
+// The shared controls draw their edges on whole DEVICE pixels at every scale (ADR-0024, ADR-0073; docs/audits/ui-finesse-2026-10-25.md
+// F5; UI audit of 2026-12-12, C2 and P): a rectangle, image, effect, shader or shape whose position or size in device pixels has a
+// fraction is drawn as a soft half-tone column or row. scripts/dev/test.sh runs this file at QT_SCALE_FACTOR 1, 1.25 and 2 (the
+// owner asked for 200 % on 12 December); the ratio is the window's (PixelGrid.ratio). Laid out as hosts lay them out (rows of
+// text-sized controls, a menu with right-aligned shortcuts, the window lights), from origins on the device grid (multiples of 4
+// logical pixels are whole at 1, 1.25 and 2). Items at opacity 0 are checked too (they fade in where they stand). Shadows are not
+// (a blur has no edge). Text: Qt's scene graph puts glyph rows on device rows itself (measured 2026-12-12: a label at y 10 and at
+// y 10.4 draws the same rows, native and Qt rendering, at 1 and 1.25), so a text's own position is free; what blurs a text is a
+// layer that resamples it (the menu bar's shadowed labels, UI audit of 2026-12-12, P2): a Text under an enabled layer fails.
+// A slider's value-dependent fill and knob are not checked. The second half of the window holds the shared surfaces (UI audit of
+// 2026-12-12, P9): the Popover with its tail on top and on a side, an AlertFrame with its buttons, a Sheet open in a window's
+// content, and an app window's top (SidebarPanel, UnifiedToolbar over it and beside it with a ToolbarGroup and a SearchField, a
+// titlebar-style toolbar). What draws is found by what it is (a QML type built on a Rectangle reports its own name).
 TestCase {
     id: tc
 
     name: "PixelGrid"
-    width: 900
-    height: 560
+    width: 1300
+    height: 1120
     visible: true
     when: windowShown
 
@@ -41,9 +49,9 @@ TestCase {
         }
 
         Column {
-            x: 330
+            x: 332
             y: 24
-            spacing: 14
+            spacing: 16
 
             Row {
                 spacing: 12
@@ -75,44 +83,271 @@ TestCase {
             }
         }
 
+        // The horizon line (Q-53, docs/design-system.md section 12.22): a progress bar in its box, a bare line at a fraction of
+        // its length, a still wait under no motion, and pages as dashes.
+        Column {
+            x: 24
+            y: 400
+            spacing: 16
+
+            ProgressBar {
+                id: bar
+                width: 240
+                // A box whole at 1, 1.25 and 2, as a host lays it out (Files' copy window gives it 8).
+                height: 8
+                from: 0
+                to: 3
+                value: 1
+            }
+            HorizonProgress {
+                id: horizon
+                width: 236
+                value: 0.37
+            }
+            HorizonPager {
+                count: 3
+                current: 1
+            }
+        }
+
         Material {
+            id: mist
             x: 600
-            y: 330
+            y: 332
             width: 260
             height: 180
             radius: 26
             mistClass: "panel"
         }
+
+        // The shared surfaces (UI audit of 2026-12-12, P9), one scene each, as their hosts lay them out.
+        Item {
+            id: surfaces
+            y: 560
+            width: 1300
+            height: 560
+
+            // A popover with its tail on top (the menu bar's) and one with its tail on a side, the tip at a whole position that is
+            // not on the grid at 1.25 once the tail's half width is taken off.
+            Popover {
+                id: popTop
+                objectName: "popoverScene"
+                x: 24
+                y: 40
+                width: 240
+                height: 120
+                tailEdge: "top"
+                tailAt: 61
+
+                Text {
+                    x: Tokens.spacingLg
+                    y: Tokens.spacingLg
+                    text: "Now Playing"
+                }
+            }
+            Popover {
+                x: 40
+                y: 200
+                width: 220
+                height: 104
+                tailEdge: "left"
+                tailAt: 37
+            }
+
+            AlertFrame {
+                id: alertScene
+                objectName: "alertScene"
+                x: 300
+                y: 24
+                entrance: false
+
+                Text {
+                    width: parent.width
+                    textFormat: Text.PlainText
+                    font.bold: true
+                    text: "Move to the Bin?"
+                }
+                Text {
+                    width: parent.width
+                    textFormat: Text.PlainText
+                    wrapMode: Text.WordWrap
+                    text: "The item is moved to the Bin."
+                }
+
+                footer: AlertButtons {
+                    width: parent.width
+
+                    Button {
+                        text: "Cancel"
+                    }
+                    Button {
+                        primary: true
+                        text: "Move"
+                    }
+                }
+            }
+
+            // A sheet in a window's content (its own size, an odd width so its centred panel is not whole by chance).
+            Item {
+                x: 640
+                y: 24
+                width: 620
+                height: 300
+
+                Sheet {
+                    id: sheetScene
+                    title: "Rename"
+                    message: "Enter a new name for the item."
+                    withField: true
+                    confirmText: "Rename"
+                }
+            }
+
+            // An app window's top: the sidebar edge to edge, its toolbar over it, the content's toolbar beside it with leading
+            // items, a title and a search field.
+            Item {
+                id: windowScene
+                x: 24
+                y: 340
+                width: 900
+                height: 200
+
+                SidebarPanel {
+                    id: sidebarScene
+                    width: Tokens.filesSidebarWidth
+                    height: parent.height
+                }
+                UnifiedToolbar {
+                    width: sidebarScene.width
+                    edges: "left"
+                    showTitle: false
+                }
+                UnifiedToolbar {
+                    id: toolbarScene
+                    x: sidebarScene.width
+                    width: parent.width - sidebarScene.width
+                    edges: "right"
+                    title: "Documents"
+                    leading: [
+                        ToolbarGroup {
+                            ToolButton { capsule: true; iconName: "go-previous"; accessibleName: "Back" }
+                            ToolButton { capsule: true; iconName: "go-next"; accessibleName: "Forward" }
+                        }
+                    ]
+                    trailing: [
+                        SearchField { width: 180; toolbar: true }
+                    ]
+                }
+                UnifiedToolbar {
+                    y: 120
+                    width: 520
+                    style: "titlebar"
+                    title: "Show Card"
+                }
+            }
+        }
     }
 
+    // The window's ratio, as every component reads it.
+    readonly property real ratio: PixelGrid.ratio(scene.Window.window, Screen.devicePixelRatio)
+
     function frac(v) {
-        return Math.abs(v - Math.round(v)) > 0.01;
+        return !PixelGrid.onGrid(v, tc.ratio);
+    }
+
+    // What an item draws, by what it is rather than by its class name: a QML type built on a Rectangle (FieldFrame, RimmedCapsule)
+    // or a Shape (a glyph) reports its own name, so the name alone missed every one of them before the UI audit of 2026-12-12, P9.
+    function kind(item) {
+        const s = String(item);
+        if (s.indexOf("QQuickTextInput") === 0 || s.indexOf("QQuickTextEdit") === 0 || "cursorVisible" in item)
+            return "";
+        if ("border" in item && "gradient" in item && "radius" in item)
+            return "QQuickRectangle";
+        if ("fragmentShader" in item)
+            return "QQuickShaderEffect";
+        if ("blurEnabled" in item && "source" in item)
+            return "QQuickMultiEffect";
+        if ("preferredRendererType" in item)
+            return "QQuickShape";
+        if ("sourceSize" in item && "fillMode" in item && "paintedWidth" in item)
+            return "QQuickImage";
+        if ("textFormat" in item && "paintedWidth" in item && "elide" in item)
+            return "QQuickText";
+        return "";
     }
 
     function draws(item) {
-        const s = String(item);
-        if (s.indexOf("QQuickRectangle") === 0)
+        const k = kind(item);
+        if (k === "QQuickRectangle")
             return (item.color.a > 0.01) || (item.border.width > 0 && item.border.color.a > 0.01);
-        return s.indexOf("QQuickImage") === 0 || s.indexOf("QQuickMultiEffect") === 0;
+        return k !== "";
     }
 
-    function offGrid(item, out) {
-        if (!item.visible || item.opacity === 0 || String(item).indexOf("Slider") === 0)
+    function where(item, p) {
+        return String(item).split("(")[0] + " at " + p.x + "," + p.y + " size " + item.width + "x" + item.height + " in "
+            + String(item.parent).split("(")[0];
+    }
+
+    // A Rectangle that sets no border still reports Qt's default pen (1, opaque black), which it does not draw.
+    function isShadow(item) {
+        return String(item.objectName).toLowerCase().indexOf("shadow") >= 0 || String(item.parent).indexOf("QQuickRectangularShadow") === 0;
+    }
+
+    function offGrid(item, out, layered) {
+        if (!item.visible || String(item).indexOf("Slider") === 0 || isShadow(item))
             return;
+        const inLayer = layered || (item.layer !== undefined && item.layer.enabled);
         if (draws(item)) {
             const p = item.mapToItem(scene, 0, 0);
-            if (frac(p.x) || frac(p.y) || frac(item.width) || frac(item.height))
-                out.push(String(item).split("(")[0] + " at " + p.x + "," + p.y + " size " + item.width + "x" + item.height + " in " + String(item.parent).split("(")[0]);
+            if (kind(item) === "QQuickText") {
+                if (inLayer && item.text.length > 0)
+                    out.push("text '" + item.text + "' resampled by a layer in " + String(item.parent).split("(")[0]);
+            } else if (frac(p.x) || frac(p.y) || frac(item.width) || frac(item.height)) {
+                out.push(where(item, p) + (item.objectName ? " (" + item.objectName + ")" : ""));
+            } else if (kind(item) === "QQuickRectangle" && item.border.width > 0 && item.border.color.a > 0.01 && !(item.border.width === 1 && String(item.border.color) === "#000000") && frac(item.border.width)) {
+                out.push("border " + item.border.width + " of " + where(item, p) + (item.objectName ? " (" + item.objectName + ")" : ""));
+            }
         }
         for (let i = 0; i < item.children.length; i++)
-            offGrid(item.children[i], out);
+            offGrid(item.children[i], out, inLayer);
     }
 
     function test_sharedControlsDrawOnWholePixels() {
-        wait(50);
+        if (!sheetScene.visible)
+            sheetScene.open();
+        // The sheet's drop-in and the alert's entrance are over.
+        wait(Tokens.motionSlow + Tokens.motionPanel);
+        // A progress line glides to its value when it is made: measured once it rests.
+        for (const l of [bar.contentItem, horizon])
+            tryVerify(() => Math.abs(findChild(l, "horizonFill").width - l.fillWidth) < 1e-6, 1000, "the line rests at its value");
         const out = [];
-        offGrid(scene, out);
-        compare(out.length, 0, "drawn off the pixel grid: " + out.join("; "));
+        offGrid(scene, out, false);
+        compare(out.length, 0, "drawn off the device pixel grid at " + tc.ratio + ": " + out.join("; "));
+    }
+
+    // The shared surfaces' scenes are drawn when the walk runs (a scene that is hidden would pass by drawing nothing).
+    function test_theSurfaceScenesAreShown() {
+        if (!sheetScene.visible)
+            sheetScene.open();
+        verify(sheetScene.visible, "the sheet is open");
+        verify(popTop.outline.visible, "the popover's body and tail are one shape");
+        verify(alertScene.visible && alertScene.height > 0);
+        verify(sidebarScene.visible && toolbarScene.visible);
+        // A sheet's panel, an alert and a toolbar group: whole device pixels high.
+        verify(!frac(alertScene.height), "alert height " + alertScene.height);
+        verify(!frac(toolbarScene.height), "toolbar height " + toolbarScene.height);
+    }
+
+    // The ratio is the window's, and the scale this run asked for (QT_SCALE_FACTOR).
+    function test_theRatioIsTheWindows() {
+        verify(scene.Window.window !== null);
+        compare(tc.ratio, scene.Window.window.devicePixelRatio);
+        compare(menu.pixelRatio === undefined ? tc.ratio : menu.pixelRatio, tc.ratio);
+    }
+
+    // The Mist's edge and rim are one device pixel at every scale (C2: half a logical pixel at 1.25 before ADR-0073).
+    function test_theMistHairlineIsOneDevicePixel() {
+        compare(Math.round(mist.hairline * tc.ratio * 1000) / 1000, 1);
     }
 
     function test_menuWidthIsWhole() {

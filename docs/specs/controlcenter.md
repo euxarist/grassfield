@@ -84,6 +84,17 @@ the settings keys (`calm.on` since Q-42, `windows.stages`, `material.*`, `appear
   the exit; under Reduce Motion in place, faded in and out within motion.reducedMax), `tests/unit/tst_panelmotion.qml`,
   `tests/shell/panel_exit_wiring.sh`, `tests/shell/reduce_motion_wiring.sh`, `tests/unit/tst_motionroles.qml`,
   `tst_quicksettings.qml`.
+- **Heights glide** (UI audit of 2026-12-12, M6; design-system section 8, "Quick Settings resize"): one owner per change.
+  Opening or closing a detail swaps the panel's content; for `motion.normal` (`swapping`) the panel's height glides over
+  `motion.normal` on the standard curve, its content clipped to the gliding edge (the clip is on the content, never on the
+  Mist, whose shadow lies outside the shape). Inside a detail, the Wi-Fi and Bluetooth lists glide their own height when they
+  gain or lose rows (`glide`, off while the panel swaps) and the panel follows them frame by frame. The Mist is judged over the
+  height at rest (`restRect` from `panel.restHeight`), never once per frame of a glide; the panel's first layout as it comes in
+  is not animated. Under Reduce Motion every height is taken at once (no motion; nothing to fade).
+- **No re-sort under the pointer** (M6): while the pointer is over the Wi-Fi or the Bluetooth list, or the keyboard is in it,
+  its rows keep the order they are shown in (`Model.holdOrder`): a row still there keeps its place and takes its fresh values
+  (strength, connecting, battery), a row gone leaves, a new one comes last. The list takes the sorted order again (connected
+  first, then by strength or name) as soon as it is let go. Tests: `tst_ccmodel.qml` (`test_holdOrder*`, `test_heightsGlide`).
 - **Keyboard** (CC9): Tab follows the rows (the toggles are declared in row order). Up/Down move focus to the tile above or
   below and Left/Right to the control beside (spatial navigation, `Model.navTarget`), so walking the panel with Down never
   changes a value. A focused level changes with Left/Right (Home/End: ends) only; its Up/Down move focus
@@ -103,6 +114,8 @@ the settings keys (`calm.on` since Q-42, `windows.stages`, `material.*`, `appear
 - Sound: output and input device lists (PipeWire), default checked; an empty list says "No output devices" or "No input devices" (StateMessage); the last row, "Sound Settings…", opens that pane.
 - Dev guard (`GRASSFIELD_DEV=1`): Wi-Fi/Bluetooth/airplane toggles, connects, device switches and mute are not executed (logged as `dev guard: ... suppressed`, a "dev: not applied" line appears at the panel's foot); nothing ever changes the owner's audio (volume, mute, default output or input, volume keys), brightness, keyboard backlight or the Now Playing transport: every audio write goes through `Audio.backendWrite()`, which refuses before touching the backend (no exception path; `tests/shell/audio_dev_guard.sh`). A slider whose change is refused snaps back to the real value.
 - Known gaps: Bluetooth device lists are not exercised in the dev session guard keyboard backlight and Bluetooth device rows unverified on this hardware (no kbd LED, no paired devices).
+
+**Components (UI audit of 2026-12-12, K5).** The Wi-Fi password is the shared `PasswordField` (password echo, no prediction or learning by the input method, no copy; `control.fieldHeight`, the focus ring outside): Return joins (the field hands its text over once and empties itself), Escape empties it first, then gives up the network.
 
 ## Auto appearance (CC8, owner decision 2026-10-23)
 Appearance offers Light, Dark and Auto in Quick Settings (Appearance detail) and in Settings > Appearance; the same `appearance` key (`dark|light|auto`) in both. Auto is light by day and dark at night. Grassfield has no location service, so it uses a fixed local schedule, dark from 19:00 to 07:00 (tokens `autoAppearance.darkFromHour` 19 and `darkToHour` 7, local clock). The rule is one pure function (`ui/Grassfield/Ui/AutoAppearance.js`; C++ copy `apps/autoappearance.h` for Files and Preview, kept equal to the tokens by `tests/shell/auto_appearance_tokens.sh`). The shell, Settings, Files and Preview re-evaluate it every `autoAppearance.recheckInterval` (60 s) only while the setting is "auto", so every surface switches within a minute of the boundary. The Quick Settings Appearance tile's state shows Light, Dark or Auto; its glyph shows the appearance in effect. With Settings > Appearance > Terminal and Developer Apps > Match Appearance on, Omarchy's theme follows each of these switches too (`shell/services/TerminalTheme.qml`, after `autoAppearance.terminalSettleMs`; ADR-0045 OC-11, docs/specs/settings.md).

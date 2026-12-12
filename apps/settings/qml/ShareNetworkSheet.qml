@@ -122,7 +122,7 @@ Sheet {
                 color: Appearance.colors.text
                 font.family: Appearance.fontFamily
                 font.pixelSize: Tokens.typographyBodySize
-                font.weight: Tokens.typographyMenuBoldWeight
+                font.weight: Tokens.typographyTitleWeight
             }
 
             Text {
@@ -130,6 +130,8 @@ Sheet {
                 visible: !root.loading && root.code === null && root.error !== ""
                 width: parent.width
                 wrapMode: Text.Wrap
+                lineHeightMode: Text.FixedHeight
+                lineHeight: Tokens.typographyCaptionLineHeight
                 text: qsTr("The code cannot be made: %1").arg(root.error)
                 color: Appearance.colors.textSecondary
                 font.family: Appearance.fontFamily

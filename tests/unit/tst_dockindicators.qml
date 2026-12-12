@@ -33,8 +33,19 @@ TestCase {
     function test_theForm() {
         compare(Indicators.form("horizon"), "horizon");
         compare(Indicators.form("shelf"), "shelf");
-        for (const v of ["", "Shelf", "magnify", undefined, null, 3])
+        compare(Indicators.form("open"), "open");
+        for (const v of ["", "Shelf", "Open", "glass", "magnify", undefined, null, 3])
             compare(Indicators.form(v), "horizon", String(v));
+    }
+
+    // Q-58: open air draws nothing under the icons (no long line) and keeps the horizon line's veil; the shelf has neither.
+    function test_whatEachFormDraws() {
+        compare(Indicators.hasHorizonLine("horizon"), true);
+        compare(Indicators.hasHorizonLine("shelf"), false);
+        compare(Indicators.hasHorizonLine("open"), false);
+        compare(Indicators.hasVeil("horizon"), true);
+        compare(Indicators.hasVeil("open"), true);
+        compare(Indicators.hasVeil("shelf"), false);
     }
 
     // R-4.2.4: open, only minimized, launching, nothing.
@@ -155,11 +166,12 @@ TestCase {
         compare(Tokens.dockVeilRadius, 24);
     }
 
-    // R-4.2.1: the Mist shelf lifts the hovered icon 3 px; the horizon line has the veil instead; Reduce Motion keeps it still.
+    // R-4.2.1: the Mist shelf lifts the hovered icon 3 px; the horizon line and open air have the veil instead; Reduce Motion keeps it still.
     function test_theLift() {
         compare(Indicators.hoverLift("shelf", true, false, Tokens.dockShelfLift), 3);
         compare(Indicators.hoverLift("shelf", false, false, 3), 0);
         compare(Indicators.hoverLift("horizon", true, false, 3), 0);
+        compare(Indicators.hoverLift("open", true, false, 3), 0);
         compare(Indicators.hoverLift("shelf", true, true, 3), 0);
     }
 

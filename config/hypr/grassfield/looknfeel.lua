@@ -16,7 +16,7 @@ hl.config({
       -- inner rim is left to the plugin: Hyprland 0.56.2's inner glow (decoration.glow) has no window rule and skips the
       -- rounded corners, and it lit the client's top row under a third-party window's titlebar (ADR-0024 note 2026-11-03).
       active_border = "rgba(00000094)",
-      inactive_border = "rgba(00000085)",
+      inactive_border = "rgba(00000080)",
     },
     resize_on_border = true,
     extend_border_grab_area = 8,
@@ -53,9 +53,12 @@ hl.config({
     -- against blur / (2 sqrt(2 pi)) = 0.1995 blur, so power + 1 = 2 sqrt(2 pi) = 5.01.
     -- An inactive window has the reduced shadow: color_inactive's alpha is window.shadowInactiveOpacity (41 / 255).
     -- Hyprland 0.56.2 holds one range and one offset for every window (no window rule sets them; its only shadow rule is
-    -- no_shadow), so the inactive shadow keeps the active one's size: section 7's 0 10 28 is not drawn
-    -- (docs/specs/compositor.md FR3). These are the light appearance's opacities; nothing pushes the dark appearance's
-    -- (window.shadow*OpacityDark) yet. tests/unit/tst_windowshadow.qml holds these values to the tokens.
+    -- no_shadow), so with the compositor plugin loaded the plugin draws the shadow itself, section 7's 0 10 28 on a window that
+    -- is not key, at these colours (ADR-0076, docs/specs/compositor.md FR3); this range and offset are the shadow without the
+    -- plugin, where an inactive window keeps the active size. These are the light appearance's opacities: the shell pushes the pair of the appearance
+    -- shown (window.shadow*OpacityDark, 50 % and 35 %, in the dark one) at start, on a change and after a reload
+    -- (shell/platform/Compositor.qml pushShadow; UI audit of 2026-12-12, O1). tests/unit/tst_windowshadow.qml holds these
+    -- values to the tokens.
     shadow = {
       enabled = true,
       range = 60,

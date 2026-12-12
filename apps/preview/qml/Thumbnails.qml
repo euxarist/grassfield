@@ -7,6 +7,8 @@ import Grassfield.Ui
 // its number under it.
 ListView {
     id: root
+    // Stops at its ends, as every scrolling view of Grassfield (UI audit of 2026-12-12, M10: no bounce here alone).
+    boundsBehavior: Flickable.StopAtBounds
 
     property var document: null
     property var pdfView: null
@@ -29,8 +31,6 @@ ListView {
         required property int index
         readonly property size pageSize: root.document ? root.document.pagePointSize(cell.index) : Qt.size(1, 1)
         readonly property bool selected: cell.index === root.currentIndex
-        // The accent plate while the window is key, a neutral one while it is not (ADR-0039 step 17).
-        readonly property bool keyLook: Appearance.looksKey(root.Window.window, root.Window.active)
 
         width: root.width
         height: plate.height
@@ -38,17 +38,18 @@ ListView {
         Accessible.name: qsTr("Page %1").arg(cell.index + 1)
         Accessible.selected: cell.selected
 
-        // The plate (gs-092-232): the page and its number on a rounded plate, filled in the selection colour for
-        // the current page (the inactive selection while the window is not key), a light plate under the hovered one. Its size
-        // is fixed by the tokens, not by the list's width: the list keeps its place when the sidebar is hidden and shown again.
-        Rectangle {
+        // The plate: the page and its number on the one sidebar row's plate (SidebarRow, docs/design-system.md section 12.9; UI
+        // audit of 2026-12-12, K1), the accent for the current page while the window is key, the inactive selection while it is
+        // not, the hover ink under the hovered one. Its size is fixed by the tokens, not by the list's width: the list keeps its
+        // place when the sidebar is hidden and shown again.
+        SidebarRow {
             id: plate
+            objectName: "thumbnailPlate"
             x: Tokens.spacingSm
             width: Tokens.previewThumbnailWidth + 2 * Tokens.previewPlatePad
             height: Tokens.previewPlatePad + thumb.height + Tokens.previewPlateCaption
-            radius: Tokens.previewPlateRadius
-            color: cell.selected ? (cell.keyLook ? Appearance.colors.selection : Appearance.withAlpha(Appearance.colors.hover, Appearance.inactiveSelectionOpacity))
-                : cellMouse.containsMouse ? Appearance.withAlpha(Appearance.colors.hover, Tokens.materialHoverOpacity) : "transparent"
+            selected: cell.selected
+            hovered: cellMouse.containsMouse
         }
 
         // The page, square-cornered: a corner mask (MultiEffect) blurred the text and left jagged corners on a 1.25 output.
@@ -87,7 +88,7 @@ ListView {
             verticalAlignment: Text.AlignVCenter
             textFormat: Text.PlainText
             text: cell.index + 1
-            color: cell.selected ? (cell.keyLook ? Appearance.colors.selectionText : Appearance.colors.text) : (cellMouse.containsMouse ? Appearance.colors.text : Appearance.windowSecondary)
+            color: plate.accented ? plate.textColor : (cell.selected || cellMouse.containsMouse ? Appearance.colors.text : Appearance.windowSecondary)
             font.family: Appearance.fontFamily
             font.pixelSize: Tokens.typographyBodySize
             font.weight: Tokens.typographySmallWeight

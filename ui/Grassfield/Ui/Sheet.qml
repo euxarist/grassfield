@@ -51,6 +51,9 @@ Item {
     readonly property Item bodyItem: bodyLoader.item as Item
     readonly property alias fieldText: field.text
     readonly property bool shown: root.visible
+    // The window's device pixels per logical pixel (PixelGrid, ADR-0073): the sheet's texts take whole device pixels of height, so
+    // the field, the buttons and the panel's height below them stay on the grid (UI audit of 2026-12-12, P9).
+    property real pixelRatio: PixelGrid.ratio(Window.window, Screen.devicePixelRatio)
 
     signal accepted
     signal canceled
@@ -105,7 +108,10 @@ Item {
     }
 
     // The leaving image, in the window's content beside the sheet (the hidden sheet draws nothing); it takes no input.
+    // Closed during its drop-in, the image leaves from where it is on screen (ADR-0059): the shift is read before the drop-in
+    // stops (it read `enter.running` after stopping it, so the image jumped to the panel's place first).
     function leave(): void {
+        const shift = enter.running ? entering.shiftY : 0;
         enter.stop();
         if (!root.parent || root.leaving)
             return;
@@ -116,7 +122,7 @@ Item {
             height: root.height,
             z: root.z,
             dimFrom: dim.opacity,
-            panelY: panel.y + (enter.running ? entering.shiftY : 0)
+            panelY: panel.y + shift
         });
     }
 
@@ -237,12 +243,15 @@ Item {
                     id: titleText
                     textFormat: Text.PlainText
                     width: parent.width
+                    height: PixelGrid.snapUp(implicitHeight, root.pixelRatio)
                     text: root.title
                     wrapMode: Text.Wrap
+                    lineHeightMode: Text.FixedHeight
+                    lineHeight: Tokens.typographyTitleLineHeight
                     color: Appearance.colors.text
                     font.family: Appearance.fontFamily
                     font.pixelSize: Tokens.typographyTitleSize
-                    font.weight: Tokens.typographyMenuBoldWeight
+                    font.weight: Tokens.typographyTitleWeight
                 }
 
                 // The message, the field and the body; they scroll when the sheet would be taller than its window (a
@@ -253,7 +262,7 @@ Item {
                     // error line.
                     readonly property real room: root.height - 2 * Tokens.spacingLg - pane.topPadding - pane.bottomPadding - titleText.height - buttonRow.height - (errorLine.visible ? errorLine.height + content.spacing : 0) - 2 * content.spacing
                     width: parent.width
-                    height: Math.max(0, Math.min(middle.implicitHeight, room))
+                    height: Math.max(0, Math.min(middle.implicitHeight, PixelGrid.snapDown(room, root.pixelRatio)))
                     contentWidth: width
                     contentHeight: middle.implicitHeight
                     interactive: contentHeight > height
@@ -270,8 +279,11 @@ Item {
                             textFormat: Text.PlainText
                             visible: root.message !== ""
                             width: parent.width
+                            height: PixelGrid.snapUp(implicitHeight, root.pixelRatio)
                             text: root.message
                             wrapMode: Text.Wrap
+                            lineHeightMode: Text.FixedHeight
+                            lineHeight: Tokens.typographyBodyLineHeight
                             color: Appearance.colors.textSecondary
                             font.family: Appearance.fontFamily
                             font.pixelSize: Tokens.typographyBodySize
@@ -312,8 +324,11 @@ Item {
                     textFormat: Text.PlainText
                     visible: root.errorText !== ""
                     width: parent.width
+                    height: PixelGrid.snapUp(implicitHeight, root.pixelRatio)
                     text: root.errorText
                     wrapMode: Text.Wrap
+                    lineHeightMode: Text.FixedHeight
+                    lineHeight: Tokens.typographyCaptionLineHeight
                     color: Appearance.colors.danger
                     font.family: Appearance.fontFamily
                     font.pixelSize: Tokens.typographyCaptionSize
@@ -420,6 +435,7 @@ Item {
         }
     }
 
+    // retarget-ok: open() starts it only for a sheet that was hidden and replaces no leaving image: nothing of it is on screen
     ParallelAnimation {
         id: enter
 

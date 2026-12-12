@@ -27,6 +27,9 @@ Item {
     property bool highlightEnabled: true
     // The one-pixel edge round the shape: Mist's matt edge.
     property bool borderEnabled: true
+    // The tint fill. false: a host that draws the tint itself in a shape of its own (the Popover's body and tail as one path, so
+    // no row is tinted twice: UI audit of 2026-12-12, P11) keeps the shadow, the grain and the rim here.
+    property bool fillEnabled: true
 
     // false: the surface draws nothing of its own (no shadow, fill, rims, edge or grain) and only holds its content: the Dock's
     // horizon line form keeps its tiles in a shelf that is not drawn (cahier des charges R-4.2.6).
@@ -67,9 +70,10 @@ Item {
     // Where the surface's top-left corner lies in its window, measured with the backdrop area (measureRect), for hosts that place
     // things against the window. The grain does not need it: its shader lays it by the fragment's own window position.
     property point windowOrigin: Qt.point(0, 0)
-    // The tint colour: the material tint, which is the Mist tint (mist.tintLight, mist.tintDark). A host that adapts its tone to
-    // the backdrop sets it (the menu bar's band: the tint of its tone, Appearance.mistBand).
-    property color tintColor: Appearance.colors.materialTint
+    // The tint colour: the Mist tint of the appearance on this surface's output (mist.tintLight, mist.tintDark, or the phase's
+    // where the output's wallpaper has phases: Appearance.mistTintOn, owner decision Q-52, ADR-0075). A host that adapts its tone
+    // to the backdrop sets it (the menu bar's band: the tint of its tone, Appearance.mistBand).
+    property color tintColor: Appearance.mistTintOn(root.screenName, Appearance.dark)
     // The output this surface is shown on (the Screen attached property of its window).
     readonly property string screenName: Screen.name
     // Where the surface lies on that output (output px), for the backdrop under it (the legibility floor, Appearance.mistAlpha):
@@ -107,8 +111,11 @@ Item {
     readonly property color mistEdgeColor: Appearance.dark ? Appearance.colors.materialBorder : Tokens.colorBrand.forest
     readonly property real mistEdgeOpacity: (Appearance.dark ? Tokens.mistEdgeOpacityDark : Tokens.mistEdgeOpacityLight) * (Appearance.increaseContrast ? 2 : 1)
     readonly property real mistRimOpacity: Appearance.dark ? Tokens.mistRimOpacityDark : Tokens.mistRimOpacityLight
+    // The window's device pixels per logical pixel (PixelGrid, ADR-0073); a host whose window cannot report the output's scale
+    // sets it.
+    property real pixelRatio: PixelGrid.ratio(Window.window, Screen.devicePixelRatio)
     // One device pixel at every scale: the rim and the edge.
-    readonly property real hairline: 1 / Math.max(1, Screen.devicePixelRatio)
+    readonly property real hairline: PixelGrid.hairline(root.pixelRatio)
     // The tint alpha: the class's (Appearance.mistAlpha), or the host's own raised as Mist is.
     readonly property real tintAlpha: root.tintAlphaOverride >= 0 && root.blurActive ? Appearance.mistRaised(root.tintAlphaOverride, root.transparency)
         : Appearance.mistAlpha(root.mistClass, root.transparency, root.screenName, root.glassRect)
@@ -124,6 +131,7 @@ Item {
     // before, reallocated on every frame of a size animation (the Search panel's height, audit B-03).
     ShaderEffect {
         id: shadow
+        objectName: "materialShadow"
         visible: root.surfaceVisible && root.shadowEnabled && root.width > 0 && root.height > 0
         x: -root.shadowMargin
         y: -root.shadowMargin
@@ -132,7 +140,8 @@ Item {
         // Uniforms (names match shaders/shadow.frag). The shadow's box, radius and falloff are RectangularShadow's for this
         // blur (qquickrectangularshadow.cpp, antialiased, no spread), at the elevation's blur, drop and opacity.
         readonly property real b: root.shadowBlur
-        readonly property color color: Appearance.withAlpha(Appearance.colors.shadow, root.shadowOpacity)
+        // The shadow colour of this output: black, or the phase's (Appearance.shadowOn, Q-52).
+        readonly property color color: Appearance.withAlpha(Appearance.shadowOn(root.screenName), root.shadowOpacity)
         readonly property size boxSize: Qt.size(shadow.width, shadow.height)
         readonly property rect shapeRect: Qt.rect(root.shadowMargin, root.shadowMargin, root.width, root.height)
         readonly property real shapeRadius: Math.max(0, Math.min(root.radius, root.width / 2, root.height / 2))
@@ -145,7 +154,8 @@ Item {
     }
 
     Rectangle {
-        visible: root.surfaceVisible
+        objectName: "materialFill"
+        visible: root.surfaceVisible && root.fillEnabled
         anchors.fill: parent
         radius: root.radius
         color: root.fillColor
