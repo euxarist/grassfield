@@ -36,7 +36,17 @@ Item {
         anchors.fill: parent
         radius: width / 2
         color: Appearance.withAlpha(Appearance.colors.hover, mouse.pressed ? Tokens.controlPressedOpacity : Tokens.materialHoverOpacity)
-        visible: mouse.pressed || mouse.containsMouse
+        // Hover shows at once and fades out in motion.fast (owner decision Q-46; UI audit of 2026-12-12, K2).
+        opacity: (mouse.pressed || mouse.containsMouse) ? 1 : 0
+        visible: opacity > 0
+        Behavior on opacity {
+            id: hoverFade
+            NumberAnimation {
+                duration: hoverFade.targetValue > 0 ? 0 : Appearance.duration(Tokens.motionFast)
+                easing.type: Easing.BezierSpline
+                easing.bezierCurve: Appearance.curve
+            }
+        }
     }
 
     Icon {

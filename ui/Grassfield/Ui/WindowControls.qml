@@ -128,17 +128,20 @@ Item {
         color: Appearance.withAlpha(capsule.tone, capsule.fillOpacity)
         border.width: 1
         border.color: Appearance.withAlpha(capsule.tone, Math.min(1, capsule.outlineOpacity))
-        // The tint comes and goes on motion.fast (docs/design-system.md section 8: "capsule tints, 120 ms"), a fade under Reduce Motion.
+        // The tint comes at once under the pointer (or a press) and goes on motion.fast (owner decision Q-46; docs/design-system.md
+        // section 8, Hover: "the capsule tints"), a fade under Reduce Motion. Coming: the target is at least the hover tint.
         Behavior on color {
+            id: tintFade
             ColorAnimation {
-                duration: Appearance.duration(Tokens.motionFast)
+                duration: tintFade.targetValue.a >= Tokens.windowCapsuleHoverTintOpacity - Tokens.opacityO05 / 10 ? 0 : Appearance.duration(Tokens.motionFast)
                 easing.type: Easing.BezierSpline
                 easing.bezierCurve: Appearance.curve
             }
         }
         Behavior on border.color {
+            id: outlineFade
             ColorAnimation {
-                duration: Appearance.duration(Tokens.motionFast)
+                duration: outlineFade.targetValue.a >= Tokens.windowCapsuleHoverOutlineOpacity - Tokens.opacityO05 / 10 ? 0 : Appearance.duration(Tokens.motionFast)
                 easing.type: Easing.BezierSpline
                 easing.bezierCurve: Appearance.curve
             }

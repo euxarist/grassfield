@@ -55,9 +55,11 @@ Item {
         color: root.discColor
         opacity: root.hovered ? 1 : 0
         visible: root.hovered || opacity > 0
+        // At once under the pointer, a fade out when it goes (owner decision Q-46).
         Behavior on opacity {
+            id: discFade
             NumberAnimation {
-                duration: Appearance.duration(Tokens.motionFast)
+                duration: discFade.targetValue > 0 ? 0 : Appearance.duration(Tokens.motionFast)
                 easing.type: Easing.BezierSpline
                 easing.bezierCurve: Appearance.curve
             }
