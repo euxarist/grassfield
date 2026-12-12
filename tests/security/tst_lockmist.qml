@@ -17,6 +17,7 @@ import Grassfield.Ui
 //   - the security process's other surfaces (the sheets, their notices, the safe mode alert) are Mist of the panel class with
 //     an alert's elevation, and no glass is left in shell/security.
 TestCase {
+    id: testCase
     name: "LockMist"
 
     function source(path) {
@@ -48,6 +49,7 @@ TestCase {
         Appearance.reduceTransparency = false;
         Appearance.transparency = Tokens.materialDefaultTransparency;
         Appearance.mistLevel = "mist";
+        Appearance.textScale = 1;
     }
 
     // The same expressions as LockView's Mist (test_theMistIsTheLockClass holds the view to them).
@@ -191,6 +193,47 @@ TestCase {
         verify(/readonly property var axes: HeadingFont\.axes\(root\.drawnSize, Tokens\.typographyClockWeight\)\n/.test(ct));
         verify(/width: digit \? root\.cell : implicitWidth\n/.test(ct), "fixed-width digits (R-5.3.4)");
         verify(!/\bAppearance\b/.test(ct), "palette-free");
+    }
+
+    Component {
+        id: lockClockComponent
+
+        LockClock {
+            // A long date in English (the test's locale): Wednesday 30 September.
+            date: new Date(2026, 8, 30, 23, 58)
+            hours: "24"
+        }
+    }
+
+    TextMetrics {
+        id: frenchDate
+        // The longest French day and month together ("mercredi", "septembre"), the same font as the date.
+        text: "mercredi 30 septembre"
+        font.family: Appearance.fontFamilyFor(Tokens.lockDateSize)
+        font.pixelSize: Tokens.lockDateSize
+        font.weight: Tokens.lockDateWeight
+        font.letterSpacing: Appearance.trackingFor(Tokens.lockDateSize)
+    }
+
+    // UI audit of 2026-12-12, T6 (the R12 review): the date is on the type scale, Heading small's 26 in Inter Display, and
+    // follows Text Size as the clock does. At the largest Text Size the date and the clock still fit a 1366 x 768 screen: as wide
+    // as the screen at most, and in its top half (the account column is anchored to the bottom, under lock.bottomMargin).
+    function test_theDateIsOnTheScaleAndFits_data() {
+        return [{tag: "Text Size 1", scale: 1}, {tag: "Text Size 1.3", scale: 1.3}];
+    }
+
+    function test_theDateIsOnTheScaleAndFits(data) {
+        compare(Tokens.lockDateSize, Tokens.typographyHeadingSmall, "the scale's display step");
+        Appearance.textScale = data.scale;
+        compare(Tokens.lockDateSize, Math.round(26 * data.scale));
+        verify(Tokens.lockDateSize >= Tokens.typographyDisplayFrom, "a display size: Inter Display (fontFamilyFor)");
+        const face = createTemporaryObject(lockClockComponent, testCase);
+        verify(face !== null);
+        const date = face.children[0];
+        compare(date.font.pixelSize, Tokens.lockDateSize);
+        verify(date.text.indexOf("September") >= 0, date.text);
+        verify(face.width <= 1366 && frenchDate.advanceWidth <= 1366, face.width + ", " + frenchDate.advanceWidth);
+        verify(Tokens.lockTopMargin + face.height <= 768 / 2, "date and clock end at " + (Tokens.lockTopMargin + face.height));
     }
 
     // Cahier des charges § 6.8: "Change user" appears only with several accounts (docs/specs/security.md). The lock offers no

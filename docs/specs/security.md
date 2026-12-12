@@ -2008,7 +2008,10 @@ goes through the security review (R12), visual ones included.
   digit 0 to 9 sits centred in a cell as wide as the widest digit of the face at that size and axes (`FontMetrics`), and the
   separator keeps its own advance (R-5.3.4): the time never moves sideways as it changes. Palette-free: the view gives
   `colors.text`. Its accessible name is the view's "Time: %1" (the same string and context: its French stays). The date and
-  the name stay Inter (R-5.3.2: Fraunces never in running text). `lock.clockSize` is now read by no
+  the name stay Inter (R-5.3.2: Fraunces never in running text). The date is Inter Display at `lock.dateSize`, the type
+  scale's 26 (`typography.headingSmall`; UI audit of 2026-12-12, T6, settled in the R12 review: it was 22, off the scale),
+  weight 600, following Text Size like the clock; at 1.3 the date and clock stay as wide as a 1366-pixel screen at most and in the top half of a 768-pixel
+  screen (`tst_lockmist.qml`, `test_theDateIsOnTheScaleAndFits`); the screen saver's date refers to it. `lock.clockSize` is now read by no
   surface but through the screen saver's `saver.clockSize` reference (ADR-0032), and `lock.clockWeight` (the former Inter
   clock's 600, read by nothing) is retired (UI audit of 2026-12-09, wave 7); the SDDM greeter that drew them was dropped
   (owner decision Q-30).
@@ -2462,7 +2465,7 @@ the security rules; see "Lock coverage").
 The marker file of a dead compositor instance stays in `$XDG_RUNTIME_DIR` until logout (a few bytes).
 Lock screen contrast: the lock's error, notice, Caps Lock, typed-dots, return-arrow and focus-ring states are proven by the
 token calculation only (the contrast run's nested capture is at rest: nothing is typed into the nested lock there; the
-selection was only looked at, in one nested capture). The date (22 px, weight 600) is treated as normal text (4.5:1), not
+selection was only looked at, in one nested capture). The date (26 px, weight 600) is treated as normal text (4.5:1), not
 large text.
 `Quickshell.reload(true)` (hard reload, never called by Grassfield) while locked makes Quickshell abort
 (`qFatal`: the old instance still holds the lock): the compositor keeps the session locked and the restarted shell
