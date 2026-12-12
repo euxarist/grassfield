@@ -84,6 +84,20 @@ Per-screen top bar with the system menu, the application menus (T0: app, File, W
 7. Keyboard in menus: Up/Down/Home/End, Return/Space activate, Right opens a submenu, Left closes it, Esc closes. Disabled rows are skipped.
 8. Every string uses `qsTr()`; every control has `Accessible.name`/role and a visible focus ring.
 
+### Proposed: the In Progress capsule (ADR-0074; owner decision Q-51 pending; NOT BUILT)
+
+Nothing here is built or decided; it is the proposal the owner decides with Q-51 (the questions are in ADR-0074). An ongoing
+activity has three states from its own place in the bar: the item (above), a **capsule** of Mist (menu class) that grows
+downward from the item and hangs `ongoing.capsuleGap` under the bar (icon 20 px, title, time or percent, the progress as a
+horizon line along its lower edge; `ongoing.capsuleHeight` 36, at most `ongoing.capsuleMaxWidth`), and the popover (above) on a
+click. The capsule comes at a **moment** (an activity done, failed or stopped, a timer's end, an incoming call: read from the
+menu/1 lines ADR-0052 already sends, no bus change) for `ongoing.momentMs` (4 s), one at a time (`ongoing.momentQueueMax`
+waiting), on the active display only (Q-22); never locked, over a full-screen window or while a bar menu is open; Calm per
+Q-51.2. Motion: the Sprout gesture from the item (350 ms, `motion.curveSprout`), back into it in `motion.normal` on the exit
+curve, a 100 ms fade in place under Reduce Motion; the blur follows its scale and comes from half its fade (Q-47). A moment is
+announced once to assistive technologies; the capsule takes no focus; Esc folds it. Planned file:
+`shell/menubar/OngoingCapsule.qml` in the bar's own layer; the moment model in `shell/platform/Ongoing.js`.
+
 ### Clock and crowding (audit 2026-11-18, A-21)
 The status area's crowding measures the clock from its text with every digit a 0 (`ClockFormat.layoutText`; the clock draws tabular figures, so this is its width as drawn): the measured text, and so the crowding (`statusList`, the date's room, the hidden items), changes only when the date or the format does, never at the tick of a second.
 

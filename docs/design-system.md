@@ -458,6 +458,12 @@ desktop (Inter 13, a small desktop glyph), status glyphs redrawn on the symbol g
 others), the clock. The open item's plate has the menus' highlight radius (7) and one margin, `menubar.highlightPad`, for
 every item. Compact mode follows density.
 
+**Proposed, not a rule** (ADR-0074, owner decision Q-51 pending): the In Progress capsule. An ongoing activity's item grows
+downward from its own place in the bar into a one-row capsule of menu-class Mist (icon, title, time or percent, the progress
+as a horizon line along its lower edge) at a moment (done, failed, a timer's end, an incoming call), for 4 s, then folds back;
+Sprout in, exit curve out, a fade under Reduce Motion. Never centred, never black, never shaped round anything: the habit of
+glancing at what is going on, in Grassfield's form.
+
 ### 12.6 Menus and context menus
 Mist menu class, radius 12, rows 24 px, highlight radius 7 in `accent` with `accentText`, shortcuts right-aligned (⌘
 symbols on a Mac keyboard, text on a PC). Fewer icons: only where the icon is the content (open with, share).
