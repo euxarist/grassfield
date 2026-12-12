@@ -1,7 +1,8 @@
 # ADR-0052: Ongoing activities ("In Progress" items in the menu bar)
 Status: Accepted as built (owner ratification of 2026-11-08: every Proposed ADR accepted at once for 1.0). Before:
 Proposed (2026-11-05), applied provisionally (owner standing instruction: decide alone, macOS model first) ·
-Date: 2026-11-05 · Decider: owner (revisit), integrator (merge) · Number: 0052
+Date: 2026-11-05 · Decider: owner (revisit), integrator (merge) · Number: 0052 · Amendment proposed: ADR-0074 (the In Progress
+capsule: D6 gains a capsule that grows from the item at moments; owner decision Q-51 pending)
 
 Inspired by Project Luma's Live Extensions (`src/luma-platform`: the semantics library, the Semantic Broker's `core.py`,
 `identity.py`, `validation.py`, `docs/developer-platform/live-extensions.md`; Apache-2.0). Mechanism only, reimplemented in
