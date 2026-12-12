@@ -100,10 +100,25 @@ rendering DBusMenu menus (that is `grassfield-menu-bridge` and the shell, step B
   falloff `(1 - d / range)^power` then holds as much shadow outside the window as a Gaussian of sigma = blur / 2 at that
   opacity: range / (power + 1) against blur / (2 sqrt(2 pi)) = 0.1995 blur); an inactive window gets the reduced one,
   `color_inactive` at 41/255 (`window.shadowInactiveOpacity`). Before lot 4 it was a fit to measured captures (range 68,
-  render_power 4, black 0.25, offset 0 16). Known limits: Hyprland 0.56.2 holds one range and one offset for every
-  window (its only shadow window rule is `no_shadow`), so the inactive shadow keeps the active size and section 7's
-  inactive 0 10 28 is not drawn (a plugin-drawn shadow would be needed); the offset box draws an even band of the full
-  alpha for 24 pt under the window where section 7's Gaussian fades; and the config holds the light appearance's
+  render_power 4, black 0.25, offset 0 16). Hyprland 0.56.2 and 0.57.2 hold one range and one offset for every window
+  (their only shadow window rule is `no_shadow`), so with the plugin loaded the plugin draws the window shadow (ADR-0075;
+  UI audit of 2026-12-12, O2): a decoration on Hyprland's BOTTOM layer (`CGrassfieldShadow`, one per window next to its
+  titlebar and rim) draws the renderer's own `drawShadow` at the key window's elevation, range `window.shadowActiveBlur` 60
+  and drop `window.shadowActiveOffsetY` 24, or at the reduced one of a window that is not key, `window.shadowInactiveBlur` 28
+  and `window.shadowInactiveOffsetY` 10; the box is Hyprland's drop shadow's (the frame with the titlebar grown by the range,
+  moved by the drop, scaled and rounded as `CBox::round`), the corner Hyprland's (rounding plus border, its diagonal taken
+  back under a power of 2), the opacity and colour Hyprland's `color` and `color_inactive` as the shell pushes them. A change
+  of key window is a crossfade of `motion.reducedMax` (100 ms), its own Reduce Motion form. Hyprland's own drop shadow is
+  turned off on each window with `no_shadow` at the set-prop priority, which no rule re-evaluation resets; a window's own
+  `no_shadow` rule (window or workspace rule) is still read and wins, and so do `decorate = false`, an X11 window that wants
+  no border, full screen and `decoration.shadow.enabled = false`. The unload gives every window back to Hyprland's shadow
+  (gate C2); without the plugin the inactive shadow keeps the active size, as before. Core `gf::shadow` (`WindowShadowTest`:
+  elevations, layout, whole device pixels at 1, 1.25, 1.5 and 2, corner, crossfade, extents, rules); the Hyprland side
+  (`compositor/src/WindowShadow.cpp`, `HyprCompat.hpp` `drawShadow`, `CCustomPassElement`, `setPluginNoShadow`) not
+  compiled nor seen on a screen in the change that brings it (nested: `tests/compositor/edge_measure.py`, gate P3). A
+  `hyprctl setprop no_shadow` uses the same priority: while the plugin is loaded such a value is the plugin's. Known limits:
+  the offset box draws an even band of the full
+  alpha for the drop (24 pt, 10 pt under a window that is not key) under the window where section 7's Gaussian fades; and the config holds the light appearance's
   opacities, the shell pushing the pair of the appearance shown (`window.shadowActiveOpacityDark` 0.5,
   `window.shadowInactiveOpacityDark` 0.35 in the dark one; `shell/platform/Compositor.qml` `pushShadow`,
   `Minimized.shadowCall`: at start, on a change of appearance with the window edge, and after a config reload; UI audit of
