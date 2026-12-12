@@ -2011,7 +2011,9 @@ goes through the security review (R12), visual ones included.
   the name stay Inter (R-5.3.2: Fraunces never in running text). The date is Inter Display at `lock.dateSize`, the type
   scale's 26 (`typography.headingSmall`; UI audit of 2026-12-12, T6, settled in the R12 review: it was 22, off the scale),
   weight 600, following Text Size like the clock; at 1.3 the date and clock stay as wide as a 1366-pixel screen at most and in the top half of a 768-pixel
-  screen (`tst_lockmist.qml`, `test_theDateIsOnTheScaleAndFits`); the screen saver's date refers to it. `lock.clockSize` is now read by no
+  screen (`tst_lockmist.qml`, `test_theDateIsOnTheScaleAndFits`); the screen saver's date refers to it. The initials of an account picture with no photo (`lock.initialsSize` 26) are in
+  Inter Display too (`Appearance.fontFamilyFor`, R-5.3.1; they were the text cut, allowed in `tests/ci/type_roles.py` until
+  the R12 review). `lock.clockSize` is now read by no
   surface but through the screen saver's `saver.clockSize` reference (ADR-0032), and `lock.clockWeight` (the former Inter
   clock's 600, read by nothing) is retired (UI audit of 2026-12-09, wave 7); the SDDM greeter that drew them was dropped
   (owner decision Q-30).

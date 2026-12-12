@@ -63,7 +63,6 @@ FAMILY_ALLOWED = {}
 # A file with a text at 20 px or more in the text cut, with its reason.
 DISPLAY_CUT_ALLOWED = {
     "shell/overlay/EmojiPanel.qml": "emoji: the colour emoji font draws the glyphs; the text family only names the fallback",
-    "ui/Grassfield/Ui/AccountPicture.qml": "the lock and login faces' initials: R12, they change with the security review",
 }
 TOKEN_PROP = re.compile(r"readonly property (?:int|real) (\w+): ([^\n]+)")
 
