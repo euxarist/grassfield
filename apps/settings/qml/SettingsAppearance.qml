@@ -27,8 +27,9 @@ QtObject {
             property: "dark"
             value: AutoAppearance.isDark(root.config.value("appearance"), root.clock, Tokens.autoAppearanceDarkFromHour, Tokens.autoAppearanceDarkToHour)
         },
+        // On the wall clock's minute, as the shell and the other apps (UI audit of 2026-12-12, M2).
         Timer {
-            interval: Tokens.autoAppearanceRecheckInterval
+            interval: AutoAppearance.msToNextMinute(root.clock)
             repeat: true
             running: root.config.value("appearance") === "auto"
             onTriggered: root.clock = new Date()

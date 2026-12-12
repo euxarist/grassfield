@@ -530,12 +530,13 @@ StoreBackend::StoreBackend(QObject *parent)
     connect(&m_watcher, &QFileSystemWatcher::fileChanged, this, reread);
     connect(&m_watcher, &QFileSystemWatcher::directoryChanged, this, reread);
     readAppearance();
-    m_autoTimer.setInterval(apps::kAutoRecheckMs);
+    // On the wall clock's minute, as every process with "auto" (autoappearance.h armOnTheMinute; UI audit of 2026-12-12, M2).
     connect(&m_autoTimer, &QTimer::timeout, this, [this] {
+        apps::armOnTheMinute(m_autoTimer);
         if (m_autoAppearance)
             readAppearance();
     });
-    m_autoTimer.start();
+    apps::armOnTheMinute(m_autoTimer);
 
     // The local user (SR1): the full name of passwd, its initials, and AccountsService's picture when there is one.
     if (const passwd *pw = getpwuid(getuid())) {

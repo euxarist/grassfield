@@ -52,12 +52,13 @@ AppearanceSettings::AppearanceSettings(QObject *parent)
     connect(&m_watcher, &QFileSystemWatcher::directoryChanged, this, reread);
     readAppearance();
     // Auto appearance: the schedule is read again each minute while the setting is "auto".
-    m_autoTimer.setInterval(grassfield::apps::kAutoRecheckMs);
+    // On the wall clock's minute, as every process with "auto" (autoappearance.h armOnTheMinute; UI audit of 2026-12-12, M2).
     connect(&m_autoTimer, &QTimer::timeout, this, [this] {
+        grassfield::apps::armOnTheMinute(m_autoTimer);
         if (m_autoAppearance)
             readAppearance();
     });
-    m_autoTimer.start();
+    grassfield::apps::armOnTheMinute(m_autoTimer);
 }
 
 void AppearanceSettings::readAppearance(const QString &fileOverride)

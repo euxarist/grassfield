@@ -48,4 +48,16 @@ TestCase {
         compare(Model.appearanceLabel("auto", l), "A");
         compare(Model.appearanceLabel("x", l), "D");
     }
+
+    // Every process re-reads the schedule on the wall clock's minute (UI audit of 2026-12-12, M2).
+    function test_theRecheckFallsOnTheMinute() {
+        compare(AutoAppearance.msToNextMinute(new Date(2026, 11, 12, 12, 0, 0, 0)), 60000);
+        compare(AutoAppearance.msToNextMinute(new Date(2026, 11, 12, 12, 0, 30, 0)), 30000);
+        compare(AutoAppearance.msToNextMinute(new Date(2026, 11, 12, 12, 0, 59, 999)), 1);
+        for (let s = 0; s < 60; s += 7) {
+            const ms = AutoAppearance.msToNextMinute(new Date(2026, 11, 12, 8, 30, s, 250));
+            verify(ms >= 1 && ms <= 60000);
+            compare((s * 1000 + 250 + ms) % 60000, 0, "on the minute from second " + s);
+        }
+    }
 }
