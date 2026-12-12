@@ -20,10 +20,13 @@ TextField {
     // text focus the whole time Search is open, its caret marks it, and the zones the keys reach past it (the chips, More, Not
     // Now, Allow) move the shared ring themselves, so a ring on the field would stand beside theirs.
     property bool focusRing: true
+    // The glyph's inset from the field's start: a field that folds to a single-button group while it is closed (Files'
+    // toolbar search) centres it there.
+    property real glyphInset: Tokens.spacingSm
 
     implicitHeight: Tokens.toolbarSearchHeight
     fieldRadius: height / 2
-    leftPadding: Tokens.spacingSm + Tokens.menuIconSize + Tokens.spacingSm
+    leftPadding: root.glyphInset + Tokens.menuIconSize + Tokens.spacingSm
     rightPadding: Tokens.spacingSm + (clearButton.visible ? Tokens.menuIconSize + Tokens.spacingSm : 0)
     placeholderText: qsTr("Search")
     inputMethodHints: Qt.ImhNoPredictiveText
@@ -60,7 +63,7 @@ TextField {
         name: root.glyph
         size: Tokens.menuIconSize
         color: Appearance.colors.textSecondary
-        x: Tokens.spacingSm
+        x: root.glyphInset
         anchors.verticalCenter: parent.verticalCenter
     }
 

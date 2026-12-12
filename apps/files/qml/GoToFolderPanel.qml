@@ -1,5 +1,6 @@
 pragma ComponentBehavior: Bound
 import QtQuick
+import QtQuick.Templates as T
 import Grassfield.Ui
 
 // Go to Folder (⇧⌘G, FP-76): a panel over the window with the path field, the rest of the
@@ -196,22 +197,19 @@ Item {
             width: parent.width
             height: Tokens.filesGoFieldHeight
 
-            TextInput {
+            // The path: the shared field (TextField: one fill, one height, control.fieldHeight; UI audit of 2026-12-12, K5), its
+            // clear button inside it as the search field's.
+            TextField {
                 id: field
-                TextCursor {}
+                objectName: "goToFolderField"
                 anchors.left: parent.left
-                anchors.leftMargin: Tokens.filesGoFieldInset
-                anchors.right: clear.left
-                anchors.rightMargin: Tokens.spacingSm
+                anchors.right: parent.right
+                anchors.margins: Tokens.spacingSm
                 anchors.verticalCenter: parent.verticalCenter
-                clip: true
-                color: Appearance.colors.text
-                selectionColor: Appearance.highlight
-                selectedTextColor: Appearance.highlightText
-                font.family: Appearance.fontFamily
-                font.pixelSize: Tokens.filesGoFieldTextSize
-                Accessible.role: Accessible.EditableText
-                Accessible.name: qsTr("Folder path")
+                rightPadding: Tokens.spacingSm + (clear.visible ? clear.width : 0)
+                placeholderText: qsTr("Folder path, ~/Documents or trash:/")
+                accessibleName: qsTr("Folder path")
+                inputMethodHints: Qt.ImhNoPredictiveText | Qt.ImhNoAutoUppercase
                 onTextEdited: {
                     root.errorText = "";
                     root.stopWaiting();
@@ -254,45 +252,30 @@ Item {
                     font: field.font
                 }
 
-                Text {
-                    textFormat: Text.PlainText
-                    visible: field.text === ""
-                    anchors.verticalCenter: parent.verticalCenter
-                    text: qsTr("Folder path, ~/Documents or trash:/")
-                    color: Appearance.windowSecondary
-                    font: field.font
-                }
-            }
-
-            // Clear: a filled disc with a cross (Finder).
-            Rectangle {
-                id: clear
-                visible: field.text !== ""
-                width: Tokens.filesGoClearSize
-                height: width
-                radius: width / 2
-                anchors.right: parent.right
-                anchors.rightMargin: Tokens.filesGoFieldInset
-                anchors.verticalCenter: parent.verticalCenter
-                color: Appearance.windowSecondary
-                Accessible.role: Accessible.Button
-                Accessible.name: qsTr("Clear")
-
-                CloseGlyph {
-                    anchors.centerIn: parent
-                    variant: "field"
-                    ink: Appearance.colors.windowBackground
-                }
-
-                MouseArea {
-                    anchors.centerIn: parent
-                    // The click target reaches density.minHit around the symbol (R-5.4.3).
-                    width: Math.max(parent.width, Tokens.densityMinHit)
-                    height: Math.max(parent.height, Tokens.densityMinHit)
+                // Clear: the shared field's clear button (SearchField's): the text goes, the field keeps the focus.
+                T.AbstractButton {
+                    id: clear
+                    objectName: "clearButton"
+                    visible: field.text !== ""
+                    width: Tokens.menuIconSize + Tokens.spacingSm
+                    height: parent.height
+                    anchors.right: parent.right
+                    focusPolicy: Qt.NoFocus
+                    hoverEnabled: true
+                    Accessible.role: Accessible.Button
+                    Accessible.name: qsTr("Clear")
                     onClicked: {
                         field.text = "";
                         root.matches = [];
                         field.forceActiveFocus();
+                    }
+
+                    contentItem: Item {
+                        CloseGlyph {
+                            anchors.centerIn: parent
+                            variant: "field"
+                            ink: clear.hovered ? Appearance.colors.text : Appearance.windowSecondary
+                        }
                     }
                 }
             }

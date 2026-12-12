@@ -1013,72 +1013,53 @@ Variants {
 
                             // The rename field (cahier des charges § 6.4: renamable in place): Return or leaving the field keeps the
                             // name, Esc keeps the old one, nothing gives the default back (Desktops.rename).
-                            Rectangle {
-                                id: fieldBox
+                            // The shared field (TextField: one fill, one height, control.fieldHeight, the focus ring outside it; UI
+                            // audit of 2026-12-12, K5: it was a field of its own edged in the ring colour), centred on the name.
+                            TextField {
+                                id: nameField
+                                objectName: "desktopNameField"
                                 visible: tile.renaming
                                 anchors.centerIn: parent
                                 width: parent.width
-                                height: parent.height + 2 * Tokens.spacingXs
-                                radius: Tokens.radiusControl
-                                color: Appearance.withAlpha(Appearance.colors.fieldFill, Tokens.desktopIconRenameFillOpacity)
-                                border.width: Tokens.controlFocusOutline // ring-ok: the rename field's own edge, a filled field in the ring colour, not a ring round another shape
-                                border.color: win.ringColor
-
-                                TextInput {
-                                    id: nameField
-                                    objectName: "desktopNameField"
-                                    anchors.fill: parent
-                                    anchors.leftMargin: Tokens.spacingXs + Tokens.controlFocusOutline
-                                    anchors.rightMargin: Tokens.spacingXs + Tokens.controlFocusOutline
-                                    enabled: tile.renaming
-                                    verticalAlignment: TextInput.AlignVCenter
-                                    horizontalAlignment: TextInput.AlignHCenter
-                                    clip: true
-                                    selectByMouse: true
-                                    color: Appearance.colors.fieldText
-                                    selectionColor: Appearance.highlight
-                                    selectedTextColor: Appearance.highlightText
-                                    font.family: Appearance.fontFamily
-                                    font.pixelSize: Tokens.typographyBodySize
-                                    Accessible.role: Accessible.EditableText
-                                    Accessible.name: qsTr("Desktop name")
-                                    TextCursor {}
-                                    // At most overview.desktopNameMax characters counted as DesktopNames.clean counts them, in code points
-                                    // (maximumLength counts UTF-16 units: a name of emoji stopped at half the limit).
-                                    onTextEdited: {
-                                        const points = [...text];
-                                        if (points.length > Tokens.overviewDesktopNameMax) {
-                                            const at = cursorPosition;
-                                            text = points.slice(0, Tokens.overviewDesktopNameMax).join("");
-                                            cursorPosition = Math.min(at, text.length);
-                                        }
-                                        win.renameText = text;
+                                enabled: tile.renaming
+                                horizontalAlignment: TextInput.AlignHCenter
+                                clip: true
+                                accessibleName: qsTr("Desktop name")
+                                // At most overview.desktopNameMax characters counted as DesktopNames.clean counts them, in code points
+                                // (maximumLength counts UTF-16 units: a name of emoji stopped at half the limit).
+                                onTextEdited: {
+                                    const points = [...text];
+                                    if (points.length > Tokens.overviewDesktopNameMax) {
+                                        const at = cursorPosition;
+                                        text = points.slice(0, Tokens.overviewDesktopNameMax).join("");
+                                        cursorPosition = Math.min(at, text.length);
                                     }
-                                    Keys.onReturnPressed: event => {
-                                        event.accepted = true;
+                                    win.renameText = text;
+                                }
+                                Keys.onReturnPressed: event => {
+                                    event.accepted = true;
+                                    win.commitRename(text);
+                                }
+                                Keys.onEnterPressed: event => {
+                                    event.accepted = true;
+                                    win.commitRename(text);
+                                }
+                                Keys.onEscapePressed: event => {
+                                    event.accepted = true;
+                                    win.cancelRename();
+                                }
+                                Keys.onTabPressed: event => {
+                                    event.accepted = true;
+                                    win.commitRename(text);
+                                }
+                                Keys.onBacktabPressed: event => {
+                                    event.accepted = true;
+                                    win.commitRename(text);
+                                }
+                                // Leaving the field another way (a click elsewhere, the Overview closing) keeps what it holds.
+                                onActiveFocusChanged: {
+                                    if (!activeFocus && tile.renaming)
                                         win.commitRename(text);
-                                    }
-                                    Keys.onEnterPressed: event => {
-                                        event.accepted = true;
-                                        win.commitRename(text);
-                                    }
-                                    Keys.onEscapePressed: event => {
-                                        event.accepted = true;
-                                        win.cancelRename();
-                                    }
-                                    Keys.onTabPressed: event => {
-                                        event.accepted = true;
-                                        win.commitRename(text);
-                                    }
-                                    Keys.onBacktabPressed: event => {
-                                        event.accepted = true;
-                                        win.commitRename(text);
-                                    }
-                                    // Leaving the field another way (a click elsewhere, the Overview closing) keeps what it holds.
-                                    onActiveFocusChanged: {
-                                        if (!activeFocus && tile.renaming)
-                                            win.commitRename(text);
-                                    }
                                 }
                             }
                         }

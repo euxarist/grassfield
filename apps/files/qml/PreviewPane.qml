@@ -438,26 +438,41 @@ Item {
                     height: Tokens.filesPreviewTagsFieldGap
                 }
 
-                Rectangle {
+                // The tags field: the shared field (TextField: one fill, one height, control.fieldHeight, its focus ring; UI audit
+                // of 2026-12-12, K5), the item's tags (their dots and names) leading inside it before the caret.
+                TextField {
+                    id: tagInput
+                    objectName: "previewTagInput"
                     width: parent.width
-                    height: Tokens.filesPreviewTagsFieldHeight
-                    // A field's corner, which its ring follows (ADR-0039 step 23; the ring was square).
-                    radius: Tokens.radiusControl
-                    color: Appearance.colors.windowBackground
+                    leftPadding: Tokens.spacingSm + (tagRow.width > 0 ? tagRow.width + Tokens.spacingXs : 0)
+                    placeholderText: tagsBlock.names.length === 0 ? qsTr("Add Tags…") : ""
+                    accessibleName: qsTr("Add Tags")
 
-                    MouseArea {
-                        anchors.fill: parent
-                        cursorShape: Qt.IBeamCursor
-                        onClicked: tagInput.forceActiveFocus()
+                    Keys.onPressed: event => {
+                        if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
+                            if (tagInput.text.trim() !== "")
+                                root.tab.app.addTypedTag(root.tagUrls, tagInput.text);
+                            tagInput.text = "";
+                            event.accepted = true;
+                        } else if (event.key === Qt.Key_Backspace && tagInput.text === "" && tagsBlock.keys.length > 0) {
+                            root.tab.app.removeTag(root.tagUrls, tagsBlock.keys[tagsBlock.keys.length - 1]);
+                            event.accepted = true;
+                        } else if (event.key === Qt.Key_Escape) {
+                            tagInput.text = "";
+                            root.tab.focusView();
+                            event.accepted = true;
+                        }
                     }
 
                     Row {
                         id: tagRow
-                        width: parent.width
-                        height: tagInput.implicitHeight
+                        x: Tokens.spacingSm
+                        anchors.verticalCenter: parent.verticalCenter
                         spacing: Tokens.spacingXs
+                        visible: tagDots.visible || tagNames.visible
 
                         TagDots {
+                            id: tagDots
                             anchors.verticalCenter: parent.verticalCenter
                             visible: colors.length > 0
                             colors: root.selectedCount <= 1 && root.info && root.info.tagColors ? root.info.tagColors : []
@@ -468,57 +483,12 @@ Item {
                             textFormat: Text.PlainText
                             anchors.verticalCenter: parent.verticalCenter
                             visible: text !== ""
-                            width: Math.min(implicitWidth, tagRow.width / 2)
+                            width: Math.min(implicitWidth, tagInput.width / 2)
                             text: tagsBlock.names.join(", ")
                             color: Appearance.colors.text
                             font.family: Appearance.fontFamily
                             font.pixelSize: Tokens.typographyBodySize
                         }
-
-                        TextInput {
-                            id: tagInput
-                            objectName: "previewTagInput"
-                            width: tagRow.width - x
-                            clip: true
-                            color: Appearance.colors.text
-                            selectionColor: Appearance.highlight
-                            selectedTextColor: Appearance.highlightText
-                            font.family: Appearance.fontFamily
-                            font.pixelSize: Tokens.typographyBodySize
-                            selectByMouse: true
-                            Accessible.role: Accessible.EditableText
-                            Accessible.name: qsTr("Add Tags")
-
-                            Text {
-                                textFormat: Text.PlainText
-                                anchors.verticalCenter: parent.verticalCenter
-                                visible: tagInput.text === "" && tagsBlock.names.length === 0
-                                text: qsTr("Add Tags…")
-                                color: Appearance.windowSecondary
-                                font: tagInput.font
-                            }
-
-                            Keys.onPressed: event => {
-                                if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
-                                    if (tagInput.text.trim() !== "")
-                                        root.tab.app.addTypedTag(root.tagUrls, tagInput.text);
-                                    tagInput.text = "";
-                                    event.accepted = true;
-                                } else if (event.key === Qt.Key_Backspace && tagInput.text === "" && tagsBlock.keys.length > 0) {
-                                    root.tab.app.removeTag(root.tagUrls, tagsBlock.keys[tagsBlock.keys.length - 1]);
-                                    event.accepted = true;
-                                } else if (event.key === Qt.Key_Escape) {
-                                    tagInput.text = "";
-                                    root.tab.focusView();
-                                    event.accepted = true;
-                                }
-                            }
-                        }
-                    }
-
-                    FocusRing {
-                        shapeRadius: Tokens.radiusControl
-                        visible: tagInput.activeFocus
                     }
                 }
             }

@@ -331,4 +331,46 @@ TestCase {
         keyClick(Qt.Key_Up);
         compare(spin.value, 100);
     }
+
+    function source(path) {
+        const xhr = new XMLHttpRequest();
+        xhr.open("GET", Qt.resolvedUrl("../../" + path), false);
+        xhr.send();
+        verify(xhr.responseText.length > 0, path);
+        return xhr.responseText.replace(/\/\/.*$/gm, "");
+    }
+
+    // One field (UI audit of 2026-12-12, K5: nine fields made by hand, six heights from 22 to 35, three fills): every text entry
+    // of the apps and the shell is the shared TextField, SearchField or PasswordField, which bring the one fill (FieldFrame), the
+    // field height and the focus ring; none draws a TextInput, a well or an edge of its own.
+    function test_theHandMadeFieldsAreTheSharedField_data() {
+        return [
+            {tag: "Go to Folder", path: "apps/files/qml/GoToFolderPanel.qml", type: "TextField", count: 1},
+            {tag: "Customize Folder", path: "apps/files/qml/CustomizeFolderWindow.qml", type: "TextField", count: 2},
+            {tag: "the preview's tags", path: "apps/files/qml/PreviewPane.qml", type: "TextField", count: 1},
+            {tag: "Files' rename", path: "apps/files/qml/RenameField.qml", type: "TextField", count: 1},
+            {tag: "Files' search", path: "apps/files/qml/SearchCapsule.qml", type: "SearchField", count: 1},
+            {tag: "a desktop's name", path: "shell/overview/OverviewWindow.qml", type: "TextField", count: 1},
+            {tag: "a desktop icon's name", path: "shell/desktop/DesktopIcon.qml", type: "TextField", count: 1},
+            {tag: "a Wi-Fi password", path: "shell/overlay/controlcenter/WifiList.qml", type: "PasswordField", count: 1}
+        ];
+    }
+
+    function test_theHandMadeFieldsAreTheSharedField(data) {
+        const text = source(data.path);
+        compare((text.match(new RegExp("\\b" + data.type + " \\{", "g")) ?? []).length, data.count, data.path + ": the shared " + data.type);
+        verify(!/\bTextInput \{/.test(text), data.path + ": no text input of its own");
+        verify(text.indexOf("Accessible.EditableText") < 0, data.path + ": the field's role is the shared field's");
+        verify(text.indexOf("desktopIconRenameFillOpacity") < 0, data.path + ": no fill of its own");
+    }
+
+    // The fields sit on the one height and the one fill: a field made with no size of its own is control.fieldHeight tall and
+    // draws FieldFrame's fill.
+    function test_oneHeightOneFill() {
+        compare(field.height, Tokens.controlFieldHeight, "the field height");
+        verify(Qt.colorEqual(field.background.color, field.background.fieldFill), "FieldFrame's fill");
+        Appearance.dark = true;
+        verify(Qt.colorEqual(field.background.color, field.background.fieldFill), "in the dark appearance too");
+        Appearance.dark = false;
+    }
 }

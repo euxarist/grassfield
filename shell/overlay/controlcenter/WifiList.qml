@@ -32,10 +32,10 @@ Column {
     onVisibleChanged: if (!visible)
         root.reset()
 
-    Component.onDestruction: password.text = ""
+    Component.onDestruction: password.clear()
 
     function reset(): void {
-        password.text = "";
+        password.clear();
         root.pendingName = "";
         root.watchName = "";
         root.failure = "";
@@ -75,7 +75,7 @@ Column {
     function activateRow(row: var): void {
         root.failure = "";
         root.watchName = "";
-        password.text = "";
+        password.clear();
         const action = Connectivity.activate(row);
         root.pendingName = action === "password" ? row.name : "";
         if (action === "password")
@@ -95,18 +95,22 @@ Column {
     function cancelPassword(): void {
         root.releaseFocus();
         root.pendingName = "";
-        password.text = "";
+        password.clear();
     }
 
+    // Join: the field hands its text over once and empties itself in the same step (PasswordField.submit), then join().
     function submit(): void {
-        if (password.text === "" || root.watchNet === null)
+        password.submit();
+    }
+
+    function join(secret: string): void {
+        if (root.watchNet === null)
             return;
         const row = Connectivity.networks.find(r => r.name === root.pendingName);
         if (!row)
             return;
         root.watchName = root.pendingName;
-        Connectivity.connectWithPassword(row, password.text);
-        password.text = "";
+        Connectivity.connectWithPassword(row, secret);
         root.releaseFocus();
         root.pendingName = "";
     }
@@ -176,48 +180,23 @@ Column {
         spacing: Tokens.spacingSm
         visible: root.pendingName !== ""
 
-        Rectangle {
+        // The shared password field (PasswordField: the shared field's box, one height, control.fieldHeight, its focus ring;
+        // Password echo, no prediction or learning by the input method, no copy; UI audit of 2026-12-12, K5: it was a field of
+        // its own). Return joins; Escape empties it first, then gives up the password.
+        PasswordField {
+            id: password
+            objectName: "wifiPassword"
+            anchors.verticalCenter: parent.verticalCenter
             width: parent.width - join.width - parent.spacing
-            height: Tokens.panelCcRowHeight
-            radius: Tokens.radiusControl
-            color: Appearance.withAlpha(Appearance.colors.fill, Tokens.materialFillOpacity)
-
-            // A text field's ring shows while it has the focus, outside the field (the shared ring; ADR-0039 step 7).
-            FocusRing {
-                visible: password.activeFocus
-            }
-
-            TextInput {
-                id: password
-                TextCursor {}
-                anchors.fill: parent
-                anchors.leftMargin: Tokens.spacingSm
-                anchors.rightMargin: Tokens.spacingSm
-                verticalAlignment: TextInput.AlignVCenter
-                echoMode: TextInput.Password
-                // A secret (GF-118, as the lock and polkit fields, Grassfield.Ui's PasswordField.qml): no prediction, no
-                // learning by the input method, no capitalisation.
-                inputMethodHints: Qt.ImhSensitiveData | Qt.ImhNoPredictiveText | Qt.ImhNoAutoUppercase | Qt.ImhHiddenText
-                clip: true
-                color: Appearance.colors.text
-                font.family: Appearance.fontFamily
-                font.pixelSize: Tokens.typographyBodySize
-                activeFocusOnTab: true
-                Accessible.name: qsTr("Password for %1").arg(root.pendingName)
-                Accessible.role: Accessible.EditableText
-                onAccepted: root.submit()
-                Keys.onEscapePressed: event => {
-                    root.cancelPassword();
-                    event.accepted = true;
-                }
-            }
-
-            Caption {
-                anchors.fill: parent
-                anchors.leftMargin: Tokens.spacingSm
-                verticalAlignment: Text.AlignVCenter
-                visible: password.text === ""
-                text: qsTr("Password for %1").arg(root.pendingName)
+            height: Tokens.controlFieldHeight
+            activeFocusOnTab: true
+            placeholder: qsTr("Password for %1").arg(root.pendingName)
+            accessibleName: qsTr("Password for %1").arg(root.pendingName)
+            submitName: qsTr("Join network")
+            onSubmitted: secret => root.join(secret)
+            Keys.onEscapePressed: event => {
+                root.cancelPassword();
+                event.accepted = true;
             }
         }
 
@@ -234,13 +213,13 @@ Column {
                 width: Tokens.panelCcJoinButton
                 height: width
                 radius: width / 2
-                color: password.text !== "" ? Appearance.colors.selection : Appearance.withAlpha(Appearance.colors.fill, Tokens.materialFillOpacity)
+                color: !password.empty ? Appearance.colors.selection : Appearance.withAlpha(Appearance.colors.fill, Tokens.materialFillOpacity)
 
                 Icon {
                     anchors.centerIn: parent
                     size: Tokens.menuIconSize
                     name: "checkmark"
-                    color: password.text !== "" ? Appearance.colors.selectionText : Appearance.colors.text
+                    color: !password.empty ? Appearance.colors.selectionText : Appearance.colors.text
                 }
             }
 
