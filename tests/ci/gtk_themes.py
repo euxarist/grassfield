@@ -128,13 +128,18 @@ with tempfile.TemporaryDirectory() as out:
         p = gen.palette(tokens, name.split("-")[1], dark)
         for path in ("gtk-3.0/gtk.css", "gtk-4.0/gtk.css"):
             text = (pathlib.Path(out) / name / path).read_text()
-            if hc_theme:
-                if "Grounds:" in text:
-                    hc_grounds.append(f"{name} {path}")
-            elif not all(p[k] in text for k in ("groundWindow", "groundView", "groundTitlebar", "ink")):
+            if not all(p[k] in text for k in ("groundWindow", "groundView", "groundCard", "groundTitlebar", "ink")):
                 missing.append(f"{name} {path}")
-    check(not missing, f"every theme but -hc lays the warm grounds and text from the tokens {missing}")
-    check(not hc_grounds, f"the -hc themes keep GTK's high-contrast grounds {hc_grounds}")
+            # Increase Contrast keeps the grounds and GTK's own high-contrast widgets: no token widget rules in -hc.
+            if hc_theme and "/* Widgets from the tokens" in text:
+                hc_grounds.append(f"{name} {path}")
+    # Owner decision Q-48 and the UI audit of 2026-12-12 (C4, A2): every theme, -hc included, lays the Grassfield grounds: the
+    # window and views on windowBackground, cards and popovers on groupFill.
+    check(not missing, f"every theme lays the warm grounds and text from the tokens, -hc included {missing}")
+    check(not hc_grounds, f"the -hc themes keep GTK's high-contrast widgets {hc_grounds}")
+    windows = [n for n in names if gen.palette(tokens, n.split("-")[1], n.endswith("-dark"))["groundWindow"]
+               != gen.palette(tokens, n.split("-")[1], n.endswith("-dark"))["window"]]
+    check(not windows, f"the window ground is the Grassfield apps' windowBackground (Q-48) {windows}")
 
 # The backgrounds the marks are drawn on: the Grassfield window (the shell's) and GTK's own window and view backgrounds under
 # each stylesheet (theme_bg_color, theme_base_color of GTK 3.24.52 and GTK 4.24.1: the same in both versions).
@@ -362,11 +367,13 @@ with tempfile.TemporaryDirectory() as out:
         for where, p in ((head, light), (darkblock, dark)):
             for key, want in (("accent_bg_color", p["accent"]), ("accent_fg_color", p["accentText"]),
                               ("window_bg_color", p["groundWindow"]), ("view_bg_color", p["groundView"]),
-                              ("headerbar_bg_color", p["groundTitlebar"]), ("card_bg_color", p["groundView"])):
+                              ("headerbar_bg_color", p["groundTitlebar"]), ("card_bg_color", p["groundCard"]),
+                              ("popover_bg_color", p["groundCard"]), ("grassfield_inactive_selection", p["inactiveSelection"])):
                 if f"@define-color {key} {want};" not in where:
                     sheets.append(f"{accent} {'dark' if p['dark'] else 'light'} {key}")
             on = gen.contrast(p["accent"], p["accentText"])
-            text_on = min(gen.contrast(p["accentInk"], p["groundWindow"]), gen.contrast(p["accentInk"], p["groundView"]))
+            text_on = min(gen.contrast(p["accentInk"], p["groundWindow"]), gen.contrast(p["accentInk"], p["groundView"]),
+                          gen.contrast(p["accentInk"], p["groundCard"]))
             if on < 4.5 or text_on < 4.5:
                 low_sheet.append(f"{accent} {'dark' if p['dark'] else 'light'} on accent {on:.2f}, accent text {text_on:.2f}")
         needs = [f"--window-radius: {gen.value(radius['sheet'])}px", f"border-radius: {gen.value(radius['group'])}px",

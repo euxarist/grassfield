@@ -355,7 +355,7 @@ def generate_qt_theme(data):
         fill_opacity = material["fillOpacity" + ("Light" if appearance == "light" else "")]["value"]
         separator_opacity = material["separatorOpacity" + ("Light" if appearance == "light" else "")]["value"]
         neutrals.append(
-            f"inline constexpr Neutrals k{appearance.capitalize()}{{{hex6(c['groupFill'])}, {hex6(c['windowBackground'])}, "
+            f"inline constexpr Neutrals k{appearance.capitalize()}{{{hex6(c['windowBackground'])}, {hex6(c['windowBackground'])}, "
             f"{hex6(c['text'])}, {hex6(c['windowTextSecondary'])}, {hex6(c['fieldPlaceholder'])}, {hex6(c['fill'])}, "
             f"{hex6(c['hover'])}, {hex6(c['materialBorder'])}, {hex6(c['separator'])}, {hex6(c['inactiveSelection'])}, "
             f"{hex6(color[accents]['blue'])}, {fill_opacity}, {material['borderOpacity']['value']}, "
@@ -383,7 +383,7 @@ def generate_qt_theme(data):
         "namespace grassfield::qttheme::tokens {",
         "",
         "struct Neutrals {",
-        "    uint32_t window;            // groupFill: the window ground",
+        "    uint32_t window;            // windowBackground: the window ground, the Grassfield apps' (owner decision Q-48)",
         "    uint32_t base;              // windowBackground: views, lists, fields' surroundings",
         "    uint32_t text;",
         "    uint32_t textSecondary;     // windowTextSecondary",
