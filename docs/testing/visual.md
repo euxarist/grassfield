@@ -177,6 +177,41 @@ Baselines are owner-approved and agents never commit them.
 3. Owner copies the accepted files to `tests/visual/baselines/` and commits them.
 4. `just visual` must then pass; a legitimate design change repeats 1-3.
 
+## The finish matrix (docs/design-system.md section 16.2)
+
+No surface is declared finished before its captures exist for the matrix of section 16.2, step 1, and become baselines
+(step 4). None existed on 2026-12-12 (UI audit of 2026-12-12, D5: `tests/visual/baselines` is absent, so no visual regression
+fails a test). `tests/visual/matrix.sh` makes the candidates; the owner reviews and approves them.
+
+| Axis | Values | How |
+|---|---|---|
+| Scale | 1, 1.25, 2 | `GRASSFIELD_REF_SCALE` (`nested-up.sh --ref-scale`) |
+| Appearance | light, dark | `VISUAL_APPEARANCE` (`vs_reset`) |
+| Reduce Transparency | off, on | `VISUAL_REDUCE_TRANSPARENCY` (`vs_reset`) |
+| Language | English, French | `run.sh --lang both` |
+| Reduce Motion | on | always (the determinism contract) |
+| Increase Contrast | off, on | **owner step**: Settings › Accessibility in the nested session, then `just shot NAME` (no IPC switch) |
+| 1366 × 768 | the smallest output | **owner step**: a second nested output at 1366 × 768 (`hyprctl` through `scripts/nestctl`), then `just shot NAME` |
+| Motion | frames | **owner step**: `tests/visual/flow-*.sh` and the frame captures of each surface's motions |
+
+Commands (reference machine, bare commands, never against a real session):
+
+```sh
+tests/visual/matrix.sh                                    # 12 combinations x 19 scenarios x en, fr: .dev/visual/matrix/
+tests/visual/matrix.sh --scales 1.25 --appearances dark   # one column at a time
+tests/visual/matrix.sh --only menubar,dock,titlebar       # some scenarios
+# review .dev/visual/matrix/<scale>-<appearance>-<normal|reduced>/ side by side with the previous version (step 3), then copy
+# the accepted files to tests/visual/baselines/ (step 4); `just visual` compares against them from then on.
+```
+
+The scenarios (`tests/visual/scenarios/`) and the surfaces of section 16.3 they cover: `menubar`, `appmenu`, `systemmenu`,
+`audit-menus` (menu bar and menus); `dock`; `titlebar` (window chrome); `controlcenter`, `controlcenter-detail`,
+`controlcenter-reopen` (Quick Settings); `notificationcenter` (the Feed and banners); `overview`, `overview-desktops`,
+`plateaus` (Overview and Plateaus); `search`, `apps` (Search and Apps); `settings`; `files`; `lock` (lock and login, R12);
+`audit-interact`. Surfaces without a scenario yet: the desktop and its widgets, the Switcher, the OSD, the capture toolbar,
+What's New, the Store, Activity, Memos, the Viewer and Capture, the portals' panels and sheets, third-party apps, the cursors,
+Software Update, boot and login. Each needs a scenario before it can be declared finished.
+
 ## A2 contrast
 
 `tests/visual/contrast.sh` sets, through IPC, each of 5 wallpapers (`white`, `black`, `gray`, saturated

@@ -244,7 +244,8 @@ vs_reset() {
   vs_ipc visual glyphs normal >/dev/null || true
   vs_ipc controlcenter appearance "$appearance" >/dev/null
   vs_ipc controlcenter transparency "$transparency" >/dev/null
-  vs_ipc controlcenter reduceTransparency false >/dev/null
+  # VISUAL_REDUCE_TRANSPARENCY=1: the finish matrix's Reduce Transparency column (tests/visual/matrix.sh).
+  vs_ipc controlcenter reduceTransparency "$([[ ${VISUAL_REDUCE_TRANSPARENCY:-0} == 1 ]] && echo true || echo false)" >/dev/null
   vs_ipc controlcenter reduceMotion true >/dev/null
   vs_ipc notifications calm false >/dev/null || true
   vs_park

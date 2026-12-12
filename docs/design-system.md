@@ -1270,6 +1270,8 @@ evidence behind it: `docs/testing/ui-audit-2026-12-09.md`.
 2. Every criterion of 16.1 is met, or the gap is written in 16.3 with the decision that accepts it.
 3. The owner has looked at it on the reference machine, side by side with the previous version.
 4. Its captures become the visual baselines (`tests/visual/baselines`), so a regression fails `just visual`.
+   `tests/visual/matrix.sh` makes the candidates of step 1 (docs/testing/visual.md, "The finish matrix"); none were made on
+   2026-12-12 (no Hyprland session in the remediation session, UI audit of 2026-12-12, D5).
 
 ### 16.3 Status (2026-12-09)
 
