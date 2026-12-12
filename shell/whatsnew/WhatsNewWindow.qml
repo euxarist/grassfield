@@ -46,7 +46,8 @@ PanelWindow {
     // qmllint disable missing-type
     // Every click lands here while it is shown; none once it leaves (a click then belongs to the window under it).
     mask: win.shown ? null : passThrough
-    BackgroundEffect.blurRegion: panel.surface.blurActive && panel.opacity > 0 ? blur : null
+    // The blur from the middle of the alert's fade, in and out (owner decision Q-47; UI audit of 2026-12-12, C3).
+    BackgroundEffect.blurRegion: panel.surface.blurActive && Appearance.blurShown(panel.opacity) ? blur : null
     // qmllint enable missing-type
 
     Region {

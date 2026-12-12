@@ -4,8 +4,21 @@ import QtQuick
 // Appearance state shared by every Grassfield surface. The shell (or an app) feeds
 // the user-facing settings in; surfaces only read the derived values below.
 QtObject {
+    id: appearance
+
     // User settings (set by the host).
     property bool dark: true
+    // The appearance the interface has settled on: it follows `dark` motion.fast after a change. While the two differ
+    // (`switching`), the controls' colour behaviours stand down, so a change of appearance is one frame for every control, as it
+    // is for the window behind them (UI audit of 2026-12-12, M1: 14 behaviours faded the controls from their old colours for
+    // 120 to 220 ms after the window had changed). Declared before every colour so it is told first.
+    property bool settledDark: true
+    readonly property bool switching: dark !== settledDark
+    onDarkChanged: settleTimer.restart()
+    readonly property Timer settleTimer: Timer {
+        interval: Tokens.motionFast
+        onTriggered: appearance.settledDark = appearance.dark
+    }
     // Set by the first icon effect whose shader fails to load: no other icon creates an effect item then (the plain icon is
     // drawn, and Qt logs the failure once, not once per icon).
     property bool iconShaderBroken: false
@@ -351,6 +364,14 @@ QtObject {
     readonly property int compositorBlurPasses: blurPasses(effectiveTransparency)
 
     // Animation duration: Reduce Motion caps every animation at reducedMax (crossfade).
+    // Whether a Mist surface drawn at `fade` (0 gone, 1 whole: its opacity, or the share of its fade) has its blur (owner
+    // decision Q-47; UI audit of 2026-12-12, C3): from material.blurThreshold of the way, in and out. The compositor cannot vary
+    // a blur's strength, so the blur switches in mid-fade, where the tint already carries the surface, never at the first frame
+    // of a fade in (a frosted rectangle under nothing) or the first of a fade out (a sharp backdrop under a still whole tint).
+    function blurShown(fade: real): bool {
+        return fade >= Tokens.materialBlurThreshold;
+    }
+
     function duration(ms: real): real {
         return reduceMotion ? Math.min(ms, Tokens.motionReducedMax) : ms;
     }

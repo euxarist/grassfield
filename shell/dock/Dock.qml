@@ -1566,8 +1566,11 @@ Scope {
             // Only the dock itself (or the reveal strip while hidden) takes input.
             // qmllint disable missing-type
             mask: win.reveal ? hitMask : emptyMask
-            // Blur under the Mist: the shelf, or with the horizon line the veil behind a hovered icon while it shows.
-            BackgroundEffect.blurRegion: !win.reveal ? null : (shelf.blurActive ? blurRegion : (win.form === "horizon" && win.veilItem && win.veilItem.blurActive ? veilRegion : null))
+            // Blur under the Mist: the shelf, or with the horizon line the veil behind a hovered icon while it shows. Each from the middle
+            // of its fade on, in and out (owner decision Q-47; UI audit of 2026-12-12, C3): the Dock's entrance fade (area), the veil's
+            // own (its opacity is dock.veilOpacity when whole).
+            BackgroundEffect.blurRegion: !win.reveal || !Appearance.blurShown(area.opacity) ? null : (shelf.blurActive ? blurRegion
+                : (win.form === "horizon" && win.veilItem && win.veilItem.blurActive && Appearance.blurShown(win.veilItem.opacity / Tokens.dockVeilOpacity) ? veilRegion : null))
             // qmllint enable missing-type
 
             Region {
@@ -2536,6 +2539,34 @@ Scope {
                                     radius: Math.min(width, height) / 2
                                     color: win.lineInk
                                     opacity: restOpacity
+                                    // The line settles (docs/design-system.md section 8, "Launch line settles"; UI audit of 2026-12-12, M7):
+                                    // when the pulse ends it rises to its rest in motion.normal instead of jumping to full ink, and a change of
+                                    // window count moves its length in motion.normal; under Reduce Motion the length changes at once and the
+                                    // ink fades within motion.reducedMax. The pulse itself writes past these behaviours.
+                                    Behavior on opacity {
+                                        enabled: !lineIndicator.pulsing
+                                        NumberAnimation {
+                                            duration: Appearance.duration(Tokens.motionNormal)
+                                            easing.type: Easing.BezierSpline
+                                            easing.bezierCurve: Tokens.motionCurveStandard
+                                        }
+                                    }
+                                    Behavior on x {
+                                        enabled: !Appearance.reduceMotion
+                                        NumberAnimation {
+                                            duration: Tokens.motionNormal
+                                            easing.type: Easing.BezierSpline
+                                            easing.bezierCurve: Tokens.motionCurveStandard
+                                        }
+                                    }
+                                    Behavior on width {
+                                        enabled: !Appearance.reduceMotion
+                                        NumberAnimation {
+                                            duration: Tokens.motionNormal
+                                            easing.type: Easing.BezierSpline
+                                            easing.bezierCurve: Tokens.motionCurveStandard
+                                        }
+                                    }
                                     // Fixtures only: the launching line against the click (tests/visual/dock-launch.sh).
                                     onOpacityChanged: if (VisualFixtures.active && root.launchClickedAt > 0 && tile.lineState === "launching")
                                         console.info("dock-launch: line", Date.now() - root.launchClickedAt, Math.round(opacity * 100) / 100)

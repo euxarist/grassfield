@@ -179,9 +179,11 @@ Variants {
         mask: win.engaged && !Popups.pointerHeld ? openMask : passThrough
         // Quick Settings lists its Mist surfaces (one panel, cahier des charges § 6.7): a region each, on the surface itself, so the
         // blur follows the panel while it comes in from the edge (R-7.7). Everything else is one surface (a Dock stack too: its
-        // Mist panel, R-4.2.3). A leaving panel keeps its blur while it slides to its edge, never through a fade (PanelMotion.blurred;
-        // a fading menu's blur goes as its fade starts, so it never outlives the Mist).
-        BackgroundEffect.blurRegion: Appearance.effectiveTransparency > 0 && (win.open || (win.panelLeaving && win.panelMotion !== null && win.panelMotion.blurred)) ? (win.drawnKind === "controlcenter" ? modulesRegion : blurRegion) : null
+        // Mist panel, R-4.2.3). A leaving panel keeps its blur while it slides to its edge (PanelMotion.blurred). A surface that fades
+        // (an alert coming in, a menu going) has its blur while it is at least half drawn (owner decision Q-47; UI audit of
+        // 2026-12-12, C3): it switches in mid-fade, never as the fade starts.
+        BackgroundEffect.blurRegion: Appearance.effectiveTransparency > 0 && (((win.open || win.menuLeaving) && Appearance.blurShown(holder.opacity))
+            || (win.panelLeaving && win.panelMotion !== null && win.panelMotion.blurred)) ? (win.drawnKind === "controlcenter" ? modulesRegion : blurRegion) : null
         // qmllint enable missing-type
 
         // The whole output, the menu bar strip included: the strip is handed to the bar below (Popups.bars). Leaving it out

@@ -411,6 +411,8 @@ QtObject {
     readonly property int materialBlurPassesFull: 3
     // GF-125: transparency from which the full pass count is used (below the default 0.25, so the default look is unchanged) [ref: docs/specs/ui.md § Material blur follows transparency]
     readonly property real materialBlurPassesFrom: 0.15
+    // owner decision Q-47 (UI audit of 2026-12-12, C3): the compositor cannot vary a blur's strength, so a Mist surface that fades has its blur from the frame its tint reaches half of its alpha on the way in until the frame it falls under half on the way out; the switch falls in mid-fade, never on the first or the last frame [ref: docs/cahier-des-charges.md § 13. Décisions du propriétaire; docs/design-system.md § 8. Motion; docs/specs/ui.md § Material blur follows transparency]
+    readonly property real materialBlurThreshold: opacityO50
     // GF-125: ms the shell waits for the request socket's answer to a blur push before it judges it unanswered (the same wait as the pointer request, settings.pointerAnswerMs) [ref: docs/specs/ui.md § Material blur follows transparency]
     readonly property int materialBlurAnswerMs: 1000
     // the Mist's 1 px edge: the edge colour at this opacity (docs/design-system.md section 4.1: Edge, 1 px, Foret at 14 %), doubled under Increase Contrast (docs/design-system.md section 4.2) [ref: docs/cahier-des-charges.md; docs/design-system.md § 4. Highland Mist; docs/specs/ui.md § Highland Mist]
