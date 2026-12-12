@@ -289,6 +289,35 @@ window's own paper, `UnifiedToolbar`), so they have no class. Tests: `tests/unit
 compositor's blur behind each surface (no nested session), and Mist's blur strengths of section 4.2 (28 px, Light Mist 18 px: the
 shell still asks Hyprland for the GF-125 size of the transparency, see "Material blur").
 
+## Pixel grid (ADR-0073; docs/design-system.md section 16.1 Geometry; UI audit of 2026-12-12, C2 and P)
+
+- **One module**, `Grassfield.Ui/PixelGrid.js`: `ratio(window, fallback)`, `hairline(r)`, `stroke(width, r)`,
+  `devicePixels(v, r)`, `snap`, `snapDown`, `snapUp`, `strokeCentre(v, width, r)`, `wholeRatio(r)`, `onGrid(v, r)`.
+- **The ratio is the window's** (`QQuickWindow.devicePixelRatio`, 1.25 on a 1.25 output). A screen's ratio
+  (`Screen.devicePixelRatio`, a ShellScreen's) is wl_output's integer scale, 2 on a 1.25 output: it is only the fallback before
+  an item is in a window. An item binds `property real pixelRatio: PixelGrid.ratio(Window.window, Screen.devicePixelRatio)`; a
+  Window object passes itself; a Quickshell window passes itself too (its `devicePixelRatio`). Every shared component exposes
+  `pixelRatio` (not read-only) so a host can set the output's scale if a window cannot report it (ADR-0073 decision 3).
+- **What is snapped.** Hairlines, seams and the Mist's edge and rim: one device pixel (`hairline`). Borders and strokes a token
+  gives in logical pixels (`control.borderWidth`, `apps.borderWidth`, the rings, the Dock's lines, the capsule's outline and
+  symbols): whole device pixels, at least one (`stroke`: 1 px at 1 and 1.25, 2 px at 2). Positions computed inside a component
+  and the sizes it declares (buttons, toggles, check boxes, menus and their padding and separators, the capsule and its buttons,
+  icon boxes, the Dock's spacing, padding and separator, the Apps cells, the Search panel, the menu bar's items): on the device
+  grid. A component keeps its geometry whole from its own origin; the host puts that origin on the grid.
+- **Icons** are decoded at their drawn size in device pixels (`Icon.devicePixels`; an SVG's `sourceSize` counts device pixels)
+  and drawn in a box of whole device pixels: one texel per pixel. `Icon.size` is a real.
+- **The grain** is sampled at `wholeRatio`: one texel per device pixel under 1.5, a 2 × 2 block from 1.5 to 2.
+- **Text** is not snapped by Grassfield: Qt's scene graph puts glyph rows on device rows itself (measured 2026-12-12, native and
+  Qt rendering, at 1 and 1.25). A text must not be drawn into a layer that resamples it off the grid (the menu bar's shadowed
+  labels sit in a box of whole device pixels on the grid).
+- **The plugin** rounds in device pixels as Hyprland does: its capsule edge is `max(1, round(scale))` (the apps' `stroke`), its
+  symbols are drawn at their whole device width (`glyphMask`), and the hairline under its titlebar is `gf::rim::bottomLine`: one
+  thickness on the bar's snapped bottom edge wherever the window is.
+- **Checks**: `tests/ci/pixel_grid.py` (in `just check-literals`) fails on a screen's ratio read outside `PixelGrid.ratio` and on
+  a local hairline, stroke or snap formula (`// pixel-ok: <reason>` for a picture decoded for a whole output);
+  `tests/unit/tst_pixelgrid.qml` runs at 1, 1.25 and 2 (`scripts/dev/test.sh`) and walks Rectangle, Image, MultiEffect,
+  ShaderEffect, Shape and Text in device pixels; `WindowRim.TheTitlebarLineHasOneThicknessWhereverTheBarIs` (compositor).
+
 ## Headings (Fraunces; cahier des charges R-5.3; ADR-0069)
 `Heading` (role "large" 44, "page" 34, "small" 26: `typography.heading*`, Text Size applied, density never) draws a title in
 Fraunces, which ships inside this module (`fonts/Fraunces-VF.ttf`, loaded by the `HeadingFont` singleton in every process) with

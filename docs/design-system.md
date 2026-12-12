@@ -366,6 +366,8 @@ Apple sound.
   a width off the scale or of the other weight, a stroked shape without a width, or caps or joins that are not round.
 - **Chrome weight**: the capsule's symbols are drawn at 10 px, where the grid's weights would be 0.7 and 0.9 px. They take a
   weight of their own, 1.4 px (section 12.3), outside the grid's scale and outside `icon_strokes.py` (they are tokens, not SVG).
+  It is drawn in whole device pixels (1 at 1x, 2 at 1.25, 3 at 2x: `PixelGrid.stroke`, ADR-0073), so a straight stroke covers
+  whole rows.
 - **Glyph colour**: monochrome, `text` or `accent`; tiles carry a white glyph at ≥ 3:1 on both ends of their gradient.
 - **Cursors** (`branding/cursors/`, ADR-0014 amendment 2026-12-10): Grassfield's own set on a 32-unit grid, SVG hyprcursor
   plus XCursor at `cursor.sizes`. Habits kept (an arrow up-left, a hand on links, an I-beam, a busy sign); forms Grassfield's
@@ -384,7 +386,7 @@ Apple sound.
 ## 11. Accessibility
 
 - **Focus ring**: 3 px of `accentLine` outside the shape, with a 2 px gap in the surface colour (`control.focusOutline` 3,
-  `control.focusGap` 2).
+  `control.focusGap` 2), each in whole device pixels (4 and 3 at 1.25, 6 and 4 at 2x: `PixelGrid.stroke`, ADR-0073).
   Keyboard focus only, never after a click. Every surface is keyboard-navigable: Ctrl+F2 menu bar, Ctrl+F3 Dock (Tab moves,
   Return opens, Esc leaves), Overview with arrows.
 - **Contrast**: A2 everywhere (4.5:1 text, 3:1 glyphs and rings), on every Mist level.
@@ -420,8 +422,10 @@ Unified toolbar 52 px, title Inter 15/600, sidebar edge to edge in `sidebarFill`
 - **Symbols, one optical size** (UI audit of 2026-12-09, section 8.1): in a 10 px box (`window.capsuleGlyphSize`) the cross spans 7
   (`window.capsuleCloseSpan`), the bar 8 (`window.capsuleMinimizeSpan`), the square's centre line 7 with a 1.25 corner
   (`window.capsuleZoomSpan`, `window.capsuleZoomRadius`), all centred, one stroke of 1.4 (`window.capsuleGlyphStroke`, the chrome
-  weight of section 10). A stroke along a row or a column of pixels (the bar, the square's sides) sits on the device grid: a
-  pixel's centre for an odd width in device pixels, a pixel edge for an even one. The same drawing in the apps (`WindowGlyph`)
+  weight of section 10, drawn at its width in whole device pixels). A stroke along a row or a column of pixels (the bar, the
+  square's sides) sits on the device grid: a pixel's centre for an odd width in device pixels, a pixel edge for an even one. The
+  capsule, its buttons and its symbols' boxes are placed on the device grid, and its outline is one device pixel at least, in the
+  apps as in the plugin (ADR-0073). The same drawing in the apps (`WindowGlyph`)
   and in the plugin's titlebar (`glyphMask`); the generated GTK themes and the libadwaita sheet draw the same symbols as SVG
   images made from these tokens (`ui/tools/gen-gtk-themes.py` `symbol_svg`), GTK's own icons hidden.
 - **Rest**: fill `text` at 6 % (dark 10 %), outline 10 %, glyphs visible.
@@ -1283,21 +1287,21 @@ displays, long translations, plurals and right-to-left; Omarchy coexistence. Its
 
 | Surface | Status | Gaps (`docs/testing/ui-audit-2026-12-09.md`) |
 |---|---|---|
-| Window chrome (capsule, horizon line, plugin titlebar) | Symbols, motion and the toolbar grammar fixed (2026-12-09) | Plugin titlebar unverified on Hyprland |
-| Menu bar and menus | Menu motion, plate and glyphs fixed (2026-12-09) | 5.1 (popover scale, overflow, shortcuts) |
-| Dock | Horizon line ink fixed (2026-12-09); `Magnify.js` and its tokens removed (2026-12-10) | 5.2 |
+| Window chrome (capsule, horizon line, plugin titlebar) | Symbols, motion and the toolbar grammar fixed (2026-12-09); one pixel grid (2026-12-12, ADR-0073): the capsule on device pixels with one outline width in the apps and the plugin (P6), symbols at their whole device width (P8: the 2026-12-09 fix left grey rows at 1x), the plugin's titlebar hairline one thickness wherever the window is (P7) | Plugin titlebar unverified on Hyprland; captures at 1, 1.25 and 2 (`docs/testing/ui-audit-2026-12-12.md` section 8) |
+| Menu bar and menus | Menu motion, plate and glyphs fixed (2026-12-09); the bar's items and the menus' padding, rows and separators on device pixels (2026-12-12, P2, P5) | 5.1 (popover scale, overflow, shortcuts); the bar's text shadow is still a layer (now aligned, unverified on Hyprland) |
+| Dock | Horizon line ink fixed (2026-12-09); `Magnify.js` and its tokens removed (2026-12-10); the shelf, spacing, padding, separator and lines on device pixels (2026-12-12, P1, P9) | 5.2; an icon size that is not a multiple of 4 is still a fraction at 1.25 |
 | Desktop and widgets | Clock widget in Fraunces (2026-12-09); Weather, Calendar, selection plate, panel corner, segmented size (2026-12-10) | Captures on Hyprland; the desktop icon plate unverified |
 | Quick Settings | Appearance symbol, levels, media strip, hover, inset (2026-12-09) | 5.4 (shared detail components) |
 | The Feed and banners | One close symbol (2026-12-09) | 5.5 |
 | Overview and Plateaus | Gaps | 5.6 |
-| Search and Apps | Field in the panel, type scale, still delete mode, the selection ring (2026-12-10) | 5.7: the shell/apps rename, the grid column |
+| Search and Apps | Field in the panel, type scale, still delete mode (2026-12-10); the panel and the grid's cells on device pixels (2026-12-12, P3, P4) | 5.7: the shell/apps rename, the grid column; the selection ring marked done on 2026-12-10 is the hover plate with a focus ring (audit 2026-12-12, K11) |
 | Switcher, OSD, capture, What's New | Switcher, OSD and capture bar recomposed (Q-35, 2026-12-10) | 5.8: What's New's alert form; captures on Hyprland |
 | Lock and login | Gaps (R12) | 5.9 |
 | Settings | Pane headings and About Grassfield (2026-12-09); sidebar, About, resolution, Mist level, one row anatomy, fluid layout, Desktop & Dock split (2026-12-10) | About keeps the opaque window, not the Mist panel class (ADR-0040 amendment 2026-12-09) |
 | Files | One close symbol, the toolbar grammar (2026-12-09) | 5.11; the tab close target is 16 px (R-5.4.3) |
 | Store | Headings, button, sidebar, carousels in Grassfield's forms (2026-12-09) | 5.12: the Store without a catalogue (owner decision 5) |
 | Activity, Memos, Viewer, Screenshot | Toolbar grammar and titles; Memos' titlebar, paper translucency and alerts (2026-12-09) | 5.13: the shared symbol set (Memos' papers from the palette and Activity's three views and summary band done, 2026-12-10) |
-| Grassfield.Ui and tokens | Corners by role, token references (2026-12-09) | T3, T4, 5.14 (lot B: spacing, opacity and type scales; shared components); `radius.dialog` retired, system prompts on `AlertFrame` (R12 review pending); scales referenced, SelectionRing, SectionHeader, Popover (2026-12-10); SectionHeader adopted in Settings, Quick Settings, Files and the Store (left: Files' Group By headers, Search's group headers, Emoji categories); In Progress on Popover with its tail; the sound and layout menus stay menus |
+| Grassfield.Ui and tokens | Corners by role, token references (2026-12-09); one pixel grid, `PixelGrid`, with the window's ratio, adopted by the shared controls, the shell and the apps, `tst_pixelgrid` at 1, 1.25 and 2 and `tests/ci/pixel_grid.py` (2026-12-12, ADR-0073, C2, K10) | T3, T4, 5.14 (lot B: spacing, opacity and type scales; shared components); `radius.dialog` retired, system prompts on `AlertFrame` (R12 review pending); scales referenced, SelectionRing, SectionHeader, Popover (2026-12-10); SectionHeader adopted in Settings, Quick Settings, Files and the Store (left: Files' Group By headers, Search's group headers, Emoji categories); In Progress on Popover with its tail; the sound and layout menus stay menus |
 | Icons | Fallback tile, Appearance symbol (2026-12-09) | 5.15 (owner decision 1) |
 | Motion, system-wide | One scale and one set of curves, alert entrance, hover fades (2026-12-09) | T5: the apps' alerts' 96 % entrance, the Dock's dissolve, the Overview's stagger with the plugin, the grain during a sheet's slide |
 | Third-party apps | GTK 3, GTK 4, libadwaita, Qt and KDE (colour scheme, live) verified on Xvfb in light, dark and HC; window-*-symbolic in the icon theme (2026-12-10) | Not yet on Hyprland or at 1.25; browsers' title buttons not checked |
