@@ -124,7 +124,8 @@ check-contrast:
 # as a literal in the QML fails, also as a ternary's branch, an offset to a token, a literal alpha or a named colour (Timer
 # intervals are logic; reviewed exceptions: the allowlist in the script or `// literal-ok <kind>: <reason>`).
 # Tokens only: no literal design value in the QML of ui/Grassfield, shell (security included) and apps. A component token
-# that copies a scale's step refers to it (R-5.1.3, token_primitives.py); the rings are the shared components (rings.py).
+# that copies a scale's step refers to it (R-5.1.3, token_primitives.py); the rings are the shared components (rings.py); every
+# hairline and snap goes through PixelGrid with the window's ratio (pixel_grid.py, ADR-0073).
 check-literals:
     python3 -I tests/ci/qml_literals.py --selftest
     python3 -I tests/ci/qml_literals.py
@@ -134,6 +135,8 @@ check-literals:
     python3 -I tests/ci/token_primitives.py
     python3 -I tests/ci/rings.py --selftest
     python3 -I tests/ci/rings.py
+    python3 -I tests/ci/pixel_grid.py --selftest
+    python3 -I tests/ci/pixel_grid.py
 
 # The upstream Omarchy files the security forks derive from are unchanged (docs/upstream/omarchy.lock, GF-031); after a
 # review of an upstream change: scripts/dev/upstream-drift.sh --update.

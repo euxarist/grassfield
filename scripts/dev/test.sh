@@ -150,6 +150,17 @@ if want headless && compgen -G "tests/unit/tst_*.qml" >/dev/null; then
   python3 -I tests/ci/qml_warnings.py <<<"$unit_out" || rc=1
   ((rc == 0)) || status=1
   record_run headless "tests/unit (qmltestrunner)" "$rc" "PASS"
+  # The device pixel grid at the fractional and the double scale too (ADR-0073; UI audit of 2026-12-12, C2: the run above is at
+  # scale 1 only, and QT_SCALE_FACTOR holds for the whole process, so each scale is a run of its own).
+  for scale in 1.25 2; do
+    rc=0
+    grid_out=$(QML_XHR_ALLOW_FILE_READ=1 QT_QPA_PLATFORM=offscreen QT_SCALE_FACTOR=$scale /usr/lib/qt6/bin/qmltestrunner -import ui -input tests/unit/tst_pixelgrid.qml 2>&1) || rc=1
+    echo "$grid_out"
+    if grep -qE '^FAIL' <<<"$grid_out"; then rc=1; fi
+    python3 -I tests/ci/qml_warnings.py <<<"$grid_out" || rc=1
+    ((rc == 0)) || status=1
+    record_run headless "tests/unit/tst_pixelgrid.qml at scale $scale" "$rc" "PASS"
+  done
 fi
 # Security module logic (lock state machine and controller, polkit dialog model, idle timings).
 # `import qs.<dir>` resolves through a temporary import root holding a `qs` -> shell symlink.

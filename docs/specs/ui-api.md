@@ -109,6 +109,7 @@ add SelectionRing
 add SectionHeader
 add Popover
 add ElidedText
+add PixelGrid
 ```
 
 ## Property changes of public types

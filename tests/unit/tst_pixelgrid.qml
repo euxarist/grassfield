@@ -2,11 +2,16 @@ import QtQuick
 import QtTest
 import Grassfield.Ui
 
-// The shared controls draw their edges on whole pixels at scale 1 (ADR-0024, docs/audits/ui-finesse-2026-10-25.md F5): a
-// rectangle, image or effect whose scene position or size has a fraction is drawn as a soft half-tone column or row on a
-// 1x screen. Laid out as hosts lay them out (rows of text-sized controls, a menu with right-aligned shortcuts, the window
-// lights). Text is not checked (its glyphs are placed at fractional positions by design), nor a slider's value-dependent fill
-// and knob.
+// The shared controls draw their edges on whole DEVICE pixels at every scale (ADR-0024, ADR-0073; docs/audits/ui-finesse-2026-10-25.md
+// F5; UI audit of 2026-12-12, C2 and P): a rectangle, image, effect, shader or shape whose position or size in device pixels has a
+// fraction is drawn as a soft half-tone column or row. scripts/dev/test.sh runs this file at QT_SCALE_FACTOR 1, 1.25 and 2 (the
+// owner asked for 200 % on 12 December); the ratio is the window's (PixelGrid.ratio). Laid out as hosts lay them out (rows of
+// text-sized controls, a menu with right-aligned shortcuts, the window lights), from origins on the device grid (multiples of 4
+// logical pixels are whole at 1, 1.25 and 2). Items at opacity 0 are checked too (they fade in where they stand). Shadows are not
+// (a blur has no edge). Text: Qt's scene graph puts glyph rows on device rows itself (measured 2026-12-12: a label at y 10 and at
+// y 10.4 draws the same rows, native and Qt rendering, at 1 and 1.25), so a text's own position is free; what blurs a text is a
+// layer that resamples it (the menu bar's shadowed labels, UI audit of 2026-12-12, P2): a Text under an enabled layer fails.
+// A slider's value-dependent fill and knob are not checked.
 TestCase {
     id: tc
 
@@ -41,9 +46,9 @@ TestCase {
         }
 
         Column {
-            x: 330
+            x: 332
             y: 24
-            spacing: 14
+            spacing: 16
 
             Row {
                 spacing: 12
@@ -76,8 +81,9 @@ TestCase {
         }
 
         Material {
+            id: mist
             x: 600
-            y: 330
+            y: 332
             width: 260
             height: 180
             radius: 26
@@ -85,34 +91,76 @@ TestCase {
         }
     }
 
+    // The window's ratio, as every component reads it.
+    readonly property real ratio: PixelGrid.ratio(scene.Window.window, Screen.devicePixelRatio)
+
     function frac(v) {
-        return Math.abs(v - Math.round(v)) > 0.01;
+        return !PixelGrid.onGrid(v, tc.ratio);
+    }
+
+    function kind(item) {
+        const s = String(item);
+        const names = ["QQuickRectangle", "QQuickImage", "QQuickMultiEffect", "QQuickShaderEffect", "QQuickShape", "QQuickText"];
+        for (let i = 0; i < names.length; i++) {
+            if (s.indexOf(names[i]) === 0 && s.indexOf(names[i] + "Input") !== 0)
+                return names[i];
+        }
+        return "";
     }
 
     function draws(item) {
-        const s = String(item);
-        if (s.indexOf("QQuickRectangle") === 0)
+        const k = kind(item);
+        if (k === "QQuickRectangle")
             return (item.color.a > 0.01) || (item.border.width > 0 && item.border.color.a > 0.01);
-        return s.indexOf("QQuickImage") === 0 || s.indexOf("QQuickMultiEffect") === 0;
+        return k !== "";
     }
 
-    function offGrid(item, out) {
-        if (!item.visible || item.opacity === 0 || String(item).indexOf("Slider") === 0)
+    function where(item, p) {
+        return String(item).split("(")[0] + " at " + p.x + "," + p.y + " size " + item.width + "x" + item.height + " in "
+            + String(item.parent).split("(")[0];
+    }
+
+    // A Rectangle that sets no border still reports Qt's default pen (1, opaque black), which it does not draw.
+    function isShadow(item) {
+        return String(item.objectName).toLowerCase().indexOf("shadow") >= 0 || String(item.parent).indexOf("QQuickRectangularShadow") === 0;
+    }
+
+    function offGrid(item, out, layered) {
+        if (!item.visible || String(item).indexOf("Slider") === 0 || isShadow(item))
             return;
+        const inLayer = layered || (item.layer !== undefined && item.layer.enabled);
         if (draws(item)) {
             const p = item.mapToItem(scene, 0, 0);
-            if (frac(p.x) || frac(p.y) || frac(item.width) || frac(item.height))
-                out.push(String(item).split("(")[0] + " at " + p.x + "," + p.y + " size " + item.width + "x" + item.height + " in " + String(item.parent).split("(")[0]);
+            if (kind(item) === "QQuickText") {
+                if (inLayer && item.text.length > 0)
+                    out.push("text '" + item.text + "' resampled by a layer in " + String(item.parent).split("(")[0]);
+            } else if (frac(p.x) || frac(p.y) || frac(item.width) || frac(item.height)) {
+                out.push(where(item, p) + (item.objectName ? " (" + item.objectName + ")" : ""));
+            } else if (kind(item) === "QQuickRectangle" && item.border.width > 0 && item.border.color.a > 0.01 && !(item.border.width === 1 && String(item.border.color) === "#000000") && frac(item.border.width)) {
+                out.push("border " + item.border.width + " of " + where(item, p) + (item.objectName ? " (" + item.objectName + ")" : ""));
+            }
         }
         for (let i = 0; i < item.children.length; i++)
-            offGrid(item.children[i], out);
+            offGrid(item.children[i], out, inLayer);
     }
 
     function test_sharedControlsDrawOnWholePixels() {
         wait(50);
         const out = [];
-        offGrid(scene, out);
-        compare(out.length, 0, "drawn off the pixel grid: " + out.join("; "));
+        offGrid(scene, out, false);
+        compare(out.length, 0, "drawn off the device pixel grid at " + tc.ratio + ": " + out.join("; "));
+    }
+
+    // The ratio is the window's, and the scale this run asked for (QT_SCALE_FACTOR).
+    function test_theRatioIsTheWindows() {
+        verify(scene.Window.window !== null);
+        compare(tc.ratio, scene.Window.window.devicePixelRatio);
+        compare(menu.pixelRatio === undefined ? tc.ratio : menu.pixelRatio, tc.ratio);
+    }
+
+    // The Mist's edge and rim are one device pixel at every scale (C2: half a logical pixel at 1.25 before ADR-0073).
+    function test_theMistHairlineIsOneDevicePixel() {
+        compare(Math.round(mist.hairline * tc.ratio * 1000) / 1000, 1);
     }
 
     function test_menuWidthIsWhole() {
