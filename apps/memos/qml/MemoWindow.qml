@@ -30,6 +30,9 @@ Window {
     // Main.qml is deleting it: the close goes through.
     property bool deleting: false
     property string firstLine: ""
+    // The first memo of a first launch (Main.qml): until something is typed, the paper shows the Memos scene (owner decision
+    // Q-55).
+    property bool first: false
 
     readonly property alias editor: textEdit
     readonly property bool keyLook: Appearance.looksKey(memo, memo.active)
@@ -428,6 +431,9 @@ Window {
                 font.pixelSize: Tokens.memosTextSize
                 Accessible.name: qsTr("Memo text")
                 onTextChanged: textPush.restart()
+                // The first memo's scene goes for good with the first character.
+                onLengthChanged: if (textEdit.length > 0)
+                    memo.first = false
                 onCursorRectangleChanged: flick.ensureVisible(cursorRectangle)
 
                 // Paste (Ctrl+V, Shift+Insert) is plain text, before the TextEdit's own rich paste.
@@ -438,6 +444,20 @@ Window {
                     }
                 }
             }
+        }
+
+        // The first launch's first memo, while it is empty: the shared StateMessage with the Memos scene, a sprout on the
+        // near hill, in the paper's light form and its ink (owner decision Q-55). Decorative under the text: it takes no
+        // pointer and no key, so a click and typing reach the memo; it goes with the first character.
+        StateMessage {
+            objectName: "firstMemoState"
+            anchors.fill: flick
+            visible: memo.first && !memo.collapsed && textEdit.length === 0
+            scene: "memo"
+            sceneDark: false
+            color: Tokens.memosInk
+            text: qsTr("Your first memo")
+            detail: qsTr("Type here. Memos keeps what you write.")
         }
 
         // A drop is plain text too, at the place it lands.

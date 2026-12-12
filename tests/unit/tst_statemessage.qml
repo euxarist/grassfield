@@ -173,4 +173,81 @@ TestCase {
             Appearance.increaseContrast = contrastWas;
         }
     }
+    // The scene needs room: a leading message (a note under a list, a menu line) and a column narrower than the picture keep the
+    // glyph; the scene's form follows `sceneDark` (a memo's paper keeps the light one).
+    function test_sceneNeedsRoom() {
+        const narrow = make({text: "This folder is empty.", glyph: "folder", scene: "folder", width: Tokens.stateMessageSceneWidth});
+        verify(!find(narrow, "stateScene").visible, "a column narrower than the picture: no scene");
+        const lead = make({text: "This folder is empty.", scene: "folder", leading: true});
+        verify(!find(lead, "stateScene").visible, "a leading message: no scene");
+        const light = make({text: "Your first memo", scene: "memo", sceneDark: false});
+        const darkWas = Appearance.dark;
+        Appearance.dark = true;
+        verify(!find(light, "stateScene").dark, "the light form on a light paper, in the dark appearance too");
+        Appearance.dark = darkWas;
+    }
+
+    function source(path: string): string {
+        const xhr = new XMLHttpRequest();
+        xhr.open("GET", Qt.resolvedUrl("../../" + path), false);
+        xhr.send();
+        return xhr.responseText;
+    }
+
+    // The twelve hand-made states of the UI audit of 2026-12-12 (K8) say their state with StateMessage, and the empty views of
+    // owner decision Q-55 show their scene: no Spinner and Text pair, no bare Text of their own.
+    function test_theHandMadeStatesUseStateMessage_data() {
+        return [
+            {tag: "Store category", path: "apps/store/qml/CategoryPage.qml", says: "No apps in this category."},
+            {tag: "Store search", path: "apps/store/qml/SearchPage.qml", says: "No Results for", scene: "search"},
+            {tag: "Store document type", path: "apps/store/qml/TypePage.qml", says: "No apps in the Store open"},
+            {tag: "Store installed", path: "apps/store/qml/InstalledPage.qml", says: "No apps from the Store’s sources are installed."},
+            {tag: "Store loading", path: "apps/store/qml/Main.qml", says: "Loading apps…"},
+            {tag: "Files listing", path: "apps/files/qml/BrowserTab.qml", says: "Loading…"},
+            {tag: "Files column", path: "apps/files/qml/ColumnView.qml", says: "Loading…"},
+            {tag: "Files empty folder", path: "apps/files/qml/FolderState.qml", says: "This folder is empty.", scene: "folder"},
+            {tag: "Settings layouts", path: "apps/settings/qml/LayoutPickerSheet.qml", says: "No layouts"},
+            {tag: "Settings printers", path: "apps/settings/qml/AddPrinterSheet.qml", says: "Looking for printers…"},
+            {tag: "Settings applications", path: "apps/settings/qml/AppPickerSheet.qml", says: "No applications"},
+            {tag: "Settings pictures", path: "apps/settings/qml/WallpaperPage.qml", says: "No pictures were found in the Pictures folder."},
+            {tag: "Share picker", path: "shell/overlay/SharePickerPanel.qml", says: "No window can be shared."},
+            {tag: "The Feed", path: "shell/notifications/NotificationList.qml", says: "No notifications", scene: "feed"},
+            {tag: "The first memo", path: "apps/memos/qml/MemoWindow.qml", says: "Your first memo", scene: "memo"}
+        ];
+    }
+
+    // The text of every `StateMessage {` block of a file (a file that is one, FolderState, counts whole).
+    function stateBlocks(text: string): var {
+        const out = [];
+        if (/^StateMessage \{/m.test(text) && text.indexOf("\nStateMessage {") >= 0)
+            out.push(text);
+        let from = 0;
+        for (;;) {
+            const at = text.indexOf("StateMessage {", from);
+            if (at < 0)
+                break;
+            let depth = 0, end = at;
+            for (let i = text.indexOf("{", at); i < text.length; i++) {
+                if (text[i] === "{")
+                    depth++;
+                else if (text[i] === "}" && --depth === 0) {
+                    end = i;
+                    break;
+                }
+            }
+            out.push(text.substring(at, end + 1));
+            from = end + 1;
+        }
+        return out;
+    }
+
+    function test_theHandMadeStatesUseStateMessage(data) {
+        const text = source(data.path);
+        verify(text.length > 0, data.path);
+        const block = stateBlocks(text).find(b => b.indexOf(data.says) >= 0);
+        verify(block !== undefined, "says " + data.says + " in a StateMessage: " + data.path);
+        if (data.scene)
+            verify(block.indexOf("scene:") >= 0 && block.indexOf("\"" + data.scene + "\"") >= 0, "with its scene, " + data.scene);
+        verify(!/Spinner \{[^}]*\}\s*Text \{/.test(text), "no Spinner and Text pair of its own");
+    }
 }

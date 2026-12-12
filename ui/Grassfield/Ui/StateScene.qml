@@ -16,11 +16,13 @@ Item {
 
     // "folder" | "search" | "feed" | "memo"; anything else draws nothing.
     property string kind: ""
+    // The dark form: the appearance's, or the light one on a surface that stays light in both appearances (a memo's paper).
+    property bool dark: Appearance.dark
     // The window's device pixels per logical pixel (PixelGrid, ADR-0073).
     property real pixelRatio: PixelGrid.ratio(Window.window, Screen.devicePixelRatio)
 
     readonly property bool known: ArtworkLogic.sceneKnown(root.kind)
-    readonly property var colours: ArtworkLogic.scenePalette(Tokens, Appearance.dark, Appearance.increaseContrast)
+    readonly property var colours: ArtworkLogic.scenePalette(Tokens, root.dark, Appearance.increaseContrast)
     readonly property var subject: ArtworkLogic.sceneSubject(root.kind, root.width, root.height)
     readonly property real corner: Tokens.radiusArtwork
 

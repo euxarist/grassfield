@@ -217,8 +217,12 @@ QtObject {
         }
         for (let i = 0; i < stored.length; i++)
             root.openMemo(stored[i]);
-        // Launching the app with no note opens a new one, ready to type in.
-        if (root.windows.length === 0)
-            root.newMemo();
+        // Launching the app with no note opens a new one, ready to type in; it shows the first memo's scene (owner decision
+        // Q-55) until something is typed.
+        if (root.windows.length === 0) {
+            const first = root.newMemo();
+            if (first)
+                first.first = true;
+        }
     }
 }

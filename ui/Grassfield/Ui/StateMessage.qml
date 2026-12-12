@@ -26,6 +26,8 @@ Item {
     // new), "memo" (the first memo), "" for none. It stands where the glyph would and wins over it; hidden while busy, in a
     // leading message and in a column narrower than the picture (the glyph shows then).
     property string scene: ""
+    // The scene's dark form follows the appearance; a surface that stays light in both (a memo's paper) sets false.
+    property bool sceneDark: Appearance.dark
     // Something is under way: the shared Spinner stands where the glyph would.
     property bool busy: false
     // The label of the one action ("Wi-Fi Settings…", "Try Again"), "" for none; `actionTriggered` when pressed.
@@ -70,6 +72,7 @@ Item {
             id: illustration
             objectName: "stateScene"
             kind: root.scene
+            dark: root.sceneDark
             pixelRatio: root.pixelRatio
             // Only in a centred message whose column has room for the whole picture (a narrow column of Files keeps the glyph).
             visible: !root.busy && illustration.known && !root.leading && root.columnWidth >= illustration.implicitWidth
