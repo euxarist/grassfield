@@ -667,6 +667,18 @@ FocusScope {
             }
         }
 
+        // The spring delay running: the horizon line fills along the bottom of the icon's plate until the folder opens (owner
+        // decision Q-53; docs/design-system.md section 12.19); a still line under Reduce Motion.
+        HorizonProgress {
+            objectName: "springLine"
+            z: 1
+            x: backdrop.x + backdrop.radius
+            y: backdrop.y + backdrop.height - height - Tokens.horizonThickness
+            width: backdrop.width - 2 * backdrop.radius
+            waiting: root.tab.springWaiting === true && String(root.tab.springTarget) === String(cell.url)
+            visible: waiting
+        }
+
         FileIcon {
             id: icon
             anchors.horizontalCenter: parent.horizontalCenter

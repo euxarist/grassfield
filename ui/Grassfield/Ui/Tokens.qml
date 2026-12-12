@@ -2808,18 +2808,10 @@ QtObject {
     readonly property int launcherChipPadding: 12
     // the tile role (docs/design-system.md section 6.1): the hover and focus plate round an app icon keeps the icon tile's proportion [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
     readonly property real launcherHighlightRadiusScale: radiusTileRatio
-    // the Apps grid's overlay scroll indicator, px: a thin bar that shows only while scrolling, on the 4 px grid [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.15 Apps panel; docs/specs/apps.md § Functional requirements]
-    readonly property int launcherScrollbarWidth: 4
-    // the overlay scroll indicator: the fill colour at this opacity, quiet over the Mist [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.15 Apps panel; docs/specs/apps.md § Functional requirements]
-    readonly property real launcherScrollbarOpacity: opacityO50
     // the card role (docs/design-system.md section 6.1): the plate of Mist under an app the Store may remove, in the Apps panel's static delete mode (UI audit of 2026-12-09, 5.7: the rocking icons and the red badge were a copy; owner decision Q-35) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md; docs/specs/apps.md; ADR-0046]
     readonly property int launcherRemovePlateRadius: radiusGroup
     // estimate: how long a press holds on an icon before the delete mode starts, ms (ADR-0046 D6): well past a click, short of a deliberate wait [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md; docs/specs/apps.md; ADR-0046]
     readonly property int launcherHoldDelay: 650
-    // the scroll indicator stays this long after the last scroll, then fades, ms (a hold, not a motion) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.15 Apps panel; docs/specs/apps.md § Functional requirements]
-    readonly property int launcherScrollbarIdleMs: 800
-    // the shortest scroll indicator, in indicator widths, so it stays a bar, never a dot [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.15 Apps panel; docs/specs/apps.md § Functional requirements]
-    readonly property int launcherScrollbarMinLengthFactor: 4
     // "No results" (StateMessage, docs/design-system.md section 12.20) sits this share of the grid's height below its top, above the middle [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.20 States; docs/specs/apps.md § Functional requirements]
     readonly property real launcherEmptyOffsetFraction: 0.33
     // cahier des charges section 6.9: the search field inside the Apps panel, at the end of the heading's row (docs/design-system.md sections 12.8 and 12.15): room for a long French query (+30 %, R-8.5) at the body size; narrower only when the row is [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
@@ -3566,11 +3558,11 @@ QtObject {
     // a carousel's turn is a horizontal slide, as a desktop switch: the scale's slow step (UI audit 2026-12-09, T5: 250 off the scale) (docs/design-system.md section 8) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
     readonly property int storeCarouselMoveMs: motionSlow
     // a carousel's page as a short line (CarouselPager): Grassfield's line indicator under the Dock's icons, in place of round arrows over the cards (UI audit 2026-12-09, 5.12; cahier des charges R-4.2.4) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
-    readonly property int storePagerLine: spacingMd
+    readonly property int storePagerLine: horizonPagerDash
     // the shown page's line, twice as long: told by its length and the accent, never by colour alone [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
-    readonly property int storePagerShown: spacingXl
+    readonly property int storePagerShown: horizonPagerDashShown
     // the pager's lines as thick as the Dock's line indicator [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
-    readonly property int storePagerThickness: dockIndicatorThickness
+    readonly property int storePagerThickness: horizonPagerThickness
     // estimate: an app's icon in a row or a list [ref: docs/audits/store-2026-10-27/parity.md]
     readonly property int storeLockupIconSize: 64
     // estimate: a row item's space above and below [ref: docs/audits/store-2026-10-27/parity.md]
@@ -4241,4 +4233,24 @@ QtObject {
     readonly property real densityDense: 0.75
     // R-5.4: density multipliers and minimum hit target [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
     readonly property int densityMinHit: 24
+
+    // Q-53: the horizon line as the form of every progress and wait (a copy, a download, a page loading, a slider's track, a spring-loaded drop target): the Dock's 2 px line, drawn in whole device pixels with round ends, never along the top of a window (Q-44) [ref: docs/cahier-des-charges.md § 13. Décisions du propriétaire; docs/design-system.md § 12.22 Horizon line; ADR-0068]
+    readonly property int horizonThickness: windowActiveLineHeight
+    // Q-53: the line's track, the line colour at this opacity: the material's quiet fill step of the opacity ladder (docs/design-system.md section 3.1), so the length still to go reads without competing with the filled part; Increase Contrast raises it to the progress track's step (0.4) [ref: docs/cahier-des-charges.md § 13. Décisions du propriétaire; docs/design-system.md § 12.22 Horizon line; ADR-0068]
+    readonly property real horizonTrackOpacity: Appearance.increaseContrast ? 0.4 : opacityO14
+    // Q-53: an indeterminate line's moving segment, as a share of the line's length: long enough to read as the line itself travelling, short enough that the track shows on both sides [ref: docs/cahier-des-charges.md § 13. Décisions du propriétaire; docs/design-system.md § 12.22 Horizon line; ADR-0068]
+    readonly property real horizonSweepFraction: 0.3
+    // Q-53: one crossing of the indeterminate segment, the pace of the horizon arc (the progress ring's wait, the spinner, the busy pointer): one rhythm for every wait with no count; a still full line under Reduce Motion [ref: docs/cahier-des-charges.md § 13. Décisions du propriétaire; docs/design-system.md § 12.22 Horizon line; ADR-0068]
+    readonly property int horizonSweepDuration: controlProgressRingTurnMs
+    // Q-53: a pager's dashes (HorizonPager: the Store's carousels, the Apps panel's pages) as thick as the Dock's line under an open app, one thickness for every line indicator [ref: docs/cahier-des-charges.md § 13. Décisions du propriétaire; docs/design-system.md § 12.22 Horizon line; ADR-0068]
+    readonly property int horizonPagerThickness: dockIndicatorThickness
+    // Q-53: a page as a short dash (HorizonPager), never a dot [ref: docs/cahier-des-charges.md § 13. Décisions du propriétaire; docs/design-system.md § 12.22 Horizon line; ADR-0068]
+    readonly property int horizonPagerDash: spacingMd
+    // Q-53: the shown page's dash, twice as long: told by its length and the line colour, never by colour alone (R-8.4) [ref: docs/cahier-des-charges.md § 13. Décisions du propriétaire; docs/design-system.md § 12.22 Horizon line; ADR-0068]
+    readonly property int horizonPagerDashShown: spacingXl
+    // Q-53: between two dashes of a pager, the extra-small step of the spacing scale [ref: docs/cahier-des-charges.md § 13. Décisions du propriétaire; docs/design-system.md § 12.22 Horizon line; ADR-0068]
+    readonly property int horizonPagerGap: spacingXs
+
+    // Q-54: what sprouts from its source (a menu from its title, a popover from its anchor, a Dock folder's panel from its tile) is drawn and takes input from its first frame and reaches full ink in this time while it grows (R-7.7: menus are instant); with no visible source, this fade alone [ref: docs/cahier-des-charges.md § 13. Décisions du propriétaire; docs/design-system.md § 8. Motion; ADR-0068]
+    readonly property int sproutFadeDuration: motionFast
 }

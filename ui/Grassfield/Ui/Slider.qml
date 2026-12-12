@@ -3,8 +3,11 @@ import QtQuick
 import QtQuick.Effects
 import QtQuick.Templates as T
 
-// Horizontal slider with a pill track and a pill knob, on a QtQuick.Templates Control: the host owns the value. value is
-// within [from, to]; moved(value) reports a user change.
+// Horizontal slider on a QtQuick.Templates Control: the host owns the value. value is within [from, to]; moved(value) reports a
+// user change. Its track is the horizon line (owner decision Q-53; docs/design-system.md sections 12.7 and 12.22): a line
+// horizon.thickness thick in whole device pixels, filled in the horizon line's colour up to the knob over its track at
+// horizon.trackOpacity; the pill knob and its target are unchanged, and the knob's place says the value with the line (Q-53: never
+// the line alone). The knobless form (Quick Settings' levels) keeps its wide track: there the fill is the control.
 T.Control {
     id: root
 
@@ -13,17 +16,19 @@ T.Control {
     property real value: 0
     property real stepSize: 0.05
     property string accessibleName: ""
-    // The fill: the selection colour, as a switch that is on, a checked box and a default button (ADR-0039 step 11, D-Q4).
-    // The accent only while the window looks key, inside an app window (Appearance.accentShown, UI audit 2026-11-05 U17).
+    // The line's colour: the horizon line's (colors.accentLine, Q-53), only while the window looks key, inside an app window
+    // (Appearance.accentShown, UI audit 2026-11-05 U17).
     readonly property bool keyLook: Appearance.accentShown(root.Window.window, root.Window.active)
     // Not key: a neutral grey (Appearance.inactiveFill).
-    property color fillColor: root.keyLook ? Appearance.colors.selection : Appearance.inactiveFill
-    // The white knob is outlined in the fill's mark colour where it holds under 3:1 on the fill (Accent.knobOutlined).
-    readonly property bool knobOutlined: !root.knobless && root.position > 0 && root.keyLook && Accent.knobOutlined(String(Appearance.colors.knob), String(root.fillColor), Tokens.controlKnobMinContrast)
+    property color fillColor: root.keyLook ? Appearance.colors.accentLine : Appearance.inactiveFill
+    // The white knob was outlined where it held under 3:1 on a wide fill (Accent.knobOutlined); on the horizon line it rests on
+    // the surface, edged by its hairline and shadow as at the start of the travel, so it is never outlined for the fill.
+    readonly property bool knobOutlined: false
     // Up/Down change the value too. Quick Settings turns this off: there the vertical arrows move focus between
     // modules, and a focused slider changes with Left/Right, Home/End only.
     property bool verticalKeys: true
-    // Track thickness; Quick Settings passes controlSliderTrackCompact.
+    // The knobless track's thickness (Quick Settings passes controlSliderTrackCompact); a slider with a knob draws the horizon
+    // line, horizon.thickness.
     property real trackHeight: Tokens.controlSliderTrack
     // Quick Settings module slider: no knob, a white fill with a round cap on a darker translucent track (the fill
     // keeps a minimum of one cap so the slider never vanishes); the keyboard ring goes round the track.
@@ -137,26 +142,31 @@ T.Control {
 
     Rectangle {
         id: track
-        anchors.verticalCenter: parent.verticalCenter
+        objectName: root.knobless ? "sliderTrack" : "horizonTrack"
+        // The horizon line on a device row (PixelGrid, ADR-0073); the knobless track keeps its thickness.
+        readonly property real thickness: root.knobless ? root.trackHeight : PixelGrid.stroke(Tokens.horizonThickness, root.pixelRatio)
+        y: PixelGrid.snap((root.height - track.thickness) / 2, root.pixelRatio)
         width: parent.width
-        height: root.trackHeight
+        height: track.thickness
         radius: height / 2
-        color: root.knobless ? (Appearance.dark ? Appearance.withAlpha(Appearance.colors.fill, Tokens.quicksettingsSliderTrackOpacityDark) : Appearance.withAlpha(Appearance.colors.shadow, Tokens.quicksettingsSliderTrackOpacity)) : Appearance.withAlpha(Appearance.colors.fill, Tokens.materialFillOpacity)
+        // The line's track: its colour at horizon.trackOpacity (raised under Increase Contrast, which outlines no 2 px line).
+        color: root.knobless ? (Appearance.dark ? Appearance.withAlpha(Appearance.colors.fill, Tokens.quicksettingsSliderTrackOpacityDark) : Appearance.withAlpha(Appearance.colors.shadow, Tokens.quicksettingsSliderTrackOpacity)) : Appearance.withAlpha(root.fillColor, Tokens.horizonTrackOpacity)
 
         Rectangle {
+            objectName: root.knobless ? "sliderFill" : "horizonFill"
             // At the start the knob covers the fill; its round end would show a sliver of it (at Off: none).
             visible: root.knobless || root.position > 0
-            width: root.knobless ? Math.max(parent.height, root.position * root.travel) : root.knobWidth / 2 + root.position * root.travel
+            width: root.knobless ? Math.max(parent.height, root.position * root.travel) : PixelGrid.snap(root.knobWidth / 2 + root.position * root.travel, root.pixelRatio)
             height: parent.height
             radius: height / 2
             color: root.knobless ? Appearance.colors.knob : root.fillColor
             opacity: root.dimmed ? Tokens.materialDisabledOpacity : 1
         }
 
-        // Increase Contrast outlines the track, as the other controls: drawn after the fill, which would cover an outline of the
-        // track itself (a knobless slider at its end shows no track at all).
+        // Increase Contrast outlines the knobless track, as the other controls: drawn after the fill, which would cover an outline
+        // of the track itself (a knobless slider at its end shows no track at all).
         Rectangle {
-            visible: Appearance.increaseContrast
+            visible: Appearance.increaseContrast && root.knobless
             anchors.fill: parent
             radius: parent.radius
             color: "transparent"

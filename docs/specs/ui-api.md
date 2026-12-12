@@ -110,6 +110,8 @@ add SectionHeader
 add Popover
 add ElidedText
 add PixelGrid
+add HorizonProgress
+add HorizonPager
 ```
 
 ## Property changes of public types
@@ -296,6 +298,15 @@ Properties added to a public type (not machine-checked: the block above tracks t
 - 2026-12-12 `MenuPopup.byKeyboard` (bool, default `false`): opened from the keyboard, the menu selects its first row; opened
   with the pointer, none (UI audit of 2026-12-12, K9). Existing users unchanged but for the first row no longer lit under a
   click. Test: `tests/unit/tst_menupopup.qml`.
+
+- 2026-12-12 add HorizonProgress (owner decision Q-53; docs/design-system.md section 12.22): the horizon line as progress,
+  `value` (0 to 1), `indeterminate`, `waiting` with `waitDuration` (default `drop.springDelay`), `color` (default
+  `colors.accentLine`), `thickness`, `accessibleName`, `pixelRatio`; read-only `sweeping`, `drawnThickness`, `lineWidth`,
+  `filled`, `fillWidth`. Add HorizonPager: pages as dashes, `count`, `current`, `label`, `vertical`, `restColor`, `shownColor`,
+  `pixelRatio`, signal `picked(index)` (the Store's `CarouselPager` is now one). `ProgressBar` draws a HorizonProgress as its
+  `contentItem` (no background); its API is unchanged. `Slider` with a knob draws the horizon line as its track: `fillColor`
+  defaults to `colors.accentLine` while key, `knobOutlined` is always `false`, `trackHeight` is the knobless track's only.
+  Tests: `tests/unit/tst_horizonprogress.qml` (at 1, 1.25 and 2), `tst_pixelgrid`, `tst_controlsmisc`, `tst_onfill`.
 
 ## Compiled types of `Grassfield.I18n`
 `Grassfield.Ui` is QML and JS only; the one compiled plugin the shell loads is `Grassfield.I18n` (`ui/i18n`), so a compiled

@@ -655,6 +655,32 @@ group below (`inset`). A long title wraps like its description (French, Text Siz
 (`spacing.sm`), and its baseline is the title's first. Never Fraunces, never bold 700, never capitals, never a header card that
 repeats the page's title. It is a heading for assistive technologies. The sidebar's own section headers (12.9) are the sidebar's, not this caption.
 
+### 12.22 Horizon line
+The Dock's line is the form of every progress and every wait (owner decision Q-53, cahier § 13): one line from the Dock to the
+apps. Grassfield.Ui's `HorizonProgress` draws it; nothing else draws a progress bar.
+
+- **Anatomy**: a line `horizon.thickness` 2 thick (ref `window.activeLineHeight`), in whole device pixels at every scale (it is
+  drawn with `PixelGrid.stroke` and placed on a device row), round ends of half its thickness (1 px). The filled part is
+  `colors.accentLine` (light `#27723F`, dark `#8FCB9B`); the track is the same colour at `horizon.trackOpacity` (the ladder's
+  0.14; 0.4 under Increase Contrast).
+- **Determinate**: the filled part grows from the start to the value, never shorter than its own thickness once something is
+  done; a new value glides in `motion.normal` on the standard curve (at once under Reduce Motion).
+- **Indeterminate** (work with no count yet): a segment of `horizon.sweepFraction` of the line crosses it in
+  `horizon.sweepDuration` (the horizon arc's turn), on the standard curve; under Reduce Motion, a still full line.
+- **Wait** (`waiting`, a spring-loaded drop target, 12.19): the line fills from empty to full over `waitDuration`
+  (`drop.springDelay`), at the clock's pace (its length is the time left, so it is the one linear motion besides the Overview's
+  progress); under Reduce Motion, the still full line, which fades in within `motion.reducedMax`.
+- **Never** along the top of a window (Q-44), and **never alone**: a number, a length or a word goes with it (a copy's
+  "41.9 MB of 111.6 MB", a level's percentage, "Loading apps…", a page's "2 of 3" for assistive technologies, a tile's
+  percentage in the Dock's tooltip and name). Disabled, it dims to `material.disabledOpacity`.
+- **Sites**: `ProgressBar` draws it (Files' copy window under the item's name, Settings' updates and wallpaper, the Store's
+  operation sheet); the Slider's track (12.7); the Store's page loading along its toolbar's bottom edge (indeterminate); the
+  Dock's progress under a tile's icon (12.4); Files' spring-loaded targets (12.19); the OSD's level (12.11).
+- **Pages**: `HorizonPager` shows pages as dashes on the line: one dash of `horizon.pagerDash` per page, the shown page's
+  `horizon.pagerDashShown` long and in `accentLine`, the others in the surface's secondary ink, `horizon.pagerThickness` thick
+  (the Dock's line under an open app), `horizon.pagerGap` apart; told by the length, never by colour alone. Horizontal under the
+  Store's carousels, vertical along the Apps panel's edge (a page is a screenful of rows, as PageUp and PageDown step). Never dots.
+
 ## 13. Words
 
 Interface words are part of the design (cahier R-4.8.5). FR / EN:

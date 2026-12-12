@@ -843,6 +843,9 @@ FocusScope {
     property url springTarget
     property url springOrigin
     property bool springing: false
+    // The spring delay runs for `springTarget`: that target shows the wait as the horizon line filling under it (owner decision
+    // Q-53, docs/design-system.md section 12.19).
+    readonly property bool springWaiting: springTimer.running
 
     function springHover(target: url): void {
         root.springTarget = target;

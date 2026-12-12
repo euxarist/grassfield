@@ -437,6 +437,16 @@ FocusScope {
                 active: drop.containsDrag
                 shapeRadius: Tokens.filesSidebarItemRadius
             }
+            // The spring delay running: the horizon line fills along the bottom of the place until it opens (owner decision
+            // Q-53; docs/design-system.md section 12.19); a still line under Reduce Motion.
+            HorizonProgress {
+                objectName: "springLine"
+                x: parent.radius
+                y: parent.height - height - Tokens.horizonThickness
+                width: parent.width - 2 * parent.radius
+                waiting: !!root.tab && root.tab.springWaiting === true && String(root.tab.springTarget) === String(entry.url)
+                visible: waiting
+            }
             // Hover shows at once and fades out in motion.fast (owner decision Q-46; UI audit of 2026-12-12, K2).
             Behavior on color {
                 id: hoverFade

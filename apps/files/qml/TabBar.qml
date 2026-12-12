@@ -237,6 +237,18 @@ Item {
                     onTriggered: root.win.selectTab(tabItem.index)
                 }
 
+                // The spring delay running: the horizon line fills along the bottom of the tab until it comes to the front
+                // (owner decision Q-53; docs/design-system.md section 12.19); a still line under Reduce Motion.
+                HorizonProgress {
+                    objectName: "springLine"
+                    x: Tokens.filesTabPillInset + Tokens.spacingSm
+                    y: parent.height - height - Tokens.horizonThickness
+                    width: parent.width - 2 * (Tokens.filesTabPillInset + Tokens.spacingSm)
+                    waitDuration: spring.interval
+                    waiting: spring.running
+                    visible: waiting
+                }
+
                 ToolButton {
                     visible: tabHover.hovered && root.dragFrom < 0
                     anchors.left: parent.left
