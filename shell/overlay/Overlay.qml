@@ -300,10 +300,16 @@ Variants {
 
         Region {
             id: blurRegion
-            item: holder
+            // The holder as drawn: an alert grows from motion.alertFrom about its centre, and a Region that follows an item ignores
+            // the item's scale, which left a frosted rim round the growing alert (UI audit of 2026-12-12, O6; DesktopWidgets does
+            // the same for a lifted tile). The holder's parent fills the window: its coordinates are the window's.
+            x: holder.x + holder.width * (1 - holder.scale) / 2
+            y: holder.y + holder.height * (1 - holder.scale) / 2
+            width: holder.width * holder.scale
+            height: holder.height * holder.scale
             // A dialog states the corner it draws (an alert's radius.alert, a sheet's radius.sheet: Force Quit, an app's About):
             // the blur takes it, so its corners are the glass's own (ADR-0039 step 4, G2; PopupKinds.blurCorner).
-            radius: PopupKinds.blurCorner(win.drawnKind, (holder.item as Dialog)?.cornerRadius, Tokens)
+            radius: PopupKinds.blurCorner(win.drawnKind, (holder.item as Dialog)?.cornerRadius, Tokens) * holder.scale
 
             // A menu's open submenu (Move & Resize, an app's own submenus, the tiling popover's Full Screen ›) is blurred too, and
             // its own open submenu.

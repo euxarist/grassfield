@@ -60,10 +60,15 @@ Variants {
         BackgroundEffect.blurRegion: Appearance.effectiveTransparency > 0 && win.shown ? blur : null
         // qmllint enable missing-type
 
+        // The panel as drawn: it grows from switcher.fadeScale about its centre, and a Region that follows an item ignores the
+        // item's scale (UI audit of 2026-12-12, O6). The panel's parent fills the window: its coordinates are the window's.
         Region {
             id: blur
-            item: panel
-            radius: Tokens.switcherPanelRadius
+            x: panel.x + panel.width * (1 - panel.scale) / 2
+            y: panel.y + panel.height * (1 - panel.scale) / 2
+            width: panel.width * panel.scale
+            height: panel.height * panel.scale
+            radius: Tokens.switcherPanelRadius * panel.scale
         }
 
         Region {

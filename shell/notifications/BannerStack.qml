@@ -25,6 +25,10 @@ Item {
     // Space taken by the OSD pill (plus its gap) while it is on this screen.
     property real osdOffset: 0
     readonly property int pad: Tokens.spacingLg
+    // The room on the cards' left inside the window: the notification shadow's reach (shadow.notificationBlur), never less than the
+    // pad, so the shadow fades out inside the surface instead of being cut by its side (UI audit of 2026-12-12, O10: a 2 % black
+    // line along the left of the banners on a plain light wallpaper). The right side is the screen's edge.
+    readonly property int sideRoom: Math.max(win.pad, Tokens.shadowNotificationBlur)
     // The close button stands out of the card's top-left corner by a third of its size, on whole device pixels (LOW,
     // UI audit 2026-11-05); the input region takes it in.
     readonly property real closeOverhang: Math.round(Tokens.notificationCloseSize / 3 * stack.dpr) / stack.dpr
@@ -229,7 +233,7 @@ Item {
             stack.restHeight = Math.max(0, h - Tokens.notificationBannerGap);
         }
 
-        x: win.pad
+        x: win.sideRoom
         // Banners start where the Feed's column starts: one right column for what notifications show.
         y: restY
         width: Tokens.notificationBannerWidth
