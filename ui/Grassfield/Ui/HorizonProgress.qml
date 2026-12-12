@@ -61,6 +61,7 @@ Item {
 
     // The wait fills at the clock's pace: the line's length is the time left (tests/ci/motion_curves.py lists this file with the
     // Overview's progress as the two linear motions).
+    // retarget-ok: each wait is a new wait: onWaitingChanged empties the line (waitProgress 0) before it starts the fill
     NumberAnimation {
         id: waitFill
         target: root
@@ -130,6 +131,7 @@ Item {
         }
         transitions: Transition {
             to: "stillWait"
+            // retarget-ok: it runs only as a wait begins under Reduce Motion, where an empty line becomes the full still one
             NumberAnimation {
                 target: line
                 property: "shown"
