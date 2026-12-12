@@ -24,14 +24,17 @@ Rectangle {
     property color ringColor: Accent.focusRing(Appearance.colors.accentLine, root.surface, Appearance.colors.text, Tokens.controlFocusRingMinContrast)
 
     // How far the ring's outer edge is from the item's: the gap, then the ring; nothing inside.
-    readonly property real outset: root.inside ? 0 : Tokens.selectionRingWidth + Tokens.selectionRingGap
+    // The window's device pixels per logical pixel (PixelGrid, ADR-0073): the ring and its gap are whole device pixels.
+    property real pixelRatio: PixelGrid.ratio(Window.window, Screen.devicePixelRatio)
+    readonly property real ringWidth: PixelGrid.stroke(Tokens.selectionRingWidth, root.pixelRatio)
+    readonly property real outset: root.inside ? 0 : root.ringWidth + PixelGrid.stroke(Tokens.selectionRingGap, root.pixelRatio)
 
     objectName: "selectionRing"
     anchors.fill: parent
     anchors.margins: -root.outset
     radius: root.shapeRadius > 0 ? root.shapeRadius + root.outset : 0
     color: "transparent"
-    border.width: Tokens.selectionRingWidth
+    border.width: root.ringWidth
     border.color: root.ringColor
     // Not a target of the pointer: the item under it keeps every click.
     enabled: false

@@ -9,6 +9,9 @@ import QtQuick
 FocusScope {
     id: root
 
+
+    // The window's device pixels per logical pixel (PixelGrid, ADR-0073).
+    property real pixelRatio: PixelGrid.ratio(Window.window, Screen.devicePixelRatio)
     property var model: []
     property int currentIndex: -1
     property int hoveredIndex: -1
@@ -108,7 +111,7 @@ FocusScope {
                     radius: width / 2
                     color: swatch.modelData.color
                     opacity: root.enabled ? 1 : Tokens.materialDisabledOpacity
-                    border.width: Tokens.appsBorderWidth
+                    border.width: PixelGrid.stroke(Tokens.appsBorderWidth, root.pixelRatio)
                     border.color: Appearance.withAlpha(Appearance.colors.separator, Appearance.separatorOpacity)
 
                     Icon {

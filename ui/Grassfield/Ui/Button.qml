@@ -6,6 +6,9 @@ import QtQuick.Templates as T
 T.Button {
     id: root
 
+
+    // The window's device pixels per logical pixel (PixelGrid, ADR-0073).
+    property real pixelRatio: PixelGrid.ratio(Window.window, Screen.devicePixelRatio)
     property bool primary: false
     property bool destructive: false
     // Alert style: a capsule, alertButtonHeight tall (a Dialog sets it on its buttons).
@@ -28,11 +31,13 @@ T.Button {
     // The corner of the shape: a capsule's half height, a sheet button's own corner, or the control radius.
     readonly property real shapeRadius: root.capsule || root.push ? root.height / 2 : (root.sheet ? Tokens.controlSheetButtonRadius : Tokens.radiusControl)
 
-    // Whole pixels, so that a row of buttons keeps every edge sharp. A push or sheet button is as wide as its label and its padding.
-    implicitWidth: root.push || root.sheet ? Math.ceil(label.implicitWidth + 2 * Tokens.controlPushPadding) : Math.ceil(Math.max(Tokens.controlButtonMinWidth, label.implicitWidth + 2 * Tokens.spacingLg))
+    // Whole device pixels (PixelGrid, ADR-0073), so that a row of buttons keeps every edge sharp at every scale. A push or sheet
+    // button is as wide as its label and its padding.
+    implicitWidth: root.push || root.sheet ? PixelGrid.snapUp(label.implicitWidth + 2 * Tokens.controlPushPadding, root.pixelRatio)
+        : PixelGrid.snapUp(Math.max(Tokens.controlButtonMinWidth, label.implicitWidth + 2 * Tokens.spacingLg), root.pixelRatio)
     // One height for every push button (24), the alert capsule's own 28 apart (UI audit 2026-11-05 U19: the default
     // form was 32, so a row with one stood taller than a row with a pop-up or a field).
-    implicitHeight: root.capsule ? Tokens.controlAlertButtonHeight : Tokens.controlButtonHeight
+    implicitHeight: PixelGrid.snap(root.capsule ? Tokens.controlAlertButtonHeight : Tokens.controlButtonHeight, root.pixelRatio)
     // Disabled: the whole button dims, once (callers no longer set an opacity of their own).
     opacity: Appearance.dimsDisabled(root) ? Tokens.materialDisabledOpacity : 1
     hoverEnabled: true
@@ -66,7 +71,7 @@ T.Button {
         radius: root.shapeRadius
         color: root.fillColor
         // Increase Contrast: the border token carries a stronger value then.
-        border.width: Appearance.increaseContrast ? Tokens.controlBorderWidth : 0
+        border.width: Appearance.increaseContrast ? PixelGrid.stroke(Tokens.controlBorderWidth, root.pixelRatio) : 0
         border.color: Appearance.withAlpha(Appearance.colors.materialBorder, Tokens.materialBorderOpacity)
 
         // Hover fades in and out in motion.fast, as every control's (docs/design-system.md section 8, Hover); a press shows at once.

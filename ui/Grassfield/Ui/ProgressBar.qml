@@ -7,6 +7,9 @@ import QtQuick.Templates as T
 T.ProgressBar {
     id: root
 
+
+    // The window's device pixels per logical pixel (PixelGrid, ADR-0073).
+    property real pixelRatio: PixelGrid.ratio(Window.window, Screen.devicePixelRatio)
     property string accessibleName: ""
     // The indeterminate sweep is running (it stops with Reduce Motion and while hidden).
     readonly property bool sweeping: root.indeterminate && root.visible && !Appearance.reduceMotion
@@ -19,7 +22,7 @@ T.ProgressBar {
     background: Rectangle {
         radius: height / 2
         color: Appearance.withAlpha(Appearance.colors.fill, Tokens.materialFillOpacity)
-        border.width: Appearance.increaseContrast ? Tokens.controlBorderWidth : 0
+        border.width: Appearance.increaseContrast ? PixelGrid.stroke(Tokens.controlBorderWidth, root.pixelRatio) : 0
         border.color: Appearance.withAlpha(Appearance.colors.materialBorder, Tokens.materialBorderOpacity)
     }
 

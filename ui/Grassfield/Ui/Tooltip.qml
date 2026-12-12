@@ -23,7 +23,7 @@ Item {
     readonly property real tailExtent: root.sideTail ? Tokens.controlTooltipTailHeight : 0
 
     // Whole device pixels for the capsule, so that a tail meets its edge exactly (no gap, no overlap).
-    readonly property real pixelRatio: Math.max(1, Screen.devicePixelRatio)
+    property real pixelRatio: PixelGrid.ratio(Window.window, Screen.devicePixelRatio)
 
     implicitWidth: capsule.width + root.tailExtent
     implicitHeight: capsule.height + root.tailHeight
@@ -60,8 +60,8 @@ Item {
     Item {
         id: capsule
         x: root.sideTail && root.tailSide === "left" ? root.tailExtent : 0
-        width: Math.ceil((label.width + 2 * Tokens.controlTooltipPaddingX) * root.pixelRatio) / root.pixelRatio
-        height: Math.ceil((label.implicitHeight + 2 * Tokens.controlTooltipPaddingY) * root.pixelRatio) / root.pixelRatio
+        width: PixelGrid.snapUp(label.width + 2 * Tokens.controlTooltipPaddingX, root.pixelRatio)
+        height: PixelGrid.snapUp(label.implicitHeight + 2 * Tokens.controlTooltipPaddingY, root.pixelRatio)
 
         // A small text plate: the menu class (docs/design-system.md section 4.3), with no rim and no shadow.
         Material {
@@ -94,7 +94,7 @@ Item {
     // does not overlap the translucent capsule, whose tint would show twice there (UI audit 2026-11-05, LOW).
     Shape {
         visible: root.tail && !root.sideTail
-        x: Math.round((root.width - Tokens.controlTooltipTailWidth) / 2 * root.pixelRatio) / root.pixelRatio
+        x: PixelGrid.snap((root.width - Tokens.controlTooltipTailWidth) / 2, root.pixelRatio)
         y: capsule.height
         width: Tokens.controlTooltipTailWidth
         height: Tokens.controlTooltipTailHeight
@@ -124,7 +124,7 @@ Item {
     Shape {
         visible: root.sideTail
         x: root.tailSide === "left" ? 0 : capsule.width
-        y: Math.round((capsule.height - Tokens.controlTooltipTailWidth) / 2 * root.pixelRatio) / root.pixelRatio
+        y: PixelGrid.snap((capsule.height - Tokens.controlTooltipTailWidth) / 2, root.pixelRatio)
         width: Tokens.controlTooltipTailHeight
         height: Tokens.controlTooltipTailWidth
         preferredRendererType: Shape.CurveRenderer

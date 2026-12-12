@@ -10,6 +10,9 @@ import QtQuick.Window
 T.ToolButton {
     id: root
 
+
+    // The window's device pixels per logical pixel (PixelGrid, ADR-0073).
+    property real pixelRatio: PixelGrid.ratio(Window.window, Screen.devicePixelRatio)
     // A symbolic icon's name; "close-glyph" draws the one close symbol (CloseGlyph, R-4.9.2) at `closeVariant`.
     property string iconName: ""
     property string closeVariant: "regular"
@@ -110,7 +113,7 @@ T.ToolButton {
         color: root.checked && root.checkedColor.a > 0 ? root.checkedColor
              : (root.enabled && root.down ? Appearance.withAlpha(Appearance.colors.hover, Tokens.controlPressedOpacity)
              : (root.enabled && root.hovered ? Appearance.withAlpha(Appearance.colors.hover, Tokens.materialHoverOpacity) : "transparent"))
-        border.width: Appearance.increaseContrast && root.checked && root.checkedColor.a > 0 ? Tokens.controlBorderWidth : 0
+        border.width: Appearance.increaseContrast && root.checked && root.checkedColor.a > 0 ? PixelGrid.stroke(Tokens.controlBorderWidth, root.pixelRatio) : 0
         border.color: Appearance.withAlpha(Appearance.colors.materialBorder, Tokens.materialBorderOpacity)
 
         // Hover fades in and out in motion.fast (docs/design-system.md section 8, Hover); a press shows at once.

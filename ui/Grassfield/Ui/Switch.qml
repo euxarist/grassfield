@@ -7,6 +7,9 @@ import QtQuick.Templates as T
 T.Switch {
     id: root
 
+
+    // The window's device pixels per logical pixel (PixelGrid, ADR-0073).
+    property real pixelRatio: PixelGrid.ratio(Window.window, Screen.devicePixelRatio)
     property string accessibleName: ""
     // On, the track takes the selection colour, the fill of a checked box and a default button (ADR-0039 step 11, D-Q4); the
     // white knob is outlined in the fill's mark colour where it holds under 3:1 there (Accent.knobOutlined).
@@ -14,8 +17,9 @@ T.Switch {
     readonly property bool keyLook: Appearance.accentShown(root.Window.window, root.Window.active)
     readonly property bool knobOutlined: root.checked && root.keyLook && Accent.knobOutlined(String(Appearance.colors.knob), String(Appearance.colors.selection), Tokens.controlKnobMinContrast)
 
-    implicitWidth: Tokens.controlToggleWidth
-    implicitHeight: Tokens.controlToggleHeight
+    // Whole device pixels at every scale (PixelGrid, ADR-0073): the track, the knob and its inset.
+    implicitWidth: PixelGrid.snap(Tokens.controlToggleWidth, root.pixelRatio)
+    implicitHeight: PixelGrid.snap(Tokens.controlToggleHeight, root.pixelRatio)
     hoverEnabled: true
     focusPolicy: Qt.StrongFocus
     Accessible.role: Accessible.CheckBox
@@ -45,7 +49,7 @@ T.Switch {
             // Off, light: black at control.toggleOffTrackOpacity (UI audit 2026-11-05 U35).
             color: root.checked ? (root.keyLook ? Appearance.colors.selection : Appearance.inactiveFill) : Appearance.withAlpha(Appearance.colors.fill, Appearance.dark ? Appearance.fillOpacity : Tokens.controlToggleOffTrackOpacity)
             // Increase Contrast outlines the track, as the other controls: the off track alone is barely apart from its backdrop.
-            border.width: Appearance.increaseContrast ? Tokens.controlBorderWidth : 0
+            border.width: Appearance.increaseContrast ? PixelGrid.stroke(Tokens.controlBorderWidth, root.pixelRatio) : 0
             border.color: Appearance.withAlpha(Appearance.colors.materialBorder, Tokens.materialBorderOpacity)
 
             Behavior on color {
@@ -58,16 +62,16 @@ T.Switch {
         }
 
         Rectangle {
-            readonly property real inset: (Tokens.controlToggleHeight - Tokens.controlToggleKnobHeight) / 2
-            width: Tokens.controlToggleKnobWidth
-            height: Tokens.controlToggleKnobHeight
+            readonly property real inset: PixelGrid.snapDown((root.height - height) / 2, root.pixelRatio)
+            width: PixelGrid.snap(Tokens.controlToggleKnobWidth, root.pixelRatio)
+            height: PixelGrid.snap(Tokens.controlToggleKnobHeight, root.pixelRatio)
             radius: height / 2
             y: inset
-            x: inset + root.visualPosition * (root.width - width - 2 * inset)
+            x: PixelGrid.snap(inset + root.visualPosition * (root.width - width - 2 * inset), root.pixelRatio)
             color: Appearance.colors.knob
             // Increase Contrast outlines the knob too: white on a light track is 1.57:1 without it. On a fill where white holds
             // under 3:1, the fill's mark colour outlines it.
-            border.width: Appearance.increaseContrast || root.knobOutlined ? Tokens.controlBorderWidth : 0
+            border.width: Appearance.increaseContrast || root.knobOutlined ? PixelGrid.stroke(Tokens.controlBorderWidth, root.pixelRatio) : 0
             border.color: root.knobOutlined ? Appearance.colors.selectionText : Appearance.withAlpha(Appearance.colors.materialBorder, Tokens.materialBorderOpacity)
 
             // The knob's soft drop shadow, which sets it apart from a light off track (ADR-0039 step 28, G9

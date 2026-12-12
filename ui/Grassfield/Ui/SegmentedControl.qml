@@ -10,6 +10,9 @@ import QtQuick.Templates as T
 T.Control {
     id: root
 
+
+    // The window's device pixels per logical pixel (PixelGrid, ADR-0073).
+    property real pixelRatio: PixelGrid.ratio(Window.window, Screen.devicePixelRatio)
     property var model: []
     property string value: ""
     property string accessibleName: ""
@@ -65,12 +68,12 @@ T.Control {
     }
 
     // The selected pill sits this far inside the track, on whole pixels, with a concentric radius.
-    readonly property int pillInset: Tokens.controlSegmentPillInset
+    readonly property real pillInset: PixelGrid.snap(Tokens.controlSegmentPillInset, root.pixelRatio)
 
     background: Rectangle {
         radius: Tokens.radiusControl
         color: Appearance.withAlpha(Appearance.colors.fill, Appearance.fillOpacity)
-        border.width: Appearance.increaseContrast ? Tokens.controlBorderWidth : 0
+        border.width: Appearance.increaseContrast ? PixelGrid.stroke(Tokens.controlBorderWidth, root.pixelRatio) : 0
         border.color: Appearance.withAlpha(Appearance.colors.materialBorder, Tokens.materialBorderOpacity)
 
         // One selection pill that slides to the chosen segment (UI audit 2026-11-05 LOW: it jumped from segment to
@@ -90,7 +93,7 @@ T.Control {
             // A raised pill: white in the light appearance, a lighter grey in the dark one, with a fine edge.
             color: root.prominent ? (root.keyLook ? Appearance.colors.selection : Appearance.inactiveFill)
                 : (Appearance.dark ? Appearance.withAlpha(Appearance.colors.fill, Tokens.materialFillOpacity * 2) : Appearance.colors.windowBackground)
-            border.width: root.prominent ? 0 : Tokens.controlBorderWidth
+            border.width: root.prominent ? 0 : PixelGrid.stroke(Tokens.controlBorderWidth, root.pixelRatio)
             border.color: Appearance.withAlpha(Appearance.colors.materialBorder, Appearance.separatorOpacity)
 
             RectangularShadow {
@@ -140,7 +143,7 @@ T.Control {
                 required property int index
                 readonly property bool selected: segment.index === root.currentIndex
 
-                width: root.fill && root.model.length > 0 ? root.width / root.model.length : Math.ceil(label.implicitWidth + 2 * Tokens.spacingLg)
+                width: root.fill && root.model.length > 0 ? root.width / root.model.length : PixelGrid.snapUp(label.implicitWidth + 2 * Tokens.spacingLg, root.pixelRatio)
                 height: root.height
                 text: segment.modelData.text
                 hoverEnabled: true
@@ -172,8 +175,8 @@ T.Control {
                     // Prominent: a hairline between two unselected segments (tabs).
                     Rectangle {
                         visible: root.prominent && segment.index > 0 && !segment.selected && segment.index - 1 !== root.currentIndex
-                        y: Math.round((parent.height - height) / 2)
-                        width: Tokens.controlBorderWidth
+                        y: PixelGrid.snap((parent.height - height) / 2, root.pixelRatio)
+                        width: PixelGrid.stroke(Tokens.controlBorderWidth, root.pixelRatio)
                         height: Tokens.controlSegmentDividerHeight
                         color: Appearance.withAlpha(Appearance.colors.text, Tokens.controlSegmentDividerOpacity)
                     }

@@ -7,6 +7,9 @@ import QtQuick.Templates as T
 T.Control {
     id: root
 
+
+    // The window's device pixels per logical pixel (PixelGrid, ADR-0073).
+    property real pixelRatio: PixelGrid.ratio(Window.window, Screen.devicePixelRatio)
     property bool checked: false
     property string accessibleName: ""
     // The large switch of a pane's header row (Wi-Fi, Bluetooth): a 44 x 20 track, a 26 x 16 knob.
@@ -14,8 +17,9 @@ T.Control {
 
     signal toggled(bool checked)
 
-    implicitWidth: root.large ? Tokens.controlToggleLargeWidth : Tokens.controlToggleWidth
-    implicitHeight: root.large ? Tokens.controlToggleLargeHeight : Tokens.controlToggleHeight
+    // Whole device pixels at every scale (PixelGrid, ADR-0073): the track, the knob and its inset.
+    implicitWidth: PixelGrid.snap(root.large ? Tokens.controlToggleLargeWidth : Tokens.controlToggleWidth, root.pixelRatio)
+    implicitHeight: PixelGrid.snap(root.large ? Tokens.controlToggleLargeHeight : Tokens.controlToggleHeight, root.pixelRatio)
     // Disabled on its own: the track stays (an off switch remains visible,
     // on white too), the knob fades, and the accent when on. Inside a disabled container drawn dimmed (Settings' blocked page),
     // the container dims it once already (Appearance.dimsDisabled, UI audit 2026-11-05 U18).
@@ -58,7 +62,7 @@ T.Control {
                                             : Appearance.withAlpha(Appearance.colors.fill, Appearance.inactiveFillOpacity * (root.dimmed ? Tokens.materialDisabledOpacity : 1)))
                             : Appearance.withAlpha(Appearance.colors.fill, Appearance.dark ? Appearance.fillOpacity : Tokens.controlToggleOffTrackOpacity)
         // Increase Contrast outlines the track, as the other controls: the off track alone is barely apart from its backdrop.
-        border.width: Appearance.increaseContrast ? Tokens.controlBorderWidth : 0
+        border.width: Appearance.increaseContrast ? PixelGrid.stroke(Tokens.controlBorderWidth, root.pixelRatio) : 0
         border.color: Appearance.withAlpha(Appearance.colors.materialBorder, Tokens.materialBorderOpacity)
 
         Behavior on color {
@@ -78,16 +82,16 @@ T.Control {
     }
 
     Rectangle {
-        readonly property real inset: (root.height - height) / 2
-        width: root.large ? Tokens.controlToggleLargeKnobWidth : Tokens.controlToggleKnobWidth
-        height: root.large ? Tokens.controlToggleLargeKnobHeight : Tokens.controlToggleKnobHeight
+        readonly property real inset: PixelGrid.snapDown((root.height - height) / 2, root.pixelRatio)
+        width: PixelGrid.snap(root.large ? Tokens.controlToggleLargeKnobWidth : Tokens.controlToggleKnobWidth, root.pixelRatio)
+        height: PixelGrid.snap(root.large ? Tokens.controlToggleLargeKnobHeight : Tokens.controlToggleKnobHeight, root.pixelRatio)
         radius: height / 2
         y: inset
         x: root.checked ? root.width - width - inset : inset
         color: Appearance.colors.knob
         // Increase Contrast outlines the knob too: white on a light track is 1.57:1 without it. On a fill where white holds
         // under 3:1, the fill's mark colour outlines it.
-        border.width: Appearance.increaseContrast || root.knobOutlined ? Tokens.controlBorderWidth : 0
+        border.width: Appearance.increaseContrast || root.knobOutlined ? PixelGrid.stroke(Tokens.controlBorderWidth, root.pixelRatio) : 0
         border.color: root.knobOutlined ? Appearance.colors.selectionText : Appearance.withAlpha(Appearance.colors.materialBorder, Tokens.materialBorderOpacity)
         opacity: root.dimmed ? Tokens.controlToggleDisabledKnobOpacity : 1
 

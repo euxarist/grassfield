@@ -28,7 +28,9 @@ Item {
     readonly property real edgeLength: root.tailAcross ? root.height : root.width
     readonly property real tailTip: Math.max(root.radius + Tokens.popoverTailWidth / 2,
                                              Math.min(root.edgeLength - root.radius - Tokens.popoverTailWidth / 2, root.tailAt))
-    readonly property real seam: 1 / Math.max(1, Screen.devicePixelRatio)
+    // The window's device pixels per logical pixel (PixelGrid, ADR-0073).
+    property real pixelRatio: PixelGrid.ratio(Window.window, Screen.devicePixelRatio)
+    readonly property real seam: PixelGrid.hairline(root.pixelRatio)
 
     default property alias content: contentLayer.data
 
@@ -47,8 +49,9 @@ Item {
         objectName: "popoverTail"
         readonly property real depth: Tokens.popoverTailHeight + root.seam
         visible: root.tailEdge === "top" || root.tailEdge === "bottom" || root.tailAcross
-        x: root.tailEdge === "left" ? -Tokens.popoverTailHeight : root.tailEdge === "right" ? root.width - root.seam : root.tailTip - Tokens.popoverTailWidth / 2
-        y: root.tailEdge === "top" ? -Tokens.popoverTailHeight : root.tailEdge === "bottom" ? root.height - root.seam : root.tailTip - Tokens.popoverTailWidth / 2
+        // On the device grid (PixelGrid), so its slanted edges meet the body's matt edge on the same pixels.
+        x: PixelGrid.snap(root.tailEdge === "left" ? -Tokens.popoverTailHeight : root.tailEdge === "right" ? root.width - root.seam : root.tailTip - Tokens.popoverTailWidth / 2, root.pixelRatio)
+        y: PixelGrid.snap(root.tailEdge === "top" ? -Tokens.popoverTailHeight : root.tailEdge === "bottom" ? root.height - root.seam : root.tailTip - Tokens.popoverTailWidth / 2, root.pixelRatio)
         width: root.tailAcross ? tail.depth : Tokens.popoverTailWidth
         height: root.tailAcross ? Tokens.popoverTailWidth : tail.depth
         preferredRendererType: Shape.CurveRenderer
@@ -71,6 +74,25 @@ Item {
             PathLine {
                 x: root.tailEdge === "left" ? tail.width : 0
                 y: root.tailEdge === "top" ? tail.height : 0
+            }
+        }
+
+        // The tail's own matt edge along its two slanted sides, the body's edge colour at one device pixel, so the outline runs on
+        // round the tail instead of stopping where the tail covers the body's edge (UI audit of 2026-12-12, P11).
+        ShapePath {
+            strokeWidth: body.borderEnabled ? root.seam : 0
+            strokeColor: Appearance.withAlpha(body.mistEdgeColor, body.mistEdgeOpacity)
+            fillColor: "transparent"
+            joinStyle: ShapePath.RoundJoin
+            startX: root.tailEdge === "left" ? tail.width : 0
+            startY: root.tailEdge === "top" ? tail.height : 0
+            PathLine {
+                x: root.tailEdge === "left" ? 0 : root.tailEdge === "right" ? tail.width : tail.width / 2
+                y: root.tailEdge === "top" ? 0 : root.tailEdge === "bottom" ? tail.height : tail.height / 2
+            }
+            PathLine {
+                x: root.tailAcross ? (root.tailEdge === "left" ? tail.width : 0) : tail.width
+                y: root.tailAcross ? tail.height : (root.tailEdge === "top" ? tail.height : 0)
             }
         }
     }

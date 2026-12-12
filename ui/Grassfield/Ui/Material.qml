@@ -107,8 +107,11 @@ Item {
     readonly property color mistEdgeColor: Appearance.dark ? Appearance.colors.materialBorder : Tokens.colorBrand.forest
     readonly property real mistEdgeOpacity: (Appearance.dark ? Tokens.mistEdgeOpacityDark : Tokens.mistEdgeOpacityLight) * (Appearance.increaseContrast ? 2 : 1)
     readonly property real mistRimOpacity: Appearance.dark ? Tokens.mistRimOpacityDark : Tokens.mistRimOpacityLight
+    // The window's device pixels per logical pixel (PixelGrid, ADR-0073); a host whose window cannot report the output's scale
+    // sets it.
+    property real pixelRatio: PixelGrid.ratio(Window.window, Screen.devicePixelRatio)
     // One device pixel at every scale: the rim and the edge.
-    readonly property real hairline: 1 / Math.max(1, Screen.devicePixelRatio)
+    readonly property real hairline: PixelGrid.hairline(root.pixelRatio)
     // The tint alpha: the class's (Appearance.mistAlpha), or the host's own raised as Mist is.
     readonly property real tintAlpha: root.tintAlphaOverride >= 0 && root.blurActive ? Appearance.mistRaised(root.tintAlphaOverride, root.transparency)
         : Appearance.mistAlpha(root.mistClass, root.transparency, root.screenName, root.glassRect)
@@ -124,6 +127,7 @@ Item {
     // before, reallocated on every frame of a size animation (the Search panel's height, audit B-03).
     ShaderEffect {
         id: shadow
+        objectName: "materialShadow"
         visible: root.surfaceVisible && root.shadowEnabled && root.width > 0 && root.height > 0
         x: -root.shadowMargin
         y: -root.shadowMargin

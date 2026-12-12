@@ -8,6 +8,9 @@ import QtQuick
 Rectangle {
     id: root
 
+
+    // The window's device pixels per logical pixel (PixelGrid, ADR-0073).
+    property real pixelRatio: PixelGrid.ratio(Window.window, Screen.devicePixelRatio)
     // The field's corner (the control radius; SearchField's capsule, the lock face's radius 26).
     property real fieldRadius: Tokens.radiusControl
     // The fine edge, drawn in the light appearance; Increase Contrast draws it whatever this says unless `edgeShown` is false.
@@ -22,7 +25,7 @@ Rectangle {
 
     radius: root.fieldRadius
     color: root.fieldFill
-    border.width: root.edgeShown && (Appearance.increaseContrast || root.fieldBorder) ? Tokens.controlBorderWidth : 0
+    border.width: root.edgeShown && (Appearance.increaseContrast || root.fieldBorder) ? PixelGrid.stroke(Tokens.controlBorderWidth, root.pixelRatio) : 0
     // No colour of the appearance where no edge is drawn (the lock face's field: tests/security/lock_palette_render.sh).
     border.color: root.edgeShown ? Appearance.withAlpha(Appearance.colors.materialBorder, Tokens.materialBorderOpacity) : "transparent"
 

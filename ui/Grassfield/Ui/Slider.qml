@@ -74,7 +74,7 @@ T.Control {
     readonly property bool dimmed: Appearance.dimsDisabled(root)
     readonly property real travel: Math.max(0, width - knobWidth)
     // Device pixels: the stop dots and the knob's hairline land on whole pixels at every scale.
-    readonly property real pixelRatio: Math.max(1, Screen.devicePixelRatio)
+    property real pixelRatio: PixelGrid.ratio(Window.window, Screen.devicePixelRatio)
 
     implicitWidth: Tokens.controlSliderDefaultWidth
     implicitHeight: Tokens.controlSliderHeight
@@ -160,7 +160,7 @@ T.Control {
             anchors.fill: parent
             radius: parent.radius
             color: "transparent"
-            border.width: Tokens.controlBorderWidth
+            border.width: PixelGrid.stroke(Tokens.controlBorderWidth, root.pixelRatio)
             border.color: Appearance.withAlpha(Appearance.colors.materialBorder, Tokens.materialBorderOpacity)
         }
 
@@ -177,8 +177,8 @@ T.Control {
             id: dot
             required property real modelData
             // On whole device pixels: a 2-pt dot at y 16.5 drew blurred (UI audit 2026-11-05, LOW).
-            x: Math.round((root.knobWidth / 2 + dot.modelData * root.travel - dot.width / 2) * root.pixelRatio) / root.pixelRatio
-            y: Math.round((root.height / 2 + Tokens.controlSliderStopOffset - dot.height / 2) * root.pixelRatio) / root.pixelRatio
+            x: PixelGrid.snap(root.knobWidth / 2 + dot.modelData * root.travel - dot.width / 2, root.pixelRatio)
+            y: PixelGrid.snap(root.height / 2 + Tokens.controlSliderStopOffset - dot.height / 2, root.pixelRatio)
             width: Tokens.controlSliderStopSize
             height: dot.width
             radius: dot.width / 2
@@ -200,7 +200,7 @@ T.Control {
         // The switch knob's look (UI audit 2026-11-05, LOW: a ring here, a soft shadow there): a soft drop shadow and a
         // device-pixel edge in the shadow colour; the full outline where white holds under 3:1 on the fill, or with Increase
         // Contrast.
-        border.width: root.knobOutlined || Appearance.increaseContrast ? Tokens.controlBorderWidth : 1 / root.pixelRatio
+        border.width: root.knobOutlined || Appearance.increaseContrast ? PixelGrid.stroke(Tokens.controlBorderWidth, root.pixelRatio) : PixelGrid.hairline(root.pixelRatio)
         border.color: root.knobOutlined ? Appearance.colors.selectionText : Appearance.withAlpha(Appearance.colors.shadow, Tokens.materialBorderOpacity)
 
         RectangularShadow {

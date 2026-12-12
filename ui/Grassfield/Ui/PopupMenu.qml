@@ -64,8 +64,12 @@ FocusScope {
 
     // Whole pixels: the menu's right edge, its rim and the right-aligned shortcuts stay sharp. Never wider than menu.maxWidth: a
     // longer label is shortened in its middle (MenuItem; UI audit 2026-11-05 U10).
-    width: Math.ceil(Math.max(root.minimumWidth, Math.min(Tokens.menuMaxWidth, rowsWidth + 2 * Tokens.menuPadding)))
-    height: column.implicitHeight + 2 * Tokens.menuPadding
+    // The window's device pixels per logical pixel (PixelGrid, ADR-0073): the menu's size and padding are whole device pixels, so
+    // its rows, separators and highlight land on the grid at every scale (UI audit of 2026-12-12, C2 and P5).
+    property real pixelRatio: PixelGrid.ratio(Window.window, Screen.devicePixelRatio)
+    readonly property real padding: PixelGrid.snap(Tokens.menuPadding, root.pixelRatio)
+    width: PixelGrid.snapUp(Math.max(root.minimumWidth, Math.min(Tokens.menuMaxWidth, rowsWidth + 2 * root.padding)), root.pixelRatio)
+    height: PixelGrid.snapUp(column.implicitHeight + 2 * root.padding, root.pixelRatio)
     activeFocusOnTab: true
     Accessible.role: Accessible.PopupMenu
     Accessible.name: root.accessibleName
@@ -288,9 +292,9 @@ FocusScope {
 
     Column {
         id: column
-        x: Tokens.menuPadding
-        y: Tokens.menuPadding
-        width: root.width - 2 * Tokens.menuPadding
+        x: root.padding
+        y: root.padding
+        width: root.width - 2 * root.padding
 
         Repeater {
             id: rows
