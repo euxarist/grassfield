@@ -57,6 +57,7 @@ def resolve_refs(data):
     them). A leaf may say
         "ref": "radius.group"                  it is that token,
         "minus": "search.rowInset"             less another token (a shape nested at that inset: concentric),
+        "plus": "spacing.md"                   and another token (a row with its padding: the In Progress capsule's height),
         "times": 0.5 or "notification.iconSize" times a number or a token (half a height: full; a ratio: an icon tile),
         "fixed": true                          the primitive's number, not its density or text size scaling,
     and keeps its "value", which must equal what the reference gives (readers of tokens.json see the number). Tokens.qml binds
@@ -94,6 +95,8 @@ def resolve_refs(data):
         v = value_of(leaf["ref"], seen)
         if "minus" in leaf:
             v = v - operand(leaf["minus"], seen)
+        if "plus" in leaf:
+            v = v + operand(leaf["plus"], seen)
         if "times" in leaf:
             v = v * operand(leaf["times"], seen)
         return v
@@ -123,8 +126,8 @@ def resolve_refs(data):
                 raise SystemExit(f"tokens.json: {path}: \"fixed\" is true or absent")
             if not scaled(leaf["ref"]):
                 raise SystemExit(f"tokens.json: {path}: {leaf['ref']} follows neither density nor text size; drop \"fixed\"")
-            if "minus" in leaf or "times" in leaf:
-                raise SystemExit(f"tokens.json: {path}: a fixed reference is the step's number; it takes no minus or times")
+            if "minus" in leaf or "plus" in leaf or "times" in leaf:
+                raise SystemExit(f"tokens.json: {path}: a fixed reference is the step's number; it takes no minus, plus or times")
             leaf["_qml"] = qml_literal(leaf["value"])
             continue
         # The compositor plugin reads its groups as raw constants (generate_plugin): a reference there to a primitive scaled by
@@ -135,6 +138,9 @@ def resolve_refs(data):
         if "minus" in leaf:
             m = leaf["minus"]
             expr += f" - {m!r}" if isinstance(m, (int, float)) else f" - {qml_name(m)}"
+        if "plus" in leaf:
+            a = leaf["plus"]
+            expr += f" + {a!r}" if isinstance(a, (int, float)) else f" + {qml_name(a)}"
         if "times" in leaf:
             t = leaf["times"]
             expr = f"({expr}) * {t!r}" if isinstance(t, (int, float)) else f"({expr}) * {qml_name(t)}"
