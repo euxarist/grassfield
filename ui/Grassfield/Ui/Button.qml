@@ -74,7 +74,8 @@ T.Button {
         border.width: Appearance.increaseContrast ? PixelGrid.stroke(Tokens.controlBorderWidth, root.pixelRatio) : 0
         border.color: Appearance.withAlpha(Appearance.colors.materialBorder, Tokens.materialBorderOpacity)
 
-        // Hover fades in and out in motion.fast, as every control's (docs/design-system.md section 8, Hover); a press shows at once.
+        // Hover shows in the frame the pointer arrives and fades out in motion.fast, as every control's (owner decision Q-46;
+        // docs/design-system.md section 8, Hover); a press shows at once.
         Rectangle {
             objectName: "hoverFill"
             anchors.fill: parent
@@ -84,9 +85,9 @@ T.Button {
             visible: opacity > 0
 
             Behavior on opacity {
-                enabled: !root.down
+                id: hoverFade
                 NumberAnimation {
-                    duration: Appearance.duration(Tokens.motionFast)
+                    duration: hoverFade.targetValue > 0 ? 0 : Appearance.duration(Tokens.motionFast)
                     easing.type: Easing.BezierSpline
                     easing.bezierCurve: Appearance.curve
                 }

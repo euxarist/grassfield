@@ -51,6 +51,15 @@ ListView {
             radius: Tokens.previewPlateRadius
             color: cell.selected ? (cell.keyLook ? Appearance.colors.selection : Appearance.withAlpha(Appearance.colors.hover, Appearance.inactiveSelectionOpacity))
                 : cellMouse.containsMouse ? Appearance.withAlpha(Appearance.colors.hover, Tokens.materialHoverOpacity) : "transparent"
+            // Hover shows at once and fades out in motion.fast (owner decision Q-46; UI audit of 2026-12-12, K2).
+            Behavior on color {
+                id: hoverFade
+                ColorAnimation {
+                    duration: hoverFade.targetValue.a > 0 ? 0 : Appearance.duration(Tokens.motionFast)
+                    easing.type: Easing.BezierSpline
+                    easing.bezierCurve: Appearance.curve
+                }
+            }
         }
 
         // The page, square-cornered: a corner mask (MultiEffect) blurred the text and left jagged corners on a 1.25 output.

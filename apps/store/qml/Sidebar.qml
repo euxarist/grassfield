@@ -148,6 +148,15 @@ FocusScope {
                 // A window that is not key draws its selection lighter, as Settings' (ADR-0039 steps 17 and 24).
                 color: row.selected ? root.selectionFill
                      : (hover.hovered ? Appearance.withAlpha(Appearance.colors.hover, Tokens.materialHoverOpacity) : "transparent")
+                // Hover shows at once and fades out in motion.fast (owner decision Q-46; UI audit of 2026-12-12, K2).
+                Behavior on color {
+                    id: hoverFade
+                    ColorAnimation {
+                        duration: hoverFade.targetValue.a > 0 ? 0 : Appearance.duration(Tokens.motionFast)
+                        easing.type: Easing.BezierSpline
+                        easing.bezierCurve: Appearance.curve
+                    }
+                }
             }
 
             // The keyboard's focus: the one FocusRing, outside the row.

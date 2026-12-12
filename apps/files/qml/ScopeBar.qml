@@ -82,8 +82,11 @@ Item {
             shapeRadius: pill.radius
         }
 
+        // The click target is density.minHit tall round the 20 px pill (R-5.4.3; UI audit of 2026-12-12, K4).
         MouseArea {
             anchors.fill: parent
+            anchors.topMargin: -(Tokens.densityMinHit - pill.height) / 2
+            anchors.bottomMargin: -(Tokens.densityMinHit - pill.height) / 2
             onClicked: pill.activated()
         }
     }
@@ -134,9 +137,12 @@ Item {
             shapeRadius: button.radius
         }
 
+        // The click target is density.minHit tall (R-5.4.3; K4).
         MouseArea {
             id: buttonArea
             anchors.fill: parent
+            anchors.topMargin: -(Tokens.densityMinHit - button.height) / 2
+            anchors.bottomMargin: -(Tokens.densityMinHit - button.height) / 2
             onClicked: button.activated()
         }
     }

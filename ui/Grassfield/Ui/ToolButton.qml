@@ -116,11 +116,13 @@ T.ToolButton {
         border.width: Appearance.increaseContrast && root.checked && root.checkedColor.a > 0 ? PixelGrid.stroke(Tokens.controlBorderWidth, root.pixelRatio) : 0
         border.color: Appearance.withAlpha(Appearance.colors.materialBorder, Tokens.materialBorderOpacity)
 
-        // Hover fades in and out in motion.fast (docs/design-system.md section 8, Hover); a press shows at once.
+        // Hover shows at once and fades out in motion.fast (owner decision Q-46; docs/design-system.md section 8, Hover); a press
+        // shows at once.
         Behavior on color {
+            id: hoverFade
             enabled: !root.down && !Appearance.switching
             ColorAnimation {
-                duration: Appearance.duration(Tokens.motionFast)
+                duration: hoverFade.targetValue.a > 0 ? 0 : Appearance.duration(Tokens.motionFast)
                 easing.type: Easing.BezierSpline
                 easing.bezierCurve: Appearance.curve
             }

@@ -144,7 +144,9 @@ TestCase {
     function test_theDeleteModeIsStatic() {
         compare(Tokens.launcherRemovePlateRadius, Tokens.radiusGroup, "the card role");
         const cell = source("shell/apps/AppsCell.qml");
-        verify(!/jiggle|rotation|NumberAnimation|loops:/i.test(cell), "nothing moves to say the mode is on");
+        // The hover plate's fade out (Q-46) is the cell's one animation: nothing jiggles, turns or loops for the mode.
+        verify(!/jiggle|rotation|loops:/i.test(cell), "nothing moves to say the mode is on");
+        compare((cell.match(/NumberAnimation/g) ?? []).length, 1, "one animation: the hover plate's fade out");
         verify(cell.indexOf("Tokens.colors.destructive") < 0 && cell.indexOf("colors.destructive") < 0, "no red badge");
         verify(cell.indexOf("CloseGlyph") < 0, "no cross on the icon");
         verify(/objectName: "appsRemovePlate"\s*visible: root\.editing && root\.removable\s*mistClass: "panel"\s*shadowEnabled: false/.test(cell), "the plate of Mist");

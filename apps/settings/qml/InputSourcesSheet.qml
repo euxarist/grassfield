@@ -145,7 +145,8 @@ Sheet {
                                 anchors.fill: parent
                                 anchors.margins: Tokens.spacingXs
                                 visible: entry.isSelected
-                                radius: Tokens.radiusHighlight
+                                // Concentric with the group's corner (K15).
+                                radius: Tokens.settingsListPlateRadius
                                 color: list.activeFocus ? Appearance.colors.selection : Appearance.withAlpha(Appearance.colors.fill, Tokens.settingsSoundTableSelectionOpacity)
                             }
 

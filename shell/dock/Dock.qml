@@ -2180,9 +2180,11 @@ Scope {
                                         win.veilItem = veilLoader.item;
                                 }
                                 property real veilAmount: veilWanted ? 1 : 0
+                                // At once under the pointer, a fade out when it goes (owner decision Q-46).
                                 Behavior on veilAmount {
+                                    id: veilFade
                                     NumberAnimation {
-                                        duration: Appearance.duration(Tokens.motionFast)
+                                        duration: veilFade.targetValue > 0 ? 0 : Appearance.duration(Tokens.motionFast)
                                         easing.type: Easing.BezierSpline
                                         easing.bezierCurve: Appearance.curve
                                     }

@@ -111,6 +111,7 @@ TestCase {
         const row = text.slice(start, end);
         verify(row.indexOf("color: Appearance.buttonFill") >= 0, "the control fill");
         verify(row.indexOf("color: Appearance.withAlpha(Appearance.colors.hover, Tokens.materialHoverOpacity)") >= 0, "the control hover");
-        verify(row.indexOf("visible: backMouse.containsMouse") >= 0, "under the pointer");
+        // Under the pointer: at once, a fade out when it goes (owner decision Q-46; UI audit of 2026-12-12, K2).
+        verify(row.indexOf("opacity: (backMouse.containsMouse) ? 1 : 0") >= 0, "under the pointer");
     }
 }

@@ -293,6 +293,10 @@ Properties added to a public type (not machine-checked: the block above tracks t
   bottom-right corner stops `control.scrollbarCornerClearance` short of it (Settings' panes, the Store's pages, Preview's picture;
   UI audit of 2026-12-12, O7). Existing users unchanged. Test: `tests/unit/tst_controlsmisc.qml`.
 
+- 2026-12-12 `MenuPopup.byKeyboard` (bool, default `false`): opened from the keyboard, the menu selects its first row; opened
+  with the pointer, none (UI audit of 2026-12-12, K9). Existing users unchanged but for the first row no longer lit under a
+  click. Test: `tests/unit/tst_menupopup.qml`.
+
 ## Compiled types of `Grassfield.I18n`
 `Grassfield.Ui` is QML and JS only; the one compiled plugin the shell loads is `Grassfield.I18n` (`ui/i18n`), so a compiled
 public type lives there. Not machine-checked (the block above tracks the qmldir). Append-only, one line each.

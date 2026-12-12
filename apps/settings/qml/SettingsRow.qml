@@ -159,11 +159,12 @@ T.AbstractButton {
         // Selected (a list the window acts on) or held down (an interactive row): a plate inside the group's edge.
         Rectangle {
             anchors.fill: parent
-            anchors.topMargin: root.separator + Tokens.spacingXs / 2
-            anchors.leftMargin: Tokens.spacingXs / 2
-            anchors.rightMargin: Tokens.spacingXs / 2
-            anchors.bottomMargin: Tokens.spacingXs / 2
-            radius: Tokens.radiusHighlight
+            anchors.topMargin: root.separator + Tokens.settingsRowPlateInset
+            anchors.leftMargin: Tokens.settingsRowPlateInset
+            anchors.rightMargin: Tokens.settingsRowPlateInset
+            anchors.bottomMargin: Tokens.settingsRowPlateInset
+            // Concentric with the group's corner (K15).
+            radius: Tokens.settingsRowPlateRadius
             visible: root.selected || (root.interactive && root.down)
             color: root.selected ? Appearance.colors.selection : Appearance.withAlpha(Appearance.colors.hover, Tokens.controlPressedOpacity)
         }

@@ -250,7 +250,17 @@ FocusScope {
                     anchors.fill: parent
                     radius: parent.radius
                     color: Appearance.withAlpha(Appearance.colors.hover, Tokens.materialHoverOpacity)
-                    visible: backMouse.containsMouse
+                    // Hover shows at once and fades out in motion.fast (owner decision Q-46; UI audit of 2026-12-12, K2).
+                    opacity: (backMouse.containsMouse) ? 1 : 0
+                    visible: opacity > 0
+                    Behavior on opacity {
+                        id: hoverFade
+                        NumberAnimation {
+                            duration: hoverFade.targetValue > 0 ? 0 : Appearance.duration(Tokens.motionFast)
+                            easing.type: Easing.BezierSpline
+                            easing.bezierCurve: Appearance.curve
+                        }
+                    }
                 }
             }
 
