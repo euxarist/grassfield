@@ -164,6 +164,7 @@ PanelWindow {
     }
 
     // The slide out toward the screen edge, with a fade; then the card is removed.
+    // retarget-ok: once only: a card that starts to leave is at departure 0 and never comes back (it is removed at the end)
     NumberAnimation {
         id: leave
         target: win
@@ -176,6 +177,7 @@ PanelWindow {
         onFinished: win.controller.remove(win.cardId)
     }
 
+    // retarget-ok: once only (Thumbs.slidesIn): the card's first showing, from off its place; a card mapped again is already in
     NumberAnimation {
         id: arrive
         target: win

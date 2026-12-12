@@ -102,6 +102,7 @@ Scope {
                 color: Ground.accepted
 
                 // Starts at 0 (`from`): the animation sets the opacity before the first frame.
+                // retarget-ok: the cover's window is made for this one fade in and never fades back (it ends the session)
                 NumberAnimation on opacity {
                     from: 0
                     to: 1

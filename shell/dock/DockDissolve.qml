@@ -59,6 +59,7 @@ Item {
         opacity: root.iconAmount
     }
 
+    // retarget-ok: the dissolve is an item made for this one removal and destroyed when it ends: it never starts again
     ParallelAnimation {
         id: anim
 

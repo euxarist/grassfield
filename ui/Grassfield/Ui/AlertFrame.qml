@@ -82,6 +82,7 @@ FocusScope {
         }
     }
 
+    // retarget-ok: it starts only as the alert becomes visible (made, or shown again by its window): nothing of it is on screen
     ParallelAnimation {
         id: entering
 

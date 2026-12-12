@@ -103,6 +103,7 @@ Item {
 
     // A group arriving on the tier: its icon and name fade in while the plugin moves its thumbnail into the tile, over the same
     // motion.slow; under Reduce Motion a fade of at most motion.reducedMax (Appearance.duration), the thumbnail snaps.
+    // retarget-ok: each start shows another group's icon and name, never the ones on screen: a fade in of new content
     NumberAnimation {
         id: regroup
         target: content

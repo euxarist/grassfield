@@ -753,6 +753,7 @@ ListView {
         }
 
         // A new notification arriving while the column is open: slides in from the right and fades in.
+        // retarget-ok: a new card, made for this entrance, which runs once (start() on its arrival); nothing of it was on screen
         ParallelAnimation {
             id: enter
 

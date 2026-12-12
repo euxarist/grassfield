@@ -1002,6 +1002,7 @@
  {"path": "tests/unit/tst_failurenotice.qml", "layer": "headless"},
  {"path": "tests/unit/tst_icondecodeprewarm.qml", "layer": "headless"},
  {"path": "tests/unit/tst_typeahead.qml", "layer": "headless"},
- {"path": "tests/ci/drop_rings.py", "layer": "logic"}
+ {"path": "tests/ci/drop_rings.py", "layer": "logic"},
+ {"path": "tests/ci/retarget.py", "layer": "logic"}
 ]
 }
