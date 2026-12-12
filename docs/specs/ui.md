@@ -289,6 +289,24 @@ window's own paper, `UnifiedToolbar`), so they have no class. Tests: `tests/unit
 compositor's blur behind each surface (no nested session), and Mist's blur strengths of section 4.2 (28 px, Light Mist 18 px: the
 shell still asks Hyprland for the GF-125 size of the transparency, see "Material blur").
 
+**Time of day** (owner decision Q-52, ADR-0075; docs/design-system.md section 4.5). `Appearance.dayPhase` (the phase the artwork
+shows; the shell binds `DayPhase.shown`) and `Appearance.mistPhased` (`{output: true}` where the wallpaper settled on screen has
+phases: the Grassfield artwork in its "Time of day" variant, `MistPhase.phasedWallpaper`; the shell binds `Backdrop.phased`, which
+`shell/desktop/Wallpaper.qml` reports with each output's ground and forgets with the output). A surface on such an output draws the
+phase's tint (`mist.tint<Light|Dark><Dawn|Evening|Night>`) and elevation shadow colour (`shadow.color<Phase>`):
+`Appearance.mistTintOn(output, darkTone)` and `shadowOn(output)`, while `MistPhase.open` holds (not opaque: transparency above 0,
+so Reduce Transparency and the Opaque level give the day's; Increase Contrast off); day, an unknown phase, any other output and the
+apps (no host sets the properties; their Mist is opaque) draw `mist.tintLight` / `mist.tintDark` and black. The legibility floor
+is computed on the tint drawn (`mistAlpha` passes `mistTintOn`; `mistBand` and `barBand` take the band's output and return its
+`tint`). A change of phase glides: from the colours on screen to the new phase's, one unit of 255 per step on the channel that
+moves most, over `wallpaper.phaseFadeMs` (`Appearance.duration`: within `motion.reducedMax` under Reduce Motion); the first phase
+known and a phase that becomes unknown are cuts; a gate change (Increase Contrast, Reduce Transparency, the level, a wallpaper that
+gains or loses its phases) is a cut. Who follows: `Material` (default `tintColor`, its shadow), the menu bar's band and its
+screen-sharing plate, the notification close capsules. `colors.materialTint` and `colors.shadow` never change. Not followed: the
+lock and the login screen (R12 follow-up), the plugin's tiling preview (ADR-0075 decision 7). Tests: `tests/unit/tst_mistphase.qml`;
+A2 on every phase tint and level in `tests/visual/test_contrast_tokens.py`. Not verified here: the glide on screen beside the
+wallpaper's crossfade (no nested session; `qs ipc call wallpaper phase <dawn|day|evening|night>` forces a phase there).
+
 ## Pixel grid (ADR-0073; docs/design-system.md section 16.1 Geometry; UI audit of 2026-12-12, C2 and P)
 
 - **One module**, `Grassfield.Ui/PixelGrid.js`: `ratio(window, fallback)`, `hairline(r)`, `stroke(width, r)`,

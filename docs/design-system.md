@@ -209,6 +209,29 @@ values. A2 is checked per class by `tests/visual/test_contrast_tokens.py`.
   saturate(1.15)`, an SVG `feTurbulence` tile as `background-image`, `box-shadow: inset 0 1px 0 rgba(255,255,255,.65),
   inset 0 0 0 1px rgba(23,60,43,.14)`.
 
+### 4.5 Time of day (owner decision Q-52, ADR-0075)
+
+The Mist follows the light of the Highlands: where an output shows a wallpaper with phases (the Grassfield artwork in its
+"Time of day" variant), its Mist takes the tint of the phase, and its elevation shadows (section 7) the phase's colour.
+
+| Phase | Light tint | Dark tint | Shadow colour | Tokens |
+|---|---|---|---|---|
+| Dawn | `#ECEFE6` | `#1B221D` | `#120A08` | `mist.tintLightDawn`, `mist.tintDarkDawn`, `shadow.colorDawn` |
+| Day | `#E8F1E6` | `#17221C` | `#000000` | `mist.tintLight`, `mist.tintDark`, `color.*.shadow` |
+| Evening | `#EFEEE2` | `#211F1A` | `#1A0E05` | `mist.tintLightEvening`, `mist.tintDarkEvening`, `shadow.colorEvening` |
+| Night | `#E6ECE7` | `#141C1B` | `#000814` | `mist.tintLightNight`, `mist.tintDarkNight`, `shadow.colorNight` |
+
+- **Bounds.** Every phase tint passes D1a (ΔE 33 or more from the reference list) and A2 on the Opaque, Mist and Light Mist
+  levels: `tests/visual/test_contrast_tokens.py` checks each as the backdrop of every text role, with its own legibility floor.
+  No channel of a tint moves more than 10 units of 255 from the day's; a shadow stays a near-black.
+- **The day's tint** wherever the output's wallpaper has no phases (a picture, a colour, another artwork, a fixed variant), under
+  Increase Contrast, Reduce Transparency and the Opaque level, in the apps (their Mist is opaque) and on the lock and login
+  screens (until the R12 follow-up of ADR-0075).
+- **The change** glides with the wallpaper's phase crossfade (`wallpaper.phaseFadeMs`), one unit of 255 per step; Reduce
+  Motion: a fade within `motion.reducedMax`. The first phase known at start and every change of gate are cuts.
+- **What does not follow**: the palettes' `materialTint` and `shadow` (scrims, dims, fills, the focus ring's contrast), the
+  controls' knob shadows, the plugin's tiling preview (ADR-0075 decision 7).
+
 ---
 
 ## 5. Typography
@@ -294,6 +317,10 @@ The Hyprland shadow values move to these in lot 4; nothing is measured from macO
 every window: the shell pushes the pair of the appearance shown (the dark opacities in the dark appearance; UI audit of
 2026-12-12, O1). It holds one size too, so an inactive window keeps the active one's 0 24 60 until the plugin draws the
 reduced shadow (O2).
+
+The shadows of the Mist surfaces (menus, popovers, alerts, notifications, panels) are black by day and take the phase's
+near-black at dawn, in the evening and at night where the Mist follows the time of day (section 4.5, Q-52): the opacities
+above do not change. The windows' Hyprland shadows keep their pair (the compositor holds one colour for every window).
 
 ---
 
@@ -1343,4 +1370,6 @@ although marked fixed (its D2). Its remediation plan is its section 7.
 | Cursors | One family, horizon-arc busy form, still twin, dconf + portal for GTK/Flatpak (2026-12-10) | Rendering in a live Hyprland session unverified |
 | Portals: print sheet and Choose Application | Recomposed in Grassfield's forms (2026-12-10); the permission alert is its window, rounded and edged by Hyprland at radius.alert (2026-12-12, O4) | 10.4: Open/Save panels still on the opaque window; the sheet's Mist blur unverified on Hyprland; the sheet opened by the Viewer and Memos is not attached to their window (ADR-0072 decision 4) |
 | Software Update | Recomposed, the run told in the pane, no terminal by itself (2026-12-10) | R12 review of the helper's Cancel and reason tokens; the tool setups still use the terminal sheet |
+| Highland Mist, time of day (Q-52) | The tint and the elevation shadows follow the wallpaper's phases on the outputs that show the artwork with phases, gated by Increase Contrast, Reduce Transparency and the Opaque level, gliding with the wallpaper (2026-12-12, ADR-0075, section 4.5); A2 and D1a checked on every phase tint | Captures at dawn, evening and night in light and dark (`qs ipc call wallpaper phase <name>` in the nested session); the plugin's tiling preview, the lock and the login screen keep the day tint (ADR-0075 decisions 7 and 8, R12 follow-up) |
+| Session continuity (boot, login, session, lock) | One ground from Plymouth to the desktop, held by `tests/unit/tst_sessionexit.qml` (the boot theme, the login screen's compositor and windows, the default artwork, the session's compositor, the lock's fallbacks; 2026-12-12, finish plan J6) | R12 follow-ups (ADR-0075 PR): the lock surface's colour is black until its screen is known; the login screen always shows the evening artwork and fades to nothing before the session; the lock's and the login screen's Mist keep the day tint. The DRM hand-off between the login screen and the session is not verified (no compositor) |
 | Login, boot and install | SDDM dropped, greetd account picker, written errors, Plymouth from tokens, installer French (2026-12-10) | R12 review; greeter_nested and lock_palette_render need a compositor (not run) |
