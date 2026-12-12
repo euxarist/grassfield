@@ -83,7 +83,8 @@ Item {
         anchors.left: parent.left
         anchors.bottom: parent.bottom
         anchors.margins: Tokens.spacingSm
-        width: Tokens.activityPerformanceSidebarWidth
+        // Whole device pixels (230 is 287.5 at 1.25; PixelGrid, P9).
+        width: PixelGrid.snap(Tokens.activityPerformanceSidebarWidth, root.pixelRatio)
         clip: true
         boundsBehavior: Flickable.StopAtBounds
         focus: true

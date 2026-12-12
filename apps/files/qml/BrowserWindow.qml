@@ -866,8 +866,9 @@ Window {
 
                 // Group By (Finder): a capsule with the groups glyph and a chevron; its menu groups and sorts the folder.
                 RimmedCapsule {
-                    width: Tokens.filesGroupButtonWidth
-                    height: Tokens.toolbarCapsule
+                    // Whole device pixels, as tall as a ToolbarGroup (46.5 x 26 is 58.125 x 32.5 at 1.25; PixelGrid, P9).
+                    width: PixelGrid.snap(Tokens.filesGroupButtonWidth, browserWin.pixelRatio)
+                    height: PixelGrid.snapUp(Tokens.toolbarCapsule, browserWin.pixelRatio)
                     fillOpacity: Tokens.toolbarCapsuleFillOpacity
                     anchors.verticalCenter: parent.verticalCenter
 
@@ -1095,7 +1096,7 @@ Window {
             // A search shows the selected result's path (Finder-Search, FP-74) whatever View > Show Path Bar says.
             visible: browserWin.app.pathBarShown || (browserWin.tab !== null && browserWin.tab.fileSearch)
             width: parent.width
-            height: visible ? Tokens.filesPathBarHeight : 0
+            height: visible ? PixelGrid.snapUp(Tokens.filesPathBarHeight, browserWin.pixelRatio) : 0
             tab: browserWin.tab
         }
 
@@ -1106,7 +1107,7 @@ Window {
             // The copy window takes KIO's jobs (FP-68, decision F-11); Compress and Expand still report here.
             visible: browserWin.app.statusBarShown || browserWin.notice !== "" || (browserWin.app.activity !== "" && browserWin.app.jobs.length === 0)
             width: parent.width
-            height: visible ? Tokens.filesStatusBarHeight : 0
+            height: visible ? PixelGrid.snapUp(Tokens.filesStatusBarHeight, browserWin.pixelRatio) : 0
             Accessible.role: Accessible.StatusBar
             Accessible.name: statusText.text
 

@@ -39,9 +39,13 @@ FocusScope {
     readonly property real textInset: Tokens.panelAlertTextInset
     // The room a window leaves round the alert for its shadow.
     readonly property int shadowMargin: material.shadowMargin
+    // The window's device pixels per logical pixel (PixelGrid, ADR-0073): the text's height has fractions, so the footer's place
+    // and the frame's height are rounded up to whole device pixels (UI audit of 2026-12-12, P9).
+    property real pixelRatio: PixelGrid.ratio(Window.window, Screen.devicePixelRatio)
+    readonly property real footerY: PixelGrid.snapUp(root.pad + column.implicitHeight + Tokens.spacingLg, root.pixelRatio)
 
     width: Tokens.panelAlertWidth
-    height: root.pad + column.implicitHeight + (footerItem.height > 0 ? Tokens.spacingLg + footerItem.height : 0) + root.pad
+    height: PixelGrid.snapUp(footerItem.height > 0 ? root.footerY + footerItem.height + root.pad : root.pad + column.implicitHeight + root.pad, root.pixelRatio)
 
     // The window's paper under an app window's alert.
     Rectangle {
@@ -72,7 +76,7 @@ FocusScope {
     Item {
         id: footerItem
         x: root.pad
-        y: root.pad + column.implicitHeight + Tokens.spacingLg
+        y: root.footerY
         width: root.width - 2 * root.pad
         height: {
             let tallest = 0;

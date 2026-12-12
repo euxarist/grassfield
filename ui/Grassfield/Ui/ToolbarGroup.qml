@@ -27,8 +27,9 @@ RimmedCapsule {
         return xs;
     }
 
-    implicitWidth: row.implicitWidth
-    implicitHeight: Tokens.toolbarCapsule
+    implicitWidth: PixelGrid.snapUp(row.implicitWidth, root.pixelRatio)
+    // Whole device pixels (toolbar.capsule 26 is 32.5 at 1.25; PixelGrid, ADR-0073; UI audit of 2026-12-12, P9).
+    implicitHeight: PixelGrid.snapUp(Tokens.toolbarCapsule, root.pixelRatio)
     width: implicitWidth
     height: implicitHeight
     fillOpacity: Tokens.toolbarCapsuleFillOpacity
@@ -48,7 +49,8 @@ RimmedCapsule {
 
     Row {
         id: row
-        anchors.centerIn: parent
+        x: PixelGrid.snap((root.width - row.width) / 2, root.pixelRatio)
+        y: PixelGrid.snap((root.height - row.height) / 2, root.pixelRatio)
         spacing: 0
         onChildrenChanged: root.sizeButtons()
         Component.onCompleted: root.sizeButtons()
@@ -60,10 +62,11 @@ RimmedCapsule {
             id: divider
             required property real modelData
             objectName: "groupDivider"
-            x: row.x + divider.modelData - divider.width / 2
-            anchors.verticalCenter: parent.verticalCenter
+            // On a device pixel edge, the hairline's own pixel left of the buttons' boundary (half a pixel off at 1x before).
+            x: PixelGrid.snap(row.x + divider.modelData - divider.width / 2, root.pixelRatio)
+            y: PixelGrid.snap((root.height - divider.height) / 2, root.pixelRatio)
             width: root.hairline
-            height: Tokens.toolbarDividerHeight
+            height: PixelGrid.snap(Tokens.toolbarDividerHeight, root.pixelRatio)
             color: Appearance.withAlpha(Appearance.colors.shadow, Tokens.toolbarDividerOpacity)
         }
     }

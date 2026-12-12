@@ -11,13 +11,16 @@ import Grassfield.Ui
 // (a blur has no edge). Text: Qt's scene graph puts glyph rows on device rows itself (measured 2026-12-12: a label at y 10 and at
 // y 10.4 draws the same rows, native and Qt rendering, at 1 and 1.25), so a text's own position is free; what blurs a text is a
 // layer that resamples it (the menu bar's shadowed labels, UI audit of 2026-12-12, P2): a Text under an enabled layer fails.
-// A slider's value-dependent fill and knob are not checked.
+// A slider's value-dependent fill and knob are not checked. The second half of the window holds the shared surfaces (UI audit of
+// 2026-12-12, P9): the Popover with its tail on top and on a side, an AlertFrame with its buttons, a Sheet open in a window's
+// content, and an app window's top (SidebarPanel, UnifiedToolbar over it and beside it with a ToolbarGroup and a SearchField, a
+// titlebar-style toolbar). What draws is found by what it is (a QML type built on a Rectangle reports its own name).
 TestCase {
     id: tc
 
     name: "PixelGrid"
-    width: 900
-    height: 560
+    width: 1300
+    height: 1120
     visible: true
     when: windowShown
 
@@ -89,6 +92,133 @@ TestCase {
             radius: 26
             mistClass: "panel"
         }
+
+        // The shared surfaces (UI audit of 2026-12-12, P9), one scene each, as their hosts lay them out.
+        Item {
+            id: surfaces
+            y: 560
+            width: 1300
+            height: 560
+
+            // A popover with its tail on top (the menu bar's) and one with its tail on a side, the tip at a whole position that is
+            // not on the grid at 1.25 once the tail's half width is taken off.
+            Popover {
+                id: popTop
+                objectName: "popoverScene"
+                x: 24
+                y: 40
+                width: 240
+                height: 120
+                tailEdge: "top"
+                tailAt: 61
+
+                Text {
+                    x: Tokens.spacingLg
+                    y: Tokens.spacingLg
+                    text: "Now Playing"
+                }
+            }
+            Popover {
+                x: 40
+                y: 200
+                width: 220
+                height: 104
+                tailEdge: "left"
+                tailAt: 37
+            }
+
+            AlertFrame {
+                id: alertScene
+                objectName: "alertScene"
+                x: 300
+                y: 24
+                entrance: false
+
+                Text {
+                    width: parent.width
+                    textFormat: Text.PlainText
+                    font.bold: true
+                    text: "Move to the Bin?"
+                }
+                Text {
+                    width: parent.width
+                    textFormat: Text.PlainText
+                    wrapMode: Text.WordWrap
+                    text: "The item is moved to the Bin."
+                }
+
+                footer: AlertButtons {
+                    width: parent.width
+
+                    Button {
+                        text: "Cancel"
+                    }
+                    Button {
+                        primary: true
+                        text: "Move"
+                    }
+                }
+            }
+
+            // A sheet in a window's content (its own size, an odd width so its centred panel is not whole by chance).
+            Item {
+                x: 640
+                y: 24
+                width: 620
+                height: 300
+
+                Sheet {
+                    id: sheetScene
+                    title: "Rename"
+                    message: "Enter a new name for the item."
+                    withField: true
+                    confirmText: "Rename"
+                }
+            }
+
+            // An app window's top: the sidebar edge to edge, its toolbar over it, the content's toolbar beside it with leading
+            // items, a title and a search field.
+            Item {
+                id: windowScene
+                x: 24
+                y: 340
+                width: 900
+                height: 200
+
+                SidebarPanel {
+                    id: sidebarScene
+                    width: Tokens.filesSidebarWidth
+                    height: parent.height
+                }
+                UnifiedToolbar {
+                    width: sidebarScene.width
+                    edges: "left"
+                    showTitle: false
+                }
+                UnifiedToolbar {
+                    id: toolbarScene
+                    x: sidebarScene.width
+                    width: parent.width - sidebarScene.width
+                    edges: "right"
+                    title: "Documents"
+                    leading: [
+                        ToolbarGroup {
+                            ToolButton { capsule: true; iconName: "go-previous"; accessibleName: "Back" }
+                            ToolButton { capsule: true; iconName: "go-next"; accessibleName: "Forward" }
+                        }
+                    ]
+                    trailing: [
+                        SearchField { width: 180; toolbar: true }
+                    ]
+                }
+                UnifiedToolbar {
+                    y: 120
+                    width: 520
+                    style: "titlebar"
+                    title: "Show Card"
+                }
+            }
+        }
     }
 
     // The window's ratio, as every component reads it.
@@ -98,13 +228,24 @@ TestCase {
         return !PixelGrid.onGrid(v, tc.ratio);
     }
 
+    // What an item draws, by what it is rather than by its class name: a QML type built on a Rectangle (FieldFrame, RimmedCapsule)
+    // or a Shape (a glyph) reports its own name, so the name alone missed every one of them before the UI audit of 2026-12-12, P9.
     function kind(item) {
         const s = String(item);
-        const names = ["QQuickRectangle", "QQuickImage", "QQuickMultiEffect", "QQuickShaderEffect", "QQuickShape", "QQuickText"];
-        for (let i = 0; i < names.length; i++) {
-            if (s.indexOf(names[i]) === 0 && s.indexOf(names[i] + "Input") !== 0)
-                return names[i];
-        }
+        if (s.indexOf("QQuickTextInput") === 0 || s.indexOf("QQuickTextEdit") === 0 || "cursorVisible" in item)
+            return "";
+        if ("border" in item && "gradient" in item && "radius" in item)
+            return "QQuickRectangle";
+        if ("fragmentShader" in item)
+            return "QQuickShaderEffect";
+        if ("blurEnabled" in item && "source" in item)
+            return "QQuickMultiEffect";
+        if ("preferredRendererType" in item)
+            return "QQuickShape";
+        if ("sourceSize" in item && "fillMode" in item && "paintedWidth" in item)
+            return "QQuickImage";
+        if ("textFormat" in item && "paintedWidth" in item && "elide" in item)
+            return "QQuickText";
         return "";
     }
 
@@ -145,10 +286,26 @@ TestCase {
     }
 
     function test_sharedControlsDrawOnWholePixels() {
-        wait(50);
+        if (!sheetScene.visible)
+            sheetScene.open();
+        // The sheet's drop-in and the alert's entrance are over.
+        wait(Tokens.motionSlow + Tokens.motionPanel);
         const out = [];
         offGrid(scene, out, false);
         compare(out.length, 0, "drawn off the device pixel grid at " + tc.ratio + ": " + out.join("; "));
+    }
+
+    // The shared surfaces' scenes are drawn when the walk runs (a scene that is hidden would pass by drawing nothing).
+    function test_theSurfaceScenesAreShown() {
+        if (!sheetScene.visible)
+            sheetScene.open();
+        verify(sheetScene.visible, "the sheet is open");
+        verify(popTop.outline.visible, "the popover's body and tail are one shape");
+        verify(alertScene.visible && alertScene.height > 0);
+        verify(sidebarScene.visible && toolbarScene.visible);
+        // A sheet's panel, an alert and a toolbar group: whole device pixels high.
+        verify(!frac(alertScene.height), "alert height " + alertScene.height);
+        verify(!frac(toolbarScene.height), "toolbar height " + toolbarScene.height);
     }
 
     // The ratio is the window's, and the scale this run asked for (QT_SCALE_FACTOR).

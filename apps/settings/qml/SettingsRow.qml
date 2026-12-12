@@ -119,7 +119,8 @@ T.AbstractButton {
     text: root.title
     width: parent ? parent.width : implicitWidth
     implicitWidth: Tokens.settingsContentMaxWidth
-    implicitHeight: root.separator + Math.max(root.minHeight, Math.ceil(root.bodyHeight))
+    // Whole device pixels (settings.rowHeight 38 is 47.5 at 1.25), so a group's rows stack on the grid (PixelGrid, P9).
+    implicitHeight: root.separator + PixelGrid.snapUp(Math.max(root.minHeight, Math.ceil(root.bodyHeight)), root.pixelRatio)
     focusPolicy: root.interactive ? Qt.StrongFocus : Qt.NoFocus
     hoverEnabled: root.interactive
     padding: 0

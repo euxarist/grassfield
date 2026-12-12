@@ -13,9 +13,12 @@ T.TextField {
     property real fieldRadius: Tokens.radiusControl
     property color fieldColor: Appearance.dark ? Appearance.withAlpha(Appearance.colors.fill, Appearance.fillOpacity) : Appearance.colors.windowBackground
     property bool fieldBorder: !Appearance.dark
+    // The window's device pixels per logical pixel (PixelGrid, ADR-0073): the field's height is whole device pixels (22 is 27.5
+    // at 1.25), so a column of fields stays on the grid (UI audit of 2026-12-12, P9).
+    property real pixelRatio: PixelGrid.ratio(Window.window, Screen.devicePixelRatio)
 
     implicitWidth: Math.max(implicitBackgroundWidth + leftInset + rightInset, contentWidth + leftPadding + rightPadding)
-    implicitHeight: Math.max(Tokens.controlFieldHeight, implicitBackgroundHeight + topPadding + bottomPadding)
+    implicitHeight: PixelGrid.snapUp(Math.max(Tokens.controlFieldHeight, implicitBackgroundHeight + topPadding + bottomPadding), root.pixelRatio)
     leftPadding: Tokens.spacingSm
     rightPadding: Tokens.spacingSm
     verticalAlignment: TextInput.AlignVCenter

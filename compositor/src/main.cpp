@@ -24,6 +24,7 @@
 #include "TopClamp.hpp"
 #include "ToplevelDrag.hpp"
 #include "WindowRim.hpp"
+#include "WindowShadow.hpp"
 #include "core/Instances.hpp"
 #include "core/Notices.hpp"
 
@@ -80,8 +81,12 @@ namespace {
         return w && std::ranges::any_of(state().rims, [&w](const CGrassfieldRim* deco) { return deco->window() == w; });
     }
 
-    // Every mapped window gets the plugin's titlebar (shown or not, CGrassfieldTitlebar::shouldShow) and its rim (drawn in
-    // the dark appearance only, core/WindowRim.hpp).
+    bool hasShadow(const PHLWINDOW& w) {
+        return w && std::ranges::any_of(state().shadows, [&w](const CGrassfieldShadow* deco) { return deco->window() == w; });
+    }
+
+    // Every mapped window gets the plugin's titlebar (shown or not, CGrassfieldTitlebar::shouldShow), its rim (drawn in
+    // the dark appearance only, core/WindowRim.hpp) and its shadow (the key window's or the reduced one, ADR-0076).
     void decorate(const PHLWINDOW& w) {
         if (!w || !gf::compat::mapped(w))
             return;
@@ -89,6 +94,8 @@ namespace {
             gf::log(Log::WARN, "addWindowDecoration failed for window {:x}", reinterpret_cast<uintptr_t>(w.get()));
         if (!hasRim(w) && !HyprlandAPI::addWindowDecoration(state().handle, w, gf::compat::makeDecoration<CGrassfieldRim>(w)))
             gf::log(Log::WARN, "addWindowDecoration (rim) failed for window {:x}", reinterpret_cast<uintptr_t>(w.get()));
+        if (!hasShadow(w) && !HyprlandAPI::addWindowDecoration(state().handle, w, gf::compat::makeDecoration<CGrassfieldShadow>(w)))
+            gf::log(Log::WARN, "addWindowDecoration (shadow) failed for window {:x}", reinterpret_cast<uintptr_t>(w.get()));
     }
 
     void refreshFor(const PHLWINDOW& w) {
@@ -111,6 +118,7 @@ namespace {
         l.push_back(ev.window.active.listen([](const PHLWINDOW& w, Desktop::eFocusReason /*reason*/) {
             CGrassfieldTitlebar::onActiveWindowChanged(w);
             CGrassfieldRim::onActiveWindowChanged(w);
+            CGrassfieldShadow::onActiveWindowChanged(w);
         }));
         l.push_back(ev.window.title.listen([](const PHLWINDOW& w) {
             gf::guarded("window.title", [&] {
@@ -258,6 +266,14 @@ namespace {
         removeAll(state().rims, "rim");
     }
 
+    // The shadows go with the plugin (gate C2): each gives the window back to Hyprland's own drop shadow (its no_shadow at the
+    // set-prop priority cleared) and damages where it was drawn, before it is removed.
+    void removeAllShadows() {
+        for (auto* deco : state().shadows)
+            deco->release();
+        removeAll(state().shadows, "shadow");
+    }
+
     void teardown() {
         auto& s = state();
         // Each step on its own: a failure in one must not skip the others (a Lua function registered
@@ -291,6 +307,7 @@ namespace {
         step("events", [] { gf::ipc::stopEvents(); });      // after the appmenu clears: waiting events posted, timer removed
         step("ipc", [] { gf::ipc::unregisterAll(); });
         step("rims", [] { removeAllRims(); }); // before the titlebars: a rim's frame (its damage) still has the bar's band
+        step("shadows", [] { removeAllShadows(); }); // before the titlebars too, for the same reason
         step("titlebars", [] { removeAllTitlebars(); });
         // Hyprland keeps an unloaded plugin's library mapped ("this library stays in memory"): a reload finds these
         // statics as they were. The appearance (and whether the shell has said it) and the rims' globals start over, so a

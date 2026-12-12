@@ -9,6 +9,9 @@ import "Model.js" as Model
 Column {
     id: root
 
+    // A row's height in whole device pixels (panel.ccRowHeight 34 is 42.5 at 1.25; PixelGrid, ADR-0073; UI audit of 2026-12-12, P9).
+    readonly property real rowHeight: PixelGrid.snapUp(Tokens.panelCcRowHeight, PixelGrid.ratio(Window.window, Screen.devicePixelRatio))
+
     width: parent ? parent.width : implicitWidth
     spacing: Tokens.spacingXs
 
@@ -28,7 +31,7 @@ Column {
         // Stops at its ends, as every scrolling view of Grassfield (UI audit of 2026-12-12, M10: no bounce here alone).
         boundsBehavior: Flickable.StopAtBounds
         width: parent.width
-        height: Math.min(contentHeight, Tokens.panelCcListMaxRows * Tokens.panelCcRowHeight)
+        height: Math.min(contentHeight, Tokens.panelCcListMaxRows * root.rowHeight)
         clip: true
         interactive: contentHeight > height
         visible: BluetoothState.enabled

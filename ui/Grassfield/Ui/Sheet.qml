@@ -51,6 +51,9 @@ Item {
     readonly property Item bodyItem: bodyLoader.item as Item
     readonly property alias fieldText: field.text
     readonly property bool shown: root.visible
+    // The window's device pixels per logical pixel (PixelGrid, ADR-0073): the sheet's texts take whole device pixels of height, so
+    // the field, the buttons and the panel's height below them stay on the grid (UI audit of 2026-12-12, P9).
+    property real pixelRatio: PixelGrid.ratio(Window.window, Screen.devicePixelRatio)
 
     signal accepted
     signal canceled
@@ -237,6 +240,7 @@ Item {
                     id: titleText
                     textFormat: Text.PlainText
                     width: parent.width
+                    height: PixelGrid.snapUp(implicitHeight, root.pixelRatio)
                     text: root.title
                     wrapMode: Text.Wrap
                     color: Appearance.colors.text
@@ -253,7 +257,7 @@ Item {
                     // error line.
                     readonly property real room: root.height - 2 * Tokens.spacingLg - pane.topPadding - pane.bottomPadding - titleText.height - buttonRow.height - (errorLine.visible ? errorLine.height + content.spacing : 0) - 2 * content.spacing
                     width: parent.width
-                    height: Math.max(0, Math.min(middle.implicitHeight, room))
+                    height: Math.max(0, Math.min(middle.implicitHeight, PixelGrid.snapDown(room, root.pixelRatio)))
                     contentWidth: width
                     contentHeight: middle.implicitHeight
                     interactive: contentHeight > height
@@ -270,6 +274,7 @@ Item {
                             textFormat: Text.PlainText
                             visible: root.message !== ""
                             width: parent.width
+                            height: PixelGrid.snapUp(implicitHeight, root.pixelRatio)
                             text: root.message
                             wrapMode: Text.Wrap
                             color: Appearance.colors.textSecondary
@@ -312,6 +317,7 @@ Item {
                     textFormat: Text.PlainText
                     visible: root.errorText !== ""
                     width: parent.width
+                    height: PixelGrid.snapUp(implicitHeight, root.pixelRatio)
                     text: root.errorText
                     wrapMode: Text.Wrap
                     color: Appearance.colors.danger

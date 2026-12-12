@@ -796,6 +796,14 @@ namespace gf::compat {
 #endif
     };
 
+    // The window's render presentation a decoration is drawn with (0.57: its workspace and floating offsets, its alphas, which
+    // 0.57's drawShadow takes); an empty tag in 0.56, where the renderer reads the window itself.
+#if GF_HYPRLAND_057
+    using WindowPresentation = Render::SWindowRenderPresentation;
+#else
+    struct WindowPresentation {};
+#endif
+
     // ---- window decorations: draw() got the context and the window's render presentation in 0.57 ----
     class CDecorationBase : public IHyprWindowDecoration {
       public:
@@ -803,8 +811,9 @@ namespace gf::compat {
         virtual void drawGf(PHLMONITOR monitor, float alpha) = 0; // with the current context
 
 #if GF_HYPRLAND_057
-        void draw(Render::CRenderContext& ctx, PHLMONITOR monitor, float const& alpha, const Render::SWindowRenderPresentation& /*presentation*/) override {
+        void draw(Render::CRenderContext& ctx, PHLMONITOR monitor, float const& alpha, const Render::SWindowRenderPresentation& presentation) override {
             const CCurrentContext current{ctx};
+            m_presentation = presentation; // a copy: the shadow's pass element draws after this call returns (ADR-0076)
             drawGf(std::move(monitor), alpha);
         }
 #else
@@ -812,7 +821,98 @@ namespace gf::compat {
             drawGf(std::move(monitor), alpha);
         }
 #endif
+
+      protected:
+        // The presentation of the draw in progress (0.57), or of the last one.
+        const WindowPresentation& drawPresentation() const {
+            return m_presentation;
+        }
+
+      private:
+        WindowPresentation m_presentation{};
     };
+
+    // ---- a pass element of the plugin's own (the window shadow, ADR-0076): drawn when the pass runs ----
+    // 0.56 and 0.57 both run an EK_CUSTOM element's draw() while the pass renders (IElementRenderer::drawCustom), with the
+    // context passed in 0.57; the element draws there with the renderer and returns no sub-elements.
+    class CCustomPassElement : public IPassElement {
+      public:
+        virtual void drawGf() = 0; // with the current context
+
+#if GF_HYPRLAND_057
+        std::vector<UP<IPassElement>> draw(Render::CRenderContext& ctx) override {
+            const CCurrentContext current{ctx};
+            drawGf();
+            return {};
+        }
+        bool needsLiveBlur(Render::CRenderContext& /*ctx*/) override {
+            return false;
+        }
+        bool needsPrecomputeBlur(Render::CRenderContext& /*ctx*/) override {
+            return false;
+        }
+#else
+        std::vector<UP<IPassElement>> draw() override {
+            drawGf();
+            return {};
+        }
+        bool needsLiveBlur() override {
+            return false;
+        }
+        bool needsPrecomputeBlur() override {
+            return false;
+        }
+#endif
+        ePassElementType type() override {
+            return EK_CUSTOM;
+        }
+    };
+
+    // Hyprland's shadow shader (the renderer's drawShadow, as its drop shadow draws): `box` and `range` in device pixels on the
+    // monitor being rendered, `round` the corner in device pixels. 0.57 takes the render context and the window's presentation.
+    inline void drawShadow(const CBox& box, int round, float roundingPower, int range, const Config::CGradientValueData& color, float alpha,
+                           [[maybe_unused]] const WindowPresentation& presentation) {
+        g_pHyprRenderer->disableScissor();
+        g_pHyprRenderer->blend(true);
+#if GF_HYPRLAND_057
+        g_pHyprRenderer->drawShadow(currentContext(), box, round, roundingPower, range, color, alpha, presentation);
+#else
+        g_pHyprRenderer->drawShadow(box, round, roundingPower, range, color, alpha);
+#endif
+    }
+
+    // The window's border as Hyprland adds it to a shadow's corner (0.56 getRealBorderSize, 0.57 presentation().borderSize()).
+    template <typename P>
+    int borderSize(const P& w) {
+#if GF_HYPRLAND_057
+        return static_cast<int>(w->presentation().borderSize());
+#else
+        return w->getRealBorderSize();
+#endif
+    }
+
+    // no_shadow at the set-prop priority, the plugin's while it draws the window's shadow (ADR-0076): no rule re-evaluation resets
+    // it (they reset the window-rule priority); the unload clears it. `on` false clears that priority only.
+    template <typename P>
+    void setPluginNoShadow(const P& w, bool on) {
+        if (!w || !w->m_ruleApplicator)
+            return;
+        auto& value = w->m_ruleApplicator->noShadow();
+        if (on)
+            value.set(true, Desktop::Types::PRIORITY_SET_PROP);
+        else
+            value.unset(Desktop::Types::PRIORITY_SET_PROP);
+    }
+
+    // The window's own no_shadow (its window and workspace rules), without the plugin's set-prop value.
+    template <typename P>
+    bool ownNoShadow(const P& w) {
+        if (!w || !w->m_ruleApplicator)
+            return false;
+        auto own = w->m_ruleApplicator->noShadow(); // a copy
+        own.unset(Desktop::Types::PRIORITY_SET_PROP);
+        return own.valueOrDefault();
+    }
 
     // ---- window transformers ----
     // The plugin's transformers draw a window, given as the pixels Hyprland rendered of it, elsewhere on its monitor.
