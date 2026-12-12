@@ -155,7 +155,7 @@ Item {
                              : index === 0 ? Appearance.colors.text : Appearance.windowSecondary
                         font.family: Appearance.fontFamily
                         font.pixelSize: index === 0 ? Tokens.typographyBodySize : Tokens.typographyCaptionSize
-                        font.weight: index === 0 ? Tokens.typographyMenuBoldWeight : Tokens.typographyMenuWeight
+                        font.weight: index === 0 ? Tokens.typographyTitleWeight : Tokens.typographyMenuWeight
                     }
                 }
             }
@@ -234,7 +234,7 @@ Item {
                     color: Appearance.colors.text
                     font.family: Appearance.fontFamily
                     font.pixelSize: Tokens.typographyTitleSize
-                    font.weight: Tokens.typographyMenuBoldWeight
+                    font.weight: Tokens.typographyTitleWeight
                 }
 
                 ElidedText {

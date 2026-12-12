@@ -60,9 +60,13 @@ namespace gf::theme {
     inline constexpr int    kMaxGlyphPx  = 256;  // larger glyph textures are refused (device px)
 
     // ---- Title text ----
+    // The size is passed to Hyprland's renderText as it was written: whether it counts points or pixels there decides if 13 is
+    // window.titleSize's 15 px (UI audit of 2026-12-12, T9: not verified, Hyprland's headers are needed to read it).
     inline constexpr int         kTitleFontSizePt = 13;
-    inline constexpr int         kTitleFontWeight = 600; // semibold
-    inline constexpr const char* kTitleFontFamily = "";  // "" = Hyprland's default font family
+    inline constexpr int         kTitleFontWeight = 600; // semibold, typography.titleWeight
+    // The title's family is the interface's (typography.family), not Hyprland's default font family (misc.font_family), so a
+    // third-party window's title is set in the face of the Grassfield apps' titles (T9).
+    inline constexpr const char* kTitleFontFamily = "Inter";
 
     // ---- Interaction ----
     inline constexpr uint32_t kDoubleClickMs   = 400; // max delay between the two presses

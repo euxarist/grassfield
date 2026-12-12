@@ -132,7 +132,7 @@ WidgetBase {
             visible: root.isSmall
             text: Qt.locale().toString(root.now, "dddd")
             color: Appearance.colors.accentGlass
-            font.weight: Tokens.typographyMenuBoldWeight
+            font.weight: Tokens.typographyTitleWeight
         }
 
         // The time in the heading face's clock role (cahier des charges R-5.3.2: Fraunces for the clock; R-5.3.4: digits in

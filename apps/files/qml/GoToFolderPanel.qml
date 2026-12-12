@@ -320,7 +320,7 @@ Item {
                 color: Appearance.windowSecondary
                 font.family: Appearance.fontFamily
                 font.pixelSize: Tokens.typographyBodySize
-                font.weight: root.errorText !== "" ? Font.Normal : Font.Bold
+                font.weight: root.errorText !== "" ? Tokens.typographyMenuWeight : Tokens.typographyTitleWeight
             }
 
             ListView {
@@ -383,13 +383,14 @@ Item {
                                     readonly property int bold: part.last && !root.showingRecents ? Math.min(root.typedLength(), part.modelData.length) : 0
                                     spacing: Tokens.spacingXs
 
-                                    Text {
-                                        textFormat: Text.PlainText
+                                    // The shared chevron between two parts of a path, not a "›" typed in the body font (UI audit of
+                                    // 2026-12-12, T2).
+                                    Icon {
                                         visible: part.index > 0
-                                        text: "›"
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        name: "chevron-right"
+                                        size: Tokens.menuIconSize
                                         color: row.chosen ? Appearance.highlightText : Appearance.windowSecondary
-                                        font.family: Appearance.fontFamily
-                                        font.pixelSize: Tokens.typographyBodySize
                                     }
 
                                     // The typed start in bold, the rest regular: two plain runs side by side (no rich text for a

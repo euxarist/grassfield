@@ -52,7 +52,7 @@ FocusScope {
             anchors.verticalCenter: parent.verticalCenter
             text: qsTr("Widgets")
             font.pixelSize: Tokens.typographyTitleSize
-            font.weight: Tokens.typographyMenuBoldWeight
+            font.weight: Tokens.typographyTitleWeight
         }
 
         Button {
@@ -123,7 +123,7 @@ FocusScope {
             WidgetLabel {
                 width: parent.width
                 text: Registry.title(row.modelData.id)
-                font.weight: Tokens.typographyMenuBoldWeight
+                font.weight: Tokens.typographyTitleWeight
             }
 
             // Where a widget's data comes from when it is not this computer (Weather: wttr.in).

@@ -274,7 +274,7 @@ FocusScope {
                 font.family: Appearance.fontFamily
                 font.pixelSize: Tokens.typographyMenuSize
                 font.letterSpacing: Appearance.tracking(Tokens.typographyMenuSize)
-                font.weight: Tokens.typographyMenuBoldWeight
+                font.weight: Tokens.typographyTitleWeight
             }
 
             MouseArea {

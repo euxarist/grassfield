@@ -77,13 +77,14 @@ TestCase {
     }
 
     function test_theSizesAreTheMeasuredOnes() {
-        compare(Tokens.controlToolIconSize, 18);
-        compare(Tokens.filesToolbarIconSize, 18);
-        compare(Tokens.previewToolbarIconSize, 18);
+        // The optical size 20 (owner decision Q-49; UI audit of 2026-12-12, T1: 18 was between two optical sizes).
+        compare(Tokens.controlToolIconSize, 20);
+        compare(Tokens.filesToolbarIconSize, 20);
+        compare(Tokens.previewToolbarIconSize, 20);
         compare(Tokens.toolbarNavChevronWidth, 8);
         compare(Tokens.toolbarNavChevronHeight, 14);
         compare(Tokens.toolbarNavChevronStroke, 1.5);
-        compare(plain.glyphSize, 18);
+        compare(plain.glyphSize, Tokens.controlToolIconSize, "a tool button draws its glyph at the tool size");
     }
 
     function test_backAndForwardDrawTheChevronNotAnIcon() {

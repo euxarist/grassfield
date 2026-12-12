@@ -74,7 +74,7 @@ Item {
             color: pill.selected ? Appearance.colors.text : Appearance.windowSecondary
             font.family: Appearance.fontFamily
             font.pixelSize: Tokens.typographyBodySize
-            font.weight: Font.Bold
+            font.weight: Tokens.typographyTitleWeight
         }
 
         FocusRing {
@@ -159,7 +159,7 @@ Item {
                 color: Appearance.windowSecondary
                 font.family: Appearance.fontFamily
                 font.pixelSize: Tokens.typographyBodySize
-                font.weight: Font.Bold
+                font.weight: Tokens.typographyTitleWeight
             }
 
             ScopePill {

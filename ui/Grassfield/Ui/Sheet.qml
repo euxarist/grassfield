@@ -242,7 +242,7 @@ Item {
                     color: Appearance.colors.text
                     font.family: Appearance.fontFamily
                     font.pixelSize: Tokens.typographyTitleSize
-                    font.weight: Tokens.typographyMenuBoldWeight
+                    font.weight: Tokens.typographyTitleWeight
                 }
 
                 // The message, the field and the body; they scroll when the sheet would be taller than its window (a

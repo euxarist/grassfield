@@ -90,6 +90,8 @@ Variants {
                 anchors.centerIn: parent
                 textFormat: Text.PlainText
                 text: String(CaptureState.secondsLeft)
+                // Tabular figures: a changing number keeps its width and does not move what stands beside it (UI audit of 2026-12-12, T4).
+                font.features: {"tnum": 1}
                 color: Appearance.colors.text
                 font.family: Appearance.fontFamilyFor(Tokens.captureCountdownTextSize)
                 font.pixelSize: Tokens.captureCountdownTextSize

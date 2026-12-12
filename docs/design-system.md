@@ -221,7 +221,7 @@ values. A2 is checked per class by `tests/visual/test_contrast_tokens.py`.
 | Clock | Fraunces | 96 / 400, fixed-width digits | Lock screen, first run |
 | Title | Inter | 15 / 600 | Window titles |
 | Headline | Inter | 13 / 600 | Group headers, list headers |
-| Body, menus | Inter | 13 / 400 | Everything else |
+| Body, menus | Inter | 13 / 400 | Everything else, in every app, the Store included (owner decision Q-50) |
 | Callout | Inter | 12 / 400 | Secondary lines |
 | Caption | Inter | 11 / 400 | Labels under icons, metadata |
 
@@ -232,6 +232,9 @@ values. A2 is checked per class by `tests/visual/test_contrast_tokens.py`.
   `calloutLineHeight` 15 (Callout), `bodyLineHeight` 17 (Body). They follow Text Size with their text (`textScale`).
 - Every text size and line height of a component refers to these (section 3, "Scales are referred to, never copied").
 - Fraunces axes: optical size follows the size; weight 500; softness 50; wonky off.
+- **Weights**: 400, 500 (Fraunces headings), 600 (titles, headlines, a notification's or an alert's title, a group or a
+  sidebar header, a strong label). 700 is the menu bar's app name only (`typography.menuBoldWeight`, section 12.5; UI audit of
+  2026-12-12, T5).
 - **Never** Fraunces in running text, menus, controls, tables or the menu bar.
 - The clock uses fixed-width digits from the component if Fraunces' tabular figures are missing (lot 1 check).
 - No SF Pro, no SF Symbols, no clone; the fontconfig aliases with Apple names are removed (R-4.6.2).
@@ -361,7 +364,9 @@ Apple sound.
   two layers of Mist over a ground colour from section 2, a glyph drawn on Grassfield's grid. No glass refraction, no
   Apple artwork or symbol. The system apps first (`branding/icons/apps/`).
 - **Symbols**: a 24-unit grid, 1.75 stroke at 24 px (two weights: 1.75 regular, 2.25 bold), round caps and joins, optical
-  sizes 16 / 20 / 24. One drawing per symbol, reused everywhere (menu bar status, Dock, sidebars). Regular is the default:
+  sizes 16 / 20 / 24 and no other (owner decision Q-49: menus and small buttons 16, toolbars, sidebars and rows 20; the 14,
+  15, 18 and 22 of the UI audit of 2026-12-12, T1, are retired). One drawing per symbol, reused everywhere (menu bar status,
+  Dock, sidebars); a sign typed in a font never stands for a symbol that exists (T2). Regular is the default:
   the shared set `branding/icons/symbolic` (`Icon`), the icon theme's device symbols and the apps' toolbar symbols. Bold is
   for the menu bar's status items only (`ui/Grassfield/Ui/icons-bar/`, `Icon.heavy`): each file is its regular twin with
   only the weight changed. A weight is read in grid units (stroke width × 24 ÷ the side of the square viewBox): 1.75 is
@@ -1302,10 +1307,10 @@ displays, long translations, plurals and right-to-left; Omarchy coexistence. Its
 | Lock and login | Gaps (R12) | 5.9 |
 | Settings | Pane headings and About Grassfield (2026-12-09); sidebar, About, resolution, Mist level, one row anatomy, fluid layout, Desktop & Dock split (2026-12-10) | About keeps the opaque window, not the Mist panel class (ADR-0040 amendment 2026-12-09) |
 | Files | One close symbol, the toolbar grammar (2026-12-09) | 5.11; the tab close target is 16 px (R-5.4.3) |
-| Store | Headings, button, sidebar, carousels in Grassfield's forms (2026-12-09) | 5.12: the Store without a catalogue (owner decision 5) |
+| Store | Headings, button, sidebar, carousels in Grassfield's forms (2026-12-09); its body, sidebar, lockup names and hero text at 13 px (Q-50, 2026-12-12) | 5.12: the Store without a catalogue (owner decision 5) |
 | Activity, Memos, Viewer, Screenshot | Toolbar grammar and titles; Memos' titlebar, paper translucency and alerts (2026-12-09) | 5.13: the shared symbol set (Memos' papers from the palette and Activity's three views and summary band done, 2026-12-10) |
 | Grassfield.Ui and tokens | Corners by role, token references (2026-12-09); one pixel grid, `PixelGrid`, with the window's ratio, adopted by the shared controls, the shell and the apps, `tst_pixelgrid` at 1, 1.25 and 2 and `tests/ci/pixel_grid.py` (2026-12-12, ADR-0073, C2, K10) | T3, T4, 5.14 (lot B: spacing, opacity and type scales; shared components); `radius.dialog` retired, system prompts on `AlertFrame` (R12 review pending); scales referenced, SelectionRing, SectionHeader, Popover (2026-12-10); SectionHeader adopted in Settings, Quick Settings, Files and the Store (left: Files' Group By headers, Search's group headers, Emoji categories); In Progress on Popover with its tail; the sound and layout menus stay menus |
-| Icons | Fallback tile, Appearance symbol (2026-12-09) | 5.15 (owner decision 1) |
+| Icons | Fallback tile, Appearance symbol (2026-12-09); symbols at the optical sizes 16 and 20 only (Q-49), the bar's overflow and Files' path and server buttons on shared symbols (2026-12-12, T1, T2) | 5.15 (owner decision 1) |
 | Motion, system-wide | One scale and one set of curves, alert entrance, hover fades (2026-12-09) | T5: the apps' alerts' 96 % entrance, the Dock's dissolve, the Overview's stagger with the plugin, the grain during a sheet's slide |
 | Third-party apps | GTK 3, GTK 4, libadwaita, Qt and KDE (colour scheme, live) verified on Xvfb in light, dark and HC; window-*-symbolic in the icon theme (2026-12-10); the window on `windowBackground`, cards on `groupFill` (Q-48), Increase Contrast keeps the grounds, GTK 4 and libadwaita select in `inactiveSelection` in a window in the background (2026-12-12, C4, A1 to A3) | Not yet on Hyprland or at 1.25; browsers' title buttons not checked |
 | Cursors | One family, horizon-arc busy form, still twin, dconf + portal for GTK/Flatpak (2026-12-10) | Rendering in a live Hyprland session unverified |

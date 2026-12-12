@@ -907,7 +907,7 @@ Window {
                                         color: pathTool.foreground
                                         font.family: Appearance.fontFamily
                                         font.pixelSize: Tokens.typographyBodySize
-                                        font.weight: Tokens.typographyMenuBoldWeight
+                                        font.weight: Tokens.typographyTitleWeight
                                     }
 
                                     Icon {

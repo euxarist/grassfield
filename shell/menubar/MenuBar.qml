@@ -1331,13 +1331,13 @@ Scope {
                             opensMenu: true
                             onEntered: win.hoverSwitchOverflow(overflowButton)
 
-                            Text {
-                                textFormat: Text.PlainText
-                                text: "»" // i18n-ignore: a sign; the accessible name says it
+                            // The shared chevron in the bar's bold weight, not a "»" typed in the menu font (UI audit of 2026-12-12,
+                            // T2: a text sign stood for a symbol that exists); the accessible name says what it opens.
+                            Icon {
+                                name: "chevron-right"
+                                heavy: true
+                                size: Tokens.menuIconSize
                                 color: win.overflowEnabled ? win.barText : win.barTextDisabled
-                                font.family: Appearance.fontFamily
-                                font.pixelSize: Tokens.typographyMenuSize
-                                font.weight: Tokens.typographyMenuWeight
                             }
                         }
 
@@ -1729,6 +1729,8 @@ Scope {
                                 textFormat: Text.PlainText
                                 visible: Settings.menubarShowBatteryPercentage
                                 text: Battery.percentText
+                                // Tabular figures: a changing number keeps its width and does not move what stands beside it (UI audit of 2026-12-12, T4).
+                                font.features: {"tnum": 1}
                                 color: win.barText
                                 font.family: Appearance.fontFamily
                                 font.pixelSize: Tokens.typographyMenuSize

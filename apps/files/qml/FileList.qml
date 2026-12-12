@@ -164,7 +164,7 @@ FocusScope {
                     color: column.active ? Appearance.colors.text : Appearance.windowSecondary
                     font.family: Appearance.fontFamily
                     font.pixelSize: Tokens.typographyCaptionSize
-                    font.weight: column.active ? Tokens.typographyMenuBoldWeight : Tokens.typographyMenuWeight
+                    font.weight: column.active ? Tokens.typographyTitleWeight : Tokens.typographyMenuWeight
                 }
 
                 Icon {
@@ -283,7 +283,7 @@ FocusScope {
                 color: Appearance.colors.text
                 font.family: Appearance.fontFamily
                 font.pixelSize: Tokens.typographyBodySize
-                font.weight: Tokens.typographyMenuBoldWeight
+                font.weight: Tokens.typographyTitleWeight
             }
 
             Rectangle {
@@ -431,6 +431,8 @@ FocusScope {
                 anchors.verticalCenter: parent.verticalCenter
                 horizontalAlignment: Text.AlignRight
                 text: row.sizeText
+                // Tabular figures: a changing number keeps its width and does not move what stands beside it (UI audit of 2026-12-12, T4).
+                font.features: {"tnum": 1}
                 color: row.secondary
                 font.family: Appearance.fontFamily
                 font.pixelSize: Tokens.typographyBodySize

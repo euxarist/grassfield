@@ -101,7 +101,7 @@ ScrollPage {
                 color: Appearance.colors.text
                 font.family: Appearance.fontFamilyFor(Tokens.storeProductNameSize)
                 font.pixelSize: Tokens.storeProductNameSize
-                font.weight: Tokens.typographyMenuBoldWeight
+                font.weight: Tokens.typographyTitleWeight
                 font.letterSpacing: Appearance.trackingFor(Tokens.storeProductNameSize)
                 Accessible.role: Accessible.Heading
                 Accessible.name: text

@@ -717,7 +717,7 @@ SettingsPage {
                     color: Appearance.colors.text
                     font.family: Appearance.fontFamily
                     font.pixelSize: Tokens.typographyBodySize
-                    font.weight: Font.DemiBold
+                    font.weight: Tokens.typographyTitleWeight
                 }
 
                 ComboBox {

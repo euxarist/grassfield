@@ -57,8 +57,10 @@ WidgetBase {
             WidgetLabel {
                 width: parent.width
                 text: root.haveSample ? qsTr("%1%").arg(Math.round(gauge.value * 100)) : qsTr("…")
+                // Tabular figures: a changing number keeps its width and does not move what stands beside it (UI audit of 2026-12-12, T4).
+                font.features: {"tnum": 1}
                 size: Tokens.widgetGlyphSize
-                font.weight: Tokens.typographyMenuBoldWeight
+                font.weight: Tokens.typographyTitleWeight
             }
 
             Rectangle {
