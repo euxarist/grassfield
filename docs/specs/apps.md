@@ -54,6 +54,8 @@ a recents row, the header more-menu and the grid/list switch of the reference (n
    Reduce Transparency makes them opaque. Tests: `tests/unit/tst_shellforms.qml` (`test_theDeleteModeIsStatic`, read as
    source), `tests/unit/tst_uninstall.qml` (no rocking left), nested `tests/shell/uninstall_nested.sh`.
 
+**Components (UI audit of 2026-12-12, K11).** The selected app (keyboard or query) wears the one selection ring round the icon's box, concentric with it; the hover plate is the pointer's alone and shows under the selected app too.
+
 ## Acceptance criteria
 | ID | Test | Level |
 |---|---|---|

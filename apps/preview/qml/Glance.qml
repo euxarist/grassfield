@@ -212,10 +212,28 @@ Window {
             Accessible.name: qsTr("Close")
             Accessible.onPressAction: Qt.quit()
 
+            // The disc at rest, and under the pointer the hover ink at material.hoverOpacity over it, at once, fading out in
+            // motion.fast (owner decision Q-46; UI audit of 2026-12-12, K2: the hover was the fill at 0.42, off the scale).
             Rectangle {
                 anchors.fill: parent
                 radius: width / 2
-                color: Appearance.withAlpha(Appearance.colors.fill, closeMouse.containsMouse ? Tokens.materialFillOpacity * Tokens.materialHoverActiveFactor * 2 : Tokens.materialFillOpacity * Tokens.materialHoverActiveFactor)
+                color: Appearance.withAlpha(Appearance.colors.fill, Tokens.materialFillOpacity * Tokens.materialHoverActiveFactor)
+            }
+            Rectangle {
+                objectName: "glanceCloseHover"
+                anchors.fill: parent
+                radius: width / 2
+                color: Appearance.withAlpha(Appearance.colors.hover, Tokens.materialHoverOpacity)
+                opacity: closeMouse.containsMouse ? 1 : 0
+
+                Behavior on opacity {
+                    id: closeHoverFade
+                    NumberAnimation {
+                        duration: closeHoverFade.targetValue > 0 ? 0 : Appearance.duration(Tokens.motionFast)
+                        easing.type: Easing.BezierSpline
+                        easing.bezierCurve: Appearance.curve
+                    }
+                }
             }
             // The one close symbol (CloseGlyph, its "field" span in a small disc: docs/design-system.md sections 8.3 and 12.10; UI audit
             // of 2026-12-12, K13: a fifth drawing of the cross, about 0.66 px thick).

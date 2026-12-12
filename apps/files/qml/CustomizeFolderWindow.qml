@@ -208,54 +208,24 @@ Window {
                     font.pixelSize: Tokens.typographyCaptionSize
                 }
 
-                Rectangle {
+                // The shared field (TextField: one fill, one height, control.fieldHeight, its focus ring; UI audit of 2026-12-12,
+                // K5: it was a grey well of its own).
+                TextField {
+                    id: hexField
+                    objectName: "hexField"
                     x: root.labelColumn + Tokens.spacingSm
+                    anchors.verticalCenter: parent.verticalCenter
                     width: Tokens.filesCustomizeHexWidth
-                    height: parent.height
-                    radius: Tokens.radiusControl
-                    // The light well of the appearance (ADR-0039 step 23: it was the dark appearance's fill in both), and the
-                    // shared focus ring outside it (G7).
-                    color: Appearance.withAlpha(Appearance.colors.fill, Appearance.fillOpacity)
-
-                    FocusRing {
-                        visible: hexField.activeFocus
-                    }
-
-                    TextInput {
-                        id: hexField
-                        objectName: "hexField"
-                        TextCursor {}
-                        activeFocusOnTab: true
-                        anchors.fill: parent
-                        anchors.leftMargin: Tokens.spacingSm
-                        anchors.rightMargin: Tokens.spacingSm
-                        verticalAlignment: TextInput.AlignVCenter
-                        clip: true
-                        maximumLength: 7
-                        inputMethodHints: Qt.ImhNoPredictiveText | Qt.ImhPreferLowercase
-                        color: Appearance.colors.text
-                        selectionColor: Appearance.highlight
-                        selectedTextColor: Appearance.highlightText
-                        font.family: Appearance.fontFamily
-                        font.pixelSize: Tokens.typographyBodySize
-                        Accessible.role: Accessible.EditableText
-                        Accessible.name: qsTr("Custom colour (#rrggbb)")
-                        text: root.pickedColor.indexOf("#") === 0 ? root.pickedColor : ""
-                        // A complete #rrggbb is the colour; anything else leaves the choice as it is.
-                        onTextEdited: {
-                            const t = text.trim();
-                            if (/^#[0-9a-fA-F]{6}$/.test(t))
-                                root.pickedColor = t.toLowerCase();
-                        }
-
-                        Text {
-                            textFormat: Text.PlainText
-                            anchors.verticalCenter: parent.verticalCenter
-                            visible: hexField.text === ""
-                            text: qsTr("#rrggbb")
-                            color: Appearance.windowSecondary
-                            font: hexField.font
-                        }
+                    maximumLength: 7
+                    inputMethodHints: Qt.ImhNoPredictiveText | Qt.ImhPreferLowercase
+                    placeholderText: qsTr("#rrggbb")
+                    accessibleName: qsTr("Custom colour (#rrggbb)")
+                    text: root.pickedColor.indexOf("#") === 0 ? root.pickedColor : ""
+                    // A complete #rrggbb is the colour; anything else leaves the choice as it is.
+                    onTextEdited: {
+                        const t = text.trim();
+                        if (/^#[0-9a-fA-F]{6}$/.test(t))
+                            root.pickedColor = t.toLowerCase();
                     }
                 }
             }
@@ -382,54 +352,23 @@ Window {
                 width: parent.width
                 height: Tokens.toolbarSearchHeight
 
-                Rectangle {
+                // The shared field (TextField), as the colour's.
+                TextField {
+                    id: glyphField
+                    objectName: "glyphField"
                     x: root.labelColumn + Tokens.spacingSm
+                    anchors.verticalCenter: parent.verticalCenter
                     width: parent.width - x
-                    height: parent.height
-                    radius: Tokens.radiusControl
-                    // The light well of the appearance (ADR-0039 step 23: it was the dark appearance's fill in both), and the
-                    // shared focus ring outside it (G7).
-                    color: Appearance.withAlpha(Appearance.colors.fill, Appearance.fillOpacity)
-
-                    FocusRing {
-                        visible: glyphField.activeFocus
-                    }
-
-                    TextInput {
-                        id: glyphField
-                        objectName: "glyphField"
-                        TextCursor {}
-                        activeFocusOnTab: true
-                        anchors.fill: parent
-                        anchors.leftMargin: Tokens.spacingSm
-                        anchors.rightMargin: Tokens.spacingSm
-                        verticalAlignment: TextInput.AlignVCenter
-                        clip: true
-                        maximumLength: 32
-                        color: Appearance.colors.text
-                        selectionColor: Appearance.highlight
-                        selectedTextColor: Appearance.highlightText
-                        font.family: Appearance.fontFamily
-                        font.pixelSize: Tokens.typographyBodySize
-                        Accessible.role: Accessible.EditableText
-                        Accessible.name: qsTr("Other symbol or emoji")
-                        // The field holds one symbol (one grapheme cluster, the rule Files saves with): what is typed
-                        // or pasted is cut to it at once, so the preview is what Done saves.
-                        onTextEdited: {
-                            const kept = FolderStyle.normalizeGlyph(text);
-                            if (text !== kept)
-                                text = kept;
-                            root.glyph = kept;
-                        }
-
-                        Text {
-                            textFormat: Text.PlainText
-                            anchors.verticalCenter: parent.verticalCenter
-                            visible: glyphField.text === ""
-                            text: qsTr("Type or paste a symbol")
-                            color: Appearance.windowSecondary
-                            font: glyphField.font
-                        }
+                    maximumLength: 32
+                    placeholderText: qsTr("Type or paste a symbol")
+                    accessibleName: qsTr("Other symbol or emoji")
+                    // The field holds one symbol (one grapheme cluster, the rule Files saves with): what is typed
+                    // or pasted is cut to it at once, so the preview is what Done saves.
+                    onTextEdited: {
+                        const kept = FolderStyle.normalizeGlyph(text);
+                        if (text !== kept)
+                            text = kept;
+                        root.glyph = kept;
                     }
                 }
             }

@@ -26,13 +26,13 @@ FocusScope {
         root.closed();
     }
 
-    // A popover: the panel class with a popover's shadow (docs/design-system.md sections 4.3 and 7).
-    Material {
+    // The one popover (Grassfield.Ui's Popover, docs/design-system.md section 12.10; UI audit of 2026-12-12, K6): the panel Mist
+    // at the menu's elevation and the floating corner (radius.popover), which the host's blur region takes. No tail: it opens
+    // where the widget's menu was, at a point.
+    Popover {
         id: glass
-        mistClass: "panel"
-        elevation: "menu"
+        objectName: "locationPopover"
         anchors.fill: parent
-        radius: Tokens.radiusPopover
     }
 
     // Clicks on the popover stay on it.

@@ -359,6 +359,8 @@ Dev sessions (ADR-0019)
   `GRASSFIELD_STORE_KEYRING`, `GRASSFIELD_STORE_FIXTURE`); without them the buttons show "dev: not applied", and Flathub is
   read but never added to the user's installation.
 
+**Components (UI audit of 2026-12-12, K1).** The sidebar's rows are `SidebarRow`, `sidebar.rowHeight` (32; they were 40): the accent while the window is key, the inactive selection while it is not (it was a neutral of the Store's own); the glyph in the window's secondary ink, the selection's text colour on the accent.
+
 ## Keyboard
 | Keys | Action |
 |---|---|

@@ -3,7 +3,7 @@
 # input whose echoMode can be TextInput.Password must set inputMethodHints with Qt.ImhSensitiveData (the input method
 # must not learn or store it) and Qt.ImhNoPredictiveText (no prediction or autocorrection), in the same object block.
 # The lock, the polkit sheet and the login screen use the shared ui/Grassfield/Ui/PasswordField.qml (Grassfield.Ui since
-# ADR-0071); the Wi-Fi field of Quick Settings has its own. Static source check (data layer) with a self-test on fixtures (a field without hints fails it).
+# ADR-0071); so does the Wi-Fi field of Quick Settings since the UI audit of 2026-12-12, K5. Static source check (data layer) with a self-test on fixtures (a field without hints fails it).
 # Plain shell test: prints PASS/FAIL, exits non-zero on failure.
 set -uo pipefail
 root=$(git -C "$(dirname "$0")" rev-parse --show-toplevel)
@@ -101,9 +101,9 @@ if grep -q '^MISSING' <<<"$out"; then
 else
   pass "tree: every password field sets ImhSensitiveData and ImhNoPredictiveText"
 fi
-grep -q 'shell/overlay/controlcenter/WifiList.qml' <<<"$out" && pass "tree: the Wi-Fi password field is checked" || bad "tree: the Wi-Fi password field was not found"
+if grep -q 'shell/overlay/controlcenter/WifiList.qml' <<<"$out"; then bad "tree: the Wi-Fi password field draws its own text input again"; else pass "tree: the Wi-Fi password field has no text input of its own"; fi
 grep -q 'ui/Grassfield/Ui/PasswordField.qml' <<<"$out" && pass "tree: the shared lock/polkit/login field is checked" || bad "tree: PasswordField.qml was not found"
-for f in shell/security/lock/LockView.qml shell/security/polkit/AuthDialog.qml packaging/greetd/ui/GreeterScreen.qml; do
+for f in shell/security/lock/LockView.qml shell/security/polkit/AuthDialog.qml packaging/greetd/ui/GreeterScreen.qml shell/overlay/controlcenter/WifiList.qml; do
   grep -q 'PasswordField {' "$root/$f" && pass "tree: $f uses the shared PasswordField" || bad "tree: $f no longer uses PasswordField"
 done
 

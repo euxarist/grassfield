@@ -109,6 +109,37 @@ TestCase {
         compare(pop.tail.x, pop.width - pop.seam);
     }
 
+    // Every surface that floats a popover draws this one (UI audit of 2026-12-12, K6: seven drew their own, four at the menu's
+    // corner without a tail): no Material and no menu corner of their own; those opened from an item point their tail at it.
+    function source(path) {
+        const xhr = new XMLHttpRequest();
+        xhr.open("GET", Qt.resolvedUrl("../../" + path), false);
+        xhr.send();
+        verify(xhr.responseText.length > 0, path);
+        return xhr.responseText.replace(/\/\/.*$/gm, "");
+    }
+
+    function test_thePopoversAreThePopover_data() {
+        return [
+            {tag: "colour well", path: "apps/settings/qml/ColorWell.qml", tail: true},
+            {tag: "Viewer's Info", path: "apps/preview/qml/Viewer.qml", tail: true},
+            {tag: "About This Wallpaper", path: "shell/desktop/AttributionCard.qml", tail: false},
+            {tag: "tiling suggestions", path: "shell/overlay/TilingSuggestions.qml", tail: false},
+            {tag: "Emoji & Characters", path: "shell/overlay/EmojiPanel.qml", tail: false},
+            {tag: "weather location", path: "shell/widgets/LocationEditor.qml", tail: false},
+            {tag: "Now Playing", path: "shell/overlay/NowPlayingPopover.qml", tail: false},
+            {tag: "In Progress", path: "shell/overlay/OngoingPopover.qml", tail: true}
+        ];
+    }
+
+    function test_thePopoversAreThePopover(data) {
+        const text = source(data.path);
+        compare((text.match(/\bPopover \{/g) ?? []).length, 1, data.path + " draws the one popover");
+        verify(!/\bMaterial \{/.test(text), data.path + " draws no Mist of its own");
+        verify(text.indexOf("Tokens.radiusMenu") < 0, data.path + ": no menu corner on a popover");
+        compare(/tailEdge: (card\.tailEdge|"top"|"bottom"|"left"|"right")/.test(text), data.tail, data.path + (data.tail ? ": its tail points at what opened it" : ": no tail, nothing to point at"));
+    }
+
     // One shape, one fill (UI audit of 2026-12-12, P11): with a tail, the body's own fill and edge are off and the outline fills the
     // body and the tail once with the body's Mist and edges them once, one device pixel inside; the dew rim follows the outline's
     // top when the tail is on top. Without a tail the Material draws as every Mist does.

@@ -1000,6 +1000,8 @@
  {"path": "tests/unit/tst_processhealth.qml", "layer": "headless"},
  {"path": "tests/unit/tst_statemessage.qml", "layer": "headless"},
  {"path": "tests/unit/tst_failurenotice.qml", "layer": "headless"},
- {"path": "compositor/tests/WindowShadowTest.cpp", "layer": "logic"}
+ {"path": "compositor/tests/WindowShadowTest.cpp", "layer": "logic"},
+ {"path": "tests/unit/tst_sidebarrow.qml", "layer": "headless"},
+ {"path": "tests/ci/components.py", "layer": "logic"}
 ]
 }

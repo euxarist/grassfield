@@ -61,14 +61,16 @@ Item {
     }
 
     Rectangle {
-        // Hover highlight.
+        // Hover highlight: a plate (a fill), never the selection's ring, so the pointer's app and the keyboard's read apart by
+        // their form (UI audit of 2026-12-12, K11).
+        objectName: "appsHoverPlate"
         x: PixelGrid.snap((root.cellW - width) / 2, root.pixelRatio)
         y: root.iconTop - Tokens.spacingXs
         width: root.highlightSize
         height: root.highlightSize
         radius: root.highlightRadius
         // Hover shows at once and fades out in motion.fast (owner decision Q-46; UI audit of 2026-12-12, K2).
-        opacity: (area.containsMouse && !root.selected) ? 1 : 0
+        opacity: area.containsMouse ? 1 : 0
         visible: opacity > 0
         Behavior on opacity {
             id: hoverFade
@@ -81,18 +83,18 @@ Item {
         color: Appearance.withAlpha(Appearance.colors.hover, Tokens.materialHoverOpacity)
     }
 
-    Rectangle {
-        // The selection: the hover plate, and the shared ring 3 px outside it (FocusRing: the accent, or the text colour where
-        // the accent does not hold 3:1; R-8.3, ADR-0039 step 7). It shows while the keyboard or a query owns the selection.
+    Item {
+        // The selection: the one selection ring (SelectionRing, docs/design-system.md section 12.13) round the icon's box,
+        // concentric with it, in the horizon line's colour or the text colour where that falls short on the Mist. It shows while
+        // the keyboard or a query owns the selection (UI audit of 2026-12-12, K11: it was the hover plate with a focus ring).
+        objectName: "appsSelection"
         visible: root.selected
         x: PixelGrid.snap((root.cellW - width) / 2, root.pixelRatio)
         y: root.iconTop - Tokens.spacingXs
         width: root.highlightSize
         height: root.highlightSize
-        radius: root.highlightRadius
-        color: Appearance.withAlpha(Appearance.colors.hover, Tokens.materialHoverOpacity)
 
-        FocusRing {
+        SelectionRing {
             shapeRadius: root.highlightRadius
         }
     }

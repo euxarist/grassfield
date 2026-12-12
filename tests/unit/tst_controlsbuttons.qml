@@ -596,4 +596,87 @@ TestCase {
         Appearance.reduceMotion = true;
         verify(Appearance.duration(Tokens.motionSlow) <= Tokens.motionReducedMax);
     }
+
+    Component {
+        id: choiceRow
+        SwatchRow {
+            exclusive: true
+            captionShown: false
+            model: [{id: "a", color: "#ff0000", name: "Red", state: 2}, {id: "b", color: "#00ff00", name: "Green", state: 0}]
+        }
+    }
+
+    function swatchOf(row, id) {
+        const stack = [row];
+        while (stack.length > 0) {
+            const it = stack.shift();
+            if (it.objectName === "swatch_" + id)
+                return it;
+            for (let i = 0; i < it.children.length; i++)
+                stack.push(it.children[i]);
+        }
+        return null;
+    }
+
+    function partOf(item, name) {
+        const stack = [item];
+        while (stack.length > 0) {
+            const it = stack.shift();
+            if (it.objectName === name)
+                return it;
+            for (let i = 0; i < it.children.length; i++)
+                stack.push(it.children[i]);
+        }
+        return null;
+    }
+
+    // One swatch ring (Swatch, drawn by SwatchRow and Settings' accent picker; UI audit of 2026-12-12, K12): the chosen colour of a
+    // choice wears the one selection ring; the pointer's swatch a halo of the hover ink, never a ring, so a hover never reads as
+    // the choice; the keyboard's swatch the focus ring, for the keyboard only.
+    function test_oneSwatchRing() {
+        const row = createTemporaryObject(choiceRow, tc, {x: 10, y: 250});
+        verify(row !== null);
+        const red = swatchOf(row, "a");
+        const green = swatchOf(row, "b");
+        verify(red !== null && green !== null);
+        verify(red.chosen && !green.chosen, "the chosen colour");
+        const ring = partOf(red, "selectionRing");
+        verify(ring !== null && ring.visible, "the one selection ring round the chosen colour");
+        verify(!partOf(green, "selectionRing").visible);
+        compare(red.mark, 0, "a choice shows no check: the ring says it");
+        compare(row.Accessible.role, Accessible.RadioButton);
+        compare(red.Accessible.role, Accessible.RadioButton);
+        // The pointer on the other one: the halo, never a ring.
+        mouseMove(green, green.width / 2, green.height / 2);
+        tryCompare(row, "hoveredIndex", 1);
+        verify(green.hovered);
+        const halo = partOf(green, "swatchHover");
+        compare(halo.opacity, 1, "the halo at once under the pointer (Q-46)");
+        verify(Qt.colorEqual(halo.color, Appearance.withAlpha(Appearance.colors.hover, Tokens.materialHoverOpacity)), "the hover ink");
+        verify(!partOf(green, "selectionRing").visible, "a hover is not the choice");
+        mouseMove(row, 0, 0);
+        tryCompare(halo, "opacity", 0, 1000, "it fades out when the pointer goes");
+        // The keyboard: the focus ring on its swatch, after a key only.
+        row.forceActiveFocus(Qt.TabFocusReason);
+        keyClick(Qt.Key_Right);
+        compare(row.currentIndex, 1);
+        verify(green.focusShown, "the keyboard's swatch wears the focus ring");
+        verify(!red.focusShown);
+        // Room for the ring: two neighbouring rings never touch.
+        compare(row.ringRoom, PixelGrid.stroke(Tokens.selectionRingWidth, row.pixelRatio) + PixelGrid.stroke(Tokens.selectionRingGap, row.pixelRatio));
+        compare(red.width, Tokens.menuSwatchSize + 2 * row.ringRoom);
+    }
+
+    // A row of tags keeps the marks of its states and draws its menu cursor as the halo.
+    function test_aTagRowMarksItsStates() {
+        swatches.model = [{id: "a", color: "#ff0000", name: "Red", state: 2}, {id: "b", color: "#00ff00", name: "Green", state: 1}];
+        const red = swatchOf(swatches, "a");
+        compare(red.mark, 2, "the check");
+        compare(swatchOf(swatches, "b").mark, 1, "the dash");
+        verify(!red.chosen, "no selection ring in a row of tags");
+        swatches.currentIndex = 0;
+        verify(red.hovered, "the menu's cursor lies on the halo");
+        swatches.currentIndex = -1;
+        swatches.model = [{id: "a", color: "#ff0000", name: "Red", state: 0}, {id: "b", color: "#00ff00", name: "Green", state: 0}];
+    }
 }

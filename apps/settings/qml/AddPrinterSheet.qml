@@ -76,11 +76,12 @@ Sheet {
                         Accessible.name: label.text
                         Accessible.selected: entry.isChosen
 
-                        Rectangle {
+                        // The one row rule (SidebarRow, docs/design-system.md section 12.9; UI audit of 2026-12-12, K1): the
+                        // accent while the window is key, the inactive selection while it is not.
+                        SidebarRow {
+                            id: plate
                             anchors.fill: parent
-                            visible: entry.isChosen
-                            radius: Tokens.radiusHighlight
-                            color: Appearance.colors.selection
+                            selected: entry.isChosen
                         }
 
                         ElidedText {
@@ -90,7 +91,7 @@ Sheet {
                             width: parent.width - 2 * Tokens.settingsRowInset
                             anchors.verticalCenter: parent.verticalCenter
                             text: entry.modelData.name.replace(/_+/g, " ")
-                            color: entry.isChosen ? Appearance.colors.selectionText : Appearance.colors.text
+                            color: plate.textColor
                             font.family: Appearance.fontFamily
                             font.pixelSize: Tokens.typographyBodySize
                         }

@@ -17,6 +17,8 @@ Screen Corners on every screen, configured in `grassfield.json`. Non-goals now: 
 4. Settings: `hotCorners.topLeft|topRight|bottomLeft|bottomRight`, enum `none|overview|notifications|apps|lock`, default `none` (`config/schema/grassfield.schema.json`). `SettingsStore` clamps unknown values to `none`; `Settings.hotCorner*` read, `Settings.setHotCorner(corner, action)` writes. Edits to the file apply live (the store watches it).
 5. Click safety: the 2 px corner windows never overlap a control. The menu bar buttons start `spacingXs` px from the screen edge (the Grassfield menu at the left, the clock at the right) and the Dock is centered, so a click in the very corner pixel hits nothing clickable. If a future control sits in a corner, move it inward instead of changing this window.
 
+**Components (UI audit of 2026-12-12, K5, K6).** An icon's name is renamed in the shared `TextField` (one fill, the focus ring outside), at least `control.fieldHeight` tall and growing with a name that wraps; a refused name is said in words under it. About This Wallpaper is the one `Popover` without a tail (it opens where the desktop menu was); its blur region takes radius.popover.
+
 ## Acceptance criteria
 - `tests/unit/tst_hotcorners.qml`: dwell fires after the interval, cancels on leave, fires once per visit, token is 150, actions clamp to the enum, IPC argv, apps target detection (L0).
 - Nested screenshot with `hotCorners.topLeft = "overview"` and the real pointer moved to the corner: Overview opens (L2, `.dev/shots/hotcorner.png`).

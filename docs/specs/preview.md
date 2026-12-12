@@ -215,6 +215,8 @@ single instance.
     the alert "Can’t print" ("“name” couldn’t be sent to the print sheet. Try again in a moment.", OK), its reason in the
     journal.
 
+**Components (UI audit of 2026-12-12, K1, K2, K6).** The page thumbnails and the Viewer's file plates are `SidebarRow` plates: the accent for the current one while the window is key, the inactive selection while it is not. The Viewer's Info is the one `Popover`, a tail's height under the toolbar, its tail pointing at the Info button. Glance's close hovers with the hover ink at `material.hoverOpacity` (Q-46).
+
 ## Acceptance criteria
 | ID | Test | Level |
 |---|---|---|

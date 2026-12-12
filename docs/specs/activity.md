@@ -521,6 +521,8 @@ items (Settings does it); a background collector; any network access.
   - The table sorts on each row's text made once per rebuild, and announces (`dataChanged`) only the rows whose shown
     values changed, in runs.
 
+**Components (UI audit of 2026-12-12, K1).** The Performance sidebar's resources and the process list's rows are `SidebarRow` plates: the accent while the window is key, with the focus or not, the inactive selection while it is not, radius.highlight (the resources' rows keep their 56 px for the graph and three lines).
+
 ## Keyboard
 | Keys | Action |
 |---|---|

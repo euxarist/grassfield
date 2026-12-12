@@ -593,7 +593,9 @@ FocusScope {
         required property var tagColors
 
         readonly property bool renaming: root.tab.isRenaming(root.model, cell.url)
-        readonly property bool focused: root.activeFocus
+        // The one selection rule of a window's rows and items (docs/design-system.md section 12.9, SidebarRow; UI audit of
+        // 2026-12-12, K1): the accent while the window is key, with the focus or not; the inactive selection while it is not.
+        readonly property bool focused: Appearance.looksKey(cell.Window.window, cell.Window.active)
         // Room taken by the tag dots left of the name.
         readonly property real dotsRoom: dots.visible ? dots.width + Tokens.spacingXs : 0
 
@@ -688,7 +690,7 @@ FocusScope {
             width: Math.min(label.paintedWidth + 2 * Tokens.spacingXs, cell.width - Tokens.spacingXs)
             height: label.paintedHeight + Tokens.spacingXs
             radius: Tokens.radiusSmall
-            color: cell.focused ? Appearance.colors.selection : Appearance.unemphasizedSelection
+            color: cell.focused ? Appearance.colors.selection : Appearance.colors.inactiveSelection
         }
 
         // Colour tags: dots before the first line of the name; dots and name are centred together.

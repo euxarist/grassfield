@@ -14617,10 +14617,6 @@
         <source>Search</source>
         <translation>Recherche</translation>
     </message>
-    <message>
-        <source>Clear search</source>
-        <translation>Effacer la recherche</translation>
-    </message>
 </context>
 <context>
     <name>SearchField</name>
@@ -17949,6 +17945,10 @@
     <message>
         <source>Graphite</source>
         <translation>Graphite</translation>
+    </message>
+    <message>
+        <source>Colour</source>
+        <translation>Couleur</translation>
     </message>
     <message>
         <source>Current colour %1</source>

@@ -3,17 +3,16 @@ import QtQuick
 import Grassfield.Ui
 
 // The Store's sidebar (spec SR1): edge to edge in Mist, the capsule over it, the search field under them, then Discover, the
-// catalog's sections, Categories, Updates and Installed (the glyph in the accent colour, the selected row on the row plate of
-// docs/design-system.md section 6.1). There is no account: Installed is a row like the others (the UI audit of 2026-12-09,
+// catalog's sections, Categories, Updates and Installed (the selected row on the one sidebar row, SidebarRow, docs/design-system.md
+// section 12.9). There is no account: Installed is a row like the others (the UI audit of 2026-12-09,
 // 5.12: the user's picture and name at the bottom were another store's form).
 FocusScope {
     id: root
 
     required property var win
-    // The selected row's fill: the measured neutral while the window is key, the inactive selection while it is not (ADR-0039
-    // step 24, as Settings' sidebar in step 17).
-    readonly property color selectionFill: Appearance.looksKey(root.Window.window, root.Window.active) ? Appearance.withAlpha(Appearance.colors.text, Tokens.storeSidebarSelectionOpacity)
-                                                              : Appearance.withAlpha(Appearance.colors.hover, Appearance.inactiveSelectionOpacity)
+    // The window looks key: the selected row takes the accent, else the inactive selection (SidebarRow; UI audit of 2026-12-12,
+    // K1: it was a neutral of the Store's own).
+    readonly property bool keyLook: Appearance.looksKey(root.Window.window, root.Window.active)
     // [{key, title, icon}]
     property var items: []
     property string selectedKey: ""
@@ -142,27 +141,16 @@ FocusScope {
             Accessible.selected: row.selected
             Accessible.onPressAction: root.picked(row.modelData.key)
 
-            Rectangle {
+            // The one sidebar row (SidebarRow): the accent while the window is key, the inactive selection while it is not, the
+            // hover ink under the pointer, the keyboard's focus ring outside the row.
+            SidebarRow {
+                id: plate
+                objectName: "storeSidebarRow"
                 anchors.fill: parent
-                radius: Tokens.storeSidebarRowRadius
-                // A window that is not key draws its selection lighter, as Settings' (ADR-0039 steps 17 and 24).
-                color: row.selected ? root.selectionFill
-                     : (hover.hovered ? Appearance.withAlpha(Appearance.colors.hover, Tokens.materialHoverOpacity) : "transparent")
-                // Hover shows at once and fades out in motion.fast (owner decision Q-46; UI audit of 2026-12-12, K2).
-                Behavior on color {
-                    id: hoverFade
-                    ColorAnimation {
-                        duration: hoverFade.targetValue.a > 0 ? 0 : Appearance.duration(Tokens.motionFast)
-                        easing.type: Easing.BezierSpline
-                        easing.bezierCurve: Appearance.curve
-                    }
-                }
-            }
-
-            // The keyboard's focus: the one FocusRing, outside the row.
-            FocusRing {
-                visible: row.selected && list.activeFocus && list.keyboardRing
-                shapeRadius: Tokens.storeSidebarRowRadius
+                selected: row.selected
+                hovered: hover.hovered
+                keyLook: root.keyLook
+                keyboardFocus: row.selected && list.activeFocus && list.keyboardRing
             }
 
             Icon {
@@ -171,7 +159,9 @@ FocusScope {
                 anchors.verticalCenter: parent.verticalCenter
                 name: row.modelData.icon
                 size: Tokens.storeSidebarIconSize
-                color: Appearance.colors.accentInk
+                // Monochrome in the window's secondary ink, the selection's text colour on the accent (docs/design-system.md
+                // section 12.9).
+                color: plate.symbolColor
             }
 
             ElidedText {
@@ -180,7 +170,7 @@ FocusScope {
                 width: (count.visible ? count.x - Tokens.spacingSm : parent.width - Tokens.spacingSm) - x
                 textFormat: Text.PlainText
                 text: row.modelData.title
-                color: Appearance.colors.text
+                color: plate.textColor
                 font.family: Appearance.fontFamily
                 font.pixelSize: Tokens.storeSidebarLabelSize
                 // Regular when selected too, as Files and Settings (UI audit 2026-11-05, LOW): the pill marks it.
@@ -196,7 +186,7 @@ FocusScope {
                 visible: row.count > 0
                 textFormat: Text.PlainText
                 text: row.count
-                color: Appearance.windowSecondary
+                color: plate.secondaryColor
                 font.family: Appearance.fontFamily
                 font.pixelSize: Tokens.storeSidebarLabelSize
                 font.letterSpacing: Appearance.tracking(Tokens.storeSidebarLabelSize)

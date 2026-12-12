@@ -98,11 +98,12 @@ Sheet {
                         Accessible.name: entry.modelData.name
                         Accessible.selected: entry.selected
 
-                        Rectangle {
+                        // The one row rule (SidebarRow, docs/design-system.md section 12.9; UI audit of 2026-12-12, K1): the
+                        // accent while the window is key, the inactive selection while it is not.
+                        SidebarRow {
+                            id: plate
                             anchors.fill: parent
-                            visible: entry.selected
-                            radius: Tokens.radiusHighlight
-                            color: Appearance.colors.selection
+                            selected: entry.selected
                         }
                         AppIcon {
                             x: Tokens.settingsNavTileInset - Tokens.spacingXs
@@ -115,7 +116,7 @@ Sheet {
                             width: parent.width - x - Tokens.settingsRowInset
                             anchors.verticalCenter: parent.verticalCenter
                             text: entry.modelData.name
-                            color: entry.selected ? Appearance.colors.selectionText : Appearance.colors.text
+                            color: plate.textColor
                             font.family: Appearance.fontFamily
                             font.pixelSize: Tokens.typographyBodySize
                         }

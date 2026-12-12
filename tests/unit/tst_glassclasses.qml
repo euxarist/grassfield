@@ -102,11 +102,11 @@ TestCase {
             {tag: "Overview", path: "shell/overview/OverviewWindow.qml", classes: ["overlay", "menu"]},
             {tag: "widget gallery", path: "shell/widgets/WidgetGallery.qml", classes: ["panel"]},
             {tag: "widgets", path: "shell/widgets/WidgetHost.qml", classes: ["panel"]},
-            {tag: "weather location", path: "shell/widgets/LocationEditor.qml", classes: ["panel"], elevation: "menu"},
+            {tag: "weather location", path: "shell/widgets/LocationEditor.qml", classes: []},
             {tag: "switcher", path: "shell/switcher/SwitcherWindow.qml", classes: ["panel"]},
             {tag: "Plateaus plates", path: "shell/plateaus/Tier.qml", classes: ["panel"]},
             {tag: "Plateaus drag ghost", path: "shell/plateaus/Plateaus.qml", classes: ["panel"]},
-            {tag: "About This Wallpaper", path: "shell/desktop/AttributionCard.qml", classes: ["panel"], elevation: "menu"},
+            {tag: "About This Wallpaper", path: "shell/desktop/AttributionCard.qml", classes: []},
             {tag: "menu bar", path: "shell/menubar/MenuBar.qml", classes: ["bar", "bar"]},
             {tag: "Search", path: "shell/search/SearchPanel.qml", classes: ["overlay", "overlay"]},
             {tag: "Apps", path: "shell/apps/AppsWindow.qml", classes: ["overlay"]},
@@ -117,12 +117,14 @@ TestCase {
             {tag: "Quick Settings", path: "shell/overlay/QuickSettings.qml", classes: ["panel"], elevation: "menu"},
             {tag: "Now Playing popover", path: "shell/overlay/NowPlayingPopover.qml", classes: []},
             {tag: "In Progress popover", path: "shell/overlay/OngoingPopover.qml", classes: []},
+            // The weather location, About This Wallpaper, the tiling suggestions, Emoji & Characters, the Viewer's Info and the
+            // colour well draw the one popover too (UI audit of 2026-12-12, K6; test_thePopoversAreThePopover in tst_popover).
             {tag: "popover", path: "ui/Grassfield/Ui/Popover.qml", classes: ["panel"], elevation: "menu"},
             {tag: "Dock folder", path: "shell/overlay/StackPopup.qml", classes: ["panel"]},
             {tag: "sound menu", path: "shell/overlay/VolumeMenu.qml", classes: ["menu"]},
             {tag: "layout menu", path: "shell/overlay/TilingPopover.qml", classes: ["menu"]},
-            {tag: "tiling suggestions", path: "shell/overlay/TilingSuggestions.qml", classes: ["panel"], elevation: "menu"},
-            {tag: "emoji", path: "shell/overlay/EmojiPanel.qml", classes: ["panel"], elevation: "menu"},
+            {tag: "tiling suggestions", path: "shell/overlay/TilingSuggestions.qml", classes: []},
+            {tag: "emoji", path: "shell/overlay/EmojiPanel.qml", classes: []},
             {tag: "dialog", path: "shell/overlay/Dialog.qml", classes: ["panel"], elevation: "alert"},
             {tag: "banner", path: "shell/notifications/Banner.qml", classes: ["notification"]},
             // Le Fil (lot 6): the footer pill and the close circle; its head's plate; its list: the empty card and the cards (no
@@ -138,10 +140,10 @@ TestCase {
             {tag: "menu", path: "ui/Grassfield/Ui/PopupMenu.qml", classes: ["menu"]},
             {tag: "sheet", path: "ui/Grassfield/Ui/Sheet.qml", classes: ["panel"], elevation: "alert"},
             {tag: "sidebar", path: "ui/Grassfield/Ui/SidebarPanel.qml", classes: ["sidebar"]},
-            {tag: "Viewer's Info", path: "apps/preview/qml/Viewer.qml", classes: ["panel"], elevation: "menu"},
+            {tag: "Viewer's Info", path: "apps/preview/qml/Viewer.qml", classes: []},
             {tag: "Viewer's play control", path: "apps/preview/qml/ImageView.qml", classes: ["panel"]},
             {tag: "Viewer's code chip", path: "apps/preview/qml/CodeChip.qml", classes: ["panel"]},
-            {tag: "colour well", path: "apps/settings/qml/ColorWell.qml", classes: ["panel"], elevation: "menu"},
+            {tag: "colour well", path: "apps/settings/qml/ColorWell.qml", classes: []},
             {tag: "material preview", path: "apps/settings/qml/GlassPreview.qml", classes: ["panel"]},
             // The one form of every alert (the UI audit of 2026-12-09, section 10.5): the security process's sheets, their
             // notices and the safe mode alert (R12), and the portal's permission alerts draw it (test_theAlertsShareOneFrame).
@@ -207,6 +209,57 @@ TestCase {
         verify(/radius: root\.drawnRadius/.test(frame) && /readonly property real cornerRadius: Tokens\.radiusAlert/.test(frame)
                && /readonly property real drawnRadius: root\.windowCut \? 0 : root\.cornerRadius/.test(frame));
         verify(/width: Tokens\.panelAlertWidth/.test(frame));
+    }
+
+    // The shell's alerts are that one form too (UI audit of 2026-12-12, K7: shell/overlay/Dialog.qml drew its own frame and a copy
+    // of the buttons' layout): a confirmation and a notice draw AlertFrame with AlertButtons; the sheet shape (Force Quit, Share,
+    // an app's About) keeps the sheet's corner and footer, the shell's sheet form, beside Grassfield.Ui's Sheet for the apps.
+    Component {
+        id: alertButton
+        Button {}
+    }
+
+    function test_theShellsAlertsAreTheAlertFrame() {
+        const text = source("shell/overlay/Dialog.qml");
+        compare((text.match(/\bAlertFrame \{/g) ?? []).length, 1, "the alert frame");
+        compare((text.match(/\bAlertButtons \{/g) ?? []).length, 1, "the alert's buttons");
+        verify(/Material \{\s*id: sheetMaterial\s*visible: root\.sheet/.test(text), "a Material of its own for the sheet only");
+        verify(!/\bstacked\s*=/.test(text), "no copy of the buttons' stacking");
+        const component = Qt.createComponent(Qt.resolvedUrl("../../shell/overlay/Dialog.qml"));
+        compare(component.status, Component.Ready, component.errorString());
+        const dialog = createTemporaryObject(component, tc, {title: "Empty the Trash?", message: "The items are deleted.", icon: "info"});
+        verify(dialog !== null);
+        const cancel = createTemporaryObject(alertButton, null, {text: "Cancel"});
+        const empty = createTemporaryObject(alertButton, null, {text: "Empty Trash", primary: true});
+        dialog.buttons = [cancel, empty];
+        wait(50);
+        let frame = dialog.surface;
+        while (frame && frame.drawnRadius === undefined)
+            frame = frame.parent;
+        verify(frame !== null, "the surface is the alert frame's Mist");
+        compare(dialog.surface.radius, Tokens.radiusAlert);
+        compare(dialog.surface.elevation, "alert");
+        compare(dialog.width, Tokens.panelAlertWidth);
+        compare(frame.entrance, false, "the Overlay owns the entrance");
+        verify(cancel.parent.stacked !== undefined && cancel.parent === empty.parent, "the buttons are in AlertButtons");
+        verify(cancel.capsule && empty.capsule, "capsules");
+        compare(cancel.width, empty.width, "one width");
+        compare(dialog.height, frame.height, "the dialog is the frame's size");
+        const title = find(frame, it => it.text === "Empty the Trash?");
+        verify(title !== null, "the title is in the frame");
+        compare(title.mapToItem(dialog, 0, 0).x, Tokens.panelAlertTextInset, "left-aligned panel.alertTextInset from the edge");
+    }
+
+    function find(root, test) {
+        const stack = [root];
+        while (stack.length > 0) {
+            const it = stack.shift();
+            if (test(it))
+                return it;
+            for (let i = 0; i < it.children.length; i++)
+                stack.push(it.children[i]);
+        }
+        return null;
     }
 
     function tailPath(item) {

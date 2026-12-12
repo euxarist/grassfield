@@ -259,10 +259,11 @@ TestCase {
         verify(Tokens.launcherOpenRise > 0 && Tokens.launcherOpenRise <= Tokens.spacingXl);
     }
 
+    // The chips take the focus ring; a cell's selection is the one selection ring (UI audit of 2026-12-12, K11).
     function test_theSharedRingOnChipsAndCells() {
-        for (const path of ["shell/apps/AppsChip.qml", "shell/apps/AppsCell.qml"]) {
+        for (const [path, ring] of [["shell/apps/AppsChip.qml", "FocusRing {"], ["shell/apps/AppsCell.qml", "SelectionRing {"]]) {
             const text = source(path);
-            verify(text.indexOf("FocusRing {") > 0, path + ": the shared ring");
+            verify(text.indexOf(ring) > 0, path + ": the shared ring");
             verify(text.indexOf("border.color: Appearance.focusRingColor") < 0, path + ": no hand-made ring");
         }
     }

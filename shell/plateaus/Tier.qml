@@ -114,22 +114,20 @@ Item {
         easing.bezierCurve: Appearance.curve
     }
 
-    // Hover and drop-target ring round the whole tier, clear of it by plateaus.ringGap (the one ring model of
-    // the Overview's windows and Desktops). During a drag only the drop target has it, so it never tells hover from target by
-    // colour alone; the keyboard's focus ring replaces it.
+    // The hover: a plate of the hover ink over the whole tier, never a ring, so the pointer's tier, the keyboard's and a drop
+    // target read apart by their form (UI audit of 2026-12-12, K11: the hover was drawn as a focus ring). At once under the
+    // pointer, a fade out in motion.fast when it goes (owner decision Q-46); none during a drag, where the drop ring speaks.
     Rectangle {
+        objectName: "tierHover"
         anchors.fill: parent
-        anchors.margins: -Tokens.plateausRingWidth - Tokens.plateausRingGap
-        radius: Tokens.plateausRingRadius + Tokens.plateausRingWidth + Tokens.plateausRingGap
-        color: "transparent"
-        border.width: Tokens.plateausRingWidth
-        border.color: Appearance.focusRingColor
-        // A drop target wears the one drop ring (DropRing, below); this ring is the hover's.
-        opacity: root.hovered && !root.dragActive && !root.dropTarget && !(root.activeFocus && root.keyboard) ? 1 : 0
+        radius: Tokens.plateausRingRadius
+        color: Appearance.withAlpha(Appearance.colors.hover, Tokens.materialHoverOpacity)
+        opacity: root.hovered && !root.dragActive && !root.dropTarget ? 1 : 0
 
         Behavior on opacity {
+            id: tierHoverFade
             NumberAnimation {
-                duration: Appearance.duration(Tokens.motionFast)
+                duration: tierHoverFade.targetValue > 0 ? 0 : Appearance.duration(Tokens.motionFast)
                 easing.type: Easing.BezierSpline
                 easing.bezierCurve: Appearance.curve
             }
@@ -141,7 +139,9 @@ Item {
         shapeRadius: Tokens.plateausRingRadius
     }
 
-    FocusRing {
+    // The keyboard's tier: the one selection ring (SelectionRing, docs/design-system.md section 12.13), outside the tier and
+    // concentric with its corner, for the keyboard only.
+    SelectionRing {
         visible: root.activeFocus && root.keyboard
         shapeRadius: Tokens.plateausRingRadius
     }

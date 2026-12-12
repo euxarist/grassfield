@@ -1,6 +1,5 @@
 pragma ComponentBehavior: Bound
 import QtQuick
-import QtQuick.Templates as T
 import Grassfield.Ui
 
 // The options strip under the unified toolbar (slices B4 to B8): the style of the tool at hand, or of the selected layer when the
@@ -80,59 +79,30 @@ Item {
 
         // ---- colour ----
         Row {
-            objectName: "colorSwatches"
             visible: root.hasColor
             anchors.verticalCenter: parent.verticalCenter
             spacing: Tokens.spacingSm
 
-            Repeater {
-                model: root.swatches
-
-                T.AbstractButton {
-                    id: swatch
-                    required property var modelData
-                    objectName: "swatch_" + swatch.modelData.id
-                    readonly property bool current: root.backend.toolColor.toLowerCase() === swatch.modelData.color.toLowerCase()
-                    implicitWidth: Tokens.screenshotSwatchSize + 2 * Tokens.controlFocusOutline
-                    implicitHeight: implicitWidth
-                    checkable: false
-                    hoverEnabled: true
-                    focusPolicy: Qt.TabFocus
-                    Accessible.role: Accessible.RadioButton
-                    Accessible.name: swatch.modelData.name
-                    Accessible.checkable: true
-                    Accessible.checked: swatch.current
-                    Accessible.onPressAction: swatch.click()
-                    onClicked: root.backend.applyColor(swatch.modelData.color)
-
-                    background: Item {
-                        Rectangle {
-                            anchors.centerIn: parent
-                            width: Tokens.screenshotSwatchSize
-                            height: width
-                            radius: width / 2
-                            color: swatch.modelData.color
-                            border.width: PixelGrid.stroke(Tokens.appsBorderWidth, root.pixelRatio)
-                            border.color: Appearance.withAlpha(Appearance.colors.separator, Appearance.separatorOpacity)
-                        }
-                        // The chosen colour is ringed outside its disc, as Settings' accent swatches.
-                        Rectangle {
-                            anchors.centerIn: parent
-                            width: Tokens.screenshotSwatchSize + 2 * Tokens.controlFocusOutline
-                            height: width
-                            radius: width / 2
-                            color: "transparent"
-                            border.width: Tokens.menuSwatchRing
-                            border.color: Appearance.colors.text
-                            visible: swatch.current || swatch.hovered
-                            opacity: swatch.current ? 1 : Tokens.controlFocusOutlineOpacity
-                        }
-                        FocusRing {
-                            visible: swatch.visualFocus
-                            shapeRadius: width / 2
-                        }
-                    }
-                }
+            // The colours: the one row of swatches (SwatchRow, a choice of one: the chosen colour wears the selection ring, the
+            // pointer's a halo of the hover ink, the keyboard's the focus ring; UI audit of 2026-12-12, K12: the hover drew the
+            // same ring as the choice). One Tab stop, Left and Right move, Return or Space choose.
+            SwatchRow {
+                id: colorSwatches
+                objectName: "colorSwatches"
+                anchors.verticalCenter: parent.verticalCenter
+                visible: root.hasColor
+                exclusive: true
+                captionShown: false
+                swatchSize: Tokens.screenshotSwatchSize
+                activeFocusOnTab: true
+                accessibleName: qsTr("Colour")
+                model: root.swatches.map(s => ({
+                            id: s.id,
+                            color: s.color,
+                            name: s.name,
+                            state: root.backend.toolColor.toLowerCase() === s.color.toLowerCase() ? 2 : 0
+                        }))
+                onChosen: index => root.backend.applyColor(root.swatches[index].color)
             }
 
             // The colour as it stands (the eyedropper's pick is none of the swatches): a disc beside the swatches.

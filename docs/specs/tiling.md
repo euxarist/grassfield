@@ -669,6 +669,8 @@ the top (M04, Overview) and a Desktop change on a held edge (M05, Desktops); res
   `Compositor.tile` and `Compositor.fillAlone` refuse first too, and services/TilingSuggest sends no fill while locked
   (integrator review of c7a6b6e, MAJOR 2).
 
+**Components (UI audit of 2026-12-12, K6).** The tiling suggestions (TL28) are drawn on the one `Popover` without a tail (centred in the zone); the Overlay's blur takes its corner (`PopupKinds.blurCorner("tilingSuggest")`, radius.popover).
+
 ## Appearance (F1 strict, ADR-0024)
 - Targets: geometry within ±1 pt of the owner's captures, tints within ±0.1, contrast A2, motion by tokens. Tokens only;
   the geometry constants of today (`kEdge`, `kCorner`, `kMargin`, `kCenterMaxFraction`) move to the token group `tiling`

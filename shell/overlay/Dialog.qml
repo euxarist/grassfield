@@ -2,11 +2,15 @@ import QtQuick
 import QtQuick.Window
 import Grassfield.Ui
 
-// Dialog frame on the material, in one of two shapes (docs/design-system.md 12.10, ADR-0039 step 10):
-// - alert (default): radius.alert, an icon in a 64 frame at the top left, bold title and message left-aligned under it,
-//   28-pt capsule buttons of one width filling the row;
-// - sheet (sheet: true): radius.sheet (the window's corner), title, message and custom content, then a full-width hairline
-//   above a 64-pt footer whose 24-pt sheet buttons (rounded rectangles, Button.sheet) sit 20 from the right and bottom edges.
+// The shell's dialogs, in one of two shapes (docs/design-system.md 12.10, ADR-0039 step 10):
+// - alert (default: a confirmation, a notice): Grassfield.Ui's AlertFrame, the one form of every alert (panel.alertWidth,
+//   radius.alert, the panel Mist with an alert's elevation, an icon in a 64 frame at the top left, the bold title and the
+//   message left-aligned under it), its buttons in AlertButtons (capsules of one width filling the row, stacked with the default
+//   on top when they do not fit). UI audit of 2026-12-12, K7: this file drew its own frame and its own copy of the buttons.
+//   The Overlay owns the entrance (it grows the holder from motion.alertFrom), so the frame's own is off.
+// - sheet (sheet: true; Force Quit, Share, an app's About): radius.sheet (the window's corner), title, message and custom
+//   content, then a full-width hairline above a 64-pt footer whose 24-pt sheet buttons (rounded rectangles, Button.sheet) sit
+//   20 from the right and bottom edges. The shell's sheet form; an app's sheet is Grassfield.Ui's Sheet (section 12.10).
 // Esc emits rejected(). Hosts focus the preferred button themselves.
 FocusScope {
     id: root
@@ -19,82 +23,130 @@ FocusScope {
     // Alert icon: a glyph name of the Ui icon set; none, no icon.
     property string icon: ""
     property alias content: contentColumn.data
-    property alias buttons: buttonRow.data
+    // The buttons, in order (the default last): placed in the alert's AlertButtons or the sheet's footer.
+    property list<Item> buttons
 
     signal rejected
 
-    readonly property real cornerRadius: sheet ? Tokens.radiusSheet : Tokens.radiusAlert
-    readonly property real pad: sheet ? Tokens.panelSheetPadding : Tokens.spacingLg
-    // An alert's icon and text sit 24 from its edges, its buttons 16; a sheet has one padding.
-    readonly property real textInset: sheet ? pad : Tokens.panelAlertTextInset
-    readonly property Item surface: material
+    readonly property real cornerRadius: sheet ? Tokens.radiusSheet : alertFrame.cornerRadius
+    readonly property real pad: sheet ? Tokens.panelSheetPadding : alertFrame.pad
+    // An alert's icon and text sit panel.alertTextInset from its edges, its buttons spacing.lg; a sheet has one padding.
+    readonly property real textInset: sheet ? pad : alertFrame.textInset
+    readonly property Item surface: sheet ? sheetMaterial : alertFrame.surface
 
     width: panelWidth
-    height: sheet ? pad + column.implicitHeight + pad + Tokens.panelSheetFooterHeight : pad + column.implicitHeight + Tokens.spacingLg + buttonRow.implicitHeight + pad
+    height: sheet ? pad + column.implicitHeight + pad + Tokens.panelSheetFooterHeight : alertFrame.height
     Accessible.role: Accessible.Dialog
     Accessible.name: root.title
     Accessible.description: root.message
 
     Keys.onEscapePressed: root.rejected()
 
-    // An alert or a sheet: the panel class with the alert's shadow (docs/design-system.md sections 4.3, 7 and 12.10).
-    Material {
-        id: material
-        mistClass: "panel"
-        elevation: "alert"
-        anchors.fill: parent
-        radius: root.cornerRadius
+    // The frame's own column, which holds the text in the alert shape.
+    property Item alertColumn: null
+
+    function placeContent(): void {
+        if (root.alertColumn === null)
+            root.alertColumn = column.parent;
+        if (root.sheet) {
+            column.parent = root;
+            column.x = root.textInset;
+            column.y = root.pad;
+        } else if (column.parent !== root.alertColumn) {
+            column.parent = root.alertColumn;
+        }
     }
 
-    Column {
-        id: column
-        x: root.textInset
-        y: root.pad
-        width: root.width - 2 * root.textInset
-        spacing: Tokens.spacingMd
+    function placeButtons(): void {
+        const holder = root.sheet ? sheetRow : alertButtons;
+        for (let i = 0; i < root.buttons.length; i++) {
+            if (root.buttons[i].parent !== holder)
+                root.buttons[i].parent = holder;
+        }
+        Qt.callLater(sheetRow.equalize);
+    }
 
-        Item {
-            visible: root.icon !== "" && !root.sheet
-            width: Tokens.panelAlertIconFrame
-            height: visible ? Tokens.panelAlertIconFrame : 0
+    onButtonsChanged: root.placeButtons()
+    onSheetChanged: {
+        root.placeContent();
+        root.placeButtons();
+    }
+    Component.onCompleted: {
+        root.placeContent();
+        root.placeButtons();
+    }
 
-            Icon {
-                anchors.centerIn: parent
-                size: Tokens.panelAlertIconGlyph
-                name: root.icon
-                color: Appearance.colors.accentGlass
+    // The alert: the one alert form.
+    AlertFrame {
+        id: alertFrame
+        visible: !root.sheet
+        width: root.width
+        entrance: false
+
+        // The icon, the title, the message and the content: in the alert's frame (its column), or on the sheet (placeContent).
+        Column {
+            id: column
+            width: root.width - 2 * root.textInset
+            spacing: Tokens.spacingMd
+
+            Item {
+                visible: root.icon !== "" && !root.sheet
+                width: Tokens.panelAlertIconFrame
+                height: visible ? Tokens.panelAlertIconFrame : 0
+
+                Icon {
+                    anchors.centerIn: parent
+                    size: Tokens.panelAlertIconGlyph
+                    name: root.icon
+                    color: Appearance.colors.accentGlass
+                }
+            }
+
+            Text {
+                textFormat: Text.PlainText
+                width: parent.width
+                text: root.title
+                visible: text !== ""
+                color: Appearance.colors.text
+                font.family: Appearance.fontFamily
+                font.pixelSize: Tokens.typographyBodySize
+                font.weight: Tokens.typographyTitleWeight
+                wrapMode: Text.WordWrap
+            }
+
+            Text {
+                textFormat: Text.PlainText
+                width: parent.width
+                text: root.message
+                visible: text !== ""
+                color: root.sheet ? Appearance.colors.textSecondary : Appearance.colors.text
+                font.family: Appearance.fontFamily
+                font.pixelSize: Tokens.typographyBodySize
+                font.weight: Tokens.typographySmallWeight
+                wrapMode: Text.WordWrap
+            }
+
+            Column {
+                id: contentColumn
+                width: parent.width
+                spacing: Tokens.spacingSm
             }
         }
 
-        Text {
-            textFormat: Text.PlainText
-            width: parent.width
-            text: root.title
-            visible: text !== ""
-            color: Appearance.colors.text
-            font.family: Appearance.fontFamily
-            font.pixelSize: Tokens.typographyBodySize
-            font.weight: Tokens.typographyTitleWeight
-            wrapMode: Text.WordWrap
+        footer: AlertButtons {
+            id: alertButtons
+            width: alertFrame.width - 2 * alertFrame.pad
         }
+    }
 
-        Text {
-            textFormat: Text.PlainText
-            width: parent.width
-            text: root.message
-            visible: text !== ""
-            color: root.sheet ? Appearance.colors.textSecondary : Appearance.colors.text
-            font.family: Appearance.fontFamily
-            font.pixelSize: Tokens.typographyBodySize
-            font.weight: Tokens.typographySmallWeight
-            wrapMode: Text.WordWrap
-        }
-
-        Column {
-            id: contentColumn
-            width: parent.width
-            spacing: Tokens.spacingSm
-        }
+    // The sheet: the panel class with the alert's shadow (docs/design-system.md sections 4.3, 7 and 12.10).
+    Material {
+        id: sheetMaterial
+        visible: root.sheet
+        mistClass: "panel"
+        elevation: "alert"
+        anchors.fill: parent
+        radius: Tokens.radiusSheet
     }
 
     // Sheet footer: the hairline spans the whole sheet.
@@ -108,70 +160,48 @@ FocusScope {
         color: Appearance.withAlpha(Appearance.colors.separator, Appearance.separatorOpacity)
     }
 
-    // Buttons. Alert: capsules of one width filling the row (two of them are half each), never narrower than the widest
-    // label; when they do not fit side by side (long labels, French), they stack full width, the default (last) one on
-    // top, nearest the message (UI audit 2026-11-05 U2). Sheet: 24-pt sheet buttons of one width (a pair is
-    // equal width), right-aligned in the footer. Laid out by hand (not a positioner): a stack reverses the order.
+    // Sheet buttons: 24-pt sheet buttons of one width (a pair is equal width), right-aligned in the footer.
     Item {
-        id: buttonRow
+        id: sheetRow
 
         readonly property real spacing: Tokens.controlAlertButtonGap
-        property bool stacked: false
 
-        x: root.sheet ? root.width - root.pad - width : root.pad
-        y: root.sheet ? root.height - Tokens.panelSheetFooterHeight + (Tokens.panelSheetFooterHeight - height) / 2 : root.pad + column.implicitHeight + Tokens.spacingLg
+        visible: root.sheet
+        x: root.width - root.pad - width
+        y: root.height - Tokens.panelSheetFooterHeight + (Tokens.panelSheetFooterHeight - height) / 2
         width: implicitWidth
         height: implicitHeight
 
         function equalize(): void {
-            const kids = buttonRow.children;
+            if (!root.sheet)
+                return;
+            const kids = sheetRow.children;
             const shown = [];
             let widest = 0;
             for (let i = 0; i < kids.length; i++) {
                 if (!("capsule" in kids[i]))
                     continue;
-                kids[i]["capsule"] = !root.sheet;
+                kids[i]["capsule"] = false;
                 kids[i]["push"] = false;
-                kids[i]["sheet"] = root.sheet;
+                kids[i]["sheet"] = true;
                 if (!kids[i].visible)
                     continue;
                 widest = Math.max(widest, kids[i].implicitWidth);
                 shown.push(kids[i]);
             }
-            const count = shown.length;
-            const room = root.width - 2 * root.pad;
-            buttonRow.stacked = !root.sheet && count > 1 && count * widest + (count - 1) * buttonRow.spacing > room;
-            if (buttonRow.stacked) {
-                let y = 0;
-                for (let i = count - 1; i >= 0; i--) {
-                    shown[i].width = room;
-                    shown[i].x = 0;
-                    shown[i].y = y;
-                    y += shown[i].height + buttonRow.spacing;
-                }
-                buttonRow.implicitWidth = room;
-                buttonRow.implicitHeight = y - buttonRow.spacing;
-                return;
-            }
-            const fill = root.sheet || count === 0 ? 0 : (room - (count - 1) * buttonRow.spacing) / count;
-            const wanted = Math.max(widest, fill);
             let x = 0;
             let tallest = 0;
-            for (let i = 0; i < count; i++) {
-                shown[i].width = wanted;
+            for (let i = 0; i < shown.length; i++) {
+                shown[i].width = widest;
                 shown[i].x = x;
                 shown[i].y = 0;
-                x += wanted + buttonRow.spacing;
+                x += widest + sheetRow.spacing;
                 tallest = Math.max(tallest, shown[i].height);
             }
-            buttonRow.implicitWidth = count > 0 ? x - buttonRow.spacing : 0;
-            buttonRow.implicitHeight = tallest;
+            sheetRow.implicitWidth = shown.length > 0 ? x - sheetRow.spacing : 0;
+            sheetRow.implicitHeight = tallest;
         }
 
-        Component.onCompleted: equalize()
         onChildrenChanged: Qt.callLater(equalize)
     }
-
-    onWidthChanged: Qt.callLater(buttonRow.equalize)
-    onSheetChanged: Qt.callLater(buttonRow.equalize)
 }

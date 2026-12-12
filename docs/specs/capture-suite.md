@@ -370,6 +370,8 @@ The app is named **Capture** in English and French (owner decision Q-25); its Sp
 **Camera overlay**
 - A round video window with three sizes and four corners. It can be moved by drag and is closed by the recording's stop.
 
+**Components (UI audit of 2026-12-12, K12).** The editor's colours are a choice of one (`SwatchRow`, `exclusive`): the chosen colour in the selection ring, the hovered one on the hover halo (they were one ring), the keyboard's swatch in the focus ring; one Tab stop, Left and Right move, Return or Space choose.
+
 ## 4. Slice plan
 
 Each slice is at most one day for one writing agent in its own worktree. Each lists its acceptance tests, using the existing

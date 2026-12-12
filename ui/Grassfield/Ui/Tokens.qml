@@ -1506,7 +1506,7 @@ QtObject {
     // Settings' sidebar with its gutter (window.sidebarPanelInset), px: one column of symbols and pane names edge to edge in sidebarFill (docs/design-system.md section 12.9); kept from the pane's first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.9 Sidebars and toolbars; docs/specs/settings.md § Group 1: General]
     readonly property int settingsSidebarWidth: 223
     // a sidebar row and its selection plate: a line of Body text with room above and below for the plate, over density.minHit (R-5.4.3; docs/design-system.md section 12.9) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
-    readonly property int settingsSidebarItemHeight: 32
+    readonly property int settingsSidebarItemHeight: sidebarRowHeight
     // the column a sidebar section's symbol is centred in, so every name starts at one x (docs/design-system.md section 12.9; the sidebar carries no tiles, the UI audit of 2026-12-09, 5.10) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
     readonly property int settingsSidebarIconSize: 20
     // the widest a pane's groups grow, px, so a row's label and its control stay within one glance; kept from the pane's first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.1 Window and titlebar; docs/specs/settings.md § Group 1: General]
@@ -2188,7 +2188,7 @@ QtObject {
     // Files' sidebar: its width, px: places and devices on one line each, edge to edge in sidebarFill (docs/design-system.md section 12.9); kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.9 Sidebars and toolbars; docs/specs/files.md § Toolbar, sidebar and chrome]
     readonly property int filesSidebarWidth: 184
     // Files' sidebar: a row's pitch and its selection's height, px: a 24 px row (docs/design-system.md section 3) with room round its plate; on the 4 px grid; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.9 Sidebars and toolbars; docs/specs/files.md § Toolbar, sidebar and chrome]
-    readonly property int filesSidebarItemHeight: 32
+    readonly property int filesSidebarItemHeight: sidebarRowHeight
     // Files' sidebar: a row's monochrome symbol, px, on no tile (docs/design-system.md section 12.9), the tool glyphs' optical size 20 (owner decision Q-49; UI audit of 2026-12-12, T1) [ref: docs/cahier-des-charges.md § 13. Décisions du propriétaire; docs/design-system.md § 10. Iconography]
     readonly property int filesSidebarIconSize: controlToolIconSize
     // Files' sidebar: a section header row (Favourites, Locations, Tags) over the rows, px: Inter 11/600 uppercase (docs/design-system.md section 12.9); kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.9 Sidebars and toolbars; docs/specs/files.md § Toolbar, sidebar and chrome]
@@ -3467,8 +3467,8 @@ QtObject {
     readonly property int storeSidebarSearchHeight: 29
     // the Store: the first sidebar row's top, px, under the search field; kept from the Store's first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.9 Sidebars and toolbars; docs/specs/store.md § Functional requirements]
     readonly property int storeSidebarListTop: 106
-    // the Store: a sidebar row, px: a multiple of 4, so every row lands on a whole device pixel at 1.25 (UI audit 2026-11-05 U38: 40 draws 50 px) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.9 Sidebars and toolbars; docs/specs/store.md § Functional requirements]
-    readonly property int storeSidebarRowHeight: 40
+    // the Store: a sidebar row, px: the apps' one sidebar row (SidebarRow; UI audit of 2026-12-12, K1: it was 40), a multiple of 4, so every row lands on a whole device pixel at 1.25 (UI audit 2026-11-05 U38) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.9 Sidebars and toolbars; docs/specs/store.md § Functional requirements]
+    readonly property int storeSidebarRowHeight: sidebarRowHeight
     // the row role (docs/design-system.md section 6.1): a selected sidebar row [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
     readonly property int storeSidebarRowRadius: radiusHighlight
     // the Store: a selected sidebar row while the window is key: the text colour at this opacity, a neutral pill (ADR-0039 step 24), not key the inactive selection; docs/design-system.md section 12.9 asks the accent for an active selection, a gap kept from the Store's first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.9 Sidebars and toolbars; docs/specs/store.md § Functional requirements]
@@ -4241,4 +4241,9 @@ QtObject {
     readonly property real densityDense: 0.75
     // R-5.4: density multipliers and minimum hit target [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
     readonly property int densityMinHit: 24
+
+    // R-4.1.8, R-5.4.3: a sidebar or list row and its selection plate (SidebarRow), the one row height of the apps' sidebars (UI audit of 2026-12-12, K1: 32, 40 and 56): a line of Body text with room above and below for the plate, over density.minHit; on the 4 px grid, so it lands on whole device pixels at 1.25 [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.9 Sidebars and toolbars; docs/testing/ui-audit-2026-12-12.md]
+    readonly property int sidebarRowHeight: 32
+    // the row role (docs/design-system.md section 6.1): the selection plate of a sidebar or list row (SidebarRow) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.9 Sidebars and toolbars; docs/testing/ui-audit-2026-12-12.md]
+    readonly property int sidebarRowRadius: radiusHighlight
 }

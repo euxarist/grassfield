@@ -1,30 +1,40 @@
 import QtQuick
-import QtQuick.Templates as T
-import QtQuick.Window
 import Grassfield.Ui
 
-// The search field of a Files toolbar: closed, a single-button group of the toolbar (toolbar.groupButtonWidth wide); it opens
-// into a field while it has the focus or text (docs/design-system.md section 12.9). The browser window's searches (ADR-0027:
-// BrowserTab.setSearch shows a search location); the Open and Save panels' (FilePanel.qml) filters the shown folder. The
-// toolbar's flat capsule (RimmedCapsule) as a button and once open, the shared focus ring outside it, and the shared field's
-// clear button (ADR-0039 step 23).
-RimmedCapsule {
+// The search field of a Files toolbar: the shared search field (SearchField, `toolbar`: the toolbar group's flat capsule, its
+// glyph, its clear button and its focus ring; UI audit of 2026-12-12, K5: it was a second search field of its own). Closed, it
+// folds to a single-button group of the toolbar (toolbar.groupButtonWidth wide, the glyph centred); it opens while it has the
+// focus or text (docs/design-system.md sections 12.8 and 12.9). The browser window's searches (ADR-0027: BrowserTab.setSearch
+// shows a search location); the Open and Save panels' (FilePanel.qml) filters the shown folder. Escape clears the words first,
+// as every search field, then gives the keyboard back to the view.
+SearchField {
     id: root
 
     // The BrowserTab it searches (null: nothing to search).
     required property var tab
 
     // Open: it has the focus or text.
-    readonly property bool expanded: search.activeFocus || search.text !== ""
+    readonly property bool expanded: root.activeFocus || root.text !== ""
     // Its width when open (the browser window widens it while a search is shown: FP-22).
     property real expandedWidth: Tokens.filesSearchWidth
 
     function focusField(): void {
-        search.forceActiveFocus();
+        root.forceActiveFocus();
     }
 
+    toolbar: true
     width: expanded ? root.expandedWidth : Tokens.toolbarGroupButtonWidth
-    height: Tokens.toolbarCapsule
+    glyphInset: root.expanded ? Tokens.spacingSm : (Tokens.toolbarGroupButtonWidth - Tokens.menuIconSize) / 2
+    placeholderText: root.expanded ? qsTr("Search") : ""
+    text: root.tab ? root.tab.searchText : ""
+    onTextEdited: root.tab.setSearch(root.text)
+    // The clear button empties the search; the field follows the tab's words again.
+    onCleared: {
+        if (root.tab)
+            root.tab.setSearch("");
+        root.text = Qt.binding(() => root.tab ? root.tab.searchText : "");
+    }
+    Accessible.name: root.tab && root.tab.chooser ? qsTr("Search in this folder") : qsTr("Search")
 
     // A size that changes in place: the move curve (ADR-0039 step 20).
     Behavior on width {
@@ -35,100 +45,18 @@ RimmedCapsule {
         }
     }
 
-    FocusRing {
-        shapeRadius: root.height / 2
-        visible: search.activeFocus
-    }
-
-    // A click on the collapsed circle opens it.
-    MouseArea {
-        anchors.fill: parent
-        enabled: !root.expanded
-        cursorShape: Qt.ArrowCursor
-        onClicked: search.forceActiveFocus()
-    }
-
-    Icon {
-        id: searchIcon
-        name: "search"
-        size: Tokens.menuIconSize
-        // Dims while the window is not key, as the toolbar's glyphs.
-        color: Appearance.looksKey(root.Window.window, root.Window.active) ? Appearance.windowSecondary : Appearance.withAlpha(Appearance.windowSecondary, Appearance.inactiveTextOpacity)
-        x: root.expanded ? Tokens.spacingMd : (root.width - width) / 2
-        anchors.verticalCenter: parent.verticalCenter
-    }
-
-    TextInput {
-        id: search
-        TextCursor {}
-        anchors.left: searchIcon.right
-        anchors.leftMargin: Tokens.spacingXs
-        anchors.right: clearButton.visible ? clearButton.left : parent.right
-        anchors.rightMargin: clearButton.visible ? 0 : Tokens.spacingSm
-        anchors.verticalCenter: parent.verticalCenter
-        clip: true
-        opacity: root.expanded ? 1 : 0
-        activeFocusOnTab: true
-        color: Appearance.colors.text
-        selectionColor: Appearance.highlight
-        selectedTextColor: Appearance.highlightText
-        font.family: Appearance.fontFamily
-        font.pixelSize: Tokens.typographyBodySize
-        text: root.tab ? root.tab.searchText : ""
-        onTextEdited: root.tab.setSearch(text)
-        Accessible.role: Accessible.EditableText
-        Accessible.name: root.tab && root.tab.chooser ? qsTr("Search in this folder") : qsTr("Search")
-        Accessible.searchEdit: true
-
-        Keys.onPressed: event => {
-            if (event.key === Qt.Key_Escape) {
-                root.tab.setSearch("");
-                root.tab.focusView();
-                event.accepted = true;
-            } else if (event.key === Qt.Key_Down || event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
-                if (!root.tab.chooser)
-                    root.tab.flushSearch();
-                if (root.tab.activeFolder.count > 0 && root.tab.activeFolder.selectedCount === 0)
-                    root.tab.activeFolder.select(0, 0);
-                root.tab.focusView();
-                event.accepted = true;
-            }
-        }
-
-        Text {
-            textFormat: Text.PlainText
-            anchors.verticalCenter: parent.verticalCenter
-            visible: search.text === ""
-            text: qsTr("Search")
-            color: Appearance.windowSecondary
-            font: search.font
-        }
-    }
-
-    // The shared field's clear button (SearchField): the text goes, the field keeps the focus.
-    T.AbstractButton {
-        id: clearButton
-        objectName: "clearButton"
-        visible: root.expanded && search.text !== ""
-        width: Tokens.menuIconSize + Tokens.spacingSm
-        height: parent.height
-        anchors.right: parent.right
-        anchors.rightMargin: Tokens.spacingXs
-        focusPolicy: Qt.NoFocus
-        hoverEnabled: true
-        Accessible.role: Accessible.Button
-        Accessible.name: qsTr("Clear search")
-        onClicked: {
-            root.tab.setSearch("");
-            search.forceActiveFocus();
-        }
-
-        contentItem: Item {
-            CloseGlyph {
-                anchors.centerIn: parent
-                variant: "field"
-                ink: clearButton.hovered ? Appearance.colors.text : Appearance.windowSecondary
-            }
+    Keys.onPressed: event => {
+        if (event.key === Qt.Key_Escape) {
+            // An empty field (the shared field clears the words on the first Escape): back to the view.
+            root.tab.focusView();
+            event.accepted = true;
+        } else if (event.key === Qt.Key_Down || event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
+            if (!root.tab.chooser)
+                root.tab.flushSearch();
+            if (root.tab.activeFolder.count > 0 && root.tab.activeFolder.selectedCount === 0)
+                root.tab.activeFolder.select(0, 0);
+            root.tab.focusView();
+            event.accepted = true;
         }
     }
 }
