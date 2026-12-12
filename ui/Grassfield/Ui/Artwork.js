@@ -215,3 +215,100 @@ function lightAt(ms, periodMs, depth) {
 function starCount(w, h) {
     return Math.max(0, Math.min(400, Math.round(w * h / 9000)));
 }
+
+// ---- The empty-state scenes (owner decision Q-55; docs/design-system.md section 12.20) ----
+// A small Highlands scene of this family for an empty view or a first launch: the Grassfield artwork's hills (the curve that
+// GrassfieldArtwork.qml draws: a base, an amplitude and a phase, the same two cubics), three flat layers instead of four, closed
+// inside the scene's rounded frame so that no layer reaches past its corners, and one quiet subject per kind of empty view.
+// Colours: the brand palette (`color.brand.*`, docs/design-system.md section 2.1) only, so a scene adds no colour to gate D1a.
+const SCENES = ["folder", "search", "feed", "memo"];
+const SCENE_HILLS = [{base: 0.62, amp: 0.10, phase: 0.0}, {base: 0.74, amp: 0.09, phase: 1.3}, {base: 0.86, amp: 0.07, phase: 2.6}];
+// The control length of a cubic that draws a quarter circle, as a fraction of its radius.
+const QUARTER = 0.5523;
+
+function sceneKnown(kind) {
+    return SCENES.indexOf(kind) >= 0;
+}
+
+// The palette of a scene from the brand tokens (T: Tokens): light, dark, and their Increase Contrast forms, which keep two
+// far-apart hill tones and drop the soft middle one (the frame is outlined then, StateScene.qml).
+function scenePalette(T, dark, contrast) {
+    const b = T.colorBrand;
+    if (contrast)
+        return dark ? {sky: [b.ink, b.ink], hills: [b.slate, b.slate, b.green], sun: b.gold, back: b.ochre, front: b.gold, stones: [b.surface, b.lichen, b.surface], leaf: b.light, stem: b.light}
+                    : {sky: [b.surface, b.surface], hills: [b.sage, b.sage, b.forest], sun: b.ochre, back: b.terre, front: b.gold, stones: [b.ink, b.slate, b.ink], leaf: b.green, stem: b.forest};
+    return dark ? {sky: [b.ink, b.lake], hills: [b.slate, b.forest, b.green], sun: b.gold, back: b.ochre, front: b.gold, stones: [b.lichen, b.sage, b.lichen], leaf: b.light, stem: b.sage}
+                : {sky: [b.surface, b.lichen], hills: [b.sage, b.light, b.green], sun: b.gold, back: b.ochre, front: b.gold, stones: [b.forest, b.slate, b.forest], leaf: b.forest, stem: b.forest};
+}
+
+// The frame's bottom, from its right side at the height of the corner back to its left side, for a frame of w x h with corner r.
+function frameBottom(w, h, r) {
+    const k = r * QUARTER;
+    return "L" + num(w) + " " + num(h - r) + "C" + num(w) + " " + num(h - r + k) + " " + num(w - r + k) + " " + num(h) + " " + num(w - r) + " " + num(h)
+        + "L" + num(r) + " " + num(h) + "C" + num(r - k) + " " + num(h) + " " + num(0) + " " + num(h - r + k) + " " + num(0) + " " + num(h - r) + "Z";
+}
+
+// One hill of a scene as an SVG path: the wallpaper's hill curve for a picture of w x h, closed along the frame's rounded bottom.
+function sceneHillPath(i, w, h, r) {
+    const s = SCENE_HILLS[i];
+    if (!s || !(w > 0) || !(h > 0))
+        return "";
+    const at = f => num(h * (s.base - s.amp * f));
+    return "M0 " + at(Math.sin(s.phase))
+        + "C" + num(w * 0.18) + " " + at(2.0) + " " + num(w * 0.34) + " " + at(-1.0) + " " + num(w * 0.5) + " " + at(Math.sin(s.phase + 2.0))
+        + "C" + num(w * 0.68) + " " + at(1.8) + " " + num(w * 0.84) + " " + at(-0.8) + " " + num(w) + " " + at(Math.sin(s.phase + 4.0))
+        + frameBottom(w, h, Math.max(0, r));
+}
+
+// The subject of a scene, as SVG paths in drawing order: [{path, part}], `part` naming its palette entry ("sun", "back",
+// "front", "stones.0"…, "leaf", "stem"). "feed" draws its sun before the hills (`behind`), the others after them.
+//   folder  an open folder, empty, resting on the middle hill (Files: an empty folder)
+//   search  a cairn of three stones on the middle hill and nothing round it (the Store: no result)
+//   feed    the sun low behind the far hill, an empty sky (the Feed, Le Fil: nothing new)
+//   memo    a sprout on the near hill (Memos: the first memo)
+function sceneSubject(kind, w, h) {
+    if (!sceneKnown(kind) || !(w > 0) || !(h > 0))
+        return {behind: [], front: []};
+    if (kind === "feed") {
+        const cx = w * 0.64, cy = h * 0.5, r = h * 0.17, k = r * QUARTER;
+        const disc = "M" + num(cx + r) + " " + num(cy) + "C" + num(cx + r) + " " + num(cy + k) + " " + num(cx + k) + " " + num(cy + r) + " " + num(cx) + " " + num(cy + r)
+            + "C" + num(cx - k) + " " + num(cy + r) + " " + num(cx - r) + " " + num(cy + k) + " " + num(cx - r) + " " + num(cy)
+            + "C" + num(cx - r) + " " + num(cy - k) + " " + num(cx - k) + " " + num(cy - r) + " " + num(cx) + " " + num(cy - r)
+            + "C" + num(cx + k) + " " + num(cy - r) + " " + num(cx + r) + " " + num(cy - k) + " " + num(cx + r) + " " + num(cy) + "Z";
+        return {behind: [{path: disc, part: "sun"}], front: []};
+    }
+    if (kind === "folder") {
+        const fw = w * 0.3, fh = h * 0.3, x0 = w * 0.5 - fw / 2, x1 = x0 + fw, by = h * 0.8, top = by - fh;
+        const back = "M" + num(x0) + " " + num(by) + "L" + num(x0) + " " + num(top) + "L" + num(x0 + fw * 0.38) + " " + num(top)
+            + "L" + num(x0 + fw * 0.38 + fh * 0.14) + " " + num(top + fh * 0.14) + "L" + num(x1) + " " + num(top + fh * 0.14) + "L" + num(x1) + " " + num(by) + "Z";
+        const front = "M" + num(x0) + " " + num(by) + "L" + num(x0 + fw * 0.1) + " " + num(top + fh * 0.36) + "L" + num(x1 + fw * 0.08) + " " + num(top + fh * 0.36)
+            + "L" + num(x1) + " " + num(by) + "Z";
+        return {behind: [], front: [{path: back, part: "back"}, {path: front, part: "front"}]};
+    }
+    if (kind === "search") {
+        // Three flat stones, widest at the bottom, each a slab with round ends.
+        const cx = w * 0.7, out = [];
+        const slab = (cy, half, rh) => "M" + num(cx - half + rh) + " " + num(cy - rh) + "L" + num(cx + half - rh) + " " + num(cy - rh)
+            + "C" + num(cx + half - rh + rh * QUARTER) + " " + num(cy - rh) + " " + num(cx + half) + " " + num(cy - rh * QUARTER) + " " + num(cx + half) + " " + num(cy)
+            + "C" + num(cx + half) + " " + num(cy + rh * QUARTER) + " " + num(cx + half - rh + rh * QUARTER) + " " + num(cy + rh) + " " + num(cx + half - rh) + " " + num(cy + rh)
+            + "L" + num(cx - half + rh) + " " + num(cy + rh)
+            + "C" + num(cx - half + rh - rh * QUARTER) + " " + num(cy + rh) + " " + num(cx - half) + " " + num(cy + rh * QUARTER) + " " + num(cx - half) + " " + num(cy)
+            + "C" + num(cx - half) + " " + num(cy - rh * QUARTER) + " " + num(cx - half + rh - rh * QUARTER) + " " + num(cy - rh) + " " + num(cx - half + rh) + " " + num(cy - rh) + "Z";
+        out.push({path: slab(h * 0.72, w * 0.085, h * 0.05), part: "stones.0"});
+        out.push({path: slab(h * 0.62, w * 0.062, h * 0.045), part: "stones.1"});
+        out.push({path: slab(h * 0.535, w * 0.04, h * 0.04), part: "stones.2"});
+        return {behind: [], front: out};
+    }
+    // memo: a stem from the near hill and two leaves.
+    const cx = w * 0.5, base = h * 0.93, tip = h * 0.66, sw = Math.max(1, w * 0.012);
+    const stem = "M" + num(cx - sw) + " " + num(base) + "L" + num(cx - sw) + " " + num(tip) + "L" + num(cx + sw) + " " + num(tip) + "L" + num(cx + sw) + " " + num(base) + "Z";
+    const leaf = side => "M" + num(cx) + " " + num(tip + h * 0.02) + "Q" + num(cx + side * w * 0.03) + " " + num(tip - h * 0.14) + " " + num(cx + side * w * 0.15) + " " + num(tip - h * 0.13)
+        + "Q" + num(cx + side * w * 0.12) + " " + num(tip + h * 0.02) + " " + num(cx) + " " + num(tip + h * 0.02) + "Z";
+    return {behind: [], front: [{path: stem, part: "stem"}, {path: leaf(-1), part: "leaf"}, {path: leaf(1), part: "leaf"}]};
+}
+
+// A palette entry by its part name ("stones.1" is the second stone).
+function scenePart(pal, part) {
+    const dot = part.indexOf(".");
+    return dot < 0 ? pal[part] : pal[part.substring(0, dot)][Number(part.substring(dot + 1))];
+}
