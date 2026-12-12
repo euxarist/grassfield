@@ -24,6 +24,7 @@ Item {
     }
 
     Icon {
+        followsText: false
         objectName: "appIconFallback"
         anchors.centerIn: parent
         visible: !picture.visible

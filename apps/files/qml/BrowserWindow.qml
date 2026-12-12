@@ -898,6 +898,7 @@ Window {
                             }
 
                             Icon {
+                                followsText: false
                                 x: Tokens.filesGroupButtonInset + Tokens.filesGroupGlyphWidth + Tokens.filesGroupChevronGap
                                 anchors.verticalCenter: parent.verticalCenter
                                 name: "chevron-down"

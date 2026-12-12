@@ -87,19 +87,14 @@ Item {
                     color: viewPopup.glyphColor
                 }
 
-                Repeater {
-                    model: [-1, 1]
-
-                    Icon {
-                        required property int modelData
-                        x: Tokens.filesViewPopupInset + 2 * Tokens.filesViewIconsSquare + Tokens.filesViewIconsGap + Tokens.filesViewPopupChevronGap
-                        anchors.verticalCenter: parent.verticalCenter
-                        anchors.verticalCenterOffset: modelData * Tokens.filesViewPopupChevronOffset
-                        name: "chevron-down"
-                        rotation: modelData < 0 ? 180 : 0
-                        size: Tokens.filesViewPopupChevronSize
-                        color: viewPopup.glyphColor
-                    }
+                // One drawing for "up or down" (chevron-up-down), not two turned chevrons (UI audit of 2026-12-12, T2).
+                Icon {
+                    followsText: false
+                    x: Tokens.filesViewPopupInset + 2 * Tokens.filesViewIconsSquare + Tokens.filesViewIconsGap + Tokens.filesViewPopupChevronGap
+                    anchors.verticalCenter: parent.verticalCenter
+                    name: "chevron-up-down"
+                    size: Tokens.filesViewPopupChevronSize
+                    color: viewPopup.glyphColor
                 }
             }
         }

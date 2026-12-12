@@ -49,6 +49,7 @@ RimmedCapsule {
     }
 
     Icon {
+        followsText: false
         id: searchIcon
         name: "search"
         size: Tokens.menuIconSize

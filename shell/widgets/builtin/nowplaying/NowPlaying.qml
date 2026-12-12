@@ -65,6 +65,7 @@ WidgetBase {
         }
 
         Icon {
+            followsText: false
             anchors.centerIn: parent
             size: parent.width / 2
             name: "media-play"
@@ -195,6 +196,7 @@ WidgetBase {
                 }
 
                 Icon {
+                    followsText: false
                     anchors.centerIn: parent
                     size: Tokens.menuIconSize
                     name: button.modelData.icon

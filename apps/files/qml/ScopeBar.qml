@@ -125,6 +125,7 @@ Item {
         }
 
         Icon {
+            followsText: false
             visible: button.iconName !== ""
             anchors.centerIn: parent
             name: button.iconName

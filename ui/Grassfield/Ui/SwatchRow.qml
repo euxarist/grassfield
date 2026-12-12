@@ -115,6 +115,7 @@ FocusScope {
                     border.color: Appearance.withAlpha(Appearance.colors.separator, Appearance.separatorOpacity)
 
                     Icon {
+                        followsText: false
                         anchors.centerIn: parent
                         visible: swatch.mark === 2
                         name: "checkmark"

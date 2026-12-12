@@ -179,6 +179,7 @@ Item {
                 color: Appearance.colors.groupFill
 
                 Icon {
+                    followsText: false
                     x: Math.round((parent.width - width) / 2)
                     y: Tokens.settingsWallpaperAddIconTop
                     name: tile.modelData.icon || "plus"
@@ -241,6 +242,7 @@ Item {
 
                 // A folder, or a picture without a thumbnail to show (an online source not chosen): its symbol on the fill.
                 Icon {
+                    followsText: false
                     anchors.centerIn: parent
                     visible: tile.modelData.kind === "folder" || ((tile.modelData.kind === "image" || tile.modelData.kind === "video") && !tile.pictured && !tile.loading && !tile.failed)
                     name: tile.modelData.kind === "folder" ? "folder" : tile.modelData.kind === "video" ? "media-play" : "wallpaper"
@@ -258,6 +260,7 @@ Item {
                 // Its thumbnail could not be made (the picture cannot be read, or the helper gave up after
                 // wallpaper.thumbTimeoutMs): the warning glyph, never mistaken for a tile still loading; the name says it too.
                 Icon {
+                    followsText: false
                     objectName: "wallpaperTileFailed"
                     anchors.centerIn: parent
                     visible: tile.failed
@@ -277,6 +280,7 @@ Item {
                     color: Appearance.withAlpha(Appearance.colors.fill, Appearance.fillOpacity)
 
                     Icon {
+                        followsText: false
                         anchors.centerIn: parent
                         name: "media-play"
                         size: Tokens.settingsListIconSize - Tokens.spacingXs

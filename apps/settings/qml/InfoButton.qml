@@ -50,6 +50,7 @@ Item {
     }
 
     Icon {
+        followsText: false
         anchors.centerIn: parent
         name: "info"
         size: Tokens.settingsInfoSize

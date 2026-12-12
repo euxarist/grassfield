@@ -28,7 +28,7 @@ TestCase {
             section: "favorites"
             name: "Home"
             url: "file:///home/u"
-            iconName: "user-home"
+            iconName: "home"
             kind: "folder"
             mounted: true
             ejectable: false
@@ -42,7 +42,7 @@ TestCase {
             section: "locations"
             name: "USB"
             url: "file:///media/usb"
-            iconName: "drive-removable-media"
+            iconName: "drive-external"
             kind: "volume"
             mounted: true
             ejectable: true
@@ -56,7 +56,7 @@ TestCase {
             section: "locations"
             name: "Busy disk"
             url: "file:///media/busy"
-            iconName: "drive-removable-media"
+            iconName: "drive-external"
             kind: "volume"
             mounted: true
             ejectable: true
@@ -71,7 +71,7 @@ TestCase {
             section: "favorites"
             name: "Applications"
             url: "grassfield-apps:/"
-            iconName: "folder-applications"
+            iconName: "apps"
             kind: "applications"
             mounted: true
             ejectable: false
@@ -85,7 +85,7 @@ TestCase {
             section: "recents"
             name: "Recents"
             url: "grassfield-recents:/"
-            iconName: "document-open-recent"
+            iconName: "clock"
             kind: "recents"
             mounted: true
             ejectable: false
@@ -245,6 +245,37 @@ TestCase {
         verify(list.y >= inset + Tokens.spacingSm, "the first row starts inside the sidebar, not on its edge: " + list.y);
         verify(list.x >= inset, "the window's inset from the left edge");
         verify(list.y + list.height <= panel.y + panel.height - inset, "the window's inset from the bottom edge");
+    }
+
+    // Grassfield's symbols, not the installed icon theme's (UI audit of 2026-12-12, T3): each row draws the model's symbol name
+    // with Grassfield.Ui's Icon from branding/icons/symbolic, and Eject is the set's own eject symbol.
+    function test_theRowsWearGrassfieldsSymbols() {
+        const glyphs = [];
+        let ejectGlyph = null;
+        const stack = [sidebar];
+        while (stack.length > 0) {
+            const it = stack.shift();
+            if (it.directory !== undefined && it.followsText !== undefined && it.name !== undefined) {
+                if (it.name === "eject")
+                    ejectGlyph = it;
+                else if (it.name !== "" && it.visible)
+                    glyphs.push(it);
+            }
+            verify(!(it.tint !== undefined && it.name !== undefined && String(it.name).endsWith("-symbolic")), "no theme icon: " + it.name);
+            for (let i = 0; i < it.children.length; i++)
+                stack.push(it.children[i]);
+        }
+        const names = glyphs.map(g => g.name);
+        for (const n of ["home", "drive-external", "apps", "clock", "folder"])
+            verify(names.indexOf(n) >= 0, n + " drawn: " + names);
+        for (const g of glyphs) {
+            verify(String(g.directory).endsWith("/icons/"), "the shared set: " + g.directory);
+            verify(g.followsText, "a place's symbol follows Text Size with its name: " + g.name);
+            compare(g.size, Tokens.filesSidebarIconSize);
+        }
+        verify(ejectGlyph !== null, "Eject draws the set's eject symbol");
+        verify(!ejectGlyph.followsText, "inside the eject button's fixed box");
+        compare(ejectGlyph.size, Tokens.filesSidebarEjectSize);
     }
 
     function test_theVolumeShownIsTheEjectTarget() {

@@ -40,7 +40,7 @@ FocusScope {
         font.weight: Tokens.typographyTitleWeight
     }
     function headerWidth(column: var): real {
-        return Math.ceil(headerMetrics.advanceWidth(column.title)) + 2 * Tokens.spacingSm + Tokens.spacingXs + Tokens.activityChevronSize;
+        return Math.ceil(headerMetrics.advanceWidth(column.title)) + 2 * Tokens.spacingSm + Tokens.spacingXs + Appearance.symbolSize(Tokens.activityChevronSize);
     }
 
     function baseWidth(column: var): real {
@@ -426,7 +426,7 @@ FocusScope {
                     // The disclosure triangle (and a little around it) opens or closes the row; elsewhere a click selects.
                     const triangle = Tokens.spacingSm + row.depth * Tokens.activityTreeIndent;
                     if (root.outline && row.expandable && mouse.x >= triangle - Tokens.spacingXs
-                        && mouse.x <= triangle + Tokens.activityChevronSize + Tokens.spacingXs) {
+                        && mouse.x <= triangle + Appearance.symbolSize(Tokens.activityChevronSize) + Tokens.spacingXs) {
                         root.table.toggleExpanded(row.index);
                         return;
                     }

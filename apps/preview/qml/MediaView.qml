@@ -136,6 +136,7 @@ FocusScope {
                 visible: playMouse.containsMouse || playButton.activeFocus
             }
             Icon {
+                followsText: false
                 anchors.centerIn: parent
                 name: root.playing ? "media-pause" : "media-play"
                 size: Tokens.menuIconSize

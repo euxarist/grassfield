@@ -157,6 +157,7 @@ WidgetBase {
             height: Math.max(glyph.height, word.height)
 
             Icon {
+                followsText: false
                 id: glyph
                 objectName: "weatherGlyph"
                 name: root.now.symbol
@@ -217,6 +218,7 @@ WidgetBase {
                 spacing: Tokens.spacingXs
 
                 Icon {
+                    followsText: false
                     id: arrow
                     anchors.verticalCenter: placeLabel.verticalCenter
                     visible: WeatherSampler.byIp
@@ -279,6 +281,7 @@ WidgetBase {
                     }
 
                     Icon {
+                        followsText: false
                         id: slotGlyph
                         anchors.right: slotTemp.left
                         anchors.rightMargin: Tokens.spacingSm

@@ -20,6 +20,7 @@ Item {
         color: Appearance.withAlpha(Appearance.colors.fill, Appearance.fillOpacity)
 
         Icon {
+            followsText: false
             anchors.centerIn: parent
             name: "apps"
             size: Math.round(root.size * Tokens.storeIconPlaceholderGlyphRatio)

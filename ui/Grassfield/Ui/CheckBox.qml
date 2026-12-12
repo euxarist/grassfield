@@ -66,6 +66,7 @@ T.CheckBox {
         }
 
         Icon {
+            followsText: false
             // Whole device pixels with the parity of the box, so the mark centres on the grid (PixelGrid, ADR-0073).
             readonly property int boxPixels: Math.round(parent.width * root.pixelRatio)
             readonly property int markPixels: Math.round((parent.width - 2 * Tokens.controlCheckMarkInset) * root.pixelRatio)

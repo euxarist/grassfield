@@ -84,10 +84,10 @@ T.AbstractButton {
     readonly property bool hasPicture: root.useAppIcon || root.leadingWidth > Tokens.settingsRowSymbolSize
     // The leading column: the check box, then the symbol or the picture.
     readonly property real leadWidth: (root.check ? checkBox.width : 0) + (root.check && (root.hasSymbol || root.hasPicture) ? Tokens.spacingSm : 0)
-        + (root.hasPicture ? Math.max(root.leadingWidth, root.useAppIcon ? Tokens.settingsRowPictureSize : 0) : root.hasSymbol ? Tokens.settingsRowSymbolSize : 0)
+        + (root.hasPicture ? Math.max(root.leadingWidth, root.useAppIcon ? Tokens.settingsRowPictureSize : 0) : root.hasSymbol ? Appearance.symbolSize(Tokens.settingsRowSymbolSize) : 0)
     readonly property real labelX: Tokens.settingsRowInset + (root.leadWidth > 0 ? root.leadWidth + Tokens.spacingMd : 0)
     // The trailing column: the chevron, the count and the value, then the controls before them.
-    readonly property real trailEnd: root.width - (root.navigation ? Tokens.settingsNavChevronInset + Tokens.settingsNavChevronSize + Tokens.settingsNavValueGap : Tokens.settingsRowInset)
+    readonly property real trailEnd: root.width - (root.navigation ? Tokens.settingsNavChevronInset + Appearance.symbolSize(Tokens.settingsNavChevronSize) + Tokens.settingsNavValueGap : Tokens.settingsRowInset)
     readonly property real badgeWidth: countBadge.visible ? countBadge.width + Tokens.settingsNavValueGap : 0
     readonly property bool hasControls: slot.visibleChildren.length > 0
     readonly property real valueNatural: root.valueText !== "" ? Math.ceil(valueMetrics.advanceWidth) : 0
@@ -107,7 +107,7 @@ T.AbstractButton {
     readonly property real minHeight: root.subtitle !== "" || root.hasPicture ? Tokens.settingsRowHeightTall : Tokens.settingsRowHeight
     readonly property real labelsHeight: Math.max(labels.implicitHeight, root.leadWidth > 0 ? leadHeight : 0)
     readonly property real leadHeight: Math.max(root.check ? checkBox.height : 0, root.leadingWidth > 0 ? leadSlot.childrenRect.height : 0,
-        root.useAppIcon ? Tokens.settingsRowPictureSize : root.hasSymbol ? Tokens.settingsRowSymbolSize : 0)
+        root.useAppIcon ? Tokens.settingsRowPictureSize : root.hasSymbol ? Appearance.symbolSize(Tokens.settingsRowSymbolSize) : 0)
     // The text keeps spacing.sm above and below; a control (a 24 px button, a check box) keeps what a one-line row leaves it, so a
     // row with a push button is a one-line row's height (UI audit 2026-11-05 U19).
     readonly property real controlPad: Math.max(0, Math.min(Tokens.spacingSm, (Tokens.settingsRowHeight - Tokens.controlButtonHeight) / 2))
@@ -207,7 +207,7 @@ T.AbstractButton {
             id: symbolIcon
             objectName: "rowSymbol"
             visible: root.hasSymbol && !root.hasPicture
-            x: root.labelX - Tokens.spacingMd - Tokens.settingsRowSymbolSize + (Tokens.settingsRowSymbolSize - width) / 2
+            x: root.labelX - Tokens.spacingMd - Appearance.symbolSize(Tokens.settingsRowSymbolSize) + (Appearance.symbolSize(Tokens.settingsRowSymbolSize) - width) / 2
             y: Math.round(parent.leadMiddle - height / 2)
             name: root.symbol
             size: Tokens.settingsRowSymbolSize

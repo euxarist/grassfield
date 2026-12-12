@@ -60,6 +60,7 @@ Item {
     }
 
     Icon {
+        followsText: false
         anchors.centerIn: parent
         name: "ellipsis-circle"
         size: Tokens.settingsInfoSize

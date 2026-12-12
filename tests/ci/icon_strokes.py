@@ -19,6 +19,10 @@ stroke-width, stroke-linecap, stroke-linejoin). A shape whose stroke is none is 
 the filled discs). Every stroke width written in a file is the set's weight; every stroked shape has a width, round caps and
 round joins (the SVG defaults, width 1, butt caps and miter joins, fail). A transform other than a translation, a non-scaling
 stroke, a <style> sheet or an element the scanner does not know fails rather than passing unread.
+
+One drawing per symbol (R-4.9.2; UI audit of 2026-12-12, T2): a symbol listed in TURNED is another one turned a quarter or a half
+turn about the grid's centre, point for point, with the same stroke; so the chevron is drawn once (chevron-right.svg), and
+chevron-down.svg, Back (`NavChevron`, the same file turned at run time) and the disclosures are that drawing.
 """
 import re
 import sys
@@ -47,6 +51,11 @@ INITIAL = {"stroke": "none", "stroke-width": None, "stroke-linecap": "butt", "st
 TRANSLATE = re.compile(r"translate\(\s*[-+0-9.eE]+(?:[\s,]+[-+0-9.eE]+)?\s*\)")
 NUMBER = re.compile(r"\s*([-+]?(?:[0-9]+\.?[0-9]*|\.[0-9]+)(?:[eE][-+]?[0-9]+)?)(px)?\s*")
 EPS = 1e-6
+# (symbol, the symbol it is turned from, clockwise degrees), paths under the repository.
+TURNED = (
+    ("branding/icons/symbolic/chevron-down.svg", "branding/icons/symbolic/chevron-right.svg", 90),
+)
+PATH_TOKEN = re.compile(r"[A-Za-z]|[-+]?(?:[0-9]+\.?[0-9]*|\.[0-9]+)(?:[eE][-+]?[0-9]+)?")
 
 
 def local(tag):
@@ -147,6 +156,98 @@ def twin_problems(name, twin, text, twin_dir="branding/icons/symbolic"):
     return out
 
 
+def path_points(d):
+    """The polylines of a path drawn with M, L, H, V and Z (absolute or relative), or None for any other command."""
+    tokens = PATH_TOKEN.findall(d or "")
+    lines, x, y, cmd, i = [], 0.0, 0.0, None, 0
+    while i < len(tokens):
+        t = tokens[i]
+        if t.isalpha():
+            cmd, i = t, i + 1
+            if cmd in "Zz":
+                if lines and lines[-1]:
+                    lines[-1].append(lines[-1][0])
+                continue
+            if cmd not in "MmLlHhVv":
+                return None
+            continue
+        if cmd is None:
+            return None
+        try:
+            if cmd in "MmLl":
+                dx, dy = float(tokens[i]), float(tokens[i + 1])
+                i += 2
+                x, y = (x + dx, y + dy) if cmd.islower() else (dx, dy)
+                if cmd in "Mm":
+                    lines.append([])
+                    cmd = "l" if cmd == "m" else "L"  # coordinates after a moveto are linetos
+            else:
+                v = float(tokens[i])
+                i += 1
+                if cmd in "Hh":
+                    x = x + v if cmd == "h" else v
+                else:
+                    y = y + v if cmd == "v" else v
+        except (IndexError, ValueError):
+            return None
+        if not lines:
+            return None
+        lines[-1].append((x, y))
+    return lines
+
+
+def drawing(text):
+    """(root attributes, polylines of every path) of a symbol, or None when it holds anything but paths of lines."""
+    try:
+        root = ET.fromstring(text)
+    except ET.ParseError:
+        return None
+    lines = []
+    for el in root.iter():
+        tag = local(el.tag)
+        if tag == "svg":
+            continue
+        if tag != "path":
+            return None
+        pts = path_points(el.get("d"))
+        if pts is None:
+            return None
+        lines += pts
+    return dict(root.attrib), lines
+
+
+def turned_problems(name, text, original_name, original, degrees):
+    """`text` is `original` turned `degrees` clockwise about the centre of its viewBox, point for point, same stroke."""
+    a, b = drawing(text), drawing(original)
+    if a is None or b is None:
+        return [f"{name}: a turned twin is drawn with straight paths only (M, L, H, V, Z), so it can be compared"]
+    if a[0] != b[0]:
+        return [f"{name}: not drawn like {original_name} (its svg attributes differ: viewBox or stroke)"]
+    unit = grid_unit(b[0].get("viewBox"))
+    c = (unit or 1.0) * GRID / 2
+    turns = (degrees // 90) % 4
+
+    def turn(p):
+        x, y = p
+        for _ in range(turns):
+            x, y = c - (y - c), c + (x - c)
+        return (x, y)
+
+    def same(p, q):
+        return len(p) == len(q) and all(abs(u[0] - v[0]) < 1e-6 and abs(u[1] - v[1]) < 1e-6 for u, v in zip(p, q))
+
+    want = [[turn(p) for p in line] for line in b[1]]
+    rest = list(a[1])
+    for line in want:
+        match = next((r for r in rest if same(r, line) or same(r, line[::-1])), None)
+        if match is None:
+            return [f"{name}: not {original_name} turned {degrees} degrees (one drawing per symbol, R-4.9.2)"]
+        rest.remove(match)
+    if rest:
+        return [f"{name}: lines that {original_name} turned {degrees} degrees does not have"]
+    return []
+
+
 def selftest():
     ok = ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="1.75" '
           'stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16"/><circle cx="12" cy="12" r="9"/></svg>')
@@ -197,11 +298,29 @@ def selftest():
     assert twin_problems("x.svg", None, bold)
     assert twin_problems("mark.svg", '<svg viewBox="0 0 24 24"><path d="M0 0h4v4z"/></svg>',
                          '<svg viewBox="0 0 24 24"><path d="M0 0h4v4z"/></svg>') == []
+    right = ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="1.75" '
+             'stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 5.5 16 12l-6.5 6.5"/></svg>')
+    down = right.replace("M9.5 5.5 16 12l-6.5 6.5", "M5.5 9.5 12 16l6.5-6.5")
+    turned = [
+        # (svg, degrees, passes)
+        (down, 90, True),
+        (down.replace("M5.5 9.5 12 16l6.5-6.5", "M18.5 9.5 12 16 5.5 9.5"), 90, True),  # the other way round
+        (down.replace("M5.5 9.5 12 16l6.5-6.5", "M5.5 9.5H12V16"), 90, False),
+        (down.replace("M5.5 9.5 12 16l6.5-6.5", "M6 9.5 12 16l6-6.5"), 90, False),  # a narrower chevron
+        (down, 180, False),
+        (right.replace("M9.5 5.5 16 12l-6.5 6.5", "M14.5 5.5 8 12l6.5 6.5"), 180, True),  # Back
+        (down.replace('stroke-width="1.75"', 'stroke-width="2.25"'), 90, False),
+        (down.replace("<path", '<path d="M1 1h1"/><path', 1), 90, False),
+        (down.replace("l6.5-6.5", "q6.5-6.5 1 1"), 90, False),
+    ]
+    for svg, degrees, passes in turned:
+        if (turned_problems("t.svg", svg, "right.svg", right, degrees) == []) != passes:
+            failed.append(f"turned {degrees}: {svg[-60:]}")
     for n in failed:
         print("FAIL: icon_strokes selftest:", n)
     if failed:
         return 1
-    print(f"PASS: icon_strokes selftest ({len(cases)} samples, 5 twin cases)")
+    print(f"PASS: icon_strokes selftest ({len(cases)} samples, 5 twin cases, {len(turned)} turned cases)")
     return 0
 
 
@@ -223,6 +342,13 @@ def main():
             else:
                 found += problems(label, text, WEIGHTS[weight])
         counts.append(f"{len(files)} in {rel} ({weight} {WEIGHTS[weight]:g}{', twins' if twins else ''})")
+    for rel, original, degrees in TURNED:
+        a, b = REPO / rel, REPO / original
+        if not (a.is_file() and b.is_file()):
+            found.append(f"{rel}: listed in TURNED, but it or {original} is missing")
+            continue
+        found += turned_problems(rel, a.read_text(encoding="utf-8"), original, b.read_text(encoding="utf-8"), degrees)
+    counts.append(f"{len(TURNED)} turned twin(s)")
     for p in found:
         print("FAIL:", p)
     if not found:

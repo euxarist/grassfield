@@ -798,6 +798,10 @@ QtObject {
     readonly property int controlToolButtonSize: 28
     // the glyph inside a tool button, px (GF-085): the symbol grid's 24-unit drawings at their optical size 20, a regular stroke of 1.46 px (owner decision Q-49; UI audit of 2026-12-12, T1: it was 18, between two optical sizes) [ref: docs/cahier-des-charges.md § 13. Décisions du propriétaire; docs/design-system.md § 10. Iconography]
     readonly property int controlToolIconSize: 20
+    // the one chevron (chevron-right, turned for down and back), its small size, px: a menu's submenu mark, a row's navigation mark, a disclosure, a pop-up button's mark, a path bar's separator, a header's sort mark; the optical size 16 (owner decision Q-49); the large size is the tool glyph size control.toolIconSize, for a toolbar's Back and Forward (UI audit of 2026-12-12, T2: five chevron sizes, 10, 12, 12.5, 14 and a drawn 8 x 14, became these two) [ref: docs/cahier-des-charges.md § 13. Décisions du propriétaire; docs/design-system.md § 10. Iconography; docs/testing/ui-audit-2026-12-12.md § 10.4 Étape 3 : typographie et symboles]
+    readonly property int controlChevronSize: 16
+    // the largest symbol that follows Text Size with its text, px: the symbol grid's largest optical size (16, 20, 24; owner decision Q-49); a symbol drawn larger is a picture (an alert's symbol, the OSD's, an empty state's) and keeps its size, so it never outgrows the frame it sits in (finish plan J3, symbols and Text Size) [ref: docs/cahier-des-charges.md § 13. Décisions du propriétaire; docs/design-system.md § 10. Iconography; docs/testing/finish-plan-2026-12-12.md § J3. Typographie et symboles]
+    readonly property int controlTextSymbolMax: 24
     // a toolbar glyph is a dark grey, not the full text colour: ss-004-005 back chevron #4C4C4C and gs-010-011 glyphs #393939 to #404040 on white, the text colour #1D1B18 at about 0.85 (so a disabled glyph at 0.38 of it reads about #B6B6B6, the 181 to 190 measured) [ref: docs/audits/refinement-2026-11-02.md § Surface 1: windows and toolbars; docs/specs/ui.md § Controls on QtQuick.Templates]
     readonly property real controlToolGlyphOpacity: opacityO85
     // the small role (docs/design-system.md section 6.1): a check box's 14 px box [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
@@ -912,8 +916,8 @@ QtObject {
     readonly property int panelWidgetTransportButton: densityMinHit
     // a list row of an opened Quick Settings detail (networks, devices), px: a menu row (24) with room for a second line of state; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.12 Quick Settings; docs/specs/controlcenter.md § Layout and motion]
     readonly property int panelCcRowHeight: 34
-    // the chevron that opens a tile's detail, px: below the symbol grid's smallest optical size (16), so it reads as a mark beside the tile's symbol, not a second symbol; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 10. Iconography; docs/specs/controlcenter.md § Layout and motion]
-    readonly property int panelCcChevron: 12
+    // the chevron that opens a tile's detail, px: the one chevron's small size (control.chevronSize) [ref: docs/cahier-des-charges.md § 13. Décisions du propriétaire; docs/design-system.md § 10. Iconography; docs/testing/ui-audit-2026-12-12.md § 10.4 Étape 3 : typographie et symboles]
+    readonly property int panelCcChevron: controlChevronSize
     // the Now Playing artwork in the 2 x 2 tile, px: a small picture, so it takes the control corner (docs/design-system.md section 6.1, Picture) [ref: docs/cahier-des-charges.md; docs/design-system.md § 6.1 Roles: every other corner comes from the scale; docs/specs/controlcenter.md § Layout and motion]
     readonly property int panelCcArtSize: 40
     // rows an opened detail's list shows before it scrolls, so the panel stays inside 1366 x 768 [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.12 Quick Settings; docs/specs/controlcenter.md § Functional requirements]
@@ -963,12 +967,8 @@ QtObject {
     readonly property int toolbarGroupButtonWidth: 32
     // a group's button draws its hover, pressed and selected plate this far inside the group, nested as the window capsule's buttons in theirs (22 in 26): the toolbar's one grammar (docs/design-system.md sections 6.1 nested role and 12.9; the UI audit of 2026-12-09, 8.2) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
     readonly property int toolbarButtonInset: windowCapsulePadding
-    // the back / forward chevron is 16 x 28 px at 2 px/pt, 8 x 14 pt (ss-004-005; 9 x 15 px in gs-010-011); our symbolic chevron was 4.3 x 8.7 pt at 16 [ref: docs/audits/refinement-2026-11-02.md § Surface 1: windows and toolbars; docs/specs/ui.md § Controls on QtQuick.Templates]
-    readonly property int toolbarNavChevronWidth: 8
-    // see navChevronWidth: 14 pt tall [ref: docs/audits/refinement-2026-11-02.md § Surface 1: windows and toolbars; docs/specs/ui.md § Controls on QtQuick.Templates]
-    readonly property int toolbarNavChevronHeight: 14
-    // the back / forward chevron stroke is 3 px at 2 px/pt (ss-004-005 apex row: 4 px of #4C4C4C across a 41 degree line), 1.5 pt, drawn in device pixels at any scale [ref: docs/audits/refinement-2026-11-02.md § Surface 1: windows and toolbars; docs/specs/ui.md § Controls on QtQuick.Templates]
-    readonly property real toolbarNavChevronStroke: 1.5
+    // the back / forward chevron of a toolbar, px: the chevron-right symbol (turned for Back) at the tool glyph size, the one chevron's large size, so it has the weight of every other toolbar glyph [ref: docs/cahier-des-charges.md § 13. Décisions du propriétaire; docs/design-system.md § 10. Iconography; docs/testing/ui-audit-2026-12-12.md § 10.4 Étape 3 : typographie et symboles]
+    readonly property int toolbarNavChevronSize: controlToolIconSize
     // a search field (SearchField: the rimmed capsule of an app window's sidebar and toolbar) as tall as a toolbar group, so a toolbar's groups and field share one line: the toolbar's one grammar (docs/design-system.md section 12.9; the UI audit of 2026-12-09, 8.2: a 28-pt field beside 26-pt groups) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
     readonly property int toolbarSearchHeight: toolbarCapsule
 
@@ -1661,9 +1661,9 @@ QtObject {
     readonly property int settingsNavTileInset: 12
     // the navigation row's label 48 from the group edge [ref: docs/audits/settings-parity-2026-10-26.md § General]
     readonly property int settingsNavLabelInset: 48
-    // the row chevron's ink is 4.5 x 8.5: the chevron-right glyph (ink 15 of its 24 units tall) drawn at 14 [ref: docs/audits/settings-parity-2026-10-26.md § General]
-    readonly property int settingsNavChevronSize: 14
-    // the row chevron's ink right edge 11 from the group edge; the glyph's own margin (4.1 at 14: its ink ends at 17 of 24) taken off [ref: docs/audits/settings-parity-2026-10-26.md § General]
+    // a navigation row's chevron, px: the one chevron's small size (control.chevronSize); its ink is 4.3 x 8.7 [ref: docs/cahier-des-charges.md § 13. Décisions du propriétaire; docs/design-system.md § 10. Iconography; docs/testing/ui-audit-2026-12-12.md § 10.4 Étape 3 : typographie et symboles]
+    readonly property int settingsNavChevronSize: controlChevronSize
+    // the row chevron's box ends this far from the group edge, px; with the box at 16 the glyph's own margin (4.7: its ink ends at 17 of 24) puts the ink 11.7 from the edge [ref: docs/audits/settings-parity-2026-10-26.md § General; docs/testing/ui-audit-2026-12-12.md § 10.4 Étape 3 : typographie et symboles]
     readonly property int settingsNavChevronInset: 7
     // a navigation row's value ends this far before its chevron, px (Privacy and Security's Location Services); on the spacing scale's 4 (spacing.xs, docs/design-system.md section 3), moved from 5: one pixel [ref: docs/cahier-des-charges.md; docs/design-system.md § 3. Space, size and density; docs/specs/settings.md § Group 3: Desktop]
     readonly property int settingsNavValueGap: 4
@@ -2295,8 +2295,8 @@ QtObject {
     readonly property int filesDragThreshold: 6
     // Files: the emblem on a link's icon, px: at most the symbol grid's smallest optical size (16, docs/design-system.md section 10), half the icon on smaller ones [ref: docs/cahier-des-charges.md; docs/design-system.md § 10. Iconography; docs/specs/files.md § Views and selection]
     readonly property int filesEmblemSize: 16
-    // Files: the chevron of a folder row (column view, path bar, list disclosure), px: a mark beside the name, smaller than the symbols; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 10. Iconography; docs/specs/files.md § Views and selection]
-    readonly property int filesChevronSize: 10
+    // Files: the chevron of a folder row (column view, path bar, list header), px: the one chevron's small size (control.chevronSize) [ref: docs/cahier-des-charges.md § 13. Décisions du propriétaire; docs/design-system.md § 10. Iconography; docs/testing/ui-audit-2026-12-12.md § 10.4 Étape 3 : typographie et symboles]
+    readonly property int filesChevronSize: controlChevronSize
     // Files: the insertion line of a drag over the sidebar's Favourites, px: an accent line where the folders will go (docs/design-system.md section 12.19: the drop target's look) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.19 Drop target; docs/specs/files.md § Toolbar, sidebar and chrome]
     readonly property int filesDropBorder: 2
     // Files: the rubber band's fill: the accent at this opacity, the items under it still visible (as desktopIcon.rubberBandOpacity) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.1 Window and titlebar; docs/specs/files.md § Views and selection]
@@ -2429,8 +2429,8 @@ QtObject {
     readonly property int filesListGroupHeight: 28
     // the header above each group of the icon view, its title and Show All, px: a toolbar control's height plus its padding (estimate, to be confirmed by the captures of docs/design-system.md section 16.2) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.9 Sidebars and toolbars; docs/specs/files.md § Views and selection]
     readonly property int filesIconGroupHeight: 32
-    // Files' toolbar, the Group By button: a single-button group as tall as the toolbar capsule (toolbar.capsule) holding the groups glyph and a chevron, px: wider than a plain group button for its chevron (docs/design-system.md section 12.9); kept from the first layout; a half pixel, off the grid at 1x [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.9 Sidebars and toolbars; docs/specs/files.md § Toolbar capsules]
-    readonly property real filesGroupButtonWidth: 46.5
+    // Files' toolbar, the Group By button: a single-button group as tall as the toolbar capsule (toolbar.capsule) holding the groups glyph and a chevron, px: the inset (8), the glyph (18), the gap (4) and the chevron's box (16), with 2 to spare so the chevron's ink ends 5.7 from the right end; a multiple of 4, whole at 1, 1.25 and 2 (ADR-0073) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.9 Sidebars and toolbars; docs/testing/ui-audit-2026-12-12.md § 10.4 Étape 3 : typographie et symboles]
+    readonly property int filesGroupButtonWidth: 48
     // Files' toolbar, the Group By button: the groups glyph sits this far from the capsule's left end, px: on the spacing scale (spacing.sm, docs/design-system.md section 3) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.9 Sidebars and toolbars; docs/specs/files.md § Toolbar capsules]
     readonly property int filesGroupButtonInset: 8
     // Files' view glyphs (a drawing of their own, the Drawing role of docs/design-system.md section 6.1: view glyphs): the groups glyph's width, px; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 6.1 Roles: every other corner comes from the scale; docs/specs/files.md § Toolbar capsules]
@@ -2445,8 +2445,8 @@ QtObject {
     readonly property real filesGroupGlyphGap: 1.5
     // Files' toolbar, the Group By button: the chevron's box starts this far after the glyph, px; on the spacing scale's 4 (spacing.xs, docs/design-system.md section 3), moved from 3: one pixel [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.9 Sidebars and toolbars; docs/specs/files.md § Toolbar capsules]
     readonly property int filesGroupChevronGap: 4
-    // Files' toolbar, the Group By button: the chevron's box, px (Grassfield's chevron-down symbol); kept from the first layout; a half pixel, off the grid at 1x [ref: docs/cahier-des-charges.md; docs/design-system.md § 10. Iconography; docs/specs/files.md § Toolbar capsules]
-    readonly property real filesGroupChevronSize: 12.5
+    // Files' toolbar, the Group By button: the chevron's box, px: the one chevron's small size (control.chevronSize; it was 12.5, a half pixel off the grid at 1x) [ref: docs/cahier-des-charges.md § 13. Décisions du propriétaire; docs/design-system.md § 10. Iconography; docs/testing/ui-audit-2026-12-12.md § 10.4 Étape 3 : typographie et symboles]
+    readonly property int filesGroupChevronSize: controlChevronSize
     // Files' view glyphs (a drawing of their own, the Drawing role of docs/design-system.md section 6.1: view glyphs): the view glyphs' outlines, px; kept from the first layout; a half pixel, off the grid at 1x [ref: docs/cahier-des-charges.md; docs/design-system.md § 6.1 Roles: every other corner comes from the scale; docs/specs/files.md § Toolbar capsules]
     readonly property real filesViewGlyphStroke: 1.5
     // the drawing role (docs/design-system.md section 6.1): the squares of the view switcher's icon glyph [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
@@ -2489,12 +2489,10 @@ QtObject {
     readonly property real filesViewPopupInset: 10.5
     // Files' toolbar, the view switcher as one pop-up button while the search field is open: the chevrons' box starts this far after the glyph, px; on the spacing scale's 4 (spacing.xs, docs/design-system.md section 3), moved from 3.75: under a pixel [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.9 Sidebars and toolbars; docs/specs/files.md § Toolbar capsules]
     readonly property int filesViewPopupChevronGap: 4
-    // Files' toolbar, the view switcher as one pop-up button while the search field is open: each chevron's box, px (Grassfield's chevron-down symbol); kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 10. Iconography; docs/specs/files.md § Toolbar capsules]
-    readonly property int filesViewPopupChevronSize: 12
+    // Files' toolbar, the view switcher as one pop-up button while the search field is open: the up-and-down chevron's box, px (Grassfield's chevron-up-down symbol, one drawing in place of two turned chevrons): the one chevron's small size (control.chevronSize) [ref: docs/cahier-des-charges.md § 13. Décisions du propriétaire; docs/design-system.md § 10. Iconography; docs/testing/ui-audit-2026-12-12.md § 10.4 Étape 3 : typographie et symboles]
+    readonly property int filesViewPopupChevronSize: controlChevronSize
     // the room the folder title keeps before the view switcher folds into its pop-up, px: about ten characters of the title at the title size, so a narrow window keeps a readable name (estimate, to be confirmed at 1366 x 768 in French) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.9 Sidebars and toolbars; docs/specs/files.md § Views and selection]
     readonly property int filesToolbarTitleMinWidth: 120
-    // Files' toolbar, the view switcher as one pop-up button while the search field is open: the up and down chevrons' marks are centred this far above and below the middle, px; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.9 Sidebars and toolbars; docs/specs/files.md § Toolbar capsules]
-    readonly property int filesViewPopupChevronOffset: 3
     // Files' search scope bar: from the toolbar to its hairline, px; on the 4 px grid; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.8 Fields and search; docs/specs/files.md § Search]
     readonly property int filesScopeBarHeight: 32
     // Files' search scope bar: the scope pills (This Computer, the folder) and the Save and + buttons, px; on the 4 px grid; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.8 Fields and search; docs/specs/files.md § Search]
@@ -3746,8 +3744,8 @@ QtObject {
     readonly property int captureToolbarPadding: spacingMd
     // the side padding of the Options button (its label and chevron), a toolbar caption's [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md; docs/specs/system-dialogs.md § Capture toolbar]
     readonly property int captureToolbarTextPadding: spacingSm
-    // the chevron after Options, the size of a pop-up button's chevron, so the button reads as one that opens a menu [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md; docs/specs/system-dialogs.md § Capture toolbar]
-    readonly property int captureToolbarChevronSize: 10
+    // the chevron after Options, px: the one chevron's small size (control.chevronSize), so the button reads as one that opens a menu [ref: docs/cahier-des-charges.md § 13. Décisions du propriétaire; docs/design-system.md § 10. Iconography; docs/testing/ui-audit-2026-12-12.md § 10.4 Étape 3 : typographie et symboles]
+    readonly property int captureToolbarChevronSize: controlChevronSize
     // the gap between Options and its chevron [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md; docs/specs/system-dialogs.md § Capture toolbar]
     readonly property int captureToolbarChevronGap: spacingXs
     // the toolbar floats this far above the Dock's band (or the bottom edge of a display without the Dock), centred, one step of the spacing scale clear of it [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md; docs/specs/system-dialogs.md § Capture toolbar]
@@ -3979,8 +3977,8 @@ QtObject {
     readonly property int activityRowHeight: 20
     // the list header, as Files' list view (files.listHeaderHeight, 28 since UI audit 2026-11-05 U38: the rows start on a whole device pixel at 1.25) [ref: docs/audits/ui-audit-2026-11-05.md; docs/specs/activity.md; docs/decisions/ADR-0038-activity-monitor.md]
     readonly property int activityHeaderHeight: 28
-    // the sort arrow in a header, as Files' list view [ref: docs/specs/activity.md; docs/specs/files.md]
-    readonly property int activityChevronSize: 10
+    // the sort mark of a header and the disclosure of a row, px: the one chevron's small size (control.chevronSize), as Files' list view [ref: docs/cahier-des-charges.md § 13. Décisions du propriétaire; docs/design-system.md § 10. Iconography; docs/testing/ui-audit-2026-12-12.md § 10.4 Étape 3 : typographie et symboles]
+    readonly property int activityChevronSize: controlChevronSize
     // the row's icon, 16 pt (spec AM10) [ref: docs/specs/activity.md; docs/decisions/ADR-0038-activity-monitor.md]
     readonly property int activityIconSize: 16
     // Activity (docs/design-system.md section 13): the Process Name column, px; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.1 Window and titlebar; docs/specs/activity.md § The table]

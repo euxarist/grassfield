@@ -102,6 +102,7 @@ NavItem {
         }
 
         Icon {
+            followsText: false
             anchors.centerIn: parent
             size: Tokens.quicksettingsDiskGlyph
             name: root.iconName

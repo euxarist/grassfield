@@ -140,6 +140,7 @@ Tile {
                 }
 
                 Icon {
+                    followsText: false
                     anchors.centerIn: parent
                     size: Tokens.menuIconSize
                     name: button.modelData.icon

@@ -571,6 +571,7 @@ Item {
                         spacing: Tokens.filesPreviewActionGap
 
                         Icon {
+                            followsText: false
                             anchors.horizontalCenter: parent.horizontalCenter
                             name: action.modelData.icon
                             size: Tokens.filesPreviewActionIcon

@@ -683,6 +683,7 @@ Variants {
                 }
 
                 Icon {
+                    followsText: false
                     anchors.centerIn: parent
                     size: Tokens.searchClipMoreSize
                     name: capsuleButton.more ? "ellipsis-circle" : "clipboard"
@@ -986,6 +987,7 @@ Variants {
                             }
 
                             Icon {
+                                followsText: false
                                 anchors.centerIn: parent
                                 visible: row.info.glyph !== undefined
                                 size: Tokens.searchRowIconSize * Tokens.searchGlyphScale
@@ -1061,6 +1063,7 @@ Variants {
                             }
 
                             Icon {
+                                followsText: false
                                 anchors.centerIn: parent
                                 visible: row.entry !== null && (row.entry.kind === "files" || (row.entry.kind === "image" && row.entry.thumbnail === ""))
                                 size: Tokens.searchRowIconSize * Tokens.searchGlyphScale
@@ -1195,6 +1198,7 @@ Variants {
                                     }
 
                                     Icon {
+                                        followsText: false
                                         anchors.centerIn: parent
                                         size: Tokens.searchClipButtonGlyph
                                         name: clipButton.pin ? (clipButton.pinned ? "pin-fill" : "pin") : "copy"

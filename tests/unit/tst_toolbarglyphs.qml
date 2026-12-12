@@ -3,8 +3,9 @@ import QtTest
 import Grassfield.Ui
 import "../../apps/files/qml" as FilesQml
 
-// Toolbar glyphs (refinement batch 6): 18 pt boxes, a dark grey rather than the full text colour, and Back / Forward as an
-// 8 x 14 pt drawn chevron (ss-004-005, gs-010-011).
+// Toolbar glyphs (refinement batch 6): boxes at the optical size 20 (Q-49), a dark grey rather than the full text colour, and
+// Back / Forward as the one chevron (chevron-right.svg) at the tool glyph size, Back turned half a turn (UI audit of 2026-12-12,
+// T2: a drawn 8 x 14 chevron stood beside the symbol).
 TestCase {
     id: tc
     name: "ToolbarGlyphs"
@@ -42,18 +43,19 @@ TestCase {
             }
         }
 
-        // The Files sidebar's busy eject: a disabled button whose theme icon takes no colour of its own.
+        // The Files sidebar's busy eject: a disabled button whose glyph takes the button's colour (Sidebar.qml).
         ToolButton {
             id: busy
             enabled: false
             accessibleName: "Busy"
 
-            FilesQml.ThemeIcon {
+            Icon {
                 id: busyIcon
                 anchors.centerIn: parent
-                name: "media-eject-symbolic"
+                name: "eject"
                 size: Tokens.filesSidebarEjectSize
-                tint: true
+                followsText: false
+                color: busy.glyphColor
             }
         }
 
@@ -81,26 +83,48 @@ TestCase {
         compare(Tokens.controlToolIconSize, 20);
         compare(Tokens.filesToolbarIconSize, 20);
         compare(Tokens.previewToolbarIconSize, 20);
-        compare(Tokens.toolbarNavChevronWidth, 8);
-        compare(Tokens.toolbarNavChevronHeight, 14);
-        compare(Tokens.toolbarNavChevronStroke, 1.5);
+        // One chevron, two sizes: 16 (menus, rows, disclosures, pop-up buttons) and 20 (a toolbar's Back and Forward).
+        compare(Tokens.controlChevronSize, 16);
+        compare(Tokens.toolbarNavChevronSize, Tokens.controlToolIconSize);
+        for (const s of [Tokens.panelCcChevron, Tokens.settingsNavChevronSize, Tokens.filesChevronSize, Tokens.filesGroupChevronSize,
+                         Tokens.filesViewPopupChevronSize, Tokens.captureToolbarChevronSize, Tokens.activityChevronSize])
+            compare(s, Tokens.controlChevronSize, "every other chevron is the small size");
+        // Group By on the grid: whole at 1, 1.25 and 2 (it was 12.5 and 46.5).
+        for (const r of [1, 1.25, 2]) {
+            verify(PixelGrid.onGrid(Tokens.filesGroupButtonWidth, r), "Group By's width at " + r);
+            verify(PixelGrid.onGrid(Tokens.filesGroupChevronSize, r), "Group By's chevron at " + r);
+        }
         compare(plain.glyphSize, Tokens.controlToolIconSize, "a tool button draws its glyph at the tool size");
     }
 
-    function test_backAndForwardDrawTheChevronNotAnIcon() {
-        const chevron = find(back.contentItem, i => i.forward !== undefined && i.width === Tokens.toolbarNavChevronWidth);
+    function test_backAndForwardDrawTheOneChevron() {
+        const chevron = find(back.contentItem, i => i.forward !== undefined);
         verify(chevron !== null, "a NavChevron in Back");
         verify(chevron.visible && !chevron.forward);
-        compare(chevron.height, Tokens.toolbarNavChevronHeight);
-        const ahead = find(forward.contentItem, i => i.forward !== undefined && i.width === Tokens.toolbarNavChevronWidth);
+        compare(chevron.name, "chevron-right", "the symbol set's chevron, not a drawing of its own");
+        compare(chevron.size, Tokens.toolbarNavChevronSize);
+        compare(chevron.width, Tokens.toolbarNavChevronSize);
+        compare(chevron.height, Tokens.toolbarNavChevronSize);
+        compare(chevron.rotation, 180, "Back is the chevron turned half a turn");
+        verify(!chevron.followsText, "toolbar chrome: the button's box does not follow Text Size");
+        const ahead = find(forward.contentItem, i => i.forward !== undefined);
         verify(ahead !== null && ahead.forward, "Forward points right");
-        const icon = find(back.contentItem, i => i.name !== undefined && i.directory !== undefined);
-        verify(icon !== null && !icon.visible, "no symbolic icon behind it");
+        compare(ahead.rotation, 0);
+        const icon = find(back.contentItem, i => i.name !== undefined && i.directory !== undefined && i.forward === undefined);
+        verify(icon !== null && !icon.visible, "no other symbol behind it");
+    }
+
+    function test_theChevronDoesNotGrowWithTextSize() {
+        const chevron = find(back.contentItem, i => i.forward !== undefined);
+        Appearance.textScale = 1.3;
+        compare(chevron.width, Tokens.toolbarNavChevronSize);
+        compare(plain.contentItem.children[0].width, Tokens.controlToolIconSize, "a tool button's glyph keeps its size");
+        Appearance.textScale = 1;
     }
 
     function test_glyphsAreDarkGreyAndADisabledOneLighter() {
-        const on = find(back.contentItem, i => i.forward !== undefined && i.width === Tokens.toolbarNavChevronWidth);
-        const off = find(forward.contentItem, i => i.forward !== undefined && i.width === Tokens.toolbarNavChevronWidth);
+        const on = find(back.contentItem, i => i.forward !== undefined);
+        const off = find(forward.contentItem, i => i.forward !== undefined);
         compare(on.opacity, 1, "the dimming is in the colour, not an item opacity");
         verify(Qt.colorEqual(Qt.rgba(on.color.r, on.color.g, on.color.b, 1), Appearance.colors.text), "enabled: the text colour");
         fuzzyCompare(on.color.a, Tokens.controlToolGlyphOpacity, 0.01);
@@ -121,7 +145,7 @@ TestCase {
     }
 
     function test_aBusyEjectLooksDisabled() {
-        verify(Qt.colorEqual(busyIcon.color, busy.glyphColor), "no colour of its own: the button's");
+        verify(Qt.colorEqual(busyIcon.color, busy.glyphColor), "the button's colour");
         fuzzyCompare(busyIcon.color.a, Tokens.controlToolGlyphOpacity * Tokens.materialDisabledOpacity, 0.01);
         compare(busyIcon.parent.opacity, 1);
     }

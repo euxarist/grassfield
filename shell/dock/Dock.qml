@@ -2483,6 +2483,7 @@ Scope {
                                             color: Appearance.withAlpha(Appearance.colors.fill, Tokens.materialFillOpacity)
 
                                             Icon {
+                                                followsText: false
                                                 anchors.centerIn: parent
                                                 size: Math.round(win.iconSize * Tokens.dockTrashIconScale)
                                                 name: Trash.empty ? "trash" : "trash-full"
@@ -2518,6 +2519,7 @@ Scope {
                                             color: Appearance.colors.selection
 
                                             Icon {
+                                                followsText: false
                                                 anchors.centerIn: parent
                                                 size: Math.round(win.iconSize * Tokens.dockTrashIconScale)
                                                 name: "apps"
