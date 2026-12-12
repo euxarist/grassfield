@@ -128,7 +128,8 @@ Item {
             }
         }
 
-        Text {
+        // The body: its lines, then an ellipsis and the whole body in the shared tooltip (R-8.5; UI audit of 2026-12-12, T11).
+        ElidedText {
             width: parent.width
             visible: text !== ""
             text: root.body

@@ -333,8 +333,9 @@ Window {
                         text: line.isHeader ? line.modelData.header : ""
                     }
 
-                    // Labels align with the first value line.
-                    Text {
+                    // Labels align with the first value line; a cut label shows its whole text in the tooltip (R-8.5; UI audit
+                    // of 2026-12-12, T11).
+                    ElidedText {
                         id: labelText
                         textFormat: Text.PlainText
                         visible: !line.isHeader
