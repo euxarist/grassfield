@@ -156,7 +156,11 @@ ScrollPage {
                     iconName: "ellipsis-circle"
                     tint: Appearance.windowSecondary
                     accessibleName: qsTr("More for %1").arg(root.app.name || "")
-                    onClicked: more.openMenu()
+                    // A ToolButton does not take the focus from a click: one that holds the keyboard's focus was pressed from the keyboard.
+                    onClicked: {
+                        moreMenu.byKeyboard = more.visualFocus;
+                        more.openMenu();
+                    }
 
                     function openMenu(): void {
                         moreMenu.items = [{id: "uninstall", text: qsTr("Uninstall…"), destructive: true,
