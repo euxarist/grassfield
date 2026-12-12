@@ -115,7 +115,10 @@ folds instead: nothing is left to open). Drawn by `shell/menubar/OngoingCapsule.
 An activity that told no amount until its end makes no moment (done and stopped cannot be told apart, and a wrong word is worse
 than none); a call that ends, a recording, an activity that starts make none; a failure an app wants to say keeps its
 notification. All of it is read from the menu/1 lines ADR-0052 already sends (`MenuBridge.receiveOngoing`,
-`receiveOngoingEnd`, signal `ongoingMoment`): no change to `org.grassfield.Ongoing1`.
+`receiveOngoingEnd`, signal `ongoingMoment`): no change to `org.grassfield.Ongoing1`. The apps' shared client
+(`apps/ongoing.h`) sends an activity's last state before its End when its rate limit had held it back
+(`ongoing::needsLastState`), so a Files copy whose last update was 100 % ends as done, not stopped; an activity whose last state
+tells no amount (the Store's "Finishing…") ends with no moment unless its 1 had reached the bar.
 On **hover** (Q-51.4): resting on an item for `control.tooltipDelay` (500 ms, Q-56) shows its capsule with its time or percent;
 moving on to the next item while one shows switches at once; leaving the item and the capsule folds it (the pointer crosses the
 gap onto the capsule without leaving it: its input region takes the gap above it). With the bar's keyboard ring (Ctrl+F2) on an

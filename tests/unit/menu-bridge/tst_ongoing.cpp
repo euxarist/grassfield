@@ -699,6 +699,13 @@ TEST(OngoingClient, FitsTheHostsLimits) {
     wanted.remove(QStringLiteral("copy-2"));
     EXPECT_EQ(client::shown(order, wanted), (QStringList{QStringLiteral("copy-1"), QStringLiteral("copy-3"), QStringLiteral("copy-4")}));
     EXPECT_TRUE(client::shown(order, {}).isEmpty());
+    // An activity that ends right after a state the rate limit held back sends that state first (ADR-0074: a copy that reached
+    // 100 % is done, not stopped); one whose last state was sent, or that was never shown, does not.
+    grassfield::apps::OngoingActivity last = a;
+    last.progress = 1.0;
+    EXPECT_TRUE(client::needsLastState(true, a, last));
+    EXPECT_FALSE(client::needsLastState(true, last, last));
+    EXPECT_FALSE(client::needsLastState(false, grassfield::apps::OngoingActivity{}, last));
     // Indeterminate, no time: those keys are left out.
     a.progress = -1;
     EXPECT_FALSE(client::state(a).contains(QStringLiteral("progress")));

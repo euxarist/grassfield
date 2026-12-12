@@ -1,7 +1,9 @@
 // Shared by the Grassfield apps and grassfield-ongoing (R5: one copy): publishes ongoing activities to the menu bar through
 // org.grassfield.Ongoing1 (ADR-0052, bridges/menu-bridge/dbus/org.grassfield.Ongoing1.xml). The app says what it wants shown
 // (set, end, or sync with the whole set); this client sends the changes, at most two a second per activity (a progress
-// that moves faster is coalesced: the latest state wins), fits the text to the host's limits, and publishes everything
+// that moves faster is coalesced: the latest state wins, also when the activity ends right after it: its last state is sent
+// before its End, so the menu bar's In Progress capsule tells a copy that reached 100 % as done, ADR-0074), fits the text to the
+// host's limits, and publishes everything
 // again when the host's name comes back (the bridge restarted). A click on one of the activity's buttons arrives as
 // actionInvoked(id, action), from the owner of org.grassfield.Ongoing1 only (QtDBus follows the name's owner).
 // Without the host (another session, a dev run outside the nested shell) the calls fail quietly: one log line per error.
@@ -136,6 +138,14 @@ inline QVariantMap state(const OngoingActivity &a)
     }
     return m;
 }
+
+// Whether an activity that ends must first be published once more: its last wanted state was held back by the rate limit (the
+// host would otherwise see an End after an older state, and the menu bar would take a copy that reached 100 % for one that
+// stopped; ADR-0074). Never for an activity the host was not shown.
+inline bool needsLastState(bool sent, const OngoingActivity &sentState, const OngoingActivity &last)
+{
+    return sent && !(sentState == last);
+}
 } // namespace ongoing
 
 class OngoingPublisher : public QObject
@@ -176,6 +186,7 @@ public:
         if (m_wanted.value(id) == activity && m_wanted.contains(id))
             return;
         m_wanted.insert(id, activity);
+        m_final.remove(id);
         if (!m_order.contains(id))
             m_order << id;
         schedule();
@@ -183,7 +194,9 @@ public:
 
     void end(const QString &id)
     {
-        if (m_wanted.remove(id) > 0) {
+        if (m_wanted.contains(id)) {
+            keepLastState(id);
+            m_wanted.remove(id);
             m_order.removeAll(id);
             schedule();
         }
@@ -194,7 +207,13 @@ public:
     {
         if (wanted == m_wanted)
             return;
+        for (auto it = m_wanted.cbegin(); it != m_wanted.cend(); ++it) {
+            if (!wanted.contains(it.key()))
+                keepLastState(it.key());
+        }
         m_wanted = wanted;
+        for (auto it = m_wanted.cbegin(); it != m_wanted.cend(); ++it)
+            m_final.remove(it.key());
         m_order.erase(std::remove_if(m_order.begin(), m_order.end(), [this](const QString &id) { return !m_wanted.contains(id); }), m_order.end());
         QStringList added;
         for (auto it = m_wanted.cbegin(); it != m_wanted.cend(); ++it) {
@@ -217,6 +236,13 @@ private slots:
     }
 
 private:
+    // An activity leaves: its last state, when the rate limit held it back, is sent before its End (flush).
+    void keepLastState(const QString &id)
+    {
+        if (ongoing::needsLastState(m_sent.contains(id), m_sent.value(id), m_wanted.value(id)))
+            m_final.insert(id, m_wanted.value(id));
+    }
+
     void schedule()
     {
         if (!m_timer.isActive())
@@ -269,6 +295,9 @@ private:
                 ++it;
                 continue;
             }
+            // A D-Bus connection keeps its calls in order: the host sees the last state, then the End.
+            if (m_final.contains(it.key()))
+                call(QStringLiteral("Publish"), {it.key(), ongoing::state(m_final.take(it.key()))});
             call(QStringLiteral("End"), {it.key()}, 1);
             m_last.remove(it.key());
             it = m_sent.erase(it);
@@ -282,6 +311,7 @@ private:
     QHash<QString, OngoingActivity> m_wanted;
     QStringList m_order; // ids in the order they were first wanted (ongoing::shown)
     QHash<QString, OngoingActivity> m_sent;
+    QHash<QString, OngoingActivity> m_final; // the last state of an activity that left before it could be sent
     QHash<QString, qint64> m_last;
     QSet<QString> m_logged;
     QElapsedTimer m_clock;
