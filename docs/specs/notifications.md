@@ -18,7 +18,9 @@ Status: implemented in M2 (see "Implementation notes"); N10 (lock screen) belong
 ## Le Fil and the banners (lot 6: cahier des charges § 6.7, R-4.8.5, R-7.3, R-7.7, R-8.4; docs/design-system.md 4.3, 8, 12.11)
 - **Banners** keep their behaviour: they come in from the right edge at the top right under the menu bar, their top where the
   Feed's column starts (`notification.centerInset` below the bar), `notification.bannerWidth` wide, Mist of the notification
-  class with the notification shadow, `radius.banner`; app icon at the leading edge, bold title, body up to 4 lines, relative
+  class with the notification shadow, `radius.banner`; app icon at the leading edge, bold title, body up to 4 lines (Body's line
+  height, `typography.bodyLineHeight`; a longer body ends in an ellipsis and shows whole in the shared tooltip, `ElidedText`: UI
+  audit of 2026-12-12, T7 and T11), relative
   time ("now", "2m ago") at the trailing edge. They stay 5 s (alerts stay until acted on), hovering pauses the expiry, a drag to
   the right dismisses, a round x shows on hover at the top-left corner, actions as equal-width capsules. Several stack with
   `notification.bannerGap` between them. Entrance (section 8): from the right over `motion.panel` on the panel curve; the exit
