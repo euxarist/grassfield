@@ -105,9 +105,13 @@ Item {
     property real startDim: 0
     property real frozenDim: 0
     property real contentOpacity: root.shown && !root.releasing ? 1 : 0
+    // On the scale and the standard curve (docs/design-system.md section 8; UI audit of 2026-12-12, M11: it faded linearly in a
+    // 200 ms of its own); a fade within motion.reducedMax under Reduce Motion (Appearance.duration).
     Behavior on contentOpacity {
         NumberAnimation {
             duration: Appearance.duration(root.releasing ? Tokens.lockFadeOutMs : Tokens.lockFadeInMs)
+            easing.type: Easing.BezierSpline
+            easing.bezierCurve: Tokens.motionCurveStandard
         }
     }
 
@@ -306,7 +310,7 @@ Item {
         spacing: Tokens.spacingSm
 
         // The user's message (Settings > Lock Screen > Show message when locked): plain text, at most two lines.
-        Text {
+        ElidedText {
             visible: root.lockMessage !== ""
             anchors.horizontalCenter: parent.horizontalCenter
             width: Math.min(implicitWidth, Tokens.lockMessageMaxWidth)
