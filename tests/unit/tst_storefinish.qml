@@ -126,9 +126,16 @@ TestCase {
         compare(comp.status, Component.Ready, comp.errorString());
         const b = createTemporaryObject(comp, testCase, {app: {id: "x", name: "X", installed: false, kind: "repo"}});
         verify(b !== null && !b.canAct);
+        // The shared Button in its Store variant: the whole button dims, once, as every Button (UI audit of 2026-12-12, K3: the
+        // label alone dimmed and the grey kept its strength).
+        const button = find(b, it => it.labelWeight !== undefined);
+        verify(button !== null, "StoreButton is a variant of the shared Button");
+        compare(button.labelWeight, Tokens.typographyTitleWeight, "the label at the title weight");
+        verify(Qt.colorEqual(button.labelColor, Appearance.colors.accentInk), "in the accent ink");
+        fuzzyCompare(button.opacity, Tokens.materialDisabledOpacity, 0.005, "disabled: all dimmed");
         const label = find(b, it => it.textFormat !== undefined && it.text !== undefined && it.text !== "");
         verify(label !== null);
-        fuzzyCompare(Qt.color(label.color).a, Tokens.materialDisabledOpacity, 0.005);
+        fuzzyCompare(Qt.color(label.color).a, 1, 0.005, "the label is not dimmed a second time");
     }
 
     function test_theSharedIndicatorsAndMenuHost() {
@@ -173,11 +180,13 @@ TestCase {
                && lockup.indexOf("PixelGrid.ratio(Window.window, Screen.devicePixelRatio)") > 0,
                "the separator is one point, through the token, snapped to the window's device pixels");
         for (const [path, id] of [["apps/store/qml/CardShelf.qml", "shelfFocus"], ["apps/store/qml/CategoriesPage.qml", "tileFocus"],
-                                  ["apps/store/qml/HeroCarousel.qml", "heroFocus"], ["apps/store/qml/ProductPage.qml", "moreFocus"],
-                                  ["apps/store/qml/StoreButton.qml", "ringFocus"]]) {
+                                  ["apps/store/qml/HeroCarousel.qml", "heroFocus"], ["apps/store/qml/StoreButton.qml", "ringFocus"]]) {
             const text = source(path);
             verify(text.indexOf("id: " + id) > 0 && text.indexOf(id + ".active") > 0, path + ": its ring on keyboard focus only");
         }
         verify(source("apps/settings/qml/MoreButton.qml").indexOf("MenuPopup {") > 0, "Settings' (…) button on the shared host");
+        // The product page's (…) is the shared icon button, a menu button, its ring the keyboard's only (UI audit of 2026-12-12, K3).
+        const product = source("apps/store/qml/ProductPage.qml");
+        verify(product.indexOf("ToolButton {\n                    id: more") > 0 && product.indexOf("menuButton: true") > 0, "the (…) is a ToolButton");
     }
 }
