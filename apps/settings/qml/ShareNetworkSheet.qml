@@ -122,7 +122,7 @@ Sheet {
                 color: Appearance.colors.text
                 font.family: Appearance.fontFamily
                 font.pixelSize: Tokens.typographyBodySize
-                font.weight: Tokens.typographyMenuBoldWeight
+                font.weight: Tokens.typographyTitleWeight
             }
 
             Text {

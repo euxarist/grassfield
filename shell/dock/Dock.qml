@@ -2346,10 +2346,12 @@ Scope {
                                                 textFormat: Text.PlainText
                                                 anchors.centerIn: parent
                                                 text: DockModel.badgeText(tile.badge)
+                                                // Tabular figures: a changing number keeps its width and does not move what stands beside it (UI audit of 2026-12-12, T4).
+                                                font.features: {"tnum": 1}
                                                 color: Appearance.colors.destructiveText
                                                 font.family: Appearance.fontFamily
                                                 font.pixelSize: Tokens.typographyCaptionSize * win.dockMetrics.badgeScale
-                                                font.weight: Tokens.typographyMenuBoldWeight
+                                                font.weight: Tokens.typographyTitleWeight
                                             }
                                         }
 

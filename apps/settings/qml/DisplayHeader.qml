@@ -107,7 +107,7 @@ Item {
                     color: entry.isSelected || !root.several ? Appearance.colors.text : Appearance.windowSecondary
                     font.family: Appearance.fontFamily
                     font.pixelSize: Tokens.typographyBodySize
-                    font.weight: entry.isSelected || !root.several ? Tokens.typographyMenuBoldWeight : Font.Normal
+                    font.weight: entry.isSelected || !root.several ? Tokens.typographyTitleWeight : Tokens.typographyMenuWeight
                 }
 
                 // Which display is the main one, at a glance (the owner's rc6 report: the role could not be found).

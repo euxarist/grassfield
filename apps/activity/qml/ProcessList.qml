@@ -34,7 +34,7 @@ FocusScope {
         id: headerMetrics
         font.family: Appearance.fontFamily
         font.pixelSize: Tokens.typographyCaptionSize
-        font.weight: Tokens.typographyMenuBoldWeight
+        font.weight: Tokens.typographyTitleWeight
     }
     function headerWidth(column: var): real {
         return Math.ceil(headerMetrics.advanceWidth(column.title)) + 2 * Tokens.spacingSm + Tokens.spacingXs + Tokens.activityChevronSize;
@@ -130,7 +130,7 @@ FocusScope {
                     color: column.active ? Appearance.colors.text : Appearance.windowSecondary
                     font.family: Appearance.fontFamily
                     font.pixelSize: Tokens.typographyCaptionSize
-                    font.weight: column.active ? Tokens.typographyMenuBoldWeight : Tokens.typographyMenuWeight
+                    font.weight: column.active ? Tokens.typographyTitleWeight : Tokens.typographyMenuWeight
                 }
 
                 Icon {
@@ -391,7 +391,7 @@ FocusScope {
                             color: cell.isName && row.notResponding && !row.emphasized ? Appearance.colors.danger : row.foreground
                             font.family: Appearance.fontFamily
                             font.pixelSize: Tokens.typographyBodySize
-                            font.weight: row.group ? Tokens.typographyMenuBoldWeight : Tokens.typographyMenuWeight
+                            font.weight: row.group ? Tokens.typographyTitleWeight : Tokens.typographyMenuWeight
                             font.features: cell.modelData.numeric ? {"tnum": 1} : {}
                         }
                     }

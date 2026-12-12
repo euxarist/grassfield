@@ -237,7 +237,8 @@ TestCase {
         compare(header.mapToItem(m, 0, 0).x, label.mapToItem(m, 0, 0).x, "the header starts with the labels");
         compare(header.parent.height, Tokens.menuItemHeight, "a row tall");
         compare(header.font.pixelSize, Tokens.typographyCaptionSize);
-        compare(header.font.weight, Tokens.typographyMenuBoldWeight);
+        // The title weight, 600: 700 is the menu bar's app name only (UI audit of 2026-12-12, T5).
+        compare(header.font.weight, Tokens.typographyTitleWeight);
         verify(Qt.colorEqual(header.color, Appearance.colors.textSecondary));
         compare(header.parent.Accessible.role, Accessible.Heading);
     }

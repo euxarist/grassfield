@@ -156,6 +156,8 @@ Column {
             anchors.verticalCenter: parent.verticalCenter
             horizontalAlignment: Text.AlignRight
             text: qsTr("%1%").arg(Math.round(Settings.transparency * 100))
+            // Tabular figures: a changing number keeps its width and does not move what stands beside it (UI audit of 2026-12-12, T4).
+            font.features: {"tnum": 1}
         }
     }
 

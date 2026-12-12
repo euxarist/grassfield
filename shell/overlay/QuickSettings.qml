@@ -687,6 +687,8 @@ FocusScope {
                     id: batteryPercent
                     anchors.verticalCenter: parent.verticalCenter
                     text: Battery.percentText
+                    // Tabular figures: a changing number keeps its width and does not move what stands beside it (UI audit of 2026-12-12, T4).
+                    font.features: {"tnum": 1}
                     font.weight: Tokens.typographyTitleWeight
                 }
 

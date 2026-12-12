@@ -84,7 +84,7 @@ FocusScope {
             text: modelData.text
             font.family: Appearance.fontFamily
             font.pixelSize: Tokens.settingsCaptionDetailSize
-            font.weight: Tokens.typographyMenuBoldWeight
+            font.weight: Tokens.typographyTitleWeight
             onImplicitWidthChanged: root.measureCaptions()
         }
     }
@@ -183,7 +183,7 @@ FocusScope {
                 color: cell.selected ? Appearance.colors.text : Appearance.windowSecondary
                 font.family: Appearance.fontFamily
                 font.pixelSize: Tokens.settingsCaptionDetailSize
-                font.weight: cell.selected ? Tokens.typographyMenuBoldWeight : Tokens.typographyMenuWeight
+                font.weight: cell.selected ? Tokens.typographyTitleWeight : Tokens.typographyMenuWeight
             }
 
             MouseArea {

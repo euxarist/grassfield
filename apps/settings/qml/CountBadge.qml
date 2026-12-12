@@ -25,6 +25,6 @@ Rectangle {
         color: Appearance.colors.destructiveText
         font.family: Appearance.fontFamily
         font.pixelSize: Tokens.typographyCaptionSize
-        font.weight: Tokens.typographyMenuBoldWeight
+        font.weight: Tokens.typographyTitleWeight
     }
 }

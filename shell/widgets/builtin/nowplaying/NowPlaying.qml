@@ -107,7 +107,7 @@ WidgetBase {
         WidgetLabel {
             width: parent.width
             text: root.hasTrack ? Media.title : qsTr("Not Playing")
-            font.weight: Tokens.typographyMenuBoldWeight
+            font.weight: Tokens.typographyTitleWeight
             font.pixelSize: root.isSmall ? Tokens.typographyBodySize : Tokens.typographyTitleSize
             color: root.hasTrack ? Appearance.colors.text : Appearance.colors.textSecondary
             wrapMode: root.isSmall ? Text.Wrap : Text.NoWrap

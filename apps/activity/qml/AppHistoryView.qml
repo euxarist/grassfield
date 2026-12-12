@@ -138,7 +138,7 @@ Item {
                     color: column.active ? Appearance.colors.text : Appearance.windowSecondary
                     font.family: Appearance.fontFamily
                     font.pixelSize: Tokens.typographyCaptionSize
-                    font.weight: column.active ? Tokens.typographyMenuBoldWeight : Tokens.typographyMenuWeight
+                    font.weight: column.active ? Tokens.typographyTitleWeight : Tokens.typographyMenuWeight
                 }
 
                 Icon {
