@@ -562,25 +562,11 @@ Window {
                 onTriggered: loadingNote.delayed = true
             }
 
-            Column {
-                anchors.centerIn: parent
-                spacing: Tokens.spacingSm
-
-                Spinner {
-                    anchors.horizontalCenter: parent.horizontalCenter
-                    running: loadingNote.visible
-                }
-
-                Text {
-                    anchors.horizontalCenter: parent.horizontalCenter
-                    textFormat: Text.PlainText
-                    text: qsTr("Loading apps…")
-                    color: Appearance.windowSecondary
-                    font.family: Appearance.fontFamily
-                    font.pixelSize: Tokens.storeBodySize
-                    Accessible.role: Accessible.StaticText
-                    Accessible.name: text
-                }
+            // The shared StateMessage, busy (UI audit of 2026-12-12, K8): the Spinner over its one line.
+            StateMessage {
+                anchors.fill: parent
+                busy: loadingNote.visible
+                text: qsTr("Loading apps…")
             }
         }
 
