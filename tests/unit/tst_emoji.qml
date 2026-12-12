@@ -444,7 +444,8 @@ TestCase {
         const panel = read("shell/overlay/EmojiPanel.qml");
         verify(panel.indexOf("focusRing: false") < 0, "the field's focus ring is on (R-8.3)");
         verify(panel.indexOf("Accessible.name: Logic.cellName(cell.modelData, Emoji.keywords[cell.modelData])") >= 0, "a cell is named");
-        verify(/Behavior on opacity \{\s*NumberAnimation \{\s*duration: Appearance\.duration\(Tokens\.motionFast\)/.test(panel), "the hover fades");
+        // At once under the pointer, a fade out in motion.fast when it goes (owner decision Q-46).
+        verify(/Behavior on opacity \{\s*id: cellHoverFade\s*NumberAnimation \{\s*duration: cellHoverFade\.targetValue > 0 \? 0 : Appearance\.duration\(Tokens\.motionFast\)/.test(panel), "the hover fades out");
         verify(/Spinner \{[^}]*Emoji\.state === "loading"/.test(panel), "a Spinner while the list loads");
         verify(panel.indexOf("macOS") < 0, "no macOS justification left");
     }
