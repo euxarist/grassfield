@@ -312,6 +312,15 @@ Hyprland holds one blur size and one pass count for every surface (the `ext-back
 
 **Window edge per appearance (ADR-0039 step 6, C-4; ADR-0024 note 2026-11-03).** Hyprland draws one border colour pair for every window (`general.col.active_border`, `inactive_border`, `border_size` 1: one device pixel at 1.25). macOS 27's contact edge is a dark device pixel in both appearances, so the shell sends the pair of the appearance it shows, the same way as the blur and on the same socket: `Minimized.edgeCall(colour, active, inactive)` (Lua `hl.config({general={col={active_border, inactive_border}}})`, `rgba(rrggbbaa)`) from tokens `window.edge{Dark,Light}` and `window.edge{Active,Inactive}Opacity{Dark,Light}` (dark: black 0.58 / 0.52, the config's own; light: black 0.125 / 0.11; the same darkness per point as macOS 27's half-point line); at start, on a change of appearance (debounced) and after a config reload, which restores the config's dark pair; an error answer stops these pushes until the next change. The dark appearance's light inner rim is not drawn: Hyprland 0.56.2's inner glow has no window rule, skips the rounded corners and lit the client's top row under a third-party titlebar, so the rim is left to the plugin (with its bar; ADR-0024 note 2026-11-03). Verification: `tst_minimized` (the call per appearance, the config's pair is the dark one and it sets no glow, the wiring read from `Compositor.qml`); nested: `tests/compositor/window_edge.sh` (the edge, no rim and the shadow measured on GF-REF captures at 1.25, with and without the plugin).
 
+- **Blur in a fade** (owner decision Q-47; UI audit of 2026-12-12, C3): a Mist surface that fades asks for its blur region only
+  while `Appearance.blurShown(fade)`, i.e. from `material.blurThreshold` (0.5) of its fade, in and out: `PanelMotion.blurred`
+  (a sliding panel keeps it all the way), the menu bar's entrance, the Dock's entrance and its veil, the overlay's alerts and
+  leaving menus, the Switcher, Apps, the OSD and What's New. The switch falls in mid-fade, never on the first frame of a fade
+  in or out. The security prompts follow in their own (R12) change.
+- **Appearance change** (UI audit of 2026-12-12, M1): `Appearance.switching` is true for `motion.fast` after `dark` changes
+  (`settledDark` follows); the controls' colour behaviours are `enabled: !Appearance.switching`, so a change of appearance is
+  one frame. `tests/unit/tst_appearanceswitch.qml`.
+
 ## States: empty, loading, failed, missing service, offline (UI audit 2026-12-09, section 10.6)
 Every surface says its edge states with one component and one set of words (cahier des charges R-4.8.5, R-8.4, R-8.5;
 `docs/design-system.md` sections 12 and 16.1, Words and Layout).
