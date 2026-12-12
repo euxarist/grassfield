@@ -129,8 +129,7 @@
   ]},
   {"id": "lock text on the Mist (date, clock, the user's message, name, error and notice lines; the near plane of the lock's Mist under its two text bands at lock.mistBandAlpha, the far plane between them holds no text, ADR-0068 lot 6 over ADR-0040 step 4a's bands; the idle dim carried under them while they fade in, ADR-0040 step 5)", "fg": "darkColors.text", "backdrop": "lock", "kind": "text", "sites": [
    {"file": "shell/security/lock/LockView.qml", "class": "primary", "count": 5},
-   {"file": "shell/security/lock/LockView.qml", "class": "backdrop", "count": 2},
-   {"file": "shell/security/lock/Lock.qml", "class": "backdrop", "count": 1}
+   {"file": "shell/security/lock/LockView.qml", "class": "backdrop", "count": 2}
   ]},
   {"id": "screen saver date and time over the dimmed wallpaper (ADR-0032: saver.wallpaperDimOpacity is lock.dimOpacity, the scrim the lock had before lot 6; the clock alone is the same text at saver.clockOnlyOpacity on black, far above 4.5:1)", "fg": "darkColors.text", "backdrop": "scrim", "kind": "text", "sites": [
    {"file": "shell/saver/SaverView.qml", "class": "opacity-dynamic", "count": 2}

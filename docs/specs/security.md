@@ -2008,7 +2008,12 @@ goes through the security review (R12), visual ones included.
   digit 0 to 9 sits centred in a cell as wide as the widest digit of the face at that size and axes (`FontMetrics`), and the
   separator keeps its own advance (R-5.3.4): the time never moves sideways as it changes. Palette-free: the view gives
   `colors.text`. Its accessible name is the view's "Time: %1" (the same string and context: its French stays). The date and
-  the name stay Inter (R-5.3.2: Fraunces never in running text). `lock.clockSize` is now read by no
+  the name stay Inter (R-5.3.2: Fraunces never in running text). The date is Inter Display at `lock.dateSize`, the type
+  scale's 26 (`typography.headingSmall`; UI audit of 2026-12-12, T6, settled in the R12 review: it was 22, off the scale),
+  weight 600, following Text Size like the clock; at 1.3 the date and clock stay as wide as a 1366-pixel screen at most and in the top half of a 768-pixel
+  screen (`tst_lockmist.qml`, `test_theDateIsOnTheScaleAndFits`); the screen saver's date refers to it. The initials of an account picture with no photo (`lock.initialsSize` 26) are in
+  Inter Display too (`Appearance.fontFamilyFor`, R-5.3.1; they were the text cut, allowed in `tests/ci/type_roles.py` until
+  the R12 review). `lock.clockSize` is now read by no
   surface but through the screen saver's `saver.clockSize` reference (ADR-0032), and `lock.clockWeight` (the former Inter
   clock's 600, read by nothing) is retired (UI audit of 2026-12-09, wave 7); the SDDM greeter that drew them was dropped
   (owner decision Q-30).
@@ -2331,8 +2336,9 @@ and text fade out over `lock.fadeOutMs` while the session is still locked (it co
 success (never by the view's animation), unlocks; a lock request (any reason, `Lock.lock` → `interruptRelease`), an abort
 or an error during it → `locked`, a lost lock → `locking`, and the PAM success is spent: unlocking needs a new one. No
 input during `releasing` (the field is disabled, `canSubmit` false). The content fades in over `lock.fadeInMs` once a
-surface shows, on the standard curve (`motion.curveStandard`; UI audit of 2026-12-12, M11: it was linear; its 200 ms of
-ADR-0040 stays, off the 220 of the scale, for the security review to settle); the field takes input from the first frame (opacity stops no input). Reduce Motion caps both
+surface shows, on the standard curve (`motion.curveStandard`; UI audit of 2026-12-12, M11: it was linear); both fades refer
+to `motion.normal`, 220 ms (M11, settled by the R12 review: the 200 of ADR-0040 was off the scale; ADR-0040 amendment
+2026-12-12), so the release holds the session locked 220 ms after the PAM success; the field takes input from the first frame (opacity stops no input). Reduce Motion caps both
 (`Appearance.duration`). Unknown states/events never unlock (exhaustive test, and every two-event path from `locking`
 or `locked`).
 
@@ -2461,7 +2467,7 @@ the security rules; see "Lock coverage").
 The marker file of a dead compositor instance stays in `$XDG_RUNTIME_DIR` until logout (a few bytes).
 Lock screen contrast: the lock's error, notice, Caps Lock, typed-dots, return-arrow and focus-ring states are proven by the
 token calculation only (the contrast run's nested capture is at rest: nothing is typed into the nested lock there; the
-selection was only looked at, in one nested capture). The date (22 px, weight 600) is treated as normal text (4.5:1), not
+selection was only looked at, in one nested capture). The date (26 px, weight 600) is treated as normal text (4.5:1), not
 large text.
 `Quickshell.reload(true)` (hard reload, never called by Grassfield) while locked makes Quickshell abort
 (`qFatal`: the old instance still holds the lock): the compositor keeps the session locked and the restarted shell

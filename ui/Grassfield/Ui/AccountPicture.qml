@@ -39,9 +39,11 @@ Item {
             anchors.centerIn: parent
             text: Face.initials(root.shownName)
             color: root.textColor
-            font.family: Appearance.fontFamily
+            // Inter Display at a display size, with its tracking, as the date (R-5.3.1; tests/ci/type_roles.py).
+            font.family: Appearance.fontFamilyFor(Tokens.lockInitialsSize)
             font.pixelSize: Tokens.lockInitialsSize
             font.weight: Tokens.lockNameWeight
+            font.letterSpacing: Appearance.trackingFor(Tokens.lockInitialsSize)
         }
     }
 

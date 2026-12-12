@@ -20,6 +20,9 @@ Text {
     textFormat: Text.PlainText
     width: root.wrapWidth > 0 ? Math.min(root.wrapWidth, Math.max(Tokens.lockFieldWidth, implicitWidth)) : Math.max(Tokens.lockFieldWidth, implicitWidth)
     wrapMode: root.wrapWidth > 0 ? Text.WordWrap : Text.NoWrap
+    // Wrapping, the Caption role's line height (lock.messageSize is Caption; UI audit of 2026-12-12, T7); on one line the font's own.
+    lineHeightMode: root.wrapMode === Text.NoWrap ? Text.ProportionalHeight : Text.FixedHeight
+    lineHeight: root.wrapMode === Text.NoWrap ? 1 : Tokens.typographyCaptionLineHeight
     horizontalAlignment: Text.AlignHCenter
     text: root.message !== "" ? root.message : (root.capsLock ? qsTr("Caps Lock is on") : " ")
     color: root.textColor

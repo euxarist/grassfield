@@ -134,6 +134,8 @@ FocusScope {
             font.pixelSize: Tokens.typographyBodySize
             font.weight: Tokens.typographyTitleWeight
             wrapMode: Text.WordWrap
+            lineHeightMode: Text.FixedHeight
+            lineHeight: Tokens.typographyBodyLineHeight
             Accessible.role: Accessible.StaticText
             Accessible.name: text
         }
@@ -148,6 +150,8 @@ FocusScope {
             font.pixelSize: Tokens.typographyBodySize
             font.weight: Tokens.typographySmallWeight
             wrapMode: Text.WordWrap
+            lineHeightMode: Text.FixedHeight
+            lineHeight: Tokens.typographyBodyLineHeight
             Accessible.role: Accessible.StaticText
             Accessible.name: text
         }
@@ -162,6 +166,8 @@ FocusScope {
             font.family: Appearance.fontFamily
             font.pixelSize: Tokens.typographyCaptionSize
             wrapMode: Text.WordWrap
+            lineHeightMode: Text.FixedHeight
+            lineHeight: Tokens.typographyCaptionLineHeight
             Accessible.role: Accessible.AlertMessage
             Accessible.name: text
         }

@@ -1184,3 +1184,13 @@ Graphics in two columns. The drawing of a computer and its model name as the tit
 decision) are gone; the model name is the Computer line. The window keeps the opaque window background of Settings (spec S10):
 the Mist panel class named by the reopening is not applied to an app window, and `docs/design-system.md` section 16.3 records
 it. Spec: `docs/specs/settings.md` (`--about`).
+
+## Amendment 2026-12-12 the lock's fades on the motion scale
+UI audit of 2026-12-12, M11, settled in the R12 security review of the finish campaign: `lock.fadeInMs` and
+`lock.fadeOutMs` (section 6, 200 and 200) refer to `motion.normal`, 220 (`docs/design-system.md` section 8, One scale: a
+fade is 220), on the standard curve since #74. What changes: the content's fade in lasts 220 ms instead of 200, and the
+release (`releasing`, step 4b) holds the session locked 220 ms after the PAM success instead of 200 before the controller's
+own timer (`LockController.releaseMs`) unlocks; the moving artwork's slow-down follows the same 220 (`lockMotionRest`). The
+greeter's fade in (`GreeterScreen.qml`, `lock.fadeInMs`) moves with it. Nothing else does: the lock is still engaged at once
+(P-5), the field takes input from the first frame, a lock request, an abort or an error during the fade still returns to
+`locked`, and Reduce Motion still caps both at `motion.reducedMax` (100). No deadline of ADR-0065 reads these tokens.

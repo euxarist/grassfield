@@ -128,6 +128,8 @@ FocusScope {
             font.pixelSize: Tokens.typographyBodySize
             font.weight: Tokens.typographyTitleWeight
             wrapMode: Text.Wrap
+            lineHeightMode: Text.FixedHeight
+            lineHeight: Tokens.typographyBodyLineHeight
             Accessible.role: Accessible.Heading
             Accessible.name: text
         }
@@ -191,6 +193,8 @@ FocusScope {
                     font.pixelSize: Tokens.typographyBodySize
                     font.weight: Tokens.typographySmallWeight
                     wrapMode: Text.Wrap
+                    lineHeightMode: Text.FixedHeight
+                    lineHeight: Tokens.typographyBodyLineHeight
                     // Every line of the Store's request (at most 64 names of 128 characters: fewer lines than characters).
                     maximumLineCount: root.model.storeRequest ? text.length : root.messageLines
                     elide: Text.ElideRight
@@ -226,6 +230,8 @@ FocusScope {
             font.pixelSize: Tokens.typographyBodySize
             font.weight: Tokens.typographySmallWeight
             wrapMode: Text.Wrap
+            lineHeightMode: Text.FixedHeight
+            lineHeight: Tokens.typographyBodyLineHeight
             Accessible.role: Accessible.StaticText
             Accessible.name: text
         }
@@ -241,6 +247,8 @@ FocusScope {
             font.pixelSize: Tokens.typographyCaptionSize
             font.weight: Tokens.typographyTitleWeight
             wrapMode: Text.Wrap
+            lineHeightMode: Text.FixedHeight
+            lineHeight: Tokens.typographyCaptionLineHeight
             Accessible.role: Accessible.StaticText
             Accessible.name: text
         }
@@ -255,6 +263,8 @@ FocusScope {
             font.family: Appearance.fontFamily
             font.pixelSize: Tokens.typographyCaptionSize
             wrapMode: Text.Wrap
+            lineHeightMode: Text.FixedHeight
+            lineHeight: Tokens.typographyCaptionLineHeight
         }
 
         // Identity: a label for one, a choice for several (e.g. several admin users).
@@ -407,6 +417,8 @@ FocusScope {
             font.family: Appearance.fontFamily
             font.pixelSize: Tokens.typographyCaptionSize
             wrapMode: Text.Wrap
+            lineHeightMode: Text.FixedHeight
+            lineHeight: Tokens.typographyCaptionLineHeight
             maximumLineCount: root.detailLines
             elide: Text.ElideRight
             Accessible.role: Accessible.AlertMessage

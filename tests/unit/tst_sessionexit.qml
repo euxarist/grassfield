@@ -49,7 +49,11 @@ TestCase {
         verify(/^    color: Tokens\.sessionGround$/m.test(greeter), "the login screen's windows");
         verify(/GrassfieldArtwork \{\s*anchors\.fill: parent\s*\}/.test(greeter), "the login screen draws the default artwork");
         compare(Artwork.palette(Tokens, "grassfield", Artwork.DEFAULT_VARIANT).ground, ground, "whose ground is the session's");
-        verify(/return root\.stills \? root\.stills\.ground : Tokens\.sessionGround;/.test(source("shell/security/lock/Lock.qml")), "the lock's fallback");
+        const lock = source("shell/security/lock/Lock.qml");
+        verify(/return root\.stills \? root\.stills\.ground : Tokens\.sessionGround;/.test(lock), "the lock's fallback");
+        // A lock surface whose screen is not known yet shows that ground too, never black (finish plan J6).
+        verify(/WlSessionLockSurface \{\s*id: surface\s*(\/\/[^\n]*\s*)*color: root\.groundOf\(""\)$/m.test(lock), "the lock surface before its screen is known");
+        verify(!/WlSessionLockSurface \{[^}]*colorDark\.shadow/.test(lock), "no shadow colour on the lock surface");
         verify(/: Tokens\.sessionGround$/m.test(source("shell/security/lock/LockWallpaper.qml")), "the lock's backdrop fallback");
     }
 
