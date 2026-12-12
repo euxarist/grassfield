@@ -511,8 +511,8 @@ QtObject {
     readonly property int dockRevealZone: 2
     // an icon keeps its hovered state (its veil, its name) this long after the pointer leaves it, ms, so moving between icons does not flicker; a hold, not a motion (the veil itself fades on motion.fast, docs/design-system.md section 8) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.4 Dock; docs/specs/dock.md § Functional requirements]
     readonly property int dockHoverHold: 80
-    // the dwell on an icon before its name and window count appear, ms (R-4.2.1: on hover an icon shows its name and the number of its windows); a delay before a fade, not a motion of the scale [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.4 Dock; docs/specs/dock.md § Functional requirements]
-    readonly property int dockTooltipDelay: 250
+    // owner decision Q-56: one tooltip delay everywhere, the Dock's names included (it was 250); the dwell on an icon before its name and window count appear (R-4.2.1), the next name within dock.tooltipWarm still at once; a delay before a fade, not a motion of the scale [ref: docs/cahier-des-charges.md § 13. Décisions du propriétaire; docs/design-system.md § 8. Motion; docs/specs/dock.md § Functional requirements]
+    readonly property int dockTooltipDelay: controlTooltipDelay
     // after a name was shown, the next icon's name appears at once within this time, ms, so a sweep along the Dock reads every name without waiting again (R-4.2.1) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.4 Dock; docs/specs/dock.md § Functional requirements]
     readonly property int dockTooltipWarm: 400
     // auto-hide waits this long with nothing holding the Dock before it slides away, ms (auto-hide kept, R-4.2.7); the slide itself is motion.normal, a fade in place under Reduce Motion (docs/design-system.md section 8); it replaced the first Dock's single 450 ms hide delay [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.4 Dock; docs/specs/dock.md § Functional requirements]

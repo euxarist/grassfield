@@ -2,7 +2,7 @@
 """Gate P3: frame pacing of one shell surface, from presentation timestamps (the gate) or the shell's render time (a proxy).
 
   frame_pacing.py --presented RECORD --surface NAME [--marks FILE] [--session real|nested] [--refresh-hz HZ]
-                  [--tolerance 1.2] [--min-share 95] [--min-frames 100]
+                  [--tolerance 1.2] [--min-share 95] [--signature-share 99] [--min-frames 100]
   frame_pacing.py --surface NAME LOG [--threshold-ms 16.7] [--min-share 95] [--min-frames 100]      (the proxy)
   frame_pacing.py --selftest
 
@@ -20,8 +20,12 @@ Windows: --marks FILE holds "<label> <realtime_ns> <window_ms>" lines (the momen
 long it is judged); the record's `# offset_ns` (CLOCK_REALTIME minus the presentation clock) places them; an interval counts
 when both of its frames are in the window. Without --marks every interval of the record counts.
 Printed: per label and for all, the intervals, the share on time, p50/p95/p99 interval, the worst stall (ms and periods), the
-missed-frame count, the discarded updates. Verdict (all windows together): fewer than --min-frames intervals INCONCLUSIVE
-(exit 2); on the owner's real session (--session real) PASS at >= --min-share % (exit 0), FAIL below (exit 1); in the nested
+missed-frame count, the discarded updates. Signature gestures (owner decision Q-57, gate row P3s): the Overview, a desktop
+switch, Sprout and a window resize (SIGNATURE: a surface whose first word, or a mark whose label before any ":", is one of
+them) are judged against --signature-share (99 %), everything else against --min-share (95 %); a record that holds both is
+judged per class and passes only when each class does. Verdict (all windows together): fewer than --min-frames intervals
+INCONCLUSIVE (exit 2); on the owner's real session (--session real) PASS at or above the class's share (exit 0), FAIL below
+(exit 1); in the nested
 session (the default) the output is paced by the nested compositor's own timer: "NESTED, NOT VERIFIED" (exit 2) or
 "NESTED FAIL (indicative)" (exit 1). Only --session real can PASS.
 
@@ -39,6 +43,15 @@ import sys
 
 FRAME = re.compile(r"frame rendered in (\d+)\s*ms")
 STANDARD_HZ = (60, 75, 90, 100, 120, 144, 165, 175, 240, 360)
+# The signature gestures of owner decision Q-57 (cahier des charges section 13; docs/testing/gates.md, row P3s): judged at
+# --signature-share, every other surface at --min-share (P3).
+SIGNATURE = ("overview", "desktop-switch", "sprout", "resize")
+
+
+def is_signature(name):
+    """A surface ("overview (n=2)") or a mark label ("sprout", "resize:files") names a signature gesture."""
+    words = (name or "").split()
+    return bool(words) and words[0].split(":")[0].lower() in SIGNATURE
 
 
 # --- the proxy: the shell's render-thread time --------------------------------------------------------------------------------
@@ -210,7 +223,8 @@ def describe(s, tolerance, period):
             + (f"; {s['probe_late']} late frame{'s' if s['probe_late'] != 1 else ''} of the probe's own left out" if s["probe_late"] else ""))
 
 
-def judge_presented(rec, marks=None, session="nested", refresh_hz=None, tolerance=1.2, min_share=95.0, min_frames=100):
+def judge_presented(rec, marks=None, session="nested", refresh_hz=None, tolerance=1.2, min_share=95.0, min_frames=100,
+                    surface=None, signature_share=99.0):
     """-> (exit code, summary dict or None, [lines])"""
     lines = []
     if not rec.frames:
@@ -247,7 +261,25 @@ def judge_presented(rec, marks=None, session="nested", refresh_hz=None, toleranc
         base, limit = probe_lag_limit(rec, period)
         return 2, s, lines + [f"INCONCLUSIVE: the probe itself was late on {s['probe_late']} of {s['count'] + s['probe_late']} frames "
                               f"(it handled the frame callback more than {limit - base:.1f} ms after the usual {base} ms: a loaded CPU); {stats}"]
-    meets = s["share"] >= min_share
+    # Each class against its own share (Q-57): a signature gesture at signature_share, the rest at min_share.
+    whole = is_signature(surface)
+    classes = {}
+    for i in ivals:
+        classes.setdefault("signature" if whole or is_signature(i[0]) else "other", []).append(i)
+    share_of = {"signature": signature_share, "other": min_share}
+    if len(classes) == 1:
+        cls = next(iter(classes))
+        need = f"(needs >= {share_of[cls]:g} %{' (signature gesture, Q-57)' if cls == 'signature' else ''} and {min_frames} frames)"
+        meets = s["share"] >= share_of[cls]
+    else:
+        meets = True
+        for cls, title in (("signature", "signature gestures"), ("other", "the rest")):
+            c = summary(classes[cls], period, tolerance)
+            ok = c is not None and c["share"] >= share_of[cls]
+            meets = meets and ok
+            lines.append(f"  {title} (needs >= {share_of[cls]:g} %): " + (describe(c, tolerance, period) if c else "no frame")
+                         + ("" if ok else " -- below"))
+        need = f"(needs >= {signature_share:g} % on the signature gestures, >= {min_share:g} % on the rest, and {min_frames} frames)"
     if session == "real":
         return (0, s, lines + [f"PASS: {stats} {need}"]) if meets else (1, s, lines + [f"FAIL: {stats} {need}"])
     if meets:
@@ -356,6 +388,26 @@ def selftest():
     expect("a constant 10 ms lag is the compositor's convention", judge_presented(weston, session="real")[1]["probe_late"], 0)
     expect("marks without an offset: INCONCLUSIVE",
            judge_presented(parse_record(synth(p, [1] * 150, header=False)), at_stall, session="real")[0], 2)
+    # Signature gestures (Q-57): 98 % on time passes P3 (95 %) and fails P3s (99 %); a record holding both classes passes only
+    # when each passes at its own share.
+    p = int(1e9 / 60)
+    ninety_eight = parse_record(synth(p, [1] * 196 + [2] * 4))
+    expect("98 %: a plain surface passes at 95 %", judge_presented(ninety_eight, session="real", surface="apps (n=2)")[0], 0)
+    code, s, lines = judge_presented(ninety_eight, session="real", surface="overview (n=2)")
+    expect("98 %: the Overview fails at 99 %", (code, "needs >= 99 % (signature gesture, Q-57)" in lines[-1]), (1, True))
+    expect("99.5 %: the Overview passes", judge_presented(parse_record(synth(p, [1] * 199 + [2])), session="real", surface="overview")[0], 0)
+    expect("signature names", [is_signature(n) for n in ("overview (n=2)", "sprout", "resize:files", "desktop-switch", "apps", "", None)],
+           [True, True, True, True, False, False, False])
+    rec = parse_record(synth(p, [1] * 60 + [2] + [1] * 140))
+    base = 1_000_000_000 + 5_000_000_000
+    mixed = read_marks(f"apps {base} {int(100.5 * p / 1e6)}\nsprout {base + 101 * p} {int(99.5 * p / 1e6)}\n")
+    code, s, lines = judge_presented(rec, mixed, session="real", min_frames=10)
+    expect("mixed: the rest at 99 % passes 95, Sprout clean passes 99: PASS", code, 0)
+    expect("mixed: one line per class", sum(1 for line in lines if line.startswith("  signature gestures") or line.startswith("  the rest")), 2)
+    late_sprout = read_marks(f"sprout {base} {int(100.5 * p / 1e6)}\napps {base + 101 * p} {int(99.5 * p / 1e6)}\n")
+    code, s, lines = judge_presented(rec, late_sprout, session="real", min_frames=10)
+    expect("mixed: the stall inside Sprout's window fails 99 %", (code, any(" -- below" in line for line in lines)), (1, True))
+    expect("mixed, nested: an indicative fail", judge_presented(rec, late_sprout, min_frames=10)[0], 1)
     if fails:
         print("\n".join("FAIL: " + f for f in fails))
         return 1
@@ -373,7 +425,9 @@ def main(argv):
     ap.add_argument("--refresh-hz", type=float)
     ap.add_argument("--tolerance", type=float, default=1.2, help="on time: an interval of at most this many refresh periods")
     ap.add_argument("--threshold-ms", type=float, default=16.7, help="proxy mode: a render time below this is within the budget")
-    ap.add_argument("--min-share", type=float, default=95.0)
+    ap.add_argument("--min-share", type=float, default=95.0, help="P3: the share on time a surface needs, %%")
+    ap.add_argument("--signature-share", type=float, default=99.0,
+                    help="P3s (owner decision Q-57): the share a signature gesture needs (Overview, desktop switch, Sprout, resize), %%")
     ap.add_argument("--min-frames", type=int, default=100)
     ap.add_argument("--selftest", action="store_true")
     args = ap.parse_args(argv)
@@ -394,7 +448,7 @@ def main(argv):
         return 2
     if args.presented:
         code, _s, lines = judge_presented(parse_record(text), marks, args.session, args.refresh_hz, args.tolerance, args.min_share,
-                                          args.min_frames)
+                                          args.min_frames, args.surface, args.signature_share)
         for line in lines[:-1]:
             print(f"P3 {args.surface}: {line}" if not line.startswith("  ") else f"P3 {args.surface}:{line}")
         print(f"P3 {args.surface} [{args.session}, wp_presentation]: {lines[-1]}")
