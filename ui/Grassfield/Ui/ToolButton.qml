@@ -22,6 +22,8 @@ T.ToolButton {
     property string accessibleName: ""
     // One choice of a group of sibling buttons.
     property bool radio: false
+    // The button opens a menu ("…", More): announced as a menu button (role ButtonMenu).
+    property bool menuButton: false
     // Fully rounded shape (a capsule group) instead of the control radius.
     property bool capsule: false
     // How far inside the button its hover, pressed and checked plate is drawn: a button of a toolbar group (ToolbarGroup)
@@ -79,7 +81,7 @@ T.ToolButton {
     // pressed with the pointer (Space after a click still goes to the view), and every control is reachable by keyboard,
     // toolbars included (docs/design-system.md section 16; UI audit T6). The ring shows on keyboard focus only.
     focusPolicy: Qt.TabFocus
-    Accessible.role: root.checkable ? (root.radio ? Accessible.RadioButton : Accessible.CheckBox) : Accessible.Button
+    Accessible.role: root.checkable ? (root.radio ? Accessible.RadioButton : Accessible.CheckBox) : (root.menuButton ? Accessible.ButtonMenu : Accessible.Button)
     Accessible.name: root.accessibleName !== "" ? root.accessibleName : root.text
     // An assistive technology's press (AT-SPI) acts only like the pointer and the keys would: never hidden or disabled (R12).
     Accessible.onPressAction: root.activate()
