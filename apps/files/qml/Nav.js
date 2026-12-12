@@ -145,10 +145,7 @@ function pushHistory(entries, index, url) {
     return {entries: next, index: next.length - 1};
 }
 
-// Type-to-select buffer: keystrokes within `resetMs` extend the prefix, a pause starts over.
-function typeahead(buffer, text, elapsedMs, resetMs) {
-    return elapsedMs > resetMs ? text : buffer + text;
-}
+// Type-to-select buffer: Grassfield.Ui's TypeAhead.extend, the one helper of the menus, the lists and Files.
 
 // Clicking a list header: the active column flips direction, another column takes its default.
 function sortClick(currentKey, currentDescending, clickedKey, clickedDefaultDescending) {

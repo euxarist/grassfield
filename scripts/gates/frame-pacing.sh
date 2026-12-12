@@ -26,7 +26,8 @@
 # output's own refresh rate (60, 120, 144, 240 Hz ...) and prints the share on time, p50/p95/p99, the worst stall and the
 # missed frames. Windows: from the request to the request + 250 ms (the qs ipc process and the shell's reaction) + the
 # animation's token duration (ui/tokens/tokens.json: Overview motion.slow, Apps motion.normal) + 100 ms of settle; the Dock:
-# its whole sweep + motion.fast.
+# its whole sweep + motion.fast. The Overview is a signature gesture (owner decision Q-57, gate row P3s): the judge holds it to
+# 99 % on time, the Dock and Apps to P3's 95 %.
 # The power profile in force is printed (powerprofilesctl get); the gate asks for Balanced, the script does not change it.
 # Output: .dev/gates/frame-pacing/<surface>.<timestamp>.{presented,presented.err,marks} (or .log for the proxy).
 # Exit: 0 PASS (--real only), 1 any FAIL (indicative in nested and proxy modes), 2 otherwise (not verified, too few frames,

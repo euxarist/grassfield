@@ -771,14 +771,21 @@ SettingsPage {
                 Accessible.role: Accessible.Graphic
                 Accessible.name: root.currentDisplay !== null ? qsTr("Current wallpaper of %1: %2").arg(root.currentDisplay.label).arg(root.headline) : qsTr("Current wallpaper: %1").arg(root.headline)
 
-                // Dropping a file, a folder or a video on the preview sets it (ADR-0016 section 8).
+                // Dropping a file, a folder or a video on the preview sets it (ADR-0016 section 8); while a file is over it the
+                // preview wears the one drop ring (DropRing, docs/design-system.md section 12.19).
                 DropArea {
+                    id: previewDrop
                     anchors.fill: parent
                     keys: ["text/uri-list"]
                     onDropped: drop => {
                         if (drop.urls.length > 0)
                             root.dropped(root.urlToPath(drop.urls[0]));
                     }
+                }
+
+                DropRing {
+                    active: previewDrop.containsDrag
+                    shapeRadius: Tokens.settingsWallpaperPreviewRadius
                 }
 
                 Item {

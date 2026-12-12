@@ -156,6 +156,14 @@ TestCase {
         fuzzyCompare(Appearance.separatorOpacity, Tokens.materialSeparatorOpacity, 1e-9);
     }
 
+    // Owner decision Q-56: one tooltip delay, 500 ms, the Dock's names included (dock.tooltipDelay refers to it); the warm window
+    // that shows the next name at once stays, shorter than the delay it skips.
+    function test_oneTooltipDelay() {
+        compare(Tokens.controlTooltipDelay, 500);
+        compare(Tokens.dockTooltipDelay, Tokens.controlTooltipDelay);
+        verify(Tokens.dockTooltipWarm > 0);
+    }
+
     Component {
         id: toolButtonComponent
         ToolButton {

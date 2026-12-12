@@ -610,9 +610,20 @@ Window {
             onActiveFocusChanged: if (!activeFocus)
                 keyboardRing = false
 
+            // Type to select (TypeAhead): the first letters of a pane's name select it, as the arrows do.
+            property var typeState: null
+
             Keys.onPressed: event => {
                 keyboardRing = true;
-                if (event.key === Qt.Key_Up) {
+                const chord = (event.modifiers & (Qt.ControlModifier | Qt.AltModifier | Qt.MetaModifier)) !== 0;
+                const current = root.filtered.findIndex(e => e.id === root.selectedId || e.id === root.parentOf(root.selectedId));
+                const typed = TypeAhead.key(typeState, event.text, chord, root.filtered.map(e => e.title), current, Date.now(), Tokens.controlTypeAheadResetMs);
+                typeState = typed;
+                if (typed.taken) {
+                    if (typed.index >= 0)
+                        root.select(root.filtered[typed.index].id);
+                    event.accepted = true;
+                } else if (event.key === Qt.Key_Up) {
                     root.stepSection(-1);
                     event.accepted = true;
                 } else if (event.key === Qt.Key_Down) {

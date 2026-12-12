@@ -525,8 +525,8 @@ QtObject {
     readonly property int dockRevealZone: 2
     // an icon keeps its hovered state (its veil, its name) this long after the pointer leaves it, ms, so moving between icons does not flicker; a hold, not a motion (the veil itself fades on motion.fast, docs/design-system.md section 8) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.4 Dock; docs/specs/dock.md § Functional requirements]
     readonly property int dockHoverHold: 80
-    // the dwell on an icon before its name and window count appear, ms (R-4.2.1: on hover an icon shows its name and the number of its windows); a delay before a fade, not a motion of the scale [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.4 Dock; docs/specs/dock.md § Functional requirements]
-    readonly property int dockTooltipDelay: 250
+    // owner decision Q-56: one tooltip delay everywhere, the Dock's names included (it was 250); the dwell on an icon before its name and window count appear (R-4.2.1), the next name within dock.tooltipWarm still at once; a delay before a fade, not a motion of the scale [ref: docs/cahier-des-charges.md § 13. Décisions du propriétaire; docs/design-system.md § 8. Motion; docs/specs/dock.md § Functional requirements]
+    readonly property int dockTooltipDelay: controlTooltipDelay
     // after a name was shown, the next icon's name appears at once within this time, ms, so a sweep along the Dock reads every name without waiting again (R-4.2.1) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.4 Dock; docs/specs/dock.md § Functional requirements]
     readonly property int dockTooltipWarm: 400
     // auto-hide waits this long with nothing holding the Dock before it slides away, ms (auto-hide kept, R-4.2.7); the slide itself is motion.normal, a fade in place under Reduce Motion (docs/design-system.md section 8); it replaced the first Dock's single 450 ms hide delay [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.4 Dock; docs/specs/dock.md § Functional requirements]
@@ -703,6 +703,8 @@ QtObject {
     readonly property int menuShortcutGap: 24
     // a submenu overlaps its parent menu by this much, px, so the pointer crosses no gap on its way into it; on the 4 px grid [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.6 Menus and context menus; docs/specs/ui.md § Controls on QtQuick.Templates]
     readonly property int menuSubmenuOverlap: 4
+    // a submenu stays open this long for a pointer that crosses another row of its menu on its way toward it and stops there, ms: the pointer's path inside the triangle from where it was to the submenu's near edge keeps the submenu (the finish plan of 2026-12-12, J5, submenu aim); long enough for the diagonal across a row at an unhurried pace, short enough that resting on a row opens its own submenu without a felt wait; a delay, not a motion [ref: docs/cahier-des-charges.md; docs/design-system.md § 8. Motion; docs/design-system.md § 12.6 Menus and context menus]
+    readonly property int menuSubmenuAimMs: 300
     // a colour swatch of a swatch row (Files' tags in a menu), px: the symbol grid's smallest optical size (16, docs/design-system.md section 10) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.6 Menus and context menus; docs/specs/ui.md § Controls on QtQuick.Templates]
     readonly property int menuSwatchSize: 16
     // the gap between two swatches, px: on the spacing scale (spacing.sm, docs/design-system.md section 3) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.6 Menus and context menus; docs/specs/ui.md § Controls on QtQuick.Templates]
@@ -746,6 +748,8 @@ QtObject {
     readonly property real controlFocusRingMinContrast: 3.5
     // the dwell on a control before its tooltip shows, ms: long enough that a pointer crossing a toolbar shows none; a delay before a fade, not a motion of the scale (docs/design-system.md section 8) [ref: docs/cahier-des-charges.md; docs/design-system.md § 8. Motion; docs/specs/ui.md § Controls on QtQuick.Templates]
     readonly property int controlTooltipDelay: 500
+    // type to select: keystrokes closer than this build one prefix, a pause this long starts a new one, ms; one delay for the menus, the lists and Files (keyboard access, R-8.3; the finish plan of 2026-12-12, J5) [ref: docs/cahier-des-charges.md; docs/design-system.md § 8. Motion; docs/design-system.md § 11. Accessibility; docs/specs/ui.md § Controls on QtQuick.Templates]
+    readonly property int controlTypeAheadResetMs: 1000
     // a push button's smallest width, px, so a short label (OK) still makes a button the pointer finds (docs/design-system.md section 12.7: height 24); kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.7 Buttons and controls; docs/specs/ui.md § Controls on QtQuick.Templates]
     readonly property int controlButtonMinWidth: 64
     // a slider's width when its layout gives none, px; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.7 Buttons and controls; docs/specs/ui.md § Controls on QtQuick.Templates]
@@ -2305,8 +2309,8 @@ QtObject {
     readonly property int filesCustomizeHexWidth: 140
     // Files' Customize Folder window: the per-user storage note stays this long before the window closes, ms: long enough to read one sentence [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.1 Window and titlebar; docs/specs/files.md § Folder colours and Customize Folder]
     readonly property int filesCustomizeNoteMs: 1800
-    // Files: type to select: a pause this long starts a new search, ms (keyboard access, R-8.3) [ref: docs/cahier-des-charges.md; docs/design-system.md § 11. Accessibility; docs/specs/files.md § Views and selection]
-    readonly property int filesTypeaheadResetMs: 1000
+    // Files: type to select: a pause this long starts a new search, ms; the one type-ahead delay of the menus and lists (keyboard access, R-8.3) [ref: docs/cahier-des-charges.md; docs/design-system.md § 11. Accessibility; docs/specs/files.md § Views and selection]
+    readonly property int filesTypeaheadResetMs: controlTypeAheadResetMs
     // Files: an error banner in the window the person last worked in stays this long, ms: long enough to read a sentence (a failure that needs an answer is an alert instead, docs/design-system.md section 12.20) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.20 States; docs/specs/files.md § File operations]
     readonly property int filesBannerTimeout: 6000
     // Files: a transient notice in the window stays this long, ms [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.20 States; docs/specs/files.md § File operations]
@@ -2891,6 +2895,14 @@ QtObject {
     readonly property real iconModeClearPlateWallpaperLuma: 0.05
     // ms between two shape reads of the prewarm (IconShapePrewarm), one icon file at a time in the idle moments after the list of apps is known, so the Apps panel does not read about a hundred files while it opens (PERF-01, UX-13; gate P5) [ref: docs/cahier-des-charges.md; docs/design-system.md § 10. Iconography; docs/specs/ui.md § Icon shader]
     readonly property int iconModePrewarmGapMs: 40
+    // after the session is usable (gate P5's marker: the menu bar and the Dock of every output drew a frame), the wait before the first icon is decoded ahead (IconDecodePrewarm), so the decodes start after the entrance has played and never count toward P5's 2 s, ms (UI audit of 2026-12-12, M8) [ref: docs/cahier-des-charges.md; docs/design-system.md § 10. Iconography; docs/specs/ui.md § Icon shader; docs/testing/gates.md P5]
+    readonly property int iconModeDecodeDelayMs: 1000
+    // app icons the Apps panel shows first that are decoded ahead at its size: the first screen of its grid at 1366 x 768, launcher.columns 7 x 6 rows, in the panel's alphabetical order (UI audit of 2026-12-12, M8); bounds the memory held (gate P2) [ref: docs/cahier-des-charges.md; docs/design-system.md § 10. Iconography; docs/specs/ui.md § Icon shader; docs/testing/gates.md P2]
+    readonly property int iconModeDecodeApps: 42
+    // app icons decoded ahead at the Switcher's size: the apps with a window, the Switcher's own list, at most this many (UI audit of 2026-12-12, M8); bounds the memory held (gate P2) [ref: docs/cahier-des-charges.md; docs/design-system.md § 10. Iconography; docs/specs/switcher.md; docs/testing/gates.md P2]
+    readonly property int iconModeDecodeSwitcher: 12
+    // app icons decoded ahead at Search's row size: the most recently opened apps, which a query most often brings up first, at most this many (UI audit of 2026-12-12, M8); bounds the memory held (gate P2) [ref: docs/cahier-des-charges.md; docs/design-system.md § 10. Iconography; docs/specs/search.md; docs/testing/gates.md P2]
+    readonly property int iconModeDecodeSearch: 8
     // ADR-0014 own-tile rule, Tinted in the light appearance: the plate under a tile icon (seen only in the antialiased fringe of the tile's edge) is the tint at this fraction of its brightness, dark, so that the edge keeps its contrast against a light material (A2 rule E, 32 px)
     readonly property real iconModeTileTintedPlateScaleLight: 0.3
     // ADR-0014 own-tile rule, Clear in the light appearance: opacity of the plate under a tile icon (seen only in the fringe of its edge)

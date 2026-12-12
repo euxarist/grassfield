@@ -341,6 +341,7 @@ Item {
                     enter.restart();
                 }
 
+                // retarget-ok: open() runs as the slot becomes shown; hidden, it was 0 tall and drew nothing (open() sets 0 too)
                 NumberAnimation {
                     id: enter
 

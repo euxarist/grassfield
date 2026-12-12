@@ -688,6 +688,7 @@ FocusScope {
         }
     }
 
+    // drop-ring-exempt: the bare desktop; the folder under the drag wears the ring (DesktopIcon.dropTarget, DropRing)
     DropArea {
         anchors.fill: parent
         enabled: root.iconsHere

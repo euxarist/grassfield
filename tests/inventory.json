@@ -1008,6 +1008,10 @@
  {"path": "tests/unit/tst_sidebarrow.qml", "layer": "headless"},
  {"path": "tests/ci/components.py", "layer": "logic"},
  {"path": "tests/unit/tst_symboltextsize.qml", "layer": "headless"},
- {"path": "tests/unit/tst_textsizelayout.qml", "layer": "headless"}
+ {"path": "tests/unit/tst_textsizelayout.qml", "layer": "headless"},
+ {"path": "tests/unit/tst_icondecodeprewarm.qml", "layer": "headless"},
+ {"path": "tests/unit/tst_typeahead.qml", "layer": "headless"},
+ {"path": "tests/ci/drop_rings.py", "layer": "logic"},
+ {"path": "tests/ci/retarget.py", "layer": "logic"}
 ]
 }

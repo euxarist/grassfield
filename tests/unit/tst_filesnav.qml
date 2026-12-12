@@ -2,6 +2,7 @@ import QtQuick
 import QtTest
 import "../../apps/files/qml/Nav.js" as Nav
 import "../../apps/files/qml/IconSource.js" as IconSource
+import "../../ui/Grassfield/Ui/TypeAhead.js" as TypeAhead
 
 // grassfield-files pure navigation logic: grid and list keyboard moves, history, type-to-select,
 // header sort clicks, rubber band hit testing, column view prefix, per-folder view and arrangement (F-3).
@@ -90,10 +91,11 @@ TestCase {
         compare(IconSource.url("pixmaps/app.png"), "image://icon/pixmaps/app.png", "a relative name is a theme name");
     }
 
+    // Files types to select through the shared helper (Grassfield.Ui TypeAhead, tst_typeahead.qml), on the one reset delay.
     function test_typeahead() {
-        compare(Nav.typeahead("", "a", 0, 1000), "a");
-        compare(Nav.typeahead("a", "l", 200, 1000), "al");
-        compare(Nav.typeahead("al", "b", 1500, 1000), "b");
+        compare(TypeAhead.extend("", "a", 0, 1000), "a");
+        compare(TypeAhead.extend("a", "l", 200, 1000), "al");
+        compare(TypeAhead.extend("al", "b", 1500, 1000), "b");
     }
 
     function test_sortClick() {

@@ -108,7 +108,10 @@ Item {
     }
 
     // The leaving image, in the window's content beside the sheet (the hidden sheet draws nothing); it takes no input.
+    // Closed during its drop-in, the image leaves from where it is on screen (ADR-0059): the shift is read before the drop-in
+    // stops (it read `enter.running` after stopping it, so the image jumped to the panel's place first).
     function leave(): void {
+        const shift = enter.running ? entering.shiftY : 0;
         enter.stop();
         if (!root.parent || root.leaving)
             return;
@@ -119,7 +122,7 @@ Item {
             height: root.height,
             z: root.z,
             dimFrom: dim.opacity,
-            panelY: panel.y + (enter.running ? entering.shiftY : 0)
+            panelY: panel.y + shift
         });
     }
 
@@ -432,6 +435,7 @@ Item {
         }
     }
 
+    // retarget-ok: open() starts it only for a sheet that was hidden and replaces no leaving image: nothing of it is on screen
     ParallelAnimation {
         id: enter
 

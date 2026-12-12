@@ -112,6 +112,8 @@ add ElidedText
 add PixelGrid
 add SidebarRow
 add Swatch
+add IconDecodePrewarm
+add TypeAhead
 ```
 
 ## Property changes of public types
@@ -339,6 +341,16 @@ Properties added to a public type (not machine-checked: the block above tracks t
 
 - 2026-12-12 `MenuPopup`: opened from the keyboard (`byKeyboard`), it gives the focus back to `focusBack` with the keyboard's
   reason, so a shared control shows its ring again. Test: `tests/unit/tst_settingssystem.qml`.
+
+- 2026-12-12 `add IconDecodePrewarm`: decodes app icons ahead of their panels' first opening (Apps, the Switcher, Search), after
+  the session is usable, one at a time, capped per panel (UI audit of 2026-12-12, M8; docs/specs/ui.md, "Icons decoded ahead").
+  Test: `tests/unit/tst_icondecodeprewarm.qml`.
+
+- 2026-12-12 `add TypeAhead` (JS): type to select, the one helper of the menus (`PopupMenu`), the lists and Files (`extend`,
+  `accepts`, `find`; reset delay `control.typeAheadResetMs`). Test: `tests/unit/tst_typeahead.qml`.
+- 2026-12-12 `PopupMenu`: type to select (the first letters select a row) and submenu aim (a pointer on its way to the open
+  submenu does not give the highlight to the rows it crosses; `MenuNav.aimsAtSubmenu`, `menu.submenuAimMs`); new signal
+  `pointerArrived`, new read-only `MenuItem.pointer`. Existing users unchanged. Test: `tests/unit/tst_popupmenu.qml`.
 
 ## Compiled types of `Grassfield.I18n`
 `Grassfield.Ui` is QML and JS only; the one compiled plugin the shell loads is `Grassfield.I18n` (`ui/i18n`), so a compiled

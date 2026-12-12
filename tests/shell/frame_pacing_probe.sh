@@ -13,6 +13,8 @@
 #   weston-240-compositor-stops.txt 240 Hz, the compositor stopped 25 ms about every 0.5 s
 #   weston-60-probe-stops.*         60 Hz, the PROBE stopped 50 ms about every 0.45 s: its own lateness, which the judge
 #                                   must leave out (and call the run inconclusive when it is more than 5 % of the frames)
+#   weston-60-signature.marks       weston-60.txt cut in two windows (owner decision Q-57, gate row P3s): "apps" over frames
+#                                   0 to 60 (98.3 % on time: above P3's 95 %, below P3s' 99 %), "sprout" over 61 to 92 (100 %)
 set -uo pipefail
 root=$(git -C "$(dirname "$0")" rev-parse --show-toplevel)
 fx=$root/tests/fixtures/frame-pacing
@@ -64,6 +66,26 @@ run --presented "$fx/weston-60-probe-stops.txt" --surface probe --session real
 expect "probe stops: its 3 late frames are left out, not counted as misses" "$rc:$(has "$last" "0 missed; 3 late frames of the probe's own left out")" 0:yes
 run --presented "$fx/weston-60-probe-stops.txt" --marks "$fx/weston-60-probe-stops.marks" --surface probe --session real --min-frames 10
 expect "probe stops in the windows: the probe was late on 3 of 32: INCONCLUSIVE" "$rc:$(has "$last" "INCONCLUSIVE: the probe itself was late on 3 of 32 frames")" 2:yes
+
+# Two thresholds (owner decision Q-57): a signature gesture (the Overview, a desktop switch, Sprout, a window resize) needs
+# 99 % on time, the rest P3's 95 %. The same 60 Hz record (97.5 %) passes as Apps and fails as the Overview.
+run --presented "$fx/weston-60.txt" --surface "apps (n=2)" --session real
+expect "97.5 % as Apps: PASS at 95 %" "$rc:$(has "$last" "(needs >= 95 % and 100 frames)")" 0:yes
+run --presented "$fx/weston-60.txt" --surface "overview (n=2)" --session real
+expect "97.5 % as the Overview: FAIL at 99 %" "$rc:$(has "$last" "(needs >= 99 % (signature gesture, Q-57) and 100 frames)")" 1:yes
+run --presented "$fx/weston-60.txt" --surface "overview (n=2)" --session real --signature-share 97
+expect "--signature-share moves the signature threshold" "$rc" 0
+# One record, both classes: the "apps" window (98.3 %) at 95 %, the "sprout" window (100 %) at 99 %: each passes.
+run --presented "$fx/weston-60.txt" --marks "$fx/weston-60-signature.marks" --surface mixed --session real --min-frames 10
+expect "mixed windows: each class at its own share: PASS" "$rc:$(has "$last" "(needs >= 99 % on the signature gestures, >= 95 % on the rest, and 10 frames)")" 0:yes
+expect "mixed windows: the signature class judged at 99 %" "$(has "$out" "signature gestures (needs >= 99 %): 31/31 frames on time")" yes
+expect "mixed windows: the rest judged at 95 %" "$(has "$out" "the rest (needs >= 95 %): 59/60 frames on time")" yes
+# The 98.3 % window renamed a desktop switch: now a signature gesture below 99 %, the record fails.
+sed 's/^apps /desktop-switch /' "$fx/weston-60-signature.marks" >"$work/switch.marks"
+run --presented "$fx/weston-60.txt" --marks "$work/switch.marks" --surface mixed --session real --min-frames 10
+expect "a desktop switch at 98.3 %: FAIL at 99 %" "$rc:$(has "$last" "(needs >= 99 % (signature gesture, Q-57) and 10 frames)")" 1:yes
+run --presented "$fx/weston-60.txt" --marks "$work/switch.marks" --surface mixed --session nested --min-frames 10
+expect "the same in the nested session: an indicative fail" "$rc:$(has "$last" "NESTED FAIL")" 1:yes
 
 # Usage and unreadable input: never a pass.
 run --presented "$work/none.txt" --surface x --session real

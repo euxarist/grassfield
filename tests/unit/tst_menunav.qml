@@ -99,4 +99,31 @@ TestCase {
         compare(MenuNav.stepSwatch(menu[1], -1, 1), 0);
         compare(MenuNav.stepSwatch(menu[0], 0, 1), -1);
     }
+
+    // Submenu aim (the finish plan of 2026-12-12, J5): a pointer heading from its last place into the triangle whose base is the
+    // open submenu's near edge aims at it; standing still, moving straight down, away, or outside the triangle does not.
+    function test_aimsAtSubmenu() {
+        const sub = {x: 200, y: 40, width: 180, height: 120};
+        const from = {x: 150, y: 50};
+        verify(MenuNav.aimsAtSubmenu(from, {x: 160, y: 60}, sub), "down and right, toward the submenu");
+        verify(MenuNav.aimsAtSubmenu(from, {x: 170, y: 52}, sub), "almost level, toward it");
+        verify(!MenuNav.aimsAtSubmenu(from, {x: 150, y: 70}, sub), "straight down: a new row, not the submenu");
+        verify(!MenuNav.aimsAtSubmenu(from, {x: 140, y: 60}, sub), "away from the submenu");
+        verify(!MenuNav.aimsAtSubmenu(from, from, sub), "did not move");
+        verify(!MenuNav.aimsAtSubmenu(from, {x: 160, y: 80}, sub), "steeper than the bottom corner: outside the triangle");
+        verify(!MenuNav.aimsAtSubmenu(from, {x: 160, y: 30}, sub), "above the top corner's line");
+        verify(!MenuNav.aimsAtSubmenu(null, {x: 160, y: 60}, sub), "no previous place");
+        verify(!MenuNav.aimsAtSubmenu(from, {x: 160, y: 60}, null), "no submenu");
+        // A submenu that opened to the left (MenuPlace flipped it at the screen's edge): its right edge is the near one.
+        const left = {x: -180, y: 40, width: 180, height: 120};
+        verify(MenuNav.aimsAtSubmenu({x: 20, y: 50}, {x: 10, y: 60}, left), "down and left, toward a submenu on the left");
+        verify(!MenuNav.aimsAtSubmenu({x: 20, y: 50}, {x: 30, y: 60}, left), "right, away from it");
+    }
+
+    function test_insideTriangleIsStrict() {
+        const a = {x: 0, y: 0}, b = {x: 10, y: 0}, c = {x: 0, y: 10};
+        verify(MenuNav.insideTriangle({x: 2, y: 2}, a, b, c));
+        verify(!MenuNav.insideTriangle({x: 5, y: 0}, a, b, c), "on an edge");
+        verify(!MenuNav.insideTriangle({x: 8, y: 8}, a, b, c));
+    }
 }

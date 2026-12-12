@@ -87,7 +87,7 @@ SettingsPage {
         visible: root.saved
         footnote: root.footnote
 
-        // The list is one focus stop: Up and Down move the selection, Delete forgets it.
+        // The list is one focus stop: Up and Down move the selection, typing selects by name, Delete forgets it.
         FocusScope {
             id: list
             width: parent.width
@@ -96,9 +96,19 @@ SettingsPage {
             Accessible.role: Accessible.List
             Accessible.name: root.title
 
+            // Type to select (TypeAhead): the first letters of an app's name select it.
+            property var typeState: null
+
             Keys.onPressed: event => {
                 const i = root.apps.findIndex(a => a.app === root.selectedApp);
-                if (event.key === Qt.Key_Down || event.key === Qt.Key_Up) {
+                const chord = (event.modifiers & (Qt.ControlModifier | Qt.AltModifier | Qt.MetaModifier)) !== 0;
+                const typed = TypeAhead.key(typeState, event.text, chord, root.apps.map(a => a.name), i, Date.now(), Tokens.controlTypeAheadResetMs);
+                typeState = typed;
+                if (typed.taken) {
+                    if (typed.index >= 0)
+                        root.selectedApp = root.apps[typed.index].app;
+                    event.accepted = true;
+                } else if (event.key === Qt.Key_Down || event.key === Qt.Key_Up) {
                     if (root.apps.length > 0)
                         root.selectedApp = root.apps[Math.max(0, Math.min(root.apps.length - 1, i < 0 ? 0 : i + (event.key === Qt.Key_Down ? 1 : -1)))].app;
                     event.accepted = true;

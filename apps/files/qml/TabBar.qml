@@ -229,6 +229,13 @@ Item {
                         spring.stop();
                         root.dropFiles(drop, tabItem.modelData);
                     }
+
+                    // The tab's pill wears the one drop ring while files are over it (DropRing, docs/design-system.md 12.19).
+                    DropRing {
+                        anchors.margins: Tokens.filesTabPillInset
+                        active: fileDrop.containsDrag
+                        shapeRadius: height / 2
+                    }
                 }
 
                 Timer {
@@ -283,6 +290,7 @@ Item {
     }
 
     // A dragged tab over this bar: the slot it would take opens; dropped, it moves here (Main.qml dropTab).
+    // drop-ring-exempt: an insertion, not a target: the slot that opens between the tabs is the sign
     DropArea {
         anchors.fill: parent
         keys: [TabsLogic.tabMimeType]

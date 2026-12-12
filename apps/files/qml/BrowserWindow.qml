@@ -754,6 +754,7 @@ Window {
 
     // A dragged tab anywhere over the window (under every other drop target): over its own window nothing happens (the
     // drag is not a tear-off); over another window the tab moves there, last (Main.qml dropTab).
+    // drop-ring-exempt: the whole window is the target; a ring outside its shape would fall outside the window
     DropArea {
         anchors.fill: parent
         keys: [TabsLogic.tabMimeType]

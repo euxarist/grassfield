@@ -996,7 +996,7 @@ FocusScope {
     function typeahead(model: var, text: string): void {
         const now = Date.now();
         const fresh = now - root.typeTime > Tokens.filesTypeaheadResetMs;
-        root.typeBuffer = Nav.typeahead(root.typeBuffer, text, now - root.typeTime, Tokens.filesTypeaheadResetMs);
+        root.typeBuffer = TypeAhead.extend(root.typeBuffer, text, now - root.typeTime, Tokens.filesTypeaheadResetMs);
         root.typeTime = now;
         // A new search starts after the current item so repeating a letter cycles through matches.
         const current = model.currentRow;

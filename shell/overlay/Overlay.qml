@@ -109,7 +109,7 @@ Variants {
 
             target: win
             property: "menuFade"
-            from: 1
+            // From the value on screen (ADR-0059; a menu is whole, 1, when it starts to leave: set just above).
             to: 0
             duration: Appearance.duration(Tokens.motionFast)
             easing.type: Easing.BezierSpline

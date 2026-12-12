@@ -15,6 +15,25 @@ Column {
     width: parent ? parent.width : implicitWidth
     spacing: Tokens.spacingXs
 
+    // Whether the list's height glides when it gains or loses rows (M6); off while Quick Settings swaps its content.
+    property bool glide: true
+    // The rows as shown: held in their order while the pointer or the keyboard is on the list, so a device that connects does
+    // not jump to the top under the pointer (UI audit of 2026-12-12, M6; Model.holdOrder, keyed by the device). The sorted order
+    // comes back when the list is let go.
+    property var rows: BluetoothState.devices
+    readonly property bool held: listHover.hovered || list.activeFocus
+    function refreshRows(): void {
+        root.rows = root.held ? Model.holdOrder(root.rows, BluetoothState.devices, r => r.dev ? r.dev.address : r.name) : BluetoothState.devices;
+    }
+    onHeldChanged: root.refreshRows()
+
+    Connections {
+        target: BluetoothState
+        function onDevicesChanged() {
+            root.refreshRows();
+        }
+    }
+
     // The list's state in the shared form (StateMessage); pairing happens in Settings, so the empty list says where.
     StateMessage {
         objectName: "bluetoothState"
@@ -35,7 +54,21 @@ Column {
         clip: true
         interactive: contentHeight > height
         visible: BluetoothState.enabled
-        model: BluetoothState.devices
+        model: root.rows
+
+        // A device paired or forgotten: the list grows or shrinks over motion.normal (M6); at once under Reduce Motion.
+        Behavior on height {
+            enabled: root.glide && !Appearance.reduceMotion
+            NumberAnimation {
+                duration: Appearance.duration(Tokens.motionNormal)
+                easing.type: Easing.BezierSpline
+                easing.bezierCurve: Appearance.curve
+            }
+        }
+
+        HoverHandler {
+            id: listHover
+        }
 
         delegate: ListRow {
             required property var modelData

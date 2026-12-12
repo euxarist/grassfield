@@ -460,8 +460,10 @@ Window {
             detail: qsTr("Type here. Memos keeps what you write.")
         }
 
-        // A drop is plain text too, at the place it lands.
+        // A drop is plain text too, at the place it lands; while text is over the memo its writing area wears the one drop ring
+        // (DropRing, docs/design-system.md section 12.19).
         DropArea {
+            id: textDrop
             anchors.fill: flick
             enabled: !memo.collapsed && !memo.confirmingClose
             keys: ["text/plain"]
@@ -470,6 +472,10 @@ Window {
                 textEdit.select(p, p);
                 memo.pastePlain(drop.text);
                 drop.accept(Qt.CopyAction);
+            }
+
+            DropRing {
+                active: textDrop.containsDrag
             }
         }
 
