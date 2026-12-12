@@ -63,7 +63,8 @@ selection").
    Date Modified, Date Created, Size, Tags) and Group By; Keep Folders on Top; ascending/descending (the dates and Size
    default descending, the others ascending: `FileLogic::defaultDescending`); show hidden files; name filter (search field).
 3. F3 Selection: click, Shift (range), Ctrl (toggle), Ctrl+A, rubber band (icon, list and column views), keyboard arrows, Home/End,
-   PageUp/PageDown, type-to-select (1 s reset). The selection is keyed by URL and survives re-sorting.
+   PageUp/PageDown, type-to-select (`files.typeaheadResetMs`, which refers to the one delay `control.typeAheadResetMs`, 1 s;
+   the prefix through Grassfield.Ui's `TypeAhead.extend`, shared with the menus and Settings' lists). The selection is keyed by URL and survives re-sorting.
 4. F4 Views: Icon (thumbnails), List (sortable headers), Columns (miller columns + preview column), Gallery (F15);
    Ctrl+1/2/3/4, View As (item and background menus), the global View menu and the toolbar switcher. The view and the
    sort chosen in a folder are that folder's (decision F-3, `files-views.json`): a folder opens in its own view, a folder
@@ -855,7 +856,7 @@ PR 1 of the Finder parity brief (matrix rows FP-1 to FP-16, FP-25; ADR-0026).
   inside it, so a drop is only recorded (`Main.qml` `draggedTab`): the tab moves, and an emptied source window closes,
   once the drag has ended and its handlers have returned (`Qt.callLater` from the drag's end; a target window closed
   meanwhile is not used). A torn-off tab's window opens the same way.
-- **Files dropped on a tab** are moved or copied into its folder like a drop on a folder (FilesApp.drop: same file system
+- **Files dropped on a tab** (the tab's pill wears the drop ring while they are over it, `DropRing`) are moved or copied into its folder like a drop on a folder (FilesApp.drop: same file system
   moves, else copies); the source application is told "copy" (as at every drop point of Files), so it never deletes its
   files while Files still copies them. A tab hovered for `files.springDelay` (500 ms) during a file drag comes to the
   front, so the drop can also land in its view. Search results take no drop.
