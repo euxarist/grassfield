@@ -1481,7 +1481,18 @@ Scope {
                 return Geometry.menuAnchor(win.edge, win.screen.width, win.screen.height, centre, shelfHeight, win.bottomMargin, Tokens.dockMenuTailGap, Tokens.dockMenuTailHeight);
             }
 
-            // The stack of a folder tile (Grid or List in a Mist panel: Stacks.js, R-4.2.3); toggles when it is already open.
+            // The tile a Dock menu or a folder's panel sprouts from (owner decision Q-54): its rectangle in its output's coordinates
+            // (Popups' payload `source`, read by the Overlay's SproutScale).
+            function tileSource(index: int): var {
+                const t = tileRepeater.itemAt(index);
+                if (!t)
+                    return null;
+                const p = t.mapToItem(null, 0, 0);
+                return {x: win.origin.x + p.x, y: win.origin.y + p.y, w: t.width, h: t.height};
+            }
+
+            // The stack of a folder tile (Grid or List in a Mist panel: Stacks.js, R-4.2.3); toggles when it is already open; it
+            // sprouts from its tile.
             function openStack(index: int): void {
                 root.keyboardMode = false;
                 const item = root.items[index];
@@ -1489,7 +1500,7 @@ Scope {
                     return;
                 const at = popupAnchor(index);
                 const o = Stacks.optionsFor(Settings.dockStackOptions, item.path);
-                Popups.toggle("dockstack", win.screen.name, at.x, at.y, at.align, {path: item.path, name: item.name, sort: o.sort, view: o.view});
+                Popups.toggle("dockstack", win.screen.name, at.x, at.y, at.align, {path: item.path, name: item.name, sort: o.sort, view: o.view, source: win.tileSource(index)});
             }
 
             function openMenu(index: int): void {
@@ -1505,16 +1516,17 @@ Scope {
                 if (item.kind === "folder") {
                     // The folder menu: Sort by, View content as, Remove from Dock, Open in Files.
                     const o = Stacks.optionsFor(Settings.dockStackOptions, item.path);
-                    Popups.open("dock", win.screen.name, at.x, at.y, at.align, {kind: "folder", key: item.key, path: item.path, name: item.name, sort: o.sort, view: o.view, windows: [], running: false});
+                    Popups.open("dock", win.screen.name, at.x, at.y, at.align, {kind: "folder", key: item.key, path: item.path, name: item.name, sort: o.sort, view: o.view, windows: [], running: false, source: win.tileSource(index)});
                     return;
                 }
                 if (item.kind === "trash") {
                     // The Trash menu: Open, Empty Trash…
                     Trash.refresh();
-                    Popups.open("dock", win.screen.name, at.x, at.y, at.align, {kind: "trash", key: "trash", windows: [], running: false});
+                    Popups.open("dock", win.screen.name, at.x, at.y, at.align, {kind: "trash", key: "trash", windows: [], running: false, source: win.tileSource(index)});
                     return;
                 }
                 Popups.open("dock", win.screen.name, at.x, at.y, at.align, {
+                    source: win.tileSource(index),
                     key: item.key,
                     entry: item.entry,
                     pinned: item.pinned,
@@ -1973,6 +1985,8 @@ Scope {
                                 readonly property bool updatesBadge: isApp && SoftwareUpdate.count > 0 && DockModel.isApp(modelData, root.settingsId)
                                 // Progress the app set on its tile: 0..1, -1 for no bar.
                                 readonly property real progress: isApp ? DockModel.tileProgress(root.launcherState, modelData) : -1
+                                // The progress in words beside the horizon line (Q-53: never the line alone): "42 % done".
+                                readonly property string progressText: progress >= 0 ? qsTr("%1 % done", "a Dock item's progress; %1 is a whole percentage").arg(Math.round(progress * 100)) : ""
                                 // Neighbours of a dragged tile make room along the Dock (or close the gap while it is dragged out).
                                 readonly property real shiftMain: {
                                     // A folder is dragged over the shelf: the tiles from the slot on make room for it.
@@ -2076,7 +2090,7 @@ Scope {
                                         return qsTr("%1, minimized").arg(label);
                                     const base = lineState === "minimized" ? qsTr("%1, minimized windows only").arg(label) : running ? qsTr("%1, running").arg(label) : lineState === "launching" ? qsTr("%1, opening").arg(label) : label;
                                     const counter = badge <= 0 ? "" : updatesBadge ? (badge === 1 ? qsTr("1 update") : qsTr("%n updates", "", badge)) : (badge === 1 ? qsTr("1 notification") : qsTr("%n notifications", "", badge));
-                                    return Indicators.spoken(base, [counter, attentive ? qsTr("needs attention") : ""], qsTr("%1, %2", "a Dock item's name and state, then one more thing it says"));
+                                    return Indicators.spoken(base, [counter, tile.progressText, attentive ? qsTr("needs attention") : ""], qsTr("%1, %2", "a Dock item's name and state, then one more thing it says"));
                                 }
                                 Accessible.focusable: !isSeparator
                                 Accessible.ignored: isSeparator
@@ -2325,7 +2339,10 @@ Scope {
                                             }
                                         }
 
-                                        // Progress an application set on its tile (LauncherEntry): a thin bar near the bottom of the icon (R-4.2.7).
+                                        // Progress an application set on its tile (LauncherEntry, R-4.2.7): the horizon line near the bottom of
+                                        // the icon (owner decision Q-53, docs/design-system.md section 12.22), on a plate of the appearance's fill
+                                        // colour at dock.progressTrackOpacity so the line reads over any icon. Its percentage is in the tile's
+                                        // name and tooltip (Q-53: never the line alone).
                                         Rectangle {
                                             id: progressTrack
                                             objectName: "dockProgress"
@@ -2341,11 +2358,13 @@ Scope {
                                             anchors.bottomMargin: PixelGrid.snap(Tokens.dockProgressBottomOffset, win.pixelRatio)
                                             color: Appearance.withAlpha(Appearance.colors.fill, Tokens.dockProgressTrackOpacity)
 
-                                            Rectangle {
-                                                width: Math.max(0, tile.progress) * parent.width
-                                                height: parent.height
-                                                radius: parent.radius
-                                                color: Appearance.colors.accent
+                                            HorizonProgress {
+                                                objectName: "dockProgressLine"
+                                                anchors.verticalCenter: parent.verticalCenter
+                                                x: parent.radius
+                                                width: parent.width - 2 * parent.radius
+                                                value: Math.max(0, tile.progress)
+                                                Accessible.ignored: true
                                             }
                                         }
 
@@ -2623,7 +2642,9 @@ Scope {
                                     tailSide: Geometry.tooltipTailSide(win.edge)
                                     // The name and, for an app, how many windows it has (R-4.2.1), as one sentence (R-0.6). Never wider than
                                     // dock.tooltipMaxWidth: a longer label ends in an ellipsis, its accessible name keeps it whole (R-8.5).
-                                    text: tile.dragging ? qsTr("Remove") : tile.isApp ? Indicators.label(tile.label, tile.windowCount, qsTr("%1 · %2", "an app's name, then how many windows it has"), tile.windowCount === 1 ? qsTr("1 window") : qsTr("%n windows", "", tile.windowCount)) : tile.label
+                                    // A progress the app shows on its tile follows, in words (Q-53).
+                                    readonly property string appLabel: tile.isApp ? Indicators.label(tile.label, tile.windowCount, qsTr("%1 · %2", "an app's name, then how many windows it has"), tile.windowCount === 1 ? qsTr("1 window") : qsTr("%n windows", "", tile.windowCount)) : tile.label
+                                    text: tile.dragging ? qsTr("Remove") : tile.progressText !== "" ? qsTr("%1 · %2", "a Dock item's label, then its progress").arg(tooltip.appLabel).arg(tile.progressText) : tooltip.appLabel
                                     maxWidth: Tokens.dockTooltipMaxWidth
                                     delay: (tile.dragging || (tile.activeFocus && root.keyboardMode) || win.tipsWarm) ? 0 : Tokens.dockTooltipDelay
                                     // One turn of the event loop later: `delay` reads tipsWarm and visibleNow reads delay, so setting it from this

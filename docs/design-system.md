@@ -63,7 +63,7 @@ Only the roles that change are listed; every other role keeps its value in `toke
 | Role | Light | Dark | Note |
 |---|---|---|---|
 | `accent` | `#27723F` (white text 5.9:1) | `#52AE71` (text `#06240F`, 6.0:1) | Default accent ("multicolor") |
-| `accentLine` (new) | `#27723F` | `#8FCB9B` | Active-window line, focus ring on dark |
+| `accentLine` (new) | `#27723F` | `#8FCB9B` | The horizon line: every progress and wait (12.22, Q-53), the selection, drop and focus rings; no longer on the active window (Q-44) |
 | `windowBackground` | `#FBFCFA` | `#1F2722` | Vegetal paper, not warm paper |
 | `groupFill` | `#F3F6F2` | `#28322C` | Grouped rows |
 | `sidebarFill` | `#EEF3ED` | `#1A221E` | A step of Mist |
@@ -324,17 +324,19 @@ New: `sproutFrom` 0.85, `curveSprout` (0.5, 1.86, 0.7, 1), `sproutDuration` 350,
 
 | Gesture | Motion | Timing | Reduce Motion |
 |---|---|---|---|
-| **Sprout** (open from the Dock) | The window grows from its icon, rises, overshoots 2–3 %, settles | 350 ms, `motion.curveSprout` from `motion.sproutFrom` (85 %), top 1 + `sproutOvershoot`: a fixed-length cubic stands for the spring 260 / 0.82 (Hyprland 0.56's spring ignores the duration and overshoots 1.1 % of the travel). Hyprland grows the window from its centre (styles popin, slide, gnomed); growing from the icon needs the plugin | 100 ms fade in place |
+| **Sprout** (open from the Dock) | The window grows from its icon, rises, overshoots 2–3 %, settles | 350 ms, `motion.curveSprout` from `motion.sproutFrom` (85 %), top 1 + `sproutOvershoot`: a fixed-length cubic stands for the spring 260 / 0.82 (Hyprland 0.56's spring ignores the duration and overshoots 1.1 % of the travel). Hyprland grows the window from its centre (styles popin, slide, gnomed); growing from the icon needs the plugin: its core holds the geometry (`core/Sprout.hpp`, the point of the window nearest the tile), the glue is to come (`docs/specs/compositor.md`) | 100 ms fade in place |
+| **Sprout from every source** (owner decision Q-54) | What is born from a place grows from that place: a menu from its title, a status menu and Now Playing from their bar item, a Dock menu or a folder's panel from its tile, the tiling popover from the zoom light. It grows from 85 % about the point of its own box nearest the source's centre, rises past its size and settles, while its ink reaches full; it is drawn and takes input from its first frame (menus stay instant, R-7.7). With no visible source, the fade alone. Walking the bar from one menu to the next swaps them at once | the sprout's 350 ms, curve and overshoot; ink `sprout.fadeDuration` (ref `motion.fast`); `SproutScale`, `SproutPath` | fade within 100 ms, no scale |
 | Launching | No bounce. The icon's line appears pale and pulses until the first window | pulse 1.2 s | static pale line |
+| Progress and waits (owner decision Q-53) | The horizon line (12.22): a known amount glides to its value; work with no count sends a segment across the line; a spring-loaded target's line fills over `drop.springDelay` at the clock's pace | `motion.normal`, standard; `horizon.sweepDuration` (the horizon arc's turn); the wait linear | the value at once; a still full line (the wait's fades in within 100 ms) |
 | Launch line settles | When the first window shows, the pale line rises to full ink; a change of window count moves the line's length (25, 50, 70 %) | 220 ms, standard | the length changes at once; the ink fades within `reducedMax` |
 | **Fold** (minimize) | The window folds into a band around its middle, then travels to its icon | 220 ms fold + 330 ms travel, exit curve | 100 ms fade |
 | Restore | Fold reversed | 450 ms, enter curve | 100 ms fade |
 | Overview | The desktops row comes down, windows glide to place one after another (70 ms stagger), the minimized strip rises | ≈ 300 ms, enter curve; follows the fingers | snaps, 100 ms fade |
 | New desktop | The + tile moves aside, the desktop grows 60 → 100 %, its name field opens | 220 ms, panel curve | appears |
 | Switch desktop | Horizontal slide of the whole desktop | 350 ms, standard | 100 ms fade |
-| Panel, sheet, Le Fil | Enters from its edge with a slight overshoot; leaves back towards it (a centred panel or a popover fades where it stands). Input stops as it starts to leave; it stays drawn and mapped until gone; opened again, it comes back from where it is (`PanelMotion`) | 650 ms, panel curve; exit 220 ms, exit curve | 100 ms fade, in and out |
+| Panel, sheet, Le Fil | Enters from its edge with a slight overshoot (a popover that hangs from the bar sprouts from its item instead); leaves back towards it (a centred panel or a popover fades where it stands). Input stops as it starts to leave; it stays drawn and mapped until gone; opened again, it comes back from where it is (`PanelMotion`) | 650 ms, panel curve; exit 220 ms, exit curve | 100 ms fade, in and out |
 | Notification banner | Enters from the right, stays, leaves | 650 ms in, 220 ms exit | 100 ms fade |
-| Menus | Instant; fades out where it stands, drawn by the shell (status menus and dialogs too). Input stops as it closes; another menu opens at once, never after the fade | 120 ms, standard | same |
+| Menus | Instant: drawn and taking input from the first frame, sprouting from their title (row above); fades out where it stands, drawn by the shell (status menus and dialogs too). Input stops as it closes; another menu opens at once, never after the fade | in: the sprout; out: 120 ms, standard | in: fade within 100 ms; out: same |
 | Hover (every control, the Dock, the capsule) | The hover fill shows in the frame the pointer arrives and fades out when it goes (owner decision Q-46); the Dock's Mist veil behind the icon; the capsule tints. A press shows at once | out: 120 ms, standard | same, no movement |
 | Tooltip (owner decision Q-56) | One delay everywhere, the Dock's names included (`control.tooltipDelay`; `dock.tooltipDelay` refers to it); within the warm window after a tooltip (`dock.tooltipWarm` 400) the next shows at once; keyboard focus shows it at once | 500 ms dwell, then the fade of 120 ms | the dwell stays; the fade within `reducedMax` |
 | Quick Settings resize (UI audit of 2026-12-12, M6) | One owner per change: opening or closing a detail glides the panel's height (its content clipped to the gliding edge, never its Mist); a Wi-Fi or Bluetooth list that gains or loses rows glides its own height and the panel follows. A list holds its order while the pointer or the keyboard is on it, never re-sorting under the pointer | 220 ms, standard | heights at once |
@@ -355,7 +357,7 @@ clock's minute in every process. No Genie, no bounce, no poof, no magnification,
 **One scale.** Every interface motion lasts one of 0, 100 (`reducedMax`, always a fade), 120 (`fast`: hover, a tint, a menu
 leaving), 220 (`normal`: a fade, a slide of the bar or the Dock, a move), 350 (`slow`: a desktop switch, a carousel's turn,
 the entrance and the exit cover, the shrink) and 650 (`panel`), or one of the named gestures of the table (sprout, fold,
-restore, the Overview's stagger). A module token that times a motion refers to the scale (`"ref": "motion.normal"`). The
+restore, the Overview's stagger, the horizon line's sweep and wait). A module token that times a motion refers to the scale (`"ref": "motion.normal"`). The
 compositor's leaves are on the same scale (`looknfeel.lua`: 1.2, 2.2, 3.5; what is not named moves in `normal` on the
 standard curve). **One vocabulary of curves:** every animation names one of `curveStandard` (moves and fades), `curveEnter`,
 `curveExit`, `curvePanel` or `curveSprout`; never Qt's linear fallback or a named Qt curve (`tests/ci/motion_curves.py`, run
@@ -506,8 +508,10 @@ Three forms, chosen live in Settings › Desktop and Dock › Dock form (`dock.f
 - **Hover**: the name and window count as a tooltip; Horizon line and Open air raise a Mist veil behind the icon (inset 14,
   radius 24, 60 %); Mist shelf lifts the icon 3 px.
 - **States**: launching = pale line (40 %) pulsing; minimized-only = pale line (45 %); attention = veil pulsing three times
-  then a static plate; badges (counter) top right; progress bar under the icon.
-- **Folders**: open in a Mist panel, grid or list. No fan, no pile.
+  then a static plate; badges (counter) top right; progress under the icon as the horizon line (12.22) on a small plate of the
+  ground colour, its percentage in the tile's name and tooltip ("42 % done", Q-53).
+- **Folders**: open in a Mist panel, grid or list, sprouting from the folder's tile (section 8, Q-54); the Dock's menus sprout from
+  their tile too. No fan, no pile.
 - **Never**: magnification (not even as an option; no scale, no module, no token), bounce, poof, dot.
 - Position bottom (default), left or right; autohide; one Dock that follows the active display; desktop-aware filtering.
 
@@ -529,12 +533,16 @@ glancing at what is going on, in Grassfield's form.
 
 ### 12.6 Menus and context menus
 Mist menu class, radius 12, rows 24 px, highlight radius 7 in `accent` with `accentText`, shortcuts right-aligned (⌘
-symbols on a Mac keyboard, text on a PC). Fewer icons: only where the icon is the content (open with, share).
+symbols on a Mac keyboard, text on a PC). Fewer icons: only where the icon is the content (open with, share). The menu bar's menus
+(the Grassfield menu, the app's menus, the status menus) sprout from their title (section 8, Q-54).
 
 ### 12.7 Buttons and controls
 Height 24, radius 6. Primary: `accent` fill, `accentText`. Secondary: `text` at 8 % fill. Destructive: `destructive`.
 Switch, segmented control, slider, checkbox and radio keep their components (`ui/Grassfield/Ui/`) with the new colours.
-Focus ring as section 11.
+Focus ring as section 11. **The slider's track is the horizon line** (12.22, Q-53): `horizon.thickness` in `accentLine` up to the knob
+(the inactive fill while the window is not key) over its track; the pill knob and its target are unchanged and its place carries
+the value; Increase Contrast raises the track (`horizon.trackOpacity`) and outlines the knob. The knobless level of Quick Settings
+keeps its wide track (the fill is the control there). A progress bar is the horizon line (`ProgressBar` draws `HorizonProgress`).
 
 **One button per role** (UI audit of 2026-12-12, K3): a push button is `Button` (the Store's Install, Open and Update are its
 variant: the accent ink at the title weight; disabled, the whole button dims), an icon button is `ToolButton` (`menuButton` when
@@ -601,7 +609,8 @@ Sheets drop from the toolbar, radius 16.7, Mist panel class: an app's sheet is G
 from the toolbar, Return and Esc; UI audit of 2026-12-12, K7); the shell's floating sheets (Force Quit, Share, an app's About)
 are the sheet shape of `shell/overlay/Dialog.qml`, the same corner and footer. Alerts: radius 26, Fraunces never; title Inter
 13/600; buttons full width. Every alert is `AlertFrame` with `AlertButtons`, the shell's confirmations and notices included
-(`Dialog.qml` draws them since K7). **A destructive button is never the default** (docs/specs/system-dialogs.md section 3): it is drawn with the
+(`Dialog.qml` draws them since K7). Popovers sprout from their anchor (section 8, Q-54): Now Playing from its bar item, the
+tiling popover from the zoom light. **A destructive button is never the default** (docs/specs/system-dialogs.md section 3): it is drawn with the
 destructive label, Cancel is the filled default and takes Return and Esc; the one written exception (Files' copy and move
 conflict, Q18) sets `destructiveDefault` on the sheet. `Sheet` and the shell's confirmation apply it by themselves. Popovers: radius 18, a tail of 19 × 13.
 
@@ -706,7 +715,9 @@ Plateaus, the desktop): `DropRing`, the selection ring outside the target's shap
 Reduce Motion). A target that does not take the drag over it shows the ring in the secondary colour with a no-entry mark at
 its corner (`drop.markSize`, `drop.markStroke`): a refusal is a shape, not only a missing highlight (R-8.4). A drop target is
 never drawn in the keyboard focus colour. A target that opens under a resting drag (a Files tab, folder or sidebar place)
-opens after the one spring delay, `drop.springDelay` 500 ms (`files.springDelay` refers to it). (UI audit 10.6.)
+opens after the one spring delay, `drop.springDelay` 500 ms (`files.springDelay` refers to it); meanwhile the horizon line fills
+under the target, from empty when the drag rests to full when it opens (`HorizonProgress` `waiting`, 12.22, Q-53): along a row's
+name, a column entry's or a place's bottom, an icon's plate, a tab's foot. (UI audit 10.6.)
 **Everywhere** (the finish plan of 2026-12-12, J5): Files' tabs (their pill), Settings' wallpaper preview and a memo's writing
 area wear it too. A DropArea that is not a target the ring can wear (the insertion slot between Files' tabs, a whole window, the
 bare desktop whose folders wear it) says why above it (`// drop-ring-exempt: <reason>`); `tests/ci/drop_rings.py` (run by
@@ -717,7 +728,7 @@ bare desktop whose folders wear it) says why above it (`// drop-ring-exempt: <re
 symbol at 24 px, or the `Spinner` while busy; one sentence at body size in the surface's secondary colour, with an optional
 callout detail; one optional action, and after a failure Show Details for the system's own text. Centred in a column of at
 most 320 px (`stateMessage.*`), or `leading` under a list or in a menu. A failure that needs an answer is an alert; work with a
-known length is a progress bar. Never Fraunces, never colour alone. A missing service: the shell hides the control and
+known length is a progress bar, the horizon line (12.22) with its amount in words. Never Fraunces, never colour alone. A missing service: the shell hides the control and
 Settings explains (`docs/specs/ui.md`, States). A failed action in the shell is said in the Feed (`Failures`). (UI audit 10.6.)
 
 **Illustration** (owner decision Q-55): an empty view or a first launch may show a small Highlands scene above its sentence, in
@@ -736,6 +747,32 @@ Callout (12) in the surface's secondary colour, wrapping on the callout line hei
 group below (`inset`). A long title wraps like its description (French, Text Size); the header ends with its gap to the group
 (`spacing.sm`), and its baseline is the title's first. Never Fraunces, never bold 700, never capitals, never a header card that
 repeats the page's title. It is a heading for assistive technologies. The sidebar's own section headers (12.9) are the sidebar's, not this caption.
+
+### 12.22 Horizon line
+The Dock's line is the form of every progress and every wait (owner decision Q-53, cahier § 13): one line from the Dock to the
+apps. Grassfield.Ui's `HorizonProgress` draws it; nothing else draws a progress bar.
+
+- **Anatomy**: a line `horizon.thickness` 2 thick (ref `window.activeLineHeight`), in whole device pixels at every scale (it is
+  drawn with `PixelGrid.stroke` and placed on a device row), round ends of half its thickness (1 px). The filled part is
+  `colors.accentLine` (light `#27723F`, dark `#8FCB9B`); the track is the same colour at `horizon.trackOpacity` (the ladder's
+  0.14; 0.4 under Increase Contrast).
+- **Determinate**: the filled part grows from the start to the value, never shorter than its own thickness once something is
+  done; a new value glides in `motion.normal` on the standard curve (at once under Reduce Motion).
+- **Indeterminate** (work with no count yet): a segment of `horizon.sweepFraction` of the line crosses it in
+  `horizon.sweepDuration` (the horizon arc's turn), on the standard curve; under Reduce Motion, a still full line.
+- **Wait** (`waiting`, a spring-loaded drop target, 12.19): the line fills from empty to full over `waitDuration`
+  (`drop.springDelay`), at the clock's pace (its length is the time left, so it is the one linear motion besides the Overview's
+  progress); under Reduce Motion, the still full line, which fades in within `motion.reducedMax`.
+- **Never** along the top of a window (Q-44), and **never alone**: a number, a length or a word goes with it (a copy's
+  "41.9 MB of 111.6 MB", a level's percentage, "Loading apps…", a page's "2 of 3" for assistive technologies, a tile's
+  percentage in the Dock's tooltip and name). Disabled, it dims to `material.disabledOpacity`.
+- **Sites**: `ProgressBar` draws it (Files' copy window under the item's name, Settings' updates and wallpaper, the Store's
+  operation sheet); the Slider's track (12.7); the Store's page loading along its toolbar's bottom edge (indeterminate); the
+  Dock's progress under a tile's icon (12.4); Files' spring-loaded targets (12.19); the OSD's level (12.11).
+- **Pages**: `HorizonPager` shows pages as dashes on the line: one dash of `horizon.pagerDash` per page, the shown page's
+  `horizon.pagerDashShown` long and in `accentLine`, the others in the surface's secondary ink, `horizon.pagerThickness` thick
+  (the Dock's line under an open app), `horizon.pagerGap` apart; told by the length, never by colour alone. Horizontal under the
+  Store's carousels, vertical along the Apps panel's edge (a page is a screenful of rows, as PageUp and PageDown step). Never dots.
 
 ## 13. Words
 
@@ -1347,6 +1384,7 @@ window.closeColor,window.minimizeColor,window.zoomColor`); lot 2 merges these th
 | `docs/testing/f1-reference-gaps.md` as a rule (kept as history) | 0 |
 | The key window's horizon line: `UnifiedToolbar.horizonLine`, the file panel's line, the plugin titlebar's active line (Q-44) | owner request, 2026-12-12 |
 | The drawn toolbar chevron (`toolbar.navChevronWidth`, `navChevronHeight`, `navChevronStroke`), `files.viewPopupChevronOffset`; the computed colours' factors `files.tagDotOutlineDarker`, `store.heroGradientLift` | UI audit of 2026-12-12, T2 and T12 |
+| The Apps panel's overlay scroll indicator and `launcher.scrollbarWidth`, `scrollbarOpacity`, `scrollbarIdleMs`, `scrollbarMinLengthFactor` (its pages as dashes, `HorizonPager`); the pill progress bar and the slider's 6 px pill track (the horizon line, `HorizonProgress`) | owner decision Q-53, 2026-12-12 |
 
 ---
 
@@ -1428,3 +1466,4 @@ although marked fixed (its D2). Its remediation plan is its section 7.
 | Portals: print sheet and Choose Application | Recomposed in Grassfield's forms (2026-12-10); the permission alert is its window, rounded and edged by Hyprland at radius.alert (2026-12-12, O4) | 10.4: Open/Save panels still on the opaque window; the sheet's Mist blur unverified on Hyprland; the sheet opened by the Viewer and Memos is not attached to their window (ADR-0072 decision 4) |
 | Software Update | Recomposed, the run told in the pane, no terminal by itself (2026-12-10) | R12 review of the helper's Cancel and reason tokens; the tool setups still use the terminal sheet |
 | Login, boot and install | SDDM dropped, greetd account picker, written errors, Plymouth from tokens, installer French (2026-12-10) | R12 review; greeter_nested and lock_palette_render need a compositor (not run) |
+| Horizon line and Sprout (Q-53, Q-54) | The horizon line is every progress and wait (2026-12-12): `HorizonProgress` and `HorizonPager` in Grassfield.Ui, the progress bar, the slider's track, the Dock's tile progress with its percentage, the Store's page loading under its toolbar, the Apps panel's pages as dashes, Files' spring-loaded targets; menus, status menus, Now Playing, the Dock's menus and folder panels and the tiling popover sprout from their source, a fade without one, a short fade under Reduce Motion (`SproutScale`, `SproutPath`); `tst_horizonprogress` at 1, 1.25 and 2, `tst_sprout`, `tst_popupkinds` | Captures on Hyprland at 1 and 1.25, light and dark (nested pass not run); the window opened from a Dock tile still grows from its centre (the plugin's glue, `docs/specs/compositor.md`); the desktop's folders open in Files, a window (same glue); the Dock's line over a busy icon unverified; the Store's empty catalogue keeps its spinner beside the line |

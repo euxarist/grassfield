@@ -7,9 +7,39 @@ import "../../shell/platform/Minimized.js" as Minimized
 // grows, rises past its size by 2 to 3 % and settles in motion.sproutDuration, on curves that are tokens. Hyprland draws it
 // (config/hypr/grassfield/looknfeel.lua: windowsIn, the gfSprout curve); the shell sends its Reduce Motion form, a fade of at
 // most motion.reducedMax (shell/platform/Minimized.js motionLeaves). The look on a compositor is the nested pass (not here).
+// Sprout from every source (owner decision Q-54): SproutPath's geometry and SproutScale, the transform the shell's menus,
+// popovers and the Dock's folder panels grow with, from their title, anchor or tile; a fade with no visible source, a short fade
+// and no scale under Reduce Motion.
 // Run with QML_XHR_ALLOW_FILE_READ=1 (the config is read from the tree).
 TestCase {
+    id: tc
     name: "Sprout"
+    width: 300
+    height: 300
+    visible: true
+    when: windowShown
+
+    Rectangle {
+        id: menu
+        x: 60
+        y: 40
+        width: 160
+        height: 120
+        color: "transparent"
+        transform: SproutScale {
+            id: sprout
+            box: Qt.rect(0, 0, menu.width, menu.height)
+            // The title above the menu's left part, in the menu's coordinates.
+            source: ({x: 10, y: -24, w: 50, h: 24})
+        }
+        opacity: sprout.ink
+    }
+
+    function cleanup() {
+        Appearance.reduceMotion = false;
+        sprout.source = {x: 10, y: -24, w: 50, h: 24};
+        sprout.settle();
+    }
 
     function read(path) {
         const xhr = new XMLHttpRequest();
@@ -112,6 +142,80 @@ TestCase {
         for (const l of reduced)
             leafOf(Minimized.motionLeaves.normal, l.leaf);
         verify(Minimized.motionCall(true).indexOf("gfSprout") < 0, "no overshoot under Reduce Motion");
+    }
+
+    // Q-54: the point it grows about is the source's centre brought inside its box; a menu under its title grows from its top
+    // edge under the title's middle.
+    function test_theOriginIsOnTheVisibleSource() {
+        const box = {x: 0, y: 0, w: 160, h: 120};
+        compare(SproutPath.origin({x: 10, y: -24, w: 50, h: 24}, box), {x: 35, y: 0}, "under the title's middle, on the top edge");
+        compare(SproutPath.origin({x: 400, y: 50, w: 10, h: 10}, box), {x: 160, y: 55}, "a source to the right: the right edge");
+        compare(SproutPath.origin({x: 70, y: 200, w: 20, h: 20}, box), {x: 80, y: 120}, "a Dock tile below: the bottom edge");
+        compare(SproutPath.origin(null, box), {x: 80, y: 60}, "no source: the centre");
+        verify(!SproutPath.hasSource({x: 0, y: 0, w: 0, h: 0}), "the empty rectangle is no source");
+        verify(!SproutPath.hasSource({x: NaN, y: 0, w: 4, h: 4}));
+        verify(!SproutPath.hasSource({x: 0, y: 0, w: -1, h: 4}));
+        verify(SproutPath.hasSource({x: 5, y: 5, w: 0, h: 0}), "a point is a source");
+    }
+
+    function test_theFormFollowsTheSourceAndReduceMotion() {
+        compare(SproutPath.form(false, {x: 1, y: 1, w: 2, h: 2}), "sprout");
+        compare(SproutPath.form(false, null), "fade", "no visible source: a fade");
+        compare(SproutPath.form(true, {x: 1, y: 1, w: 2, h: 2}), "reduced", "Reduce Motion: no scale");
+        compare(SproutPath.startScale("sprout", Tokens), Tokens.motionSproutFrom);
+        compare(SproutPath.startScale("fade", Tokens), 1);
+        compare(SproutPath.startScale("reduced", Tokens), 1);
+        verify(SproutPath.fadeDuration("reduced", Tokens) <= Tokens.motionReducedMax, "R-7.3");
+        compare(SproutPath.fadeDuration("sprout", Tokens), Tokens.motionFast, "inked in motion.fast: menus stay instant");
+    }
+
+    // The drawn box at a scale about the origin: what the Overlay's blur region follows while a popup grows.
+    function test_theDrawnRectGrowsFromTheOrigin() {
+        const r = SproutPath.drawnRect({x: 100, y: 50, w: 200, h: 100}, {x: 50, y: 0}, 0.5);
+        compare(r, {x: 125, y: 50, w: 100, h: 50});
+        compare(SproutPath.drawnRect({x: 100, y: 50, w: 200, h: 100}, {x: 50, y: 0}, 1), {x: 100, y: 50, w: 200, h: 100});
+    }
+
+    // The scale samples the sprout's curve: from motion.sproutFrom, past 1 by motion.sproutOvershoot, settled at the end.
+    function test_theScaleRisesPastItsSizeAndSettles() {
+        fuzzyCompare(SproutPath.scaleAt(0, Tokens), Tokens.motionSproutFrom, 1e-6);
+        fuzzyCompare(SproutPath.scaleAt(1, Tokens), 1, 1e-6);
+        let peak = 0;
+        for (let i = 0; i <= 200; i++)
+            peak = Math.max(peak, SproutPath.scaleAt(i / 200, Tokens));
+        fuzzyCompare(peak, 1 + Tokens.motionSproutOvershoot, 2e-3, "rises past its size by motion.sproutOvershoot");
+    }
+
+    function test_sproutScaleGrowsFromItsSourceAndInksIn() {
+        sprout.play();
+        compare(sprout.form, "sprout");
+        compare(sprout.origin.x, 35);
+        compare(sprout.origin.y, 0);
+        fuzzyCompare(sprout.xScale, Tokens.motionSproutFrom, 0.02, "starts at motion.sproutFrom");
+        verify(menu.opacity < 1, "inks in");
+        tryVerify(() => sprout.xScale > 1, Tokens.motionSproutDuration, "rises past its size");
+        tryVerify(() => !sprout.running, Tokens.motionSproutDuration * 2);
+        compare(sprout.xScale, 1);
+        compare(sprout.yScale, 1);
+        compare(menu.opacity, 1);
+    }
+
+    function test_withoutASourceItOnlyFades() {
+        sprout.source = null;
+        sprout.play();
+        compare(sprout.form, "fade");
+        compare(sprout.xScale, 1, "no scale");
+        verify(sprout.ink < 1);
+        tryCompare(sprout, "ink", 1, Tokens.sproutFadeDuration * 4);
+    }
+
+    function test_reduceMotionIsAShortFadeWithoutScale() {
+        Appearance.reduceMotion = true;
+        sprout.play();
+        compare(sprout.form, "reduced");
+        compare(sprout.xScale, 1, "never scales under Reduce Motion");
+        compare(sprout.inking.duration, Math.min(Tokens.sproutFadeDuration, Tokens.motionReducedMax));
+        tryCompare(sprout, "ink", 1, Tokens.motionReducedMax * 3);
     }
 
     // The sprout is the gesture of a window opened from the Dock (R-7.2). What's New is a simple alert with nothing behind it

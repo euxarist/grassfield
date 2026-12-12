@@ -468,6 +468,17 @@ FocusScope {
                     }
                 }
 
+                // The spring delay running: the horizon line fills along the bottom of the entry until the folder opens (owner
+                // decision Q-53; docs/design-system.md section 12.19); a still line under Reduce Motion.
+                HorizonProgress {
+                    objectName: "springLine"
+                    x: entryPlate.x + entryPlate.radius
+                    y: entryPlate.y + entryPlate.height - height - Tokens.horizonThickness
+                    width: entryPlate.width - 2 * entryPlate.radius
+                    waiting: root.tab.springWaiting === true && String(root.tab.springTarget) === String(entry.url)
+                    visible: waiting
+                }
+
                 FileIcon {
                     id: entryIcon
                     x: Tokens.spacingSm + Tokens.spacingXs

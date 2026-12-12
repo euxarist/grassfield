@@ -65,7 +65,9 @@ Singleton {
             fit: hover.fit, // the zones and places it does not fit (ADR-0036 D69: greyed in the popover)
             hover: hover.state === "enter",
             light: anchor.light,
-            flipY: anchor.flipY
+            flipY: anchor.flipY,
+            // It sprouts from the zoom light (owner decision Q-54), in the output's coordinates as the light.
+            source: anchor.light
         });
         return "opened";
     }

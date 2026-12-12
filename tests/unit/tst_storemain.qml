@@ -579,10 +579,16 @@ TestCase {
         const win = createTemporaryObject(comp, testCase, {backend: backend, globalMenu: false, startPage: "section:play"});
         tryVerify(() => win.page !== null);
         compare(win.page.section.id, "discover");
+        // While it loads, the horizon line runs along the toolbar's bottom edge (owner decision Q-53).
+        const line = findChild(win.contentItem, "storePageLoading");
+        verify(line !== null && line.visible && line.indeterminate, "the page's loading line");
+        const bar = line.parent.children.find(c => c instanceof UnifiedToolbar);
+        compare(line.y + line.height, bar.height, "along the toolbar's bottom edge");
         const fake = backend as FakeStoreBackend;
         fake.revision = 1;
         fake.loading = false;
         fake.dataChanged();
+        verify(!line.visible, "gone once loaded");
         compare(win.page.section.id, "play");
         compare(win.current.tab, "section:play");
     }

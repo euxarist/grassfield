@@ -7,7 +7,8 @@ import Grassfield.Ui
 // around its value (the value starts at the pop-up's edge, so a box cut into its first letter: "Icon theme" read "|con theme").
 // The switches, sliders and capsules are judged on what they render (grabImage), not on their properties: a slider's fill once
 // covered the outline its track drew, and a knobless slider at its end changed no pixel. With the setting off, nothing carries
-// the outline (a slider's overlay or a knob's border left on would read as a heavier control).
+// the outline (a slider's overlay or a knob's border left on would read as a heavier control). A slider with a knob draws the
+// horizon line as its track (Q-53): Increase Contrast raises the line's track rather than outlining a 2 px line.
 TestCase {
     id: tc
 
@@ -125,6 +126,14 @@ TestCase {
         Appearance.dark = data.dark;
         compare(outlines(data.control), 0, data.tag + ": an outline with Increase Contrast off");
         Appearance.increaseContrast = true;
+        if (data.control === slider) {
+            // A slider with a knob draws the horizon line (owner decision Q-53): a 2 px line takes no outline; Increase Contrast
+            // raises its track to horizon.trackOpacity's stronger step instead (the knob keeps its own outline).
+            const track = findChild(slider, "horizonTrack");
+            fuzzyCompare(track.color.a, Tokens.horizonTrackOpacity, 0.01, data.tag + ": the line's track");
+            fuzzyCompare(Tokens.horizonTrackOpacity, Tokens.opacityO40, 1e-6, data.tag + ": raised to the progress track's step");
+            return;
+        }
         verify(outlines(data.control) >= 1, data.tag + ": no outline with Increase Contrast on");
     }
 

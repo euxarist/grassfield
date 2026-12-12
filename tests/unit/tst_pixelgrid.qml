@@ -83,6 +83,33 @@ TestCase {
             }
         }
 
+        // The horizon line (Q-53, docs/design-system.md section 12.22): a progress bar in its box, a bare line at a fraction of
+        // its length, a still wait under no motion, and pages as dashes.
+        Column {
+            x: 24
+            y: 400
+            spacing: 16
+
+            ProgressBar {
+                id: bar
+                width: 240
+                // A box whole at 1, 1.25 and 2, as a host lays it out (Files' copy window gives it 8).
+                height: 8
+                from: 0
+                to: 3
+                value: 1
+            }
+            HorizonProgress {
+                id: horizon
+                width: 236
+                value: 0.37
+            }
+            HorizonPager {
+                count: 3
+                current: 1
+            }
+        }
+
         Material {
             id: mist
             x: 600
@@ -290,6 +317,9 @@ TestCase {
             sheetScene.open();
         // The sheet's drop-in and the alert's entrance are over.
         wait(Tokens.motionSlow + Tokens.motionPanel);
+        // A progress line glides to its value when it is made: measured once it rests.
+        for (const l of [bar.contentItem, horizon])
+            tryVerify(() => Math.abs(findChild(l, "horizonFill").width - l.fillWidth) < 1e-6, 1000, "the line rests at its value");
         const out = [];
         offGrid(scene, out, false);
         compare(out.length, 0, "drawn off the device pixel grid at " + tc.ratio + ": " + out.join("; "));

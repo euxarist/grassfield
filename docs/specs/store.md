@@ -73,9 +73,14 @@ Window and navigation (step 2)
   in Inter Display (a card title is not a page title, R-5.3.2), up to three lines 30 apart (`typography.headingSmallLineHeight`),
   following Text Size (UI audit of 2026-12-12, T6 and T7: it was Inter 25 with lines 28 apart).
 
+Page loading (owner decision Q-53; docs/design-system.md section 12.22): while the catalogue loads or refreshes, or a search runs,
+the horizon line runs along the toolbar's bottom edge, indeterminate (`HorizonProgress`, accessible name "Loading"), a still full
+line under Reduce Motion; never alone: an empty page says "Loading apps…" and the search page that it is searching. Test:
+`tests/unit/tst_storemain.qml` `test_startPageWaitsForData`.
+
 Discover and sections (step 2)
 - SR4. Blocks: `hero` (the carousel: one card in the content's width, 340 tall, the card role's corner (radius.group); its
-  pages as Grassfield's line indicator under it, `CarouselPager`: the shown page's line longer and in the accent, a click on a
+  pages as dashes on the horizon line under it, `CarouselPager` (Grassfield.Ui's `HorizonPager`, owner decision Q-53): the shown page's dash longer and in the horizon line's colour, a click on a
   line shows its page; no card peeks into the margin and there are no round arrows (the UI audit of 2026-12-09, 5.12); the
   eyebrow in sentence case; the artwork is Grassfield's: the app's icon large on a tint derived from its colours), `cards`
   (two per row, the same pager, the app's icon on a tile of its tint with the icon tile's corner, never a disc), `row` (a titled horizontal list of apps: icon,

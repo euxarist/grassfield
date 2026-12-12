@@ -178,6 +178,9 @@ TestCase {
         function navigate(url, record): void {
             fakeTab.navigated = fakeTab.navigated.concat([String(url)]);
         }
+        // BrowserTab's spring state, set by the test: the target that waits and whether its delay runs.
+        property bool springWaiting: false
+        property url springTarget
         property var hovered: []
         function springHover(url): void {
             fakeTab.hovered = fakeTab.hovered.concat([String(url)]);
@@ -320,6 +323,31 @@ TestCase {
         // A busy volume row has no menu.
         mouseClick(listView.itemAtIndex(2), 20, 8, Qt.RightButton);
         compare(tc.menus.length, 1);
+    }
+
+    // The spring delay of a place under a resting drag shows as the horizon line filling along the place's bottom (owner
+    // decision Q-53, docs/design-system.md section 12.19); only on the place that waits, a still full line under Reduce Motion.
+    function test_theSpringWaitIsTheHorizonLine() {
+        const listView = findList(sidebar);
+        const home = listView.itemAtIndex(0);
+        const other = listView.itemAtIndex(1);
+        const lineOf = item => findChild(item, "springLine");
+        verify(lineOf(home) !== null, "every place can show the wait");
+        verify(!lineOf(home).visible, "no line while nothing waits");
+        fakeTab.springTarget = "file:///home/u";
+        fakeTab.springWaiting = true;
+        verify(lineOf(home).visible && lineOf(home).waiting, "Home waits to open");
+        verify(!lineOf(other).visible, "only the place that waits");
+        tryVerify(() => lineOf(home).filled > 0.5, Tokens.dropSpringDelay * 2, "the line fills over drop.springDelay");
+        compare(lineOf(home).waitDuration, Tokens.dropSpringDelay);
+        fakeTab.springWaiting = false;
+        verify(!lineOf(home).visible, "gone when the delay ends");
+        Appearance.reduceMotion = true;
+        fakeTab.springWaiting = true;
+        compare(lineOf(home).filled, 1, "a still full line under Reduce Motion");
+        fakeTab.springWaiting = false;
+        Appearance.reduceMotion = false;
+        fakeTab.springTarget = "";
     }
 
     // Recents takes no drop and does not spring open (Finder); a folder place takes the drag and springs.

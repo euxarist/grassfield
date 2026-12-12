@@ -27,9 +27,10 @@ SRC = UI / "tokens" / "tokens.json"
 DST = UI / "Grassfield" / "Ui" / "Tokens.qml"
 PLUGIN_DST = UI.parent / "compositor" / "src" / "core" / "ThemeTokens.hpp"
 PLUGIN_GROUPS = ("titlebar", "window", "tiling")  # window: the capsule the apps draw (ADR-0015 P7, R-4.1.6); tiling: ADR-0036
-# Single tokens of other groups the plugin also reads: the fold's timing (cahier des charges R-4.3.1; core/Minimize.hpp).
+# Single tokens of other groups the plugin also reads: the fold's timing (cahier des charges R-4.3.1; core/Minimize.hpp) and the
+# sprout of a window opened from its Dock tile (owner decision Q-54; core/Sprout.hpp).
 PLUGIN_TOKENS = ("motion.foldDuration", "motion.foldTravel", "motion.restoreDuration", "motion.reducedMax", "motion.curveEnter",
-                 "motion.curveExit", "motion.slow")
+                 "motion.curveExit", "motion.slow", "motion.sproutFrom", "motion.sproutDuration", "motion.curveSprout")
 PORTAL_DST = UI.parent / "apps" / "portal-settings" / "src" / "PaletteTokens.hpp"
 QT_THEME_DST = UI.parent / "packaging" / "qt-platform-theme" / "src" / "QtPaletteTokens.hpp"
 CURSOR_DST = UI.parent / "branding" / "cursors" / "tokens.sh"

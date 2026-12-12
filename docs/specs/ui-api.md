@@ -114,6 +114,10 @@ add SidebarRow
 add Swatch
 add IconDecodePrewarm
 add TypeAhead
+add HorizonProgress
+add HorizonPager
+add SproutScale
+add SproutPath
 ```
 
 ## Property changes of public types
@@ -351,6 +355,21 @@ Properties added to a public type (not machine-checked: the block above tracks t
 - 2026-12-12 `PopupMenu`: type to select (the first letters select a row) and submenu aim (a pointer on its way to the open
   submenu does not give the highlight to the rows it crosses; `MenuNav.aimsAtSubmenu`, `menu.submenuAimMs`); new signal
   `pointerArrived`, new read-only `MenuItem.pointer`. Existing users unchanged. Test: `tests/unit/tst_popupmenu.qml`.
+
+- 2026-12-12 add HorizonProgress (owner decision Q-53; docs/design-system.md section 12.22): the horizon line as progress,
+  `value` (0 to 1), `indeterminate`, `waiting` with `waitDuration` (default `drop.springDelay`), `color` (default
+  `colors.accentLine`), `thickness`, `accessibleName`, `pixelRatio`; read-only `sweeping`, `drawnThickness`, `lineWidth`,
+  `filled`, `fillWidth`. Add HorizonPager: pages as dashes, `count`, `current`, `label`, `vertical`, `restColor`, `shownColor`,
+  `pixelRatio`, signal `picked(index)` (the Store's `CarouselPager` is now one). `ProgressBar` draws a HorizonProgress as its
+  `contentItem` (no background); its API is unchanged. `Slider` with a knob draws the horizon line as its track: `fillColor`
+  defaults to `colors.accentLine` while key, `knobOutlined` is always `false`, `trackHeight` is the knobless track's only.
+  Tests: `tests/unit/tst_horizonprogress.qml` (at 1, 1.25 and 2), `tst_pixelgrid`, `tst_controlsmisc`, `tst_onfill`.
+
+- 2026-12-12 add SproutScale and SproutPath (owner decision Q-54; docs/design-system.md section 8): `SproutScale` is a `Scale`
+  transform with `box`, `source` ({x, y, w, h} in the item's coordinates, or null), read-only `form` ("sprout", "fade" or
+  "reduced"), `at`, `running`, `grow`, `ink` (the host's opacity), `play()`, `settle()`; `SproutPath` is its pure geometry
+  (`hasSource`, `form`, `origin`, `drawnRect`, `startScale`, `fadeDuration`, `scaleAt`). Used by the shell's Overlay. Test:
+  `tests/unit/tst_sprout.qml`.
 
 ## Compiled types of `Grassfield.I18n`
 `Grassfield.Ui` is QML and JS only; the one compiled plugin the shell loads is `Grassfield.I18n` (`ui/i18n`), so a compiled

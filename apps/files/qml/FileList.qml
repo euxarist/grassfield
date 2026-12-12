@@ -406,6 +406,17 @@ FocusScope {
                 font.pixelSize: Tokens.typographyBodySize
             }
 
+            // The spring delay running: the horizon line fills under the folder's name until it opens (owner decision Q-53;
+            // docs/design-system.md section 12.19); a still line under Reduce Motion.
+            HorizonProgress {
+                objectName: "springLine"
+                x: nameText.x
+                y: parent.height - height - Tokens.horizonThickness
+                width: nameText.width
+                waiting: root.tab.springWaiting === true && String(root.tab.springTarget) === String(row.url)
+                visible: waiting
+            }
+
             // Colour tags right after the name.
             TagDots {
                 id: rowDots

@@ -436,6 +436,16 @@ FocusScope {
                 active: drop.containsDrag
                 shapeRadius: plate.radius
             }
+            // The spring delay running: the horizon line fills along the bottom of the place until it opens (owner decision
+            // Q-53; docs/design-system.md section 12.19); a still line under Reduce Motion.
+            HorizonProgress {
+                objectName: "springLine"
+                x: plate.radius
+                y: plate.height - height - Tokens.horizonThickness
+                width: plate.width - 2 * plate.radius
+                waiting: !!root.tab && root.tab.springWaiting === true && String(root.tab.springTarget) === String(entry.url)
+                visible: waiting
+            }
         }
 
         // Grassfield's own symbol of the place (PlaceSymbols names a file of branding/icons/symbolic; UI audit of 2026-12-12, T3:

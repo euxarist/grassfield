@@ -676,7 +676,7 @@ Scope {
                     return;
                 }
                 const x = button.mapToItem(null, button.width, 0).x;
-                Popups.open("tray", (win.screen ? win.screen.name : ""), x, Tokens.menubarHeight, "right", {item: item});
+                Popups.open("tray", (win.screen ? win.screen.name : ""), x, Tokens.menubarHeight, "right", {item: item, source: win.sourceOf(button)});
             }
 
             // Left titles that open a menu, in bar order: [{kind, button, menu}] (menu: the bridge entry, else null). A title past
@@ -919,10 +919,17 @@ Scope {
                 }
             }
 
-            // Opens a popup under (left) or aligned to the right edge of (right) a bar button.
+            // The bar button a menu or a popover sprouts from (owner decision Q-54): its rectangle in the bar's coordinates, which
+            // are its output's (Popups' payload `source`, read by the Overlay's SproutScale).
+            function sourceOf(button: Item): var {
+                const p = button.mapToItem(null, 0, 0);
+                return {x: p.x, y: p.y, w: button.width, h: button.height};
+            }
+
+            // Opens a popup under (left) or aligned to the right edge of (right) a bar button; it sprouts from the button.
             function openFor(kind: string, button: Item, alignment: string, payload: var): void {
                 const x = button.mapToItem(null, alignment === "right" ? button.width : 0, 0).x;
-                Popups.toggle(kind, (win.screen ? win.screen.name : ""), x, Tokens.menubarHeight, alignment, payload);
+                Popups.toggle(kind, (win.screen ? win.screen.name : ""), x, Tokens.menubarHeight, alignment, Object.assign({}, payload, {source: win.sourceOf(button)}));
             }
 
             // Opens (or closes, if it is open) one of the app's own menus under its title.
@@ -934,7 +941,7 @@ Scope {
                     return;
                 }
                 const x = button.mapToItem(null, 0, 0).x;
-                Popups.open("appbridge", (win.screen ? win.screen.name : ""), x, Tokens.menubarHeight, "left", {dbusId: menu.dbusId, window: MenuBridge.window, title: menu.title});
+                Popups.open("appbridge", (win.screen ? win.screen.name : ""), x, Tokens.menubarHeight, "left", {dbusId: menu.dbusId, window: MenuBridge.window, title: menu.title, source: win.sourceOf(button)});
                 MenuBridge.aboutToShow(menu.dbusId);
             }
 
@@ -950,7 +957,7 @@ Scope {
                 if (hidden.length === 0)
                     return;
                 const x = button.mapToItem(null, 0, 0).x;
-                Popups.open("appbridge", (win.screen ? win.screen.name : ""), x, Tokens.menubarHeight, "left", {dbusId: -1, overflow: true, window: MenuBridge.window, title: "", menus: hidden});
+                Popups.open("appbridge", (win.screen ? win.screen.name : ""), x, Tokens.menubarHeight, "left", {dbusId: -1, overflow: true, window: MenuBridge.window, title: "", menus: hidden, source: win.sourceOf(button)});
                 for (let i = 0; i < hidden.length; i++) {
                     if (hidden[i].enabled)
                         MenuBridge.aboutToShow(hidden[i].dbusId);

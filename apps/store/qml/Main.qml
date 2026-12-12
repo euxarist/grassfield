@@ -648,6 +648,21 @@ Window {
             }
         }
 
+        // A page loading (the catalogue, a refresh, a search that runs): the horizon line along the toolbar's bottom edge (owner
+        // decision Q-53, docs/design-system.md section 12.22), indeterminate; a still full line under Reduce Motion. Never alone: the
+        // page says "Loading apps…" while it has nothing to show, and the search page says it is searching.
+        HorizonProgress {
+            id: pageLoading
+            objectName: "storePageLoading"
+            readonly property bool searchRuns: pageLoader.page === "search" && ((pageLoader.item as SearchPage)?.searching ?? false)
+            z: 1
+            y: toolbar.height - height
+            width: parent.width
+            visible: root.backend.loading || pageLoading.searchRuns
+            indeterminate: true
+            accessibleName: qsTr("Loading")
+        }
+
         UnifiedToolbar {
             id: toolbar
             width: parent.width

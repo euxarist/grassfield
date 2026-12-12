@@ -4246,13 +4246,6 @@
     </message>
 </context>
 <context>
-    <name>CarouselPager</name>
-    <message>
-        <source>%1 %2 of %3</source>
-        <translation>%1 %2 sur %3</translation>
-    </message>
-</context>
-<context>
     <name>CategoriesPage</name>
     <message>
         <source>Categories</source>
@@ -5278,6 +5271,11 @@
         <translation>%1, dossier</translation>
     </message>
     <message>
+        <source>%1 % done</source>
+        <comment>a Dock item&apos;s progress; %1 is a whole percentage</comment>
+        <translation>terminé à %1&#xa0;%</translation>
+    </message>
+    <message>
         <source>%1, minimized windows only</source>
         <translation>%1, fenêtres réduites seulement</translation>
     </message>
@@ -5319,6 +5317,11 @@
     <message>
         <source>Remove</source>
         <translation>Retirer</translation>
+    </message>
+    <message>
+        <source>%1 · %2</source>
+        <comment>a Dock item&apos;s label, then its progress</comment>
+        <translation>%1 · %2</translation>
     </message>
     <message>
         <source>%1 · %2</source>
@@ -8599,6 +8602,13 @@
     </message>
 </context>
 <context>
+    <name>HorizonPager</name>
+    <message>
+        <source>%1 %2 of %3</source>
+        <translation>%1 %2 sur %3</translation>
+    </message>
+</context>
+<context>
     <name>IconMenu</name>
     <message>
         <source>Desktop menu</source>
@@ -10644,6 +10654,10 @@
     <message>
         <source>The Grassfield catalog isn’t available: Arch’s apps are shown.</source>
         <translation>Le catalogue Grassfield n’est pas disponible&#xa0;: les apps d’Arch sont affichées.</translation>
+    </message>
+    <message>
+        <source>Loading</source>
+        <translation>Chargement</translation>
     </message>
     <message>
         <source>Don’t Uninstall “%1”</source>
