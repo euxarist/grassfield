@@ -1396,10 +1396,28 @@ Variants {
                         width: mini.width
                         height: mini.box.h
                         radius: Tokens.overviewThumbRadius
-                        // The panel's fill at rest; the neutral selection of an item on glass under the pointer or the keyboard
-                        // (one role each, ADR-0039 step 12, G6).
-                        color: mini.focused || miniMouse.containsMouse ? Appearance.withAlpha(Appearance.colors.hover, Tokens.materialSelectionOpacity)
+                        // The panel's fill at rest; the neutral selection of an item on glass for the keyboard's (ADR-0039 step
+                        // 12, G6), the hover ink under the pointer: the two read apart (UI audit of 2026-12-12, K2: the hover was
+                        // the keyboard's selection). The hover shows at once and fades out in motion.fast (owner decision Q-46).
+                        color: mini.focused ? Appearance.withAlpha(Appearance.colors.hover, Tokens.materialSelectionOpacity)
                             : Appearance.withAlpha(Appearance.colors.fill, Tokens.materialFillOpacity)
+
+                        Rectangle {
+                            objectName: "minimizedHover"
+                            anchors.fill: parent
+                            radius: parent.radius
+                            color: Appearance.withAlpha(Appearance.colors.hover, Tokens.materialHoverOpacity)
+                            opacity: miniMouse.containsMouse && !mini.focused ? 1 : 0
+
+                            Behavior on opacity {
+                                id: miniHoverFade
+                                NumberAnimation {
+                                    duration: miniHoverFade.targetValue > 0 ? 0 : Appearance.duration(Tokens.motionFast)
+                                    easing.type: Easing.BezierSpline
+                                    easing.bezierCurve: Appearance.curve
+                                }
+                            }
+                        }
                         border.width: win.hairline
                         border.color: Appearance.withAlpha(Appearance.colors.materialBorder, Tokens.materialBorderOpacity)
 
@@ -1439,14 +1457,14 @@ Variants {
                             asynchronous: true
                         }
 
-                        // Under the pointer or the keyboard: the one selection ring on the plate's own edge, inside it, so the
-                        // strip's thumbnails keep their pitch (O7) and neighbours are never covered.
+                        // The keyboard's: the one selection ring on the plate's own edge, inside it, so the strip's thumbnails keep
+                        // their pitch (O7) and neighbours are never covered; the pointer's has the hover ink alone.
                         SelectionRing {
                             objectName: "minimizedRing"
                             inside: true
                             shapeRadius: plate.radius
                             ringColor: win.ringColor
-                            visible: mini.focused || miniMouse.containsMouse
+                            visible: mini.focused
                         }
                     }
 

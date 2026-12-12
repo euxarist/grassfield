@@ -29,9 +29,13 @@ SettingsRow {
     }
 
     // The highlight: the group's corners where the row meets them (a taller rectangle, clipped to the row), under the content.
+    // The hover ink at material.hoverOpacity (UI audit of 2026-12-12, K2: settings.gestureHoverOpacity, 0.03, was off the scale),
+    // at once, fading out in motion.fast when the pointer and the focus go (owner decision Q-46).
     Item {
+        objectName: "gestureHover"
         parent: root.background
-        visible: root.active
+        opacity: root.active ? 1 : 0
+        visible: opacity > 0
         y: root.separator
         width: parent.width
         height: parent.height - root.separator
@@ -42,7 +46,16 @@ SettingsRow {
             width: parent.width
             height: parent.height + (root.first ? 0 : Tokens.radiusGroup) + (root.last ? 0 : Tokens.radiusGroup)
             radius: Tokens.radiusGroup
-            color: Appearance.withAlpha(Appearance.colors.text, Tokens.settingsGestureHoverOpacity)
+            color: Appearance.withAlpha(Appearance.colors.hover, Tokens.materialHoverOpacity)
+        }
+
+        Behavior on opacity {
+            id: gestureFade
+            NumberAnimation {
+                duration: gestureFade.targetValue > 0 ? 0 : Appearance.duration(Tokens.motionFast)
+                easing.type: Easing.BezierSpline
+                easing.bezierCurve: Appearance.curve
+            }
         }
     }
 }

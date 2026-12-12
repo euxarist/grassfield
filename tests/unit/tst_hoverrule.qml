@@ -66,4 +66,38 @@ TestCase {
         verify(plate.color.a > 0, "it fades out");
         tryVerify(() => plate.color.a === 0, Tokens.motionFast + 1000, "gone after motion.fast");
     }
+
+    function source(path) {
+        const xhr = new XMLHttpRequest();
+        xhr.open("GET", Qt.resolvedUrl("../../" + path), false);
+        xhr.send();
+        verify(xhr.responseText.length > 0, path);
+        return xhr.responseText.replace(/\/\/.*$/gm, "");
+    }
+
+    // The hovers that were off the scale take the hover role (UI audit of 2026-12-12, K2: Settings' gesture rows at 0.03,
+    // Glance's close at 0.42, Files' scope bar without a hover and its buttons at 0.06), at once and fading out (Q-46).
+    function test_theOffScaleHoversTakeTheRole_data() {
+        return [
+            {tag: "a gesture row", path: "apps/settings/qml/GestureRow.qml", off: "settingsGestureHoverOpacity", hovers: 1},
+            {tag: "Glance's close", path: "apps/preview/qml/Glance.qml", off: "materialHoverActiveFactor * 2", hovers: 1},
+            {tag: "Files' scope bar", path: "apps/files/qml/ScopeBar.qml", off: "filesScopeButtonOpacity", hovers: 2},
+            {tag: "the Overview's strip", path: "shell/overview/OverviewWindow.qml", off: "mini.focused || miniMouse.containsMouse", hovers: 1}
+        ];
+    }
+
+    function test_theOffScaleHoversTakeTheRole(data) {
+        const text = source(data.path);
+        verify(text.indexOf(data.off) < 0, data.path + ": no " + data.off);
+        verify(text.split("Appearance.withAlpha(Appearance.colors.hover, Tokens.materialHoverOpacity)").length - 1 >= data.hovers, data.path + ": the hover ink at material.hoverOpacity");
+        verify(/duration: \w+\.targetValue > 0 \? 0 : Appearance\.duration\(Tokens\.motionFast\)/.test(text), data.path + ": at once, a fade out in motion.fast");
+    }
+
+    // The Overview's minimized strip: the pointer's thumbnail has the hover ink, the keyboard's the selection ring and the
+    // neutral selection; they were one form (K2).
+    function test_theStripsHoverIsNotItsSelection() {
+        const text = source("shell/overview/OverviewWindow.qml");
+        verify(/objectName: "minimizedRing"[\s\S]{0,200}visible: mini\.focused\n/.test(text), "the ring for the keyboard's thumbnail only");
+        verify(/objectName: "minimizedHover"[\s\S]{0,300}opacity: miniMouse\.containsMouse && !mini\.focused \? 1 : 0/.test(text), "the hover ink for the pointer's");
+    }
 }

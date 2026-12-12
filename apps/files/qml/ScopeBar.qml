@@ -64,6 +64,25 @@ Item {
             }
         }
 
+        // Under the pointer: the hover ink at material.hoverOpacity, at once, fading out in motion.fast (owner decision Q-46; UI
+        // audit of 2026-12-12, K2: the scope bar had no hover).
+        Rectangle {
+            objectName: "scopeHover"
+            anchors.fill: parent
+            radius: parent.radius
+            color: Appearance.withAlpha(Appearance.colors.hover, Tokens.materialHoverOpacity)
+            opacity: pillArea.containsMouse ? 1 : 0
+
+            Behavior on opacity {
+                id: pillHoverFade
+                NumberAnimation {
+                    duration: pillHoverFade.targetValue > 0 ? 0 : Appearance.duration(Tokens.motionFast)
+                    easing.type: Easing.BezierSpline
+                    easing.bezierCurve: Appearance.curve
+                }
+            }
+        }
+
         ElidedText {
             id: pillText
             textFormat: Text.PlainText
@@ -84,9 +103,11 @@ Item {
 
         // The click target is density.minHit tall round the 20 px pill (R-5.4.3; UI audit of 2026-12-12, K4).
         MouseArea {
+            id: pillArea
             anchors.fill: parent
             anchors.topMargin: -(Tokens.densityMinHit - pill.height) / 2
             anchors.bottomMargin: -(Tokens.densityMinHit - pill.height) / 2
+            hoverEnabled: true
             onClicked: pill.activated()
         }
     }
@@ -102,7 +123,8 @@ Item {
 
         height: Tokens.filesScopePillHeight
         radius: Tokens.filesScopePillRadius
-        color: buttonArea.pressed ? Appearance.withAlpha(Appearance.colors.text, Tokens.filesScopePillOpacity) : Appearance.withAlpha(Appearance.colors.text, Tokens.filesScopeButtonOpacity)
+        // At rest the shared control fill (UI audit of 2026-12-12, K2: it was 0.06, off the scale), the pressed plate on the scale.
+        color: buttonArea.pressed ? Appearance.withAlpha(Appearance.colors.text, Tokens.filesScopePillOpacity) : Appearance.buttonFill
         activeFocusOnTab: true
         Accessible.role: Accessible.Button
         Accessible.name: button.accessibleName
@@ -111,6 +133,25 @@ Item {
             if (ActivationKeys.activation(event.key)) {
                 button.activated();
                 event.accepted = true;
+            }
+        }
+
+        // Under the pointer: the hover ink at material.hoverOpacity, at once, fading out in motion.fast (owner decision Q-46; UI
+        // audit of 2026-12-12, K2: the scope bar had no hover).
+        Rectangle {
+            objectName: "scopeHover"
+            anchors.fill: parent
+            radius: parent.radius
+            color: Appearance.withAlpha(Appearance.colors.hover, Tokens.materialHoverOpacity)
+            opacity: buttonArea.containsMouse ? 1 : 0
+
+            Behavior on opacity {
+                id: buttonHoverFade
+                NumberAnimation {
+                    duration: buttonHoverFade.targetValue > 0 ? 0 : Appearance.duration(Tokens.motionFast)
+                    easing.type: Easing.BezierSpline
+                    easing.bezierCurve: Appearance.curve
+                }
             }
         }
 
@@ -143,6 +184,7 @@ Item {
             anchors.fill: parent
             anchors.topMargin: -(Tokens.densityMinHit - button.height) / 2
             anchors.bottomMargin: -(Tokens.densityMinHit - button.height) / 2
+            hoverEnabled: true
             onClicked: button.activated()
         }
     }
