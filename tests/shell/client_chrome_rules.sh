@@ -66,10 +66,11 @@ check "the spec (plugin work item P9c) uses the same mark" $?
 # Firefox keeps the maximize exemption (its own zoom control, when it draws its own frame), outside the tag list.
 ff_inner='firefox|org\\.mozilla\\.firefox' # as written in the Lua source (escaped dots)
 # Every Grassfield app that draws its own chrome (its main.cpp makes a ChromeTagger, apps/windowchrome.h) is in the rule,
-# under each app id it gives itself; Glance alone has its own rule, without a titlebar (integrator, PR #47: Activity Monitor
-# showed two sets of lights). A missing app gets the plugin's titlebar over its toolbar.
+# under each app id it gives itself; Glance alone has its own rule, which tags it client chrome (no plugin titlebar) while it
+# keeps its decorations (integrator, PR #47: Activity Monitor showed two sets of lights; UI audit of 2026-12-12, O3: no more
+# `decorate = false`). A missing app gets the plugin's titlebar over its toolbar.
 cc_re=${cc_class//\\\\/\\}
-glance_re=$(sed -n 's/.*name = "gf-glance", match = { class = "\([^"]*\)" }.*decorate = false.*/\1/p' "$rules")
+glance_re=$(sed -n 's/.*name = "gf-glance", match = { class = "\([^"]*\)" }.*tag = "+grassfield-client-chrome".*/\1/p' "$rules")
 glance_re=${glance_re//\\\\/\\}
 ids=$(grep -l "ChromeTagger" "$root"/apps/*/src/main.cpp | xargs grep -h "setDesktopFileName" \
   | grep -o 'QStringLiteral("org\.grassfield\.[A-Za-z.]*")' | sed 's/QStringLiteral("\(.*\)")/\1/' | sort -u)
@@ -81,6 +82,8 @@ done
 rc=$?
 check "every Grassfield app drawing its own chrome is in the client-chrome rule ($(echo $ids | wc -w) ids)" $rc
 [[ -n $missing ]] && echo "  missing:$missing"
+! grep -v "^ *--" "$rules" | grep -q "decorate = false"
+check "no window rule turns decorations off (Glance keeps its border, shadow and rim; UI audit of 2026-12-12, O3)" $?
 [[ ! org.grassfield.NotAnApp =~ $cc_re ]]
 check "negative control: an id outside the list does not match the rule" $?
 cc_inner=${cc_class#^}; cc_inner=${cc_inner%\$}
