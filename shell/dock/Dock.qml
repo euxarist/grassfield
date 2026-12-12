@@ -2062,7 +2062,7 @@ Scope {
                                     y: tile.dragging ? win.dragDy + (win.vertical ? tile.collapseShift : 0) : tile.glideY + (win.vertical ? tile.shiftAnim : 0)
                                 }
                                 activeFocusOnTab: !isSeparator
-                                Accessible.role: isSeparator ? Accessible.Separator : Accessible.Button
+                                Accessible.role: isSeparator ? Accessible.Separator : Accessible.Button  // button-ok: a Dock tile
                                 // Whole sentences (R-0.6, UI audit 2026-12-09 § 10.2): the name with its state, then each detail (the
                                 // counter, the attention), joined by a translated "%1, %2" (Indicators.spoken); counts are %n plurals.
                                 Accessible.name: {

@@ -69,7 +69,7 @@ Item {
         }
     }
 
-    Accessible.role: Accessible.Button
+    Accessible.role: Accessible.Button  // button-ok: a plateau's tier
     Accessible.name: root.name
     Accessible.description: root.description
     Accessible.focusable: root.present

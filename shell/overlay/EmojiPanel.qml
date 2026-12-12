@@ -204,7 +204,7 @@ FocusScope {
 
                         width: Tokens.emojiCellSize
                         height: Tokens.emojiCellSize
-                        Accessible.role: Accessible.Button
+                        Accessible.role: Accessible.Button  // button-ok: a cell of the emoji grid
                         // The glyph and its first keyword (a grinning face, "grinning"): more than the raw glyph (R-8.2).
                         Accessible.name: Logic.cellName(cell.modelData, Emoji.keywords[cell.modelData])
                         Accessible.selected: cell.selected
@@ -319,8 +319,7 @@ FocusScope {
                 checkable: true
                 radio: true
                 checked: root.topSection === index
-                buttonSize: Tokens.emojiBarButtonSize
-                glyphSize: Tokens.emojiBarGlyphSize
+                // The regular icon button, its 28 box and 20 symbol (UI audit of 2026-12-12, K14: a 16 symbol in the 28 box).
                 onClicked: root.goTo(index)
             }
         }

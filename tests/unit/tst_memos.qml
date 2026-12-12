@@ -411,7 +411,28 @@ TestCase {
         compare(m.backend.created, 1);
         compare(m.main.windows[0].colorName, "gold");
         compare(m.main.windows[0].width, Tokens.memosWindowWidth);
+        // The first launch's memo shows the Memos scene until something is typed (owner decision Q-55).
+        verify(m.main.windows[0].first, "the first memo of a first launch");
         cleanupMain(m);
+    }
+
+    // The first memo's state: the shared StateMessage with the Memos scene in the paper's light form, decorative, gone for good
+    // with the first character (owner decision Q-55).
+    function test_theFirstMemoShowsItsScene() {
+        const m = makeMemo({first: true});
+        const state = find(m.win.contentItem, "firstMemoState");
+        verify(state !== null, "the first memo's state");
+        verify(state.visible, "shown while the memo is empty");
+        compare(state.scene, "memo");
+        verify(!state.sceneDark, "the paper's light form in both appearances");
+        const scene = find(state, "stateScene");
+        verify(scene.visible && scene.Accessible.ignored, "the scene, decorative");
+        m.win.editor.insert(0, "a");
+        verify(!state.visible, "gone with the first character");
+        m.win.editor.remove(0, m.win.editor.length);
+        verify(!state.visible && !m.win.first, "for good");
+        const other = makeMemo({});
+        verify(!find(other.win.contentItem, "firstMemoState").visible, "any other memo shows none");
     }
 
     function test_mainReopensWhatTheCompositorClosed() {

@@ -326,6 +326,20 @@ Properties added to a public type (not machine-checked: the block above tracks t
   search, which folds to a single-button group while closed, centres it there (UI audit of 2026-12-12, K5). Existing users
   unchanged. Test: `tests/unit/tst_filesfinish.qml`.
 
+- 2026-12-12 `ToolButton.compact` (bool, default `false`: the 24 box and 16 symbol instead of 28 and 20), `ToolButton.menuButton`
+  (bool, default `false`: role ButtonMenu), `ToolButton.dimsWithWindow` (bool, default `true`: false on a surface with no key
+  state), `Button.labelWeight` (int, default `typography.menuWeight`): the hand-made buttons move onto the shared ones (UI audit
+  of 2026-12-12, K3, K14). Existing users unchanged. Tests: `tests/unit/tst_tokens.qml`, `tests/unit/tst_storefinish.qml`,
+  `tests/ci/buttons.py`.
+
+- 2026-12-12 `StateMessage.scene` (string, default `""`: "folder", "search", "feed" or "memo"), `StateMessage.sceneDark`
+  (bool, default `Appearance.dark`) and `StateMessage.pixelRatio`: the illustration slot of owner decision Q-55, drawn by the
+  internal `StateScene` (`internal StateScene StateScene.qml`, not public); the message's column now snaps to the device grid.
+  Existing users unchanged at scale 1. Test: `tests/unit/tst_statemessage.qml`.
+
+- 2026-12-12 `MenuPopup`: opened from the keyboard (`byKeyboard`), it gives the focus back to `focusBack` with the keyboard's
+  reason, so a shared control shows its ring again. Test: `tests/unit/tst_settingssystem.qml`.
+
 ## Compiled types of `Grassfield.I18n`
 `Grassfield.Ui` is QML and JS only; the one compiled plugin the shell loads is `Grassfield.I18n` (`ui/i18n`), so a compiled
 public type lives there. Not machine-checked (the block above tracks the qmldir). Append-only, one line each.

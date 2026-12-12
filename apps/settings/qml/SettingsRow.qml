@@ -124,7 +124,7 @@ T.AbstractButton {
     focusPolicy: root.interactive ? Qt.StrongFocus : Qt.NoFocus
     hoverEnabled: root.interactive
     padding: 0
-    Accessible.role: root.interactive ? Accessible.Button : root.valueText !== "" ? Accessible.StaticText : Accessible.Grouping
+    Accessible.role: root.interactive ? Accessible.Button : root.valueText !== "" ? Accessible.StaticText : Accessible.Grouping  // button-ok: a row that opens a pane (the one row anatomy)
     Accessible.name: {
         const detail = root.badge > 0 ? countBadge.spoken : root.accessibleDetail !== "" ? root.accessibleDetail : root.valueText;
         if (detail === "")

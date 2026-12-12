@@ -144,7 +144,8 @@ TestCase {
         // Controls that share a size with the icon disk by accident keep their own tokens.
         compare(Tokens.panelCcJoinButton, 30);
         verify(Tokens.panelCcJoinButton <= Tokens.panelCcRowHeight);
-        compare(Tokens.panelCcTransportButton, 26);
+        // One of the two icon-button sizes (UI audit of 2026-12-12, K14: it was 26).
+        compare(Tokens.panelCcTransportButton, Tokens.controlToolButtonCompactSize);
         // At least density.minHit (R-5.4.3; UI audit of 2026-12-12, K4: it was 22).
         compare(Tokens.panelWidgetTransportButton, Tokens.densityMinHit);
         compare(Tokens.notificationCenterWidth, Tokens.notificationBannerWidth);
@@ -153,6 +154,42 @@ TestCase {
         fuzzyCompare(Appearance.separatorOpacity, Tokens.materialSeparatorOpacityLight, 1e-9);
         Appearance.dark = true;
         fuzzyCompare(Appearance.separatorOpacity, Tokens.materialSeparatorOpacity, 1e-9);
+    }
+
+    Component {
+        id: toolButtonComponent
+        ToolButton {
+            iconName: "plus"
+            accessibleName: "Add"
+        }
+    }
+
+    // Two icon-button sizes and no third (UI audit of 2026-12-12, K14; docs/design-system.md section 12.7): the regular 28 box
+    // with a 20 symbol and the compact 24 box with a 16 symbol, both symbols at an optical size of the grid (Q-49) and both
+    // boxes at least the hit target (R-5.4.3); a ToolButton takes one by `compact`.
+    function test_iconButtonSizes() {
+        compare(Tokens.controlToolButtonSize, 28);
+        compare(Tokens.controlToolIconSize, 20);
+        compare(Tokens.controlToolButtonCompactSize, 24);
+        compare(Tokens.controlToolIconCompactSize, 16);
+        verify(Tokens.controlToolButtonCompactSize >= Tokens.densityMinHit, "the compact box is still a hit target");
+        compare(Tokens.controlToolButtonSize - Tokens.controlToolIconSize, Tokens.controlToolButtonCompactSize - Tokens.controlToolIconCompactSize,
+                "the same room round the symbol in both");
+        for (const size of [Tokens.controlToolIconSize, Tokens.controlToolIconCompactSize])
+            verify([16, 20, 24].indexOf(size) >= 0, "an optical size of the symbol grid: " + size);
+        const regular = createTemporaryObject(toolButtonComponent, testCase);
+        compare(regular.implicitWidth, Tokens.controlToolButtonSize);
+        compare(regular.implicitHeight, Tokens.controlToolButtonSize);
+        compare(regular.glyphSize, Tokens.controlToolIconSize);
+        const compact = createTemporaryObject(toolButtonComponent, testCase, {compact: true});
+        compare(compact.implicitWidth, Tokens.controlToolButtonCompactSize);
+        compare(compact.implicitHeight, Tokens.controlToolButtonCompactSize);
+        compare(compact.glyphSize, Tokens.controlToolIconCompactSize);
+        // The sites that had a size of their own take one of the two (the transports, a list's footer, the Feed's close).
+        compare(Tokens.panelCcTransportButton, Tokens.controlToolButtonCompactSize);
+        compare(Tokens.panelWidgetTransportButton, Tokens.controlToolButtonCompactSize);
+        compare(Tokens.settingsFooterButtonWidth, Tokens.controlToolButtonCompactSize);
+        compare(Tokens.emojiBarButtonSize, Tokens.controlToolButtonSize);
     }
 
     Component {

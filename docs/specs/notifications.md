@@ -57,7 +57,8 @@ Status: implemented in M2 (see "Implementation notes"); N10 (lock screen) belong
   the group or the keyboard focus is on them, Show Less and Clear All, a capsule with its word (no x that grows into a pill).
   Clear All clears the group (a group of two or more only: a single notification has its own x).
 - **The clear model** (kept): hovering (or focusing) a card shows a small round x at its top-left corner (accessible name
-  "Close", fr « Fermer »). A clear takes effect at once (history, "No notifications", the file); the column only animates it: the
+  "Close", fr « Fermer »). A clear takes effect at once (history, "No notifications", the file; the empty Feed shows its
+  Highlands scene, a low sun over quiet hills, above the sentence, owner decision Q-55); the column only animates it: the
   cleared card (or every card of a cleared group) slides out to the right while it fades (`motion.normal`) and the cards below
   slide up, so closing the column mid-animation never loses a clear. Keyboard: Tab reaches Calm, then Clear All, then each card,
   then its x, then the group controls, the widgets, Edit Widgets and the close circle (`CenterLogic.headStep`); Space or Return

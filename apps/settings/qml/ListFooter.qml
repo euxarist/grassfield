@@ -56,8 +56,8 @@ Item {
                 ToolButton {
                     width: Tokens.settingsFooterButtonWidth
                     height: parent.height
-                    buttonSize: Tokens.settingsFooterButtonWidth
-                    glyphSize: Tokens.settingsFooterGlyphSize
+                    // The compact icon button (UI audit of 2026-12-12, K14).
+                    compact: true
                     iconName: cell.modelData.add ? "plus" : "minus"
                     tint: Appearance.windowSecondary
                     enabled: cell.modelData.add ? root.canAdd : root.canRemove

@@ -496,6 +496,17 @@ Height 24, radius 6. Primary: `accent` fill, `accentText`. Secondary: `text` at 
 Switch, segmented control, slider, checkbox and radio keep their components (`ui/Grassfield/Ui/`) with the new colours.
 Focus ring as section 11.
 
+**One button per role** (UI audit of 2026-12-12, K3): a push button is `Button` (the Store's Install, Open and Update are its
+variant: the accent ink at the title weight; disabled, the whole button dims), an icon button is `ToolButton` (`menuButton` when
+it opens a menu, a caption with `text`). Nothing outside `Grassfield.Ui` draws a button of its own; a card, a tile, a cell or a
+row that is announced as a button says what it is (`tests/ci/buttons.py`, run by `just check-literals`).
+
+**Two icon-button sizes** (K14), and no third: regular, a 28 box with a 20 symbol (`control.toolButtonSize`,
+`control.toolIconSize`), and compact, a 24 box with a 16 symbol (`control.toolButtonCompactSize`, `control.toolIconCompactSize`)
+for a dense row: a list's footer, a notification's close, the playback transports, Search's pin and copy, a tab's close, the
+capture card. Both keep 4 px round the symbol; the compact box is the hit target of R-5.4.3. Only a toolbar group's buttons are
+wider than tall (section 12.9).
+
 **Close and dismiss** (R-4.9.2, R-5.4.3): one symbol, `CloseGlyph`, the capsule's cross (section 12.3) at
 `control.closeSpan` (7: banners, cards, the Feed, tabs, a toolbar's Close) or `control.closeSpanField`
 (6: inside a field, a chip or a small filled disc), stroke `window.capsuleGlyphStroke`, round caps. A `ToolButton` with
@@ -664,6 +675,15 @@ callout detail; one optional action, and after a failure Show Details for the sy
 most 320 px (`stateMessage.*`), or `leading` under a list or in a menu. A failure that needs an answer is an alert; work with a
 known length is a progress bar. Never Fraunces, never colour alone. A missing service: the shell hides the control and
 Settings explains (`docs/specs/ui.md`, States). A failed action in the shell is said in the Feed (`Failures`). (UI audit 10.6.)
+
+**Illustration** (owner decision Q-55): an empty view or a first launch may show a small Highlands scene above its sentence, in
+the symbol's place (`scene`): the wallpaper's hills in three flat layers under a quiet sky, in the picture corner
+(`radius.artwork`), at most 132 x 88 (`stateMessage.sceneWidth`, `sceneHeight`) on whole device pixels, in the brand palette
+only (section 2.1), with a light, a dark and an Increase Contrast form. One scene per subject: an empty folder (an open, empty
+folder), no search result (a cairn on empty hills), the empty Feed (a low sun), the first memo (a sprout). Decorative: the
+sentence says everything and assistive technologies skip the picture; still, so no motion. Not in a leading message, a narrow
+column or while busy. Familiar in the habit (an empty view that is drawn, not blank), Grassfield's in the form (its own
+Highlands, its own palette). Each drawing passes the legal review of gate D1c before a public release.
 
 ### 12.21 Section header
 `SectionHeader` (Grassfield.Ui) is the one caption of a group of rows (UI audit of 2026-12-09, 8.4: one section anatomy):
@@ -1048,8 +1068,9 @@ UI audit follow-up (2026-12-09, `docs/testing/ui-audit-2026-12-09.md`):
   elides with a tooltip; Store, Settings and Capture open no taller than the screen minus `placement.reservedHeight`; French
   typography (no plain space before `: ; ! ? »`) checked by `check-i18n` part (g), 99 entries corrected.
 - Edge states (audit 10.6): `StateMessage` (new, section 12.20) in the Feed, Quick Settings, the Apps panel, the Weather
-  widget, Settings, Files (`FolderState`), Viewer and Activity (the Store does not use it yet: its empty, loading and failed
-  views are its own; UI audit of 2026-12-12, K8, D2); written failure sentences instead of stderr, KIO,
+  widget, Settings, Files (`FolderState`), Viewer and Activity, and since 2026-12-12 the Store's empty, no-result and loading
+  pages, Files' loading notes, Settings' picker sheets and the share picker (UI audit of 2026-12-12, K8); written failure
+  sentences instead of stderr, KIO,
   daemon or protocol text (Show Details keeps the raw text); the missing-service rule; silent shell failures said in the Feed
   (`Failures`, `FailureNotice.js`); typographic apostrophes in every visible string, held by
   `tests/ci/typographic_apostrophes.py` (allowlist: two R12 files and two files their owners finish). Tests:
@@ -1354,7 +1375,7 @@ although marked fixed (its D2). Its remediation plan is its section 7.
 | Files | One close symbol, the toolbar grammar (2026-12-09); the sidebar and every view on the one row rule, the hand-made fields and the toolbar search on the shared fields, the scope bar's hover (2026-12-12, K1, K2, K5) | 5.11; the tab close target is 16 px (R-5.4.3) |
 | Store | Headings, button, sidebar, carousels in Grassfield's forms (2026-12-09); its body, sidebar, lockup names and hero text at 13 px (Q-50, 2026-12-12); the sidebar on the one row rule, rows of 32 (2026-12-12, K1) | 5.12: the Store without a catalogue (owner decision 5) |
 | Activity, Memos, Viewer, Screenshot | Toolbar grammar and titles; Memos' titlebar, paper translucency and alerts (2026-12-09); Activity's and the Viewer's sidebars and Preview's thumbnails on the one row rule, the Viewer's Info on `Popover`, Screenshot's colours on `SwatchRow` (2026-12-12, K1, K6, K12) | 5.13: the shared symbol set (Memos' papers from the palette and Activity's three views and summary band done, 2026-12-10) |
-| Grassfield.Ui and tokens | Corners by role, token references (2026-12-09); one pixel grid, `PixelGrid`, with the window's ratio, adopted by the shared controls, the shell and the apps, `tst_pixelgrid` at 1, 1.25 and 2 and `tests/ci/pixel_grid.py` (2026-12-12, ADR-0073, C2, K10); app menus open without a selected row unless from the keyboard, hit targets at least 24 px, the concentric plates of Settings' groups, Glance's close on `CloseGlyph` (2026-12-12, K4, K9, K13, K15); the Popover's body and tail one shape, no row tinted twice (P11), the fields, the toolbar group and rows, the alert and the sheet on device pixels with a `tst_pixelgrid` scene each (P9); one component per role, part 1 (2026-12-12): `SidebarRow`, the one selection rule of sidebars and lists (K1), the floating popovers on `Popover` (K6), the hand-made fields on `TextField`, `SearchField` and `PasswordField` (K5), the overlay's alerts on `AlertFrame` (K7), the grids' keyboard selection on `SelectionRing` (K11), one swatch form, `Swatch` (K12), the off-scale hovers on the hover role (K2), locked by `tests/ci/components.py`; not seen on screen | T3, T4, 5.14 (lot B: spacing, opacity and type scales; shared components); `radius.dialog` retired, system prompts on `AlertFrame` (R12 review pending); scales referenced, SelectionRing, SectionHeader, Popover (2026-12-10); SectionHeader adopted in Settings, Quick Settings, Files and the Store (left: Files' Group By headers, Search's group headers, Emoji categories); In Progress on Popover with its tail; the sound and layout menus stay menus |
+| Grassfield.Ui and tokens | Corners by role, token references (2026-12-09); one pixel grid, `PixelGrid`, with the window's ratio, adopted by the shared controls, the shell and the apps, `tst_pixelgrid` at 1, 1.25 and 2 and `tests/ci/pixel_grid.py` (2026-12-12, ADR-0073, C2, K10); app menus open without a selected row unless from the keyboard, hit targets at least 24 px, the concentric plates of Settings' groups, Glance's close on `CloseGlyph` (2026-12-12, K4, K9, K13, K15); the Popover's body and tail one shape, no row tinted twice (P11), the fields, the toolbar group and rows, the alert and the sheet on device pixels with a `tst_pixelgrid` scene each (P9); one component per role, part 1 (2026-12-12): `SidebarRow`, the one selection rule of sidebars and lists (K1), the floating popovers on `Popover` (K6), the hand-made fields on `TextField`, `SearchField` and `PasswordField` (K5), the overlay's alerts on `AlertFrame` (K7), the grids' keyboard selection on `SelectionRing` (K11), one swatch form, `Swatch` (K12), the off-scale hovers on the hover role (K2), locked by `tests/ci/components.py`; not seen on screen; one button per role, the hand-made buttons on `Button` and `ToolButton` with `tests/ci/buttons.py`, two icon-button sizes (28/20 and 24/16), `StateMessage` for the twelve hand-made states and its Highlands scene for the empty Feed, an empty folder, no search result and the first memo (2026-12-12, K3, K8, K14, Q-55; scenes unverified on Hyprland, each awaiting D1c) | T3, T4, 5.14 (lot B: spacing, opacity and type scales; shared components); `radius.dialog` retired, system prompts on `AlertFrame` (R12 review pending); scales referenced, SelectionRing, SectionHeader, Popover (2026-12-10); SectionHeader adopted in Settings, Quick Settings, Files and the Store (left: Files' Group By headers, Search's group headers, Emoji categories); In Progress on Popover with its tail; the sound and layout menus stay menus |
 | Icons | Fallback tile, Appearance symbol (2026-12-09); symbols at the optical sizes 16 and 20 only (Q-49), the bar's overflow and Files' path and server buttons on shared symbols (2026-12-12, T1, T2) | 5.15 (owner decision 1) |
 | Motion, system-wide | One scale and one set of curves, alert entrance, hover fades (2026-12-09); (2026-12-09); the blur switches in mid-fade (Q-47), light and dark in one frame, Auto on the minute, icons and pictures kept while they reload, the Dock's launch line settles, one scroll end (2026-12-12, C3, M1, M2, M4, M5, M7, M9, M10); (2026-12-09); one hover rule, at once and a fade out (Q-46), on the shared controls, the capsule, the Dock's veil and 16 hand-drawn hover fills (2026-12-12, D1, K2; the "hover fades" of 2026-12-09 had left 20 fills without a fade, D2) | T5: the apps' alerts' 96 % entrance, the Dock's dissolve, the Overview's stagger with the plugin, the grain during a sheet's slide |
 | Third-party apps | GTK 3, GTK 4, libadwaita, Qt and KDE (colour scheme, live) verified on Xvfb in light, dark and HC; window-*-symbolic in the icon theme (2026-12-10); the window on `windowBackground`, cards on `groupFill` (Q-48), Increase Contrast keeps the grounds, GTK 4 and libadwaita select in `inactiveSelection` in a window in the background (2026-12-12, C4, A1 to A3) | Not yet on Hyprland or at 1.25; browsers' title buttons not checked |

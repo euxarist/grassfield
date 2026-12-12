@@ -2,85 +2,31 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import Grassfield.Ui
 
-// The (…) button at the end of a list row (Wi-Fi's networks): a ringed ellipsis in the secondary colour, the (i) button's glyph
-// size in a hit target of density.minHit (R-5.4.3; UI audit of 2026-12-09, 5.10: it was 17), that opens a pull-down menu of
-// the row's actions below it, its left edge on the button's. `items`: [{id, text, destructive?}] as
-// PopupMenu takes them; choosing one emits chosen(id). Space, Return and a click open it; the menu keeps the keyboard.
-Item {
+// The (…) button at the end of a list row (Wi-Fi's networks): the shared icon button (ToolButton, the compact size, round, a
+// menu button; UI audit of 2026-12-12, K3 and K14) with the ellipsis symbol in the secondary colour, the (i) button's twin, that
+// opens a pull-down menu of the row's actions below it, its left edge on the button's. `items`: [{id, text, destructive?}] as
+// PopupMenu takes them; choosing one emits chosen(id). Space, Return and a click open it; the menu keeps the keyboard and
+// hands it back as it was opened (from the keyboard: with the ring, and its first row selected).
+ToolButton {
     id: root
 
     property var items: []
-    property string accessibleName: ""
-    // The ring shows for the keyboard's focus only, as a control's visualFocus: a click focuses the button without it, and
-    // the focus the menu hands back keeps the way the menu was opened.
-    property bool clickFocused: false
-    property bool clickOpened: false
-    readonly property bool visualFocus: root.activeFocus && !root.clickFocused
 
     signal chosen(string id)
 
-    implicitWidth: Tokens.densityMinHit
-    implicitHeight: Tokens.densityMinHit
-    activeFocusOnTab: true
-    onActiveFocusChanged: if (!root.activeFocus)
-        root.clickFocused = false
-    Accessible.role: Accessible.ButtonMenu
-    Accessible.name: root.accessibleName
-    Accessible.focusable: true
-    Accessible.onPressAction: root.openMenu(false)
+    capsule: true
+    menuButton: true
+    iconName: "ellipsis-circle"
+    compact: true
+    tint: Appearance.windowSecondary
 
-    function openMenu(byClick: bool): void {
-        root.clickOpened = byClick;
+    function openMenu(byKeyboard: bool): void {
+        popup.byKeyboard = byKeyboard;
         popup.openAt(0, root.height + Tokens.spacingXs);
     }
 
-    Keys.onPressed: event => {
-        if (event.key === Qt.Key_Space || event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
-            root.openMenu(false);
-            event.accepted = true;
-        }
-    }
-
-    // ToolButton's states behind the glyph: the hover fill under the pointer, the pressed fill while pressed (ADR-0039 step 15).
-    Rectangle {
-        anchors.fill: parent
-        radius: width / 2
-        color: Appearance.withAlpha(Appearance.colors.hover, mouse.pressed ? Tokens.controlPressedOpacity : Tokens.materialHoverOpacity)
-        // Hover shows at once and fades out in motion.fast (owner decision Q-46; UI audit of 2026-12-12, K2).
-        opacity: (mouse.pressed || mouse.containsMouse) ? 1 : 0
-        visible: opacity > 0
-        Behavior on opacity {
-            id: hoverFade
-            NumberAnimation {
-                duration: hoverFade.targetValue > 0 ? 0 : Appearance.duration(Tokens.motionFast)
-                easing.type: Easing.BezierSpline
-                easing.bezierCurve: Appearance.curve
-            }
-        }
-    }
-
-    Icon {
-        anchors.centerIn: parent
-        name: "ellipsis-circle"
-        size: Tokens.settingsInfoSize
-        color: mouse.pressed ? Appearance.colors.text : Appearance.windowSecondary
-    }
-
-    FocusRing {
-        shapeRadius: root.width / 2
-        visible: root.visualFocus
-    }
-
-    MouseArea {
-        id: mouse
-        anchors.fill: parent
-        hoverEnabled: true
-        onClicked: {
-            root.clickFocused = true;
-            root.forceActiveFocus();
-            root.openMenu(true);
-        }
-    }
+    // A ToolButton does not take the focus from a click: one that holds the keyboard's focus was pressed from the keyboard.
+    onClicked: root.openMenu(root.visualFocus)
 
     // The apps' one menu host (ADR-0039 step 24); the focus comes back the way the menu was opened.
     MenuPopup {
@@ -88,7 +34,6 @@ Item {
         items: root.items
         accessibleName: root.accessibleName
         focusBack: root
-        onAboutToHide: root.clickFocused = root.clickOpened
         onChosen: id => root.chosen(id)
     }
 }

@@ -79,7 +79,7 @@ FocusScope {
                 height: parent.height
                 activeFocusOnTab: true
                 focus: Audio.ready
-                Accessible.role: Accessible.Button
+                Accessible.role: Accessible.Button  // button-ok: a menu's first control, its ring by how the menu opened
                 Accessible.name: Audio.muted ? qsTr("Unmute") : qsTr("Mute")
                 Accessible.onPressAction: Audio.toggleMute()
                 Keys.onPressed: event => {

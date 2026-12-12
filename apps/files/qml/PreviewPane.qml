@@ -327,25 +327,14 @@ Item {
                     text: qsTr("Information")
                 }
 
-                Text {
+                // Show More / Show Less: the shared icon button with a caption, in the accent ink (UI audit of 2026-12-12, K3).
+                ToolButton {
                     id: more
-                    textFormat: Text.PlainText
                     anchors.right: parent.right
                     anchors.verticalCenter: parent.verticalCenter
                     text: root.showMore ? qsTr("Show Less") : qsTr("Show More")
-                    color: Appearance.colors.accentInk
-                    font.family: Appearance.fontFamily
-                    font.pixelSize: Tokens.typographyCaptionSize
-                    Accessible.role: Accessible.Button
-                    Accessible.name: text
-                    Accessible.onPressAction: root.showMore = !root.showMore
-
-                    MouseArea {
-                        anchors.fill: parent
-                        anchors.margins: -Tokens.spacingXs
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: root.showMore = !root.showMore
-                    }
+                    tint: Appearance.colors.accentInk
+                    onClicked: root.showMore = !root.showMore
                 }
             }
 
@@ -524,7 +513,7 @@ Item {
                     height: actionColumn.implicitHeight
                     // A Tab stop that Space or Return runs, with the shared ring on keyboard focus (ADR-0039 step 23).
                     activeFocusOnTab: true
-                    Accessible.role: Accessible.Button
+                    Accessible.role: Accessible.Button  // button-ok: a quick action, a symbol over its caption in the pane's strip
                     Accessible.name: action.modelData.text
                     Accessible.focusable: true
                     Accessible.onPressAction: root.runAction(action.modelData.id, action)

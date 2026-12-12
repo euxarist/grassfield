@@ -41,10 +41,16 @@ T.Popup {
         menu.currentIndex = root.byKeyboard ? MenuNav.first(root.items) : -1;
     }
     onOpened: menu.forceActiveFocus()
+    // The focus goes back as the menu was opened: from the keyboard, with the keyboard's reason, so the button shows its ring
+    // again; with the pointer, without it.
     onClosed: {
+        const keyboard = root.byKeyboard;
         root.byKeyboard = false;
         if (root.focusBack && root.focusBack.visible)
-            root.focusBack.forceActiveFocus();
+            root.focusBack.forceActiveFocus(keyboard ? Qt.TabFocusReason : Qt.OtherFocusReason);
+        // The popup has already given the focus back by then, without a reason: a control (its visualFocus) takes the keyboard's.
+        if (keyboard && root.focusBack && root.focusBack.focusReason !== undefined && root.focusBack.activeFocus)
+            root.focusBack.focusReason = Qt.TabFocusReason;
     }
 
     // A Popup resizes its content item, which would replace the menu's own size bindings: the menu sits in a plain Item.

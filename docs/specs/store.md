@@ -85,7 +85,10 @@ Discover and sections (step 2)
 Search (step 2)
 - SR6. Typing in the sidebar field (Ctrl+F focuses it) shows results while typing from the local merged catalog (our catalog,
   AppStream, the `[omarchy]` list): name, keywords, summary and package name, ranked name-prefix first; Esc clears, then
-  leaves the field. Empty result: "No Results for “…”" (« Aucun résultat pour « … » »). The search runs on a worker
+  leaves the field. Empty result: "No Results for “…”" (« Aucun résultat pour « … » »), the shared StateMessage with the Store's
+  scene, a cairn on empty hills (owner decision Q-55; the category, type and Installed pages and the catalogue's loading line
+  use the same component, UI audit of 2026-12-12, K8). An app's button is the Store variant of the shared `Button` (the accent
+  ink at the title weight; disabled, the whole button dims) and the product page's (…) a round `ToolButton` (K3). The search runs on a worker
   (`searchAsync`, SU-06): typing asks once keys pause (120 ms), an answer to an older query is dropped, and "No Results" waits
   for the answer. The result lists, a category, Installed and a type's apps are virtualized grids (AppGrid: a GridView the
   size of what the page shows, delegates reused, a model keyed by app id); a new snapshot updates the page shown in place

@@ -3,7 +3,7 @@ import QtQuick
 import Grassfield.Ui
 
 // The scope bar of a search location (ADR-0027): "Search:", This Computer and the folder the
-// search started from as pills (the chosen one filled), Save and + at the trailing edge. Below it, the filter rows the +
+// search started from as pills (the chosen one filled), Save (a push button) and + (a compact icon button) at the trailing edge. Below it, the filter rows the +
 // adds (Kind, dates, Name, Contents, Size, Tags), each with its pop-ups, its value and its - and + buttons. Measured on
 // Finder-Search (tokens files.scope*); the rows have no reference capture (tokens marked estimate).
 Item {
@@ -112,83 +112,6 @@ Item {
         }
     }
 
-    // Save and +: small filled buttons, as tall as the pills.
-    component ScopeButton: Rectangle {
-        id: button
-
-        property string label: ""
-        property string iconName: ""
-        property string accessibleName: label
-        signal activated
-
-        height: Tokens.filesScopePillHeight
-        radius: Tokens.filesScopePillRadius
-        // At rest the shared control fill (UI audit of 2026-12-12, K2: it was 0.06, off the scale), the pressed plate on the scale.
-        color: buttonArea.pressed ? Appearance.withAlpha(Appearance.colors.text, Tokens.filesScopePillOpacity) : Appearance.buttonFill
-        activeFocusOnTab: true
-        Accessible.role: Accessible.Button
-        Accessible.name: button.accessibleName
-        Accessible.onPressAction: button.activated()
-        Keys.onPressed: event => {
-            if (ActivationKeys.activation(event.key)) {
-                button.activated();
-                event.accepted = true;
-            }
-        }
-
-        // Under the pointer: the hover ink at material.hoverOpacity, at once, fading out in motion.fast (owner decision Q-46; UI
-        // audit of 2026-12-12, K2: the scope bar had no hover).
-        Rectangle {
-            objectName: "scopeHover"
-            anchors.fill: parent
-            radius: parent.radius
-            color: Appearance.withAlpha(Appearance.colors.hover, Tokens.materialHoverOpacity)
-            opacity: buttonArea.containsMouse ? 1 : 0
-
-            Behavior on opacity {
-                id: buttonHoverFade
-                NumberAnimation {
-                    duration: buttonHoverFade.targetValue > 0 ? 0 : Appearance.duration(Tokens.motionFast)
-                    easing.type: Easing.BezierSpline
-                    easing.bezierCurve: Appearance.curve
-                }
-            }
-        }
-
-        Text {
-            textFormat: Text.PlainText
-            visible: button.label !== ""
-            anchors.centerIn: parent
-            text: button.label
-            color: Appearance.colors.text
-            font.family: Appearance.fontFamily
-            font.pixelSize: Tokens.typographyBodySize
-        }
-
-        Icon {
-            visible: button.iconName !== ""
-            anchors.centerIn: parent
-            name: button.iconName
-            size: Tokens.menuIconSize
-            color: Appearance.colors.text
-        }
-
-        FocusRing {
-            visible: button.activeFocus
-            shapeRadius: button.radius
-        }
-
-        // The click target is density.minHit tall (R-5.4.3; K4).
-        MouseArea {
-            id: buttonArea
-            anchors.fill: parent
-            anchors.topMargin: -(Tokens.densityMinHit - button.height) / 2
-            anchors.bottomMargin: -(Tokens.densityMinHit - button.height) / 2
-            hoverEnabled: true
-            onClicked: button.activated()
-        }
-    }
-
     Item {
         id: bar
         width: parent.width
@@ -236,25 +159,22 @@ Item {
             anchors.verticalCenter: parent.verticalCenter
             spacing: Tokens.filesScopeButtonGap
 
-            ScopeButton {
+            // Save, the shared push button, and +, the compact icon button (UI audit of 2026-12-12, K3 and K14: they were filled
+            // rectangles of the bar's own, 20 px tall, their ring on any focus).
+            Button {
                 id: saveButton
-                width: Math.ceil(saveMetrics.advanceWidth + 2 * Tokens.filesScopeButtonPadding)
-                label: qsTr("Save")
-                onActivated: root.saveRequested()
-
-                TextMetrics {
-                    id: saveMetrics
-                    text: saveButton.label
-                    font.family: Appearance.fontFamily
-                    font.pixelSize: Tokens.typographyBodySize
-                }
+                anchors.verticalCenter: parent.verticalCenter
+                push: true
+                text: qsTr("Save")
+                onClicked: root.saveRequested()
             }
 
-            ScopeButton {
-                width: Tokens.filesScopeAddWidth
+            ToolButton {
+                anchors.verticalCenter: parent.verticalCenter
+                compact: true
                 iconName: "plus"
                 accessibleName: qsTr("Add a search rule")
-                onActivated: root.tab.addCriterion(root.rows.length - 1)
+                onClicked: root.tab.addCriterion(root.rows.length - 1)
             }
         }
     }
@@ -387,18 +307,20 @@ Item {
             anchors.verticalCenter: parent.verticalCenter
             spacing: Tokens.filesScopeButtonGap
 
-            ScopeButton {
-                width: Tokens.filesScopeAddWidth
+            ToolButton {
+                anchors.verticalCenter: parent.verticalCenter
+                compact: true
                 iconName: "minus"
                 accessibleName: qsTr("Remove this search rule")
-                onActivated: root.tab.removeCriterion(criteria.rowIndex)
+                onClicked: root.tab.removeCriterion(criteria.rowIndex)
             }
 
-            ScopeButton {
-                width: Tokens.filesScopeAddWidth
+            ToolButton {
+                anchors.verticalCenter: parent.verticalCenter
+                compact: true
                 iconName: "plus"
                 accessibleName: qsTr("Add a search rule")
-                onActivated: root.tab.addCriterion(criteria.rowIndex)
+                onClicked: root.tab.addCriterion(criteria.rowIndex)
             }
         }
     }

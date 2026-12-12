@@ -70,31 +70,28 @@ TestCase {
         return null;
     }
 
-    // The round fill behind a button's glyph.
-    function stateFill(button) {
-        return find(button, it => it !== button && String(it).indexOf("QQuickRectangle") === 0 && it.radius === button.width / 2
-                    && it.width === button.width);
-    }
-
+    // The row buttons are the shared icon button (ToolButton, round; UI audit of 2026-12-12, K3), so they have its states: no
+    // fill at rest, the hover fill under the pointer, the pressed fill while pressed.
     function test_theRowButtonsHaveToolButtonsStates_data() {
         return [{tag: "(i)", button: info}, {tag: "(…)", button: more}];
     }
 
     function test_theRowButtonsHaveToolButtonsStates(data) {
-        const fill = stateFill(data.button);
-        verify(fill !== null, "a state fill behind the glyph");
-        verify(!fill.visible, "at rest: none");
+        verify(data.button.glyphColor !== undefined && data.button.capsule, "a round ToolButton");
+        const fill = data.button.background;
+        compare(fill.radius, data.button.height / 2, "round");
+        compare(fill.color.a, 0, "at rest: no fill");
         mouseMove(data.button, data.button.width / 2, data.button.height / 2);
-        tryVerify(() => fill.visible, 1000, "hovered: the hover fill");
-        verify(Qt.colorEqual(fill.color, Appearance.withAlpha(Appearance.colors.hover, Tokens.materialHoverOpacity)));
+        tryVerify(() => Qt.colorEqual(fill.color, Appearance.withAlpha(Appearance.colors.hover, Tokens.materialHoverOpacity)), 1000, "hovered: the hover fill");
         mousePress(data.button, data.button.width / 2, data.button.height / 2);
-        verify(Qt.colorEqual(fill.color, Appearance.withAlpha(Appearance.colors.hover, Tokens.controlPressedOpacity)), "pressed: the pressed fill");
+        tryVerify(() => Qt.colorEqual(fill.color, Appearance.withAlpha(Appearance.colors.hover, Tokens.controlPressedOpacity)), 1000, "pressed: the pressed fill");
         mouseRelease(data.button, data.button.width / 2, data.button.height / 2);
         keyClick(Qt.Key_Escape);
+        mouseMove(tc, 1, 1);
     }
 
     // The row buttons are hit targets of density.minHit at least (R-5.4.3; UI audit of 2026-12-09, 5.10: 17 to 22), their glyphs
-    // one size, centred.
+    // one size, centred: the compact icon button's 24 box and 16 symbol (UI audit of 2026-12-12, K14).
     function test_theRowButtonsAreMinimumHitTargets_data() {
         return [{tag: "(i)", button: info}, {tag: "(…)", button: more}];
     }
@@ -103,7 +100,10 @@ TestCase {
         verify(data.button.width >= Tokens.densityMinHit && data.button.height >= Tokens.densityMinHit, data.button.width + " x " + data.button.height);
         const glyph = find(data.button, it => it.name !== undefined && it.size !== undefined);
         compare(glyph.size, Tokens.settingsInfoSize);
-        compare(glyph.x + glyph.width / 2, data.button.width / 2);
+        compare(Tokens.settingsInfoSize, Tokens.controlToolIconCompactSize, "the compact icon button's symbol");
+        compare(data.button.width, Tokens.controlToolButtonCompactSize, "in its box");
+        const centre = glyph.mapToItem(data.button, glyph.width / 2, 0).x;
+        compare(centre, data.button.width / 2);
     }
 
     function test_anEmptyListSaysSoCentredAndSecondary() {

@@ -205,7 +205,7 @@ Window {
                 // The shared + and − symbols, not typed signs (UI audit of 2026-12-12, T2), as a list's footer draws them.
                 ToolButton {
                     iconName: "plus"
-                    glyphSize: Tokens.settingsFooterGlyphSize
+                    compact: true
                     accessibleName: qsTr("Add to Favorite Servers")
                     enabled: String(root.address) !== ""
                     onClicked: {
@@ -216,7 +216,7 @@ Window {
 
                 ToolButton {
                     iconName: "minus"
-                    glyphSize: Tokens.settingsFooterGlyphSize
+                    compact: true
                     accessibleName: qsTr("Remove from Favorite Servers")
                     enabled: root.chosen >= 0 && root.chosen < favorites.count
                     onClicked: {

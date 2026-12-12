@@ -143,7 +143,7 @@ Item {
             width: Tokens.settingsWallpaperTileWidth
             height: root.rowHeight
 
-            Accessible.role: tile.adds ? Accessible.Button : Accessible.RadioButton
+            Accessible.role: tile.adds ? Accessible.Button : Accessible.RadioButton  // button-ok: the grid's Add tile, a tile of the grid
             Accessible.name: tile.failed ? qsTr("%1, can’t be read").arg(tile.name) : tile.name
             Accessible.checkable: !tile.adds
             Accessible.checked: tile.chosen

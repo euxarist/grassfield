@@ -35,44 +35,17 @@ Item {
         text: root.title
     }
 
-    // Show All (n) / Show Fewer: plain text in the secondary colour, a button for the keys and assistive technology.
-    Text {
+    // Show All (n) / Show Fewer: the shared icon button with a caption in the secondary colour, its text centred on the title's
+    // line (UI audit of 2026-12-12, K3).
+    ToolButton {
         id: more
         visible: gridItem.overflows
         anchors.right: parent.right
-        y: root.lead - baselineOffset
-        textFormat: Text.PlainText
+        // Its caption's centre a third of the body size above the title's baseline (`lead`): on the same line.
+        y: Math.round(root.lead - height / 2 - Tokens.typographyBodySize / 3)
         text: gridItem.expanded ? qsTr("Show Fewer") : qsTr("Show All (%1)").arg(gridItem.model.length)
-        color: Appearance.windowSecondary
-        font.family: Appearance.fontFamily
-        font.pixelSize: Tokens.typographyBodySize
-        activeFocusOnTab: visible
-        Accessible.role: Accessible.Button
-        Accessible.name: text
-        Accessible.focusable: true
-        Accessible.onPressAction: gridItem.expanded = !gridItem.expanded
-        Keys.onPressed: event => {
-            if (ActivationKeys.activation(event.key)) {
-                gridItem.expanded = !gridItem.expanded;
-                event.accepted = true;
-            }
-        }
-
-        // After a key only (ADR-0039 step 7).
-        KeyFocus {
-            id: moreFocus
-        }
-
-        FocusRing {
-            visible: moreFocus.active
-            shapeRadius: Tokens.radiusControl
-        }
-
-        MouseArea {
-            anchors.fill: parent
-            cursorShape: Qt.PointingHandCursor
-            onClicked: gridItem.expanded = !gridItem.expanded
-        }
+        tint: Appearance.windowSecondary
+        onClicked: gridItem.expanded = !gridItem.expanded
     }
 
     WallpaperGrid {

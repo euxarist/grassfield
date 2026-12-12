@@ -26,7 +26,7 @@ FocusScope {
 
     implicitHeight: Math.max(root.iconSize, texts.implicitHeight) + 2 * Tokens.storeLockupPadding
     activeFocusOnTab: root.openable
-    Accessible.role: Accessible.Button
+    Accessible.role: Accessible.Button  // button-ok: a lockup (icon, name, button) that opens an app's page
     Accessible.name: [root.app.name, Store.sourceLabel(root.app.kind, root.app.repo), root.app.summary].filter(t => t && t !== "").join(", ")
     Accessible.onPressAction: root.open()
 

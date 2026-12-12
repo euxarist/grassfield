@@ -18,6 +18,9 @@ T.Button {
     // The label and the fill of a button that sits on a surface that does not follow the appearance (a memo's paper, light in
     // both): they default to the appearance's own and a caller may set both.
     property color labelColor: root.accentFill ? (root.destructive ? Appearance.colors.destructiveText : Appearance.colors.selectionText) : (root.destructive ? Appearance.colors.danger : Appearance.colors.text)
+    // The label's weight: the menu weight of every push button; the Store's action button (Install, Open, Update) sets the title
+    // weight with the accent ink as its label colour (its variant, UI audit of 2026-12-12, K3).
+    property int labelWeight: Tokens.typographyMenuWeight
     property color fillColor: root.accentFill ? (root.destructive ? Appearance.colors.destructive : Appearance.colors.selection) : Appearance.withAlpha(Appearance.colors.fill, Appearance.fillOpacity)
     // Sheet button (Print, Open): as tall and as wide as a push button, a rounded rectangle with the
     // control.sheetButtonRadius corner instead of the capsule (the shared Sheet and the shell's sheets set it; ADR-0039 step 10).
@@ -105,7 +108,7 @@ T.Button {
         font.family: Appearance.fontFamily
         font.pixelSize: Tokens.typographyMenuSize
         font.letterSpacing: Appearance.tracking(Tokens.typographyMenuSize)
-        font.weight: Tokens.typographyMenuWeight
+        font.weight: root.labelWeight
     }
 
     FocusRing {

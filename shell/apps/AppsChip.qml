@@ -15,7 +15,7 @@ Item {
 
     implicitWidth: text.implicitWidth + 2 * Tokens.launcherChipPadding
     implicitHeight: Tokens.launcherChipHeight
-    Accessible.role: Accessible.Button
+    Accessible.role: Accessible.Button  // button-ok: a filter chip of the Apps panel
     Accessible.name: label
     Accessible.checked: active
     Accessible.focused: focused

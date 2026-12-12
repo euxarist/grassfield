@@ -242,7 +242,8 @@ Item {
                     anchors.left: parent.left
                     anchors.leftMargin: Tokens.filesTabPillInset + Tokens.spacingXs
                     anchors.verticalCenter: parent.verticalCenter
-                    buttonSize: Tokens.filesTabCloseSize
+                    // The compact icon button: a 24 target in the 28 tab (UI audit of 2026-12-12, K14; R-5.4.3: it was 16).
+                    compact: true
                     capsule: true
                     iconName: "close-glyph"
                     tint: Appearance.windowSecondary

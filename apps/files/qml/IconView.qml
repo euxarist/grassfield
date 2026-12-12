@@ -437,27 +437,16 @@ FocusScope {
                             height: Tokens.filesIconGroupHeight
                         }
 
-                        Text {
+                        // Show All / Show Less: the shared icon button with a caption, in the accent ink (UI audit of 2026-12-12, K3).
+                        ToolButton {
                             id: showAll
-                            textFormat: Text.PlainText
                             anchors.right: parent.right
                             anchors.rightMargin: Tokens.spacingSm
                             anchors.verticalCenter: header.verticalCenter
                             visible: section.overflows || section.full
                             text: section.full ? qsTr("Show Less") : qsTr("Show All")
-                            color: Appearance.colors.accentInk
-                            font.family: Appearance.fontFamily
-                            font.pixelSize: Tokens.typographyBodySize
-                            Accessible.role: Accessible.Button
-                            Accessible.name: text
-                            Accessible.onPressAction: root.setExpanded(section.title, !section.full)
-
-                            MouseArea {
-                                anchors.fill: parent
-                                anchors.margins: -Tokens.spacingXs
-                                cursorShape: Qt.PointingHandCursor
-                                onClicked: root.setExpanded(section.title, !section.full)
-                            }
+                            tint: Appearance.colors.accentInk
+                            onClicked: root.setExpanded(section.title, !section.full)
                         }
 
                         DelegateModel {

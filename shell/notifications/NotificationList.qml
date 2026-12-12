@@ -223,6 +223,8 @@ ListView {
             color: Appearance.colors.textSecondary
             text: parent.degraded ? qsTr("Notifications from apps are not reaching the Feed.") : qsTr("No notifications")
             detail: parent.degraded ? qsTr("Another program is showing them instead.") : ""
+            // The empty Feed's Highlands scene, a low sun over quiet hills (owner decision Q-55); a degraded Feed keeps none.
+            scene: parent.degraded ? "" : "feed"
         }
     }
 

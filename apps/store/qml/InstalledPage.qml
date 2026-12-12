@@ -54,16 +54,11 @@ ScrollPage {
         }
     }
 
-    Text {
+    StateMessage {
         visible: root.groups.length === 0
         width: root.contentWidth
-        topPadding: Tokens.storeEmptyTop
-        horizontalAlignment: Text.AlignHCenter
-        textFormat: Text.PlainText
+        height: implicitHeight
+        padding: Tokens.storeEmptyTop
         text: qsTr("No apps from the Store’s sources are installed.")
-        wrapMode: Text.Wrap
-        color: Appearance.windowSecondary
-        font.family: Appearance.fontFamily
-        font.pixelSize: Tokens.typographyBodySize
     }
 }

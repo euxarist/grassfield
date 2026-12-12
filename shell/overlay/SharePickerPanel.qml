@@ -448,14 +448,12 @@ Dialog {
                 }
             }
 
-            Text {
-                anchors.centerIn: parent
+            // The shared StateMessage (UI audit of 2026-12-12, K8).
+            StateMessage {
+                anchors.fill: parent
                 visible: root.tiles.length === 0 && root.tab !== "region"
-                textFormat: Text.PlainText
-                text: root.tab === "screen" ? qsTr("No display can be shared.") : qsTr("No window can be shared.")
                 color: Appearance.colors.textSecondary
-                font.family: Appearance.fontFamily
-                font.pixelSize: Tokens.typographyBodySize
+                text: root.tab === "screen" ? qsTr("No display can be shared.") : qsTr("No window can be shared.")
             }
         },
         CheckBox {
