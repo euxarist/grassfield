@@ -108,7 +108,42 @@ Singleton {
         interval: Tokens.ongoingTickMs
         repeat: true
         running: root.ongoingTicking
-        onTriggered: root.ongoingNow = Date.now()
+        onTriggered: {
+            root.ongoingNow = Date.now();
+            root.ringTimers();
+        }
+    }
+
+    // A moment of an activity (ADR-0074, owner decision Q-51): {id, outcome: "done" | "stopped" | "incoming", item, at}, read
+    // from the lines the bridge already sends (Ongoing.js momentOfUpdate, momentOfEnd, dueTimers). The menu bar decides whether
+    // it comes forward (its gates, Calm) and shows it as the In Progress capsule on the active display.
+    signal ongoingMoment(var moment)
+
+    // Applies one activity (a parsed "ongoing" line, or the dev session's test activity) and announces its moment, if any.
+    function receiveOngoing(item: var): void {
+        const known = Ongoing.find(root.ongoing, item.id);
+        root.ongoing = Ongoing.apply(root.ongoing, item);
+        const m = Ongoing.momentOfUpdate(known, Ongoing.find(root.ongoing, item.id), Date.now(), Tokens.ongoingMomentMs);
+        if (m)
+            root.ongoingMoment(m);
+    }
+
+    // Ends one activity ("ongoing-end") and announces its moment, if any.
+    function receiveOngoingEnd(id: string): void {
+        const known = Ongoing.find(root.ongoing, id);
+        root.ongoing = Ongoing.end(root.ongoing, id);
+        const m = Ongoing.momentOfEnd(known, Date.now());
+        if (m)
+            root.ongoingMoment(m);
+    }
+
+    // A timer at its end is "done" (once): on the tick that reaches it.
+    function ringTimers(): void {
+        const now = Date.now();
+        for (const it of Ongoing.dueTimers(root.ongoing, now, Tokens.ongoingMomentMs)) {
+            root.ongoing = Ongoing.ring(root.ongoing, it.id);
+            root.ongoingMoment(Ongoing.moment(Ongoing.find(root.ongoing, it.id), "done", now));
+        }
     }
     readonly property bool sessionLocked: SessionState.locked
     onSessionLockedChanged: root.sendLock()
@@ -362,13 +397,13 @@ Singleton {
         case "ongoing": {
             const item = Ongoing.parse(msg.msg);
             if (item)
-                root.ongoing = Ongoing.apply(root.ongoing, item);
+                root.receiveOngoing(item);
             else
                 console.info("grassfield: menu bridge: ignored a malformed ongoing activity");
             break;
         }
         case "ongoing-end":
-            root.ongoing = Ongoing.end(root.ongoing, msg.id);
+            root.receiveOngoingEnd(msg.id);
             break;
         case "error":
             console.info("grassfield: menu bridge:", msg.code, msg.window, msg.message);

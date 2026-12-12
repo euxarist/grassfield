@@ -1,6 +1,7 @@
 # ADR-0074: The In Progress capsule (amends ADR-0052 D6)
 
-Status: **Accepted** (owner decision Q-51, 2026-12-12: every question answered with its recommended option, (a)) · Date: 2026-12-12 ·
+Status: **Accepted** (owner decision Q-51, 2026-12-12: every question answered with its recommended option, (a)); built on
+2026-12-12 (`shell/menubar/OngoingCapsule.qml`, `shell/platform/Ongoing.js`; the built behaviour in `docs/specs/menubar.md`) · Date: 2026-12-12 ·
 Decider: owner · Related: ADR-0052 (ongoing activities: the bus service, the identity, the lock, the menu bar items and the
 popover), ADR-0068 (the direction change), ADR-0073 (the pixel grid), cahier des charges § 6.1 (menu bar), R-4.1.8, R-7.3,
 R-7.7, R-8, owner decisions Q-19, Q-22, Q-42, Q-46, Q-47 · Number: 0074 (the next free number after ADR-0073, itself

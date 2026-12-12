@@ -3854,6 +3854,22 @@ QtObject {
     readonly property int ongoingAppIconSize: 32
     // own value: a timer's time in the menu bar and the popover moves once a second [ref: docs/decisions/ADR-0052-ongoing-activities.md; docs/specs/menubar.md]
     readonly property int ongoingTickMs: 1000
+    // owner decision Q-51 (ADR-0074 P4): the In Progress capsule is a menu-class surface hanging from the menu bar, so it takes the corner of the system's scale for menus and groups (R-4.5.1, Q-11), never the Full role of a pill [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0074]
+    readonly property int ongoingCapsuleRadius: radiusMenu
+    // owner decision Q-51 (ADR-0074 P4): one row of the body size with the menu's padding, the menu bar's height and one step of the spacing scale (R-5.1.3) [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0074]
+    readonly property int ongoingCapsuleHeight: menubarHeight + spacingMd
+    // owner decision Q-51 (ADR-0074 P4): the capsule hangs this far under the menu bar's lower edge, the smallest step of the spacing scale (R-5.1.3) [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0074]
+    readonly property int ongoingCapsuleGap: 4
+    // owner decision Q-51 (ADR-0074 P4): the capsule never outgrows the popover it opens; a longer title is elided with its tooltip (R-8.5) [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0074]
+    readonly property int ongoingCapsuleMaxWidth: ongoingPopoverWidth
+    // owner decision Q-51 (ADR-0074 P1): the publishing app's icon at the optical size 20, one of the two symbol sizes (owner decision Q-49, docs/design-system.md section 6) [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0074]
+    readonly property int ongoingCapsuleIconSize: 20
+    // owner decisions Q-51 and Q-53 (ADR-0074 P1): the progress is the horizon line along the capsule's lower edge, at the Dock's line weight (R-4.2.4) [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0074]
+    readonly property int ongoingCapsuleLineThickness: dockLineThickness
+    // owner decision Q-51 (ADR-0074 P2): how long a moment keeps its capsule out, long enough to read a title, short enough not to sit over the content; an ambient timing, not an interface motion (docs/design-system.md section 8) [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0074]
+    readonly property int ongoingMomentMs: 4000
+    // owner decision Q-51 (ADR-0074 P2): moments waiting their turn behind the one shown, one at a time, the newest last; an older one past this gives way [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0074]
+    readonly property int ongoingMomentQueueMax: 3
 
     // the pointer within this many logical px of a free side edge tiles (grassfield-compositor kEdge before ADR-0036 step 1) [ref: docs/specs/tiling.md § Functional requirements; docs/specs/compositor.md § Functional requirements]
     readonly property int tilingEdge: 4

@@ -88,26 +88,97 @@ Per-screen top bar with the system menu, the application menus (T0: app, File, W
      tests `tst_overlayblur.qml`, `tst_glassclasses.qml`): the app's icon and name from its verified desktop entry, the title and subtitle as plain text, a bar
      (or the sweep) or the time, and the app's buttons (at most 3; a click sends the action and closes). The items are in the
      menu cycle and menu tracking. While the session is locked every item and the popover show "In Progress", the glyph and the
-     progress only, and buttons do nothing. Optional for crowding, as Now Playing. Model: `shell/platform/Ongoing.js`
+     progress only, and buttons do nothing. Optional for crowding, as Now Playing. At a moment, or after the pointer rests on
+     it, an item grows into its In Progress capsule (below, ADR-0074). Model: `shell/platform/Ongoing.js`
      (`tests/unit/tst_ongoing.qml`). Rendering is NOT VERIFIED in the container that built it (no Quickshell runtime).
    - Crowding (macOS: status items that would collide with the menus are hidden): the status area gets the width between the application menus and the right inset; third-party items, Now Playing and Search (the optional ones) are hidden leftmost first until the rest fits; the system items, Quick Settings and the clock stay, and an application name too long for the room they leave is elided, so nothing overlaps the menus. Pure decision `StatusLogic.hiddenItems` (`tst_statuslogic.qml`); test hook `menubar statusState`.
 7. Keyboard in menus: Up/Down/Home/End, Return/Space activate, Right opens a submenu, Left closes it, Esc closes. Disabled rows are skipped.
 8. Every string uses `qsTr()`; every control has `Accessible.name`/role and a visible focus ring.
 
-### Proposed: the In Progress capsule (ADR-0074; owner decision Q-51 pending; NOT BUILT)
+### The In Progress capsule (ADR-0074; owner decision Q-51, answered 1a to 5a on 2026-12-12)
 
-Nothing here is built or decided; it is the proposal the owner decides with Q-51 (the questions are in ADR-0074). An ongoing
-activity has three states from its own place in the bar: the item (above), a **capsule** of Mist (menu class, the menus'
-corner `radius.menu` 12, never a pill) that grows
-downward from the item and hangs `ongoing.capsuleGap` under the bar (icon 20 px, title, time or percent, the progress as a
-horizon line along its lower edge; `ongoing.capsuleHeight` 36, at most `ongoing.capsuleMaxWidth`), and the popover (above) on a
-click. The capsule comes at a **moment** (an activity done, failed or stopped, a timer's end, an incoming call: read from the
-menu/1 lines ADR-0052 already sends, no bus change) for `ongoing.momentMs` (4 s), one at a time (`ongoing.momentQueueMax`
-waiting), on the active display only (Q-22); never locked, over a full-screen window or while a bar menu is open; Calm per
-Q-51.2. Motion: the Sprout gesture from the item (350 ms, `motion.curveSprout`), back into it in `motion.normal` on the exit
-curve, a 100 ms fade in place under Reduce Motion; the blur follows its scale and comes from half its fade (Q-47). A moment is
-announced once to assistive technologies; the capsule takes no focus; Esc folds it. Planned file:
-`shell/menubar/OngoingCapsule.qml` in the bar's own layer; the moment model in `shell/platform/Ongoing.js`.
+An ongoing activity has three states, all from its own place in the bar: the item (above), the **capsule**, and the popover
+(above) on a click on either. The capsule is one row of Highland Mist of the menu class (`mistClass: "menu"`, the menu
+elevation's shadow, the dew rim and the matt edge; opaque under Reduce Transparency, the edge doubled under Increase Contrast)
+at the menus' corner `ongoing.capsuleRadius` (`radius.menu`, 12; never a pill, never black, never shaped round anything),
+`ongoing.capsuleHeight` (36: `menubar.height` plus `spacing.md`) tall, hanging `ongoing.capsuleGap` (4) under the bar, its
+leading edge under the item's leading edge, shifted only to stay within the bar's insets (`menubar.insetLeft`, `insetRight`),
+never centred (`Ongoing.js` `capsuleX`). It is as wide as its row needs, at least the item's own width, at most
+`ongoing.capsuleMaxWidth` (300, the popover's width; `capsuleWidth`). The row: the publishing app's icon (the desktop entry the
+bridge verified, `ongoing.capsuleIconSize` 20; the kind's symbol when redacted), the title in Inter 13/600 (elided, its whole
+text in the shared tooltip while the pointer rests on the capsule, R-8.5), then the time or the percent in tabular figures
+(`textSecondary`), a check symbol when done, the word "Stopped" (« Arrêté ») when stopped (R-8.4: a shape or a word besides any
+colour). Along its lower edge, on the straight run between its corners, the **horizon line** at `ongoing.capsuleLineThickness`
+(the Dock's line weight), its length the progress (a timer with a start and an end: the share of its time gone; done: full), in
+`accentLine` where it holds `control.focusRingMinContrast` on the Mist, else the text colour (`Accent.focusRing`, as every line
+and ring on the Mist); an activity that tells no amount draws it pale and pulsing as the Dock's launching line, still under
+Reduce Motion; a call draws none. No button in the capsule: a click opens the activity's popover (an ended activity's capsule
+folds instead: nothing is left to open). Drawn by `shell/menubar/OngoingCapsule.qml`; the line is drawn there with the tokens
+(Grassfield.Ui's shared horizon progress can take its place when it lands).
+
+**When.** At a **moment**, for `ongoing.momentMs` (4 s), then it folds back into its item (owner decision Q-51.1, moments only):
+- done: an `ongoing-end` after a progress at 1 in some update (`reached`), or a timer at its `ends` (the bar's one-second clock
+  reaches it: `Ongoing.js` `dueTimers`, once: `ring`);
+- stopped: an end before that: a timer ended before its time, a transfer, install or task whose progress was known and under 1;
+- incoming: a call that starts (a call already running for more than `ongoing.momentMs` when the shell learns of it, as on the
+  bridge's replay, is not one).
+An activity that told no amount until its end makes no moment (done and stopped cannot be told apart, and a wrong word is worse
+than none); a call that ends, a recording, an activity that starts make none; a failure an app wants to say keeps its
+notification. All of it is read from the menu/1 lines ADR-0052 already sends (`MenuBridge.receiveOngoing`,
+`receiveOngoingEnd`, signal `ongoingMoment`): no change to `org.grassfield.Ongoing1`. The apps' shared client
+(`apps/ongoing.h`) sends an activity's last state before its End when its rate limit had held it back
+(`ongoing::needsLastState`), so a Files copy whose last update was 100 % ends as done, not stopped; an activity whose last state
+tells no amount (the Store's "Finishing…") ends with no moment unless its 1 had reached the bar.
+On **hover** (Q-51.4): resting on an item for `control.tooltipDelay` (500 ms, Q-56) shows its capsule with its time or percent;
+moving on to the next item while one shows switches at once; leaving the item and the capsule folds it (the pointer crosses the
+gap onto the capsule without leaving it: its input region takes the gap above it). With the bar's keyboard ring (Ctrl+F2) on an
+item its capsule shows at once. Resting on the item or the capsule holds a shown moment past its time; it folds as the pointer
+leaves.
+
+**One at a time.** One queue for the session (`Ongoing.js` `offer`, `next`): a new moment of the shown activity replaces it in
+place (its time again); another activity's moments wait their turn, the newest last, at most `ongoing.momentQueueMax` (3), the
+oldest waiting giving way. An activity that ended keeps its item in the bar, in its place, while one of its moments is shown or
+waits and while its capsule folds back into it (`withLingering`): the check symbol when done, its kind's glyph when stopped, no
+text, named "<App>: <title>, done" or "…, stopped"; a click on it folds the moment. An item that gave way (crowding, more than
+`ongoing.barMax`) has no place to grow from: its moment is skipped.
+
+**Never** while the session is locked (ADR-0052 D4), over a full-screen window, while a menu or popover of the bar is open (it is
+cut at once, without its fold, and the waiting moments are dropped: nothing stale comes back after the lock, the full-screen
+window or the menu), before the bar's entrance or while an auto-hiding bar is away. **Calm** (Q-51.2): no moment while Calm is
+on, but an incoming call from an app Calm lets through (its allowed apps, by name or desktop id); hover is not a moment and
+still shows. **Where**: moments on the active display's bar only (Q-22, `Compositor.activeScreenName`, the display the banners
+and the OSD use); hover on the bar the pointer is on.
+
+**Surface.** A popup of the bar's own surface (`PopupWindow` anchored to the bar, no grab: never the keyboard), not a second layer
+surface under the bar. It reaches from the bar's top so the menu shadow round the capsule is never cut along the bar (UI audit of
+2026-12-12, O10), the shadow's reach (`shadow.menuBlur` + `shadow.menuOffsetY`) round it within the screen, its left edge on a
+whole number of device pixels (`Ongoing.js` `frame`, `gridStep`: 4 logical px at 1.25), the capsule's edges and line on the
+device grid (ADR-0073); its input region is the capsule and the gap above it, so the bar's items and the windows under the shadow
+keep every click. The bar's popups blur by the layer rule `gf-menubar-popup-blur` and its own `BackgroundEffect` region, which
+follows the capsule's scale (`scaledRect`; a region that follows an item ignores its scale, UI audit O6) and is asked for from
+half its fade, in and out (`Appearance.blurShown`, Q-47).
+
+**Motion** (docs/design-system.md section 8; Q-54): it comes by the Sprout gesture from its item, from `motion.sproutFrom` (85 %)
+about the bar's lower edge under the item's centre, on `motion.curveSprout` over `motion.sproutDuration` (350 ms; it passes its
+size by `motion.sproutOvershoot` and settles), its tint in `motion.fast` on the enter curve; it folds back into the item in
+`motion.normal` (220 ms) on `motion.curveExit`, and another activity's capsule comes after the fold. Reduce Motion: a fade in place
+within `motion.reducedMax` (100 ms), no scale (R-7.3). Nothing moves under the pointer during a click: a menu that opens cuts it.
+
+**Accessibility** (ADR-0074 P5): a moment is announced once, politely, from its item ("<App>: <title>, done", "…, stopped",
+"…, incoming call": `Accessible.announce`), never again while the capsule stays; the capsule is named with the same words and
+takes no focus. From the keyboard: the items are in the bar's cycle (Ctrl+F2, Left/Right); Down opens the popover; Esc in the
+bar's keyboard mode folds a shown moment first (`BarNav.qml`, the bar's `foldCapsule`), the next Esc leaves the bar. The capsule
+never holds the keyboard, so Esc elsewhere stays with the app.
+
+Strings: "In Progress", "Stopped", "%1, done", "%1, stopped", "%1, incoming call" (French « En cours », « Arrêté », « %1, terminé »,
+« %1, arrêté », « %1, appel entrant »; Q-51.5 keeps the name). Model: `shell/platform/Ongoing.js` (`tests/unit/tst_ongoing.qml`:
+the moments from the lines, the timers, the calls, the gates and Calm, the queue, the lingering item, what the capsule shows, its
+place, its popup on the device grid at 1, 1.25 and 2). The real bar offscreen: `tests/shell/menubar_capsule.sh` (a moment, its
+place, its fold, the lock, a menu that cuts it, hover, Reduce Motion). Visual: `tests/visual/scenarios/ongoing-capsule.sh` (a
+done moment over the desktop; also capture 4 of D1b, `docs/testing/d1-protocol.md`). Test hooks (dev session only):
+`menubar ongoingTest <kind> <title> <value>`, `menubar ongoingTestEnd`, `menubar capsuleState <output>`. **Not verified** in the
+container that built it (no Quickshell runtime, no Hyprland): the rendering, the popup's place and input region, the blur, the
+announcement, the headless test (parse-checked only).
 
 ### Clock and crowding (audit 2026-11-18, A-21)
 The status area's crowding measures the clock from its text with every digit a 0 (`ClockFormat.layoutText`; the clock draws tabular figures, so this is its width as drawn): the measured text, and so the crowding (`statusList`, the date's room, the hidden items), changes only when the date or the format does, never at the tick of a second.
@@ -117,7 +188,7 @@ The status area's crowding measures the clock from its text with every digit a 0
 - Dev guard: Shut Down confirmation in the nested session logs `suppressed systemctl poweroff` and shows the notice (L2).
 
 ## Interfaces / contracts (versions)
-Reads `Compositor` (toplevels, focused app, pid, hide, close, exitSession), `MenuBridge` (T1/T2 menus, menu/1), `Settings`, `Appearance`, `Audio`, `Connectivity`, `Power`, `Popups`, `Media`, `TrayHost`. Test hooks (IpcHandler): `menubar open <system|app|appfile|appwindow|nowplaying|...> <output>`, `menubar panel forcequit <output>` (Popups refuses a kind its Overlay does not draw, `shell/services/PopupKinds.js`), `menubar close`, `menubar bridgeState <output>` (JSON: shown window, bridge state, left titles and open bridge menu rows in output coordinates), `menubar statusState <output>` (JSON: right edge of the application menus and the visible status buttons, name and x, w), `controlcenter <transparency|appearance|reduceTransparency|reduceMotion>`.
+Reads `Compositor` (toplevels, focused app, pid, hide, close, exitSession), `MenuBridge` (T1/T2 menus, menu/1), `Settings`, `Appearance`, `Audio`, `Connectivity`, `Power`, `Popups`, `Media`, `TrayHost`. Test hooks (IpcHandler): `menubar open <system|app|appfile|appwindow|nowplaying|...> <output>`, `menubar panel forcequit <output>` (Popups refuses a kind its Overlay does not draw, `shell/services/PopupKinds.js`), `menubar close`, `menubar bridgeState <output>` (JSON: shown window, bridge state, left titles and open bridge menu rows in output coordinates), `menubar statusState <output>` (JSON: right edge of the application menus and the visible status buttons, name and x, w), `menubar ongoingTest <kind> <title> <value>`, `menubar ongoingTestEnd`, `menubar capsuleState <output>` (the In Progress capsule, dev session only), `controlcenter <transparency|appearance|reduceTransparency|reduceMotion>`.
 
 `windows` IPC (platform, for key bindings): `windows minimize` (focused window), `windows hide` (focused app).
 

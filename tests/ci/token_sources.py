@@ -156,6 +156,8 @@ def refs():
         ("a textScale mark on a reference", put("menu", "x", value=13, ref="typography.bodySize", textScale=True)),
         ("a plugin group's reference to a density step", put("window", "x", value=8, ref="spacing.sm")),
         ("a value the reference does not give", put("menu", "x", value=9, ref="spacing.sm", fixed=True)),
+        ("a value the reference plus its token does not give", put("menu", "x", value=30, ref="menubar.height", plus="spacing.md")),
+        ("a fixed reference with plus", put("menu", "x", value=20, ref="spacing.sm", plus=12, fixed=True)),
     ]
     for label, edit in refused:
         try:
@@ -167,9 +169,10 @@ def refs():
     qml = run(lambda d: d["menu"].update(
         x={"value": 8, "ref": "spacing.sm", "source": "s"}, y={"value": 8, "ref": "spacing.sm", "fixed": True, "source": "s"},
         z={"value": 0.5, "ref": "opacity.o50", "increaseContrast": 1, "source": "s"},
-        w={"value": 8, "ref": "spacing.sm", "fixed": True, "source": "s"}))
+        w={"value": 8, "ref": "spacing.sm", "fixed": True, "source": "s"},
+        v={"value": 36, "ref": "menubar.height", "plus": "spacing.md", "source": "s"}))
     want = ("property int menuX: spacingSm\n", "property int menuY: 8\n",
-            "property real menuZ: Appearance.increaseContrast ? 1 : opacityO50\n")
+            "property real menuZ: Appearance.increaseContrast ? 1 : opacityO50\n", "property int menuV: menubarHeight + spacingMd\n")
     for line in want:
         if line not in qml:
             print("FAIL: Tokens.qml lacks %r" % line.strip())
