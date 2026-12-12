@@ -115,7 +115,7 @@ T.ToolButton {
 
         // Hover fades in and out in motion.fast (docs/design-system.md section 8, Hover); a press shows at once.
         Behavior on color {
-            enabled: !root.down
+            enabled: !root.down && !Appearance.switching
             ColorAnimation {
                 duration: Appearance.duration(Tokens.motionFast)
                 easing.type: Easing.BezierSpline

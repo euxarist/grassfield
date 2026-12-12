@@ -130,6 +130,8 @@ Item {
         border.color: Appearance.withAlpha(capsule.tone, Math.min(1, capsule.outlineOpacity))
         // The tint comes and goes on motion.fast (docs/design-system.md section 8: "capsule tints, 120 ms"), a fade under Reduce Motion.
         Behavior on color {
+            // Not while the appearance changes: the control changes with its window, in one frame (UI audit of 2026-12-12, M1).
+            enabled: !Appearance.switching
             ColorAnimation {
                 duration: Appearance.duration(Tokens.motionFast)
                 easing.type: Easing.BezierSpline
@@ -137,6 +139,8 @@ Item {
             }
         }
         Behavior on border.color {
+            // Not while the appearance changes: the control changes with its window, in one frame (UI audit of 2026-12-12, M1).
+            enabled: !Appearance.switching
             ColorAnimation {
                 duration: Appearance.duration(Tokens.motionFast)
                 easing.type: Easing.BezierSpline
