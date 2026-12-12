@@ -266,7 +266,7 @@ TestCase {
     // so the confirmation never waits for the view's creation or its effects.
     function test_theConfirmationWaitsForTheGroundOnly() {
         const lock = source("shell/security/lock/Lock.qml").replace(/\r/g, "");
-        verify(/WlSessionLockSurface \{\s*id: surface\s*color: Tokens\.colorDark\.shadow/.test(lock), "the surface has its own opaque colour");
+        verify(/WlSessionLockSurface \{\s*id: surface\s*color: root\.groundOf\(""\)$/m.test(lock), "the surface has its own opaque colour, the ground (never black: finish plan J6)");
         verify(/\n\s*LockViewLoader \{\n\s*id: content\n\s*anchors\.fill: parent\n\s*sourceComponent: LockView \{\n\s*id: view\n/.test(lock), "LockView is loaded by LockViewLoader");
         const loader = source("shell/security/lock/LockViewLoader.qml");
         verify(/^Loader \{\n\s*id: root\n\n\s*asynchronous: true\n/m.test(loader), "asynchronously");

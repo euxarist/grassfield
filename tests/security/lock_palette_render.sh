@@ -162,7 +162,7 @@ mutant notice-colour "cfg/$view" "message: root.notice\n            textColor: r
 mutant lock-message-colour "cfg/$view" "maximumLineCount: 2\n            elide: Text.ElideRight\n            horizontalAlignment: Text.AlignHCenter\n            color: root.colors.text" \
   "maximumLineCount: 2\n            elide: Text.ElideRight\n            horizontalAlignment: Text.AlignHCenter\n            color: Appearance.colors.text"
 mutant shader-own-tint "cfg/$view" @END "    ShaderEffect {\n        x: 100\n        y: 10\n        width: 24\n        height: 24\n        property color tint: Appearance.colors.text\n    }\n"
-mutant ground-colour "cfg/$lock" "            color: Tokens.colorDark.shadow\n            property bool groundTaken: false" "            color: Appearance.colors.text\n            property bool groundTaken: false"
+mutant ground-colour "cfg/$lock" "            color: root.groundOf(\"\")\n            property bool groundTaken: false" "            color: Appearance.colors.text\n            property bool groundTaken: false"
 mutant ground-of "cfg/$lock" "return root.stills ? root.stills.ground : Tokens.sessionGround;" "return root.stills ? root.stills.ground : String(Appearance.colors.text);"
 mutant item-beside-the-view "cfg/$lock" "            LockViewLoader {\n                id: content" \
   "            Rectangle {\n                z: 1\n                x: 130\n                y: 10\n                width: 24\n                height: 24\n                color: Appearance.colors.text\n            }\n            LockViewLoader {\n                id: content"

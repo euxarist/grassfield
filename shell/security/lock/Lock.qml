@@ -744,8 +744,10 @@ Singleton {
 
             // The ground under the scrim (ADR-0040 ID-2, ID-15): what shows before the content and until the backdrop is
             // decided, on a hotplugged output too. Taken once, from the surface's own screen as soon as it is known (it may be
-            // set after the surface is created: counter-review of 830ed088, NIT 1); the shadow colour until then.
-            color: Tokens.colorDark.shadow
+            // set after the surface is created: counter-review of 830ed088, NIT 1); until then the ground the compositor was
+            // last given, never black (finish plan J6, one ground from boot to desktop). takeGround()'s assignment ends
+            // this binding: once taken, the colour no longer follows the display data.
+            color: root.groundOf("")
             property bool groundTaken: false
             function takeGround(): void {
                 if (surface.groundTaken || !surface.screen)

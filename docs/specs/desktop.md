@@ -49,8 +49,8 @@ and its windows (`GreeterScreen.qml`, under the default artwork, the dark Grassf
 compositor (`looknfeel.lua`, or the ground the shell last gave it) and the lock's fallbacks (`Lock.qml`, `LockWallpaper.qml`);
 `tests/unit/tst_sessionexit.qml` holds them to the token. Then the wallpaper's first frame (above), the entrance, and on the lock
 the same wallpaper's still with the Mist band (`LockMist`). The Mist's phase tint (Q-52, ADR-0075) is the desktop's only; the lock and
-the login screen keep the day tint until the R12 follow-up. Known gaps, R12 (`shell/security/`, `packaging/greetd/`): a lock surface
-is black (`Tokens.colorDark.shadow`) until its screen is known; the login screen always shows the evening artwork, and quits without
+the login screen keep the day tint until the R12 follow-up. A lock surface whose screen is not known yet shows the
+same ground (`Lock.groundOf`, R12 review of the finish campaign). Known gaps, R12 (`packaging/greetd/`): the login screen always shows the evening artwork, and quits without
 handing over a ground (the session's compositor then starts on the user's last ground). The DRM hand-off between the login screen's
 compositor and the session's is not verified here.
 
