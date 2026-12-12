@@ -132,7 +132,7 @@ FocusScope {
             color: Appearance.colors.text
             font.family: Appearance.fontFamily
             font.pixelSize: Tokens.typographyBodySize
-            font.weight: Tokens.typographyMenuBoldWeight
+            font.weight: Tokens.typographyTitleWeight
             wrapMode: Text.WordWrap
             Accessible.role: Accessible.StaticText
             Accessible.name: text

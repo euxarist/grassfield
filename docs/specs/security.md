@@ -672,11 +672,14 @@ shell no longer relies on that alone:
   (`sinkLingerMaxMs`), or a click, the lock or the saver; one that arrives meanwhile is held and keeps the sink.
   "Unanswered": the user neither sent a password nor cancelled since polkit last asked (`AuthDialogModel.answered`: set by
   `submit` and `cancel`, cleared by a failure, a new prompt or a new request, never when the request ends, so the agent
-  still reads it then); a request the user answered gives the keyboard back at once, as on macOS (a first Esc in a field with
+  still reads it then); a request the user answered gives the keyboard back at once (a first Esc in a field with
   text only empties it: not an answer). The linger is perceivable (LOW-3): where the sheet was, a card of the sheet's
   material says "Request cancelled" and "What you type is ignored for a moment." (fixed, translated text, nothing of the
   requester's; no control, no focus: a press on it reaches the backdrop, which ends the linger, and the keys stay on the
-  sink; blurred like the sheet), only while the sink lingers (not over a held request's sheet). The window's `visible`
+  sink; blurred like the sheet), only while the sink lingers (not over a held request's sheet). The sheet's blur region follows
+  the sheet's entrance scale and is asked for from half its entrance fade (owner decision Q-47; UI audit of 2026-12-12, C3,
+  O6), as every Mist surface that fades; the polkit and the secret sheets alike. Cut texts in the sheets, the notices and the
+  lock's name line are `ElidedText` (the whole text in a tooltip, R-8.5; T11); their titles are at the title weight (T5). The window's `visible`
   and `takesKeys` read the base state only (`requestOpen`, `locked`, the hold, `sinkingKeys`), and `arrive` starts the
   linger from it too: through an intermediate binding (`shown`, `lingering`) a change could be read before that binding saw
   it, so the window went unmapped for a moment (a hidden PanelWindow is destroyed and made again, the compositor giving the
@@ -2326,7 +2329,8 @@ and text fade out over `lock.fadeOutMs` while the session is still locked (it co
 success (never by the view's animation), unlocks; a lock request (any reason, `Lock.lock` → `interruptRelease`), an abort
 or an error during it → `locked`, a lost lock → `locking`, and the PAM success is spent: unlocking needs a new one. No
 input during `releasing` (the field is disabled, `canSubmit` false). The content fades in over `lock.fadeInMs` once a
-surface shows; the field takes input from the first frame (opacity stops no input). Reduce Motion caps both
+surface shows, on the standard curve (`motion.curveStandard`; UI audit of 2026-12-12, M11: it was linear; its 200 ms of
+ADR-0040 stays, off the 220 of the scale, for the security review to settle); the field takes input from the first frame (opacity stops no input). Reduce Motion caps both
 (`Appearance.duration`). Unknown states/events never unlock (exhaustive test, and every two-event path from `locking`
 or `locked`).
 
