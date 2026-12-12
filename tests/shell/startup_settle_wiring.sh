@@ -37,8 +37,11 @@ check bash -c '! grep -q "visible: root.settled" "$1"' _ $D
 desc="Dock: before the reveal nothing is drawn, caught or reserved (opacity, mask, blur, exclusive zone, keyboard, probe)"
 check has $D "opacity: win.reveal ? 1 : 0"
 check has $D "mask: win.reveal ? hitMask : emptyMask"
-# The blur: none before the reveal; then the Mist shelf's, or with the horizon line the hovered icon's veil (ADR-0068 lot 3).
-check has $D "BackgroundEffect.blurRegion: !win.reveal ? null : (shelf.blurActive ? blurRegion : (win.form === \"horizon\" && win.veilItem && win.veilItem.blurActive ? veilRegion : null))"
+# The blur: none before the reveal; then the Mist shelf's, or the hovered icon's veil where the form has one (the horizon line
+# and open air: ADR-0068 lot 3, owner decision Q-58), each from the middle of its fade where that is wired (Q-47).
+t=$(grep -A1 "BackgroundEffect.blurRegion: !win.reveal" $D)
+check bash -c 'grep -q "BackgroundEffect.blurRegion: !win.reveal" <<<"$1" && grep -q "? null : (shelf.blurActive ? blurRegion" <<<"$1" \
+  && grep -q "win.veilItem && win.veilItem.blurActive" <<<"$1" && grep -q "veilRegion : null))" <<<"$1"' _ "$t"
 check has $D "exclusiveZone: reveal && hasDock ?"
 check has $D "if (!windows.instances.some(w => w.screenName === root.actionScreen && w.reveal))"
 check has $D "active: win.reveal"
