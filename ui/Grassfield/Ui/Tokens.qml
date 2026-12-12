@@ -1066,12 +1066,12 @@ QtObject {
     readonly property int notificationBannerBodyLines: 4
     // banners shown at once; older banners wait in the queue, so the column never covers the screen at 1366 x 768 [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.11 Notifications and Le Fil; docs/specs/notifications.md § Functional requirements]
     readonly property int notificationBannerMaxVisible: 5
-    // the close disc of a banner and of a card on hover, px: the one close symbol (CloseGlyph, docs/design-system.md section 12.7) on a small filled disc; the click target is at least density.minHit around it [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.7 Buttons and controls; docs/specs/notifications.md § Le Fil and the banners]
-    readonly property int notificationCloseSize: 20
+    // the close disc of a banner and of a card on hover, px: the one close symbol (CloseGlyph, docs/design-system.md section 12.7) on a small filled disc; the click target is at least density.minHit around it; now the compact icon button, one of the two icon-button sizes, so the disc is the hit target itself (UI audit of 2026-12-12, K14: it was 20) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.7 Buttons and controls; docs/specs/notifications.md § Le Fil and the banners]
+    readonly property int notificationCloseSize: controlToolButtonCompactSize
     // the label of the Feed's footer pill (Edit Widgets), px: Callout, the type scale's size for secondary lines (docs/design-system.md section 5) [ref: docs/cahier-des-charges.md; docs/design-system.md § 5. Typography; docs/specs/notifications.md § Le Fil and the banners]
     readonly property int notificationPillTextSize: typographyCalloutSize
-    // docs/design-system.md 12.11: Clear All in the head of Le Fil, a round x the size of a card's x (notification.closeSize) [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
-    readonly property int notificationTitleCloseSize: 20
+    // docs/design-system.md 12.11: Clear All in the head of Le Fil, a round x the size of a card's x (notification.closeSize); the compact icon button, as the card's (UI audit of 2026-12-12, K14) [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+    readonly property int notificationTitleCloseSize: controlToolButtonCompactSize
     // docs/design-system.md 12.11 (cahier des charges 6.7: the title line is redrawn): the head of Le Fil, one Mist plate of the notification class holding its name (Fraunces, the small heading), Calm's switch and Clear All; it grows with Text Size [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
     readonly property int notificationHeadHeight: 48
     // a notification with no app icon shows the bell symbol at the menu icon size plus this, px, so it fills about as much of the icon box as an app icon would [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.11 Notifications and Le Fil; docs/specs/notifications.md § Le Fil and the banners]
@@ -1094,8 +1094,8 @@ QtObject {
     readonly property int notificationCenterPillWidth: 87
     // the height of the Feed's footer pill (Edit Widgets), px: a Mist capsule below the cards; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.11 Notifications and Le Fil; docs/specs/notifications.md § Le Fil and the banners]
     readonly property int notificationCenterPillHeight: 23
-    // the Feed footer's close disc and the footer row's height, px: the hit target density.minHit (R-5.4.3), the close symbol inside it (docs/design-system.md section 12.7) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.7 Buttons and controls; docs/specs/notifications.md § Le Fil and the banners]
-    readonly property int notificationCenterCloseDisk: 24
+    // the Feed footer's close disc and the footer row's height, px: the hit target density.minHit (R-5.4.3), the close symbol inside it (docs/design-system.md section 12.7); the compact icon button (UI audit of 2026-12-12, K14) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.7 Buttons and controls; docs/specs/notifications.md § Le Fil and the banners]
+    readonly property int notificationCenterCloseDisk: controlToolButtonCompactSize
     // docs/design-system.md 12.11 (cahier des charges 6.7: the stacks are redrawn): a group of Le Fil that is not opened shows its newest card only, with the line "N more" that opens it [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
     readonly property int notificationCenterGroupCollapsed: 1
     // docs/design-system.md 12.11 (cahier des charges 6.7, R-8.4): the line "N more" on the newest card of a group that is not opened, a capsule of the fill across the card that opens the group; a hit target of density.minHit [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
@@ -1196,16 +1196,16 @@ QtObject {
     readonly property int searchClipPageBorder: controlBorderWidth
     // the picture role at a small size (docs/design-system.md section 6.1: radius.control under 64 px): a clipboard row's thumbnail, the page and the picture cut to it (UI audit of 2026-12-09, 10.4) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/specs/clipboard.md; ADR-0034]
     readonly property int searchClipThumbRadius: radiusControl
-    // the round copy and pin buttons of a clipboard row: discs over density.minHit (R-5.4.3) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/specs/clipboard.md; ADR-0034]
-    readonly property int searchClipButtonSize: 26
+    // the round copy and pin buttons of a clipboard row: discs over density.minHit (R-5.4.3); now the compact icon button, one of the two icon-button sizes (UI audit of 2026-12-12, K14: it was 26) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/specs/clipboard.md; ADR-0034]
+    readonly property int searchClipButtonSize: controlToolButtonCompactSize
     // the pin button this far left of the copy button [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/specs/clipboard.md; ADR-0034]
     readonly property int searchClipButtonGap: spacingSm
     // the copy button's right edge from the selected row's right edge: the row's own inset [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/specs/clipboard.md; ADR-0034]
     readonly property int searchClipButtonInset: searchRowInset
-    // the copy and pin glyphs in their 26 disc: the symbol grid's 16 optical size (docs/design-system.md section 10; UI audit of 2026-12-09, 10.4: they were drawn at 15) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/specs/clipboard.md; ADR-0034]
-    readonly property int searchClipButtonGlyph: 16
-    // the More and Clipboard glyphs at the capsule's right end: the symbol grid's 20 optical size (docs/design-system.md section 10) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/specs/clipboard.md; ADR-0034]
-    readonly property int searchClipMoreSize: 20
+    // the copy and pin glyphs in their 26 disc: the symbol grid's 16 optical size (docs/design-system.md section 10; UI audit of 2026-12-09, 10.4: they were drawn at 15); the compact icon button's symbol (UI audit of 2026-12-12, K14) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/specs/clipboard.md; ADR-0034]
+    readonly property int searchClipButtonGlyph: controlToolIconCompactSize
+    // the More and Clipboard glyphs at the capsule's right end: the symbol grid's 20 optical size (docs/design-system.md section 10); now the compact icon button's symbol in its density.minHit box (UI audit of 2026-12-12, K14: 20 in a 24 box was a third size) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/specs/clipboard.md; ADR-0034]
+    readonly property int searchClipMoreSize: controlToolIconCompactSize
     // the More and Clipboard buttons' hit target round their 20 glyph, never under density.minHit (R-5.4.3; UI audit of 2026-12-09, 10.4: it was 20 x 20) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/specs/clipboard.md; ADR-0034]
     readonly property int searchClipMoreHit: densityMinHit
     // estimate: how long a row says Copied after the copy button or Ctrl+C (CB-8: a short Copied state) [ref: docs/specs/clipboard.md; ADR-0034]

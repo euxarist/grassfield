@@ -1146,7 +1146,9 @@ Variants {
                             Repeater {
                                 model: ["pin", "copy"]
 
-                                Rectangle {
+                                // Pin and Copy: the shared compact icon button, round (UI audit of 2026-12-12, K3 and K14: 26 px discs
+                                // of their own). The keyboard reaches them through the row (the controller), never by Tab.
+                                ToolButton {
                                     id: clipButton
 
                                     required property string modelData
@@ -1157,30 +1159,20 @@ Variants {
                                     // A pinned row shows its pin even when neither selected nor hovered.
                                     readonly property bool shown: row.buttons || (pin && pinned)
 
-                                    width: Tokens.searchClipButtonSize
-                                    height: Tokens.searchClipButtonSize
-                                    radius: width / 2
-                                    // The disc and its glyph fade in and out with the hover and the selection (docs/design-system.md
+                                    compact: true
+                                    capsule: true
+                                    dimsWithWindow: false
+                                    focusPolicy: Qt.NoFocus
+                                    enabled: clipButton.shown
+                                    // The button and its glyph fade in and out with the hover and the selection (docs/design-system.md
                                     // section 8); a press acts at once.
                                     opacity: shown ? 1 : 0
-                                    color: row.buttons ? Appearance.buttonFill : "transparent"
-                                    Accessible.role: Accessible.Button
-                                    Accessible.name: pin ? (pinned ? qsTr("Unpin") : qsTr("Pin")) : qsTr("Copy")
-                                    Accessible.onPressAction: if (clipButton.shown)
-                                        clipButton.press()
+                                    iconName: pin ? (pinned ? "pin-fill" : "pin") : "copy"
+                                    accessibleName: pin ? (pinned ? qsTr("Unpin") : qsTr("Pin")) : qsTr("Copy")
+                                    onClicked: clipButton.press()
 
                                     Behavior on opacity {
                                         NumberAnimation {
-                                            duration: Appearance.duration(Tokens.motionFast)
-                                            easing.type: Easing.BezierSpline
-                                            easing.bezierCurve: Appearance.curve
-                                        }
-                                    }
-
-                                    Behavior on color {
-                                        // Not while the appearance changes: the control changes with its window, in one frame (UI audit of 2026-12-12, M1).
-                                        enabled: !Appearance.switching
-                                        ColorAnimation {
                                             duration: Appearance.duration(Tokens.motionFast)
                                             easing.type: Easing.BezierSpline
                                             easing.bezierCurve: Appearance.curve
@@ -1192,20 +1184,6 @@ Variants {
                                             root.controller.clipTogglePin(row.info);
                                         else
                                             root.controller.clipCopy(row.info);
-                                    }
-
-                                    Icon {
-                                        anchors.centerIn: parent
-                                        size: Tokens.searchClipButtonGlyph
-                                        name: clipButton.pin ? (clipButton.pinned ? "pin-fill" : "pin") : "copy"
-                                        color: Appearance.colors.text
-                                    }
-
-                                    MouseArea {
-                                        anchors.fill: parent
-                                        enabled: clipButton.shown
-                                        acceptedButtons: Qt.LeftButton
-                                        onClicked: clipButton.press()
                                     }
                                 }
                             }

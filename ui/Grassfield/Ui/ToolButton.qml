@@ -58,8 +58,11 @@ T.ToolButton {
             root.tipDismissed = false;
     }
 
+    // A button on a surface that has no key state of its own (a desktop widget, a shell panel) sets false: its glyphs do not dim
+    // with the window.
+    property bool dimsWithWindow: true
     // Not key: a toolbar's glyphs dim (ADR-0039 step 17); disabled and not key dim together.
-    readonly property bool windowInactive: root.Window.window !== null && !Appearance.looksKey(root.Window.window, root.Window.active)
+    readonly property bool windowInactive: root.dimsWithWindow && root.Window.window !== null && !Appearance.looksKey(root.Window.window, root.Window.active)
     readonly property real dimAlpha: (root.enabled ? 1 : Tokens.materialDisabledOpacity) * (root.windowInactive ? Appearance.inactiveTextOpacity : 1)
     // Icon, caption and text colour of the button's own content, dimmed (disabled, not key).
     readonly property color foreground: root.dimAlpha === 1 ? root.tint : Appearance.withAlpha(root.tint, root.dimAlpha)
