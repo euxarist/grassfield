@@ -141,9 +141,10 @@ def glass_backdrops(l):
     return out
 
 
-def glass_floor(tok, appearance, lum_min, lum_max, need):
-    """Mirror of GlassTint.floorAlpha for the appearance's tint, text and secondary text, with and without the fill overlay."""
-    tint = tok.color("colors", appearance, "materialTint")
+def glass_floor(tok, appearance, lum_min, lum_max, need, tint=None):
+    """Mirror of GlassTint.floorAlpha for the appearance's tint (or `tint`, a phase's: Appearance.mistTintOn), text and secondary
+    text, with and without the fill overlay."""
+    tint = tint or tok.color("colors", appearance, "materialTint")
     fill = tok.color("colors", appearance, "fill")
     inks = [tok.color("colors", appearance, "text"), tok.color("colors", appearance, "textSecondary")]
     for i in range(101):
@@ -163,16 +164,28 @@ def glass_floor(tok, appearance, lum_min, lum_max, need):
 _FLOOR_CACHE = {}
 
 
-def legible_floor(tok, appearance, backdrop):
-    """Mirror of GlassTint.legibleFloor (Appearance.mistFloor): backdrop (lum_min, lum_max) or None for the worst case. Cached:
-    the search is slow and the answer depends only on the appearance's tokens and the backdrop."""
-    key = (id(tok.data), appearance, backdrop)
+def legible_floor(tok, appearance, backdrop, tint=None):
+    """Mirror of GlassTint.legibleFloor (Appearance.mistFloor): backdrop (lum_min, lum_max) or None for the worst case; `tint` the
+    tint drawn (None: the appearance's own). Cached: the search is slow and the answer depends only on the appearance's tokens,
+    the tint and the backdrop."""
+    key = (id(tok.data), appearance, backdrop, tint)
     if key not in _FLOOR_CACHE:
         if backdrop is None:
-            _FLOOR_CACHE[key] = glass_floor(tok, appearance, 0.0, 1.0, 4.5)
+            _FLOOR_CACHE[key] = glass_floor(tok, appearance, 0.0, 1.0, 4.5, tint)
         else:
-            _FLOOR_CACHE[key] = glass_floor(tok, appearance, backdrop[0], backdrop[1], 4.5 + tok.path("mist.contrastMargin"))
+            _FLOOR_CACHE[key] = glass_floor(tok, appearance, backdrop[0], backdrop[1], 4.5 + tok.path("mist.contrastMargin"), tint)
     return _FLOOR_CACHE[key]
+
+
+# The phases of the day whose Mist tint differs from the day's (owner decision Q-52, ADR-0075: mist.tint<Light|Dark><Phase>).
+MIST_PHASES = ("dawn", "evening", "night")
+
+
+def mist_tints(tok, appearance):
+    """The Mist tints a surface of the appearance can draw (Appearance.mistTintOn): the day's (the palette's materialTint) and
+    each phase's. A2 must hold on every one of them, at every level (Q-52)."""
+    ap = "Dark" if appearance == "dark" else "Light"
+    return [tok.color("colors", appearance, "materialTint")] + [hex_rgb(tok.path("mist.tint%s%s" % (ap, p.capitalize()))) for p in MIST_PHASES]
 
 
 # The Mist classes that carry text over their backdrop (Appearance.mistClasses, `legible`) and the levels of the material setting.
@@ -180,15 +193,15 @@ MIST_TEXT_CLASSES = ("bar", "sidebar", "panel", "menu", "notification", "overlay
 MIST_LEVELS = ("mist", "light")
 
 
-def mist_alpha(tok, appearance, cls, level, t, backdrop):
+def mist_alpha(tok, appearance, cls, level, t, backdrop, tint=None):
     """Mirror of Appearance.mistTint (no Increase Contrast): Opaque at t = 0; else the class density at the level, moved by the
-    slider, never under the legibility floor over the backdrop (None: the worst case), never over Opaque."""
+    slider, never under the legibility floor over the backdrop (None: the worst case) for the tint drawn, never over Opaque."""
     if t <= 0:
         return tok.path("mist.levelOpaque")
     ap = "Dark" if appearance == "dark" else "Light"
     scale = tok.path("mist.levelLightScale") if level == "light" else tok.path("mist.levelMistScale")
     density = tok.path("mist.class%s%s" % (cls[:1].upper() + cls[1:], ap)) * scale * tok.tint_alpha(t) / tok.tint_alpha(tok.path("material.defaultTransparency"))
-    return min(tok.path("mist.levelOpaque"), max(density, legible_floor(tok, appearance, backdrop)))
+    return min(tok.path("mist.levelOpaque"), max(density, legible_floor(tok, appearance, backdrop, tint)))
 
 
 def lock_mist_alpha(tok, level, t, near):
@@ -283,13 +296,15 @@ def backdrops(tok, role, appearance, t, wallpaper):
         # unknown (the worst case, black to white) and the backdrop known to be this colour (its own luminance range). Each with the
         # fills a tile, a field or a hovered row draws over the tint. The floor protects the text and the secondary text only, so a
         # class may be thinner than tintAlpha(t) says: 0.81 in the light appearance over a window, not 0.85.
-        tint = tok.color(pal, appearance, "materialTint")
+        # Every Mist tint the surface can draw: the day's and each phase's (owner decision Q-52, ADR-0075), each with its own floor.
         known = (lum(wallpaper), lum(wallpaper))
-        alphas = {mist_alpha(tok, appearance, cls, level, t, backdrop)
-                  for cls in MIST_TEXT_CLASSES for level in MIST_LEVELS for backdrop in (None, known)}
+        tints = [tok.color(pal, appearance, "materialTint")] + (mist_tints(tok, "dark")[1:] if pal == "darkColors" else mist_tints(tok, appearance)[1:])
         out = []
-        for a in sorted(alphas):
-            out += material_variants(tok, pal, appearance, over(tint, a, wallpaper))
+        for tint in tints:
+            alphas = {mist_alpha(tok, appearance, cls, level, t, backdrop, tint)
+                      for cls in MIST_TEXT_CLASSES for level in MIST_LEVELS for backdrop in (None, known)}
+            for a in sorted(alphas):
+                out += material_variants(tok, pal, appearance, over(tint, a, wallpaper))
         return out
     if kind in ("window", "window-pane"):
         # window-pane: the same without the search field's grey fill (accent text never sits in a field: a field's own text
@@ -1248,14 +1263,14 @@ class ContrastTokens(unittest.TestCase):
         # Cahier des charges § 5.2 "Contraste" (A2 on every level): a Mist class with text whose backdrop the shell does not know
         # takes the worst case of the legibility floor; its text and secondary text keep 4.5:1 over every wallpaper colour, with
         # and without the fill overlay, at the Mist and Light Mist levels and every slider value tested (ADR-0068 lot 4).
-        for ap in APPEARANCES:
-            tint = self.tok.color("colors", ap, "materialTint")
+        # Every Mist tint, the day's and the phases' (Q-52, ADR-0075).
+        for ap, tint in ((ap, tint) for ap in APPEARANCES for tint in mist_tints(self.tok, ap)):
             fill = self.tok.color("colors", ap, "fill")
             inks = [self.tok.color("colors", ap, "text"), self.tok.color("colors", ap, "textSecondary")]
             for cls in MIST_TEXT_CLASSES:
                 for level in MIST_LEVELS:
                     for t in TRANSPARENCIES + (self.tok.path("material.defaultTransparency"), 1.0):
-                        a = mist_alpha(self.tok, ap, cls, level, t, None)
+                        a = mist_alpha(self.tok, ap, cls, level, t, None, tint)
                         for wp in WALLPAPER_COLORS:
                             base = over(tint, a, wp)
                             filled = over(fill, self.tok.path("material.fillOpacity"), base)
@@ -1265,8 +1280,7 @@ class ContrastTokens(unittest.TestCase):
     def test_mist_classes_hold_a2_over_a_known_backdrop(self):
         # Over a bare desktop a class's tint may drop to its density; each wallpaper colour as its own (exact) range, coloured
         # backdrops approximated by the grey of their luminance plus mist.contrastMargin.
-        for ap in APPEARANCES:
-            tint = self.tok.color("colors", ap, "materialTint")
+        for ap, tint in ((ap, tint) for ap in APPEARANCES for tint in mist_tints(self.tok, ap)):
             fill = self.tok.color("colors", ap, "fill")
             inks = [self.tok.color("colors", ap, "text"), self.tok.color("colors", ap, "textSecondary")]
             for cls in MIST_TEXT_CLASSES:
@@ -1274,7 +1288,7 @@ class ContrastTokens(unittest.TestCase):
                     for t in TRANSPARENCIES + (1.0,):
                         for wp in WALLPAPER_COLORS:
                             l = lum(wp)
-                            a = mist_alpha(self.tok, ap, cls, level, t, (l, l))
+                            a = mist_alpha(self.tok, ap, cls, level, t, (l, l), tint)
                             base = over(tint, a, wp)
                             filled = over(fill, self.tok.path("material.fillOpacity"), base)
                             for ink in inks:
@@ -1286,7 +1300,30 @@ class ContrastTokens(unittest.TestCase):
             qml = f.read()
         legible = set(re.findall(r"(\w+): \{alpha: \[Tokens\.mistClass\w+, Tokens\.mistClass\w+\], legible: true\}", qml))
         self.assertEqual(legible, set(MIST_TEXT_CLASSES))
-        self.assertIn("return Math.min(Tokens.mistLevelOpaque, entry.legible ? Math.max(a, mistFloor(backdrop)) : a);", qml)
+        self.assertIn("return Math.min(Tokens.mistLevelOpaque, entry.legible ? Math.max(a, mistFloor(backdrop, tint)) : a);", qml)
+        # The floor is judged on the tint drawn: the surface's output's (the phase's, Q-52), which the model above checks.
+        self.assertIn("return mistRaised(mistTint(mistClass, t, backdropUnder(screenName, rect), mistTintOn(screenName, dark)), t);", qml)
+        self.assertIn("return GlassTint.legibleFloor(backdrop, tint ?? colors.materialTint, [colors.text, colors.textSecondary], colors.fill, Tokens.materialFillOpacity, Tokens.mistContrastMargin);", qml)
+
+    def test_phase_tints_are_tokens_of_q52(self):
+        # Owner decision Q-52 (ADR-0075): a tint and a shadow colour per phase other than the day, each a token whose source names
+        # the decision; the day keeps the palettes' (mist.tintLight / mist.tintDark, black). The model above checks A2 on each at the
+        # Opaque, Mist and Light Mist levels; D1a scans them with every colour token (test_no_token_copies_a_macos_system_colour).
+        for ap in ("Light", "Dark"):
+            self.assertEqual(self.tok.path("mist.tint" + ap), self.tok.path("color.%s.materialTint" % ap.lower()))
+            for p in MIST_PHASES:
+                leaf = self.tok.data["mist"]["tint%s%s" % (ap, p.capitalize())]
+                self.assertIn("Q-52", leaf["source"])
+                self.assertIn("ADR-0075", leaf["source"])
+                self.assertNotEqual(leaf["value"].upper(), self.tok.path("mist.tint" + ap).upper(), "a phase tint differs from the day's")
+        for p in MIST_PHASES:
+            leaf = self.tok.data["shadow"]["color" + p.capitalize()]
+            self.assertIn("ADR-0075", leaf["source"])
+            self.assertLess(lum(hex_rgb(leaf["value"])), 0.01, "a phase shadow stays a near-black")
+        # Every phase tint is as legible as the day's at the worst case: its floor at the default transparency stays under Opaque.
+        for ap in APPEARANCES:
+            for tint in mist_tints(self.tok, ap):
+                self.assertLess(legible_floor(self.tok, ap, None, tint), self.tok.path("mist.levelOpaque"), (ap, tint))
 
     def test_mist_worst_case_matches_the_qml_test(self):
         # tests/unit/tst_glasstint.qml asserts the same two numbers for GlassTint.js (Appearance.mistFloor(null)).

@@ -118,6 +118,7 @@ add HorizonProgress
 add HorizonPager
 add SproutScale
 add SproutPath
+add MistPhase
 ```
 
 ## Property changes of public types
@@ -370,6 +371,13 @@ Properties added to a public type (not machine-checked: the block above tracks t
   "reduced"), `at`, `running`, `grow`, `ink` (the host's opacity), `play()`, `settle()`; `SproutPath` is its pure geometry
   (`hasSource`, `form`, `origin`, `drawnRect`, `startScale`, `fadeDuration`, `scaleAt`). Used by the shell's Overlay. Test:
   `tests/unit/tst_sprout.qml`.
+
+- 2026-12-12 `MistPhase` (ADR-0075, owner decision Q-52: the Mist follows the time of day) and on `Appearance`: `dayPhase`
+  (string, default `""`), `mistPhased` (`{output: true}`, default `{}`), `mistPhaseNow` (the glided `{light, dark, shadow}`),
+  `mistPhaseShown(output)`, `mistTintOn(output, darkTone)`, `shadowOn(output)`; `mistFloor()` and `mistTint()` take an optional
+  tint, `mistBand()` and `barBand()` an optional output (their result carries `tint`). `Material.tintColor` defaults to
+  `Appearance.mistTintOn(screenName, Appearance.dark)` and its shadow to `Appearance.shadowOn(screenName)`. Existing users
+  unchanged while the host sets neither (the apps). Test: `tests/unit/tst_mistphase.qml`.
 
 ## Compiled types of `Grassfield.I18n`
 `Grassfield.Ui` is QML and JS only; the one compiled plugin the shell loads is `Grassfield.I18n` (`ui/i18n`), so a compiled
