@@ -110,12 +110,12 @@ FocusScope {
         acceptedButtons: Qt.AllButtons
     }
 
-    // A popover: the panel class with a popover's shadow (docs/design-system.md sections 4.3 and 7).
-    Material {
+    // The one popover (Grassfield.Ui's Popover, docs/design-system.md section 12.10; UI audit of 2026-12-12, K6): the panel Mist
+    // at the menu's elevation and the floating corner, which the Overlay's blur takes (PopupKinds.blurCorner). No tail: it opens
+    // at the pointer, with no item to point at.
+    Popover {
+        objectName: "emojiPopover"
         anchors.fill: parent
-        mistClass: "panel"
-        elevation: "menu"
-        radius: Tokens.radiusPopover
     }
 
     SearchField {

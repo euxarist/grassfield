@@ -107,16 +107,15 @@ TestCase {
         verify(found, "the group's box takes radius.group");
     }
 
-    // Settings no longer borrows the menus' radius for its groups: what is left reads a menu-like popover (the colour well's);
-    // Software Update's sheet followed in step 26.
+    // Settings no longer borrows the menus' radius for its groups; Software Update's sheet followed in step 26, and the colour
+    // well's popover is the one Popover since the UI audit of 2026-12-12, K6 (radius.popover, its tail).
     function test_settingsBorrowsNoMenuRadius() {
-        const left = ["apps/settings/qml/ColorWell.qml"];
-        for (const path of ["SettingsGroup", "SettingsRow", "ListFooter", "GestureRow", "GestureHeader", "NetworkRow",
+        for (const path of ["ColorWell", "SettingsGroup", "SettingsRow", "ListFooter", "GestureRow", "GestureHeader", "NetworkRow",
                             "BluetoothDeviceRow", "DisplayHeader", "PrinterRow", "LoginItemsPage", "PrivacyCategoryPage",
                             "SoundDeviceTable", "LayoutPickerSheet", "AddPrinterSheet", "AppPickerSheet", "KeyboardShortcutsSheet", "Main",
                             "SoftwareUpdateSheet"])
             verify(source("apps/settings/qml/" + path + ".qml").indexOf("Tokens.radiusMenu") < 0, path);
-        verify(left.every(p => source(p).indexOf("Tokens.radiusMenu") >= 0), "the one kept on purpose");
+        verify(source("apps/settings/qml/ColorWell.qml").indexOf("Popover {") >= 0, "the colour well opens the one popover");
     }
 
     function test_theShellsInnerShapes_data() {

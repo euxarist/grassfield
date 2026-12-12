@@ -888,7 +888,8 @@ FocusScope {
         Region {
             id: aboutBlur
             item: aboutLoader
-            radius: Tokens.radiusMenu
+            // The card is the one popover (AttributionCard, Popover): its corner.
+            radius: Tokens.radiusPopover
         }
 
         Loader {

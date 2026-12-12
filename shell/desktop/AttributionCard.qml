@@ -72,12 +72,12 @@ FocusScope {
         }
     }
 
-    // A popover: the panel class, with a popover's shadow (docs/design-system.md sections 4.3 and 7).
-    Material {
-        mistClass: "panel"
-        elevation: "menu"
+    // The one popover (Grassfield.Ui's Popover, docs/design-system.md section 12.10; UI audit of 2026-12-12, K6): the panel Mist
+    // at the menu's elevation and the floating corner (radius.popover). No tail: it opens where the desktop menu was, at a point,
+    // with no item to point at; the host's blur region takes the popover's corner.
+    Popover {
+        objectName: "attributionPopover"
         anchors.fill: parent
-        radius: Tokens.radiusMenu
     }
 
     Column {

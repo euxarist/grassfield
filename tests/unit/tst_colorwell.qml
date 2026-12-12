@@ -1,6 +1,7 @@
 import QtQuick
 import QtTest
 import "../../apps/settings/qml"
+import Grassfield.Ui
 
 // Settings colour well: the typed #rrggbb field follows the colour however it changes (swatch, host, typing).
 TestCase {
@@ -104,5 +105,35 @@ TestCase {
         well.hexInput.editingFinished();
         compare(edited.length, n);
         compare(well.hexInput.text, "#ff8800");
+    }
+
+    function named(item, name) {
+        const stack = [item];
+        while (stack.length > 0) {
+            const it = stack.shift();
+            if (it.objectName === name)
+                return it;
+            for (let i = 0; i < it.children.length; i++)
+                stack.push(it.children[i]);
+        }
+        return null;
+    }
+
+    // The well opens the one popover (UI audit of 2026-12-12, K6): radius.popover, its tail on the edge facing the well and
+    // pointing at its centre, a tail's height clear of it.
+    function test_theWellOpensThePopover() {
+        const well = createTemporaryObject(wellComponent, testCase, {x: 40, y: 40});
+        verify(well);
+        well.show();
+        const pop = named(testCase.Window.contentItem, "colorWellPopover");
+        verify(pop !== null && pop.visible);
+        compare(pop.radius, Tokens.radiusPopover);
+        compare(pop.tailEdge, "top", "below the well, the tail on its top edge");
+        verify(pop.tail.visible);
+        const tip = pop.tail.mapToItem(well, pop.tail.width / 2, 0);
+        fuzzyCompare(tip.x, well.width / 2, 1, "the tip at the well's centre");
+        verify(tip.y > well.height, "under the well");
+        fuzzyCompare(tip.y, well.height + Tokens.spacingXs, 1, "a gap of spacing.xs between the well and the tip");
+        well.hide();
     }
 }

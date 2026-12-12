@@ -542,6 +542,7 @@ Window {
 
             ToolbarGroup {
                 ToolButton {
+                    id: infoButton
                     capsule: true
                     accessibleName: qsTr("Info")
                     checkable: true
@@ -629,18 +630,30 @@ Window {
         z: 3
         visible: viewerWin.infoOpen && !viewerWin.slideshow
         x: viewerWin.width - width - Tokens.spacingMd
-        y: toolbar.height
+        // A tail's height under the toolbar: the tail rises to the Info button.
+        y: toolbar.height + Tokens.popoverTailHeight
         width: Tokens.previewInfoWidth
         height: infoRows.height + 2 * Tokens.spacingMd
         Accessible.role: Accessible.Pane
         Accessible.name: qsTr("Info")
 
-        // A popover: the panel class with a popover's shadow (docs/design-system.md sections 4.3 and 7).
-        Material {
-            mistClass: "panel"
-            elevation: "menu"
+        // The tail's tip: the Info button's centre, in the popover's coordinates (read again when the window or the toolbar
+        // changes size).
+        readonly property real tipX: {
+            void viewerWin.width;
+            void toolbar.width;
+            void info.x;
+            return infoButton.mapToItem(info, infoButton.width / 2, 0).x;
+        }
+
+        // The one popover (Grassfield.Ui's Popover, docs/design-system.md section 12.10; UI audit of 2026-12-12, K6): the panel
+        // Mist at the menu's elevation, the floating corner (radius.popover) and its tail on the top edge pointing at the Info
+        // button that opened it.
+        Popover {
+            objectName: "infoPopover"
             anchors.fill: parent
-            radius: Tokens.radiusMenu
+            tailEdge: "top"
+            tailAt: info.tipX
         }
 
         Column {

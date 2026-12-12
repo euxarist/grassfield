@@ -102,11 +102,11 @@ TestCase {
             {tag: "Overview", path: "shell/overview/OverviewWindow.qml", classes: ["overlay", "menu"]},
             {tag: "widget gallery", path: "shell/widgets/WidgetGallery.qml", classes: ["panel"]},
             {tag: "widgets", path: "shell/widgets/WidgetHost.qml", classes: ["panel"]},
-            {tag: "weather location", path: "shell/widgets/LocationEditor.qml", classes: ["panel"], elevation: "menu"},
+            {tag: "weather location", path: "shell/widgets/LocationEditor.qml", classes: []},
             {tag: "switcher", path: "shell/switcher/SwitcherWindow.qml", classes: ["panel"]},
             {tag: "Plateaus plates", path: "shell/plateaus/Tier.qml", classes: ["panel"]},
             {tag: "Plateaus drag ghost", path: "shell/plateaus/Plateaus.qml", classes: ["panel"]},
-            {tag: "About This Wallpaper", path: "shell/desktop/AttributionCard.qml", classes: ["panel"], elevation: "menu"},
+            {tag: "About This Wallpaper", path: "shell/desktop/AttributionCard.qml", classes: []},
             {tag: "menu bar", path: "shell/menubar/MenuBar.qml", classes: ["bar", "bar"]},
             {tag: "Search", path: "shell/search/SearchPanel.qml", classes: ["overlay", "overlay"]},
             {tag: "Apps", path: "shell/apps/AppsWindow.qml", classes: ["overlay"]},
@@ -117,12 +117,14 @@ TestCase {
             {tag: "Quick Settings", path: "shell/overlay/QuickSettings.qml", classes: ["panel"], elevation: "menu"},
             {tag: "Now Playing popover", path: "shell/overlay/NowPlayingPopover.qml", classes: []},
             {tag: "In Progress popover", path: "shell/overlay/OngoingPopover.qml", classes: []},
+            // The weather location, About This Wallpaper, the tiling suggestions, Emoji & Characters, the Viewer's Info and the
+            // colour well draw the one popover too (UI audit of 2026-12-12, K6; test_thePopoversAreThePopover in tst_popover).
             {tag: "popover", path: "ui/Grassfield/Ui/Popover.qml", classes: ["panel"], elevation: "menu"},
             {tag: "Dock folder", path: "shell/overlay/StackPopup.qml", classes: ["panel"]},
             {tag: "sound menu", path: "shell/overlay/VolumeMenu.qml", classes: ["menu"]},
             {tag: "layout menu", path: "shell/overlay/TilingPopover.qml", classes: ["menu"]},
-            {tag: "tiling suggestions", path: "shell/overlay/TilingSuggestions.qml", classes: ["panel"], elevation: "menu"},
-            {tag: "emoji", path: "shell/overlay/EmojiPanel.qml", classes: ["panel"], elevation: "menu"},
+            {tag: "tiling suggestions", path: "shell/overlay/TilingSuggestions.qml", classes: []},
+            {tag: "emoji", path: "shell/overlay/EmojiPanel.qml", classes: []},
             {tag: "dialog", path: "shell/overlay/Dialog.qml", classes: ["panel"], elevation: "alert"},
             {tag: "banner", path: "shell/notifications/Banner.qml", classes: ["notification"]},
             // Le Fil (lot 6): the footer pill and the close circle; its head's plate; its list: the empty card and the cards (no
@@ -138,10 +140,10 @@ TestCase {
             {tag: "menu", path: "ui/Grassfield/Ui/PopupMenu.qml", classes: ["menu"]},
             {tag: "sheet", path: "ui/Grassfield/Ui/Sheet.qml", classes: ["panel"], elevation: "alert"},
             {tag: "sidebar", path: "ui/Grassfield/Ui/SidebarPanel.qml", classes: ["sidebar"]},
-            {tag: "Viewer's Info", path: "apps/preview/qml/Viewer.qml", classes: ["panel"], elevation: "menu"},
+            {tag: "Viewer's Info", path: "apps/preview/qml/Viewer.qml", classes: []},
             {tag: "Viewer's play control", path: "apps/preview/qml/ImageView.qml", classes: ["panel"]},
             {tag: "Viewer's code chip", path: "apps/preview/qml/CodeChip.qml", classes: ["panel"]},
-            {tag: "colour well", path: "apps/settings/qml/ColorWell.qml", classes: ["panel"], elevation: "menu"},
+            {tag: "colour well", path: "apps/settings/qml/ColorWell.qml", classes: []},
             {tag: "material preview", path: "apps/settings/qml/GlassPreview.qml", classes: ["panel"]},
             // The one form of every alert (the UI audit of 2026-12-09, section 10.5): the security process's sheets, their
             // notices and the safe mode alert (R12), and the portal's permission alerts draw it (test_theAlertsShareOneFrame).
