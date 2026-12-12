@@ -56,9 +56,9 @@ TestCase {
     // fainter in the light one; a value that is not a colour or an alpha sends nothing.
     function test_edgeCallIsBuiltPerAppearance() {
         compare(Minimized.edgeCall(Tokens.windowEdgeLight, Tokens.windowEdgeActiveOpacityLight, Tokens.windowEdgeInactiveOpacityLight),
-                "function() hl.config({ general = { col = { active_border = \"rgba(00000020)\", inactive_border = \"rgba(0000001c)\" } } }) end");
+                "function() hl.config({ general = { col = { active_border = \"rgba(00000020)\", inactive_border = \"rgba(0000001a)\" } } }) end");
         compare(Minimized.edgeCall(Tokens.windowEdgeDark, Tokens.windowEdgeActiveOpacityDark, Tokens.windowEdgeInactiveOpacityDark),
-                "function() hl.config({ general = { col = { active_border = \"rgba(00000094)\", inactive_border = \"rgba(00000085)\" } } }) end");
+                "function() hl.config({ general = { col = { active_border = \"rgba(00000094)\", inactive_border = \"rgba(00000080)\" } } }) end");
         compare(Minimized.edgeCall("#000", 0.25, 0.13), "");
         compare(Minimized.edgeCall("black", 0.25, 0.13), "");
         compare(Minimized.edgeCall("#000000", 1.5, 0.13), "");

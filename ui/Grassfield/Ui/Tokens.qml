@@ -23,27 +23,27 @@ QtObject {
         separator: "#FFFFFF",  // separators of the dark appearance: white, drawn at material.separatorOpacity, a neutral hairline [ref: docs/cahier-des-charges.md; docs/design-system.md § 2.2 Interface roles; docs/specs/ui.md § Functional requirements]
         fill: "#FFFFFF",  // quiet fills of the dark appearance (secondary buttons, wells, tracks): white, drawn at material.fillOpacity (docs/design-system.md section 12.7: Secondary, text at 8 % fill) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.7 Buttons and controls; docs/specs/ui.md § Functional requirements]
         danger: "#FFE0DC",  // R-5.2, palette v2 (owner, 2026-12-01): danger text, 4.5:1 on the dark Mist [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
-        destructive: "#CB403F",  // gate D1a: was #D13438, 4.2 from the macOS colour #DB3339; moved to 10.8 with the same luminance and hue [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+        destructive: "#CB403F",  // gate D1a: was #D13438, 4.2 from #DB3339, the nearest colour of the D1a reference list; moved to 10.8 with the same luminance and hue [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
         destructiveText: "#FFFFFF",  // text and glyphs on the destructive fill in the dark appearance: white, 4.9:1 (A2, computed; docs/design-system.md section 2.2: destructive) [ref: docs/cahier-des-charges.md; docs/design-system.md § 2.2 Interface roles; docs/specs/ui.md § Functional requirements]
         windowBackground: "#1F2722",  // R-5.2, palette v2 (owner, 2026-12-01): window paper of the dark appearance, vegetal [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
         groupFill: "#28322C",  // R-5.2, palette v2 (owner, 2026-12-01): grouped rows, vegetal [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
-        statusOn: "#35C96F",  // gate D1a: was #45C565, 7.9 from the macOS colour #35C759; moved to 10.1 with the same luminance and hue [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
-        statusWarn: "#E0B21D",  // gate D1a: was #E0B000, 8.1 from the macOS colour #FAC31C; moved to 9.9 with the same luminance and hue [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
-        statusOff: "#FD7563",  // gate D1a: was #FF6B63, 4.1 from the macOS colour #FF6667; moved to 9.5 with the same luminance and hue [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+        statusOn: "#35C96F",  // gate D1a: was #45C565, 7.9 from #35C759, the nearest colour of the D1a reference list; moved to 10.1 with the same luminance and hue [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+        statusWarn: "#E0B21D",  // gate D1a: was #E0B000, 8.1 from #FAC31C, the nearest colour of the D1a reference list; moved to 9.9 with the same luminance and hue [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+        statusOff: "#FD7563",  // gate D1a: was #FF6B63, 4.1 from #FF6667, the nearest colour of the D1a reference list; moved to 9.5 with the same luminance and hue [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
         sidebarFill: "#1A221E",  // R-5.2, palette v2 (owner, 2026-12-01): sidebar, a step of Brume [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
         windowTextSecondary: "#A3B0A7",  // R-5.2, palette v2 (owner, 2026-12-01): secondary window text [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
         fieldPlaceholder: "#C2BFBA",  // the placeholder of a text field in an app window, dark appearance (TextField, SearchField): lighter than the typed text, which it read almost like (#DFDDD7, the material's textSecondary, against the text's #F8F5F0), and 4.5:1 or more on every field fill of an app window (the field at material.fillOpacity over the window, a group or the sidebar; the search field's and the toolbar capsule's fills), tested (tests/visual/test_contrast_tokens.py WindowSurfacePairs); windowTextSecondary itself is 3.6:1 on the field; warm as the owner's warm neutrals (ADR-0040) (UI audit 2026-11-05 U4)
         chipFill: "#FFFFFF",  // a chip's and a light control's fill in the dark appearance: white, drawn at material.fillOpacity like every dark fill [ref: docs/cahier-des-charges.md; docs/design-system.md § 2.2 Interface roles; docs/specs/ui.md § Functional requirements]
-        activityGraphSystem: "#FD7563",  // gate D1a: was #FF6B63, 4.1 from the macOS colour #FF6667; moved to 9.5 with the same luminance and hue [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
-        activityGraphUser: "#709FFD",  // gate D1a: was #5AA2FF, 6.0 from the macOS colour #45A7FF; moved to 11.0 with the same luminance and hue [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
-        activityGraphRead: "#709FFD",  // gate D1a: was #5AA2FF, 6.0 from the macOS colour #45A7FF; moved to 11.0 with the same luminance and hue [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
-        activityGraphWrite: "#FD7563",  // gate D1a: was #FF6B63, 4.1 from the macOS colour #FF6667; moved to 9.5 with the same luminance and hue [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
-        activityGraphIn: "#709FFD",  // gate D1a: was #5AA2FF, 6.0 from the macOS colour #45A7FF; moved to 11.0 with the same luminance and hue [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
-        activityGraphOut: "#FD7563",  // gate D1a: was #FF6B63, 4.1 from the macOS colour #FF6667; moved to 9.5 with the same luminance and hue [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
-        activityGraphBattery: "#35C96F",  // gate D1a: was #45C565, 7.9 from the macOS colour #35C759; moved to 10.1 with the same luminance and hue [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
-        activityPressureGreen: "#35C96F",  // gate D1a: was #45C565, 7.9 from the macOS colour #35C759; moved to 10.1 with the same luminance and hue [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
-        activityPressureYellow: "#E0B21D",  // gate D1a: was #E0B000, 8.1 from the macOS colour #FAC31C; moved to 9.9 with the same luminance and hue [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
-        activityPressureRed: "#FD7563",  // gate D1a: was #FF6B63, 4.1 from the macOS colour #FF6667; moved to 9.5 with the same luminance and hue [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+        activityGraphSystem: "#FD7563",  // gate D1a: was #FF6B63, 4.1 from #FF6667, the nearest colour of the D1a reference list; moved to 9.5 with the same luminance and hue [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+        activityGraphUser: "#709FFD",  // gate D1a: was #5AA2FF, 6.0 from #45A7FF, the nearest colour of the D1a reference list; moved to 11.0 with the same luminance and hue [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+        activityGraphRead: "#709FFD",  // gate D1a: was #5AA2FF, 6.0 from #45A7FF, the nearest colour of the D1a reference list; moved to 11.0 with the same luminance and hue [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+        activityGraphWrite: "#FD7563",  // gate D1a: was #FF6B63, 4.1 from #FF6667, the nearest colour of the D1a reference list; moved to 9.5 with the same luminance and hue [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+        activityGraphIn: "#709FFD",  // gate D1a: was #5AA2FF, 6.0 from #45A7FF, the nearest colour of the D1a reference list; moved to 11.0 with the same luminance and hue [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+        activityGraphOut: "#FD7563",  // gate D1a: was #FF6B63, 4.1 from #FF6667, the nearest colour of the D1a reference list; moved to 9.5 with the same luminance and hue [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+        activityGraphBattery: "#35C96F",  // gate D1a: was #45C565, 7.9 from #35C759, the nearest colour of the D1a reference list; moved to 10.1 with the same luminance and hue [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+        activityPressureGreen: "#35C96F",  // gate D1a: was #45C565, 7.9 from #35C759, the nearest colour of the D1a reference list; moved to 10.1 with the same luminance and hue [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+        activityPressureYellow: "#E0B21D",  // gate D1a: was #E0B000, 8.1 from #FAC31C, the nearest colour of the D1a reference list; moved to 9.9 with the same luminance and hue [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+        activityPressureRed: "#FD7563",  // gate D1a: was #FF6B63, 4.1 from #FF6667, the nearest colour of the D1a reference list; moved to 9.5 with the same luminance and hue [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
         accentLine: "#8FCB9B",  // R-4.1.8, Q-44: the horizon line's colour (the selection, drop and focus rings) on dark surfaces; no longer drawn on the active window [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
         inactiveSelection: "#3A4640"  // R-4.1.8: selection of an inactive window, grey [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
     })
@@ -70,38 +70,38 @@ QtObject {
         destructiveText: "#FFFFFF",  // text and glyphs on the destructive fill in the light appearance: white, 5.7:1 (A2, computed; docs/design-system.md section 2.2: destructive, white 6.0:1) [ref: docs/cahier-des-charges.md; docs/design-system.md § 2.2 Interface roles; docs/specs/ui.md § Functional requirements]
         windowBackground: "#FBFCFA",  // R-5.2, palette v2 (owner, 2026-12-01): window paper, vegetal [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
         groupFill: "#F3F6F2",  // R-5.2, palette v2 (owner, 2026-12-01): grouped rows, vegetal [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
-        statusOn: "#249D51",  // gate D1a: was #2E9E48, 8.1 from the macOS colour #008932; moved to 10.0 with the same luminance and hue [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+        statusOn: "#249D51",  // gate D1a: was #2E9E48, 8.1 from #008932, the nearest colour of the D1a reference list; moved to 10.0 with the same luminance and hue [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
         statusWarn: "#B78300",  // own yellow of a status dot (a service that is up without an address): 3.1:1 on the light group fill [ref: docs/audits/settings-parity-2026-10-26.md § Wi-Fi]
-        statusOff: "#D43C27",  // gate D1a: was #D7372F, 5.7 from the macOS colour #DB3339; moved to 10.5 with the same luminance and hue [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+        statusOff: "#D43C27",  // gate D1a: was #D7372F, 5.7 from #DB3339, the nearest colour of the D1a reference list; moved to 10.5 with the same luminance and hue [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
         sidebarFill: "#EEF3ED",  // R-5.2, palette v2 (owner, 2026-12-01): sidebar, a step of Brume [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
         windowTextSecondary: "#55645B",  // R-5.2, palette v2 (owner, 2026-12-01): secondary window text, 4.5:1 on paper [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
         fieldPlaceholder: "#55645B",  // R-5.2, palette v2 (owner, 2026-12-01): placeholder, 4.5:1 on the field fill [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
         chipFill: "#FBFCFA",  // R-5.2, palette v2 (owner, 2026-12-01): chips, window paper [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
-        activityGraphSystem: "#D43C27",  // gate D1a: was #D7372F, 5.7 from the macOS colour #DB3339; moved to 10.5 with the same luminance and hue [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+        activityGraphSystem: "#D43C27",  // gate D1a: was #D7372F, 5.7 from #DB3339, the nearest colour of the D1a reference list; moved to 10.5 with the same luminance and hue [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
         activityGraphUser: "#1F6FD8",  // own value: the CPU Load graph's User share and the Energy Impact graph (AM29, AM39), light appearance; 3:1 or more against the graph's fill and the window (AM7, A2), tested in tests/visual/test_contrast_tokens.py [ref: docs/specs/activity.md; docs/decisions/ADR-0038-activity-monitor.md]
         activityGraphRead: "#1F6FD8",  // own value: the Disk graph's reads (AM42), light appearance; 3:1 or more against the graph's fill and the window (AM7, A2), tested in tests/visual/test_contrast_tokens.py [ref: docs/specs/activity.md; docs/decisions/ADR-0038-activity-monitor.md]
-        activityGraphWrite: "#D43C27",  // gate D1a: was #D7372F, 5.7 from the macOS colour #DB3339; moved to 10.5 with the same luminance and hue [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+        activityGraphWrite: "#D43C27",  // gate D1a: was #D7372F, 5.7 from #DB3339, the nearest colour of the D1a reference list; moved to 10.5 with the same luminance and hue [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
         activityGraphIn: "#1F6FD8",  // own value: the Network graph's received packets or data (AM44), light appearance; 3:1 or more against the graph's fill and the window (AM7, A2), tested in tests/visual/test_contrast_tokens.py [ref: docs/specs/activity.md; docs/decisions/ADR-0038-activity-monitor.md]
-        activityGraphOut: "#D43C27",  // gate D1a: was #D7372F, 5.7 from the macOS colour #DB3339; moved to 10.5 with the same luminance and hue [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
-        activityGraphBattery: "#249D51",  // gate D1a: was #2E9E48, 8.1 from the macOS colour #008932; moved to 10.0 with the same luminance and hue [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
-        activityPressureGreen: "#249D51",  // gate D1a: was #2E9E48, 8.1 from the macOS colour #008932; moved to 10.0 with the same luminance and hue [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+        activityGraphOut: "#D43C27",  // gate D1a: was #D7372F, 5.7 from #DB3339, the nearest colour of the D1a reference list; moved to 10.5 with the same luminance and hue [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+        activityGraphBattery: "#249D51",  // gate D1a: was #2E9E48, 8.1 from #008932, the nearest colour of the D1a reference list; moved to 10.0 with the same luminance and hue [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+        activityPressureGreen: "#249D51",  // gate D1a: was #2E9E48, 8.1 from #008932, the nearest colour of the D1a reference list; moved to 10.0 with the same luminance and hue [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
         activityPressureYellow: "#B78300",  // own value: a Memory Pressure bar at the warning level (AM33), light appearance; 3:1 or more against the graph's fill and the window (AM7, A2), tested in tests/visual/test_contrast_tokens.py [ref: docs/specs/activity.md; docs/decisions/ADR-0038-activity-monitor.md]
-        activityPressureRed: "#D43C27",  // gate D1a: was #D7372F, 5.7 from the macOS colour #DB3339; moved to 10.5 with the same luminance and hue [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+        activityPressureRed: "#D43C27",  // gate D1a: was #D7372F, 5.7 from #DB3339, the nearest colour of the D1a reference list; moved to 10.5 with the same luminance and hue [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
         accentLine: "#27723F",  // R-4.1.8, Q-44: the horizon line's colour (the selection, drop and focus rings), light; no longer drawn on the active window [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
         inactiveSelection: "#D9E0DA"  // R-4.1.8: selection of an inactive window, grey [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
     })
 
     // color roles, accentDark appearance
     readonly property var colorAccentDark: ({
-        blue: "#709FFD",  // gate D1a: was #5AA2FF, 6.0 from the macOS colour #45A7FF; moved to 11.0 with the same luminance and hue [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+        blue: "#709FFD",  // gate D1a: was #5AA2FF, 6.0 from #45A7FF, the nearest colour of the D1a reference list; moved to 11.0 with the same luminance and hue [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
         blueText: "#06182E",  // text and icons on the blue accent: 4.5:1 or more (gate A2, tested for every accent in tests/visual/test_contrast_tokens.py)
         purple: "#B48CF2",  // the dark appearance's purple accent (appearance.accent, one of the picker's eight choices, R-5.5.4): fills, selections and focus rings; an own value, CIE76 dE 9 or more from every colour of the reference list (gate D1a, tests/visual/test_contrast_tokens.py) [ref: docs/cahier-des-charges.md; docs/design-system.md § 2.3 Accent choices, status, charts, tags, tiles; docs/specs/ui.md § Accent colour]
         purpleText: "#1E0A3A",  // text and icons on the purple accent: 4.5:1 or more (gate A2, tested for every accent in tests/visual/test_contrast_tokens.py)
-        pink: "#F479A7",  // gate D1a: was #F07AB0, 6.2 from the macOS colour #FF8AC4; moved to 9.7 with the same luminance and hue [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+        pink: "#F479A7",  // gate D1a: was #F07AB0, 6.2 from #FF8AC4, the nearest colour of the D1a reference list; moved to 9.7 with the same luminance and hue [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
         pinkText: "#3A0820",  // text and icons on the pink accent: 4.5:1 or more (gate A2, tested for every accent in tests/visual/test_contrast_tokens.py)
         red: "#F2766E",  // the dark appearance's red accent (appearance.accent, one of the picker's eight choices, R-5.5.4): fills, selections and focus rings; an own value, CIE76 dE 9 or more from every colour of the reference list (gate D1a, tests/visual/test_contrast_tokens.py) [ref: docs/cahier-des-charges.md; docs/design-system.md § 2.3 Accent choices, status, charts, tags, tiles; docs/specs/ui.md § Accent colour]
         redText: "#3A0804",  // text and icons on the red accent: 4.5:1 or more (gate A2, tested for every accent in tests/visual/test_contrast_tokens.py)
-        orange: "#FEA242",  // gate D1a: was #F5A04A, 6.1 from the macOS colour #FDAB5D; moved to 9.5 with the same luminance and hue [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+        orange: "#FEA242",  // gate D1a: was #F5A04A, 6.1 from #FDAB5D, the nearest colour of the D1a reference list; moved to 9.5 with the same luminance and hue [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
         orangeText: "#331800",  // text and icons on the orange accent: 4.5:1 or more (gate A2, tested for every accent in tests/visual/test_contrast_tokens.py)
         yellow: "#F2D14B",  // the dark appearance's yellow accent (appearance.accent, one of the picker's eight choices, R-5.5.4): fills, selections and focus rings; an own value, CIE76 dE 9 or more from every colour of the reference list (gate D1a, tests/visual/test_contrast_tokens.py) [ref: docs/cahier-des-charges.md; docs/design-system.md § 2.3 Accent choices, status, charts, tags, tiles; docs/specs/ui.md § Accent colour]
         yellowText: "#2B2300",  // text and icons on the yellow accent: 4.5:1 or more (gate A2, tested for every accent in tests/visual/test_contrast_tokens.py)
@@ -123,9 +123,9 @@ QtObject {
         redText: "#FFFFFF",  // text and icons on the red accent: 4.5:1 or more (gate A2, tested for every accent in tests/visual/test_contrast_tokens.py)
         orange: "#964D08",  // the light appearance's orange accent (appearance.accent, one of the picker's eight choices, R-5.5.4): fills, selections and focus rings, white text on it at 4.5:1 or more (A2); an own value, CIE76 dE 9 or more from every colour of the reference list (gate D1a, tests/visual/test_contrast_tokens.py) [ref: docs/cahier-des-charges.md; docs/design-system.md § 2.3 Accent choices, status, charts, tags, tiles; docs/specs/ui.md § Accent colour]
         orangeText: "#FFFFFF",  // text and icons on the orange accent: 4.5:1 or more (gate A2, tested for every accent in tests/visual/test_contrast_tokens.py)
-        yellow: "#DCAE16",  // gate D1a: was #E0B000, 8.1 from the macOS colour #FAC31C; moved to 10.6 with the same luminance and hue [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+        yellow: "#DCAE16",  // gate D1a: was #E0B000, 8.1 from #FAC31C, the nearest colour of the D1a reference list; moved to 10.6 with the same luminance and hue [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
         yellowText: "#241C00",  // text and icons on the yellow accent: 4.5:1 or more (gate A2, tested for every accent in tests/visual/test_contrast_tokens.py)
-        green: "#77B335",  // gate D1a: was #6DB53C, 5.6 from the macOS colour #5DB541; moved to 10.3 with the same luminance and hue [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+        green: "#77B335",  // gate D1a: was #6DB53C, 5.6 from #5DB541, the nearest colour of the D1a reference list; moved to 10.3 with the same luminance and hue [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
         greenText: "#10240A",  // text and icons on the light green accent: dark, 6.5:1 (white would be 2.5:1; as yellowText) (gate A2, tested for every accent in tests/visual/test_contrast_tokens.py) [ref: docs/decisions/ADR-0040-identity.md step 1c]
         graphite: "#5C616B",  // the light appearance's graphite accent (appearance.accent, one of the picker's eight choices, R-5.5.4): fills, selections and focus rings, white text on it at 4.5:1 or more (A2); a neutral grey, exempt from D1a's distance (docs/design-system.md section 2.4: HLS saturation under 0.08) [ref: docs/cahier-des-charges.md; docs/design-system.md § 2.4 Rules for any new colour; docs/specs/ui.md § Accent colour]
         graphiteText: "#FFFFFF"  // text and icons on the graphite accent: 4.5:1 or more (gate A2, tested for every accent in tests/visual/test_contrast_tokens.py)
@@ -159,13 +159,13 @@ QtObject {
         purpleText: "#FFFFFF",  // text on the dark-appearance purple selection fill (A2: tests/visual/test_contrast_tokens.py)
         pink: "#CD3375",  // dark-appearance selection fill, pink: the light accent lightened (HSL lightness, hue and saturation kept) to the lightest shade with white at 4.85:1 or more [ref: docs/audits/ui-finesse-2026-10-25/action-plan.md § Owner decisions; ADR-0024]
         pinkText: "#FFFFFF",  // text on the dark-appearance pink selection fill (A2: tests/visual/test_contrast_tokens.py)
-        red: "#CA3C2D",  // gate D1a: was #D23730, 5.5 from the macOS colour #DB3339; moved to 9.6 with the same luminance and hue [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+        red: "#CA3C2D",  // gate D1a: was #D23730, 5.5 from #DB3339, the nearest colour of the D1a reference list; moved to 9.6 with the same luminance and hue [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
         redText: "#FFFFFF",  // text on the dark-appearance red selection fill (A2: tests/visual/test_contrast_tokens.py)
         orange: "#B05A09",  // dark-appearance selection fill, orange: the light accent lightened (HSL lightness, hue and saturation kept) to the lightest shade with white at 4.85:1 or more [ref: docs/audits/ui-finesse-2026-10-25/action-plan.md § Owner decisions; ADR-0024]
         orangeText: "#FFFFFF",  // text on the dark-appearance orange selection fill (A2: tests/visual/test_contrast_tokens.py)
-        yellow: "#DCAE16",  // gate D1a: was #E0B000, 8.1 from the macOS colour #FAC31C; moved to 10.6 with the same luminance and hue [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+        yellow: "#DCAE16",  // gate D1a: was #E0B000, 8.1 from #FAC31C, the nearest colour of the D1a reference list; moved to 10.6 with the same luminance and hue [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
         yellowText: "#241C00",  // text on the dark-appearance yellow selection fill (A2: tests/visual/test_contrast_tokens.py)
-        green: "#77B335",  // gate D1a: was #6DB53C, 5.6 from the macOS colour #5DB541; moved to 10.3 with the same luminance and hue [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+        green: "#77B335",  // gate D1a: was #6DB53C, 5.6 from #5DB541, the nearest colour of the D1a reference list; moved to 10.3 with the same luminance and hue [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
         greenText: "#10240A",  // text on the dark-appearance green selection fill: dark, 6.5:1, as on the light accent (A2: tests/visual/test_contrast_tokens.py)
         graphite: "#6C717D",  // dark-appearance selection fill, graphite: the light accent lightened (HSL lightness, hue and saturation kept) to the lightest shade with white at 4.85:1 or more [ref: docs/audits/ui-finesse-2026-10-25/action-plan.md § Owner decisions; ADR-0024]
         graphiteText: "#FFFFFF"  // text on the dark-appearance graphite selection fill (A2: tests/visual/test_contrast_tokens.py)
@@ -2191,7 +2191,7 @@ QtObject {
     readonly property real filesSidebarSelectionOpacity: opacityO10
     // Files' toolbar: the unified toolbar, px: the windows' 52 px row (docs/design-system.md sections 3 and 12.9) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.9 Sidebars and toolbars; docs/specs/files.md § Toolbar, sidebar and chrome]
     readonly property int filesToolbarHeight: 52
-    // the sidebar eject glyph keeps its pre-batch-6 size, 16, smaller than the 18-pt row icon (no Finder eject capture to measure) [ref: docs/audits/refinement-2026-11-02.md § Surface 1: windows and toolbars; docs/specs/ui.md § Controls on QtQuick.Templates]
+    // the sidebar eject glyph, px: the optical size 16, a size under the row's symbol so the action reads as secondary to the place it acts on (docs/design-system.md section 10) [ref: docs/cahier-des-charges.md; docs/design-system.md § 10. Iconography; docs/specs/ui.md § Controls on QtQuick.Templates]
     readonly property int filesSidebarEjectSize: 16
     // Files' toolbar: a glyph inside a toolbar button, px: the same as control.toolIconSize, one glyph size for every app's toolbar [ref: docs/cahier-des-charges.md; docs/design-system.md § 10. Iconography; docs/specs/files.md § Toolbar, sidebar and chrome]
     readonly property int filesToolbarIconSize: 18
@@ -2225,7 +2225,7 @@ QtObject {
     readonly property int filesLoadingDelay: 500
     // Files: the path bar under the views, px: the window capsule's height (26, docs/design-system.md section 12.3) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.3 Capsule; docs/specs/files.md § Toolbar, sidebar and chrome]
     readonly property int filesPathBarHeight: 26
-    // UI audit 2026-11-05 (LOW, the path bar never shortens middle segments): the least label width a middle segment of a long path is shortened to (a few letters and the ellipsis, as Finder), the first and last kept whole [ref: docs/audits/ui-audit-2026-11-05.md; docs/specs/files.md]
+    // UI audit 2026-11-05 (LOW, the path bar never shortens middle segments): the least label width a middle segment of a long path is shortened to (a few letters and the ellipsis, R-8.5: a cut text shows its whole text in a tooltip), the first and last kept whole [ref: docs/audits/ui-audit-2026-11-05.md; docs/specs/files.md]
     readonly property int filesPathSegmentMinWidth: 40
     // Files: the status bar (item count, free space), px; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.1 Window and titlebar; docs/specs/files.md § Toolbar, sidebar and chrome]
     readonly property int filesStatusBarHeight: 22
@@ -2397,11 +2397,11 @@ QtObject {
     readonly property real filesTagDotOutlineDarker: 1.6
     // R-5.5.3: the colour tags before gate D1a moved red, orange and yellow in lot 1, in the order of files.tag* (red, orange, yellow, green, blue, purple, gray). A folder colour stored as one reads as the tag at the same place (IconModes.currentSwatch); nothing is written back and nothing draws these values [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068; docs/specs/files.md]
     readonly property var filesRetiredTagColors: ["#E5484D", "#F08A24", "#E8C02A", "#3DA35D", "#3D7FE0", "#9B5DE5", "#8B8D93"]
-    // gate D1a: was #E5484D, 6.5 from the macOS colour #E0383E; moved to 9.7 with the same luminance and hue [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+    // gate D1a: was #E5484D, 6.5 from #E0383E, the nearest colour of the D1a reference list; moved to 9.7 with the same luminance and hue [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
     readonly property string filesTagRed: "#DF4851"
-    // gate D1a: was #F08A24, 4.4 from the macOS colour #FF9230; moved to 9.8 with the same luminance and hue [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+    // gate D1a: was #F08A24, 4.4 from #FF9230, the nearest colour of the D1a reference list; moved to 9.8 with the same luminance and hue [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
     readonly property string filesTagOrange: "#E38B22"
-    // gate D1a: was #E8C02A, 8.8 from the macOS colour #FAC31C; moved to 9.5 with the same luminance and hue [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+    // gate D1a: was #E8C02A, 8.8 from #FAC31C, the nearest colour of the D1a reference list; moved to 9.5 with the same luminance and hue [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
     readonly property string filesTagYellow: "#E3BC25"
     // Files' tags: the Green tag: an own value, CIE76 dE 9 or more from every colour of the reference list (gate D1a, tests/visual/test_contrast_tokens.py) [ref: docs/cahier-des-charges.md; docs/design-system.md § 2.3 Accent choices, status, charts, tags, tiles; docs/specs/files.md § Desktop, accessibility and look]
     readonly property string filesTagGreen: "#3DA35D"
@@ -2415,9 +2415,9 @@ QtObject {
     readonly property int filesColumnRowHeight: 24
     // Files: the list view's Name column's smallest width, px (was filesColumnWidth); kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.1 Window and titlebar; docs/specs/files.md § Views and selection]
     readonly property int filesListNameMinWidth: 230
-    // estimate: the header row above each group of the list view (no capture of the Finder's grouped list) [ref: docs/specs/files.md § Views and selection]
+    // the header row above each group of the list view, px: the list's row height plus the group gap, so a header reads as a band and not a row (estimate, to be confirmed by the captures of docs/design-system.md section 16.2) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.9 Sidebars and toolbars; docs/specs/files.md § Views and selection]
     readonly property int filesListGroupHeight: 28
-    // estimate: the header above each group of the icon view, its title and Show All (no capture of the Finder's grouped icon view) [ref: docs/specs/files.md § Views and selection]
+    // the header above each group of the icon view, its title and Show All, px: a toolbar control's height plus its padding (estimate, to be confirmed by the captures of docs/design-system.md section 16.2) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.9 Sidebars and toolbars; docs/specs/files.md § Views and selection]
     readonly property int filesIconGroupHeight: 32
     // Files' toolbar, the Group By button: a single-button group as tall as the toolbar capsule (toolbar.capsule) holding the groups glyph and a chevron, px: wider than a plain group button for its chevron (docs/design-system.md section 12.9); kept from the first layout; a half pixel, off the grid at 1x [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.9 Sidebars and toolbars; docs/specs/files.md § Toolbar capsules]
     readonly property real filesGroupButtonWidth: 46.5
@@ -2481,7 +2481,7 @@ QtObject {
     readonly property int filesViewPopupChevronGap: 4
     // Files' toolbar, the view switcher as one pop-up button while the search field is open: each chevron's box, px (Grassfield's chevron-down symbol); kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 10. Iconography; docs/specs/files.md § Toolbar capsules]
     readonly property int filesViewPopupChevronSize: 12
-    // estimate: the room the folder title keeps before the view switcher folds into its pop-up (no capture of a narrow Finder window) [ref: docs/specs/files.md § Views and selection]
+    // the room the folder title keeps before the view switcher folds into its pop-up, px: about ten characters of the title at the title size, so a narrow window keeps a readable name (estimate, to be confirmed at 1366 x 768 in French) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.9 Sidebars and toolbars; docs/specs/files.md § Views and selection]
     readonly property int filesToolbarTitleMinWidth: 120
     // Files' toolbar, the view switcher as one pop-up button while the search field is open: the up and down chevrons' marks are centred this far above and below the middle, px; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.9 Sidebars and toolbars; docs/specs/files.md § Toolbar capsules]
     readonly property int filesViewPopupChevronOffset: 3
@@ -2507,11 +2507,11 @@ QtObject {
     readonly property real filesScopeButtonOpacity: 0.06
     // Files' search scope bar: from + to the window edge, px; off the spacing scale (docs/design-system.md section 3), kept at 10: the nearest step (8) would move it by 2, a change of look (UI audit of 2026-12-09, T3) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.8 Fields and search; docs/specs/files.md § Search]
     readonly property int filesScopeTrailingInset: 10
-    // estimate: a filter row as tall as the scope bar (no capture of the Finder's + rows) [ref: docs/specs/files.md § Search]
+    // a filter row of a search, px: as tall as the scope bar above it, so the search's rows line up (estimate) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.8 Fields and search; docs/specs/files.md § Search]
     readonly property int filesCriteriaRowHeight: 32
-    // estimate: the text and number fields of a filter row (no capture of the Finder's + rows) [ref: docs/specs/files.md § Search]
+    // the text and number fields of a search's filter row, px: room for a date or a size in French (estimate) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.8 Fields and search; docs/specs/files.md § Search]
     readonly property int filesCriteriaValueWidth: 160
-    // estimate: ms typing rests before the search starts again (the Finder searches as one types) [ref: docs/specs/files.md § Search]
+    // ms typing rests before the search starts again: the search follows the typing without starting a walk of the disk on every key (estimate) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.8 Fields and search; docs/specs/files.md § Search]
     readonly property int filesSearchDelay: 250
     // Files' Go to Folder panel: its width, px: a path field and the list of recent folders; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.10 Sheets, alerts, popovers; docs/specs/files.md § Functional requirements]
     readonly property int filesGoPanelWidth: 460
@@ -2965,7 +2965,7 @@ QtObject {
     readonly property int iconModePreviewRadius: radiusArtwork
     // the gap between a picker tile and its keyboard focus ring, px: the focus ring's 2 px gap (control.focusGap, docs/design-system.md section 11); the selection ring is the tile's border, so the two stay distinct [ref: docs/cahier-des-charges.md; docs/design-system.md § 11. Accessibility; docs/specs/ui.md § Icon appearance modes]
     readonly property int iconModePreviewFocusGap: 2
-    // gate D1a: was #4DA3FF, 3.7 from the macOS colour #45A7FF; moved to 9.7 with the same luminance and hue [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+    // gate D1a: was #4DA3FF, 3.7 from #45A7FF, the nearest colour of the D1a reference list; moved to 9.7 with the same luminance and hue [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
     readonly property string iconModeSampleTop: "#5A9CFE"
     // R-5.5.3, R-5.5.4: the swatches of iconMode.tintColors before gate D1a moved four of them in lot 1, index for index. A stored icons.tint or icons.folderColor equal to one reads as the swatch at the same index (IconModes.currentSwatch), so a colour picked before keeps its name and its pop-up; nothing is written back and nothing draws these values [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068; docs/specs/settings.md]
     readonly property var iconModeRetiredTintColors: ["#3E7BFA", "#8E5BEA", "#E25AA1", "#E5484D", "#F5883B", "#E6B422", "#3FAE5A", "#8A8F98"]
@@ -3255,17 +3255,17 @@ QtObject {
     readonly property string windowEdgeLight: "#000000"
     // the active window's edge, dark appearance: Hyprland's one-point border, one device pixel at 1.25, at this opacity of window.edgeDark, darker than the light appearance's so it reads against the dark shadow (docs/design-system.md section 7: active, dark 50 %); off the opacity scale (docs/design-system.md section 3.1), kept at 0.58: the active window's Hyprland border, measured against the titlebar in tests/compositor/chrome_measure.py (UI audit of 2026-12-09, T3) [ref: docs/cahier-des-charges.md; docs/design-system.md § 7. Elevation and shadow; docs/specs/compositor.md § Plugin work item: client chrome; tests/compositor/window_edge.sh]
     readonly property real windowEdgeActiveOpacityDark: 0.58
-    // an inactive window's edge, dark appearance: 0.83 over its shadow in the same captures (the inactive Settings window), 0.83 x 0.5 / 0.8 [ref: docs/decisions/ADR-0024-visual-direction-27-structure-26-glass.md; tests/compositor/window_edge.sh]
-    readonly property real windowEdgeInactiveOpacityDark: 0.52
+    // an inactive window's edge in the dark appearance: the active dark edge (window.edgeActiveOpacityDark 0.58) lowered as section 7 lowers the light appearance's from active to inactive (12 % to 10 %, 0.48), on the opacity scale's nearest step (UI audit of 2026-12-12, D3: it was 0.52, measured on a capture of another system) [ref: docs/cahier-des-charges.md; docs/design-system.md § 7. Elevation and shadow; docs/specs/compositor.md § Plugin work item: client chrome; tests/compositor/window_edge.sh]
+    readonly property real windowEdgeInactiveOpacityDark: opacityO50
     // the active window's edge, light appearance: Hyprland's one-point border at this opacity of window.edgeLight, the 1 px edge at 12 % of docs/design-system.md section 7 (one device pixel at 1.25) [ref: docs/cahier-des-charges.md; docs/design-system.md § 7. Elevation and shadow; docs/specs/compositor.md § Plugin work item: client chrome; tests/compositor/window_edge.sh]
     readonly property real windowEdgeActiveOpacityLight: 0.125
-    // an inactive window's edge in the light appearance: 0.18 over its shadow (the inactive Settings window of the Finder App Switcher release capture), 0.18 x 0.5 / 0.8 [ref: docs/decisions/ADR-0024-visual-direction-27-structure-26-glass.md; tests/compositor/window_edge.sh]
-    readonly property real windowEdgeInactiveOpacityLight: 0.11
+    // an inactive window's edge in the light appearance: the 1 px edge at 10 % of docs/design-system.md section 7 (Inactive window), on the opacity scale (UI audit of 2026-12-12, D3: it was 0.11, measured on a capture of another system) [ref: docs/cahier-des-charges.md; docs/design-system.md § 7. Elevation and shadow; docs/specs/compositor.md § Plugin work item: client chrome; tests/compositor/window_edge.sh]
+    readonly property real windowEdgeInactiveOpacityLight: opacityO10
     // the dark appearance's light inner rim, in points: a 1 pt line just inside every window's edge, continuous round the corner arcs, so a dark window parts from the dark window under it; the compositor plugin draws it over the window and its titlebar (CGrassfieldRim), in whole device pixels as Hyprland's border is (1 at 1 and 1.25, 2 at 1.5 and 2); none in the light appearance, none in full screen; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 7. Elevation and shadow; docs/specs/compositor.md § Plugin work item: client chrome; tests/compositor/window_edge.sh]
     readonly property int windowRimDarkWidth: 1
     // the dark inner rim's white per point, active window: quiet enough to be an edge, not a highlight (no specular rim, R-4.4.1); the plugin draws the same light per point in its whole device pixels (0.125 in the one device pixel, 0.8 pt, at 1.25); on the opacity scale's 0.1 (opacity.o10, docs/design-system.md section 3.1) [ref: docs/cahier-des-charges.md; docs/design-system.md § 7. Elevation and shadow; docs/specs/compositor.md § Plugin work item: client chrome; tests/compositor/window_edge.sh]
     readonly property real windowRimDarkActiveOpacity: opacityO10
-    // the same, a window that is not key: white 0.08 per point (the inactive Settings window of the same captures; 0.10 in one device pixel at 1.25) [ref: docs/decisions/ADR-0024-visual-direction-27-structure-26-glass.md; tests/compositor/window_edge.sh]
+    // the dark inner rim's white per point, a window that is not key: the active rim's 0.10 lowered as docs/design-system.md section 7 lowers the edge from the active to an inactive window (12 % to 10 %: 0.083), 0.08, off the opacity scale (the next step down, 0.05, would lose the rim at 1.25; UI audit of 2026-12-12, D3: its source was a measurement on another system's captures) [ref: docs/cahier-des-charges.md; docs/design-system.md § 7. Elevation and shadow; docs/specs/compositor.md § Plugin work item: client chrome]
     readonly property real windowRimDarkInactiveOpacity: 0.08
     // a window that is not key, light appearance: its toolbar title and glyphs in the text colour at this opacity, so the key window reads at a glance (docs/design-system.md section 12.2: inactive, no line); an inactive control, exempt from WCAG 1.4.3 (ADR-0039 step 17) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.2 Active window: the horizon line; docs/specs/ui.md § The capsule and the horizon line]
     readonly property real windowInactiveTextOpacityLight: 0.28
