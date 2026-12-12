@@ -999,6 +999,8 @@
  {"path": "tests/shell/shell_health.sh", "layer": "headless"},
  {"path": "tests/unit/tst_processhealth.qml", "layer": "headless"},
  {"path": "tests/unit/tst_statemessage.qml", "layer": "headless"},
- {"path": "tests/unit/tst_failurenotice.qml", "layer": "headless"}
+ {"path": "tests/unit/tst_failurenotice.qml", "layer": "headless"},
+ {"path": "tests/shell/menubar_capsule.sh", "layer": "headless"},
+ {"path": "tests/visual/scenarios/ongoing-capsule.sh", "layer": "visual", "runner": "bare"}
 ]
 }

@@ -480,12 +480,15 @@ desktop (Inter 13, a small desktop glyph), status glyphs redrawn on the symbol g
 others), the clock. The open item's plate has the menus' highlight radius (7) and one margin, `menubar.highlightPad`, for
 every item. Compact mode follows density.
 
-**Proposed, not a rule** (ADR-0074, owner decision Q-51 pending): the In Progress capsule. An ongoing activity's item grows
-downward from its own place in the bar into a one-row capsule of menu-class Mist at the menus' corner (`radius.menu` 12, never a
-pill) (icon, title, time or percent, the progress
-as a horizon line along its lower edge) at a moment (done, failed, a timer's end, an incoming call), for 4 s, then folds back;
-Sprout in, exit curve out, a fade under Reduce Motion. Never centred, never black, never a pill, never shaped round anything: the habit of
-glancing at what is going on, in Grassfield's form.
+**The In Progress capsule** (ADR-0074, owner decision Q-51; `docs/specs/menubar.md`). An ongoing activity's item grows
+downward from its own place in the bar into a one-row capsule of menu-class Mist at the menus' corner (`ongoing.capsuleRadius`,
+`radius.menu` 12, never a pill), `ongoing.capsuleHeight` 36 tall, `ongoing.capsuleGap` 4 under the bar, its leading edge under
+the item's (shifted only to stay on screen), at most `ongoing.capsuleMaxWidth` 300 wide: the app's icon at 20, the title in
+Inter 13/600, the time or the percent in tabular figures (a check when done, the word when stopped), and the progress as a horizon
+line along its lower edge (`accentLine`, the Dock's line weight, pale and pulsing without an amount). It comes at a moment (done,
+stopped, a timer's end, an incoming call) for `ongoing.momentMs` 4 s, one at a time, or after the pointer rests on the item for
+`control.tooltipDelay`; then folds back into the item. Sprout in, exit curve out, a fade under Reduce Motion. Never centred,
+never black, never a pill, never shaped round anything: the habit of glancing at what is going on, in Grassfield's form.
 
 ### 12.6 Menus and context menus
 Mist menu class, radius 12, rows 24 px, highlight radius 7 in `accent` with `accentText`, shortcuts right-aligned (⌘
@@ -1323,7 +1326,7 @@ although marked fixed (its D2). Its remediation plan is its section 7.
 | Surface | Status | Gaps (`docs/testing/ui-audit-2026-12-09.md`) |
 |---|---|---|
 | Window chrome (capsule, horizon line, plugin titlebar) | Symbols, motion and the toolbar grammar fixed (2026-12-09); one pixel grid (2026-12-12, ADR-0073): the capsule on device pixels with one outline width in the apps and the plugin (P6), symbols at their whole device width (P8: the 2026-12-09 fix left grey rows at 1x), the plugin's titlebar hairline one thickness wherever the window is (P7); the dark appearance's window shadows pushed (50 % and 35 %), Glance decorated, scroll bars clear the window's corner (2026-12-12, O1, O3, O7) | Plugin titlebar unverified on Hyprland; captures at 1, 1.25 and 2 (`docs/testing/ui-audit-2026-12-12.md` section 8); the inactive shadow keeps the active size (O2, plugin work); third-party double shadows unverified (O12) |
-| Menu bar and menus | Menu motion, plate and glyphs fixed (2026-12-09); the bar's items and the menus' padding, rows and separators on device pixels (2026-12-12, P2, P5) | 5.1 (popover scale, overflow, shortcuts); the bar's text shadow is still a layer (now aligned, unverified on Hyprland) |
+| Menu bar and menus | Menu motion, plate and glyphs fixed (2026-12-09); the bar's items and the menus' padding, rows and separators on device pixels (2026-12-12, P2, P5); the In Progress capsule built (2026-12-12, ADR-0074, Q-51) | 5.1 (popover scale, overflow, shortcuts); the bar's text shadow is still a layer (now aligned, unverified on Hyprland); the capsule's rendering, popup place, blur and announcement unverified on Hyprland, its D1b capture not run |
 | Dock | Horizon line ink fixed (2026-12-09); `Magnify.js` and its tokens removed (2026-12-10); the shelf, spacing, padding, separator and lines on device pixels (2026-12-12, P1, P9) | 5.2; an icon size that is not a multiple of 4 is still a fraction at 1.25 |
 | Desktop and widgets | Clock widget in Fraunces (2026-12-09); Weather, Calendar, selection plate, panel corner, segmented size (2026-12-10) | Captures on Hyprland; the desktop icon plate unverified |
 | Quick Settings | Appearance symbol, levels, media strip, hover, inset (2026-12-09) | 5.4 (shared detail components) |
