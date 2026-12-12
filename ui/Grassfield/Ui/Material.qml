@@ -27,6 +27,9 @@ Item {
     property bool highlightEnabled: true
     // The one-pixel edge round the shape: Mist's matt edge.
     property bool borderEnabled: true
+    // The tint fill. false: a host that draws the tint itself in a shape of its own (the Popover's body and tail as one path, so
+    // no row is tinted twice: UI audit of 2026-12-12, P11) keeps the shadow, the grain and the rim here.
+    property bool fillEnabled: true
 
     // false: the surface draws nothing of its own (no shadow, fill, rims, edge or grain) and only holds its content: the Dock's
     // horizon line form keeps its tiles in a shelf that is not drawn (cahier des charges R-4.2.6).
@@ -149,7 +152,8 @@ Item {
     }
 
     Rectangle {
-        visible: root.surfaceVisible
+        objectName: "materialFill"
+        visible: root.surfaceVisible && root.fillEnabled
         anchors.fill: parent
         radius: root.radius
         color: root.fillColor
