@@ -1001,6 +1001,7 @@
  {"path": "tests/unit/tst_processhealth.qml", "layer": "headless"},
  {"path": "tests/unit/tst_statemessage.qml", "layer": "headless"},
  {"path": "tests/unit/tst_failurenotice.qml", "layer": "headless"},
- {"path": "tests/unit/tst_symboltextsize.qml", "layer": "headless"}
+ {"path": "tests/unit/tst_symboltextsize.qml", "layer": "headless"},
+ {"path": "tests/unit/tst_textsizelayout.qml", "layer": "headless"}
 ]
 }

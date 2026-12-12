@@ -203,8 +203,8 @@ QtObject {
     readonly property int typographyDisplayFrom: 20
     // the installed fallback when Inter lacks a glyph (R-5.3.1: Inter is the text family; R-4.6.3: no clone) [ref: docs/cahier-des-charges.md; docs/design-system.md § 5. Typography; docs/specs/ui.md § Functional requirements]
     readonly property string typographyFallbackFamily: "Noto Sans"
-    // menu bar titles and menu rows, px: Body, menus, Inter 13 (docs/design-system.md section 5) [ref: docs/cahier-des-charges.md; docs/design-system.md § 5. Typography; docs/specs/ui.md § Functional requirements]
-    readonly property int typographyMenuSize: 13
+    // menu bar titles and menu rows, px: Body, menus, Inter 13 (docs/design-system.md section 5); follows Text Size as every other text (it did not: UI audit of 2026-12-12, T6; the bar keeps its height, 24, and its text at 1.3 still fits it, tst_textsizelayout) [ref: docs/cahier-des-charges.md; docs/design-system.md § 5. Typography; docs/specs/ui.md § Functional requirements; docs/testing/ui-audit-2026-12-12.md § 10.4 Étape 3 : typographie et symboles]
+    readonly property int typographyMenuSize: Math.round(13 * Appearance.textScale)
     // menu bar titles and the clock are regular (docs/design-system.md section 5: Body, menus 13/400); the app name keeps typography.menuBoldWeight (docs/design-system.md section 12.5) [ref: docs/cahier-des-charges.md; docs/design-system.md § 5. Typography; docs/specs/ui.md § Functional requirements]
     readonly property int typographyMenuWeight: 400
     // the app name in the menu bar, bold (docs/design-system.md section 12.5: the app name (bold)), and nothing else: every other title, header and strong label is typography.titleWeight 600, on the scale of section 5 (UI audit of 2026-12-12, T5) [ref: docs/cahier-des-charges.md; docs/design-system.md § 5. Typography; docs/specs/ui.md § Functional requirements]
@@ -1753,8 +1753,8 @@ QtObject {
     readonly property real settingsStorageFreeOpacity: opacityO14
     // the legend: its baseline 78 below the card's top [ref: docs/audits/settings-parity-2026-10-26.md § Storage]
     readonly property int settingsStorageLegendBaseline: 78
-    // the legend: 10-pt text (caps 7 tall) (follows Text size, as every app's text: ADR-0039 Q7, step 18) [ref: docs/audits/settings-parity-2026-10-26.md § Storage]
-    readonly property int settingsStorageLegendSize: Math.round(10 * Appearance.textScale)
+    // Storage's legend and the words on its bar, px: Caption, 11, the smallest size of the scale (docs/design-system.md section 5 and 16.1: no text under 11 px; it was 10: UI audit of 2026-12-12, T6), following Text Size [ref: docs/cahier-des-charges.md; docs/design-system.md § 5. Typography; docs/specs/settings.md § Group 1: General; docs/testing/ui-audit-2026-12-12.md § 10.4 Étape 3 : typographie et symboles]
+    readonly property int settingsStorageLegendSize: typographyCaptionSize
     // the legend: an 8-pt dot in the category's colour [ref: docs/audits/settings-parity-2026-10-26.md § Storage]
     readonly property int settingsStorageLegendDot: 8
     // the legend: 5 from the dot to its name [ref: docs/audits/settings-parity-2026-10-26.md § Storage]
@@ -1955,8 +1955,8 @@ QtObject {
     readonly property real settingsGlassCaptionX: 16.5
     // Appearance pane, the Mist row's picture (GlassPreview: the Grassfield artwork under three controls of the panel Mist, then the transparency slider; docs/design-system.md section 4.2): the caption's baseline below the band's top, px; kept from the pane's first layout; a half pixel, off the grid at 1x [ref: docs/cahier-des-charges.md; docs/design-system.md § 4.2 Levels; docs/specs/settings.md § Group 3: Desktop]
     readonly property real settingsGlassCaptionBaseline: 31.5
-    // Appearance pane, the Mist row's picture (GlassPreview: the Grassfield artwork under three controls of the panel Mist, then the transparency slider; docs/design-system.md section 4.2): the caption's size (bold), px: a size of its own above Title (15, docs/design-system.md section 5), read over the artwork; off the type scale (docs/design-system.md section 5), kept at 17: the nearest step (15) would move it by 2, a change of look (UI audit of 2026-12-09, T3) [ref: docs/cahier-des-charges.md; docs/design-system.md § 5. Typography; docs/specs/settings.md § Group 3: Desktop]
-    readonly property int settingsGlassCaptionSize: 17
+    // Appearance pane, the Mist row's picture (GlassPreview: the Grassfield artwork under three controls of the panel Mist, then the transparency slider; docs/design-system.md section 4.2): the caption's size (bold), px: Title, 15 (docs/design-system.md section 5; it was 17, off the scale: UI audit of 2026-12-12, T6); a picture at a fixed scale, so it keeps its size at every Text Size, as its symbols do [ref: docs/cahier-des-charges.md; docs/design-system.md § 5. Typography; docs/specs/settings.md § Group 3: Desktop; docs/testing/ui-audit-2026-12-12.md § 10.4 Étape 3 : typographie et symboles]
+    readonly property int settingsGlassCaptionSize: 15
     // estimate: the caption band's fill over the picture (the window colour, almost opaque) [ref: docs/audits/settings-parity-2026-10-26.md § Appearance]
     readonly property real settingsGlassCaptionOpacity: 0.9
     // Appearance pane, the Mist row's picture (GlassPreview: the Grassfield artwork under three controls of the panel Mist, then the transparency slider; docs/design-system.md section 4.2): the transparency slider's centre below the row's separator, px; kept from the pane's first layout; a half pixel, off the grid at 1x [ref: docs/cahier-des-charges.md; docs/design-system.md § 4.2 Levels; docs/specs/settings.md § Group 3: Desktop]
@@ -2105,6 +2105,8 @@ QtObject {
     readonly property int widgetSampleMs: 2000
     // desktop widgets (docs/design-system.md section 12.18: the Mist panel class, sizes S, M, L; cahier section 6.12): a widget's secondary figure (the large Clock's digits, the System and Battery symbols), px; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 5. Typography; docs/specs/widgets.md § Functional requirements]
     readonly property int widgetGlyphSize: 34
+    // the Battery widget's percentage in its ring, px: at most the type scale's 26 (typography.headingSmall, docs/design-system.md section 5), Inter Display, fitted down to the ring's inside (Text.Fit, never under Caption); it was the glyph size divided by 1.5, 22.67 px, off the scale (UI audit of 2026-12-12, T6) [ref: docs/cahier-des-charges.md; docs/design-system.md § 5. Typography; docs/specs/widgets.md; docs/testing/ui-audit-2026-12-12.md § 10.4 Étape 3 : typographie et symboles]
+    readonly property int widgetBatteryDigitSize: typographyHeadingSmall
     // desktop widgets (docs/design-system.md section 12.18: the Mist panel class, sizes S, M, L; cahier section 6.12): a widget's primary figure (the small Clock's digits, the Weather and Calendar symbols, the small Now Playing artwork), px: the size of Heading large (44, docs/design-system.md section 5) [ref: docs/cahier-des-charges.md; docs/design-system.md § 5. Typography; docs/specs/widgets.md § Functional requirements]
     readonly property int widgetBigSize: 44
     // desktop widgets (docs/design-system.md section 12.18: the Mist panel class, sizes S, M, L; cahier section 6.12): a click on a widget keeps the desktop active this long while a window has the focus, ms (no dim meanwhile) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.18 Desktop; docs/specs/widgets.md § Functional requirements]
@@ -2150,8 +2152,8 @@ QtObject {
     readonly property int desktopIconMargin: 10
     // a desktop icon's edge, px: the squircle tile (R-4.9.1), larger than the Dock's default; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.18 Desktop; docs/specs/desktop.md § Desktop icons v1 · shell-engineer]
     readonly property int desktopIconSize: 64
-    // a desktop icon's label, px: Callout, 12 (docs/design-system.md section 5) [ref: docs/cahier-des-charges.md; docs/design-system.md § 5. Typography; docs/specs/desktop.md § Desktop icons v1 · shell-engineer]
-    readonly property int desktopIconLabelSize: 12
+    // a desktop icon's label, px: Callout, 12 (docs/design-system.md section 5); follows Text Size (UI audit of 2026-12-12, T6: it was fixed) [ref: docs/cahier-des-charges.md; docs/design-system.md § 5. Typography; docs/specs/desktop.md § Desktop icons v1 · shell-engineer; docs/testing/ui-audit-2026-12-12.md § 10.4 Étape 3 : typographie et symboles]
+    readonly property int desktopIconLabelSize: typographyCalloutSize
     // a desktop icon's label wraps to at most this many lines, then ends with an ellipsis [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.18 Desktop; docs/specs/desktop.md § Desktop icons v1 · shell-engineer]
     readonly property int desktopIconLabelMaxLines: 2
     // the control role (docs/design-system.md section 6.1): a desktop icon's selection plate and label highlight [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
@@ -2549,8 +2551,8 @@ QtObject {
     readonly property int filesGoFieldHeight: 35
     // Files' Go to Folder panel: the typed text and the clear button sit this far inside the panel, px: on the spacing scale (16, docs/design-system.md section 3) [ref: docs/cahier-des-charges.md; docs/design-system.md § 3. Space, size and density; docs/specs/files.md § Functional requirements]
     readonly property int filesGoFieldInset: 16
-    // Files' Go to Folder panel: the typed path's size, px: Title, read at a glance; on the type scale's 15 (typography.titleSize, docs/design-system.md section 5), moved from 16 (off the scale): one pixel [ref: docs/cahier-des-charges.md; docs/design-system.md § 5. Typography; docs/specs/files.md § Functional requirements]
-    readonly property int filesGoFieldTextSize: 15
+    // Files' Go to Folder panel: the typed path's size, px: Title, read at a glance; on the type scale's 15 (typography.titleSize, docs/design-system.md section 5), following Text Size (UI audit of 2026-12-12, T6: it was fixed) [ref: docs/cahier-des-charges.md; docs/design-system.md § 5. Typography; docs/specs/files.md § Functional requirements; docs/testing/ui-audit-2026-12-12.md § 10.4 Étape 3 : typographie et symboles]
+    readonly property int filesGoFieldTextSize: typographyTitleSize
     // Files' Go to Folder panel: the field's clear button, px (CloseGlyph at control.closeSpanField inside it, docs/design-system.md section 12.7); its click target is at least density.minHit [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.7 Buttons and controls; docs/specs/files.md § Functional requirements]
     readonly property int filesGoClearSize: 14
     // Files' Go to Folder panel: from the hairline to the first row, px; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.10 Sheets, alerts, popovers; docs/specs/files.md § Functional requirements]
@@ -2686,8 +2688,8 @@ QtObject {
     readonly property int previewZoomMax: 16
     // code and plain text in Viewer and a Glance, px: Callout's size (12, docs/design-system.md section 5) in the monospace family [ref: docs/cahier-des-charges.md; docs/design-system.md § 5. Typography; docs/specs/preview.md § Behavior]
     readonly property int previewCodeFontSize: 12
-    // estimate: the body text of a rendered Markdown document (Quick Look shows it formatted in the reading size of a text document, larger than the code size 12); content size, does not follow Text size (ADR-0039 step 3) [ref: docs/specs/preview.md P5]
-    readonly property int previewMarkdownFontSize: 14
+    // the body text of a rendered Markdown document, px: Body's size (13, docs/design-system.md section 5; it was 14, off the scale: UI audit of 2026-12-12, T6); content, so it keeps its size at every Text Size (ADR-0039 step 3) [ref: docs/cahier-des-charges.md; docs/design-system.md § 5. Typography; docs/specs/preview.md § Behavior; docs/testing/ui-audit-2026-12-12.md § 10.4 Étape 3 : typographie et symboles]
+    readonly property int previewMarkdownFontSize: 13
     // estimate: the margin around a rendered Markdown document, a page margin wider than the plain text's spacing.md [ref: docs/specs/preview.md P5]
     readonly property int previewMarkdownPadding: 24
     // the playback controls of a video or audio file, px: a capsule row of controls with room for its focus ring; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.7 Buttons and controls; docs/specs/preview.md § Behavior]
@@ -3559,8 +3561,8 @@ QtObject {
     readonly property int storeCardEyebrowSize: typographyCaptionSize
     // the Store: a card eyebrow's baseline under the card's top, px; kept from the Store's first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 5. Typography; docs/specs/store.md § Functional requirements]
     readonly property int storeCardEyebrowBaseline: 36
-    // the Store: a card's title, px: Inter, a size of its own under Heading small (26, docs/design-system.md section 5, which is Fraunces); kept from the Store's first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 5. Typography; docs/specs/store.md § Functional requirements]
-    readonly property int storeCardTitleSize: Math.round(25 * Appearance.textScale)
+    // the Store: a card's title, px: the type scale's 26 (typography.headingSmall, docs/design-system.md section 5), the size of the Store's section titles beside it, set in Inter Display (Appearance.fontFamilyFor) since a card title is not one of Fraunces' headings (R-5.3.1, R-5.3.2: page titles only); it was Inter 25, off the scale (UI audit of 2026-12-12, T6); follows Text Size [ref: docs/cahier-des-charges.md; docs/design-system.md § 5. Typography; docs/specs/store.md § Functional requirements; docs/testing/ui-audit-2026-12-12.md § 10.4 Étape 3 : typographie et symboles]
+    readonly property int storeCardTitleSize: typographyHeadingSmall
     // the Store: a card title's first baseline under the card's top, px; kept from the Store's first layout, off the 4 px grid [ref: docs/cahier-des-charges.md; docs/design-system.md § 5. Typography; docs/specs/store.md § Functional requirements]
     readonly property real storeCardTitleBaseline: 63.5
     // the Store: a card title's line pitch, px; kept from the Store's first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 5. Typography; docs/specs/store.md § Functional requirements]
@@ -3780,8 +3782,8 @@ QtObject {
     readonly property int captureHandleSize: 8
     // the square a press takes a handle in, px: wider than the drawn disc so it is easy to catch, close to density.minHit (R-5.4.3) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.9 Sidebars and toolbars; docs/specs/system-dialogs.md § Capture toolbar]
     readonly property int captureHandleHitSize: 22
-    // estimate: the size readout (W x H in pixels) next to the pointer while the frame is drawn, moved or resized, the caption size [ref: docs/specs/system-dialogs.md § Capture toolbar]
-    readonly property int captureReadoutTextSize: 11
+    // the size readout (W x H in pixels) next to the pointer while the frame is drawn, moved or resized, px: the caption size, following Text Size (UI audit of 2026-12-12, T6: it was fixed) [ref: docs/specs/system-dialogs.md § Capture toolbar; docs/testing/ui-audit-2026-12-12.md § 10.4 Étape 3 : typographie et symboles]
+    readonly property int captureReadoutTextSize: typographyCaptionSize
     // estimate: the readout's side padding on its small Mist plate, half the readout's offset from the pointer [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md; docs/specs/system-dialogs.md § Capture toolbar]
     readonly property int captureReadoutPaddingX: 6
     // estimate: the readout's top and bottom padding [ref: docs/specs/system-dialogs.md § Capture toolbar]
