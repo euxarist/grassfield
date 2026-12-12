@@ -395,7 +395,7 @@ Après une mise à jour, une fenêtre présente les notes signées de `grassfiel
   - rien ne bouge sous le pointeur pendant un clic ;
   - le grain de la Brume ne bouge jamais ;
   - la Vue d'ensemble s'ouvre en 300 ms environ : la rangée des bureaux descend, les fenêtres glissent l'une après l'autre (décalage de 70 ms) et la bande des réduites monte ;
-  - les menus sont instantanés ;
+  - les menus sont instantanés : dessinés et utilisables dès la première image, ils poussent depuis leur titre (décision Q-54) ;
   - les panneaux et Le Fil entrent par leur bord en 650 ms, avec un léger dépassement.
 
 ---

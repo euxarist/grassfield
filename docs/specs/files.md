@@ -628,7 +628,7 @@ Every new chord is checked against `bindings.lua` and `forwarding.lua` in its PR
 | FP-65 | Open With: the list, Other…, Change All… | done (combined PR 3–5): Other… (the Choose Application panel, ADR-0035), Change All… in Get Info (mimeapps.list) | Finder-Get-Info | KApplicationTrader, `mimeapps.list` | — | 5 |
 | FP-66 | Drag modifiers: ⌥ copies, ⌘ moves, ⌥⌘ makes an alias | done (PR 2) | none | `FilesApp.drop` | ⌘ is Ctrl: Ctrl-drag moves, Alt-drag copies, Ctrl+Alt makes a link (PR 2) | 2 |
 | FP-67 | File-exists sheet: Keep Both / Stop / Replace, Apply to All | done (ADR-0035 step 4a): Keep Both / Skip / Stop / Replace, Merge for folders, Apply to All | Finder-Replace | KIO `AskUserActionInterface` (ADR-0022) | — | 5 |
-| FP-68 | Copy progress window (name, bar, "41.9 MB of 111.6 MB – About 10 seconds", ×) | done (combined PR 3–5): the copy window (measured on Finder-Copy) with the bar, amounts, time left and a stop button; a paste follows the copy or move KIO's PasteJob runs inside (`FilesApp::forwardSubjobAmounts`), so it shows amounts too; the title names the items asked for and the folder they go to ("Copying 12 items to “Docs”", `FileLogic::copyTitle`), the line says "Preparing…" and the bar sweeps while KIO has no total (it is looking through the folders to copy) | Finder-Copy | KJob speed and size signals | the progress pie on the destination icon: later | 5 |
+| FP-68 | Copy progress window (name, bar, "41.9 MB of 111.6 MB – About 10 seconds", ×) | done (combined PR 3–5): the copy window (measured on Finder-Copy) with the bar, amounts, time left and a stop button; a paste follows the copy or move KIO's PasteJob runs inside (`FilesApp::forwardSubjobAmounts`), so it shows amounts too; the title names the items asked for and the folder they go to ("Copying 12 items to “Docs”", `FileLogic::copyTitle`), the line says "Preparing…" and the bar sweeps while KIO has no total (it is looking through the folders to copy); the bar is the horizon line under the job's title, which names the items (the shared `ProgressBar`, owner decision Q-53), the amounts in words under it | Finder-Copy | KJob speed and size signals | the progress pie on the destination icon: later | 5 |
 | FP-69 | Print ⌘P | missing | none | the default application's print | — | later |
 | FP-70 | Show Package Contents, Burn to Disc | n/a | — | — | no bundles or optical burning in scope | never |
 
@@ -858,7 +858,7 @@ PR 1 of the Finder parity brief (matrix rows FP-1 to FP-16, FP-25; ADR-0026).
 - **Files dropped on a tab** are moved or copied into its folder like a drop on a folder (FilesApp.drop: same file system
   moves, else copies); the source application is told "copy" (as at every drop point of Files), so it never deletes its
   files while Files still copies them. A tab hovered for `files.springDelay` (500 ms) during a file drag comes to the
-  front, so the drop can also land in its view. Search results take no drop.
+  front, so the drop can also land in its view; the horizon line fills along the tab's foot meanwhile (Q-53). Search results take no drop.
 - **Title menu**: a right click or Cmd-click on the window title lists the enclosing folders, the shown one first; a plain
   press still moves the window.
 - **Window size** (ADR-0026 part 1): the size of the last browser window resized (in its normal state, not zoomed or full
@@ -989,7 +989,10 @@ Finder-Home and Finder-Search (toolbar), the macOS
   taken ends there; so does a list band started on a row when that row scrolls out of the cached rows (about 20 rows
   away) while it runs.
 - **Spring-loaded folders** (FP-42): a drag resting on a folder of the icon, list or column view, or on a sidebar place,
-  opens it in the tab after `files.springDelay`. When a drag Files started ends without a drop (released outside the
+  opens it in the tab after `files.springDelay`; meanwhile the horizon line fills under the target, from empty to full over the
+  delay (owner decision Q-53, docs/design-system.md sections 12.19 and 12.22: Grassfield.Ui's `HorizonProgress` `waiting`, bound to
+  `BrowserTab.springWaiting` and `springTarget`): along the bottom of a list row under its name, of a column entry, of a sidebar
+  place, of an icon's plate; a still full line under Reduce Motion. When a drag Files started ends without a drop (released outside the
   windows, cancelled), the tab goes back to where it was; a drop or the user's own navigation keeps it. A drag from
   another application springs too; when it leaves the window (or is cancelled over it) the window's tabs go back, and a
   drop on the window keeps them where they are, whichever view took it (`FilesApp.outsideDragEnded`). The folder opened under a resting pointer becomes the drop target at once

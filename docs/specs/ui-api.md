@@ -310,6 +310,12 @@ Properties added to a public type (not machine-checked: the block above tracks t
   defaults to `colors.accentLine` while key, `knobOutlined` is always `false`, `trackHeight` is the knobless track's only.
   Tests: `tests/unit/tst_horizonprogress.qml` (at 1, 1.25 and 2), `tst_pixelgrid`, `tst_controlsmisc`, `tst_onfill`.
 
+- 2026-12-12 add SproutScale and SproutPath (owner decision Q-54; docs/design-system.md section 8): `SproutScale` is a `Scale`
+  transform with `box`, `source` ({x, y, w, h} in the item's coordinates, or null), read-only `form` ("sprout", "fade" or
+  "reduced"), `at`, `running`, `grow`, `ink` (the host's opacity), `play()`, `settle()`; `SproutPath` is its pure geometry
+  (`hasSource`, `form`, `origin`, `drawnRect`, `startScale`, `fadeDuration`, `scaleAt`). Used by the shell's Overlay. Test:
+  `tests/unit/tst_sprout.qml`.
+
 ## Compiled types of `Grassfield.I18n`
 `Grassfield.Ui` is QML and JS only; the one compiled plugin the shell loads is `Grassfield.I18n` (`ui/i18n`), so a compiled
 public type lives there. Not machine-checked (the block above tracks the qmldir). Append-only, one line each.

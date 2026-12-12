@@ -702,7 +702,7 @@ QtObject {
     // the check or dash drawn on a swatch: the interface's dark text colour, 4.1:1 or more on every Files tag colour (A2 asks 3:1 for a glyph, computed); warm since the owner's warm neutrals of 2026-10-30 (ADR-0040): #1B1B1F at OKLCH hue 85, chroma 0.0075, its lightness kept, so its contrasts stay [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.6 Menus and context menus; docs/specs/ui.md § Controls on QtQuick.Templates; ADR-0040]
     readonly property string menuSwatchMark: "#1D1B18"
 
-    // a slider's track thickness, px (Slider; docs/design-system.md section 12.7: the slider keeps its component with the new colours); on the Full role's half height for its ends (docs/design-system.md section 6.1); kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.7 Buttons and controls; docs/specs/ui.md § Controls on QtQuick.Templates]
+    // a knobless slider's track thickness, px (Slider; docs/design-system.md section 12.7; a slider with a knob draws the horizon line, horizon.thickness, since owner decision Q-53); on the Full role's half height for its ends (docs/design-system.md section 6.1); kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.7 Buttons and controls; docs/specs/ui.md § Controls on QtQuick.Templates]
     readonly property int controlSliderTrack: 6
     // the height of a slider's pill knob, px: the symbol grid's smallest optical size (16), so the knob lines up with a row's symbols; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.7 Buttons and controls; docs/specs/ui.md § Controls on QtQuick.Templates]
     readonly property int controlSliderKnob: 16
@@ -810,7 +810,7 @@ QtObject {
     readonly property int controlFieldHeight: 22
     // a spin box's stepper column, px (GF-085); kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.7 Buttons and controls; docs/specs/ui.md § Controls on QtQuick.Templates]
     readonly property int controlStepperWidth: 14
-    // a progress bar's thickness, px (GF-085): the length of known work shown as a bar (docs/design-system.md section 12.20); the slider track's thickness, so the two read as one family [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.20 States; docs/specs/ui.md § Controls on QtQuick.Templates]
+    // the box a progress bar takes in a row, px (GF-085): the length of known work (docs/design-system.md section 12.20), drawn since owner decision Q-53 as the horizon line (horizon.thickness) centred in this box, which keeps the rows that hold one as they were [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.20 States; docs/specs/ui.md § Controls on QtQuick.Templates]
     readonly property int controlProgressHeight: 6
     // the overlay scroll bar's thumb width, px (GF-085; moved from files.scrollbarWidth): a thin thumb over the content, never a lane that takes room [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.7 Buttons and controls; docs/specs/ui.md § Controls on QtQuick.Templates]
     readonly property int controlScrollbarWidth: 6
