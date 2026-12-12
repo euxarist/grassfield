@@ -233,7 +233,7 @@ Tokens changed in the A2 pass, and why:
 | `lock.fieldFillOpacity` | 0.22 (white fill) | 0.45 (shadow colour) | placeholder 1.41:1 on a white wallpaper; the field is a dark frosted inset: placeholder (`textSecondary`) 8.59:1, dots and caret 10.75:1, return arrow 3.12:1 when hovered |
 | `lock.avatarFillOpacity` | 0.3 | 0.2 | initials 2.7:1 on a white wallpaper, now 3.41:1 (large text) |
 | `lock.focusRingOpacity` | new (was material.highlightOpacity x 2 = 0.44) | 0.7 | the field's focus ring 3.51:1 against the scrim |
-| `lock.textShadowOpacity/Blur/OffsetY` | new, 0.4 / 0.5 / 1 | | macOS-like soft shadow under the lock text; decoration only (the scrim carries the contrast) |
+| `lock.textShadowOpacity/Blur/OffsetY` | new, 0.4 / 0.5 / 1 | | a soft shadow under the lock text, the menu bar's text shadow family; decoration only (the scrim carries the contrast) |
 
 Other changes: desktop labels use the always-dark palette text (white) with the accent text colour on the accent highlight
 when selected; the rename error text uses the dark danger colour; the Apps "No results" text uses the primary text colour;

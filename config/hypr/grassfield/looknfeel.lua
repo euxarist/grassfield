@@ -16,7 +16,7 @@ hl.config({
       -- inner rim is left to the plugin: Hyprland 0.56.2's inner glow (decoration.glow) has no window rule and skips the
       -- rounded corners, and it lit the client's top row under a third-party window's titlebar (ADR-0024 note 2026-11-03).
       active_border = "rgba(00000094)",
-      inactive_border = "rgba(00000085)",
+      inactive_border = "rgba(00000080)",
     },
     resize_on_border = true,
     extend_border_grab_area = 8,
