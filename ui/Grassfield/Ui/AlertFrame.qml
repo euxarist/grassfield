@@ -9,6 +9,10 @@ import QtQuick
 //   edges. Its place on the output (a little above the middle, panel.dialogRaise) is its window's.
 // - An app window's alert (`paper`: the portal's permission alerts, opaque as every application window, ADR-0002): the Mist
 //   of the panel class without blur over the window's paper (the Reduced profile, cahier § 5.2), the compositor's shadow.
+//   `windowCut`: the alert fills its window and the compositor cuts its corner and draws its edge (a window rule rounds that
+//   window to radius.alert): square paper and Mist, no matt edge of its own and no entrance of its own (the compositor's window
+//   animation is the entrance: one owner per surface). A round alert in a window cut to the window radius left transparent
+//   crescents between the alert and the compositor's shadow (UI audit of 2026-12-12, O4).
 // - Entrance (section 8, Alert): it grows from motion.alertFrom while it fades in, in motion.normal on the enter curve, when it
 //   is made and each time it shows again; under Reduce Motion it fades where it stands within motion.reducedMax. Display only:
 //   no focus, key or click waits for it.
@@ -22,10 +26,14 @@ FocusScope {
     // Under the text: the buttons (AlertButtons), or what takes their place.
     property alias footer: footerItem.data
     property bool paper: false
-    property bool entrance: true
+    // The window's corner is the alert's (see above): the frame draws square and edgeless.
+    property bool windowCut: false
+    property bool entrance: !windowCut
 
     readonly property Item surface: material
     readonly property real cornerRadius: Tokens.radiusAlert
+    // The corner the frame draws: its own, or none when the window's corner cuts it.
+    readonly property real drawnRadius: root.windowCut ? 0 : root.cornerRadius
     // The footer's inset from the edges, and the text's.
     readonly property real pad: Tokens.spacingLg
     readonly property real textInset: Tokens.panelAlertTextInset
@@ -39,17 +47,18 @@ FocusScope {
     Rectangle {
         visible: root.paper
         anchors.fill: parent
-        radius: root.cornerRadius
+        radius: root.drawnRadius
         color: Appearance.colors.windowBackground
     }
 
     Material {
         id: material
         anchors.fill: parent
-        radius: root.cornerRadius
+        radius: root.drawnRadius
         mistClass: "panel"
         elevation: "alert"
         shadowEnabled: !root.paper
+        borderEnabled: !root.windowCut
     }
 
     Column {

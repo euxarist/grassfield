@@ -202,7 +202,10 @@ TestCase {
         verify(!/\bMaterial \{/.test(text), data.path + " draws no Material of its own");
         verify(text.indexOf("radiusDialog") < 0 && text.indexOf("panelDialogWidth") < 0, data.path + ": no dialog radius or width");
         const frame = source("ui/Grassfield/Ui/AlertFrame.qml");
-        verify(/radius: root\.cornerRadius/.test(frame) && /readonly property real cornerRadius: Tokens\.radiusAlert/.test(frame));
+        // The frame draws radius.alert, or nothing of a corner when the window's corner is the alert's (windowCut: the portal's
+        // permission alert, UI audit of 2026-12-12, O4).
+        verify(/radius: root\.drawnRadius/.test(frame) && /readonly property real cornerRadius: Tokens\.radiusAlert/.test(frame)
+               && /readonly property real drawnRadius: root\.windowCut \? 0 : root\.cornerRadius/.test(frame));
         verify(/width: Tokens\.panelAlertWidth/.test(frame));
     }
 

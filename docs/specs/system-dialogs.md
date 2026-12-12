@@ -254,8 +254,10 @@ comes until it is added.
 Built in step 5a (`grassfield-portal`'s Access, `apps/files/qml/AccessAlert.qml`; the decisions are ADR-0035 5a-1 to 5a-9):
 - AC1 as written: the one form of every alert (Grassfield.Ui's AlertFrame since the UI audit of 2026-12-09, section 10.5:
   `panel.alertWidth`, `radius.alert`, the panel Mist drawn over the window's paper, an application window staying opaque; the
-  window transparent outside the alert's corners, no compositor border round it: `windows.lua` gf-access-alert-frame; the
-  alert's entrance), the frontend's title in bold, its question, its note in the secondary
+  window is the alert: `windows.lua` gf-access-alert-frame rounds it to radius.alert (rounding 20 at rounding_power 2.6) and
+  Hyprland draws its border and shadow round that corner, the frame drawing square without an edge or an entrance of its own
+  (AlertFrame `windowCut`; the compositor's window animation is the entrance; UI audit of 2026-12-12, O4: a round alert in a
+  window cut at 17 left transparent crescents between the alert and its shadow), the frontend's title in bold, its question, its note in the secondary
   colour, its choices (pop-ups and check boxes), "Don't Allow" and "Allow" (or the frontend's labels) of one width; the
   application's icon from its desktop entry, the frontend's symbolic icon, in the text colour, for an application it cannot
   name; the buttons one above the other when they do not fit side by side, the default on top ("Don't Allow" on top where
