@@ -340,7 +340,10 @@ installed (not built here).
   server isn’t responding."…, `tests/unit/files/tst_kioprompts.cpp`), never KIO's `errorString()`, which goes to the journal and
   behind the view's Show Details (`FolderModel.errorDetail`). A listing stopped on purpose says nothing. The list, icon, gallery
   and column views say their states with one component, `FolderState` (StateMessage, docs/specs/ui.md, States): "No results",
-  that sentence, or "This folder is empty.".
+  that sentence, or "This folder is empty."; an empty folder and a search without a result show their Highlands scene (an open,
+  empty folder; a cairn) where the view has room for it (owner decision Q-55). A slow listing and a column still listing say
+  "Loading…" or "Searching…" with the same component, busy (UI audit of 2026-12-12, K8). The search scope bar's Save is a push
+  `Button`, its + and − compact `ToolButton`s; a copy's Stop is the compact icon button with the close symbol (K3, K14).
 - No thumbnailer for a type: the theme icon for the MIME type.
 - No udisks2/Solid backend: only Computer under Locations.
 - No KIO network worker: no Network entry.
