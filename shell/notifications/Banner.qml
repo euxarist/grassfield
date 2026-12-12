@@ -176,7 +176,7 @@ Item {
                 radius: width / 2
                 color: Appearance.withAlpha(Appearance.colors.materialTint, Appearance.fixedMistAlpha(Tokens.notificationCloseTintOpacity))
                 // One device pixel at every scale (UI audit 2026-11-05 U37).
-                border.width: 1 / Math.max(1, Screen.devicePixelRatio)
+                border.width: PixelGrid.hairline(PixelGrid.ratio(Window.window, Screen.devicePixelRatio))
                 border.color: Appearance.withAlpha(Appearance.colors.materialBorder, Tokens.materialBorderOpacity * Tokens.notificationCloseBorderScale)
             }
 

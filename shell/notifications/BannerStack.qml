@@ -27,7 +27,7 @@ Item {
     readonly property int pad: Tokens.spacingLg
     // The close button stands out of the card's top-left corner by a third of its size, on whole device pixels (LOW,
     // UI audit 2026-11-05); the input region takes it in.
-    readonly property real closeOverhang: Math.round(Tokens.notificationCloseSize / 3 * stack.dpr) / stack.dpr
+    readonly property real closeOverhang: PixelGrid.snap(Tokens.notificationCloseSize / 3, stack.dpr)
     // Rows in the stack (shown, queued and leaving): the window is mapped while there is one.
     readonly property int rowCount: rows.count
     // The window's input region (Banners.qml's mask).
@@ -199,7 +199,8 @@ Item {
     Column {
         id: stack
 
-        readonly property real dpr: Math.max(1, Screen.devicePixelRatio)
+        // The window's device pixels per logical pixel (PixelGrid, ADR-0073).
+        readonly property real dpr: PixelGrid.ratio(Window.window, Screen.devicePixelRatio)
         readonly property bool still: Appearance.reduceMotion
         readonly property int moveDuration: still ? 0 : Appearance.duration(Tokens.motionNormal)
         readonly property int fadeDuration: Appearance.duration(Tokens.motionNormal)

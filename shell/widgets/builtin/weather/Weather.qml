@@ -242,7 +242,7 @@ WidgetBase {
             x: Math.round(root.padding + root.nowWidth + root.padding / 2)
             y: root.padding
             // One device pixel at every scale (UI audit 2026-11-05 U37).
-            width: 1 / Math.max(1, Screen.devicePixelRatio)
+            width: PixelGrid.hairline(PixelGrid.ratio(Window.window, Screen.devicePixelRatio))
             height: root.height - 2 * root.padding
             color: Appearance.withAlpha(Appearance.colors.separator, Appearance.separatorOpacity)
         }

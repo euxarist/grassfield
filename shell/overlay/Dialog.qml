@@ -104,7 +104,7 @@ FocusScope {
         y: root.height - Tokens.panelSheetFooterHeight
         width: root.width
         // One device pixel at every scale (UI audit 2026-11-05 U37).
-        height: 1 / Math.max(1, Screen.devicePixelRatio)
+        height: PixelGrid.hairline(PixelGrid.ratio(Window.window, Screen.devicePixelRatio))
         color: Appearance.withAlpha(Appearance.colors.separator, Appearance.separatorOpacity)
     }
 

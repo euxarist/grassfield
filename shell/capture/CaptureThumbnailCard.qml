@@ -191,10 +191,10 @@ PanelWindow {
         id: plate
 
         readonly property real outward: win.side === "left" ? -1 : 1
-        // A length in points on a whole device pixel.
+        // The window's device pixels per logical pixel (PixelGrid, ADR-0073), and a length in points on a whole device pixel.
+        readonly property real pixelRatio: PixelGrid.ratio(Window.window, Screen.devicePixelRatio)
         function snapped(v: real): real {
-            const k = Math.max(1, Screen.devicePixelRatio);
-            return Math.round(v * k) / k;
+            return PixelGrid.snap(v, plate.pixelRatio);
         }
         // The slide in, and the swipe toward the edge (the card follows the pointer, only toward it).
         property real swipeOffset: 0
@@ -241,7 +241,7 @@ PanelWindow {
                 visible: !win.recording && !win.isText && status === Image.Ready
                 // The PNG the shell made, never the capture file: no decoder of the shell touches that.
                 source: win.verified && !win.recording && !win.isText ? win.controller.copyUrl(win.cardId) : ""
-                sourceSize: Qt.size(Math.ceil(picture.width * Screen.devicePixelRatio), Math.ceil(picture.height * Screen.devicePixelRatio))
+                sourceSize: Qt.size(PixelGrid.devicePixels(picture.width, plate.pixelRatio), PixelGrid.devicePixels(picture.height, plate.pixelRatio))
                 fillMode: Image.PreserveAspectCrop
                 asynchronous: true
                 cache: false

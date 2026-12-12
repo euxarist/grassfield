@@ -172,7 +172,7 @@ Rectangle {
             visible: wallpaperClock.backdrop.kind === "picture"
             source: visible ? "file://" + wallpaperClock.backdrop.file : ""
             fillMode: Image.PreserveAspectCrop
-            sourceSize: Qt.size(width * (root.screenInfo ? root.screenInfo.devicePixelRatio : 1), height * (root.screenInfo ? root.screenInfo.devicePixelRatio : 1))
+            sourceSize: Qt.size(width * (root.screenInfo ? root.screenInfo.devicePixelRatio : 1), height * (root.screenInfo ? root.screenInfo.devicePixelRatio : 1)) // pixel-ok: a wallpaper decoded for the whole output, oversampled at the whole-number ratio
             asynchronous: true
             cache: false
         }

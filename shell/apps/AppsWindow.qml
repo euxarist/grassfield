@@ -486,7 +486,8 @@ Scope {
                         // below the chips (rows scroll up to them).
                         topMargin: Tokens.spacingSm + Tokens.launcherGridGap
                         bottomMargin: Tokens.spacingMd
-                        cellWidth: root.controller.grid.cellW
+                        // Whole device pixels, so every cell starts on the grid (PixelGrid, ADR-0073; UI audit of 2026-12-12, P4).
+                        cellWidth: PixelGrid.snapDown(root.controller.grid.cellW, PixelGrid.ratio(Window.window, Screen.devicePixelRatio))
                         cellHeight: root.controller.grid.cellH
                         items: root.controller.items
                         keepScroll: root.controller.listRefresh

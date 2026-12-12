@@ -461,10 +461,11 @@ Variants {
 
             // On whole device pixels (UI audit 2026-11-05 U36: centring on an anchor and the dialog raise put popups on half
             // pixels at 1.25, their text and rims soft).
-            readonly property real dpr: Math.max(1, Screen.devicePixelRatio)
+            // The window's ratio (PixelGrid, ADR-0073): the screen's is 2 on a 1.25 output, which put the U36 fix on a half-pixel grid.
+            readonly property real dpr: PixelGrid.ratio(Window.window, Screen.devicePixelRatio)
 
             // Where it is while open; a leaving panel stays where it was (another popup opening elsewhere moves the anchor).
-            readonly property point placed: Qt.point(Math.round(Math.max(margin, Math.min(win.width - width - margin, wantedX)) * dpr) / dpr, Math.round(Math.max(0, Math.min(win.height - height - margin, wantedY)) * dpr) / dpr)
+            readonly property point placed: Qt.point(PixelGrid.snap(Math.max(margin, Math.min(win.width - width - margin, wantedX)), dpr), PixelGrid.snap(Math.max(0, Math.min(win.height - height - margin, wantedY)), dpr))
             property point heldPlace: Qt.point(0, 0)
             Binding on heldPlace {
                 when: win.open

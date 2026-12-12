@@ -62,7 +62,7 @@ Item {
             anchors.fill: parent
             visible: wallpaperArea.kind === "picture"
             source: visible && root.wallpaper.file !== "" ? "file://" + root.wallpaper.file : ""
-            sourceSize: Qt.size(Math.ceil(root.width * Screen.devicePixelRatio), Math.ceil(root.height * Screen.devicePixelRatio))
+            sourceSize: Qt.size(PixelGrid.devicePixels(root.width, PixelGrid.ratio(Window.window, Screen.devicePixelRatio)), PixelGrid.devicePixels(root.height, PixelGrid.ratio(Window.window, Screen.devicePixelRatio)))
             fillMode: Image.PreserveAspectCrop
             asynchronous: true
         }

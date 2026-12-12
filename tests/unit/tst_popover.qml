@@ -57,9 +57,12 @@ TestCase {
         compare(pop.tail.width, Tokens.popoverTailWidth);
         compare(pop.tail.height, Tokens.popoverTailHeight + pop.seam, "it overlaps the body by one device pixel");
         compare(pop.tail.y, -Tokens.popoverTailHeight);
-        compare(pop.tail.x + pop.tail.width / 2, pop.width / 2, "centred by default");
+        // Within half a device pixel: the tail is placed on the device grid (PixelGrid, ADR-0073), so a tail of odd width centres
+        // on the nearest pixel edge.
+        fuzzyCompare(pop.tail.x + pop.tail.width / 2, pop.width / 2, 0.5 / pop.pixelRatio, "centred by default");
+        verify(PixelGrid.onGrid(pop.tail.x, pop.pixelRatio), "on the device grid");
         pop.tailAt = 60;
-        compare(pop.tail.x + pop.tail.width / 2, 60, "at the anchor");
+        fuzzyCompare(pop.tail.x + pop.tail.width / 2, 60, 0.5 / pop.pixelRatio, "at the anchor");
     }
 
     function test_theTailStaysClearOfTheCorners() {
@@ -76,7 +79,7 @@ TestCase {
         compare(pop.tail.width, Tokens.popoverTailHeight + pop.seam);
         compare(pop.tail.height, Tokens.popoverTailWidth);
         compare(pop.tail.x, -Tokens.popoverTailHeight);
-        compare(pop.tail.y + pop.tail.height / 2, pop.height / 2);
+        fuzzyCompare(pop.tail.y + pop.tail.height / 2, pop.height / 2, 0.5 / pop.pixelRatio);
         pop.tailEdge = "right";
         compare(pop.tail.x, pop.width - pop.seam);
     }

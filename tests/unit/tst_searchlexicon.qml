@@ -101,7 +101,8 @@ TestCase {
         verify(/SearchField \{\s*id: field\s*x: Tokens\.searchFieldInset\s*y: Tokens\.searchFieldInset/.test(panel), "the panel's first row");
         verify(panel.indexOf('glyph: win.clipView ? "clipboard" : "search"') >= 0, "the Clipboard view's symbol in the field");
         verify(panel.indexOf("focusRing: false") >= 0, "the caret marks the field, which keeps the text focus");
-        verify(panel.indexOf("y: win.height * Tokens.searchTopFraction") >= 0, "where Apps opens");
+        // Where Apps opens, on the device grid as Apps rounds its panel (UI audit of 2026-12-12, P3; PixelGrid, ADR-0073).
+        verify(panel.indexOf("y: PixelGrid.snap(win.height * Tokens.searchTopFraction, PixelGrid.ratio(win, Screen.devicePixelRatio))") >= 0, "where Apps opens");
         verify(/font\.pixelSize: Tokens\.searchTitleSize/.test(panel) && /font\.pixelSize: Tokens\.searchSubtitleSize/.test(panel));
         // The field's keys are kept: the Clipboard view's, Super+4, the chips, Actions, the groups, Up and Down, Return, Esc.
         for (const part of ["ClipView.keyAction(event.key, event.modifiers, field.text === \"\", field.selectedText !== \"\")",

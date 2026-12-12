@@ -249,8 +249,9 @@ Variants {
         readonly property real tileGap: Tokens.overviewTileGap * tileScale
         // The wallpaper this output's desktop shows, under every Desktop miniature (U29).
         readonly property var wallpaper: WallpaperState.lockBackdrop(screenName)
-        // One device pixel: the borders and rules stay crisp at a fractional scale (UI audit 2026-11-05, LOW).
-        readonly property real hairline: 1 / Math.max(1, modelData ? modelData.devicePixelRatio : 1)
+        // One device pixel: the borders and rules stay crisp at a fractional scale (UI audit 2026-11-05, LOW). The ratio is the
+        // window's (its devicePixelRatio, PixelGrid, ADR-0073): the ShellScreen's is 2 on a 1.25 output (UI audit of 2026-12-12, C2).
+        readonly property real hairline: PixelGrid.hairline(PixelGrid.ratio(win, modelData ? modelData.devicePixelRatio : 1))
 
         screen: modelData
         // Mapped only while open or animating, as the backdrop (stability audit 2026-11-30, 4.1). It was kept mapped between

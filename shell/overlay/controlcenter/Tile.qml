@@ -47,7 +47,7 @@ Item {
         antialiasing: true
         color: Appearance.withAlpha(plate.tone, plate.fillOpacity)
         // One device pixel at every scale.
-        border.width: 1 / Math.max(1, Screen.devicePixelRatio)
+        border.width: PixelGrid.hairline(PixelGrid.ratio(Window.window, Screen.devicePixelRatio))
         border.color: Appearance.withAlpha(plate.tone, Math.min(1, plate.outlineOpacity))
 
         Behavior on color {

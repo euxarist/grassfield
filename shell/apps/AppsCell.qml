@@ -10,6 +10,9 @@ import qs.services
 Item {
     id: root
 
+
+    // The window's device pixels per logical pixel (PixelGrid, ADR-0073).
+    property real pixelRatio: PixelGrid.ratio(Window.window, Screen.devicePixelRatio)
     // Display item {key, id, name, rec}.
     required property var info
     property real cellW: Tokens.launcherMinCellWidth
@@ -29,7 +32,7 @@ Item {
     signal holdStarted
 
     readonly property real labelHeight: Tokens.launcherLabelSize * Tokens.launcherLabelLineHeight * Tokens.launcherLabelLines
-    readonly property real iconTop: (cellH - Tokens.launcherIconSize - Tokens.launcherLabelGap - labelHeight) / 2
+    readonly property real iconTop: PixelGrid.snap((cellH - Tokens.launcherIconSize - Tokens.launcherLabelGap - labelHeight) / 2, root.pixelRatio)
     readonly property real highlightSize: Tokens.launcherIconSize + 2 * Tokens.spacingXs
     // Concentric with the icon (UI audit 2026-11-05 LOW): the app icon's corner (launcher.highlightRadiusScale of its side)
     // plus the highlight's inset around it; it had the icon's own corner, too tight for the larger plate.
@@ -59,7 +62,7 @@ Item {
 
     Rectangle {
         // Hover highlight.
-        x: (root.cellW - width) / 2
+        x: PixelGrid.snap((root.cellW - width) / 2, root.pixelRatio)
         y: root.iconTop - Tokens.spacingXs
         width: root.highlightSize
         height: root.highlightSize
@@ -72,7 +75,7 @@ Item {
         // The selection: the hover plate, and the shared ring 3 px outside it (FocusRing: the accent, or the text colour where
         // the accent does not hold 3:1; R-8.3, ADR-0039 step 7). It shows while the keyboard or a query owns the selection.
         visible: root.selected
-        x: (root.cellW - width) / 2
+        x: PixelGrid.snap((root.cellW - width) / 2, root.pixelRatio)
         y: root.iconTop - Tokens.spacingXs
         width: root.highlightSize
         height: root.highlightSize
@@ -85,7 +88,7 @@ Item {
     }
 
     TintedIcon {
-        x: (root.cellW - width) / 2
+        x: PixelGrid.snap((root.cellW - width) / 2, root.pixelRatio)
         y: root.iconTop
         size: Tokens.launcherIconSize
         source: ThemeIcons.appIcon(root.info.rec.icon, "application-x-executable")
@@ -122,7 +125,7 @@ Item {
 
         visible: root.editing && root.removable
         z: 2
-        x: Math.round((root.cellW - width) / 2)
+        x: PixelGrid.snap((root.cellW - width) / 2, root.pixelRatio)
         y: Math.round(root.iconTop + Tokens.launcherIconSize - height / 2)
         width: Math.min(implicitWidth, root.cellW - 2 * Tokens.spacingXs)
         push: true

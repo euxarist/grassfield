@@ -513,9 +513,10 @@ Variants {
             // the field as far from the panel's foot as from its top.
             readonly property bool used: chipsShown || hasResults || notice || prompt
 
-            x: (win.width - width) / 2
+            // On the device grid (PixelGrid, ADR-0073; UI audit of 2026-12-12, P3: 169.56 px at 1080), as Apps rounds its panel.
+            x: PixelGrid.snap((win.width - width) / 2, PixelGrid.ratio(win, Screen.devicePixelRatio))
             // Where Apps opens (cahier des charges section 6.9): Search and Apps are one form.
-            y: win.height * Tokens.searchTopFraction
+            y: PixelGrid.snap(win.height * Tokens.searchTopFraction, PixelGrid.ratio(win, Screen.devicePixelRatio))
             width: Math.min(Tokens.searchWidth, win.width - 2 * Tokens.searchEdgeMargin)
             // The height the panel glides to (the Behavior below): its Mist is judged over the panel at rest, so a keystroke
             // that changes the row count does not measure the backdrop again on every frame of the glide (audit B-03).
@@ -1411,9 +1412,9 @@ Variants {
 
             z: 901
             // Whole device pixels (the panel is on the 1.25 grid like its width: an 11 px gap is 13.75 device px)
-            readonly property real dpr: Math.max(1, win.devicePixelRatio)
-            x: Math.round(placed.x * dpr) / dpr
-            y: Math.round(placed.y * dpr) / dpr
+            readonly property real dpr: PixelGrid.ratio(win, Screen.devicePixelRatio)
+            x: PixelGrid.snap(placed.x, dpr)
+            y: PixelGrid.snap(placed.y, dpr)
             width: (item as Item)?.width ?? 0
             height: (item as Item)?.height ?? 0
             active: win.actionsPlaced
