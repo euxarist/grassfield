@@ -148,6 +148,10 @@ la même pull request ; P3 (et Q-57 si accepté) passe en session réelle.
 Ces lignes ajoutent des formes. Chacune attend sa décision (§ 4), puis une maquette dans la toile « Grassfield — interfaces
 complètes », puis un ADR si elle traverse les modules.
 
+Maquettes des propositions (Q-52 à Q-55 et la continuité de session), illustrations à valider : toile « Grassfield —
+propositions de signature », https://claude.ai/artifact/QtafbzkSABRzXpUdrSKzYb (privée au propriétaire jusqu'à ce qu'il la
+partage). Les teintes nouvelles qu'elle montre sont indicatives : chacune doit encore passer D1a et A2.
+
 | Proposition | Ce qui se fait | Forme | Taille |
 |---|---|---|---|
 | Capsule « En cours » | Selon ADR-0074 (#78) et Q-51 : `OngoingCapsule.qml`, `Ongoing.js`, jetons, spec, scénario visuel, une capture pour D1b. Coin des menus (`radius.menu` 12), jamais une pilule. | Une capsule de Brume qui pousse depuis la barre (Sprout), avec la ligne d'horizon. | M |
