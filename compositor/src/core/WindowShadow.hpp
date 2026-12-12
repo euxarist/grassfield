@@ -1,6 +1,6 @@
 #pragma once
 
-// The window shadow, drawn by the plugin (ADR-0075; docs/design-system.md section 7; cahier des charges R-4.1.8, R-4.5.2;
+// The window shadow, drawn by the plugin (ADR-0076; docs/design-system.md section 7; cahier des charges R-4.1.8, R-4.5.2;
 // UI audit of 2026-12-12, O2): the key window's 0 24 60 and the reduced 0 10 28 of a window that is not key. Hyprland 0.56.2
 // and 0.57.2 hold one shadow range and one offset for every window, so the plugin turns Hyprland's drop shadow off on each
 // window (no_shadow at the set-prop priority) and draws its own with the renderer's drawShadow: the same shader, falloff
@@ -73,7 +73,7 @@ namespace gf::shadow {
     // The frame grown by the extents (logical), the box to damage.
     Box damageBox(const Box& frame);
 
-    // Whether the plugin draws a shadow on a window (ADR-0075, decision 4).
+    // Whether the plugin draws a shadow on a window (ADR-0076, decision 4).
     struct WindowState {
         bool enabled      = true;  // decoration.shadow.enabled
         bool mapped       = true;

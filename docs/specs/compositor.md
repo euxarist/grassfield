@@ -101,7 +101,7 @@ rendering DBusMenu menus (that is `grassfield-menu-bridge` and the shell, step B
   opacity: range / (power + 1) against blur / (2 sqrt(2 pi)) = 0.1995 blur); an inactive window gets the reduced one,
   `color_inactive` at 41/255 (`window.shadowInactiveOpacity`). Before lot 4 it was a fit to measured captures (range 68,
   render_power 4, black 0.25, offset 0 16). Hyprland 0.56.2 and 0.57.2 hold one range and one offset for every window
-  (their only shadow window rule is `no_shadow`), so with the plugin loaded the plugin draws the window shadow (ADR-0075;
+  (their only shadow window rule is `no_shadow`), so with the plugin loaded the plugin draws the window shadow (ADR-0076;
   UI audit of 2026-12-12, O2): a decoration on Hyprland's BOTTOM layer (`CGrassfieldShadow`, one per window next to its
   titlebar and rim) draws the renderer's own `drawShadow` at the key window's elevation, range `window.shadowActiveBlur` 60
   and drop `window.shadowActiveOffsetY` 24, or at the reduced one of a window that is not key, `window.shadowInactiveBlur` 28

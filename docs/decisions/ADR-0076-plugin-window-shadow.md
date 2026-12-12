@@ -1,11 +1,11 @@
-# ADR-0075: The compositor plugin draws the window shadow
+# ADR-0076: The compositor plugin draws the window shadow
 
 Status: Proposed · Date: 2026-12-12 · Decider: owner (the finish plan of 12 December, group S2: "ADR d'abord, le plugin prend une
 part du rendu de Hyprland"), design by the compositor engineer · Related: ADR-0068 (lot 4: the window shadow on Grassfield's
 elevation scale), ADR-0024 (the dark inner rim the plugin draws, the model for this decoration), ADR-0073 (one device pixel
 grid), ADR-0009 (the plugin's Hyprland versions), cahier des charges R-4.1.8, R-4.5.2, `docs/design-system.md` section 7,
-`docs/specs/compositor.md` FR3, `docs/testing/ui-audit-2026-12-12.md` O2 · Number: 0075 (the next free number: `docs/decisions/`
-ends at ADR-0074, accepted in the decisions commit on the integration branch; renumber at merge if another change took it)
+`docs/specs/compositor.md` FR3, `docs/testing/ui-audit-2026-12-12.md` O2 · Number: 0076 (0075 is taken by the Mist that follows the
+time of day, ADR-0075 in its own pull request, written at the same time; renumber at merge if another change took it)
 
 ## Context
 

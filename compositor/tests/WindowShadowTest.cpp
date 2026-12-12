@@ -1,4 +1,4 @@
-// The window shadow the plugin draws (core/WindowShadow.hpp; ADR-0075; docs/design-system.md section 7; UI audit of 2026-12-12,
+// The window shadow the plugin draws (core/WindowShadow.hpp; ADR-0076; docs/design-system.md section 7; UI audit of 2026-12-12,
 // O2): the key window's 0 24 60, the reduced 0 10 28 of a window that is not key, laid out as Hyprland lays out its own drop
 // shadow (CHyprDropShadowDecoration::getRenderData at v0.56.2 and v0.57.2), and a 100 ms crossfade when the key window changes.
 // Test names state the user-visible rule.

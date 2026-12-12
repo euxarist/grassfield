@@ -86,7 +86,7 @@ namespace {
     }
 
     // Every mapped window gets the plugin's titlebar (shown or not, CGrassfieldTitlebar::shouldShow), its rim (drawn in
-    // the dark appearance only, core/WindowRim.hpp) and its shadow (the key window's or the reduced one, ADR-0075).
+    // the dark appearance only, core/WindowRim.hpp) and its shadow (the key window's or the reduced one, ADR-0076).
     void decorate(const PHLWINDOW& w) {
         if (!w || !gf::compat::mapped(w))
             return;

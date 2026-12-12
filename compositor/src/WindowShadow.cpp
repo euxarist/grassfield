@@ -18,7 +18,7 @@
 #include <utility>
 
 // Written against Hyprland 0.56.2 and 0.57.2 as the rim (WindowRim.cpp) and the titlebar use them, and against the drop
-// shadow's sources at those tags (CHyprDropShadowDecoration.cpp, ADR-0075). Not compiled in the change that brings it: the
+// shadow's sources at those tags (CHyprDropShadowDecoration.cpp, ADR-0076). Not compiled in the change that brings it: the
 // owner's `just check` builds it against the installed Hyprland.
 
 namespace shadow = gf::shadow;
@@ -96,7 +96,7 @@ namespace {
 
 CGrassfieldShadow::CGrassfieldShadow(const PHLWINDOW& window) : CDecorationBase(window), m_owner(window), m_fade(shadow::Fade::at(isKey(window) ? 1.0 : 0.0)) {
     gf::state().shadows.push_back(this);
-    // Hyprland's own drop shadow off on this window while the plugin draws it (ADR-0075, decision 1).
+    // Hyprland's own drop shadow off on this window while the plugin draws it (ADR-0076, decision 1).
     gf::compat::setPluginNoShadow(window, true);
     // Not damageEntire(): a constructor must not call a virtual. The first frame draws it; damage the place now.
     if (const auto frame = frameBox(); frame && g_pHyprRenderer) {

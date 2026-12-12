@@ -813,7 +813,7 @@ namespace gf::compat {
 #if GF_HYPRLAND_057
         void draw(Render::CRenderContext& ctx, PHLMONITOR monitor, float const& alpha, const Render::SWindowRenderPresentation& presentation) override {
             const CCurrentContext current{ctx};
-            m_presentation = presentation; // a copy: the shadow's pass element draws after this call returns (ADR-0075)
+            m_presentation = presentation; // a copy: the shadow's pass element draws after this call returns (ADR-0076)
             drawGf(std::move(monitor), alpha);
         }
 #else
@@ -832,7 +832,7 @@ namespace gf::compat {
         WindowPresentation m_presentation{};
     };
 
-    // ---- a pass element of the plugin's own (the window shadow, ADR-0075): drawn when the pass runs ----
+    // ---- a pass element of the plugin's own (the window shadow, ADR-0076): drawn when the pass runs ----
     // 0.56 and 0.57 both run an EK_CUSTOM element's draw() while the pass renders (IElementRenderer::drawCustom), with the
     // context passed in 0.57; the element draws there with the renderer and returns no sub-elements.
     class CCustomPassElement : public IPassElement {
@@ -891,7 +891,7 @@ namespace gf::compat {
 #endif
     }
 
-    // no_shadow at the set-prop priority, the plugin's while it draws the window's shadow (ADR-0075): no rule re-evaluation resets
+    // no_shadow at the set-prop priority, the plugin's while it draws the window's shadow (ADR-0076): no rule re-evaluation resets
     // it (they reset the window-rule priority); the unload clears it. `on` false clears that priority only.
     template <typename P>
     void setPluginNoShadow(const P& w, bool on) {

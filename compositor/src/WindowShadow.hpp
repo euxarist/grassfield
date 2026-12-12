@@ -1,6 +1,6 @@
 #pragma once
 
-// The window shadow, drawn by the plugin (ADR-0075; core/WindowShadow.hpp holds the geometry, the elevations, the crossfade and
+// The window shadow, drawn by the plugin (ADR-0076; core/WindowShadow.hpp holds the geometry, the elevations, the crossfade and
 // the rules): a window decoration on Hyprland's BOTTOM layer, as Hyprland's own drop shadow, that queues one pass element per
 // frame drawing the renderer's drawShadow at the key window's elevation (0 24 60) or at the reduced one (0 10 28), both for the
 // 100 ms of a change of key window. Hyprland's drop shadow on the window is off meanwhile (no_shadow at the set-prop
