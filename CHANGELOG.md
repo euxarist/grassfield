@@ -4,6 +4,13 @@ All notable changes of Grassfield Desktop. The version of every package, library
 file at the repository root (`scripts/dev/check-version.sh`, part of `just check`, keeps the consumers equal to it).
 Format: one section per version, newest first.
 
+## Unreleased
+
+- The In Progress capsule now follows its item in the menu bar while it is shown: when the item's word changes as the
+  activity ends, or the items beside it come and go, the capsule stays under it instead of staying where it first appeared.
+- The lock shows the session's ground, never black, on a screen it has not yet identified; the polkit and password sheets no
+  longer show a tooltip over the sheet for the requesting program's own text.
+
 ## 1.0.0-rc13 (release candidate, 2026-12-11)
 
 The remediation of the UI audit of 2026-12-09 (`docs/testing/ui-audit-2026-12-09.md`, PR #64), with the owner's decisions
