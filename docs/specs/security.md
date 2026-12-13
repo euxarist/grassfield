@@ -1939,7 +1939,8 @@ Display only: nothing below can lock, unlock, delay engaging the lock or keep it
   the artwork; until then the surface's own colour shows: the output's ground (`Ground.of`, ID-2, ID-15), under the scrim
   and the text, which are there at once. Before the surface knows its screen that colour is the ground the compositor was last
   given (`Lock.groundOf("")`: `session.ground` without display data), never black (R12 review of the finish campaign, J6: one
-  ground from boot to desktop); `takeGround()` then takes the screen's own ground once and ends that binding. Its `Image` asks for the url `LockStill` decoded, with the same options, so the
+  ground from boot to desktop); `takeGround()` then takes it once and ends that binding. `Lock.groundOf()` reads no display data: it gives the same
+  ground for every output (`session.ground`, else `Tokens.sessionGround`), so a per-output ground is not shown before the artwork. Its `Image` asks for the url `LockStill` decoded, with the same options, so the
   pixmap cache gives it already decoded. The account's full name and picture are taken at creation too: the picture only
   when `Lock.qml`'s `avatarPreload` (the shell's PNG copy of at most 256 x 256, same options) has decoded it, else the
   initials. Once the lock shows nothing on it changes but the clock, which `SleepInhibitor.afterResume` refreshes

@@ -215,6 +215,9 @@ FocusScope {
         // The title: who asks (the bridge's requester, in Grassfield's words) and for what. Never the caller's text.
         ElidedText {
             objectName: "secretTitle"
+            // It quotes an outside name (the app's chosen name, a device's or a server's): no window-level tooltip that could
+            // draw it outside the sheet's frame, over the field (R12 review of rc14).
+            tipEnabled: false
             width: parent.width
             textFormat: Text.PlainText
             text: root.model.title
