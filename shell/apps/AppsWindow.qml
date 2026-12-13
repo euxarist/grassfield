@@ -7,6 +7,7 @@ import qs.lib
 import qs.platform
 import qs.services
 import "Model.js" as Model
+import "../dock/DockModel.js" as DockModel
 
 // Apps overlay: ONE transparent full-screen layer-shell window (a click outside the panel closes it), on the controller's screen,
 // holding the Apps panel (cahier des charges section 6.9; docs/design-system.md section 12.15): one Mist overlay (R-5.2.1) with,
@@ -194,6 +195,57 @@ Scope {
                     field.forceActiveFocus();
                 else
                     keys.forceActiveFocus();
+            }
+
+            // An app's menu (A13): the record it is for and where it opens (window coordinates); null while closed.
+            property var menuItem: null
+            property point menuAt: Qt.point(0, 0)
+
+            function lookup(id: string): var {
+                return Apps.lookup(id);
+            }
+
+            function pinned(item: var): bool {
+                return !!item && Settings.dockPinned.some(p => DockModel.sameApp(p, item.id, host.lookup, true));
+            }
+
+            function openMenu(item: var, at: point): void {
+                menuAt = at;
+                menuItem = item;
+            }
+
+            function closeMenu(): void {
+                menuItem = null;
+                keys.forceActiveFocus();
+            }
+
+            function menuModel(): var {
+                const item = host.menuItem;
+                const entry = item && item.rec ? item.rec.entry : null;
+                const texts = {open: qsTr("Open"), keep: qsTr("Keep in Dock"), reveal: qsTr("Show in Files"), removeApps: qsTr("Remove Apps…")};
+                return Model.menuRows({pinned: host.pinned(item), hasEntry: !!entry && !!entry.command && entry.command.length > 0}).map(r => r.separator ? r : Object.assign({text: texts[r.id]}, r));
+            }
+
+            function applyMenu(id: string): void {
+                const item = host.menuItem;
+                host.closeMenu();
+                if (!item)
+                    return;
+                switch (id) {
+                case "open":
+                    c.activate(item);
+                    break;
+                case "keep":
+                    Settings.setDockPinned(host.pinned(item) ? DockModel.unpinKey(Settings.dockPinned, item.id, host.lookup) : DockModel.pin(Settings.dockPinned, item.id, host.lookup));
+                    break;
+                case "reveal":
+                    c.hide();
+                    Apps.revealExecutable(item.rec.entry.command[0]);
+                    break;
+                case "removeApps":
+                    c.startEditing();
+                    break;
+                }
             }
 
             // Tab order: search, chips, grid (the grid is skipped while it is empty).
@@ -495,6 +547,7 @@ Scope {
                         removable: item => root.controller.removableItem(item)
                         onDeleteRequested: item => root.controller.requestDelete(item)
                         onHoldStarted: root.controller.startEditing()
+                        onMenuRequested: (item, at) => host.openMenu(item, at)
                         onContentYChanged: host.updateView()
                         onHeightChanged: host.updateView()
                     }
@@ -536,6 +589,38 @@ Scope {
                         }
                     }
                 }
+            }
+
+            // A click outside the app's menu closes it and does nothing else (A13).
+            MouseArea {
+                anchors.fill: parent
+                z: 900
+                enabled: host.menuItem !== null
+                visible: enabled
+                acceptedButtons: Qt.AllButtons
+                onPressed: host.closeMenu()
+            }
+
+            // The app's menu (A13), at the pointer, kept inside the display (MenuPlace).
+            Loader {
+                id: menuLoader
+
+                readonly property real menuWidth: (item as Item)?.width ?? 0
+                readonly property real menuHeight: (item as Item)?.height ?? 0
+                readonly property point placed: MenuPlace.place({x: host.menuAt.x, y: host.menuAt.y}, {w: menuWidth, h: menuHeight}, {w: host.width, h: host.height}, Tokens.panelPopupMargin)
+
+                z: 901
+                x: placed.x
+                y: placed.y
+                active: host.menuItem !== null
+                sourceComponent: PopupMenu {
+                    bounds: host
+                    model: host.menuModel()
+                    accessibleName: host.menuItem ? host.menuItem.name : ""
+                    onActivated: item => host.applyMenu(item.id)
+                    onCloseRequested: host.closeMenu()
+                }
+                onLoaded: (item as Item).forceActiveFocus()
             }
         }
     }

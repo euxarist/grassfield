@@ -318,3 +318,19 @@ function parseLocalized(text) {
     }
     return map;
 }
+
+// The rows of an app's menu in Apps (a secondary click on its icon; docs/specs/apps.md A13): Open, then Keep in Dock (checked
+// while the app is kept in the Dock; choosing it again takes it out) and Show in Files (only with a desktop entry whose program
+// can be found), then Remove Apps…, which starts the delete mode a held press starts (ADR-0046 D6, amended). `o` = {pinned,
+// hasEntry}; returns the rows' ids with their state.
+function menuRows(o) {
+    const d = o || {};
+    return [
+        {id: "open"},
+        {separator: true},
+        {id: "keep", checked: d.pinned === true},
+        {id: "reveal", enabled: d.hasEntry === true},
+        {separator: true},
+        {id: "removeApps"}
+    ];
+}

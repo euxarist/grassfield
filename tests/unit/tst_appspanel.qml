@@ -292,4 +292,16 @@ TestCase {
         verify(map["noname"] === undefined);
         compare(Object.keys(Model.parseLocalized("")).length, 0);
     }
+
+    // A13: the menu of an app in Apps: Open, Keep in Dock (checked while kept), Show in Files (only with an entry), Remove Apps….
+    function test_menuRows() {
+        const rows = Model.menuRows({pinned: false, hasEntry: true});
+        compare(rows.filter(r => !r.separator).map(r => r.id), ["open", "keep", "reveal", "removeApps"]);
+        compare(rows.find(r => r.id === "keep").checked, false);
+        compare(rows.find(r => r.id === "reveal").enabled, true);
+        const kept = Model.menuRows({pinned: true, hasEntry: false});
+        compare(kept.find(r => r.id === "keep").checked, true);
+        compare(kept.find(r => r.id === "reveal").enabled, false);
+        compare(Model.menuRows(null).find(r => r.id === "keep").checked, false);
+    }
 }
