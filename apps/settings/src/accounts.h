@@ -3,6 +3,7 @@
 #include "ownpassword.h"
 #include "systembus.h"
 
+#include <QImage>
 #include <QJsonObject>
 #include <QString>
 #include <QVariant>
@@ -26,8 +27,10 @@ namespace grassfield::settings {
 // without its trailing '$' of machine accounts).
 bool isLoginName(const QString &name);
 
-// A full name: 1 to 128 characters, no control character, no ':' (the passwd separator) and no ',' (AccountsService refuses it:
-// the GECOS field's separator; the login screen reads the name up to its first comma).
+// A full name: 1 to 128 characters, no control character, no bidirectional control (U+061C, U+200E, U+200F, U+202A to U+202E,
+// U+2066 to U+2069: a name never reorders the list around it), no ':' (the passwd separator) and no ',' (AccountsService
+// refuses it: the GECOS field's separator; the login screen reads the name up to its first comma). Names read from
+// AccountsService have the same controls removed before they are shown.
 bool isFullName(const QVariant &value);
 
 // A password as the page passes it: a string of 1 to 512 characters without NUL or a line break.
@@ -66,6 +69,8 @@ struct AccountsHost {
     std::function<bool(const QString &path)> pictureOk;
     // passwd(1) on a pseudo-terminal, for one's own password (ownpassword.h; the tests give a scripted peer).
     std::function<std::unique_ptr<PasswdPeer>()> passwd;
+    // Whether a path exists (not followed): Add Account's rollback keeps a home folder that existed before (useradd reuses it).
+    std::function<bool(const QString &path)> pathExists;
 };
 AccountsHost systemAccountsHost();
 
@@ -80,6 +85,27 @@ inline constexpr int kPictureSide = 256;
 // AccountsService's own limit on an icon file is 1 MiB; a 256 x 256 PNG stays far under it.
 inline constexpr qint64 kMaxPictureBytes = 1024 * 1024;
 QString preparePicture(const QString &source, const QString &dir, QString *copy);
+
+// One picture file read the one safe way (both the chosen picture and the pictures shown): opened with O_NOFOLLOW and
+// O_NONBLOCK, a regular file of at most `maxBytes`, a PNG or a JPEG by its first bytes and nothing else, decoded with that one
+// decoder (QImageReader with its format set, autodetection and content sniffing off), at most `maxSide` pixels a side.
+// `format` names the decoder that ran ("" when none did).
+struct PictureRead {
+    enum Problem { Ok, Unreadable, Link, TooLarge, NotAPicture };
+    Problem problem = Ok;
+    QImage image;
+    QByteArray format;
+};
+PictureRead readPicture(const QString &path, qint64 maxBytes, int maxSide);
+
+// An account's picture as the pane shows it (review of the Users pane, HIGH-1): only
+// /var/lib/AccountsService/icons/<plain login> (each account sets its own without a password, so it is hostile data for every
+// other account), read by readPicture (kMaxPictureBytes, kMaxShownSide), cut to its centre square and scaled to fit `size`. A
+// null image otherwise: the page shows the initials. `decoder` (tests) names the decoder that ran, "" when none did.
+inline constexpr int kMaxShownSide = 2048;
+// `iconDir` is AccountsService's folder; the tests give their own.
+QImage accountPicture(const QString &path, const QSize &size, QByteArray *decoder = nullptr,
+                      const QString &iconDir = QStringLiteral("/var/lib/AccountsService/icons/"));
 
 // The reads a dev session may send (systembus.h isReadOnlyCall): AccountsService's properties, ListCachedUsers, FindUserById,
 // FindUserByName, and logind's ListUsers.
@@ -110,8 +136,8 @@ QString runAccountAction(BusCaller &bus, const QVariantMap &op, const AccountsHo
 
 // account.setOwnPassword (owner decision of 2026-12-13, ADR-0077 section 1b): the new password checked as any new password
 // (passwordProblem), then changeOwnPassword over host.passwd, then, only once passwd said it was updated,
-// rekeyLoginKeyring on `sessionBus`; `vault` takes its answer ("updated", "none", "kept"; "" when the password did not
-// change). "" on success, else the written reason (passwd's and PAM's words marked raw).
+// rekeyLoginKeyring on `sessionBus`; `vault` takes its answer (vaultCode: "updated", "none", "own", "failed"; "" when the
+// password did not change or its outcome is unknown). "" on success, else the written reason (passwd's and PAM's words marked raw).
 QString runOwnPassword(BusCaller &sessionBus, const QVariantMap &op, const AccountsHost &host, QString *vault);
 
 } // namespace grassfield::settings

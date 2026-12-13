@@ -65,11 +65,21 @@ QVariant unwrap(const QVariant &v)
     return v;
 }
 
-// A string a service gave, for showing: control characters dropped, at most 256 characters.
+// The bidirectional controls: ALM, LRM, RLM, the embeddings and overrides (LRE, RLE, PDF, LRO, RLO), the isolates (LRI,
+// RLI, FSI, PDI). The joiners (ZWJ, ZWNJ) stay: names in Persian, the Indic scripts and emoji sequences need them.
+const QRegularExpression &bidiControls()
+{
+    static const QRegularExpression re(QStringLiteral("[\\x{061C}\\x{200E}\\x{200F}\\x{202A}-\\x{202E}\\x{2066}-\\x{2069}]"));
+    return re;
+}
+
+// A string a service gave, for showing: control characters and bidirectional controls dropped, at most 256 characters.
 QString clean(const QVariant &v)
 {
     QString t = unwrap(v).toString();
     t.remove(QRegularExpression(QStringLiteral("[\\x00-\\x1f\\x7f]")));
+    // A name never reorders the text around it (an account could otherwise disguise its own name in a list).
+    t.remove(bidiControls());
     return t.left(256);
 }
 
@@ -327,7 +337,7 @@ bool isFullName(const QVariant &value)
     if (!isString(value))
         return false;
     const QString s = value.toString();
-    if (s.trimmed().isEmpty() || s.size() > 128 || s.contains(QLatin1Char(':')) || s.contains(QLatin1Char(',')))
+    if (s.trimmed().isEmpty() || s.size() > 128 || s.contains(QLatin1Char(':')) || s.contains(QLatin1Char(',')) || s.contains(bidiControls()))
         return false;
     for (const QChar c : s)
         if (c.category() == QChar::Other_Control)
@@ -395,26 +405,36 @@ AccountsHost systemAccountsHost()
     h.preparePicture = [](const QString &source, QString *copy) { return preparePicture(source, pictureDir(), copy); };
     h.pictureOk = systemPictureOk;
     h.passwd = [] { return ptyPasswd(); };
+    h.pathExists = [](const QString &path) {
+        struct stat st {};
+        return ::lstat(QFile::encodeName(path).constData(), &st) == 0;
+    };
     return h;
 }
 
-QString preparePicture(const QString &source, const QString &dir, QString *copy)
+PictureRead readPicture(const QString &path, qint64 maxBytes, int maxSide)
 {
-    const QString unreadable = QCoreApplication::translate("Accounts", "the picture cannot be read");
-    if (!source.startsWith(QLatin1Char('/')) || source.size() > 4096 || source.contains(QChar(0)))
-        return unreadable;
+    PictureRead r;
+    if (!path.startsWith(QLatin1Char('/')) || path.size() > 4096 || path.contains(QChar(0))) {
+        r.problem = PictureRead::Unreadable;
+        return r;
+    }
     // Never through a link, never a FIFO or a device (O_NONBLOCK: opening a FIFO does not wait for a writer).
-    const int fd = ::open(QFile::encodeName(source).constData(), O_RDONLY | O_NOFOLLOW | O_NONBLOCK | O_CLOEXEC | O_NOCTTY);
-    if (fd < 0)
-        return errno == ELOOP ? QCoreApplication::translate("Accounts", "the picture is a link: choose the picture itself") : unreadable;
+    const int fd = ::open(QFile::encodeName(path).constData(), O_RDONLY | O_NOFOLLOW | O_NONBLOCK | O_CLOEXEC | O_NOCTTY);
+    if (fd < 0) {
+        r.problem = errno == ELOOP ? PictureRead::Link : PictureRead::Unreadable;
+        return r;
+    }
     struct stat st {};
     if (::fstat(fd, &st) != 0 || !S_ISREG(st.st_mode)) {
         ::close(fd);
-        return unreadable;
+        r.problem = PictureRead::Unreadable;
+        return r;
     }
-    if (st.st_size > kMaxSourceBytes) {
+    if (st.st_size > maxBytes) {
         ::close(fd);
-        return QCoreApplication::translate("Accounts", "the picture is too large");
+        r.problem = PictureRead::TooLarge;
+        return r;
     }
     QByteArray bytes;
     bytes.resize(static_cast<qsizetype>(st.st_size));
@@ -429,21 +449,67 @@ QString preparePicture(const QString &source, const QString &dir, QString *copy)
     }
     ::close(fd);
     bytes.truncate(got);
+    // Only PNG and JPEG, told by their first bytes; nothing is ever given to a decoder Qt would choose by sniffing (an EPS
+    // without a suffix goes to kimageformats' EPS reader, which runs Ghostscript; PDF, XCF and camera raw readers too).
     const bool png = bytes.startsWith(QByteArrayLiteral("\x89PNG\r\n\x1a\n"));
     const bool jpeg = bytes.startsWith(QByteArrayLiteral("\xff\xd8\xff"));
-    if (!png && !jpeg)
-        return QCoreApplication::translate("Accounts", "the picture is not a PNG or JPEG image");
+    if (!png && !jpeg) {
+        r.problem = PictureRead::NotAPicture;
+        return r;
+    }
+    r.format = png ? QByteArrayLiteral("png") : QByteArrayLiteral("jpeg");
     QBuffer buffer(&bytes);
     buffer.open(QIODevice::ReadOnly);
-    QImageReader reader(&buffer, png ? QByteArrayLiteral("png") : QByteArrayLiteral("jpeg"));
+    QImageReader reader(&buffer, r.format);
+    reader.setAutoDetectImageFormat(false);
     reader.setDecideFormatFromContent(false);
     reader.setAutoTransform(true); // a camera's orientation
     const QSize size = reader.size();
-    if (!size.isValid() || size.width() > kMaxSourceSide || size.height() > kMaxSourceSide)
+    if (!size.isValid() || size.width() > maxSide || size.height() > maxSide) {
+        r.problem = PictureRead::TooLarge;
+        return r;
+    }
+    r.image = reader.read();
+    if (r.image.isNull())
+        r.problem = PictureRead::Unreadable;
+    return r;
+}
+
+QImage accountPicture(const QString &path, const QSize &size, QByteArray *decoder, const QString &iconDir)
+{
+    if (decoder)
+        decoder->clear();
+    if (!path.startsWith(iconDir) || path.size() <= iconDir.size() || !isShownLogin(path.mid(iconDir.size())))
+        return {};
+    PictureRead r = readPicture(path, kMaxPictureBytes, kMaxShownSide);
+    if (decoder)
+        *decoder = r.format;
+    if (r.problem != PictureRead::Ok)
+        return {};
+    QImage image = r.image;
+    const int side = qMin(image.width(), image.height());
+    image = image.copy((image.width() - side) / 2, (image.height() - side) / 2, side, side);
+    if (size.isValid() && !size.isEmpty() && (side > size.width() || side > size.height()))
+        image = image.scaled(size, Qt::KeepAspectRatio, Qt::SmoothTransformation);
+    return image;
+}
+
+QString preparePicture(const QString &source, const QString &dir, QString *copy)
+{
+    const PictureRead r = readPicture(source, kMaxSourceBytes, kMaxSourceSide);
+    switch (r.problem) {
+    case PictureRead::Ok:
+        break;
+    case PictureRead::Link:
+        return QCoreApplication::translate("Accounts", "the picture is a link: choose the picture itself");
+    case PictureRead::TooLarge:
         return QCoreApplication::translate("Accounts", "the picture is too large");
-    QImage image = reader.read();
-    if (image.isNull())
+    case PictureRead::NotAPicture:
+        return QCoreApplication::translate("Accounts", "the picture is not a PNG or JPEG image");
+    case PictureRead::Unreadable:
         return QCoreApplication::translate("Accounts", "the picture cannot be read");
+    }
+    QImage image = r.image;
     const int side = qMin(image.width(), image.height());
     image = image.copy((image.width() - side) / 2, (image.height() - side) / 2, side, side);
     if (side > kPictureSide)
@@ -512,11 +578,13 @@ QString runOwnPassword(BusCaller &sessionBus, const QVariantMap &op, const Accou
     if (!peer)
         return QCoreApplication::translate("Accounts", "the password service cannot be started");
     const OwnPasswordResult r = changeOwnPassword(*peer, current, next);
+    // A failure, or an unknown outcome (the Vault is then left alone: re-keying it to a password passwd may not have set
+    // would lock the person out of it).
     if (!r.reason.isEmpty())
         return r.detail.isEmpty() ? r.reason : r.reason + QStringLiteral(": ") + rawReason(r.detail);
-    const QString v = rekeyLoginKeyring(sessionBus, current, next);
+    const VaultOutcome v = rekeyLoginKeyring(sessionBus, current, next);
     if (vault)
-        *vault = v;
+        *vault = vaultCode(v);
     return QString();
 }
 
@@ -547,6 +615,10 @@ QString runAccountAction(BusCaller &bus, const QVariantMap &op, const AccountsHo
         const QString hash = host.hash ? host.hash(password) : QString();
         if (hash.isEmpty())
             return QCoreApplication::translate("Accounts", "the password could not be prepared");
+        // A home folder kept from an earlier removal (useradd reuses it): never erased by the rollback below. The path is
+        // useradd's default (HOME=/home on Arch and Omarchy); a new account whose home turns out elsewhere keeps its files too.
+        const QString expectedHome = QStringLiteral("/home/") + login;
+        const bool homeExisted = host.pathExists ? host.pathExists(expectedHome) : true;
         BusReply created;
         const QString refused = privileged(bus, kAccountsPath, kAccounts, QStringLiteral("CreateUser"),
                                            {login, fullName, op.value(QStringLiteral("admin")).toBool() ? kAdministrator : kStandard}, &created);
@@ -561,7 +633,11 @@ QString runAccountAction(BusCaller &bus, const QVariantMap &op, const AccountsHo
         const BusReply uidReply = path.isEmpty() ? BusReply{}
                                                  : bus.call(kAccounts, path, kProps, QStringLiteral("Get"), {kAccountsUser, QStringLiteral("Uid")}, kReadMs);
         const quint64 uid = uidReply.ok && !uidReply.args.isEmpty() ? unwrap(uidReply.args.first()).toULongLong() : 0;
-        if (uid != 0 && privileged(bus, kAccountsPath, kAccounts, QStringLiteral("DeleteUser"), {static_cast<qint64>(uid), true}).isEmpty())
+        const BusReply homeReply = path.isEmpty() ? BusReply{}
+                                                  : bus.call(kAccounts, path, kProps, QStringLiteral("Get"), {kAccountsUser, QStringLiteral("HomeDirectory")}, kReadMs);
+        const QString home = homeReply.ok && !homeReply.args.isEmpty() ? unwrap(homeReply.args.first()).toString() : QString();
+        const bool removeFiles = !homeExisted && home == expectedHome;
+        if (uid != 0 && privileged(bus, kAccountsPath, kAccounts, QStringLiteral("DeleteUser"), {static_cast<qint64>(uid), removeFiles}).isEmpty())
             return QCoreApplication::translate("Accounts", "its password could not be set, so the new account was removed again: %1").arg(unset);
         return QCoreApplication::translate("Accounts", "the new account “%1” has no password and could not be removed again: nobody can log in to it until you remove it: %2").arg(login, unset);
     }

@@ -10,6 +10,7 @@
 #include <QFile>
 #include <QFileInfo>
 #include <QImage>
+#include <QImageReader>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QMap>
@@ -122,7 +123,8 @@ public:
                                 {QStringLiteral("IconFile"), u.icon},
                                 {QStringLiteral("SystemAccount"), u.system},
                                 {QStringLiteral("Locked"), u.hash.isEmpty() && u.uid >= 1003},
-                                {QStringLiteral("UsesHomed"), false}};
+                                {QStringLiteral("UsesHomed"), false},
+                                {QStringLiteral("HomeDirectory"), QStringLiteral("/home/") + u.name}};
             if (member == QLatin1String("Get"))
                 return {true, {m.value(args.value(1).toString())}, {}};
             return {true, {m}, {}};
@@ -168,6 +170,7 @@ struct Host {
     QStringList taken{QStringLiteral("root"), QStringLiteral("wheel"), QStringLiteral("ada"), QStringLiteral("ben"), QStringLiteral("cal")};
     QStringList prepared;
     QString pictureProblem;
+    QStringList existing; // paths that exist before (a home folder kept from an earlier removal)
     QString copy = QStringLiteral("/run/user/1000/gf-account-picture-test.png");
     AccountsHost make()
     {
@@ -189,6 +192,7 @@ struct Host {
             return QString();
         };
         h.pictureOk = [](const QString &p) { return p == QLatin1String("/var/lib/AccountsService/icons/ada"); };
+        h.pathExists = [this](const QString &p) { return existing.contains(p); };
         return h;
     }
 };
@@ -468,6 +472,44 @@ TEST(Accounts, CreateWhosePasswordIsRefusedIsUndone)
     EXPECT_TRUE(s.contains(QStringLiteral("could not be removed again"))) << s.toStdString();
 }
 
+TEST(Accounts, RollbackKeepsAHomeFolderThatWasThere)
+{
+    // A home folder kept from an earlier removal: useradd reuses it, and the rollback must not erase it (review, LOW-5).
+    FakeAccounts bus;
+    bus.refused = {QStringLiteral("SetPassword")};
+    Host host;
+    host.existing = {QStringLiteral("/home/dana")};
+    const QString r = runAccountAction(bus, op({{QStringLiteral("op"), QStringLiteral("account.create")}, {QStringLiteral("name"), QStringLiteral("dana")},
+                                                {QStringLiteral("fullName"), QStringLiteral("Dana")}, {QStringLiteral("password"), QStringLiteral("long enough")},
+                                                {QStringLiteral("admin"), false}}),
+                                       host.make());
+    EXPECT_TRUE(r.startsWith(QStringLiteral("its password could not be set, so the new account was removed again"))) << r.toStdString();
+    EXPECT_EQ(bus.last(QStringLiteral("DeleteUser")).args, (QVariantList{qint64(1003), false})) << "the account goes, the folder that was there stays";
+    // A new folder (none there before) goes with the account.
+    FakeAccounts fresh;
+    fresh.refused = {QStringLiteral("SetPassword")};
+    Host clean;
+    runAccountAction(fresh, op({{QStringLiteral("op"), QStringLiteral("account.create")}, {QStringLiteral("name"), QStringLiteral("dana")},
+                                {QStringLiteral("fullName"), QStringLiteral("Dana")}, {QStringLiteral("password"), QStringLiteral("long enough")},
+                                {QStringLiteral("admin"), false}}),
+                     clean.make());
+    EXPECT_EQ(fresh.last(QStringLiteral("DeleteUser")).args, (QVariantList{qint64(1003), true}));
+}
+
+TEST(Accounts, BidiControlsNeverInAName)
+{
+    // A name never reorders the list around it (review, INFO-6): refused when typed, removed when read.
+    const ushort controls[] = {0x061C, 0x200E, 0x200F, 0x202A, 0x202B, 0x202C, 0x202D, 0x202E, 0x2066, 0x2067, 0x2068, 0x2069};
+    for (const ushort c : controls) {
+        const QString name = QStringLiteral("Ada") + QChar(c) + QStringLiteral(" Moss");
+        EXPECT_FALSE(isFullName(name)) << std::hex << c;
+    }
+    EXPECT_TRUE(isFullName(QStringLiteral("Mohammad\u200cReza"))) << "a joiner stays: Persian names need it";
+    FakeAccounts bus;
+    bus.users[bus.pathOf(QStringLiteral("ben"))].fullName = QStringLiteral("Ben \u202etxet\u202c Heath");
+    EXPECT_EQ(account(state(bus), QStringLiteral("ben")).value(QStringLiteral("fullName")).toString(), QStringLiteral("Ben txet Heath"));
+}
+
 // ---- Removing an account.
 
 TEST(Accounts, DeleteKeepsOrErasesTheHome)
@@ -680,6 +722,52 @@ TEST(AccountsPicture, RefusesWhatIsNotAPlainPicture)
     EXPECT_EQ(preparePicture(wide, out.path(), &copy), QStringLiteral("the picture is too large"));
     EXPECT_EQ(preparePicture(QStringLiteral("relative.png"), out.path(), &copy), QStringLiteral("the picture cannot be read"));
     EXPECT_EQ(QDir(out.path()).entryList(QDir::Files), QStringList()) << "nothing is left behind by a refusal";
+}
+
+TEST(AccountsPicture, ShownPicturesAreNeverSniffed)
+{
+    // Review of the Users pane, HIGH-1: an account sets its own picture without a password; for every other account it is
+    // hostile data. Files without a suffix at an account's icon path, in formats Qt would hand to a sniffed decoder (EPS to
+    // Ghostscript through kimageformats, PDF, XCF): the initials (a null image), and no decoder ran at all.
+    QTemporaryDir dir;
+    const QString icons = dir.path() + QLatin1Char('/');
+    const auto write = [&](const QString &login, const QByteArray &bytes) {
+        QFile f(icons + login);
+        EXPECT_TRUE(f.open(QIODevice::WriteOnly));
+        f.write(bytes);
+        return f.fileName();
+    };
+    const QString eps = write(QStringLiteral("eve"), QByteArrayLiteral("%!PS-Adobe-3.0 EPSF-3.0\n%%BoundingBox: 0 0 10 10\nnewpath 0 0 moveto 10 10 lineto stroke\nshowpage\n"));
+    const QString pdf = write(QStringLiteral("pat"), QByteArrayLiteral("%PDF-1.4\n1 0 obj << /Type /Catalog >> endobj\ntrailer << /Root 1 0 R >>\n%%EOF\n"));
+    const QString xcf = write(QStringLiteral("xan"), QByteArray("gimp xcf v011\0\0\0\x0a\0\0\0\x0a\0\0\0\0", 26));
+    for (const QString &hostile : {eps, pdf, xcf}) {
+        QByteArray decoder = "unset";
+        EXPECT_TRUE(accountPicture(hostile, QSize(56, 56), &decoder, icons).isNull()) << hostile.toStdString();
+        EXPECT_EQ(decoder, QByteArray()) << "no decoder ran: " << hostile.toStdString();
+    }
+    // The control: the same EPS is what Qt would sniff as EPS where a plugin for it is installed (the threat is real).
+    if (QImageReader::supportedImageFormats().contains("eps")) {
+        EXPECT_EQ(QImageReader(eps).format(), QByteArray("eps"));
+    }
+    // A PNG header over anything else: the PNG decoder only, which refuses it.
+    QByteArray decoder;
+    const QString fake = write(QStringLiteral("fay"), QByteArrayLiteral("\x89PNG\r\n\x1a\n%!PS-Adobe-3.0 EPSF-3.0\n"));
+    EXPECT_TRUE(accountPicture(fake, QSize(56, 56), &decoder, icons).isNull());
+    EXPECT_EQ(decoder, QByteArray("png"));
+    // Real PNG and JPEG pictures, suffix-less as AccountsService writes them: shown, cut square, at most the size asked.
+    QImage img(300, 200, QImage::Format_RGB32);
+    img.fill(Qt::darkGreen);
+    ASSERT_TRUE(img.save(icons + QStringLiteral("ada"), "PNG"));
+    ASSERT_TRUE(img.save(icons + QStringLiteral("ben"), "JPEG"));
+    EXPECT_EQ(accountPicture(icons + QStringLiteral("ada"), QSize(56, 56), &decoder, icons).size(), QSize(56, 56));
+    EXPECT_EQ(decoder, QByteArray("png"));
+    EXPECT_EQ(accountPicture(icons + QStringLiteral("ben"), QSize(56, 56), &decoder, icons).size(), QSize(56, 56));
+    EXPECT_EQ(decoder, QByteArray("jpeg"));
+    // Only a plain login's file in that folder; never a link.
+    EXPECT_TRUE(accountPicture(dir.path() + QStringLiteral("/../x"), QSize(56, 56), nullptr, icons).isNull());
+    ASSERT_EQ(::symlink(QFile::encodeName(icons + QStringLiteral("ada")).constData(), QFile::encodeName(icons + QStringLiteral("lnk")).constData()), 0);
+    EXPECT_TRUE(accountPicture(icons + QStringLiteral("lnk"), QSize(56, 56), nullptr, icons).isNull());
+    EXPECT_TRUE(accountPicture(QStringLiteral("/etc/passwd"), QSize(56, 56)).isNull()) << "outside AccountsService's folder";
 }
 
 TEST(AccountsHostSystem, HashAndQuality)

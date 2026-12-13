@@ -4,8 +4,9 @@ import QtQuick.Window
 import Grassfield.Ui
 
 // An account's picture in a Users row (ADR-0077): AccountsService's picture of the account, the one the lock screen also reads,
-// cut to a circle; else the initials of the name on a quiet disc, as the lock and login faces draw them (LockFace.initials) at
-// the row's size. Decorative: the row's title names the account.
+// through the Backend's image://accountpicture provider only (never the file: Users.pictureUrl), cut to a circle; else, and
+// whenever the provider refuses it, the initials of the name on a quiet disc, as the lock and login faces draw them
+// (LockFace.initials) at the row's size. Decorative: the row's title names the account.
 Item {
     id: root
 

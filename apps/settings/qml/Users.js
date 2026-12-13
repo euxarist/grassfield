@@ -102,15 +102,15 @@ function loginProblem(name, state) {
     return "";
 }
 
-// A full name AccountsService keeps: 1 to 128 characters, no comma, no colon, no control character ("" when it can be used,
-// else "empty", "long" or "characters").
+// A full name AccountsService keeps: 1 to 128 characters, no comma, no colon, no control character and no bidirectional
+// control ("" when it can be used, else "empty", "long" or "characters").
 function fullNameProblem(text) {
     var t = String(text);
     if (t.trim() === "")
         return "empty";
     if (t.length > FULL_NAME_MAX)
         return "long";
-    if (/[,:\u0000-\u001f\u007f]/.test(t))
+    if (/[,:\u0000-\u001f\u007f\u061c\u200e\u200f\u202a-\u202e\u2066-\u2069]/.test(t))
         return "characters";
     return "";
 }
@@ -140,8 +140,11 @@ function passwordsReady(password, verify) {
     return password !== "" && password === verify;
 }
 
-// The picture's URL for an Image: a file URL with a count after it, so that a picture changed in place is read again (the
-// path stays /var/lib/AccountsService/icons/<login>; Qt's file loader reads the path without the query).
+// The picture's URL for an Image: never the file itself (review of the Users pane, HIGH-1: each account sets its own picture
+// without a password, and Qt would pick a decoder by sniffing the file, Ghostscript for an EPS), but the Backend's
+// image://accountpicture provider, which reads only a PNG or a JPEG with that one decoder (src/accountpictureprovider.h). The
+// count after it makes a picture changed in place be read again.
 function pictureUrl(account, generation) {
-    return account && account.picture !== "" ? "file://" + account.picture + "?v=" + generation : "";
+    return account && account.picture !== "" && /^[A-Za-z0-9_][A-Za-z0-9_.-]{0,63}$/.test(account.name)
+        ? "image://accountpicture/" + account.name + "?v=" + generation : "";
 }

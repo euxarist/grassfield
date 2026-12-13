@@ -27,6 +27,11 @@ followed `<image xlink:href>` to a FIFO and blocked the one image loader thread 
 
   All of them go through `shell/services/image-copy.py`, which runs as `python3 -I`, in a process of its own. The Image
   then loads that `.png` asynchronously. Anything refused shows the caller's generic icon, or the initials on the lock.
+- **Settings › Users** (ADR-0077; review of the Users pane, HIGH-1): another account's AccountsService picture is never handed
+  to an `Image` as a file either (it has no suffix: Qt would sniff it, and a suffix-less EPS would reach Ghostscript). It goes
+  through the Settings Backend's `image://accountpicture` provider, which opens it with `O_NOFOLLOW | O_NONBLOCK`, takes a
+  regular file of at most 1 MiB that is a PNG or a JPEG by its first bytes, and decodes it with that one decoder (format set,
+  autodetection off); anything else shows the initials.
 - **Never.** No http, `data:` or other media art URL. No tray `IconName` holding `/` or `..`. No URL built from an
   application's string, except the two pixel providers above.
 
