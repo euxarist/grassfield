@@ -916,17 +916,21 @@ Item {
             }
         }
 
-        // R12 review of rc14 (LOW 2): the title quotes an outside name (the app's chosen name, a device's or a server's), so it
-        // shows no window-level tooltip either.
-        function test_15c_titleShowsNoWindowTooltip() {
-            client.prompt("p1", {texts: {title: "z".repeat(120), message: "", description: "", warning: "", "continue": "", cancel: ""}});
+        // R12 review of rc14: the title quotes an outside name (here a server's) and an unidentified caller's executable path is its
+        // own choice: both cut, neither shows a window-level tooltip over the sheet.
+        function test_15c_outsideNamesShowNoWindowTooltip() {
+            client.promptServer("p1", {}, {role: "unidentified", path: "/home/u/" + "x".repeat(400) + "/evil", identified: false, onBehalf: false}, Array(4).fill("s".repeat(60)).join(".") + ".org");
             shown("p1");
-            const item = named("secretTitle");
-            verify(item !== null, "the title");
-            compare(item.tipEnabled, false, "no tooltip on the title");
-            mouseMove(item, item.width / 2, item.height / 2);
-            wait(Tokens.controlTooltipDelay + 150);
-            verify(!item.tipShown, "no tooltip over the sheet");
+            for (const key of ["secretTitle", "secretPath"]) {
+                const item = named(key);
+                verify(item !== null, key);
+                verify(item.truncated, key + ": cut, so a tooltip would carry the whole text");
+                compare(item.tipEnabled, false, key + ": no tooltip on an outside text");
+                mouseMove(item, item.width / 2, item.height / 2);
+                wait(Tokens.controlTooltipDelay + 150);
+                verify(!item.tipWanted, key + ": the tooltip is not wanted");
+                verify(!item.tipShown, key + ": no tooltip over the sheet");
+            }
         }
 
         // Step 10 (decision 10-7): a pairing confirmation is held; no key answers it, OK focused or not; after a click past

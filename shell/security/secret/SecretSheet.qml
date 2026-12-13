@@ -255,6 +255,8 @@ FocusScope {
         // An unidentified program's executable, as the bridge read it from the caller's pidfd.
         ElidedText {
             objectName: "secretPath"
+            // The caller's own choice: no window-level tooltip that could draw it over the field (R12 review of rc14).
+            tipEnabled: false
             width: parent.width
             textFormat: Text.PlainText
             text: root.model.requesterPath

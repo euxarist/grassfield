@@ -679,7 +679,10 @@ shell no longer relies on that alone:
   sink; blurred like the sheet), only while the sink lingers (not over a held request's sheet). The sheet's blur region follows
   the sheet's entrance scale and is asked for from half its entrance fade (owner decision Q-47; UI audit of 2026-12-12, C3,
   O6), as every Mist surface that fades; the polkit and the secret sheets alike. Cut texts in the sheets and the notices are
-  `ElidedText` (the whole text in a tooltip, R-8.5; T11); the lock's message stays a plain `Text` cut with an ellipsis, its whole
+  `ElidedText` (the whole text in a tooltip, R-8.5; T11), except the texts that come from outside the sheet, which show
+  no tooltip: the caller's texts, the polkit message, the secret sheet's title (it quotes an app's, a device's or a server's
+  name) and an unidentified caller's executable path, because the tooltip is drawn above the sheet, outside the caller's frame
+  and over the field (R12 reviews of rc14); the lock's message stays a plain `Text` cut with an ellipsis, its whole
   text its accessible name (the lock draws the dark palette only and `ElidedText`'s tooltip follows the user's appearance,
   `tests/security/lock_palette.py`); their titles are at the title weight (T5). The window's `visible`
   and `takesKeys` read the base state only (`requestOpen`, `locked`, the hold, `sinkingKeys`), and `arrive` starts the
