@@ -96,17 +96,18 @@ PopupWindow {
     function retake(): void {
         if (!root.anchorButton || !root.drawn || !root.anchorButton.visible)
             return;
-        root.anchorX = root.anchorButton.mapToItem(null, 0, 0).x;
-        root.anchorWidth = root.anchorButton.width;
+        const x = root.anchorButton.mapToItem(null, 0, 0).x;
+        if (x !== root.anchorX)
+            root.anchorX = x;
+        if (root.anchorButton.width !== root.anchorWidth)
+            root.anchorWidth = root.anchorButton.width;
     }
-    Connections {
-        target: root.anchorButton
-        function onWidthChanged(): void {
-            Qt.callLater(root.retake);
-        }
-        function onXChanged(): void {
-            Qt.callLater(root.retake);
-        }
+    // The item moves when a neighbour's or its own row's layout changes, which its own x does not tell (the bar's right-aligned
+    // row moves, not the item in it), and the layout lands at the next polish: while the capsule shows (a moment's few seconds),
+    // its place is read again each frame.
+    FrameAnimation {
+        running: root.visible && root.anchorButton !== null
+        onTriggered: root.retake()
     }
     readonly property real ratio: body.pixelRatio
     readonly property real pad: Tokens.spacingMd
