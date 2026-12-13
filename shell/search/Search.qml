@@ -144,6 +144,8 @@ Scope {
         {id: "lock", title: qsTr("Lock Screen", "Settings page"), keywords: [qsTr("idle"), qsTr("password")]},
         {id: "privacy", title: qsTr("Privacy & Security"), keywords: [qsTr("permissions"), qsTr("location"), qsTr("camera"), qsTr("screen sharing"), qsTr("disk encryption"), qsTr("disk password")]},
         {id: "fingerprint", title: qsTr("Fingerprint & Key"), keywords: [qsTr("fingerprint"), qsTr("security key"), qsTr("unlock"), qsTr("sign in")]},
+        // Q-59, ADR-0077: the accounts of this computer.
+        {id: "users", title: qsTr("Users"), keywords: [qsTr("accounts"), qsTr("add account"), qsTr("administrator"), qsTr("change password"), qsTr("account picture")]},
         {id: "sharing", title: qsTr("Sharing"), keywords: [qsTr("remote login"), qsTr("ssh")]},
         {id: "default-apps", title: qsTr("Default Apps"), keywords: [qsTr("default apps"), qsTr("web browser"), qsTr("email"), qsTr("terminal"), qsTr("open with")]},
         {id: "mouse", title: qsTr("Mouse"), keywords: [qsTr("pointer"), qsTr("tracking speed"), qsTr("scrolling")]},
