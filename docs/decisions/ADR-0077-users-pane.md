@@ -94,22 +94,46 @@ passwd(1) does, and the Vault (gnome-keyring's login keyring) follows the new pa
   "Password has been already used."…), Settings stops passwd at once (SIGKILL, allowed: the real uid is the caller's) and says
   so: **never a second try**. Any other prompt stops it too. Each step waits at most 15 s, the whole at most 90 s. The words
   of passwd and PAM go behind Show Details with any password removed; the sheet says "the current password is not correct",
-  "the new password was not accepted", "it was changed too recently", "the password could not be changed". The buffers that
-  held a password or passwd's output are wiped (`explicit_bzero`) before they are freed. A wrong current password counts as one
-  failure for pam_faillock (`deny=10 unlock_time=120` in system-auth), as it does for passwd in a terminal.
+  "the new password was not accepted", "it was changed too recently", "the password could not be changed". A wrong current
+  password counts as one failure for pam_faillock (`deny=10 unlock_time=120` in system-auth), as it does for passwd in a
+  terminal.
+- **After the new password went in twice** (review of the Users pane, LOW-2), shadow may already hold it, whatever passwd does
+  next. A step or the whole running out then, passwd ending by a signal, or its output overflowing, is **not** reported as a
+  failure: the sheet says "Your password may have changed: the system stopped answering after the new one. Try the new password
+  the next time you unlock or log in; the Vault was not changed." The Vault is **not** re-keyed then: re-keying it to a password
+  passwd may not have set could lock the person out of it.
+- **What is wiped, and what is not** (review, INFO-7). Wiped with `explicit_bzero` before they are freed: the UTF-8 byte arrays
+  Settings makes from the passwords for passwd and for gnome-keyring, the lines written to the pty, every chunk read from it and
+  the whole transcript, the Diffie-Hellman shared secret, the HKDF intermediates and the AES key, and the clear secrets once
+  encrypted (the DH private value lives in OpenSSL's secure heap and is cleared when freed). **Not** wiped, because neither
+  language lets them be: the QML strings of the sheet's fields (the fields are emptied, the strings stay in the JavaScript
+  heap until collected), the `QVariantMap` and its `QString`s that carry the request from QML to the Backend's worker, and the
+  copies Qt D-Bus makes while it marshals a message. A password is never logged, never put in an argument vector or an
+  environment, and never part of an answer.
 - **The Vault.** Omarchy's `/etc/pam.d/passwd` has **no `pam_gnome_keyring` line** (read on Omarchy 4.6.0), so PAM does not
   re-key the login keyring; adding one would change `/etc`. Settings re-keys it itself, only once passwd said the password was
-  updated, through gnome-keyring's own D-Bus interface on the person's session bus: a "plain" Secret Service session
-  (`OpenSession`), then `org.gnome.keyring.InternalUnsupportedGuiltRiddenInterface.ChangeWithMasterPassword(
-  /org/freedesktop/secrets/collection/login, (session, "", current, "text/plain"), (session, "", new, "text/plain"))`, then
-  `Session.Close`. That method is what gnome-keyring 51.1 exports for this (verified in the installed daemon's strings and in
+  updated, through gnome-keyring's own D-Bus interface on the person's session bus: a Secret Service session (`OpenSession`),
+  then `org.gnome.keyring.InternalUnsupportedGuiltRiddenInterface.ChangeWithMasterPassword(
+  /org/freedesktop/secrets/collection/login, (session, parameters, current, "text/plain"), (session, parameters, new,
+  "text/plain"))`, then `Session.Close`. That method is what gnome-keyring 51.1 exports for this (verified in the installed daemon's strings and in
   gnome-keyring's source, `daemon/dbus/gkd-secret-service.c`: it checks that both secrets come in a session of the caller and
   that the original opens the collection). It is gnome-keyring's internal interface (its name says so), the one a password
   change can use without a prompt; the supported alternative, `ChangeWithPrompt`, would make the person type both passwords
-  again in a keyring prompt. The plain session sends the two passwords on the session bus to gnome-keyring-daemon only (a
-  process of the same account; nothing else on that bus can read a method call addressed to another peer without being a
-  monitor of the same account). Without a login keyring or gnome-keyring, nothing is done ("none"); a keyring whose password
-  is not the old login password is left alone ("kept") and the page says the Vault still opens with its own password.
+  again in a keyring prompt.
+- **The session that carries them** (review, LOW-4) is the Secret Service's encrypted one,
+  `dh-ietf1024-sha256-aes128-cbc-pkcs7`, as gnome-keyring (`gkd-secret-session.c`) and libsecret do it: Diffie-Hellman in RFC
+  2409's 1024-bit MODP group, generator 2; the shared secret padded to 128 bytes, through HKDF-SHA256 (zero salt, no info) to a
+  16-byte AES key; each secret AES-128-CBC with PKCS#7 padding under its own random IV, the IV as its parameters. Settings uses
+  OpenSSL's libcrypto for the arithmetic and AES (a new link dependency, `openssl`, in `core`). Only when gnome-keyring does not
+  negotiate it does Settings fall back to the "plain" session, which sends the two passwords on the session bus to
+  gnome-keyring-daemon in clear (a process of the same account; nothing else on that bus can read a method call addressed to
+  another peer without being a monitor of the same account). The Backend reports which one ran (`VaultOutcome.session`); with
+  gnome-keyring 51.1 it is the encrypted one (its source negotiates it; not run against the real daemon).
+- **Its outcomes, each in its own words** (review, LOW-3): re-keyed ("updated", nothing to say); no Vault (no Secret Service, or
+  no login collection: "none", nothing to say); a keyring the old login password does not open (gnome-keyring's
+  `org.gnome.keyring.Error.Denied`: "own", "The Vault has a password of its own and still opens with it."); anything else, a
+  timeout included ("failed": "Your password was changed, but the Vault could not be changed: it still opens with your old
+  password.").
 - **Never through an administrator**: `account.setPassword` on the account in use is refused; it is for other accounts only.
 
 ### 2. Who may do what (AccountsService's polkit policy, unchanged)
@@ -146,15 +170,20 @@ again right before it acts and refuses (`accounts.cpp`, `removalProblem`, `demot
 - **Names.** A new login name is 1 to 32 of `[a-z0-9_-]`, starting with a lower-case letter or `_` (useradd's rule without
   machine accounts' `$`). A name is refused when the system has a user **or a group** of that name (`getpwnam_r`,
   `getgrnam_r`: `useradd` makes a group of the login's name) or when AccountsService knows it (`FindUserByName`). A full name
-  is 1 to 128 characters with no control character, no `:` (the passwd separator) and no `,` (AccountsService refuses it; the
-  login screen cuts the GECOS field at its first comma). Every action map is checked for its exact fields and types; an extra
+  is 1 to 128 characters with no control character, no bidirectional control (U+061C, U+200E, U+200F, U+202A to U+202E, U+2066
+  to U+2069: an account could otherwise disguise its own name in the list; review, INFO-6), no `:` (the passwd separator) and no
+  `,` (AccountsService refuses it; the login screen cuts the GECOS field at its first comma). Names read from AccountsService
+  have the same bidirectional controls removed before they are shown; the joiners (ZWJ, ZWNJ) stay, Persian and Indic names
+  need them. Every action map is checked for its exact fields and types; an extra
   field is a refusal (`validAccountAction`).
 - **Password quality.** When libpwquality is installed, the system's `pwquality.conf` decides (`pwquality_check` with the login
   name, loaded at run time with `QLibrary`: not a link dependency); its own words go behind Show Details, the sheet says "the
   password is too easy to guess". Without it, at least 8 characters. Checked before any call, so a weak password makes nothing.
 - **Nothing half made.** A refused or cancelled polkit dialog makes AccountsService answer `PermissionDenied` and change nothing.
-  Add Account is two calls: if `SetPassword` fails after `CreateUser`, the Backend removes the new account again with its new
-  home folder (`DeleteUser(uid, true)`, within the same kept authorization) and says so; if that removal fails too, the answer
+  Add Account is two calls: if `SetPassword` fails after `CreateUser`, the Backend removes the new account again
+  (`DeleteUser`, within the same kept authorization) and says so. Its home folder goes with it only when it is the new one:
+  `/home/<login>` did not exist before `CreateUser` (useradd reuses a folder kept from an earlier removal, which the rollback
+  must never erase; review, LOW-5) and AccountsService reports that very path as its home; otherwise `removeFiles` is false; if that removal fails too, the answer
   names the account, which has no password (nobody can log in to it) and stays in the list to be removed.
 - **The picture.** The person chooses a file through the system's file chooser (the desktop portal's Open panel). Settings never
   hands that file to AccountsService. It opens it with `O_NOFOLLOW | O_NONBLOCK` (a link is refused, a FIFO never waits), checks
@@ -164,10 +193,19 @@ again right before it acts and refuses (`accounts.cpp`, `removalProblem`, `demot
   itself, reading it as the caller (it refuses a file that is not regular, or one too large) into
   `/var/lib/AccountsService/icons/<login>`; Settings removes its copy once AccountsService answered. Settings never writes under
   `/var/lib`.
-- **Shown pictures.** The pane shows an account's picture only when AccountsService's `IconFile` is exactly
-  `/var/lib/AccountsService/icons/<login>` and that path is a regular file (not a link) of at most 1 MiB; anything else (an
-  account's own `~/.face`, which another account controls) shows the initials. The image is decoded off the GUI thread at the
-  size it is drawn.
+- **Shown pictures** (corrected after the review of the Users pane, HIGH-1). Every account sets its own picture without a
+  password (`change-own-user-data`: yes), so for an administrator's Settings each other account's picture is **hostile data**.
+  The first version handed `/var/lib/AccountsService/icons/<login>` to a QML `Image` as a file: the file has no suffix, so Qt
+  chose the decoder by sniffing its content, and a suffix-less EPS went to kimageformats' EPS reader, which runs Ghostscript
+  (`/usr/bin/gs`); PDF, XCF and camera raw readers were reachable the same way. That broke `docs/specs/security-images.md`.
+  Now the pane never gives an account's picture to an `Image` as a file: it asks the Backend's `image://accountpicture/<login>`
+  provider (`src/accountpictureprovider.h`, off the GUI thread), which only reads `/var/lib/AccountsService/icons/<plain login>`
+  through `accounts.h` `readPicture`: opened with `O_NOFOLLOW | O_NONBLOCK`, a regular file of at most 1 MiB, a PNG or a JPEG by
+  its first bytes and nothing else, decoded by that one decoder (`QImageReader` with its format set, autodetection and content
+  sniffing off), at most 2048 pixels a side, cut square and scaled to the size drawn. Anything else is refused before any
+  decoder runs, and the page shows the initials. The state the page reads also names a picture only when `IconFile` is exactly
+  that path and it is a regular file (not a link) of at most 1 MiB; an account's own `~/.face` is never shown here.
+  `tst_accounts.cpp` (`ShownPicturesAreNeverSniffed`) feeds suffix-less EPS, PDF and XCF files and checks that no decoder ran.
 - **The home folder choice.** Remove Account… asks first (a destructive sheet, Cancel the default): **Keep the home folder**
   (the default: `removeFiles` false; its files stay, reachable by an administrator) or **Erase the home folder** (`removeFiles`
   true; "This cannot be undone."). AccountsService refuses to erase a home that is the root file system.

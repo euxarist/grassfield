@@ -185,8 +185,9 @@ groups other than the administrator right (user accounts are the Users pane sinc
      with the line under its heading. One group lists the person accounts AccountsService knows (`accounts.state`:
      `ListCachedUsers` without its system accounts and uid 0; logind's `ListUsers` for who is logged in), the account in use first,
      then by name: each a navigation row with the account's picture (AccountsService's `/var/lib/AccountsService/icons/<login>`,
-     the one the lock screen reads first, before `~/.face`; only that path, a regular file of at most 1 MiB, else the initials on a quiet
-     disc, `UserPicture`), the full name (else the login name) and its kind ("Administrator" or "Standard", with ", you" for the
+     the one the lock screen reads first, before `~/.face`; only that path, a regular file of at most 1 MiB, and only through the
+     Backend's `image://accountpicture` provider, which takes a PNG or a JPEG by its first bytes and decodes it with that one
+     decoder, never by sniffing (review of the Users pane, HIGH-1); else the initials on a quiet disc, `UserPicture`), the full name (else the login name) and its kind ("Administrator" or "Standard", with ", you" for the
      account in use and ", logged in" for another one logged in); then Add Account…; the group's footnote says that changes to other accounts
      and to the administrator right ask for an administrator's password, or why the list cannot be read. A row opens the account's sheet (`AccountSheet`): the
      picture as the lock and login screens draw it (`AccountPicture`) with the login name and Change Picture… (the system's file
@@ -196,9 +197,11 @@ groups other than the administrator right (user accounts are the Users pane sinc
      set by AccountsService after an administrator's password; for the account in use the current password, then the new one
      twice, and no administrator: the Backend runs `/usr/bin/passwd` through PAM on a pseudo-terminal in the C locale, answers
      each of its prompts once, stops it at once when it asks again (a wrong current password, a new password PAM refuses) and
-     never tries again by itself, then re-keys the Vault's login keyring with gnome-keyring's `ChangeWithMasterPassword`; when the
-     Vault has a password of its own the page says "Your password was changed. The Vault has a password of its own and still
-     opens with it."; ADR-0077 section 1b), and Remove this account with Remove Account…
+     never tries again by itself, then re-keys the Vault's login keyring with gnome-keyring's `ChangeWithMasterPassword` in the
+     encrypted Secret Service session (plain only as a fallback); when the Vault has a password of its own the page says "Your
+     password was changed. The Vault has a password of its own and still opens with it.", when its re-key failed "Your password
+     was changed, but the Vault could not be changed: it still opens with your old password."; when passwd stops answering
+     after the new password the sheet says the password may have changed and the Vault is left alone; ADR-0077 section 1b), and Remove this account with Remove Account…
      (`RemoveAccountSheet`: "Remove the account “name”?", Keep the home folder (the default) or Erase the home folder, Remove
      Account drawn destructive, Cancel the default). The only administrator's check box is dimmed with "This is the only
      administrator account. Make another account an administrator first."; Remove Account… is dimmed for the account in use, a
