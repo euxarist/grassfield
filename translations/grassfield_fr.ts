@@ -581,12 +581,12 @@
         <translation>Modifier le mot de passe de «&#xa0;%1&#xa0;»</translation>
     </message>
     <message>
-        <source>You will use the new password to log in, unlock the screen and approve administrator prompts. The Vault keeps the old one: the first time an app needs it after you log in, type the old password there.</source>
-        <translation>Vous utiliserez le nouveau mot de passe pour ouvrir une session, déverrouiller l’écran et répondre aux demandes d’administrateur. Le Coffre garde l’ancien&#xa0;: la première fois qu’une app en a besoin après l’ouverture de session, saisissez-y l’ancien mot de passe.</translation>
+        <source>Type your current password, then the new one. You will use it to log in, unlock the screen and approve administrator prompts, and the Vault opens with it too.</source>
+        <translation>Saisissez votre mot de passe actuel, puis le nouveau. Vous l’utiliserez pour ouvrir une session, déverrouiller l’écran et répondre aux demandes d’administrateur, et le Coffre s’ouvrira aussi avec lui.</translation>
     </message>
     <message>
-        <source>%1 will use this password the next time they log in.</source>
-        <translation>%1 utilisera ce mot de passe à sa prochaine ouverture de session.</translation>
+        <source>%1 will use this password the next time they log in. An administrator’s password is asked first.</source>
+        <translation>%1 utilisera ce mot de passe à sa prochaine ouverture de session. Le mot de passe d’un administrateur est demandé d’abord.</translation>
     </message>
     <message>
         <source>Change Password</source>
@@ -607,6 +607,10 @@
     <message>
         <source>The password was not changed.</source>
         <translation>Le mot de passe n’a pas été modifié.</translation>
+    </message>
+    <message>
+        <source>Current password</source>
+        <translation>Mot de passe actuel</translation>
     </message>
     <message>
         <source>New password</source>
@@ -797,6 +801,14 @@
         <translation>l’image ne peut pas être préparée</translation>
     </message>
     <message>
+        <source>the new password is the same as the current one</source>
+        <translation>le nouveau mot de passe est identique à l’actuel</translation>
+    </message>
+    <message>
+        <source>the password service cannot be started</source>
+        <translation>le service des mots de passe ne peut pas démarrer</translation>
+    </message>
+    <message>
         <source>that name is already used on this computer</source>
         <translation>ce nom est déjà utilisé sur cet ordinateur</translation>
     </message>
@@ -811,6 +823,42 @@
     <message>
         <source>the new account “%1” has no password and could not be removed again: nobody can log in to it until you remove it: %2</source>
         <translation>le nouveau compte «&#xa0;%1&#xa0;» n’a pas de mot de passe et n’a pas pu être supprimé&#xa0;: personne ne peut l’ouvrir tant que vous ne l’avez pas supprimé&#xa0;: %2</translation>
+    </message>
+    <message>
+        <source>your own password is changed with your current password</source>
+        <translation>votre propre mot de passe se modifie avec votre mot de passe actuel</translation>
+    </message>
+    <message>
+        <source>the password service did not answer in time</source>
+        <translation>le service des mots de passe n’a pas répondu à temps</translation>
+    </message>
+    <message>
+        <source>the password service said too much</source>
+        <translation>le service des mots de passe a répondu de façon inattendue</translation>
+    </message>
+    <message>
+        <source>the current password is not correct</source>
+        <translation>le mot de passe actuel n’est pas correct</translation>
+    </message>
+    <message>
+        <source>it was changed too recently: try again later</source>
+        <translation>il a été modifié trop récemment&#xa0;: réessayez plus tard</translation>
+    </message>
+    <message>
+        <source>the password could not be changed</source>
+        <translation>le mot de passe n’a pas pu être modifié</translation>
+    </message>
+    <message>
+        <source>the password service stopped</source>
+        <translation>le service des mots de passe s’est arrêté</translation>
+    </message>
+    <message>
+        <source>the new password was not accepted</source>
+        <translation>le nouveau mot de passe n’a pas été accepté</translation>
+    </message>
+    <message>
+        <source>the password service asked something unexpected</source>
+        <translation>le service des mots de passe a posé une question inattendue</translation>
     </message>
 </context>
 <context>
@@ -19384,6 +19432,10 @@
     <message>
         <source>Add Account…</source>
         <translation>Ajouter un compte…</translation>
+    </message>
+    <message>
+        <source>Your password was changed. The Vault has a password of its own and still opens with it.</source>
+        <translation>Votre mot de passe a été modifié. Le Coffre a son propre mot de passe et s’ouvre toujours avec lui.</translation>
     </message>
 </context>
 <context>

@@ -364,19 +364,46 @@ TestCase {
         const state = Users.parseState(testCase.stateJson());
         const t = makeSheet(passwordSheetComp, false);
         const sheet = t.item;
+        // One's own password (owner decision of 2026-12-13): the current one first, through PAM, no administrator.
         sheet.openFor(state.accounts[0]);
-        verify(sheet.message.indexOf("Vault") >= 0, "the account in use is told about the Vault");
+        verify(sheet.own);
+        verify(sheet.form.currentField.visible);
+        verify(sheet.message.indexOf("current password") >= 0);
+        verify(sheet.message.indexOf("Vault opens with it") >= 0, "the Vault follows");
         sheet.form.passwordField.text = "new secret pass";
         sheet.form.verifyField.text = "new secret pass";
+        verify(!sheet.confirmEnabled, "not without the current password");
+        sheet.form.currentField.text = "old secret pass";
         verify(sheet.confirmEnabled);
         sheet.confirm();
-        compare(t.backend.busActions[0].op, {op: "account.setPassword", uid: 1000, password: "new secret pass"});
+        compare(t.backend.busActions[0].op, {op: "account.setOwnPassword", current: "old secret pass", password: "new secret pass"});
+        compare(sheet.form.currentField.text, "", "every password field emptied once the request went");
         compare(sheet.form.passwordField.text, "");
-        t.backend.failed("accounts.act", "the password is too easy to guess");
-        compare(sheet.errorText, "The password was not changed: the password is too easy to guess.");
+        t.backend.failed("accounts.act", "the current password is not correct");
+        compare(sheet.errorText, "The password was not changed: the current password is not correct.");
+        verify(sheet.shown, "a refusal keeps the sheet, never a second try by itself");
+        compare(t.backend.busActions.length, 1);
         sheet.cancel();
+        // Another account: AccountsService, after an administrator's password; no current password.
         sheet.openFor(state.accounts[1]);
-        compare(sheet.message, "Ben Heath will use this password the next time they log in.");
+        verify(!sheet.own);
+        verify(!sheet.form.currentField.visible);
+        compare(sheet.message, "Ben Heath will use this password the next time they log in. An administrator’s password is asked first.");
+        sheet.form.passwordField.text = "another pass";
+        sheet.form.verifyField.text = "another pass";
+        sheet.confirm();
+        compare(t.backend.busActions[1].op, {op: "account.setPassword", uid: 1001, password: "another pass"});
+    }
+
+    function test_vaultNote() {
+        const t = make(pageComp, false);
+        t.backend.finished("accounts.state", true, testCase.stateJson());
+        verify(!t.item.vaultKept);
+        t.backend.finished("accounts.act", true, "kept");
+        verify(t.item.vaultKept, "the Vault could not follow: said under the list");
+        verify(find(t.item, i => i.text !== undefined && String(i.text).indexOf("The Vault has a password of its own") >= 0 && i.visible));
+        t.backend.finished("accounts.act", true, "updated");
+        verify(!t.item.vaultKept);
     }
 
     // The picture's URL carries a count: Qt's file loader reads the path without it.

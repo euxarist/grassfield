@@ -3,11 +3,12 @@ import QtQuick
 import Grassfield.Ui
 import "Users.js" as Users
 
-// Users > an account > Change Password… (ADR-0077): the new password twice. AccountsService sets it (hashed by the Backend first:
-// the password never goes on the bus as typed) and asks for an administrator's password, also for the account's own password
-// (its policy for change-own-password). For the account in use the sheet says what the change leaves behind: the Vault keeps
-// its own password (it is unlocked with the login password, and AccountsService does not change it). The passwords live only in
-// the two fields and the one request; they are emptied when it goes, on Cancel, Esc, success and the window closing.
+// Users > an account > Change Password… (ADR-0077). Another account: the new password twice; AccountsService sets it (hashed by
+// the Backend first: the password never goes on the bus as typed) after an administrator's password. The account in use (owner
+// decision of 2026-12-13, ADR-0077 section 1b): the current password, then the new one twice, and no administrator; the
+// Backend runs passwd(1) through PAM with them, then gives the Vault the new password (Users > the page says when the Vault
+// could not follow). The passwords live only in the fields and the one request; they are emptied when it goes, on Cancel,
+// Esc, success and the window closing.
 Sheet {
     id: root
 
@@ -17,19 +18,23 @@ Sheet {
     readonly property string tag: "accounts.act"
     readonly property bool busy: root.system.busy(root.tag)
     readonly property Form form: root.bodyItem as Form
+    readonly property bool own: root.account !== null && root.account.self === true
 
     title: root.account ? qsTr("Change the password of “%1”").arg(Users.shownName(root.account)) : ""
-    message: root.account && root.account.self
-        ? qsTr("You will use the new password to log in, unlock the screen and approve administrator prompts. The Vault keeps the old one: the first time an app needs it after you log in, type the old password there.")
-        : root.account ? qsTr("%1 will use this password the next time they log in.").arg(Users.shownName(root.account)) : ""
+    message: root.own
+        ? qsTr("Type your current password, then the new one. You will use it to log in, unlock the screen and approve administrator prompts, and the Vault opens with it too.")
+        : root.account ? qsTr("%1 will use this password the next time they log in. An administrator’s password is asked first.").arg(Users.shownName(root.account)) : ""
     confirmText: qsTr("Change Password")
     confirmEnabled: !root.busy && root.form !== null && root.account !== null && Users.passwordsReady(root.form.passwordField.text, root.form.verifyField.text)
+        && (!root.own || root.form.currentField.text !== "")
     holdInput: root.busy
     confirmHandler: () => {
         const form = root.form;
         if (form === null || root.account === null)
             return false;
-        const started = root.system.act("change password", {op: "account.setPassword", uid: root.account.uid, password: form.passwordField.text}, root.tag);
+        const started = root.own
+            ? root.system.act("change own password", {op: "account.setOwnPassword", current: form.currentField.text, password: form.passwordField.text}, root.tag)
+            : root.system.act("change password", {op: "account.setPassword", uid: root.account.uid, password: form.passwordField.text}, root.tag);
         root.clearFields();
         if (!started)
             return root.system.dev ? qsTr("Not applied in a dev session.") : qsTr("The password cannot be changed now.");
@@ -39,6 +44,7 @@ Sheet {
     function clearFields(): void {
         if (root.form === null)
             return;
+        root.form.currentField.text = "";
         root.form.passwordField.text = "";
         root.form.verifyField.text = "";
     }
@@ -48,7 +54,10 @@ Sheet {
         root.errorText = "";
         root.clearFields();
         root.open();
-        root.form?.passwordField.forceActiveFocus();
+        if (root.own)
+            root.form?.currentField.forceActiveFocus();
+        else
+            root.form?.passwordField.forceActiveFocus();
     }
 
     onCanceled: root.clearFields()
@@ -73,10 +82,23 @@ Sheet {
     }
 
     component Form: Column {
+        readonly property alias currentField: current
         readonly property alias passwordField: password
         readonly property alias verifyField: verify
 
         spacing: Tokens.spacingSm
+
+        // One's own account only: PAM asks for it (passwd).
+        TextField {
+            id: current
+            visible: root.own
+            width: parent.width
+            placeholderText: qsTr("Current password")
+            echoMode: TextInput.Password
+            inputMethodHints: Qt.ImhSensitiveData | Qt.ImhNoPredictiveText
+            accessibleName: qsTr("Current password")
+            onTextChanged: root.errorText = ""
+        }
 
         TextField {
             id: password
