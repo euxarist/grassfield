@@ -87,9 +87,27 @@ PopupWindow {
 
     // ---- geometry (ADR-0074 P4), on the device grid (ADR-0073) ----
 
-    // The item's place in the bar, taken when the capsule comes (the bar's items do not move under it).
+    // The item's place in the bar, taken when the capsule comes and taken again whenever the item changes width while the
+    // capsule shows: an ended activity's item trades its percent for the check, and the bar's right-aligned items move with it
+    // (the capsule stays under its item, ADR-0074 P4).
     property real anchorX: 0
     property real anchorWidth: 0
+    property Item anchorButton: null
+    function retake(): void {
+        if (!root.anchorButton || !root.drawn || !root.anchorButton.visible)
+            return;
+        root.anchorX = root.anchorButton.mapToItem(null, 0, 0).x;
+        root.anchorWidth = root.anchorButton.width;
+    }
+    Connections {
+        target: root.anchorButton
+        function onWidthChanged(): void {
+            Qt.callLater(root.retake);
+        }
+        function onXChanged(): void {
+            Qt.callLater(root.retake);
+        }
+    }
     readonly property real ratio: body.pixelRatio
     readonly property real pad: Tokens.spacingMd
     readonly property real gap: Tokens.spacingSm
@@ -152,8 +170,11 @@ PopupWindow {
         if (root.folding)
             return; // the fold's end syncs again
         if (root.drawn && w && w.id === root.drawn.id) {
-            if ((w.outcome ?? null) !== (root.drawn.outcome ?? null))
+            if ((w.outcome ?? null) !== (root.drawn.outcome ?? null)) {
                 root.drawn = {id: w.id, outcome: w.outcome, item: root.item};
+                // The item changes its look with the outcome: the bar lays it out again, then the capsule follows it.
+                Qt.callLater(root.retake);
+            }
             return;
         }
         if (root.drawn) {
@@ -170,6 +191,7 @@ PopupWindow {
             root.noPlace(w.id);
             return;
         }
+        root.anchorButton = button;
         root.anchorX = button.mapToItem(null, 0, 0).x;
         root.anchorWidth = button.width;
         let item = null;
@@ -197,6 +219,7 @@ PopupWindow {
     }
 
     function cut(): void {
+        root.anchorButton = null;
         sproutAnimation.stop();
         foldAnimation.stop();
         root.visible = false;
@@ -258,6 +281,7 @@ PopupWindow {
             root.folding = false;
             root.drawn = null;
             root.drawnId = "";
+            root.anchorButton = null;
             Qt.callLater(root.sync);
         }
     }
