@@ -174,12 +174,8 @@ Scope {
             }
 
             function onSelectedChanged(): void {
-                if (root.controller.selected >= 0) {
-                    const before = grid.contentY;
+                if (root.controller.selected >= 0)
                     grid.positionViewAtIndex(root.controller.selected, GridView.Contain);
-                    if (grid.contentY !== before)
-                        scrollbar.poke();
-                }
             }
         }
 

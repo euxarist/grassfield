@@ -364,13 +364,21 @@ TestCase {
         verify(text.indexOf("desktopIconRenameFillOpacity") < 0, data.path + ": no fill of its own");
     }
 
+    // The item as an untyped object: FieldFrame, RimmedCapsule and the sheet's leaving image are not types a test can name (the
+    // template types `background` as an Item), so their own properties are read through this.
+    function untyped(item: var): var {
+        return item;
+    }
+
     // The fields sit on the one height and the one fill: a field made with no size of its own is control.fieldHeight tall and
     // draws FieldFrame's fill.
     function test_oneHeightOneFill() {
         compare(field.height, Tokens.controlFieldHeight, "the field height");
-        verify(Qt.colorEqual(field.background.color, field.background.fieldFill), "FieldFrame's fill");
+        // FieldFrame is internal to the module and the template types `background` as an Item: read its properties by name.
+        const frame = tc.untyped(field.background);
+        verify(Qt.colorEqual(frame.color, frame.fieldFill), "FieldFrame's fill");
         Appearance.dark = true;
-        verify(Qt.colorEqual(field.background.color, field.background.fieldFill), "in the dark appearance too");
+        verify(Qt.colorEqual(frame.color, frame.fieldFill), "in the dark appearance too");
         Appearance.dark = false;
     }
 }

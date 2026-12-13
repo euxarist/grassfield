@@ -5,7 +5,10 @@ import Grassfield.Ui
 import qs.menubar
 import qs.platform
 import qs.services
+// platform/Ongoing.js exists only on the staged shell (panel_stub.d/stage.sh copies the module): not on disk beside this file.
+// qmllint disable import
 import "platform/Ongoing.js" as Ongoing
+// qmllint enable import
 
 // `barInstances` is the staging's own property of MenuBar: qmllint reads the shipped module.
 // qmllint disable unqualified missing-property

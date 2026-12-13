@@ -10,7 +10,10 @@ import Quickshell.Wayland
 // ADR-0073 takes the window's ratio when it equals the output scale, and Compositor.outputScale otherwise. Not a test of its
 // own: the owner reads the line.
 ShellRoot {
+    // Quickshell qmltypes mark PanelWindow uncreatable (metadata quirk); suppress just this warning.
+    // qmllint disable uncreatable-type
     PanelWindow {
+        // qmllint enable uncreatable-type
         id: layer
 
         WlrLayershell.namespace: "grassfield-probe"
