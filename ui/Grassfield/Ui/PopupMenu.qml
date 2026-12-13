@@ -398,6 +398,12 @@ FocusScope {
         radius: Tokens.radiusMenu
     }
 
+    // A press on the menu stays the menu's: on a disabled row, a separator, a header or the padding it does nothing, where it
+    // used to fall through to the host's click-outside area (the overlay's), which closed the menu.
+    MouseArea {
+        anchors.fill: parent
+    }
+
     Column {
         id: column
         x: root.padding

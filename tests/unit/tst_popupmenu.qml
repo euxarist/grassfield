@@ -75,6 +75,16 @@ TestCase {
         }
     }
 
+    // What lies under a menu, as the overlay's click-outside area does: a press that reaches it would close the menu.
+    Component {
+        id: outsideComponent
+        MouseArea {
+            property int presses: 0
+            anchors.fill: parent
+            onPressed: presses++
+        }
+    }
+
     SignalSpy {
         id: activatedSpy
         signalName: "activated"
@@ -409,8 +419,10 @@ TestCase {
         return row.mapToItem(null, row.width / 2, row.height / 2);
     }
 
-    // A disabled row takes no highlight, and the pointer on it leaves the row it came from unhighlighted too.
+    // A disabled row takes no highlight, and the pointer on it leaves the row it came from unhighlighted too. A click on it
+    // does nothing: it stays the menu's and never reaches what lies under the menu.
     function test_hoveringADisabledRowClearsTheHighlight() {
+        const outside = createTemporaryObject(outsideComponent, testCase);
         const m = makeMenu();
         wait(50);
         const alpha = m.mapFromItem(null, centreOf(m, "Alpha").x, centreOf(m, "Alpha").y);
@@ -422,6 +434,7 @@ TestCase {
         compare(m.currentIndex, -1);
         mouseClick(m, beta.x, beta.y);
         compare(activatedSpy.count, 0);
+        compare(outside.presses, 0, "the press stayed on the menu");
     }
 
     function test_relayRowAt() {
