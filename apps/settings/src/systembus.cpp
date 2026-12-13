@@ -1337,7 +1337,8 @@ QString enrollFinger(BusCaller &bus, const QString &finger, const std::function<
 bool sessionAction(const QVariantMap &op)
 {
     const QString name = op.value(QStringLiteral("op")).toString();
-    return name.startsWith(QLatin1String("user.")) || name.startsWith(QLatin1String("privacy."));
+    // One's own password (ADR-0077 section 1b): passwd(1), then the Vault on the session bus.
+    return name.startsWith(QLatin1String("user.")) || name.startsWith(QLatin1String("privacy.")) || name == QLatin1String("account.setOwnPassword");
 }
 
 bool privilegedAction(const QVariantMap &op)

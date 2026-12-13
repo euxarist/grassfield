@@ -748,6 +748,17 @@ bool Backend::busAct(const QString &what, const QVariantMap &op, const QString &
         }, kEnrollJobMs, false, true);
         return true;
     }
+    // One's own password (ADR-0077 section 1b): passwd(1) through PAM, then the Vault on the session bus; the page learns
+    // what became of the Vault ("updated", "none", "kept") as the output of finished.
+    if (op.value(QStringLiteral("op")).toString() == QLatin1String("account.setOwnPassword")) {
+        runBus(tag, [op](BusCaller &bus, QString *output) {
+            QString vault;
+            const QString reason = runOwnPassword(bus, op, systemAccountsHost(), &vault);
+            *output = vault;
+            return reason;
+        }, kPrivilegedJobMs, true, true);
+        return true;
+    }
     const QStringList own = userUnitDirs();
     runBus(tag, [op, own](BusCaller &bus, QString *) { return runAction(bus, op, own); }, joins ? kJoinJobMs : latch ? kPrivilegedJobMs : kActionJobMs,
            sessionAction(op), latch);

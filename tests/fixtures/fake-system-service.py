@@ -2,7 +2,7 @@
 """A fake NetworkManager, BlueZ, the General pane's services or the portal permission store for the Settings D-Bus tests (tests/integration/settings_dbus.sh,
 GF-049, ADR-0030).
 
-    fake-system-service.py nm|bluez|general|upower|cupspk|permstore|accounts --log FILE --ready FILE [--fail 'Member=org.x.Error|message'] [--slow Member=SECONDS]
+    fake-system-service.py nm|bluez|general|upower|cupspk|permstore|accounts|keyring --log FILE --ready FILE [--fail 'Member=org.x.Error|message'] [--slow Member=SECONDS]
 
 It owns org.freedesktop.NetworkManager (or org.bluez; or hostname1, timedate1, timesync1, locale1 and a systemd user manager) on
 the bus named by DBUS_SYSTEM_BUS_ADDRESS, which the test sets to a
@@ -40,6 +40,10 @@ SetAccountType, SetRealName, SetIconFile), with UserAdded, UserDeleted and Chang
 accounts: the test's own uid as "gfself" (an administrator, logged in), "gfben" (60001, standard), "gfcal" (60002, standard,
 logged in) and a system account "gfsys" (60977). A PermissionDenied (polkit's refusal) is --fail on a member. SetIconFile reads the
 file it is given, as AccountsService copies it, and logs its size and first bytes; it never writes anywhere.
+The keyring world (the Vault, ADR-0077 section 1b; on the private bus named as the session bus): org.freedesktop.secrets with a
+login collection whose password is "vault-old", OpenSession("plain") and Session.Close,
+and gnome-keyring's ChangeWithMasterPassword, which checks that both secrets come in an open plain session and that the
+original is the keyring's password, then keeps the new one. It logs the session and the lengths, never a secret.
 """
 import argparse
 import json
@@ -634,9 +638,55 @@ def accounts_world(svc):
     return ["org.freedesktop.Accounts", "org.freedesktop.login1"]
 
 
+def keyring_world(svc):
+    root = "/org/freedesktop/secrets"
+    login = root + "/collection/login"
+    state = {"password": b"vault-old", "sessions": {}, "next": 1}
+
+    def open_session(p, sender=None):
+        if p[0] != "plain":
+            raise DBusError("org.freedesktop.DBus.Error.NotSupported", "only plain here")
+        path = "%s/session/s%d" % (root, state["next"])
+        state["next"] += 1
+        state["sessions"][path] = True
+
+        def close(_p):
+            state["sessions"].pop(path, None)
+            return None
+        svc.register(path, '<interface name="org.freedesktop.Secret.Session"><method name="Close"/></interface>', methods={"Close": close})
+        return V("(vo)", (V("s", ""), path))
+
+    def change(p):
+        collection, original, master = p[0], p[1], p[2]
+        if collection != login:
+            raise DBusError("org.freedesktop.Secret.Error.NoSuchObject", "The collection does not exist")
+        for secret in (original, master):
+            if secret[0] not in state["sessions"] or secret[3] != "text/plain" or bytes(secret[1]) != b"":
+                raise DBusError("org.freedesktop.Secret.Error.NoSession", "The session does not exist")
+        svc.log(path=root, iface="check", member="ChangeChecked",
+                args="session-ok original-len=%d master-len=%d" % (len(bytes(original[2])), len(bytes(master[2]))))
+        if bytes(original[2]) != state["password"]:
+            raise DBusError("org.freedesktop.DBus.Error.InvalidArgs", "The original password was invalid")
+        state["password"] = bytes(master[2])
+        return None
+
+    svc.register(root, '<interface name="org.freedesktop.Secret.Service">'
+                       '<method name="OpenSession"><arg direction="in" type="s"/><arg direction="in" type="v"/>'
+                       '<arg direction="out" type="v"/><arg direction="out" type="o"/></method></interface>',
+                 methods={"OpenSession": open_session})
+    svc.register(root, '<interface name="org.gnome.keyring.InternalUnsupportedGuiltRiddenInterface">'
+                       '<method name="ChangeWithMasterPassword"><arg direction="in" type="o"/><arg direction="in" type="(oayays)"/>'
+                       '<arg direction="in" type="(oayays)"/></method></interface>',
+                 methods={"ChangeWithMasterPassword": change})
+    svc.register(login, '<interface name="org.freedesktop.Secret.Collection"><property name="Label" type="s" access="read"/></interface>',
+                 props={"Label": V("s", "Login")})
+
+    return "org.freedesktop.secrets"
+
+
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("service", choices=["nm", "bluez", "general", "upower", "cupspk", "permstore", "accounts"])
+    ap.add_argument("service", choices=["nm", "bluez", "general", "upower", "cupspk", "permstore", "accounts", "keyring"])
     ap.add_argument("--log", required=True)
     ap.add_argument("--ready", required=True)
     ap.add_argument("--fail", action="append", default=[])
@@ -653,7 +703,7 @@ def main():
     slow = {spec.partition("=")[0]: float(spec.partition("=")[2]) for spec in args.slow}
     svc = Service(conn, args.log, fail, slow)
     worlds = {"nm": nm_world, "bluez": bluez_world, "general": general_world, "upower": upower_world, "cupspk": cupspk_world,
-              "permstore": permstore_world, "accounts": accounts_world}
+              "permstore": permstore_world, "accounts": accounts_world, "keyring": keyring_world}
     names = worlds[args.service](svc)
     names = names if isinstance(names, list) else [names]
     owned = set()

@@ -11,7 +11,7 @@ find_package(Qt6 REQUIRED COMPONENTS Gui Qml Quick DBus)
 # Qt 6.10+ defines the private module targets (Qt6::GuiPrivate, linked below for windowchrome.h) only when asked for.
 find_package(Qt6 REQUIRED COMPONENTS GuiPrivate)
 
-add_executable(grassfield-settings src/main.cpp src/backend.cpp src/backend.h src/systemguard.cpp src/systemguard.h src/systembus.cpp src/systembus.h src/accounts.cpp src/accounts.h src/busjobs.cpp src/busjobs.h src/qtbuscaller.h src/signalqueue.h src/settingsinstance.h src/iconlookup.h src/iconprovider.h
+add_executable(grassfield-settings src/main.cpp src/backend.cpp src/backend.h src/systemguard.cpp src/systemguard.h src/systembus.cpp src/systembus.h src/accounts.cpp src/accounts.h src/ownpassword.cpp src/ownpassword.h src/busjobs.cpp src/busjobs.h src/qtbuscaller.h src/signalqueue.h src/settingsinstance.h src/iconlookup.h src/iconprovider.h
     # Default Apps writes the session list through Files' writer (DefaultApps::writeSessionDefaults; Qt Core only).
     ../files/src/applicationslogic.cpp ../files/src/applicationslogic.h)
 # windowchrome.h (ADR-0015): one Qt private header and the three xdg-toplevel-tag requests on libwayland-client.
@@ -23,6 +23,9 @@ target_link_libraries(grassfield-settings PRIVATE Qt6::Gui Qt6::Qml Qt6::Quick Q
 # libpwquality is loaded at run time when it is installed (accounts.cpp), never linked.
 find_library(CRYPT_LIBRARY crypt REQUIRED)
 target_link_libraries(grassfield-settings PRIVATE ${CRYPT_LIBRARY})
+# One's own password (ADR-0077 section 1b): forkpty(3) of glibc's libutil runs passwd(1) on a pseudo-terminal.
+find_library(UTIL_LIBRARY util REQUIRED)
+target_link_libraries(grassfield-settings PRIVATE ${UTIL_LIBRARY})
 target_compile_definitions(grassfield-settings PRIVATE
     GRASSFIELD_SETTINGS_QML_DIR="${CMAKE_INSTALL_PREFIX}/share/grassfield/settings/qml")
 

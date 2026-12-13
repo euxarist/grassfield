@@ -544,15 +544,23 @@ TEST(Accounts, NameAndPassword)
     EXPECT_EQ(bus.last(QStringLiteral("SetRealName")).args, QVariantList{QStringLiteral("Cal Rowan")});
     EXPECT_EQ(account(state(bus), QStringLiteral("cal")).value(QStringLiteral("fullName")).toString(), QStringLiteral("Cal Rowan"));
 
-    EXPECT_EQ(runAccountAction(bus, op({{QStringLiteral("op"), QStringLiteral("account.setPassword")}, {QStringLiteral("uid"), 1000}, {QStringLiteral("password"), QStringLiteral("new secret pass")}}),
+    EXPECT_EQ(runAccountAction(bus, op({{QStringLiteral("op"), QStringLiteral("account.setPassword")}, {QStringLiteral("uid"), 1002}, {QStringLiteral("password"), QStringLiteral("new secret pass")}}),
                                host.make()),
               QString());
     EXPECT_EQ(bus.last(QStringLiteral("SetPassword")).args, (QVariantList{QStringLiteral("$y$hash-of-15"), QString()}));
+    EXPECT_EQ(bus.last(QStringLiteral("SetPassword")).path, bus.pathOf(QStringLiteral("cal")));
     EXPECT_FALSE(anyArgContains(bus, QStringLiteral("new secret pass")));
     const QString weak = runAccountAction(bus, op({{QStringLiteral("op"), QStringLiteral("account.setPassword")}, {QStringLiteral("uid"), 1001}, {QStringLiteral("password"), QStringLiteral("abc")}}),
                                           host.make());
     EXPECT_EQ(writtenReason(weak, nullptr), QStringLiteral("the password is too easy to guess"));
     EXPECT_NE(bus.last(QStringLiteral("SetPassword")).path, bus.pathOf(QStringLiteral("ben")));
+    // One's own password goes through PAM with the current password (owner decision of 2026-12-13), never an administrator.
+    const qsizetype before = bus.calls.size();
+    EXPECT_EQ(runAccountAction(bus, op({{QStringLiteral("op"), QStringLiteral("account.setPassword")}, {QStringLiteral("uid"), 1000}, {QStringLiteral("password"), QStringLiteral("new secret pass")}}),
+                               host.make()),
+              QStringLiteral("your own password is changed with your current password"));
+    for (qsizetype i = before; i < bus.calls.size(); ++i)
+        EXPECT_NE(bus.calls.at(i).member, QStringLiteral("SetPassword"));
 }
 
 TEST(Accounts, PictureGoesThroughAPrivateCopy)

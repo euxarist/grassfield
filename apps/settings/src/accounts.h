@@ -1,5 +1,6 @@
 #pragma once
 
+#include "ownpassword.h"
 #include "systembus.h"
 
 #include <QJsonObject>
@@ -63,6 +64,8 @@ struct AccountsHost {
     std::function<QString(const QString &source, QString *copy)> preparePicture;
     // Whether a picture path may be shown (accountsState's pictureOk).
     std::function<bool(const QString &path)> pictureOk;
+    // passwd(1) on a pseudo-terminal, for one's own password (ownpassword.h; the tests give a scripted peer).
+    std::function<std::unique_ptr<PasswdPeer>()> passwd;
 };
 AccountsHost systemAccountsHost();
 
@@ -90,8 +93,12 @@ bool isAccountsReadCall(const QString &service, const QString &iface, const QStr
 //   account.delete {uid, keepHome}                     DeleteUser(uid, !keepHome), after removalProblem
 //   account.setAdmin {uid, admin}                      SetAccountType(admin ? 1 : 0), after demotionProblem when it removes it
 //   account.setName {uid, fullName}                    SetRealName(fullName)
-//   account.setPassword {uid, password}                SetPassword(hash, "") (the account's own: change-own-password, which
-//                                                      AccountsService's policy gives to administrators only)
+//   account.setPassword {uid, password}                SetPassword(hash, "") on ANOTHER account (user-administration);
+//                                                      the account in use is refused: its own password goes through PAM
+//   account.setOwnPassword {current, password}         the account in use, through passwd(1) and PAM with its current
+//                                                      password (no administrator), then the Vault re-keyed
+//                                                      (ownpassword.h); on the SESSION bus (the Vault's), never
+//                                                      AccountsService
 //   account.setPicture {uid, file}                     SetIconFile(<the private copy of `file`>)
 // Every uid must be one of accountsState's accounts, read again here; nothing else may ride along in the map.
 bool isAccountAction(const QVariantMap &op);
@@ -100,5 +107,11 @@ bool validAccountAction(const QVariantMap &op);
 // One action; "" on success, else the written reason (a service's own words marked raw, systembus.h rawReason). Passwords are
 // never logged and never part of an answer.
 QString runAccountAction(BusCaller &bus, const QVariantMap &op, const AccountsHost &host);
+
+// account.setOwnPassword (owner decision of 2026-12-13, ADR-0077 section 1b): the new password checked as any new password
+// (passwordProblem), then changeOwnPassword over host.passwd, then, only once passwd said it was updated,
+// rekeyLoginKeyring on `sessionBus`; `vault` takes its answer ("updated", "none", "kept"; "" when the password did not
+// change). "" on success, else the written reason (passwd's and PAM's words marked raw).
+QString runOwnPassword(BusCaller &sessionBus, const QVariantMap &op, const AccountsHost &host, QString *vault);
 
 } // namespace grassfield::settings

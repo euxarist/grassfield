@@ -394,6 +394,7 @@ AccountsHost systemAccountsHost()
     h.hash = systemHash;
     h.preparePicture = [](const QString &source, QString *copy) { return preparePicture(source, pictureDir(), copy); };
     h.pictureOk = systemPictureOk;
+    h.passwd = [] { return ptyPasswd(); };
     return h;
 }
 
@@ -483,6 +484,8 @@ bool validAccountAction(const QVariantMap &op)
         return op.size() == 3 && toUid(uid, nullptr) && isFullName(op.value(QStringLiteral("fullName")));
     if (name == QLatin1String("account.setPassword"))
         return op.size() == 3 && toUid(uid, nullptr) && isAccountPassword(op.value(QStringLiteral("password")));
+    if (name == QLatin1String("account.setOwnPassword"))
+        return op.size() == 3 && isAccountPassword(op.value(QStringLiteral("current"))) && isAccountPassword(op.value(QStringLiteral("password")));
     if (name == QLatin1String("account.setPicture")) {
         const QVariant file = op.value(QStringLiteral("file"));
         return op.size() == 3 && toUid(uid, nullptr) && isString(file) && file.toString().startsWith(QLatin1Char('/')) && file.toString().size() <= 4096
@@ -491,11 +494,39 @@ bool validAccountAction(const QVariantMap &op)
     return false;
 }
 
+QString runOwnPassword(BusCaller &sessionBus, const QVariantMap &op, const AccountsHost &host, QString *vault)
+{
+    if (vault)
+        vault->clear();
+    if (!validAccountAction(op) || op.value(QStringLiteral("op")).toString() != QLatin1String("account.setOwnPassword"))
+        return QCoreApplication::translate("SystemBus", "invalid request");
+    const QString current = op.value(QStringLiteral("current")).toString();
+    const QString next = op.value(QStringLiteral("password")).toString();
+    if (current == next)
+        return QCoreApplication::translate("Accounts", "the new password is the same as the current one");
+    QString detail;
+    const QString weak = host.passwordProblem ? host.passwordProblem(next, qEnvironmentVariable("USER"), &detail) : QString();
+    if (!weak.isEmpty())
+        return detail.isEmpty() ? weak : weak + QStringLiteral(": ") + rawReason(detail);
+    std::unique_ptr<PasswdPeer> peer = host.passwd ? host.passwd() : nullptr;
+    if (!peer)
+        return QCoreApplication::translate("Accounts", "the password service cannot be started");
+    const OwnPasswordResult r = changeOwnPassword(*peer, current, next);
+    if (!r.reason.isEmpty())
+        return r.detail.isEmpty() ? r.reason : r.reason + QStringLiteral(": ") + rawReason(r.detail);
+    const QString v = rekeyLoginKeyring(sessionBus, current, next);
+    if (vault)
+        *vault = v;
+    return QString();
+}
+
 QString runAccountAction(BusCaller &bus, const QVariantMap &op, const AccountsHost &host)
 {
     if (!validAccountAction(op))
         return QCoreApplication::translate("SystemBus", "invalid request");
     const QString name = op.value(QStringLiteral("op")).toString();
+    if (name == QLatin1String("account.setOwnPassword"))
+        return runOwnPassword(bus, op, host, nullptr);
 
     if (name == QLatin1String("account.create")) {
         const QString login = op.value(QStringLiteral("name")).toString();
@@ -564,6 +595,10 @@ QString runAccountAction(BusCaller &bus, const QVariantMap &op, const AccountsHo
     if (name == QLatin1String("account.setName"))
         return privileged(bus, path, kAccountsUser, QStringLiteral("SetRealName"), {op.value(QStringLiteral("fullName")).toString().trimmed()});
     if (name == QLatin1String("account.setPassword")) {
+        // One's own password goes through PAM with the current password (account.setOwnPassword), never through an
+        // administrator.
+        if (uid == host.selfUid)
+            return QCoreApplication::translate("Accounts", "your own password is changed with your current password");
         const QString password = op.value(QStringLiteral("password")).toString();
         const QString login = accountOf(now.state.json, uid).value(QStringLiteral("name")).toString();
         QString detail;

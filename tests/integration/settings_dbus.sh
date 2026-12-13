@@ -40,6 +40,9 @@
 #      only administrator's right refused; the administrator right, the full name, the password and the picture (a private PNG
 #      copy, a link refused); polkit refusing CreateUser, SetPassword (the new account removed again) or DeleteUser leaves nothing
 #      half made; the dev guard sends no change
+#  17  the Vault after one's own password (ADR-0077 section 1b): the login keyring re-keyed through gnome-keyring's
+#      ChangeWithMasterPassword in a plain session (a fake keyring on the private session bus), a keyring with another password
+#      kept, none without the service; the probe refuses account.setOwnPassword (it would run the real passwd)
 #
 # Needs a private dbus-daemon (a unix socket in the test's own directory; loopback TCP with anonymous auth where sockets cannot be
 # created, as in a sandbox), g++ with the Qt 6 headers, python3 + PyGObject. SKIPs (exit 0) without them. Exit: 0 PASS, 1 FAIL,
@@ -97,7 +100,7 @@ moc=/usr/lib/qt6/moc
 "$moc" "$src/signalqueue.h" -o "$work/moc_signalqueue.cpp" 2>"$work/build.log" || { cat "$work/build.log"; die "moc failed on signalqueue.h"; }
 # accounts.cpp (Users, ADR-0077): systembus.cpp sends account.* actions there; Qt Gui for its picture's copy, libcrypt for the hash.
 g++ -std=c++17 -O1 -fPIC -Wno-sfinae-incomplete -I"$src" -I"$root/apps" -I/usr/include/qt6 -I/usr/include/qt6/QtCore -I/usr/include/qt6/QtDBus -I/usr/include/qt6/QtGui \
-  "$root/tests/integration/settings_dbus/probe.cpp" "$src/systembus.cpp" "$src/accounts.cpp" "$src/systemguard.cpp" "$src/busjobs.cpp" "$work/moc_signalqueue.cpp" -pthread -lQt6Core -lQt6Gui -lQt6DBus -lcrypt -o "$work/probe" 2>"$work/build.log" ||
+  "$root/tests/integration/settings_dbus/probe.cpp" "$src/systembus.cpp" "$src/accounts.cpp" "$src/ownpassword.cpp" "$src/systemguard.cpp" "$src/busjobs.cpp" "$work/moc_signalqueue.cpp" -pthread -lQt6Core -lQt6Gui -lQt6DBus -lcrypt -lutil -o "$work/probe" 2>"$work/build.log" ||
   { cat "$work/build.log"; die "the probe did not build"; }
 
 # The private bus: a unix socket in the test's own directory; else loopback TCP with anonymous authentication (a sandbox that
@@ -728,6 +731,21 @@ check "DeleteUser refused: not allowed ($out), the account stays" bash -c '[[ $1
 check "... still listed" py "$(probe accounts-state)" 'any(a["name"] == "gfben" for a in j["accounts"])'
 stop_service accounts
 
+say ""
+say "[17] the Vault after one's own password (ADR-0077 section 1b: gnome-keyring's login keyring re-keyed)"
+out=$(printf 'vault-old\nvault-new\n' | timeout 30 "${penv[@]}" ${GF_TEST_PRELOAD:+LD_PRELOAD=$GF_TEST_PRELOAD} "$work/probe" rekey-vault 2>&1)
+check "no keyring service: nothing to re-key ($out)" test "$out" = none
+start_service keyring
+out=$(printf 'vault-old\nvault-new\n' | timeout 30 "${penv[@]}" ${GF_TEST_PRELOAD:+LD_PRELOAD=$GF_TEST_PRELOAD} "$work/probe" rekey-vault 2>&1)
+check "the login keyring re-keyed: updated ($out)" test "$out" = updated
+check "... in a plain session the probe opened, both secrets text/plain (lengths only in the log)" logged keyring ChangeChecked /org/freedesktop/secrets "session-ok original-len=9 master-len=9"
+check "... the session closed after" logged keyring Close /org/freedesktop/secrets/session/s1 ""
+check "... no password in the fake's log" bash -c '! grep -q "vault-old\|vault-new" "$1"' _ "$work/keyring.log"
+out=$(printf 'wrong\nvault-newer\n' | timeout 30 "${penv[@]}" ${GF_TEST_PRELOAD:+LD_PRELOAD=$GF_TEST_PRELOAD} "$work/probe" rekey-vault 2>&1)
+check "a keyring with another password: kept, not forced ($out)" test "$out" = kept
+out=$(probe act '{"op":"account.setOwnPassword","current":"a-current-one","password":"a-new-one-here"}')
+check "the probe never runs one's own password change (it would run the real passwd): refused ($out)" bash -c '[[ $1 == *"refusing account.setOwnPassword"* ]]' _ "$out"
+stop_service keyring
 say ""
 if ((fail)); then say "FAIL"; else say "PASS"; fi
 exit "$fail"
