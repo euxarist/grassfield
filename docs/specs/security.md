@@ -21,8 +21,9 @@ Design: ADR-0010. Rules: master-prompt R12, §5.9. Gates: §10 L1–L5.
 2. SEC2 Only PAM success (`omarchy-lock-password`) unlocks; errors/timeouts/crashes/graceful exits stay locked.
 3. SEC3 Password cleared from the field and memory after each attempt; field disabled while authenticating.
 4. SEC4 Lock surface on every monitor; input never reaches other clients (ext-session-lock).
-5. SEC5 Lock screen shows clock, date, avatar (`~/.face` or AccountsService icon, only as a PNG the shell made from it:
-   security-images.md) and name — no notification content, no thumbnails.
+5. SEC5 Lock screen shows clock, date, avatar (the AccountsService icon, else `~/.face`: the picture Settings › Users sets
+   comes first, owner decision of 2026-12-13, ADR-0077; either only as a PNG the shell made from it: security-images.md) and
+   name — no notification content, no thumbnails.
 6. SEC6 Polkit agent: exactly one; shows message, action ID and the requesting program as far as polkit tells it
    (see "Polkit details"; the identifiers under the sheet's Details since the UI audit of 2026-12-09); Cancel/Esc cancel;
    never auto-approve.

@@ -104,12 +104,13 @@ Singleton {
     // is HOME (read with /etc/passwd below; a development container sets neither variable). Display only: never the PAM user
     // (UI audit 2026-12-09, 5.9).
     property string shownLogin: (Quickshell.env("USER") ?? "") !== "" ? Quickshell.env("USER") : (Quickshell.env("LOGNAME") ?? "")
-    // Account picture: ~/.face, else the AccountsService icon, else "" (initials). Never loaded where it lies: shown only
+    // Account picture: the AccountsService icon (the one Settings > Users sets; owner decision of 2026-12-13, ADR-0077), else
+    // ~/.face, else "" (initials). Never loaded where it lies: shown only
     // as a PNG this process made from it (LockAvatar.qml: services/image-copy.py `file`, the helper the UI's ThemeIcons uses;
     // review of 423766f: a ~/.face that is a FIFO, or an SVG naming one, stalled the image loader). Cosmetic only: until the
     // PNG exists, and when it is refused, the initials show; nothing here can unlock or keep the lock from engaging.
     readonly property string facePath: Quickshell.env("HOME") ? Quickshell.env("HOME") + "/.face" : ""
-    readonly property string avatarSource: Machine.avatarSource(facePath, Machine.accountsIconPath(loginName), path => avatar.sourceOf(path), path => avatar.stateOf(path))
+    readonly property string avatarSource: Machine.avatarSource(Machine.accountsIconPath(loginName), facePath, path => avatar.sourceOf(path), path => avatar.stateOf(path))
 
     // ---- ready before it is needed (ADR-0040 step 4a, ID-7; display only) ----
     // LockStills.qml, created at run time at the end of Component.onCompleted (never a declared child: if it cannot be

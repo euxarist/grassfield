@@ -362,13 +362,14 @@ function accountsIconPath(user) {
 
 // The lock screen's account picture (review of 423766f: never a file where it lies, only a PNG the shell made from it).
 // `source(path)` gives the URL of that PNG ("" until made or when refused) and `state(path)` says "pending", "ok", "no" or
-// "" (never asked): ThemeIcons.fileSource and ThemeIcons.fileState. ~/.face first; once it is refused (missing, not a
-// regular file, not an image), the AccountsService picture; else "" (the initials).
-function avatarSource(facePath, accountsPath, source, state) {
-    var face = facePath ? source(facePath) : "";
-    if (face !== "" || (facePath && state(facePath) !== "no"))
-        return face;
-    return accountsPath ? source(accountsPath) : "";
+// "" (never asked): ThemeIcons.fileSource and ThemeIcons.fileState. `firstPath` first; once it is refused (missing, not a
+// regular file, not an image), `secondPath`; else "" (the initials). The lock passes the AccountsService picture first, then
+// ~/.face (owner decision of 2026-12-13, ADR-0077: the picture Settings > Users sets is the one the lock shows).
+function avatarSource(firstPath, secondPath, source, state) {
+    var first = firstPath ? source(firstPath) : "";
+    if (first !== "" || (firstPath && state(firstPath) !== "no"))
+        return first;
+    return secondPath ? source(secondPath) : "";
 }
 
 // The lock face's pure rules (initials, capsLockFromKey, clockFormat, datePattern) live in Grassfield.Ui's LockFace.js since the

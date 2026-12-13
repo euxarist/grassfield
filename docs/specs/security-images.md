@@ -23,7 +23,7 @@ followed `<image xlink:href>` to a FIFO and blocked the one image loader thread 
   - MPRIS media art: a `file://` file, or an `https://` resource fetched by the helper (see "Media art over
     https");
   - desktop thumbnails and stack previews;
-  - the lock screen's `~/.face` and AccountsService picture.
+  - the lock screen's AccountsService picture and `~/.face` (in that order since the owner decision of 2026-12-13, ADR-0077).
 
   All of them go through `shell/services/image-copy.py`, which runs as `python3 -I`, in a process of its own. The Image
   then loads that `.png` asynchronously. Anything refused shows the caller's generic icon, or the initials on the lock.
