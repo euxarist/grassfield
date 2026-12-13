@@ -8,10 +8,11 @@ Format: one section per version, newest first.
 
 - New: Settings › Users (owner decision Q-59, ADR-0077). See the people who can log in to this computer, add an account
   (standard or administrator), remove one (keeping or erasing its home folder), change an account's full name, picture and
-  password, and give or remove the administrator right. Each change asks for an administrator's password; the only
-  administrator always keeps the right, and the account you are using or one that is logged in is never removed. A picture
-  is copied as a new, small PNG, without its location or camera details. Your own name and picture change without a password;
-  changing your own password asks for an administrator's, and the Vault still opens with your old one.
+  password, and give or remove the administrator right. Changes to other accounts and to the administrator right ask for an
+  administrator's password; the only administrator always keeps the right, and the account you are using or one that is
+  logged in is never removed. A picture is copied as a new, small PNG, without its location or camera details. Your own name
+  and picture change without a password; your own password changes with your current one, no administrator needed, and the
+  Vault opens with the new one. The lock screen now shows the picture set in Users first.
   Grassfield now depends on AccountsService, installed with this update.
 
 ## 1.0.0-rc14 (release candidate, 2026-12-13)

@@ -76,7 +76,8 @@ after Fingerprint & Key (below), groups other than the administrator right stayi
 Omarchy's own setup, and changing a password is not a Settings action here"); ADR-0045 OC-0.8 (owner, 2026-11-04) supersedes
 that for exactly what it adds: a Fingerprint & Key pane after Lock Screen (fingerprints enrolled and deleted through fprintd, the security
 key through Omarchy's setup) and Disk Encryption's Change Password… (UDisks2). The account's own password is a Settings
-action since Q-59 (Users > the account > Change Password…, through AccountsService, with an administrator's password).
+action since Q-59 (Users > the account > Change Password…: through PAM like passwd, with the current password and no
+administrator, the Vault following; owner decision of 2026-12-13, ADR-0077 section 1b).
 
 ### Group 1: General (PR #6)
 | Pane | Reference | Today | Missing | Backend | Out of scope / impossible |
@@ -184,15 +185,20 @@ groups other than the administrator right (user accounts are the Users pane sinc
      with the line under its heading. One group lists the person accounts AccountsService knows (`accounts.state`:
      `ListCachedUsers` without its system accounts and uid 0; logind's `ListUsers` for who is logged in), the account in use first,
      then by name: each a navigation row with the account's picture (AccountsService's `/var/lib/AccountsService/icons/<login>`,
-     the one the lock screen reads after `~/.face`; only that path, a regular file of at most 1 MiB, else the initials on a quiet
+     the one the lock screen reads first, before `~/.face`; only that path, a regular file of at most 1 MiB, else the initials on a quiet
      disc, `UserPicture`), the full name (else the login name) and its kind ("Administrator" or "Standard", with ", you" for the
      account in use and ", logged in" for another one logged in); then Add Account…; the group's footnote says that each change
      asks for an administrator's password, or why the list cannot be read. A row opens the account's sheet (`AccountSheet`): the
      picture as the lock and login screens draw it (`AccountPicture`) with the login name and Change Picture… (the system's file
      chooser; PNG or JPEG), Full name with Change… (a sheet with its field: no comma, no colon, at most 128 characters),
      Administrator as a check row (giving it acts at once; removing it is asked first, "Make “name” a standard account?", Make
-     Standard drawn destructive), Password with Change Password… (`AccountPasswordSheet`: the new password twice; for the account
-     in use the sheet says that the Vault keeps the old password), and Remove this account with Remove Account…
+     Standard drawn destructive), Password with Change Password… (`AccountPasswordSheet`: for another account the new password twice,
+     set by AccountsService after an administrator's password; for the account in use the current password, then the new one
+     twice, and no administrator: the Backend runs `/usr/bin/passwd` through PAM on a pseudo-terminal in the C locale, answers
+     each of its prompts once, stops it at once when it asks again (a wrong current password, a new password PAM refuses) and
+     never tries again by itself, then re-keys the Vault's login keyring with gnome-keyring's `ChangeWithMasterPassword`; when the
+     Vault has a password of its own the page says "Your password was changed. The Vault has a password of its own and still
+     opens with it."; ADR-0077 section 1b), and Remove this account with Remove Account…
      (`RemoveAccountSheet`: "Remove the account “name”?", Keep the home folder (the default) or Erase the home folder, Remove
      Account drawn destructive, Cancel the default). The only administrator's check box is dimmed with "This is the only
      administrator account. Make another account an administrator first."; Remove Account… is dimmed for the account in use, a
@@ -203,8 +209,9 @@ groups other than the administrator right (user accounts are the Users pane sinc
      field is usable. Each action is one `account.*` op of the Backend (`accounts.h`), which checks the guards again on the state
      it reads right then, refuses a name the system's users or groups have, checks the password with libpwquality when installed
      (else at least 8 characters), hashes it (yescrypt) before `SetPassword`, and removes a new account again when its password
-     cannot be set; AccountsService asks polkit (ADR-0077 section 2: managing accounts and any password asks for an
-     administrator's password; one's own full name and picture ask for nothing, AccountsService's policy). The passwords live
+     cannot be set; AccountsService asks polkit (ADR-0077 section 2: managing accounts, the administrator right and another
+     account's password ask for an administrator's password; one's own full name and picture ask for nothing, as AccountsService
+     ships it and as the owner confirmed on 2026-12-13; one's own password goes through PAM, section 1b). The passwords live
      only in their fields and the one request (emptied when it goes, on Cancel, Esc, success and the window closing:
      `Main.qml` `endPrivateSheets`). A refusal keeps the sheet open with its reason; the pane's note says a failure of the
      account sheet's direct changes. The list follows AccountsService's `UserAdded`, `UserDeleted` and `Changed`

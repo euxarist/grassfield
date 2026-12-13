@@ -10,6 +10,11 @@ number after ADR-0076)
 **Security-sensitive (R12).** This ADR adds a way to create, remove and change accounts, passwords and the administrator right.
 It needs the dedicated security review before it ships.
 
+**Amended 2026-12-13 (owner decisions on the three points this ADR left open):** one's own password goes through PAM like
+passwd(1), with the current password and no administrator, and the Vault follows it (section 1b); one's own full name and
+picture need no password, as AccountsService ships it (section 2); the lock screen shows the AccountsService picture first, then
+`~/.face` (section 6).
+
 ## Context
 
 Until rc14 the settings spec kept « Users & Groups (no account editing in 1.0) » out of scope, and the account's own password
@@ -64,11 +69,48 @@ The calls, with what each needs (AccountsService 26.27.3's own documentation in 
 | Administrator | `User.SetAccountType(1 \| 0)` (adds to or removes from `wheel`) | `user-administration` |
 | Full name | `User.SetRealName(name)` | `change-own-user-data` (own account), else `user-administration` |
 | Picture | `User.SetIconFile(path of a private copy)` | `change-own-user-data` (own), else `user-administration` |
-| Password | `User.SetPassword(hash, "")` | `change-own-password` (own), else `user-administration` |
+| Password of another account | `User.SetPassword(hash, "")` | `user-administration` |
+| One's own password | none: passwd(1) through PAM (section 1b) | none: the current password |
 
 `SetPassword` takes the password **hashed**: Settings hashes it with `crypt(3)` from libxcrypt, yescrypt (`$y$`, as
 `login.defs` says), a new salt each time, and sends only the hash; the typed password never goes on the bus, is never logged and
 is dropped from the sheet's fields as soon as the request is built (as Disk Encryption's sheet does, ADR-0045 OC-8).
+
+### 1b. One's own password: passwd(1) through PAM, then the Vault
+
+Owner decision of 2026-12-13: the account in use changes its own password with its current password and no administrator, as
+passwd(1) does, and the Vault (gnome-keyring's login keyring) follows the new password. AccountsService cannot do this
+(`SetPassword` takes a hash and `change-own-password` is auth_admin), so Settings drives the system's own reviewed path:
+
+- **passwd(1) on a pseudo-terminal** (`apps/settings/src/ownpassword.h`). `/usr/bin/passwd` (shadow, setuid root, unchanged) runs
+  with **no argument** (it then changes the account of the process that runs it), on a new pty whose echo is off, with an
+  environment of `LC_ALL=C`, `LANG=C`, `PATH` and `TERM` only, every other descriptor closed. No password is ever in its
+  argument vector, its environment or a log: they go through the terminal only, each answer once. Its PAM service is
+  `/etc/pam.d/passwd`, which on Omarchy 4.6.0 is `include system-auth` for auth, account and password (read: pam_faillock,
+  pam_systemd_home, pam_unix `try_first_pass nullok shadow`). Settings writes no system file and runs nothing of its own as root.
+- **The exchange** (C locale; libpam's prompts read from `libpam.so.0`): "Current password:" gets the current password, "New
+  password:" and "Retype new password:" the new one. Success is passwd's "password updated successfully" with an exit status
+  of 0. Asked again for the current password, or again for a new one (PAM refused it: "You must choose a longer password.",
+  "Password has been already used."…), Settings stops passwd at once (SIGKILL, allowed: the real uid is the caller's) and says
+  so: **never a second try**. Any other prompt stops it too. Each step waits at most 15 s, the whole at most 90 s. The words
+  of passwd and PAM go behind Show Details with any password removed; the sheet says "the current password is not correct",
+  "the new password was not accepted", "it was changed too recently", "the password could not be changed". The buffers that
+  held a password or passwd's output are wiped (`explicit_bzero`) before they are freed. A wrong current password counts as one
+  failure for pam_faillock (`deny=10 unlock_time=120` in system-auth), as it does for passwd in a terminal.
+- **The Vault.** Omarchy's `/etc/pam.d/passwd` has **no `pam_gnome_keyring` line** (read on Omarchy 4.6.0), so PAM does not
+  re-key the login keyring; adding one would change `/etc`. Settings re-keys it itself, only once passwd said the password was
+  updated, through gnome-keyring's own D-Bus interface on the person's session bus: a "plain" Secret Service session
+  (`OpenSession`), then `org.gnome.keyring.InternalUnsupportedGuiltRiddenInterface.ChangeWithMasterPassword(
+  /org/freedesktop/secrets/collection/login, (session, "", current, "text/plain"), (session, "", new, "text/plain"))`, then
+  `Session.Close`. That method is what gnome-keyring 51.1 exports for this (verified in the installed daemon's strings and in
+  gnome-keyring's source, `daemon/dbus/gkd-secret-service.c`: it checks that both secrets come in a session of the caller and
+  that the original opens the collection). It is gnome-keyring's internal interface (its name says so), the one a password
+  change can use without a prompt; the supported alternative, `ChangeWithPrompt`, would make the person type both passwords
+  again in a keyring prompt. The plain session sends the two passwords on the session bus to gnome-keyring-daemon only (a
+  process of the same account; nothing else on that bus can read a method call addressed to another peer without being a
+  monitor of the same account). Without a login keyring or gnome-keyring, nothing is done ("none"); a keyring whose password
+  is not the old login password is left alone ("kept") and the page says the Vault still opens with its own password.
+- **Never through an administrator**: `account.setPassword` on the account in use is refused; it is for other accounts only.
 
 ### 2. Who may do what (AccountsService's polkit policy, unchanged)
 
@@ -82,12 +124,10 @@ From `org.freedesktop.accounts.policy` in 26.27.3:
 | `org.freedesktop.accounts.set-login-option` | auth_admin | auth_admin | auth_admin_keep (not used) |
 
 So: managing any account, the administrator right and another account's password ask for an administrator's password (a
-member of `wheel`), kept for a few minutes; changing one's **own password** asks for an administrator's password every time
-(a standard account cannot change its own password here without one); changing one's **own full name or picture asks for
-nothing**: AccountsService's policy allows it. That last point departs from the wording of Q-59 ("every change asks for the
-administrator's password"); Q-59 also says that AccountsService's own polkit actions apply, and we keep them as shipped rather
-than add a polkit rule of our own (a rule would be new R12 surface and would leave a standard account unable to change its
-own picture). **Open for the owner**: whether to ship a rule making `change-own-user-data` auth_self or auth_admin_keep.
+member of `wheel`), kept for a few minutes. One's **own full name and picture ask for nothing**, as AccountsService's policy
+ships it (`change-own-user-data`: yes); the owner confirmed it on 2026-12-13 and Q-59's line in the cahier says so. One's
+**own password** does not use AccountsService at all (`change-own-password` stays unused): it goes through PAM with the
+current password (section 1b). Grassfield ships no polkit rule.
 
 ### 3. Threat model and guards
 
@@ -133,8 +173,9 @@ again right before it acts and refuses (`accounts.cpp`, `removalProblem`, `demot
   true; "This cannot be undone."). AccountsService refuses to erase a home that is the root file system.
 - **Dev sessions** (ADR-0019) read the list (a canned one in the visual tests, `GRASSFIELD_ACCOUNTS_FIXTURE`) and change nothing:
   the Backend refuses every `account.*` action there, and the D-Bus guard lets only the reads of `isAccountsReadCall` through.
-- **The Vault.** The login keyring is unlocked with the login password (Omarchy's PAM stack). AccountsService changes the
-  password with `usermod`, not through PAM, so the Vault keeps the old one; the sheet for the account in use says so.
+- **The Vault.** The login keyring is unlocked with the login password (Omarchy's PAM stack). One's own password change
+  re-keys it (section 1b). Another account's password, set by an administrator through AccountsService (`usermod`), does not
+  reach that account's keyring: nobody can open it without its old password, which is the point of a keyring.
 
 ### 4. Changes made elsewhere
 
@@ -159,21 +200,29 @@ Grassfield file and nothing of ours depends on it afterwards. Settings links lib
 dependency of AccountsService and shadow) and loads libpwquality only when present.
 
 The lock and login screens do not use AccountsService: the lock reads the picture file directly and falls back to the initials,
-the login screen lists accounts with `getent`. Both keep working when AccountsService is absent or stopped. With the pane, the
-lock screen shows the new picture unless the account has its own `~/.face`, which the lock reads first (a known limit: the lock's
-order is R12 code of `shell/security`, unchanged here).
+the login screen lists accounts with `getent`. Both keep working when AccountsService is absent or stopped. Owner decision of
+2026-12-13: the lock shows the AccountsService picture first, then `~/.face`, then the initials (`shell/security/LockMachine.js`
+`avatarSource`, `Lock.qml`; docs/specs/security.md SEC5), so the picture this pane sets is the one the lock shows. Its safety is
+unchanged: the plain login name check, and each picture only as the PNG the shell's image-copy helper made from a regular file
+under its size limit. The login screen shows no picture at all (the initials, ADR-0071: it reads no file of an account before
+it is opened), so there is no order to keep consistent there.
 
 ## Consequences
 
 - One new dependency, no new root code, no polkit rule, no file written outside the person's own runtime folder.
-- Changing the account's own password now exists in Settings, with an administrator's password (AccountsService's policy).
+- Changing the account's own password now exists in Settings, through PAM with the current password, and the Vault follows it.
 - The settings spec drops its "no account editing in 1.0" exclusion; the cahier records Q-59.
 - Tests: `tests/unit/settings/tst_accounts.cpp` (a canned AccountsService: every guard, each polkit refusal, the picture's copy on
   real files, the hash), `tests/integration/settings_dbus.sh` section 16 (a fake AccountsService and logind on a private bus, the
   real D-Bus code), `tests/unit/tst_settingsusers.qml` (the pane and its sheets), `tests/visual/users-pane.sh` (nested captures
-  with a canned list).
+  with a canned list); `tests/unit/settings/tst_ownpassword.cpp` (the exchange against a scripted passwd and against fake passwd
+  programs on a real pseudo-terminal, never /usr/bin/passwd; the Vault against a canned session bus) and `settings_dbus.sh`
+  section 17 (the Vault re-keyed against a fake gnome-keyring on a private bus); `tests/security/tst_lockmachine.qml` (the
+  lock's picture order).
 - Not verified: the pane against a running accounts-daemon (it is not installed on the owner's machine, and the tests never touch
-  the real system bus); the sudoers rule for `wheel` (unreadable); the account sheet's file chooser through the portal.
+  the real system bus); the sudoers rule for `wheel` (unreadable); the account sheet's file chooser through the portal; one's
+  own password against the real passwd and PAM (never run against an account of the owner's machine) and the Vault against the
+  real gnome-keyring-daemon.
 
 ## Alternatives considered
 
@@ -183,4 +232,10 @@ order is R12 code of `shell/security`, unchanged here).
 - **libaccountsservice** (the C client library): a GLib main loop in the Settings process for what five D-Bus calls do;
   rejected.
 - **Writing the picture to `~/.face`** as well, so the lock shows it at once: writes into the account's home (another account's,
-  for an administrator) as the caller; rejected.
+  for an administrator) as the caller; rejected (the lock reads the AccountsService picture first instead).
+- **One's own password through AccountsService** (`SetPassword` with a hash): needs an administrator (`change-own-password` is
+  auth_admin) and leaves the Vault behind; replaced by section 1b.
+- **`pam_gnome_keyring` added to `/etc/pam.d/passwd`** (Arch's documented way for the keyring to follow passwd): a change to
+  `/etc` and to the PAM stack of every passwd run; not done. **A Grassfield PAM conversation** (libpam's `pam_chauthtok` in
+  Settings): pam_unix needs root to write `/etc/shadow` and would run `unix_chkpwd`/`unix_update` helpers itself; passwd is the
+  setuid program made for it.
