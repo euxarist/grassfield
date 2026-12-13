@@ -1,5 +1,6 @@
 #include "systembus.h"
 
+#include "accounts.h"
 #include "systemguard.h"
 
 #include <QByteArray>
@@ -529,6 +530,9 @@ void registerBusTypes()
 
 bool isReadOnlyCall(const QString &service, const QString &iface, const QString &member, const QVariantList &args)
 {
+    // Users (ADR-0077): AccountsService's accounts and their properties, logind's signed-in users. Every change is an action.
+    if (isAccountsReadCall(service, iface, member))
+        return true;
     // The General pane's services: their properties, the list of time zones and the user's unit files.
     if (service == kHostService || service == kTimeService || service == kSyncService || service == kLocaleService) {
         if (iface == kProps)
@@ -1342,7 +1346,7 @@ bool privilegedAction(const QVariantMap &op)
     return name.startsWith(QLatin1String("host.")) || name.startsWith(QLatin1String("time.")) || name == QLatin1String("wifi.forget")
         || name == QLatin1String("wifi.connectOpen") || name == QLatin1String("wifi.connectSecure") || name == QLatin1String("bt.pair")
         || name == QLatin1String("power.chargeLimit") || name.startsWith(QLatin1String("printer.")) || name == QLatin1String("ssh.enable")
-        || name == QLatin1String("disk.passphrase") || name.startsWith(QLatin1String("fprint."));
+        || name == QLatin1String("disk.passphrase") || name.startsWith(QLatin1String("fprint.")) || isAccountAction(op);
 }
 
 bool validAction(const QVariantMap &op)
@@ -1402,6 +1406,9 @@ bool validAction(const QVariantMap &op)
     if (name == QLatin1String("fprint.enroll") || name == QLatin1String("fprint.delete"))
         return op.value(QStringLiteral("finger")).metaType() == QMetaType::fromType<QString>() && isFingerName(op.value(QStringLiteral("finger")).toString())
             && op.size() == 2;
+    // Users (ADR-0077): accounts.h.
+    if (isAccountAction(op))
+        return validAccountAction(op);
     return false;
 }
 
@@ -1613,6 +1620,10 @@ QString runAction(BusCaller &bus, const QVariantMap &op, const QStringList &ownD
     if (!validAction(op))
         return QCoreApplication::translate("SystemBus", "invalid request");
     const QString name = op.value(QStringLiteral("op")).toString();
+
+    // Users (ADR-0077): AccountsService asks polkit itself for each change (accounts.h).
+    if (isAccountAction(op))
+        return runAccountAction(bus, op, systemAccountsHost());
 
     // General (ADR-0030): the service asks the polkit agent (interactive = true) and answers once the user did.
     if (name == QLatin1String("host.setName")) {

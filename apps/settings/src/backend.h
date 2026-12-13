@@ -134,8 +134,8 @@ public:
 
     // Instead of reading the system services every few seconds (the notes of the 2026 audit: wifi.state alone is a round trip
     // per access point and per saved profile, every 4 s), Settings follows their change signals on the system bus:
-    // NetworkManager's and UPower's PropertiesChanged, BlueZ's PropertiesChanged, InterfacesAdded and InterfacesRemoved. `what`
-    // is "nm", "bt" or "power"; the first call subscribes (the connection is made on a worker; the match rules are added from
+    // NetworkManager's and UPower's PropertiesChanged, BlueZ's PropertiesChanged, InterfacesAdded and InterfacesRemoved,
+    // AccountsService's UserAdded, UserDeleted and Changed (Users, ADR-0077). `what` is "nm", "bt", "power" or "accounts"; the first call subscribes (the connection is made on a worker; the match rules are added from
     // this thread, which waits for nothing). busChanged(what) follows a change: at once, then at most once per kBusChangeMs while
     // changes keep coming (an access point's strength changes at every scan). busSignals turns true once subscribed; until
     // then (no system bus, a test's backend) the pages keep their polls.
@@ -201,6 +201,9 @@ public:
     // The canned `power.state` answer busQuery gives in a dev session (GRASSFIELD_POWER_FIXTURE, "" otherwise): the visual tests
     // show Battery, or Energy, whatever battery the machine has (tests/visual/energy-pane.sh). Inert outside a dev session.
     static QString powerFixture();
+    // The canned `accounts.state` answer busQuery gives in a dev session (GRASSFIELD_ACCOUNTS_FIXTURE, "" otherwise): the visual
+    // tests show Users without AccountsService and never the owner's own accounts (tests/visual/users-pane.sh, ADR-0077).
+    static QString accountsFixture();
     // Wi-Fi and Bluetooth over D-Bus (systembus.h): NetworkManager and BlueZ on the system bus, on a worker thread each, the
     // answer as finished(tag, ok, json) (failed(tag, reason) first when it did not work). `what`: "wifi.state" or "bt.state"
     // (read-only, also in a dev session); for General "host.state", "time.state", "time.zones", "locale.state" (system bus) and
@@ -210,7 +213,8 @@ public:
     // suppressed(what), false returned); an op that is not well formed is refused (false).
     // ADR-0045 (OC-0.7) adds the read-only "sharing.state" (sshd.service), "disk.state" (UDisks2's LUKS device under the root
     // file system) and "fprint.state" (fprintd's reader and enrolled fingers), and the actions ssh.enable, disk.passphrase,
-    // fprint.delete and fprint.enroll. An enrolment sends each status fprintd gives as progress(tag, status) before its
+    // fprint.delete and fprint.enroll. ADR-0077 (Users) adds the read-only "accounts.state" (AccountsService's person accounts,
+    // logind's signed-in users) and the account.* actions (accounts.h), each of which AccountsService asks polkit for. An enrolment sends each status fprintd gives as progress(tag, status) before its
     // finished(tag, ...); stopEnroll() ends the one under way (the sheet closed), which then answers "enroll-stopped".
     Q_INVOKABLE void busQuery(const QString &what, const QString &tag);
     Q_INVOKABLE bool busAct(const QString &what, const QVariantMap &op, const QString &tag);
@@ -307,6 +311,8 @@ private Q_SLOTS:
     void nmSignal(const QDBusMessage &message);
     void bluezSignal(const QDBusMessage &message);
     void upowerSignal(const QDBusMessage &message);
+    // Users (ADR-0077): AccountsService's UserAdded, UserDeleted and each account's Changed.
+    void accountsSignal(const QDBusMessage &message);
 
 private:
     // Logs `detail` (when there is one) and emits failureDetail, then failed (see the signals).

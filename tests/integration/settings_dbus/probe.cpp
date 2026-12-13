@@ -2,13 +2,14 @@
 // integration test tests/integration/settings_dbus.sh. It talks to the bus named by DBUS_SYSTEM_BUS_ADDRESS, which the test
 // sets to a PRIVATE dbus-daemon with fake services, and REFUSES to run on anything else (exit 2), before it connects:
 //   probe [--dev] wifi-state | bt-state | net-state | power-state | host-state | time-state | time-zones | locale-state | units-state |
-//         privacy-state | act '<json of an action map>' | autostart-get <service>
+//         privacy-state | accounts-state | act '<json of an action map>' | autostart-get <service>
 // Prints the state JSON, or for an action "ok" / "failed: <reason>". Exit 0 ok, 1 failed, 2 refused to run. The user's own
 // services (units-state, user.* actions) and the portal permission store (privacy-state, privacy.* actions) are on the session
 // bus, as in the app (Backend: a second connection): the test points DBUS_SESSION_BUS_ADDRESS at the same private bus, and the
 // probe refuses any other session bus too. The user's services' own folder is GF_TEST_BUS_DIR/units. autostart-get asks <service>
 // on the session bus for the Background portal's version through the Backend's own caller and prints "ok" or the error's name:
 // the test looks at whether the bus started the service for it.
+#include "accounts.h"
 #include "busjobs.h"
 #include "qtbuscaller.h"
 
@@ -145,8 +146,11 @@ int main(int argc, char **argv)
         std::printf("%s\n", QJsonDocument(r.json).toJson(QJsonDocument::Compact).constData());
         return 0;
     }
-    if (verb == QLatin1String("wifi-state") || verb == QLatin1String("bt-state")) {
-        const StateResult r = verb == QLatin1String("wifi-state") ? wifiState(bus) : bluetoothState(bus);
+    if (verb == QLatin1String("wifi-state") || verb == QLatin1String("bt-state") || verb == QLatin1String("accounts-state")) {
+        // Users (ADR-0077): the account the probe runs as is the one in use, as in the app.
+        const StateResult r = verb == QLatin1String("wifi-state") ? wifiState(bus)
+            : verb == QLatin1String("bt-state")                    ? bluetoothState(bus)
+                                                                   : accountsState(bus, systemAccountsHost().selfUid, systemAccountsHost().pictureOk);
         if (!r.ok) {
             std::printf("failed: %s\n", qPrintable(r.error));
             return 1;

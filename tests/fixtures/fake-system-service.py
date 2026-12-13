@@ -2,7 +2,7 @@
 """A fake NetworkManager, BlueZ, the General pane's services or the portal permission store for the Settings D-Bus tests (tests/integration/settings_dbus.sh,
 GF-049, ADR-0030).
 
-    fake-system-service.py nm|bluez|general|upower|cupspk|permstore --log FILE --ready FILE [--fail 'Member=org.x.Error|message'] [--slow Member=SECONDS]
+    fake-system-service.py nm|bluez|general|upower|cupspk|permstore|accounts --log FILE --ready FILE [--fail 'Member=org.x.Error|message'] [--slow Member=SECONDS]
 
 It owns org.freedesktop.NetworkManager (or org.bluez; or hostname1, timedate1, timesync1, locale1 and a systemd user manager) on
 the bus named by DBUS_SYSTEM_BUS_ADDRESS, which the test sets to a
@@ -34,6 +34,12 @@ org.freedesktop.impl.portal.PermissionStore with Lookup, List, SetPermission and
 not (NONE) and a malformed application id; the camera: Meet allowed, Booth "ask"; no background entry; saved screen-sharing
 selections for Meet (a legacy UUID) and Studio (a current token, beginning with _); no remote desktop table. It also owns
 org.freedesktop.portal.Desktop, which exports Background (version 2) and not RemoteDesktop.
+The accounts world (Users, ADR-0077): org.freedesktop.Accounts as AccountsService answers the calls Settings makes
+(ListCachedUsers, FindUserByName, FindUserById, CreateUser, DeleteUser; on each account the properties, SetPassword,
+SetAccountType, SetRealName, SetIconFile), with UserAdded, UserDeleted and Changed, and org.freedesktop.login1's ListUsers. The
+accounts: the test's own uid as "gfself" (an administrator, logged in), "gfben" (60001, standard), "gfcal" (60002, standard,
+logged in) and a system account "gfsys" (60977). A PermissionDenied (polkit's refusal) is --fail on a member. SetIconFile reads the
+file it is given, as AccountsService copies it, and logs its size and first bytes; it never writes anywhere.
 """
 import argparse
 import json
@@ -148,7 +154,7 @@ class Service:
             self.props[(path, iface)][name] = value
             return True
 
-        self.conn.register_object(path, info, call, get, set_ if writable else None)
+        return self.conn.register_object(path, info, call, get, set_ if writable else None)
 
 
 def nm_world(svc):
@@ -523,9 +529,114 @@ def general_world(svc):
             "org.freedesktop.systemd1"]
 
 
+def accounts_world(svc):
+    acc = "/org/freedesktop/Accounts"
+    user_iface = "org.freedesktop.Accounts.User"
+    me = os.getuid()
+    users = {}  # uid -> object path
+    next_uid = [60010]
+
+    def user_xml():
+        return ('<interface name="%s">'
+                '<method name="SetPassword"><arg direction="in" type="s"/><arg direction="in" type="s"/></method>'
+                '<method name="SetAccountType"><arg direction="in" type="i"/></method>'
+                '<method name="SetRealName"><arg direction="in" type="s"/></method>'
+                '<method name="SetIconFile"><arg direction="in" type="s"/></method>'
+                '<property name="Uid" type="t" access="read"/><property name="UserName" type="s" access="read"/>'
+                '<property name="RealName" type="s" access="read"/><property name="AccountType" type="i" access="read"/>'
+                '<property name="IconFile" type="s" access="read"/><property name="SystemAccount" type="b" access="read"/>'
+                '<property name="Locked" type="b" access="read"/><property name="UsesHomed" type="b" access="read"/>'
+                '<signal name="Changed"/></interface>' % user_iface)
+
+    def changed(path):
+        svc.conn.emit_signal(None, path, user_iface, "Changed", None)
+
+    def add_user(uid, name, real, kind, system=False):
+        path = "%s/User%d" % (acc, uid)
+
+        def prop(key, value):
+            svc.props[(path, user_iface)][key] = value
+            changed(path)
+
+        def set_password(p):
+            prop("Locked", V("b", False))
+            return None
+
+        def set_icon(p):
+            # AccountsService copies the file itself (reading it as the caller): read it here, never written anywhere.
+            with open(p[0], "rb") as f:
+                data = f.read()
+            svc.log(path=path, iface=user_iface, member="IconFileRead", args="%d %s" % (len(data), data[:8].hex()))
+            prop("IconFile", V("s", "/var/lib/AccountsService/icons/" + name))
+            return None
+
+        svc.register(path, user_xml(),
+                     methods={"SetPassword": set_password,
+                              "SetAccountType": lambda p: prop("AccountType", V("i", p[0])),
+                              "SetRealName": lambda p: prop("RealName", V("s", p[0])),
+                              "SetIconFile": set_icon},
+                     props={"Uid": V("t", uid), "UserName": V("s", name), "RealName": V("s", real), "AccountType": V("i", kind),
+                            "IconFile": V("s", "/home/%s/.face" % name), "SystemAccount": V("b", system),
+                            "Locked": V("b", False), "UsesHomed": V("b", False)})
+        users[uid] = path
+        return path
+
+    add_user(me, "gfself", "Self Person", 1)
+    add_user(60001, "gfben", "Ben Heath", 0)
+    add_user(60002, "gfcal", "", 0)
+    add_user(60977, "gfsys", "", 0, system=True)
+
+    def name_of(uid):
+        return svc.props[(users[uid], user_iface)]["UserName"].unpack()
+
+    def find_by_name(p):
+        for uid in users:
+            if name_of(uid) == p[0]:
+                return V("(o)", (users[uid],))
+        raise DBusError("org.freedesktop.Accounts.Error.Failed", "Failed to look up user with name %s." % p[0])
+
+    def find_by_id(p):
+        if p[0] in users:
+            return V("(o)", (users[p[0]],))
+        raise DBusError("org.freedesktop.Accounts.Error.Failed", "Failed to look up user with uid %d." % p[0])
+
+    def create(p):
+        if any(name_of(u) == p[0] for u in users):
+            raise DBusError("org.freedesktop.Accounts.Error.UserExists", "A user with name '%s' already exists" % p[0])
+        uid = next_uid[0]
+        next_uid[0] += 1
+        path = add_user(uid, p[0], p[1], p[2])
+        svc.props[(path, user_iface)]["Locked"] = V("b", True)
+        svc.conn.emit_signal(None, acc, "org.freedesktop.Accounts", "UserAdded", V("(o)", (path,)))
+        return V("(o)", (path,))
+
+    def delete(p):
+        if p[0] not in users:
+            raise DBusError("org.freedesktop.Accounts.Error.UserDoesNotExist", "No user with uid %d found" % p[0])
+        path = users.pop(p[0])
+        svc.conn.emit_signal(None, acc, "org.freedesktop.Accounts", "UserDeleted", V("(o)", (path,)))
+        return None
+
+    svc.register(acc, '<interface name="org.freedesktop.Accounts">'
+                      '<method name="ListCachedUsers"><arg direction="out" type="ao"/></method>'
+                      '<method name="FindUserByName"><arg direction="in" type="s"/><arg direction="out" type="o"/></method>'
+                      '<method name="FindUserById"><arg direction="in" type="x"/><arg direction="out" type="o"/></method>'
+                      '<method name="CreateUser"><arg direction="in" type="s"/><arg direction="in" type="s"/><arg direction="in" type="i"/>'
+                      '<arg direction="out" type="o"/></method>'
+                      '<method name="DeleteUser"><arg direction="in" type="x"/><arg direction="in" type="b"/></method>'
+                      '<signal name="UserAdded"><arg type="o"/></signal><signal name="UserDeleted"><arg type="o"/></signal></interface>',
+                 methods={"ListCachedUsers": lambda p: V("(ao)", (sorted(users.values()),)), "FindUserByName": find_by_name,
+                          "FindUserById": find_by_id, "CreateUser": create, "DeleteUser": delete})
+    svc.register("/org/freedesktop/login1", '<interface name="org.freedesktop.login1.Manager">'
+                 '<method name="ListUsers"><arg direction="out" type="a(uso)"/></method></interface>',
+                 methods={"ListUsers": lambda p: V("(a(uso))", ([(me, "gfself", "/org/freedesktop/login1/user/_%d" % me),
+                                                                 (60002, "gfcal", "/org/freedesktop/login1/user/_60002")],))})
+    return ["org.freedesktop.Accounts", "org.freedesktop.login1"]
+
+
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("service", choices=["nm", "bluez", "general", "upower", "cupspk", "permstore"])
+    ap.add_argument("service", choices=["nm", "bluez", "general", "upower", "cupspk", "permstore", "accounts"])
     ap.add_argument("--log", required=True)
     ap.add_argument("--ready", required=True)
     ap.add_argument("--fail", action="append", default=[])
@@ -542,7 +653,7 @@ def main():
     slow = {spec.partition("=")[0]: float(spec.partition("=")[2]) for spec in args.slow}
     svc = Service(conn, args.log, fail, slow)
     worlds = {"nm": nm_world, "bluez": bluez_world, "general": general_world, "upower": upower_world, "cupspk": cupspk_world,
-              "permstore": permstore_world}
+              "permstore": permstore_world, "accounts": accounts_world}
     names = worlds[args.service](svc)
     names = names if isinstance(names, list) else [names]
     owned = set()
