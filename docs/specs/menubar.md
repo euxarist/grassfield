@@ -92,7 +92,7 @@ Per-screen top bar with the system menu, the application menus (T0: app, File, W
      it, an item grows into its In Progress capsule (below, ADR-0074). Model: `shell/platform/Ongoing.js`
      (`tests/unit/tst_ongoing.qml`). Rendering is NOT VERIFIED in the container that built it (no Quickshell runtime).
    - Crowding (macOS: status items that would collide with the menus are hidden): the status area gets the width between the application menus and the right inset; third-party items, Now Playing and Search (the optional ones) are hidden leftmost first until the rest fits; the system items, Quick Settings and the clock stay, and an application name too long for the room they leave is elided, so nothing overlaps the menus. Pure decision `StatusLogic.hiddenItems` (`tst_statuslogic.qml`); test hook `menubar statusState`.
-7. Keyboard in menus: Up/Down/Home/End, Return/Space activate, Right opens a submenu, Left closes it, Esc closes. Disabled rows are skipped.
+7. Keyboard in menus: Up/Down/Home/End, Return/Space activate, Right opens a submenu, Left closes it, Esc closes. Disabled rows are skipped. A disabled row never takes the highlight from the pointer either: the pointer moving onto one takes it off the row it came from (a submenu row keeps it while its submenu is open), and a pointer resting on one while the rows redraw leaves the keys' highlight alone (`tests/unit/tst_popupmenu.qml`).
 8. Every string uses `qsTr()`; every control has `Accessible.name`/role and a visible focus ring.
 
 ### The In Progress capsule (ADR-0074; owner decision Q-51, answered 1a to 5a on 2026-12-12)

@@ -409,6 +409,21 @@ TestCase {
         return row.mapToItem(null, row.width / 2, row.height / 2);
     }
 
+    // A disabled row takes no highlight, and the pointer on it leaves the row it came from unhighlighted too.
+    function test_hoveringADisabledRowClearsTheHighlight() {
+        const m = makeMenu();
+        wait(50);
+        const alpha = m.mapFromItem(null, centreOf(m, "Alpha").x, centreOf(m, "Alpha").y);
+        mouseMove(m, alpha.x - 1, alpha.y);
+        mouseMove(m, alpha.x, alpha.y);
+        compare(m.currentIndex, 0);
+        const beta = m.mapFromItem(null, centreOf(m, "Beta").x, centreOf(m, "Beta").y);
+        mouseMove(m, beta.x, beta.y);
+        compare(m.currentIndex, -1);
+        mouseClick(m, beta.x, beta.y);
+        compare(activatedSpy.count, 0);
+    }
+
     function test_relayRowAt() {
         const m = makeMenu();
         wait(50);
