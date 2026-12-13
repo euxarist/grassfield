@@ -11,7 +11,7 @@ Format: one section per version, newest first.
   password, and give or remove the administrator right. Each change asks for an administrator's password; the only
   administrator always keeps the right, and the account you are using or one that is logged in is never removed. A picture
   is copied as a new, small PNG, without its location or camera details. Your own name and picture change without a password;
-  changing your own password asks for an administrator's, and the Vault keeps your old password until you change it there.
+  changing your own password asks for an administrator's, and the Vault still opens with your old one.
   Grassfield now depends on AccountsService, installed with this update.
 
 ## 1.0.0-rc14 (release candidate, 2026-12-13)
