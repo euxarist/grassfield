@@ -138,4 +138,7 @@ check "F1+M1 the field ignores busy and the model ignores canSubmit" \
             return;" "        if (!root.enabled)
             return;" \
   shell/security/polkit/AuthDialogModel.qml "if (!active || !canSubmit || password.length === 0) {" "if (!active || password.length === 0) {"
+# R12 review (LOW 1): the caller's message shows no tooltip over the sheet.
+check "T1 the caller's message shows a window-level tooltip" shell/security/polkit/AuthDialog.qml \
+  "                    tipEnabled: false" "                    tipEnabled: true"
 exit $status

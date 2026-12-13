@@ -379,10 +379,10 @@ and IQ-B3 here changes the palette only, not which controls read it.
   (`LockMachine.js`): a PAM success (`success` while authenticating, `fingerprint` while locked or authenticating) enters
   it, `released` leaves it for `unlocked` and is the only way there; `request`, `error`, `timeout`, `abort` bring it back
   to `locked`, `lost` to `locking`; it counts as holding. `LockController` arms a Timer of `releaseMs`
-  (`Appearance.duration(lock.fadeOutMs)`, 200) at the PAM success and emits `unlockRequested` only when it ends;
+  (`Appearance.duration(lock.fadeOutMs)`, 200; 220 since the amendment 2026-12-12) at the PAM success and emits `unlockRequested` only when it ends;
   `interruptRelease()` (called first by every `Lock.lock`, so an idle, sleep, lid or IPC request during the fade keeps the
   lock) stops it and the success is spent. `LockView` fades the scrim, the date and clock and the account column in over
-  `lock.fadeInMs` (200) once the surface shows and out while releasing; the wallpaper does not fade; the field takes input
+  `lock.fadeInMs` (200; 220 since the amendment 2026-12-12) once the surface shows and out while releasing; the wallpaper does not fade; the field takes input
   from the first frame and none while releasing. Tests: `tst_lockmachine.qml` (+1, the exhaustive check now covers
   `releasing` and every two-event path), `tst_lockcontroller.qml` (+4: the release after the fade, a lock request during
   it, a lost lock during it, the fingerprint), `tst_lockbackdrop.qml` (+1: the wiring); planted mutants (success straight
@@ -516,7 +516,7 @@ and IQ-B3 here changes the palette only, not which controls read it.
   not when the session locks; the avatar picture and the full name are resolved at shell start and on account change;
   the lock surface's colour is the ground under the scrim, not black; the clock is refreshed on resume, before the first
   frame after a wake (T-14). Once the lock shows, nothing on it changes but its own fade (L-3, L-4).
-- **Motion (IQ-T2, owner: A, 200 ms fades).** Lock: engaged at once; inside the surface, scrim and text fade in over
+- **Motion (IQ-T2, owner: A, 200 ms fades; 220 ms since the amendment 2026-12-12).** Lock: engaged at once; inside the surface, scrim and text fade in over
   `lock.fadeInMs` 200 (from the idle dim's level when the lock follows it, ID-8). Unlock: after PAM success a new
   machine state `releasing` fades text and scrim out over `lock.fadeOutMs` 200 and only then sets `locked = false`.
   Reduce Motion: cuts. The fades take ADR-0039's `motion.*` role where one fits (its Q6), else these tokens.
@@ -612,7 +612,7 @@ Legal (ID-17): E2 of `docs/legal/visual-review.md` adds the countdown, its macOS
 | `session.exitCoverHoldMs` | 20000 | ID-10, P-6: a cover nobody lifted lifts itself (step 7) |
 | `session.ground` | `#2F6D5F` since step 3 (the default artwork's ground; `#1E1C18` in step 7), the session's static Hyprland background colour | ID-2: the shown wallpaper's ground replaces it at run time (step 3) |
 | `wallpaper.firstShowTimeoutMs` | 1500 | ID-3 |
-| `lock.fadeInMs`, `lock.fadeOutMs` | 200, 200 | IQ-T2 A |
+| `lock.fadeInMs`, `lock.fadeOutMs` | 200, 200 (220, 220 since the amendment 2026-12-12: `motion.normal`) | IQ-T2 A |
 | `lock.scrimClearOpacity`, `lock.scrimFeather` | 0.25, 48 | IQ-W4 A; A2 per band |
 | `wallpaper.artwork` | `grassfield` \| `meadow` \| `rows` \| `ridgeline` | additive key, default `grassfield` |
 | `wallpaper.artworkVariant` | `timeOfDay` \| `automatic` \| `light` \| `dark` | additive, default `timeOfDay` (IQ-W1 C; the Grassfield artwork only) |
@@ -1186,6 +1186,7 @@ the Mist panel class named by the reopening is not applied to an app window, and
 it. Spec: `docs/specs/settings.md` (`--about`).
 
 ## Amendment 2026-12-12 the lock's fades on the motion scale
+Decided 2026-12-12 in PR #90 (the owner's finish campaign; delegated, within the cahier's rule "one scale: a fade is 220").
 UI audit of 2026-12-12, M11, settled in the R12 security review of the finish campaign: `lock.fadeInMs` and
 `lock.fadeOutMs` (section 6, 200 and 200) refer to `motion.normal`, 220 (`docs/design-system.md` section 8, One scale: a
 fade is 220), on the standard curve since #74. What changes: the content's fade in lasts 220 ms instead of 200, and the

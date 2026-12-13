@@ -215,6 +215,9 @@ FocusScope {
         // The title: who asks (the bridge's requester, in Grassfield's words) and for what. Never the caller's text.
         ElidedText {
             objectName: "secretTitle"
+            // It quotes an outside name (the app's chosen name, a device's or a server's): no window-level tooltip that could
+            // draw it outside the sheet's frame, over the field (R12 review of rc14).
+            tipEnabled: false
             width: parent.width
             textFormat: Text.PlainText
             text: root.model.title
@@ -252,6 +255,8 @@ FocusScope {
         // An unidentified program's executable, as the bridge read it from the caller's pidfd.
         ElidedText {
             objectName: "secretPath"
+            // The caller's own choice: no window-level tooltip that could draw it over the field (R12 review of rc14).
+            tipEnabled: false
             width: parent.width
             textFormat: Text.PlainText
             text: root.model.requesterPath
@@ -375,6 +380,8 @@ FocusScope {
                     ElidedText {
                         required property var modelData
                         objectName: "secretCaller_" + modelData.key
+                        // The caller's text stays inside its frame (ADR-0035): no tooltip, which would draw it above the sheet, outside the frame.
+                        tipEnabled: false
                         width: callerColumn.width
                         visible: text !== ""
                         textFormat: Text.PlainText
@@ -395,6 +402,7 @@ FocusScope {
 
                 ElidedText {
                     objectName: "secretCaller_warning"
+                    tipEnabled: false
                     width: parent.width
                     visible: text !== ""
                     textFormat: Text.PlainText
@@ -434,6 +442,9 @@ FocusScope {
         // secrets from an agent's reply (opus review of step 9c, MAJOR).
         ElidedText {
             objectName: "secretIdentity"
+            // Any program of the session can add a connection with its own username: no window-level tooltip that could
+            // draw it over the field (R12 review of rc14).
+            tipEnabled: false
             width: parent.width
             textFormat: Text.PlainText
             text: root.model.showsIdentity ? qsTr("Username: %1").arg(root.model.identity) : ""
@@ -576,6 +587,8 @@ FocusScope {
         CheckBox {
             id: choiceBox
             objectName: "secretChoice"
+            // Its label is the caller's text: no window-level tooltip (R12 review of rc14).
+            tipEnabled: false
             visible: root.model.hasChoice
             enabled: root.inputEnabled && root.model.canSubmit
             width: parent.width

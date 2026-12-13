@@ -87,9 +87,11 @@ PopupWindow {
 
     // ---- geometry (ADR-0074 P4), on the device grid (ADR-0073) ----
 
-    // The item's place in the bar, taken when the capsule comes (the bar's items do not move under it).
+    // The item's place in the bar, taken when the capsule comes and again whenever the item moves or is rebuilt (its word
+    // changes as the activity ends, and the items to its right come and go): the capsule hangs from the item and follows it.
     property real anchorX: 0
     property real anchorWidth: 0
+    property Item anchorItem: null
     readonly property real ratio: body.pixelRatio
     readonly property real pad: Tokens.spacingMd
     readonly property real gap: Tokens.spacingSm
@@ -170,15 +172,17 @@ PopupWindow {
             root.noPlace(w.id);
             return;
         }
-        root.anchorX = button.mapToItem(null, 0, 0).x;
-        root.anchorWidth = button.width;
+        root.anchorItem = button;
         let item = null;
         for (const it of root.bar.ongoingItems) {
             if (it.id === w.id)
                 item = it;
         }
         root.drawn = {id: w.id, outcome: w.outcome, item: item};
+        // drawnId first: reanchor() reads nothing while it is empty, and the capsule must take this item's place as it
+        // appears, not the previous capsule's (or 0 for the session's first).
         root.drawnId = w.id;
+        root.reanchor();
         foldAnimation.stop();
         root.grow = Appearance.reduceMotion ? 1 : Tokens.motionSproutFrom;
         root.fade = 0;
@@ -188,6 +192,48 @@ PopupWindow {
         // takes no focus.
         if (w.outcome)
             button.Accessible.announce(root.spoken);
+    }
+
+    // Reads the item's place again: its delegate may have been rebuilt, so it is looked up by the activity's id.
+    function reanchor(): void {
+        if (root.drawnId === "")
+            return;
+        const button = root.bar.ongoingButton(root.drawnId);
+        if (!button)
+            return; // the item has gone: the capsule keeps its last place while it folds
+        if (button !== root.anchorItem)
+            root.anchorItem = button;
+        const x = button.mapToItem(null, 0, 0).x;
+        if (x !== root.anchorX)
+            root.anchorX = x;
+        if (button.width !== root.anchorWidth)
+            root.anchorWidth = button.width;
+    }
+
+    // The item moves (its own place, or its row's) or its delegate is rebuilt with the bar's list of items.
+    Connections {
+        target: root.anchorItem
+        function onXChanged(): void {
+            root.reanchor();
+        }
+        function onWidthChanged(): void {
+            root.reanchor();
+        }
+    }
+    Connections {
+        target: root.anchorItem ? root.anchorItem.parent : null
+        function onXChanged(): void {
+            root.reanchor();
+        }
+        function onWidthChanged(): void {
+            root.reanchor();
+        }
+    }
+    Connections {
+        target: root.visible ? root.bar : null
+        function onOngoingItemsChanged(): void {
+            Qt.callLater(root.reanchor);
+        }
     }
 
     function foldBack(): void {
@@ -204,6 +250,7 @@ PopupWindow {
         root.drawn = null;
         root.drawnId = "";
         root.fade = 0;
+        root.anchorItem = null;
     }
 
     // The last state of a live activity, kept for its fold when it goes.
@@ -258,6 +305,7 @@ PopupWindow {
             root.folding = false;
             root.drawn = null;
             root.drawnId = "";
+            root.anchorItem = null;
             Qt.callLater(root.sync);
         }
     }

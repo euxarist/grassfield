@@ -7,6 +7,7 @@
 
 #include <gtest/gtest.h>
 
+#include <array>
 #include <vector>
 
 using namespace gf::sprout;
@@ -16,7 +17,8 @@ namespace {
     constexpr Box MONITOR{1440, 0, 1920, 1080};
     constexpr Box TILE{2300, 1010, 52, 52};
     constexpr Box WINDOW{2050, 236, 702, 530};
-    const std::vector<Box> MONITORS{MONITOR};
+    // A constant array, not a std::vector: a namespace-scope vector allocates (and could throw) before main.
+    constexpr std::array<Box, 1> MONITORS{MONITOR};
 } // namespace
 
 TEST(Sprout, AnnouncedLaunchIsTakenByTheAppsFirstWindow) {
@@ -25,7 +27,7 @@ TEST(Sprout, AnnouncedLaunchIsTakenByTheAppsFirstWindow) {
     EXPECT_FALSE(take(pending, "firefox", 1200).has_value()) << "another app's window does not sprout from this tile";
     const auto l = take(pending, "org.grassfield.Files", 1500);
     ASSERT_TRUE(l.has_value());
-    EXPECT_EQ(l->tile, TILE);
+    EXPECT_EQ(l.value_or(Launch{}).tile, TILE);
     EXPECT_FALSE(take(pending, "org.grassfield.Files", 1600).has_value()) << "only its first window";
 }
 

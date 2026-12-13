@@ -1,5 +1,6 @@
 import QtQuick
 import QtTest
+import Grassfield.Ui
 import qs.security
 
 // The secret sheets and the one queue (tests/security/secret_sheets.sh runs this as tst_sheets.qml beside the generated
@@ -896,6 +897,82 @@ Item {
             compare(named("secretCaller_message").textFormat, Text.PlainText);
             compare(named("secretCaller_warning").text, "Wrong!");
             compare(named("secretTitle").text, "Vault asks for a password");
+        }
+
+        // R12 review (LOW 1): the caller's texts never show a tooltip, which would be drawn at the window's highest z, above the
+        // sheet and outside the caller's frame (ADR-0035).
+        function test_15b_callerTextsShowNoWindowTooltip() {
+            const long = "z".repeat(120);
+            client.prompt("p1", {texts: {title: long, message: long, description: long, warning: long, "continue": "", cancel: ""}});
+            shown("p1");
+            for (const key of ["title", "message", "description", "warning"]) {
+                const item = named("secretCaller_" + key);
+                verify(item !== null, key);
+                compare(item.tipEnabled, false, key + ": no tooltip on the caller's text");
+                mouseMove(item, item.width / 2, item.height / 2);
+                wait(Tokens.controlTooltipDelay + 150);
+                verify(!item.tipWanted, key + ": the tooltip is not wanted");
+                verify(!item.tipShown, key + ": no tooltip over the sheet");
+            }
+        }
+
+        // R12 review of rc14: the title quotes an outside name (here a server's) and an unidentified caller's executable path is its
+        // own choice: both cut, neither shows a window-level tooltip over the sheet.
+        function test_15c_outsideNamesShowNoWindowTooltip() {
+            client.promptServer("p1", {}, {role: "unidentified", path: "/home/u/" + "x".repeat(400) + "/evil", identified: false, onBehalf: false}, Array(4).fill("s".repeat(60)).join(".") + ".org");
+            shown("p1");
+            for (const key of ["secretTitle", "secretPath"]) {
+                const item = named(key);
+                verify(item !== null, key);
+                verify(item.truncated, key + ": cut, so a tooltip would carry the whole text");
+                compare(item.tipEnabled, false, key + ": no tooltip on an outside text");
+                mouseMove(item, item.width / 2, item.height / 2);
+                wait(Tokens.controlTooltipDelay + 150);
+                verify(!item.tipWanted, key + ": the tooltip is not wanted");
+                verify(!item.tipShown, key + ": no tooltip over the sheet");
+            }
+        }
+
+        // R12 reviews of rc14: no text that comes from outside the sheet shows a window-level tooltip, wherever it is drawn
+        // (a caller's text and app name, the choice's label, a network's name and username, a server's name, realm and login
+        // name, an unidentified caller's path, a device's name). Every
+        // outside text below carries a marker; the whole sheet is walked; each kind must be found, so the walk is never empty.
+        function outsideItems(marker) {
+            const out = [];
+            const walk = item => {
+                if (!item)
+                    return;
+                if (item.visible && typeof item.tipEnabled === "boolean" && typeof item.text === "string" && item.text.indexOf(marker) >= 0)
+                    out.push(item);
+                for (let i = 0; i < item.children.length; i++)
+                    walk(item.children[i]);
+                if (item.contentItem && item.contentItem.parent !== item)
+                    walk(item.contentItem);
+            };
+            walk(sheet());
+            return out;
+        }
+        function test_15d_noOutsideTextShowsAWindowTooltip() {
+            const m = "zzoutside";
+            const cases = [
+                {make: () => client.prompt("p7", {kind: "confirm", requester: {role: "app", name: m + " app", desktopId: "", icon: "", path: "/usr/bin/" + m, identified: true, onBehalf: false}, choice: {label: m + " " + "c".repeat(110), chosen: false},
+                        texts: {title: m + " title", message: m + " message", description: m + " description", warning: m + " warning", "continue": "", cancel: ""}}),
+                    id: "p7", least: 5, what: "the caller's texts and the choice"},
+                {make: () => client.promptNetwork("p8", {ssid: m + " net", security: "enterprise", identity: m + "x".repeat(200)}), id: "p8", least: 1, what: "the username"},
+                {make: () => client.promptServer("p9", {realm: m + " realm", name: m + "user", nameMode: "fixed"}, {role: "unidentified", path: "/home/u/" + m + "/evil", identified: false, onBehalf: false}, m + ".example.org"),
+                    id: "p9", least: 2, what: "the server's name and the path"},
+                {make: () => client.promptPairing("p6", {}, {name: m + " keyboard"}), id: "p6", least: 1, what: "the device's name"}
+            ];
+            for (const c of cases) {
+                c.make();
+                shown(c.id);
+                const items = outsideItems(m);
+                verify(items.length >= c.least, c.what + ": found " + items.length);
+                for (const it of items)
+                    verify(!it.tipEnabled, c.what + ": no tooltip on \"" + it.text.slice(0, 40) + "\" (" + it.objectName + ")");
+                client.withdraw(c.id);
+                tryVerify(() => !rig.secret.model.active, 3000, c.what + ": withdrawn");
+            }
         }
 
         // Step 10 (decision 10-7): a pairing confirmation is held; no key answers it, OK focused or not; after a click past

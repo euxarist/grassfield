@@ -679,7 +679,12 @@ shell no longer relies on that alone:
   sink; blurred like the sheet), only while the sink lingers (not over a held request's sheet). The sheet's blur region follows
   the sheet's entrance scale and is asked for from half its entrance fade (owner decision Q-47; UI audit of 2026-12-12, C3,
   O6), as every Mist surface that fades; the polkit and the secret sheets alike. Cut texts in the sheets and the notices are
-  `ElidedText` (the whole text in a tooltip, R-8.5; T11); the lock's message stays a plain `Text` cut with an ellipsis, its whole
+  `ElidedText` (the whole text in a tooltip, R-8.5; T11), except the texts that come from outside the sheet, which show
+  no tooltip: the caller's texts and the label of its check box, the polkit message, the secret sheet's title (it quotes an
+  app's, a device's or a server's name), a network's username and an unidentified caller's executable path
+  (the secret sheet's are checked by `tests/security/secret_sheets.d/sheets.qml` test_15d, which marks every outside
+  field of each kind and walks the whole sheet; the polkit message by `tst_authdialog`), because the tooltip is drawn above the sheet, outside the caller's frame
+  and over the field (R12 reviews of rc14); the lock's message stays a plain `Text` cut with an ellipsis, its whole
   text its accessible name (the lock draws the dark palette only and `ElidedText`'s tooltip follows the user's appearance,
   `tests/security/lock_palette.py`); their titles are at the title weight (T5). The window's `visible`
   and `takesKeys` read the base state only (`requestOpen`, `locked`, the hold, `sinkingKeys`), and `arrive` starts the
@@ -1937,7 +1942,10 @@ Display only: nothing below can lock, unlock, delay engaging the lock or keep it
 - **Taken once.** A lock surface (`LockView`) adopts its output's backdrop when it is created, or when it is first decided
   (a hotplugged output, a wallpaper that changed just before the lock), at most `wallpaper.firstShowTimeoutMs` later, then
   the artwork; until then the surface's own colour shows: the output's ground (`Ground.of`, ID-2, ID-15), under the scrim
-  and the text, which are there at once. Its `Image` asks for the url `LockStill` decoded, with the same options, so the
+  and the text, which are there at once. Before the surface knows its screen that colour is the ground the compositor was last
+  given (`Lock.groundOf("")`: `session.ground` without display data), never black (R12 review of the finish campaign, J6: one
+  ground from boot to desktop); `takeGround()` then takes it once and ends that binding. `Lock.groundOf()` reads no display data: it gives the same
+  ground for every output (`session.ground`, else `Tokens.sessionGround`), so a per-output ground is not shown before the artwork. Its `Image` asks for the url `LockStill` decoded, with the same options, so the
   pixmap cache gives it already decoded. The account's full name and picture are taken at creation too: the picture only
   when `Lock.qml`'s `avatarPreload` (the shell's PNG copy of at most 256 x 256, same options) has decoded it, else the
   initials. Once the lock shows nothing on it changes but the clock, which `SleepInhibitor.afterResume` refreshes

@@ -8,6 +8,9 @@ T.CheckBox {
     id: root
 
     property string accessibleName: ""
+    // The label's tooltip when it is cut (R-8.5). Off where the label is another program's text (the secret sheet's choice,
+    // R12 review of rc14): the tooltip is drawn above the window, outside the caller's frame.
+    property bool tipEnabled: true
     // Checked: the accent only while the window looks key, inside an app window (Appearance.accentShown, UI audit 2026-11-05 U17).
     readonly property bool keyLook: Appearance.accentShown(root.Window.window, root.Window.active)
     // Not key, a checked box keeps its plain look and its mark takes the text colour.
@@ -85,6 +88,7 @@ T.CheckBox {
     }
 
     contentItem: ElidedText {
+        tipEnabled: root.tipEnabled
         textFormat: Text.PlainText
         verticalAlignment: Text.AlignVCenter
         text: root.text

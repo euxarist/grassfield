@@ -185,6 +185,8 @@ FocusScope {
                 ElidedText {
                     id: message
                     objectName: "polkitMessage"
+                    // The caller's text stays inside its frame (ADR-0035): no tooltip, which would draw it above the sheet, outside the frame.
+                    tipEnabled: false
                     width: messageView.width
                     textFormat: Text.PlainText
                     text: root.model.message !== "" ? root.model.message : qsTr("An application wants to make changes.")

@@ -125,8 +125,14 @@ TestCase {
         tc.forceActiveFocus(); // the window may give the field the first focus
         tryVerify(() => !search.expanded, 1000, "collapsed without the focus or text");
         // The shared search field (SearchField, UI audit of 2026-12-12, K5): its background is the toolbar group's capsule.
-        compare(search.background.fillOpacity, Tokens.toolbarCapsuleFillOpacity, "collapsed: a button of the toolbar");
+        compare(tc.untyped(search.background).fillOpacity, Tokens.toolbarCapsuleFillOpacity, "collapsed: a button of the toolbar");
         tryCompare(search, "width", Tokens.toolbarGroupButtonWidth, 1000, "closed: a single-button group");
+    }
+
+    // The item as an untyped object: FieldFrame, RimmedCapsule and the sheet's leaving image are not types a test can name (the
+    // template types `background` as an Item), so their own properties are read through this.
+    function untyped(item: var): var {
+        return item;
     }
 
     function test_theSearchOpensRingsAndClears() {
@@ -135,8 +141,8 @@ TestCase {
         verify(!ring.visible);
         search.focusField();
         tryVerify(() => search.expanded);
-        compare(search.background.fillOpacity, Tokens.toolbarCapsuleFillOpacity, "open: still the lifted toolbar capsule");
-        verify(!search.background.field, "no flat field in a toolbar");
+        compare(tc.untyped(search.background).fillOpacity, Tokens.toolbarCapsuleFillOpacity, "open: still the lifted toolbar capsule");
+        verify(!tc.untyped(search.background).field, "no flat field in a toolbar");
         verify(ring.visible, "the ring outside the field while it has the focus");
         const clear = find(search, it => it.objectName === "clearButton");
         verify(clear !== null);

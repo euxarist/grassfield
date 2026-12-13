@@ -270,6 +270,12 @@ TestCase {
         tryVerify(() => !m.grainHeld, 3000);
     }
 
+    // The item as an untyped object: FieldFrame, RimmedCapsule and the sheet's leaving image are not types a test can name (the
+    // template types `background` as an Item), so their own properties are read through this.
+    function untyped(item: var): var {
+        return item;
+    }
+
     // ADR-0059 (the finish plan of 2026-12-12, J5): closed during its drop-in, the sheet's image leaves from where it is on screen,
     // above its place, never from its place at rest (it jumped down to it first).
     function test_closedDuringItsDropInItLeavesFromWhereItIs() {
@@ -280,13 +286,13 @@ TestCase {
         wait(Tokens.motionPanel + 200);
         sheet.close();
         verify(sheet.leaving !== null);
-        const atRest = sheet.leaving.panelY;
+        const atRest = tc.untyped(sheet.leaving).panelY;
         tryVerify(() => sheet.leaving === null, 3000);
         sheet.open();
         wait(Tokens.motionPanel / 4);
         sheet.close();
         verify(sheet.leaving !== null, "a leaving image");
-        verify(sheet.leaving.panelY < atRest - 1, "it leaves from above the place at rest, where it was: " + sheet.leaving.panelY + " < " + atRest);
+        verify(tc.untyped(sheet.leaving).panelY < atRest - 1, "it leaves from above the place at rest, where it was: " + tc.untyped(sheet.leaving).panelY + " < " + atRest);
         tryVerify(() => sheet.leaving === null, 3000);
     }
 }

@@ -125,7 +125,9 @@ SDecorationPositioningInfo CGrassfieldShadow::getPositioningInfo() {
     SDecorationPositioningInfo info;
     info.policy         = DECORATION_POSITION_ABSOLUTE;
     info.desiredExtents = SBoxExtents{.topLeft = {e.left, e.top}, .bottomRight = {e.right, e.bottom}};
-    info.edges          = DECORATION_EDGE_BOTTOM | DECORATION_EDGE_LEFT | DECORATION_EDGE_RIGHT | DECORATION_EDGE_TOP;
+    // Hyprland's edge enum is uint8_t-based: each value is promoted to int, so it is made unsigned before the bitwise or.
+    info.edges          = static_cast<uint32_t>(DECORATION_EDGE_BOTTOM) | static_cast<uint32_t>(DECORATION_EDGE_LEFT) |
+        static_cast<uint32_t>(DECORATION_EDGE_RIGHT) | static_cast<uint32_t>(DECORATION_EDGE_TOP);
     info.reserved       = false;
     return info;
 }

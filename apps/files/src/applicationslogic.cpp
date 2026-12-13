@@ -911,7 +911,7 @@ bool seedSessionDefaults(const QString &configDir, const QStringList &applicatio
     if (configDir.isEmpty() || !QDir::isAbsolutePath(configDir))
         return false;
     QList<QPair<QString, QString>> seeds;
-    for (const QString id : {QStringLiteral("org.grassfield.Files.desktop"), QStringLiteral("org.grassfield.Preview.desktop")}) {
+    for (const QString &id : {QStringLiteral("org.grassfield.Files.desktop"), QStringLiteral("org.grassfield.Preview.desktop")}) {
         for (const QString &dir : applicationDirs) {
             QFile file(dir + QLatin1Char('/') + id);
             // A regular file of a sane size only (never a FIFO or a device).
