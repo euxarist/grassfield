@@ -84,6 +84,8 @@ TestCase {
         compare(Users.fullNameProblem("a:b"), "characters");
         compare(Users.fullNameProblem("Ada \u202eMoss"), "characters", "no bidirectional control");
         compare(Users.fullNameProblem("Mohammad\u200cReza"), "", "a joiner stays");
+        for (const br of ["\n", "\r", "\u0085", "\u2028", "\u2029"])
+            compare(Users.fullNameProblem("Ada" + br + "Moss"), "characters", "no line break: " + br.charCodeAt(0));
         compare(Users.fullNameProblem("x".repeat(129)), "long");
         verify(Users.passwordsReady("abc", "abc"));
         verify(!Users.passwordsReady("abc", "abd"));

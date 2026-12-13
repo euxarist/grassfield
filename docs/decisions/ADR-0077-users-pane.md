@@ -98,17 +98,20 @@ passwd(1) does, and the Vault (gnome-keyring's login keyring) follows the new pa
   password counts as one failure for pam_faillock (`deny=10 unlock_time=120` in system-auth), as it does for passwd in a
   terminal.
 - **After the new password went in twice** (review of the Users pane, LOW-2), shadow may already hold it, whatever passwd does
-  next. A step or the whole running out then, passwd ending by a signal, or its output overflowing, is **not** reported as a
-  failure: the sheet says "Your password may have changed: the system stopped answering after the new one. Try the new password
+  next. A step or the whole running out then, passwd ending by a signal, its output overflowing, or passwd exiting 0 without
+  its words of success (counter-review, LOW-1), is **not** reported as a failure: the sheet says "Your password may have changed: the system stopped answering after the new one. Try the new password
   the next time you unlock or log in; the Vault was not changed." The Vault is **not** re-keyed then: re-keying it to a password
   passwd may not have set could lock the person out of it.
-- **What is wiped, and what is not** (review, INFO-7). Wiped with `explicit_bzero` before they are freed: the UTF-8 byte arrays
-  Settings makes from the passwords for passwd and for gnome-keyring, the lines written to the pty, every chunk read from it and
-  the whole transcript, the Diffie-Hellman shared secret, the HKDF intermediates and the AES key, and the clear secrets once
-  encrypted (the DH private value lives in OpenSSL's secure heap and is cleared when freed). **Not** wiped, because neither
-  language lets them be: the QML strings of the sheet's fields (the fields are emptied, the strings stay in the JavaScript
-  heap until collected), the `QVariantMap` and its `QString`s that carry the request from QML to the Backend's worker, and the
-  copies Qt D-Bus makes while it marshals a message. A password is never logged, never put in an argument vector or an
+- **What is wiped, and what is not** (review, INFO-7; counter-review, INFO-6). Wiped with `explicit_bzero` before they are
+  freed: the UTF-8 byte arrays Settings makes from the passwords for passwd and for gnome-keyring, the lines written to the
+  pty, every chunk read from it and the accumulated transcript, the Diffie-Hellman shared secret, the HKDF results (the PRK and
+  the output block) and the AES key, and the clear secrets once encrypted (the DH private value lives in OpenSSL's secure heap
+  and is cleared when freed). **Not** wiped: the QML strings of the sheet's fields (the fields are emptied, the strings stay in
+  the JavaScript heap until collected), the `QVariantMap` and its `QString`s that carry the request from QML to the Backend's
+  worker, the copies Qt D-Bus makes while it marshals a message, the internal copies `QMessageAuthenticationCode` makes of its
+  key and data during HKDF, and the temporary copies of passwd's output the exchange makes to read it (the lower-cased
+  `said`, and the `transcript.mid()` slices handed to the prompt matcher and to the detail): those hold what passwd printed,
+  never a password (the terminal does not echo), but they are freed without being wiped. A password is never logged, never put in an argument vector or an
   environment, and never part of an answer.
 - **The Vault.** Omarchy's `/etc/pam.d/passwd` has **no `pam_gnome_keyring` line** (read on Omarchy 4.6.0), so PAM does not
   re-key the login keyring; adding one would change `/etc`. Settings re-keys it itself, only once passwd said the password was
@@ -124,10 +127,16 @@ passwd(1) does, and the Vault (gnome-keyring's login keyring) follows the new pa
   `dh-ietf1024-sha256-aes128-cbc-pkcs7`, as gnome-keyring (`gkd-secret-session.c`) and libsecret do it: Diffie-Hellman in RFC
   2409's 1024-bit MODP group, generator 2; the shared secret padded to 128 bytes, through HKDF-SHA256 (zero salt, no info) to a
   16-byte AES key; each secret AES-128-CBC with PKCS#7 padding under its own random IV, the IV as its parameters. Settings uses
-  OpenSSL's libcrypto for the arithmetic and AES (a new link dependency, `openssl`, in `core`). Only when gnome-keyring does not
-  negotiate it does Settings fall back to the "plain" session, which sends the two passwords on the session bus to
-  gnome-keyring-daemon in clear (a process of the same account; nothing else on that bus can read a method call addressed to
-  another peer without being a monitor of the same account). The Backend reports which one ran (`VaultOutcome.session`); with
+  OpenSSL's libcrypto for the arithmetic and AES (a new link dependency, `openssl`, in `core`); the private value comes from
+  OpenSSL's private DRBG and is marked `BN_FLG_CONSTTIME`, so its exponentiations take the constant-time path; every random
+  draw is checked, and a failed one (the private value or an IV) fails the re-key, never a zero or partial IV. Settings falls
+  back to the "plain" session **only** when gnome-keyring explicitly refuses the algorithm with
+  `org.freedesktop.DBus.Error.NotSupported` (what `gkd-secret-session.c` answers for an algorithm it does not know); a timeout,
+  any other error or a bad answer is "failed", never plain (counter-review, INFO-3). Plain sends the two passwords on the
+  session bus to gnome-keyring-daemon in clear (a process of the same account; nothing else on that bus can read a method call
+  addressed to another peer without being a monitor of the same account). Which session ran is written to the journal ("users:
+  the Vault's re-key runs in the … Secret Service session", and the error's name when gnome-keyring refused; never a secret)
+  and returned in `VaultOutcome.session` (the integration test's probe prints it); the page does not show it. With
   gnome-keyring 51.1 it is the encrypted one (its source negotiates it; not run against the real daemon).
 - **Its outcomes, each in its own words** (review, LOW-3): re-keyed ("updated", nothing to say); no Vault (no Secret Service, or
   no login collection: "none", nothing to say); a keyring the old login password does not open (gnome-keyring's
@@ -170,7 +179,8 @@ again right before it acts and refuses (`accounts.cpp`, `removalProblem`, `demot
 - **Names.** A new login name is 1 to 32 of `[a-z0-9_-]`, starting with a lower-case letter or `_` (useradd's rule without
   machine accounts' `$`). A name is refused when the system has a user **or a group** of that name (`getpwnam_r`,
   `getgrnam_r`: `useradd` makes a group of the login's name) or when AccountsService knows it (`FindUserByName`). A full name
-  is 1 to 128 characters with no control character, no bidirectional control (U+061C, U+200E, U+200F, U+202A to U+202E, U+2066
+  is 1 to 128 characters with no control character (C0, DEL and C1: no line feed, carriage return or NEL), no line or paragraph
+  separator (U+2028, U+2029: a name never breaks its row; counter-review, INFO-5), no bidirectional control (U+061C, U+200E, U+200F, U+202A to U+202E, U+2066
   to U+2069: an account could otherwise disguise its own name in the list; review, INFO-6), no `:` (the passwd separator) and no
   `,` (AccountsService refuses it; the login screen cuts the GECOS field at its first comma). Names read from AccountsService
   have the same bidirectional controls removed before they are shown; the joiners (ZWJ, ZWNJ) stay, Persian and Indic names

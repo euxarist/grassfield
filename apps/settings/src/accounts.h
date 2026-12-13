@@ -27,7 +27,8 @@ namespace grassfield::settings {
 // without its trailing '$' of machine accounts).
 bool isLoginName(const QString &name);
 
-// A full name: 1 to 128 characters, no control character, no bidirectional control (U+061C, U+200E, U+200F, U+202A to U+202E,
+// A full name: 1 to 128 characters, no control character (C0, DEL and C1, so no line feed, carriage return or NEL), no line or
+// paragraph separator (U+2028, U+2029), no bidirectional control (U+061C, U+200E, U+200F, U+202A to U+202E,
 // U+2066 to U+2069: a name never reorders the list around it), no ':' (the passwd separator) and no ',' (AccountsService
 // refuses it: the GECOS field's separator; the login screen reads the name up to its first comma). Names read from
 // AccountsService have the same controls removed before they are shown.

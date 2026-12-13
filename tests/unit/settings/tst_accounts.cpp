@@ -505,6 +505,13 @@ TEST(Accounts, BidiControlsNeverInAName)
         EXPECT_FALSE(isFullName(name)) << std::hex << c;
     }
     EXPECT_TRUE(isFullName(QStringLiteral("Mohammad\u200cReza"))) << "a joiner stays: Persian names need it";
+    // Nor does it break the row it is shown in (counter-review, INFO-5): LF, CR, NEL, LS, PS.
+    const ushort breaks[] = {0x000A, 0x000D, 0x0085, 0x2028, 0x2029};
+    for (const ushort c : breaks)
+        EXPECT_FALSE(isFullName(QStringLiteral("Ada") + QChar(c) + QStringLiteral("Moss"))) << std::hex << c;
+    FakeAccounts lines;
+    lines.users[lines.pathOf(QStringLiteral("cal"))].fullName = QStringLiteral("Cal\u2028Row\u0085an\u2029");
+    EXPECT_EQ(account(state(lines), QStringLiteral("cal")).value(QStringLiteral("fullName")).toString(), QStringLiteral("CalRowan"));
     FakeAccounts bus;
     bus.users[bus.pathOf(QStringLiteral("ben"))].fullName = QStringLiteral("Ben \u202etxet\u202c Heath");
     EXPECT_EQ(account(state(bus), QStringLiteral("ben")).value(QStringLiteral("fullName")).toString(), QStringLiteral("Ben txet Heath"));

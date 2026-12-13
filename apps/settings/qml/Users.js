@@ -102,15 +102,16 @@ function loginProblem(name, state) {
     return "";
 }
 
-// A full name AccountsService keeps: 1 to 128 characters, no comma, no colon, no control character and no bidirectional
-// control ("" when it can be used, else "empty", "long" or "characters").
+// A full name AccountsService keeps: 1 to 128 characters, no comma, no colon, no control character (C0, DEL, C1: NEL among
+// them), no line or paragraph separator and no bidirectional control ("" when it can be used, else "empty", "long" or
+// "characters").
 function fullNameProblem(text) {
     var t = String(text);
     if (t.trim() === "")
         return "empty";
     if (t.length > FULL_NAME_MAX)
         return "long";
-    if (/[,:\u0000-\u001f\u007f\u061c\u200e\u200f\u202a-\u202e\u2066-\u2069]/.test(t))
+    if (/[,:\u0000-\u001f\u007f-\u009f\u2028\u2029\u061c\u200e\u200f\u202a-\u202e\u2066-\u2069]/.test(t))
         return "characters";
     return "";
 }

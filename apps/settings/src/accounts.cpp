@@ -77,7 +77,9 @@ const QRegularExpression &bidiControls()
 QString clean(const QVariant &v)
 {
     QString t = unwrap(v).toString();
-    t.remove(QRegularExpression(QStringLiteral("[\\x00-\\x1f\\x7f]")));
+    // Control characters (C0, DEL and C1: NEL U+0085 among them) and the line and paragraph separators: a name never breaks the
+    // row it is shown in (counter-review, INFO-5).
+    t.remove(QRegularExpression(QStringLiteral("[\\x00-\\x1f\\x7f-\\x9f\\x{2028}\\x{2029}]")));
     // A name never reorders the text around it (an account could otherwise disguise its own name in a list).
     t.remove(bidiControls());
     return t.left(256);
@@ -337,7 +339,8 @@ bool isFullName(const QVariant &value)
     if (!isString(value))
         return false;
     const QString s = value.toString();
-    if (s.trimmed().isEmpty() || s.size() > 128 || s.contains(QLatin1Char(':')) || s.contains(QLatin1Char(',')) || s.contains(bidiControls()))
+    if (s.trimmed().isEmpty() || s.size() > 128 || s.contains(QLatin1Char(':')) || s.contains(QLatin1Char(',')) || s.contains(bidiControls())
+        || s.contains(QChar(0x2028)) || s.contains(QChar(0x2029)))
         return false;
     for (const QChar c : s)
         if (c.category() == QChar::Other_Control)

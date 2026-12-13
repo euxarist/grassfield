@@ -7,6 +7,7 @@
 #include <QDBusVariant>
 #include <QElapsedTimer>
 #include <QCryptographicHash>
+#include <QDebug>
 #include <QFile>
 #include <QMessageAuthenticationCode>
 #include <QRegularExpression>
@@ -298,8 +299,9 @@ OwnPasswordResult changeOwnPassword(PasswdPeer &peer, const QString &current, co
             const QByteArray said = transcript.toLower();
             if (status == 0 && said.contains("password updated successfully")) { // i18n-ignore: passwd's C-locale words, matched
                 // Done.
-            } else if (sentRetype && status < 0) {
-                // Ended by a signal (or its status lost) after the new password: nobody can tell.
+            } else if (sentRetype && status <= 0) {
+                // After the new password went in twice: ended by a signal, its status lost, or a zero status without passwd's
+                // words of success (counter-review, LOW-1). Nobody can tell whether shadow holds the new password.
                 result.unknown = true;
                 result.reason = QCoreApplication::translate("Accounts", kUnknownOutcome);
                 result.detail = detailOf(transcript.mid(sinceAnswer), cur, nxt);
@@ -381,9 +383,15 @@ bool dhKeys(DhKeys *keys)
     BIGNUM *range = BN_new();
     BIGNUM *y = BN_new();
     keys->priv = BN_secure_new();
+    // The private value is generated from OpenSSL's private DRBG (its result checked: a failure ends the encrypted session, it
+    // never falls back to plain) and marked BN_FLG_CONSTTIME, so every modular exponentiation with it (here and in dhAesKey)
+    // takes OpenSSL's constant-time path.
     bool ok = ctx && p && g && range && y && keys->priv && BN_set_word(g, 2) && BN_copy(range, p) && BN_sub_word(range, 3)
-        && BN_priv_rand_range(keys->priv, range) && BN_add_word(keys->priv, 2) // in [2, p - 2]
-        && BN_mod_exp(y, g, keys->priv, p, ctx);
+        && BN_priv_rand_range(keys->priv, range) == 1 && BN_add_word(keys->priv, 2); // in [2, p - 2]
+    if (ok) {
+        BN_set_flags(keys->priv, BN_FLG_CONSTTIME);
+        ok = BN_mod_exp(y, g, keys->priv, p, ctx) == 1;
+    }
     if (ok) {
         keys->pub.resize(BN_num_bytes(y));
         BN_bn2bin(y, reinterpret_cast<unsigned char *>(keys->pub.data()));
@@ -476,6 +484,11 @@ bool absent(const QString &error)
 
 VaultOutcome rekeyLoginKeyring(BusCaller &bus, const QString &current, const QString &next)
 {
+    return rekeyLoginKeyring(bus, current, next, [](unsigned char *buf, int n) { return RAND_bytes(buf, n); });
+}
+
+VaultOutcome rekeyLoginKeyring(BusCaller &bus, const QString &current, const QString &next, const std::function<int(unsigned char *, int)> &randomBytes)
+{
     static const bool registered = [] {
         qDBusRegisterMetaType<SecretValue>();
         return true;
@@ -493,19 +506,34 @@ VaultOutcome rekeyLoginKeyring(BusCaller &bus, const QString &current, const QSt
         out.result = absent(label.error) ? VaultOutcome::None : VaultOutcome::Failed;
         return out;
     }
-    // The encrypted session first (review of the Users pane, LOW-4); "plain" only when gnome-keyring will not negotiate it.
+    // The encrypted session first (review of the Users pane, LOW-4). "plain" ONLY when gnome-keyring explicitly refuses the
+    // algorithm: org.freedesktop.DBus.Error.NotSupported, what gkd-secret-session.c answers for one it does not know. A failed key
+    // generation, a timeout, any other error or a bad answer is "failed", never plain (counter-review, INFO-3).
+    const auto failed = [&](const char *why) {
+        qInfo().noquote() << "users: the Vault was not re-keyed:" << why; // i18n-ignore: a log line, no secret in it
+        out.result = VaultOutcome::Failed;
+        return out;
+    };
     DhKeys keys;
+    if (!dhKeys(&keys))
+        return failed("the Diffie-Hellman keys could not be made"); // i18n-ignore: a log line
     QByteArray aesKey;
     QDBusObjectPath session;
-    if (dhKeys(&keys)) {
-        const BusReply dh = bus.call(service, root, QStringLiteral("org.freedesktop.Secret.Service"), QStringLiteral("OpenSession"),
-                                     {QStringLiteral("dh-ietf1024-sha256-aes128-cbc-pkcs7"), QVariant::fromValue(QDBusVariant(keys.pub))}, kReadMs);
-        if (dh.ok && dh.args.size() >= 2) {
-            aesKey = dhAesKey(keys, bytesOf(dh.args.at(0)));
-            session = objectPathOf(dh.args.at(1));
-            if (aesKey.isEmpty() && !session.path().isEmpty())
+    const BusReply dh = bus.call(service, root, QStringLiteral("org.freedesktop.Secret.Service"), QStringLiteral("OpenSession"),
+                                 {QStringLiteral("dh-ietf1024-sha256-aes128-cbc-pkcs7"), QVariant::fromValue(QDBusVariant(keys.pub))}, kReadMs);
+    const bool refusedAlgorithm = !dh.ok && dh.error.startsWith(QLatin1String("org.freedesktop.DBus.Error.NotSupported")); // i18n-ignore: an error name
+    if (dh.ok) {
+        if (dh.args.size() < 2)
+            return failed("the encrypted session's answer was malformed"); // i18n-ignore: a log line
+        session = objectPathOf(dh.args.at(1));
+        aesKey = dhAesKey(keys, bytesOf(dh.args.at(0)));
+        if (aesKey.isEmpty()) {
+            if (!session.path().isEmpty())
                 bus.call(service, session.path(), QStringLiteral("org.freedesktop.Secret.Session"), QStringLiteral("Close"), {}, kReadMs);
+            return failed("the encrypted session's key could not be derived"); // i18n-ignore: a log line
         }
+    } else if (!refusedAlgorithm) {
+        return failed("the encrypted session could not be opened"); // i18n-ignore: a log line
     }
     if (aesKey.isEmpty()) {
         const BusReply plain = bus.call(service, root, QStringLiteral("org.freedesktop.Secret.Service"), QStringLiteral("OpenSession"),
@@ -519,14 +547,17 @@ VaultOutcome rekeyLoginKeyring(BusCaller &bus, const QString &current, const QSt
     } else {
         out.session = QStringLiteral("dh-ietf1024-sha256-aes128-cbc-pkcs7"); // i18n-ignore: a session kind
     }
+    qInfo().noquote() << "users: the Vault's re-key runs in the" << out.session << "Secret Service session"; // i18n-ignore: a log line, no secret in it
+    // Each secret's IV from OpenSSL's DRBG, its result checked: a failed draw is never a zero or partial IV, the whole re-key
+    // fails instead (counter-review, LOW-2). A secret whose encryption failed is empty, and nothing is sent.
     const auto secret = [&](const QString &text) {
         SecretValue v{session, QByteArray(), text.toUtf8(), QStringLiteral("text/plain")};
         if (!aesKey.isEmpty()) {
             QByteArray iv(16, '\0');
-            RAND_bytes(reinterpret_cast<unsigned char *>(iv.data()), 16);
-            QByteArray encrypted = aesEncrypt(aesKey, iv, v.value);
+            const bool drawn = randomBytes(reinterpret_cast<unsigned char *>(iv.data()), 16) == 1;
+            QByteArray encrypted = drawn ? aesEncrypt(aesKey, iv, v.value) : QByteArray();
             wipe(v.value);
-            v.parameters = iv;
+            v.parameters = drawn ? iv : QByteArray();
             v.value = encrypted;
         }
         return v;
@@ -541,6 +572,7 @@ VaultOutcome rekeyLoginKeyring(BusCaller &bus, const QString &current, const QSt
     wipe(master.value);
     wipe(aesKey);
     bus.call(service, session.path(), QStringLiteral("org.freedesktop.Secret.Session"), QStringLiteral("Close"), {}, kReadMs);
+    qInfo().noquote() << "users: the Vault's re-key answered" << (changed.ok ? QStringLiteral("ok") : changed.error.section(QLatin1Char(':'), 0, 0)); // i18n-ignore: a log line, the error's name only
     if (changed.ok)
         out.result = VaultOutcome::Updated;
     else if (changed.error.startsWith(QLatin1String("org.gnome.keyring.Error.Denied"))) // i18n-ignore: gnome-keyring's error name

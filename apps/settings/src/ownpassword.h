@@ -7,6 +7,7 @@
 #include <QMetaType>
 #include <QString>
 
+#include <functional>
 #include <memory>
 
 // Settings > Users > your own account > Change Password… (owner decision of 2026-12-13, ADR-0077 section 1b). One's own
@@ -58,7 +59,8 @@ OwnPasswordResult changeOwnPassword(PasswdPeer &peer, const QString &current, co
 // The Vault: gnome-keyring's login keyring (/org/freedesktop/secrets/collection/login) re-keyed from `current` to `next`
 // through org.gnome.keyring.InternalUnsupportedGuiltRiddenInterface.ChangeWithMasterPassword on the session bus, in a
 // Secret Service session opened for it and closed after: the encrypted "dh-ietf1024-sha256-aes128-cbc-pkcs7" one, "plain"
-// only when gnome-keyring does not negotiate it (`session` says which ran). The outcomes (review of the Users pane, LOW-3):
+// only when gnome-keyring refuses that algorithm with org.freedesktop.DBus.Error.NotSupported (any other failure is Failed,
+// never plain); `session` says which ran, and the journal too (no secret in it). The outcomes (review of the Users pane, LOW-3):
 // Updated; None (no Secret Service, or no login keyring); OwnPassword (gnome-keyring's Error.Denied: the old login password
 // does not open it, it has a password of its own); Failed (anything else: a timeout, a refusal, a failed encryption; the
 // Vault still opens with the old password).
@@ -68,6 +70,8 @@ struct VaultOutcome {
     QString session; // the session kind that carried the secrets, "" when none was opened
 };
 VaultOutcome rekeyLoginKeyring(BusCaller &sessionBus, const QString &current, const QString &next);
+// The same with the IVs' source given (RAND_bytes' contract: 1 on success); the tests give a failing one.
+VaultOutcome rekeyLoginKeyring(BusCaller &sessionBus, const QString &current, const QString &next, const std::function<int(unsigned char *, int)> &randomBytes);
 // The page's word for an outcome: "updated", "none", "own" or "failed".
 QString vaultCode(const VaultOutcome &v);
 

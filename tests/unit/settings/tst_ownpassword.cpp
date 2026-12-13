@@ -160,10 +160,13 @@ TEST(OwnPassword, PamFailureAfterTheNewPassword)
     const OwnPasswordResult r = changeOwnPassword(p, kCurrent, kNext, 2000, 10000);
     EXPECT_EQ(r.reason, QStringLiteral("the password could not be changed"));
     EXPECT_TRUE(r.detail.contains(QStringLiteral("password unchanged")));
-    // A zero status without passwd's words of success is no success either.
+    // A zero status without passwd's words of success, after the new password went in twice: no success, and no failure
+    // either; nobody can tell (counter-review, LOW-1).
     ScriptedPasswd q;
     q.steps = {says("Current password: ", true), says("\r\nNew password: ", true), says("\r\nRetype new password: ", true), says("\r\n")};
-    EXPECT_EQ(changeOwnPassword(q, kCurrent, kNext, 2000, 10000).reason, QStringLiteral("the password could not be changed"));
+    const OwnPasswordResult silentZero = changeOwnPassword(q, kCurrent, kNext, 2000, 10000);
+    EXPECT_TRUE(silentZero.unknown);
+    EXPECT_EQ(silentZero.reason, QStringLiteral("it is not known whether the password changed: the system stopped answering after the new one"));
     ScriptedPasswd w;
     w.exitStatus = 1;
     w.steps = {says("You must wait longer to change your password.\r\npasswd: Authentication token manipulation error\r\n")};
@@ -349,6 +352,7 @@ public:
     bool dh = true;              // negotiates the encrypted session
     QString labelError;          // Get Label answers this error
     QString changeError;         // ChangeWithMasterPassword answers this error
+    QString openError;           // the encrypted OpenSession answers this error
     QByteArray key;              // the session's AES key once negotiated
     QByteArray gotOriginal, gotMaster;
     BusReply call(const QString &service, const QString &path, const QString &iface, const QString &member, const QVariantList &args, int) override
@@ -362,6 +366,8 @@ public:
             const QDBusObjectPath session(QStringLiteral("/org/freedesktop/secrets/session/s1"));
             if (args.at(0).toString() == QLatin1String("plain"))
                 return {true, {QVariant::fromValue(QDBusVariant(QString())), QVariant::fromValue(session)}, {}};
+            if (!openError.isEmpty())
+                return {false, {}, openError};
             if (!dh)
                 return {false, {}, QStringLiteral("org.freedesktop.DBus.Error.NotSupported: The algorithm is not supported")};
             QByteArray serverPub;
@@ -459,6 +465,33 @@ TEST(OwnPasswordRun, ThenTheVault)
     FakeSession broken;
     broken.changeError = QStringLiteral("org.freedesktop.DBus.Error.Failed: Couldn't change collection password");
     EXPECT_EQ(vaultCode(rekeyLoginKeyring(broken, kCurrent, kNext)), QStringLiteral("failed"));
+}
+
+TEST(OwnPasswordRun, PlainOnlyWhenRefusedAndNeverAZeroIv)
+{
+    // Counter-review, INFO-3: plain only on NotSupported; a timeout or any other error is "failed", never plain.
+    FakeSession slow;
+    slow.openError = QStringLiteral("org.freedesktop.DBus.Error.NoReply: Did not receive a reply");
+    const VaultOutcome r = rekeyLoginKeyring(slow, kCurrent, kNext);
+    EXPECT_EQ(vaultCode(r), QStringLiteral("failed"));
+    EXPECT_EQ(r.session, QString());
+    EXPECT_EQ(slow.members().count(QStringLiteral("OpenSession")), 1) << "no plain session after a timeout";
+    EXPECT_FALSE(slow.members().contains(QStringLiteral("ChangeWithMasterPassword")));
+    FakeSession refused;
+    refused.dh = false; // NotSupported
+    EXPECT_EQ(rekeyLoginKeyring(refused, kCurrent, kNext).session, QStringLiteral("plain"));
+    // Counter-review, LOW-2: a failed random draw is never a zero or partial IV: nothing is sent, "failed".
+    FakeSession noRandom;
+    const VaultOutcome n = rekeyLoginKeyring(noRandom, kCurrent, kNext, [](unsigned char *, int) { return 0; });
+    EXPECT_EQ(vaultCode(n), QStringLiteral("failed"));
+    EXPECT_FALSE(noRandom.members().contains(QStringLiteral("ChangeWithMasterPassword")));
+    EXPECT_TRUE(noRandom.members().contains(QStringLiteral("Close")));
+    // The IVs drawn: two different, never all zero.
+    FakeSession ok;
+    EXPECT_EQ(vaultCode(rekeyLoginKeyring(ok, kCurrent, kNext)), QStringLiteral("updated"));
+    const Call change = ok.calls.at(2);
+    const QByteArray iv1 = qvariant_cast<SecretValue>(change.args.at(1)).parameters;
+    EXPECT_NE(iv1, QByteArray(16, '\0'));
 }
 
 TEST(OwnPasswordRun, UnknownOutcomeLeavesTheVaultAlone)
