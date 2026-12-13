@@ -442,6 +442,9 @@ FocusScope {
         // secrets from an agent's reply (opus review of step 9c, MAJOR).
         ElidedText {
             objectName: "secretIdentity"
+            // Any program of the session can add a connection with its own username: no window-level tooltip that could
+            // draw it over the field (R12 review of rc14).
+            tipEnabled: false
             width: parent.width
             textFormat: Text.PlainText
             text: root.model.showsIdentity ? qsTr("Username: %1").arg(root.model.identity) : ""
@@ -584,6 +587,8 @@ FocusScope {
         CheckBox {
             id: choiceBox
             objectName: "secretChoice"
+            // Its label is the caller's text: no window-level tooltip (R12 review of rc14).
+            tipEnabled: false
             visible: root.model.hasChoice
             enabled: root.inputEnabled && root.model.canSubmit
             width: parent.width

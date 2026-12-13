@@ -933,6 +933,46 @@ Item {
             }
         }
 
+        // R12 reviews of rc14: no text that comes from outside the sheet shows a window-level tooltip, wherever it is drawn
+        // (a caller's text, the choice's label, a network's username, a server's name, an unidentified caller's path). Every
+        // outside text below carries a marker; the whole sheet is walked; each kind must be found, so the walk is never empty.
+        function outsideItems(marker) {
+            const out = [];
+            const walk = item => {
+                if (!item)
+                    return;
+                if (item.visible && typeof item.tipEnabled === "boolean" && typeof item.text === "string" && item.text.indexOf(marker) >= 0)
+                    out.push(item);
+                for (let i = 0; i < item.children.length; i++)
+                    walk(item.children[i]);
+                if (item.contentItem && item.contentItem.parent !== item)
+                    walk(item.contentItem);
+            };
+            walk(sheet());
+            return out;
+        }
+        function test_15d_noOutsideTextShowsAWindowTooltip() {
+            const m = "zzoutside";
+            const cases = [
+                {make: () => client.prompt("p7", {kind: "confirm", choice: {label: m + " " + "c".repeat(110), chosen: false},
+                        texts: {title: m + " title", message: m + " message", description: m + " description", warning: m + " warning", "continue": "", cancel: ""}}),
+                    id: "p7", least: 5, what: "the caller's texts and the choice"},
+                {make: () => client.promptNetwork("p8", {ssid: "Office", security: "enterprise", identity: m + "x".repeat(200)}), id: "p8", least: 1, what: "the username"},
+                {make: () => client.promptServer("p9", {}, {role: "unidentified", path: "/home/u/" + m + "/evil", identified: false, onBehalf: false}, m + ".example.org"),
+                    id: "p9", least: 2, what: "the server's name and the path"}
+            ];
+            for (const c of cases) {
+                c.make();
+                shown(c.id);
+                const items = outsideItems(m);
+                verify(items.length >= c.least, c.what + ": found " + items.length);
+                for (const it of items)
+                    verify(!it.tipEnabled, c.what + ": no tooltip on \"" + it.text.slice(0, 40) + "\" (" + it.objectName + ")");
+                client.withdraw(c.id);
+                tryVerify(() => !rig.secret.model.active, 3000, c.what + ": withdrawn");
+            }
+        }
+
         // Step 10 (decision 10-7): a pairing confirmation is held; no key answers it, OK focused or not; after a click past
         // the guard, Connect (Return) answers it with nothing but "ok".
         function test_35_pairingConfirmHeld() {

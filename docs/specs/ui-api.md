@@ -281,6 +281,8 @@ Properties added to a public type (not machine-checked: the block above tracks t
   keyboard focus of its host (`host`, `hostFocused`, `hostHovered`, `tipEnabled`, `tipDelay`, `tipShown`); accessible name
   whole; R-8.5; `tests/unit/tst_elidedtext.qml`.
 - 2026-12-10 `SectionHeader.baselineOffset`: the title's first baseline, for hosts that place a caption on a baseline; the title now wraps instead of eliding (R-8.5).
+- 2026-12-13 `CheckBox.tipEnabled` (default true): passed to its label's ElidedText; off where the label is another program's
+  text (the secret sheet's choice), so no tooltip draws it above the window (R12 review of rc14).
 - 2026-12-12 `UnifiedToolbar.horizonLine` removed with the key window's horizon line (owner decision Q-44, R-4.1.8 as
   amended); its only other user was Files' panel. Tests: `tests/unit/tst_windowcontrols.qml`.
 

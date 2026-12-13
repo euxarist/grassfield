@@ -258,6 +258,8 @@ rich-caller-text#SecretSheet.qml#                        objectName: "secretCall
 caller-text-tooltip#SecretSheet.qml#                        // The caller's text stays inside its frame (ADR-0035): no tooltip, which would draw it above the sheet, outside the frame.\n                        tipEnabled: false#                        tipEnabled: true
 secret-title-tooltip (R12 review of rc14)#SecretSheet.qml#            // draw it outside the sheet's frame, over the field (R12 review of rc14).\n            tipEnabled: false#            // draw it outside the sheet's frame, over the field (R12 review of rc14).\n            tipEnabled: true
 secret-path-tooltip (R12 review of rc14)#SecretSheet.qml#            // The caller's own choice: no window-level tooltip that could draw it over the field (R12 review of rc14).\n            tipEnabled: false#            // The caller's own choice: no window-level tooltip that could draw it over the field (R12 review of rc14).\n            tipEnabled: true
+secret-identity-tooltip (R12 review of rc14)#SecretSheet.qml#            // draw it over the field (R12 review of rc14).\n            tipEnabled: false#            // draw it over the field (R12 review of rc14).\n            tipEnabled: true
+secret-choice-tooltip (R12 review of rc14)#SecretSheet.qml#            // Its label is the caller's text: no window-level tooltip (R12 review of rc14).\n            tipEnabled: false#            // Its label is the caller's text: no window-level tooltip (R12 review of rc14).\n            tipEnabled: true
 EOF_MUTANTS
 ((status == 0)) && echo "PASS: secret_sheets (and every mutant caught)" || echo "FAIL: secret_sheets mutants"
 exit "$status"
