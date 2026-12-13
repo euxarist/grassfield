@@ -187,8 +187,8 @@ groups other than the administrator right (user accounts are the Users pane sinc
      then by name: each a navigation row with the account's picture (AccountsService's `/var/lib/AccountsService/icons/<login>`,
      the one the lock screen reads first, before `~/.face`; only that path, a regular file of at most 1 MiB, else the initials on a quiet
      disc, `UserPicture`), the full name (else the login name) and its kind ("Administrator" or "Standard", with ", you" for the
-     account in use and ", logged in" for another one logged in); then Add Account…; the group's footnote says that each change
-     asks for an administrator's password, or why the list cannot be read. A row opens the account's sheet (`AccountSheet`): the
+     account in use and ", logged in" for another one logged in); then Add Account…; the group's footnote says that changes to other accounts
+     and to the administrator right ask for an administrator's password, or why the list cannot be read. A row opens the account's sheet (`AccountSheet`): the
      picture as the lock and login screens draw it (`AccountPicture`) with the login name and Change Picture… (the system's file
      chooser; PNG or JPEG), Full name with Change… (a sheet with its field: no comma, no colon, at most 128 characters),
      Administrator as a check row (giving it acts at once; removing it is asked first, "Make “name” a standard account?", Make

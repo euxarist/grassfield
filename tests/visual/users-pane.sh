@@ -6,7 +6,7 @@
 # refuse every account.* action, and nothing here presses a confirming button.
 # Checks (the accessibility tree, tests/visual/a11y-lib.sh): the sidebar row, the rows of the list, the sheet of the account in
 # use (Remove Account… dimmed), Add Account…'s fields, the removal sheet's two choices.
-# Captures: $VS_SHOTS/flow-users-{list,account,add,remove}-{light,dark}.<lang>.png, at the session's scale.
+# Captures: $VS_SHOTS/flow-users-{list,account,password,add,remove}-{light,dark}.<lang>.png, at the session's scale.
 # Run (bare command; starts a nested session when none is up; a session already up keeps its own scale):
 #   GRASSFIELD_REF_SCALE=1|1.25 tests/visual/users-pane.sh [en|fr]
 export VISUAL_LANG=${1:-${VISUAL_LANG:-en}}
@@ -27,9 +27,11 @@ fl_note "output scale: $scale"
 if [[ $VISUAL_LANG == fr ]]; then
   w_users='Utilisateurs' w_add='Ajouter un compte…' w_remove='Supprimer le compte…' w_done='OK' w_cancel='Annuler'
   w_full='Nom complet' w_keep='Garder le dossier personnel' w_erase='Effacer le dossier personnel'
+  w_pw='^Modifier le mot de passe du compte' w_change='Modifier le mot de passe'
 else
   w_users='Users' w_add='Add Account…' w_remove='Remove Account…' w_done='Done' w_cancel='Cancel'
   w_full='Full name' w_keep='Keep the home folder' w_erase='Erase the home folder'
+  w_pw='^Change the password of ' w_change='Change Password'
 fi
 
 # Three people: the one in use (an administrator), a standard account, one logged in elsewhere; no picture (the initials).
@@ -63,7 +65,16 @@ for look in light dark; do
   fl_check "... and dimmed" dimmed
   vs_sleep 1.2
   fl_shot "account-$look" >/dev/null
-  fl_check "$w_done closes it" a11y_find "$pid" '(push )?button' "^$w_done\$" --press --wait 5
+  # One's own password (owner decision of 2026-12-13): the current password first, no administrator (nothing is typed).
+  fl_check "Change Password… of the account in use opens its sheet" a11y_find "$pid" '(push )?button' "$w_pw" --press --wait 5
+  # Its fields are password fields (the accessibility tree of this run does not list them: their captures show them); its
+  # confirming button waits for the current password and the new one twice.
+  pw_dimmed() { ! a11y_find "$pid" '(push )?button' "^$w_change\$" --state sensitive --wait 2 >/dev/null; }
+  fl_check "... whose $w_change is there" a11y_find "$pid" '(push )?button' "^$w_change\$" --wait 5
+  fl_check "... and dimmed until the passwords are typed" pw_dimmed
+  vs_sleep 1.2
+  fl_shot "password-$look" >/dev/null
+  fl_check "$w_cancel closes it" a11y_find "$pid" '(push )?button' "^$w_cancel\$" --press --wait 5
   vs_sleep 0.8
   # Add Account…: its fields (nothing is typed, nothing is created).
   fl_check "$w_add opens its sheet" a11y_find "$pid" '(push )?button' "^$w_add\$" --press --wait 5

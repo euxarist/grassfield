@@ -85,7 +85,7 @@ SettingsPage {
 
     SettingsGroup {
         footnote: root.stateError !== "" ? (root.stateError === "-" ? qsTr("The accounts cannot be read.") : qsTr("The accounts cannot be read: %1.").arg(root.stateError))
-            : qsTr("Each change asks for an administrator’s password.")
+            : qsTr("Changes to other accounts and to the administrator right ask for an administrator’s password.")
         busy: root.accountsState === null && root.stateError === ""
 
         Repeater {

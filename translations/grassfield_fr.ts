@@ -19426,8 +19426,8 @@
         <translation>Les comptes ne peuvent pas être lus&#xa0;: %1.</translation>
     </message>
     <message>
-        <source>Each change asks for an administrator’s password.</source>
-        <translation>Chaque modification demande le mot de passe d’un administrateur.</translation>
+        <source>Changes to other accounts and to the administrator right ask for an administrator’s password.</source>
+        <translation>Les modifications des autres comptes et du droit d’administrateur demandent le mot de passe d’un administrateur.</translation>
     </message>
     <message>
         <source>Add Account…</source>
