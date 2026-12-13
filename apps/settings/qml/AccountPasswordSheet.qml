@@ -71,7 +71,13 @@ Sheet {
         enabled: root.shown
 
         function onFailed(tag: string, reason: string): void {
-            if (tag === root.tag)
+            if (tag !== root.tag)
+                return;
+            // passwd stopped answering after the new password (review of the Users pane, LOW-2): it may have changed. Never
+            // "not changed", and the Vault was left alone.
+            if (reason === qsTranslate("Accounts", "it is not known whether the password changed: the system stopped answering after the new one"))
+                root.errorText = qsTr("Your password may have changed: the system stopped answering after the new one. Try the new password the next time you unlock or log in; the Vault was not changed.");
+            else
                 root.errorText = reason !== "" ? qsTr("The password was not changed: %1.").arg(reason) : qsTr("The password was not changed.");
         }
 

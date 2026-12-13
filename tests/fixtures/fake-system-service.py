@@ -41,8 +41,10 @@ accounts: the test's own uid as "gfself" (an administrator, logged in), "gfben" 
 logged in) and a system account "gfsys" (60977). A PermissionDenied (polkit's refusal) is --fail on a member. SetIconFile reads the
 file it is given, as AccountsService copies it, and logs its size and first bytes; it never writes anywhere.
 The keyring world (the Vault, ADR-0077 section 1b; on the private bus named as the session bus): org.freedesktop.secrets with a
-login collection whose password is "vault-old", OpenSession("plain") and Session.Close,
-and gnome-keyring's ChangeWithMasterPassword, which checks that both secrets come in an open plain session and that the
+login collection whose password is "vault-old", OpenSession("dh-ietf1024-sha256-aes128-cbc-pkcs7") (Python's own DH and HKDF,
+openssl(1) for AES-128-CBC: an implementation independent of the Backend's) and OpenSession("plain") (only "plain" with
+--plain-only), Session.Close,
+and gnome-keyring's ChangeWithMasterPassword, which checks that both secrets come in an open session (and decrypts them) and that the
 original is the keyring's password, then keeps the new one. It logs the session and the lengths, never a secret.
 """
 import argparse
@@ -549,7 +551,7 @@ def accounts_world(svc):
                 '<property name="Uid" type="t" access="read"/><property name="UserName" type="s" access="read"/>'
                 '<property name="RealName" type="s" access="read"/><property name="AccountType" type="i" access="read"/>'
                 '<property name="IconFile" type="s" access="read"/><property name="SystemAccount" type="b" access="read"/>'
-                '<property name="Locked" type="b" access="read"/><property name="UsesHomed" type="b" access="read"/>'
+                '<property name="Locked" type="b" access="read"/><property name="UsesHomed" type="b" access="read"/><property name="HomeDirectory" type="s" access="read"/>'
                 '<signal name="Changed"/></interface>' % user_iface)
 
     def changed(path):
@@ -581,7 +583,7 @@ def accounts_world(svc):
                               "SetIconFile": set_icon},
                      props={"Uid": V("t", uid), "UserName": V("s", name), "RealName": V("s", real), "AccountType": V("i", kind),
                             "IconFile": V("s", "/home/%s/.face" % name), "SystemAccount": V("b", system),
-                            "Locked": V("b", False), "UsesHomed": V("b", False)})
+                            "Locked": V("b", False), "UsesHomed": V("b", False), "HomeDirectory": V("s", "/home/" + name)})
         users[uid] = path
         return path
 
@@ -638,36 +640,75 @@ def accounts_world(svc):
     return ["org.freedesktop.Accounts", "org.freedesktop.login1"]
 
 
-def keyring_world(svc):
+def keyring_world(svc, plain_only=False):
+    import hashlib
+    import hmac
+    import secrets
+    import subprocess
     root = "/org/freedesktop/secrets"
     login = root + "/collection/login"
+    # RFC 2409's 1024-bit MODP group (the second Oakley group), generator 2.
+    prime = int("FFFFFFFFFFFFFFFFC90FDAA22168C234C4C6628B80DC1CD129024E088A67CC74020BBEA63B139B22514A08798E3404DD"
+                "EF9519B3CD3A431B302B0A6DF25F14374FE1356D6D51C245E485B576625E7EC6F44C42E9A637ED6B0BFF5CB6F406B7ED"
+                "EE386BFB5A899FA5AE9F24117C4B1FE649286651ECE65381FFFFFFFFFFFFFFFF", 16)
     state = {"password": b"vault-old", "sessions": {}, "next": 1}
 
-    def open_session(p, sender=None):
-        if p[0] != "plain":
-            raise DBusError("org.freedesktop.DBus.Error.NotSupported", "only plain here")
+    def hkdf16(ikm):
+        prk = hmac.new(b"\0" * 32, ikm, hashlib.sha256).digest()
+        return hmac.new(prk, b"\x01", hashlib.sha256).digest()[:16]
+
+    def open_session(p):
+        algorithm = p[0]
+        if algorithm == "plain":
+            key, output = None, V("s", "")
+        elif algorithm == "dh-ietf1024-sha256-aes128-cbc-pkcs7" and not plain_only:
+            peer = int.from_bytes(bytes(p[1]), "big")
+            if not 1 < peer < prime - 1:
+                raise DBusError("org.freedesktop.DBus.Error.InvalidArgs", "bad public key")
+            priv = secrets.randbelow(prime - 3) + 2
+            mine = pow(2, priv, prime)
+            key = hkdf16(pow(peer, priv, prime).to_bytes(128, "big"))
+            output = V("ay", mine.to_bytes((mine.bit_length() + 7) // 8, "big"))
+        else:
+            raise DBusError("org.freedesktop.DBus.Error.NotSupported", "The algorithm is not supported")
         path = "%s/session/s%d" % (root, state["next"])
         state["next"] += 1
-        state["sessions"][path] = True
+        state["sessions"][path] = key
 
         def close(_p):
             state["sessions"].pop(path, None)
             return None
         svc.register(path, '<interface name="org.freedesktop.Secret.Session"><method name="Close"/></interface>', methods={"Close": close})
-        return V("(vo)", (V("s", ""), path))
+        return V("(vo)", (output, path))
+
+    def value_of(secret):
+        if secret[0] not in state["sessions"] or secret[3] != "text/plain":
+            raise DBusError("org.freedesktop.Secret.Error.NoSession", "The session does not exist")
+        key = state["sessions"][secret[0]]
+        if key is None:
+            if bytes(secret[1]) != b"":
+                raise DBusError("org.freedesktop.DBus.Error.InvalidArgs", "plain secrets carry no parameters")
+            return bytes(secret[2])
+        iv = bytes(secret[1])
+        if len(iv) != 16:
+            raise DBusError("org.freedesktop.DBus.Error.InvalidArgs", "The secret was transferred or encrypted in an invalid way.")
+        run = subprocess.run(["openssl", "enc", "-d", "-aes-128-cbc", "-K", key.hex(), "-iv", iv.hex()], input=bytes(secret[2]),
+                             capture_output=True)
+        if run.returncode != 0:
+            raise DBusError("org.freedesktop.DBus.Error.InvalidArgs", "The secret was transferred or encrypted in an invalid way.")
+        return run.stdout
 
     def change(p):
         collection, original, master = p[0], p[1], p[2]
         if collection != login:
             raise DBusError("org.freedesktop.Secret.Error.NoSuchObject", "The collection does not exist")
-        for secret in (original, master):
-            if secret[0] not in state["sessions"] or secret[3] != "text/plain" or bytes(secret[1]) != b"":
-                raise DBusError("org.freedesktop.Secret.Error.NoSession", "The session does not exist")
+        old, new = value_of(original), value_of(master)
+        algorithm = "plain" if state["sessions"][original[0]] is None else "dh"
         svc.log(path=root, iface="check", member="ChangeChecked",
-                args="session-ok original-len=%d master-len=%d" % (len(bytes(original[2])), len(bytes(master[2]))))
-        if bytes(original[2]) != state["password"]:
-            raise DBusError("org.freedesktop.DBus.Error.InvalidArgs", "The original password was invalid")
-        state["password"] = bytes(master[2])
+                args="session-ok algorithm=%s original-len=%d master-len=%d" % (algorithm, len(old), len(new)))
+        if old != state["password"]:
+            raise DBusError("org.gnome.keyring.Error.Denied", "The password was invalid")
+        state["password"] = new
         return None
 
     svc.register(root, '<interface name="org.freedesktop.Secret.Service">'
@@ -680,7 +721,6 @@ def keyring_world(svc):
                  methods={"ChangeWithMasterPassword": change})
     svc.register(login, '<interface name="org.freedesktop.Secret.Collection"><property name="Label" type="s" access="read"/></interface>',
                  props={"Label": V("s", "Login")})
-
     return "org.freedesktop.secrets"
 
 
@@ -691,6 +731,7 @@ def main():
     ap.add_argument("--ready", required=True)
     ap.add_argument("--fail", action="append", default=[])
     ap.add_argument("--slow", action="append", default=[])
+    ap.add_argument("--plain-only", action="store_true")
     args = ap.parse_args()
     addr = refuse_unless_private_bus()
     conn = Gio.DBusConnection.new_for_address_sync(
@@ -704,7 +745,7 @@ def main():
     svc = Service(conn, args.log, fail, slow)
     worlds = {"nm": nm_world, "bluez": bluez_world, "general": general_world, "upower": upower_world, "cupspk": cupspk_world,
               "permstore": permstore_world, "accounts": accounts_world, "keyring": keyring_world}
-    names = worlds[args.service](svc)
+    names = keyring_world(svc, args.plain_only) if args.service == "keyring" else worlds[args.service](svc)
     names = names if isinstance(names, list) else [names]
     owned = set()
 

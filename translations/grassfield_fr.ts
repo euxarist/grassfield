@@ -601,6 +601,10 @@
         <translation>Le mot de passe ne peut pas être modifié pour l’instant.</translation>
     </message>
     <message>
+        <source>Your password may have changed: the system stopped answering after the new one. Try the new password the next time you unlock or log in; the Vault was not changed.</source>
+        <translation>Votre mot de passe a peut-être changé&#xa0;: le système a cessé de répondre après le nouveau. Essayez le nouveau mot de passe au prochain déverrouillage ou à la prochaine ouverture de session&#xa0;; le Coffre n’a pas été modifié.</translation>
+    </message>
+    <message>
         <source>The password was not changed: %1.</source>
         <translation>Le mot de passe n’a pas été modifié&#xa0;: %1.</translation>
     </message>
@@ -859,6 +863,10 @@
     <message>
         <source>the password service asked something unexpected</source>
         <translation>le service des mots de passe a posé une question inattendue</translation>
+    </message>
+    <message>
+        <source>it is not known whether the password changed: the system stopped answering after the new one</source>
+        <translation>on ne sait pas si le mot de passe a changé&#xa0;: le système a cessé de répondre après le nouveau</translation>
     </message>
 </context>
 <context>
@@ -19436,6 +19444,10 @@
     <message>
         <source>Your password was changed. The Vault has a password of its own and still opens with it.</source>
         <translation>Votre mot de passe a été modifié. Le Coffre a son propre mot de passe et s’ouvre toujours avec lui.</translation>
+    </message>
+    <message>
+        <source>Your password was changed, but the Vault could not be changed: it still opens with your old password.</source>
+        <translation>Votre mot de passe a été modifié, mais le Coffre n’a pas pu l’être&#xa0;: il s’ouvre toujours avec votre ancien mot de passe.</translation>
     </message>
 </context>
 <context>

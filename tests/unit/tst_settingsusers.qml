@@ -38,7 +38,7 @@ TestCase {
         const odd = Users.parseState(JSON.stringify({accounts: [{uid: "1", name: "x"}, {uid: 0, name: "root"}, {uid: 1.5, name: "y"}, {uid: 5, name: ""}, {uid: 1010, name: "zed"}]}));
         compare(odd.accounts.map(a => a.name), ["zed"], "malformed entries dropped");
         verify(!odd.signedInKnown);
-        compare(Users.pictureUrl(s.accounts[0], 3), "file:///var/lib/AccountsService/icons/ada?v=3");
+        compare(Users.pictureUrl(s.accounts[0], 3), "image://accountpicture/ada?v=3", "never the file: the Backend's provider");
         compare(Users.pictureUrl(s.accounts[1], 3), "");
     }
 
@@ -82,6 +82,8 @@ TestCase {
         compare(Users.fullNameProblem("  "), "empty");
         compare(Users.fullNameProblem("Glen, Dana"), "characters");
         compare(Users.fullNameProblem("a:b"), "characters");
+        compare(Users.fullNameProblem("Ada \u202eMoss"), "characters", "no bidirectional control");
+        compare(Users.fullNameProblem("Mohammad\u200cReza"), "", "a joiner stays");
         compare(Users.fullNameProblem("x".repeat(129)), "long");
         verify(Users.passwordsReady("abc", "abc"));
         verify(!Users.passwordsReady("abc", "abd"));
@@ -398,23 +400,35 @@ TestCase {
     function test_vaultNote() {
         const t = make(pageComp, false);
         t.backend.finished("accounts.state", true, testCase.stateJson());
-        verify(!t.item.vaultKept);
-        t.backend.finished("accounts.act", true, "kept");
-        verify(t.item.vaultKept, "the Vault could not follow: said under the list");
+        compare(t.item.vaultNote, "");
+        t.backend.finished("accounts.act", true, "own");
+        compare(t.item.vaultNote, "own");
         verify(find(t.item, i => i.text !== undefined && String(i.text).indexOf("The Vault has a password of its own") >= 0 && i.visible));
+        t.backend.finished("accounts.act", true, "failed");
+        verify(find(t.item, i => i.text !== undefined && String(i.text).indexOf("it still opens with your old password") >= 0 && i.visible),
+            "a failed re-key says so plainly");
         t.backend.finished("accounts.act", true, "updated");
-        verify(!t.item.vaultKept);
+        compare(t.item.vaultNote, "");
+        t.backend.finished("accounts.act", true, "none");
+        compare(t.item.vaultNote, "", "no Vault: nothing to say");
     }
 
-    // The picture's URL carries a count: Qt's file loader reads the path without it.
-    Image {
-        id: probe
-        visible: false
+    function test_unknownOutcome() {
+        const state = Users.parseState(testCase.stateJson());
+        const t = makeSheet(passwordSheetComp, false);
+        const sheet = t.item;
+        sheet.openFor(state.accounts[0]);
+        t.backend.failed("accounts.act", "it is not known whether the password changed: the system stopped answering after the new one");
+        verify(sheet.errorText.indexOf("may have changed") >= 0, sheet.errorText);
+        verify(sheet.errorText.indexOf("not changed:") < 0, "never told it failed");
+        sheet.cancel();
     }
 
-    function test_pictureUrlLoads() {
-        const path = Qt.resolvedUrl("../../branding/icons/apps/org.grassfield.Settings.svg").toString().replace("file://", "");
-        probe.source = "file://" + path + "?v=7";
-        tryCompare(probe, "status", Image.Ready);
+    // An account's picture never reaches an Image as a file (review of the Users pane, HIGH-1): only the provider's URL, and only
+    // for a plain login name.
+    function test_pictureUrlIsTheProvider() {
+        compare(Users.pictureUrl({name: "ada", picture: "/var/lib/AccountsService/icons/ada"}, 1), "image://accountpicture/ada?v=1");
+        compare(Users.pictureUrl({name: "../x", picture: "/var/lib/AccountsService/icons/../x"}, 1), "");
+        compare(Users.pictureUrl({name: "ada", picture: ""}, 1), "");
     }
 }

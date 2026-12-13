@@ -6,7 +6,9 @@
 #include <QDBusObjectPath>
 #include <QDBusVariant>
 #include <QElapsedTimer>
+#include <QCryptographicHash>
 #include <QFile>
+#include <QMessageAuthenticationCode>
 #include <QRegularExpression>
 
 #include <cerrno>
@@ -15,6 +17,9 @@
 #include <vector>
 
 #include <fcntl.h>
+#include <openssl/bn.h>
+#include <openssl/evp.h>
+#include <openssl/rand.h>
 #include <poll.h>
 #include <pty.h>
 #include <sys/wait.h>
@@ -43,6 +48,7 @@ namespace grassfield::settings {
 
 namespace {
 
+constexpr const char *kUnknownOutcome = QT_TRANSLATE_NOOP("Accounts", "it is not known whether the password changed: the system stopped answering after the new one");
 constexpr int kReadMs = 3000;
 constexpr int kKeyringMs = 30000;
 constexpr int kMaxTranscript = 16384;
@@ -256,10 +262,21 @@ OwnPasswordResult changeOwnPassword(PasswdPeer &peer, const QString &current, co
         if (withDetail)
             result.detail = detailOf(transcript.mid(sinceAnswer), cur, nxt);
     };
+    // The new password was typed twice: shadow may already hold it, whatever passwd says next. A passwd that stops answering
+    // or goes away now leaves the outcome unknown (review of the Users pane, LOW-2): said so, and the Vault is left alone.
+    const auto unknown = [&]() {
+        peer.finish(true);
+        result.unknown = true;
+        result.reason = QCoreApplication::translate("Accounts", kUnknownOutcome);
+        result.detail = detailOf(transcript.mid(sinceAnswer), cur, nxt);
+    };
 
     while (true) {
         if (total.elapsed() > totalMs || step.elapsed() > stepMs) {
-            stop(QT_TRANSLATE_NOOP("Accounts", "the password service did not answer in time"), true);
+            if (sentRetype)
+                unknown();
+            else
+                stop(QT_TRANSLATE_NOOP("Accounts", "the password service did not answer in time"), true);
             break;
         }
         bool eof = false;
@@ -269,7 +286,10 @@ OwnPasswordResult changeOwnPassword(PasswdPeer &peer, const QString &current, co
             transcript += chunk;
             wipe(chunk);
             if (transcript.size() > kMaxTranscript) {
-                stop(QT_TRANSLATE_NOOP("Accounts", "the password service said too much"), false);
+                if (sentRetype)
+                    unknown();
+                else
+                    stop(QT_TRANSLATE_NOOP("Accounts", "the password service said too much"), false);
                 break;
             }
         }
@@ -278,6 +298,11 @@ OwnPasswordResult changeOwnPassword(PasswdPeer &peer, const QString &current, co
             const QByteArray said = transcript.toLower();
             if (status == 0 && said.contains("password updated successfully")) { // i18n-ignore: passwd's C-locale words, matched
                 // Done.
+            } else if (sentRetype && status < 0) {
+                // Ended by a signal (or its status lost) after the new password: nobody can tell.
+                result.unknown = true;
+                result.reason = QCoreApplication::translate("Accounts", kUnknownOutcome);
+                result.detail = detailOf(transcript.mid(sinceAnswer), cur, nxt);
             } else if (sentCurrent && !sentNew) {
                 result.reason = QCoreApplication::translate("Accounts", "the current password is not correct");
                 result.detail = detailOf(transcript.mid(sinceAnswer), cur, nxt);
@@ -336,38 +361,208 @@ OwnPasswordResult changeOwnPassword(PasswdPeer &peer, const QString &current, co
     return result;
 }
 
-QString rekeyLoginKeyring(BusCaller &bus, const QString &current, const QString &next)
+namespace {
+
+// The Secret Service's encrypted transfer, "dh-ietf1024-sha256-aes128-cbc-pkcs7" (as gnome-keyring's gkd-secret-session.c and
+// libsecret do it): Diffie-Hellman in RFC 2409's 1024-bit MODP group with generator 2; the shared secret, big-endian and
+// padded to the prime's 128 bytes, through HKDF-SHA256 (no salt: a zero salt of the hash's length; no info) to a 16-byte
+// AES-128 key; each secret AES-128-CBC with PKCS#7 padding under a random 16-byte IV, the IV as the secret's parameters.
+struct DhKeys {
+    BIGNUM *priv = nullptr;
+    QByteArray pub;
+    ~DhKeys() { BN_clear_free(priv); }
+};
+
+bool dhKeys(DhKeys *keys)
+{
+    BN_CTX *ctx = BN_CTX_new();
+    BIGNUM *p = BN_get_rfc2409_prime_1024(nullptr);
+    BIGNUM *g = BN_new();
+    BIGNUM *range = BN_new();
+    BIGNUM *y = BN_new();
+    keys->priv = BN_secure_new();
+    bool ok = ctx && p && g && range && y && keys->priv && BN_set_word(g, 2) && BN_copy(range, p) && BN_sub_word(range, 3)
+        && BN_priv_rand_range(keys->priv, range) && BN_add_word(keys->priv, 2) // in [2, p - 2]
+        && BN_mod_exp(y, g, keys->priv, p, ctx);
+    if (ok) {
+        keys->pub.resize(BN_num_bytes(y));
+        BN_bn2bin(y, reinterpret_cast<unsigned char *>(keys->pub.data()));
+    }
+    BN_free(y);
+    BN_free(range);
+    BN_free(g);
+    BN_free(p);
+    BN_CTX_free(ctx);
+    return ok;
+}
+
+// The AES key from the peer's public value; "" when the value is not one (1 < Y < p - 1).
+QByteArray dhAesKey(const DhKeys &keys, const QByteArray &peer)
+{
+    BN_CTX *ctx = BN_CTX_new();
+    BIGNUM *p = BN_get_rfc2409_prime_1024(nullptr);
+    BIGNUM *y = BN_bin2bn(reinterpret_cast<const unsigned char *>(peer.constData()), static_cast<int>(peer.size()), nullptr);
+    BIGNUM *pm1 = BN_new();
+    BIGNUM *k = BN_secure_new();
+    QByteArray key;
+    QByteArray shared(128, '\0');
+    const bool ok = ctx && p && y && pm1 && k && BN_copy(pm1, p) && BN_sub_word(pm1, 1) && !BN_is_zero(y) && !BN_is_one(y)
+        && BN_cmp(y, pm1) < 0 && BN_mod_exp(k, y, keys.priv, p, ctx)
+        && BN_bn2binpad(k, reinterpret_cast<unsigned char *>(shared.data()), static_cast<int>(shared.size())) == shared.size();
+    if (ok) {
+        // HKDF-SHA256 (RFC 5869): PRK = HMAC(zero salt, IKM); OKM = HMAC(PRK, info | 0x01), the first 16 bytes.
+        QByteArray prk = QMessageAuthenticationCode::hash(shared, QByteArray(32, '\0'), QCryptographicHash::Sha256);
+        QByteArray okm = QMessageAuthenticationCode::hash(QByteArray(1, '\x01'), prk, QCryptographicHash::Sha256);
+        key = okm.left(16);
+        wipe(prk);
+        wipe(okm);
+    }
+    wipe(shared);
+    BN_clear_free(k);
+    BN_free(pm1);
+    BN_free(y);
+    BN_free(p);
+    BN_CTX_free(ctx);
+    return key;
+}
+
+// AES-128-CBC with PKCS#7 padding; "" when it failed.
+QByteArray aesEncrypt(const QByteArray &key, const QByteArray &iv, const QByteArray &plain)
+{
+    QByteArray out(plain.size() + 16, '\0');
+    int n = 0, tail = 0;
+    EVP_CIPHER_CTX *ctx = EVP_CIPHER_CTX_new();
+    const bool ok = ctx && key.size() == 16 && iv.size() == 16
+        && EVP_EncryptInit_ex(ctx, EVP_aes_128_cbc(), nullptr, reinterpret_cast<const unsigned char *>(key.constData()),
+                              reinterpret_cast<const unsigned char *>(iv.constData()))
+        && EVP_EncryptUpdate(ctx, reinterpret_cast<unsigned char *>(out.data()), &n, reinterpret_cast<const unsigned char *>(plain.constData()),
+                             static_cast<int>(plain.size()))
+        && EVP_EncryptFinal_ex(ctx, reinterpret_cast<unsigned char *>(out.data()) + n, &tail);
+    EVP_CIPHER_CTX_free(ctx);
+    if (!ok) {
+        wipe(out);
+        return {};
+    }
+    out.truncate(n + tail);
+    return out;
+}
+
+QDBusObjectPath objectPathOf(const QVariant &v)
+{
+    return v.metaType() == QMetaType::fromType<QDBusArgument>() ? qdbus_cast<QDBusObjectPath>(qvariant_cast<QDBusArgument>(v))
+                                                                : qvariant_cast<QDBusObjectPath>(v);
+}
+
+QByteArray bytesOf(const QVariant &v)
+{
+    QVariant u = v;
+    if (u.metaType() == QMetaType::fromType<QDBusVariant>())
+        u = qvariant_cast<QDBusVariant>(u).variant();
+    if (u.metaType() == QMetaType::fromType<QDBusArgument>())
+        return qdbus_cast<QByteArray>(qvariant_cast<QDBusArgument>(u));
+    return u.toByteArray();
+}
+
+// "There is no such thing here": no Secret Service, no login collection.
+bool absent(const QString &error)
+{
+    for (const char *name : {"ServiceUnknown", "NameHasNoOwner", "UnknownObject", "UnknownMethod", "UnknownInterface", "NoSuchObject"}) // i18n-ignore: D-Bus error names, matched
+        if (error.contains(QLatin1String(name)))
+            return true;
+    return false;
+}
+
+} // namespace
+
+VaultOutcome rekeyLoginKeyring(BusCaller &bus, const QString &current, const QString &next)
 {
     static const bool registered = [] {
         qDBusRegisterMetaType<SecretValue>();
         return true;
     }();
     Q_UNUSED(registered)
+    VaultOutcome out;
     const QString service = QStringLiteral("org.freedesktop.secrets");
     const QString root = QStringLiteral("/org/freedesktop/secrets");
     const QString login = QStringLiteral("/org/freedesktop/secrets/collection/login");
-    // Is there a login keyring at all (no Vault: nothing to do)?
+    // Is there a login keyring at all? No Secret Service or no login collection: no Vault. Anything else (a timeout, a
+    // refusal) is not "no Vault": the re-key failed and the page says so (review of the Users pane, LOW-3).
     const BusReply label = bus.call(service, login, QStringLiteral("org.freedesktop.DBus.Properties"), QStringLiteral("Get"),
                                     {QStringLiteral("org.freedesktop.Secret.Collection"), QStringLiteral("Label")}, kReadMs);
-    if (!label.ok)
-        return QStringLiteral("none"); // i18n-ignore: a code the page words
-    const BusReply opened = bus.call(service, root, QStringLiteral("org.freedesktop.Secret.Service"), QStringLiteral("OpenSession"),
-                                     {QStringLiteral("plain"), QVariant::fromValue(QDBusVariant(QString()))}, kReadMs);
-    if (!opened.ok || opened.args.size() < 2)
-        return QStringLiteral("kept"); // i18n-ignore: a code the page words
-    const QVariant pathArg = opened.args.at(1);
-    const QDBusObjectPath session = pathArg.metaType() == QMetaType::fromType<QDBusArgument>()
-        ? qdbus_cast<QDBusObjectPath>(qvariant_cast<QDBusArgument>(pathArg))
-        : qvariant_cast<QDBusObjectPath>(pathArg);
-    SecretValue original{session, QByteArray(), current.toUtf8(), QStringLiteral("text/plain")};
-    SecretValue master{session, QByteArray(), next.toUtf8(), QStringLiteral("text/plain")};
-    const BusReply changed = bus.call(service, root, QStringLiteral("org.gnome.keyring.InternalUnsupportedGuiltRiddenInterface"),
-                                      QStringLiteral("ChangeWithMasterPassword"),
-                                      {QVariant::fromValue(QDBusObjectPath(login)), QVariant::fromValue(original), QVariant::fromValue(master)}, kKeyringMs);
+    if (!label.ok) {
+        out.result = absent(label.error) ? VaultOutcome::None : VaultOutcome::Failed;
+        return out;
+    }
+    // The encrypted session first (review of the Users pane, LOW-4); "plain" only when gnome-keyring will not negotiate it.
+    DhKeys keys;
+    QByteArray aesKey;
+    QDBusObjectPath session;
+    if (dhKeys(&keys)) {
+        const BusReply dh = bus.call(service, root, QStringLiteral("org.freedesktop.Secret.Service"), QStringLiteral("OpenSession"),
+                                     {QStringLiteral("dh-ietf1024-sha256-aes128-cbc-pkcs7"), QVariant::fromValue(QDBusVariant(keys.pub))}, kReadMs);
+        if (dh.ok && dh.args.size() >= 2) {
+            aesKey = dhAesKey(keys, bytesOf(dh.args.at(0)));
+            session = objectPathOf(dh.args.at(1));
+            if (aesKey.isEmpty() && !session.path().isEmpty())
+                bus.call(service, session.path(), QStringLiteral("org.freedesktop.Secret.Session"), QStringLiteral("Close"), {}, kReadMs);
+        }
+    }
+    if (aesKey.isEmpty()) {
+        const BusReply plain = bus.call(service, root, QStringLiteral("org.freedesktop.Secret.Service"), QStringLiteral("OpenSession"),
+                                        {QStringLiteral("plain"), QVariant::fromValue(QDBusVariant(QString()))}, kReadMs);
+        if (!plain.ok || plain.args.size() < 2) {
+            out.result = VaultOutcome::Failed;
+            return out;
+        }
+        session = objectPathOf(plain.args.at(1));
+        out.session = QStringLiteral("plain"); // i18n-ignore: a session kind
+    } else {
+        out.session = QStringLiteral("dh-ietf1024-sha256-aes128-cbc-pkcs7"); // i18n-ignore: a session kind
+    }
+    const auto secret = [&](const QString &text) {
+        SecretValue v{session, QByteArray(), text.toUtf8(), QStringLiteral("text/plain")};
+        if (!aesKey.isEmpty()) {
+            QByteArray iv(16, '\0');
+            RAND_bytes(reinterpret_cast<unsigned char *>(iv.data()), 16);
+            QByteArray encrypted = aesEncrypt(aesKey, iv, v.value);
+            wipe(v.value);
+            v.parameters = iv;
+            v.value = encrypted;
+        }
+        return v;
+    };
+    SecretValue original = secret(current);
+    SecretValue master = secret(next);
+    const BusReply changed = (!aesKey.isEmpty() && (original.value.isEmpty() || master.value.isEmpty()))
+        ? BusReply{false, {}, QStringLiteral("encryption failed")} // i18n-ignore: an internal error, mapped below
+        : bus.call(service, root, QStringLiteral("org.gnome.keyring.InternalUnsupportedGuiltRiddenInterface"), QStringLiteral("ChangeWithMasterPassword"),
+                   {QVariant::fromValue(QDBusObjectPath(login)), QVariant::fromValue(original), QVariant::fromValue(master)}, kKeyringMs);
     wipe(original.value);
     wipe(master.value);
+    wipe(aesKey);
     bus.call(service, session.path(), QStringLiteral("org.freedesktop.Secret.Session"), QStringLiteral("Close"), {}, kReadMs);
-    return changed.ok ? QStringLiteral("updated") : QStringLiteral("kept"); // i18n-ignore: codes the page words
+    if (changed.ok)
+        out.result = VaultOutcome::Updated;
+    else if (changed.error.startsWith(QLatin1String("org.gnome.keyring.Error.Denied"))) // i18n-ignore: gnome-keyring's error name
+        out.result = VaultOutcome::OwnPassword; // the original did not open it: the keyring has a password of its own
+    else
+        out.result = VaultOutcome::Failed;
+    return out;
+}
+
+QString vaultCode(const VaultOutcome &v)
+{
+    switch (v.result) {
+    case VaultOutcome::Updated:
+        return QStringLiteral("updated"); // i18n-ignore: a code the page words
+    case VaultOutcome::None:
+        return QStringLiteral("none"); // i18n-ignore: a code the page words
+    case VaultOutcome::OwnPassword:
+        return QStringLiteral("own"); // i18n-ignore: a code the page words
+    case VaultOutcome::Failed:
+        break;
+    }
+    return QStringLiteral("failed"); // i18n-ignore: a code the page words
 }
 
 } // namespace grassfield::settings

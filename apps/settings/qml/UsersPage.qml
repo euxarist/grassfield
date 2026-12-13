@@ -29,8 +29,9 @@ SettingsPage {
     // Counts the answers, so a picture changed in place is read again (Users.pictureUrl).
     property int generation: 0
     readonly property bool busy: (root.backend.pendingActions ?? {})["accounts.act"] !== undefined
-    // One's own password changed (ADR-0077 section 1b) and the Vault could not follow ("kept"): said under the list.
-    property bool vaultKept: false
+    // One's own password changed (ADR-0077 section 1b) and what became of the Vault when it did not follow (review of the Users
+    // pane, LOW-3): "own" (it has a password of its own) or "failed" (it still opens with the old one); "" otherwise.
+    property string vaultNote: ""
 
     function refresh(): void {
         root.system.queryBus("accounts.state", "accounts.state");
@@ -67,7 +68,7 @@ SettingsPage {
                 }
             } else if (tag === "accounts.act") {
                 if (ok)
-                    root.vaultKept = output === "kept";
+                    root.vaultNote = output === "own" || output === "failed" ? output : "";
                 root.refresh();
             }
         }
@@ -125,11 +126,12 @@ SettingsPage {
     }
 
     StateMessage {
-        visible: root.vaultKept
+        visible: root.vaultNote !== ""
         x: Tokens.spacingMd
         width: parent ? parent.width - 2 * Tokens.spacingMd : implicitWidth
         leading: true
-        text: qsTr("Your password was changed. The Vault has a password of its own and still opens with it.")
+        text: root.vaultNote === "own" ? qsTr("Your password was changed. The Vault has a password of its own and still opens with it.")
+            : qsTr("Your password was changed, but the Vault could not be changed: it still opens with your old password.")
     }
 
     DevNote {

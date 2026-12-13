@@ -4,7 +4,7 @@
 //   probe [--dev] wifi-state | bt-state | net-state | power-state | host-state | time-state | time-zones | locale-state | units-state |
 //         privacy-state | accounts-state | act '<json of an action map>' | autostart-get <service> | rekey-vault
 // rekey-vault reads the current and the new password from stdin (one line each) and re-keys the login keyring of the private
-// session bus (ownpassword.h rekeyLoginKeyring), printing its answer. The probe never runs account.setOwnPassword: that would
+// session bus (ownpassword.h rekeyLoginKeyring), printing its answer and the session kind that carried the secrets. The probe never runs account.setOwnPassword: that would
 // run the real passwd(1) on the real account (exit 2).
 // Prints the state JSON, or for an action "ok" / "failed: <reason>". Exit 0 ok, 1 failed, 2 refused to run. The user's own
 // services (units-state, user.* actions) and the portal permission store (privacy-state, privacy.* actions) are on the session
@@ -179,7 +179,8 @@ int main(int argc, char **argv)
             return 2;
         const QString current = QString::fromUtf8(in.readLine()).chopped(1);
         const QString next = QString::fromUtf8(in.readLine()).chopped(1);
-        std::printf("%s\n", qPrintable(rekeyLoginKeyring(bus, current, next)));
+        const VaultOutcome v = rekeyLoginKeyring(bus, current, next);
+        std::printf("%s %s\n", qPrintable(vaultCode(v)), qPrintable(v.session.isEmpty() ? QStringLiteral("-") : v.session));
         return 0;
     }
     if (verb == QLatin1String("act") && args.size() == 2) {

@@ -89,6 +89,7 @@ cairo, libxkbcommon, libinput, wayland, libxcb, pixman, libdrm, libglvnd, libstd
 | libsecret 0.21.8 (package libsecret) | linked by `grassfield-prompter`: KIO's remembered network passwords stored in and read from the Secret Service, through its asynchronous calls (ADR-0035 D-12 b, step 9e); already installed with gcr-4 | LGPL-2.1-or-later per pacman; header: LGPL-2.1-or-later (`libsecret/secret-password.h`) |
 | AccountsService 26.27.3 (package accountsservice) | Settings › Users (ADR-0077): its D-Bus service on the system bus lists and changes the accounts; called over D-Bus, not linked | GPL-3.0-or-later per the sync database (`extra.db`); a separate program |
 | libxcrypt 4.5.2 (package libxcrypt) | linked by `grassfield-settings`: `crypt_gensalt_rn` and `crypt_r` hash a new account password before AccountsService's `SetPassword` (ADR-0077) | pacman "LGPL"; header: LGPL-2.1-or-later (`crypt.h`) |
+| OpenSSL libcrypto 4.1 (package openssl) | linked by `grassfield-settings`: the Diffie-Hellman exchange and AES-128-CBC of the Secret Service's encrypted session when it re-keys the Vault (ADR-0077 section 1b) | Apache-2.0 per pacman |
 | libpwquality 1.4.5 (package libpwquality, optional) | loaded at run time by `grassfield-settings` when installed: `pwquality_check` on a new account password (ADR-0077); not linked | BSD-3-Clause OR GPL-2.0-or-later per pacman |
 | extra-cmake-modules (build) | CMake modules | pacman "LGPL"; module headers BSD-3-Clause/BSD-2-Clause |
 | uwsm | session launcher | MIT |
