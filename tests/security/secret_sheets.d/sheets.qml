@@ -934,7 +934,8 @@ Item {
         }
 
         // R12 reviews of rc14: no text that comes from outside the sheet shows a window-level tooltip, wherever it is drawn
-        // (a caller's text, the choice's label, a network's username, a server's name, an unidentified caller's path). Every
+        // (a caller's text and app name, the choice's label, a network's name and username, a server's name, realm and login
+        // name, an unidentified caller's path, a device's name). Every
         // outside text below carries a marker; the whole sheet is walked; each kind must be found, so the walk is never empty.
         function outsideItems(marker) {
             const out = [];
@@ -954,12 +955,13 @@ Item {
         function test_15d_noOutsideTextShowsAWindowTooltip() {
             const m = "zzoutside";
             const cases = [
-                {make: () => client.prompt("p7", {kind: "confirm", choice: {label: m + " " + "c".repeat(110), chosen: false},
+                {make: () => client.prompt("p7", {kind: "confirm", requester: {role: "app", name: m + " app", desktopId: "", icon: "", path: "/usr/bin/" + m, identified: true, onBehalf: false}, choice: {label: m + " " + "c".repeat(110), chosen: false},
                         texts: {title: m + " title", message: m + " message", description: m + " description", warning: m + " warning", "continue": "", cancel: ""}}),
                     id: "p7", least: 5, what: "the caller's texts and the choice"},
-                {make: () => client.promptNetwork("p8", {ssid: "Office", security: "enterprise", identity: m + "x".repeat(200)}), id: "p8", least: 1, what: "the username"},
-                {make: () => client.promptServer("p9", {}, {role: "unidentified", path: "/home/u/" + m + "/evil", identified: false, onBehalf: false}, m + ".example.org"),
-                    id: "p9", least: 2, what: "the server's name and the path"}
+                {make: () => client.promptNetwork("p8", {ssid: m + " net", security: "enterprise", identity: m + "x".repeat(200)}), id: "p8", least: 1, what: "the username"},
+                {make: () => client.promptServer("p9", {realm: m + " realm", name: m + "user", nameMode: "fixed"}, {role: "unidentified", path: "/home/u/" + m + "/evil", identified: false, onBehalf: false}, m + ".example.org"),
+                    id: "p9", least: 2, what: "the server's name and the path"},
+                {make: () => client.promptPairing("p6", {}, {name: m + " keyboard"}), id: "p6", least: 1, what: "the device's name"}
             ];
             for (const c of cases) {
                 c.make();

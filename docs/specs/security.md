@@ -682,7 +682,8 @@ shell no longer relies on that alone:
   `ElidedText` (the whole text in a tooltip, R-8.5; T11), except the texts that come from outside the sheet, which show
   no tooltip: the caller's texts and the label of its check box, the polkit message, the secret sheet's title (it quotes an
   app's, a device's or a server's name), a network's username and an unidentified caller's executable path
-  (`tests/security/secret_sheets.d/sheets.qml` test_15d walks the whole sheet for them), because the tooltip is drawn above the sheet, outside the caller's frame
+  (the secret sheet's are checked by `tests/security/secret_sheets.d/sheets.qml` test_15d, which marks every outside
+  field of each kind and walks the whole sheet; the polkit message by `tst_authdialog`), because the tooltip is drawn above the sheet, outside the caller's frame
   and over the field (R12 reviews of rc14); the lock's message stays a plain `Text` cut with an ellipsis, its whole
   text its accessible name (the lock draws the dark palette only and `ElidedText`'s tooltip follows the user's appearance,
   `tests/security/lock_palette.py`); their titles are at the title weight (T5). The window's `visible`
