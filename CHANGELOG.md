@@ -4,12 +4,40 @@ All notable changes of Grassfield Desktop. The version of every package, library
 file at the repository root (`scripts/dev/check-version.sh`, part of `just check`, keeps the consumers equal to it).
 Format: one section per version, newest first.
 
-## Unreleased
+## 1.0.0-rc14 (release candidate, 2026-12-13)
 
+Fixes from the owner's rc13 session (PR #66, owner decisions Q-43 to Q-45): Sanaga and Chromium no longer get a second
+title bar (in the Grassfield session, the launcher unticks Chromium's "Use system title bar and borders" in the open
+profile while Chromium is closed, so the capsule sits in its tab strip, Q-43); no window carries a 2 px line along its top
+any more, the horizon line is the Dock's (Q-44); the menu bar shows the same band on every display as soon as one needs
+it (Q-45); the desktop's name in the menu bar can be hidden (Settings › Menu Bar › Desktop Name); Files shows picture
+thumbnails again (kio-extras is now a dependency); Activity's resources have a bar of their own and its column headers are
+never cut; a file dragged onto a running app's Dock tile brings its windows forward to drop it into one.
+
+The December finish campaign (PR #92, PRs #67 to #91, the UI audit of 12 December and owner decisions Q-46 to Q-58):
+- Hover shows at once and fades out (Q-46); a Mist surface's blur switches on and off mid-fade, never at an edge (Q-47);
+  every tooltip waits 500 ms (Q-56). Everything lands on one device pixel grid (ADR-0073), with redrawn shadows and seams
+  and an inactive-window shadow from the plugin (ADR-0076).
+- Third-party windows take Grassfield's window and group backgrounds (Q-48); symbols come in 16, 20 and 24 only (Q-49);
+  the Store uses the common 13 px body (Q-50); line heights and type roles follow one scale.
+- New: the In Progress capsule in the menu bar, which comes forward only at the moments that matter (an end, a failure, a
+  timer, an incoming call; nothing during Calm but a call Calm lets through) (Q-51, ADR-0074); the Mist and the shadows
+  follow the wallpaper's time of day (Q-52, ADR-0075); the horizon line becomes the form of every progress and wait
+  (Q-53); windows, menus and folders grow from where they come from, Sprout (Q-54), with a fade under Reduce Motion; small
+  Highlands scenes in empty states (Q-55); a third Dock form, Open air, with the icons alone on the wallpaper (Q-58).
+- One component per role across the apps; the Wi-Fi glyph redrawn at 16.
+
+Lock screen (PR #74 and #90, R12 review for rc14): its ground, its fades on the motion scale with their Reduce Motion
+form, its line heights and its date on the type scale; the lock's message no longer takes the user's palette.
+
+Fixes before release (PR #94, the check of PR #92 and the R12 review owed for #74 and #90):
 - The In Progress capsule now follows its item in the menu bar while it is shown: when the item's word changes as the
-  activity ends, or the items beside it come and go, the capsule stays under it instead of staying where it first appeared.
+  activity ends, or the items beside it come and go, the capsule stays under it; it also appears under it, where the first one of a session showed at the bar's
+  left edge.
 - The lock shows the session's ground, never black, on a screen it has not yet identified; the polkit and password sheets no
   longer show a tooltip over the sheet for the requesting program's own text.
+- What's New and the Apps panel lost two references in the merge of the campaign (What's New's appearance, the Apps
+  scroll bar): both work again.
 
 ## 1.0.0-rc13 (release candidate, 2026-12-11)
 

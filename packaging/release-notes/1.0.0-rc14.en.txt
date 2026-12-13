@@ -1,0 +1,4 @@
+Sanaga and Chromium no longer get a second title bar, and no window carries a line along its top any more.
+New In Progress capsule in the menu bar, the Mist following the time of day, and a third Dock form, Open air.
+Hover answers at once, windows and menus grow from where they come from, and everything lands on one pixel grid.
+Files shows picture thumbnails again, and Activity gives its resources a bar of their own.

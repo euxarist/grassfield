@@ -1,0 +1,4 @@
+Sanaga et Chromium n’ont plus de seconde barre de titre, et plus aucune fenêtre ne porte de ligne en haut.
+Nouveau : la capsule En cours dans la barre des menus, la Brume qui suit le moment du jour, et une troisième forme du Dock, Plein air.
+Le survol répond aussitôt, fenêtres et menus naissent de leur source, et tout se pose sur une seule grille de pixels.
+Fichiers affiche de nouveau les vignettes des images, et Activité donne à ses ressources une barre à elles.
