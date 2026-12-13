@@ -201,6 +201,9 @@ ShellRoot {
                 root.check("with its percent", s.trailing.kind === "percent" && s.trailing.value === 42);
                 root.check("the Sprout settles at its size", s.grow === 1 && s.fade === 1);
                 root.check("no moment for it", s.moment === null);
+                // Its place is read as it appears, not carried over from the previous capsule (R12/integrator review of rc14:
+                // sprout() read the item's place before naming the capsule's item, so it kept the last capsule's place).
+                root.check("resting: its leading edge under the item's as it appears (" + s.x + " / " + s.itemX + ")", s.x === s.itemX || s.x + s.w >= root.win.width - Tokens.menubarInsetRight - 1);
                 root.win.restingOngoingId = "";
                 root.go(9);
                 return;

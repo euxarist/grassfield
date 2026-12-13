@@ -173,14 +173,16 @@ PopupWindow {
             return;
         }
         root.anchorItem = button;
-        root.reanchor();
         let item = null;
         for (const it of root.bar.ongoingItems) {
             if (it.id === w.id)
                 item = it;
         }
         root.drawn = {id: w.id, outcome: w.outcome, item: item};
+        // drawnId first: reanchor() reads nothing while it is empty, and the capsule must take this item's place as it
+        // appears, not the previous capsule's (or 0 for the session's first).
         root.drawnId = w.id;
+        root.reanchor();
         foldAnimation.stop();
         root.grow = Appearance.reduceMotion ? 1 : Tokens.motionSproutFrom;
         root.fade = 0;
