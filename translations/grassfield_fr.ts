@@ -5787,6 +5787,34 @@
         <translation>Ouvrir dans Fichiers</translation>
     </message>
     <message>
+        <source>Left</source>
+        <translation>Gauche</translation>
+    </message>
+    <message>
+        <source>Bottom</source>
+        <translation>Bas</translation>
+    </message>
+    <message>
+        <source>Right</source>
+        <translation>Droite</translation>
+    </message>
+    <message>
+        <source>Turn Hiding Off</source>
+        <translation>Désactiver le masquage</translation>
+    </message>
+    <message>
+        <source>Turn Hiding On</source>
+        <translation>Activer le masquage</translation>
+    </message>
+    <message>
+        <source>Position on Screen</source>
+        <translation>Position à l’écran</translation>
+    </message>
+    <message>
+        <source>Dock Settings…</source>
+        <translation>Réglages du Dock…</translation>
+    </message>
+    <message>
         <source>Application Not Responding</source>
         <translation>L’application ne répond pas</translation>
     </message>

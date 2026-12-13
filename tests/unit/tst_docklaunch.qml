@@ -262,4 +262,19 @@ TestCase {
         compare(Launch.clickPlan([cw("a", true, true, false, 5), cw("b", true, true, false, 9)], false), {action: "forward", refs: ["b"]});
         compare(Launch.clickPlan([], true).refs.length, 0);
     }
+
+    // The separator's menu (dock.md item 30): the hiding row says what it will do, the display's edge is the one checked, an
+    // unknown edge reads as the bottom, and Dock Settings… is always there.
+    function test_dockMenuRows() {
+        const shown = Launch.dockMenuRows({autohide: false, position: "bottom"});
+        compare(shown.hiding, "hidingOn");
+        compare(shown.positions.map(p => p.value), ["left", "bottom", "right"]);
+        compare(shown.positions.map(p => p.checked), [false, true, false]);
+        verify(shown.settings);
+        const hidden = Launch.dockMenuRows({autohide: true, position: "left"});
+        compare(hidden.hiding, "hidingOff");
+        compare(hidden.positions.map(p => p.checked), [true, false, false]);
+        compare(Launch.dockMenuRows({autohide: true, position: "top"}).positions.map(p => p.checked), [false, true, false]);
+        compare(Launch.dockMenuRows(null).hiding, "hidingOn");
+    }
 }
