@@ -1,5 +1,6 @@
 import QtQuick
 import QtTest
+import Grassfield.Ui
 import qs.security
 
 // The secret sheets and the one queue (tests/security/secret_sheets.sh runs this as tst_sheets.qml beside the generated
@@ -896,6 +897,23 @@ Item {
             compare(named("secretCaller_message").textFormat, Text.PlainText);
             compare(named("secretCaller_warning").text, "Wrong!");
             compare(named("secretTitle").text, "Vault asks for a password");
+        }
+
+        // R12 review (LOW 1): the caller's texts never show a tooltip, which would be drawn at the window's highest z, above the
+        // sheet and outside the caller's frame (ADR-0035).
+        function test_15b_callerTextsShowNoWindowTooltip() {
+            const long = "z".repeat(120);
+            client.prompt("p1", {texts: {title: long, message: long, description: long, warning: long, "continue": "", cancel: ""}});
+            shown("p1");
+            for (const key of ["title", "message", "description", "warning"]) {
+                const item = named("secretCaller_" + key);
+                verify(item !== null, key);
+                compare(item.tipEnabled, false, key + ": no tooltip on the caller's text");
+                mouseMove(item, item.width / 2, item.height / 2);
+                wait(Tokens.controlTooltipDelay + 150);
+                verify(!item.tipWanted, key + ": the tooltip is not wanted");
+                verify(!item.tipShown, key + ": no tooltip over the sheet");
+            }
         }
 
         // Step 10 (decision 10-7): a pairing confirmation is held; no key answers it, OK focused or not; after a click past

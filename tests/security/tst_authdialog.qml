@@ -674,6 +674,21 @@ TestCase {
         dialog.heldNotice = "";
     }
 
+    // R12 review (LOW 1): the caller's text (the polkit helper's command line among it) never shows a tooltip. ElidedText's
+    // tooltip is drawn at the window's highest z, above the sheet and outside the caller's frame, where it could cover the
+    // password field or the buttons (ADR-0035: the caller's text stays framed).
+    function test_20_callerMessageShowsNoWindowTooltip() {
+        flowMock.message = "helper /usr/bin/" + "x".repeat(400) + " --and-more " + "y".repeat(400);
+        waitForRendering(dialog);
+        const text = findNamed(dialog, "polkitMessage");
+        verify(text !== null);
+        compare(text.tipEnabled, false, "no tooltip on the caller's text");
+        mouseMove(text, text.width / 2, text.height / 2);
+        wait(Tokens.controlTooltipDelay + 150);
+        verify(!text.tipWanted, "the tooltip is not wanted");
+        verify(!text.tipShown, "no tooltip over the sheet");
+    }
+
     // R12 review: a 5000-character multi-line message cannot push the action ID and the buttons out
     // of the sheet, nor draw its own "Action:" line or buttons (control and bidi characters removed).
     function test_5_longMultiLineMessageStaysBounded() {

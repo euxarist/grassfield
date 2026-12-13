@@ -375,6 +375,8 @@ FocusScope {
                     ElidedText {
                         required property var modelData
                         objectName: "secretCaller_" + modelData.key
+                        // The caller's text stays inside its frame (ADR-0035): no tooltip, which would draw it above the sheet, outside the frame.
+                        tipEnabled: false
                         width: callerColumn.width
                         visible: text !== ""
                         textFormat: Text.PlainText
@@ -395,6 +397,7 @@ FocusScope {
 
                 ElidedText {
                     objectName: "secretCaller_warning"
+                    tipEnabled: false
                     width: parent.width
                     visible: text !== ""
                     textFormat: Text.PlainText
