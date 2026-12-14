@@ -11,6 +11,7 @@
 #include "backend.h"
 #include "busjobs.h"
 #include "globalmenu.h"
+#include "accountpictureprovider.h"
 #include "iconprovider.h"
 #include "settingsinstance.h"
 #include "keywindow.h"
@@ -93,6 +94,8 @@ int main(int argc, char *argv[])
 
     // Login Items: the applications' icons (the engine owns the provider).
     engine.addImageProvider(QStringLiteral("icon"), new IconProvider);
+    // Users (ADR-0077): an account's picture, never decoded by sniffing (accountpictureprovider.h).
+    engine.addImageProvider(QStringLiteral("accountpicture"), new AccountPictureProvider);
     // A window that cannot be made leaves the app only when it has no other.
     QObject::connect(
         &engine, &QQmlApplicationEngine::objectCreationFailed, &app,

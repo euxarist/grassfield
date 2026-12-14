@@ -37,6 +37,7 @@
 #include <QTimer>
 
 #include "busjobs.h"
+#include "accounts.h"
 #include "qtbuscaller.h"
 #include "systemguard.h"
 
@@ -499,6 +500,11 @@ QString Backend::powerFixture()
     return grassfield::apps::runmode::devValue("POWER_FIXTURE");
 }
 
+QString Backend::accountsFixture()
+{
+    return grassfield::apps::runmode::devValue("ACCOUNTS_FIXTURE");
+}
+
 void Backend::runUpdateChecker(const QString &tag)
 {
     using namespace grassfield::apps;
@@ -558,7 +564,7 @@ const QString kObjectManagerIface = QStringLiteral("org.freedesktop.DBus.ObjectM
 
 void Backend::followBus(const QString &what)
 {
-    if (what != QLatin1String("nm") && what != QLatin1String("bt") && what != QLatin1String("power"))
+    if (what != QLatin1String("nm") && what != QLatin1String("bt") && what != QLatin1String("power") && what != QLatin1String("accounts"))
         return;
     m_followed.insert(what);
     if (m_busSignals || m_subscribing)
@@ -588,6 +594,12 @@ void Backend::subscribeBus()
     ok = bus.connect(QStringLiteral("org.freedesktop.UPower"), any, kPropertiesIface, QStringLiteral("PropertiesChanged"), this,
                      SLOT(upowerSignal(QDBusMessage)))
         && ok;
+    // Users (ADR-0077): an account added or removed, or one of its properties changed, by this pane or anything else.
+    const QString accounts = QStringLiteral("org.freedesktop.Accounts");
+    const QString accountsPath = QStringLiteral("/org/freedesktop/Accounts");
+    ok = bus.connect(accounts, accountsPath, accounts, QStringLiteral("UserAdded"), this, SLOT(accountsSignal(QDBusMessage))) && ok;
+    ok = bus.connect(accounts, accountsPath, accounts, QStringLiteral("UserDeleted"), this, SLOT(accountsSignal(QDBusMessage))) && ok;
+    ok = bus.connect(accounts, any, QStringLiteral("org.freedesktop.Accounts.User"), QStringLiteral("Changed"), this, SLOT(accountsSignal(QDBusMessage))) && ok;
     if (!ok)
         return;
     m_busSignals = true;
@@ -607,6 +619,11 @@ void Backend::bluezSignal(const QDBusMessage &)
 void Backend::upowerSignal(const QDBusMessage &)
 {
     busChange(QStringLiteral("power"));
+}
+
+void Backend::accountsSignal(const QDBusMessage &)
+{
+    busChange(QStringLiteral("accounts"));
 }
 
 void Backend::busChange(const QString &what)
@@ -640,7 +657,7 @@ void Backend::busQuery(const QString &what, const QString &tag)
     static const QStringList known{QStringLiteral("wifi.state"),    QStringLiteral("bt.state"),      QStringLiteral("host.state"),    QStringLiteral("time.state"),
                                    QStringLiteral("time.zones"),    QStringLiteral("locale.state"),  QStringLiteral("user.units"),    QStringLiteral("net.state"),
                                    QStringLiteral("power.state"),   QStringLiteral("privacy.state"), QStringLiteral("sharing.state"), QStringLiteral("disk.state"),
-                                   QStringLiteral("fprint.state")};
+                                   QStringLiteral("fprint.state"),  QStringLiteral("accounts.state")};
     if (!known.contains(what)) {
         qWarning().noquote() << "refused a bus query that is not known:" << what;
         emit finished(tag, false, QString());
@@ -648,7 +665,9 @@ void Backend::busQuery(const QString &what, const QString &tag)
     }
     // A dev session's canned battery (ADR-0019 dev plumbing): read here, answered on the next turn of the event loop like a bus
     // answer. The pages check it as they check UPower's (Power.js parseState).
-    const QString fixture = what == QLatin1String("power.state") ? powerFixture() : QString();
+    // So does a dev session's canned list of accounts (GRASSFIELD_ACCOUNTS_FIXTURE, ADR-0077: the visual tests show Users without
+    // AccountsService, and never the owner's own accounts). The page checks it as AccountsService's (Users.js parseState).
+    const QString fixture = what == QLatin1String("power.state") ? powerFixture() : what == QLatin1String("accounts.state") ? accountsFixture() : QString();
     if (!fixture.isEmpty()) {
         const QVariantMap r = readText(fixture);
         const bool ok = r.value(QStringLiteral("ok")).toBool();
@@ -662,7 +681,8 @@ void Backend::busQuery(const QString &what, const QString &tag)
     }
     const QStringList own = userUnitDirs();
     runBus(tag, [what, own](BusCaller &bus, QString *output) {
-        const StateResult r = what == QLatin1String("wifi.state") ? wifiState(bus)
+        const StateResult r = what == QLatin1String("accounts.state") ? accountsState(bus, systemAccountsHost().selfUid, systemAccountsHost().pictureOk)
+            : what == QLatin1String("wifi.state")                ? wifiState(bus)
             : what == QLatin1String("bt.state")                  ? bluetoothState(bus)
             : what == QLatin1String("host.state")                ? hostState(bus)
             : what == QLatin1String("time.state")                ? timeState(bus)
@@ -726,6 +746,17 @@ bool Backend::busAct(const QString &what, const QVariantMap &op, const QString &
             return enrollFinger(bus, finger, [post, emitProgress](const QString &status) { post([emitProgress, status] { emitProgress(status); }); },
                                 [stop] { return stop->load(); }, kEnrollIdleMs, kEnrollTotalMs);
         }, kEnrollJobMs, false, true);
+        return true;
+    }
+    // One's own password (ADR-0077 section 1b): passwd(1) through PAM, then the Vault on the session bus; the page learns
+    // what became of the Vault ("updated", "none", "kept") as the output of finished.
+    if (op.value(QStringLiteral("op")).toString() == QLatin1String("account.setOwnPassword")) {
+        runBus(tag, [op](BusCaller &bus, QString *output) {
+            QString vault;
+            const QString reason = runOwnPassword(bus, op, systemAccountsHost(), &vault);
+            *output = vault;
+            return reason;
+        }, kPrivilegedJobMs, true, true);
         return true;
     }
     const QStringList own = userUnitDirs();

@@ -4,6 +4,7 @@ import Grassfield.Ui
 import "MouseTrackpad.js" as MouseTrackpad
 import "NavHistory.js" as NavHistory
 import "Power.js" as Power
+import "Users.js" as Users
 
 // Grassfield Settings: sidebar with search and sections on the left, detail pane on the right (cahier des charges § 6.3,
 // ADR-0024). App windows are opaque (master-prompt 5.5): the sidebar is the Mist of the sidebar class over the window's paper.
@@ -68,6 +69,8 @@ Window {
         {id: "privacy", group: 4, title: qsTr("Privacy & Security"), icon: "hand", keywords: qsTr("privacy permissions location camera background screen sharing remote desktop apps flatpak portal security encryption disk password disk encryption luks")},
         // ADR-0045 OC-6: the fingerprint reader and security keys.
         {id: "fingerprint", group: 4, title: qsTr("Fingerprint & Key"), icon: "fingerprint", keywords: qsTr("fingerprint reader enrol finger security key fido2 sudo administrator unlock password")},
+        // Q-59, ADR-0077: the accounts of this computer.
+        {id: "users", group: 4, title: qsTr("Users"), icon: "people", keywords: qsTr("users accounts people person add new remove delete administrator admin standard password picture photo full name login")},
         {id: "keyboard", group: 5, title: qsTr("Keyboard"), icon: "keyboard", keywords: qsTr("shortcuts keys bindings dictation voice typing speech model voxtype")},
         {id: "mouse", group: 5, title: qsTr("Mouse"), icon: "mouse", keywords: qsTr("pointer tracking speed scrolling natural wheel bluetooth")},
         {id: "trackpad", group: 5, title: qsTr("Trackpad"), icon: "trackpad", keywords: qsTr("touchpad pointer tracking speed scrolling natural tap click secondary right click gestures swipe pinch")},
@@ -183,6 +186,13 @@ Window {
         diskPassword.clearFields();
         if (shareNetwork.shown)
             shareNetwork.close();
+        // Users (ADR-0077): the new passwords typed in Add Account… or Change Password….
+        if (addAccount.shown)
+            addAccount.cancel();
+        addAccount.clearPasswords();
+        if (accountPassword.shown)
+            accountPassword.cancel();
+        accountPassword.clearFields();
     }
 
     onClosing: root.endPrivateSheets()
@@ -272,6 +282,8 @@ Window {
                     return privacyPage;
                 case "fingerprint":
                     return fingerprintPage;
+                case "users":
+                    return usersPage;
                 case "privacy-location":
                 case "privacy-background":
                 case "privacy-camera":
@@ -561,14 +573,23 @@ Window {
 
             // The selected row stays in view whoever selected it: keys, a click, search, a deep link, back and forward.
             // Its focus ring (outside the row) stays inside the clipped list too, which positionViewAtIndex does not allow for.
+            // Not before the list has room for that row: while the window is still being laid out its height is none or below
+            // zero, and the row "contained" in it would leave the rows above it scrolled away once the list has its height.
             function showSelected(): void {
+                if (list.height < Tokens.settingsSidebarItemHeight + 2 * Tokens.controlFocusOutline)
+                    return;
                 const hub = root.parentOf(root.selectedId);
                 for (let i = 0; i < root.filtered.length; i++) {
                     if (root.filtered[i].id === root.selectedId || root.filtered[i].id === hub) {
+                        const ring = Tokens.controlFocusOutline;
+                        const inView = row => row !== null && row.y + row.height - Tokens.settingsSidebarItemHeight - ring >= list.contentY
+                            && row.y + row.height + ring <= list.contentY + list.height;
+                        // Already in view: nothing moves (a scroll under way, by the wheel or the keys, goes on).
+                        if (inView(list.itemAtIndex(i)))
+                            return;
                         list.positionViewAtIndex(i, ListView.Contain);
                         const item = list.itemAtIndex(i);
                         if (item) {
-                            const ring = Tokens.controlFocusOutline;
                             const top = item.y + item.height - Tokens.settingsSidebarItemHeight - ring;
                             const bottom = item.y + item.height + ring;
                             if (top < list.contentY)
@@ -602,6 +623,8 @@ Window {
             }
 
             Component.onCompleted: Qt.callLater(list.showSelected)
+            // The first height it has (and every later one): the selected row in view, the rows above it where they were.
+            onHeightChanged: Qt.callLater(list.showSelected)
 
             // The focus ring is for the keyboard (docs/design-system.md section 11): it appears with the first key that moves the focus or the selection
             // (Tab, Down, Return in the search field; the arrows here) and goes with the focus, so a click on a row or the focus
@@ -1285,6 +1308,101 @@ Window {
         onAccepted: sys.act("delete fingerprint", {op: "fprint.delete", finger: deleteFingerprint.finger}, "fprint.act")
     }
 
+    // Users (Q-59, ADR-0077): the pane, an account's sheet, Add Account…, and the steps an account's sheet hands over to.
+    Component {
+        id: usersPage
+        UsersPage {
+            backend: root.backend
+            system: sys
+            onAccountRequested: uid => accountSheet.openFor(uid)
+            onAddRequested: addAccount.openSheet()
+        }
+    }
+
+    // The page's state, for the sheets (null while another pane is shown).
+    readonly property var usersState: (root.pageItem as UsersPage)?.accountsState ?? null
+
+    AccountSheet {
+        id: accountSheet
+        system: sys
+        accountsState: root.usersState
+        generation: (root.pageItem as UsersPage)?.generation ?? 0
+        onRenameRequested: account => renameAccount.openFor(account)
+        onPasswordRequested: account => accountPassword.openFor(account)
+        onRemoveRequested: account => removeAccount.openFor(account)
+        onRevokeRequested: account => revokeAdmin.openFor(account)
+    }
+
+    AddAccountSheet {
+        id: addAccount
+        system: sys
+        accountsState: root.usersState
+    }
+
+    AccountPasswordSheet {
+        id: accountPassword
+        system: sys
+    }
+
+    RemoveAccountSheet {
+        id: removeAccount
+        system: sys
+    }
+
+    // The full name: the sheet's own field, filled with the name it has.
+    Sheet {
+        id: renameAccount
+        property var account: null
+        title: renameAccount.account ? qsTr("Change the full name of “%1”").arg(renameAccount.account.name) : ""
+        message: qsTr("The full name is shown on the login and lock screens and in this list.")
+        withField: true
+        placeholder: qsTr("Full name")
+        confirmText: qsTr("Change Name")
+        confirmHandler: text => {
+            const problem = Users.fullNameProblem(text);
+            if (problem === "empty")
+                return qsTr("Type a name.");
+            if (problem === "long")
+                return qsTr("This name is too long.");
+            if (problem === "characters")
+                return qsTr("A full name cannot hold a comma or a colon.");
+            if (renameAccount.account === null || text.trim() === renameAccount.account.fullName)
+                return "";
+            if (!sys.act("rename account", {op: "account.setName", uid: renameAccount.account.uid, fullName: text.trim()}, "accounts.act") && sys.dev)
+                return qsTr("Not applied in a dev session.");
+            return "";
+        }
+
+        function openFor(account: var): void {
+            renameAccount.account = account;
+            renameAccount.errorText = "";
+            renameAccount.setField(account.fullName);
+            renameAccount.open();
+        }
+    }
+
+    // Removing the administrator right: asked first, as every change that cannot be taken back by the same person.
+    Sheet {
+        id: revokeAdmin
+        property var account: null
+        title: revokeAdmin.account ? qsTr("Make “%1” a standard account?").arg(Users.shownName(revokeAdmin.account)) : ""
+        message: revokeAdmin.account && revokeAdmin.account.self
+            ? qsTr("You will no longer be able to install apps, change system settings or manage these accounts. Only another administrator can give the right back.")
+            : revokeAdmin.account ? qsTr("%1 will no longer be able to install apps, change system settings or manage these accounts. An administrator can give the right back.").arg(Users.shownName(revokeAdmin.account)) : ""
+        confirmText: qsTr("Make Standard")
+        destructive: true
+
+        function openFor(account: var): void {
+            revokeAdmin.account = account;
+            revokeAdmin.open();
+        }
+
+        onAccepted: {
+            if (revokeAdmin.account !== null)
+                sys.act("remove administrator", {op: "account.setAdmin", uid: revokeAdmin.account.uid, admin: false}, "accounts.act");
+        }
+    }
+
     // The setups only Omarchy's terminal can do, behind the sheet that says why (ADR-0045 OC-0.4, OC-0.7): Keyboard's
     // Dictation, Battery's Hibernation, Privacy & Security's disk password without UDisks2, Fingerprint & Security Key, Sharing's
     // first Remote Login.
@@ -1603,7 +1721,8 @@ Window {
         displayKeep, displayArrange, printerSheet, removePrinter, addPrinter, keyboardShortcuts, inputSources, layoutPicker,
         volumesSheet, appPicker, timeSheet, clockSheet, deleteSearchHistory, clearClipboardHistory, screenSaverSheet,
         lockMessageSheet, batteryOptionsSheet, powerOptionsSheet, screenCornersSheet, updateSheet, logOutSheet, restartSheet, finishSheet,
-        shareNetwork, diskPassword, fingerprintEnroll, deleteFingerprint, terminalSetup]
+        shareNetwork, diskPassword, fingerprintEnroll, deleteFingerprint, terminalSetup, accountSheet, addAccount, accountPassword,
+        removeAccount, renameAccount, revokeAdmin]
 
     Instantiator {
         model: root.sheets

@@ -23,6 +23,7 @@ const PAGES = [
     {id: "lock", icon: "lock"},
     {id: "privacy", icon: "hand"},
     {id: "fingerprint", icon: "fingerprint"},
+    {id: "users", icon: "people"},
     {id: "sharing", icon: "remote-desktop"},
     {id: "default-apps", icon: "apps"},
     {id: "mouse", icon: "mouse"},

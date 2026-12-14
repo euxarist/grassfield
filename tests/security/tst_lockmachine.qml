@@ -327,9 +327,12 @@ TestCase {
         compare(Face.initials("  grace  brewster  hopper "), "GH");
     }
 
-    // Review of 423766f: the account picture is only ever a PNG the shell made (ThemeIcons), ~/.face first.
+    // Review of 423766f: the account picture is only ever a PNG the shell made (ThemeIcons). The AccountsService picture
+    // first, then ~/.face (owner decision of 2026-12-13, ADR-0077), as Lock.qml passes them.
     function test_avatarSource() {
-        const made = {"/home/a/.face": "file:///run/x/1.png", "/var/lib/AccountsService/icons/a": "file:///run/x/2.png"};
+        const acc = "/var/lib/AccountsService/icons/a";
+        const face = "/home/a/.face";
+        const made = {[acc]: "file:///run/x/2.png", [face]: "file:///run/x/1.png"};
         let states = {};
         const asked = [];
         const source = p => {
@@ -337,16 +340,16 @@ TestCase {
             return states[p] === "ok" ? made[p] : "";
         };
         const state = p => states[p] || "";
-        compare(Machine.avatarSource("/home/a/.face", "/var/lib/AccountsService/icons/a", source, state), "", "nothing made yet: the initials");
-        compare(asked, ["/home/a/.face"], "the AccountsService picture is not asked while ~/.face is pending");
-        states = {"/home/a/.face": "ok"};
-        compare(Machine.avatarSource("/home/a/.face", "/var/lib/AccountsService/icons/a", source, state), "file:///run/x/1.png");
-        states = {"/home/a/.face": "no", "/var/lib/AccountsService/icons/a": "ok"};
-        compare(Machine.avatarSource("/home/a/.face", "/var/lib/AccountsService/icons/a", source, state), "file:///run/x/2.png", "~/.face refused: AccountsService");
-        states = {"/home/a/.face": "no", "/var/lib/AccountsService/icons/a": "no"};
-        compare(Machine.avatarSource("/home/a/.face", "/var/lib/AccountsService/icons/a", source, state), "", "both refused: the initials");
-        states = {"/var/lib/AccountsService/icons/a": "ok"};
-        compare(Machine.avatarSource("", "/var/lib/AccountsService/icons/a", source, state), "file:///run/x/2.png", "no HOME");
+        compare(Machine.avatarSource(acc, face, source, state), "", "nothing made yet: the initials");
+        compare(asked, [acc], "~/.face is not asked while the AccountsService picture is pending");
+        states = {[acc]: "ok", [face]: "ok"};
+        compare(Machine.avatarSource(acc, face, source, state), "file:///run/x/2.png", "both there: the AccountsService picture");
+        states = {[acc]: "no", [face]: "ok"};
+        compare(Machine.avatarSource(acc, face, source, state), "file:///run/x/1.png", "AccountsService refused: ~/.face");
+        states = {[acc]: "no", [face]: "no"};
+        compare(Machine.avatarSource(acc, face, source, state), "", "both refused: the initials");
+        states = {[face]: "ok"};
+        compare(Machine.avatarSource("", face, source, state), "file:///run/x/1.png", "no plain login name: ~/.face");
         compare(Machine.avatarSource("", "", source, state), "");
         compare(Machine.accountsIconPath("ada"), "/var/lib/AccountsService/icons/ada");
         ["", "../root", ".hidden", "a/b", "a\nb", null, undefined, "x".repeat(65)].forEach(u => compare(Machine.accountsIconPath(u), "", "refused: " + u));

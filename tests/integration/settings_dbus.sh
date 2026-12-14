@@ -34,6 +34,18 @@
 #      the dev guard and the store's own error; the Backend's caller never starts the desktop portal (a service the bus can
 #      start, the control, is started)
 #
+#  16  Users (ADR-0077, AccountsService and logind): the person accounts (not a system account, the one in use, who is logged
+#      in); Add Account is CreateUser then SetPassword with a yescrypt hash (never the password); a name the system or AccountsService
+#      has, a weak password and malformed values refused before the bus; the account in use, a logged-in one, a system one and the
+#      only administrator's right refused; the administrator right, the full name, the password and the picture (a private PNG
+#      copy, a link refused); polkit refusing CreateUser, SetPassword (the new account removed again) or DeleteUser leaves nothing
+#      half made; the dev guard sends no change
+#  17  the Vault after one's own password (ADR-0077 section 1b): the login keyring re-keyed through gnome-keyring's
+#      ChangeWithMasterPassword in the encrypted dh-ietf1024-sha256-aes128-cbc-pkcs7 session, which the fake keyring decrypts on
+#      its own (Python's DH and HKDF, openssl(1)'s AES); plain only from a keyring that does not negotiate it; a keyring with a
+#      password of its own ("own"), another refusal ("failed"), none without the service; the probe refuses
+#      account.setOwnPassword (it would run the real passwd)
+#
 # Needs a private dbus-daemon (a unix socket in the test's own directory; loopback TCP with anonymous auth where sockets cannot be
 # created, as in a sandbox), g++ with the Qt 6 headers, python3 + PyGObject. SKIPs (exit 0) without them. Exit: 0 PASS, 1 FAIL,
 # 2 environment error.
@@ -88,8 +100,9 @@ moc=/usr/lib/qt6/moc
 [[ -x $moc ]] || moc=$(command -v moc-qt6 || command -v moc || true)
 [[ -n $moc ]] || die "moc not found"
 "$moc" "$src/signalqueue.h" -o "$work/moc_signalqueue.cpp" 2>"$work/build.log" || { cat "$work/build.log"; die "moc failed on signalqueue.h"; }
-g++ -std=c++17 -O1 -fPIC -Wno-sfinae-incomplete -I"$src" -I"$root/apps" -I/usr/include/qt6 -I/usr/include/qt6/QtCore -I/usr/include/qt6/QtDBus \
-  "$root/tests/integration/settings_dbus/probe.cpp" "$src/systembus.cpp" "$src/systemguard.cpp" "$src/busjobs.cpp" "$work/moc_signalqueue.cpp" -pthread -lQt6Core -lQt6DBus -o "$work/probe" 2>"$work/build.log" ||
+# accounts.cpp (Users, ADR-0077): systembus.cpp sends account.* actions there; Qt Gui for its picture's copy, libcrypt for the hash.
+g++ -std=c++17 -O1 -fPIC -Wno-sfinae-incomplete -I"$src" -I"$root/apps" -I/usr/include/qt6 -I/usr/include/qt6/QtCore -I/usr/include/qt6/QtDBus -I/usr/include/qt6/QtGui \
+  "$root/tests/integration/settings_dbus/probe.cpp" "$src/systembus.cpp" "$src/accounts.cpp" "$src/ownpassword.cpp" "$src/systemguard.cpp" "$src/busjobs.cpp" "$work/moc_signalqueue.cpp" -pthread -lQt6Core -lQt6Gui -lQt6DBus -lcrypt -lutil -lcrypto -o "$work/probe" 2>"$work/build.log" ||
   { cat "$work/build.log"; die "the probe did not build"; }
 
 # The private bus: a unix socket in the test's own directory; else loopback TCP with anonymous authentication (a sandbox that
@@ -623,6 +636,127 @@ out=$(probe act '{"op":"privacy.allow","category":"camera","app":"org.example.Me
 check "the store's own error is the reason ($out)" test "$out" = "failed: ${RAW}Unable to write the permission database"
 stop_service permstore
 
+say ""
+say "[16] Users (ADR-0077: AccountsService and logind, polkit refusals)"
+out=$(probe accounts-state)
+check "no AccountsService: the reason says the service is not running ($out)" test "$out" = "failed: the service is not running"
+start_service accounts
+me=$(id -u)
+st=$(probe accounts-state)
+check "the person accounts: the one in use (an administrator, logged in), gfben, gfcal (logged in); not the system account" py "$st" \
+  '[(a["name"], a["admin"], a["self"], a["signedIn"]) for a in j["accounts"]] == [("gfself", True, True, True), ("gfben", False, False, False), ("gfcal", False, False, True)] or sorted((a["name"], a["admin"], a["self"], a["signedIn"]) for a in j["accounts"]) == [("gfben", False, False, False), ("gfcal", False, False, True), ("gfself", True, True, True)]'
+check "... one administrator, logind answered, the uid of the one in use is the probe's ($me)" py "$st" 'j["admins"] == 1 and j["signedInKnown"] is True and j["self"] == '"$me"
+check "... no picture outside AccountsService's folder (each account's own ~/.face is never shown)" py "$st" 'all(a["picture"] == "" for a in j["accounts"])'
+check "... read with ListCachedUsers, the properties and ListUsers only" bash -c '[[ -z $(grep -v "\"member\": \"\(ListCachedUsers\|GetAll\|ListUsers\)\"" "$1") ]]' _ "$work/accounts.log"
+strong='Highland-Mist-7429-Grassfield!'
+create='{"op":"account.create","name":"gfdana","fullName":"Dana Glen","password":"'"$strong"'","admin":false}'
+out=$(probe act "$create")
+check "Add Account: ok ($out)" test "$out" = ok
+check "... CreateUser(name, full name, 0: standard)" logged accounts CreateUser /org/freedesktop/Accounts "'gfdana', 'Dana Glen', 0"
+check "... then SetPassword on the new account with a yescrypt hash and no hint" logged accounts SetPassword /org/freedesktop/Accounts/User60010 "'\$y\$"
+check "... the password itself never reached the bus" bash -c '! grep -q -- "$1" "$2"' _ "$strong" "$work/accounts.log"
+check "... and the list has the new account" py "$(probe accounts-state)" 'any(a["name"] == "gfdana" and a["fullName"] == "Dana Glen" and not a["admin"] for a in j["accounts"])'
+out=$(probe act '{"op":"account.create","name":"gfben","fullName":"Ben Again","password":"'"$strong"'","admin":false}')
+check "a name AccountsService has: refused ($out), no second CreateUser" bash -c '[[ $1 == "failed: that name is already used on this computer" && $(grep -c "\"member\": \"CreateUser\"" "$2") == 1 ]]' _ "$out" "$work/accounts.log"
+out=$(probe act '{"op":"account.create","name":"root","fullName":"Root","password":"'"$strong"'","admin":true}')
+check "a name the system has (root): refused ($out)" test "$out" = "failed: that name is already used on this computer"
+out=$(probe act '{"op":"account.create","name":"gfweak","fullName":"Weak","password":"abc","admin":false}')
+check "a password that is too easy: refused before the bus ($out)" bash -c '[[ $1 == "failed: the password is too"* && $(grep -c "\"member\": \"CreateUser\"" "$2") == 1 ]]' _ "$out" "$work/accounts.log"
+fine=1
+for op in '{"op":"account.create","name":"Dana","fullName":"D","password":"x","admin":false}' '{"op":"account.create","name":"gfx","fullName":"Glen, Dana","password":"x","admin":false}' \
+  '{"op":"account.delete","uid":0,"keepHome":true}' '{"op":"account.delete","uid":"60001","keepHome":true}' '{"op":"account.setAdmin","uid":60001,"admin":true,"shell":"/bin/sh"}' \
+  '{"op":"account.setPicture","uid":60001,"file":"relative.png"}'; do
+  out=$(probe act "$op")
+  case $out in "failed: invalid request"*) ;; *) fine=0; say "    not refused: $op -> $out" ;; esac
+done
+check "an invalid login name, a comma in the full name, uid 0, a uid as text, an extra field, a relative picture: refused before the bus" test "$fine" -eq 1
+out=$(probe act '{"op":"account.delete","uid":'"$me"',"keepHome":false}')
+check "the account in use cannot be removed ($out)" test "$out" = "failed: it is the account you are using"
+out=$(probe act '{"op":"account.delete","uid":60002,"keepHome":false}')
+check "a logged-in account cannot be removed ($out)" test "$out" = "failed: that person is logged in"
+out=$(probe act '{"op":"account.setAdmin","uid":'"$me"',"admin":false}')
+check "the only administrator keeps the right ($out)" test "$out" = "failed: it is the only administrator account"
+out=$(probe act '{"op":"account.delete","uid":60977,"keepHome":false}')
+check "a system account is not one of the list ($out)" test "$out" = "failed: that account is not on this computer"
+check "... and none of these reached DeleteUser or SetAccountType" bash -c '! grep -q "\"member\": \"\(DeleteUser\|SetAccountType\)\"" "$1"' _ "$work/accounts.log"
+out=$(probe act '{"op":"account.setAdmin","uid":60001,"admin":true}')
+check "gfben made an administrator: ok ($out), SetAccountType(1)" logged accounts SetAccountType /org/freedesktop/Accounts/User60001 "1"
+out=$(probe act '{"op":"account.setAdmin","uid":'"$me"',"admin":false}')
+check "two administrators: the one in use may give the right up ($out)" logged accounts SetAccountType "/org/freedesktop/Accounts/User$me" "0"
+out=$(probe act '{"op":"account.setName","uid":60002,"fullName":"Cal Rowan"}')
+check "a full name: ok ($out), SetRealName" logged accounts SetRealName /org/freedesktop/Accounts/User60002 "'Cal Rowan'"
+python3 -I -c '
+import struct, sys, zlib
+w, h = 300, 200
+raw = b"".join(b"\x00" + bytes([40, 120, 80]) * w for _ in range(h))
+def chunk(t, d):
+    return struct.pack(">I", len(d)) + t + d + struct.pack(">I", zlib.crc32(t + d))
+open(sys.argv[1], "wb").write(b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", w, h, 8, 2, 0, 0, 0)) + chunk(b"IDAT", zlib.compress(raw)) + chunk(b"IEND", b""))
+' "$work/me.png"
+out=$(probe act '{"op":"account.setPicture","uid":60001,"file":"'"$work/me.png"'"}')
+check "a picture: ok ($out), SetIconFile with the private copy under the runtime folder, not the chosen file" logged accounts SetIconFile /org/freedesktop/Accounts/User60001 "'$work/gf-account-picture-"
+check "... AccountsService read a PNG from it" logged accounts IconFileRead /org/freedesktop/Accounts/User60001 "89504e470d0a1a0a"
+check "... and the copy is gone once it answered" bash -c '! ls "$1"/gf-account-picture-* >/dev/null 2>&1' _ "$work"
+ln -s "$work/me.png" "$work/link.png"
+out=$(probe act '{"op":"account.setPicture","uid":60001,"file":"'"$work/link.png"'"}')
+check "a link is not followed ($out)" test "$out" = "failed: the picture is a link: choose the picture itself"
+out=$(probe act '{"op":"account.setPassword","uid":60001,"password":"'"$strong"'"}')
+check "a new password: ok ($out), hashed" logged accounts SetPassword /org/freedesktop/Accounts/User60001 "'\$y\$"
+out=$(probe act '{"op":"account.delete","uid":60010,"keepHome":true}')
+check "remove gfdana keeping the home folder: ok ($out), DeleteUser(uid, removeFiles false)" logged accounts DeleteUser /org/freedesktop/Accounts "60010, false"
+check "... and the list no longer has it" py "$(probe accounts-state)" 'not any(a["name"] == "gfdana" for a in j["accounts"])'
+check "in a dev session the list is read" py "$(probe --dev accounts-state)" 'len(j["accounts"]) == 3'
+before=$(calls accounts)
+fine=1
+for op in "$create" '{"op":"account.delete","uid":60001,"keepHome":false}' '{"op":"account.setAdmin","uid":60001,"admin":false}' \
+  '{"op":"account.setName","uid":60001,"fullName":"X"}' '{"op":"account.setPassword","uid":60001,"password":"'"$strong"'"}'; do
+  out=$(probe --dev act "$op")
+  case $out in "failed: "*) ;; *) fine=0; say "    not refused: $op -> $out" ;; esac
+done
+check "in a dev session every change is refused (by the guard, or a guard of the pane before it)" test "$fine" -eq 1
+check "... and AccountsService got no change (reads only)" bash -c '[[ -z $(tail -n +$(($2 + 1)) "$1" | grep -v "\"member\": \"\(ListCachedUsers\|GetAll\|ListUsers\|FindUserByName\|FindUserById\|Get\)\"") ]]' _ "$work/accounts.log" "$before"
+stop_service accounts
+# Polkit refuses (the dialog cancelled, or a wrong password): nothing is left half made.
+start_service accounts --fail 'CreateUser=org.freedesktop.Accounts.Error.PermissionDenied|Not authorized'
+out=$(probe act "$create")
+check "CreateUser refused: not allowed ($out), no SetPassword, nothing to undo" bash -c '[[ $1 == "failed: not allowed: the system refused the request" ]] && ! grep -q "\"member\": \"\(SetPassword\|DeleteUser\)\"" "$2"' _ "$out" "$work/accounts.log"
+stop_service accounts
+start_service accounts --fail 'SetPassword=org.freedesktop.Accounts.Error.PermissionDenied|Not authorized'
+out=$(probe act "$create")
+check "SetPassword refused: the new account is removed again with its home folder ($out)" bash -c '[[ $1 == "failed: its password could not be set, so the new account was removed again: not allowed: the system refused the request" ]]' _ "$out"
+check "... DeleteUser(new uid, removeFiles true)" logged accounts DeleteUser /org/freedesktop/Accounts "60010, true"
+check "... and the list is as before" py "$(probe accounts-state)" 'sorted(a["name"] for a in j["accounts"]) == ["gfben", "gfcal", "gfself"]'
+stop_service accounts
+start_service accounts --fail 'DeleteUser=org.freedesktop.Accounts.Error.PermissionDenied|Not authorized'
+out=$(probe act '{"op":"account.delete","uid":60001,"keepHome":false}')
+check "DeleteUser refused: not allowed ($out), the account stays" bash -c '[[ $1 == "failed: not allowed: the system refused the request" ]]' _ "$out"
+check "... still listed" py "$(probe accounts-state)" 'any(a["name"] == "gfben" for a in j["accounts"])'
+stop_service accounts
+
+say ""
+say "[17] the Vault after one's own password (ADR-0077 section 1b: gnome-keyring's login keyring re-keyed)"
+vault() { printf '%s\n%s\n' "$1" "$2" | timeout 30 "${penv[@]}" ${GF_TEST_PRELOAD:+LD_PRELOAD=$GF_TEST_PRELOAD} "$work/probe" rekey-vault 2>&1; }
+out=$(vault vault-old vault-new)
+check "no keyring service: no Vault, nothing to re-key ($out)" test "$out" = "none -"
+start_service keyring
+out=$(vault vault-old vault-new)
+check "the login keyring re-keyed in the encrypted session ($out)" test "$out" = "updated dh-ietf1024-sha256-aes128-cbc-pkcs7"
+check "... the fake decrypted both secrets itself (DH, HKDF-SHA256, AES-128-CBC with openssl(1)) and opened the keyring with the old one" logged keyring ChangeChecked /org/freedesktop/secrets "session-ok algorithm=dh original-len=9 master-len=9"
+check "... the session closed after" logged keyring Close /org/freedesktop/secrets/session/s1 ""
+check "... no password in the fake's log" bash -c '! grep -q "vault-old\|vault-new" "$1"' _ "$work/keyring.log"
+out=$(vault wrong vault-newer)
+check "a keyring the old login password does not open: it has its own password, not forced ($out)" test "$out" = "own dh-ietf1024-sha256-aes128-cbc-pkcs7"
+out=$(probe act '{"op":"account.setOwnPassword","current":"a-current-one","password":"a-new-one-here"}')
+check "the probe never runs one's own password change (it would run the real passwd): refused ($out)" bash -c '[[ $1 == *"refusing account.setOwnPassword"* ]]' _ "$out"
+stop_service keyring
+start_service keyring --plain-only
+out=$(vault vault-old vault-new)
+check "a keyring that does not negotiate the encrypted session: plain, as the fallback ($out)" test "$out" = "updated plain"
+stop_service keyring
+start_service keyring --fail 'ChangeWithMasterPassword=org.freedesktop.DBus.Error.Failed|Couldn'"'"'t change collection password'
+out=$(vault vault-old vault-new)
+check "any other refusal: failed, never called a password of its own ($out)" test "$out" = "failed dh-ietf1024-sha256-aes128-cbc-pkcs7"
+stop_service keyring
 say ""
 if ((fail)); then say "FAIL"; else say "PASS"; fi
 exit "$fail"

@@ -575,6 +575,65 @@
     </message>
 </context>
 <context>
+    <name>AccountPasswordSheet</name>
+    <message>
+        <source>Change the password of “%1”</source>
+        <translation>Modifier le mot de passe de «&#xa0;%1&#xa0;»</translation>
+    </message>
+    <message>
+        <source>Type your current password, then the new one. You will use it to log in, unlock the screen and approve administrator prompts, and the Vault opens with it too.</source>
+        <translation>Saisissez votre mot de passe actuel, puis le nouveau. Vous l’utiliserez pour ouvrir une session, déverrouiller l’écran et répondre aux demandes d’administrateur, et le Coffre s’ouvrira aussi avec lui.</translation>
+    </message>
+    <message>
+        <source>%1 will use this password the next time they log in. An administrator’s password is asked first.</source>
+        <translation>%1 utilisera ce mot de passe à sa prochaine ouverture de session. Le mot de passe d’un administrateur est demandé d’abord.</translation>
+    </message>
+    <message>
+        <source>Change Password</source>
+        <translation>Modifier le mot de passe</translation>
+    </message>
+    <message>
+        <source>Not applied in a dev session.</source>
+        <translation>Non appliqué dans une session de développement.</translation>
+    </message>
+    <message>
+        <source>The password cannot be changed now.</source>
+        <translation>Le mot de passe ne peut pas être modifié pour l’instant.</translation>
+    </message>
+    <message>
+        <source>Your password may have changed: the system stopped answering after the new one. Try the new password the next time you unlock or log in; the Vault was not changed.</source>
+        <translation>Votre mot de passe a peut-être changé&#xa0;: le système a cessé de répondre après le nouveau. Essayez le nouveau mot de passe au prochain déverrouillage ou à la prochaine ouverture de session&#xa0;; le Coffre n’a pas été modifié.</translation>
+    </message>
+    <message>
+        <source>The password was not changed: %1.</source>
+        <translation>Le mot de passe n’a pas été modifié&#xa0;: %1.</translation>
+    </message>
+    <message>
+        <source>The password was not changed.</source>
+        <translation>Le mot de passe n’a pas été modifié.</translation>
+    </message>
+    <message>
+        <source>Current password</source>
+        <translation>Mot de passe actuel</translation>
+    </message>
+    <message>
+        <source>New password</source>
+        <translation>Nouveau mot de passe</translation>
+    </message>
+    <message>
+        <source>Verify</source>
+        <translation>Confirmer</translation>
+    </message>
+    <message>
+        <source>Verify the new password</source>
+        <translation>Confirmer le nouveau mot de passe</translation>
+    </message>
+    <message>
+        <source>The new passwords do not match.</source>
+        <translation>Les nouveaux mots de passe ne correspondent pas.</translation>
+    </message>
+</context>
+<context>
     <name>AccountPicker</name>
     <message>
         <source>Accounts</source>
@@ -590,6 +649,224 @@
     <message>
         <source>Picture of %1</source>
         <translation>Photo de %1</translation>
+    </message>
+</context>
+<context>
+    <name>AccountSheet</name>
+    <message>
+        <source>Done</source>
+        <translation>OK</translation>
+    </message>
+    <message>
+        <source>The change was not made: %1.</source>
+        <translation>La modification n’a pas été faite&#xa0;: %1.</translation>
+    </message>
+    <message>
+        <source>The change was not made.</source>
+        <translation>La modification n’a pas été faite.</translation>
+    </message>
+    <message>
+        <source>Choose a picture</source>
+        <translation>Choisir une image</translation>
+    </message>
+    <message>
+        <source>Pictures (%1)</source>
+        <translation>Images (%1)</translation>
+    </message>
+    <message>
+        <source>Not applied in a dev session.</source>
+        <translation>Non appliqué dans une session de développement.</translation>
+    </message>
+    <message>
+        <source>Account name: %1</source>
+        <translation>Nom du compte&#xa0;: %1</translation>
+    </message>
+    <message>
+        <source>Change Picture…</source>
+        <translation>Changer de photo…</translation>
+    </message>
+    <message>
+        <source>Change the picture of %1</source>
+        <translation>Changer la photo du compte «&#xa0;%1&#xa0;»</translation>
+    </message>
+    <message>
+        <source>Full name</source>
+        <translation>Nom complet</translation>
+    </message>
+    <message>
+        <source>None</source>
+        <translation>Aucun</translation>
+    </message>
+    <message>
+        <source>Change…</source>
+        <translation>Modifier…</translation>
+    </message>
+    <message>
+        <source>Change the full name</source>
+        <translation>Modifier le nom complet</translation>
+    </message>
+    <message>
+        <source>Administrator</source>
+        <translation>Administrateur</translation>
+    </message>
+    <message>
+        <source>This is the only administrator account. Make another account an administrator first.</source>
+        <translation>C’est le seul compte administrateur. Faites d’abord d’un autre compte un administrateur.</translation>
+    </message>
+    <message>
+        <source>Can install apps, change system settings and manage these accounts.</source>
+        <translation>Peut installer des apps, modifier les réglages du système et gérer ces comptes.</translation>
+    </message>
+    <message>
+        <source>Password</source>
+        <translation>Mot de passe</translation>
+    </message>
+    <message>
+        <source>Change Password…</source>
+        <translation>Modifier le mot de passe…</translation>
+    </message>
+    <message>
+        <source>Change the password of %1</source>
+        <translation>Modifier le mot de passe du compte «&#xa0;%1&#xa0;»</translation>
+    </message>
+    <message>
+        <source>Remove this account</source>
+        <translation>Supprimer ce compte</translation>
+    </message>
+    <message>
+        <source>This is the account you are using.</source>
+        <translation>C’est le compte que vous utilisez.</translation>
+    </message>
+    <message>
+        <source>This person is logged in. They must log out first.</source>
+        <translation>Cette personne a une session ouverte. Elle doit d’abord la fermer.</translation>
+    </message>
+    <message>
+        <source>Whether this person is logged in cannot be read.</source>
+        <translation>Impossible de savoir si cette personne a une session ouverte.</translation>
+    </message>
+    <message>
+        <source>This is the only administrator account.</source>
+        <translation>C’est le seul compte administrateur.</translation>
+    </message>
+    <message>
+        <source>Remove Account…</source>
+        <translation>Supprimer le compte…</translation>
+    </message>
+</context>
+<context>
+    <name>Accounts</name>
+    <message>
+        <source>that account is not on this computer</source>
+        <translation>ce compte n’est pas sur cet ordinateur</translation>
+    </message>
+    <message>
+        <source>it is the only administrator account</source>
+        <translation>c’est le seul compte administrateur</translation>
+    </message>
+    <message>
+        <source>the password is too short: use at least %1 characters</source>
+        <translation>le mot de passe est trop court&#xa0;: utilisez au moins %1&#xa0;caractères</translation>
+    </message>
+    <message>
+        <source>the password is too easy to guess</source>
+        <translation>le mot de passe est trop facile à deviner</translation>
+    </message>
+    <message>
+        <source>it is the account you are using</source>
+        <translation>c’est le compte que vous utilisez</translation>
+    </message>
+    <message>
+        <source>whether that person is logged in cannot be read</source>
+        <translation>impossible de savoir si cette personne a une session ouverte</translation>
+    </message>
+    <message>
+        <source>that person is logged in</source>
+        <translation>cette personne a une session ouverte</translation>
+    </message>
+    <message>
+        <source>the picture cannot be read</source>
+        <translation>l’image ne peut pas être lue</translation>
+    </message>
+    <message>
+        <source>the picture is a link: choose the picture itself</source>
+        <translation>l’image est un lien&#xa0;: choisissez l’image elle-même</translation>
+    </message>
+    <message>
+        <source>the picture is too large</source>
+        <translation>l’image est trop grande</translation>
+    </message>
+    <message>
+        <source>the picture is not a PNG or JPEG image</source>
+        <translation>l’image n’est ni un PNG ni un JPEG</translation>
+    </message>
+    <message>
+        <source>the picture cannot be prepared</source>
+        <translation>l’image ne peut pas être préparée</translation>
+    </message>
+    <message>
+        <source>the new password is the same as the current one</source>
+        <translation>le nouveau mot de passe est identique à l’actuel</translation>
+    </message>
+    <message>
+        <source>the password service cannot be started</source>
+        <translation>le service des mots de passe ne peut pas démarrer</translation>
+    </message>
+    <message>
+        <source>that name is already used on this computer</source>
+        <translation>ce nom est déjà utilisé sur cet ordinateur</translation>
+    </message>
+    <message>
+        <source>the password could not be prepared</source>
+        <translation>le mot de passe n’a pas pu être préparé</translation>
+    </message>
+    <message>
+        <source>its password could not be set, so the new account was removed again: %1</source>
+        <translation>son mot de passe n’a pas pu être défini, le nouveau compte a donc été supprimé&#xa0;: %1</translation>
+    </message>
+    <message>
+        <source>the new account “%1” has no password and could not be removed again: nobody can log in to it until you remove it: %2</source>
+        <translation>le nouveau compte «&#xa0;%1&#xa0;» n’a pas de mot de passe et n’a pas pu être supprimé&#xa0;: personne ne peut l’ouvrir tant que vous ne l’avez pas supprimé&#xa0;: %2</translation>
+    </message>
+    <message>
+        <source>your own password is changed with your current password</source>
+        <translation>votre propre mot de passe se modifie avec votre mot de passe actuel</translation>
+    </message>
+    <message>
+        <source>the password service did not answer in time</source>
+        <translation>le service des mots de passe n’a pas répondu à temps</translation>
+    </message>
+    <message>
+        <source>the password service said too much</source>
+        <translation>le service des mots de passe a répondu de façon inattendue</translation>
+    </message>
+    <message>
+        <source>the current password is not correct</source>
+        <translation>le mot de passe actuel n’est pas correct</translation>
+    </message>
+    <message>
+        <source>it was changed too recently: try again later</source>
+        <translation>il a été modifié trop récemment&#xa0;: réessayez plus tard</translation>
+    </message>
+    <message>
+        <source>the password could not be changed</source>
+        <translation>le mot de passe n’a pas pu être modifié</translation>
+    </message>
+    <message>
+        <source>the password service stopped</source>
+        <translation>le service des mots de passe s’est arrêté</translation>
+    </message>
+    <message>
+        <source>the new password was not accepted</source>
+        <translation>le nouveau mot de passe n’a pas été accepté</translation>
+    </message>
+    <message>
+        <source>the password service asked something unexpected</source>
+        <translation>le service des mots de passe a posé une question inattendue</translation>
+    </message>
+    <message>
+        <source>it is not known whether the password changed: the system stopped answering after the new one</source>
+        <translation>on ne sait pas si le mot de passe a changé&#xa0;: le système a cessé de répondre après le nouveau</translation>
     </message>
 </context>
 <context>
@@ -994,6 +1271,93 @@
     <message>
         <source>Processes, by GPU</source>
         <translation>Processus, par GPU</translation>
+    </message>
+</context>
+<context>
+    <name>AddAccountSheet</name>
+    <message>
+        <source>Add an account</source>
+        <translation>Ajouter un compte</translation>
+    </message>
+    <message>
+        <source>The new account gets its own home folder, settings and password.</source>
+        <translation>Le nouveau compte a son propre dossier personnel, ses réglages et son mot de passe.</translation>
+    </message>
+    <message>
+        <source>Create Account</source>
+        <translation>Créer le compte</translation>
+    </message>
+    <message>
+        <source>Not applied in a dev session.</source>
+        <translation>Non appliqué dans une session de développement.</translation>
+    </message>
+    <message>
+        <source>The account cannot be created now.</source>
+        <translation>Le compte ne peut pas être créé pour l’instant.</translation>
+    </message>
+    <message>
+        <source>The account was not created: %1.</source>
+        <translation>Le compte n’a pas été créé&#xa0;: %1.</translation>
+    </message>
+    <message>
+        <source>The account was not created.</source>
+        <translation>Le compte n’a pas été créé.</translation>
+    </message>
+    <message>
+        <source>Full name</source>
+        <translation>Nom complet</translation>
+    </message>
+    <message>
+        <source>Account name</source>
+        <translation>Nom du compte</translation>
+    </message>
+    <message>
+        <source>An account already has this name.</source>
+        <translation>Un compte porte déjà ce nom.</translation>
+    </message>
+    <message>
+        <source>Use lower-case letters, digits, “-” and “_”, starting with a letter; at most 32.</source>
+        <translation>Utilisez des minuscules, des chiffres, «&#xa0;-&#xa0;» et «&#xa0;_&#xa0;», en commençant par une lettre&#xa0;; 32 au plus.</translation>
+    </message>
+    <message>
+        <source>A full name cannot hold a comma or a colon.</source>
+        <translation>Un nom complet ne peut contenir ni virgule ni deux-points.</translation>
+    </message>
+    <message>
+        <source>The account name is the name of the home folder. It cannot be changed later.</source>
+        <translation>Le nom du compte est celui du dossier personnel. Il ne peut plus être modifié ensuite.</translation>
+    </message>
+    <message>
+        <source>Password</source>
+        <translation>Mot de passe</translation>
+    </message>
+    <message>
+        <source>Verify</source>
+        <translation>Confirmer</translation>
+    </message>
+    <message>
+        <source>Verify the password</source>
+        <translation>Confirmer le mot de passe</translation>
+    </message>
+    <message>
+        <source>The passwords do not match.</source>
+        <translation>Les mots de passe ne correspondent pas.</translation>
+    </message>
+    <message>
+        <source>Standard</source>
+        <translation>Standard</translation>
+    </message>
+    <message>
+        <source>Administrator</source>
+        <translation>Administrateur</translation>
+    </message>
+    <message>
+        <source>An administrator can install apps, change system settings and manage these accounts.</source>
+        <translation>Un administrateur peut installer des apps, modifier les réglages du système et gérer ces comptes.</translation>
+    </message>
+    <message>
+        <source>A standard account uses the computer and its own files. An administrator’s password is asked for anything more.</source>
+        <translation>Un compte standard utilise l’ordinateur et ses propres fichiers. Pour le reste, le mot de passe d’un administrateur est demandé.</translation>
     </message>
 </context>
 <context>
@@ -10284,6 +10648,14 @@
         <translation>empreinte digitale lecteur enregistrer doigt clé de sécurité fido2 sudo administrateur déverrouiller mot de passe</translation>
     </message>
     <message>
+        <source>Users</source>
+        <translation>Utilisateurs</translation>
+    </message>
+    <message>
+        <source>users accounts people person add new remove delete administrator admin standard password picture photo full name login</source>
+        <translation>utilisateurs comptes personnes ajouter nouveau supprimer administrateur admin standard mot de passe photo image nom complet identifiant users accounts</translation>
+    </message>
+    <message>
         <source>Mouse</source>
         <translation>Souris</translation>
     </message>
@@ -10462,6 +10834,54 @@
     <message>
         <source>This finger will no longer unlock this computer, approve administrator prompts or run sudo.</source>
         <translation>Ce doigt ne pourra plus déverrouiller cet ordinateur, approuver les demandes d’administrateur ni exécuter sudo.</translation>
+    </message>
+    <message>
+        <source>Change the full name of “%1”</source>
+        <translation>Modifier le nom complet de «&#xa0;%1&#xa0;»</translation>
+    </message>
+    <message>
+        <source>The full name is shown on the login and lock screens and in this list.</source>
+        <translation>Le nom complet s’affiche sur les écrans de connexion et de verrouillage, et dans cette liste.</translation>
+    </message>
+    <message>
+        <source>Full name</source>
+        <translation>Nom complet</translation>
+    </message>
+    <message>
+        <source>Change Name</source>
+        <translation>Modifier le nom</translation>
+    </message>
+    <message>
+        <source>Type a name.</source>
+        <translation>Saisissez un nom.</translation>
+    </message>
+    <message>
+        <source>This name is too long.</source>
+        <translation>Ce nom est trop long.</translation>
+    </message>
+    <message>
+        <source>A full name cannot hold a comma or a colon.</source>
+        <translation>Un nom complet ne peut contenir ni virgule ni deux-points.</translation>
+    </message>
+    <message>
+        <source>Not applied in a dev session.</source>
+        <translation>Non appliqué dans une session de développement.</translation>
+    </message>
+    <message>
+        <source>Make “%1” a standard account?</source>
+        <translation>Faire de «&#xa0;%1&#xa0;» un compte standard&#xa0;?</translation>
+    </message>
+    <message>
+        <source>You will no longer be able to install apps, change system settings or manage these accounts. Only another administrator can give the right back.</source>
+        <translation>Vous ne pourrez plus installer d’apps, modifier les réglages du système ni gérer ces comptes. Seul un autre administrateur pourra vous rendre ce droit.</translation>
+    </message>
+    <message>
+        <source>%1 will no longer be able to install apps, change system settings or manage these accounts. An administrator can give the right back.</source>
+        <translation>%1 ne pourra plus installer d’apps, modifier les réglages du système ni gérer ces comptes. Un administrateur pourra lui rendre ce droit.</translation>
+    </message>
+    <message>
+        <source>Make Standard</source>
+        <translation>Rendre standard</translation>
     </message>
     <message>
         <source>Are you sure you want to quit all applications and log out now?</source>
@@ -13608,6 +14028,37 @@
     </message>
 </context>
 <context>
+    <name>RemoveAccountSheet</name>
+    <message>
+        <source>Remove the account “%1”?</source>
+        <translation>Supprimer le compte «&#xa0;%1&#xa0;»&#xa0;?</translation>
+    </message>
+    <message>
+        <source>%1 will no longer be able to log in to this computer.</source>
+        <translation>%1 ne pourra plus ouvrir de session sur cet ordinateur.</translation>
+    </message>
+    <message>
+        <source>Remove Account</source>
+        <translation>Supprimer le compte</translation>
+    </message>
+    <message>
+        <source>Keep the home folder</source>
+        <translation>Garder le dossier personnel</translation>
+    </message>
+    <message>
+        <source>The files stay on this computer. Only an administrator can open them.</source>
+        <translation>Les fichiers restent sur cet ordinateur. Seul un administrateur peut les ouvrir.</translation>
+    </message>
+    <message>
+        <source>Erase the home folder</source>
+        <translation>Effacer le dossier personnel</translation>
+    </message>
+    <message>
+        <source>Every file of this account is erased. This cannot be undone.</source>
+        <translation>Tous les fichiers de ce compte sont effacés. Cette action est irréversible.</translation>
+    </message>
+</context>
+<context>
     <name>RemovePrinterSheet</name>
     <message>
         <source>Remove “%1”?</source>
@@ -14457,6 +14908,30 @@
     <message>
         <source>sign in</source>
         <translation>connexion</translation>
+    </message>
+    <message>
+        <source>Users</source>
+        <translation>Utilisateurs</translation>
+    </message>
+    <message>
+        <source>accounts</source>
+        <translation>comptes</translation>
+    </message>
+    <message>
+        <source>add account</source>
+        <translation>ajouter un compte</translation>
+    </message>
+    <message>
+        <source>administrator</source>
+        <translation>administrateur</translation>
+    </message>
+    <message>
+        <source>change password</source>
+        <translation>modifier le mot de passe</translation>
+    </message>
+    <message>
+        <source>account picture</source>
+        <translation>photo du compte</translation>
     </message>
     <message>
         <source>Sharing</source>
@@ -18920,6 +19395,59 @@
     <message>
         <source>Apps that ask for more than before update only when you update them one by one.</source>
         <translation>Les apps qui demandent davantage qu’avant ne se mettent à jour que lorsque vous les mettez à jour une par une.</translation>
+    </message>
+</context>
+<context>
+    <name>UsersPage</name>
+    <message>
+        <source>Users</source>
+        <translation>Utilisateurs</translation>
+    </message>
+    <message>
+        <source>The people who can log in to this computer. An administrator can also install apps, change system settings and manage these accounts.</source>
+        <translation>Les personnes qui peuvent ouvrir une session sur cet ordinateur. Un administrateur peut aussi installer des apps, modifier les réglages du système et gérer ces comptes.</translation>
+    </message>
+    <message>
+        <source>Administrator</source>
+        <translation>Administrateur</translation>
+    </message>
+    <message>
+        <source>Standard</source>
+        <translation>Standard</translation>
+    </message>
+    <message>
+        <source>%1, you</source>
+        <comment>account kind, the account in use</comment>
+        <translation>%1, vous</translation>
+    </message>
+    <message>
+        <source>%1, logged in</source>
+        <comment>account kind, someone else logged in</comment>
+        <translation>%1, session ouverte</translation>
+    </message>
+    <message>
+        <source>The accounts cannot be read.</source>
+        <translation>Les comptes ne peuvent pas être lus.</translation>
+    </message>
+    <message>
+        <source>The accounts cannot be read: %1.</source>
+        <translation>Les comptes ne peuvent pas être lus&#xa0;: %1.</translation>
+    </message>
+    <message>
+        <source>Changes to other accounts and to the administrator right ask for an administrator’s password.</source>
+        <translation>Les modifications des autres comptes et du droit d’administrateur demandent le mot de passe d’un administrateur.</translation>
+    </message>
+    <message>
+        <source>Add Account…</source>
+        <translation>Ajouter un compte…</translation>
+    </message>
+    <message>
+        <source>Your password was changed. The Vault has a password of its own and still opens with it.</source>
+        <translation>Votre mot de passe a été modifié. Le Coffre a son propre mot de passe et s’ouvre toujours avec lui.</translation>
+    </message>
+    <message>
+        <source>Your password was changed, but the Vault could not be changed: it still opens with your old password.</source>
+        <translation>Votre mot de passe a été modifié, mais le Coffre n’a pas pu l’être&#xa0;: il s’ouvre toujours avec votre ancien mot de passe.</translation>
     </message>
 </context>
 <context>
