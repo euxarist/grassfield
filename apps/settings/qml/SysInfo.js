@@ -17,6 +17,15 @@ function osLabel(text) {
     return (osReleaseValue(text, "NAME") + " " + osReleaseValue(text, "VERSION_ID")).trim();
 }
 
+// The distribution Grassfield runs on, for "based on …": Arch Linux for Omarchy and anything Arch-like, else os-release's
+// NAME ("Ubuntu"), "Linux" when the file says nothing.
+function baseSystem(text) {
+    const ids = (osReleaseValue(text, "ID") + " " + osReleaseValue(text, "ID_LIKE")).split(/\s+/);
+    if (ids.includes("arch") || ids.includes("omarchy"))
+        return "Arch Linux";
+    return osReleaseValue(text, "NAME") || "Linux";
+}
+
 // First "model name" of /proc/cpuinfo and the logical CPU count: {model, threads} ("" and 0 when absent). The page
 // words it in the UI language.
 function cpu(text) {
