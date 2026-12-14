@@ -598,6 +598,26 @@ TestCase {
         compare(list.mapToItem(win.contentItem, 0, list.height).y, win.contentItem.height - listBottom, "the list ends the inset above the window's bottom");
     }
 
+    // The sidebar opens at its top when the selected section is in view there (Appearance, the default): the selected row is
+    // brought into view only once the list has its height, never against the height of a window still being laid out (a
+    // negative one scrolled General and the rows above Appearance out of view, and General's row was not built at all).
+    function test_sidebarOpensAtItsTop() {
+        const t = make(testCase.touchpad);
+        const win = t.win;
+        const list = findDeep(win.contentItem, i => i.Accessible.name === "Sections" && i.contentY !== undefined);
+        verify(list, "the sections list");
+        compare(win.selectedId, "appearance");
+        tryVerify(() => list.height > 0);
+        wait(50);
+        compare(list.contentY, list.originY - list.topMargin, "the list at its top");
+        const first = list.itemAtIndex(0);
+        verify(first, "the first row");
+        verify(first.mapToItem(list, 0, 0).y >= 0, "the first row in view");
+        const general = findDeep(list.contentItem, i => i.modelData !== undefined && i.modelData.id === "general");
+        verify(general, "General's row");
+        verify(general.mapToItem(list, 0, 0).y >= 0, "General's row in view");
+    }
+
     // The sidebar draws each section's symbol on no tile (UI audit of 2026-12-09, 5.10): monochrome, in the window's secondary
     // ink, the selection's text colour on the selected row of a key window; not key, the selected row's symbol takes the
     // secondary ink again on the inactive selection. No coloured tile, no gradient, one symbol per meaning.

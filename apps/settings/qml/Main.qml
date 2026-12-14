@@ -573,14 +573,23 @@ Window {
 
             // The selected row stays in view whoever selected it: keys, a click, search, a deep link, back and forward.
             // Its focus ring (outside the row) stays inside the clipped list too, which positionViewAtIndex does not allow for.
+            // Not before the list has room for that row: while the window is still being laid out its height is none or below
+            // zero, and the row "contained" in it would leave the rows above it scrolled away once the list has its height.
             function showSelected(): void {
+                if (list.height < Tokens.settingsSidebarItemHeight + 2 * Tokens.controlFocusOutline)
+                    return;
                 const hub = root.parentOf(root.selectedId);
                 for (let i = 0; i < root.filtered.length; i++) {
                     if (root.filtered[i].id === root.selectedId || root.filtered[i].id === hub) {
+                        const ring = Tokens.controlFocusOutline;
+                        const inView = row => row !== null && row.y + row.height - Tokens.settingsSidebarItemHeight - ring >= list.contentY
+                            && row.y + row.height + ring <= list.contentY + list.height;
+                        // Already in view: nothing moves (a scroll under way, by the wheel or the keys, goes on).
+                        if (inView(list.itemAtIndex(i)))
+                            return;
                         list.positionViewAtIndex(i, ListView.Contain);
                         const item = list.itemAtIndex(i);
                         if (item) {
-                            const ring = Tokens.controlFocusOutline;
                             const top = item.y + item.height - Tokens.settingsSidebarItemHeight - ring;
                             const bottom = item.y + item.height + ring;
                             if (top < list.contentY)
@@ -614,6 +623,8 @@ Window {
             }
 
             Component.onCompleted: Qt.callLater(list.showSelected)
+            // The first height it has (and every later one): the selected row in view, the rows above it where they were.
+            onHeightChanged: Qt.callLater(list.showSelected)
 
             // The focus ring is for the keyboard (docs/design-system.md section 11): it appears with the first key that moves the focus or the selection
             // (Tab, Down, Return in the search field; the arrows here) and goes with the focus, so a click on a row or the focus
