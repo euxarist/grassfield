@@ -1168,5 +1168,4 @@ and the atomic rename are kept: a file that is a link, of another owner, not val
 a key goes is left untouched and the reason goes to stderr; a profile already in that state is not written again. `Local State`
 is only read. The R7-OMA-01 rule narrowed by Q-43 is narrowed once more, to these keys. Keys checked against the installed
 Chromium 159.0.8154.58 (the strings of `/usr/lib/chromium/chromium`). Tests: tests/shell/browser_session.sh. The frame on screen
-in a real profile: NOT VERIFIED (no session shows it here). The cahier's Q-43 row (French, "dans le profil ouvert") still states
-the narrower rule: for the owner to amend.
+in a real profile: NOT VERIFIED (no session shows it here). The cahier's Q-43 row (French) is amended to OD-4.

@@ -73,7 +73,7 @@ done
 
 jq=/usr/bin/jq
 local_state=$data_dir/Local\ State
-valid_profile() { [[ -n $1 && $1 != */* && $1 != .* ]]; }
+valid_profile() { [[ -n $1 && $1 != */* && $1 != .* && $1 != *[[:cntrl:]]* ]]; }
 # Chromium opens Local State's profile.last_used when no profile is named, and Default when that names nothing.
 # (GF-RQ-402). Local State is read only as a regular file of the user's, and only through jq: a doubt gives Default.
 if [[ -z $profile && -f $local_state && ! -L $local_state && -O $local_state && -x $jq ]]; then
@@ -119,35 +119,49 @@ impose='if type != "object" then error("not an object") else . end
   | if (.extensions.theme.id // "") != "" then .extensions.theme.id = "" else . end
   | del(.browser.theme.user_color2, .browser.theme.color_variant2, .browser.theme.is_grayscale2)'
 impose_profile() { # profile directory name: Preferences gets the appearance, a copy of the old file beside it, atomically
-  local dir=$data_dir/$1 f want have tmp bak
+  local dir=$data_dir/$1 f want have tmp bak tbak mode
   f=$dir/Preferences
+  bak=$dir/Preferences.grassfield-backup
+  # A profile directory that is a link is never followed (its target could be anywhere).
+  if [[ -L $dir || ! -d $dir ]]; then
+    [[ -L $dir ]] && echo "grassfield: chromium profile \"$1\": the directory is a link, left untouched" >&2
+    return 0
+  fi
   [[ -f $f ]] || return 0 # no file (not a profile, or a new one the seed above did not make): nothing to change
   if [[ -L $f || ! -O $f ]]; then
     echo "grassfield: chromium profile \"$1\": Preferences is a link or not yours, left untouched" >&2
     return 0
   fi
-  have=$("$jq" -c . -- "$f" 2>/dev/null) && want=$("$jq" -c "$impose" -- "$f" 2>/dev/null) && [[ -n $have && -n $want ]] || {
+  if [[ -L $bak || -d $bak ]]; then
+    echo "grassfield: chromium profile \"$1\": the backup name is a link or a directory, left untouched" >&2
+    return 0
+  fi
+  # Exactly one JSON document, and an object: two documents would be written back as two.
+  "$jq" -se 'length == 1 and (.[0] | type == "object")' -- "$f" >/dev/null 2>&1 \
+    && have=$("$jq" -c . -- "$f" 2>/dev/null) && want=$("$jq" -c "$impose" -- "$f" 2>/dev/null) && [[ -n $have && -n $want ]] || {
     echo "grassfield: chromium profile \"$1\": Preferences could not be read as expected, left untouched" >&2
     return 0
   }
   [[ $have == "$want" ]] && return 0 # already in Grassfield's appearance (idempotent: no write, no new backup)
-  tmp=$dir/.Preferences.grassfield.$$
-  bak=$dir/Preferences.grassfield-backup
+  mode=$(stat -c %a -- "$f" 2>/dev/null) && [[ $mode =~ ^[0-7]{3,4}$ ]] || mode=600
+  # Temporary files are made by mktemp (O_EXCL, 0600, a fresh name), never at a name an attacker can guess.
+  tmp=$(mktemp -p "$dir" .Preferences.grassfield.XXXXXXXX 2>/dev/null) || tmp=
+  tbak=$(mktemp -p "$dir" .Preferences.grassfield.XXXXXXXX 2>/dev/null) || tbak=
   # The user's own file first, as it was (a colour theme is replaced); the new one only when the copy is complete.
-  if (set -C; cp -p -- "$f" "$tmp") 2>/dev/null && mv -f -- "$tmp" "$bak" 2>/dev/null \
-    && (set -C; printf '%s\n' "$want" >"$tmp") 2>/dev/null && [[ -s $tmp ]]; then
-    chmod --reference="$f" -- "$tmp" 2>/dev/null
-    mv -f -- "$tmp" "$f" 2>/dev/null || { rm -f -- "$tmp"; echo "grassfield: chromium profile \"$1\": not written" >&2; }
-  else
-    rm -f -- "$tmp"
-    echo "grassfield: chromium profile \"$1\": backup or write failed, left untouched" >&2
+  if [[ -n $tmp && -n $tbak ]] && cat -- "$f" >"$tbak" 2>/dev/null && [[ -s $tbak ]] \
+    && mv -T -f -- "$tbak" "$bak" 2>/dev/null \
+    && printf '%s\n' "$want" >"$tmp" 2>/dev/null && [[ -s $tmp ]] \
+    && chmod -- "$mode" "$tmp" 2>/dev/null && mv -T -f -- "$tmp" "$f" 2>/dev/null; then
+    return 0
   fi
+  rm -f -- "${tmp:-/nonexistent}" "${tbak:-/nonexistent}"
+  echo "grassfield: chromium profile \"$1\": backup or write failed, left untouched" >&2
 }
 if [[ -x $jq ]] && ! browser_running "$data_dir"; then
   targets=("$profile")
   if [[ -f $local_state && ! -L $local_state && -O $local_state ]]; then
     # Every profile Local State lists: the cache of profile names and the order shown in the profile picker.
-    while IFS= read -r name; do targets+=("$name"); done < <("$jq" -r '[(.profile.info_cache | if type == "object" then keys[] else empty end), (.profile.profiles_order | if type == "array" then .[] | strings else empty end)] | .[]' -- "$local_state" 2>/dev/null)
+    while IFS= read -r -d '' name; do targets+=("$name"); done < <("$jq" -j '[(.profile.info_cache | if type == "object" then keys[] else empty end), (.profile.profiles_order | if type == "array" then .[] | strings else empty end)] | .[] | . + "\u0000"' -- "$local_state" 2>/dev/null)
   fi
   declare -A seen=()
   for name in "${targets[@]}"; do

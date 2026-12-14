@@ -212,12 +212,72 @@ if [[ -x /usr/bin/jq ]]; then
   run chromium >/dev/null 2>&1
   desc="Q-43: a Preferences that is a link is never edited through"
   check bash -c '[[ $(cat "$1") == "{\"browser\":{\"custom_chrome_frame\":false}}" && $(ls "$2") == prefs ]]' _ "$tmp/victim/prefs" "$tmp/victim"
+  # A run whose temp name is planted: the stand-in is exec'd from a shell of the same pid, so a link is put at the name the
+  # old code guessed (.Preferences.grassfield.<pid>) and at the next ones.
+  run_planted() { # <dir> <target>: plants links in <dir>, then runs the stand-in (same pid)
+    : >"$FAKE_LOG"
+    env -u CHROME_CONFIG_HOME GRASSFIELD_DEV=1 XDG_CONFIG_HOME="$tmp/cfg" HOME="$tmp/home" GRASSFIELD_BROWSER_REAL="$tmp/bin/real" \
+      GRASSFIELD_BROWSER_BWRAP="$tmp/bin/bwrap" GRASSFIELD_BROWSER_POLICY_ROOT="$tmp/root" \
+      bash -c 'for i in 0 1 2 3 4 5 6 7 8 9; do ln -sfn "$2" "$1/.Preferences.grassfield.$(($$+i))"; done; exec bash "$3"' _ "$1" "$2" "$tmp/link/chromium" >/dev/null 2>&1
+  }
+  rm -rf "$tmp/cfg" "$tmp/victim"; mkdir -p "$cd_/Default" "$tmp/victim"
+  printf '{"browser":{"custom_chrome_frame":false}}\n' >"$cd_/Default/Preferences"
+  printf 'precious\n' >"$tmp/victim/target"
+  run_planted "$cd_/Default" "$tmp/victim/target"
+  desc="a link planted at the temp name (the pid-guessed one) leaves its target intact; the profile is still changed"
+  check bash -c '[[ $(cat "$1/target") == precious && $(/usr/bin/jq -c .browser.custom_chrome_frame "$2/Default/Preferences") == true ]]' _ "$tmp/victim" "$cd_"
   rm -rf "$tmp/cfg"; mkdir -p "$cd_/Default"
   printf '{"browser":{"custom_chrome_frame":false}}\n' >"$cd_/Default/Preferences"
   ln -s "$tmp/victim/bak" "$cd_/Default/Preferences.grassfield-backup"
   run chromium >/dev/null 2>&1
-  desc="OD-4: a link planted as the backup is replaced by the backup, never written through"
-  check bash -c '[[ ! -e $1/bak && -f $2/Default/Preferences.grassfield-backup && ! -L $2/Default/Preferences.grassfield-backup ]]' _ "$tmp/victim" "$cd_"
+  desc="OD-4: a link as the backup name is never written through; the profile is left untouched and the log says so"
+  check bash -c '[[ ! -e $1/bak && $(/usr/bin/jq -c .browser.custom_chrome_frame "$2/Default/Preferences") == false ]]' _ "$tmp/victim" "$cd_"
+  rm -f "$cd_/Default/Preferences.grassfield-backup"; mkdir "$cd_/Default/Preferences.grassfield-backup"
+  run chromium >/dev/null 2>&1
+  desc="a directory as the backup name: nothing is moved into it, the profile is left untouched"
+  check bash -c '[[ -z $(ls -A "$1/Default/Preferences.grassfield-backup") && $(/usr/bin/jq -c .browser.custom_chrome_frame "$1/Default/Preferences") == false ]]' _ "$cd_"
+
+  # The mode of the old file is the mode of the new one (never widened).
+  rm -rf "$tmp/cfg"; mkdir -p "$cd_/Default"
+  printf '{"browser":{"custom_chrome_frame":false}}\n' >"$cd_/Default/Preferences"; chmod 640 "$cd_/Default/Preferences"
+  run chromium >/dev/null 2>&1
+  desc="the new Preferences keeps the old file's mode (640), the backup is not world-readable, no temp file is left"
+  check bash -c '[[ $(stat -c %a "$1/Preferences") == 640 && $(stat -c %a "$1/Preferences.grassfield-backup") == 600 && -z $(ls -A "$1" | grep "^\.Preferences") ]]' _ "$cd_/Default"
+
+  # A profile directory that is a link is never followed.
+  rm -rf "$tmp/cfg" "$tmp/victim"; mkdir -p "$cd_" "$tmp/victim/real"
+  printf '{"browser":{"custom_chrome_frame":false}}\n' >"$tmp/victim/real/Preferences"
+  ln -s "$tmp/victim/real" "$cd_/Default"
+  printf '{"profile":{"last_used":"Default","profiles_order":["Default"]}}\n' >"$cd_/Local State"
+  run chromium >/dev/null 2>"$tmp/err"
+  desc="a profile directory that is a link is not followed: its target is untouched, no backup there, and the log says so"
+  check bash -c '[[ $(cat "$1/real/Preferences") == "{\"browser\":{\"custom_chrome_frame\":false}}" && $(ls -A "$1/real") == Preferences ]] && grep -q "directory is a link" "$2"' _ "$tmp/victim" "$tmp/err"
+
+  # A name with a newline in info_cache is one name (here no profile), never two.
+  rm -rf "$tmp/cfg" "$tmp/victim"; mkdir -p "$cd_/Default" "$cd_/Evil" "$cd_/X"
+  printf '{"browser":{"custom_chrome_frame":false}}\n' >"$cd_/Evil/Preferences"
+  printf '{"browser":{"custom_chrome_frame":false}}\n' >"$cd_/X/Preferences"
+  printf '{"profile":{"last_used":"Default","info_cache":{"Evil\\nX":{}}}}\n' >"$cd_/Local State"
+  run chromium >/dev/null 2>&1
+  desc="an info_cache key holding a newline is one name, refused: neither Evil nor X (its two halves) is changed"
+  check bash -c '[[ $(/usr/bin/jq -c .browser.custom_chrome_frame "$1/Evil/Preferences") == false && $(/usr/bin/jq -c .browser.custom_chrome_frame "$1/X/Preferences") == false ]]' _ "$cd_"
+
+  # Two JSON documents in one file: not an object, left untouched.
+  rm -rf "$tmp/cfg"; mkdir -p "$cd_/Default"
+  printf '{"browser":{"custom_chrome_frame":false}}{"a":1}\n' >"$cd_/Default/Preferences"
+  cp -p "$cd_/Default/Preferences" "$tmp/two"
+  run chromium >/dev/null 2>"$tmp/err"
+  desc="a Preferences holding two JSON documents is left byte-identical, with no backup, and the log says so"
+  check bash -c 'cmp -s "$2" "$1/Default/Preferences" && [[ ! -e "$1/Default/Preferences.grassfield-backup" ]] && grep -q "left untouched" "$3"' _ "$cd_" "$tmp/two" "$tmp/err"
+
+  # The backup keeps the user's original theme across launches (a second change does not overwrite a theme by nothing).
+  rm -rf "$tmp/cfg"; mkdir -p "$cd_/Default"
+  printf '{"extensions":{"theme":{"id":"user_color_theme_id"}},"browser":{"theme":{"user_color2":-1},"custom_chrome_frame":false}}\n' >"$cd_/Default/Preferences"
+  run chromium >/dev/null 2>&1
+  run chromium >/dev/null 2>&1
+  run chromium >/dev/null 2>&1
+  desc="the original theme survives in the backup across three launches (the later, unchanged launches do not touch it)"
+  check bash -c '[[ $(/usr/bin/jq -r .extensions.theme.id "$1/Preferences.grassfield-backup") == user_color_theme_id && $(/usr/bin/jq -r .extensions.theme.id "$1/Preferences") == "" ]]' _ "$cd_/Default"
   rm -rf "$tmp/cfg" "$tmp/victim"
 else
   echo "SKIP: Q-43 and OD-4 profile edits (no /usr/bin/jq here)"
