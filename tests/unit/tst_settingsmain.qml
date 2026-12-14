@@ -618,6 +618,31 @@ TestCase {
         verify(general.mapToItem(list, 0, 0).y >= 0, "General's row in view");
     }
 
+    // A scroll is never undone by a deferred placement (PR #104's CI: test_sidebarScrolls' first wheel step was put back on a
+    // slow machine, because every height change of the list called showSelected later). The selected row is placed once, at
+    // the first height the list can use; once the person has scrolled it away, a later height (a window resize) moves nothing.
+    function test_aLaterHeightDoesNotUndoAScroll() {
+        const t = make(testCase.touchpad, {height: 360});
+        const win = t.win;
+        const list = findDeep(win.contentItem, i => i.Accessible.name === "Sections" && i.contentY !== undefined);
+        verify(list, "the sections list");
+        tryVerify(() => list.height > 0);
+        wait(100);
+        for (let n = 0; n < 60 && !list.atYEnd; n++) {
+            mouseWheel(list, list.width / 2, list.height / 2, 0, -120);
+            wait(20);
+        }
+        tryCompare(list, "atYEnd", true);
+        wait(400);
+        const selected = findDeep(list.contentItem, i => i.modelData !== undefined && i.modelData.id === win.selectedId);
+        verify(selected === null || selected.mapToItem(list, 0, selected.height).y <= 0, "the selected row scrolled away");
+        const scrolled = list.contentY;
+        win.height = win.height - 20;
+        tryVerify(() => list.height > 0);
+        wait(100);
+        compare(list.contentY, scrolled, "a later height moves nothing");
+    }
+
     // The sidebar draws each section's symbol on no tile (UI audit of 2026-12-09, 5.10): monochrome, in the window's secondary
     // ink, the selection's text colour on the selected row of a key window; not key, the selected row's symbol takes the
     // secondary ink again on the inactive selection. No coloured tile, no gradient, one symbol per meaning.
