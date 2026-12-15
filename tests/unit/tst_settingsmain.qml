@@ -776,10 +776,15 @@ TestCase {
         verify(list, "the sections list");
         verify(list.contentHeight > list.height, "more sections than fit");
         tryVerify(() => list.height > 0);
+        // The window has drawn and the list has had its one placement before the first wheel step: on a slow machine a
+        // wheel sent before the first frame is lost, and the test read "wheel down moves the list" as failed (PR #106's CI).
+        waitForRendering(list);
+        tryVerify(() => list.placed);
+        wait(50);
         const top = list.contentY;
 
         mouseWheel(list, list.width / 2, list.height / 2, 0, -120);
-        tryVerify(() => list.contentY > top, 1000, "wheel down moves the list");
+        tryVerify(() => list.contentY > top, 5000, "wheel down moves the list");
         for (let n = 0; n < 60 && !list.atYEnd; n++) {
             mouseWheel(list, list.width / 2, list.height / 2, 0, -120);
             wait(20);
