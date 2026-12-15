@@ -253,3 +253,11 @@ Tests: `tests/shell/surface_demand/shell.qml` (headless: a real LazyLoader bound
 use, a request builds it, destroyed after the linger and not before, kept while in use, the linger counted from the last use, built
 again after it); `tests/shell/deferred_early.sh` (nested, bare: `drained` now asks that every surface a request wanted is built, and
 case 7 checks the destruction after a 3 s linger and the rebuild on the next toggle; not run in the fix lane, no nested session).
+
+## Amendment 3 2026-12-15 (D-2, observed on a packaged tree)
+
+D-2 already says a file reached both as a directory import and through `qs.` holds two instances of its singletons. This is that failure when a migrated tree still has `import qs.platform` (and `qs.lib`, `qs.services`) in a header while every other file uses directory imports.
+
+`Compositor.qml` imports `shortcuts`. The module copy of Compositor and the directory copy are two singletons, so Shortcuts is two singletons, and each one listens to Hyprland's raw events. The directory copy has the key handlers. The module copy has none: it logs `key target <name> has no attached handler: served through its IPC handler` once, then runs `qs ipc`, which toggles the same target. Super+Space and the capture shortcut open and then close. The first press after a restart can stay open, because the module copy appears when the leftover file is first loaded. The next press hits both.
+
+`--check` already rejects that tree. The source tree stays on `import qs.*` only. On a packaged tree the leftover header lines have to be the relative imports of those directories, and the shell has to be restarted: the stub sets `settings.watchFiles: false`, so a file edit does not load by itself.
