@@ -5799,16 +5799,12 @@
         <translation>Droite</translation>
     </message>
     <message>
-        <source>Turn Hiding Off</source>
-        <translation>Désactiver le masquage</translation>
+        <source>Automatically Hide and Show the Dock</source>
+        <translation>Masquer et afficher automatiquement le Dock</translation>
     </message>
     <message>
-        <source>Turn Hiding On</source>
-        <translation>Activer le masquage</translation>
-    </message>
-    <message>
-        <source>Position on Screen</source>
-        <translation>Position à l’écran</translation>
+        <source>Dock Position on Screen</source>
+        <translation>Position du Dock à l’écran</translation>
     </message>
     <message>
         <source>Dock Settings…</source>

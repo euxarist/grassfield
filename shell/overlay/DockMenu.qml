@@ -112,14 +112,15 @@ PopupMenu {
         ];
     }
 
-    // The separator's menu: hiding, the edge of the display the Dock is on (its own setting when it has one), Dock Settings….
+    // The separator's menu, in the words of Settings > Desktop & Dock: hiding, the edge of the display the Dock is on (its own
+    // setting when it has one), Dock Settings….
     function dockModel(): var {
         const rows = Launch.dockMenuRows(Settings.dockForScreen(info.screen));
         const names = {left: qsTr("Left"), bottom: qsTr("Bottom"), right: qsTr("Right")};
         return [
-            {id: rows.hiding, text: rows.hiding === "hidingOff" ? qsTr("Turn Hiding Off") : qsTr("Turn Hiding On")},
+            {id: "dockAutohide", text: qsTr("Automatically Hide and Show the Dock"), checked: rows.autohide},
             {separator: true},
-            {id: "dockPositionMenu", text: qsTr("Position on Screen"), submenu: rows.positions.map(p => ({id: "dockPosition", value: p.value, text: names[p.value], checked: p.checked}))},
+            {id: "dockPositionMenu", text: qsTr("Dock Position on Screen"), submenu: rows.positions.map(p => ({id: "dockPosition", value: p.value, text: names[p.value], checked: p.checked}))},
             {separator: true},
             {id: "dockSettings", text: qsTr("Dock Settings…")}
         ];
@@ -360,15 +361,15 @@ PopupMenu {
         case "folderOpen":
             Apps.openDetached(["gio", "open", data.path]);
             break;
-        case "hidingOn":
-        case "hidingOff":
-            Settings.setDockOn(data.screen, {autohide: item.id === "hidingOn"});
+        case "dockAutohide":
+            Settings.setDockOn(data.screen, {autohide: !Launch.dockMenuRows(Settings.dockForScreen(data.screen)).autohide});
             break;
         case "dockPosition":
             Settings.setDockOn(data.screen, {position: item.value});
             break;
         case "dockSettings":
-            SettingsApp.openSection("desktop");
+            // On that display's scope when it has settings of its own.
+            SettingsApp.openSection("desktop", data.screen);
             break;
         case "recentDocument":
             // A recent document opens in the app that used it (its Exec line with the file field code). When that app

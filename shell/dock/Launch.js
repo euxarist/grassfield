@@ -186,17 +186,18 @@ function optionRows(tile) {
     };
 }
 
-// The Dock's own menu, on a secondary click on its separator (docs/specs/dock.md item 30): Turn Hiding On or Off, the
-// Position on Screen choices with the current one checked, then Dock Settings…. `dock` = {autohide, position} of the display
-// the Dock is on (Settings.dockForScreen); an unknown position reads as the bottom (Geometry's default). Returns
-// {hiding: the id of the hiding row, positions: [{value, checked}], settings: true}.
+// The Dock's own menu, on a secondary click on its separator (docs/specs/dock.md item 30), in the words of Settings > Desktop
+// & Dock: Automatically Hide and Show the Dock (checked while it hides), the Dock Position on Screen choices with the current
+// one checked, then Dock Settings…. `dock` = {autohide, position} of the display the Dock is on (Settings.dockForScreen); an
+// unknown position reads as the bottom (Geometry's default). Returns {autohide: bool, positions: [{value, checked}],
+// settings: true}.
 const dockPositions = ["left", "bottom", "right"];
 
 function dockMenuRows(dock) {
     const d = dock || {};
     const position = dockPositions.indexOf(d.position) >= 0 ? d.position : "bottom";
     return {
-        hiding: d.autohide === true ? "hidingOff" : "hidingOn",
+        autohide: d.autohide === true,
         positions: dockPositions.map(value => ({value: value, checked: value === position})),
         settings: true
     };
