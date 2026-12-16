@@ -334,3 +334,13 @@ function menuRows(o) {
         {id: "removeApps"}
     ];
 }
+
+// Whether a key opens the selected app's menu from the keyboard (docs/specs/apps.md A13): the Menu key or Shift+F10, the
+// context menu keys of every other surface (audit 10.6), with an app selected in the grid or by the search, outside the
+// chips and the delete mode (where the right button opens nothing either). `o` = {key, shift, zone, editing, selected, count,
+// menuKey, f10Key}: the pressed key and Qt's codes of Menu and F10, which a pure library cannot read itself.
+function opensMenuByKey(o) {
+    const d = o || {};
+    const isMenuKey = d.key === d.menuKey || (d.key === d.f10Key && d.shift === true);
+    return isMenuKey && d.zone !== "chips" && d.editing !== true && d.selected >= 0 && d.selected < d.count;
+}

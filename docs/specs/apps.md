@@ -53,8 +53,10 @@ a recents row, the header more-menu and the grid/list switch of the reference (n
    does nothing. Reduce Motion has nothing to change (there is no motion), Increase Contrast raises the plates as every Mist,
    Reduce Transparency makes them opaque. Tests: `tests/unit/tst_shellforms.qml` (`test_theDeleteModeIsStatic`, read as
    source), `tests/unit/tst_uninstall.qml` (no rocking left), nested `tests/shell/uninstall_nested.sh`.
-13. A13 App menu (user request 2026-12-13; ADR-0046 D6 amended): a secondary click on an app's icon opens its menu at the
-   pointer, drawn in the Apps window itself (`PopupMenu`, kept inside the display by `MenuPlace`): Open (launches it and closes
+13. A13 App menu (pull request #100: an app's actions reachable from its icon; ADR-0046 D6 amended): a secondary click on an
+   app's icon opens its menu at the pointer, and the Menu key or Shift+F10 (the context menu keys of every surface, audit 10.6)
+   opens the selected app's menu under its icon with the keyboard focus in it (`Model.opensMenuByKey`: not in the chips or
+   the delete mode, nothing without a selected app), drawn in the Apps window itself (`PopupMenu`, kept inside the display by `MenuPlace`): Open (launches it and closes
    Apps), Keep in Dock (checked while the app is kept in the Dock; choosing it again takes it out, `DockModel.pin` /
    `unpinKey`, the Dock menu's rule), Show in Files (the folder of the entry's program, `Apps.revealExecutable`; disabled
    without one; closes Apps) and Remove Apps…, which starts the delete mode (A12). Esc or a click outside closes the menu and

@@ -271,10 +271,23 @@ Scope {
                 c.viewLast = Math.min(n - 1, (Math.floor((Math.max(0, grid.contentY) + grid.height - 1) / cellH) + 1) * cols - 1);
             }
 
+            // The selected app's menu from the keyboard (A13): under its icon, the keyboard focus in the menu.
+            function openSelectedMenu(): void {
+                grid.positionViewAtIndex(c.selected, GridView.Contain);
+                const cell = grid.itemAtIndex(c.selected) as AppsCell;
+                if (!cell)
+                    return;
+                host.openMenu(c.items[c.selected], cell.mapToItem(null, cell.width / 2, cell.iconTop + Tokens.launcherIconSize));
+            }
+
             function handleKey(event: var, inField: bool): void {
                 event.accepted = true;
                 const shift = (event.modifiers & Qt.ShiftModifier) !== 0;
                 const pageRows = Model.visibleRows(grid.height, c.grid.cellH);
+                if (Model.opensMenuByKey({key: event.key, shift: shift, zone: c.zone, editing: c.editing, selected: c.selected, count: c.items.length, menuKey: Qt.Key_Menu, f10Key: Qt.Key_F10})) {
+                    host.openSelectedMenu();
+                    return;
+                }
                 switch (event.key) {
                 case Qt.Key_Alt:
                     // Alt starts the delete mode, as a press held on an icon does (ADR-0046); again, or Esc, ends it.
