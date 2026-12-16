@@ -12,6 +12,17 @@ function osReleaseValue(text, key) {
     return "";
 }
 
+// The os-release text through `read` (a backend's readText): /etc/os-release, else /usr/lib/os-release, the fallback
+// os-release(5) names when the first is missing; "" when neither exists.
+function osReleaseText(read) {
+    for (const path of ["/etc/os-release", "/usr/lib/os-release"]) {
+        const file = read(path);
+        if (file && file.exists)
+            return file.text ?? "";
+    }
+    return "";
+}
+
 // "Omarchy 4.0.4" from os-release (NAME + VERSION_ID), "" when neither is present.
 function osLabel(text) {
     return (osReleaseValue(text, "NAME") + " " + osReleaseValue(text, "VERSION_ID")).trim();
