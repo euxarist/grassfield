@@ -179,4 +179,62 @@ TestCase {
         const single = Logic.normalize({id: "claude", name: "Claude", limits: [{label: "Weekly", percent: 0.99}], accounts: [{id: 1}]});
         verify(!Logic.nearLimit([single]));
     }
+
+    // A model-scoped window rides its window's row (Omarchy's displayWindows); one with no such row keeps its own.
+    function test_scopedWindows() {
+        const now = Date.parse("2026-12-18T12:00:00Z");
+        const w = Logic.displayWindows([
+            {label: "Session (5-hour)", percent: 0.59, resetsAt: "2026-12-18T14:00:00Z"},
+            {label: "Weekly (7-day)", percent: 0.82},
+            {label: "Fable Weekly", title: "Fable Weekly", percent: 0.26},
+            {label: "Opus Monthly", title: "Opus Monthly", percent: 0.4}
+        ], now);
+        compare(w.map(x => x.title), ["Session", "Weekly", "Opus Monthly"]);
+        compare(w[1].scoped, [{model: "Fable", percent: 0.26}]);
+        compare(w[0].scoped, []);
+        compare(Logic.scopedText(w[1].scoped[0], "Weekly"), "Fable: 26% of its weekly allowance");
+        compare(Logic.displayWindows({length: 1, 0: {label: "Weekly", percent: 0.5}}, now).length, 1, "an array-like list from a QML property");
+        const expired = Logic.displayWindows([{label: "Session", percent: 0.95, resetsAt: "2026-12-18T11:00:00Z"}], now);
+        compare(expired[0].percent, 0, "an elapsed window reads zero");
+        compare(expired[0].resetsAt, "");
+    }
+
+    function test_alarming() {
+        const now = Date.parse("2026-12-18T12:00:00Z");
+        const line = (extra) => Object.assign({providerId: "claude", limits: [], balance: null, spend: null}, extra);
+        verify(!Logic.alarming([line({limits: [{label: "Weekly", percent: 0.89}]})], now));
+        verify(Logic.alarming([line({limits: [{label: "Weekly", percent: 0.9}]})], now), "90% of a window");
+        verify(!Logic.alarming([line({limits: [{label: "Weekly", percent: 0.2}, {title: "Fable Weekly", label: "Fable Weekly", percent: 0.99}]})], now),
+               "a scoped allowance only stops its model");
+        verify(!Logic.alarming([line({limits: [{label: "Weekly", percent: 0.95}], account: {id: 2, active: false}})], now),
+               "an account not in use limits nothing");
+        verify(Logic.alarming([line({balance: {remaining: 1, funded: 10}})], now), "the last 10% of a balance");
+        verify(!Logic.alarming([line({balance: {remaining: 2, funded: 10}})], now));
+        verify(Logic.alarming([line({spend: {amount: 90, cap: 100}})], now), "spend at 90% of its cap");
+        verify(!Logic.alarming([line({spend: {amount: 90, cap: 0}})], now), "no cap, no alarm");
+        verify(!Logic.alarming([line({limits: [{label: "Session", percent: 0.95, resetsAt: "2026-12-18T11:00:00Z"}]})], now), "an elapsed window");
+    }
+
+    function test_launch() {
+        const bin = "/opt/omarchy/bin";
+        compare(Logic.launchArgv({providerId: "claude"}, bin), [bin + "/omarchy-agent", "--agent", "claude"]);
+        compare(Logic.launchArgv({providerId: "cursor"}, bin), [bin + "/omarchy-agent", "--agent", "cursor-agent"]);
+        compare(Logic.launchArgv({providerId: "openrouter"}, bin), [bin + "/omarchy-agent", "--provider", "openrouter"]);
+        compare(Logic.launchArgv({providerId: "deepseek"}, bin), [bin + "/omarchy-agent", "--provider", "deepseek"], "a key provider opens in OpenCode");
+        compare(Logic.launchArgv({providerId: "ollama"}, bin), [], "no harness, no button");
+        compare(Logic.launchArgv({providerId: "-x"}, bin), []);
+        compare(Logic.launchArgv({providerId: "claude", account: {id: 7, active: true}}, bin), [bin + "/omarchy-agent", "--agent", "claude"]);
+        const switching = Logic.launchArgv({providerId: "claude", account: {id: 7, active: false}}, bin);
+        compare(switching.slice(0, 2), ["bash", "-c"]);
+        compare(switching.slice(3), ["run-line", bin + "/omarchy-agent-account-use", "claude", "7", bin + "/omarchy-agent", "--agent", "claude"],
+                "the account is switched first, its ids as arguments");
+    }
+
+    function test_staleText() {
+        const now = Date.parse("2026-12-18T12:00:00Z");
+        compare(Logic.staleText({limitsStale: false, limitsFetchedAt: now - 7200000}, now), "");
+        compare(Logic.staleText({limitsStale: true, limitsFetchedAt: 0}, now), "Last updated time unavailable");
+        compare(Logic.staleText({limitsStale: true, limitsFetchedAt: now - 30000}, now), "Last updated less than a minute ago");
+        compare(Logic.staleText({limitsStale: true, limitsFetchedAt: now - 7500000}, now), "Last updated 2h 5m ago");
+    }
 }

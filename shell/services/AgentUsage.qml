@@ -75,6 +75,38 @@ Singleton {
         root.dataRevision;
         return Logic.retryAgentIds(Object.values(root.recordMap), root.disabledIds);
     }
+    // A line new sessions use is nearly out (Logic.alarming): the menu bar's glyph says so with its exclamation. Checked
+    // again with each record change; the updater runs at least every refresh interval.
+    readonly property bool alarming: {
+        root.dataRevision;
+        return Logic.alarming(root.lines, Date.now());
+    }
+    readonly property string binDir: root.omarchyDir + "/bin"
+    // Opening an agent starts a terminal on the owner's desktop: never from a dev session (ADR-0019).
+    readonly property bool canLaunch: !Mode.dev
+
+    // Opens a line's coding agent (Logic.launchArgv); nothing for a line without one.
+    function launchLine(line: var): bool {
+        const argv = Logic.launchArgv(line, root.binDir);
+        if (argv.length === 0)
+            return false;
+        root.start(argv);
+        return true;
+    }
+
+    // Omarchy's agent picker (omarchy-agent --pick): the menu bar item's right click.
+    function launchPicker(): void {
+        root.start([root.binDir + "/omarchy-agent", "--pick"]);
+    }
+
+    function start(argv: var): void {
+        if (!root.canLaunch) {
+            console.info("agent-usage: a dev session does not start", JSON.stringify(argv));
+            return;
+        }
+        Apps.whenScopeKnown(() => Quickshell.execDetached(Apps.scoped(argv)));
+    }
+
     readonly property bool nearLimit: {
         root.dataRevision;
         return Logic.nearLimit(root.providers);

@@ -4,6 +4,7 @@ import Quickshell
 import Quickshell.Io
 import qs.lib
 import qs.services
+import qs.overlay
 
 // The real AgentUsage singleton (docs/specs/menubar.md, "Agent Usage") against Omarchy-style records in a dev session's
 // scratch folder (scripts/dev/test.sh: `qs -p tests/shell/agent_usage`, offscreen, `dev-session` marker; prints
@@ -14,7 +15,10 @@ import qs.services
 // - a changed record is read again; a timestamp-only rewrite moves updatedAtMs without rebuilding the providers;
 // - a new record file, picked up by a rescan, joins without the others dropping out (no empty or shorter providers or
 //   rows on the way, the item stays shown), and the files are still watched after it;
-// - a removed record leaves after a rescan.
+// - a removed record leaves after a rescan;
+// - the item warns (alarming) when a window reaches 90%, and a dev session never starts an agent;
+// - the popover: a model-scoped allowance rides its window's row in words, a row with a coding agent has its play button,
+//   the arrows and 1 to 9 move the row.
 ShellRoot {
     id: root
 
@@ -40,6 +44,19 @@ ShellRoot {
     readonly property string stamp1: "2026-12-17T00:00:00Z"
     readonly property string stamp2: "2026-12-17T00:05:00Z"
 
+    // The visible texts and accessible names under an item, depth first.
+    function collect(item: Item, texts: var, names: var): void {
+        if (!item || !item.visible)
+            return;
+        const t = item as Text;
+        if (t && t.text !== "")
+            texts.push(t.text);
+        if (item.Accessible.name !== "")
+            names.push(item.Accessible.name);
+        for (let i = 0; i < item.children.length; i++)
+            root.collect(item.children[i], texts, names);
+    }
+
     function check(name: string, ok: bool): void {
         if (!ok)
             root.failures.push(name);
@@ -51,7 +68,7 @@ ShellRoot {
             name: "Claude",
             ready: true,
             tierLabel: "Max 5x",
-            limits: [{label: "Weekly (7-day)", percent: percent, resetsAt: "2099-01-01T00:00:00Z"}],
+            limits: [{label: "Weekly (7-day)", percent: percent, resetsAt: "2099-01-01T00:00:00Z"}, {label: "Fable Weekly", title: "Fable Weekly", percent: 0.26}],
             todayPrompts: 4,
             todaySessions: 2,
             todayTotalTokens: 1000,
@@ -146,7 +163,7 @@ ShellRoot {
             root.check("dev never updates", s.canUpdate === false && s.busy === false);
             root.check("listed ids", JSON.stringify(s.agentIds) === JSON.stringify(["claude", "local"]));
             root.check("providers sorted by name", s.providers.map(p => p.providerId).join(",") === "claude,local");
-            root.check("normalized provider", s.providers[0].providerName === "Claude" && s.providers[0].tierLabel === "Max 5x" && s.providers[0].limits.length === 1);
+            root.check("normalized provider", s.providers[0].providerName === "Claude" && s.providers[0].tierLabel === "Max 5x" && s.providers[0].limits.length === 2);
             root.check("history-only record gets no row", s.lines.length === 1 && s.lines[0].providerId === "claude");
             root.check("limit percent read", root.percentOf("claude") === 0.4);
             root.check("summary tokens", s.summary.weekTokens === 550 && s.summary.todayTokens === 1100);
@@ -154,21 +171,44 @@ ShellRoot {
             root.check("summary busiest day", s.summary.busiestDate === "2026-12-16" && s.summary.busiestTokens === 500);
             root.check("item shown", s.hasData === true);
             root.check("latest updatedAt", s.updatedAtMs === Date.parse(root.stamp1));
-            root.go("change");
-            root.write(["claude", root.claude(0.7, root.stamp1)]);
+            root.check("no alarm at 40%", s.alarming === false);
+            root.check("a dev session never starts an agent", s.canLaunch === false);
+            popoverLoader.active = true;
+            root.go("popover");
             return;
+        case "popover": {
+            const pop = popoverLoader.item as AgentUsagePopover;
+            if (!pop || pop.height <= 0) {
+                if (waited > 5000)
+                    root.fail("the popover opens");
+                return;
+            }
+            const texts = [];
+            const names = [];
+            root.collect(pop, texts, names);
+            root.check("the scoped allowance rides the Weekly row (" + JSON.stringify(texts) + ")", texts.indexOf("Fable: 26% of its weekly allowance") >= 0);
+            root.check("the scoped allowance has no meter of its own", texts.indexOf("Fable weekly") < 0);
+            root.check("a row with a coding agent has its play button", names.indexOf("Open Claude") >= 0);
+            pop.select(5);
+            root.check("the arrows stop at the last row", pop.current === 0 && pop.keyNav);
+            popoverLoader.active = false;
+            root.go("change");
+            root.write(["claude", root.claude(0.95, root.stamp1)]);
+            return;
+        }
         case "change":
             if (writer.running)
                 return;
-            if (root.percentOf("claude") !== 0.7) {
+            if (root.percentOf("claude") !== 0.95) {
                 if (waited > 5000)
                     root.fail("a changed record is read again (percent " + root.percentOf("claude") + ")");
                 return;
             }
+            root.check("a window at 95% warns", s.alarming === true);
             root.heldProviders = s.providers;
             root.heldRevision = s.dataRevision;
             root.go("touch");
-            root.write(["claude", root.claude(0.7, root.stamp2)]);
+            root.write(["claude", root.claude(0.95, root.stamp2)]);
             return;
         case "touch":
             if (writer.running)
@@ -211,7 +251,7 @@ ShellRoot {
             root.check("no row dropped while a record was added (fewest " + root.minLines + ")", root.minLines >= 1);
             root.check("the item stayed shown while a record was added", !root.lostData && s.hasData);
             root.check("rows after adding", s.lines.map(l => l.providerId).join(",") === "claude,codex");
-            root.check("existing record kept its value", root.percentOf("claude") === 0.7);
+            root.check("existing record kept its value", root.percentOf("claude") === 0.95);
             root.go("rewatch");
             root.write(["claude", root.claude(0.9, root.stamp2)]);
             return;
@@ -260,6 +300,18 @@ ShellRoot {
         function onHasDataChanged(): void {
             if (!root.svc.hasData)
                 root.lostData = true;
+        }
+    }
+
+    FloatingWindow {
+        implicitWidth: 400
+        implicitHeight: 600
+        visible: popoverLoader.active
+
+        Loader {
+            id: popoverLoader
+            active: false
+            sourceComponent: AgentUsagePopover {}
         }
     }
 

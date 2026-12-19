@@ -1917,17 +1917,26 @@ Scope {
                             shadowColor: win.barShadow
                             padding: Tokens.menubarStatusItemPadding
                             visible: win.showAgentUsage && !win.hiddenStatus.agentusage
-                            accessibleName: qsTr("Agent Usage")
+                            accessibleName: AgentUsage.alarming ? qsTr("Agent Usage, a limit is nearly reached") : qsTr("Agent Usage")
                             active: win.isOpen("agentusage")
                             onActivated: win.popup("agentusage")
                             opensMenu: true
                             onEntered: win.hoverSwitch("agentusage")
+                            // Right click: Omarchy's agent picker; middle click: check the numbers again (Omarchy's bar button).
+                            onAuxPressed: button => {
+                                if (button === "right")
+                                    AgentUsage.launchPicker();
+                                else
+                                    AgentUsage.refresh(true);
+                            }
 
                             Icon {
                                 size: Tokens.menubarIconSize
                                 heavy: true
                                 color: win.barText
-                                name: "sparkle"
+                                // An exclamation beside the sparkle when a limit, balance or spend is nearly out (R-8.4: a
+                                // shape, never a colour alone; AgentUsageLogic.alarming).
+                                name: AgentUsage.alarming ? "sparkle-alert" : "sparkle"
                             }
                         }
 

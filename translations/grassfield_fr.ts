@@ -1490,6 +1490,34 @@
         <translation>Les limites peuvent être obsolètes</translation>
     </message>
     <message>
+        <source>%1: %2% of its session allowance</source>
+        <translation>%1&#xa0;: %2&#xa0;% de son allocation de session</translation>
+    </message>
+    <message>
+        <source>%1: %2% of its weekly allowance</source>
+        <translation>%1&#xa0;: %2&#xa0;% de son allocation hebdomadaire</translation>
+    </message>
+    <message>
+        <source>%1: %2% of its monthly allowance</source>
+        <translation>%1&#xa0;: %2&#xa0;% de son allocation mensuelle</translation>
+    </message>
+    <message>
+        <source>%1: %2% of its %3 allowance</source>
+        <translation>%1&#xa0;: %2&#xa0;% de son allocation «&#xa0;%3&#xa0;»</translation>
+    </message>
+    <message>
+        <source>Last updated time unavailable</source>
+        <translation>Heure de la dernière mise à jour inconnue</translation>
+    </message>
+    <message>
+        <source>Last updated less than a minute ago</source>
+        <translation>Mis à jour il y a moins d’une minute</translation>
+    </message>
+    <message>
+        <source>Last updated %1 ago</source>
+        <translation>Mis à jour il y a %1</translation>
+    </message>
+    <message>
         <source>%1m</source>
         <comment>duration in minutes</comment>
         <translation>%1m</translation>
@@ -1586,6 +1614,10 @@
     <message>
         <source>No subscriptions found</source>
         <translation>Aucun abonnement trouvé</translation>
+    </message>
+    <message>
+        <source>Open %1</source>
+        <translation>Ouvrir %1</translation>
     </message>
     <message>
         <source>Limit</source>
@@ -11608,6 +11640,10 @@
     <message>
         <source>Agent Usage</source>
         <translation>Usage des agents</translation>
+    </message>
+    <message>
+        <source>Agent Usage, a limit is nearly reached</source>
+        <translation>Usage des agents, une limite est presque atteinte</translation>
     </message>
     <message>
         <source>Calm is on</source>

@@ -429,6 +429,137 @@ function providerNote(p) {
     return "";
 }
 
+// A model-scoped window ("Fable Weekly") is its own allowance on the clock of the window it is named for, so it rides that
+// window's row instead of taking one (Omarchy's displayWindows); one with nothing to ride gets its own row.
+function scopedPart(title) {
+    const match = String(title || "").match(/^(.+) (Session|Weekly|Monthly)$/);
+    return match ? {model: match[1], window: match[2]} : null;
+}
+
+// The rows of a line's limits at `nowMs`: {title, percent, resetsAt, scoped: [{model, percent}]}, an elapsed window at zero.
+// The title is the collector's when it gives one, else read from the label.
+function displayWindows(limits, nowMs) {
+    const windows = [];
+    // A list read back from a QML property is array-like (a sequence wrapper), not always an Array.
+    const list = limits && typeof limits === "object" && typeof limits.length === "number" ? Array.prototype.slice.call(limits) : [];
+    for (let i = 0; i < list.length; i++) {
+        const l = list[i];
+        const p = Number(l && l.percent);
+        if (!isFinite(p) || p < 0)
+            continue;
+        const at = parseTime(l.resetsAt);
+        const expired = at > 0 && at <= nowMs;
+        windows.push({
+            title: String(l.title || "") !== "" ? String(l.title) : windowTitle(l.label),
+            percent: expired ? 0 : Math.min(1, p),
+            resetsAt: expired ? "" : String(l.resetsAt || ""),
+            scoped: []
+        });
+    }
+    const out = [];
+    const byTitle = {};
+    for (let i = 0; i < windows.length; i++) {
+        if (scopedPart(windows[i].title))
+            continue;
+        out.push(windows[i]);
+        byTitle[windows[i].title] = windows[i];
+    }
+    for (let i = 0; i < windows.length; i++) {
+        const part = scopedPart(windows[i].title);
+        if (!part)
+            continue;
+        const base = byTitle[part.window];
+        if (base)
+            base.scoped.push({model: part.model, percent: windows[i].percent});
+        else
+            out.push(windows[i]);
+    }
+    return out;
+}
+
+// A scoped allowance in words under the row it rides: "Fable: 26% of its weekly allowance".
+function scopedText(scoped, windowTitle) {
+    const percent = Math.round(numberValue(scoped && scoped.percent) * 100);
+    const model = String(scoped && scoped.model || "");
+    if (windowTitle === "Session")
+        return qsTr("%1: %2% of its session allowance").arg(model).arg(percent);
+    if (windowTitle === "Weekly")
+        return qsTr("%1: %2% of its weekly allowance").arg(model).arg(percent);
+    if (windowTitle === "Monthly")
+        return qsTr("%1: %2% of its monthly allowance").arg(model).arg(percent);
+    return qsTr("%1: %2% of its %3 allowance").arg(model).arg(percent).arg(windowDisplayTitle(windowTitle));
+}
+
+// Omarchy's alarm: a window at 90% or more stops the next prompt; a prepaid balance at its last 10%; spend at 90% of its cap.
+const ALARM_FILL = 0.9;
+const ALARM_BALANCE = 0.1;
+
+function balanceAlarming(b) {
+    return !!b && b.funded > 0 && b.remaining / b.funded <= ALARM_BALANCE;
+}
+
+function spendAlarming(s) {
+    return !!s && s.cap > 0 && s.amount / s.cap >= ALARM_FILL;
+}
+
+function windowAlarming(w) {
+    return !!w && w.percent >= ALARM_FILL;
+}
+
+// The menu bar item warns when a line new sessions use is nearly out: its fullest window (scoped allowances only stop
+// their model, so they do not count), its balance or its spend. An account not in use limits nothing until switched to.
+function alarming(lines, nowMs) {
+    const list = Array.isArray(lines) ? lines : [];
+    for (let i = 0; i < list.length; i++) {
+        const p = list[i];
+        if (!p || (p.account && p.account.active !== true))
+            continue;
+        if (displayWindows(p.limits, nowMs).some(windowAlarming) || balanceAlarming(p.balance) || spendAlarming(p.spend))
+            return true;
+    }
+    return false;
+}
+
+// The coding agent made for each subscription, by usage provider id (Omarchy's harnesses); one with none gets no button.
+const HARNESSES = {agy: "agy", claude: "claude", codex: "codex", copilot: "copilot", cursor: "cursor-agent", deepseek: "dsh",
+    devin: "devin", grok: "grok", hermes: "hermes", kimi: "kimi", muse: "muse", opencode: "opencode", qwen: "qwen"};
+// The providers whose key or plan Omarchy keeps in OpenCode open there (omarchy-agent --provider).
+const KEY_PROVIDERS = ["fireworks", "openrouter", "deepseek", "minimax", "synthetic", "zai"];
+
+// omarchy-agent's arguments to open a line's agent, [] when it has none. A line of an account not in use switches to it
+// first (omarchy-agent-account-use), as Omarchy's panel does: then the argv runs through bash with the ids as arguments.
+function launchArgv(line, binDir) {
+    const id = line && line.providerId;
+    if (!safeAgentId(id))
+        return [];
+    const agent = binDir + "/omarchy-agent";
+    let argv;
+    if (KEY_PROVIDERS.indexOf(id) >= 0)
+        argv = [agent, "--provider", id];
+    else if (HARNESSES[id])
+        argv = [agent, "--agent", HARNESSES[id]];
+    else
+        return [];
+    const account = line.account;
+    if (argv[1] === "--agent" && account && account.active !== true && account.id !== undefined && account.id !== null) {
+        return ["bash", "-c", '"$1" "$2" "$3" >/dev/null && exec "${@:4}"', "run-line", binDir + "/omarchy-agent-account-use", id,
+            String(account.id)].concat(argv);
+    }
+    return argv;
+}
+
+// How old a line's kept limits are, said only when the last check failed and the numbers were kept (limitsStale).
+function staleText(p, nowMs) {
+    if (!p || p.limitsStale !== true)
+        return "";
+    const at = numberValue(p.limitsFetchedAt);
+    if (!(at > 0))
+        return qsTr("Last updated time unavailable");
+    if (nowMs - at <= 60000)
+        return qsTr("Last updated less than a minute ago");
+    return qsTr("Last updated %1 ago").arg(spanText(nowMs - at));
+}
+
 // A limit's percent and time left at `nowMs`: an elapsed window reads zero, a missing reset has none.
 function limitValue(limit, nowMs) {
     if (!limit || typeof limit !== "object")
