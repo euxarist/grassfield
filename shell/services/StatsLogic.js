@@ -153,6 +153,23 @@ function parseTop(lines, count) {
     return out;
 }
 
+// One line of `nvidia-smi pmon -s u` ("    0  4632  G  28  2  -  -  -  -  Hyprland"): {pid, load} with the card's
+// streaming-multiprocessor share in percent, 0 for "-" (no sample); null for its "#" headers and anything else.
+function parsePmon(line) {
+    const f = String(line || "").trim().split(/\s+/);
+    if (f.length < 4 || f[0].startsWith("#") || !/^\d+$/.test(f[0]) || !/^\d+$/.test(f[1]))
+        return null;
+    const load = f[3] === "-" ? 0 : Number(f[3]);
+    return isFinite(load) && load >= 0 ? {pid: Number(f[1]), load: load} : null;
+}
+
+// The busiest processes with the card's share of each (`gpuByPid`: pid -> percent): `gpu` null without a reading for the
+// card (no card, or pmon not read yet), 0 for a process the card does not list.
+function withGpu(processes, gpuByPid) {
+    const known = gpuByPid !== null && typeof gpuByPid === "object";
+    return (processes || []).map(p => Object.assign({}, p, {gpu: known ? Number(gpuByPid[p.pid]) || 0 : null}));
+}
+
 // `history` with `value` appended, the oldest dropped beyond `max` samples; a new array, so a binding sees the change.
 function push(history, value, max) {
     const out = (history || []).slice(Math.max(0, (history || []).length + 1 - max));

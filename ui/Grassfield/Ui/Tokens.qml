@@ -4019,8 +4019,8 @@ QtObject {
     readonly property int statsPopoverWidth: 320
     // a System Stats popover graph's height, px: five sections, the busiest processes and the Activity button fit under the bar at 1366 x 768 (CLAUDE.md section 4) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.10 Sheets, alerts, popovers; docs/specs/menubar.md]
     readonly property int statsGraphHeight: 30
-    // the System Stats popover lists this many of the busiest processes; Activity, one click away, has them all [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.10 Sheets, alerts, popovers; docs/specs/menubar.md]
-    readonly property int statsProcessRows: 5
+    // the System Stats popover lists this many of the busiest processes (owner request); the popover still fits under the bar at 1366 x 768; Activity, one click away, has them all [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.10 Sheets, alerts, popovers; docs/specs/menubar.md]
+    readonly property int statsProcessRows: 9
     // the System Stats popover's process list is measured over this many seconds (top's delay), and only while the popover is open [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.10 Sheets, alerts, popovers; docs/specs/menubar.md]
     readonly property int statsProcessSeconds: 2
     // the line of a System Stats graph, px: the stroke of the Grassfield line glyphs (tiling.glyphStroke, files.viewGlyphStroke), so the bar graph reads as one more status glyph at menubar.iconSize [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.10 Sheets, alerts, popovers; docs/specs/menubar.md]

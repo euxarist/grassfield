@@ -47,8 +47,12 @@ Singleton {
     property var gpuHistory: []
     // Whether nvidia-smi ran and gave up (no card, no driver): it is not started again while the shell runs.
     property bool gpuAbsent: false
-    // The busiest processes (StatsLogic.parseTop), while the popover is open.
-    property var processes: []
+    // The busiest processes (StatsLogic.parseTop), while the popover is open, each with the card's share (`gpu`, null
+    // without a card reading).
+    readonly property var processes: Logic.withGpu(root.topProcesses, root.gpuByPid)
+    property var topProcesses: []
+    // The card's share of each process (pid -> percent, StatsLogic.parsePmon), null until pmon's first line.
+    property var gpuByPid: null
     // /proc/loadavg's three averages and the seconds since boot, read with the rest.
     property var loadAverage: []
     property real uptimeSeconds: 0
@@ -74,7 +78,8 @@ Singleton {
         root.diskWriteHistory = [];
         root.gpuHistory = [];
         root.gpu = null;
-        root.processes = [];
+        root.topProcesses = [];
+        root.gpuByPid = null;
         root.memory = null;
         root.cpuUser = 0;
         root.cpuSystem = 0;
@@ -91,8 +96,10 @@ Singleton {
             root.reset();
     }
     onDetailUsersChanged: {
-        if (root.detailUsers <= 0)
-            root.processes = [];
+        if (root.detailUsers <= 0) {
+            root.topProcesses = [];
+            root.gpuByPid = null;
+        }
     }
 
     function sample(): void {
@@ -240,6 +247,24 @@ Singleton {
         }
     }
 
+    // The card's share of each process, from one `nvidia-smi pmon` over the same interval as top, only while the popover is
+    // open and a card was read (no card: nothing starts).
+    Process {
+        id: pmonReader
+        command: ["nvidia-smi", "pmon", "-s", "u", "-d", String(Tokens.statsProcessSeconds)]
+        running: root.detailUsers > 0 && root.gpu !== null
+        stdout: SplitParser {
+            onRead: data => {
+                const p = Logic.parsePmon(data);
+                if (p === null)
+                    return;
+                const next = Object.assign({}, root.gpuByPid || {});
+                next[p.pid] = p.load;
+                root.gpuByPid = next;
+            }
+        }
+    }
+
     // The busiest processes, measured by top over stats.processSeconds, only while the popover is open. top's first frame
     // counts since each process started: it is skipped. Rows are kept from a frame's column header to the next frame.
     Process {
@@ -254,7 +279,7 @@ Singleton {
                 // A frame's blank line comes glued to the front of the next line: headers are matched after any leading space.
                 if (/^\s*top - /.test(data)) {
                     if (topReader.frames > 1)
-                        root.processes = Logic.parseTop(topReader.rows, Tokens.statsProcessRows);
+                        root.topProcesses = Logic.parseTop(topReader.rows, Tokens.statsProcessRows);
                     topReader.frames++;
                     topReader.rows = [];
                     topReader.inRows = false;

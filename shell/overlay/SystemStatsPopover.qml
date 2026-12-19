@@ -66,6 +66,28 @@ FocusScope {
     Keys.onLeftPressed: Popups.stepMenu(-1)
     Keys.onRightPressed: Popups.stepMenu(1)
 
+    // The process list's share columns: the graphics card's only while a card is read.
+    readonly property bool showGpuShare: root.sampler.gpu !== null
+    readonly property int processColumns: root.showGpuShare ? 3 : 2
+    // A share column is as wide as its widest figure ("100.0%"), so the figures line up and never push the name.
+    readonly property real shareWidth: Math.ceil(shareMetrics.advanceWidth)
+
+    // A share in percent at `decimals` places, "–" when unknown.
+    function share(value: var, decimals: int): string {
+        const n = Number(value);
+        if (value === null || value === undefined || !isFinite(n))
+            return qsTr("–");
+        return qsTr("%1%").arg(n.toLocaleString(Qt.locale(), "f", decimals));
+    }
+
+    TextMetrics {
+        id: shareMetrics
+        font.family: Appearance.fontFamily
+        font.pixelSize: Tokens.typographyCaptionSize
+        font.weight: Tokens.typographyMenuWeight
+        text: root.share(100, 1)
+    }
+
     // The busiest processes are measured only while a popover shows them.
     Component.onCompleted: StatsSampler.detailUsers++
     Component.onDestruction: StatsSampler.detailUsers--
@@ -215,10 +237,28 @@ FocusScope {
             width: parent.width
             spacing: Tokens.spacingXs
 
-            Label {
+            // The heading names the columns: each process's processor, graphics card (with a card) and memory shares.
+            Row {
                 width: parent.width
-                text: qsTr("Processes")
-                font.weight: Tokens.typographyTitleWeight
+                spacing: Tokens.spacingSm
+
+                Label {
+                    width: parent.width - root.processColumns * (root.shareWidth + Tokens.spacingSm)
+                    text: qsTr("Processes")
+                    font.weight: Tokens.typographyTitleWeight
+                }
+
+                Repeater {
+                    model: root.showGpuShare ? [qsTr("CPU"), qsTr("GPU"), qsTr("RAM")] : [qsTr("CPU"), qsTr("RAM")]
+
+                    delegate: Caption {
+                        required property string modelData
+                        width: root.shareWidth
+                        horizontalAlignment: Text.AlignRight
+                        anchors.bottom: parent.bottom
+                        text: modelData
+                    }
+                }
             }
 
             Caption {
@@ -234,21 +274,34 @@ FocusScope {
                     id: processRow
                     required property var modelData
 
+                    readonly property string cpu: root.share(processRow.modelData.cpu, 0)
+                    readonly property string gpu: root.share(processRow.modelData.gpu, 0)
+                    readonly property string ram: root.share(processRow.modelData.memory, 1)
+
                     width: parent.width
                     spacing: Tokens.spacingSm
                     Accessible.role: Accessible.StaticText
-                    Accessible.name: qsTr("%1, processor %2%").arg(processRow.modelData.name).arg(Math.round(processRow.modelData.cpu).toLocaleString(Qt.locale(), "f", 0))
+                    Accessible.name: root.showGpuShare
+                        ? qsTr("%1, processor %2, graphics %3, memory %4").arg(processRow.modelData.name).arg(processRow.cpu).arg(processRow.gpu).arg(processRow.ram)
+                        : qsTr("%1, processor %2, memory %3").arg(processRow.modelData.name).arg(processRow.cpu).arg(processRow.ram)
 
                     Label {
-                        width: parent.width - cpuText.width - Tokens.spacingSm
+                        width: parent.width - root.processColumns * (root.shareWidth + Tokens.spacingSm)
                         text: processRow.modelData.name
+                        elide: Text.ElideRight
                     }
 
-                    Caption {
-                        id: cpuText
-                        text: qsTr("%1%").arg(Math.round(processRow.modelData.cpu).toLocaleString(Qt.locale(), "f", 0))
-                        font.features: {
-                            "tnum": 1
+                    Repeater {
+                        model: root.showGpuShare ? [processRow.cpu, processRow.gpu, processRow.ram] : [processRow.cpu, processRow.ram]
+
+                        delegate: Caption {
+                            required property string modelData
+                            width: root.shareWidth
+                            horizontalAlignment: Text.AlignRight
+                            text: modelData
+                            font.features: {
+                                "tnum": 1
+                            }
                         }
                     }
                 }

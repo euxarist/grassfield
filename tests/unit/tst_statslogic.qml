@@ -125,4 +125,18 @@ TestCase {
         compare(Logic.scaled(-5).value, 0);
         compare(Logic.scaled(NaN).value, 0);
     }
+
+    // nvidia-smi pmon's per-process share of the card, joined to top's rows by pid.
+    function test_gpuShares() {
+        compare(Logic.parsePmon("# gpu         pid   type     sm    mem    enc    dec    jpg    ofa    command"), null);
+        compare(Logic.parsePmon("# Idx           #    C/G      %      %      %      %      %      %    name"), null);
+        compare(Logic.parsePmon("    0       4632     G     28      2      -      -      -      -    Hyprland"), {pid: 4632, load: 28});
+        compare(Logic.parsePmon("    0       2900     C      -      -      -      -      -      -    vscribe"), {pid: 2900, load: 0}, "no sample reads 0");
+        compare(Logic.parsePmon("    0          -     -      -      -      -      -      -      -    -"), null, "an idle card's empty line");
+        compare(Logic.parsePmon(""), null);
+        const top = [{pid: 4632, name: "Hyprland", cpu: 12, memory: 1.5}, {pid: 9, name: "bash", cpu: 1, memory: 0.1}];
+        compare(Logic.withGpu(top, {4632: 28}).map(p => p.gpu), [28, 0], "a process the card does not list uses none of it");
+        compare(Logic.withGpu(top, null).map(p => p.gpu), [null, null], "no card reading, no figure");
+        compare(Logic.withGpu(top, {4632: 28})[0].memory, 1.5, "top's fields are kept");
+    }
 }

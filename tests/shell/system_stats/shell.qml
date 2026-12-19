@@ -1,5 +1,6 @@
 pragma ComponentBehavior: Bound
 import QtQuick
+import Grassfield.Ui
 import Quickshell
 import qs.services
 import qs.overlay
@@ -82,12 +83,17 @@ ShellRoot {
                 root.go("popover");
                 return;
             case "popover":
-                if (s.processes.length === 0 && waited < 12000)
+                if ((s.processes.length === 0 || (s.gpu !== null && s.gpuByPid === null)) && waited < 12000)
                     return;
+                root.check("with a card, each process has its share of it", s.gpu === null || (s.processes.length > 0 && s.processes.every(p => p.gpu !== null && p.gpu >= 0)));
                 root.check("the popover counts as a detail user", s.detailUsers === 1);
-                root.check("the busiest processes came from top", s.processes.length > 0 && s.processes.length <= 5);
+                root.check("the busiest processes came from top", s.processes.length > 0 && s.processes.length <= Tokens.statsProcessRows);
                 root.check("a process row has a name and a share", s.processes.length > 0 && s.processes[0].name !== "" && s.processes[0].cpu >= 0);
-                root.check("the popover has a height", popoverLoader.item !== null && popoverLoader.item.height > 0);
+                const popoverHeight = (popoverLoader.item as SystemStatsPopover)?.height ?? 0;
+                root.check("the popover has a height", popoverHeight > 0);
+                // A full list still fits under the bar on the smallest screen kept in view (1366 x 768, CLAUDE.md section 4).
+                console.info("system-stats: popover height " + popoverHeight + " with " + s.processes.length + " processes");
+                root.check("the popover fits at 768 (" + popoverHeight + ")", s.processes.length < Tokens.statsProcessRows || popoverHeight + Tokens.menubarHeight <= 768);
                 popoverLoader.active = false;
                 root.go("closed");
                 return;
