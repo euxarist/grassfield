@@ -99,6 +99,21 @@ TestCase {
         compare(p[1].name, "Web Content");
         compare(p[2].name, "kworker/0:1", "control characters are dropped from a name");
         compare(Logic.parseTop(rows, 1).length, 1);
+        compare(p[0].resident, 200000, "RES in KiB");
+        compare(Logic.parseTop(["  9 user 20 0 3448956   1.8g  27812 R 101.2 5.8 0:45.31 v3"], 1)[0].resident, 1.8 * 1048576, "a scaled RES");
+        compare(Logic.residentKib("842480"), 842480);
+        compare(Logic.residentKib("2.5m"), 2560);
+        verify(isNaN(Logic.residentKib("-")));
+    }
+
+    function test_topBy() {
+        const ps = [{pid: 1, cpu: 50, gpu: 0, memory: 1}, {pid: 2, cpu: 10, gpu: 80, memory: 2}, {pid: 3, cpu: 10, gpu: null, memory: 9}];
+        compare(Logic.topBy(ps, "cpu", 3).map(p => p.pid), [1, 2, 3], "ties keep top's order");
+        compare(Logic.topBy(ps, "gpu", 2).map(p => p.pid), [2, 1], "an unknown share counts as 0");
+        compare(Logic.topBy(ps, "memory", 1).map(p => p.pid), [3]);
+        compare(Logic.topBy(ps, "bogus", 1).map(p => p.pid), [1], "an unknown key sorts by processor");
+        compare(Logic.topBy(ps, "memory", 3, true).map(p => p.pid), [1, 2, 3], "reversed: lowest first");
+        compare(Logic.topBy(null, "cpu", 3), []);
     }
 
     function test_history() {

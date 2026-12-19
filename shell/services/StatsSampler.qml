@@ -47,9 +47,18 @@ Singleton {
     property var gpuHistory: []
     // Whether nvidia-smi ran and gave up (no card, no driver): it is not started again while the shell runs.
     property bool gpuAbsent: false
-    // The busiest processes (StatsLogic.parseTop), while the popover is open, each with the card's share (`gpu`, null
-    // without a card reading).
-    readonly property var processes: Logic.withGpu(root.topProcesses, root.gpuByPid)
+    // The busiest processes by `sortBy` (StatsLogic.parseTop, topBy), while the popover is open, each with the card's share
+    // (`gpu`, null without a card reading).
+    readonly property var processes: Logic.topBy(Logic.withGpu(root.topProcesses, root.gpuByPid), root.sortBy, Tokens.statsProcessRows, !root.sortDescending)
+    // The column the popover's process list is sorted by ("cpu", "gpu" or "memory") and its direction; kept while the shell runs.
+    property string sortBy: "cpu"
+    property bool sortDescending: true
+
+    // A click on a column's header: sorts by it, highest first; again on the same column, reversed.
+    function sortOn(key: string): void {
+        root.sortDescending = root.sortBy === key ? !root.sortDescending : true;
+        root.sortBy = key;
+    }
     property var topProcesses: []
     // The card's share of each process (pid -> percent, StatsLogic.parsePmon), null until pmon's first line.
     property var gpuByPid: null
@@ -265,8 +274,9 @@ Singleton {
         }
     }
 
-    // The busiest processes, measured by top over stats.processSeconds, only while the popover is open. top's first frame
-    // counts since each process started: it is skipped. Rows are kept from a frame's column header to the next frame.
+    // The processes, measured by top over stats.processSeconds, only while the popover is open; every row is kept, so the
+    // list can be sorted by any column (topBy). top's first frame counts since each process started: it is skipped. Rows
+    // are kept from a frame's column header to the next frame.
     Process {
         id: topReader
         property var rows: []
@@ -279,13 +289,13 @@ Singleton {
                 // A frame's blank line comes glued to the front of the next line: headers are matched after any leading space.
                 if (/^\s*top - /.test(data)) {
                     if (topReader.frames > 1)
-                        root.topProcesses = Logic.parseTop(topReader.rows, Tokens.statsProcessRows);
+                        root.topProcesses = Logic.parseTop(topReader.rows, topReader.rows.length);
                     topReader.frames++;
                     topReader.rows = [];
                     topReader.inRows = false;
                 } else if (/^\s*PID\s/.test(data)) {
                     topReader.inRows = true;
-                } else if (topReader.inRows && topReader.rows.length < Tokens.statsProcessRows) {
+                } else if (topReader.inRows) {
                     topReader.rows.push(data);
                 }
             }

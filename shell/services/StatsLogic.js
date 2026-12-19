@@ -134,9 +134,18 @@ function parseGpu(line) {
 }
 
 // The rows of one frame of `top -b -o %CPU` (LC_ALL=C, the default columns: PID USER PR NI VIRT RES SHR S %CPU %MEM TIME+
-// COMMAND), `lines` after its column header, to [{pid, name, cpu (percent of one core), memory (percent)}], the first
+// COMMAND), `lines` after its column header, to [{pid, name, cpu (percent of one core), memory (percent), resident (KiB, NaN
+// when unreadable)}], the first
 // `count` in top's order. A row that does not parse is skipped. The name is top's command, at most 64 characters, drawn as
 // plain text.
+// top's RES: KiB, or scaled with a suffix when it does not fit ("1.8g"; m, g, t, p). NaN when it does not parse.
+function residentKib(field) {
+    const m = /^(\d+(?:\.\d+)?)([kmgtp]?)$/i.exec(String(field));
+    if (!m)
+        return NaN;
+    return Number(m[1]) * Math.pow(1024, Math.max(0, "kmgtp".indexOf((m[2] || "k").toLowerCase())));
+}
+
 function parseTop(lines, count) {
     const out = [];
     for (const line of lines || []) {
@@ -148,7 +157,7 @@ function parseTop(lines, count) {
         const cpu = Number(f[8]), memory = Number(f[9]);
         if (!isFinite(cpu) || !isFinite(memory))
             continue;
-        out.push({pid: Number(f[0]), name: f.slice(11).join(" ").replace(/[\u0000-\u001f\u007f]/g, "").slice(0, 64), cpu: cpu, memory: memory});
+        out.push({pid: Number(f[0]), name: f.slice(11).join(" ").replace(/[\u0000-\u001f\u007f]/g, "").slice(0, 64), cpu: cpu, memory: memory, resident: residentKib(f[5])});
     }
     return out;
 }
@@ -165,6 +174,17 @@ function parsePmon(line) {
 
 // The busiest processes with the card's share of each (`gpuByPid`: pid -> percent): `gpu` null without a reading for the
 // card (no card, or pmon not read yet), 0 for a process the card does not list.
+// The first `count` of `processes` by `key` ("cpu", "gpu" or "memory"), highest first (lowest first with `ascending`); an
+// unknown share counts as 0 and ties keep their order (top's, by processor).
+function topBy(processes, key, count, ascending) {
+    const field = key === "gpu" || key === "memory" ? key : "cpu";
+    const value = p => {
+        const n = Number(p[field]);
+        return p[field] === null || p[field] === undefined || !isFinite(n) ? 0 : n;
+    };
+    return (processes || []).map((p, i) => ({p: p, i: i})).sort((a, b) => (ascending === true ? value(a.p) - value(b.p) : value(b.p) - value(a.p)) || a.i - b.i).slice(0, count).map(e => e.p);
+}
+
 function withGpu(processes, gpuByPid) {
     const known = gpuByPid !== null && typeof gpuByPid === "object";
     return (processes || []).map(p => Object.assign({}, p, {gpu: known ? Number(gpuByPid[p.pid]) || 0 : null}));

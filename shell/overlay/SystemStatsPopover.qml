@@ -66,11 +66,20 @@ FocusScope {
     Keys.onLeftPressed: Popups.stepMenu(-1)
     Keys.onRightPressed: Popups.stepMenu(1)
 
-    // The process list's share columns: the graphics card's only while a card is read.
+    // The process list's share columns (processor, and the graphics card's only while a card is read), then the memory column.
     readonly property bool showGpuShare: root.sampler.gpu !== null
-    readonly property int processColumns: root.showGpuShare ? 3 : 2
+    readonly property int processColumns: root.showGpuShare ? 2 : 1
     // A share column is as wide as its widest figure ("100.0%"), so the figures line up and never push the name.
     readonly property real shareWidth: Math.ceil(shareMetrics.advanceWidth)
+    // The memory column (each process's resident memory and its share, "842 MB · 2.6%") is as wide as "99,999 MB · 100.0%".
+    readonly property real sizeWidth: Math.ceil(sizeMetrics.advanceWidth)
+    // What the share and memory columns take from the name, with their gaps.
+    readonly property real columnsWidth: root.processColumns * (root.shareWidth + Tokens.spacingSm) + root.sizeWidth + Tokens.spacingSm
+
+    // A process's memory column: its resident memory and its share of the memory.
+    function memoryText(kib: var, percent: var): string {
+        return qsTr("%1 · %2").arg(root.megabytes(kib)).arg(root.share(percent, 1));
+    }
 
     // A share in percent at `decimals` places, "–" when unknown.
     function share(value: var, decimals: int): string {
@@ -78,6 +87,22 @@ FocusScope {
         if (value === null || value === undefined || !isFinite(n))
             return qsTr("–");
         return qsTr("%1%").arg(n.toLocaleString(Qt.locale(), "f", decimals));
+    }
+
+    // A resident size in KiB as whole megabytes ("842 MB"), "–" when unknown.
+    function megabytes(kib: var): string {
+        const n = Number(kib);
+        if (kib === null || kib === undefined || !isFinite(n))
+            return qsTr("–");
+        return qsTr("%1 MB").arg(Math.round(n / 1024).toLocaleString(Qt.locale(), "f", 0));
+    }
+
+    TextMetrics {
+        id: sizeMetrics
+        font.family: Appearance.fontFamily
+        font.pixelSize: Tokens.typographyCaptionSize
+        font.weight: Tokens.typographyMenuWeight
+        text: root.memoryText(99999 * 1024, 100)
     }
 
     TextMetrics {
@@ -237,26 +262,65 @@ FocusScope {
             width: parent.width
             spacing: Tokens.spacingXs
 
-            // The heading names the columns: each process's processor, graphics card (with a card) and memory shares.
+            // The heading names the columns: each process's processor and graphics card (with a card) shares, then its memory
+            // in megabytes with its share.
             Row {
                 width: parent.width
                 spacing: Tokens.spacingSm
 
                 Label {
-                    width: parent.width - root.processColumns * (root.shareWidth + Tokens.spacingSm)
+                    width: parent.width - root.columnsWidth
                     text: qsTr("Processes")
                     font.weight: Tokens.typographyTitleWeight
                 }
 
+                // A click on a column's header sorts the list by it, highest first, and again reverses it (as Activity's
+                // headers): the column it is sorted by has the heavier weight, the text colour and the chevron of its
+                // direction.
                 Repeater {
-                    model: root.showGpuShare ? [qsTr("CPU"), qsTr("GPU"), qsTr("RAM")] : [qsTr("CPU"), qsTr("RAM")]
+                    model: (root.showGpuShare ? [{title: qsTr("CPU"), key: "cpu"}, {title: qsTr("GPU"), key: "gpu"}] : [{title: qsTr("CPU"), key: "cpu"}])
+                        .concat([{title: qsTr("RAM"), key: "memory"}])
 
-                    delegate: Caption {
-                        required property string modelData
-                        width: root.shareWidth
-                        horizontalAlignment: Text.AlignRight
+                    delegate: Item {
+                        id: header
+                        required property var modelData
+                        required property int index
+                        readonly property bool active: root.sampler.sortBy === header.modelData.key
+
+                        width: header.index === root.processColumns ? root.sizeWidth : root.shareWidth
+                        height: headerText.implicitHeight
                         anchors.bottom: parent.bottom
-                        text: modelData
+                        Accessible.role: Accessible.ColumnHeader
+                        Accessible.name: header.modelData.title
+                        Accessible.description: header.active ? (root.sampler.sortDescending ? qsTr("Sorted descending") : qsTr("Sorted ascending")) : ""
+                        Accessible.onPressAction: root.sampler.sortOn(header.modelData.key)
+
+                        Caption {
+                            id: headerText
+                            anchors.fill: parent
+                            horizontalAlignment: Text.AlignRight
+                            text: header.modelData.title
+                            color: header.active ? Appearance.colors.text : Appearance.colors.textSecondary
+                            font.weight: header.active ? Tokens.typographyTitleWeight : Tokens.typographyMenuWeight
+                        }
+
+                        // Left of the title, which keeps the figures' right edge.
+                        Icon {
+                            visible: header.active
+                            anchors.right: headerText.right
+                            anchors.rightMargin: headerText.contentWidth + Tokens.spacingXs
+                            anchors.verticalCenter: headerText.verticalCenter
+                            name: "chevron-down"
+                            size: Tokens.controlChevronSize
+                            color: Appearance.colors.textSecondary
+                            rotation: root.sampler.sortDescending ? 0 : 180
+                        }
+
+                        MouseArea {
+                            anchors.fill: parent
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: root.sampler.sortOn(header.modelData.key)
+                        }
                     }
                 }
             }
@@ -276,7 +340,7 @@ FocusScope {
 
                     readonly property string cpu: root.share(processRow.modelData.cpu, 0)
                     readonly property string gpu: root.share(processRow.modelData.gpu, 0)
-                    readonly property string ram: root.share(processRow.modelData.memory, 1)
+                    readonly property string ram: root.memoryText(processRow.modelData.resident, processRow.modelData.memory)
 
                     width: parent.width
                     spacing: Tokens.spacingSm
@@ -286,7 +350,7 @@ FocusScope {
                         : qsTr("%1, processor %2, memory %3").arg(processRow.modelData.name).arg(processRow.cpu).arg(processRow.ram)
 
                     Label {
-                        width: parent.width - root.processColumns * (root.shareWidth + Tokens.spacingSm)
+                        width: parent.width - root.columnsWidth
                         text: processRow.modelData.name
                         elide: Text.ElideRight
                     }
@@ -296,7 +360,8 @@ FocusScope {
 
                         delegate: Caption {
                             required property string modelData
-                            width: root.shareWidth
+                            required property int index
+                            width: index === root.processColumns ? root.sizeWidth : root.shareWidth
                             horizontalAlignment: Text.AlignRight
                             text: modelData
                             font.features: {

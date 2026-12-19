@@ -18972,6 +18972,10 @@
         <translation>Statistiques système</translation>
     </message>
     <message>
+        <source>%1 · %2</source>
+        <translation>%1 · %2</translation>
+    </message>
+    <message>
         <source>–</source>
         <translation>–</translation>
     </message>
@@ -19068,16 +19072,24 @@
         <translation>RAM</translation>
     </message>
     <message>
-        <source>Measuring…</source>
-        <translation>Mesure en cours…</translation>
-    </message>
-    <message>
         <source>%1, processor %2, graphics %3, memory %4</source>
         <translation>%1, processeur %2, carte graphique %3, mémoire %4</translation>
     </message>
     <message>
         <source>%1, processor %2, memory %3</source>
         <translation>%1, processeur %2, mémoire %3</translation>
+    </message>
+    <message>
+        <source>Sorted descending</source>
+        <translation>Tri décroissant</translation>
+    </message>
+    <message>
+        <source>Sorted ascending</source>
+        <translation>Tri croissant</translation>
+    </message>
+    <message>
+        <source>Measuring…</source>
+        <translation>Mesure en cours…</translation>
     </message>
     <message>
         <source>Open Activity</source>
