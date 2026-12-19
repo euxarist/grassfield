@@ -94,7 +94,7 @@ Singleton {
         return true;
     }
 
-    // Omarchy's agent picker (omarchy-agent --pick): the menu bar item's right click.
+    // The default agent, or Omarchy's chooser when none is set (omarchy-agent --pick): the menu bar item's right click.
     function launchPicker(): void {
         root.start([root.binDir + "/omarchy-agent", "--pick"]);
     }

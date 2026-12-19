@@ -1922,7 +1922,7 @@ Scope {
                             onActivated: win.popup("agentusage")
                             opensMenu: true
                             onEntered: win.hoverSwitch("agentusage")
-                            // Right click: Omarchy's agent picker; middle click: check the numbers again (Omarchy's bar button).
+                            // Right click: the default agent (omarchy-agent --pick: Omarchy's chooser when none is set); middle click: check the numbers again (Omarchy's bar button).
                             onAuxPressed: button => {
                                 if (button === "right")
                                     AgentUsage.launchPicker();
