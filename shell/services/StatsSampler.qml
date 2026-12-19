@@ -9,7 +9,8 @@ import "StatsLogic.js" as Logic
 // The System Stats status item's sampler (docs/specs/menubar.md item 6, "System Stats"): one for every bar. While a bar shows
 // the item (`users` > 0) it reads /proc/stat, /proc/meminfo, /proc/net/dev and /proc/diskstats every stats.sampleMs and keeps
 // stats.historySamples of each; an NVIDIA card is read by one `nvidia-smi --loop` that streams a line per sample. While the
-// popover is open (`detailUsers` > 0), one `top` streams the busiest processes. Nothing runs with no user: a new user starts
+// popover is open (`detailUsers` > 0), one `top` streams the busiest processes and `df` reads the disks' space every
+// stats.processSeconds. Nothing runs with no user: a new user starts
 // fresh deltas and empty graphs.
 Singleton {
     id: root
@@ -47,6 +48,8 @@ Singleton {
     property var gpuHistory: []
     // Whether nvidia-smi ran and gave up (no card, no driver): it is not started again while the shell runs.
     property bool gpuAbsent: false
+    // The space of the machine's own disks (StatsLogic.parseDf), read while the popover is open.
+    property var diskSpace: []
     // The busiest processes by `sortBy` (StatsLogic.parseTop, topBy), while the popover is open, each with the card's share
     // (`gpu`, null without a card reading).
     readonly property var processes: Logic.topBy(Logic.withGpu(root.topProcesses, root.gpuByPid), root.sortBy, Tokens.statsProcessRows, !root.sortDescending)
@@ -107,6 +110,7 @@ Singleton {
     onDetailUsersChanged: {
         if (root.detailUsers <= 0) {
             root.topProcesses = [];
+            root.diskSpace = [];
             root.gpuByPid = null;
         }
     }
@@ -308,4 +312,31 @@ Singleton {
             }
         }
     }
+
+    // The disks' space: one `df` when the popover opens, then every stats.processSeconds while it stays open.
+    Timer {
+        interval: Tokens.statsProcessSeconds * 1000
+        repeat: true
+        triggeredOnStart: true
+        running: root.detailUsers > 0
+        onTriggered: dfReader.running = true
+    }
+
+    Process {
+        id: dfReader
+        property var rows: []
+        command: ["env", "LC_ALL=C", "df", "-B1", "-P", "-l"]
+        stdout: SplitParser {
+            onRead: data => dfReader.rows.push(data)
+        }
+        // Quickshell's qmltypes name QProcess::ExitStatus without exporting it (metadata quirk).
+        // qmllint disable signal-handler-parameters
+        onExited: exitCode => {
+            // qmllint enable signal-handler-parameters
+            if (root.detailUsers > 0)
+                root.diskSpace = Logic.parseDf(dfReader.rows);
+            dfReader.rows = [];
+        }
+    }
+
 }

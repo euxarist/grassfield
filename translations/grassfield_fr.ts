@@ -19084,6 +19084,10 @@
         <translation>Tri décroissant</translation>
     </message>
     <message>
+        <source>%1 used, %2 free on %3</source>
+        <translation>%1 utilisés, %2 libres sur %3</translation>
+    </message>
+    <message>
         <source>Sorted ascending</source>
         <translation>Tri croissant</translation>
     </message>

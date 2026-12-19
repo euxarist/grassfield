@@ -255,7 +255,9 @@ FocusScope {
             figure: root.perSecond(root.sampler.diskRead + root.sampler.diskWrite)
             values: root.sampler.diskReadHistory.map((v, i) => v + (root.sampler.diskWriteHistory[i] || 0))
             maximum: Logic.peak(root.sampler.diskReadHistory.map((v, i) => v + (root.sampler.diskWriteHistory[i] || 0)), Tokens.statsRateFloor)
-            detail: qsTr("Read %1 · Write %2").arg(root.perSecond(root.sampler.diskRead)).arg(root.perSecond(root.sampler.diskWrite))
+            // Then each disk's space on its own line: "745 GB used, 188 GB free on /".
+            detail: [qsTr("Read %1 · Write %2").arg(root.perSecond(root.sampler.diskRead)).arg(root.perSecond(root.sampler.diskWrite))]
+                .concat(root.sampler.diskSpace.map(d => qsTr("%1 used, %2 free on %3").arg(root.bytes(d.used)).arg(root.bytes(d.free)).arg(d.mount))).join("\n")
         }
 
         Column {

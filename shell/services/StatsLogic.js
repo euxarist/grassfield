@@ -174,6 +174,25 @@ function parsePmon(line) {
 
 // The busiest processes with the card's share of each (`gpuByPid`: pid -> percent): `gpu` null without a reading for the
 // card (no card, or pmon not read yet), 0 for a process the card does not list.
+// The rows of `df -B1 -P -l` (LC_ALL=C: Filesystem 1-blocks Used Available Capacity Mounted on) to the space of the
+// machine's own disks: [{mount, size, used, free}] in bytes, in df's order. Only block devices under /dev, not loop or
+// zram devices (snaps, swap); a device mounted twice (a btrfs subvolume, a bind mount) once, at its first mount point.
+function parseDf(lines) {
+    const out = [];
+    const seen = {};
+    for (const line of lines || []) {
+        const f = String(line).trim().split(/\s+/);
+        if (f.length < 6 || !/^\/dev\//.test(f[0]) || /^\/dev\/(loop|zram|ram)\d/.test(f[0]) || seen[f[0]])
+            continue;
+        const size = Number(f[1]), used = Number(f[2]), free = Number(f[3]);
+        if (!isFinite(size) || !isFinite(used) || !isFinite(free) || size <= 0)
+            continue;
+        seen[f[0]] = true;
+        out.push({mount: f.slice(5).join(" ").replace(/[\u0000-\u001f\u007f]/g, ""), size: size, used: used, free: free});
+    }
+    return out;
+}
+
 // The first `count` of `processes` by `key` ("cpu", "gpu" or "memory"), highest first (lowest first with `ascending`); an
 // unknown share counts as 0 and ties keep their order (top's, by processor).
 function topBy(processes, key, count, ascending) {

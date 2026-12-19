@@ -106,6 +106,21 @@ TestCase {
         verify(isNaN(Logic.residentKib("-")));
     }
 
+    function test_df() {
+        const d = Logic.parseDf(["Filesystem 1-blocks Used Available Capacity Mounted on",
+            "tmpfs 6520434688 2998272 6517436416 1% /run",
+            "/dev/nvme0n1p5 983151079424 745345806336 187788849152 80% /",
+            "/dev/nvme0n1p5 983151079424 745345806336 187788849152 80% /home",
+            "/dev/nvme0n1p1 205520896 6588416 198932480 4% /boot/efi",
+            "/dev/loop0 450887680 450887680 0 100% /snap/blender/7998",
+            "/dev/sdb1 1000 500 500 50% /media/My Disk"]);
+        compare(d.map(x => x.mount), ["/", "/boot/efi", "/media/My Disk"], "own disks once, a mount point with a space kept");
+        compare(d[0].used, 745345806336);
+        compare(d[0].free, 187788849152);
+        compare(d[0].size, 983151079424);
+        compare(Logic.parseDf(null), []);
+    }
+
     function test_topBy() {
         const ps = [{pid: 1, cpu: 50, gpu: 0, memory: 1}, {pid: 2, cpu: 10, gpu: 80, memory: 2}, {pid: 3, cpu: 10, gpu: null, memory: 9}];
         compare(Logic.topBy(ps, "cpu", 3).map(p => p.pid), [1, 2, 3], "ties keep top's order");
