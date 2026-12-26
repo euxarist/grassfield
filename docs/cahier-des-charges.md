@@ -387,23 +387,23 @@ Après une mise à jour, une fenêtre présente les notes signées de `grassfiel
 
 Fichiers est le gestionnaire de fichiers de la session. Regard montre un élément sans l'ouvrir. Le détail est dans `docs/specs/files.md` et `docs/specs/preview.md` ; le plan de travail, dans l'audit du 25 décembre 2026 (`docs/testing/files-audit-2026-12-25.md`).
 
-*Conservé* : quatre vues, onglets, tags, recherches enregistrées, feuilles de conflit, annulation, contrôle avant d'ouvrir un programme, aperçus bornés, panneaux Ouvrir et Enregistrer.
+*Conservé* : quatre vues, onglets, étiquettes, recherches enregistrées, feuilles de conflit, annulation, contrôle avant d'ouvrir un programme, aperçus bornés, panneaux Ouvrir et Enregistrer.
 *Change* : les règles ci-dessous.
 
 - **R-6.13.1** **La cible** (décision Q-66). Fichiers et Regard tiennent face aux meilleurs gestionnaires de fichiers dans l'usage de tous les jours. Ces gestionnaires servent à mesurer l'écart ; ils ne justifient aucune forme. Une fonction s'ajoute pour l'habitude qu'elle sert, et prend une forme Grassfield (R-0.4).
-- **R-6.13.2** **Un seul gestionnaire répond** (décision Q-67). Dans une session Grassfield, un dossier ouvert ou un fichier montré par une autre app arrive dans Fichiers. L'adresse reçue vient d'une autre app : le fichier est montré, jamais ouvert. La session Omarchy garde Folio.
+- **R-6.13.2** **Un seul gestionnaire répond** (décision Q-67). Dans une session Grassfield, un dossier ouvert ou un fichier montré par une autre app arrive dans Fichiers. L'adresse reçue vient d'une autre app : le fichier est montré, jamais ouvert ; une archive confiée à Fichiers y montre son contenu, comme un dossier (Q-119). La session Omarchy garde Folio.
 - **R-6.13.3** **Rien ne se tait.** Une liste incomplète, un aperçu impossible, une action refusée ou arrêtée le disent là où la personne regarde, avec la raison et ce qu'elle peut faire. Une barre masquée par défaut ne porte jamais seule un message.
 - **R-6.13.4** **La recherche trouve ce qui existe** (décision Q-68). L'index accélère, le parcours du disque complète : un fichier arrivé à l'instant est trouvé. L'index reste facultatif. La portée porte un nom exact. Fichiers et la Recherche du shell suivent la même règle.
 - **R-6.13.5** **Regard répond à tout élément** : son contenu ; à défaut, le résumé d'un dossier ; à défaut, son icône, sa taille et un bouton au nom de l'app qui l'ouvre. Ce bouton passe par le contrôle de Fichiers avant ouverture.
 - **R-6.13.6** **Un fichier reçu n'est pas de confiance.** Lire, montrer ou convertir un fichier est borné en temps et en mémoire. Un document bureautique est converti dans un processus isolé, sans réseau, après revue de sécurité (décision Q-69).
-- **R-6.13.7** **Rien ne se perd.** Une copie survit à la fermeture de la fenêtre. Ce qui peut s'annuler s'annule. Ce qui efface pour de bon demande d'abord, avec « Annuler » par défaut.
+- **R-6.13.7** **Rien ne se perd.** Une copie survit à la fermeture de la fenêtre. Ce qui peut s'annuler s'annule ; ce qu'on remplace, ou ce qu'une annulation retire, va à la corbeille (Q-97, Q-124). Ce qui efface pour de bon demande d'abord, avec « Annuler » par défaut.
 - **R-6.13.8** **Ce qu'on tient se compte.** Une sélection dit son nombre et sa taille, une image glissée dit combien d'éléments elle porte, et plusieurs éléments ont une fiche commune.
 - **R-6.13.9** **Tout au clavier.** Taper un nom atteint le fichier, espaces compris. Chaque vue, chaque réglage et chaque action a son chemin sans souris, et chaque contrôle a un nom (R-8.2, R-8.3).
 - **R-6.13.10** **La présentation appartient à la personne.** La vue, le tri, la taille des icônes, les colonnes et les largeurs se règlent, se retiennent par dossier et peuvent devenir le choix par défaut. Fenêtres et onglets se retrouvent au lancement.
 - **R-6.13.11** **Chaque volume a sa place.** Une clé branchée apparaît, montée. Un volume verrouillé apparaît aussi, et demande son mot de passe. Tout volume monté qui n'est pas celui du système peut être démonté.
 - **R-6.13.12** **Fichiers n'attend jamais.** Un disque, un serveur ou un dossier lent ne fige aucune fenêtre. Un dossier de 50 000 éléments est au repos en moins d'une seconde dans le banc de l'audit.
 - **R-6.13.13** **Deux dossiers face à face** dans une même fenêtre, au choix de la personne, dans une forme propre à Grassfield (décision Q-70). La fenêtre à un seul dossier reste la forme par défaut.
-- **R-6.13.14** **La forme.** Tout progrès et toute attente prennent la ligne d'horizon (Q-53). Un état (tag, Git, verrou, erreur) a un signe et un nom, jamais la couleur seule (R-8.4). Les mots sont ceux du § 4.8.
+- **R-6.13.14** **La forme.** Tout progrès et toute attente prennent la ligne d'horizon (Q-53). Un état (étiquette, Git, verrou, erreur) a un signe et un nom, jamais la couleur seule (R-8.4). Les mots sont ceux du § 4.8.
 
 ---
 
