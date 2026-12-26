@@ -16,7 +16,10 @@
 
 #include <dirent.h>
 #include <fcntl.h>
+#include <malloc.h>
+#include <poll.h>
 #include <sys/stat.h>
+#include <sys/syscall.h>
 #include <unistd.h>
 
 using namespace ClipLogic;
@@ -48,7 +51,36 @@ QByteArray number(qint64 n)
 {
     return QByteArray::number(n);
 }
+
+// A descriptor that tells when a process ends (pidfd_open(2)); -1 when it cannot be had.
+int openProcess(qint64 pid)
+{
+    return pid > 1 ? int(::syscall(SYS_pidfd_open, pid_t(pid), 0)) : -1;
+}
+
+bool processEnded(int pidfd)
+{
+    pollfd p {pidfd, POLLIN, 0};
+    return pidfd >= 0 && ::poll(&p, 1, 0) > 0;
+}
 } // namespace
+
+// The last copy, in memory only (T-05): what was read of it and the process it was copied in.
+struct Helper::KeptCopy {
+    KeptCopy() = default;
+    Q_DISABLE_COPY_MOVE(KeptCopy)
+    ~KeptCopy()
+    {
+        if (process >= 0)
+            ::close(process);
+    }
+
+    QByteArray id;             // the history's item, when it has one
+    QList<QByteArray> offered; // the source's own types: the same copy is known again after a lock
+    ClipLogic::Kept copy;
+    qint64 pid = 0;
+    int process = -1; // its pidfd
+};
 
 // The offer being decided or read.
 struct Helper::Pending {
@@ -61,12 +93,24 @@ struct Helper::Pending {
     int index = -1;
     QHash<QByteArray, ReadResult> results;
     int fd = -1;
+    bool named = false; // `fd` says who writes (WaylandClipboard::readNamed)
     QSocketNotifier *notifier = nullptr;
     QTimer deadline;
     QElapsedTimer age; // of the read of the current type
     bool started = false; // a byte of the current type arrived
     QByteArray buffer;
     qint64 cap = 0;
+    // Who made the copy: the process that wrote the first bytes, held by its pidfd from then on.
+    qint64 writer = 0;
+    int writerProcess = -1;
+    qint64 x11 = 0;
+    QList<qint64> windows;
+
+    ~Pending()
+    {
+        if (writerProcess >= 0)
+            ::close(writerProcess);
+    }
 };
 
 // One answer to a `send` of our source: the bytes go out as the reader takes them, never blocking the helper; closed when the
@@ -95,6 +139,15 @@ Helper::Helper(Options options, Output output, Quit quit, QObject *parent)
     m_indexTimer.setSingleShot(true);
     m_indexTimer.setInterval(kIndexDelayMs);
     connect(&m_indexTimer, &QTimer::timeout, this, [this] { flushHistoryIndex(); });
+    m_leavingAsk.setSingleShot(true);
+    m_leavingAsk.setInterval(kLeavingAskMs);
+    connect(&m_leavingAsk, &QTimer::timeout, this, [this] {
+        if (m_kept)
+            emitLine({"G", number(m_kept->pid)});
+    });
+    m_leavingEnd.setSingleShot(true);
+    m_leavingEnd.setInterval(kLeavingMs);
+    connect(&m_leavingEnd, &QTimer::timeout, this, [this] { leavingOver(false); });
 }
 
 Helper::~Helper()
@@ -184,8 +237,58 @@ int Helper::start()
         return 1;
     }
     cleanup();
-    ::mkdir(runtime.constData(), 0700);
+    if (m_options.history)
+        openHistory();
 
+    QString error;
+    const int fd = WaylandClipboard::connectSocket(m_options.display, &error);
+    if (fd < 0) {
+        log("cannot reach the display it was given");
+        emitLine({"S", "error", error.toUtf8()});
+        return 1;
+    }
+    WaylandClipboard::Callbacks callbacks;
+    callbacks.lockChanged = [this] {
+        emitLine({"L", m_wl->compositorLocked() ? "1" : "0"});
+        updateCapture();
+    };
+    callbacks.selection = [this](WaylandClipboard::Offer *offer, bool first) { selection(offer, first); };
+    callbacks.send = [this](const QByteArray &mime, int fd) { send(mime, fd); };
+    callbacks.sourceCancelled = [this] {
+        m_owned = Item();
+        if (m_keeping) {
+            m_quit(0); // another client took the clipboard: nothing left to keep
+            return;
+        }
+        // What the selection that follows says decides: another copy (it goes), nothing (someone emptied the clipboard), or an emoji.
+        m_kept = std::move(m_served);
+        if (m_options.history)
+            emitLine({"A", ""});
+    };
+    callbacks.fatal = [this](const QString &why) {
+        log("the compositor connection ended");
+        emitLine({"S", "error", why.toUtf8()});
+        m_quit(1);
+    };
+    m_wl = new WaylandClipboard(callbacks, this);
+    if (!m_wl->start(fd, &error)) {
+        emitLine({"S", "error", error.toUtf8()});
+        return 1;
+    }
+    if (!m_wl->supported()) {
+        log("the compositor has no ext-data-control-v1 or hyprland_lock_notifier_v1: nothing is captured");
+        emitLine({"S", "unsupported"});
+        return 3;
+    }
+    emitLine({"L", m_wl->compositorLocked() ? "1" : "0"});
+    emitLine({"S", "ok"});
+    updateCapture();
+    return 0;
+}
+
+void Helper::openHistory()
+{
+    ::mkdir(QFile::encodeName(m_options.runtimeDir).constData(), 0700);
     // Clears asked in the settings while no helper ran: carried out before anything is loaded, shown or recorded (review of
     // f7cd664).
     m_clears = applyClears(m_options.stateDir, m_options.clearedAtMs, m_options.pinnedClearedAtMs);
@@ -216,49 +319,23 @@ int Helper::start()
         else
             emitItem(it->id);
     }
-
-    QString error;
-    const int fd = WaylandClipboard::connectSocket(m_options.display, &error);
-    if (fd < 0) {
-        log("cannot reach the display it was given");
-        emitLine({"S", "error", error.toUtf8()});
-        return 1;
-    }
-    WaylandClipboard::Callbacks callbacks;
-    callbacks.lockChanged = [this] {
-        emitLine({"L", m_wl->compositorLocked() ? "1" : "0"});
-        updateCapture();
-    };
-    callbacks.selection = [this](WaylandClipboard::Offer *offer, bool first) { selection(offer, first); };
-    callbacks.send = [this](const QByteArray &mime, int fd) { send(mime, fd); };
-    callbacks.sourceCancelled = [this] {
-        m_owned = Item();
-        if (m_keeping) {
-            m_quit(0); // another client took the clipboard: nothing left to keep
-            return;
-        }
-        emitLine({"A", ""});
-    };
-    callbacks.fatal = [this](const QString &why) {
-        log("the compositor connection ended");
-        emitLine({"S", "error", why.toUtf8()});
-        m_quit(1);
-    };
-    m_wl = new WaylandClipboard(callbacks, this);
-    if (!m_wl->start(fd, &error)) {
-        emitLine({"S", "error", error.toUtf8()});
-        return 1;
-    }
-    if (!m_wl->supported()) {
-        log("the compositor has no ext-data-control-v1 or hyprland_lock_notifier_v1: nothing is captured");
-        emitLine({"S", "unsupported"});
-        return 3;
-    }
-    emitLine({"L", m_wl->compositorLocked() ? "1" : "0"});
-    emitLine({"S", "ok"});
     m_expiry.start();
-    updateCapture();
-    return 0;
+}
+
+void Helper::closeHistory()
+{
+    // As a start with the history off: its store is deleted and the clears asked are carried out; the pinned items stay on disk.
+    m_historyIndexDirty = false;
+    m_historyDisk.deleteAll();
+    m_clears = applyClears(m_options.stateDir, m_options.clearedAtMs, m_options.pinnedClearedAtMs);
+    cancelNewImages();
+    m_imageQueue.clear();
+    m_expiry.stop();
+    m_store = Store();
+    m_recentId.clear();
+    m_thumbAttempts.clear();
+    cleanup();
+    ::malloc_trim(0);
 }
 
 int Helper::clearPinned(const QString &stateDir)
@@ -353,8 +430,13 @@ void Helper::updateCapture()
         return;
     // Both lock sources say unlocked (the compositor's notifier and the shell's resume), or there is no device at all.
     const bool on = !m_wl->compositorLocked() && m_shellResumed;
-    if (!on)
+    if (!on) {
         abortPending();
+        if (m_leaving) { // its end is looked at again after the unlock
+            stopLeaving();
+            m_holder = Holder::App;
+        }
+    }
     m_wl->setCapturing(on);
 }
 
@@ -365,18 +447,34 @@ void Helper::selection(WaylandClipboard::Offer *offer, bool first)
         m_wl->release(offer); // keeping the clipboard only: nothing is recorded
         return;
     }
+    stopLeaving();
     if (!offer) {
-        if (!first)
+        selectionEnded();
+        if (!first && !m_leaving)
             clearedSoon();
         return;
     }
+    const bool passing = offer->types.contains(QByteArray(kPassingType));
     if (first) {
-        // It may have been copied during a lock, or before the history was on: never recorded.
+        // It may have been copied during a lock, or before the history was on: never recorded. The copy kept stays only when this is
+        // still the same one.
+        const bool same = m_holder == Holder::Self ? m_wl->ownsSelection()
+            : m_holder == Holder::Lent             ? passing
+                                                   : m_kept && m_kept->offered == offer->types && !processEnded(m_kept->process);
+        if (!same) {
+            dropKept();
+            m_holder = Holder::Unknown;
+        }
         m_wl->release(offer);
         return;
     }
-    if (offer->types.contains(QByteArray(kPassingType))) {
-        // An emoji on its way to a window, or the copy it replaced, given back: decided when it was made.
+    if (passing) {
+        // An emoji on its way to a window, or the copy it replaced, given back: decided when it was made. The process that lends the
+        // emoji holds the former copy from then on; until it has given it back, ours is still the only one if it fails.
+        const bool glyph = plan(offer->types, offer->tooMany).refusal == Refusal::Secret;
+        m_holder = glyph ? Holder::Lent : Holder::Unknown;
+        if (!glyph)
+            dropKept();
         m_wl->release(offer);
         m_recentId.clear();
         return;
@@ -385,9 +483,13 @@ void Helper::selection(WaylandClipboard::Offer *offer, bool first)
     if (p.hasMarker && m_wl->ownsSelection()) {
         m_wl->release(offer);
         m_recentId.clear();
+        m_holder = Holder::Self;
+        dropKept();
         ownSelectionConfirmed();
         return;
     }
+    m_holder = Holder::App;
+    dropKept(); // the memory of the copy before
     // A new text may still be blank (a source that "clears" by copying nothing): the last copy stays a candidate until it is read.
     if (p.kind != Kind::Text || p.refusal != Refusal::None)
         m_recentId.clear();
@@ -425,7 +527,7 @@ void Helper::abortPending()
         m_wl->release(p->offer);
 }
 
-void Helper::answer(quint64 seq, bool yes, const QString &app)
+void Helper::answer(quint64 seq, bool yes, const QString &app, qint64 x11, const QList<qint64> &windows)
 {
     if (!m_pending || m_pending->seq != seq || m_pending->approved)
         return;
@@ -436,6 +538,8 @@ void Helper::answer(quint64 seq, bool yes, const QString &app)
     }
     m_pending->approved = true;
     m_pending->app = app.left(255);
+    m_pending->x11 = x11;
+    m_pending->windows = windows;
     m_pending->reads = m_pending->plan.reads();
     readNext();
 }
@@ -453,7 +557,8 @@ void Helper::readNext()
     const QByteArray type = p->reads.at(p->index);
     p->buffer.clear();
     p->cap = p->plan.cap(type);
-    p->fd = m_wl->receive(p->offer, type);
+    p->fd = m_wl->receive(p->offer, type, p->writer == 0);
+    p->named = p->writer == 0;
     if (p->fd < 0) {
         p->results.insert(type, ReadResult{ReadResult::Failed, {}});
         readNext();
@@ -475,7 +580,13 @@ void Helper::readable()
     char chunk[65536];
     bool progressed = false;
     for (;;) {
-        const ssize_t n = ::read(p->fd, chunk, sizeof chunk);
+        qint64 writer = 0;
+        const ssize_t n = p->named ? WaylandClipboard::readNamed(p->fd, chunk, sizeof chunk, &writer) : ::read(p->fd, chunk, sizeof chunk);
+        if (writer > 0 && p->writer == 0) {
+            // Held at once, while it is certainly there: its number could be another process's later.
+            p->writer = writer;
+            p->writerProcess = openProcess(writer);
+        }
         if (n > 0) {
             p->buffer.append(chunk, n);
             if (p->buffer.size() > p->cap) {
@@ -522,7 +633,11 @@ void Helper::readDone(ReadResult::Status status)
 void Helper::finishRead()
 {
     std::unique_ptr<Pending> p = std::move(m_pending);
+    const QByteArray id = newId();
+    keepRead(*p, id);
     m_wl->release(p->offer);
+    if (!m_options.history)
+        return;
     Built built = build(p->plan, p->results);
     if (!built.ok) {
         const QByteArray why = "not recorded: " + built.error;
@@ -534,7 +649,7 @@ void Helper::finishRead()
         return;
     }
     Item item = built.item;
-    item.id = newId();
+    item.id = id;
     item.copiedAtMs = nowWall();
     item.bootAtMs = nowBoot();
     item.bootId = m_bootId;
@@ -549,7 +664,10 @@ void Helper::finishRead()
 
 void Helper::addItem(Item item, const QByteArray &thumbnail)
 {
+    const QByteArray made = item.id;
     const Store::AddResult r = m_store.add(std::move(item));
+    if (m_kept && m_kept->id == made)
+        m_kept->id = r.id; // the history had this content already
     if (r.added && !thumbnail.isEmpty() && writeRuntimeFile(thumbPath(r.id), thumbnail))
         m_thumbs.insert(r.id, thumbPath(r.id));
     if (m_options.historyStore) {
@@ -568,6 +686,110 @@ void Helper::addItem(Item item, const QByteArray &thumbnail)
     }
     emitRemoved(r.evicted);
     emitItem(r.id);
+}
+
+// --- The last copy outlives its application ----------------------------------------------------------------------------------
+
+void Helper::keepRead(Pending &p, const QByteArray &id)
+{
+    // Whose copy it is. Only an application with a window counts: a program that serves the clipboard by itself (wl-copy, what `pass -c`
+    // runs) ends when the clipboard is emptied, so its end says nothing.
+    qint64 pid = p.writer;
+    if (pid > 0 && pid == m_wl->compositorPid()) {
+        pid = p.x11; // the compositor writes for X11 applications
+        if (p.writerProcess >= 0)
+            ::close(p.writerProcess);
+        p.writerProcess = openProcess(pid);
+    } else if (!p.windows.contains(pid)) {
+        pid = 0;
+    }
+    if (pid <= 1 || p.writerProcess < 0)
+        return;
+    auto kept = std::make_unique<KeptCopy>();
+    kept->copy = keep(p.plan, p.results);
+    if (!kept->copy.ok)
+        return;
+    kept->id = id;
+    kept->offered = p.offer->types;
+    kept->pid = pid;
+    kept->process = std::exchange(p.writerProcess, -1);
+    m_kept = std::move(kept);
+}
+
+void Helper::dropKept()
+{
+    if (!m_kept)
+        return;
+    const bool large = m_kept->copy.size() > 1024 * 1024;
+    m_kept.reset();
+    if (large)
+        ::malloc_trim(0);
+}
+
+// The clipboard is empty. The compositor says the same thing for an application that ended and for one that emptied it.
+void Helper::selectionEnded()
+{
+    const Holder was = std::exchange(m_holder, Holder::Unknown);
+    if (was == Holder::Lent)
+        offerKept(); // the emoji's process ended before it gave the former copy back
+    else if (was == Holder::App && m_kept)
+        watchLeaving();
+    else
+        dropKept();
+}
+
+void Helper::watchLeaving()
+{
+    if (m_kept->process < 0 || processEnded(m_kept->process)) {
+        offerKept();
+        return;
+    }
+    // It may still be closing: its connection ends before the process does. No polling: the kernel tells its end.
+    m_leaving = new QSocketNotifier(m_kept->process, QSocketNotifier::Read, this);
+    connect(m_leaving, &QSocketNotifier::activated, this, [this] { leavingOver(true); });
+    m_leavingAsk.start();
+    m_leavingEnd.start();
+}
+
+void Helper::stopLeaving()
+{
+    m_leavingAsk.stop();
+    m_leavingEnd.stop();
+    if (!m_leaving)
+        return;
+    m_leaving->setEnabled(false);
+    m_leaving->deleteLater();
+    m_leaving = nullptr;
+}
+
+void Helper::leavingOver(bool gone)
+{
+    stopLeaving();
+    if (gone) {
+        offerKept();
+        return;
+    }
+    dropKept();
+    clearedSoon();
+}
+
+void Helper::offerKept()
+{
+    if (!m_kept)
+        return;
+    m_recentId.clear();
+    QList<QByteArray> types = m_kept->copy.types();
+    types << kMarkerType;
+    m_owned = Item();
+    m_served = std::move(m_kept);
+    if (!m_wl->setSelection(types)) {
+        m_kept = std::move(m_served); // locked meanwhile: after the unlock
+        m_holder = Holder::App;
+        return;
+    }
+    if (m_served->process >= 0)
+        ::close(std::exchange(m_served->process, -1));
+    log("the application of the last copy is gone: its copy stays on the clipboard");
 }
 
 // --- Thumbnails of stored images --------------------------------------------------------------------------------------------
@@ -684,7 +906,26 @@ void Helper::command(const QByteArray &line)
         m_shellResumed = verb == "R";
         updateCapture();
     } else if (verb == "Y" || verb == "N") {
-        answer(arg.toULongLong(), verb == "Y", QString::fromUtf8(f.value(2)));
+        QList<qint64> windows;
+        for (const QByteArray &pid : f.value(4).split(','))
+            windows << pid.toLongLong();
+        answer(arg.toULongLong(), verb == "Y", QString::fromUtf8(f.value(2)), f.value(3).toLongLong(), windows);
+    } else if (verb == "G") {
+        // Whether the application that may be leaving still has a window: then it emptied the clipboard itself.
+        if (m_leaving && m_kept && arg.toLongLong() == m_kept->pid && f.value(2) == "1")
+            leavingOver(false);
+    } else if (verb == "H") {
+        m_options.retentionMs = clampRetention(f.value(2).toLongLong());
+        m_options.historyStore = f.value(3) == "1";
+        m_options.clearedAtMs = f.value(4).toLongLong();
+        m_options.pinnedClearedAtMs = f.value(5).toLongLong();
+        const bool on = arg == "1";
+        if (std::exchange(m_options.history, on) && on)
+            return; // on already
+        if (on)
+            openHistory();
+        else
+            closeHistory();
     } else if (verb == "T") {
         m_options.retentionMs = clampRetention(arg.toLongLong());
         expire();
@@ -695,8 +936,17 @@ void Helper::command(const QByteArray &line)
     } else if (verb == "CH" || verb == "CP") {
         // `CH <ms>` / `CP <ms>`: Settings asked the clear at that time; it is recorded, so the next start does not carry it out
         // again. Without a time (Search's Clear History) only the clear.
-        if (verb == "CH")
+        if (verb == "CH") {
             clearHistory();
+            // What the person has cleared never comes back: neither the copy kept, nor the one served for an application that is gone.
+            dropKept();
+            if (m_served) {
+                m_served.reset();
+                m_wl->dropSelection();
+                if (m_options.history)
+                    emitLine({"A", ""});
+            }
+        }
         else
             clearPinnedItems();
         bool ok = false;
@@ -801,6 +1051,8 @@ void Helper::remove(const QByteArray &id)
         return;
     const bool wasPinned = it->pinned();
     m_store.remove(id);
+    if (m_kept && m_kept->id == id)
+        dropKept();
     if (wasPinned)
         m_pinnedDisk.removeItem(id, m_store.pinnedItems());
     else if (m_options.historyStore) {
@@ -879,9 +1131,11 @@ bool Helper::keepSelection()
 {
     if (m_keeping)
         return true;
-    if (!m_wl || !m_wl->ownsSelection() || m_owned.id.isEmpty())
+    if (!m_wl || !m_wl->ownsSelection() || (m_owned.id.isEmpty() && !m_served))
         return false;
     m_keeping = true;
+    stopLeaving();
+    dropKept();
     abortPending();
     flushHistoryIndex();
     cancelNewImages();
@@ -948,11 +1202,13 @@ void Helper::copy(const QByteArray &id, bool plainOnly)
     }
     types << kMarkerType;
     const Item previous = m_owned;
+    std::unique_ptr<KeptCopy> served = std::move(m_served);
     m_owned = *it;
     m_ownedPlainOnly = plainOnly;
     m_requestedId = id;
     if (!m_wl->setSelection(types)) {
         m_owned = previous;
+        m_served = std::move(served);
         m_requestedId.clear();
         emitLine({"A", ""}); // paused (locked): nothing is set
     }
@@ -960,6 +1216,12 @@ void Helper::copy(const QByteArray &id, bool plainOnly)
 
 void Helper::ownSelectionConfirmed()
 {
+    if (m_served) {
+        // The copy of an application that is gone: the history has it since it was made, with that time.
+        if (m_store.find(m_served->id))
+            emitLine({"A", m_served->id});
+        return;
+    }
     if (m_owned.id.isEmpty())
         return;
     if (m_store.touch(m_owned.id, nowWall(), nowBoot(), m_bootId)) {
@@ -975,8 +1237,13 @@ void Helper::send(const QByteArray &mime, int fd)
     QByteArray bytes;
     const QByteArray type = normalizeType(mime);
     const Item &it = m_owned;
-    bool known = !it.id.isEmpty();
+    bool known = !it.id.isEmpty() || m_served;
     if (!known) {
+    } else if (m_served) {
+        if (type == normalizeType(kMarkerType))
+            bytes = m_served->id;
+        else
+            known = m_served->copy.serve(mime, &bytes);
     } else if (type == normalizeType(kMarkerType)) {
         bytes = it.id;
     } else if (it.kind == Kind::Text && plainTypes().contains(mime)) {

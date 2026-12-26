@@ -26,7 +26,6 @@ TestCase {
 
     function open(over) {
         const s = {
-            enabled: true,
             locked: false,
             helperLocked: false,
             authorizing: false,
@@ -39,27 +38,25 @@ TestCase {
         return s;
     }
 
-    function test_recordOnlyWhenEverythingAllows() {
-        verify(Logic.mayRecord(open({})));
-        verify(!Logic.mayRecord(open({enabled: false})), "the history off");
-        verify(!Logic.mayRecord(open({locked: true})), "the shell's lock (or its locking phase)");
-        verify(!Logic.mayRecord(open({helperLocked: true})), "a lock by another program (the compositor's notifier)");
-        verify(!Logic.mayRecord(open({authorizing: true})), "an authorization request open");
-        verify(!Logic.mayRecord(open({authorizingGrace: true})), "an authorization request ended less than 2 s ago");
+    function test_readOnlyWhenEverythingAllows() {
+        verify(Logic.mayRead(open({})));
+        verify(!Logic.mayRead(open({locked: true})), "the shell's lock (or its locking phase)");
+        verify(!Logic.mayRead(open({helperLocked: true})), "a lock by another program (the compositor's notifier)");
+        verify(!Logic.mayRead(open({authorizing: true})), "an authorization request open");
+        verify(!Logic.mayRead(open({authorizingGrace: true})), "an authorization request ended less than 2 s ago");
         compare(Logic.AUTH_GRACE_MS, 2000);
-        verify(!Logic.mayRecord(open({activeClass: "1Password"})), "a protected password manager in front");
-        verify(!Logic.mayRecord(open({activeClass: "Bitwarden"})));
-        verify(!Logic.mayRecord(open({activeClass: "chrome-nngceckbapebfimnlniiiahkandclblb-Default"})));
-        verify(Logic.mayRecord(open({activeClass: ""})), "no window in front");
+        verify(!Logic.mayRead(open({activeClass: "1Password"})), "a protected password manager in front");
+        verify(!Logic.mayRead(open({activeClass: "Bitwarden"})));
+        verify(!Logic.mayRead(open({activeClass: "chrome-nngceckbapebfimnlniiiahkandclblb-Default"})));
+        verify(Logic.mayRead(open({activeClass: ""})), "no window in front");
         // Anything that is not exactly the open value is a refusal (fail closed).
-        verify(!Logic.mayRecord(open({locked: undefined})));
-        verify(!Logic.mayRecord(open({authorizingGrace: undefined})));
-        verify(!Logic.mayRecord(open({enabled: "true"})));
-        verify(!Logic.mayRecord(null));
+        verify(!Logic.mayRead(open({locked: undefined})));
+        verify(!Logic.mayRead(open({authorizingGrace: undefined})));
+        verify(!Logic.mayRead(null));
         // The list of password managers unknown (not read yet, unreadable, malformed): nothing is recorded.
-        verify(!Logic.mayRecord(open({protectedClasses: null})), "no list read yet");
-        verify(!Logic.mayRecord(open({protectedClasses: undefined})));
-        verify(!Logic.mayRecord(open({protectedClasses: "^(Bitwarden)$"})), "a string is not the list");
+        verify(!Logic.mayRead(open({protectedClasses: null})), "no list read yet");
+        verify(!Logic.mayRead(open({protectedClasses: undefined})));
+        verify(!Logic.mayRead(open({protectedClasses: "^(Bitwarden)$"})), "a string is not the list");
     }
 
     // R7-SEC-03, one source: the clipboard reads shell/services/protected-classes.txt (Clipboard.qml's FileView on
@@ -112,7 +109,7 @@ TestCase {
                            "chrome-nngceckbapebfimnlniiiahkandclblb-Default", "chrome-nngceckbapebfimnlniiiahkandclblb-Profile_1",
                            "brave-nngceckbapebfimnlniiiahkandclblb-Default", "msedge-nngceckbapebfimnlniiiahkandclblb-Default"]) {
             verify(Logic.isProtectedClass(cls, protectedList), cls + " is a protected password manager");
-            verify(!Logic.mayRecord(open({activeClass: cls})), "no copy is recorded while " + cls + " is in front");
+            verify(!Logic.mayRead(open({activeClass: cls})), "no copy is recorded while " + cls + " is in front");
         }
         for (const cls of ["org.gnome.TextEditor", "com.onepassword.OnePasswordX", "xcom.onepassword.OnePassword", "1Passwords",
                            "Bitwardens", "firefox", "chromium"])

@@ -438,3 +438,13 @@ gets nothing, and what was copied before is gone. The insertion of Emoji & Chara
 - Rejected: one more command of the history's process (it does not run while the history is off, which is a person's choice); `wtype`
   (a glyph of several code points, or an input method in between, comes out differently in some applications); a longer fixed delay (no
   delay is right for every application).
+
+## Amendment 2026-12-26: the helper runs with the history off, for the last copy (ADR-0101, finding T-05)
+- The shell runs the helper from the start of the session, without the history (`--keep-only`), and tells it the settings with `H` at its first usable
+  read of grassfield.json and when the history is turned on or off. Until then it touches no store. §6 stands otherwise: `H 0` deletes
+  `history/` and carries out the clears asked, as the store jobs do, which now run only when there is no helper.
+- With the history off the helper reads each copy that §2 lets it read and keeps the last one in memory. It is no history: one copy, never on
+  the disk, never shown.
+- Clear leaves the clipboard as it is, with one exception: a copy that only the helper still holds, for an application that has closed, goes.
+- The first type of a copy is read through a socket pair, which tells the process that wrote it (ADR-0101). Its number stays in the helper and in its
+  question to the shell (`G`).

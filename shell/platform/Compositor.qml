@@ -174,6 +174,17 @@ Singleton {
         });
     }
 
+    // The processes a copy may come from (Clipboard): {x11: the one of the X11 window in front, 0 for none, windows: every one that
+    // has a window}.
+    function copySources(): var {
+        const front = hyprlandToplevel(focusedToplevel);
+        const data = front ? front.lastIpcObject : null;
+        return {
+            x11: data && data.xwayland === true && data.pid ? data.pid : 0,
+            windows: Array.from(new Set(knownWindows().map(w => w.pid).filter(p => p > 0)))
+        };
+    }
+
     // The toplevel handles Hyprland reported, in knownWindows()' order (AM61: the windows `activity quit` closes).
     function knownToplevels(): var {
         const all = Hyprland.toplevels ? Hyprland.toplevels.values : [];
