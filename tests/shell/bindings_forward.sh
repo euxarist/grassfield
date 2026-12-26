@@ -338,7 +338,7 @@ check bash -c 'grep -qx "cycle one address:0xb" <<<"$1" && grep -qx "cycle held 
 desc="no letter is left to be typed in a document with Super held"
 check grep -qx "unbound letters: " <<<"$out"
 desc="every forwarded key sends exactly the expected chord (no BAD line)"
-check bash -c '! grep -q "^BAD" <<<"$1" && [[ $(grep -c "^ok " <<<"$1") == 100 ]]' _ "$out"
+check bash -c '! grep -q "^BAD" <<<"$1" && [[ $(grep -c "^ok " <<<"$1") == 119 ]]' _ "$out"
 desc="the editing keys (Super+C/V/X/A/Z, Super+Shift+Z) are bound once, only in forwarding.lua, with a literal bind() line each (Settings > Keyboard lists them) and clash with no other Grassfield bind"
 check bash -c 'for k in "SUPER + C" "SUPER + V" "SUPER + X" "SUPER + A" "SUPER + Z" "SUPER + SHIFT + Z"; do [ "$(grep -c "^bind(\"$k\"" "$1/config/hypr/grassfield/forwarding.lua")" = 1 ] && ! grep -q "^bind(\"$k\"" "$1/config/hypr/grassfield/bindings.lua" || exit 1; done; grep -q "^bind(\"SUPER + CTRL + V\", \"Clipboard history\"" "$1/config/hypr/grassfield/bindings.lua"' _ "$root"
 desc="word navigation repeats while the keys are held"

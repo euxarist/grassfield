@@ -57,7 +57,7 @@ LaunchOptions parseLaunchOptions(const QList<QByteArray> &arguments)
         } else if (value("--app-id", &text)) {
             o.appId = QString::fromUtf8(text);
             if (o.error.isEmpty() && !validAppId(o.appId))
-                o.error = Launch::tr("“%1” is not an application id.").arg(o.appId);
+                o.error = Launch::tr("“%1” can’t be the name of an app.").arg(o.appId);
         } else if (value("--title", &text)) {
             o.title = QString::fromUtf8(text);
         } else if (a == "--hold") {
@@ -81,7 +81,7 @@ QString launchHelp()
 {
     return Launch::tr("Usage: %1 [options] [-e command [argument…]]").arg(QStringLiteral("grassfield-terminal")) + QStringLiteral("\n\n")
         + QStringLiteral("  --working-directory=DIR  ") + Launch::tr("Open in this folder.") + QLatin1Char('\n')
-        + QStringLiteral("  --app-id=ID              ") + Launch::tr("The window’s application id.") + QLatin1Char('\n')
+        + QStringLiteral("  --app-id=ID              ") + Launch::tr("The name of the app the window counts as.") + QLatin1Char('\n')
         + QStringLiteral("  --title=TITLE            ") + Launch::tr("The window’s title.") + QLatin1Char('\n')
         + QStringLiteral("  --hold                   ") + Launch::tr("Keep the window when the command ends.") + QLatin1Char('\n')
         + QStringLiteral("  --drop-down              ") + Launch::tr("Show or hide the drop-down terminal.") + QLatin1Char('\n')
