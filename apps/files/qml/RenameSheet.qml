@@ -314,7 +314,7 @@ Sheet {
                     return qsTr("No name changes.");
                 const said = [b.changes === 1 ? qsTr("1 name changes.") : qsTr("%n names change.", "", b.changes)];
                 if (b.extensions > 0)
-                    said.push(b.extensions === 1 ? qsTr("1 extension changes: its file may open with another application.") : qsTr("%n extensions change: these files may open with another application.", "", b.extensions));
+                    said.push(b.extensions === 1 ? qsTr("1 extension changes: its file may open with another app.") : qsTr("%n extensions change: these files may open with another app.", "", b.extensions));
                 if (root.byTaken && b.modified > 0)
                     said.push(b.modified === 1 ? qsTr("1 item doesn’t say when it was taken: it gets the date of its last change.") : qsTr("%n items don’t say when they were taken: they get the date of their last change.", "", b.modified));
                 return said.join(" ");
