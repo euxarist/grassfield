@@ -207,7 +207,7 @@ mkdir -p "$run"
 log=$run/run.log
 say() { printf '%s %s\n' "$(date '+%H:%M:%S.%3N')" "$*" | tee -a "$log"; }
 nestctl() { timeout 10 "$root/scripts/nestctl" "$@"; }
-pointer() { timeout 30 "$root/scripts/dev/pointer.sh" output "$out" "$@" >>"$log" 2>&1; }
+pointer() { timeout 130 "$root/scripts/dev/pointer.sh" output "$out" "$@" >>"$log" 2>&1; }
 fail=0
 hyprlog=${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/hypr/$DEV_NESTED_SIG/hyprland.log
 log_lines() { grep -ac "" "$hyprlog" 2>/dev/null || echo 0; }
@@ -472,6 +472,14 @@ grip_of() { # address: the middle of its titlebar relative to GF-REF, "px py"
   nestctl clients -j | jq -r --arg a "$1" --argjson mx "$mx" --argjson my "$my" --argjson mid "$GF_TB_MID" \
     '.[] | select(.address == $a) | "\((.at[0] + .size[0] / 2 - $mx) | floor) \((.at[1] - $mid - $my) | floor)"'
 }
+# The window has left the screen, its program alive (at most 10 s; then half a second for the plugin's own look at it).
+unmapped() {
+  for _ in $(seq 1 100); do nestctl clients -j | jq -e --arg a "$1" 'all(.[]; .address != $a or (.mapped | not))' >/dev/null 2>&1 && break; sleep 0.1; done
+  sleep 0.5
+}
+c1_state_is() { [[ $(nestctl grassfield-tiling 2>>"$log" | jq -r --arg a "${c1_other#0x}" '[.outputs[].windows[] | select(.address == $a)][0].state // "none"') == "$1" ]]; }
+# A drag that is under way until its caller makes $run/drag.go: its pointer is given "mark $run/drag.on until $run/drag.go" in the middle.
+drag_ready() { for _ in $(seq 1 200); do [[ -e $run/drag.on ]] && return; sleep 0.05; done; say "  note: the drag had not begun after 10 s"; }
 c1_other=""
 run_c1() { # name focused|unfocused moving|still
   local name=$1 focus=$2 motion=$3 px py p
@@ -481,18 +489,22 @@ run_c1() { # name focused|unfocused moving|still
     check "C1 $name: the victim window opened" false
     return
   fi
+  rm -f "$run/drag.on" "$run/drag.go"
   if [[ $motion == moving ]]; then
-    pointer abs "$px" "$py" down sleep 150 drag $((px + 40)) "$py" sleep 2200 drag $((px + 120)) $((py + 30)) sleep 150 drag $((px + 160)) $((py + 40)) sleep 300 up &
+    pointer abs "$px" "$py" down sleep 150 drag $((px + 40)) "$py" mark "$run/drag.on" until "$run/drag.go" drag $((px + 120)) $((py + 30)) sleep 150 drag $((px + 160)) $((py + 40)) sleep 300 up &
   else
-    pointer abs "$px" "$py" down sleep 150 drag $((px + 40)) "$py" sleep 2200 up &
+    pointer abs "$px" "$py" down sleep 150 drag $((px + 40)) "$py" mark "$run/drag.on" until "$run/drag.go" up &
   fi
   p=$!
-  sleep 0.8
+  drag_ready
+  sleep 0.3
   if [[ $focus == unfocused ]]; then
     nestctl dispatch "hl.dsp.focus({ window = 'address:$c1_other' })" >>"$log" 2>&1
     sleep 0.3
   fi
   kill -USR2 "$xdg_pid" 2>/dev/null
+  unmapped "$xdg_addr"
+  touch "$run/drag.go"
   wait "$p"
   sleep 0.8
   check "C1 $name: the dragged window unmapped (alive) during the drag ($focus, $motion): Hyprland alive" alive
@@ -531,11 +543,17 @@ run_c1_edge() {
     return
   fi
   hx=$((lx + lw + (rx - lx - lw) / 2 - mx)) hy=$((ly - tb + (lh + tb) / 2 - my))
-  pointer abs "$hx" "$hy" sleep 300 down drag $((hx + 40)) "$hy" sleep 2200 drag 2 "$hy" sleep 300 up &
+  rm -f "$run/drag.on" "$run/drag.go"
+  pointer abs "$hx" "$hy" sleep 300 down drag $((hx + 40)) "$hy" mark "$run/drag.on" until "$run/drag.go" drag 2 "$hy" sleep 300 up &
   p=$!
-  sleep 1.2
+  drag_ready
+  sleep 0.3
   kill -USR2 "$xdg_pid" 2>/dev/null
+  unmapped "$xdg_addr"
+  touch "$run/drag.go"
   wait "$p"
+  # The drag has ended once the other window is no longer "resizing": a slow computer is still at its last moves here.
+  for _ in $(seq 1 60); do c1_state_is resizing || break; sleep 0.25; done
   sleep 0.8
   check "C1 shared-edge: the victim unmapped (alive) during the edge's drag: Hyprland alive" alive
   c1_edge_guarded() {
