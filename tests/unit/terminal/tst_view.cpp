@@ -297,7 +297,7 @@ TEST(View, APasswordIsNotForTheInputMethod)
     EXPECT_EQ(differences(before, pane.grab(), 8), 0) << "what is being composed is not drawn";
     compose({}, QStringLiteral("abc"));
     pane.key(Qt::Key_Return, {}, QStringLiteral("\r"));
-    EXPECT_TRUE(waitFor([&] { return pane.text().contains("done abc"); })) << pane.text();
+    EXPECT_TRUE(waitFor([&] { return pane.text().find("done abc") != std::string::npos; })) << pane.text();
     EXPECT_TRUE(waitFor([&] { return hints() == 0; }));
     const QImage after = pane.grab();
     compose(QStringLiteral("\u6F22\u6F22\u6F22"));
