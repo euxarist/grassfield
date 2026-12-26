@@ -6715,7 +6715,7 @@
         <message>
             <source>Open Settings: %1</source>
             <comment>a Settings page's name</comment>
-            <translation>Ouvrir les Réglages : %1</translation>
+            <translation>Ouvrir Réglages : %1</translation>
         </message>
         <message>
             <source>Keep as a Command…</source>
@@ -14370,6 +14370,14 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
             <source>There isn’t enough room for this archive to be opened as a folder. Expand it instead.</source>
             <translation>Il n’y a pas assez de place pour ouvrir cette archive comme un dossier. Décompressez-la plutôt.</translation>
         </message>
+        <message>
+            <source>Words inside documents can’t be searched yet.</source>
+            <translation>Les mots écrits dans les documents ne peuvent pas encore être cherchés.</translation>
+        </message>
+        <message>
+            <source>Only text files were read: words inside other documents can’t be searched yet.</source>
+            <translation>Seuls les fichiers texte ont été lus : les mots écrits dans les autres documents ne peuvent pas encore être cherchés.</translation>
+        </message>
     </context>
 <context>
         <name>FolderState</name>
@@ -17943,7 +17951,7 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         </message>
         <message>
             <source>Can’t run: the app is not installed (%1)</source>
-            <translation>Impossible : l’application n’est pas installée (%1)</translation>
+            <translation>Impossible : l’app n’est pas installée (%1)</translation>
         </message>
         <message>
             <source>Can’t run: no such window is open (%1)</source>
@@ -27980,6 +27988,10 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <message>
             <source>The search stopped before the end of the disk</source>
             <translation>La recherche s’est arrêtée avant la fin du disque</translation>
+        </message>
+        <message>
+            <source>Videos</source>
+            <translation>Vidéos</translation>
         </message>
     </context>
 <context>

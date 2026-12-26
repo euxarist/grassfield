@@ -960,7 +960,7 @@ Scope {
             kinds: {
                 pdf: qsTr("PDF"),
                 image: qsTr("Images"),
-                movie: qsTr("Movies"),
+                movie: qsTr("Videos"),
                 music: qsTr("Music"),
                 spreadsheet: qsTr("Spreadsheets"),
                 presentation: qsTr("Presentations"),
