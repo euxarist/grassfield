@@ -52,18 +52,20 @@ open_foot() {
 windows() { hq clients | jq '[.[] | select(.class | startswith("gf-sd-"))] | length'; }
 more_than() { local n; for n in $(seq 1 75); do (($(windows) > $1)) && { sleep 0.5; return 0; }; sleep 0.2; done; return 1; }
 open_xdgact() {
-  local count
+  local count at n
   count=$(windows)
-  setsid "$root/scripts/dev/isolated.sh" "$root/tests/tools/xdgact/xdgact.sh" gf-sd-act >/dev/null 2>&1 </dev/null &
+  setsid "$root/scripts/dev/isolated.sh" "$root/tests/tools/xdgact/xdgact.sh" gf-sd-act >"$tmp/xdgact.log" 2>&1 </dev/null &
   pids+=($!)
   more_than "$count"
   # A click in it: its request carries the serial of an input it received, without which Hyprland 0.57 only marks it urgent.
-  local at
-  at=$(hq clients | jq -r --argjson m "$(hq monitors | jq -c '.[] | select(.name == "GF-REF") | [.x, .y]')" \
-    '[.[] | select(.class == "gf-sd-act")][0] | "\(.at[0] - $m[0] + (.size[0] / 2 | floor)) \(.at[1] - $m[1] + (.size[1] / 2 | floor))"')
-  # shellcheck disable=SC2086 # two numbers
-  "$root/scripts/dev/pointer.sh" output GF-REF abs $at sleep 200 click >/dev/null 2>&1
-  sleep 0.3
+  for n in 1 2 3 4 5; do
+    at=$(hq clients | jq -r --argjson m "$(hq monitors | jq -c '.[] | select(.name == "GF-REF") | [.x, .y]')" \
+      '[.[] | select(.class == "gf-sd-act")][0] | "\(.at[0] - $m[0] + (.size[0] / 2 | floor)) \(.at[1] - $m[1] + (.size[1] / 2 | floor))"')
+    # shellcheck disable=SC2086 # two numbers
+    "$root/scripts/dev/pointer.sh" output GF-REF abs $at sleep 200 click sleep 300 >/dev/null 2>&1
+    grep -q '^clicked' "$tmp/xdgact.log" && return
+  done
+  echo "record: the window that activates itself got no click"
 }
 addr_of() { hq clients | jq -r --arg c "$1" '[.[] | select(.class == $c)][0].address'; }
 record() { # <scenario> <trigger: dispatcher|xdgact>
@@ -81,12 +83,12 @@ record() { # <scenario> <trigger: dispatcher|xdgact>
   focus_before=$(hq activewindow | jq -r '.address')
   windows=$(hq clients | jq -c '[.[] | select(.class | startswith("gf-sd-")) | {address, workspace: .workspace.id, x: .at[0], y: .at[1], class}]')
   ipc windows showDesktop
-  # Show Desktop is done: every window is parked, the desktop has the focus, and nothing moves for a second (15 s at most). A
+  # Show Desktop is done: every window is parked, none has the focus, and nothing moves for a second (15 s at most). A
   # recording begun before held the end of Show Desktop itself.
   local n last="" now quiet=0
   for n in $(seq 1 75); do
     now=$(hq clients | jq -c '[.[] | select(.class | startswith("gf-sd-")) | [.address, .workspace.name]]')$(hq activewindow | jq -r '.address // ""')
-    if [[ $now == "$last" ]] && jq -e 'all(.[1] == "special:desktop")' <<<"${now%]*}]" >/dev/null 2>&1; then quiet=$((quiet + 1)); else quiet=0; fi
+    if [[ $now == "$last" && $now == *] ]] && jq -e 'all(.[1] == "special:desktop")' <<<"${now%]*}]" >/dev/null 2>&1; then quiet=$((quiet + 1)); else quiet=0; fi
     ((quiet >= 5)) && break
     last=$now
     sleep 0.2
