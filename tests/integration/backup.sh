@@ -220,6 +220,20 @@ part_two() {
   want "$id" "$first" place '["Documents"]' >/dev/null; gb run-restore 2>/dev/null
   is "the same contents with another date are not replaced" "$(json .lastRestore.replaced)" 0
 
+  # A restore that fails halfway: one of the two files is back, the other one not.
+  echo "changed twice" >"$home/Documents/report.txt"
+  echo "changed twice" >"$home/Documents/$odd"
+  half=$t/half-restic
+  {
+    printf '#!/bin/bash\n%q "$@" || exit\n' "$restic"
+    printf 'case " $* " in *" --dry-run "*) ;; *" restore "*) rm -f %q; exit 1 ;; esac\n' "$home/Documents/report.txt"
+  } >"$half"
+  chmod 700 "$half"
+  want "$id" "$first" place '["Documents"]' >/dev/null; restic=$half gb run-restore 2>/dev/null
+  ok "halfway: it says it failed" test "$(json .lastRestore.reason)" != ""
+  is "halfway: what was not brought back returns to its place" "$(cat "$home/Documents/report.txt")" "changed twice"
+  is "halfway: what was brought back leaves the former one aside" "$(json .lastRestore.replaced) $(cat "$home/Documents/$odd") $(cat "$(json .lastRestore.folder)/Documents/$odd")" "1 odd changed twice"
+
   echo "another computer"
   computer two
   is "without the key" "$(gb setup <<<"{\"kind\":\"folder\",\"path\":\"$t/usb\",\"connect\":true}" | jq -r .reason)" needsKey

@@ -1129,9 +1129,9 @@ QString Engine::restoreInPlace(const Repository &repository, const Snapshot &sna
         reason = restoreInto(repository, snapshot, m_home, items);
     if (!reason.isEmpty()) {
         // What the restore did not bring back returns to its place.
-        for (auto it = moved.crbegin(); it != moved.crend(); ++it) {
-            if (moveNew(aside + QLatin1Char('/') + *it, m_home + QLatin1Char('/') + *it))
-                moved.removeOne(*it);
+        for (qsizetype i = moved.size() - 1; i >= 0; --i) {
+            if (moveNew(aside + QLatin1Char('/') + moved.at(i), m_home + QLatin1Char('/') + moved.at(i)))
+                moved.removeAt(i);
         }
         if (moved.isEmpty())
             removeTree(aside);
