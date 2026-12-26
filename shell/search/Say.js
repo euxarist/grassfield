@@ -27,6 +27,13 @@ function passed(model) {
     return PASSED.indexOf(model) >= 0;
 }
 
+// The same for a command of the menus, measured on its own (section 5). No model passed yet: Say looks in no menu.
+const MENUS_PASSED = [];
+
+function menusPassed(model) {
+    return MENUS_PASSED.indexOf(model) >= 0;
+}
+
 // The names the model may give, and what each value is, in the words a small model reads best: to stop Do Not Disturb is a "stop" and not
 // an "off" (docs/specs/say.md section 3). `MEANS` gives them back their names in the closed list.
 const VALUES = {
@@ -201,4 +208,102 @@ function steps(actions, ctx) {
             return {word: word, several: found.several ?? []};
         return {step: window ? {action: a.action, value: a.value, app: found.app.id} : {action: "open", value: found.app.id}};
     });
+}
+
+// ---- the menus of the application in front (ADR-0094 D-14) ---------------------------------------------------------------------------
+
+// What is not in the closed list can be in the menus of the application Search opened over: a second request then names one of its commands, and only that. The
+// labels can name documents: they go to a model of this computer and nowhere else.
+
+// More commands than this are not a menu to choose from: nothing is asked.
+const MAX_MENU = 400;
+// How many tokens a model may be given for the menus. Ollama gives 4096 at least by itself, and loads the model again for another number.
+const ROOMS = [4096, 8192, 16384];
+// A submenu with more commands than this is a list of things (encodings, colour themes), not of commands: it stays out.
+const MAX_LIST = 24;
+
+// Whether the menus are looked in too, after what the closed list answered (`read`): it has nothing, or it would only move the window in front. "Two pages
+// side by side" and "go to the end" are read as places of a window, and the application may do them inside it: its command comes first when there is one.
+function looksInMenus(said) {
+    return said.no === true || said.actions !== undefined && said.actions.every(a => WINDOWS.indexOf(a.action) >= 0 && a.app === "");
+}
+
+const MENU_INSTRUCTIONS = `You find the one command in the menus of an application that does what a person asks. The request can be in another language than the menus. You answer with JSON only.
+
+"command" is one line of the menus, copied whole, or "none".
+
+Rules:
+- Choose the command that does what is asked, by itself. A command that ends with … opens a window where the person does the rest: choose it when it is the way to do what is asked.
+- One command shows and hides, or starts and stops, the same thing: to hide the toolbar is "Show Toolbar".
+- Look at all the lines that are close, and choose the one that does exactly what is asked: this page is not the whole document, one file is not all the files.
+- The request can use none of the words of the command: think of what each command does. A command that sends or shares the document is one of this application.
+- Answer "none" when no line does it, when the request needs two different commands (save and print), when it is a question, or when it is about the computer, another application, or where the window is on the screen.
+- Never choose a command only because it shares a word with the request.
+
+Examples, over the menus of another application (File > Save, File > Save All, File > Print…, File > Hand Over > To a Contact…, View > Show Ruler, View > Zoom In, View > Compare Two Versions, Playback > Play This Track, Playback > Play Whole Album, Tools > Alert at End of Track):
+keep all my changes -> {"command": "File > Save All"}
+cache la règle -> {"command": "View > Show Ruler"}
+let me hear just this one -> {"command": "Playback > Play This Track"}
+warn me once it is over -> {"command": "Tools > Alert at End of Track"}
+passe-le à ma sœur -> {"command": "File > Hand Over > To a Contact…"}
+the old one and the new one next to each other -> {"command": "View > Compare Two Versions"}
+move the window to the left -> {"command": "none"}
+enregistre et imprime -> {"command": "none"}
+save my seat -> {"command": "none"}
+turn off the wifi -> {"command": "none"}`;
+
+// The commands of the menus (Menus.js `commands`) a model can choose from, as {text (its line in the request), command}: [] when there are none, or too many.
+function menuLines(commands) {
+    const inside = {};
+    const menu = c => c.path.join("\n");
+    for (const c of commands)
+        inside[menu(c)] = (inside[menu(c)] ?? 0) + 1;
+    const seen = new Set();
+    const lines = commands.filter(c => c.path.length === 1 || inside[menu(c)] <= MAX_LIST).map(c => ({text: _line(c), command: c})).filter(l => !seen.has(l.text) && seen.add(l.text));
+    return lines.length <= MAX_MENU && _room(lines) > 0 ? lines : [];
+}
+
+// The room the menus, a sentence and the answer need, 0 when that is more than ROOMS. The names of commands take more tokens than plain text: one for 2.7
+// characters in French (measured), one for each in the alphabets that are not of Europe.
+function _room(lines) {
+    const text = lines.map(l => l.text).join("\n");
+    const wide = (text.match(/[^\u0000-\u04ff]/g) || []).length;
+    const need = (text.length - wide) / 2.5 + wide + 1000;
+    return ROOMS.find(n => n >= need) || 0;
+}
+
+function _line(c) {
+    return c.path.concat([c.label]).map(t => Details.cleanText(t).replace(/[\s\u0000-\u001f\u007f-\u009f]+/g, " ").trim()).join(" > ");
+}
+
+// The whole body of the request for a menu command. The menus come first, so that a second request over the same application reads only its sentence.
+function menuBody(model, text, lines) {
+    const room = _room(lines);
+    return JSON.stringify({
+        model: model,
+        system: MENU_INSTRUCTIONS,
+        prompt: "The menus:\n" + lines.map(l => l.text).join("\n") + "\n\nThe request: " + text,
+        format: {type: "object", properties: {command: {enum: ["none"].concat(lines.map(l => l.text))}}, required: ["command"], additionalProperties: false},
+        stream: false,
+        think: false,
+        truncate: false,
+        shift: false,
+        options: Object.assign({temperature: 0, seed: 1, num_predict: 200}, room > ROOMS[0] ? {num_ctx: room} : {})
+    });
+}
+
+// The model's answer: {command} (one of `lines`), {no: true} for none, {bad: why} when it is not of the form.
+function readMenu(answer, lines) {
+    let msg = null;
+    try {
+        msg = JSON.parse(answer);
+    } catch (e) {
+        return {bad: "not JSON"};
+    }
+    if (msg === null || typeof msg !== "object" || Array.isArray(msg) || !_only(msg, ["command"]) || typeof msg.command !== "string")
+        return {bad: "another form"};
+    if (msg.command === "none")
+        return {no: true};
+    const found = lines.find(l => l.text === msg.command);
+    return found !== undefined ? {command: found.command} : {bad: "a command that is not in the menus"};
 }

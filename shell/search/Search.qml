@@ -555,6 +555,9 @@ Scope {
         pages: root.settingsPageList
         front: builtins.windowAddress
         describe: builtins.describe
+        menuApp: menus.app
+        menuCommands: menus.commands
+        choose: command => menus.choose(MenusJs.key(command))
         onShown: level => {
             root.dropQuestion();
             root.openDetail(level);
@@ -1162,7 +1165,7 @@ Scope {
             runCommand(item.command);
             return;
         case "menu":
-            const refused = menus.choose(item);
+            const refused = menus.choose(item.menu);
             if (refused === "")
                 hide();
             else

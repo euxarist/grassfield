@@ -19,8 +19,8 @@ const PLACE = 50;
 // The titles asked in one opening of Search: more than a menu bar has.
 const TITLES = 20;
 
-// Every command that can be chosen now: {id, label, path: ["Edit", "Find"], shortcut, on, words: {label, place}}. `on`: true or false for a command that is one
-// or the other, true or null for one of several choices, null for the others. Left out: what the application hides or has disabled, separators, what only opens
+// Every command that can be chosen now: {id, label, path: ["Edit", "Find"], shortcut, on, choice, words: {label, place}}. `on`: true or false for a command that is one
+// or the other, true or null for one of several choices (`choice`), null for the others. Left out: what the application hides or has disabled, separators, what only opens
 // a menu, and a second command that reads the same in the same menu.
 function commands(items) {
     const out = [];
@@ -33,7 +33,7 @@ function commands(items) {
                 walk(it.children, path.concat([it.label]));
                 continue;
             }
-            const c = {id: it.id, label: it.label, path: path, shortcut: it.shortcut, on: it.toggleType === "" ? null : it.toggleState === 1 ? true : it.toggleType === "radio" ? null : false};
+            const c = {id: it.id, label: it.label, path: path, shortcut: it.shortcut, choice: it.toggleType === "radio", on: it.toggleType === "" ? null : it.toggleState === 1 ? true : it.toggleType === "radio" ? null : false};
             // A title of the bar that opens nothing is no command of a menu.
             if (path.length === 0 || seen.has(key(c)))
                 continue;

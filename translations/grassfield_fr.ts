@@ -23642,6 +23642,40 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
             <source>“%1” can be several apps: %2</source>
             <translation>« %1 » peut désigner plusieurs apps : %2</translation>
         </message>
+        <message>
+            <source>Looking in the menus of %1…</source>
+            <comment>%1: an app</comment>
+            <translation>Recherche dans les menus de %1…</translation>
+        </message>
+        <message>
+            <source>Looking in the menus of the app in front…</source>
+            <translation>Recherche dans les menus de l’app au premier plan…</translation>
+        </message>
+        <message>
+            <source>Search can’t do all of this, and no single command in the menus of %1 does.</source>
+            <translation>La Recherche ne peut pas faire tout cela, et aucune commande des menus de %1 ne le fait à elle seule.</translation>
+        </message>
+        <message>
+            <source>Search can’t do all of this, and no single command in the menus of the app in front does.</source>
+            <translation>La Recherche ne peut pas faire tout cela, et aucune commande des menus de l’app au premier plan ne le fait à elle seule.</translation>
+        </message>
+        <message>
+            <source>%1: %2</source>
+            <comment>%1: an app, %2: the place of a command in its menus, for example Edit › Find</comment>
+            <translation>%1 : %2</translation>
+        </message>
+        <message>
+            <source>It is on now: running this turns it off.</source>
+            <translation>C’est activé en ce moment : exécuter ceci le désactive.</translation>
+        </message>
+        <message>
+            <source>It is off now: running this turns it on.</source>
+            <translation>C’est désactivé en ce moment : exécuter ceci l’active.</translation>
+        </message>
+        <message>
+            <source>It is already the one in use.</source>
+            <translation>C’est déjà le choix en cours.</translation>
+        </message>
     </context>
 <context>
         <name>ScopeBar</name>

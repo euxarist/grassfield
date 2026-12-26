@@ -3,7 +3,7 @@
   ollama.py LOG ANSWERS [lo]
 
 ANSWERS is a JSON file: the answer to each sentence, a string sent as it is or the object of docs/specs/say.md section 1. A sentence that is not
-in it never gets one. LOG gets a line for each request to /api/generate, and "closed" when the asker went away before its answer. `lo` brings the
+in it never gets one. The answer to a request that holds menus (section 5) is under "in the menus: " and its sentence. LOG gets a line for each request to /api/generate, and "closed" when the asker went away before its answer. `lo` brings the
 loopback up first (a new network namespace starts without it). Prints "ready" once it listens.
 """
 import fcntl
@@ -43,7 +43,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
         body = self.rfile.read(int(self.headers.get("Content-Length", 0))).decode()
         log(body)
         asked = json.loads(body)
-        said = answers.get(asked["prompt"])
+        menus, _, sentence = asked["prompt"].rpartition("\n\nThe request: ")
+        said = answers.get("in the menus: " + sentence if menus.startswith("The menus:\n") else asked["prompt"])
         if said is None:
             if select.select([self.connection], [], [], 20)[0] and self.connection.recv(1) == b"":
                 log("closed")

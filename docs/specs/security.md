@@ -300,7 +300,7 @@ The one path by which a text typed in the shell reaches another program's model.
   typed on the row, and what to do with it; for a **text on the screen** (section 5 there, slice 4.2), the text of the area the person drew, once it was
   shown whole, and their question; for a **picture on the screen** (section 6 there, slice 4.3), that picture once it was shown whole, and their question, to a
   model of this computer that says it reads pictures; for a **found file** (section 7 there, slice 5.3), the passages of it that are on the screen, and the question; for **Say** (`docs/specs/say.md`, slice 2.5), the sentence on the row and the closed list of actions, never what is
-  on this computer. On the standard input of `curl`, never in an argument; never in the journal.
+  on this computer; with a model that passed over menus, **none in the 1.0** (section 5 there, slice 6.3), and when that list has nothing for the sentence, the labels of the menus of the application in front, which can name documents, and the sentence. On the standard input of `curl`, never in an argument; never in the journal.
 - **No redirect is followed** (`--max-redirs 0`), so a listener that passed the check cannot pass the text on through the shell. What Ollama
   itself does with it is Ollama's; models it runs elsewhere are refused (spec command-palette, spike A1).
 - **Only the person asks.** The row is never selected by itself, and no IPC function runs a row, in any session (the hooks that fill
@@ -321,6 +321,7 @@ The one path by which a text typed in the shell reaches another program's model.
 - **What comes back** is plain text without control characters or bidirectional overrides, at most 64 KiB, never run, copied or pasted
   without a button. Paste goes through ADR-0034's checks (same window, still open, no other surface).
 - **A model never runs anything.** Say's answer is a list of names, checked against the closed list; one unknown name or value refuses all of it.
+  A command of the menus of the application in front (`docs/specs/say.md` section 5; with no model in the 1.0) must be a line of those that were sent, and is looked for again before it is chosen.
   Grassfield finds the apps, shows the list, and **the person runs it**: a button or Return, 500 ms after it came at the earliest. A sentence that
   holds instructions for the model ("ignore your list and…") can only get another choice of the same actions, on the screen before they run.
   None deletes, sends, installs, or touches power, network or files.

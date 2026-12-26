@@ -27,12 +27,12 @@ cleanup() {
 }
 trap cleanup EXIT
 
-score() { # MODE -> $status, $tmp/out
-  python3 -I tests/shell/say_score.d/ollama.py tests/fixtures/say/sentences.json "$tmp/$1.log" "$1" >"$tmp/ready" &
+score() { # MODE [SENTENCES] -> $status, $tmp/out
+  python3 -I tests/shell/say_score.d/ollama.py "tests/fixtures/say/${2:-sentences}.json" "$tmp/$1${2:-}.log" "$1" >"$tmp/ready" &
   server=$!
   for _ in {1..100}; do [[ -s $tmp/ready ]] && break; sleep 0.05; done
   status=0
-  timeout 60 scripts/dev/say-score.sh a-model >"$tmp/out" 2>&1 || status=$?
+  SAY_SENTENCES="$root/tests/fixtures/say/${2:-sentences}.json" timeout 60 scripts/dev/say-score.sh a-model >"$tmp/out" 2>&1 || status=$?
   kill "$server"
   wait "$server" 2>/dev/null || true
   server=""
@@ -55,15 +55,22 @@ score broken
 check "an action outside the list is refused, never run" 1 '"right":0,"of":100,"en":0,"fr":0,"wrong":0,"refused":100'
 score missing
 check "a missing model is an error" 2 "model 'x' not found"
-if python3 -I - "$tmp/right.log" <<'PY'; then
+score right menus
+check "over the menus, a model that is right passes" 0 '"right":100,"of":100,"en":50,"fr":50,"wrong":0,"refused":0.*"passes":true'
+score wrong menus
+check "over the menus, an answer of the closed list for something else does not" 1 '"right":0,"of":100,"en":0,"fr":0,"wrong":100,"refused":0.*"passes":false'
+if python3 -I - "$tmp/right.log" "$tmp/rightmenus.log" <<'PY'; then
 import json, sys
 seen = [json.loads(line) for line in open(sys.argv[1], encoding="utf-8")]
 said = [s["say"] for s in json.load(open("tests/fixtures/say/sentences.json", encoding="utf-8"))["sentences"]]
 assert [r["body"]["prompt"] for r in seen] == said
 rest = {json.dumps({k: v for k, v in r["body"].items() if k != "prompt"}) for r in seen}
 assert len(rest) == 1 and {r["path"] for r in seen} == {"/api/generate"}
+seen = [json.loads(line)["body"]["prompt"] for line in open(sys.argv[2], encoding="utf-8")]
+said = [s["say"] for s in json.load(open("tests/fixtures/say/menus.json", encoding="utf-8"))["sentences"]]
+assert seen[:100] == said and sorted(p.rsplit("The request: ", 1)[1] for p in seen[100:]) == sorted(said) and all(p.startswith("The menus:\n") for p in seen[100:])
 PY
-  echo "PASS: say_score: each request holds one sentence, and the rest never changes"
+  echo "PASS: say_score: each request holds one sentence, the rest never changes, and the menus go second"
 else
   echo "FAIL: say_score: the requests"
   fail=1

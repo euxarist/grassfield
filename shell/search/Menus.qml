@@ -9,7 +9,7 @@ import "../platform/MenuBridge.js" as Bridge
 
 // The menus of the application Search opened over, as results (Menus.js; ADR-0067 D-6, ADR-0094 D-14; docs/specs/command-palette.md, lane M). They are the menus
 // the menu bar shows (MenuBridge), read from what it holds. A label can name a document: it is on its row and nowhere else, not in what Search remembers of the
-// choices, not in the journal, not in a request to a model.
+// choices, not in the journal, not in a request to a model but Say's, to the one of this computer (docs/specs/say.md section 5).
 Scope {
     id: root
 
@@ -23,7 +23,9 @@ Scope {
     readonly property bool here: on && window !== "" && MenuBridge.itemsWindow === window
     readonly property var commands: here ? Logic.commands(MenuBridge.items) : []
     readonly property var entry: here ? Apps.lookup(MenuBridge.windowAppId) : null
-    readonly property string title: here && MenuBridge.windowAppId !== "" ? root.words.group.arg(Apps.nameFor(MenuBridge.windowAppId)) : root.words.menus
+    // The application's name, "" when it is not known.
+    readonly property string app: here && MenuBridge.windowAppId !== "" ? Apps.nameFor(MenuBridge.windowAppId) : ""
+    readonly property string title: app !== "" ? root.words.group.arg(app) : root.words.menus
     readonly property var words: ({
             group: qsTr("In %1", "the results' group of an application's menu commands; %1 is its name"),
             menus: qsTr("Menus"), on: qsTr("On"), off: qsTr("Off"),
@@ -51,12 +53,12 @@ Scope {
         const shortcut = MenuShortcut.label(Bridge.shortcutText(c.shortcut), Appearance.shortcutStyle);
         const state = c.on === null ? "" : c.on ? root.words.on : root.words.off;
         return {kind: "menu", score: c.score, key: "menu:" + Logic.key(c), title: c.label, subtitle: [c.path.join(" › "), shortcut, state].filter(t => t !== "").join(" · "),
-            iconSource: "", appIcon: root.entry ? root.entry.icon : MenuBridge.windowAppId, appName: Apps.nameFor(MenuBridge.windowAppId), menu: Logic.key(c)};
+            iconSource: "", appIcon: root.entry ? root.entry.icon : MenuBridge.windowAppId, appName: root.app, menu: Logic.key(c)};
     }
 
-    // Chooses the command of a row, once its window has the keyboard back (MenuBridge.activate): "" when it is done, else why not.
-    function choose(item: var): string {
-        const c = root.here && !SessionState.refuses("search") ? Logic.still(MenuBridge.items, item.menu) : null;
+    // Chooses the command `wanted` (Menus.js `key`), once its window has the keyboard back (MenuBridge.activate): "" when it is done, else why not.
+    function choose(wanted: string): string {
+        const c = root.here && !SessionState.refuses("search") ? Logic.still(MenuBridge.items, wanted) : null;
         if (c === null)
             return root.words.gone;
         MenuBridge.activate(c.id, true);
