@@ -134,7 +134,7 @@ function toolCommands(t, st, act, refuses) {
         tool("sys.timer", t.timer, t.timerWords, ["timer", "reminder", "alarm", "countdown", "remind me", "minuteur", "minuterie", "rappel", "réveil", "alarme", "compte à rebours"], "clock",
             () => act.timer(), true, t.timerHint),
         tool("sys.cities", t.cities, t.citiesWords, ["world clock", "time zones", "time in other cities", "fuseaux horaires", "décalage horaire", "heure dans le monde"], "globe",
-            () => act.cities(), true, undefined, CITIES_WORDS),
+            () => act.cities(), true, t.citiesHint, CITIES_WORDS),
         tool("sys.hibernate", t.hibernate, t.hibernateWords, ["hibernate", "hibernation", "veille prolongée", "hiberner"], "moon",
             () => act.hibernate(), st.canHibernate, undefined, HIBERNATE_WORDS),
         Object.assign(tool("set.trackpad", st.trackpad.off ? t.trackpadOn : t.trackpadOff, t.trackpadWords, ["trackpad", "touchpad", "pavé tactile"].concat(st.trackpad.off ? ON_VERBS : OFF_VERBS), "trackpad",

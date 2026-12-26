@@ -878,14 +878,20 @@ Scope {
     Process {
         running: Settings.loaded && Settings.desktopShowVolumes
         command: ["setpriv", "--pdeathsig", "KILL", "--", "sh", "-c",
-            "findmnt -n -P -o TARGET,SOURCE,LABEL; exec findmnt -n -P --poll=mount,umount -o ACTION,TARGET,SOURCE,LABEL"]
+            "findmnt -n -P -b -o TARGET,SOURCE,LABEL,SIZE; exec findmnt -n -P -b --poll=mount,umount -o ACTION,TARGET,SOURCE,LABEL,SIZE"]
         stdout: SplitParser {
-            onRead: line => root.volumes = Logic.withMount(root.volumes, line, Quickshell.env("USER") || "")
+            onRead: line => root.volumes = Logic.withMount(root.volumes, line, Quickshell.env("USER") || "", bytes => root.sizeName(bytes))
         }
         onRunningChanged: {
             if (!running)
                 root.volumes = [];
         }
+    }
+
+    // A stick without a name, by its size (units of 1000, as on its box; the words are Files').
+    function sizeName(bytes: real): string {
+        const size = bytes >= 1e9 ? qsTr("%1 GB").arg(Math.round(bytes / 1e9)) : qsTr("%1 MB").arg(Math.max(1, Math.round(bytes / 1e6)));
+        return qsTr("%1 Volume").arg(size);
     }
 
     function volume(key: string): var {

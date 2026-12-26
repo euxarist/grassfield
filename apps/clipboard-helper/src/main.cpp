@@ -2,6 +2,8 @@
 // shell/services/Clipboard.qml while the history is on.
 //
 //   grassfield-clipboard-helper --display <absolute socket> --state <dir> --runtime <dir> [--retention <ms>] [--history-store 0|1]
+//                                      [--keep-only]: without the history (until `H 1`): no store is touched, only the last copy is kept,
+//                                      in memory, and offered again when the application it was copied in is gone
 //   grassfield-clipboard-helper --clear-pinned --state <dir>          deletes the pinned store (the history being off), then exits
 //   grassfield-clipboard-helper --clear-history --state <dir>         deletes the history store (the history being off), then exits
 //   grassfield-clipboard-helper --apply-clears --state <dir> [--cleared-at <ms>] [--pinned-cleared-at <ms>]
@@ -28,8 +30,11 @@
 //   N pin-failed <id>                       the pinned item could not be written: it stays in the history (B-09)
 //   K <id>                                  the clipboard was cleared (or replaced by blank text) within a minute of that copy:
 //                                           the shell removes it (X) when its application still runs (a password manager), B-10
+//   G <pid>                                 the clipboard became empty: has that application, the last copy's, a window still?
 //   V <id> <png path> <text>                a preview (an image's PNG, or the text, at most 64 KiB); both empty when none
-// stdin, one line each, same fields: R | P (resume or pause capture), Y <seq> <app> | N <seq>, T <retention ms>, D 0|1 (the
+// stdin, one line each, same fields: R | P (resume or pause capture), Y <seq> <app> <X11 pid> <pid,pid...> (the process of the X11
+// window in front, 0 for none, and those that have a window) | N <seq>, G <pid> 0|1 (that application has no window, or has one),
+// H 0|1 <retention ms> 0|1 <cleared at> <pinned cleared at> (the history off or on, with its settings), T <retention ms>, D 0|1 (the
 // history store), E (expire now), CH (clear the history), CP (clear the pinned items), X <id>, PIN <id>, UNPIN <id>,
 // C <id> 0|1 (copy; 1: plain text only), Q <seq> <query>, V <id>, VD <id>, QUIT. End of stdin ends the helper, as does the
 // shell's end (PR_SET_PDEATHSIG) and a closed stdout, except while the helper serves the clipboard: it then keeps serving it
@@ -190,7 +195,7 @@ private:
 int usage()
 {
     std::fprintf(stderr, "usage: grassfield-clipboard-helper --display <absolute socket> --state <dir> --runtime <dir> "
-                         "[--retention <ms>] [--history-store 0|1]\n"
+                         "[--retention <ms>] [--history-store 0|1] [--keep-only]\n"
                          "       grassfield-clipboard-helper --clear-pinned --state <dir>\n"
                          "       grassfield-clipboard-helper --clear-history --state <dir>\n"
                          "       grassfield-clipboard-helper --apply-clears --state <dir> [--cleared-at <ms>] [--pinned-cleared-at <ms>]\n"
@@ -220,7 +225,7 @@ int runInsertion(int argc, char **argv, const QByteArray &display, const QByteAr
     ::fcntl(0, F_SETFL, ::fcntl(0, F_GETFL) | O_NONBLOCK);
     QSocketNotifier input(0, QSocketNotifier::Read);
     QByteArray buffer;
-    QObject::connect(&input, &QSocketNotifier::activated, &app, [&insertion, &input, &buffer] {
+    insertion.readCommands = [&insertion, &input, &buffer] {
         char chunk[256];
         const ssize_t n = ::read(0, chunk, sizeof chunk);
         if (n < 0)
@@ -237,13 +242,18 @@ int runInsertion(int argc, char **argv, const QByteArray &display, const QByteAr
         }
         if (buffer.size() > 1024)
             buffer.clear(); // no command is that long
-    });
+    };
+    QObject::connect(&input, &QSocketNotifier::activated, &app, [&insertion] { insertion.readCommands(); });
     return app.exec();
 }
 } // namespace
 
 int main(int argc, char **argv)
 {
+    // What was copied stays in memory: no core file of it on the disk (ADR-0101), and no other program of the person reads it here.
+    const struct rlimit noCore = {0, 0};
+    ::setrlimit(RLIMIT_CORE, &noCore);
+    ::prctl(PR_SET_DUMPABLE, 0, 0, 0, 0);
     // Before anything that could look at them: the display is only the one named on the command line.
     ::unsetenv("WAYLAND_SOCKET");
     ::unsetenv("WAYLAND_DISPLAY");
@@ -272,6 +282,8 @@ int main(int argc, char **argv)
         const bool hasValue = i + 1 < argc;
         if (arg == "--clear-pinned")
             clearPinned = true;
+        else if (arg == "--keep-only")
+            options.history = false;
         else if (arg == "--clear-history")
             clearHistory = true;
         else if (arg == "--apply-clears")

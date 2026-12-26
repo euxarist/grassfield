@@ -161,7 +161,7 @@ per notification (the sender's sound-file and sound-name hints are not played), 
    - **Exceptions** (`calm.allowedApps`, at most 200 senders by name, case and blanks ignored): an allowed app's banner and its
      notification sound come through Calm (`CalmMode.holdsBanner`, `Sounds.playNotice`); a critical banner shows through,
      silently; a recording that asks for Calm (`capture.recordCalm`) holds every banner but critical ones, allowed apps included.
-9. N9 Markup is sanitized (allow b, i, u, a href shown as text); images limited to 256 px.
+9. N9 Markup is sanitized (allow b, i, u, a href shown as text); a space that does not break stays one (`&nbsp;`); images limited to 256 px.
 10. N10 Never shown on the lock screen by default (L4).
 11. N11 The notification sound (Q-38, § Sound): a new banner of normal or critical urgency plays Grassfield's discreet
    notification sound, with its own switch in Settings > Sound; never a low-urgency or silent notification, never under Calm

@@ -5225,6 +5225,10 @@
         <translation>fuseaux horaires</translation>
     </message>
     <message>
+        <source>Time and weather of your cities (weather from wttr.in)</source>
+        <translation>Heure et météo de vos villes (météo demandée à wttr.in)</translation>
+    </message>
+    <message>
         <source>Hibernate</source>
         <translation>Veille prolongée</translation>
     </message>
@@ -6327,6 +6331,18 @@
     <message>
         <source>Open it only if you know where it comes from. You are asked once.</source>
         <translation>Ne l’ouvrez que si vous savez d’où il vient. La question n’est posée qu’une fois.</translation>
+    </message>
+    <message>
+        <source>%1 GB</source>
+        <translation>%1 Go</translation>
+    </message>
+    <message>
+        <source>%1 MB</source>
+        <translation>%1 Mo</translation>
+    </message>
+    <message>
+        <source>%1 Volume</source>
+        <translation>Volume de&#xa0;%1</translation>
     </message>
     <message>
         <source>Open</source>

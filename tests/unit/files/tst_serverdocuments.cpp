@@ -424,14 +424,37 @@ TEST_F(ServerDocumentsTest, SentFromAnotherNetworkTheCopyStaysUntilItsOwnServerH
     m_here = {QStringLiteral("home")};
     keeper.networkMoved();
     ASSERT_TRUE(waitFor([&] { return nothing.count() > 0; }));
-    const QDir there(QFileInfo(server("rapport.txt")).path());
-    const QStringList files = there.entryList(QDir::Files);
-    EXPECT_EQ(files.size(), 2) << "beside what the server had";
-    bool found = false;
-    for (const QString &name : files)
-        found = found || read(there.filePath(name)) == "TRAVAIL IMPORTANT, la suite\n";
-    EXPECT_TRUE(found);
+    EXPECT_EQ(read(server("rapport.txt")), "TRAVAIL IMPORTANT, la suite\n");
+    EXPECT_EQ(QDir(QFileInfo(server("rapport.txt")).path()).entryList(QDir::Files).size(), 1) << "nobody had changed it there";
     EXPECT_FALSE(QFileInfo::exists(copy));
+}
+
+// The same server reached another way (a cable instead of the wireless network): sent twice from there, it is one document, there and home.
+TEST_F(ServerDocumentsTest, TheSameServerByAnotherWayKeepsOneDocument)
+{
+    const QString copy = open("rapport.txt", false);
+    ServerDocumentKeeper keeper(root(), ServerDocuments::currentSession());
+    quick(keeper);
+    keeper.setNetwork(unproved());
+    QSignalSpy waits(&keeper, &ServerDocumentKeeper::waits);
+    QSignalSpy saved(&keeper, &ServerDocumentKeeper::saved);
+    ASSERT_TRUE(keeper.start());
+    m_here = {QStringLiteral("cable")};
+    const QList<QByteArray> versions{"un\n", "deux, plus long\n"};
+    for (int i = 0; i < 2; ++i) {
+        write(copy, versions.at(i));
+        ASSERT_TRUE(waitFor([&] { return waits.count() == i + 1; }));
+        keeper.sendHere(copy);
+        ASSERT_TRUE(waitFor([&] { return saved.count() == i + 1; }));
+        EXPECT_EQ(read(server("rapport.txt")), versions.at(i));
+    }
+    m_here = {QStringLiteral("home")};
+    keeper.networkMoved();
+    write(copy, "trois, encore plus long\n");
+    ASSERT_TRUE(waitFor([&] { return saved.count() == 3; }));
+    EXPECT_EQ(read(server("rapport.txt")), "trois, encore plus long\n");
+    EXPECT_EQ(QDir(QFileInfo(server("rapport.txt")).path()).entryList(QDir::Files).size(), 1);
+    EXPECT_EQ(waits.count(), 2);
 }
 
 // With a real protocol: not one connection reaches a server of a network that is not the document's; on its own, the copy is done only
@@ -509,13 +532,44 @@ TEST(ServerDocumentsLogic, WhichNetworkIsTheSame)
     const QString a = QStringLiteral("a");
     const QString b = QStringLiteral("b");
     EXPECT_TRUE(same({a}, {a}));
-    EXPECT_TRUE(same({a, b}, {b}));
+    EXPECT_TRUE(same({a, b}, {b, a}));
+    EXPECT_FALSE(same({a, b}, {b})) << "the VPN went down: the network of the place is left alone to answer";
     EXPECT_FALSE(same({a}, {a, b})) << "one more could be the one that answers";
     EXPECT_FALSE(same({a}, {}));
     EXPECT_FALSE(same({}, {}));
     EXPECT_FALSE(same({}, {a}));
     EXPECT_FALSE(same({QString()}, {QString()}));
     here(); // of this computer, whatever it is: it ends
+
+    // The tunnels, by their devices and where they are: a cable, a Wi-Fi, one without an address and a virtual machine's are none.
+    QTemporaryDir net;
+    const auto device = [&net](const char *name, const char *type, const char *more = "") {
+        const QString dir = net.filePath(QString::fromLatin1(name));
+        QDir().mkpath(dir);
+        write(dir + QStringLiteral("/type"), type);
+        if (*more)
+            write(dir + QLatin1Char('/') + QString::fromLatin1(more), "x");
+    };
+    device("enp1s0", "1\n");
+    device("wg1", "65534\n");
+    device("tailscale0", "65534\n", "tun_flags");
+    device("tap0", "1\n", "tun_flags");
+    device("vnet0", "1\n", "tun_flags");
+    write(net.filePath(QStringLiteral("vnet0/master")), "x");
+    device("ppp0", "512\n");
+    QHash<QString, QStringList> attached{{QStringLiteral("enp1s0"), {QStringLiteral("192.168.1.20")}}, {QStringLiteral("wg1"), {QStringLiteral("10.8.0.2")}},
+                                         {QStringLiteral("tap0"), {QStringLiteral("10.9.0.2"), QStringLiteral("fd00::")}}, {QStringLiteral("vnet0"), {QStringLiteral("10.0.0.1")}},
+                                         {QStringLiteral("ppp0"), {QStringLiteral("10.7.0.2")}}};
+    EXPECT_EQ(tunnels(net.path(), attached).join(QLatin1String("; ")).toStdString(), "ppp0 10.7.0.2; tap0 10.9.0.2 fd00::; wg1 10.8.0.2") << "tailscale0 is up without an address: turned off";
+    const QStringList then = tunnels(net.path(), attached);
+    attached[QStringLiteral("wg1")] = {QStringLiteral("10.66.0.5")};
+    EXPECT_NE(tunnels(net.path(), attached), then) << "another VPN of the same name";
+    const QHash<QString, QStringList> mine = NetworkPlace::attached();
+    for (const QStringList &places : mine) {
+        EXPECT_FALSE(places.isEmpty());
+        for (const QString &place : places)
+            EXPECT_FALSE(place.startsWith(QLatin1String("fe80")) || place.startsWith(QLatin1String("169.254")) || place.startsWith(QLatin1String("127."))) << place.toStdString();
+    }
 
     for (const char *proving : {"sftp://nas/a", "webdavs://cloud/a", "mtp:/Phone/a.jpg"})
         EXPECT_TRUE(proved(QUrl(QString::fromLatin1(proving)))) << proving;

@@ -130,7 +130,7 @@ ShellRoot {
                         const j = command.indexOf("--pinned-cleared-at");
                         return i > 0 && command[i + 1] === Logic.clearTimeArg(Clipboard.clearedAt) && j > 0 && command[j + 1] === Logic.clearTimeArg(Clipboard.pinnedClearedAt);
                     };
-                    check("the helper is given the settings' clears", given(Clipboard.helper.command));
+                    check("the helper starts without the history: its settings come after", Clipboard.helper.command.indexOf("--keep-only") > 0);
                     check("--apply-clears is given them too", Clipboard.clearsApply.command.indexOf("--apply-clears") > 0 && given(Clipboard.clearsApply.command));
                     check("no helper in a dev session without the display", Clipboard.state === "dev-off");
                     Clipboard.handle(item(ids[0], 0, 1000, "alpha"));

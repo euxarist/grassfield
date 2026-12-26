@@ -578,7 +578,7 @@ Item {
             shown("p1");
             compare(rig.secret.heldByLock, true);
             compare(rig.secret.heldWhy, "confirm");
-            verify(named("secretHeldNotice").text.indexOf("no key answers a confirmation") >= 0);
+            verify(named("secretHeldNotice").text.indexOf("the keyboard doesn’t answer it before that") >= 0);
             compare(rig.secret.sheet.takesKeys, false, "the window does not ask for the keyboard");
             named("secretOk").forceActiveFocus();
             keyClick(Qt.Key_Space);
@@ -1070,7 +1070,7 @@ Item {
             compare(rig.secret.heldByLock, true, "always held");
             compare(rig.secret.heldWhy, "pairing-answer");
             compare(rig.secret.sheet.takesKeys, false);
-            verify(named("secretHeldNotice").text.indexOf("no key answers it before that") >= 0);
+            verify(named("secretHeldNotice").text.indexOf("the keyboard doesn’t answer it before that") >= 0);
             compare(named("secretTitle").text, "The Bluetooth device “Desk Keyboard” asks to connect");
             compare(named("secretRequester").text, "Device address: AA:BB:CC:DD:EE:01");
             compare(named("secretGlyph").name, "keyboard");

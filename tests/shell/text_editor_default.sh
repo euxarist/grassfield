@@ -20,7 +20,7 @@ check bash -c 'grep -qF "\"\$root/packaging/xdg-config/mimeapps.list\" \"\$pkgdi
 desc="text only: nothing of Notes, of the browser, of a viewer"
 check bash -c '! grep -E "^(text/(markdown|x-markdown|html)|image/|audio/|video/|application/(pdf|xhtml))" "$1"' _ "$list"
 desc="every type once, text to the two editors, archives to Files"
-check bash -c '[[ -z $(grep "=" "$1" | grep -v "^#" | cut -d= -f1 | sort | uniq -d) ]] && ! grep -v "^#" "$1" | grep "=" | grep -vqE "=plain.desktop;org.gnome.TextEditor.desktop;$|^application/(zip|x-tar|x-7z-compressed|x-(compressed|bzip2?-compressed|xz-compressed|zstd-compressed)-tar)=org.grassfield.Files.desktop;$"' _ "$list"
+check bash -c '[[ -z $(grep "=" "$1" | grep -v "^#" | cut -d= -f1 | sort | uniq -d) ]] && ! grep -v "^#" "$1" | grep "=" | grep -vqE "=plain.desktop;org.gnome.TextEditor.desktop;$|^application/(zip|vnd\.rar|x-tar|x-7z-compressed|x-(compressed|bzip2?-compressed|xz-compressed|zstd-compressed)-tar)=org.grassfield.Files.desktop;$"' _ "$list"
 # A click on a .zip in the Dock, Search or on the desktop did nothing on a new installation (A13-01): what Files expands opens in it.
 desc="every kind of archive Files expands is Files' (archivelogic.cpp's list, by the types shared-mime-info gives those names)"
 if command -v gio >/dev/null && [[ -r /usr/share/mime/globs2 ]]; then

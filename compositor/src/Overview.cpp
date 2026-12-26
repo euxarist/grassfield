@@ -109,10 +109,10 @@ namespace {
             return true;
         if (!ws)
             return false;
-        const auto mode      = fullscreen->getFullscreenModes(ws).internal;
-        const auto presented = (mode & Fullscreen::FSMODE_FULLSCREEN) ? ov::WorkspaceFullscreen::Fullscreen
-            : (mode & Fullscreen::FSMODE_MAXIMIZED)                   ? ov::WorkspaceFullscreen::Maximized
-                                                                      : ov::WorkspaceFullscreen::None;
+        const auto mode      = static_cast<unsigned>(fullscreen->getFullscreenModes(ws).internal); // unsigned: bugprone-signed-bitwise
+        const auto presented = (mode & static_cast<unsigned>(Fullscreen::FSMODE_FULLSCREEN)) != 0U ? ov::WorkspaceFullscreen::Fullscreen
+            : (mode & static_cast<unsigned>(Fullscreen::FSMODE_MAXIMIZED)) != 0U                   ? ov::WorkspaceFullscreen::Maximized
+                                                                                                    : ov::WorkspaceFullscreen::None;
         return !ov::transformsWorkspace(presented);
     }
 

@@ -47,6 +47,10 @@ struct Document {
     QByteArray held; // the same, once the server gave it back equal (over a network where it is known to be the server)
     qint64 size = -1; // the server's size and time for it, to see a change someone else made (-1: not known)
     qint64 time = -1;
+    // The same where the person sent it from another network: perhaps the same server, by another way.
+    QUrl awayUrl;
+    qint64 awaySize = -1;
+    qint64 awayTime = -1;
 };
 struct Folder {
     QString id;

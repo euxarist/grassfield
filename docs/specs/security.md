@@ -1025,7 +1025,9 @@ Files' process that sends a server's documents back (`grassfield-files --server-
 without the person, so it is bound to what the person chose:
 
 - **To whom.** By itself it speaks only to a server that proves who it is (SFTP: the known host key; WebDAV over https: the certificate), or,
-  for SMB, FTP and WebDAV over http, only while every connection in use is one the document was opened over: the same profile of
+  for SMB, FTP and WebDAV over http, only while the connections in use are exactly those the document was opened over, tunnels included,
+  whoever started them, each by its device and its addresses (a VPN that goes down, or stays up without an address, leaves the name to the
+  network of the place; one without a device, such as IPsec by hand, is not seen): the same profile of
   NetworkManager and the same hardware address of the gateway, and for a wireless network without a key the same stay. A network that
   can't be told from another is none. Elsewhere no connection is made at all, so neither the document nor a proof of the password leaves;
   the person can send that version once from the notification, which names the server. A connection that changes on the way stops it.
@@ -2386,7 +2388,8 @@ same directory and the modules move without moving a file), one step at a time u
   surface keeps refusing. Refusing is right for anything that is not a lock request; never for a lock request.
 - A push the UI missed is corrected by the next beat or the UI's own read (2 s); until then the compositor's signal reads
   locked once the lock is drawn, and the lock surface covers every output and holds the keyboard whatever the UI reads.
-  With the clipboard history off the helper does not run and that signal is absent: the push and the beat alone.
+  That signal is there with the clipboard history off too (the helper always runs, ADR-0101); it is absent only while the helper is
+  not running: the push and the beat alone.
 - A same-user process can write the file, as it can call any IPC target: a forged `unlocked` can make the UI's own
   refusals open while the session is locked, never the session (the compositor keeps input and rendering on the lock
   surfaces). Before S3 it also reached the two security modules that stayed in the UI: the polkit agent's device rule

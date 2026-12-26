@@ -7,8 +7,10 @@
 #include <QDBusMessage>
 #include <QDBusObjectPath>
 #include <QDBusVariant>
+#include <QDir>
 #include <QFile>
 #include <QHostAddress>
+#include <QNetworkInterface>
 #include <QSet>
 #include <QThread>
 #include <QUdpSocket>
@@ -107,6 +109,10 @@ QList<NetworkPlace::Link> routes()
     }
     return out;
 }
+QString digest(const QString &words)
+{
+    return QString::fromLatin1(QCryptographicHash::hash("grassfield\n" + words.toUtf8(), QCryptographicHash::Sha256).toHex());
+}
 } // namespace
 
 namespace NetworkPlace
@@ -127,7 +133,50 @@ QString mark(const Link &link)
             says << link.visit;
         }
     }
-    return QString::fromLatin1(QCryptographicHash::hash(says.join(QLatin1Char('\n')).toUtf8(), QCryptographicHash::Sha256).toHex());
+    return digest(says.mid(1).join(QLatin1Char('\n')));
+}
+
+QHash<QString, QStringList> attached()
+{
+    QHash<QString, QStringList> out;
+    const QList<QNetworkInterface> interfaces = QNetworkInterface::allInterfaces();
+    for (const QNetworkInterface &interface : interfaces) {
+        if (!interface.flags().testFlag(QNetworkInterface::IsUp) || !interface.flags().testFlag(QNetworkInterface::IsRunning) || interface.flags().testFlag(QNetworkInterface::IsLoopBack))
+            continue;
+        QStringList places;
+        const QList<QNetworkAddressEntry> entries = interface.addressEntries();
+        for (const QNetworkAddressEntry &entry : entries) {
+            const QHostAddress ip = entry.ip();
+            if (ip.isLinkLocal() || ip.isLoopback() || ip.isNull())
+                continue;
+            if (ip.protocol() == QAbstractSocket::IPv4Protocol)
+                places << ip.toString();
+            else
+                places << QHostAddress::parseSubnet(QHostAddress(ip.toIPv6Address()).toString() + QStringLiteral("/%1").arg(entry.prefixLength() < 0 ? 64 : qMin(64, entry.prefixLength()))).first.toString();
+        }
+        places.sort();
+        places.removeDuplicates();
+        if (!places.isEmpty())
+            out.insert(interface.name(), places);
+    }
+    return out;
+}
+
+QStringList tunnels(const QString &devices, const QHash<QString, QStringList> &attached)
+{
+    // What has no address of a cable's kind (linux/if_arp.h): a point-to-point link, a tunnel over IP, or none at all (tun, WireGuard).
+    static const QSet<QByteArray> kinds = {"512", "768", "769", "776", "778", "823", "65534"};
+    QStringList out;
+    QStringList names = attached.keys();
+    names.sort();
+    for (const QString &name : std::as_const(names)) {
+        const QString device = devices + QLatin1Char('/') + name;
+        // "tap": a tunnel that looks like a cable; one behind a bridge is a virtual machine's.
+        const bool tunnel = kinds.contains(content(device + QStringLiteral("/type"))) || QFile::exists(device + QStringLiteral("/tun_flags"));
+        if (tunnel && !QFile::exists(device + QStringLiteral("/master")))
+            out << name + QLatin1Char(' ') + attached.value(name).join(QLatin1Char(' '));
+    }
+    return out;
 }
 
 QStringList here()
@@ -154,7 +203,8 @@ QStringList here()
             const QVariantMap ip4 = all(bus, pathIn(connection, "Ip4Config"), kManager + QStringLiteral(".IP4Config"));
             link.gateway = ip4.value(QStringLiteral("Gateway")).toString();
             const bool addressed = !ip4.isEmpty() || pathIn(connection, "Ip6Config").size() > 1;
-            // What a virtual machine or a container made for itself (a bridge, a tunnel's end): it leads to no network of its own.
+            // What a virtual machine or a container made for itself (a bridge, a pair's end): it leads to no network of its own. A tunnel is
+            // counted below by its device, also one NetworkManager knows nothing of.
             static const QSet<QString> inner = {QStringLiteral("bridge"), QStringLiteral("tun"), QStringLiteral("veth"), QStringLiteral("dummy"), QStringLiteral("generic"), QStringLiteral("macvlan")};
             if (!addressed || (inner.contains(link.type) && link.gateway.isEmpty() && !connection.value(QStringLiteral("Default")).toBool()))
                 continue;
@@ -173,13 +223,24 @@ QStringList here()
     }
     for (const Link &link : std::as_const(links))
         out << mark(link);
+    if (out.isEmpty())
+        return out;
+    const QHash<QString, QStringList> devices = attached();
+    const QStringList tunnelled = tunnels(QStringLiteral("/sys/class/net"), devices);
+    for (const QString &tunnel : tunnelled)
+        out << digest(QStringLiteral("tunnel\n") + tunnel);
+    // Without NetworkManager only the default routes were read: every other device that leads somewhere counts as well.
+    if (manager.isEmpty()) {
+        for (auto it = devices.cbegin(); it != devices.cend(); ++it)
+            out << digest(QStringLiteral("device\n") + it.key() + QLatin1Char(' ') + it.value().join(QLatin1Char(' ')));
+    }
     out.sort();
     return out;
 }
 
 bool same(const QStringList &then, const QStringList &now)
 {
-    return !now.isEmpty() && std::all_of(now.cbegin(), now.cend(), [&then](const QString &mark) { return !mark.isEmpty() && then.contains(mark); });
+    return !now.isEmpty() && !now.contains(QString()) && QSet<QString>(now.cbegin(), now.cend()) == QSet<QString>(then.cbegin(), then.cend());
 }
 
 bool proved(const QUrl &url)

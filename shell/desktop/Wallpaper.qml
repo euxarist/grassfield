@@ -91,7 +91,7 @@ Scope {
         function use(path: string): string {
             if (!WallpaperConfig.validPath(path))
                 return "invalid";
-            Settings.setWallpaperPicture(path, Quickshell.screens.find(s => s.name === Compositor.activeScreenName) ?? null);
+            Settings.setWallpaperPicture(path, Screens.list.find(s => s.name === Compositor.activeScreenName) ?? null);
             return "ok";
         }
 

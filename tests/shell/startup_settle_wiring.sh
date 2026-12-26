@@ -82,7 +82,7 @@ check test -n "$bad" -a -n "$tb" -a -n "$ld" -a "$((tb - bad))" -le 3 -a "$((ld 
 desc="Store: the first read starts at once, not behind the folder's mkdir"
 check has $S "root.started = true;"
 desc="Desktop: lay is empty until ready (and on a display that does not hold the icons)"
-check bash -c 'grep -q "readonly property var laid: ready && iconsHere ? Logic.layoutAll(" "$1" && grep -q ": ({lay: {}, more: null})" "$1" && grep -q "readonly property var lay: laid.lay" "$1"' _ $V
+check bash -c 'grep -q "readonly property var laid: !ready || !iconsHere ? ({lay: {}, more: null, run: \[\]})" "$1" && grep -q "readonly property var lay: laid.lay" "$1"' _ $V
 desc="Desktop: ready waits for the settings, the widgets, the positions and the listing"
 check bash -c 'grep -q "settings: Settings.loaded" "$1" && grep -q "widgets: Widgets.loaded" "$1" && grep -q "positions: files.positionsLoaded" "$1" && grep -q "listed: files.entriesListed" "$1"' _ $V
 desc="Desktop: Clean Up waits for ready"
@@ -95,6 +95,6 @@ check bash -c 'grep -q "Logic.dirName(String(model.get(i, \"filePath\"))) !== di
 desc="Desktop: nothing is pruned before a complete listing (the prune follows entriesListed = true)"
 check before $F "entriesListed = true;" "Logic.prune" 6
 desc="Desktop icon: invisible until whole, bounded by the token"
-check bash -c 'grep -q "opacity: shown ? 1 : 0" "$1" && grep -q "interval: Tokens.desktopIconLoadTimeout" "$1" && grep -q "readonly property bool whole: imageDone && (!launcher || info.read)" "$1" && grep -q "onLoadFailed: info.read = true" "$1"' _ $I
+check bash -c 'grep -q "opacity: shown ? 1 : 0" "$1" && grep -q "interval: Tokens.desktopIconLoadTimeout" "$1" && grep -q "readonly property bool whole: imageDone && (!launcher || (info.read && root.launchersRead))" "$1" && grep -q "onLoadFailed: info.read = true" "$1"' _ $I
 
 exit $fail

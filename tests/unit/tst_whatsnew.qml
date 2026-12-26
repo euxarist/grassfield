@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtTest
 import Grassfield.Ui
+import "../../shell/whatsnew"
 import "../../shell/whatsnew/WhatsNewLogic.js" as Logic
 
 // What's New (cahier des charges section 6.11, R-5.3.2, R-7.2, R-7.3, R-8.3; ADR-0033 d.8; docs/specs/updates.md U40): after
@@ -224,6 +225,37 @@ TestCase {
                 }
             }
         }
+    }
+
+    // The window's way: the notes are there from the window's creation.
+    Component {
+        id: createdWithNotes
+
+        Item {
+            id: win
+            property var lastView: null
+            property alias panel: made
+            width: 800
+            height: 600
+
+            WhatsNewPanel {
+                id: made
+                items: win.lastView ? win.lastView.items : []
+                all: win.lastView ? win.lastView.all : []
+                maxListHeight: win.height / 2
+            }
+
+            Component.onCompleted: win.lastView = {items: ["One.", "Two.", "Three."], all: ["One.", "Two.", "Three.", "Four."]}
+        }
+    }
+
+    function test_theNotesThereFromTheStartMakeNoBindingLoop() {
+        failOnWarning(/Binding loop/);
+        const host = createTemporaryObject(createdWithNotes, testCase);
+        verify(host.panel.hasMore);
+        const more = find(host.panel, i => i.Accessible.role === Accessible.Button && i.text === "Show All");
+        const row = more.parent;
+        verify(more.visible && more.width > 0 && row.implicitHeight >= more.height, "the row is laid out");
     }
 
     function makePanel(reduce) {
