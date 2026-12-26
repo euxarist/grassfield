@@ -40,11 +40,12 @@ function isKey(id) {
     return typeof id === "string" && /^[0-9a-f]{16}$/.test(id);
 }
 
-// ---- the shell's own activities: its timers and reminders (docs/specs/notifications.md) ----
-// They stand beside the applications' in the same item, capsule and popover, under ids no application can have.
+// ---- the shell's own activities: its timers and reminders (docs/specs/notifications.md), and what an agent was allowed (docs/specs/act.md) ----
+// They stand beside the applications' in the same item, capsule and popover, under ids no application can have: fffffffffffe for the
+// timers and reminders, which come and go together (withOwn), fffffffffffd for an agreement, which `stays` until its own end.
 
 function isOwnId(id) {
-    return typeof id === "string" && /^fffffffffffe[0-9a-f]{4}$/.test(id);
+    return typeof id === "string" && /^fffffffffff[de][0-9a-f]{4}$/.test(id);
 }
 
 function ownId(n) {
@@ -57,12 +58,18 @@ function ownItem(o) {
         ends: o.ends, actions: o.actions, redacted: false, own: true};
 }
 
-// The state with exactly these activities of the shell's own (what the applications publish stays).
+// {n, title, subtitle, actions}: an agent that may change this desktop (shell/agent/Agreement.qml). It has a Stop that must stay at hand.
+function agreementItem(o) {
+    return {id: "fffffffffffd" + (o.n & 0xffff).toString(16).padStart(4, "0"), app: "", kind: "progress", title: Bridge.plainText(o.title, limits.title),
+        subtitle: Bridge.plainText(o.subtitle, limits.subtitle), progress: null, started: null, ends: null, actions: o.actions, redacted: false, own: true, stays: true};
+}
+
+// The state with exactly these timers and reminders of the shell's own (what the applications publish and an agreement stay).
 function withOwn(state, list) {
     const items = {};
     let seq = state.seq;
     for (const id in state.items) {
-        if (!isOwnId(id))
+        if (!isOwnId(id) || state.items[id].stays === true)
             items[id] = state.items[id];
     }
     for (const it of list) {
@@ -70,11 +77,6 @@ function withOwn(state, list) {
         items[it.id] = Object.assign({}, it, {seq: known !== undefined ? known.seq : ++seq, reached: false, rang: false});
     }
     return {items: items, seq: seq};
-}
-
-// What stays when the bridge goes: the shell's own.
-function ownOnly(state) {
-    return withOwn({items: {}, seq: state.seq}, ordered(state).filter(it => it.own === true));
 }
 
 function isActionId(id) {
@@ -128,13 +130,13 @@ function empty() {
     return {items: {}, seq: 0};
 }
 
-// `state` is not changed. A new activity past limits.activities is dropped. An item keeps two marks for the capsule's moments
+// `state` is not changed. A new activity past limits.activities is dropped, but the shell's own. An item keeps two marks for the capsule's moments
 // (ADR-0074): `reached`, its progress was at 1 in some update (an end after it is "done"), and `rang`, its timer's end was
 // already a moment (cleared when the app moves the end).
 function apply(state, item) {
     const items = Object.assign({}, state.items);
     const known = items[item.id];
-    if (!known && Object.keys(items).length >= limits.activities)
+    if (!known && item.own !== true && Object.keys(items).length >= limits.activities)
         return state;
     const seq = known ? known.seq : state.seq + 1;
     const reached = (known !== undefined && known.reached === true) || item.progress === 1;
@@ -151,15 +153,26 @@ function end(state, id) {
     return {items: items, seq: state.seq};
 }
 
+// What a bridge that is gone leaves: the shell's own items.
+function ownOnly(state) {
+    const items = {};
+    for (const it of ordered(state).filter(it => it.own === true))
+        items[it.id] = it;
+    return {items: items, seq: state.seq};
+}
+
 // Oldest first.
 function ordered(state) {
     return Object.keys(state.items).map(k => state.items[k]).sort((a, b) => a.seq - b.seq);
 }
 
-// The menu bar's items: the `max` most recently started, left to right in the order they started.
+// The menu bar's items: the `max` most recently started, left to right in the order they started. An agreement is always
+// among them (`stays`): its Stop must stay at hand.
 function barItems(state, max) {
     const all = ordered(state);
-    return all.slice(Math.max(0, all.length - max));
+    let room = Math.max(0, max - all.filter(it => it.stays === true).length);
+    const kept = all.slice().reverse().filter(it => it.stays === true || room-- > 0);
+    return kept.reverse();
 }
 
 // What a locked session may show: the kind, its progress and times, nothing the application wrote, no button.
@@ -205,7 +218,7 @@ function compact(item, nowMs) {
 // The text of a menu bar item: `compact`, but the shell's own activities count in whole minutes until the last one ({kind: "minutes",
 // value}), so that a timer nobody looks at does not wake the computer every second. The capsule and the popover say the seconds.
 function barText(item, nowMs) {
-    if (item.own !== true)
+    if (item.own !== true || item.ends === null)
         return compact(item, nowMs);
     const left = item.ends - nowMs;
     if (item.kind === "timer" && left <= MINUTE)

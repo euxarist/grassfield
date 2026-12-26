@@ -50,7 +50,7 @@ check bash -c '[ -z "$(named_qs "$1")" ]' _ "$mut/n4"
 # bare_qs DIR...: qs/quickshell ipc|kill|log callers (any quoting, /usr/bin/ prefix) that do not select the instance by pid
 # (--pid), by the system path (-p /usr/share/grassfield/shell), through bindings.lua's shell_selector (itself checked below)
 # or through the hyprland-dialog stand-in's shell_dir (ADR-0035 D-3), the screen-sharing picker stand-in's SHELL_DIR
-# template (D-6), or grassfield-security-status's path, the security unit's own system path (ADR-0041 S1); since S2 the
+# template (D-6; grassfield-mcp's is the same, ADR-0094), or grassfield-security-status's path, the security unit's own system path (ADR-0041 S1); since S2 the
 # security root's system path itself (-p /usr/share/grassfield/shell/security.qml: grassfield-lid, the stand-in),
 # bindings.lua's security_selector, and the UI's argv builder shell/services/LockClient.js (its root is the security root
 # next to the UI's own, Client.securityRoot(Quickshell.shellDir)); all checked below too. The key router's fallback in
@@ -68,6 +68,7 @@ bare_qs() {
     grep -vE '/packaging/bin/grassfield-security-status:[0-9]+:lock=\$\(timeout -k 0\.2 2 qs ipc \$display -p "\$path" call lock state ' |
     grep -vE '/packaging/bin/grassfield-report:[0-9]+:    ok, text = run\(\["qs", "log", "--no-color", "--log-times", "--tail", str\(QS_LOG_LINES\), os\.path\.join\(instance, "log\.qslog"\)\],$' |
     grep -vE '/packaging/session-bin/hyprland-share-picker:[0-9]+:    command = "qs ipc -p SHELL_DIR call picker request"\.split\(\)$' |
+    grep -vE '/packaging/bin/grassfield-mcp:[0-9]+:    command = "qs ipc -p SHELL_DIR call agent open"\.split\(\)$' |
     grep -vE '/shell/platform/shortcuts/Shortcuts\.qml:[0-9]+:        Quickshell\.execDetached\(\["env", "-u", "QS_CONFIG_PATH", "-u", "QS_CONFIG_NAME", "-u", "QS_MANIFEST", "qs", "ipc", "-p", Quickshell\.shellDir, "call", request\.target, request\.fn\]\.concat\(request\.args\.map\(a => String\(a\)\)\)\);$'
 }
 export -f bare_qs
@@ -122,6 +123,14 @@ check bash -c 'f=$1; grep -qx "SHELL_DIR = \"/usr/share/grassfield/shell\"" "$f"
 printf 'command = "qs ipc -p SHELL_DIR call picker request".split()\n' >"$mut/packaging/bin/pk"
 desc="mutation: the picker stand-in's template anywhere but the stand-in is caught"
 check bash -c '[ -n "$(bare_qs "$1")" ]' _ "$mut/packaging/bin/pk"
+desc="grassfield-mcp's SHELL_DIR is the system path, its template's only replacement is shell_dir(), which returns GRASSFIELD_SHELL_DIR only inside the dev-session gate (tests/shell/agent_link.sh runs the second)"
+check bash -c 'f=$1; grep -qx "SHELL_DIR = \"/usr/share/grassfield/shell\"" "$f" && [[ $(grep -c "GRASSFIELD_SHELL_DIR" "$f") == 2 ]] &&
+  grep -qx "    if env.get(\"GRASSFIELD_DEV\") == \"1\" and env.get(\"GRASSFIELD_SESSION\") != \"1\" and env.get(\"GRASSFIELD_SHELL_DIR\"):" "$f" &&
+  [[ $(grep -A1 -x "    if env.get(\"GRASSFIELD_DEV\") == \"1\" and env.get(\"GRASSFIELD_SESSION\") != \"1\" and env.get(\"GRASSFIELD_SHELL_DIR\"):" "$f" | tail -1) == "        return env[\"GRASSFIELD_SHELL_DIR\"]" ]] &&
+  grep -qx "    argv = \[shell_dir() if a == \"SHELL_DIR\" else a for a in command\] + \[request_id, path\]" "$f"' _ "$root/packaging/bin/grassfield-mcp"
+printf 'command = "qs ipc -p SHELL_DIR call agent open".split()\n' >"$mut/packaging/bin/ag"
+desc="mutation: grassfield-mcp's template anywhere but in it is caught"
+check bash -c '[ -n "$(bare_qs "$1")" ]' _ "$mut/packaging/bin/ag"
 desc="255 stays a failure (qs exits 255 on a config error and a missing path too): no SuccessExitStatus, so OnFailure= still fires; the logout case is the sleep-lock gate (tests/security/sleep_lock_units.sh)"
 check bash -c '! grep -q "^SuccessExitStatus=" "$1" && grep -q "/sleep-lock-gate" "$2/packaging/systemd/omarchy-sleep-lock.service.d/10-grassfield.conf" && grep -q "compositor is gone" "$2/packaging/systemd/sleep-lock-gate"' _ "$unit" "$root"
 desc="the sleep lock for real crashes (D-12) is armed by the security unit since ADR-0041 S2 (it holds the inhibitor); the UI's unit keeps the failure counter and its restart policy"

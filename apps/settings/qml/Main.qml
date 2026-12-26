@@ -323,7 +323,7 @@ Window {
             return {file: "LockPage.qml", given: {store: cfg}, follow: {hasBattery: () => root.hasBattery},
                 on: {messageRequested: () => lockMessageSheet.made().open()}};
         case "privacy":
-            return {file: "PrivacyPage.qml", given: machine, on: {
+            return {file: "PrivacyPage.qml", given: machine, follow: {agentsOn: () => cfg.value("agents.enabled") === true}, on: {
                 open: pane => root.select(pane),
                 diskPasswordRequested: () => diskPassword.made().openSheet(),
                 setupRequested: setup => terminalSetup.made().openFor(setup)
@@ -343,6 +343,8 @@ Window {
             return {file: "PrivacyCategoryPage.qml", given: {backend: root.backend, system: sys, key: "remoteDesktop", title: root.titleOf(id)}};
         case "privacy-screen-sharing":
             return {file: "PrivacyCategoryPage.qml", given: {backend: root.backend, system: sys, key: "screencast", title: root.titleOf(id)}};
+        case "privacy-agents":
+            return {file: "AgentsPage.qml", given: {store: cfg}};
         // Fingerprint & Security Key (ADR-0045 OC-6): the pane, the enrolment sheet and the deletion's confirmation.
         case "fingerprint":
             return {file: "FingerprintPage.qml", given: machine, on: {

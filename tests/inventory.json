@@ -1205,6 +1205,11 @@
  {"path": "tests/unit/tst_filesgit.qml", "layer": "headless"},
  {"path": "tests/unit/tst_filesexpand.qml", "layer": "headless"},
  {"path": "tests/unit/tst_filesiconsize.qml", "layer": "headless"},
- {"path": "tests/unit/tst_fileslistcolumns.qml", "layer": "headless"}
+ {"path": "tests/unit/tst_fileslistcolumns.qml", "layer": "headless"},
+ {"path": "tests/unit/tst_agentlink.qml", "layer": "headless"},
+ {"path": "tests/unit/tst_agenttools.qml", "layer": "headless"},
+ {"path": "tests/unit/tst_settingsagents.qml", "layer": "headless"},
+ {"path": "tests/shell/agent_request/shell.qml", "layer": "headless"},
+ {"path": "tests/shell/agent_link.sh", "layer": "headless"}
 ]
 }

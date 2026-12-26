@@ -127,7 +127,8 @@ Singleton {
             root.ongoingNow = Date.now();
     }
 
-    // The shell's own activities (Countdowns: timers and reminders), beside the applications'; they need no bridge.
+    // The shell's own activities (Countdowns: timers and reminders; below, the agreement an agent was given), beside the applications'; they
+    // need no bridge.
     signal ownAction(string id, string action)
     function setOwnOngoing(items: var): void {
         root.ongoingNow = Date.now();
@@ -176,11 +177,38 @@ Singleton {
         send(Ongoing.lockLine(SessionState.locked));
     }
 
+    // An agent the person lets change things (ADR-0094 D-5): an entry that ends with the shell's word alone. {id: what its button does}.
+    property var own: ({})
+    property int ownCount: 0
+
+    // Shows an entry ({title, subtitle, actions}) and returns its id; `act` runs on its button.
+    function showOwn(entry: var, act: var): string {
+        root.ownCount++;
+        const item = Ongoing.agreementItem(Object.assign({
+            n: root.ownCount
+        }, entry));
+        root.receiveOngoing(item);
+        root.own = Object.assign({}, root.own, {
+            [item.id]: act
+        });
+        return item.id;
+    }
+
+    function endOwn(id: string): void {
+        const rest = Object.assign({}, root.own);
+        delete rest[id];
+        root.own = rest;
+        root.receiveOngoingEnd(id);
+    }
+
     // The user chose button `action` of activity `id`: the bridge sends it to the application that published it. False when
     // nothing was sent (locked, no bridge, invalid).
     function ongoingAction(id: string, action: string): bool {
         if (Ongoing.isOwnId(id) && !SessionState.locked) {
-            root.ownAction(id, action);
+            if (root.own[id] !== undefined)
+                root.own[id]();
+            else
+                root.ownAction(id, action);
             return true;
         }
         const line = Ongoing.actionLine(id, action);

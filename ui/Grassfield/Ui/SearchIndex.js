@@ -219,7 +219,8 @@ function pages() {
         {id: "privacy-screenshots", parent: "privacy", title: qsTranslate("Main", "Screenshots"), icon: "capture-screen", keywords: qsTranslate("Main", "privacy screenshots capture screen at any time apps allow"), also: "capture d’écran screen capture"},
         {id: "privacy-wallpaper", parent: "privacy", title: qsTranslate("Main", "Wallpaper Changes"), icon: "paintbrush", keywords: qsTranslate("Main", "privacy change wallpaper apps allow"), also: ""},
         {id: "privacy-remote-desktop", parent: "privacy", title: qsTranslate("Main", "Remote Desktop"), icon: "remote-desktop", keywords: qsTranslate("Main", "privacy remote desktop control saved choices"), also: ""},
-        {id: "privacy-screen-sharing", parent: "privacy", title: qsTranslate("Main", "Screen Sharing"), icon: "screen-share", keywords: qsTranslate("Main", "privacy screen sharing recording window saved choices"), also: ""}
+        {id: "privacy-screen-sharing", parent: "privacy", title: qsTranslate("Main", "Screen Sharing"), icon: "screen-share", keywords: qsTranslate("Main", "privacy screen sharing recording window saved choices"), also: ""},
+        {id: "privacy-agents", parent: "privacy", title: qsTranslate("Main", "Agents"), icon: "wrench", keywords: qsTranslate("Main", "privacy agents model claude code codex mcp allow"), also: "agent ia intelligence artificielle ai assistant"}
     ];
 }
 

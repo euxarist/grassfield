@@ -49,17 +49,20 @@ Search does more, on this computer and with no model (docs/specs/search.md, docs
 - A sentence finds a file: “the quote of last week”, “the lease that says ten-year warranty”, “photos from yesterday”, in English and in French.
   A last row says how the sentence was read; Return on it opens Files with the same filters, each one to change. In Files, Contents in a search of
   the whole home folder reads its text files too, the nearest first, 10 seconds at most.
-- A state by its name: Dark Appearance, “volume 40”, “Files left”. Undo puts back what the last command set. Keep as a Command… gives it a name of yours.
-- “Why is it slow?” measures the computer and says what it found.
+- A state by its name: Dark Appearance, “volume 40”, “Files left”, whatever window is in front. Undo puts back what the last command set and leaves alone
+  what you changed since; Keep as a Command… gives it a name of yours, which runs it again.
+- “Why is it slow?” measures the computer for two seconds and says what slows it down, with each measure and its limit.
+- Dictation fills the field and never runs a result: only your own Return does, even when Voxtype presses Return after each sentence.
 - Esc on a filter chip leaves the chips and keeps what you typed; Esc in the clipboard's preview closes the preview first.
 
 Ask your own model, with Ollama on this computer (without it, none of these rows shows; Settings › Search › Ask turns them off and chooses the model).
 A row says what it sends and where, it is never selected for you, and nothing leaves the computer:
 
 - Ask puts what you typed to the model and shows its answer beside the results as it is written, with Stop, Copy and Paste.
-- Say, with a model that passed its test: “work mode: dark, Calm, Files on the left” becomes a list of actions. You see it, Return runs it, Undo All
-  takes it back.
-- Summarize, improve, translate or explain a copied text; ask about a part of the screen that you draw around, or about a file that was found (a PDF,
+- Say, with a model that passed our test (Qwen 3.5 4B did; Settings says whether yours does): “work mode: dark, Calm, Files on the left” becomes a list
+  of actions. You see it, Return runs it, Undo All takes it back.
+- Summarize, improve, translate or explain a copied text, shown whole first; a copied password is never read. Explain says in words why the computer
+  is slow. Ask about a part of the screen that you draw around, or about a file that was found (a PDF,
   a Word or OpenDocument text, a plain text): the answer names its passages and their page. A small model can be wrong: check the passage under it.
 
 Ask Claude or Codex, with the Claude Code or the Codex and the account you already have. Each is off until you turn it on in Settings › Search:
@@ -68,7 +71,16 @@ Ask Claude or Codex, with the Claude Code or the Codex and the account you alrea
   the computer; Settings says which account is used and what the program adds by itself.
 - The program gets no tool, no file and no command of your computer. Codex answers all at once, at the end.
 
-Fixed: Settings › General › Software Update asks the running shell to check, as it was meant to; the menu bar no longer drops the date before other
+Your own agent, such as Claude Code or Codex, can use this desktop, off until you turn it on in Settings › Privacy & Security › Agents, which gives the
+line to paste for each agent:
+
+- It reads the appearance, the volume, Calm, Night Light and whether Wi-Fi is on. What it reads goes to whoever runs its model. It never gets a network's
+  name, a window's title, a file or the screen.
+- It can also set the appearance, the sound, the media, Calm, Night Light and the place of a window, and list which apps have one: Grassfield asks you
+  first, once or until the agent ends, and In Progress then shows it with Stop.
+
+Fixed: the default button of the shell's alerts (Log Out, Empty Trash, a notice) has the keyboard, so that Return presses it; Settings › General ›
+Software Update asks the running shell to check, as it was meant to; the menu bar no longer drops the date before other
 items; the single Dock follows the display in use; notifications lead to their window; widgets keep their place when the display changes; the zoom
 follows the keyboard; Settings opens with half as much to read; the apps of GTK 4 start several times faster on a slow computer; French says one word
 for one thing, in every app. 470 findings in all.
@@ -252,8 +264,6 @@ Security (an independent review of these changes, no critical or high finding; i
 
 - Fixed: Ctrl-Super-X starts and stops dictation again. The key's command began with a shell test in brackets, which
   Hyprland reads as window rules, so the key did nothing even with Dictation on in Settings › Keyboard.
-- Fixed: Dictation can no longer run a result in Search. Say what you look for with Search open: the words fill its field, and only
-  your own Return runs a result, even when Voxtype is set to press Return after each sentence.
 
 - Fixed, changed: Chromium and Google Chrome now open with Grassfield's window controls in every profile (owner decision OD-4).
   When Chromium is closed, the Grassfield session's launcher opens the profile Chromium will use (the last one you used, not
@@ -261,23 +271,6 @@ Security (an independent review of these changes, no critical or high finding; i
   **A custom Chromium theme or colour you chose is replaced by Grassfield's appearance.** Before each change the profile's
   `Preferences` file is copied beside it as `Preferences.grassfield-backup`: with Chromium closed, copy it back over
   `Preferences` to get your theme again (Grassfield sets its appearance again at the next launch from the session).
-
-- New: say what you want done in Search, with a model on your computer (Ollama). "Work mode: dark, Calm, Files on the left" becomes a list
-  of actions; nothing has happened yet. Return runs them, Undo All puts back what was there, and Keep makes a command of them. It sets the
-  appearance, the volume, media, Calm and Night Light, opens an app or a page of Settings, and places windows, and nothing else. It needs a
-  model that passed our test: Qwen 3.5 4B (`qwen3.5:4b`) did, and Settings › Search says whether yours does.
-
-- New: Search works on the text you copied, with a model on your computer (Ollama): summarize, improve, translate or explain
-  it. Type "summarize this" or "translate this to Spanish": the text is shown first, whole, and goes to the model only when you
-  choose. A copied password is never read. A typed text works too: "translate to Spanish see you on Friday".
-  "Ask About Text on the Screen…" does it for what you see: draw an area, read its text beside the results, then ask your question. The
-  text is recognised on your computer. "Ask About a Picture on the Screen…" does it for a chart or a drawing, with a model on your
-  computer that reads pictures.
-
-- New: ask Search "why is it slow?". It measures the computer for two seconds and says what slows it down, with each measure and
-  its limit: the processor, the memory, the disk, the free space, heat, an app that does not respond, Low Power Mode, the
-  network, recent crashes, and the program that takes the most. It works without any AI model and changes nothing. With a model on your computer (Ollama),
-  Explain says it in plain words, above the measures; nothing leaves the computer.
 
 - New: Settings › Users (owner decision Q-59, ADR-0077). See the people who can log in to this computer, add an account
   (standard or administrator), remove one (keeping or erasing its home folder), change an account's full name, picture and
@@ -287,13 +280,6 @@ Security (an independent review of these changes, no critical or high finding; i
   and picture change without a password; your own password changes with your current one, no administrator needed, and the
   Vault opens with the new one. The lock screen now shows the picture set in Users first.
   Grassfield now depends on AccountsService, installed with this update.
-
-- New: Search sets what you name. "Dark Appearance", "Light Appearance" and "Automatic Appearance" are commands of their own, and
-  "volume 40" sets the volume to 40%. "files left" puts the window of Files on the left, and "minimize files" minimizes it, whatever
-  window is in front. "undo" puts back what the last command changed, and leaves alone what you changed since.
-
-- New: keep what Search did as a command of your own. Type "keep" after it, give it a name, and that name runs it again from Search. Tab on
-  it renames or deletes it. A command that lacks something (an app that is gone, a window that is closed) says so and changes nothing.
 
 ## 1.0.0-rc14 (release candidate, 2026-12-13)
 

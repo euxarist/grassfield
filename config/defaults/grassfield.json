@@ -213,6 +213,9 @@
       "codex": false
     }
   },
+  "agents": {
+    "enabled": false
+  },
   "screensaver": {
     "idleMinutes": 0,
     "kind": "artwork",

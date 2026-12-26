@@ -1876,6 +1876,107 @@
         </message>
     </context>
 <context>
+        <name>AgentRequestPanel</name>
+        <message>
+            <source>%1 asks for this list: the app and the display of each window, never its title.</source>
+            <translation>%1 demande cette liste : l’app et l’écran de chaque fenêtre, jamais son titre.</translation>
+        </message>
+        <message>
+            <source>%1 asks for this change.</source>
+            <translation>%1 demande ce changement.</translation>
+        </message>
+        <message>
+            <source>Allowed until it ends, it can also list your windows, move them, and change the appearance, the sound, the media, Calm and Night Light, without asking again.</source>
+            <translation>Autorisé jusqu’à sa fin, il pourra aussi lister vos fenêtres, les déplacer, et modifier l’apparence, le son, les médias, Calme et l’éclairage nocturne, sans redemander.</translation>
+        </message>
+        <message>
+            <source>Allow Until It Ends</source>
+            <translation>Autoriser jusqu’à sa fin</translation>
+        </message>
+        <message>
+            <source>Allow Once</source>
+            <translation>Autoriser une fois</translation>
+        </message>
+        <message>
+            <source>Don’t Allow</source>
+            <translation>Ne pas autoriser</translation>
+        </message>
+    </context>
+<context>
+        <name>AgentsPage</name>
+        <message>
+            <source>Agents</source>
+            <translation>Agents</translation>
+        </message>
+        <message>
+            <source>An agent is a program you run, such as Claude Code or Codex, that uses a model to work for you.</source>
+            <translation>Un agent est un programme que vous lancez, comme Claude Code ou Codex, et qui travaille pour vous à l’aide d’un modèle.</translation>
+        </message>
+        <message>
+            <source>What an agent reads goes to whoever runs its model, most often a company. It is never told a network’s name, a window’s title, a file or what is on the screen.</source>
+            <translation>Ce qu’un agent lit part vers qui fait tourner son modèle, le plus souvent une entreprise. Il ne reçoit jamais le nom d’un réseau, le titre d’une fenêtre, un fichier ou ce qui est à l’écran.</translation>
+        </message>
+        <message>
+            <source>Let Agents Use This Desktop</source>
+            <translation>Laisser les agents utiliser ce bureau</translation>
+        </message>
+        <message>
+            <source>They read the appearance, the volume, Calm, Night Light, and whether Wi-Fi is on. This desktop asks you before one lists your windows or changes anything.</source>
+            <translation>Ils lisent l’apparence, le volume, Calme, l’éclairage nocturne et si le Wi-Fi est activé. Ce bureau vous demande avant que l’un d’eux liste vos fenêtres ou change quoi que ce soit.</translation>
+        </message>
+        <message>
+            <source>Connect an Agent</source>
+            <translation>Connecter un agent</translation>
+        </message>
+        <message>
+            <source>Paste the agent’s line in a terminal, once.</source>
+            <translation>Collez la ligne de l’agent dans un terminal, une seule fois.</translation>
+        </message>
+        <message>
+            <source>Another agent can connect too: add the command grassfield-mcp to its MCP servers.</source>
+            <translation>Un autre agent peut aussi se connecter : ajoutez la commande grassfield-mcp à ses serveurs MCP.</translation>
+        </message>
+        <message>
+            <source>Copied</source>
+            <translation>Copié</translation>
+        </message>
+        <message>
+            <source>Copy</source>
+            <translation>Copier</translation>
+        </message>
+        <message>
+            <source>Copied the line for %1</source>
+            <translation>Ligne copiée pour %1</translation>
+        </message>
+        <message>
+            <source>Copy the line for %1</source>
+            <translation>Copier la ligne pour %1</translation>
+        </message>
+    </context>
+<context>
+        <name>Agreement</name>
+        <message>
+            <source>See the List of Open Windows</source>
+            <translation>Voir la liste des fenêtres ouvertes</translation>
+        </message>
+        <message>
+            <source>An agent can change this desktop</source>
+            <translation>Un agent peut modifier ce bureau</translation>
+        </message>
+        <message>
+            <source>Stop</source>
+            <translation>Arrêter</translation>
+        </message>
+        <message>
+            <source>A program that calls itself “%1”</source>
+            <translation>Un programme qui se nomme « %1 »</translation>
+        </message>
+        <message>
+            <source>A program that gives no name</source>
+            <translation>Un programme qui ne donne pas de nom</translation>
+        </message>
+    </context>
+<context>
         <name>AirplaneGroup</name>
         <message>
             <source>Airplane Mode</source>
@@ -15429,6 +15530,10 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
             <source>The privileges of the owner, the group and everyone are given to everything in the folder. Folders, and files some class can already run, can be opened or run by those who can read them. Items that belong to someone else stay as they are.</source>
             <translation>Les privilèges du propriétaire, du groupe et de tout le monde sont donnés à tout le contenu du dossier. Les dossiers, et les fichiers déjà exécutables par l’un d’eux, peuvent être ouverts ou exécutés par ceux qui peuvent les lire. Les éléments qui appartiennent à quelqu’un d’autre restent tels quels.</translation>
         </message>
+        <message>
+            <source>Privilege of %1</source>
+            <translation>Privilège de %1</translation>
+        </message>
     </context>
 <context>
         <name>InputMenu</name>
@@ -18343,6 +18448,14 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <message>
             <source>search results history calculator conversions documents commands clipboard copy paste ask model ollama</source>
             <translation>recherche résultats historique calculatrice conversions documents commandes presse-papiers copier coller demander modèle ollama</translation>
+        </message>
+        <message>
+            <source>Agents</source>
+            <translation>Agents</translation>
+        </message>
+        <message>
+            <source>privacy agents model claude code codex mcp allow</source>
+            <translation>confidentialité agents modèle claude code codex mcp autoriser</translation>
         </message>
     </context>
 <context>
@@ -22291,6 +22404,18 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <message>
             <source>These permissions apply when an app asks the desktop portal, as sandboxed apps (Flatpak, Snap) do. They do not limit apps that are not sandboxed, nor sandboxed apps given direct access to devices.</source>
             <translation>Ces autorisations s’appliquent quand une app passe par le portail de bureau, comme le font les apps isolées (Flatpak, Snap). Elles ne limitent ni les apps non isolées, ni les apps isolées qui ont un accès direct aux périphériques.</translation>
+        </message>
+        <message>
+            <source>Agents</source>
+            <translation>Agents</translation>
+        </message>
+        <message>
+            <source>On</source>
+            <translation>Activé</translation>
+        </message>
+        <message>
+            <source>Off</source>
+            <translation>Désactivé</translation>
         </message>
     </context>
 <context>

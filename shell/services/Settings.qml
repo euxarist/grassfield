@@ -199,6 +199,7 @@ Singleton {
     readonly property string searchLocalModelModel: store.searchLocalModelModel
     readonly property bool searchAskServicesClaude: store.searchAskServicesClaude
     readonly property bool searchAskServicesCodex: store.searchAskServicesCodex
+    readonly property bool agentsEnabled: store.agentsEnabled
     readonly property int screenSaverIdleMinutes: store.screenSaverIdleMinutes
     readonly property string screenSaverKind: store.screenSaverKind
     readonly property string screenSaverFolder: store.screenSaverFolder
