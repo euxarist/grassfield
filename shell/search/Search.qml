@@ -954,7 +954,7 @@ Scope {
     // Files, whose search it is: the development build in a dev session (GRASSFIELD_FILES_CMD), none without one.
     property var filesCommand: Mode.dev ? Mode.devValue("FILES_CMD").split(" ").filter(w => w !== "") : ["grassfield-files"]
 
-    // Texts in a binding, not in the functions that use them: there they stay in English.
+    // Texts in a binding, evaluated once, not at each use in the functions.
     readonly property var findWords: ({
             holds: qsTr("contains “%1”", "what a file holds, among the filters of a search"),
             kinds: {

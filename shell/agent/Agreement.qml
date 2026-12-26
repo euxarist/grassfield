@@ -13,8 +13,7 @@ import "Tools.js" as Tools
 // (shell/overlay/AgentRequestPanel.qml, popup kind "agentRequest"), one at a time, before the first change; only what the person answers
 // there gives an agreement, for once or until the channel ends. No IPC function does, but a dev session's hook. While an agreement lasts, In
 // Progress shows it with Stop. A change goes through Steps.apply, as the rows of Search.
-// The texts name their context. Under Quickshell, qsTr in a function takes the context of the first caller whose file has a file:// address:
-// here a key on a Grassfield.Ui Button, whose file has no text of its own, and the answer then came in English in a French session.
+// The texts name their context: a function called from a control of Grassfield.Ui would take the control's (docs/specs/i18n.md).
 Singleton {
     id: root
 
