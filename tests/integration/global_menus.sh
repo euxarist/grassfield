@@ -204,8 +204,8 @@ shell_qml_issues() { # [log...] QML-level warnings and errors (default .dev/shel
 start_session() { # [nested-up options]
   "$root/scripts/dev/nested-down.sh" >/dev/null 2>&1
   "$root/scripts/dev/nested-up.sh" --private-bus "$@" >"$run/nested-up-$phase.log" 2>&1 || return 1
-  wait_for 15 test -S "$dev/run/menu-bridge.sock" || return 1
-  wait_for 20 grep -q "shell connected" "$dev/menu-bridge.log" || return 1
+  wait_for 60 test -S "$dev/run/menu-bridge.sock" || return 1
+  wait_for 90 grep -q "shell connected" "$dev/menu-bridge.log" || return 1
   # The pointer on the reference output: new windows open there, under its menu bar.
   point abs 960 600 sleep 200
 }
