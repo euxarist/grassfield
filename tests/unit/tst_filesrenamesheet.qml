@@ -58,7 +58,7 @@ TestCase {
         const sheet = createTemporaryObject(sheetComponent, test, {width: test.width, height: test.height});
         sheet.start(urls, "the folder");
         verify(sheet.shown);
-        verify(waitForRendering(sheet));
+        verify(waitForPolish(sheet.Window.window));
         return sheet;
     }
 
