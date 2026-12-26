@@ -6329,6 +6329,18 @@
         <translation>Ne l’ouvrez que si vous savez d’où il vient. La question n’est posée qu’une fois.</translation>
     </message>
     <message>
+        <source>%1 GB</source>
+        <translation>%1 Go</translation>
+    </message>
+    <message>
+        <source>%1 MB</source>
+        <translation>%1 Mo</translation>
+    </message>
+    <message>
+        <source>%1 Volume</source>
+        <translation>Volume de&#xa0;%1</translation>
+    </message>
+    <message>
         <source>Open</source>
         <translation>Ouvrir</translation>
     </message>

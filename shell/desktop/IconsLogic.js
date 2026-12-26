@@ -765,7 +765,7 @@ function runColumns(run) {
 // The removable drives in use, from `findmnt --poll -P -o ACTION,TARGET,SOURCE,LABEL` lines or a first `findmnt -P -o
 // TARGET,SOURCE,LABEL` list: the mounts right under /run/media/<user>/ (udisks' own folder), [{key, path, label, device}] in the order
 // they came. `line` applied to `list`; a new list, or the same one when the line changes nothing.
-function withMount(list, line, user) {
+function withMount(list, line, user, nameOf) {
     const field = k => {
         const m = new RegExp("(?:^|\\s)" + k + '="((?:[^"\\\\]|\\\\.)*)"').exec(line);
         return m ? unescapeMount(m[1]) : "";
@@ -778,7 +778,9 @@ function withMount(list, line, user) {
     const rest = list.filter(v => v.key !== path);
     if (gone)
         return rest.length === list.length ? list : rest;
-    const label = field("LABEL") || baseName(path);
+    // A stick nobody named is called by its size, as in Files; its folder has only its number.
+    const size = Number(field("SIZE"));
+    const label = field("LABEL") || (nameOf && size > 0 ? nameOf(size) : "") || baseName(path);
     const made = {key: path, path: path, label: label, device: field("SOURCE")};
     const old = list.find(v => v.key === path);
     if (old)

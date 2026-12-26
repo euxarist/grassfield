@@ -859,7 +859,7 @@ std::optional<CBox> CGrassfieldTitlebar::zoomLightOf(const PHLWINDOW& w) {
         return std::nullopt;
     const auto  role    = gf::compat::xdgTag(w);
     const CBox  surface = w->getWindowMainSurfaceBox();
-    const auto  light   = tb::appZoomButton(role && *role == "info", gf::state().controlsRight, surface.w);
+    const auto  light   = tb::appZoomButton(role && (*role == "info" || *role == "progress"), gf::state().controlsRight, surface.w);
     return CBox{surface.x + light.x, surface.y + light.y, light.w, light.h};
 }
 

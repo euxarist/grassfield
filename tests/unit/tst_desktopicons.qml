@@ -575,6 +575,10 @@ TestCase {
         v = Logic.withMount(v, 'ACTION="mount" TARGET="/run/media/awa/CL\\xc3\\x89 1" SOURCE="/dev/sdb1" LABEL=""', "awa");
         compare(JSON.stringify(v), JSON.stringify([{key: "/run/media/awa/CLÉ 1", path: "/run/media/awa/CLÉ 1", label: "CLÉ 1", device: "/dev/sdb1"}]));
         verify(Logic.withMount(v, 'ACTION="mount" TARGET="/run/media/awa/CL\\xc3\\x89 1" SOURCE="/dev/sdb1" LABEL=""', "awa") === v, "nothing new, the same list");
+        const named = line => Logic.withMount([], 'TARGET="/run/media/awa/8C1F-22AB" SOURCE="/dev/sdb1" ' + line, "awa", bytes => bytes + " B")[0].label;
+        compare(named('LABEL="" SIZE="15980000000"'), "15980000000 B", "a stick nobody named is called by its size");
+        compare(named('LABEL="PHOTOS" SIZE="15980000000"'), "PHOTOS");
+        compare(named('LABEL="" SIZE=""'), "8C1F-22AB", "no size known: its folder's name");
         compare(Logic.withMount(v, 'ACTION="mount" TARGET="/run/media/zoe/X" SOURCE="/dev/sdc1" LABEL="X"', "awa").length, 1, "someone else's");
         compare(Logic.withMount(v, 'ACTION="mount" TARGET="/run/media/awa/A/B" SOURCE="/dev/sdc1" LABEL="X"', "awa").length, 1, "inside a drive");
         compare(Logic.withMount(v, 'ACTION="umount" TARGET="/run/media/awa/CL\\xc3\\x89 1" SOURCE="" LABEL=""', "awa").length, 0);
