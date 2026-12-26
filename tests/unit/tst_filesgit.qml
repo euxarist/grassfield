@@ -130,7 +130,7 @@ TestCase {
     function test_everyViewShowsTheSignAndItsName(data) {
         const view = createTemporaryObject(data.component, test);
         tryVerify(() => test.signs(view).length === 2, 3000, "two of the three items have one");
-        verify(waitForRendering(view));
+        verify(waitForPolish(view.Window.window));
         for (const [name, sign, text] of [["src", "pencil", "Changes Inside"], [test.longName, "plus", "New"]]) {
             const items = test.named(view, name + ", " + text);
             compare(items.length, 1, name);
@@ -161,7 +161,7 @@ TestCase {
     function test_aLongNameEndsBeforeTheSign() {
         const view = createTemporaryObject(listComponent, test);
         tryVerify(() => test.signs(view).length === 2);
-        verify(waitForRendering(view));
+        verify(waitForPolish(view.Window.window));
         const row = test.named(view, test.longName + ", New")[0];
         const text = test.all(row, i => i.truncated !== undefined && i.text === test.longName)[0];
         const sign = test.signs(row)[0];
@@ -178,7 +178,7 @@ TestCase {
     function test_thePointerOverASignSaysItsName(data) {
         const view = createTemporaryObject(data.component, test);
         tryVerify(() => test.signs(view).length === 2);
-        verify(waitForRendering(view));
+        verify(waitForPolish(view.Window.window));
         const sign = test.signs(test.named(view, "src, Changes Inside")[0])[0];
         verify(findChild(test.Window.window.contentItem, "gitTip") === null, "nothing at rest");
         mouseMove(sign, sign.width / 2, sign.height / 2);
