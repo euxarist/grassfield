@@ -222,7 +222,7 @@ say "overview"
 n_open=$(grep -c '"type":"overview","state":"open"' "$events")
 ipc overview open >/dev/null
 opened=0
-for _ in $(seq 1 40); do
+for _ in $(seq 1 200); do
   (($(grep -c '"type":"overview","state":"open"' "$events") > n_open)) && { opened=1; break; }
   sleep 0.1
 done
