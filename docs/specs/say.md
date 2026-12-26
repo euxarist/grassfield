@@ -78,10 +78,39 @@ Ollama 0.40.25 in a container, 4 processor cores and no graphics card; files of 
 - **Then** Search stays open and says what was done, a line for each action, with **Done** (Return, so that a second Return cannot undo the
   first), **Undo All** ("Undo" for one action) and **Keep…** (`docs/specs/keep.md`; the name starts with what stands before a colon in the
   sentence). Undo and Keep are about this list only: when another one ran since, they do nothing, and Undo says so.
-- **What it cannot do** is said in one sentence, with Ask, which puts the same sentence to the model as a question.
+- **What it cannot do** is first looked for in the menus of the application in front (section 5). Else it is said in one sentence, with Ask, which puts the
+  same sentence to the model as a question.
 - **It ends** like Ask, with Stop, a new query, its view closed, Search closed and the lock; a list that already runs goes on. Nothing is kept,
   and no sentence is in the journal.
 - **Settings > Search > Ask** says whether the chosen model does this, and names one that passed when it does not.
 
 Tests: `tests/unit/tst_searchsay.qml`; `tests/shell/search_say.sh` (the real Search, curl and services against a stand-in for Ollama: the list, Run,
 Undo All, Keep, what is refused, and what was sent); `tests/unit/tst_settingssearch.qml`.
+
+## 5. A command of the menus (ADR-0094 D-14)
+"Hide the line numbers" is nothing of the closed list, but it is in the menus of the text editor in front. When the model answers that the closed list cannot do
+the sentence, and Search has the menus of the application it opened over (`shell/search/Menus.qml`, docs/specs/command-palette.md M2), a **second request** looks for
+**one** command there. Search says so while it waits: "Looking in the menus of Kate…".
+
+The menus are looked in too when the closed list would only place, arrange or minimize the window in front (`Say.looksInMenus`): "two pages side by side" and "go to
+the end" are read as places of a window, and the application may do them inside it. Its command comes first; when it has none, the closed list's actions are shown.
+
+- **What is sent** (`Say.menuBody`): `Say.MENU_INSTRUCTIONS`, the menus as text, one command a line ("View › Borders › Show Line Numbers" with ` > ` between), and
+  the sentence. The labels can name documents: **they go to the model of this computer and to no other**, only after a sentence the person chose the row of, and only
+  when the closed list had nothing. Hidden and disabled commands are not sent, nor a submenu of more than 24 commands (encodings, colour themes). More than 400
+  commands, or more text than the model has room for: nothing is sent.
+- **What comes back** (`Say.readMenu`): one line of those that were sent, or "none". Anything else refuses the answer.
+- **What the person sees**: the application and the place of the command in full, "Kate: View › Borders › Show Line Numbers (can’t be undone)", then what running it does when
+  it is a thing that is on or off: "It is on now: running this turns it off." The same command shows and hides, and small models mix the two up ("show" for "hide", or a
+  wrong reading of what is on), so the model is neither told nor asked: Grassfield says it from the menu's own state. Then Return, after the same time to read as a list.
+  Nothing here can undo what an application does.
+- **What runs**: the command is looked for again by its place and label. When it went or was disabled, Search says so and nothing is chosen. Else Search closes and the
+  menu bar's bridge sends the choice, as for a row of the menus.
+- **Never**: two commands, a command beside an action of the closed list, a command of another application, one that Keep saves (Search closes, so there is no Keep), or
+  one for an agent (D-4). Nothing is kept, and no label is in the journal.
+- An application whose menus cannot be read (GTK 4, Firefox) is not mentioned: the answer is the sentence of section 4.
+
+@MEASURE@
+
+Tests: `tests/unit/tst_searchsay.qml` (whole bodies, every refused answer); `tests/shell/search_say_menu.sh` (the real Search, curl and `MenuBridge` against stand-ins for
+Ollama and for the bridge: what each was told, what is refused, the lock, and the labels looked for in the log and in the shell's folders).

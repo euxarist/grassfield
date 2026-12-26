@@ -7,6 +7,8 @@ import "Steps.js" as StepsJs
 
 // Say (ADR-0094 D-10; docs/specs/say.md): a sentence becomes a list of actions of the closed list. The model of this computer chooses the
 // names; this checks them, finds the apps, and shows the list beside the results. Only the person runs it, and Undo All puts it back.
+// A sentence the list has nothing for may ask for one command of the menus of the application in front (D-14): the same model then chooses
+// among those, and it is shown and run in the same way.
 // Search shows the level and puts the request to the model.
 Scope {
     id: root
@@ -30,6 +32,11 @@ Scope {
     property var pages: []
     property string front: ""
     property var describe: step => ""
+    // The menus of the application Search opened over: its name ("" when it is not known), its commands (Menus.js), and `choose`, which runs one that is still there and
+    // says why not otherwise.
+    property string menuApp: ""
+    property var menuCommands: []
+    property var choose: command => ""
 
     readonly property string levelId: "say"
     // Only with a model that passed (docs/specs/say.md section 3).
@@ -41,6 +48,11 @@ Scope {
     property string sentence: ""
     property var list: []
     property double since: 0
+    // The commands the model chooses among now (Say.js `menuLines`), and the one that is shown, null for none.
+    property var among: []
+    property var command: null
+    // The actions of the closed list while the menus are looked in too, null when it had none.
+    property var instead: null
     // The list that runs, then that ran: null when none did.
     property var going: null
     property var ran: null
@@ -49,6 +61,8 @@ Scope {
     readonly property var words: ({
             row: qsTr("%1. Shows the actions", "%1: On this computer, with a model's name; what the row does: nothing runs yet"),
             choosing: qsTr("Choosing the actions…"),
+            looking: qsTr("Looking in the menus of %1…", "%1: an app"),
+            lookingFront: qsTr("Looking in the menus of the app in front…"),
             stop: qsTr("Stop"),
             again: qsTr("Try Again"),
             ask: qsTr("Ask", "a button: puts the sentence to the model as a question"),
@@ -65,6 +79,12 @@ Scope {
             undone: qsTr("Undone, except what you changed since."),
             tooLate: qsTr("This can’t be undone any more."),
             no: qsTr("Search can’t do all of this. It sets the appearance, the volume, media, Calm and Night Light, opens an app or a page of Settings, and places windows."),
+            noMenu: qsTr("Search can’t do all of this, and no single command in the menus of %1 does."),
+            noMenuFront: qsTr("Search can’t do all of this, and no single command in the menus of the app in front does."),
+            place: qsTr("%1: %2", "%1: an app, %2: the place of a command in its menus, for example Edit › Find"),
+            turnsOff: qsTr("It is on now: running this turns it off."),
+            turnsOn: qsTr("It is off now: running this turns it on."),
+            inUse: qsTr("It is already the one in use."),
             bad: qsTr("The model’s answer can’t be used, so nothing was run."),
             forGood: qsTr("%1 (can’t be undone)", "%1: an action, for example Open Files"),
             failed: qsTr("%1 (could not be done)", "%1: an action"),
@@ -96,13 +116,26 @@ Scope {
 
     // The model's answer ended: `how` as LocalModel.js says it, `told` in a sentence.
     function answered(how: string, answer: string, told: string): void {
+        const among = root.among;
+        const instead = root.instead;
+        root.among = [];
         if (how !== "done" && how !== "long") {
             root.changed({state: how === "stopped" ? "done" : "failed", message: told, actions: [{id: "again", text: root.words.again}]});
             return;
         }
-        const r = how === "done" ? Logic.read(answer) : {bad: "too long"};
+        let r = how !== "done" ? {bad: "too long"} : among.length > 0 ? Logic.readMenu(answer, among) : Logic.read(answer);
+        if (r.command !== undefined) {
+            root.offer(r.command);
+            return;
+        }
+        if (among.length === 0 && Logic.looksInMenus(r) && root.look(r.actions ?? null))
+            return;
+        // Nothing in the menus: the window is what was meant.
+        if (instead !== null)
+            r = {actions: instead};
         if (r.actions === undefined) {
-            root.changed({state: r.bad !== undefined ? "failed" : "done", message: r.bad !== undefined ? root.words.bad : root.words.no, actions: [{id: "ask", text: root.words.ask}]});
+            const no = among.length === 0 ? root.words.no : root.menuApp !== "" ? root.words.noMenu.arg(root.menuApp) : root.words.noMenuFront;
+            root.changed({state: r.bad !== undefined ? "failed" : "done", message: r.bad !== undefined ? root.words.bad : no, actions: [{id: "ask", text: root.words.ask}]});
             return;
         }
         root.present(Logic.steps(r.actions, {
@@ -112,6 +145,30 @@ Scope {
             volume: Steps.available("volume") ? Steps.state({action: "volume"}) : 0,
             louder: root.louder
         }));
+    }
+
+    // The same model looks for the sentence in the menus (Say.js `looksInMenus`); `instead`: what the closed list has for it, null for nothing. False when there
+    // are no menus to look in.
+    function look(instead: var): bool {
+        const among = Logic.menuLines(root.menuCommands);
+        if (among.length === 0)
+            return false;
+        root.among = among;
+        root.instead = instead;
+        root.changed({message: root.menuApp !== "" ? root.words.looking.arg(root.menuApp) : root.words.lookingFront});
+        root.asked({text: root.sentence, body: Logic.menuBody(root.model, root.sentence, among)});
+        return true;
+    }
+
+    // Shows the command of the menus that would be chosen: its application, its place in full, and what running it does to a thing that is on
+    // or off. "Show Ruler" also hides it: a model reads that wrong, so it is said from the menu's own state. Nothing here can undo it.
+    function offer(command: var): void {
+        const path = command.path.concat([command.label]).join(" › ");
+        const place = root.menuApp !== "" ? root.words.place.arg(root.menuApp).arg(path) : path;
+        const state = command.on === null ? root.words.nothingYet : !command.on ? root.words.turnsOn : command.choice ? root.words.inUse : root.words.turnsOff;
+        root.changed({state: "done", text: root.lines([root.words.forGood.arg(place)]), message: state, actions: [{id: "run", text: root.words.run}]});
+        root.command = command;
+        root.since = Date.now();
     }
 
     // Shows what would be done, a line for each action ([{step}] or [{word, several}], Say.js `steps`). One line that cannot run, and none of
@@ -167,9 +224,20 @@ Scope {
     // A Return meant for something else does not run a list that has just come: it must have been there to be read.
     function run(): void {
         const steps = root.list;
+        const command = root.command;
         const shownFor = Date.now() - root.since;
-        if (steps.length === 0 || shownFor >= 0 && shownFor < Tokens.panelAlertArmMs || SessionState.refuses("search"))
+        if (steps.length === 0 && command === null || shownFor >= 0 && shownFor < Tokens.panelAlertArmMs || SessionState.refuses("search"))
             return;
+        if (command !== null) {
+            // Its menu may have changed since: it is then refused. Else Search closes, for the application to have the keyboard.
+            root.command = null;
+            const refused = root.choose(command);
+            if (refused === "")
+                root.left();
+            else
+                root.changed({state: "failed", message: refused, actions: [{id: "again", text: root.words.again}]});
+            return;
+        }
         // The apps and the windows may have changed since: the list is shown again, with what is missing.
         if (Steps.obstacles(steps).some(w => w !== "")) {
             root.present(steps.map(s => ({step: s})));
@@ -219,6 +287,9 @@ Scope {
     function forget(): void {
         root.sentence = "";
         root.list = [];
+        root.among = [];
+        root.instead = null;
+        root.command = null;
         root.going = null;
         root.ran = null;
     }

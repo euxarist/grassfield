@@ -14590,6 +14590,15 @@
         <translation>Choix des actions…</translation>
     </message>
     <message>
+        <source>Looking in the menus of %1…</source>
+        <comment>%1: an app</comment>
+        <translation>Recherche dans les menus de %1…</translation>
+    </message>
+    <message>
+        <source>Looking in the menus of the app in front…</source>
+        <translation>Recherche dans les menus de l’app au premier plan…</translation>
+    </message>
+    <message>
         <source>Stop</source>
         <translation>Arrêter</translation>
     </message>
@@ -14655,6 +14664,31 @@
     <message>
         <source>Search can’t do all of this. It sets the appearance, the volume, media, Calm and Night Light, opens an app or a page of Settings, and places windows.</source>
         <translation>La Recherche ne peut pas faire tout cela. Elle règle l’apparence, le volume, les médias, Calme et l’éclairage nocturne, ouvre une app ou une page de Réglages, et place les fenêtres.</translation>
+    </message>
+    <message>
+        <source>Search can’t do all of this, and no single command in the menus of %1 does.</source>
+        <translation>La Recherche ne peut pas faire tout cela, et aucune commande des menus de %1 ne le fait à elle seule.</translation>
+    </message>
+    <message>
+        <source>Search can’t do all of this, and no single command in the menus of the app in front does.</source>
+        <translation>La Recherche ne peut pas faire tout cela, et aucune commande des menus de l’app au premier plan ne le fait à elle seule.</translation>
+    </message>
+    <message>
+        <source>%1: %2</source>
+        <comment>%1: an app, %2: the place of a command in its menus, for example Edit › Find</comment>
+        <translation>%1&#xa0;: %2</translation>
+    </message>
+    <message>
+        <source>It is on now: running this turns it off.</source>
+        <translation>C’est activé en ce moment&#xa0;: exécuter ceci le désactive.</translation>
+    </message>
+    <message>
+        <source>It is off now: running this turns it on.</source>
+        <translation>C’est désactivé en ce moment&#xa0;: exécuter ceci l’active.</translation>
+    </message>
+    <message>
+        <source>It is already the one in use.</source>
+        <translation>C’est déjà le choix en cours.</translation>
     </message>
     <message>
         <source>The model’s answer can’t be used, so nothing was run.</source>

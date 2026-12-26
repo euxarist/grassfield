@@ -548,7 +548,7 @@ start as root. Without a menu to read: Firefox (its preference is off by default
 - **Choosing**: the command is looked for again by its place and label in the menus as they are then, since an application can number them again. When it is gone or
   disabled, Search says so and stays. Else Search closes and `MenuBridge.activate` sends the choice once the window has the keyboard back.
 - **While Search is open** the menu bar keeps the application's menus, as under a menu of its own (`MenuBridge.held`, docs/specs/menu-bridge.md MB11).
-- **Nothing is kept**: a label can name a document. It is not in the ranking's history, not in the journal, not in what Keep saves, and no model gets it. Settings › Search ›
+- **Nothing is kept**: a label can name a document. It is not in the ranking's history, not in the journal, not in what Keep saves. These rows give it to no model; Say does, to a model of this computer only (docs/specs/say.md section 5). Settings › Search ›
   Commands turns these rows off with the others.
 - **Time**: 1,356 commands (Kate with every menu filled) are read in 23 ms when they change, then 7 ms for each key. Kate gives 315.
 

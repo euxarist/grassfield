@@ -631,6 +631,7 @@
  {"path": "tests/shell/search_screen.sh", "layer": "headless"},
  {"path": "tests/shell/search_file.sh", "layer": "headless"},
  {"path": "tests/shell/search_menu.sh", "layer": "headless"},
+ {"path": "tests/shell/search_say_menu.sh", "layer": "headless"},
  {"path": "tests/shell/share_picker.sh", "layer": "logic"},
  {"path": "tests/shell/share_picker_peer.sh", "layer": "logic"},
  {"path": "tests/shell/update_scan.sh", "layer": "logic"},

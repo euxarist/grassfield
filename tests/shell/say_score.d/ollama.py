@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """A stand-in Ollama for tests/shell/say_score.sh, on 127.0.0.1:11434 of its own network: MODE right gives each sentence its expected
-answer, wrong always says dark, broken gives another form, missing answers 404. It writes the requests it got to LOG.
+answer, wrong always says dark, broken gives another form, missing answers 404. With sentences over menus (menus.json), right says that the closed list
+cannot, then gives the command. It writes the requests it got to LOG.
 Usage: ollama.py SENTENCES LOG MODE"""
 import http.server
 import json
@@ -24,13 +25,24 @@ def action(text, lang):
     return out
 
 
+def command(body, s):
+    """The answer to the second request: the command in the sentence's language."""
+    if not s["want"]:
+        return "none"
+    own = data["menus"][s["app"]]
+    return own[s["lang"]][[c.split(" = ")[0] for c in own["en"]].index(s["want"][-1])].split(" = ")[0]
+
+
 class Handler(http.server.BaseHTTPRequestHandler):
     def do_POST(self):
         body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
         log.write(json.dumps({"path": self.path, "body": body}) + "\n")
         log.flush()
-        s = wanted[body["prompt"]]
-        if mode == "right":
+        menus, _, sentence = body["prompt"].rpartition("\n\nThe request: ")
+        s = wanted[sentence]
+        if mode == "right" and "menus" in data:
+            answer = {"command": command(body, s)} if menus else {"possible": False, "actions": []}
+        elif mode == "right":
             answer = {"possible": bool(s["steps"]), "actions": [action(t, s["lang"]) for t in s["steps"]]}
         elif mode == "wrong":
             answer = {"possible": True, "actions": [{"action": "appearance", "value": "dark"}]}
