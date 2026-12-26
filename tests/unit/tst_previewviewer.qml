@@ -185,7 +185,7 @@ TestCase {
 
     function test_aDocumentWithoutAPreviewHasItsButton() {
         cardViewer.show();
-        verify(waitForRendering(cardViewer.contentItem));
+        verify(waitForPolish(cardViewer));
         const loader = findChild(cardViewer.contentItem, "contentCard");
         verify(loader.item !== null);
         const button = findChild(loader.item, "cardOpenButton");
