@@ -114,6 +114,7 @@ ShellRoot {
             "search.localModel.model": "searchLocalModelModel",
             "search.localModel.keepConversations": "searchLocalModelKeepConversations",
             "search.askServices.claude": "searchAskServicesClaude",
+            "search.askServices.codex": "searchAskServicesCodex",
             "screensaver.idleMinutes": "screenSaverIdleMinutes",
             "screensaver.kind": "screenSaverKind",
             "screensaver.folder": "screenSaverFolder",

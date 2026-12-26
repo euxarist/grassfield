@@ -1517,6 +1517,11 @@
               "type": "boolean",
               "default": false,
               "description": "Search offers a row that sends the typed question to Anthropic, through the Claude Code installed on this computer (Settings > Search > Ask). Off: that program is never run."
+            },
+            "codex": {
+              "type": "boolean",
+              "default": false,
+              "description": "Search offers a row that sends the typed question to OpenAI, through the Codex installed on this computer (Settings > Search > Ask). Off: that program is never run."
             }
           }
         }

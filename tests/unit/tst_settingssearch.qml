@@ -140,6 +140,9 @@ TestCase {
     function claude(on, state, account) {
         return [{id: "claude", on: on, state: state, account: account ?? ""}];
     }
+    function codex(on, state, account) {
+        return [{id: "codex", on: on, state: state, account: account ?? ""}];
+    }
 
     // The service (ADR-0094 D-2, slice 8.1): off until it is turned on here, with what is sent and by whom in words.
     function test_service() {
@@ -148,7 +151,7 @@ TestCase {
         verify(!row(t, "Claude").visible, "nothing before the agent is found");
         tryVerify(() => row(t, "Claude").visible, 3000);
         verify(!toggle.checked, "off by default");
-        verify(!row(t, "Account").visible);
+        verify(!row(t, "Claude account").visible);
         const says = row(t, "Claude").subtitle;
         for (const word of ["Anthropic", "Claude Code", "account", "date", "version", "shell", "folder", "identifies this computer"])
             verify(says.indexOf(word) >= 0, word + ": " + says);
@@ -156,11 +159,40 @@ TestCase {
         toggle.toggled(true);
         compare(last(t.store), {"search.askServices.claude": true});
         compare(t.backend.serviceAsked, asked + 1, "turned on: asked again");
-        tryVerify(() => row(t, "Account").visible, 3000);
-        compare(row(t, "Account").subtitle, "Signed in as a@b.example · max");
+        tryVerify(() => row(t, "Claude account").visible, 3000);
+        compare(row(t, "Claude account").subtitle, "Signed in as a@b.example · max");
         toggle.toggled(false);
         compare(last(t.store), {"search.askServices.claude": false});
-        verify(!row(t, "Account").visible);
+        verify(!row(t, "Claude account").visible);
+    }
+
+    // Two services: each has its switch and its account, and the one whose agent is not there has no row.
+    function test_services() {
+        const t = make([twoModels], {}, [claude(false, "found").concat(codex(false, "absent")), claude(false, "found").concat(codex(false, "found")), claude(false, "found").concat(codex(true, "ready", "ChatGPT"))]);
+        tryVerify(() => row(t, "Claude").visible, 3000);
+        verify(!row(t, "Codex").visible);
+        t.page.findServices();
+        tryVerify(() => row(t, "Codex").visible, 3000);
+        const says = row(t, "Codex").subtitle;
+        for (const word of ["OpenAI", "Codex", "account", "version", "identifies this computer"])
+            verify(says.indexOf(word) >= 0, word + ": " + says);
+        named(t.page.contentItem, "Ask Codex from Search").toggled(true);
+        compare(last(t.store), {"search.askServices.codex": true});
+        tryVerify(() => row(t, "Codex account").visible, 3000);
+        compare(row(t, "Codex account").subtitle, "Signed in with ChatGPT");
+        verify(!row(t, "Claude account").visible);
+        verify(!named(t.page.contentItem, "Ask Claude from Search").checked, "one switch, one service");
+        const key = make([twoModels], {"search.askServices.codex": true}, [codex(true, "ready", "API")]);
+        tryVerify(() => row(key, "Codex account").visible, 3000);
+        compare(row(key, "Codex account").subtitle, "Signed in with an API key");
+    }
+
+    // The shell has not read the switch yet: it is asked again.
+    function test_serviceJustOn() {
+        const t = make([twoModels], {"search.askServices.claude": true}, [claude(false, "found"), claude(true, "ready", "a@b.example")]);
+        tryVerify(() => row(t, "Claude account").visible, 3000);
+        compare(row(t, "Claude account").subtitle, "Signed in as a@b.example");
+        compare(find(row(t, "Claude account"), i => i.accessibleName === "Ask Claude from Search").visible, false, "one switch for a service");
     }
 
     function test_serviceState_data() {
@@ -181,9 +213,9 @@ TestCase {
         wait(0);
         wait(0);
         verify(row(t, "Claude").visible, "its switch is on: it can be turned off");
-        compare(row(t, "Account").visible, data.line !== "");
+        compare(row(t, "Claude account").visible, data.line !== "");
         if (data.line !== "")
-            verify(row(t, "Account").subtitle.indexOf(data.line) >= 0, row(t, "Account").subtitle);
+            verify(row(t, "Claude account").subtitle.indexOf(data.line) >= 0, row(t, "Claude account").subtitle);
     }
 
     function test_noService_data() {
@@ -201,7 +233,7 @@ TestCase {
         wait(0);
         wait(0);
         verify(!row(t, "Claude").visible);
-        verify(!row(t, "Account").visible);
+        verify(!row(t, "Claude account").visible);
     }
 
     // The page's own sentence stays true whatever is on.

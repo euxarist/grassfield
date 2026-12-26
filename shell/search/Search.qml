@@ -1468,7 +1468,12 @@ Scope {
         enabled: Settings.searchAskServicesClaude
         onReadyChanged: Qt.callLater(root.modelChanged)
     }
-    readonly property var askServices: [claude]
+    readonly property AskService codex: AskService {
+        service: Services.SERVICES[1]
+        enabled: Settings.searchAskServicesCodex
+        onReadyChanged: Qt.callLater(root.modelChanged)
+    }
+    readonly property var askServices: [claude, codex]
     readonly property bool askable: localModel.model !== "" || askServices.some(s => s.ready)
 
     function modelChanged(): void {

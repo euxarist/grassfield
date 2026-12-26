@@ -302,6 +302,7 @@
     {"name": "local model keeps conversations", "path": "search.localModel.keepConversations", "stored": true, "read": true, "valid": true},
     {"name": "local model keep conversations of the wrong type is the default (off)", "path": "search.localModel.keepConversations", "stored": 1, "default": true, "valid": false},
     {"name": "a service to ask, on", "path": "search.askServices.claude", "stored": true, "read": true, "valid": true},
+    {"name": "the other service to ask, on", "path": "search.askServices.codex", "stored": true, "read": true, "valid": true},
     {"name": "a service to ask of the wrong type is the default (off)", "path": "search.askServices.claude", "stored": "on", "default": true, "valid": false},
     {"name": "dock folders with DEL is the default", "path": "dock.folders", "stored": ["/a\u007fb"], "default": true, "valid": false},
     {"name": "dock folders with a C1 control is the default", "path": "dock.folders", "stored": ["/a\u0085b"], "default": true, "valid": false},

@@ -6,7 +6,8 @@
 // The services, in the order of their rows. `name`: the model's, as its maker writes it; `to`: who receives the question; `agent`: the program of the
 // person's that puts it. Names of others: never translated.
 const SERVICES = [
-    {id: "claude", name: "Claude", to: "Anthropic", agent: "Claude Code"}
+    {id: "claude", name: "Claude", to: "Anthropic", agent: "Claude Code"},
+    {id: "codex", name: "Codex", to: "OpenAI", agent: "Codex"}
 ];
 
 const STATES = ["found", "ready", "absent", "signed-out", "old", "elsewhere", "error"];

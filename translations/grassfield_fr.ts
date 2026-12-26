@@ -16028,28 +16028,46 @@
         <translation>Connecté en tant que %1</translation>
     </message>
     <message>
+        <source>Sends what you typed to OpenAI, with the Codex installed on this computer and the account you use there. Codex adds the system’s version and a number that identifies this computer.</source>
+        <translation>Envoie ce que vous avez tapé à OpenAI, avec le Codex installé sur cet ordinateur et le compte que vous y utilisez. Codex ajoute la version du système et un numéro qui identifie cet ordinateur.</translation>
+    </message>
+    <message>
         <source>Signed in</source>
         <translation>Connecté</translation>
     </message>
     <message>
-        <source>Claude Code isn’t installed on this computer. The row appears in Search once it is, and signed in.</source>
-        <translation>Claude Code n’est pas installé sur cet ordinateur. La ligne apparaîtra dans la Recherche dès qu’il le sera et que vous y serez connecté.</translation>
+        <source>%1 isn’t installed on this computer. The row appears in Search once it is, and signed in.</source>
+        <comment>%1: a program&apos;s name</comment>
+        <translation>%1 n’est pas installé sur cet ordinateur. La ligne apparaîtra dans la Recherche dès qu’il le sera et que vous y serez connecté.</translation>
     </message>
     <message>
-        <source>Claude Code is signed out. The row appears in Search once you sign in to it.</source>
-        <translation>Claude Code est déconnecté. La ligne apparaîtra dans la Recherche dès que vous y serez connecté.</translation>
+        <source>%1 is signed out. The row appears in Search once you sign in to it.</source>
+        <comment>%1: a program&apos;s name</comment>
+        <translation>%1 est déconnecté. La ligne apparaîtra dans la Recherche dès que vous y serez connecté.</translation>
     </message>
     <message>
-        <source>This version of Claude Code can’t be limited to a question, so Search doesn’t use it.</source>
-        <translation>Cette version de Claude Code ne peut pas être limitée à une question&#xa0;: la Recherche ne l’utilise pas.</translation>
+        <source>This version of %1 can’t be limited to a question, so Search doesn’t use it.</source>
+        <comment>%1: a program&apos;s name</comment>
+        <translation>Cette version de %1 ne peut pas être limitée à une question&#xa0;: la Recherche ne l’utilise pas.</translation>
     </message>
     <message>
-        <source>Claude Code is set up to send elsewhere than to Anthropic, so Search doesn’t use it.</source>
-        <translation>Claude Code est réglé pour envoyer ailleurs que chez Anthropic&#xa0;: la Recherche ne l’utilise pas.</translation>
+        <source>%1 is set up to send elsewhere than to %2, so Search doesn’t use it.</source>
+        <comment>%1: a program&apos;s name; %2: a company&apos;s</comment>
+        <translation>%1 est réglé pour envoyer ailleurs que chez %2&#xa0;: la Recherche ne l’utilise pas.</translation>
     </message>
     <message>
-        <source>Claude Code doesn’t say how it is, so Search doesn’t use it.</source>
-        <translation>Claude Code ne dit pas dans quel état il est&#xa0;: la Recherche ne l’utilise pas.</translation>
+        <source>%1 doesn’t say how it is, so Search doesn’t use it.</source>
+        <comment>%1: a program&apos;s name</comment>
+        <translation>%1 ne dit pas dans quel état il est&#xa0;: la Recherche ne l’utilise pas.</translation>
+    </message>
+    <message>
+        <source>Signed in with an API key</source>
+        <translation>Connecté avec une clé d’API</translation>
+    </message>
+    <message>
+        <source>Signed in with %1</source>
+        <comment>%1: a service&apos;s name, for example ChatGPT</comment>
+        <translation>Connecté avec %1</translation>
     </message>
     <message>
         <source>Search finds apps, documents, settings and answers on this computer, and runs system commands. What you type stays on this computer, unless you send it to a service you turned on here.</source>
@@ -16155,16 +16173,18 @@
         <translation>La Recherche montre une ligne qui dit qui reçoit votre question. Elle n’est envoyée que si vous choisissez cette ligne, et rien de cet ordinateur n’y est ajouté, sauf ce qui est dit ici.</translation>
     </message>
     <message>
+        <source>%1 account</source>
+        <comment>%1: a service&apos;s name, for example Claude</comment>
+        <translation>Compte %1</translation>
+    </message>
+    <message>
+        <source>Ask %1 from Search</source>
+        <comment>%1: a service&apos;s name, for example Claude</comment>
+        <translation>Demander à %1 depuis la Recherche</translation>
+    </message>
+    <message>
         <source>Sends what you typed to Anthropic, with the Claude Code installed on this computer and the account you use there. Claude Code adds the date, the system’s version, the shell, the path of an empty folder and a number that identifies this computer.</source>
         <translation>Envoie ce que vous avez tapé à Anthropic, avec le Claude Code installé sur cet ordinateur et le compte que vous y utilisez. Claude Code ajoute la date, la version du système, le shell, le chemin d’un dossier vide et un numéro qui identifie cet ordinateur.</translation>
-    </message>
-    <message>
-        <source>Ask Claude from Search</source>
-        <translation>Demander à Claude depuis la Recherche</translation>
-    </message>
-    <message>
-        <source>Account</source>
-        <translation>Compte</translation>
     </message>
     <message>
         <source>Clipboard</source>

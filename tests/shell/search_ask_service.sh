@@ -30,12 +30,13 @@ done
 # The panel needs a layer-shell backend (offscreen has none).
 cp tests/shell/search_details/search/SearchPanel.qml "$tmp/cfg/search/"
 cp tests/shell/search_ask_service.d/probe.qml "$tmp/cfg/shell.qml"
-cp tests/shell/ask_agent.d/{claude,systemd-run,systemctl,bwrap} "$tmp/bin/"
+cp tests/shell/ask_agent.d/{systemd-run,systemctl,bwrap} "$tmp/bin/"
+for name in claude codex; do cp tests/shell/ask_agent.d/agent "$tmp/bin/$name"; done
 python3 -I - "$root" "$tmp" <<'PY'
 import json, os, re, sys
 root, tmp = sys.argv[1:]
 text = open(root + "/packaging/bin/grassfield-ask", encoding="utf-8").read()
-for name, value in (("SYSTEMD_RUN", tmp + "/bin/systemd-run"), ("SYSTEMCTL", tmp + "/bin/systemctl"), ("BWRAP", tmp + "/bin/bwrap"), ("PLACES", (tmp + "/bin",)), ("MANAGED", tmp + "/managed")):
+for name, value in (("SYSTEMD_RUN", tmp + "/bin/systemd-run"), ("SYSTEMCTL", tmp + "/bin/systemctl"), ("BWRAP", tmp + "/bin/bwrap"), ("PLACES", (tmp + "/bin",)), ("MANAGED", {"claude": tmp + "/managed", "codex": tmp + "/managed"})):
     text, n = re.subn(r"(?m)^%s = .*$" % name, lambda _: "%s = %r" % (name, value), text)
     assert n == 1, name
 with open(tmp + "/grassfield-ask", "w", encoding="utf-8") as f:
@@ -44,14 +45,19 @@ os.chmod(tmp + "/grassfield-ask", 0o755)
 init = {"type": "system", "subtype": "init", "tools": [], "mcp_servers": []}
 words = lambda t: {"type": "stream_event", "event": {"type": "content_block_delta", "delta": {"type": "text_delta", "text": t}}}
 done = {"type": "result", "subtype": "success", "is_error": False, "result": ""}
-options = re.findall(r'"(--[a-z-]+)"', re.search(r"(?s)^CLAUDE = \[.*?\]$", text, re.M).group())
-json.dump({"help": " ".join(options), "status": json.dumps({"loggedIn": True, "apiProvider": "firstParty", "email": "a@b.example", "subscriptionType": "max"}),
+claude, codex = (re.findall(r'"(--[a-z-]+)"', o) for o in re.findall(r"(?ms)^    options = \[.*?\]$", text))
+off = re.findall(r'"([a-z_]+)"', re.search(r"(?ms)^    off = \[.*?\]$", text).group())
+said = lambda t: {"type": "item.completed", "item": {"type": "agent_message", "text": t}}
+json.dump({"told": {"exec --help": " ".join(codex + ["--disable"]), "login status": "Logged in using ChatGPT", "features list": "\n".join(n + " stable false" for n in off)},
+           "events": [said("It is **grey**."), {"type": "turn.completed"}]}, open(tmp + "/bin/says-codex", "w", encoding="utf-8"))
+json.dump({"told": {"--help": " ".join(claude), "auth status": json.dumps({"loggedIn": True, "apiProvider": "firstParty", "email": "a@b.example", "subscriptionType": "max"})},
            "events": [init, words("The **sky** "), words("is blue."), done],
            "by": {"slow one": {"events": [init, words("The")], "wait": 60},
                   "limit me": {"events": [init, {**done, "is_error": True, "result": "canary: your limit", "api_error_status": 429}], "code": 1},
-                  "give it a tool": {"events": [{**init, "tools": ["Read"]}, words("x"), done]}}}, open(tmp + "/bin/says", "w", encoding="utf-8"))
+                  "give it a tool": {"events": [{**init, "tools": ["Read"]}, words("x"), done]}}}, open(tmp + "/bin/says-claude", "w", encoding="utf-8"))
 PY
 : >"$tmp/bin/got"
+echo '{"version": 1, "search": {"askServices": {"codex": true}}}' >"$tmp/config/grassfield.json"
 env -u WAYLAND_DISPLAY -u HYPRLAND_INSTANCE_SIGNATURE -u DBUS_SESSION_BUS_ADDRESS HOME="$tmp/home" \
   GRASSFIELD_DEV=1 GRASSFIELD_ASK_AGENT="$tmp/grassfield-ask" GRASSFIELD_STATE_HOME="$tmp/state" GRASSFIELD_CONFIG_HOME="$tmp/config" GRASSFIELD_LANG=en \
   GRASSFIELD_TRANSLATIONS_DIR="$root/.dev/translations" QML_IMPORT_PATH="$root/ui:$root/.dev/build/qml${QML_IMPORT_PATH:+:$QML_IMPORT_PATH}" \
@@ -68,13 +74,13 @@ check got questions <<'PY'
 import json, sys
 got = [json.loads(l) for l in open(sys.argv[1], encoding="utf-8")]
 sent = [g["text"] for g in got if "text" in g]
-want = ["\n" + t for t in ("why is it blue?", "slow one", "slow one", "limit me", "give it a tool")]
-if sent != want or any(w.strip() in " ".join(g["args"]) for g in got for w in want):
+want = ["\n" + t for t in ("why is it blue?", "slow one", "slow one", "limit me", "give it a tool", "and now?")]
+if sent != want or [g["name"] for g in got if "text" in g] != ["claude"] * 5 + ["codex"] or any(w.strip() in " ".join(g["args"]) for g in got for w in want):
     sys.exit("got: %r" % sent)
 PY
 desc="4 no agent is left"
-left=$(pgrep -f "^/usr/bin/python3 -I $tmp/bin/claude" || true)
+left=$(pgrep -f "^/usr/bin/python3 -I $tmp/bin/c" || true)
 check test -z "$left"
 desc="5 nothing of a question is in the shell's log"
-check bash -c '! grep -E "why is it blue|slow one|limit me|give it a tool" "$1"' - "$tmp/out"
+check bash -c '! grep -E "why is it blue|slow one|limit me|give it a tool|and now" "$1"' - "$tmp/out"
 exit $fail

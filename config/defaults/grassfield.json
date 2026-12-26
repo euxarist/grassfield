@@ -199,7 +199,8 @@
       "keepConversations": false
     },
     "askServices": {
-      "claude": false
+      "claude": false,
+      "codex": false
     }
   },
   "screensaver": {

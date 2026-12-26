@@ -97,7 +97,8 @@ Grassfield.
   server, is dropped: it would silently change who pays or who receives. Settings shows which account the agent reports;
 - uses the agent's most restricted form. Claude Code: `--restricted --tools "" --strict-mcp-config
   --no-session-persistence --disable-slash-commands`, the last one because a text that starts with "/" would otherwise run a
-  command of the agent (found while building 8.1). Codex: read-only, `--ephemeral`, shell and other tools disabled;
+  command of the agent (found while building 8.1). Codex: read-only, `--ephemeral`, shell and other tools disabled, each by its
+  name. *As built in 8.2: `view_image` can be turned off, and the box has no file for it to read, so Codex enters Ask;*
 - checks the agent's status before the first send, and probes the options it needs. A missing option removes the row and
   writes a journal line: it never falls back to a less restricted form;
 - is stopped by Stop, by closing the view and by the lock.
@@ -278,7 +279,7 @@ One pull request each. "R12" is the dedicated security review.
 | 7.2 | `grassfield-mcp`, the Read class, the switch in Settings (D-4) | 7.1, R12 |
 | 7.3 | The "Ask first" class, the request (D-5), the In Progress entry | 2.2, 7.2, R12 |
 | 8.1 | **Built** (`docs/specs/ask-services.md`), not to be merged before D1c's answer. `grassfield-ask` with Claude Code (D-3) | 4.1, R12, D1c's answer (D-8) |
-| 8.2 | `grassfield-ask` with Codex (D-3) | 8.1, R12, D1c's answer (D-8), a test of `view_image` |
+| 8.2 | **Built** (`docs/specs/ask-services.md`), not to be merged before D1c's answer for OpenAI. `grassfield-ask` with Codex (D-3) | 8.1, R12, D1c's answer (D-8), a test of `view_image` |
 
 Steps 1, 2 and 7 do not depend on each other before 2.5 and 7.3. Codex comes last because two tools remain: if `view_image` can
 read a file while restricted, Codex does not enter Ask, and stays available in Act.

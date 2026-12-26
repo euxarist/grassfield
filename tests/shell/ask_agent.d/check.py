@@ -18,8 +18,10 @@ os.mkdir(bin_)
 os.mkdir(home)
 os.mkdir(run, 0o700)
 os.mkdir(managed)
-for name in ("systemd-run", "systemctl", "bwrap", "claude"):
+for name in ("systemd-run", "systemctl", "bwrap"):
     shutil.copy(os.path.join(fakes, name), bin_)
+for name in ("claude", "codex"):
+    shutil.copy(os.path.join(fakes, "agent"), os.path.join(bin_, name))
 failed = False
 
 
@@ -45,7 +47,7 @@ def variant(name, **constants):
 
 
 tools = {"SYSTEMD_RUN": repr(os.path.join(bin_, "systemd-run")), "SYSTEMCTL": repr(os.path.join(bin_, "systemctl")), "BWRAP": repr(os.path.join(bin_, "bwrap")), "PLACES": repr((os.path.join(tmp, "none"), bin_)),
-         "MANAGED": repr(managed)}
+         "MANAGED": repr({"claude": managed, "codex": managed})}
 test = variant("ask-test", **tools)
 fast = variant("ask-fast", ANSWER_SECONDS="1", GRACE_SECONDS="0.5", **tools)
 small = variant("ask-small", MAX_ANSWER="10", **tools)
@@ -58,6 +60,21 @@ GOOD = {"help": "Usage: claude\n  " + "\n  ".join(OPTIONS), "status": json.dumps
         "subscriptionType": "max"})}
 
 
+# Codex 0.180.0's words.
+OFF = ["apps", "browser_use", "browser_use_external", "code_mode_host", "computer_use", "daemon_auto_start", "external_agent_memory_import", "goals", "hooks", "image_generation", "in_app_browser",
+       "multi_agent", "plugins", "remote_plugin", "shell_snapshot", "shell_tool", "skill_mcp_dependency_install", "sleep_tool", "statsig_gates", "tool_suggest", "unbounded_connection_retries",
+       "view_image", "workspace_dependencies"]
+CODEX_OPTIONS = ["--json", "--ephemeral", "--ignore-user-config", "--ignore-rules", "--skip-git-repo-check", "--sandbox", "--web-search", "--no-subagents", "--no-read-memories", "--disable"]
+CODEX = {"help": "Usage: codex exec\n  " + "\n  ".join(CODEX_OPTIONS), "status": "Logged in using ChatGPT",
+         "features": "\n".join(["%-40s stable             false" % n for n in OFF] + ["steer                                    under development  true"])}
+START = {"type": "turn.started"}
+OVER = {"type": "turn.completed", "usage": {}}
+
+
+def said(text):
+    return {"type": "item.completed", "item": {"id": "item_1", "type": "agent_message", "text": text}}
+
+
 def words(text):
     return {"type": "stream_event", "event": {"type": "content_block_delta", "index": 0, "delta": {"type": "text_delta", "text": text}}}
 
@@ -66,12 +83,19 @@ STRAY = {"ANTHROPIC_API_KEY": "stray", "ANTHROPIC_BASE_URL": "http://127.0.0.1:9
          "NODE_OPTIONS": "--stray", "PATH": "/stray:/usr/bin", "LANG": "fr_FR.UTF-8", "XDG_RUNTIME_DIR": run}
 
 
+def write(agent, says):
+    good = {**GOOD, "events": [INIT, words("The sky "), words("is blue."), DONE], **says} if agent == "claude" else {**CODEX, "events": [START, said("The sky is blue."), OVER], **says}
+    told = {"--help": good["help"], "auth status": good["status"]} if agent == "claude" else {"exec --help": good["help"], "login status": good["status"], "features list": good["features"]}
+    with open(os.path.join(bin_, "says-" + agent), "w", encoding="utf-8") as f:
+        json.dump({**good, "told": told}, f)
+
+
 def ask(says, text="Why is the sky blue?", program=test, args=("claude",), env=None, before=None):
-    """Runs the helper: (its events, its status, what the agent got, the units, its standard error)."""
+    """Runs the helper: (its events, its status, what the agent got, the units, its standard error). `says`: "help", "status" and "features" change what the
+    agent tells of itself, the rest how it answers."""
     for name in ("got", "units", "boxes"):
         open(os.path.join(bin_, name), "w").close()
-    with open(os.path.join(bin_, "says"), "w", encoding="utf-8") as f:
-        json.dump({**GOOD, "events": [INIT, words("The sky "), words("is blue."), DONE], **says}, f)
+    write(args[-1], says)
     proc = subprocess.Popen([program, *args], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, env={**STRAY, **(env or {})})
     if before:
         proc.stdin.write(text.encode())
@@ -110,7 +134,7 @@ box = unit["command"]
 check("in a box of its own, that ends with it, in an empty folder", {"--unshare-all", "--share-net", "--die-with-parent", "--new-session", "--clearenv"} <= set(box) and
       box[box.index("--") - 4:box.index("--") + 2] == ["--dir", "/question", "--chdir", "/question", "--", "/agent/claude"], box)
 boxes = [json.loads(line) for line in open(os.path.join(bin_, "boxes"), encoding="utf-8")]
-same = [[re.sub(r"/ask/[^/]+/void$", "/ask/void", o) for o in b["options"]] for b in boxes]
+same = [[re.sub(r"/ask/[^/]+/(void|rules)$", r"/ask/\1", o) for o in b["options"]] for b in boxes]
 check("and so is the agent when it says how it is", same == [same[0]] * 3 and len(boxes) == len(got), same)
 ask_dir = os.path.join(run, "grassfield", "ask")
 check("nothing is left in the private folder", os.listdir(ask_dir) == [] and stat.S_IMODE(os.stat(ask_dir).st_mode) == 0o700, os.listdir(ask_dir))
@@ -191,8 +215,7 @@ check("and the agent with it", left == "", left)
 
 start = time.monotonic()
 reader = subprocess.Popen([test, "claude"], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, env=STRAY)
-with open(os.path.join(bin_, "says"), "w", encoding="utf-8") as f:
-    json.dump({**GOOD, "events": [INIT] + [words("The ")] * 20000, "wait": 20}, f)
+write("claude", {"events": [INIT] + [words("The ")] * 20000, "wait": 20})
 reader.stdin.write(b"Why?")
 reader.stdin.close()
 reader.stdout.readline()
@@ -210,8 +233,61 @@ check("found without being run", found[0] == [{"state": "found", "account": ""}]
 os.rename(os.path.join(bin_, "claude"), os.path.join(bin_, "away"))
 check("or absent", ask({}, args=("--find", "claude"))[0] == [{"state": "absent", "account": ""}])
 os.rename(os.path.join(bin_, "away"), os.path.join(bin_, "claude"))
-for args in ((), ("codex",), ("--status",), ("--find",), ("claude", "x")):
+for args in ((), ("other",), ("--status",), ("--find",), ("claude", "x"), ("--status", "other"), ("claude", "codex"), ("--find", "--status", "codex")):
     check("another use: %r" % (args,), subprocess.run([test, *args], stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE, env=STRAY, check=False).returncode == 2)
+
+# ---- Codex -------------------------------------------------------------------------------------------------------------------
+codex = {"args": ("codex",)}
+events, code, got, units, err = ask({}, "$skill /init @/etc/passwd why?", **codex)
+question = got[-1]
+check("codex: its answer", events == [{"t": "The sky is blue."}, {"end": "done"}] and code == 0 and err == "", (events, code, err))
+check("codex: the question is on standard input, and in no argument", question["text"] == "\n$skill /init @/etc/passwd why?" and "passwd" not in json.dumps([question["args"], units]))
+args = question["args"]
+pairs = [args[i:i + 2] for i in range(len(args))]
+check("codex: the most restricted form", args[:7] == ["exec", "--json", "--ephemeral", "--ignore-user-config", "--ignore-rules", "--skip-git-repo-check", "--sandbox"] and ["--sandbox", "read-only"] in pairs and
+      ["--web-search", "disabled"] in pairs and "--no-subagents" in args and "--no-read-memories" in args and all(["--disable", n] in pairs for n in OFF), args)
+check("codex: nothing of its own is kept or added", all(["-c", v] in pairs for v in ('approval_policy="never"', 'model_instructions_file="/rules"', "project_doc_max_bytes=0", 'sqlite_home="/tmp"', 'log_dir="/tmp"',
+      'history.persistence="none"', "analytics.enabled=false", "feedback.enabled=false", "skills.include_instructions=false", "include_environment_context=false")), args)
+check("codex: the environment is chosen", set(question["env"]) - {"LC_CTYPE", "PWD"} == {"HOME", "PATH", "TERM", "LANG"}, question["env"])
+check("codex: it is asked for its options, its account and its features first", sorted(" ".join(g["args"][-2:]) for g in got[:-1]) == ["exec --help", "features list", "login status"], got[:-1])
+events, code, got, units, err = ask({}, env={"CODEX_HOME": kept}, **codex)
+box = units[0]["command"]
+check("codex: the account is taken where the person keeps it", got[-1]["env"].get("CODEX_HOME") == "/home/ask/.codex" and ["--bind", kept, "/home/ask/.codex"] in [box[i:i + 3] for i in range(len(box))], box)
+for name, state, says in (
+        ("signed out", "signed-out", {"status": "Not logged in"}),
+        ("a status of another form", "error", {"status": "Hello"}),
+        ("a program that says nothing", "error", {"help": ""}),
+        ("no features", "old", {"features": ""}),
+        *(("no " + o, "old", {"help": CODEX["help"].replace(o, "--other")}) for o in CODEX_OPTIONS),
+        *((n + " stays on", "old", {"features": re.sub(r"(?m)^(%s .*)false$" % n, r"\1true", CODEX["features"])}) for n in OFF)):
+    _, got = ends("codex: not asked: " + name, state, says, **codex)
+    if any("text" in g for g in got):
+        check("the question did not leave: " + name, False)
+for status, account in (("Logged in using ChatGPT", "ChatGPT"), ("API key configured - ***\nAuthentication is checked when you send a request.", "API")):
+    check("codex: ready, with " + account, ask({"status": status}, args=("--status", "codex"))[0] == [{"state": "ready", "account": account}])
+with open(os.path.join(root, "packaging/bin/grassfield-ask"), encoding="utf-8") as f:
+    check("the system's settings are looked for where each agent has them", 'MANAGED = {"claude": "/etc/claude-code", "codex": "/etc/codex"}\n' in f.read())
+with open(os.path.join(managed, "config.toml"), "w", encoding="utf-8") as f:
+    f.write('openai_base_url = "https://proxy.example/v1"')
+ends("codex: not asked: the system's settings name another server", "elsewhere", {}, **codex)
+os.unlink(os.path.join(managed, "config.toml"))
+used = lambda kind, **more: {"type": "item.started", "item": {"id": "item_2", "type": kind, **more}}
+for name, event in (("a command", used("command_execution", command="ls")), ("a change of files", used("file_change")), ("a search of the web", used("web_search")), ("a tool of a server", used("mcp_tool_call", server="x")),
+                    ("a tool it was not to have", used("tool_call", tool="view_image")), ("something new", used("other"))):
+    events, _ = ends("codex: %s ends the question" % name, "unbounded", {"events": [START, event, said("x"), OVER]}, **codex)
+    check("and nothing is passed on", events == [{"end": "unbounded"}], events)
+events, _ = ends("codex: a tool that answers nothing does not", "done", {"events": [START, used("tool_call", tool="exec"), used("error", message="x"), used("reasoning", text="x"), used("agent_message", text="On"), said("One."), said("Two."), OVER]}, **codex)
+check("codex: its messages follow each other", events == [{"t": "One."}, {"t": "\n\nTwo."}, {"end": "done"}], events)
+fail = lambda text: {"events": [START, {"type": "error", "message": text}, {"type": "turn.failed", "error": {"message": text}}], "code": 1}
+for text, why in (("unexpected status 401 Unauthorized: x", "account"), ("unexpected status 403 Forbidden: x", "account"), ("Your access token could not be refreshed. Please sign in again.", "account"),
+                  ("You\u2019ve hit your usage limit. Try again later.", "limit"), ("Connection failed: error sending request", "network"), ("We\u2019re currently experiencing high demand", "failed")):
+    ends("codex: " + text, why, fail(text), **codex)
+ends("codex: an end without an answer", "failed", {"events": [START, OVER]}, **codex)
+os.rename(os.path.join(bin_, "codex"), os.path.join(bin_, "away"))
+check("codex: absent", ask({}, args=("--find", "codex"))[0] == [{"state": "absent", "account": ""}])
+os.rename(os.path.join(bin_, "away"), os.path.join(bin_, "codex"))
+check("codex: found without being run", ask({}, args=("--find", "codex"))[0::2][:2] == ([{"state": "found", "account": ""}], []))
+
 os.chmod(ask_dir, 0o777)
 ends("a folder others can write is refused", "error", {})
 sys.exit(failed)

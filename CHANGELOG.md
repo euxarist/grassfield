@@ -17,6 +17,8 @@ Format: one section per version, newest first.
 
 - Fixed: in Search, Esc on a filter chip leaves the chips and keeps what you typed, and Esc in the clipboard's preview closes
   the preview first. It cleared the text in both cases.
+- New, Search: ask Codex the same way, with the Codex and the account you already have. It has its own switch in Settings › Search and its own row, "Sent to
+  OpenAI, with Codex". Its answer comes all at once, at the end.
 - New, Search: ask Claude, with the Claude Code and the account you already have. Off until you turn it on in Settings › Search. A row of its own says
   "Sent to Anthropic, with Claude": it sends what you typed when you choose it, and nothing else. Settings says which account is used and what
   Claude Code adds by itself. It gets no tool, no file and no command of your computer.

@@ -31,10 +31,33 @@ SettingsPage {
         root.askAgain();
     }
 
-    // Claude as the shell says it (AskService.qml `summary`): {on, state, account}; state "" while no shell has answered.
-    property var claude: ({on: false, state: "", account: ""})
-    readonly property bool claudeOn: root.store.value("search.askServices.claude") === true
+    // The services of the shell (shell/search/AskService.js): `name` is the row's, `to` who receives the question, `agent` the program that puts it. Names of
+    // others: never translated. `says` is what is sent and added, measured (docs/specs/ask-services.md section 2).
+    readonly property var services: [
+        {
+            id: "claude", name: "Claude", to: "Anthropic", agent: "Claude Code",
+            says: qsTr("Sends what you typed to Anthropic, with the Claude Code installed on this computer and the account you use there. Claude Code adds the date, the system’s version, the shell, the path of an empty folder and a number that identifies this computer.")
+        },
+        {
+            id: "codex", name: "Codex", to: "OpenAI", agent: "Codex",
+            says: qsTr("Sends what you typed to OpenAI, with the Codex installed on this computer and the account you use there. Codex adds the system’s version and a number that identifies this computer.")
+        }
+    ]
+    // How each is, by its id, as the shell says it (AskService.qml `summary`): {on, state, account}; nothing while no shell has answered.
+    property var told: ({})
     property int serviceAsks: 0
+    // The switches that are on, for one signal when any changes.
+    readonly property string servicesOn: root.services.filter(s => root.serviceOn(s.id)).map(s => s.id).join(" ")
+
+    function serviceOn(id: string): bool {
+        return root.store.value("search.askServices." + id) === true;
+    }
+
+    // There once the agent is on this computer, or while its switch is on.
+    function serviceShown(id: string): bool {
+        const state = root.told[id]?.state ?? "";
+        return root.serviceOn(id) || state !== "" && state !== "looking" && state !== "absent";
+    }
 
     function findServices(): void {
         root.serviceAsks = 0;
@@ -48,17 +71,23 @@ SettingsPage {
         root.backend.askShellForServices("search.services");
     }
 
-    // What the row says of the agent, "" when there is nothing to say.
-    function claudeWords(state: string, account: string): string {
-        const told = {
-            ready: account !== "" ? qsTr("Signed in as %1", "%1: an account, as Claude Code says it").arg(account) : qsTr("Signed in"),
-            absent: qsTr("Claude Code isn’t installed on this computer. The row appears in Search once it is, and signed in."),
-            "signed-out": qsTr("Claude Code is signed out. The row appears in Search once you sign in to it."),
-            old: qsTr("This version of Claude Code can’t be limited to a question, so Search doesn’t use it."),
-            elsewhere: qsTr("Claude Code is set up to send elsewhere than to Anthropic, so Search doesn’t use it."),
-            error: qsTr("Claude Code doesn’t say how it is, so Search doesn’t use it.")
+    // What the row says of the account, "" when there is nothing to say.
+    function serviceWords(service: var): string {
+        const now = root.told[service.id];
+        if (!now)
+            return "";
+        const words = {
+            ready: now.account !== "" ? qsTr("Signed in as %1", "%1: an account, as Claude Code says it").arg(now.account) : qsTr("Signed in"),
+            absent: qsTr("%1 isn’t installed on this computer. The row appears in Search once it is, and signed in.", "%1: a program's name").arg(service.agent),
+            "signed-out": qsTr("%1 is signed out. The row appears in Search once you sign in to it.", "%1: a program's name").arg(service.agent),
+            old: qsTr("This version of %1 can’t be limited to a question, so Search doesn’t use it.", "%1: a program's name").arg(service.agent),
+            elsewhere: qsTr("%1 is set up to send elsewhere than to %2, so Search doesn’t use it.", "%1: a program's name; %2: a company's").arg(service.agent).arg(service.to),
+            error: qsTr("%1 doesn’t say how it is, so Search doesn’t use it.", "%1: a program's name").arg(service.agent)
         };
-        return told[state] ?? "";
+        // Codex says how it is signed in, and not as whom.
+        if (now.state === "ready" && service.id === "codex" && now.account !== "")
+            return now.account === "API" ? qsTr("Signed in with an API key") : qsTr("Signed in with %1", "%1: a service's name, for example ChatGPT").arg(now.account);
+        return words[now.state] ?? "";
     }
 
     function askAgain(): void {
@@ -75,7 +104,7 @@ SettingsPage {
         root.findModels();
         root.findServices();
     }
-    onClaudeOnChanged: {
+    onServicesOnChanged: {
         if (root.shown)
             root.findServices();
     }
@@ -95,10 +124,15 @@ SettingsPage {
                 answer = ok ? JSON.parse(output) : null;
             } catch (e) {}
             if (tag === "search.services") {
-                const told = Array.isArray(answer) ? answer.find(s => s?.id === "claude") : null;
-                root.claude = {on: told?.on === true, state: String(told?.state ?? ""), account: String(told?.account ?? "")};
+                const told = {};
+                for (const s of root.services) {
+                    const one = Array.isArray(answer) ? answer.find(a => a?.id === s.id) : undefined;
+                    if (one)
+                        told[s.id] = {on: one.on === true, state: String(one.state ?? ""), account: String(one.account ?? "")};
+                }
+                root.told = told;
                 // It is still looking, or has not read the switch yet.
-                if (told && (root.claude.state === "looking" || root.claude.on !== root.claudeOn) && root.serviceAsks < Tokens.settingsModelRetryMax)
+                if (Object.keys(told).some(id => told[id].state === "looking" || told[id].on !== root.serviceOn(id)) && root.serviceAsks < Tokens.settingsModelRetryMax)
                     serviceTimer.restart();
                 return;
             }
@@ -258,27 +292,33 @@ SettingsPage {
         }
     }
 
-    // The services on the internet (ADR-0094 D-2, docs/specs/ask-services.md). There once the agent is on this computer, or while its switch is on.
+    // The services on the internet (ADR-0094 D-2, docs/specs/ask-services.md): for each, its switch, then its account.
     SettingsGroup {
-        visible: root.claudeOn || root.claude.state !== "" && root.claude.state !== "looking" && root.claude.state !== "absent"
+        visible: root.services.some(s => root.serviceShown(s.id))
         caption: qsTr("Ask a Service on the Internet", "the results' group whose rows send a question to a service")
         captionDetail: qsTr("Search shows a row that says who receives your question. It is sent only when you choose that row, and nothing from this computer is added to it but what is said here.")
 
-        SettingsRow {
-            title: "Claude" // i18n-ignore: a name
-            subtitle: qsTr("Sends what you typed to Anthropic, with the Claude Code installed on this computer and the account you use there. Claude Code adds the date, the system’s version, the shell, the path of an empty folder and a number that identifies this computer.")
+        Repeater {
+            model: [].concat(...root.services.map(s => [{service: s, account: false}, {service: s, account: true}]))
 
-            Toggle {
-                accessibleName: qsTr("Ask Claude from Search")
-                checked: root.claudeOn
-                onToggled: c => root.store.set("search.askServices.claude", c)
+            delegate: SettingsRow {
+                id: serviceRow
+
+                required property var modelData
+                readonly property var service: modelData.service
+                readonly property bool on: root.serviceOn(service.id)
+
+                visible: modelData.account ? on && subtitle !== "" : root.serviceShown(service.id)
+                title: modelData.account ? qsTr("%1 account", "%1: a service's name, for example Claude").arg(service.name) : service.name
+                subtitle: modelData.account ? root.serviceWords(service) : service.says
+
+                Toggle {
+                    visible: !serviceRow.modelData.account
+                    accessibleName: qsTr("Ask %1 from Search", "%1: a service's name, for example Claude").arg(serviceRow.service.name)
+                    checked: serviceRow.on
+                    onToggled: c => root.store.set("search.askServices." + serviceRow.service.id, c)
+                }
             }
-        }
-
-        SettingsRow {
-            visible: root.claudeOn && subtitle !== ""
-            title: qsTr("Account")
-            subtitle: root.claude.on ? root.claudeWords(root.claude.state, root.claude.account) : ""
         }
     }
 

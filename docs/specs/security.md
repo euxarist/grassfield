@@ -318,8 +318,9 @@ The one path by which a text of the person leaves the computer from the shell. `
 - **What:** the text typed in the field, as the row shows it, and a fixed instruction. No clipboard, file, screen, window, menu or finding goes this way:
   only `askModel` names a service, from an Ask row and from Try Again. The agent adds what Settings says it adds.
 - **To whom:** the person's own program, from fixed places, run by the helper and not by the shell, in its most restricted form, with a chosen
-  environment, on standard input, in a box (bubblewrap) that holds the system read-only, the agent and its account, and none of the person's other files. It is refused when an option is missing, when it is signed out, or when it is set up for another
-  server; stopped when it lists a tool.
+  environment, on standard input, in a box (bubblewrap) that holds the system read-only, the agent and its account, and none of the person's other files. It
+  is refused when an option is missing, when it is signed out, or when it is set up for another server; stopped when it lists a tool (Claude Code) or uses one
+  that is not known to do nothing (Codex).
 - **Only the person asks**, as for Ollama: no row is chosen by itself and no IPC function runs one.
 - **Grassfield reads no key and no credential file**: it asks the agent for its status. The folder of the agent's account is shown to the agent, which
   renews its sign-in there; the rest of that folder is hidden from it.

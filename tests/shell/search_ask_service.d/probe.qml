@@ -75,7 +75,14 @@ ShellRoot {
         return search.detail.actions.map(a => a.id).join(" ");
     }
 
-    Component.onCompleted: {
+    // The configuration has Codex on and Claude off (search_ask_service.sh); the rest sets the switches itself.
+    Component.onCompleted: when("the switches of Settings", () => search.codex.enabled, () => {
+        check("each service has its own switch", !search.claude.enabled);
+        search.codex.enabled = false;
+        start();
+    })
+
+    function start(): void {
         search.show("");
         search.setQuery("zqx sky");
         check("off: no row", search.items.length === 0);
@@ -143,7 +150,31 @@ ShellRoot {
             check("turned off: no row", search.items.length === 0);
             search.activate(row, false);
             check("and a row drawn before sends nothing", search.detail === null && search.question === null);
-            finish();
+            other();
+        });
+    }
+
+    // The second service: its own switch, its own row, its own agent.
+    function other(): void {
+        const codex = () => JSON.parse(search.ipc.askServices())[1];
+        when("Settings to hear of the other agent", () => codex().state === "found", () => {
+            search.codex.enabled = true;
+            when("the other account", () => codex().state === "ready", () => {
+                check("how it is signed in", codex().account === "ChatGPT");
+                search.setQuery("zqx both");
+                const row = search.items[0];
+                check("its own row: " + JSON.stringify(row), search.items.length === 1 && row.key === "ask:codex" && row.subtitle === "Sent to OpenAI, with Codex");
+                ask("and now?");
+                when("its answer", ended, () => {
+                    check("its answer: " + search.detail.text, search.detail.text === "It is grey." && search.detail.subtitle === "Sent to OpenAI, with Codex");
+                    search.claude.enabled = true;
+                    when("both", () => told().state === "ready" || told().state === "old", () => {
+                        search.setQuery("zqx both");
+                        check("one row each, in order: " + search.items.map(i => i.key), search.items.map(i => i.key).join(" ") === "ask:claude ask:codex");
+                        finish();
+                    });
+                });
+            });
         });
     }
 }
