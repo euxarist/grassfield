@@ -77,7 +77,9 @@ QList<Folder> read(const QString &root)
                 continue;
             folder.documents.append({name, QUrl(d.value(QStringLiteral("url")).toString()), d.value(QStringLiteral("sent")).toString().toLatin1(),
                                      d.value(QStringLiteral("held")).toString().toLatin1(),
-                                     qint64(d.value(QStringLiteral("size")).toDouble(-1)), qint64(d.value(QStringLiteral("time")).toDouble(-1))});
+                                     qint64(d.value(QStringLiteral("size")).toDouble(-1)), qint64(d.value(QStringLiteral("time")).toDouble(-1)),
+                                     QUrl(d.value(QStringLiteral("awayUrl")).toString()), qint64(d.value(QStringLiteral("awaySize")).toDouble(-1)),
+                                     qint64(d.value(QStringLiteral("awayTime")).toDouble(-1))});
         }
         if (folder.url.isValid())
             out.append(folder);
@@ -90,12 +92,18 @@ bool write(const QString &root, const Folder &folder)
     QJsonArray documents;
     for (const Document &d : folder.documents) {
         // A password typed into the address stays out of the file: the server asks for it again.
-        documents.append(QJsonObject{{QStringLiteral("name"), d.name},
-                                     {QStringLiteral("url"), d.url.toString(QUrl::FullyEncoded | QUrl::RemovePassword)},
-                                     {QStringLiteral("sent"), QString::fromLatin1(d.sent)},
-                                     {QStringLiteral("held"), QString::fromLatin1(d.held)},
-                                     {QStringLiteral("size"), double(d.size)},
-                                     {QStringLiteral("time"), double(d.time)}});
+        QJsonObject document{{QStringLiteral("name"), d.name},
+                             {QStringLiteral("url"), d.url.toString(QUrl::FullyEncoded | QUrl::RemovePassword)},
+                             {QStringLiteral("sent"), QString::fromLatin1(d.sent)},
+                             {QStringLiteral("held"), QString::fromLatin1(d.held)},
+                             {QStringLiteral("size"), double(d.size)},
+                             {QStringLiteral("time"), double(d.time)}};
+        if (d.awayUrl.isValid()) {
+            document.insert(QStringLiteral("awayUrl"), d.awayUrl.toString(QUrl::FullyEncoded | QUrl::RemovePassword));
+            document.insert(QStringLiteral("awaySize"), double(d.awaySize));
+            document.insert(QStringLiteral("awayTime"), double(d.awayTime));
+        }
+        documents.append(document);
     }
     const QJsonObject o{{QStringLiteral("url"), folder.url.toString(QUrl::FullyEncoded | QUrl::RemovePassword)}, {QStringLiteral("session"), folder.session}, {QStringLiteral("documents"), documents}};
     QSaveFile f(root + QLatin1Char('/') + folder.id + QStringLiteral(".json"));
@@ -596,12 +604,9 @@ void ServerDocumentKeeper::verify(const QString &id, const QString &name)
                     item.tries = 0;
                     record(id, name, [&d](Document &known) { known.held = d.sent; });
                 } else if (!error || error == KIO::ERR_DOES_NOT_EXIST) {
-                    // It has another one, or none: this one goes again, beside whatever is there.
+                    // It has another one, or none: this one goes again, as a save does.
                     item.clean = Seen();
-                    record(id, name, [](Document &known) {
-                        known.sent.clear();
-                        known.size = known.time = -1;
-                    });
+                    record(id, name, [](Document &known) { known.sent.clear(); });
                 } else {
                     item.again = m_clock.elapsed() + std::min<qint64>(qint64(m_retryMs) << std::min(item.tries, 10), kMostRetryMs);
                     ++item.tries;
@@ -634,7 +639,8 @@ void ServerDocumentKeeper::send(const QString &id, const QString &name)
         return;
     m_sending = true;
     m_going = key(id, name);
-    m_goingTo = document->url;
+    const bool own = onItsNetwork(id, document->url);
+    m_goingTo = own || !document->awayUrl.isValid() ? document->url : document->awayUrl;
     // The first try after a save: the person has just worked on it, and may be asked for the password.
     if (m_items[key(id, name)].tries == 0)
         m_mayAsk = true;
@@ -651,22 +657,25 @@ void ServerDocumentKeeper::send(const QString &id, const QString &name)
     }
     const QByteArray what = digest(snapshot);
     const Document d = *document;
-    stat(d.url, [this, id, name, snapshot, what, d](int error, const QString &text, qint64 size, qint64 time) {
+    const QUrl url = m_goingTo;
+    stat(url, [this, id, name, snapshot, what, d, url](int error, const QString &text, qint64 size, qint64 time) {
         if (error && error != KIO::ERR_DOES_NOT_EXIST) {
             QFile::remove(snapshot);
-            failed(id, name, d.url, error, text);
+            failed(id, name, url, error, text);
             return;
         }
         // Someone else's change, or a file that had the name already: neither version is lost.
-        const bool other = !error && ((d.sent.isEmpty() && d.size < 0 && d.time < 0) || (d.size >= 0 && size >= 0 && size != d.size) || (d.time >= 0 && time >= 0 && time != d.time));
+        const auto known = [size, time](qint64 s, qint64 t) { return (s >= 0 || t >= 0) && (s < 0 || size < 0 || size == s) && (t < 0 || time < 0 || time == t); };
+        const bool unseen = d.size < 0 && d.time < 0;
+        const bool other = !error && !known(d.size, d.time) && !known(d.awaySize, d.awayTime) && (!unseen || d.sent.isEmpty());
         if (!mayStill(key(id, name))) {
             QFile::remove(snapshot);
             finished();
             return;
         }
-        QUrl target = d.url;
+        QUrl target = url;
         if (other)
-            target.setPath(target.path().left(target.path().lastIndexOf(QLatin1Char('/')) + 1) + versionName(d.url.fileName(), QDateTime::currentDateTime()));
+            target.setPath(target.path().left(target.path().lastIndexOf(QLatin1Char('/')) + 1) + versionName(url.fileName(), QDateTime::currentDateTime()));
         upload(id, name, snapshot, what, target, !other, other);
     });
 }
@@ -689,12 +698,21 @@ void ServerDocumentKeeper::upload(const QString &id, const QString &name, const 
                 return;
             }
             // The file there is this one's now, whatever comes next: the next try writes over it, not beside it.
+            // On another network, where the person sent it, the record of its own server stays as it is.
             QUrl was;
+            const bool own = onItsNetwork(id, target);
             record(id, name, [&](Document &d) {
                 was = d.url;
-                d.url = target;
-                d.size = error ? -1 : size;
-                d.time = error ? -1 : time;
+                if (own) {
+                    d.url = target;
+                    d.awayUrl.clear();
+                }
+                (own ? d.size : d.awaySize) = error ? -1 : size;
+                (own ? d.time : d.awayTime) = error ? -1 : time;
+                if (own)
+                    d.awaySize = d.awayTime = -1;
+                else
+                    d.awayUrl = target;
             });
             if (!mayStill(key(id, name))) {
                 finished();

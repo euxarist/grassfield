@@ -43,7 +43,8 @@ KIO still falls back to `kioexec`.
    with the copy the network the document was opened on (`networkplace.h`: a digest of the connection's profile in NetworkManager and of
    its gateway's hardware address; for a wireless network without a key, of that very stay as well), and the document goes by itself only
    while every connection in use was in use then. Elsewhere nothing is sent and the server is not even asked: a notification says that
-   the document waits, and Send to "nas" Anyway sends that version once. Its copy then stays until its own network has given it back.
+   the document waits, and Send to nas Anyway sends that version once. Its copy then stays until its own network has given it back, and the
+   server's file is known by both ways, so that a server reached by another cable keeps one document.
    Coming back is noticed at once (NetworkManager's signal). Opening the document again in Files, once nothing of it waits, makes the
    present network its own.
 

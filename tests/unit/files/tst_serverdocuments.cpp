@@ -424,14 +424,37 @@ TEST_F(ServerDocumentsTest, SentFromAnotherNetworkTheCopyStaysUntilItsOwnServerH
     m_here = {QStringLiteral("home")};
     keeper.networkMoved();
     ASSERT_TRUE(waitFor([&] { return nothing.count() > 0; }));
-    const QDir there(QFileInfo(server("rapport.txt")).path());
-    const QStringList files = there.entryList(QDir::Files);
-    EXPECT_EQ(files.size(), 2) << "beside what the server had";
-    bool found = false;
-    for (const QString &name : files)
-        found = found || read(there.filePath(name)) == "TRAVAIL IMPORTANT, la suite\n";
-    EXPECT_TRUE(found);
+    EXPECT_EQ(read(server("rapport.txt")), "TRAVAIL IMPORTANT, la suite\n");
+    EXPECT_EQ(QDir(QFileInfo(server("rapport.txt")).path()).entryList(QDir::Files).size(), 1) << "nobody had changed it there";
     EXPECT_FALSE(QFileInfo::exists(copy));
+}
+
+// The same server reached another way (a cable instead of the wireless network): sent twice from there, it is one document, there and home.
+TEST_F(ServerDocumentsTest, TheSameServerByAnotherWayKeepsOneDocument)
+{
+    const QString copy = open("rapport.txt", false);
+    ServerDocumentKeeper keeper(root(), ServerDocuments::currentSession());
+    quick(keeper);
+    keeper.setNetwork(unproved());
+    QSignalSpy waits(&keeper, &ServerDocumentKeeper::waits);
+    QSignalSpy saved(&keeper, &ServerDocumentKeeper::saved);
+    ASSERT_TRUE(keeper.start());
+    m_here = {QStringLiteral("cable")};
+    const QList<QByteArray> versions{"un\n", "deux, plus long\n"};
+    for (int i = 0; i < 2; ++i) {
+        write(copy, versions.at(i));
+        ASSERT_TRUE(waitFor([&] { return waits.count() == i + 1; }));
+        keeper.sendHere(copy);
+        ASSERT_TRUE(waitFor([&] { return saved.count() == i + 1; }));
+        EXPECT_EQ(read(server("rapport.txt")), versions.at(i));
+    }
+    m_here = {QStringLiteral("home")};
+    keeper.networkMoved();
+    write(copy, "trois, encore plus long\n");
+    ASSERT_TRUE(waitFor([&] { return saved.count() == 3; }));
+    EXPECT_EQ(read(server("rapport.txt")), "trois, encore plus long\n");
+    EXPECT_EQ(QDir(QFileInfo(server("rapport.txt")).path()).entryList(QDir::Files).size(), 1);
+    EXPECT_EQ(waits.count(), 2);
 }
 
 // With a real protocol: not one connection reaches a server of a network that is not the document's; on its own, the copy is done only
