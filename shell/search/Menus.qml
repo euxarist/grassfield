@@ -9,7 +9,7 @@ import "../platform/MenuBridge.js" as Bridge
 
 // The menus of the application Search opened over, as results (Menus.js; ADR-0067 D-6, ADR-0094 D-14; docs/specs/command-palette.md, lane M). They are the menus
 // the menu bar shows (MenuBridge), read from what it holds. A label can name a document: it is on its row and nowhere else, not in what Search remembers of the
-// choices, not in the journal, not in a request to a model.
+// choices, not in the journal, not in a request to a model but Say's, to the one of this computer (docs/specs/say.md section 5).
 Scope {
     id: root
 

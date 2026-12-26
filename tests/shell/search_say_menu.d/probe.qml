@@ -92,7 +92,15 @@ ShellRoot {
 
     Component.onCompleted: {
         search.localModel.wanted = "qwen3.5:4b";
-        when("the bridge", () => MenuBridge.connected && MenuBridge.helloSent, () => over("1a", () => when("a model", () => search.localModel.model === "qwen3.5:4b", states)));
+        when("the bridge", () => MenuBridge.connected && MenuBridge.helloSent, () => over("1a", () => when("a model", () => search.localModel.model === "qwen3.5:4b", Quickshell.env("SAY_MENU_SHIPPED") === "1" ? shipped : states)));
+    }
+
+    // The list of models as it ships: a sentence that the closed list cannot do ends there.
+    function shipped(): void {
+        say("stop the snails", () => {
+            check("the closed list only: " + JSON.stringify(search.detail), search.detail.state === "done" && search.detail.message.startsWith("Search can’t do all of this. It sets ") && search.detail.actions.map(a => a.id).join() === "ask");
+            finish();
+        });
     }
 
     function states(): void {

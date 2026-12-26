@@ -176,6 +176,13 @@ TestCase {
         verify(Say.PASSED.every(m => Say.passed(m)));
     }
 
+    // Over menus, a measure of its own (docs/specs/say.md section 5): one that passed there passed the closed list too.
+    function test_menusPassed() {
+        for (const other of ["", "qwen3.5", "me/qwen3.5:4b", "llama3.2:3b"])
+            verify(!Say.menusPassed(other), other);
+        verify(Say.MENUS_PASSED.every(m => Say.menusPassed(m) && Say.passed(m)));
+    }
+
     function test_sentence() {
         compare(Say.sentence("  dark\n mode\u0000 "), "dark  mode");
         compare(Say.sentence("a"), "");

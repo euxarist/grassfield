@@ -26,6 +26,13 @@ function passed(model) {
     return PASSED.indexOf(model) >= 0;
 }
 
+// The same for a command of the menus, measured on its own (section 5). No model passed yet: Say looks in no menu.
+const MENUS_PASSED = [];
+
+function menusPassed(model) {
+    return MENUS_PASSED.indexOf(model) >= 0;
+}
+
 // The names the model may give, and what each value is, in the words a small model reads best: to stop Do Not Disturb is a "stop" and not
 // an "off" (docs/specs/say.md section 3). `MEANS` gives them back their names in the closed list.
 const VALUES = {

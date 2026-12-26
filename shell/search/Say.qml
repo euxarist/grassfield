@@ -7,7 +7,7 @@ import "Steps.js" as StepsJs
 
 // Say (ADR-0094 D-10; docs/specs/say.md): a sentence becomes a list of actions of the closed list. The model of this computer chooses the
 // names; this checks them, finds the apps, and shows the list beside the results. Only the person runs it, and Undo All puts it back.
-// A sentence the list has nothing for may ask for one command of the menus of the application in front (D-14): the same model then chooses
+// With a model that passed over menus (none yet), a sentence the list has nothing for looks for one command of the application in front (D-14): the model chooses
 // among those, and it is shown and run in the same way.
 // Search shows the level and puts the request to the model.
 Scope {
@@ -148,9 +148,9 @@ Scope {
     }
 
     // The same model looks for the sentence in the menus (Say.js `looksInMenus`); `instead`: what the closed list has for it, null for nothing. False when there
-    // are no menus to look in.
+    // are no menus to look in, or when the model did not pass over menus.
     function look(instead: var): bool {
-        const among = Logic.menuLines(root.menuCommands);
+        const among = Logic.menusPassed(root.model) ? Logic.menuLines(root.menuCommands) : [];
         if (among.length === 0)
             return false;
         root.among = among;

@@ -2,7 +2,8 @@
 # Say and the menus of the application in front, end to end (ADR-0094 D-14; docs/specs/say.md section 5): the real Search, its LocalModel, the real curl and the
 # real MenuBridge, offscreen, against stand-ins for Ollama (search_say.d/ollama.py) and for the menu bridge (search_menu.d/bridge.py). search_say_menu.d/probe.qml
 # says sentences and runs one; then what each stand-in got is read: the menus went to the model only when the closed list had nothing, or a place for the window in
-# front, and one choice reached the application.
+# front, and one choice reached the application. No model passed over menus yet (`Say.MENUS_PASSED`): the stand-in's name is put in a copy of Say.js for this, and a
+# first run with the list as it ships must send no menu at all.
 # In a network namespace of its own when the machine allows one, so that the owner's Ollama is never asked; else on the machine's
 # loopback when the port is free, else SKIP. No bus and no compositor. Prints PASS/FAIL, exits non-zero on failure.
 set -euo pipefail
@@ -72,11 +73,26 @@ servers+=" $!"
 for _ in {1..100}; do [[ -s $tmp/ready1 && -s $tmp/ready2 ]] && break; sleep 0.05; done
 [[ -s $tmp/ready1 && -s $tmp/ready2 ]] || { cat "$tmp/server.err"; echo "FAIL: search_say_menu: a stand-in did not start"; exit 1; }
 
-env -u WAYLAND_DISPLAY -u HYPRLAND_INSTANCE_SIGNATURE DBUS_SESSION_BUS_ADDRESS=unix:path=/nonexistent DBUS_SYSTEM_BUS_ADDRESS=unix:path=/nonexistent \
-  HOME="$tmp/home" GRASSFIELD_DEV=1 GRASSFIELD_LOCAL_MODEL=1 GRASSFIELD_MENU_BRIDGE_SOCKET="$rt/bridge.sock" GRASSFIELD_STATE_HOME="$tmp/state" GRASSFIELD_CONFIG_HOME="$tmp/config" \
-  GRASSFIELD_LANG=en LC_ALL=C.UTF-8 QML_IMPORT_PATH="$root/ui:$root/.dev/build/qml${QML_IMPORT_PATH:+:$QML_IMPORT_PATH}" XDG_RUNTIME_DIR="$rt" \
-  XDG_CACHE_HOME="$tmp/cache" XDG_CONFIG_HOME="$tmp/config" XDG_STATE_HOME="$tmp/state" XDG_DATA_HOME="$tmp/data" XDG_DATA_DIRS="$tmp/data" PIPEWIRE_REMOTE=none \
-  QT_QPA_PLATFORM=offscreen timeout 60 qs -p "$tmp/cfg" --no-color >"$tmp/out" 2>&1 || true
+run() { # run OUT [VAR=VALUE]: the probe, its log in OUT
+  local out=$1
+  shift
+  env -u WAYLAND_DISPLAY -u HYPRLAND_INSTANCE_SIGNATURE DBUS_SESSION_BUS_ADDRESS=unix:path=/nonexistent DBUS_SYSTEM_BUS_ADDRESS=unix:path=/nonexistent \
+    HOME="$tmp/home" GRASSFIELD_DEV=1 GRASSFIELD_LOCAL_MODEL=1 GRASSFIELD_MENU_BRIDGE_SOCKET="$rt/bridge.sock" GRASSFIELD_STATE_HOME="$tmp/state" GRASSFIELD_CONFIG_HOME="$tmp/config" \
+    GRASSFIELD_LANG=en LC_ALL=C.UTF-8 QML_IMPORT_PATH="$root/ui:$root/.dev/build/qml${QML_IMPORT_PATH:+:$QML_IMPORT_PATH}" XDG_RUNTIME_DIR="$rt" \
+    XDG_CACHE_HOME="$tmp/cache" XDG_CONFIG_HOME="$tmp/config" XDG_STATE_HOME="$tmp/state" XDG_DATA_HOME="$tmp/data" XDG_DATA_DIRS="$tmp/data" PIPEWIRE_REMOTE=none \
+    QT_QPA_PLATFORM=offscreen "$@" timeout 60 qs -p "$tmp/cfg" --no-color >"$out" 2>&1 || true
+}
+run "$tmp/shipped" SAY_MENU_SHIPPED=1
+if grep -q "search-say-menu: PASS" "$tmp/shipped" && [[ $(grep -c . "$tmp/seen") == 1 ]] && ! grep -q "The menus:" "$tmp/seen"; then
+  echo "PASS: search_say_menu: with no model that passed, no menu is sent"
+else
+  echo "FAIL: search_say_menu: with no model that passed: $(grep -o 'search-say-menu: .*' "$tmp/shipped" | head -n 1 || true)"
+  fail=1
+fi
+: >"$tmp/seen"
+rm "$tmp/cfg/search/Say.js"
+sed 's/^const MENUS_PASSED = .*/const MENUS_PASSED = ["qwen3.5:4b"];/' shell/search/Say.js >"$tmp/cfg/search/Say.js"
+run "$tmp/out"
 sleep 0.3 # the last closed connection reaches the log
 if grep -q "search-say-menu: PASS" "$tmp/out"; then
   echo "PASS: search_say_menu: from the sentence to the command of the menus, and to the application"
@@ -126,7 +142,7 @@ else
   echo "FAIL: search_say_menu: what the application was told"
   fail=1
 fi
-if ! grep -rniE "divorce|snail|the tab" <(grep -v "search-say-menu: FAIL" "$tmp/out") "$tmp/state" "$tmp/config" "$tmp/cache" "$rt"; then
+if ! grep -rniE "divorce|snail|the tab" <(grep -v "search-say-menu: FAIL" "$tmp/out" "$tmp/shipped") "$tmp/state" "$tmp/config" "$tmp/cache" "$rt"; then
   echo "PASS: search_say_menu: no label and no sentence is in the shell's log or in what it keeps"
 else
   echo "FAIL: search_say_menu: a label or a sentence is kept"

@@ -270,7 +270,7 @@ One pull request each. "R12" is the dedicated security review.
 | 5.3 | **Built.** Ask about a found file (D-13) | 4.1, 5.2, R12 |
 | 6.1 | **Done** (`docs/specs/command-palette.md`, "M1 report"), in a container. Reading real menus: time and side effects (palette M1) | |
 | 6.2 | **Built.** The menus of the active app in Search (palette M2, M3) | 6.1 |
-| 6.3 | Say proposes a menu item (D-14) | 2.5, 6.2, R12 |
+| 6.3 | **Not in the 1.0** (Q-82): the best model tried got 67 of 100, and 95 are needed (`docs/specs/say.md` section 5). Built, and offered with no model. Say proposes a menu item (D-14) | 2.5, 6.2, R12, a model that passes |
 | 7.1 | The channel of Act (D-6) | R12 |
 | 7.2 | `grassfield-mcp`, the Read class, the switch in Settings (D-4) | 7.1, R12 |
 | 7.3 | The "Ask first" class, the request (D-5), the In Progress entry | 2.2, 7.2, R12 |
