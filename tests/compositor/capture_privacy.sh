@@ -236,6 +236,18 @@ if ((opened)); then
   else
     fail "overview: no capture of $out"
   fi
+elif [[ $(ipc overview status | jq -r '"\(.open) \(.thumbnailMode)"' 2>/dev/null) == "true true" ]]; then
+  # Too slow a computer for the compositor's own overview (overviewChromeWaitMs): the shell shows live pictures of the windows. The
+  # protected window's is not in a capture either.
+  sleep 2
+  if grab "$run/overview.png"; then
+    c=$(count_colour "$run/overview.png" "$cyan")
+    g=$(count_colour "$run/overview.png" "$green")
+    [[ $c == 0 ]] && pass "overview (thumbnails): no cyan px of the Bitwarden thumbnail captured" || fail "overview (thumbnails): $c cyan px of the Bitwarden thumbnail captured (SEC-01)"
+    above "$g" 2000 && pass "overview (thumbnails): the twin's thumbnail is captured green ($g px)" || fail "overview (thumbnails): the twin's thumbnail is not captured ($g green px): the cyan check proves nothing"
+  else
+    fail "overview: no capture of $out"
+  fi
 else
   harness "overview: the plugin posted no overview \"open\" event after \`qs ipc call overview open\` ($(grep '"type":"overview"' "$events" | tail -n 1))"
 fi

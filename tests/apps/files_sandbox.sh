@@ -248,6 +248,7 @@ check "Ctrl+Shift+N creates a folder renamed to Projects" 5 test -d "$scenario/d
 shot 2-folder
 ctrl -k z
 check "Ctrl+Z undoes the rename (untitled folder is back)" 5 test -d "$scenario/dest/untitled folder"
+sleep 2 # the undo is over a moment after the folder has its old name: Redo waits for it
 ctrl_shift -k z
 check "Ctrl+Shift+Z redoes it (Projects again)" 5 test -d "$scenario/dest/Projects"
 
