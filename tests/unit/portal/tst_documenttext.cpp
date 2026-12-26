@@ -14,6 +14,7 @@
 #include <QFile>
 #include <QFileInfo>
 #include <QProcess>
+#include <QProcessEnvironment>
 #include <QTemporaryDir>
 #include <QThread>
 
@@ -33,9 +34,20 @@ struct Said {
 
 QStringList reader(const QString &path) { return {QStringLiteral("--document-text"), path}; }
 
+// A sanitizer build looks for leaks at the end, with a fork that the reader's seccomp list refuses: that one check is off in the child,
+// which would end with the sanitizer's code. Its other checks stay.
+QProcessEnvironment withoutLeakCheck()
+{
+    QProcessEnvironment env = QProcessEnvironment::systemEnvironment();
+    const QString set = env.value(QStringLiteral("ASAN_OPTIONS"));
+    env.insert(QStringLiteral("ASAN_OPTIONS"), (set.isEmpty() ? QString() : set + QLatin1Char(':')) + QStringLiteral("detect_leaks=0"));
+    return env;
+}
+
 Said readFile(const QString &path)
 {
     QProcess child;
+    child.setProcessEnvironment(withoutLeakCheck());
     child.start(QCoreApplication::applicationFilePath(), reader(path));
     Said said;
     if (!child.waitForFinished(20000) || child.exitStatus() != QProcess::NormalExit)
@@ -217,8 +229,9 @@ TEST_F(DocumentText, ALongTextIsCutAndSaysSo)
     // A small file that unfolds to far more than is ever read.
     const Said unfolded = readFile(docx("<w:p><w:r><w:t>" + QByteArray(40 << 20, 'a') + "</w:t></w:r></w:p>"));
     EXPECT_NE(unfolded.code, -1) << "it ends by itself";
-    if (unfolded.code == 0)
+    if (unfolded.code == 0) {
         EXPECT_LE(unfolded.pages.at(0).size(), kMaxDocumentText);
+    }
 }
 
 // The process that reads: under the seccomp list, with no new privilege, a session of its own, and the one file open beside its input,
