@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# grassfield-backup against the real restic, on a scratch home (ADR-0078; docs/specs/backup.md, "Tests"): set-up and the recovery
+# grassfield-backup against the real restic, on a scratch home (ADR-0104; docs/specs/backup.md, "Tests"): set-up and the recovery
 # sheet, a backup and its copies, the failures (disk gone, another repository in its place, wrong key, a full disk, an interruption), a file's
 # versions, a version put back beside or in place, a full restore in a new folder and in place, on another computer with the sheet.
 # No real home, Vault, unit or notification is touched: a development process with its own HOME and a test Vault (ADR-0019). SKIP

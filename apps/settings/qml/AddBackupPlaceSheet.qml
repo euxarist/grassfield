@@ -5,7 +5,7 @@ import QtQuick.Dialogs
 import Grassfield.Ui
 import "Backups.js" as Backups
 
-// Backups > Add a Place… and Use Existing Backups… (ADR-0078 sections 3 and 4): a folder or a disk, online storage or a server; with
+// Backups > Add a Place… and Use Existing Backups… (ADR-0104 sections 3 and 4): a folder or a disk, online storage or a server; with
 // `connect`, the recovery key or the recovery sheet too. A place that turns out to hold backups of another key asks for it here
 // (needsKey). The keys typed live only in the fields and in the one request, which goes to the program's standard input: the fields
 // are emptied when it goes, and on Cancel, Esc, success and the window closing (Main.qml endPrivateSheets).

@@ -172,7 +172,7 @@ QString nameOf(const QString &path)
     return path.mid(path.lastIndexOf(QLatin1Char('/')) + 1);
 }
 
-// Left alone by a restore in place (ADR-0078 section 6).
+// Left alone by a restore in place (ADR-0104 section 6).
 QStringList guarded(const QString &home)
 {
     const QString data = qEnvironmentVariable("XDG_DATA_HOME", home + QStringLiteral("/.local/share"));

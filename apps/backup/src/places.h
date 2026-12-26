@@ -1,4 +1,4 @@
-// Where a destination of this computer is now (ADR-0078 section 3): a disk is known by its file system's identifier, never by where it is
+// Where a destination of this computer is now (ADR-0104 section 3): a disk is known by its file system's identifier, never by where it is
 // mounted, and an empty mount point is never taken for it.
 #pragma once
 

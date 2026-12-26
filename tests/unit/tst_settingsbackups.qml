@@ -4,7 +4,7 @@ import Grassfield.Ui
 import "../../apps/settings/qml/Backups.js" as Backups
 import "../../apps/settings/qml" as SettingsQml
 
-// Settings > General > Backups (owner decision Q-60, ADR-0078, docs/specs/backup.md): the pure rules (Backups.js: the answers, the
+// Settings > General > Backups (owner decision Q-129, ADR-0104, docs/specs/backup.md): the pure rules (Backups.js: the answers, the
 // states, the requests), then the pane and its sheets over a fake backend: nothing set up, set up, running, a refusal; a place added
 // and its keys emptied from the fields, the recovery sheet, the folders left out, a restore; and nothing in a dev session.
 TestCase {

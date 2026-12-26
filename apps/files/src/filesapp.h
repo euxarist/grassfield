@@ -69,7 +69,7 @@ class FilesApp : public QObject
     // Files' Choose Application panels (Open With > Other…, KIO's question when a type has no application; ADR-0035 D-5,
     // step 5c): qml/Main.qml makes each one.
     Q_PROPERTY(QObject *applicationChooser READ applicationChooser CONSTANT)
-    // The backups' versions of an item (ADR-0078): VersionsWindow.qml and the menus' Previous Versions….
+    // The backups' versions of an item (ADR-0104): VersionsWindow.qml and the menus' Previous Versions….
     Q_PROPERTY(QObject *versions READ versions CONSTANT)
     // The Store's answer to `grassfield-store --removable` (JSON text, "" until it came): which applications of the Applications
     // location it may uninstall (ADR-0046). The QML reads it with UninstallLogic.parse and removes nothing itself.

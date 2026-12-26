@@ -69,7 +69,7 @@ bool namesWallpaperTool(const QString &program);
 // changes and adding or removing a printer are D-Bus calls (Backend::busAct).
 bool isActionProgram(const QString &program);
 
-// General > Backups (ADR-0078): the verbs of /usr/lib/grassfield/grassfield-backup that Settings runs, with exactly their arguments:
+// General > Backups (ADR-0104): the verbs of /usr/lib/grassfield/grassfield-backup that Settings runs, with exactly their arguments:
 //   state | now | stop            nothing
 //   snapshots <id> | remove <id>  a place's identifier, 8 hexadecimal digits
 //   sheet <file>                  a clean absolute path
@@ -81,7 +81,7 @@ bool isBackupQuery(const QString &verb);
 // How long Settings waits for the answer: a server's set-up, or a person who unlocks the Vault.
 int backupTimeoutMs(const QString &verb);
 
-// General > Backups > System Snapshots… (ADR-0079; R12): the whole command line of a verb of the root helper, through pkexec and the
+// General > Backups > System Snapshots… (ADR-0105; R12): the whole command line of a verb of the root helper, through pkexec and the
 // polkit action org.grassfield.snapshots.manage: `list` and `create` take no number (0), `boot` a snapshot's, 1 to 999999999.
 // Empty for anything else.
 QStringList snapshotCommand(const QString &verb, int number);

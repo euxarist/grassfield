@@ -1,6 +1,6 @@
 .pragma library
 
-// Pure logic of Backups > System Snapshots… (owner decision Q-61, ADR-0079, docs/specs/backup.md): the answer of the root helper
+// Pure logic of Backups > System Snapshots… (owner decision Q-130, ADR-0105, docs/specs/backup.md): the answer of the root helper
 // grassfield-snapshot-helper, which holds snapper's own list. No I/O and no words here.
 
 const MAX = 200;

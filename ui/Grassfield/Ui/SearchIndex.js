@@ -197,7 +197,7 @@ function pages() {
         {id: "software-update", parent: "general", title: qsTranslate("Main", "Updates"), icon: "arrow-down-circle", keywords: qsTranslate("Main", "software update upgrade new version release notes beta omarchy packages automatic"), also: "maj mise à jour"},
         {id: "storage", parent: "general", title: qsTranslate("Main", "Storage"), icon: "drive", keywords: qsTranslate("Main", "disk space volume free used documents downloads pictures music videos trash"), also: "espace disque ssd"},
         {id: "datetime", parent: "general", title: qsTranslate("Main", "Date & Time"), icon: "clock", keywords: qsTranslate("Main", "clock time zone city automatic network time ntp 24-hour"), also: "fuseau horaire timezone heure"},
-        // Q-60, ADR-0078: the backups of the home folder.
+        // Q-129, ADR-0104: the backups of the home folder.
         {id: "backups", parent: "general", title: qsTranslate("Main", "Backups"), icon: "drive-external", keywords: qsTranslate("Main", "backups backup restore copy save recovery external disk server cloud system snapshots rollback time previous versions lost deleted files history"), also: ""},
         {id: "login", parent: "general", title: qsTranslate("Main", "Login Items"), icon: "list", keywords: qsTranslate("Main", "login items startup autostart open at login background services"), also: "démarrage automatique lancer au démarrage boot"},
         {id: "language", parent: "general", title: qsTranslate("Main", "Language & Region"), icon: "globe", keywords: qsTranslate("Main", "language region formats locale date number first day of week calendar text in images text recognition qr code"), also: "langue français french english anglais ocr"},

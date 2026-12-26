@@ -155,7 +155,7 @@ Window {
         if (accountPassword.shown)
             accountPassword.sheet.cancel();
         accountPassword.sheet?.clearFields();
-        // Backups (ADR-0078): a server's secret key and the recovery key typed in Add a Place… and Use Existing Backups….
+        // Backups (ADR-0104): a server's secret key and the recovery key typed in Add a Place… and Use Existing Backups….
         if (addBackupPlace.shown)
             addBackupPlace.sheet.cancel();
         addBackupPlace.sheet?.clearSecrets();
@@ -1967,7 +1967,7 @@ Window {
         given: ({store: cfg, backend: root.backend})
     }
 
-    // General > Backups (ADR-0078). What the pane last read goes to the sheets.
+    // General > Backups (ADR-0104). What the pane last read goes to the sheets.
     function backupsState(): var {
         return root.pageMade("BackupsPage.qml")?.backups ?? null;
     }
@@ -1976,7 +1976,7 @@ Window {
         id: addBackupPlace
         file: "AddBackupPlaceSheet.qml"
         given: ({system: sys})
-        // The first place makes the key: its recovery sheet comes next, before any automatic backup (ADR-0078 section 4).
+        // The first place makes the key: its recovery sheet comes next, before any automatic backup (ADR-0104 section 4).
         on: ({added: sheetSaved => {
                 if (!sheetSaved)
                     recoverySheet.made().openSheet();
@@ -2016,7 +2016,7 @@ Window {
         follow: ({backups: () => root.backupsState()})
     }
 
-    // The system's snapshots (ADR-0079): the list, then the restart into one, which ends the session as Restart… does.
+    // The system's snapshots (ADR-0105): the list, then the restart into one, which ends the session as Restart… does.
     LazySheet {
         id: snapshotsSheet
         file: "SnapshotsSheet.qml"

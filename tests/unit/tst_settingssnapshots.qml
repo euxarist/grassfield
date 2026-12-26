@@ -5,7 +5,7 @@ import "../../apps/settings/qml/Backups.js" as Backups
 import "../../apps/settings/qml/Snapshots.js" as Snapshots
 import "../../apps/settings/qml" as SettingsQml
 
-// Settings > General > Backups > System Snapshots… (owner decision Q-61, ADR-0079, docs/specs/backup.md): the pure rules
+// Settings > General > Backups > System Snapshots… (owner decision Q-130, ADR-0105, docs/specs/backup.md): the pure rules
 // (Snapshots.js: the root helper's answer), then the row, the two sheets and the note of a computer that runs from a snapshot, over
 // a fake backend: nothing asked before a button, one start at a time, a closed password dialog that says nothing, a dev session.
 TestCase {

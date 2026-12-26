@@ -1612,7 +1612,7 @@ argument is added to the helper's vector, no polkit action or rule changes.
   the operation, not a link, not root's; run bare in a throwaway Arch container), `tests/unit/tst_softwareupdate.qml` (the
   strict reads, Cancel's window, the logs' end), `tests/unit/tst_settingssoftwareupdate.qml` (the pane).
 
-## The system's snapshots (owner decision Q-61, ADR-0079; R12 review required)
+## The system's snapshots (owner decision Q-130, ADR-0105; R12 review required)
 New: one program that runs as root, `/usr/lib/grassfield/grassfield-snapshot-helper` (`packaging/pacman/`), and one polkit action,
 `org.grassfield.snapshots.manage` (`auth_admin_keep` in the active local session, `no` otherwise). No rule, no unit, no daemon.
 - Input: its argument vector, `list`, `create` or `boot N` (1 to 9 digits, no leading zero); anything else is exit 2 before any
@@ -1628,7 +1628,7 @@ New: one program that runs as root, `/usr/lib/grassfield/grassfield-snapshot-hel
   the review: an older system may have a flaw that an update fixed, until the next start. Asking every time (`auth_admin`) would close it, at
   the price of a password for the list and another for what follows.
 - The answer goes to Settings as JSON; descriptions are shown as plain text on one line, without control or direction characters.
-- Backups themselves (ADR-0078) run as the person, never as root. For the same review: the key's way from the Vault to restic
+- Backups themselves (ADR-0104) run as the person, never as root. For the same review: the key's way from the Vault to restic
   (`docs/specs/backup.md` sections on the key and the sheet) and the server's secret key.
 - Tests: `tests/shell/snapshot_helper.sh`, `tests/unit/settings/`, `tests/unit/tst_settingssnapshots.qml`. **Not verified:** pkexec with the
   installed policy, systemd-boot and Limine on a real Omarchy, a start from a snapshot.

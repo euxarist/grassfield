@@ -1,4 +1,4 @@
-// The keys of the backups in the Vault (Secret Service through libsecret, ADR-0078 section 4): one item per destination, holding the key
+// The keys of the backups in the Vault (Secret Service through libsecret, ADR-0104 section 4): one item per destination, holding the key
 // and, for an S3 server, its identifiers. Nothing here writes a secret to a file or a log.
 #pragma once
 

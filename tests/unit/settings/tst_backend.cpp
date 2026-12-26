@@ -1246,7 +1246,7 @@ TEST(BackendInstalledSize, TheInstalledSizeLinesAreAddedUp)
     EXPECT_EQ(Backend::installedBytes("Installed Size  : 3 parsecs\nInstalled Sizes : 4 KiB\nInstalled Size  : -1 KiB\n"), 0);
 }
 
-// General > Backups (ADR-0078): the request goes to the program's standard input, never to its arguments; its JSON answer comes back
+// General > Backups (ADR-0104): the request goes to the program's standard input, never to its arguments; its JSON answer comes back
 // whatever the exit status; one change at a time per tag.
 TEST_F(BackendTest, ABackupRequestGoesThroughTheStandardInput)
 {
@@ -1287,7 +1287,7 @@ TEST_F(BackendTest, ABackupRequestGoesThroughTheStandardInput)
 }
 
 // A dev session reads the state (a canned one) and changes nothing.
-// ADR-0079: the root helper's command line, its answer whatever the exit status, and pkexec's two refusals.
+// ADR-0105: the root helper's command line, its answer whatever the exit status, and pkexec's two refusals.
 TEST_F(BackendTest, ASnapshotVerbGoesThroughPkexecAndItsRefusalsAreNamed)
 {
     QFile f(scratch(QStringLiteral("elevator")));

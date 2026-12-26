@@ -3,7 +3,7 @@ import QtQuick
 import Grassfield.Ui
 import "Backups.js" as Backups
 
-// Backups > Restore… (ADR-0078 section 6): the place, the backup by its date, and where the files go: a new folder of the home (the
+// Backups > Restore… (ADR-0104 section 6): the place, the backup by its date, and where the files go: a new folder of the home (the
 // default) or their own places, where what they replace is set aside first. One file or one folder comes back from Files instead.
 Sheet {
     id: root

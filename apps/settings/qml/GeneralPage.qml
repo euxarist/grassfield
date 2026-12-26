@@ -65,7 +65,7 @@ SettingsPage {
             symbol: "drive"
             onClicked: root.open("storage")
         }
-        // Owner decision Q-60 (ADR-0078).
+        // Owner decision Q-129 (ADR-0104).
         SettingsRow {
             navigation: true
             title: qsTr("Backups")

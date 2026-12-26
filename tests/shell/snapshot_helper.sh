@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# ADR-0079 (R12): packaging/pacman/grassfield-snapshot-helper, the root program of System Snapshots…, on a copy whose paths point at
+# ADR-0105 (R12): packaging/pacman/grassfield-snapshot-helper, the root program of System Snapshots…, on a copy whose paths point at
 # a temporary tree, with stand-ins for snapper, bootctl and systemctl that record their arguments: its closed command line, its empty
 # environment, what starts the computer, the entries it accepts and the ones it does not, a restore that waits, a snapshot made and
 # its start-up entry waited for; then its polkit policy and its place in the package. Nothing here needs root or touches the system.

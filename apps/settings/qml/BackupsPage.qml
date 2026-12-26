@@ -3,7 +3,7 @@ import QtQuick
 import Grassfield.Ui
 import "Backups.js" as Backups
 
-// General > Backups (owner decision Q-60, ADR-0078, docs/specs/backup.md): the last and the next backup of the home folder, Back Up
+// General > Backups (owner decision Q-129, ADR-0104, docs/specs/backup.md): the last and the next backup of the home folder, Back Up
 // Now, the pause, the recovery sheet, the places that receive the backups, what is left out, and Restore…. Everything is asked of
 // grassfield-backup (SystemService.backup); the pane keeps nothing. Its state file is watched, and read again every few seconds
 // while a run goes on. Main.qml opens the sheets.
@@ -106,7 +106,7 @@ SettingsPage {
         onReturned: root.refresh()
     }
 
-    // The computer runs from a snapshot (ADR-0079): the system is a read-only copy with a layer that ends with the session.
+    // The computer runs from a snapshot (ADR-0105): the system is a read-only copy with a layer that ends with the session.
     StateMessage {
         objectName: "backupsFromSnapshot"
         visible: root.backend.runningSnapshot > 0

@@ -1,6 +1,6 @@
 .pragma library
 
-// Pure logic of General > Backups (owner decision Q-60, ADR-0078, docs/specs/backup.md): the answers of grassfield-backup and the
+// Pure logic of General > Backups (owner decision Q-129, ADR-0104, docs/specs/backup.md): the answers of grassfield-backup and the
 // requests sent to it. No I/O and no words here: the pane and its sheets ask through SystemService.backup, BackupWords.qml says it.
 
 const KINDS = ["folder", "disk", "s3", "sftp"];

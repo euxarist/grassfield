@@ -4,7 +4,7 @@ import Grassfield.Ui
 import "Backups.js" as Backups
 import "Snapshots.js" as Snapshots
 
-// Backups > System Snapshots… (owner decision Q-61, ADR-0079): the snapshots Omarchy keeps of the system, a new one, and the start
+// Backups > System Snapshots… (owner decision Q-130, ADR-0105): the snapshots Omarchy keeps of the system, a new one, and the start
 // from one, which another sheet confirms. Reading the list already needs an administrator's password, so it waits for a button.
 Sheet {
     id: root

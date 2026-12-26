@@ -1260,7 +1260,7 @@ TEST(DefaultAppsGuard, OnlyTheListAndTheRecordAndInDevOnlyUnderDev)
     QDir(root + QStringLiteral("/.dev/dab-state")).removeRecursively();
 }
 
-// ADR-0079 (R12): the root helper gets a closed set of command lines, through pkexec only.
+// ADR-0105 (R12): the root helper gets a closed set of command lines, through pkexec only.
 TEST(Snapshots, TheRootHelpersCommandLines)
 {
     const QStringList helper{QStringLiteral("/usr/bin/pkexec"), QStringLiteral("/usr/lib/grassfield/grassfield-snapshot-helper")};

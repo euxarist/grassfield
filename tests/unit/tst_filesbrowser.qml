@@ -712,7 +712,7 @@ TestCase {
         compare(tab.wantedItems, []);
     }
 
-    // Previous Versions… (ADR-0078): one item of this computer, or the folder shown; in the menus only once a backup is set up; its
+    // Previous Versions… (ADR-0104): one item of this computer, or the folder shown; in the menus only once a backup is set up; its
     // window is one of the browser's own.
     function test_previousVersions() {
         const files = test.openFiles(false);

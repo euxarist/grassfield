@@ -3,7 +3,7 @@ import QtQuick
 import Grassfield.Ui
 import "Versions.js" as Versions
 
-// Previous Versions (owner decision Q-60, ADR-0078; docs/specs/files.md "Previous versions"): an item as the backups have it. The
+// Previous Versions (owner decision Q-129, ADR-0104; docs/specs/files.md "Previous versions"): an item as the backups have it. The
 // dates are dashes on the horizon line, the past at the start; the picture of a file, or what a folder held, with the items that
 // are gone; and the version comes back beside the current one, or in its place with the current one in the Trash first.
 // FilesApp.versions (src/itemversions.h) answers; this window changes nothing itself.

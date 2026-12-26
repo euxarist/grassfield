@@ -1,16 +1,16 @@
-# ADR-0079: The system's snapshots in Settings
+# ADR-0105: The system's snapshots in Settings
 
-Status: Proposed · Date: 2026-12-26 · Decider: owner (decision Q-61 of 2026-12-26), design by the integrator · Related:
-ADR-0078 (backups of the home folder: another subject), ADR-0030 and ADR-0033 (root helpers through pkexec: the rules followed
+Status: Proposed · Date: 2026-12-26 · Decider: owner (decision Q-130 of 2026-12-26), design by the integrator · Related:
+ADR-0104 (backups of the home folder: another subject), ADR-0030 and ADR-0033 (root helpers through pkexec: the rules followed
 here), ADR-0019, R12 (security review), `docs/specs/backup.md`, `docs/specs/updates.md` (Omarchy's snapshots are the rollback) ·
-Number: 0079 (the next free number after ADR-0078)
+Number: 0105 (0079 in its request, a number another decision already had)
 
 **Security-sensitive (R12).** This ADR adds a program that runs as root. It needs the dedicated security review before it ships.
 
 ## Context
 
 Omarchy takes a snapshot of the system with snapper before each update, keeps the last five, and lets one start from them. Until
-now Settings said nothing of them. The owner decided (Q-61) that Settings shows them, creates one and starts the computer from
+now Settings said nothing of them. The owner decided (Q-130) that Settings shows them, creates one and starts the computer from
 one. Restoring one stays Omarchy's.
 
 Read on 2026-12-26 in Omarchy's repository (ed8a3fcb, `bin/omarchy-snapshot`, `default/snapper/root`,

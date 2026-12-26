@@ -1,6 +1,6 @@
 #!/bin/bash -p
-# grassfield-snapshot-helper: the program of Grassfield's polkit action org.grassfield.snapshots.manage (ADR-0079, owner
-# decision Q-61; docs/specs/backup.md BK19 to BK23). SECURITY REVIEW REQUIRED (R12): it runs as root.
+# grassfield-snapshot-helper: the program of Grassfield's polkit action org.grassfield.snapshots.manage (ADR-0105, owner
+# decision Q-130; docs/specs/backup.md BK19 to BK23). SECURITY REVIEW REQUIRED (R12): it runs as root.
 # Started only as `pkexec /usr/lib/grassfield/grassfield-snapshot-helper <verb>` by Settings (Backend::snapshots):
 #   list      the snapshots of snapper's `root` configuration
 #   create    one more, described "Grassfield Settings", then snapper's own clean-up of the numbered ones (Omarchy keeps five);

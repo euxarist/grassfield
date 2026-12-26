@@ -4,7 +4,7 @@ import QtTest
 import "../../apps/files/qml"
 import "../../apps/files/qml/Versions.js" as Versions
 
-// Previous Versions (apps/files/qml/VersionsWindow.qml, Versions.js; ADR-0078, docs/specs/files.md "Previous versions") over a stand-in of
+// Previous Versions (apps/files/qml/VersionsWindow.qml, Versions.js; ADR-0104, docs/specs/files.md "Previous versions") over a stand-in of
 // FilesApp.versions: what it asks the program, what the buttons act on, and the words for each answer.
 TestCase {
     id: test

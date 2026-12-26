@@ -1,4 +1,4 @@
-// Files' door to the backups (apps/files/src/itemversions.h, ADR-0078; docs/specs/files.md "Previous versions") over a fake
+// Files' door to the backups (apps/files/src/itemversions.h, ADR-0104; docs/specs/files.md "Previous versions") over a fake
 // grassfield-backup that writes down its arguments and its standard input: the exact calls, what Files adds to the answers, a request
 // that is dropped, and a restore that goes on without a window. The real program: tests/integration/backup.sh.
 // Part of files-kio-tests (its main makes the scratch home).

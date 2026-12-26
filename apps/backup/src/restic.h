@@ -1,4 +1,4 @@
-// One restic command at a time (ADR-0078 section 2). The keys go through pipes (/dev/fd/3 and /dev/fd/4), never in an argument or the
+// One restic command at a time (ADR-0104 section 2). The keys go through pipes (/dev/fd/3 and /dev/fd/4), never in an argument or the
 // environment; only an S3 server's identifiers are in the environment, where restic wants them. restic gets a small environment
 // of its own: no RESTIC_* or AWS_* variable of the session reaches it.
 #pragma once

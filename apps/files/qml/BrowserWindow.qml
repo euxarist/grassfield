@@ -246,7 +246,7 @@ Window {
             browserWin.openOwnWindow(customizeComponent, {app: browserWin.app, urls: urls, folderName: name, iconName: iconName});
     }
 
-    // Previous Versions… of one item (ADR-0078). `info`: FolderModel.info().
+    // Previous Versions… of one item (ADR-0104). `info`: FolderModel.info().
     function showVersions(info: var): void {
         const path = info && info.url !== undefined ? browserWin.app.versions.pathOf(info.url) : "";
         if (path !== "")

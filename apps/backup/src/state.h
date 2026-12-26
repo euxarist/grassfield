@@ -1,4 +1,4 @@
-// backup.json (ADR-0078; ADR-0020's table): $XDG_STATE_HOME/grassfield, version 1, 0600, atomic. Written by grassfield-backup only; two of
+// backup.json (ADR-0104; ADR-0020's table): $XDG_STATE_HOME/grassfield, version 1, 0600, atomic. Written by grassfield-backup only; two of
 // them at once (Settings while a backup runs) take turns: every change reads the file again under a lock.
 #pragma once
 

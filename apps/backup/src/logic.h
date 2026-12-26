@@ -1,4 +1,4 @@
-// The rules of grassfield-backup that need no disk, no bus and no restic (ADR-0078; docs/specs/backup.md): the key's form, the
+// The rules of grassfield-backup that need no disk, no bus and no restic (ADR-0104; docs/specs/backup.md): the key's form, the
 // destinations as they are kept in backup.json and as restic names them, what restic's output means, which versions of a file
 // differ, and the names of what a restore writes. Tested by tests/unit/backup/tst_logic.cpp.
 #pragma once
@@ -20,7 +20,7 @@ inline constexpr char kFolderName[] = "Grassfield Backups";
 // Unfinished restores: hidden, and left out of the backups.
 inline constexpr char kStagingPrefix[] = ".grassfield-restore-";
 
-// --- the key (ADR-0078 section 4) ---------------------------------------------------------------------------------------------
+// --- the key (ADR-0104 section 4) ---------------------------------------------------------------------------------------------
 
 inline constexpr int kKeyLength = 30; // characters of the 32-character alphabet: 150 bits
 // `random`: at least kKeyLength bytes from the system's random source. "" when there are fewer.

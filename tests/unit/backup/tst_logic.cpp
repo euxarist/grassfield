@@ -1,4 +1,4 @@
-// The rules of grassfield-backup (apps/backup/src/logic.h, ADR-0078, docs/specs/backup.md): the key, the destinations, restic's words and
+// The rules of grassfield-backup (apps/backup/src/logic.h, ADR-0104, docs/specs/backup.md): the key, the destinations, restic's words and
 // lists, a file's versions, the names of what is put back. The program against the real restic: tests/integration/backup.sh.
 #include "logic.h"
 

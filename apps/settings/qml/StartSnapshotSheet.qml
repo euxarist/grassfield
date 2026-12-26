@@ -2,7 +2,7 @@ import QtQuick
 import Grassfield.Ui
 import "Backups.js" as Backups
 
-// System Snapshots… > Start From It… (ADR-0079): what a start from a snapshot is, then the helper prepares the next start and
+// System Snapshots… > Start From It… (ADR-0105): what a start from a snapshot is, then the helper prepares the next start and
 // Main.qml restarts the computer.
 Sheet {
     id: root

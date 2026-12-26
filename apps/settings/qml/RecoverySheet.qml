@@ -5,7 +5,7 @@ import QtQuick.Dialogs
 import Grassfield.Ui
 import "Backups.js" as Backups
 
-// Backups > Recovery sheet (ADR-0078 section 4): why it must leave this computer, then where to save it. The program writes the file,
+// Backups > Recovery sheet (ADR-0104 section 4): why it must leave this computer, then where to save it. The program writes the file,
 // readable by the person only; the key never passes through here. Saved on the disk of the files, the sheet says to move it.
 Sheet {
     id: root

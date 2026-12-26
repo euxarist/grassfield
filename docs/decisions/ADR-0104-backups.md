@@ -1,10 +1,10 @@
-# ADR-0078: Backups of the home folder with restic
+# ADR-0104: Backups of the home folder with restic
 
-Status: Proposed · Date: 2026-12-26 · Decider: owner (decision Q-60 of 2026-12-26), design by the integrator · Related: cahier
-des charges § 13 (Q-60, Q-61) and § 10 (nothing is changed in Omarchy), ADR-0079 (the system's snapshots: another subject, with
+Status: Proposed · Date: 2026-12-26 · Decider: owner (decision Q-129 of 2026-12-26), design by the integrator · Related: cahier
+des charges § 13 (Q-129, Q-130) and § 10 (nothing is changed in Omarchy), ADR-0105 (the system's snapshots: another subject, with
 root), ADR-0019 (run modes), ADR-0020 (persisted files), ADR-0035 (the Vault is the Secret Service), ADR-0052 (In Progress),
-ADR-0057 and `docs/specs/files.md` (Files), R12 (security review), `docs/specs/backup.md` · Number: 0078 (the next free number
-after ADR-0077)
+ADR-0057 and `docs/specs/files.md` (Files), R12 (security review), `docs/specs/backup.md` · Number: 0104 (0078 in
+its request, a number another decision already had)
 
 **Security-sensitive (R12).** The key that opens every file of the person is made, stored and shown by this work. Nothing in it
 runs as root, but the handling of the key (section 4) needs the dedicated security review before it ships.
@@ -14,7 +14,7 @@ runs as root, but the handling of the key (section 4) needs the dedicated securi
 Grassfield has no backup. Omarchy keeps snapshots of the system (`/`, never `/home`), on the same disk, for the last five
 updates: they bring a system back, not a file, and they are lost with the disk. The owner asked for an equivalent of the hourly
 backups people know from other systems, restorable with or without a connection, or from a place on the computer itself
-(Q-60).
+(Q-129).
 
 Measured on 2026-12-26 with restic 0.16.4 and 0.20.0 (a scratch home of 2.1 GB in 60,300 files, one container, SSD):
 

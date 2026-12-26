@@ -33,7 +33,7 @@ hl.on("hyprland.start", function()
   --   notifications, the pending-migrations notice, removable media (udiskie; a stick already there is mounted then). Each skips itself
   --   where it does not apply (no battery);
   -- - grassfield-server-documents.service (ADR-0093): the documents of servers an earlier session could not send back; not started without;
-  -- - grassfield-backup.timer (owner decision Q-60, ADR-0078): the hourly backup of the home folder, which does nothing until backups are
+  -- - grassfield-backup.timer (owner decision Q-129, ADR-0104): the hourly backup of the home folder, which does nothing until backups are
   --   set up in Settings;
   -- - grassfield-pacman-watch.path (ADR-0041 step 2b, U31): watches pacman's local database and asks the shell for a check once a
   --   transaction's burst settled: a package installed from a terminal is seen without waiting for the next scheduled check;

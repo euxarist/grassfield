@@ -10,7 +10,7 @@
 
 class QProcess;
 
-// Files' door to the backups (ADR-0078, docs/specs/backup.md): "Previous Versions…". It runs grassfield-backup with one of the
+// Files' door to the backups (ADR-0104, docs/specs/backup.md): "Previous Versions…". It runs grassfield-backup with one of the
 // four verbs made for Files and hands its JSON answer to VersionsWindow.qml. Files never runs restic, never sees a key, and
 // changes nothing itself: the program puts a version back, whole or not at all.
 class ItemVersions : public QObject

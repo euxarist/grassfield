@@ -1,10 +1,10 @@
-# Backups spec · apps-engineer · owner decisions Q-60 and Q-61 (2026-12-26)
-Decision records: `docs/decisions/ADR-0078-backups.md` (the home folder, restic, no root) and `ADR-0079-system-snapshots.md` (the
+# Backups spec · apps-engineer · owner decisions Q-129 and Q-130 (2026-12-26)
+Decision records: `docs/decisions/ADR-0104-backups.md` (the home folder, restic, no root) and `ADR-0105-system-snapshots.md` (the
 system's snapshots, root). In the interface: « Sauvegardes » / "Backups", « Versions précédentes… » / "Previous Versions…", « Fiche de
 récupération » / "Recovery sheet", « Instantanés du système » / "System Snapshots". Code: `apps/backup/` (`grassfield-backup`), Settings
 (`BackupsPage.qml` and its sheets), Files (`VersionsWindow.qml`), `packaging/pacman/grassfield-snapshot-helper`.
 
-**R12:** the key's handling (ADR-0078 section 4) and the root helper (ADR-0079) need the dedicated security review before release.
+**R12:** the key's handling (ADR-0104 section 4) and the root helper (ADR-0105) need the dedicated security review before release.
 
 ## What it is
 | | Backups | System snapshots |
@@ -79,7 +79,7 @@ Getting back
 - BK18. In place, the Vault's files and `backup.json` are left alone. A link that points elsewhere now is left as it is. Files that are not in the
   backup stay.
 
-System snapshots (ADR-0079)
+System snapshots (ADR-0105)
 - BK19. Shown only where snapper has a configuration for the system. The list, a new one and "Start From It…" ask for an
   administrator's password (one action, kept for a few minutes), each behind a button that ends in "…". A closed password dialog
   says nothing. The sheet says that a snapshot holds none of the person's files and is not a backup.

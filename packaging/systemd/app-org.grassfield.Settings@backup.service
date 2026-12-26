@@ -1,6 +1,6 @@
-# The hourly backup (owner decision Q-60): started by grassfield-backup.timer, or by "Back Up Now" in Settings.
+# The hourly backup (owner decision Q-129): started by grassfield-backup.timer, or by "Back Up Now" in Settings.
 # A plain unit with this exact name, not a template: launchers make transient app-org.grassfield.Settings@<id>.service units, and a
-# template of that name would stop them. The name gives its progress to Settings in the menu bar (ADR-0052 D2, ADR-0078 section 2).
+# template of that name would stop them. The name gives its progress to Settings in the menu bar (ADR-0052 D2, ADR-0104 section 2).
 [Unit]
 Description=Grassfield Backups: back up the home folder
 Documentation=file:///usr/share/doc/grassfield/README.md

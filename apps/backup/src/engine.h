@@ -1,4 +1,4 @@
-// What grassfield-backup does (ADR-0078; docs/specs/backup.md): one method per verb. Every answer is a JSON object with `ok` and, when it is
+// What grassfield-backup does (ADR-0104; docs/specs/backup.md): one method per verb. Every answer is a JSON object with `ok` and, when it is
 // false, `reason`, a word that Settings and Files turn into a sentence.
 #pragma once
 

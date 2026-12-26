@@ -7,7 +7,7 @@ set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_AUTOMOC ON)
 
-# Qt Core and D-Bus, and libsecret for the Vault (ADR-0078): no window. restic is a program it runs, not a library.
+# Qt Core and D-Bus, and libsecret for the Vault (ADR-0104): no window. restic is a program it runs, not a library.
 find_package(Qt6 REQUIRED COMPONENTS Core DBus)
 find_package(PkgConfig REQUIRED)
 pkg_check_modules(LIBSECRET REQUIRED IMPORTED_TARGET libsecret-1)

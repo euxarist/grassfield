@@ -1144,7 +1144,7 @@ and per session of Files (`serversession.h`).
 Tests: `tests/unit/files/tst_serverdocuments.cpp`; with a real SMB and a real SFTP server, on the screen of the virtual machine.
 
 ## Previous versions
-Owner decision Q-60 (2026-12-26), ADR-0078; the engine and its rules are `docs/specs/backup.md` (BK15, BK16).
+Owner decision Q-129 (2026-12-26), ADR-0104; the engine and its rules are `docs/specs/backup.md` (BK15, BK16).
 
 - **Where**: "Previous Versions…" (fr « Versions précédentes… ») in the menu of one selected item, in the menu of the folder's
   background (the folder shown: how a file deleted from it comes back) and in the File menu. Only for the home folder's items on

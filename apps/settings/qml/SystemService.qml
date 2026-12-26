@@ -71,7 +71,7 @@ QtObject {
         return root.backend.act(what, spec, tag);
     }
 
-    // A verb of the backup program (Backend.backup, ADR-0078), with its JSON request when it takes one: `state` is a query, the
+    // A verb of the backup program (Backend.backup, ADR-0104), with its JSON request when it takes one: `state` is a query, the
     // others are guarded and one at a time per tag, as act. The answer is backend.finished(tag, ok, JSON); true when it was started.
     function backup(verb: string, args: var, request: var, tag: string): bool {
         if (verb !== "state") {
@@ -86,7 +86,7 @@ QtObject {
         return root.backend.backup(verb, args, request ?? {}, tag);
     }
 
-    // A verb of the root helper of the system's snapshots (Backend.snapshots, ADR-0079): `list`, `create`, or `boot` and a number. It
+    // A verb of the root helper of the system's snapshots (Backend.snapshots, ADR-0105): `list`, `create`, or `boot` and a number. It
     // asks for a password, so one at a time per tag. The answer is backend.finished(tag, ok, JSON); true when it was started.
     function snapshots(verb: string, number: int, tag: string): bool {
         if (root.busy(tag))

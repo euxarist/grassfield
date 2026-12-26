@@ -79,7 +79,7 @@ QtObject {
         return o.detail;
     }
 
-    // Why a snapshot verb did not work (ADR-0079); a closed password dialog says nothing.
+    // Why a snapshot verb did not work (ADR-0105); a closed password dialog says nothing.
     function snapshotReason(code: string): string {
         switch (code) {
         case "denied":

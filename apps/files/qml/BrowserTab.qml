@@ -816,7 +816,7 @@ FocusScope {
             root.win.showInfo(m.info(rows[i]));
     }
 
-    // Previous Versions… (ADR-0078): of the one item selected, else of the folder shown. "" where the backups have nothing (not on
+    // Previous Versions… (ADR-0104): of the one item selected, else of the folder shown. "" where the backups have nothing (not on
     // this computer, outside the home folder, in the Trash) and while no backup is set up.
     function versionsTarget(model: var): var {
         const m = model ?? root.activeFolder;

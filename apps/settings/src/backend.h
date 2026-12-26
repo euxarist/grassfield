@@ -197,7 +197,7 @@ public:
     // session without GRASSFIELD_SHELL_DIR, a refusal) is finished(tag, false, ...). runUpdateChecker runs the checker itself
     // (no shell, U10): finished(tag, ok, its one JSON line); in a dev session GRASSFIELD_UPDATE_FIXTURE is the answer,
     // GRASSFIELD_UPDATE_CHECK_CMD the checker, and its cache lies under the dev state (ADR-0033 "Dev sessions").
-    // General > Backups (ADR-0078): runs a verb of grassfield-backup (systemguard.h isBackupCall) and emits finished(tag, ok, its JSON
+    // General > Backups (ADR-0104): runs a verb of grassfield-backup (systemguard.h isBackupCall) and emits finished(tag, ok, its JSON
     // answer). `request`, when not empty, goes to its standard input: it may hold a key, and is neither logged nor kept. A verb that
     // changes something is a pending action of its tag. A dev session reads `state` only (GRASSFIELD_BACKUP_FIXTURE: a canned one).
     // False when nothing was started.
@@ -207,7 +207,7 @@ public:
     // For the unit tests: another program in the place of the installed one. Not reachable from QML.
     void setBackupTool(const QString &program) { m_backupTool = program; }
     static QString backupFixture();
-    // Backups > System Snapshots… (ADR-0079): runs a verb of the root helper (systemguard.h snapshotCommand), which asks for an
+    // Backups > System Snapshots… (ADR-0105): runs a verb of the root helper (systemguard.h snapshotCommand), which asks for an
     // administrator's password, and emits finished(tag, ok, its JSON answer; {"reason":"cancelled"} or "denied" when polkit refused).
     // A pending action of its tag. In a dev session nothing runs: `list` answers GRASSFIELD_SNAPSHOT_FIXTURE when it is set.
     Q_INVOKABLE bool snapshots(const QString &verb, int number, const QString &tag);
