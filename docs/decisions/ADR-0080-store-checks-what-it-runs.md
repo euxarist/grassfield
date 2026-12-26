@@ -63,7 +63,7 @@ On Omarchy 4.6.3, the Store installed next to nothing:
   checks (keyring, space, plugin compatibility, snapshot, migrations). Refused: two transactions through the paths that have them.
 - Waiting for a catalog that pins 4.6.3: the Store would stop at each Omarchy release until another repository publishes.
 
-## Amendment 2026-12-26: every Omarchy the installer accepts (owner decision)
+## Amendment 2026-12-26: every stable Omarchy from 4.6.0 to 4.6.3 (owner decision)
 
 The owner asked that the Store work with every current Omarchy that Grassfield supports. The installer accepts 4.6.0 and newer; the
 list had 4.6.3, whose files behind the nine commands are also those of 4.6.2. On 4.6.0 and 4.6.1 the Store still refused to install
@@ -71,8 +71,11 @@ Firefox, Steam and Heroic, and on 4.6.0 to remove Steam.
 
 - The list has 4.6.0 and 4.6.1 too. They have no drift lock of their own, since nothing else of Grassfield is reviewed against them:
   the 4.6.3 lock names them in two `# omarchy-store-also` lines, which only `omarchy-setup-pins.py` reads.
-- Their 251 files were compared with the 4.6.3 ones: 247 (4.6.0) and 248 (4.6.1) are the same. The others were read whole against them:
+- Their 251 files, from the tags v4.6.0 (1b37ae97) and v4.6.1 (9cf54d39), equal the signed packages 4.6.0-1 and 4.6.1-1. 247 (4.6.0) and
+  248 (4.6.1) are the 4.6.3 ones. What differs in the others was read:
   `omarchy-hw-platform` (one more graphics card known since 4.6.1), `omarchy-osd` (an argument for the sound output since 4.6.2),
   the English texts of the command line, and `shell/shell.qml` (named, not run by these commands). None syncs, downloads or builds.
-- `tests/shell/omarchy_setup_pins.sh` fails when the oldest Omarchy the installer accepts is not listed.
+- `tests/shell/omarchy_setup_pins.sh` fails when the oldest Omarchy the installer accepts is not listed. A development build (`omarchy-dev`) or a
+  release newer than 4.6.3 works when its files are those of a listed release, and is refused otherwise, as before.
+- Security review (R12), 2026-12-26: no finding on what the commands do. No installation was made on a 4.6.0 or 4.6.1 machine.
 - The catalog of grassfield-packages keeps its setups. Its own pins (4.0.4) no longer decide on a supported release: this list comes first.

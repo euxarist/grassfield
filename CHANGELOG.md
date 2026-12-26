@@ -40,7 +40,7 @@ Finding and doing:
 - The Viewer crops, resizes, converts, turns, copies, prints and asks a PDF's password. Capture takes a window without what covers it, copies the annotated
   picture, and its microphone can be chosen. Sharing the screen in a browser asks once.
 - The Store: everyday French words, one password for several apps, where an installation stands, Stop while it downloads. Firefox, Steam, Heroic, the AUR
-  and Get Flatpak work with every Omarchy from 4.6.0 to 4.6.3.
+  and Get Flatpak are accepted on every Omarchy from 4.6.0 to 4.6.3.
 - Emoji & Characters: French words, accented letters, signs and currencies; what was copied comes back.
 
 Fixed: the menu bar no longer drops the date before other items; the single Dock follows the display in use; notifications lead to their window;

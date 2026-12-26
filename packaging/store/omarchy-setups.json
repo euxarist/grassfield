@@ -639,7 +639,7 @@
    }
   },
   {
-   "omarchy": "4.6.0",
+   "omarchy": "4.6.0-1",
    "commands": {
     "omarchy-pkg-add": [
      "bin/omarchy-pkg-add",
@@ -1605,7 +1605,7 @@
    }
   },
   {
-   "omarchy": "4.6.1",
+   "omarchy": "4.6.1-1",
    "commands": {
     "omarchy-pkg-add": [
      "bin/omarchy-pkg-add",
