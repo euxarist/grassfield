@@ -277,7 +277,7 @@ check "after a shell restart the focused app's menus are back (plugin re-query)"
 # ---- T2: Chromium ----
 say ""
 say "[T2] Chromium $(/usr/lib/chromium/chromium --version 2>/dev/null | head -n 1)"
-start_app chromium /usr/lib/chromium/chromium --ozone-platform=wayland --user-data-dir="$run/home/chromium-profile" \
+start_app chromium env LANGUAGE=en LC_ALL=en_US.UTF-8 /usr/lib/chromium/chromium --ozone-platform=wayland --user-data-dir="$run/home/chromium-profile" \
   --no-first-run --no-default-browser-check --password-store=basic --disable-sync about:blank
 cr_pid=$last_pid
 check "Chromium window mapped" wait_for 30 has_window "$cr_pid"
