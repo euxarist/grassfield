@@ -795,7 +795,7 @@ through a polkit action the service already has.
   `accessibility.onScreenKeyboard`): squeekboard, installed by Omarchy's command, started and shown while the switch (or Quick Settings' tile) is on, in the
   session's own layouts, the one in use first; stopped with it. It does not come up by itself (fcitx5, which Omarchy always runs, is the session's
   one input method), nor on the lock and login screens: the page says so.
-- **Said, because it is not there**: live captions (Accessibility), a phone's messages (Sharing), the settings of a pen tablet (Mouse), HDR
+- **Said, because it is not there**: live captions (Accessibility), the settings of a pen tablet (Mouse), HDR
   (Displays).
 
 ## Original settings (audit 2, A2b-29)

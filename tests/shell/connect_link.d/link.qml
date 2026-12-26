@@ -3,7 +3,9 @@ import QtQuick
 import QtTest
 import Quickshell
 import Quickshell.Io
+import Quickshell.Services.Notifications
 import Grassfield.Ui
+import qs.notifications
 import qs.overlay
 import qs.platform
 import qs.services
@@ -37,6 +39,32 @@ ShellRoot {
         when: false
     }
 
+    // A notification as Quickshell gives it, from an application that has a name of this computer's too.
+    component Notice: QtObject {
+        property int id: 7
+        property bool tracked: false
+        property string appName: "Viewer"
+        property string appIcon: ""
+        property string summary: "A picture"
+        property string body: ""
+        property var actions: []
+        property int urgency: NotificationUrgency.Normal
+        property real expireTimeout: -1
+        property string image: ""
+        property bool resident: true
+        property string desktopEntry: ""
+        property bool hasInlineReply: false
+        property string inlineReplyPlaceholder: ""
+        property var hints: ({})
+
+        signal closed(int reason)
+    }
+    Component {
+        id: maker
+
+        Notice {}
+    }
+
     function each(item: var, out: var): var {
         for (const c of item.children) {
             if (!c.visible)
@@ -68,6 +96,9 @@ ShellRoot {
             break;
         case "lock":
             SessionState.locked = what[1];
+            break;
+        case "notice":
+            Notifications.accept(maker.createObject(root, {id: what[1], hints: what[2]}));
             break;
         case "quit":
             Qt.quit();
@@ -103,6 +134,7 @@ ShellRoot {
                 expanded: quick.expanded,
                 rows: quick.expanded === "connect" ? root.rows().map(r => [r.text, r.trailing, r.enabled]) : [],
                 locked: Connect.helperLocked,
+                senders: Notifications.history.map(e => [e.origin, Notifications.senderEntry(e.key)?.id ?? ""]),
                 messages: Apps.listed().some(e => e.id === "org.grassfield.Messages"),
                 others: Apps.listed().map(e => e.id).filter(id => id !== "org.grassfield.Messages")
             });

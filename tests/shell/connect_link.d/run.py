@@ -243,6 +243,12 @@ def main():
         ask = service.asked()
         check("Send Files opens the chooser", ask and ask["type"] == "choose-files" and ask["device"] == PHONE, ask)
 
+        # A phone's application is not the one of the same name here: its notification leads to none (docs/specs/notifications.md).
+        do("notice", 1, {})
+        seen("this computer's Viewer", lambda s: s["senders"] == [["", "org.grassfield.Preview"]])
+        do("notice", 2, {"x-kde-origin-name": "Pixel 9"})
+        seen("the phone's", lambda s: s["senders"] == [["Pixel 9", ""], ["", "org.grassfield.Preview"]])
+
         # Lines that are not connect/1 change nothing.
         service.shell.sendall(b"nonsense\n[]\n{\"type\":\"state\",\"v\":\"connect/9\",\"devices\":[]}\n")
         service.send(type="ongoing", id=KEY, app="org.grassfield.Connect", kind="transfer", title="Pixel 9", subtitle="", progress=0.1, started=None, ends=None, actions=[], redacted=False)

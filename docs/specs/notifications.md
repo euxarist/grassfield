@@ -158,7 +158,9 @@ A message is answered where it shows, in its banner or its card in the Feed (cah
   news: a banner, the sound, the top of the Feed. While its banner is there or the Feed is open it changes in place, so that
   nothing typed is lost.
 - **Where it comes from**: a notification with the hint `x-kde-origin-name` says it in words under its text, "WhatsApp on Pixel
-  9" (`History.originOf`: one plain line of at most 64 characters); kept in the history file.
+  9" (`History.originOf`: one plain line of at most 64 characters); kept in the history file. The words name the application, so the
+  first line has the time alone; the phone's application is not the one of the same name here, so a click opens none
+  (`Notifications.senderEntry`).
 - **What leaves by itself is not dismissed**: a notification that falls out of the history (200 entries, its age) is reported as
   expired, not as dismissed by the person, so a phone keeps its own. A dismissal by the person (the x, a drag, Clear All) is
   passed on, and Connect dismisses it on the phone.

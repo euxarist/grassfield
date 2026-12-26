@@ -68,8 +68,8 @@ way to the login screen from the lock (the list is in [`SECURITY.md`](SECURITY.m
 | `config/hypr/` | The Hyprland session (Lua): `session.lua` (real session), `dev.lua` (nested session) |
 | `shell/` | The shell: menu bar, Dock, Overview, Search, Quick Settings, the Feed. `shell/security/` is a second process: the lock, idle, the password sheets |
 | `ui/` | `Grassfield.Ui`: tokens, material, components |
-| `apps/` | Settings, Files, Viewer (`preview`), Capture (`screenshot`), Memos, Activity, the Store, and the small programs that help them |
-| `bridges/` | The global menu (DBusMenu, appmenu) and the system's password prompts |
+| `apps/` | Settings, Files, Viewer (`preview`), Capture (`screenshot`), Memos, Messages, Activity, the Store, and the small programs that help them |
+| `bridges/` | The global menu (DBusMenu, appmenu), the system's password prompts, and Grassfield Connect (phones and other computers) |
 | `compositor/` | The optional Hyprland plugin: title bars, the fold, tiling, Plateaus |
 | `packaging/` | Arch packages, the install script, the login and boot screens, systemd user units, root helpers |
 | `branding/` | Icons, cursors, sounds, the brand kit |
