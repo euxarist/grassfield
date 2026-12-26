@@ -176,11 +176,11 @@ trap cleanup EXIT
 stamp_events() {
   local l
   while IFS= read -r l; do
-    printf '%s %s\n' "${EPOCHREALTIME/./}" "$l"
+    printf '%s %s\n' "${EPOCHREALTIME//[.,]/}" "$l"
     if [[ $l == 'grassfield>>{"v":"gfc/1","type":"stages"'*'"on":false'* ]]; then
-      printf '%s grassfield-state>>%s\n' "${EPOCHREALTIME/./}" "${l#grassfield>>}" # Stages off: nothing to fetch (as the shell)
+      printf '%s grassfield-state>>%s\n' "${EPOCHREALTIME//[.,]/}" "${l#grassfield>>}" # Stages off: nothing to fetch (as the shell)
     elif [[ $l == 'grassfield>>{"v":"gfc/1","type":"stages"'* ]]; then
-      printf '%s grassfield-state>>%s\n' "${EPOCHREALTIME/./}" "$(timeout 5 "$root/scripts/nestctl" grassfield-stages 2>/dev/null | tr -d '\n')"
+      printf '%s grassfield-state>>%s\n' "${EPOCHREALTIME//[.,]/}" "$(timeout 5 "$root/scripts/nestctl" grassfield-stages 2>/dev/null | tr -d '\n')"
     fi
   done
 }

@@ -91,7 +91,8 @@ settled ".pid == $a_pid"
 read -r addr x0 y0 w0 h0 ws0 < <(client "$a_pid")
 [[ -n ${addr:-} ]] || { say "minimize_fallback: setup error: window A not found"; exit 2; }
 hex=${addr#0x}
-to_minimized="^movewindowv2>>$hex,-?[0-9]+,special:minimized\$"
+# Hyprland 0.56 gives a special workspace a negative number, 0.57 its name.
+to_minimized="^movewindowv2>>$hex,(-?[0-9]+|special:minimized),special:minimized\$"
 mon0=$(client_monitor "$a_pid")
 say "  setup: A $addr ${w0}x${h0} at ($x0,$y0) on workspace $ws0 of ${mon0:-?}"
 
