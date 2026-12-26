@@ -130,6 +130,7 @@ add PointerDevices
 add InputMethods
 add OwnShortcuts
 add GrassfieldMark
+add TextArea
 ```
 
 ## Property changes of public types
@@ -438,6 +439,13 @@ Properties added to a public type (not machine-checked: the block above tracks t
   `linePixels`, `heightPixels`, `lineItem`, `hillsItem`; `align()`. The mark's places draw it (`tests/ci/mark_places.py`);
   Search's About result keeps `Icon` (its results name a symbol). Test: `tests/unit/tst_grassfieldmark.qml` (at 1, 1.25, 1.5
   and 2).
+- 2026-12-26 add TextArea (ADR-0103 lot C6; `docs/specs/ui.md`, Text fields): a field of several lines on `FieldFrame`: `text`, `editor` (its
+  TextEdit, read-only alias), `placeholderText`, `accessibleName`, `maximumTextHeight` (default seven lines, then it scrolls), `acceptsReturn`
+  (default true: Return says `accepted()`, Shift+Return starts a line), `pixelRatio`, signal `accepted`. First user: Messages.
+  Test: `tests/unit/tst_controlstext.qml`.
+
+- 2026-12-26 `Sheet.panelWidth` (real, default `control.sheetWidth`): a sheet that shows steps side by side asks for more; it still narrows
+  with its window. Test: `tests/unit/tst_connectapp.qml`.
 
 ## Compiled types of `Grassfield.I18n`
 `Grassfield.Ui` is QML and JS only; the one compiled plugin the shell loads at its start is `Grassfield.I18n` (`ui/i18n`), so a compiled

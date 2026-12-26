@@ -1235,7 +1235,7 @@ FocusScope {
                     alternate: {id: "copyPath", text: count === 1 ? qsTr("Copy the Path of “%1”") : qsTr("Copy the Paths of %n Items", "", count), name: count === 1 ? name : "",
                                 shortcut: qsTr("Ctrl+Alt+C")}});
         // Share…, after Copy (ADR-0045 OC-13): it opens the toolbar Share button's
-        // menu where this menu was; none when there is nothing to share with (LocalSend not installed).
+        // menu where this menu was; none when there is nothing to share with (no paired device in reach, LocalSend not installed).
         if (root.shareMenu(model).length > 0)
             items.push({id: "share", text: qsTr("Share…")});
         // Colour tags (a row of colour dots under the edit items).
@@ -1328,12 +1328,13 @@ FocusScope {
     }
 
     // The Share menu of the selection (the toolbar's Share button, and the item menu's Share…; ADR-0045 OC-13,
-    // ShareLogic.js): "Send with LocalSend…" first, the nearby-device way, when LocalSend is installed
-    // (looked up now: installed or removed while Files runs counts), enabled for local files and folders only.
+    // ShareLogic.js): the paired devices in reach (Grassfield Connect, ADR-0103), then "Send with LocalSend…" when LocalSend is
+    // installed (looked up now: installed or removed while Files runs counts), enabled for local files and folders only.
     function shareMenu(model: var): var {
         const urls = model ? model.selectedUrls() : [];
         const where = model ? {isTrash: model.isTrash, isApplications: model.isApplications} : null;
-        return ShareLogic.menuItems(root.app.localSendAvailable(), ShareLogic.canSend(urls, where), qsTr("Send with LocalSend…"), root.app.devSession);
+        return ShareLogic.menuItems(root.app.connectDevices, root.app.localSendAvailable(), ShareLogic.canSend(urls, where),
+                                    {device: qsTr("Send to “%1”"), localSend: qsTr("Send with LocalSend…")}, root.app.devSession);
     }
 
     // Share…: the Share menu opens where the item menu was (the menu layer keeps that anchor: the pointer,
@@ -1344,6 +1345,13 @@ FocusScope {
             return;
         const layer = root.win.menuLayer;
         layer.open(items, layer.anchorX, layer.anchorY, id => root.runAction(id, model), root.view, root.menuByKeyboard);
+    }
+
+    // The selection to a paired device (FilesApp.sendToDevice reports a failure; how it goes is in the menu bar).
+    function sendToDevice(device: string, model: var): void {
+        const where = {isTrash: model.isTrash, isApplications: model.isApplications};
+        if (ShareLogic.canSend(model.selectedUrls(), where))
+            root.app.sendToDevice(device, ShareLogic.localPaths(model.selectedUrls()));
     }
 
     // The selection to LocalSend (FilesApp.sendWithLocalSend checks the vector again and reports a failure). A development
@@ -1416,6 +1424,10 @@ FocusScope {
             const urls = model.selectedUrls();
             if (urls.length > 0)
                 root.app.toggleColorTag(urls, parseInt(id.substring(4)));
+            return;
+        }
+        if (ShareLogic.deviceOf(id) !== "") {
+            root.sendToDevice(ShareLogic.deviceOf(id), model);
             return;
         }
         if (id.startsWith("sort:")) {

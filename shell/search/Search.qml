@@ -285,10 +285,7 @@ Scope {
 
     function rebuildApps(): void {
         const out = [];
-        const list = DesktopEntries.applications.values;
-        for (const e of list) {
-            if (!Apps.isListed(e))
-                continue;
+        for (const e of Apps.listed()) {
             // Name, generic name, comment and keywords in the shell's language (Apps.localized).
             out.push({id: e.id, name: Apps.displayName(e), genericName: Apps.displayGenericName(e), comment: Apps.displayComment(e),
                 keywords: Apps.displayKeywords(e), icon: e.icon, entry: e});

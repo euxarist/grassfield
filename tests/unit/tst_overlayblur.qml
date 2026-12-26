@@ -157,6 +157,7 @@ TestCase {
             {tag: "forcequit", file: "ForceQuitPanel.qml", sheet: true},
             {tag: "shortcuts", file: "ShortcutsPanel.qml", sheet: true},
             {tag: "appabout", file: "AppAboutPanel.qml", sheet: true},
+            {tag: "resume", file: "ResumePanel.qml", sheet: true},
             {tag: "confirm", file: "ConfirmDialog.qml", sheet: false},
             {tag: "power", file: "PowerDialog.qml", sheet: false},
             {tag: "notice", file: "NoticeDialog.qml", sheet: false}

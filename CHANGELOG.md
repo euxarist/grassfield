@@ -55,10 +55,40 @@ A terminal of Grassfield's own:
   qt6-shadertools is optional, for your own shaders.
 - In Settings › Appearance, the group that makes Omarchy's themes follow Light and Dark is now called Other Terminals and Developer Apps:
   Grassfield's Terminal follows by itself.
+Grassfield Connect, off until you turn it on (owner decisions Q-131 to Q-139, ADR-0103):
+
+- Settings › Connect. Pair an Android phone, a tablet or another computer over
+  your own network, without an account or a cloud: its notifications show here, files and links come to Downloads and to the browser, each controls
+  the other's music, its battery is shown and it can be made to ring. **Off by default**, nothing of it runs: turning it on installs KDE Connect and opens the
+  firewall to private networks only, with an administrator's password; turning it off closes the firewall again. Both devices show the
+  same code before they are paired, and each device has its own permissions; what would control this computer stays closed.
+- A message of the phone shows under its own app's name, "on “Pixel”", and is **answered in its notification** when the app on the
+  phone takes an answer (WhatsApp, Messenger, an SMS app); dismissed here, it is dismissed there. The same field serves an application
+  of this computer that offers it.
+- The clipboard is shared both ways if you say so after pairing: never a password manager's copy, never while the session is locked.
+- Files › Share sends files and folders to a paired device; a transfer shows in the menu bar with its progress and Stop.
+- Quick Settings shows the paired devices, their battery, Make It Ring, Send Clipboard and Send Files….
+- **Calls**: a phone connected in Bluetooth, Android or iPhone, shows its calls in the menu bar with Decline and Answer. Answered here, the sound comes to
+  this computer, with Mute, a keypad and the choice of the output; answered on the phone, it stays there and can be moved here. What was playing
+  pauses. Each phone can be switched off in Settings › Connect.
+- **Between two Grassfield computers**: Continue on “Studio”, in the Window menu, offers the folder of Files, the document of the Viewer (at its page) or what plays to
+  the other computer, where one click opens it. Resume Its Session…, in Quick Settings, lists what is open there by desktop; what you choose opens
+  here, each thing on the desktop of the same name, and the documents are copied. Each computer says whether the other may ask, and that is off until you say so.
+- **The notifications of an iPhone, with no app on it**: Settings › Connect › Add iPhone… shows this computer to it over Bluetooth and says what to do there. They
+  show under their own app's name with the iPhone's own buttons. Off until you add an iPhone.
+- **The messages of an iPhone**, SMS and iMessage: read and answered in Messages, and answered in their notification. Off until you allow them here and on the iPhone; meanwhile other devices see this computer as a
+  hands-free kit, which an iPhone asks for. A group is read here and answered on the iPhone. An iPhone lets nobody else answer WhatsApp or Messenger: their notification opens WhatsApp Web, on the conversation when its
+  number is known, or Messenger's page.
+- **The files of an Android phone** in the sidebar of Files: a click opens them over your network, with its card, and Eject closes them.
+- **Messages**, a new app: the SMS of an Android phone and the messages of an iPhone, read and answered here, with the names of its contacts. The phone keeps them. Off until you allow it; it shows in Apps and
+  Search while Connect is on.
+- **One mouse and one keyboard for two Grassfield computers**: push the pointer past the edge of the screen, and it goes to the other computer with the keyboard. Super+Shift+Esc
+  brings it back. The KDE Connect app of a phone can be this computer's trackpad and keyboard. Both are off until you say so, and stop while the computer is locked.
+- **Add Phone…** shows the way in three pictures: a QR code that opens KDE Connect in Google Play, F-Droid or the App Store, then what to do on the phone, which shows there as soon as it is found. Add iPhone… has its pictures too.
 
 Fixed: the menu bar no longer drops the date before other items; the single Dock follows the display in use; notifications lead to their window;
 widgets keep their place when the display changes; the zoom follows the keyboard; Settings opens with half as much to read; the apps of GTK 4 start
-several times faster on a slow computer; French says one word for one thing, in every app. 470 findings in all.
+several times faster on a slow computer; a capsule of In Progress at the right edge of the menu bar is drawn at a fractional scale; French says one word for one thing, in every app. 470 findings in all.
 
 Requests that were open when the audits ended:
 

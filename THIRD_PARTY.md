@@ -25,6 +25,7 @@ Licence texts shipped with the packages (`/usr/share/licenses/<package>/`):
 | `omarchy-MIT.txt` | grassfield-desktop | Omarchy's LICENSE, verbatim (v4.0.4: "Copyright (c) David Heinemeier Hansson"), for Omarchy-derived QML |
 | `unicode-license-v3.txt` | grassfield-desktop | Unicode License v3 notice for the derived grapheme tables and the emoji words (section 5a) |
 | `clipboard-protocols-notices.txt` | grassfield-desktop | the `<copyright>` blocks of `ext-data-control-v1.xml` (MIT) and `hyprland-lock-notify-v1.xml` (BSD-3-Clause), whose generated code is in `grassfield-clipboard-helper` (section 2a) |
+| `connect-protocols-notices.txt` | grassfield-desktop | the `<copyright>` blocks of `virtual-keyboard-unstable-v1.xml`, `wlr-virtual-pointer-unstable-v1.xml` and `xdg-output-unstable-v1.xml` (all MIT), whose generated client code is in `grassfield-connect-input` (section 2b) |
 
 ## 1. Built against, linked or generated from (grassfield-compositor)
 
@@ -101,6 +102,9 @@ cairo, libxkbcommon, libinput, wayland, libxcb, pixman, libdrm, libglvnd, libstd
 | ghostty-terminfo 1.4.0 (package ghostty-terminfo) | the `xterm-ghostty` entry of the system's terminfo database, named by `TERM` in the Terminal's panes (ADR-0102) | MIT per pacman |
 | ghostty-shell-integration 1.4.0 (package ghostty-shell-integration) | scripts the person's own shell reads in the Terminal's panes: they mark prompts, commands and folders (ADR-0102); read from `/usr/share/ghostty/shell-integration`, never copied, nothing links to them | MIT per pacman; the bash and zsh scripts' own headers say GPL-3.0-or-later (they derive from Kitty's) |
 | `qsb` of Qt Shader Tools (package qt6-shadertools, optional) | run by `grassfield-terminal`, when installed, to compile a shader the person chose (argument vector, a separate process; ADR-0102) | "GPL-3.0-only LGPL-3.0-only LicenseRef-Qt-Commercial Qt-GPL-exception-1.0" per pacman; run, not linked |
+| KDE Connect 26.12.0 (package kdeconnect, optional) | Settings › Connect installs it when Connect is turned on (ADR-0103): its daemon runs as a separate program, called over D-Bus; not linked, no code copied | GPL-2.0-or-later per pacman |
+| BlueZ's obexd 5.88 (package bluez-obex) | `grassfield-connect-messages.service` runs it while an iPhone whose messages are allowed is connected (ADR-0103 lot C7); a separate program, called over D-Bus | GPL-2.0-only per pacman |
+| ufw (package ufw, Omarchy's) | `grassfield-connect-helper` writes and removes Connect's rules with it (ADR-0103); a separate program | "GPL3" per pacman; run, not linked |
 | extra-cmake-modules (build) | CMake modules | pacman "LGPL"; module headers BSD-3-Clause/BSD-2-Clause |
 | uwsm | session launcher | MIT |
 
@@ -116,6 +120,18 @@ linked to LGPL hosts, and for the GPL-3.0 ffmpeg loaded by Preview and, through 
 
 Both notices ship as `clipboard-protocols-notices.txt`. Test only, never shipped: `tests/fixtures/fake-clipboard-server` compiles their
 server code.
+
+## 2b. Wayland protocol definitions in grassfield-connect-input (ADR-0103)
+
+| File | Source | Licence per the file | Use |
+|---|---|---|---|
+| `bridges/connect/protocols/virtual-keyboard-unstable-v1.xml` | the wlroots / Purism protocol, reduced to its requests, enums and arguments (the copy of `tests/tools/vkbd`) | MIT (its `<copyright>`: Kristian Høgsberg, Intel Corporation, Collabora Ltd., Purism SPC) | `wayland-scanner` client code compiled into `grassfield-connect-input` |
+| `bridges/connect/protocols/wlr-virtual-pointer-unstable-v1.xml` | wlr-protocols (copied from the Arch package's `/usr/share/wlr-protocols`) | MIT (its `<copyright>`: Josef Gajdusek) | the same |
+| `bridges/connect/protocols/xdg-output-unstable-v1.xml` | wayland-protocols, `unstable/xdg-output/` (copied from the Arch package's `/usr/share/wayland-protocols`) | MIT (its `<copyright>`: Red Hat Inc.) | the same |
+
+The notices ship as `connect-protocols-notices.txt`. KDE Connect, sshfs and xdg-desktop-portal are run as programs of their own packages:
+nothing of them is linked, copied or shipped. `engine-types.so`, which the loader brings into KDE Connect's daemon, is Grassfield's own code
+(MIT) and links Qt only.
 
 ## 3. Omarchy-derived code (MIT)
 

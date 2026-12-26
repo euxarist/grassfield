@@ -167,7 +167,7 @@ TestCase {
         compare(at("lowPower"), [0, 2]);
         // The order is the source's too (Tab follows the rows).
         const qs = code("shell/overlay/QuickSettings.qml");
-        const order = ["id: wifi", "id: bluetooth", "id: calm", "id: appearance", "id: airplane", "PlateausToggle {", "id: nightLight", "id: onScreenKeyboard",
+        const order = ["id: wifi", "id: bluetooth", "id: calm", "id: appearance", "id: connectTile", "id: airplane", "PlateausToggle {", "id: nightLight", "id: onScreenKeyboard",
                        "id: rotationLock", "id: lowPower", "id: stayAwake"]
 
             .map(s => qs.indexOf(s));

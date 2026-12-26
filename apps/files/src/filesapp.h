@@ -50,6 +50,7 @@ namespace grassfield::apps {
 class OngoingPublisher;
 }
 class PlacesModel;
+class ConnectDevices;
 class KioPrompts;
 class DocumentIndex;
 
@@ -80,6 +81,7 @@ class FilesApp : public QObject
     Q_PROPERTY(bool reduceMotion READ reduceMotion NOTIFY appearanceChanged)
     // Settings > Mouse > Open with one click (pointer.openWithOneClick): a plain click opens the item.
     Q_PROPERTY(bool openWithOneClick READ openWithOneClick NOTIFY appearanceChanged)
+    Q_PROPERTY(QVariantList connectDevices READ connectDevices NOTIFY connectDevicesChanged)
     // accessibility.increaseContrast and accessibility.textSize (1 to 1.3), as the Store reads them (ADR-0039 step 23).
     Q_PROPERTY(bool increaseContrast READ increaseContrast NOTIFY appearanceChanged)
     Q_PROPERTY(qreal textScale READ textScale NOTIFY appearanceChanged)
@@ -391,6 +393,13 @@ public:
     // the send. `argv` is ShareLogic.js's vector, Omarchy's own invocation followed by the items; anything else is refused.
     Q_INVOKABLE bool localSendAvailable() const;
     Q_INVOKABLE void sendWithLocalSend(const QStringList &argv);
+    // Share > Send to a device paired with this computer (Grassfield Connect, connectdevices.h): [{id, name}] of those that take
+    // files now, and the send of local paths (ShareLogic.localPaths).
+    QVariantList connectDevices();
+    void followConnect();
+    // The phone whose files to open once Connect says that they can be ("" for none).
+    void setWantedPhone(const QString &id) { m_wantedPhone = id; }
+    Q_INVOKABLE void sendToDevice(const QString &id, const QStringList &paths);
     // Rename N Items (RenameLogic): options {mode, find, replaceWith, addText, where, format, customFormat, startAt}. The
     // preview is the new names; renameItems returns "" or why nothing was renamed. Local items: all renamed or none (a
     // failure part-way puts back what was done), ONE undo step; items on a server are renamed one by one through KIO.
@@ -589,6 +598,7 @@ signals:
     void activityChanged();
     // `detail`: what the tool or the system said, for Show Details (OperationError; never the message itself).
     void operationFailed(const QString &message, const QString &detail = QString());
+    void connectDevicesChanged();
     void noticed(const QString &message);
     // An undo has ended: what it took back, in words, and the folders it changed (a window that shows none of them says it).
     void undone(const QString &what, const QList<QUrl> &folders);
@@ -704,6 +714,8 @@ private:
     QTimer m_progressTimer;
     // Each job of the Copy window is also an ongoing activity in the menu bar, with Stop (ADR-0052).
     grassfield::apps::OngoingPublisher *m_ongoing = nullptr;
+    ConnectDevices *m_connect = nullptr; // made when a browser window first asks
+    QString m_wantedPhone;
     void publishJobs();
     // `source`'s amounts, speed and percent are `tracked`'s (the same job, or the copy a paste runs inside).
     void followAmounts(KJob *tracked, KJob *source);

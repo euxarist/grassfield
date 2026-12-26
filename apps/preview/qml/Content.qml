@@ -74,6 +74,8 @@ Item {
     // A new file gets a fresh viewer (zoom, rotation and page do not carry over).
     // The folder listing can move the opened file to another index: the same file keeps its viewer (no flash).
     property string shownUrl: ""
+    // --page, for the opened document only.
+    property int startPage: root.backend.startPage ?? 0
     Component.onCompleted: {
         root.shownUrl = String(root.fileAt(root.fileIndex)?.url ?? "");
         root.inspect();
@@ -97,6 +99,7 @@ Item {
         root.shownUrl = url;
         if (same)
             return;
+        root.startPage = 0;
         root.inspect();
         loader.active = false;
         Qt.callLater(() => loader.active = Qt.binding(() => root.info.ok === true));
@@ -174,6 +177,13 @@ Item {
         property: "codes"
         value: imageText.codes
         when: loader.item !== null && root.info.kind === "image"
+    }
+
+    Binding {
+        target: loader.item
+        property: "startPage"
+        value: root.startPage
+        when: loader.item !== null && root.info.kind === "pdf"
     }
 
     Binding {

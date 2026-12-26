@@ -269,14 +269,14 @@ done
 # gtest_suite LABEL GTEST_HEADER_NEEDED_NOTE BUILD_CMD BINARY...: builds, runs every binary, records one result.
 # The shard (of 4) of each suite, balanced by the wall time of the first CI run (2026-11-24, build plus both runs, minutes):
 # files 20, store 18, activity 18, portal 10, settings 8, menu-bridge 7, prompter ~5 (cut off), stack-helper 4, wallpaper-tool 3,
-# memos 2, clipboard-helper 2, the rest 1 each (screenshot, timezones and terminal, added with the capture suite, the palette and
-# the Terminal, not measured yet): about 25 minutes a shard. To rebalance, move a suite to another number here
+# memos 2, clipboard-helper 2, the rest 1 each (screenshot, timezones, terminal, connect and messages, added with the capture suite,
+# the palette, the Terminal and Connect, not measured yet): about 25 minutes a shard. To rebalance, move a suite to another number here
 # (every suite should be listed; one that is not goes to its position K mod N) and keep the sums even.
 declare -A gtest_shard4=(
   [tests/unit/files]=0 [tests/unit/preview]=0 [tests/unit/secrets-handover]=0 [tests/unit/portal-settings]=0 [tests/unit/memos]=0
   [tests/unit/store]=1 [tests/unit/menu-bridge]=1 [tests/unit/timezones]=1 [tests/unit/drawing]=1
-  [tests/unit/terminal]=1
-  [tests/unit/activity]=2 [tests/unit/prompter]=2 [tests/unit/stack-helper]=2
+  [tests/unit/terminal]=1 [tests/unit/connect]=1
+  [tests/unit/activity]=2 [tests/unit/prompter]=2 [tests/unit/stack-helper]=2 [tests/unit/messages]=2
   [tests/unit/portal]=3 [tests/unit/settings]=3 [tests/unit/wallpaper-tool]=3 [tests/unit/clipboard-helper]=3 [tests/unit/screenshot]=3
 )
 gtest_position=0
@@ -389,11 +389,20 @@ gtest_suite tests/unit/terminal "apps/terminal/build-direct.sh --tests >/dev/nul
 # Revert and the history entry. Built twice: plain, then with ASan and UBSan. The packaging is tests/shell/screenshot_package.sh.
 gtest_suite tests/unit/screenshot "apps/screenshot/build-direct.sh --tests >/dev/null && apps/screenshot/build-direct.sh --tests --asan" \
   ".dev/build/screenshot-unit-tests --gtest_brief=1" ".dev/build/screenshot-unit-tests-asan --gtest_brief=1"
+# Grassfield Messages (ADR-0103 lot C6): what the Connect service answers read as data, the rows of the window, people and numbers, and
+# the backend with a pretend service on its own D-Bus daemon (skipped where the sandbox has no Unix sockets). Built twice: plain, then
+# with ASan and UBSan.
+gtest_suite tests/unit/messages "apps/messages/build-direct.sh --tests >/dev/null && apps/messages/build-direct.sh --tests --asan" \
+  ".dev/build/messages-unit-tests --gtest_brief=1" ".dev/build/messages-unit-tests-asan --gtest_brief=1"
 # grassfield-menu-bridge logic (menu/1 validation, DBusMenu layout mapping, mnemonics, guards). The peer-to-peer D-Bus
 # case skips itself inside the sandbox (no Unix sockets).
 # Built twice: plain, then with ASan and UBSan.
 gtest_suite tests/unit/menu-bridge "bridges/menu-bridge/build-direct.sh --tests >/dev/null && bridges/menu-bridge/build-direct.sh --tests --asan" \
   ".dev/build/menu-bridge-unit-tests --gtest_brief=1" ".dev/build/menu-bridge-unit-tests-asan --gtest_brief=1"
+# grassfield-connect (ADR-0103): the policy written for a paired device, the engine's files, the client of the engine and its notices
+# over a fake engine on a private bus. Built twice: plain, then with ASan and UBSan. With the real engine: tests/integration/connect_engine.sh.
+gtest_suite tests/unit/connect "bridges/connect/build-direct.sh --tests >/dev/null && bridges/connect/build-direct.sh --tests --asan" \
+  ".dev/build/connect-unit-tests --gtest_brief=1" ".dev/build/connect-unit-tests-asan --gtest_brief=1"
 # grassfield-prompter (ADR-0035 D-9) logic: the caller's text made plain, the prompter/1 parser and messages, the bound of 8,
 # the shell's cgroup and the socket peer, the trusted requesters (temporary trees), the bus filter, the GcrPrompt object.
 # Built twice: plain, then with ASan and UBSan. The process on a private bus: tests/security/prompter_bridge.sh.

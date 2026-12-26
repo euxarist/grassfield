@@ -15,6 +15,7 @@
 #include "inputcolors.h"
 #include "inputsecrets.h"
 #include "keywindow.h"
+#include "shownwindows.h"
 #include "windowchrome.h"
 #include "appicons.h"
 #include "imageproviders.h"
@@ -174,6 +175,9 @@ int main(int argc, char *argv[])
     // --select: each location's folder, the location selected in it ("show in folder").
     const QCommandLineOption selectOption(QStringLiteral("select"), QObject::tr("Show each location selected in its folder."));
     parser.addOption(selectOption);
+    // --phone: the files of a phone Grassfield Connect can open, by its identifier there (Quick Settings › Open Its Files; FP-20b).
+    const QCommandLineOption phoneOption(QStringLiteral("phone"), QObject::tr("Open the files of this phone, by its identifier in Connect."), QStringLiteral("id"));
+    parser.addOption(phoneOption);
     parser.process(app);
     // --info shows its window only once the folder listing ended: KIO jobs hold quit locks, and the last one released with
     // no window open yet would quit the app before the window appears. It quits when its last window closes instead.
@@ -203,12 +207,15 @@ int main(int argc, char *argv[])
     // windows down still see it.
     FilesApp files(urls);
     files.setSelectInitial(parser.isSet(selectOption));
+    files.setWantedPhone(parser.value(phoneOption));
 
     QQmlApplicationEngine engine;
     // ADR-0039 step 17: the window keeps its key look while a shell menu or the Control Center holds the keyboard (keywindow.h).
     new grassfield::apps::KeyWindow(&engine);
     GrassfieldInput::keepSecrets();
     GrassfieldInput::followColors(&engine);
+    // The folder of each window, for whoever goes on with it on another computer (docs/specs/connect.md CN-14, CN-15).
+    (new grassfield::apps::ShownWindows(&engine))->serve(QDBusConnection::sessionBus());
     // Installed Grassfield.Ui lives in the system QML directory; QML_IMPORT_PATH adds the repo in dev.
     engine.addImportPath(QStringLiteral("/usr/lib/qt6/qml"));
     // addImportPath puts a path before the ones searched so far, so the system directory above would shadow the tree's own

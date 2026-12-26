@@ -12,6 +12,8 @@ FocusScope {
     property int fileIndex: 0
     // Search text from the window's search field.
     property string searchText: ""
+    // The page shown first, from 1; 0 for the first.
+    property int startPage: 0
 
     readonly property bool canZoom: doc.status === PdfDocument.Ready
     readonly property bool canRotate: doc.status === PdfDocument.Ready
@@ -37,6 +39,12 @@ FocusScope {
             return;
         root.fitted = true;
         view.scaleToWidth(view.width, view.height);
+    }
+    // Fitted first: the place of a page follows the scale.
+    function open(): void {
+        root.fit();
+        if (root.startPage > 1)
+            Qt.callLater(root.goToPage, root.startPage - 1);
     }
     function actualSize(): void {
         view.resetScale();
@@ -129,7 +137,7 @@ FocusScope {
             if (doc.status !== PdfDocument.Error)
                 root.passwordAsked = false;
             if (doc.status === PdfDocument.Ready)
-                Qt.callLater(root.fit);
+                Qt.callLater(root.open);
         }
     }
 

@@ -174,6 +174,14 @@
             <source>Memory</source>
             <translation>Mémoire</translation>
         </message>
+        <message>
+            <source>Startup Disk</source>
+            <translation>Disque de démarrage</translation>
+        </message>
+        <message>
+            <source>Graphics</source>
+            <translation>Graphismes</translation>
+        </message>
     </context>
 <context>
         <name>AboutWindow</name>
@@ -216,6 +224,10 @@
         <message>
             <source>Built for Omarchy · based on %1</source>
             <translation>Conçu pour Omarchy · basé sur %1</translation>
+        </message>
+        <message>
+            <source>Graphics</source>
+            <translation>Graphismes</translation>
         </message>
     </context>
 <context>
@@ -335,6 +347,10 @@
         <message>
             <source>%1 wants to run in the background</source>
             <translation>%1 souhaite s’exécuter en arrière-plan</translation>
+        </message>
+        <message>
+            <source>Don't Allow</source>
+            <translation>Ne pas autoriser</translation>
         </message>
     </context>
 <context>
@@ -574,6 +590,14 @@
             <source>A ring opens where you press a button, on the screen and in what you share or record.</source>
             <translation>Un anneau s’ouvre là où vous appuyez sur un bouton, à l’écran et dans ce que vous partagez ou enregistrez.</translation>
         </message>
+        <message>
+            <source>Text size scales the text of the shell’s panels and of Settings; the menu bar and menus keep their size.</source>
+            <translation>La taille du texte agrandit le texte des panneaux du shell et de Réglages ; la barre des menus et les menus gardent leur taille.</translation>
+        </message>
+        <message>
+            <source>The pointer changes as you drag, and apps that use the system pointer follow it. Without the Grassfield compositor extension the pointer changes the next time it changes shape. Apps that draw their own pointer keep the previous size and colours until you quit and reopen them.</source>
+            <translation>Le pointeur change pendant que vous faites glisser, et les apps qui utilisent le pointeur du système le suivent. Sans l’extension de compositeur Grassfield, le pointeur change à son prochain changement de forme. Les apps qui dessinent leur propre pointeur gardent l’ancienne taille et les anciennes couleurs jusqu’à ce que vous les quittiez et les rouvriez.</translation>
+        </message>
     </context>
 <context>
         <name>AccessibilityKeyboardPage</name>
@@ -657,6 +681,18 @@
             <source>Grassfield cannot ignore keys that are pressed too briefly yet.</source>
             <translation>Grassfield ne sait pas encore ignorer les touches effleurées.</translation>
         </message>
+        <message>
+            <source>Hardware</source>
+            <translation>Matériel</translation>
+        </message>
+        <message>
+            <source>Sticky Keys and Slow Keys need support from the compositor, which Hyprland does not have yet.</source>
+            <translation>Les touches rémanentes et les touches lentes demandent une prise en charge par le compositeur, que Hyprland n’a pas encore.</translation>
+        </message>
+        <message>
+            <source>Not available</source>
+            <translation>Indisponible</translation>
+        </message>
     </context>
 <context>
         <name>AccessibilityMotionPage</name>
@@ -738,6 +774,10 @@
         <message>
             <source>Keyboard</source>
             <translation>Clavier</translation>
+        </message>
+        <message>
+            <source>Adapt this computer to the way you see, hear and move: zoom, the display, motion, alerts and the keyboard.</source>
+            <translation>Adaptez cet ordinateur à votre vue, à votre audition et à vos mouvements : zoom, affichage, mouvement, alertes et clavier.</translation>
         </message>
     </context>
 <context>
@@ -1055,6 +1095,10 @@
             <source>Remove Account…</source>
             <translation>Supprimer le compte…</translation>
         </message>
+        <message>
+            <source>Whether this person is logged in cannot be read.</source>
+            <translation>Impossible de savoir si cette personne a une session ouverte.</translation>
+        </message>
     </context>
 <context>
         <name>Accounts</name>
@@ -1169,6 +1213,10 @@
         <message>
             <source>it is not known whether the password changed: the system stopped answering after the new one</source>
             <translation>on ne sait pas si le mot de passe a changé : le système a cessé de répondre après le nouveau</translation>
+        </message>
+        <message>
+            <source>the password service said too much</source>
+            <translation>le service des mots de passe a répondu de façon inattendue</translation>
         </message>
     </context>
 <context>
@@ -1316,6 +1364,10 @@
         <message>
             <source>GPU %1</source>
             <translation>GPU %1</translation>
+        </message>
+        <message>
+            <source>Show Application Icon</source>
+            <translation>Afficher l’icône de l’application</translation>
         </message>
     </context>
 <context>
@@ -1478,6 +1530,10 @@
         <message>
             <source>%1 PB</source>
             <translation>%1 Po</translation>
+        </message>
+        <message>
+            <source>%1 KB</source>
+            <translation>%1 Ko</translation>
         </message>
     </context>
 <context>
@@ -2077,6 +2133,10 @@
             <source>OK</source>
             <translation>OK</translation>
         </message>
+        <message>
+            <source>Application ID: %1</source>
+            <translation>Identifiant de l’app : %1</translation>
+        </message>
     </context>
 <context>
         <name>AppHistoryView</name>
@@ -2133,6 +2193,10 @@
         </message>
         <message>
             <source>App menu</source>
+            <translation>Menu de l’app</translation>
+        </message>
+        <message>
+            <source>Application menu</source>
             <translation>Menu de l’app</translation>
         </message>
     </context>
@@ -2526,6 +2590,34 @@
             <source>Super+Ctrl+P</source>
             <translation>Super+Ctrl+P</translation>
         </message>
+        <message>
+            <source>About Desktop</source>
+            <translation>À propos du bureau</translation>
+        </message>
+        <message>
+            <source>Hide</source>
+            <translation>Masquer</translation>
+        </message>
+        <message>
+            <source>Quit</source>
+            <translation>Quitter</translation>
+        </message>
+        <message>
+            <source>Center</source>
+            <translation>Centrer</translation>
+        </message>
+        <message>
+            <source>Unzoom</source>
+            <translation>Rétablir la taille</translation>
+        </message>
+        <message>
+            <source>Zoom</source>
+            <translation>Zoom</translation>
+        </message>
+        <message>
+            <source>Continue on “%1”</source>
+            <translation>Continuer sur « %1 »</translation>
+        </message>
     </context>
 <context>
         <name>AppPickerSheet</name>
@@ -2556,6 +2648,22 @@
         <message>
             <source>No apps</source>
             <translation>Aucune app</translation>
+        </message>
+        <message>
+            <source>Choose an application to open when you log in.</source>
+            <translation>Choisissez une application à ouvrir lors de la connexion.</translation>
+        </message>
+        <message>
+            <source>Choose an application.</source>
+            <translation>Choisissez une application.</translation>
+        </message>
+        <message>
+            <source>Applications</source>
+            <translation>Applications</translation>
+        </message>
+        <message>
+            <source>No applications</source>
+            <translation>Aucune application</translation>
         </message>
     </context>
 <context>
@@ -2770,6 +2878,14 @@
             <source>Other Terminals and Developer Apps</source>
             <translation>Autres terminaux et apps de développement</translation>
         </message>
+        <message>
+            <source>Live previews</source>
+            <translation>Aperçus en direct</translation>
+        </message>
+        <message>
+            <source>Full keeps window previews and moving wallpapers live, Balanced refreshes them less often, Reduced shows still images.</source>
+            <translation>Complet garde les aperçus des fenêtres et les fonds d’écran animés en direct, Équilibré les actualise moins souvent, Réduit affiche des images fixes.</translation>
+        </message>
     </context>
 <context>
         <name>AppearanceSection</name>
@@ -2960,6 +3076,10 @@
             <source>Apps</source>
             <translation>Apps</translation>
         </message>
+        <message>
+            <source>Applications</source>
+            <translation>Applications</translation>
+        </message>
     </context>
 <context>
         <name>AppsWindow</name>
@@ -3002,6 +3122,10 @@
         <message>
             <source>Search the Web</source>
             <translation>Rechercher sur Internet</translation>
+        </message>
+        <message>
+            <source>Type to filter applications</source>
+            <translation>Saisissez pour filtrer les applications</translation>
         </message>
     </context>
 <context>
@@ -3195,6 +3319,18 @@
             <source>Allow</source>
             <translation>Autoriser</translation>
         </message>
+        <message>
+            <source>An application wants to make changes.</source>
+            <translation>Une application souhaite effectuer des modifications.</translation>
+        </message>
+        <message>
+            <source>Enter your password to allow this.</source>
+            <translation>Saisissez votre mot de passe pour l’autoriser.</translation>
+        </message>
+        <message>
+            <source>Password</source>
+            <translation>Mot de passe</translation>
+        </message>
     </context>
 <context>
         <name>AuthDialogModel</name>
@@ -3276,6 +3412,10 @@
             <source>Dismiss notification</source>
             <translation>Ignorer la notification</translation>
         </message>
+        <message>
+            <source>%1 on %2</source>
+            <translation>%1 sur %2</translation>
+        </message>
     </context>
 <context>
         <name>Battery</name>
@@ -3301,6 +3441,10 @@
         <name>BatteryChart</name>
         <message>
             <source>%1%</source>
+            <translation>%1 %</translation>
+        </message>
+        <message>
+            <source>%1 %</source>
             <translation>%1 %</translation>
         </message>
     </context>
@@ -3353,6 +3497,14 @@
         <message>
             <source>Limit charging</source>
             <translation>Limiter la charge</translation>
+        </message>
+        <message>
+            <source>%1 %</source>
+            <translation>%1 %</translation>
+        </message>
+        <message>
+            <source>Limit charging to %1 %</source>
+            <translation>Limiter la charge à %1 %</translation>
         </message>
     </context>
 <context>
@@ -4247,6 +4399,78 @@
             <source>Show or hide the drop-down terminal</source>
             <translation>Afficher ou masquer le terminal déroulant</translation>
         </message>
+        <message>
+            <source>8</source>
+            <translation>8</translation>
+        </message>
+        <message>
+            <source>U</source>
+            <translation>U</translation>
+        </message>
+        <message>
+            <source>I</source>
+            <translation>I</translation>
+        </message>
+        <message>
+            <source>J</source>
+            <translation>J</translation>
+        </message>
+        <message>
+            <source>K</source>
+            <translation>K</translation>
+        </message>
+        <message>
+            <source>L</source>
+            <translation>L</translation>
+        </message>
+        <message>
+            <source>5</source>
+            <translation>5</translation>
+        </message>
+        <message>
+            <source>Toggle floating/tiling</source>
+            <translation>Basculer flottante/mosaïque</translation>
+        </message>
+        <message>
+            <source>Center the window</source>
+            <translation>Centrer la fenêtre</translation>
+        </message>
+        <message>
+            <source>Raise window</source>
+            <translation>Mettre la fenêtre au premier plan</translation>
+        </message>
+        <message>
+            <source>Switch application</source>
+            <translation>Changer d’application</translation>
+        </message>
+        <message>
+            <source>Switch to the previous application</source>
+            <translation>Passer à l’application précédente</translation>
+        </message>
+        <message>
+            <source>Next window of the application</source>
+            <translation>Fenêtre suivante de l’application</translation>
+        </message>
+        <message>
+            <source>Bring the pointer back</source>
+            <translation>Ramener le pointeur</translation>
+        </message>
+        <message>
+            <source>Bring Plateau 1 forward</source>
+            <translation>Mettre le plateau 1 au premier plan</translation>
+        </message>
+        <message>
+            <source>Bring Plateau 2 forward</source>
+            <translation>Mettre le plateau 2 au premier plan</translation>
+        </message>
+        <message>
+            <source>Bring Plateau 3 forward</source>
+            <translation>Mettre le plateau 3 au premier plan</translation>
+        </message>
+        <message>
+            <source>Bring Plateau 4 forward</source>
+            <translation>Mettre le plateau 4 au premier plan</translation>
+        </message>
     </context>
 <context>
         <name>BluetoothDeviceRow</name>
@@ -4269,6 +4493,10 @@
         <message>
             <source>Connect %1</source>
             <translation>Connecter %1</translation>
+        </message>
+        <message>
+            <source>Battery %1 %</source>
+            <translation>Batterie %1 %</translation>
         </message>
     </context>
 <context>
@@ -4312,6 +4540,10 @@
         <message>
             <source>Forget This Device…</source>
             <translation>Oublier cet appareil…</translation>
+        </message>
+        <message>
+            <source>%1 %</source>
+            <translation>%1 %</translation>
         </message>
     </context>
 <context>
@@ -4422,6 +4654,10 @@
         <message>
             <source>Check that the device is on and near, then try again.</source>
             <translation>Vérifiez que l’appareil est allumé et tout près, puis réessayez.</translation>
+        </message>
+        <message>
+            <source>Other devices see this computer as “%1”.</source>
+            <translation>Les autres appareils voient cet ordinateur sous le nom « %1 ».</translation>
         </message>
     </context>
 <context>
@@ -4931,6 +5167,49 @@
             <source>Keep Folders on Top</source>
             <translation>Garder les dossiers en haut</translation>
         </message>
+        <message>
+            <source>Ctrl+Super+T</source>
+            <translation>Ctrl+Super+T</translation>
+        </message>
+        <message numerus="yes">
+            <source>Copy %n Items as Pathnames</source>
+            <translation>
+                <numerusform>Copier %n élément en tant que chemin d’accès</numerusform>
+                <numerusform>Copier %n éléments en tant que chemins d’accès</numerusform>
+            </translation>
+        </message>
+        <message>
+            <source>Ctrl+Super+0</source>
+            <translation>Ctrl+Super+0</translation>
+        </message>
+        <message>
+            <source>Send to “%1”</source>
+            <translation>Envoyer à « %1 »</translation>
+        </message>
+        <message>
+            <source>Ctrl+Super+A</source>
+            <translation>Ctrl+Super+A</translation>
+        </message>
+        <message>
+            <source>Ctrl+Super+N</source>
+            <translation>Ctrl+Super+N</translation>
+        </message>
+        <message>
+            <source>Copy “%1” as Pathname</source>
+            <translation>Copier « %1 » en tant que chemin d’accès</translation>
+        </message>
+        <message>
+            <source>New Terminal at Folder</source>
+            <translation>Nouveau terminal au dossier</translation>
+        </message>
+        <message>
+            <source>Ctrl+Shift+.</source>
+            <translation>Ctrl+Maj+.</translation>
+        </message>
+        <message>
+            <source>Application</source>
+            <translation>Application</translation>
+        </message>
     </context>
 <context>
         <name>BrowserWindow</name>
@@ -5173,6 +5452,10 @@
         <message>
             <source>Used By…</source>
             <translation>Utilisé par…</translation>
+        </message>
+        <message>
+            <source>Custom Format</source>
+            <translation>Format personnalisé</translation>
         </message>
     </context>
 <context>
@@ -5877,12 +6160,43 @@
             <source>prevent sleep</source>
             <translation>empêcher la mise en veille</translation>
         </message>
+        <message>
+            <source>Center</source>
+            <translation>Centrer</translation>
+        </message>
     </context>
 <context>
         <name>Calendar</name>
         <message>
             <source>Calendar, %1</source>
             <translation>Calendrier, %1</translation>
+        </message>
+    </context>
+<context>
+        <name>CallControls</name>
+        <message>
+            <source>Muted</source>
+            <translation>Micro coupé</translation>
+        </message>
+        <message>
+            <source>Mute</source>
+            <translation>Couper le micro</translation>
+        </message>
+        <message>
+            <source>Keypad</source>
+            <translation>Clavier</translation>
+        </message>
+        <message>
+            <source>Sound</source>
+            <translation>Son</translation>
+        </message>
+        <message>
+            <source>Star</source>
+            <translation>Étoile</translation>
+        </message>
+        <message>
+            <source>Hash</source>
+            <translation>Dièse</translation>
         </message>
     </context>
 <context>
@@ -6190,6 +6504,10 @@
         <message>
             <source>Cities</source>
             <translation>Villes</translation>
+        </message>
+        <message>
+            <source>%1 - %2</source>
+            <translation>%1 - %2</translation>
         </message>
     </context>
 <context>
@@ -6622,6 +6940,13 @@
         </message>
     </context>
 <context>
+        <name>Composer</name>
+        <message>
+            <source>Send</source>
+            <translation>Envoyer</translation>
+        </message>
+    </context>
+<context>
         <name>ConfigStore</name>
         <message>
             <source>the file cannot be read</source>
@@ -6649,6 +6974,792 @@
         <message>
             <source>OK</source>
             <translation>OK</translation>
+        </message>
+    </context>
+<context>
+        <name>ConnectAddressSheet</name>
+        <message>
+            <source>Add a device by address</source>
+            <translation>Ajouter un appareil par son adresse</translation>
+        </message>
+        <message>
+            <source>Type its host name or its IP address, as its network settings show it.</source>
+            <translation>Saisissez son nom d’hôte ou son adresse IP, comme l’indiquent ses réglages réseau.</translation>
+        </message>
+        <message>
+            <source>Add</source>
+            <translation>Ajouter</translation>
+        </message>
+        <message>
+            <source>Host name or IP address</source>
+            <translation>Nom d’hôte ou adresse IP</translation>
+        </message>
+        <message>
+            <source>This is not a host name or an IP address.</source>
+            <translation>Ce n’est ni un nom d’hôte ni une adresse IP.</translation>
+        </message>
+    </context>
+<context>
+        <name>ConnectAlertRow</name>
+        <message>
+            <source>Notifications of “%1”</source>
+            <translation>Notifications de « %1 »</translation>
+        </message>
+        <message>
+            <source>Connected</source>
+            <translation>Connecté</translation>
+        </message>
+        <message>
+            <source>Connected – nothing received yet</source>
+            <translation>Connecté – rien reçu pour l’instant</translation>
+        </message>
+        <message>
+            <source>Not Connected</source>
+            <translation>Non connecté</translation>
+        </message>
+    </context>
+<context>
+        <name>ConnectAppSheet</name>
+        <message>
+            <source>in the App Store</source>
+            <extracomment>Where KDE Connect is: ends "look for KDE Connect %1" and "QR code of KDE Connect %1".</extracomment>
+            <translation>dans l’App Store</translation>
+        </message>
+        <message>
+            <source>in F-Droid</source>
+            <translation>dans F-Droid</translation>
+        </message>
+        <message>
+            <source>in Google Play</source>
+            <translation>dans Google Play</translation>
+        </message>
+        <message>
+            <source>Add a phone or a tablet</source>
+            <translation>Ajouter un téléphone ou une tablette</translation>
+        </message>
+        <message>
+            <source>On an iPhone, KDE Connect carries files and the clipboard. Notifications, messages and calls come without an app: Add iPhone…</source>
+            <translation>Sur un iPhone, KDE Connect s’occupe des fichiers et du presse-papiers. Les notifications, les messages et les appels arrivent sans app : Ajouter un iPhone…</translation>
+        </message>
+        <message>
+            <source>KDE Connect is the free app that speaks with this computer.</source>
+            <translation>KDE Connect est l’app gratuite qui parle avec cet ordinateur.</translation>
+        </message>
+        <message>
+            <source>Done</source>
+            <translation>OK</translation>
+        </message>
+        <message>
+            <source>Add iPhone…</source>
+            <translation>Ajouter un iPhone…</translation>
+        </message>
+        <message>
+            <source>Store</source>
+            <translation>Boutique</translation>
+        </message>
+        <message>
+            <source>QR code of KDE Connect %1</source>
+            <translation>Code QR de KDE Connect %1</translation>
+        </message>
+        <message>
+            <source>1. Scan this code with the phone’s camera, or look for KDE Connect %1, and install it.</source>
+            <translation>1. Scannez ce code avec l’appareil photo du téléphone, ou cherchez KDE Connect %1, puis installez l’app.</translation>
+        </message>
+        <message>
+            <source>2. Open it on the same network as this computer, and choose “%1”. Pair if both show the same code.</source>
+            <translation>2. Ouvrez-la sur le même réseau que cet ordinateur et choisissez « %1 ». Jumelez si les deux affichent le même code.</translation>
+        </message>
+        <message>
+            <source>2. Open it on the same network as this computer, and choose this computer. Pair if both show the same code.</source>
+            <translation>2. Ouvrez-la sur le même réseau que cet ordinateur et choisissez cet ordinateur. Jumelez si les deux affichent le même code.</translation>
+        </message>
+        <message>
+            <source>3. Keep it open while something is on its way: an iPhone pauses it soon after you leave it.</source>
+            <translation>3. Gardez-la ouverte tant que quelque chose est en route : un iPhone la met en pause peu après que vous l’avez quittée.</translation>
+        </message>
+        <message>
+            <source>3. On the phone, allow KDE Connect what you want to have here: notifications, messages, files.</source>
+            <translation>3. Sur le téléphone, autorisez à KDE Connect ce que vous voulez avoir ici : notifications, messages, fichiers.</translation>
+        </message>
+        <message>
+            <source>Paired with this computer</source>
+            <translation>Jumelé avec cet ordinateur</translation>
+        </message>
+        <message>
+            <source>Waiting for a phone or a tablet</source>
+            <translation>En attente d’un téléphone ou d’une tablette</translation>
+        </message>
+    </context>
+<context>
+        <name>ConnectClipboardSheet</name>
+        <message>
+            <source>Share the clipboard with “%1”?</source>
+            <translation>Partager le presse-papiers avec « %1 » ?</translation>
+        </message>
+        <message>
+            <source>What you copy on one can be pasted on the other. A copied password never leaves this computer. You can change this at any time.</source>
+            <translation>Ce que vous copiez sur l’un peut être collé sur l’autre. Un mot de passe copié ne quitte jamais cet ordinateur. Vous pourrez changer d’avis à tout moment.</translation>
+        </message>
+        <message>
+            <source>Share</source>
+            <translation>Partager</translation>
+        </message>
+        <message>
+            <source>Not Now</source>
+            <translation>Plus tard</translation>
+        </message>
+    </context>
+<context>
+        <name>ConnectDeviceSheet</name>
+        <message>
+            <source>Done</source>
+            <translation>OK</translation>
+        </message>
+        <message>
+            <source>Show its notifications here</source>
+            <translation>Afficher ses notifications ici</translation>
+        </message>
+        <message>
+            <source>Send files and links here</source>
+            <translation>Envoyer des fichiers et des liens ici</translation>
+        </message>
+        <message>
+            <source>Say who is calling</source>
+            <translation>Dire qui appelle</translation>
+        </message>
+        <message>
+            <source>Share the clipboard</source>
+            <translation>Partager le presse-papiers</translation>
+        </message>
+        <message>
+            <source>Ask what is open here</source>
+            <translation>Demander ce qui est ouvert ici</translation>
+        </message>
+        <message>
+            <source>Move the pointer and type here</source>
+            <translation>Déplacer le pointeur et écrire ici</translation>
+        </message>
+        <message>
+            <source>Read and send its text messages</source>
+            <translation>Lire et envoyer ses SMS</translation>
+        </message>
+        <message>
+            <source>Open its files</source>
+            <translation>Ouvrir ses fichiers</translation>
+        </message>
+        <message>
+            <source>Use this mouse and keyboard on it</source>
+            <translation>Y utiliser cette souris et ce clavier</translation>
+        </message>
+        <message>
+            <source>Control what is playing</source>
+            <translation>Piloter la lecture en cours</translation>
+        </message>
+        <message>
+            <source>Change this computer’s volume</source>
+            <translation>Régler le volume de cet ordinateur</translation>
+        </message>
+        <message>
+            <source>Receive this computer’s notifications</source>
+            <translation>Recevoir les notifications de cet ordinateur</translation>
+        </message>
+        <message>
+            <source>The name or the number of who is calling comes here. To answer here, connect the phone in Bluetooth.</source>
+            <translation>Le nom ou le numéro de la personne qui appelle s’affiche ici. Pour répondre ici, connectez le téléphone en Bluetooth.</translation>
+        </message>
+        <message>
+            <source>Files go to Downloads, links open in the browser, text goes to the clipboard.</source>
+            <translation>Les fichiers vont dans Téléchargements, les liens s’ouvrent dans le navigateur, le texte va dans le presse-papiers.</translation>
+        </message>
+        <message>
+            <source>What you copy here can be pasted there, except passwords. What you copy there is sent from its KDE Connect app.</source>
+            <translation>Ce que vous copiez ici peut être collé là-bas, sauf les mots de passe. Ce que vous copiez là-bas s’envoie depuis son app KDE Connect.</translation>
+        </message>
+        <message>
+            <source>What you copy on one can be pasted on the other, except passwords.</source>
+            <translation>Ce que vous copiez sur l’un peut être collé sur l’autre, sauf les mots de passe.</translation>
+        </message>
+        <message>
+            <source>To resume this session there: the names of your desktops, apps and documents, and the documents that are chosen. Only while this computer is unlocked.</source>
+            <translation>Pour reprendre cette session là-bas : les noms de vos bureaux, apps et documents, et les documents choisis. Seulement quand cet ordinateur est déverrouillé.</translation>
+        </message>
+        <message>
+            <source>As if it were this computer’s own mouse and keyboard. Only while this computer is unlocked.</source>
+            <translation>Comme avec la souris et le clavier de cet ordinateur. Seulement quand cet ordinateur est déverrouillé.</translation>
+        </message>
+        <message>
+            <source>In the Messages app. The names of its contacts are kept here while this is on.</source>
+            <translation>Dans l’app Messages. Les noms de ses contacts sont gardés ici tant que c’est activé.</translation>
+        </message>
+        <message>
+            <source>In the sidebar of Files. Its app says which folders it shows.</source>
+            <translation>Dans la barre latérale de Fichiers. Son app dit quels dossiers il montre.</translation>
+        </message>
+        <message>
+            <source>Push the pointer past the edge of the screen to go there. That computer must allow it in its own Settings.</source>
+            <translation>Poussez le pointeur au-delà du bord de l’écran pour y passer. Cet autre ordinateur doit l’autoriser dans ses Réglages.</translation>
+        </message>
+        <message>
+            <source>Each of the two controls the other’s music and videos.</source>
+            <translation>Chacun des deux pilote la musique et les vidéos de l’autre.</translation>
+        </message>
+        <message>
+            <source>Their whole text is sent to the device.</source>
+            <translation>Leur texte entier est envoyé à l’appareil.</translation>
+        </message>
+        <message>
+            <source>its notifications</source>
+            <translation>ses notifications</translation>
+        </message>
+        <message>
+            <source>files and links</source>
+            <translation>les fichiers et les liens</translation>
+        </message>
+        <message>
+            <source>the clipboard</source>
+            <translation>le presse-papiers</translation>
+        </message>
+        <message>
+            <source>who is calling</source>
+            <translation>qui appelle</translation>
+        </message>
+        <message>
+            <source>its text messages</source>
+            <translation>ses SMS</translation>
+        </message>
+        <message>
+            <source>its files</source>
+            <translation>ses fichiers</translation>
+        </message>
+        <message>
+            <source>its pointer and keyboard</source>
+            <translation>son pointeur et son clavier</translation>
+        </message>
+        <message>
+            <source>what is playing</source>
+            <translation>la lecture en cours</translation>
+        </message>
+        <message>
+            <source>this computer’s volume</source>
+            <translation>le volume de cet ordinateur</translation>
+        </message>
+        <message>
+            <source>this computer’s notifications</source>
+            <translation>les notifications de cet ordinateur</translation>
+        </message>
+        <message>
+            <source>Status</source>
+            <translation>État</translation>
+        </message>
+        <message>
+            <source>Connected</source>
+            <translation>Connecté</translation>
+        </message>
+        <message>
+            <source>Not Connected</source>
+            <translation>Non connecté</translation>
+        </message>
+        <message>
+            <source>Last seen</source>
+            <translation>Vu pour la dernière fois</translation>
+        </message>
+        <message>
+            <source>Battery</source>
+            <translation>Batterie</translation>
+        </message>
+        <message>
+            <source>%1 %, charging</source>
+            <translation>%1 %, en charge</translation>
+        </message>
+        <message>
+            <source>%1 %</source>
+            <translation>%1 %</translation>
+        </message>
+        <message>
+            <source>This computer may</source>
+            <translation>Cet ordinateur peut</translation>
+        </message>
+        <message>
+            <source>Where it is</source>
+            <translation>Où il se trouve</translation>
+        </message>
+        <message>
+            <source>Super+Shift+Esc brings the pointer back.</source>
+            <translation>Super+Maj+Échap ramène le pointeur.</translation>
+        </message>
+        <message>
+            <source>To the Left</source>
+            <translation>À gauche</translation>
+        </message>
+        <message>
+            <source>To the Right</source>
+            <translation>À droite</translation>
+        </message>
+        <message>
+            <source>Above</source>
+            <translation>Au-dessus</translation>
+        </message>
+        <message>
+            <source>Below</source>
+            <translation>En dessous</translation>
+        </message>
+        <message>
+            <source>This device may</source>
+            <translation>Cet appareil peut</translation>
+        </message>
+        <message>
+            <source>Its app does not offer: %1.</source>
+            <translation>Son app ne propose pas : %1.</translation>
+        </message>
+        <message>
+            <source>, </source>
+            <comment>between the items of a list</comment>
+            <translation>, </translation>
+        </message>
+        <message>
+            <source>What this device may do is shown once it is connected.</source>
+            <translation>Ce que cet appareil peut faire s’affiche une fois qu’il est connecté.</translation>
+        </message>
+        <message>
+            <source>Make It Ring</source>
+            <translation>Le faire sonner</translation>
+        </message>
+        <message>
+            <source>Unpair…</source>
+            <translation>Dissocier…</translation>
+        </message>
+    </context>
+<context>
+        <name>ConnectDevices</name>
+        <message>
+            <source>The files of “%1” can’t be opened: it isn’t connected any more.</source>
+            <translation>Les fichiers de « %1 » ne peuvent pas s’ouvrir : il n’est plus connecté.</translation>
+        </message>
+        <message>
+            <source>“%1” didn’t open its files. On it, open KDE Connect, choose this computer, and allow access to the files; then try again.</source>
+            <translation>« %1 » n’a pas ouvert ses fichiers. Dessus, ouvrez KDE Connect, choisissez cet ordinateur et autorisez l’accès aux fichiers, puis réessayez.</translation>
+        </message>
+        <message>
+            <source>Nothing was sent: the device isn’t connected any more.</source>
+            <translation>Rien n’a été envoyé : l’appareil n’est plus connecté.</translation>
+        </message>
+        <message>
+            <source>Nothing was sent to “%1”: at most 500 files and folders that you can read can be sent at once.</source>
+            <translation>Rien n’a été envoyé à « %1 » : on peut envoyer au plus 500 fichiers et dossiers à la fois, et seulement ceux que vous pouvez lire.</translation>
+        </message>
+        <message>
+            <source>Nothing was sent to “%1”: it isn’t connected any more.</source>
+            <translation>Rien n’a été envoyé à « %1 » : il n’est plus connecté.</translation>
+        </message>
+        <message>
+            <source>Nothing was sent to “%1”. Try again.</source>
+            <translation>Rien n’a été envoyé à « %1 ». Réessayez.</translation>
+        </message>
+    </context>
+<context>
+        <name>ConnectList</name>
+        <message>
+            <source>Not connected</source>
+            <translation>Non connecté</translation>
+        </message>
+        <message>
+            <source>Connected</source>
+            <translation>Connecté</translation>
+        </message>
+        <message>
+            <source>Ring</source>
+            <translation>Faire sonner</translation>
+        </message>
+        <message>
+            <source>Send Clipboard</source>
+            <translation>Envoyer le presse-papiers</translation>
+        </message>
+        <message>
+            <source>Nothing to send</source>
+            <translation>Rien à envoyer</translation>
+        </message>
+        <message>
+            <source>Sent</source>
+            <translation>Envoyé</translation>
+        </message>
+        <message>
+            <source>Send Files…</source>
+            <translation>Envoyer des fichiers…</translation>
+        </message>
+        <message>
+            <source>Open Its Messages</source>
+            <translation>Ouvrir ses messages</translation>
+        </message>
+        <message>
+            <source>Open Its Files</source>
+            <translation>Ouvrir ses fichiers</translation>
+        </message>
+        <message>
+            <source>Resume Its Session…</source>
+            <translation>Reprendre sa session…</translation>
+        </message>
+        <message>
+            <source>“%1” did not answer.</source>
+            <translation>« %1 » n’a pas répondu.</translation>
+        </message>
+        <message>
+            <source>Connect Settings…</source>
+            <translation>Réglages Connect…</translation>
+        </message>
+    </context>
+<context>
+        <name>ConnectMessagesRow</name>
+        <message>
+            <source>Messages of “%1”</source>
+            <translation>Messages de « %1 »</translation>
+        </message>
+        <message>
+            <source>Read and answered in Messages and in their notifications</source>
+            <translation>Lus et répondus dans Messages et dans leurs notifications</translation>
+        </message>
+        <message>
+            <source>Asking the iPhone…</source>
+            <translation>Demande à l’iPhone…</translation>
+        </message>
+        <message>
+            <source>On the iPhone, open Settings › Bluetooth, tap the “i” next to “%1” and allow messages and contacts. If neither is there, forget “%1” on it, then add the iPhone here again.</source>
+            <translation>Sur l’iPhone, ouvrez Réglages › Bluetooth, touchez le « i » à côté de « %1 » et autorisez les messages et les contacts. Si rien de cela n’y figure, oubliez-y « %1 », puis ajoutez de nouveau l’iPhone ici.</translation>
+        </message>
+        <message>
+            <source>Not Connected</source>
+            <translation>Non connecté</translation>
+        </message>
+    </context>
+<context>
+        <name>ConnectNearbyRow</name>
+        <message>
+            <source>Wants to pair with this computer</source>
+            <translation>Veut se jumeler avec cet ordinateur</translation>
+        </message>
+        <message>
+            <source>Waiting for its answer</source>
+            <translation>En attente de sa réponse</translation>
+        </message>
+        <message>
+            <source>Answer…</source>
+            <translation>Répondre…</translation>
+        </message>
+        <message>
+            <source>Pair…</source>
+            <translation>Jumeler…</translation>
+        </message>
+        <message>
+            <source>Answer %1</source>
+            <translation>Répondre à %1</translation>
+        </message>
+        <message>
+            <source>Pair with %1</source>
+            <translation>Jumeler avec %1</translation>
+        </message>
+    </context>
+<context>
+        <name>ConnectPage</name>
+        <message>
+            <source>Connect</source>
+            <translation>Connect</translation>
+        </message>
+        <message>
+            <source>Share files, notifications and media controls with your phone, your tablet and your other computers, over your own network.</source>
+            <translation>Partagez fichiers, notifications et commandes multimédias avec votre téléphone, votre tablette et vos autres ordinateurs, sur votre propre réseau.</translation>
+        </message>
+        <message>
+            <source>Not Connected – last seen %1</source>
+            <translation>Non connecté – vu pour la dernière fois : %1</translation>
+        </message>
+        <message>
+            <source>Not Connected</source>
+            <translation>Non connecté</translation>
+        </message>
+        <message>
+            <source>Connected – Battery %1 %</source>
+            <translation>Connecté – Batterie %1 %</translation>
+        </message>
+        <message>
+            <source>Connected</source>
+            <translation>Connecté</translation>
+        </message>
+        <message>
+            <source>Connect is not available: a part of Grassfield is missing.</source>
+            <translation>Connect n’est pas disponible : il manque une partie de Grassfield.</translation>
+        </message>
+        <message>
+            <source>Setting up Connect. This can take a few minutes.</source>
+            <translation>Installation de Connect. Cela peut prendre quelques minutes.</translation>
+        </message>
+        <message>
+            <source>Turning on Connect installs KDE Connect, which speaks with your devices and also starts in the Omarchy session, and opens the firewall to private networks. An administrator’s password is needed.</source>
+            <translation>Activer Connect installe KDE Connect, qui dialogue avec vos appareils et démarre aussi dans la session Omarchy, et ouvre le pare-feu aux réseaux privés. Le mot de passe d’un administrateur est nécessaire.</translation>
+        </message>
+        <message>
+            <source>Turning on Connect opens the firewall to private networks. An administrator’s password is needed.</source>
+            <translation>Activer Connect ouvre le pare-feu aux réseaux privés. Le mot de passe d’un administrateur est nécessaire.</translation>
+        </message>
+        <message>
+            <source>Connect is not running. Turn it off, then on again.</source>
+            <translation>Connect ne fonctionne pas. Désactivez-le, puis réactivez-le.</translation>
+        </message>
+        <message>
+            <source>Other devices see this computer as “%1”.</source>
+            <translation>Les autres appareils voient cet ordinateur sous le nom « %1 ».</translation>
+        </message>
+        <message>
+            <source>KDE Connect was removed</source>
+            <translation>KDE Connect a été supprimé</translation>
+        </message>
+        <message>
+            <source>The firewall is closed</source>
+            <translation>Le pare-feu est fermé</translation>
+        </message>
+        <message>
+            <source>Connect needs it to speak with your devices.</source>
+            <translation>Connect en a besoin pour dialoguer avec vos appareils.</translation>
+        </message>
+        <message>
+            <source>Your devices cannot reach this computer.</source>
+            <translation>Vos appareils ne peuvent pas joindre cet ordinateur.</translation>
+        </message>
+        <message>
+            <source>Install…</source>
+            <translation>Installer…</translation>
+        </message>
+        <message>
+            <source>Open…</source>
+            <translation>Ouvrir…</translation>
+        </message>
+        <message>
+            <source>Install KDE Connect</source>
+            <translation>Installer KDE Connect</translation>
+        </message>
+        <message>
+            <source>Open the firewall to private networks</source>
+            <translation>Ouvrir le pare-feu aux réseaux privés</translation>
+        </message>
+        <message>
+            <source>The firewall is not managed here</source>
+            <translation>Le pare-feu n’est pas géré ici</translation>
+        </message>
+        <message>
+            <source>Let UDP port 1716 and TCP ports 1716 to 1764 through for your private networks.</source>
+            <translation>Laissez passer le port UDP 1716 et les ports TCP 1716 à 1764 pour vos réseaux privés.</translation>
+        </message>
+        <message>
+            <source>My Devices</source>
+            <translation>Mes appareils</translation>
+        </message>
+        <message>
+            <source>No paired devices</source>
+            <translation>Aucun appareil jumelé</translation>
+        </message>
+        <message>
+            <source>Another phone or tablet</source>
+            <translation>Un autre téléphone ou une tablette</translation>
+        </message>
+        <message>
+            <source>Add Phone…</source>
+            <translation>Ajouter un téléphone…</translation>
+        </message>
+        <message>
+            <source>Calls</source>
+            <translation>Appels</translation>
+        </message>
+        <message>
+            <source>A phone connected in Bluetooth shows its calls here. Its sound comes to this computer only when you answer here.</source>
+            <translation>Un téléphone connecté en Bluetooth affiche ses appels ici. Leur son ne vient sur cet ordinateur que si vous répondez ici.</translation>
+        </message>
+        <message>
+            <source>Calls of “%1”</source>
+            <translation>Appels de « %1 »</translation>
+        </message>
+        <message>
+            <source>No phone connected in Bluetooth</source>
+            <translation>Aucun téléphone connecté en Bluetooth</translation>
+        </message>
+        <message>
+            <source>Bluetooth…</source>
+            <translation>Bluetooth…</translation>
+        </message>
+        <message>
+            <source>Open Bluetooth settings</source>
+            <translation>Ouvrir les réglages Bluetooth</translation>
+        </message>
+        <message>
+            <source>iPhone</source>
+            <translation>iPhone</translation>
+        </message>
+        <message>
+            <source>The notifications of an iPhone come here over Bluetooth, with nothing to install on it. One that is closed here stays on the iPhone. Its messages, SMS and iMessage, stay on it too: to be given them, this computer says over Bluetooth that it is a hands-free kit.</source>
+            <translation>Les notifications d’un iPhone viennent ici en Bluetooth, sans rien y installer. Une notification fermée ici reste sur l’iPhone. Ses messages, SMS et iMessage, y restent aussi : pour les recevoir, cet ordinateur se présente en Bluetooth comme un kit mains libres.</translation>
+        </message>
+        <message>
+            <source>Another iPhone</source>
+            <translation>Un autre iPhone</translation>
+        </message>
+        <message>
+            <source>No iPhone added</source>
+            <translation>Aucun iPhone ajouté</translation>
+        </message>
+        <message>
+            <source>This computer’s Bluetooth is off, or it cannot show itself to an iPhone.</source>
+            <translation>Le Bluetooth de cet ordinateur est désactivé, ou ne permet pas de se montrer à un iPhone.</translation>
+        </message>
+        <message>
+            <source>Add iPhone…</source>
+            <translation>Ajouter un iPhone…</translation>
+        </message>
+        <message>
+            <source>Nearby Devices</source>
+            <translation>Appareils à proximité</translation>
+        </message>
+        <message>
+            <source>On an Android phone or tablet, install KDE Connect and open it on the same network. On another computer, turn on Connect or open KDE Connect.</source>
+            <translation>Sur un téléphone ou une tablette Android, installez KDE Connect et ouvrez-le sur le même réseau. Sur un autre ordinateur, activez Connect ou ouvrez KDE Connect.</translation>
+        </message>
+        <message>
+            <source>No devices found</source>
+            <translation>Aucun appareil trouvé</translation>
+        </message>
+        <message>
+            <source>Search Again</source>
+            <translation>Rechercher à nouveau</translation>
+        </message>
+        <message>
+            <source>Devices by Address</source>
+            <translation>Appareils par adresse</translation>
+        </message>
+        <message>
+            <source>For a device that is not found by itself, for example on a network that keeps its devices apart.</source>
+            <translation>Pour un appareil qui n’est pas trouvé de lui-même, par exemple sur un réseau qui isole ses appareils.</translation>
+        </message>
+        <message>
+            <source>Remove</source>
+            <translation>Retirer</translation>
+        </message>
+        <message>
+            <source>Remove %1</source>
+            <translation>Retirer %1</translation>
+        </message>
+        <message>
+            <source>Another device</source>
+            <translation>Autre appareil</translation>
+        </message>
+        <message>
+            <source>Add Address…</source>
+            <translation>Ajouter une adresse…</translation>
+        </message>
+    </context>
+<context>
+        <name>ConnectPairSheet</name>
+        <message>
+            <source>“%1” wants to pair with this computer</source>
+            <translation>« %1 » veut se jumeler avec cet ordinateur</translation>
+        </message>
+        <message>
+            <source>“%1” did not accept</source>
+            <translation>« %1 » n’a pas accepté</translation>
+        </message>
+        <message>
+            <source>“%1” did not answer in time</source>
+            <translation>« %1 » n’a pas répondu à temps</translation>
+        </message>
+        <message>
+            <source>“%1” is no longer in reach</source>
+            <translation>« %1 » n’est plus à portée</translation>
+        </message>
+        <message>
+            <source>Pairing did not start</source>
+            <translation>Le jumelage n’a pas commencé</translation>
+        </message>
+        <message>
+            <source>Pair with “%1”</source>
+            <translation>Jumeler avec « %1 »</translation>
+        </message>
+        <message>
+            <source>Pair only if both devices show this code. You choose afterwards what the device may do.</source>
+            <translation>Ne jumelez que si les deux appareils affichent ce code. Vous choisirez ensuite ce que l’appareil peut faire.</translation>
+        </message>
+        <message>
+            <source>Open KDE Connect on the device, then try again.</source>
+            <translation>Ouvrez KDE Connect sur l’appareil, puis réessayez.</translation>
+        </message>
+        <message>
+            <source>If both devices show this code, accept on “%1”.</source>
+            <translation>Si les deux appareils affichent ce code, acceptez sur « %1 ».</translation>
+        </message>
+        <message>
+            <source>Pair</source>
+            <translation>Jumeler</translation>
+        </message>
+        <message>
+            <source>Done</source>
+            <translation>OK</translation>
+        </message>
+        <message>
+            <source>Cancel</source>
+            <translation>Annuler</translation>
+        </message>
+        <message>
+            <source>Don’t Pair</source>
+            <translation>Ne pas jumeler</translation>
+        </message>
+        <message>
+            <source>Try Again</source>
+            <translation>Réessayer</translation>
+        </message>
+        <message>
+            <source>Code: %1</source>
+            <translation>Code : %1</translation>
+        </message>
+    </context>
+<context>
+        <name>ConnectPhoneSheet</name>
+        <message>
+            <source>this computer</source>
+            <translation>cet ordinateur</translation>
+        </message>
+        <message>
+            <source>Add an iPhone</source>
+            <translation>Ajouter un iPhone</translation>
+        </message>
+        <message>
+            <source>This computer no longer shows itself to the iPhones around.</source>
+            <translation>Cet ordinateur ne se montre plus aux iPhone alentour.</translation>
+        </message>
+        <message>
+            <source>This computer shows itself to the iPhones around as “%1”.</source>
+            <translation>Cet ordinateur se montre aux iPhone alentour sous le nom « %1 ».</translation>
+        </message>
+        <message>
+            <source>Done</source>
+            <translation>OK</translation>
+        </message>
+        <message>
+            <source>Try Again</source>
+            <translation>Réessayer</translation>
+        </message>
+        <message>
+            <source>Files and Clipboard…</source>
+            <translation>Fichiers et presse-papiers…</translation>
+        </message>
+        <message>
+            <source>1. On the iPhone, open Settings › Bluetooth and choose “%1”. Pair only if both show the same code.</source>
+            <translation>1. Sur l’iPhone, ouvrez Réglages › Bluetooth et choisissez « %1 ». Jumelez seulement si les deux affichent le même code.</translation>
+        </message>
+        <message>
+            <source>2. In the same list, tap the “i” next to “%1” and turn on “Share System Notifications”. It can take a minute to appear.</source>
+            <translation>2. Dans la même liste, touchez le « i » à côté de « %1 » et activez « Partager les notifications système ». Ce choix peut mettre une minute à apparaître.</translation>
+        </message>
+        <message>
+            <source>3. To read and answer its messages here, turn them on below, then allow messages and contacts in the same place on the iPhone.</source>
+            <translation>3. Pour lire ses messages et y répondre ici, activez-les ci-dessous, puis autorisez les messages et les contacts au même endroit sur l’iPhone.</translation>
+        </message>
+        <message>
+            <source>Waiting for an iPhone</source>
+            <translation>En attente d’un iPhone</translation>
         </message>
     </context>
 <context>
@@ -6700,6 +7811,22 @@
         <message>
             <source>Connect</source>
             <translation>Se connecter</translation>
+        </message>
+        <message>
+            <source>Favorite Servers:</source>
+            <translation>Serveurs favoris :</translation>
+        </message>
+        <message>
+            <source>Favorite Servers</source>
+            <translation>Serveurs favoris</translation>
+        </message>
+        <message>
+            <source>Add to Favorite Servers</source>
+            <translation>Ajouter aux serveurs favoris</translation>
+        </message>
+        <message>
+            <source>Remove from Favorite Servers</source>
+            <translation>Retirer des serveurs favoris</translation>
         </message>
     </context>
 <context>
@@ -6765,6 +7892,17 @@
         <message>
             <source>Nothing to show</source>
             <translation>Rien à afficher</translation>
+        </message>
+    </context>
+<context>
+        <name>ConversationRow</name>
+        <message>
+            <source>%1, %2</source>
+            <translation>%1, %2</translation>
+        </message>
+        <message>
+            <source>%1, %2, unread</source>
+            <translation>%1, %2, non lu</translation>
         </message>
     </context>
 <context>
@@ -6894,6 +8032,10 @@
         <message>
             <source>Details…</source>
             <translation>Détails…</translation>
+        </message>
+        <message>
+            <source>Signal %1 %</source>
+            <translation>Signal %1 %</translation>
         </message>
     </context>
 <context>
@@ -7120,6 +8262,10 @@
             <source>You can also choose the app for one kind of document in Files: Show Card › Open with › Change All…</source>
             <translation>Vous pouvez aussi choisir l’app d’un type de document dans Fichiers : Afficher la fiche › Ouvrir avec › Tout modifier…</translation>
         </message>
+        <message>
+            <source>You can also choose the app for one kind of document in Files: Show Card &gt; Open with &gt; Change All…</source>
+            <translation>Vous pouvez aussi choisir l’app d’un type de document dans Fichiers : Afficher la fiche &gt; Ouvrir avec &gt; Tout modifier…</translation>
+        </message>
     </context>
 <context>
         <name>DesktopFiles</name>
@@ -7209,6 +8355,10 @@
         <message>
             <source>Archive.zip</source>
             <translation>Archive.zip</translation>
+        </message>
+        <message>
+            <source>Could not rename "%1".</source>
+            <translation>Impossible de renommer « %1 ».</translation>
         </message>
     </context>
 <context>
@@ -7438,6 +8588,42 @@
         <message>
             <source>Screen Corners…</source>
             <translation>Coins de l’écran…</translation>
+        </message>
+        <message>
+            <source>Minimize windows into application icon</source>
+            <translation>Réduire les fenêtres dans l’icône de l’application</translation>
+        </message>
+        <message>
+            <source>Animate opening applications</source>
+            <translation>Animer l’ouverture des applications</translation>
+        </message>
+        <message>
+            <source>Show indicators for open applications</source>
+            <translation>Afficher les indicateurs des applications ouvertes</translation>
+        </message>
+        <message>
+            <source>Show End Task in Dock menus</source>
+            <translation>Afficher Fin de tâche dans les menus du Dock</translation>
+        </message>
+        <message>
+            <source>Remove</source>
+            <translation>Retirer</translation>
+        </message>
+        <message>
+            <source>Remove %1 from the Dock</source>
+            <translation>Retirer %1 du Dock</translation>
+        </message>
+        <message>
+            <source>Add a folder</source>
+            <translation>Ajouter un dossier</translation>
+        </message>
+        <message>
+            <source>Add Folder…</source>
+            <translation>Ajouter un dossier…</translation>
+        </message>
+        <message>
+            <source>Off: the Dock is on one display at a time, the one where the pointer last reached its edge.</source>
+            <translation>Désactivé : le Dock est sur un seul écran à la fois, celui dont le pointeur a touché le bord en dernier.</translation>
         </message>
     </context>
 <context>
@@ -7826,6 +9012,14 @@
             <source>Input source</source>
             <translation>Source d’entrée</translation>
         </message>
+        <message>
+            <source>The display settings were not kept: the Grassfield shell did not answer.</source>
+            <translation>Les réglages d’affichage n’ont pas été conservés : le shell Grassfield n’a pas répondu.</translation>
+        </message>
+        <message>
+            <source>This display has no name Grassfield can keep its settings under.</source>
+            <translation>Cet écran n’a pas de nom sous lequel Grassfield puisse conserver ses réglages.</translation>
+        </message>
     </context>
 <context>
         <name>Dock</name>
@@ -7954,6 +9148,11 @@
                 <numerusform>%n fenêtre</numerusform>
                 <numerusform>%n fenêtres</numerusform>
             </translation>
+        </message>
+        <message>
+            <source>%1 % done</source>
+            <comment>a Dock item's progress; %1 is a whole percentage</comment>
+            <translation>terminé à %1 %</translation>
         </message>
     </context>
 <context>
@@ -8137,6 +9336,18 @@
         <message>
             <source>Dock Settings…</source>
             <translation>Réglages du Dock…</translation>
+        </message>
+        <message>
+            <source>Application Not Responding</source>
+            <translation>L’application ne répond pas</translation>
+        </message>
+        <message>
+            <source>End Task</source>
+            <translation>Fin de tâche</translation>
+        </message>
+        <message>
+            <source>Unsaved changes in this application will be lost.</source>
+            <translation>Les modifications non enregistrées de cette application seront perdues.</translation>
         </message>
     </context>
 <context>
@@ -8449,6 +9660,10 @@
             <source>Don’t Save</source>
             <translation>Ne pas enregistrer</translation>
         </message>
+        <message>
+            <source>Put the picture back as it was captured</source>
+            <translation>Remettre l’image telle qu’elle a été capturée</translation>
+        </message>
     </context>
 <context>
         <name>Emoji</name>
@@ -8633,6 +9848,14 @@
         <message>
             <source>%1: %2.</source>
             <translation>%1 : %2.</translation>
+        </message>
+        <message>
+            <source>The action failed.</source>
+            <translation>L’action a échoué.</translation>
+        </message>
+        <message>
+            <source>The action failed: %1</source>
+            <translation>L’action a échoué : %1</translation>
         </message>
     </context>
 <context>
@@ -9227,6 +10450,26 @@
             <source>%1 at %2</source>
             <translation>%1 à %2</translation>
         </message>
+        <message>
+            <source>Movies</source>
+            <translation>Vidéos</translation>
+        </message>
+        <message>
+            <source>Applications</source>
+            <translation>Applications</translation>
+        </message>
+        <message>
+            <source>100 KB to 1 MB</source>
+            <translation>100 Ko à 1 Mo</translation>
+        </message>
+        <message>
+            <source>Less than 100 KB</source>
+            <translation>Moins de 100 Ko</translation>
+        </message>
+        <message>
+            <source>%1 KB</source>
+            <translation>%1 Ko</translation>
+        </message>
     </context>
 <context>
         <name>FilePanel</name>
@@ -9434,6 +10677,33 @@
         <message>
             <source>Create</source>
             <translation>Créer</translation>
+        </message>
+        <message>
+            <source>Choose an application to open the document “%1”.</source>
+            <translation>Choisissez une application pour ouvrir le document « %1 ».</translation>
+        </message>
+        <message>
+            <source>Choose an application to open “%1”.</source>
+            <translation>Choisissez une application pour ouvrir « %1 ».</translation>
+        </message>
+        <message>
+            <source>Choose an application.</source>
+            <translation>Choisissez une application.</translation>
+        </message>
+        <message>
+            <source>Choose Application</source>
+            <translation>Choisir une application</translation>
+        </message>
+        <message>
+            <source>The application can only use items on this computer. Choose an item in a folder on this computer.</source>
+            <translation>L’app ne peut utiliser que des éléments de cet ordinateur. Choisissez un élément dans un dossier de cet ordinateur.</translation>
+        </message>
+        <message numerus="yes">
+            <source>Choose an application to open the %n selected documents.</source>
+            <translation>
+                <numerusform>Choisissez une application pour ouvrir le document sélectionné.</numerusform>
+                <numerusform>Choisissez une application pour ouvrir les %n documents sélectionnés.</numerusform>
+            </translation>
         </message>
     </context>
 <context>
@@ -10278,6 +11548,70 @@
             <source>%1 (%2)</source>
             <translation>%1 (%2)</translation>
         </message>
+        <message>
+            <source>An application is not a file: it cannot be opened with another application.</source>
+            <translation>Une application n’est pas un fichier : elle ne peut pas être ouverte avec une autre application.</translation>
+        </message>
+        <message>
+            <source>The application is no longer installed.</source>
+            <translation>L’application n’est plus installée.</translation>
+        </message>
+        <message>
+            <source>Applications can’t be renamed here.</source>
+            <translation>Les applications ne peuvent pas être renommées ici.</translation>
+        </message>
+        <message>
+            <source>The Store can’t uninstall this application.</source>
+            <translation>Le Store ne peut pas désinstaller cette application.</translation>
+        </message>
+        <message>
+            <source>%1 items were not opened.</source>
+            <translation>%1 éléments n’ont pas été ouverts.</translation>
+        </message>
+        <message>
+            <source>The default application couldn’t be changed.</source>
+            <translation>L’application par défaut n’a pas pu être modifiée.</translation>
+        </message>
+        <message>
+            <source>Not opened: a development session doesn’t open the files of your devices.</source>
+            <translation>Pas ouvert : une session de développement n’ouvre pas les fichiers de vos appareils.</translation>
+        </message>
+        <message>
+            <source>Not sent: a development session doesn’t send files to your devices.</source>
+            <translation>Pas envoyé : une session de développement n’envoie pas de fichiers à vos appareils.</translation>
+        </message>
+        <message>
+            <source>The look of %1 folders couldn’t be changed: %2</source>
+            <translation>L’apparence de %1 dossiers n’a pas pu être modifiée : %2</translation>
+        </message>
+        <message>
+            <source>is within last</source>
+            <translation>date de moins de</translation>
+        </message>
+        <message>
+            <source>KB</source>
+            <translation>Ko</translation>
+        </message>
+        <message>
+            <source>Application</source>
+            <translation>Application</translation>
+        </message>
+        <message>
+            <source>Movie</source>
+            <translation>Vidéo</translation>
+        </message>
+        <message>
+            <source>Applications</source>
+            <translation>Applications</translation>
+        </message>
+        <message>
+            <source>These stayed changed: %1. Undo puts them back.</source>
+            <translation>Ces éléments sont restés modifiés : %1. Annuler les remet en place.</translation>
+        </message>
+        <message>
+            <source>The tags of %1 items couldn’t be changed: %2</source>
+            <translation>Impossible de modifier les tags de %1 éléments : %2</translation>
+        </message>
     </context>
 <context>
         <name>FindField</name>
@@ -10454,6 +11788,10 @@
         <message>
             <source>The fingerprint could not be enrolled: %1.</source>
             <translation>L’empreinte digitale n’a pas pu être enregistrée : %1.</translation>
+        </message>
+        <message>
+            <source>Adjust your grip to capture the edges of your fingerprint.</source>
+            <translation>Ajustez votre prise pour capturer les bords de votre empreinte.</translation>
         </message>
     </context>
 <context>
@@ -10735,6 +12073,10 @@
             <source>Allow %1 during Calm</source>
             <translation>Autoriser %1 pendant Calme</translation>
         </message>
+        <message>
+            <source>Turned off during its hours, Calm stays off until they start again.</source>
+            <translation>Désactivé pendant ses heures, Calme le reste jusqu’à leur prochain début.</translation>
+        </message>
     </context>
 <context>
         <name>FolderList</name>
@@ -10901,6 +12243,14 @@
             <source>This folder can’t be shown.</source>
             <translation>Ce dossier ne peut pas être affiché.</translation>
         </message>
+        <message>
+            <source>Applications</source>
+            <translation>Applications</translation>
+        </message>
+        <message>
+            <source>Application</source>
+            <translation>Application</translation>
+        </message>
     </context>
 <context>
         <name>FolderState</name>
@@ -10993,6 +12343,14 @@
         <message>
             <source>the view settings file would be too large</source>
             <translation>le fichier des réglages de présentation serait trop volumineux</translation>
+        </message>
+        <message>
+            <source>the view settings lock file can't be created</source>
+            <translation>le fichier de verrou des réglages de présentation ne peut pas être créé</translation>
+        </message>
+        <message>
+            <source>the view settings file can't be read, so it is left as it is</source>
+            <translation>le fichier des réglages de présentation est illisible, il est laissé tel quel</translation>
         </message>
     </context>
 <context>
@@ -11221,6 +12579,14 @@
         <message>
             <source>Cancel</source>
             <translation>Annuler</translation>
+        </message>
+        <message>
+            <source>Unsaved changes in this application will be lost.</source>
+            <translation>Les modifications non enregistrées de cette application seront perdues.</translation>
+        </message>
+        <message>
+            <source>Open applications</source>
+            <translation>Applications ouvertes</translation>
         </message>
     </context>
 <context>
@@ -12238,6 +13604,41 @@
         <message>
             <source>Panes</source>
             <translation>Volets</translation>
+        </message>
+        <message>
+            <source>Application</source>
+            <translation>Application</translation>
+        </message>
+        <message>
+            <source>New Smart Folder</source>
+            <translation>Nouveau dossier intelligent</translation>
+        </message>
+        <message>
+            <source>New Terminal at Folder</source>
+            <translation>Nouveau terminal au dossier</translation>
+        </message>
+        <message>
+            <source>Copy as Pathname</source>
+            <translation>Copier en tant que chemin d’accès</translation>
+        </message>
+        <message numerus="yes">
+            <source>Copy %n Items as Pathnames</source>
+            <translation>
+                <numerusform>Copier %n élément en tant que chemin d’accès</numerusform>
+                <numerusform>Copier %n éléments en tant que chemins d’accès</numerusform>
+            </translation>
+        </message>
+        <message>
+            <source>Color</source>
+            <translation>Couleur</translation>
+        </message>
+        <message>
+            <source>New Message</source>
+            <translation>Nouveau message</translation>
+        </message>
+        <message>
+            <source>Find a Conversation</source>
+            <translation>Rechercher une conversation</translation>
         </message>
     </context>
 <context>
@@ -13304,6 +14705,10 @@
             <source>Play</source>
             <translation>Lecture</translation>
         </message>
+        <message>
+            <source>Text in image</source>
+            <translation>Texte de l’image</translation>
+        </message>
     </context>
 <context>
         <name>InfoWindow</name>
@@ -13521,6 +14926,22 @@
             <source>Used By…</source>
             <translation>Utilisé par…</translation>
         </message>
+        <message>
+            <source>Use this application to open all documents like this one.</source>
+            <translation>Utiliser cette application pour ouvrir tous les documents de ce type.</translation>
+        </message>
+        <message>
+            <source>Privilege of %1</source>
+            <translation>Privilège de %1</translation>
+        </message>
+        <message>
+            <source>The default application couldn’t be changed.</source>
+            <translation>L’application par défaut n’a pas pu être modifiée.</translation>
+        </message>
+        <message>
+            <source>The privileges of the owner, the group and everyone are given to everything in the folder. Folders, and files some class can already run, can be opened or run by those who can read them. Items that belong to someone else stay as they are.</source>
+            <translation>Les privilèges du propriétaire, du groupe et de tout le monde sont donnés à tout le contenu du dossier. Les dossiers, et les fichiers déjà exécutables par l’un d’eux, peuvent être ouverts ou exécutés par ceux qui peuvent les lire. Les éléments qui appartiennent à quelqu’un d’autre restent tels quels.</translation>
+        </message>
     </context>
 <context>
         <name>InputChangeSheet</name>
@@ -13648,6 +15069,14 @@
         <message>
             <source>Drag an input source to change the order: the first one is used at login.</source>
             <translation>Faites glisser une méthode de saisie pour changer l’ordre : la première est utilisée à l’ouverture de session.</translation>
+        </message>
+        <message>
+            <source>Add an input source to type in another layout.</source>
+            <translation>Ajoutez une méthode de saisie pour écrire avec une autre disposition.</translation>
+        </message>
+        <message>
+            <source>Drag an input source to change the order: the first one is used at login. Press Control-Space to select the next input source.</source>
+            <translation>Faites glisser une méthode de saisie pour changer l’ordre : la première est utilisée à l’ouverture de session. Appuyez sur Contrôle-Espace pour sélectionner la méthode de saisie suivante.</translation>
         </message>
     </context>
 <context>
@@ -14151,6 +15580,10 @@
             <source>Examples</source>
             <translation>Exemples</translation>
         </message>
+        <message>
+            <source>Ctrl+Super+X</source>
+            <translation>Ctrl+Super+X</translation>
+        </message>
     </context>
 <context>
         <name>KeyboardShortcutsSheet</name>
@@ -14177,6 +15610,14 @@
         <message>
             <source>The change could not be saved: %1.</source>
             <translation>La modification n’a pas pu être enregistrée : %1.</translation>
+        </message>
+        <message>
+            <source>Shortcuts are read-only here. They are defined in %1.</source>
+            <translation>Les raccourcis sont en lecture seule ici. Ils sont définis dans %1.</translation>
+        </message>
+        <message>
+            <source>The shortcuts file could not be read: %1</source>
+            <translation>Le fichier des raccourcis n’a pas pu être lu : %1</translation>
         </message>
     </context>
 <context>
@@ -14629,6 +16070,54 @@
         <message>
             <source>A certificate that can’t be read</source>
             <translation>Un certificat illisible</translation>
+        </message>
+        <message>
+            <source>An older item named “%1” already exists in this location.</source>
+            <translation>Un élément plus ancien nommé « %1 » existe déjà à cet emplacement.</translation>
+        </message>
+        <message>
+            <source>A newer item named “%1” already exists in this location.</source>
+            <translation>Un élément plus récent nommé « %1 » existe déjà à cet emplacement.</translation>
+        </message>
+        <message>
+            <source>Do you want to replace it with the newer one you’re moving?</source>
+            <translation>Voulez-vous le remplacer par l’élément plus récent que vous déplacez ?</translation>
+        </message>
+        <message>
+            <source>Do you want to replace it with the older one you’re moving?</source>
+            <translation>Voulez-vous le remplacer par l’élément plus ancien que vous déplacez ?</translation>
+        </message>
+        <message>
+            <source>Do you want to replace it with the newer one you’re copying?</source>
+            <translation>Voulez-vous le remplacer par l’élément plus récent que vous copiez ?</translation>
+        </message>
+        <message>
+            <source>Do you want to replace it with the older one you’re copying?</source>
+            <translation>Voulez-vous le remplacer par l’élément plus ancien que vous copiez ?</translation>
+        </message>
+        <message>
+            <source>Do you want to replace it?</source>
+            <translation>Voulez-vous le remplacer ?</translation>
+        </message>
+        <message>
+            <source>Rename replaces the characters the destination doesn’t allow with “_”.</source>
+            <translation>Renommer remplace par « _ » les caractères que la destination n’accepte pas.</translation>
+        </message>
+        <message>
+            <source>There is no application set to open the document “%1”.</source>
+            <translation>Aucune application n’est définie pour ouvrir le document « %1 ».</translation>
+        </message>
+        <message>
+            <source>Search Grassfield Store for an app that opens it, or choose an application on this computer.</source>
+            <translation>Recherchez dans Grassfield Store une app qui l’ouvre, ou choisissez une application de cet ordinateur.</translation>
+        </message>
+        <message>
+            <source>Choose an application on this computer to open it.</source>
+            <translation>Choisissez une application de cet ordinateur pour l’ouvrir.</translation>
+        </message>
+        <message>
+            <source>Choose Application…</source>
+            <translation>Choisir une application…</translation>
         </message>
     </context>
 <context>
@@ -15123,6 +16612,10 @@
             <source>The login screen for another person could not be opened. This session stays locked.</source>
             <translation>L’écran de connexion pour une autre personne n’a pas pu s’ouvrir. Cette session reste verrouillée.</translation>
         </message>
+        <message>
+            <source>%1 · %2</source>
+            <translation>%1 · %2</translation>
+        </message>
     </context>
 <context>
         <name>LockClock</name>
@@ -15167,6 +16660,14 @@
         <message>
             <source>The password could not be checked. Try again.</source>
             <translation>Le mot de passe n’a pas pu être vérifié. Réessayez.</translation>
+        </message>
+        <message>
+            <source>Authentication timed out</source>
+            <translation>Délai d’authentification dépassé</translation>
+        </message>
+        <message>
+            <source>Authentication error</source>
+            <translation>Erreur d’authentification</translation>
         </message>
     </context>
 <context>
@@ -15387,6 +16888,10 @@
             <source>Your session could not start. Try again; if it happens again, restart the computer.</source>
             <translation>Votre session n’a pas pu démarrer. Réessayez ; si cela se reproduit, redémarrez l’ordinateur.</translation>
         </message>
+        <message>
+            <source>No account was given to this screen. Nothing can be signed in.</source>
+            <translation>Aucun compte n’a été donné à cet écran. Aucune session ne peut être ouverte.</translation>
+        </message>
     </context>
 <context>
         <name>LoginItemsPage</name>
@@ -15461,6 +16966,10 @@
         <message>
             <source>No background items</source>
             <translation>Aucun élément en arrière-plan</translation>
+        </message>
+        <message>
+            <source>Your own services keep running in the background after you log in.</source>
+            <translation>Vos propres services continuent de fonctionner en arrière-plan après la connexion.</translation>
         </message>
     </context>
 <context>
@@ -16577,6 +18086,203 @@
             <source>Quit Terminal?</source>
             <translation>Quitter Terminal ?</translation>
         </message>
+        <message>
+            <source>Connect</source>
+            <translation>Connect</translation>
+        </message>
+        <message>
+            <source>connect phone tablet android iphone computer pair share files send notifications calls messages media kde connect</source>
+            <translation>connect téléphone tablette android iphone ordinateur jumeler associer partager fichiers envoyer notifications appels messages médias kde connect</translation>
+        </message>
+        <message>
+            <source>menu bar clock date time seconds 24-hour hide status items battery percentage wifi sound calm focus now playing background transparent</source>
+            <translation>barre des menus horloge date heure secondes 24 heures masquer éléments d’état batterie pourcentage wifi son calme concentration en cours de lecture arrière-plan transparent</translation>
+        </message>
+        <message>
+            <source>grassfield.json cannot be used: %1. Settings are read-only until the file is fixed; the file has not been changed.</source>
+            <translation>grassfield.json est inutilisable : %1. Les réglages sont en lecture seule jusqu’à la correction du fichier ; le fichier n’a pas été modifié.</translation>
+        </message>
+        <message>
+            <source>Grassfield Settings</source>
+            <translation>Réglages Grassfield</translation>
+        </message>
+        <message>
+            <source>Are you sure you want to quit all applications and log out now?</source>
+            <translation>Voulez-vous vraiment quitter toutes les applications et fermer la session maintenant ?</translation>
+        </message>
+        <message>
+            <source>Open applications will be closed.</source>
+            <translation>Les applications ouvertes seront fermées.</translation>
+        </message>
+        <message>
+            <source>The updates are installed. Open applications will be closed when the computer restarts.</source>
+            <translation>Les mises à jour sont installées. Les applications ouvertes seront fermées au redémarrage de l’ordinateur.</translation>
+        </message>
+        <message>
+            <source>The new version of Grassfield starts when you log in again. Open applications will be closed.</source>
+            <translation>La nouvelle version de Grassfield démarre à votre prochaine connexion. Les applications ouvertes seront fermées.</translation>
+        </message>
+        <message>
+            <source>Update Now…</source>
+            <translation>Mettre à jour maintenant…</translation>
+        </message>
+        <message>
+            <source>This computer is offline. The catalog is from %1.</source>
+            <translation>Cet ordinateur est hors ligne. Le catalogue date du %1.</translation>
+        </message>
+        <message>
+            <source>The Grassfield catalog isn’t available: Arch’s apps are shown.</source>
+            <translation>Le catalogue Grassfield n’est pas disponible : les apps d’Arch sont affichées.</translation>
+        </message>
+        <message>
+            <source>The catalog is from %1 and may be out of date.</source>
+            <translation>Le catalogue date du %1 et n’est peut-être plus à jour.</translation>
+        </message>
+        <message>
+            <source>Messages</source>
+            <translation>Messages</translation>
+        </message>
+        <message>
+            <source>Choose a contact, or type a phone number.</source>
+            <translation>Choisissez un contact ou saisissez un numéro de téléphone.</translation>
+        </message>
+        <message>
+            <source>Choose a contact, or type a phone number or an email address.</source>
+            <translation>Choisissez un contact, ou saisissez un numéro de téléphone ou une adresse e-mail.</translation>
+        </message>
+        <message>
+            <source>Search conversations</source>
+            <translation>Rechercher dans les conversations</translation>
+        </message>
+        <message>
+            <source>Conversations</source>
+            <translation>Conversations</translation>
+        </message>
+        <message>
+            <source>No conversation found</source>
+            <translation>Aucune conversation trouvée</translation>
+        </message>
+        <message>
+            <source>No messages</source>
+            <translation>Aucun message</translation>
+        </message>
+        <message>
+            <source>New Message</source>
+            <translation>Nouveau message</translation>
+        </message>
+        <message>
+            <source>To:</source>
+            <extracomment>The label before the field that says who a new message goes to.</extracomment>
+            <translation>À :</translation>
+        </message>
+        <message>
+            <source>To</source>
+            <translation>À</translation>
+        </message>
+        <message>
+            <source>Name or phone number</source>
+            <translation>Nom ou numéro de téléphone</translation>
+        </message>
+        <message>
+            <source>Name, phone number or email address</source>
+            <translation>Nom, numéro de téléphone ou adresse e-mail</translation>
+        </message>
+        <message>
+            <source>Contacts</source>
+            <translation>Contacts</translation>
+        </message>
+        <message>
+            <source>%1, %2</source>
+            <translation>%1, %2</translation>
+        </message>
+        <message>
+            <source>Messages with %1</source>
+            <translation>Messages avec %1</translation>
+        </message>
+        <message>
+            <source>Asking the phone…</source>
+            <translation>Demande au téléphone…</translation>
+        </message>
+        <message>
+            <source>Choose a conversation</source>
+            <translation>Choisissez une conversation</translation>
+        </message>
+        <message>
+            <source>Or start a new message.</source>
+            <translation>Ou commencez un nouveau message.</translation>
+        </message>
+        <message>
+            <source>This conversation can’t be answered from here. Answer it on the phone.</source>
+            <translation>On ne peut pas répondre à cette conversation d’ici. Répondez-y sur le téléphone.</translation>
+        </message>
+        <message>
+            <source>Message</source>
+            <translation>Message</translation>
+        </message>
+        <message>
+            <source>Connect is off</source>
+            <translation>Connect est désactivé</translation>
+        </message>
+        <message>
+            <source>No phone is connected</source>
+            <translation>Aucun téléphone n’est connecté</translation>
+        </message>
+        <message>
+            <source>“%1” isn’t here</source>
+            <translation>« %1 » n’est pas là</translation>
+        </message>
+        <message>
+            <source>“%1” doesn’t give its messages</source>
+            <translation>« %1 » ne donne pas ses messages</translation>
+        </message>
+        <message>
+            <source>The messages of “%1” aren’t allowed here</source>
+            <translation>Les messages de « %1 » ne sont pas autorisés ici</translation>
+        </message>
+        <message>
+            <source>“%1” doesn’t give its messages yet</source>
+            <translation>« %1 » ne donne pas encore ses messages</translation>
+        </message>
+        <message>
+            <source>Asking “%1” for its messages…</source>
+            <translation>Demande de ses messages à « %1 »…</translation>
+        </message>
+        <message>
+            <source>Connect brings the messages of an iPhone or an Android phone to this computer.</source>
+            <translation>Connect apporte sur cet ordinateur les messages d’un iPhone ou d’un téléphone Android.</translation>
+        </message>
+        <message>
+            <source>Add an iPhone or an Android phone in Settings to read and answer its messages here.</source>
+            <translation>Ajoutez un iPhone ou un téléphone Android dans Réglages pour lire ses messages et y répondre ici.</translation>
+        </message>
+        <message>
+            <source>Its messages come back when it is on and on the same network.</source>
+            <translation>Ses messages reviennent quand il est allumé et sur le même réseau.</translation>
+        </message>
+        <message>
+            <source>Its messages come back when it is near, with Bluetooth on.</source>
+            <translation>Ses messages reviennent quand il est à proximité, Bluetooth activé.</translation>
+        </message>
+        <message>
+            <source>On it, open KDE Connect, choose this computer, and allow it to read and send SMS.</source>
+            <translation>Dessus, ouvrez KDE Connect, choisissez cet ordinateur et autorisez la lecture et l’envoi de SMS.</translation>
+        </message>
+        <message>
+            <source>On the iPhone, open Settings › Bluetooth, tap the “i” next to this computer and allow messages and contacts. If neither is there, forget this computer on it, then add the iPhone again in Connect.</source>
+            <translation>Sur l’iPhone, ouvrez Réglages › Bluetooth, touchez le « i » à côté de cet ordinateur et autorisez les messages et les contacts. Si rien de cela n’y figure, oubliez-y cet ordinateur, puis ajoutez de nouveau l’iPhone dans Connect.</translation>
+        </message>
+        <message>
+            <source>This computer could read its messages and contacts, and send messages from it. They stay on the phone.</source>
+            <translation>Cet ordinateur pourrait lire ses messages et ses contacts, et envoyer des messages depuis ce téléphone. Ils restent sur le téléphone.</translation>
+        </message>
+        <message>
+            <source>Allow</source>
+            <translation>Autoriser</translation>
+        </message>
+        <message>
+            <source>Connect Settings…</source>
+            <translation>Réglages Connect…</translation>
+        </message>
     </context>
 <context>
         <name>MediaView</name>
@@ -16678,6 +18384,10 @@
         <message>
             <source>Quit Anyway</source>
             <translation>Quitter quand même</translation>
+        </message>
+        <message>
+            <source>Its text can’t be recovered.</source>
+            <translation>Son texte ne pourra pas être récupéré.</translation>
         </message>
     </context>
 <context>
@@ -16846,6 +18556,10 @@
             <source>Stay Awake, %1</source>
             <translation>Rester éveillé, %1</translation>
         </message>
+        <message>
+            <source>Application menu: %1</source>
+            <translation>Menu de l’app : %1</translation>
+        </message>
     </context>
 <context>
         <name>MenuBarPage</name>
@@ -16997,6 +18711,22 @@
             <source>Agent Usage</source>
             <translation>Usage des agents</translation>
         </message>
+        <message>
+            <source>Recent documents and applications</source>
+            <translation>Documents et apps récents</translation>
+        </message>
+        <message>
+            <source>Choosing which application may show an item is not available: this switch covers all of them.</source>
+            <translation>Choisir application par application n’est pas disponible : cet interrupteur les couvre toutes.</translation>
+        </message>
+        <message>
+            <source>Items from applications</source>
+            <translation>Éléments des applications</translation>
+        </message>
+        <message>
+            <source>Show status items of applications in the menu bar</source>
+            <translation>Afficher les éléments d’état des applications dans la barre des menus</translation>
+        </message>
     </context>
 <context>
         <name>MenuBridge</name>
@@ -17086,6 +18816,103 @@
         <message>
             <source>Context menu</source>
             <translation>Menu contextuel</translation>
+        </message>
+    </context>
+<context>
+        <name>MessagePart</name>
+        <message>
+            <source>Picture</source>
+            <translation>Image</translation>
+        </message>
+        <message>
+            <source>Video</source>
+            <translation>Vidéo</translation>
+        </message>
+        <message>
+            <source>Sound</source>
+            <translation>Son</translation>
+        </message>
+        <message>
+            <source>A file that stays on the phone</source>
+            <translation>Un fichier qui reste sur le téléphone</translation>
+        </message>
+        <message>
+            <source>%1, on its way from the phone</source>
+            <translation>%1, en route depuis le téléphone</translation>
+        </message>
+    </context>
+<context>
+        <name>MessageRow</name>
+        <message>
+            <source>You</source>
+            <translation>Vous</translation>
+        </message>
+        <message>
+            <source>You, to %1</source>
+            <extracomment>Above a new message that is still in New Message: %1 is whom it is for.</extracomment>
+            <translation>Vous, à %1</translation>
+        </message>
+        <message>
+            <source>Sending…</source>
+            <translation>Envoi…</translation>
+        </message>
+        <message>
+            <source>Not confirmed by the phone</source>
+            <translation>Pas confirmé par le téléphone</translation>
+        </message>
+        <message>
+            <source>Not sent</source>
+            <translation>Non envoyé</translation>
+        </message>
+        <message>
+            <source>%1 · %2</source>
+            <extracomment>Above a run of messages: who wrote them (or You), and when.</extracomment>
+            <translation>%1 · %2</translation>
+        </message>
+        <message>
+            <source>Send Again</source>
+            <translation>Renvoyer</translation>
+        </message>
+        <message>
+            <source>Remove</source>
+            <translation>Retirer</translation>
+        </message>
+    </context>
+<context>
+        <name>Messages</name>
+        <message numerus="yes">
+            <source>%1 and %n more</source>
+            <translation>
+                <numerusform>%1 et %n autre</numerusform>
+                <numerusform>%1 et %n autres</numerusform>
+            </translation>
+        </message>
+        <message>
+            <source>Yesterday</source>
+            <translation>Hier</translation>
+        </message>
+        <message>
+            <source>Today</source>
+            <translation>Aujourd’hui</translation>
+        </message>
+        <message>
+            <source>1 attachment</source>
+            <translation>1 pièce jointe</translation>
+        </message>
+        <message numerus="yes">
+            <source>%n attachments</source>
+            <translation>
+                <numerusform>%n pièce jointe</numerusform>
+                <numerusform>%n pièces jointes</numerusform>
+            </translation>
+        </message>
+        <message>
+            <source>Not sent: %1</source>
+            <translation>Non envoyé : %1</translation>
+        </message>
+        <message>
+            <source>You: %1</source>
+            <translation>Vous : %1</translation>
         </message>
     </context>
 <context>
@@ -17612,6 +19439,19 @@
             <source>More</source>
             <translation>Plus</translation>
         </message>
+        <message>
+            <source>%1 on %2</source>
+            <extracomment>Where a phone's notification comes from: %1 is the app (WhatsApp), %2 the device (Pixel 9)</extracomment>
+            <translation>%1 sur %2</translation>
+        </message>
+        <message>
+            <source>Sending…</source>
+            <translation>Envoi…</translation>
+        </message>
+        <message>
+            <source>Send</source>
+            <translation>Envoyer</translation>
+        </message>
     </context>
 <context>
         <name>NotificationList</name>
@@ -17658,6 +19498,14 @@
             <source>%1 more</source>
             <translation>%1 de plus</translation>
         </message>
+        <message>
+            <source>%1 on %2</source>
+            <translation>%1 sur %2</translation>
+        </message>
+        <message>
+            <source>%1 notifications</source>
+            <translation>%1 notifications</translation>
+        </message>
     </context>
 <context>
         <name>Notifications</name>
@@ -17680,6 +19528,10 @@
         <message>
             <source>Notification</source>
             <translation>Notification</translation>
+        </message>
+        <message>
+            <source>Reply</source>
+            <translation>Répondre</translation>
         </message>
     </context>
 <context>
@@ -17752,6 +19604,10 @@
             <source>Never</source>
             <translation>Jamais</translation>
         </message>
+        <message>
+            <source>Application Notifications</source>
+            <translation>Notifications des applications</translation>
+        </message>
     </context>
 <context>
         <name>NowPlaying</name>
@@ -17786,6 +19642,14 @@
         <message>
             <source>Now Playing, %1, %2</source>
             <translation>En cours de lecture, %1, %2</translation>
+        </message>
+        <message>
+            <source>Not playing</source>
+            <translation>Pas de lecture</translation>
+        </message>
+        <message>
+            <source>Not Playing</source>
+            <translation>Pas de lecture</translation>
         </message>
     </context>
 <context>
@@ -18465,6 +20329,18 @@
             <source>Packages to install</source>
             <translation>Paquets à installer</translation>
         </message>
+        <message>
+            <source>What this update lets %1 reach could not be read.</source>
+            <translation>Ce à quoi cette mise à jour permet à %1 d’accéder n’a pas pu être lu.</translation>
+        </message>
+        <message>
+            <source>The last system update did not finish: some packages are newer in the repositories than on this computer. Finish the update in Settings &gt; General &gt; Updates, then try again.</source>
+            <translation>La dernière mise à jour du système n’est pas terminée : des paquets sont plus récents dans les dépôts que sur cet ordinateur. Terminez la mise à jour dans Réglages &gt; Général &gt; Mises à jour, puis réessayez.</translation>
+        </message>
+        <message>
+            <source>Your system needs to be updated before you can install apps. Update it in Settings &gt; General &gt; Updates, then get the app again.</source>
+            <translation>Votre système doit être mis à jour avant que vous puissiez installer des apps. Mettez-le à jour dans Réglages &gt; Général &gt; Mises à jour, puis obtenez de nouveau l’app.</translation>
+        </message>
     </context>
 <context>
         <name>Osd</name>
@@ -18706,6 +20582,14 @@
             <source>Loading…</source>
             <translation>Chargement…</translation>
         </message>
+        <message>
+            <source>Password protected</source>
+            <translation>Protégé par mot de passe</translation>
+        </message>
+        <message>
+            <source>Encrypted documents are not supported yet.</source>
+            <translation>Les documents chiffrés ne sont pas encore pris en charge.</translation>
+        </message>
     </context>
 <context>
         <name>PerformanceView</name>
@@ -18821,6 +20705,23 @@
         <message>
             <source>%1 Volume</source>
             <translation>Volume de %1</translation>
+        </message>
+        <message>
+            <source>Applications</source>
+            <translation>Applications</translation>
+        </message>
+        <message>
+            <source>%1 (%2)</source>
+            <comment>a storage of a phone, then the phone</comment>
+            <translation>%1 (%2)</translation>
+        </message>
+        <message>
+            <source>The volume could not be mounted.</source>
+            <translation>Le volume n’a pas pu être monté.</translation>
+        </message>
+        <message>
+            <source>The volume could not be ejected.</source>
+            <translation>Le volume n’a pas pu être éjecté.</translation>
         </message>
     </context>
 <context>
@@ -18986,6 +20887,10 @@
             <source>The app had already quit.</source>
             <translation>L’app s’était déjà fermée.</translation>
         </message>
+        <message>
+            <source>The application had already quit.</source>
+            <translation>L’application s’était déjà fermée.</translation>
+        </message>
     </context>
 <context>
         <name>PowerDialog</name>
@@ -19054,6 +20959,14 @@
             <source>Apps whose windows are covered, minimized or on another desktop get less processor and disk time. The app you are using, and apps that play sound, record, set an alarm or are still working, keep their full speed. Nothing is slowed down on the power adapter.</source>
             <translation>Les apps dont les fenêtres sont recouvertes, placées dans le Dock ou sur un autre bureau reçoivent moins de temps de processeur et de disque. L’app que vous utilisez et les apps qui lisent du son, enregistrent, ont une alarme programmée ou travaillent encore gardent toute leur vitesse. Rien n’est ralenti sur l’adaptateur secteur.</translation>
         </message>
+        <message>
+            <source>Applies on battery and on power adapter. The display turns off and the session locks as set in Lock Screen.</source>
+            <translation>S’applique sur batterie et sur adaptateur secteur. L’écran s’éteint et la session se verrouille selon les réglages d’Écran verrouillé.</translation>
+        </message>
+        <message>
+            <source>Prevent automatic sleeping when the display is off</source>
+            <translation>Empêcher la suspension d’activité automatique lorsque l’écran est éteint</translation>
+        </message>
     </context>
 <context>
         <name>PreviewApp</name>
@@ -19112,6 +21025,14 @@
         <message>
             <source>A film or a slideshow is playing</source>
             <translation>Un film ou un diaporama est en cours</translation>
+        </message>
+        <message>
+            <source>This image cannot be decoded.</source>
+            <translation>Cette image ne peut pas être décodée.</translation>
+        </message>
+        <message>
+            <source>This file is too large to preview (%1; limit %2).</source>
+            <translation>Ce fichier est trop volumineux pour l’aperçu (%1 ; limite de %2).</translation>
         </message>
     </context>
 <context>
@@ -20049,6 +21970,34 @@
             <source>Remove the selected app</source>
             <translation>Supprimer l’app sélectionnée</translation>
         </message>
+        <message>
+            <source>Apps you allow can find out where this computer is when they ask the desktop portal. When an app you do not allow asks, the portal refuses without a prompt; for an app not listed, you are asked the first time.</source>
+            <translation>Les apps que vous autorisez peuvent savoir où se trouve cet ordinateur quand elles le demandent au portail de bureau. Quand une app que vous n’autorisez pas le demande, le portail refuse sans rien vous demander ; pour une app absente de la liste, la question vous est posée la première fois.</translation>
+        </message>
+        <message>
+            <source>Apps you allow may run in the background when they ask the desktop portal. An app you do not allow is refused when it asks; an app not listed is allowed the first time it asks.</source>
+            <translation>Les apps que vous autorisez peuvent s’exécuter en arrière-plan quand elles le demandent au portail de bureau. Une app que vous n’autorisez pas est refusée quand elle le demande ; une app absente de la liste est autorisée la première fois qu’elle le demande.</translation>
+        </message>
+        <message>
+            <source>Apps you allow can use the camera when they ask the desktop portal. When an app you do not allow asks, the portal refuses without a prompt; for an app not listed, you are asked the first time. An app that can open the camera itself does not ask, and its switch does not limit it.</source>
+            <translation>Les apps que vous autorisez peuvent utiliser l’appareil photo quand elles le demandent au portail de bureau. Quand une app que vous n’autorisez pas le demande, le portail refuse sans rien vous demander ; pour une app absente de la liste, la question vous est posée la première fois. Une app qui peut ouvrir l’appareil photo elle-même ne demande rien, et son interrupteur ne la limite pas.</translation>
+        </message>
+        <message>
+            <source>This system’s desktop portals do not provide this permission: no app can ask for it, and what is listed here changes nothing on this system.</source>
+            <translation>Les portails de bureau de ce système ne fournissent pas cette autorisation : aucune app ne peut la demander, et ce qui est listé ici ne change rien sur ce système.</translation>
+        </message>
+        <message>
+            <source>Not sandboxed: not limited</source>
+            <translation>Non isolée : pas limitée</translation>
+        </message>
+        <message>
+            <source>Not sandboxed: may use the camera directly</source>
+            <translation>Non isolée : peut utiliser l’appareil photo directement</translation>
+        </message>
+        <message>
+            <source>All devices: may use the camera directly</source>
+            <translation>Tous les périphériques : peut utiliser l’appareil photo directement</translation>
+        </message>
     </context>
 <context>
         <name>PrivacyPage</name>
@@ -20138,6 +22087,22 @@
         <message>
             <source>Screen Sharing</source>
             <translation>Partage d’écran</translation>
+        </message>
+        <message>
+            <source>Not used on this system</source>
+            <translation>Non utilisé sur ce système</translation>
+        </message>
+        <message>
+            <source>None</source>
+            <translation>Aucune</translation>
+        </message>
+        <message>
+            <source>Choose what apps that ask the desktop portal may do: use your location and your camera, keep running in the background, and share a screen you chose before.</source>
+            <translation>Choisissez ce que peuvent faire les apps qui passent par le portail de bureau : utiliser votre position et votre appareil photo, continuer à s’exécuter en arrière-plan et partager un écran choisi auparavant.</translation>
+        </message>
+        <message>
+            <source>These permissions apply when an app asks the desktop portal, as sandboxed apps (Flatpak, Snap) do. They do not limit apps that are not sandboxed, nor sandboxed apps given direct access to devices.</source>
+            <translation>Ces autorisations s’appliquent quand une app passe par le portail de bureau, comme le font les apps isolées (Flatpak, Snap). Elles ne limitent ni les apps non isolées, ni les apps isolées qui ont un accès direct aux périphériques.</translation>
         </message>
     </context>
 <context>
@@ -20372,6 +22337,10 @@
             <source>The AUR doesn’t have this package anymore.</source>
             <translation>L’AUR ne propose plus ce paquet.</translation>
         </message>
+        <message>
+            <source>Update Now…</source>
+            <translation>Mettre à jour maintenant…</translation>
+        </message>
     </context>
 <context>
         <name>ProgressWindow</name>
@@ -20390,6 +22359,10 @@
         <message>
             <source>OK</source>
             <translation>OK</translation>
+        </message>
+        <message>
+            <source>Copy</source>
+            <translation>Copie</translation>
         </message>
     </context>
 <context>
@@ -20543,6 +22516,30 @@
             <source>A local PNG file or a file: URL.</source>
             <translation>Un fichier PNG local ou une URL file:.</translation>
         </message>
+        <message>
+            <source>Open the files of this phone, by its identifier in Connect.</source>
+            <translation>Ouvrir les fichiers de ce téléphone, par son identifiant dans Connect.</translation>
+        </message>
+        <message>
+            <source>Open the document at page &lt;n&gt; (1 is the first).</source>
+            <translation>Ouvrir le document à la page &lt;n&gt; (1 est la première).</translation>
+        </message>
+        <message>
+            <source>Open this page first: discover, section:&lt;id&gt;, categories, category:&lt;id&gt;, app:&lt;id&gt;, search:&lt;words&gt;, installed or updates.</source>
+            <translation>Ouvrir d’abord cette page : discover, section:&lt;id&gt;, categories, category:&lt;id&gt;, app:&lt;id&gt;, search:&lt;mots&gt;, installed ou updates.</translation>
+        </message>
+        <message>
+            <source>Print, as JSON, the installed apps by application entry and whether the Store may uninstall each.</source>
+            <translation>Affiche, en JSON, les apps installées par entrée d’application et si le Store peut désinstaller chacune.</translation>
+        </message>
+        <message>
+            <source>Read and answer your phone’s messages.</source>
+            <translation>Lire les messages de votre téléphone et y répondre.</translation>
+        </message>
+        <message>
+            <source>The phone to show, by its identifier in Connect.</source>
+            <translation>Le téléphone à afficher, par son identifiant dans Connect.</translation>
+        </message>
     </context>
 <context>
         <name>QuickSettings</name>
@@ -20667,6 +22664,14 @@
             <source>Stay Awake</source>
             <translation>Rester éveillé</translation>
         </message>
+        <message>
+            <source>Connect</source>
+            <translation>Connect</translation>
+        </message>
+        <message>
+            <source>%1 devices</source>
+            <translation>%1 appareils</translation>
+        </message>
     </context>
 <context>
         <name>RecentItems</name>
@@ -20685,6 +22690,10 @@
         <message>
             <source>Nothing Recent Yet</source>
             <translation>Rien de récent pour l’instant</translation>
+        </message>
+        <message>
+            <source>Applications</source>
+            <translation>Applications</translation>
         </message>
     </context>
 <context>
@@ -20854,6 +22863,69 @@
         <message>
             <source>The original settings are back.</source>
             <translation>Les réglages d’origine sont revenus.</translation>
+        </message>
+    </context>
+<context>
+        <name>ResumePanel</name>
+        <message>
+            <source>Resume the Session of “%1”</source>
+            <translation>Reprendre la session de « %1 »</translation>
+        </message>
+        <message>
+            <source>Choose what to open on this computer. Documents are copied to Downloads.</source>
+            <translation>Choisissez ce qui s’ouvre sur cet ordinateur. Les documents sont copiés dans Téléchargements.</translation>
+        </message>
+        <message>
+            <source>“%1” does not share its session with this computer. Allow it there, in Settings › Connect.</source>
+            <translation>« %1 » ne partage pas sa session avec cet ordinateur. Autorisez-le là-bas, dans Réglages › Connect.</translation>
+        </message>
+        <message>
+            <source>“%1” cannot say what is open now. Try again in a moment.</source>
+            <translation>« %1 » ne peut pas dire ce qui est ouvert pour l’instant. Réessayez dans un moment.</translation>
+        </message>
+        <message>
+            <source>“%1” did not answer. Files must be allowed for this computer there, in Settings › Connect.</source>
+            <translation>« %1 » n’a pas répondu. Les fichiers doivent y être autorisés pour cet ordinateur, dans Réglages › Connect.</translation>
+        </message>
+        <message>
+            <source>Nothing is open on “%1”.</source>
+            <translation>Rien n’est ouvert sur « %1 ».</translation>
+        </message>
+        <message>
+            <source>“%1” is not connected.</source>
+            <translation>« %1 » n’est pas connecté.</translation>
+        </message>
+        <message>
+            <source>Not installed on this computer</source>
+            <translation>Pas installée sur cet ordinateur</translation>
+        </message>
+        <message>
+            <source>%1 · This folder isn’t on this computer</source>
+            <translation>%1 · Ce dossier n’est pas sur cet ordinateur</translation>
+        </message>
+        <message>
+            <source>%1 · Copied here, %2</source>
+            <translation>%1 · Copié ici, %2</translation>
+        </message>
+        <message>
+            <source>Desktop %1</source>
+            <translation>Bureau %1</translation>
+        </message>
+        <message>
+            <source>Asking “%1” what is open there…</source>
+            <translation>Demande à « %1 » de ce qui y est ouvert…</translation>
+        </message>
+        <message>
+            <source>Cancel</source>
+            <translation>Annuler</translation>
+        </message>
+        <message>
+            <source>Close</source>
+            <translation>Fermer</translation>
+        </message>
+        <message>
+            <source>Open</source>
+            <translation>Ouvrir</translation>
         </message>
     </context>
 <context>
@@ -21227,6 +23299,10 @@
             <source>To stop sharing, use the app that shares.</source>
             <translation>Pour arrêter le partage, utilisez l’app qui partage.</translation>
         </message>
+        <message>
+            <source>Part of %1</source>
+            <translation>Une partie de %1</translation>
+        </message>
     </context>
 <context>
         <name>Scripts</name>
@@ -21498,6 +23574,540 @@
             <source>The item is not valid JSON</source>
             <translation>L’élément n’est pas du JSON valide</translation>
         </message>
+        <message>
+            <source>Mouse</source>
+            <translation>Souris</translation>
+        </message>
+        <message>
+            <source>quiet</source>
+            <translation>silence</translation>
+        </message>
+        <message>
+            <source>Trackpad</source>
+            <translation>Trackpad</translation>
+        </message>
+        <message>
+            <source>gestures</source>
+            <translation>gestes</translation>
+        </message>
+        <message>
+            <source>Updates</source>
+            <translation>Mises à jour</translation>
+        </message>
+        <message>
+            <source>software update</source>
+            <translation>mise à jour de logiciels</translation>
+        </message>
+        <message>
+            <source>Application</source>
+            <translation>Application</translation>
+        </message>
+        <message>
+            <source>Applications</source>
+            <translation>Applications</translation>
+        </message>
+        <message>
+            <source>Wi-Fi</source>
+            <translation>Wi-Fi</translation>
+        </message>
+        <message>
+            <source>wireless</source>
+            <translation>sans fil</translation>
+        </message>
+        <message>
+            <source>network</source>
+            <translation>réseau</translation>
+        </message>
+        <message>
+            <source>internet</source>
+            <translation>internet</translation>
+        </message>
+        <message>
+            <source>Bluetooth</source>
+            <translation>Bluetooth</translation>
+        </message>
+        <message>
+            <source>devices</source>
+            <translation>appareils</translation>
+        </message>
+        <message>
+            <source>headphones</source>
+            <translation>casque</translation>
+        </message>
+        <message>
+            <source>pair</source>
+            <translation>associer</translation>
+        </message>
+        <message>
+            <source>Sound</source>
+            <translation>Son</translation>
+        </message>
+        <message>
+            <source>volume</source>
+            <translation>volume</translation>
+        </message>
+        <message>
+            <source>output</source>
+            <translation>sortie</translation>
+        </message>
+        <message>
+            <source>input</source>
+            <translation>entrée</translation>
+        </message>
+        <message>
+            <source>microphone</source>
+            <translation>microphone</translation>
+        </message>
+        <message>
+            <source>mute</source>
+            <translation>muet</translation>
+        </message>
+        <message>
+            <source>alert sound</source>
+            <translation>son d’alerte</translation>
+        </message>
+        <message>
+            <source>sound effects</source>
+            <translation>effets sonores</translation>
+        </message>
+        <message>
+            <source>Displays</source>
+            <translation>Moniteurs</translation>
+        </message>
+        <message>
+            <source>monitor</source>
+            <translation>moniteur</translation>
+        </message>
+        <message>
+            <source>screen</source>
+            <translation>écran</translation>
+        </message>
+        <message>
+            <source>resolution</source>
+            <translation>résolution</translation>
+        </message>
+        <message>
+            <source>scale</source>
+            <translation>échelle</translation>
+        </message>
+        <message>
+            <source>Appearance</source>
+            <translation>Apparence</translation>
+        </message>
+        <message>
+            <source>dark</source>
+            <translation>sombre</translation>
+        </message>
+        <message>
+            <source>light</source>
+            <translation>clair</translation>
+        </message>
+        <message>
+            <source>auto</source>
+            <translation>automatique</translation>
+        </message>
+        <message>
+            <source>theme</source>
+            <translation>thème</translation>
+        </message>
+        <message>
+            <source>accent</source>
+            <translation>accent</translation>
+        </message>
+        <message>
+            <source>transparency</source>
+            <translation>transparence</translation>
+        </message>
+        <message>
+            <source>icons</source>
+            <translation>icônes</translation>
+        </message>
+        <message>
+            <source>Wallpaper</source>
+            <translation>Fond d’écran</translation>
+        </message>
+        <message>
+            <source>background</source>
+            <translation>arrière-plan</translation>
+        </message>
+        <message>
+            <source>picture</source>
+            <translation>image</translation>
+        </message>
+        <message>
+            <source>shuffle</source>
+            <translation>aléatoire</translation>
+        </message>
+        <message>
+            <source>Accessibility</source>
+            <translation>Accessibilité</translation>
+        </message>
+        <message>
+            <source>pointer</source>
+            <translation>pointeur</translation>
+        </message>
+        <message>
+            <source>cursor</source>
+            <translation>curseur</translation>
+        </message>
+        <message>
+            <source>contrast</source>
+            <translation>contraste</translation>
+        </message>
+        <message>
+            <source>reduce motion</source>
+            <translation>réduire les animations</translation>
+        </message>
+        <message>
+            <source>text size</source>
+            <translation>taille du texte</translation>
+        </message>
+        <message>
+            <source>Desktop &amp; Dock</source>
+            <translation>Bureau et Dock</translation>
+        </message>
+        <message>
+            <source>dock</source>
+            <translation>dock</translation>
+        </message>
+        <message>
+            <source>screen corners</source>
+            <translation>coins de l’écran</translation>
+        </message>
+        <message>
+            <source>tile</source>
+            <translation>mosaïque</translation>
+        </message>
+        <message>
+            <source>tiling</source>
+            <translation>disposer</translation>
+        </message>
+        <message>
+            <source>layouts</source>
+            <translation>dispositions</translation>
+        </message>
+        <message>
+            <source>dock form</source>
+            <translation>forme du dock</translation>
+        </message>
+        <message>
+            <source>horizon line</source>
+            <translation>ligne d’horizon</translation>
+        </message>
+        <message>
+            <source>mist shelf</source>
+            <translation>étagère en brume</translation>
+        </message>
+        <message>
+            <source>plateaus</source>
+            <translation>plateaux</translation>
+        </message>
+        <message>
+            <source>window groups</source>
+            <translation>groupes de fenêtres</translation>
+        </message>
+        <message>
+            <source>Windows</source>
+            <translation>Fenêtres</translation>
+        </message>
+        <message>
+            <source>window controls</source>
+            <translation>commandes des fenêtres</translation>
+        </message>
+        <message>
+            <source>minimize animation</source>
+            <translation>animation de réduction</translation>
+        </message>
+        <message>
+            <source>Menu Bar</source>
+            <translation>Barre des menus</translation>
+        </message>
+        <message>
+            <source>clock</source>
+            <translation>horloge</translation>
+        </message>
+        <message>
+            <source>menu bar background</source>
+            <translation>arrière-plan de la barre des menus</translation>
+        </message>
+        <message>
+            <source>status items</source>
+            <translation>éléments d’état</translation>
+        </message>
+        <message>
+            <source>hide menu bar</source>
+            <translation>masquer la barre des menus</translation>
+        </message>
+        <message>
+            <source>battery percentage</source>
+            <translation>pourcentage de la batterie</translation>
+        </message>
+        <message>
+            <source>Search</source>
+            <translation>Recherche</translation>
+        </message>
+        <message>
+            <source>search results</source>
+            <translation>résultats de recherche</translation>
+        </message>
+        <message>
+            <source>search history</source>
+            <translation>historique de recherche</translation>
+        </message>
+        <message>
+            <source>Notifications</source>
+            <translation>Notifications</translation>
+        </message>
+        <message>
+            <source>do not disturb</source>
+            <translation>ne pas déranger</translation>
+        </message>
+        <message>
+            <source>previews</source>
+            <translation>aperçus</translation>
+        </message>
+        <message>
+            <source>banners</source>
+            <translation>bannières</translation>
+        </message>
+        <message>
+            <source>calm</source>
+            <translation>calme</translation>
+        </message>
+        <message>
+            <source>silence</source>
+            <translation>silence</translation>
+        </message>
+        <message>
+            <source>Calm</source>
+            <translation>Calme</translation>
+        </message>
+        <message>
+            <source>focus</source>
+            <translation>concentration</translation>
+        </message>
+        <message>
+            <source>schedule</source>
+            <translation>horaire</translation>
+        </message>
+        <message>
+            <source>idle</source>
+            <translation>inactivité</translation>
+        </message>
+        <message>
+            <source>password</source>
+            <translation>mot de passe</translation>
+        </message>
+        <message>
+            <source>Lock Screen</source>
+            <comment>Settings page</comment>
+            <translation>Écran verrouillé</translation>
+        </message>
+        <message>
+            <source>Privacy &amp; Security</source>
+            <translation>Confidentialité et sécurité</translation>
+        </message>
+        <message>
+            <source>permissions</source>
+            <translation>autorisations</translation>
+        </message>
+        <message>
+            <source>location</source>
+            <translation>localisation</translation>
+        </message>
+        <message>
+            <source>camera</source>
+            <translation>appareil photo</translation>
+        </message>
+        <message>
+            <source>screen sharing</source>
+            <translation>partage d’écran</translation>
+        </message>
+        <message>
+            <source>disk encryption</source>
+            <translation>chiffrement du disque</translation>
+        </message>
+        <message>
+            <source>disk password</source>
+            <translation>mot de passe du disque</translation>
+        </message>
+        <message>
+            <source>Fingerprint &amp; Key</source>
+            <translation>Empreinte et clé</translation>
+        </message>
+        <message>
+            <source>fingerprint</source>
+            <translation>empreinte digitale</translation>
+        </message>
+        <message>
+            <source>security key</source>
+            <translation>clé de sécurité</translation>
+        </message>
+        <message>
+            <source>unlock</source>
+            <translation>déverrouiller</translation>
+        </message>
+        <message>
+            <source>sign in</source>
+            <translation>connexion</translation>
+        </message>
+        <message>
+            <source>Users</source>
+            <translation>Utilisateurs</translation>
+        </message>
+        <message>
+            <source>accounts</source>
+            <translation>comptes</translation>
+        </message>
+        <message>
+            <source>add account</source>
+            <translation>ajouter un compte</translation>
+        </message>
+        <message>
+            <source>administrator</source>
+            <translation>administrateur</translation>
+        </message>
+        <message>
+            <source>change password</source>
+            <translation>modifier le mot de passe</translation>
+        </message>
+        <message>
+            <source>account picture</source>
+            <translation>photo du compte</translation>
+        </message>
+        <message>
+            <source>Sharing</source>
+            <translation>Partage</translation>
+        </message>
+        <message>
+            <source>remote login</source>
+            <translation>connexion à distance</translation>
+        </message>
+        <message>
+            <source>ssh</source>
+            <translation>ssh</translation>
+        </message>
+        <message>
+            <source>Default Apps</source>
+            <translation>Apps par défaut</translation>
+        </message>
+        <message>
+            <source>default apps</source>
+            <translation>apps par défaut</translation>
+        </message>
+        <message>
+            <source>web browser</source>
+            <translation>navigateur web</translation>
+        </message>
+        <message>
+            <source>email</source>
+            <translation>e-mail</translation>
+        </message>
+        <message>
+            <source>terminal</source>
+            <translation>terminal</translation>
+        </message>
+        <message>
+            <source>open with</source>
+            <translation>ouvrir avec</translation>
+        </message>
+        <message>
+            <source>tracking speed</source>
+            <translation>vitesse de déplacement</translation>
+        </message>
+        <message>
+            <source>scrolling</source>
+            <translation>défilement</translation>
+        </message>
+        <message>
+            <source>tap to click</source>
+            <translation>toucher pour cliquer</translation>
+        </message>
+        <message>
+            <source>touchpad</source>
+            <translation>pavé tactile</translation>
+        </message>
+        <message>
+            <source>Printers</source>
+            <translation>Imprimantes</translation>
+        </message>
+        <message>
+            <source>printer</source>
+            <translation>imprimante</translation>
+        </message>
+        <message>
+            <source>paper size</source>
+            <translation>format de papier</translation>
+        </message>
+        <message>
+            <source>print</source>
+            <translation>imprimer</translation>
+        </message>
+        <message>
+            <source>Keyboard</source>
+            <translation>Clavier</translation>
+        </message>
+        <message>
+            <source>shortcuts</source>
+            <translation>raccourcis</translation>
+        </message>
+        <message>
+            <source>keys</source>
+            <translation>touches</translation>
+        </message>
+        <message>
+            <source>dictation</source>
+            <translation>dictée</translation>
+        </message>
+        <message>
+            <source>About</source>
+            <translation>À propos</translation>
+        </message>
+        <message>
+            <source>version</source>
+            <translation>version</translation>
+        </message>
+        <message>
+            <source>system</source>
+            <translation>système</translation>
+        </message>
+        <message>
+            <source>hardware</source>
+            <translation>matériel</translation>
+        </message>
+        <message>
+            <source>update</source>
+            <translation>mise à jour</translation>
+        </message>
+        <message>
+            <source>upgrade</source>
+            <translation>mettre à niveau</translation>
+        </message>
+        <message>
+            <source>new version</source>
+            <translation>nouvelle version</translation>
+        </message>
+        <message>
+            <source>beta</source>
+            <translation>bêta</translation>
+        </message>
+        <message>
+            <source>Are you sure you want to quit all applications and log out %1?</source>
+            <translation>Voulez-vous vraiment quitter toutes les applications et fermer la session de %1 ?</translation>
+        </message>
+        <message>
+            <source>%1 (Return copies the result)</source>
+            <comment>the typed expression, then a hint</comment>
+            <translation>%1 (Retour copie le résultat)</translation>
+        </message>
+        <message>
+            <source>This script can't run: the script runner isn't connected</source>
+            <translation>Ce script ne peut pas s’exécuter : l’exécuteur de scripts n’est pas connecté</translation>
+        </message>
+        <message>
+            <source>This script can't run: its sandbox isn't installed</source>
+            <translation>Ce script ne peut pas s’exécuter : son bac à sable n’est pas installé</translation>
+        </message>
     </context>
 <context>
         <name>SearchCapsule</name>
@@ -21687,6 +24297,10 @@
             <source>From the AUR (not reviewed)</source>
             <translation>Depuis l’AUR (non vérifié)</translation>
         </message>
+        <message>
+            <source>Applications</source>
+            <translation>Applications</translation>
+        </message>
     </context>
 <context>
         <name>SearchPanel</name>
@@ -21860,6 +24474,18 @@
         <message>
             <source>Indented JSON</source>
             <translation>JSON indenté</translation>
+        </message>
+        <message>
+            <source>%1 image</source>
+            <translation>Image %1</translation>
+        </message>
+        <message>
+            <source>Image</source>
+            <translation>Image</translation>
+        </message>
+        <message>
+            <source>Type to search applications, files, calculations and commands</source>
+            <translation>Saisissez pour rechercher des applications, des fichiers, des calculs et des commandes</translation>
         </message>
     </context>
 <context>
@@ -22249,6 +24875,26 @@
         <message>
             <source>This password is too long.</source>
             <translation>Ce mot de passe est trop long.</translation>
+        </message>
+        <message>
+            <source>This request arrived at %1. Click the alert to answer it: no key answers a confirmation before that.</source>
+            <translation>Cette demande est arrivée à %1. Cliquez sur l’alerte pour y répondre : aucune touche ne répond à une confirmation avant cela.</translation>
+        </message>
+        <message>
+            <source>This request arrived at %1. Click the alert to answer it: no key answers it before that.</source>
+            <translation>Cette demande est arrivée à %1. Cliquez sur l’alerte pour y répondre : aucune touche n’y répond avant cela.</translation>
+        </message>
+        <message>
+            <source>Enter the device's PIN code.</source>
+            <translation>Saisissez le code PIN de l’appareil.</translation>
+        </message>
+        <message>
+            <source>Enter your password for the server “%1”.</source>
+            <translation>Saisissez votre mot de passe pour le serveur « %1 ».</translation>
+        </message>
+        <message>
+            <source>Enter your name and password for the server “%1”.</source>
+            <translation>Saisissez votre nom et votre mot de passe pour le serveur « %1 ».</translation>
         </message>
     </context>
 <context>
@@ -22912,6 +25558,38 @@
             <source>No Keys</source>
             <translation>Aucune touche</translation>
         </message>
+        <message>
+            <source>No catalog yet: this version of Grassfield has no catalog host.</source>
+            <translation>Pas encore de catalogue : cette version de Grassfield n’a pas d’hôte pour le catalogue.</translation>
+        </message>
+        <message>
+            <source>The catalog could not be verified: no trusted Grassfield key is installed yet.</source>
+            <translation>Le catalogue n’a pas pu être vérifié : aucune clé Grassfield de confiance n’est encore installée.</translation>
+        </message>
+        <message>
+            <source>The catalog could not be verified.</source>
+            <translation>Le catalogue n’a pas pu être vérifié.</translation>
+        </message>
+        <message>
+            <source>The catalog could not be fetched; the copy from %1 is in use.</source>
+            <translation>Le catalogue n’a pas pu être récupéré ; la copie du %1 est utilisée.</translation>
+        </message>
+        <message>
+            <source>The catalog could not be fetched.</source>
+            <translation>Le catalogue n’a pas pu être récupéré.</translation>
+        </message>
+        <message>
+            <source>The catalog from %1, verified.</source>
+            <translation>Le catalogue du %1, vérifié.</translation>
+        </message>
+        <message>
+            <source>The Grassfield catalog, from Grassfield’s package host: when the Store opens, at most every 6 hours, and on Refresh.</source>
+            <translation>Le catalogue Grassfield, depuis l’hôte des paquets de Grassfield : à l’ouverture du Store, au plus toutes les 6 heures, et avec Actualiser.</translation>
+        </message>
+        <message>
+            <source>Catalog</source>
+            <translation>Catalogue</translation>
+        </message>
     </context>
 <context>
         <name>ShareNetworkSheet</name>
@@ -23290,6 +25968,14 @@
             <source>%1, %2</source>
             <translation>%1, %2</translation>
         </message>
+        <message>
+            <source>Favorites</source>
+            <translation>Favoris</translation>
+        </message>
+        <message>
+            <source>Opening %1</source>
+            <translation>Ouverture de %1</translation>
+        </message>
     </context>
 <context>
         <name>SleepBlock</name>
@@ -23319,6 +26005,14 @@
         <message>
             <source>Lock the screen before sleep</source>
             <translation>Verrouiller l’écran avant la mise en veille</translation>
+        </message>
+        <message>
+            <source>Grassfield cannot see when the computer goes to sleep. Lock the screen yourself (Super+Control+Q) before you leave the computer.</source>
+            <translation>Grassfield ne voit pas quand l’ordinateur se met en veille. Verrouillez l’écran vous-même (Super+Contrôle+Q) avant de quitter l’ordinateur.</translation>
+        </message>
+        <message>
+            <source>Grassfield cannot delay sleep until the screen is locked. Lock the screen yourself (Super+Control+Q) before you close the lid.</source>
+            <translation>Grassfield ne peut pas retarder la mise en veille jusqu’au verrouillage de l’écran. Verrouillez l’écran vous-même (Super+Contrôle+Q) avant de fermer le capot.</translation>
         </message>
     </context>
 <context>
@@ -24135,6 +26829,42 @@
             <source>Check Now</source>
             <translation>Vérifier maintenant</translation>
         </message>
+        <message>
+            <source>%1 of %2 packages, %3%</source>
+            <translation>%1 paquets sur %2, %3 %</translation>
+        </message>
+        <message>
+            <source>Running the last steps, such as preparing the startup files.</source>
+            <translation>Dernières étapes, comme la préparation des fichiers de démarrage.</translation>
+        </message>
+        <message>
+            <source>The package manager could not work out this update. Try again later.</source>
+            <translation>Le gestionnaire de paquets n’a pas pu préparer cette mise à jour. Réessayez plus tard.</translation>
+        </message>
+        <message>
+            <source>The system’s package settings could not be read.</source>
+            <translation>Les réglages de paquets du système n’ont pas pu être lus.</translation>
+        </message>
+        <message>
+            <source>One of Omarchy’s steps in this update asks questions, or needs your password there.</source>
+            <translation>Une étape d’Omarchy de cette mise à jour pose des questions ou demande votre mot de passe dans le terminal.</translation>
+        </message>
+        <message>
+            <source>Omarchy’s update asks them there and installs everything listed here.</source>
+            <translation>La mise à jour d’Omarchy les pose dans le terminal et installe tout ce qui est listé ici.</translation>
+        </message>
+        <message>
+            <source>This update asks questions that need Omarchy’s terminal.</source>
+            <translation>Cette mise à jour pose des questions qui nécessitent le terminal d’Omarchy.</translation>
+        </message>
+        <message>
+            <source>The update in Omarchy’s terminal has ended</source>
+            <translation>La mise à jour dans le terminal d’Omarchy est terminée</translation>
+        </message>
+        <message>
+            <source>The update could not prepare the computer’s startup files. Get help before restarting.</source>
+            <translation>La mise à jour n’a pas pu préparer les fichiers de démarrage de l’ordinateur. Demandez de l’aide avant de redémarrer.</translation>
+        </message>
     </context>
 <context>
         <name>SoftwareUpdateSheet</name>
@@ -24177,6 +26907,66 @@
         <message>
             <source>The list was too long to show in full.</source>
             <translation>La liste était trop longue pour être affichée en entier.</translation>
+        </message>
+        <message>
+            <source>Beta Updates</source>
+            <translation>Mises à jour bêta</translation>
+        </message>
+        <message>
+            <source>Automatic Updates</source>
+            <translation>Mises à jour automatiques</translation>
+        </message>
+        <message>
+            <source>Grassfield Beta gets the next version of Grassfield before its release. You can turn beta updates off once the release is installed; the version you have is kept until a newer stable version comes out, and an older version is never installed.</source>
+            <translation>Grassfield bêta reçoit la prochaine version de Grassfield avant sa sortie. Vous pourrez désactiver les mises à jour bêta une fois la version finale installée ; la version que vous avez est conservée jusqu’à la sortie d’une version stable plus récente, et une version plus ancienne n’est jamais installée.</translation>
+        </message>
+        <message>
+            <source>Omarchy’s update installs these packages too.</source>
+            <translation>La mise à jour d’Omarchy installe aussi ces paquets.</translation>
+        </message>
+        <message>
+            <source>Grassfield checks for updates in the background and tells you when one is found. It never downloads or installs anything by itself: Update Now runs Omarchy’s update, which asks before it starts.</source>
+            <translation>Grassfield recherche les mises à jour en arrière-plan et vous prévient quand il en trouve une. Il ne télécharge ni n’installe jamais rien de lui-même : Mettre à jour maintenant lance la mise à jour d’Omarchy, qui demande confirmation avant de commencer.</translation>
+        </message>
+        <message>
+            <source>Beta updates stay on while a beta version of Grassfield is installed. You can turn them off once the release is installed.</source>
+            <translation>Les mises à jour bêta restent activées tant qu’une version bêta de Grassfield est installée. Vous pourrez les désactiver une fois la version finale installée.</translation>
+        </message>
+        <message>
+            <source>Check for updates</source>
+            <translation>Rechercher les mises à jour</translation>
+        </message>
+        <message>
+            <source>Turning them off removes Grassfield’s package repository from the system; nothing installed is removed.</source>
+            <translation>Les désactiver retire le dépôt de paquets de Grassfield du système ; rien de ce qui est installé n’est supprimé.</translation>
+        </message>
+        <message>
+            <source>Beta updates</source>
+            <translation>Mises à jour bêta</translation>
+        </message>
+        <message>
+            <source>Waiting for permission…</source>
+            <translation>En attente de l’autorisation…</translation>
+        </message>
+        <message>
+            <source>Set up Grassfield updates first.</source>
+            <translation>Configurez d’abord les mises à jour de Grassfield.</translation>
+        </message>
+        <message>
+            <source>Off</source>
+            <translation>Désactivées</translation>
+        </message>
+        <message>
+            <source>Grassfield Beta</source>
+            <translation>Grassfield bêta</translation>
+        </message>
+        <message>
+            <source>Grassfield updates</source>
+            <translation>Mises à jour de Grassfield</translation>
+        </message>
+        <message>
+            <source>Turn Off Grassfield Updates…</source>
+            <translation>Désactiver les mises à jour de Grassfield…</translation>
         </message>
     </context>
 <context>
@@ -24402,6 +27192,10 @@
         <message>
             <source>Mute input</source>
             <translation>Couper l’entrée</translation>
+        </message>
+        <message>
+            <source>Selected Sound Output Device</source>
+            <translation>Appareil de sortie audio sélectionné</translation>
         </message>
     </context>
 <context>
@@ -24644,6 +27438,10 @@
         <message>
             <source>Nothing copies your documents elsewhere by itself: system snapshots keep the system only. Déjà Dup, a free app, can do it each day or each week, onto a disk you plug in or another computer.</source>
             <translation>Rien ne copie vos documents ailleurs tout seul : les instantanés ne gardent que le système. Déjà Dup, une app gratuite, peut le faire chaque jour ou chaque semaine, sur un disque que vous branchez ou un autre ordinateur.</translation>
+        </message>
+        <message>
+            <source>Startup Disk</source>
+            <translation>Disque de démarrage</translation>
         </message>
     </context>
 <context>
@@ -25625,6 +28423,62 @@
             <source>1 runtime has an update.</source>
             <translation>1 environnement d’exécution a une mise à jour.</translation>
         </message>
+        <message>
+            <source>The uninstallation was interrupted: %1 of %2 packages were removed.</source>
+            <translation>La désinstallation a été interrompue : %1 paquets sur %2 ont été supprimés.</translation>
+        </message>
+        <message>
+            <source>The installation was interrupted: %1 of %2 packages were installed.</source>
+            <translation>L’installation a été interrompue : %1 paquets sur %2 ont été installés.</translation>
+        </message>
+        <message>
+            <source>The Store stopped following this operation after a long time. Check what is installed in Installed.</source>
+            <translation>Le Store a cessé de suivre cette opération au bout d’un long moment. Vérifiez ce qui est installé dans Installées.</translation>
+        </message>
+        <message>
+            <source>Installing from the AUR hasn’t been checked with your version of Omarchy yet. The Store offers it again once its catalog has been.</source>
+            <translation>L'installation depuis l'AUR n'a pas encore été vérifiée avec votre version d'Omarchy. Le Store la propose de nouveau dès que son catalogue l'a été.</translation>
+        </message>
+        <message>
+            <source>Flathub needs Flatpak, and getting it hasn’t been checked with your version of Omarchy yet. The Store offers it again once its catalog has been.</source>
+            <translation>Flathub a besoin de Flatpak, et son obtention n’a pas encore été vérifiée avec votre version d’Omarchy. Le Store la propose à nouveau dès que son catalogue l’aura été.</translation>
+        </message>
+        <message>
+            <source>This setup hasn’t been checked with your version of Omarchy yet. The Store offers it again once its catalog has been.</source>
+            <translation>Cette configuration n’a pas encore été vérifiée avec votre version d’Omarchy. Le Store la propose de nouveau dès que son catalogue l’a été.</translation>
+        </message>
+        <message>
+            <source>This computer is offline, and it has no saved catalog or app data yet.</source>
+            <translation>Cet ordinateur est hors ligne, et il n’a encore ni catalogue ni données d’apps enregistrés.</translation>
+        </message>
+        <message>
+            <source>The Grassfield catalog can’t be verified: no trusted Grassfield key is installed yet.</source>
+            <translation>Le catalogue Grassfield ne peut pas être vérifié : aucune clé Grassfield de confiance n’est encore installée.</translation>
+        </message>
+        <message>
+            <source>%1 more permissions</source>
+            <translation>%1 autres autorisations</translation>
+        </message>
+        <message>
+            <source>What this update can reach couldn’t be checked.</source>
+            <translation>Ce à quoi cette mise à jour peut accéder n’a pas pu être vérifié.</translation>
+        </message>
+        <message>
+            <source>%1 more changes</source>
+            <translation>%1 autres changements</translation>
+        </message>
+        <message>
+            <source>This version of Grassfield has no catalog host yet.</source>
+            <translation>Cette version de Grassfield n’a pas encore d’hébergement pour le catalogue.</translation>
+        </message>
+        <message>
+            <source>The Grassfield catalog could not be verified.</source>
+            <translation>Le catalogue Grassfield n’a pas pu être vérifié.</translation>
+        </message>
+        <message>
+            <source>The Grassfield catalog could not be fetched.</source>
+            <translation>Le catalogue Grassfield n’a pas pu être récupéré.</translation>
+        </message>
     </context>
 <context>
         <name>StoreBackend</name>
@@ -25674,6 +28528,10 @@
         <message>
             <source>Stop updating %1</source>
             <translation>Arrêter la mise à jour de %1</translation>
+        </message>
+        <message>
+            <source>Installing and opening apps work in the Store’s window.</source>
+            <translation>L’installation et l’ouverture d’apps se font dans la fenêtre du Store.</translation>
         </message>
     </context>
 <context>
@@ -25936,6 +28794,10 @@
             <source>Apply Crop</source>
             <translation>Appliquer le recadrage</translation>
         </message>
+        <message>
+            <source>Hides what is under it in the saved picture. Use it for secrets.</source>
+            <translation>Masque ce qui se trouve dessous dans l’image enregistrée. À utiliser pour les secrets.</translation>
+        </message>
     </context>
 <context>
         <name>Summary</name>
@@ -25949,6 +28811,10 @@
         <message>
             <source>App Switcher</source>
             <translation>Sélecteur d’apps</translation>
+        </message>
+        <message>
+            <source>Application Switcher</source>
+            <translation>Sélecteur d’applications</translation>
         </message>
     </context>
 <context>
@@ -26265,6 +29131,50 @@
             <source>the system services cannot be reached</source>
             <translation>les services du système sont injoignables</translation>
         </message>
+        <message>
+            <source>another installation is running</source>
+            <translation>une autre installation est en cours</translation>
+        </message>
+        <message>
+            <source>the last system update did not finish: update the system first</source>
+            <translation>la dernière mise à jour du système n’est pas terminée : mettez d’abord le système à jour</translation>
+        </message>
+        <message>
+            <source>KDE Connect cannot be installed on this system as it is: update the system first</source>
+            <translation>KDE Connect ne peut pas être installé sur ce système en l’état : mettez d’abord le système à jour</translation>
+        </message>
+        <message>
+            <source>KDE Connect cannot be installed without the Grassfield Store: install one or the other first</source>
+            <translation>KDE Connect ne peut pas être installé sans Grassfield Store : installez d’abord l’un ou l’autre</translation>
+        </message>
+        <message>
+            <source>the VPN's state could not be read: it may still be connecting</source>
+            <translation>L’état du VPN n’a pas pu être lu : il est peut-être encore en cours de connexion</translation>
+        </message>
+        <message>
+            <source>the network's state could not be read: it may still be joining</source>
+            <translation>L’état du réseau n’a pas pu être lu : la connexion est peut-être encore en cours</translation>
+        </message>
+        <message>
+            <source>Omarchy's SSH setup has not run</source>
+            <translation>la configuration SSH d’Omarchy n’a pas été faite</translation>
+        </message>
+        <message>
+            <source>the device is no longer there</source>
+            <translation>l’appareil n’est plus là</translation>
+        </message>
+        <message>
+            <source>this is not a host name or an IP address</source>
+            <translation>ce n’est ni un nom d’hôte ni une adresse IP</translation>
+        </message>
+        <message>
+            <source>KDE Connect did not complete it</source>
+            <translation>KDE Connect n’a pas terminé</translation>
+        </message>
+        <message>
+            <source>its answer could not be read</source>
+            <translation>sa réponse n’a pas pu être lue</translation>
+        </message>
     </context>
 <context>
         <name>SystemMenu</name>
@@ -26351,6 +29261,14 @@
         <message>
             <source>Are you sure you want to quit all apps and log out?</source>
             <translation>Voulez-vous vraiment quitter toutes les apps et fermer la session ?</translation>
+        </message>
+        <message>
+            <source>Log Out %1…</source>
+            <translation>Fermer la session de %1…</translation>
+        </message>
+        <message>
+            <source>Are you sure you want to quit all applications and log out %1?</source>
+            <translation>Voulez-vous vraiment quitter toutes les applications et fermer la session de %1 ?</translation>
         </message>
     </context>
 <context>
@@ -26612,6 +29530,10 @@
         </message>
         <message>
             <source>Grey</source>
+            <translation>Gris</translation>
+        </message>
+        <message>
+            <source>Gray</source>
             <translation>Gris</translation>
         </message>
     </context>
@@ -27428,6 +30350,21 @@
         </message>
     </context>
 <context>
+        <name>UnpairDeviceSheet</name>
+        <message>
+            <source>Unpair “%1”?</source>
+            <translation>Dissocier « %1 » ?</translation>
+        </message>
+        <message>
+            <source>The two devices forget each other. To use Connect between them again, pair them again.</source>
+            <translation>Les deux appareils s’oublient. Pour utiliser de nouveau Connect entre eux, jumelez-les de nouveau.</translation>
+        </message>
+        <message>
+            <source>Unpair</source>
+            <translation>Dissocier</translation>
+        </message>
+    </context>
+<context>
         <name>UpdateStatus</name>
         <message>
             <source>Hide Details</source>
@@ -27523,6 +30460,10 @@
         <message>
             <source>Apps that ask for more than before update only when you update them one by one.</source>
             <translation>Les apps qui demandent davantage qu’avant ne se mettent à jour que lorsque vous les mettez à jour une par une.</translation>
+        </message>
+        <message>
+            <source>Apps from the repositories update with the whole system, in Settings &gt; General &gt; Updates.</source>
+            <translation>Les apps des dépôts se mettent à jour avec tout le système, dans Réglages &gt; Général &gt; Mises à jour.</translation>
         </message>
     </context>
 <context>
@@ -27841,6 +30782,10 @@
             <source>OK</source>
             <translation>OK</translation>
         </message>
+        <message>
+            <source>%1 found</source>
+            <translation>%1 trouvés</translation>
+        </message>
     </context>
 <context>
         <name>VolumeMenu</name>
@@ -27898,6 +30843,10 @@
         <message>
             <source>%1 available of %2</source>
             <translation>%1 disponibles sur %2</translation>
+        </message>
+        <message>
+            <source>Startup Disk</source>
+            <translation>Disque de démarrage</translation>
         </message>
     </context>
 <context>
@@ -28533,6 +31482,78 @@
             <source>Pictures (%1)</source>
             <translation>Images (%1)</translation>
         </message>
+        <message>
+            <source>Center</source>
+            <translation>Centrer</translation>
+        </message>
+        <message>
+            <source>The picture "%1" can't be found.</source>
+            <translation>L’image « %1 » est introuvable.</translation>
+        </message>
+        <message>
+            <source>The picture "%1" can't be read.</source>
+            <translation>L’image « %1 » ne peut pas être lue.</translation>
+        </message>
+        <message>
+            <source>This picture format isn't supported.</source>
+            <translation>Ce format d’image n’est pas pris en charge.</translation>
+        </message>
+        <message>
+            <source>This item can't be used as a wallpaper.</source>
+            <translation>Cet élément ne peut pas servir de fond d’écran.</translation>
+        </message>
+        <message>
+            <source>The folder "%1" isn't available.</source>
+            <translation>Le dossier « %1 » n’est pas disponible.</translation>
+        </message>
+        <message>
+            <source>Wallpapers can't be prepared: the helper is missing.</source>
+            <translation>Les fonds d’écran ne peuvent pas être préparés : l’outil est absent.</translation>
+        </message>
+        <message>
+            <source>In a development session only pictures inside the project's .dev folder can be used.</source>
+            <translation>Dans une session de développement, seules les images du dossier .dev du projet peuvent être utilisées.</translation>
+        </message>
+        <message>
+            <source>This path can't be used.</source>
+            <translation>Ce chemin ne peut pas être utilisé.</translation>
+        </message>
+        <message>
+            <source>The wallpaper can't be shown.</source>
+            <translation>Le fond d’écran ne peut pas être affiché.</translation>
+        </message>
+        <message>
+            <source>Downloading today's picture…</source>
+            <translation>Téléchargement de l’image du jour…</translation>
+        </message>
+        <message>
+            <source>The video "%1" can't be played.</source>
+            <translation>La vidéo « %1 » ne peut pas être lue.</translation>
+        </message>
+        <message>
+            <source>The video "%1" couldn't be prepared.</source>
+            <translation>La vidéo « %1 » n’a pas pu être préparée.</translation>
+        </message>
+        <message>
+            <source>Video wallpapers can't be prepared: ffmpeg is missing.</source>
+            <translation>Les fonds d’écran vidéo ne peuvent pas être préparés : ffmpeg est absent.</translation>
+        </message>
+        <message>
+            <source>The picture of the day can't be downloaded right now.</source>
+            <translation>L’image du jour ne peut pas être téléchargée pour le moment.</translation>
+        </message>
+        <message>
+            <source>Today's entry is not a picture; yesterday's picture is shown.</source>
+            <translation>L’entrée du jour n’est pas une image ; celle d’hier s’affiche.</translation>
+        </message>
+        <message>
+            <source>The picture of the day can't be read.</source>
+            <translation>L’image du jour ne peut pas être lue.</translation>
+        </message>
+        <message>
+            <source>Grassfield will download NASA's Astronomy Picture of the Day once a day. It contacts api.nasa.gov and apod.nasa.gov, and only while you are online on a connection that is not metered. These services see your IP address and the day you ask for; the shared demonstration key is used, so no account is involved. A picture that has a copyright holder is shown with its credit. Nothing is contacted until you choose Use Picture of the Day.</source>
+            <translation>Grassfield téléchargera l’Image astronomique du jour de la NASA une fois par jour. Il contacte api.nasa.gov et apod.nasa.gov, et seulement quand vous êtes en ligne sur une connexion non limitée. Ces services voient votre adresse IP et le jour demandé ; la clé de démonstration partagée est utilisée, aucun compte n’est donc concerné. Une image qui a un titulaire de droits d’auteur est affichée avec son crédit. Rien n’est contacté tant que vous n’avez pas choisi Utiliser l’image du jour.</translation>
+        </message>
     </context>
 <context>
         <name>WallpaperSection</name>
@@ -28716,6 +31737,18 @@
         <message>
             <source>There is no room left on the desktop.</source>
             <translation>Il n’y a plus de place sur le bureau.</translation>
+        </message>
+        <message>
+            <source>Add</source>
+            <translation>Ajouter</translation>
+        </message>
+        <message>
+            <source>%1 added to the Feed.</source>
+            <translation>%1 ajouté au Fil.</translation>
+        </message>
+        <message>
+            <source>%1 added to the desktop.</source>
+            <translation>%1 ajouté au bureau.</translation>
         </message>
     </context>
 <context>
@@ -28984,6 +32017,14 @@
         <message>
             <source>Disconnect</source>
             <translation>Déconnecter</translation>
+        </message>
+        <message>
+            <source>“%1” needs a sign-in (802.1X), which Grassfield does not set up yet.</source>
+            <translation>« %1 » demande une identification (802.1X), que Grassfield ne configure pas encore.</translation>
+        </message>
+        <message>
+            <source>Needs a sign-in</source>
+            <translation>Demande une identification</translation>
         </message>
     </context>
 <context>
@@ -29368,6 +32409,22 @@
             <source>Edit Layouts…</source>
             <translation>Modifier les dispositions…</translation>
         </message>
+        <message>
+            <source>Needs the Grassfield compositor extension.</source>
+            <translation>Nécessite l’extension de compositeur Grassfield.</translation>
+        </message>
+        <message>
+            <source>Needs the Grassfield compositor extension. The Plateaus switch is also in Quick Settings.</source>
+            <translation>Nécessite l’extension de compositeur Grassfield. L’interrupteur Plateaux est aussi dans les Réglages rapides.</translation>
+        </message>
+        <message>
+            <source>Rebuild the compositor extension after Hyprland updates</source>
+            <translation>Recompiler l’extension du compositeur après les mises à jour de Hyprland</translation>
+        </message>
+        <message>
+            <source>Window titlebars, minimize and global menus need it. After an update of Hyprland, Grassfield builds it again in the background.</source>
+            <translation>Les barres de titre, la réduction des fenêtres et les menus globaux en dépendent. Après une mise à jour de Hyprland, Grassfield la recompile en arrière-plan.</translation>
+        </message>
     </context>
 <context>
         <name>WorldClockPopover</name>
@@ -29511,6 +32568,22 @@
         <message>
             <source>The process has ended.</source>
             <translation>Le processus s’est terminé.</translation>
+        </message>
+        <message>
+            <source>This process isn't running as an app.</source>
+            <translation>Ce processus ne s’exécute pas en tant qu’app.</translation>
+        </message>
+        <message>
+            <source>Development session: only the nested session's processes can be changed.</source>
+            <translation>Session de développement : seuls les processus de la session imbriquée peuvent être modifiés.</translation>
+        </message>
+        <message>
+            <source>Efficiency Mode couldn't be turned on.</source>
+            <translation>Le mode efficacité n’a pas pu être activé.</translation>
+        </message>
+        <message>
+            <source>Efficiency Mode couldn't be turned off.</source>
+            <translation>Le mode efficacité n’a pas pu être désactivé.</translation>
         </message>
     </context>
 <context>
@@ -29685,6 +32758,29 @@
         <message>
             <source>Local socket %1</source>
             <translation>Socket local %1</translation>
+        </message>
+        <message>
+            <source>Nice:</source>
+            <translation>Nice :</translation>
+        </message>
+        <message>
+            <source>The open files of another user's process can't be read.</source>
+            <translation>Les fichiers ouverts du processus d’un autre utilisateur ne peuvent pas être lus.</translation>
+        </message>
+        <message>
+            <source>The open files of this process can't be read.</source>
+            <translation>Les fichiers ouverts de ce processus ne peuvent pas être lus.</translation>
+        </message>
+        <message>
+            <source>1 more descriptor isn't listed.</source>
+            <translation>1 autre descripteur n’est pas listé.</translation>
+        </message>
+        <message numerus="yes">
+            <source>%Ln more descriptors aren't listed.</source>
+            <translation>
+                <numerusform>%Ln autre descripteur n’est pas listé.</numerusform>
+                <numerusform>%Ln autres descripteurs ne sont pas listés.</numerusform>
+            </translation>
         </message>
     </context>
 <context>
@@ -30008,6 +33104,34 @@
             <source>This app can’t send a signal to itself.</source>
             <translation>Cette app ne peut pas s’envoyer de signal.</translation>
         </message>
+        <message>
+            <source>Development session: only the nested session's processes can be quit.</source>
+            <translation>Session de développement : seuls les processus de la session imbriquée peuvent être quittés.</translation>
+        </message>
+        <message>
+            <source>The process couldn't be quit.</source>
+            <translation>Le processus n’a pas pu être quitté.</translation>
+        </message>
+        <message>
+            <source>The signal couldn't be sent.</source>
+            <translation>Le signal n’a pas pu être envoyé.</translation>
+        </message>
+        <message>
+            <source>The process couldn't be quit safely.</source>
+            <translation>Le processus n’a pas pu être quitté sans risque.</translation>
+        </message>
+        <message>
+            <source>These processes couldn't all be quit safely.</source>
+            <translation>Ces processus n’ont pas tous pu être quittés sans risque.</translation>
+        </message>
+        <message>
+            <source>This app can't stop itself.</source>
+            <translation>Cette app ne peut pas s’arrêter elle-même.</translation>
+        </message>
+        <message>
+            <source>This app can't send a signal to itself.</source>
+            <translation>Cette app ne peut pas s’envoyer de signal.</translation>
+        </message>
     </context>
 <context>
         <name>activity::Summary</name>
@@ -30189,6 +33313,352 @@
         </message>
     </context>
 <context>
+        <name>gf::connect::Calls</name>
+        <message>
+            <source>Phone</source>
+            <translation>Téléphone</translation>
+        </message>
+        <message>
+            <source>Unknown Number</source>
+            <translation>Numéro inconnu</translation>
+        </message>
+        <message>
+            <source>Hang Up</source>
+            <translation>Raccrocher</translation>
+        </message>
+        <message>
+            <source>Move the Call Here</source>
+            <translation>Prendre l’appel ici</translation>
+        </message>
+        <message>
+            <source>Incoming call on “%1”</source>
+            <translation>Appel entrant sur « %1 »</translation>
+        </message>
+        <message>
+            <source>Decline</source>
+            <translation>Refuser</translation>
+        </message>
+        <message>
+            <source>Answer</source>
+            <translation>Répondre</translation>
+        </message>
+        <message>
+            <source>Calling with “%1”</source>
+            <translation>Numérotation avec « %1 »</translation>
+        </message>
+        <message>
+            <source>Call on “%1”</source>
+            <translation>Appel sur « %1 »</translation>
+        </message>
+        <message>
+            <source>The sound is on “%1”.</source>
+            <translation>Le son est sur « %1 ».</translation>
+        </message>
+        <message>
+            <source>On hold on “%1”</source>
+            <translation>En attente sur « %1 »</translation>
+        </message>
+        <message>
+            <source>Resume</source>
+            <translation>Reprendre</translation>
+        </message>
+        <message>
+            <source>“%1” did not take it. Use the phone.</source>
+            <translation>« %1 » ne l’a pas accepté. Utilisez le téléphone.</translation>
+        </message>
+        <message>
+            <source>The sound of the call stayed on the phone</source>
+            <translation>Le son de l’appel est resté sur le téléphone</translation>
+        </message>
+        <message>
+            <source>The call could not be answered</source>
+            <translation>Impossible de répondre à l’appel</translation>
+        </message>
+        <message>
+            <source>The call could not be ended</source>
+            <translation>Impossible de mettre fin à l’appel</translation>
+        </message>
+        <message>
+            <source>The call could not be resumed</source>
+            <translation>Impossible de reprendre l’appel</translation>
+        </message>
+        <message>
+            <source>Incoming call</source>
+            <translation>Appel entrant</translation>
+        </message>
+    </context>
+<context>
+        <name>gf::connect::Notices</name>
+        <message>
+            <source>Connect</source>
+            <translation>Connect</translation>
+        </message>
+        <message>
+            <source>“%1” wants to connect</source>
+            <translation>« %1 » veut se connecter</translation>
+        </message>
+        <message>
+            <source>Open Connect to compare the codes, then choose.</source>
+            <translation>Ouvrez Connect pour comparer les codes, puis choisissez.</translation>
+        </message>
+        <message>
+            <source>Open Connect</source>
+            <translation>Ouvrir Connect</translation>
+        </message>
+        <message numerus="yes">
+            <source>%n files in Downloads</source>
+            <translation>
+                <numerusform>%n fichier dans Téléchargements</numerusform>
+                <numerusform>%n fichiers dans Téléchargements</numerusform>
+            </translation>
+        </message>
+        <message>
+            <source>Open</source>
+            <translation>Ouvrir</translation>
+        </message>
+        <message>
+            <source>Show in Folder</source>
+            <translation>Afficher dans le dossier</translation>
+        </message>
+        <message>
+            <source>Received from “%1”</source>
+            <translation>Reçu de « %1 »</translation>
+        </message>
+    </context>
+<context>
+        <name>gf::connect::PhoneAlerts</name>
+        <message>
+            <source>iPhone</source>
+            <translation>iPhone</translation>
+        </message>
+        <message>
+            <source>Reply in WhatsApp Web</source>
+            <translation>Répondre dans WhatsApp Web</translation>
+        </message>
+        <message>
+            <source>Reply in Messenger</source>
+            <translation>Répondre dans Messenger</translation>
+        </message>
+        <message>
+            <source>Reply</source>
+            <translation>Répondre</translation>
+        </message>
+        <message>
+            <source>Reply to %1</source>
+            <translation>Répondre à %1</translation>
+        </message>
+        <message>
+            <source>Your reply to %1 was not sent</source>
+            <translation>Votre réponse à %1 n’a pas été envoyée</translation>
+        </message>
+        <message>
+            <source>“%1” is not connected.</source>
+            <translation>« %1 » n’est pas connecté.</translation>
+        </message>
+        <message>
+            <source>The phone did not take it.</source>
+            <translation>Le téléphone ne l’a pas acceptée.</translation>
+        </message>
+        <message>
+            <source>Your reply to %1 may not have been sent</source>
+            <translation>Votre réponse à %1 n’est peut-être pas partie</translation>
+        </message>
+        <message>
+            <source>“%1” did not confirm it. Look there before you send it again.</source>
+            <translation>« %1 » ne l’a pas confirmé. Vérifiez-y avant de la renvoyer.</translation>
+        </message>
+        <message>
+            <source>“%1” did not do it</source>
+            <translation>« %1 » ne l’a pas fait</translation>
+        </message>
+        <message>
+            <source>The notification may have left it. Use the iPhone.</source>
+            <translation>La notification n’y est peut-être plus. Utilisez l’iPhone.</translation>
+        </message>
+    </context>
+<context>
+        <name>gf::connect::PhoneNotes</name>
+        <message>
+            <source>Reply</source>
+            <translation>Répondre</translation>
+        </message>
+        <message>
+            <source>Reply to %1</source>
+            <translation>Répondre à %1</translation>
+        </message>
+        <message>
+            <source>Your reply to %1 was not sent</source>
+            <translation>Votre réponse à %1 n’a pas été envoyée</translation>
+        </message>
+        <message>
+            <source>“%1” is not connected.</source>
+            <translation>« %1 » n’est pas connecté.</translation>
+        </message>
+        <message>
+            <source>The phone did not take it.</source>
+            <translation>Le téléphone ne l’a pas acceptée.</translation>
+        </message>
+    </context>
+<context>
+        <name>gf::connect::Sender</name>
+        <message>
+            <source>Nothing was sent to “%1”</source>
+            <translation>Rien n’a été envoyé à « %1 »</translation>
+        </message>
+        <message>
+            <source>A folder could not be packed. There may not be enough space on this computer.</source>
+            <translation>Un dossier n’a pas pu être compressé. Il manque peut-être de la place sur cet ordinateur.</translation>
+        </message>
+        <message>
+            <source>It is not connected any more.</source>
+            <translation>Il n’est plus connecté.</translation>
+        </message>
+        <message>
+            <source>Packing “%1”</source>
+            <translation>Compression de « %1 »</translation>
+        </message>
+        <message>
+            <source>To send to “%1”</source>
+            <translation>Pour l’envoyer à « %1 »</translation>
+        </message>
+        <message>
+            <source>Stop</source>
+            <translation>Arrêter</translation>
+        </message>
+    </context>
+<context>
+        <name>gf::connect::Service</name>
+        <message>
+            <source>“%1” is low on battery</source>
+            <translation>La batterie de « %1 » est faible</translation>
+        </message>
+        <message>
+            <source>%1 % left.</source>
+            <translation>Il reste %1 %.</translation>
+        </message>
+    </context>
+<context>
+        <name>gf::connect::Sessions</name>
+        <message>
+            <source>“%1” cannot be continued on “%2”</source>
+            <translation>« %1 » ne peut pas continuer sur « %2 »</translation>
+        </message>
+        <message>
+            <source>It shows nothing that another computer can open.</source>
+            <translation>Rien de ce qui y est affiché ne peut s’ouvrir sur un autre ordinateur.</translation>
+        </message>
+        <message>
+            <source>“%1” did not answer</source>
+            <translation>« %1 » n’a pas répondu</translation>
+        </message>
+        <message>
+            <source>Check that it is awake, and that files are allowed for this computer there, in Settings › Connect.</source>
+            <translation>Vérifiez qu’il n’est pas en veille, et que les fichiers y sont autorisés pour cet ordinateur, dans Réglages › Connect.</translation>
+        </message>
+        <message>
+            <source>This computer has the same document.</source>
+            <translation>Cet ordinateur a le même document.</translation>
+        </message>
+        <message>
+            <source>%1, copied to Downloads when you open it.</source>
+            <translation>%1, copié dans Téléchargements quand vous l’ouvrez.</translation>
+        </message>
+        <message>
+            <source>The same folder on this computer.</source>
+            <translation>Le même dossier sur cet ordinateur.</translation>
+        </message>
+        <message>
+            <source>This folder isn’t on this computer.</source>
+            <translation>Ce dossier n’est pas sur cet ordinateur.</translation>
+        </message>
+        <message>
+            <source>Continue “%1” from “%2”</source>
+            <translation>Continuer « %1 » depuis « %2 »</translation>
+        </message>
+        <message>
+            <source>Open</source>
+            <translation>Ouvrir</translation>
+        </message>
+        <message>
+            <source>“%1” did not come</source>
+            <translation>« %1 » n’est pas arrivé</translation>
+        </message>
+        <message>
+            <source>“%1” does not share its session with this computer any more.</source>
+            <translation>« %1 » ne partage plus sa session avec cet ordinateur.</translation>
+        </message>
+        <message>
+            <source>It is no longer where it was on “%1”.</source>
+            <translation>Il n’est plus à sa place sur « %1 ».</translation>
+        </message>
+        <message>
+            <source>“%1” did not send it.</source>
+            <translation>« %1 » ne l’a pas envoyé.</translation>
+        </message>
+    </context>
+<context>
+        <name>gf::connect::Shell</name>
+        <message>
+            <source>Send to “%1”</source>
+            <translation>Envoyer à « %1 »</translation>
+        </message>
+        <message>
+            <source>Send</source>
+            <translation>Envoyer</translation>
+        </message>
+        <message>
+            <source>The files were not sent to “%1”</source>
+            <translation>Les fichiers n’ont pas été envoyés à « %1 »</translation>
+        </message>
+        <message>
+            <source>It did not take them.</source>
+            <translation>Il ne les a pas acceptés.</translation>
+        </message>
+        <message>
+            <source>It is not connected.</source>
+            <translation>Il n’est pas connecté.</translation>
+        </message>
+    </context>
+<context>
+        <name>gf::connect::Transfers</name>
+        <message>
+            <source>%1 of %2</source>
+            <translation>%1 sur %2</translation>
+        </message>
+        <message numerus="yes">
+            <source>%n files</source>
+            <translation>
+                <numerusform>%n fichier</numerusform>
+                <numerusform>%n fichiers</numerusform>
+            </translation>
+        </message>
+        <message>
+            <source>%1, %2</source>
+            <comment>a number of files, then the amount sent</comment>
+            <translation>%1, %2</translation>
+        </message>
+        <message>
+            <source>Receiving files</source>
+            <translation>Réception de fichiers</translation>
+        </message>
+        <message>
+            <source>Sending files</source>
+            <translation>Envoi de fichiers</translation>
+        </message>
+        <message>
+            <source>Receiving from “%1”</source>
+            <translation>Réception de « %1 »</translation>
+        </message>
+        <message>
+            <source>Sending to “%1”</source>
+            <translation>Envoi à « %1 »</translation>
+        </message>
+        <message>
+            <source>Stop</source>
+            <translation>Arrêter</translation>
+        </message>
+    </context>
+<context>
         <name>main</name>
         <message>
             <source>Change how this computer looks and works.</source>
@@ -30236,6 +33706,45 @@
         <message>
             <source>Memo</source>
             <translation>Mémo</translation>
+        </message>
+        <message>
+            <source>There's too much text to save. Shorten a memo.</source>
+            <translation>Il y a trop de texte à enregistrer. Raccourcissez un mémo.</translation>
+        </message>
+        <message>
+            <source>You don't have permission to save the memos.</source>
+            <translation>Vous n’avez pas l’autorisation d’enregistrer les mémos.</translation>
+        </message>
+        <message>
+            <source>The memos couldn't be written.</source>
+            <translation>Les mémos n’ont pas pu être enregistrés.</translation>
+        </message>
+    </context>
+<context>
+        <name>messages::MessagesApp</name>
+        <message>
+            <source>Your message to %1 was not sent. It is in New Message.</source>
+            <translation>Votre message à %1 n’a pas été envoyé. Il est dans Nouveau message.</translation>
+        </message>
+        <message>
+            <source>Your message to %1 was not sent. It is in its conversation.</source>
+            <translation>Votre message à %1 n’a pas été envoyé. Il est dans sa conversation.</translation>
+        </message>
+        <message>
+            <source>The phone didn’t send this file. Try again while it is on and near.</source>
+            <translation>Le téléphone n’a pas envoyé ce fichier. Réessayez quand il est allumé et à proximité.</translation>
+        </message>
+        <message>
+            <source>The Viewer could not be started.</source>
+            <translation>La Visionneuse n’a pas pu démarrer.</translation>
+        </message>
+        <message>
+            <source>The phone could not be asked for its messages. Try again.</source>
+            <translation>Le téléphone n’a pas pu recevoir la demande de ses messages. Réessayez.</translation>
+        </message>
+        <message>
+            <source>Settings could not be opened.</source>
+            <translation>Les Réglages n’ont pas pu s’ouvrir.</translation>
         </message>
     </context>
 <context>
@@ -30490,6 +33999,66 @@
         <message>
             <source>No window came from: %1.</source>
             <translation>Aucune fenêtre n’est venue de : %1.</translation>
+        </message>
+        <message>
+            <source>Grassfield was updated, and its compositor extension is being updated in the background. Window titlebars and minimize come back once it is done, or after the next login.</source>
+            <translation>Grassfield a été mis à jour et son extension du compositeur est en cours de mise à jour en arrière-plan. Les barres de titre et la réduction des fenêtres reviennent dès qu’elle est terminée, ou après la prochaine ouverture de session.</translation>
+        </message>
+        <message>
+            <source>It is not built for %1 yet. Window titlebars and minimize are unavailable while it is built in the background.</source>
+            <translation>Elle n’est pas encore compilée pour %1. Les barres de titre et la réduction des fenêtres sont indisponibles pendant sa compilation en arrière-plan.</translation>
+        </message>
+        <message>
+            <source>It is not built for %1 yet, so window titlebars and minimize are unavailable. Click to build it, then log out and back in.</source>
+            <translation>Elle n’est pas encore compilée pour %1 : les barres de titre et la réduction des fenêtres sont indisponibles. Cliquez pour la compiler, puis fermez la session et rouvrez-la.</translation>
+        </message>
+        <message>
+            <source>Compositor extension needs a rebuild</source>
+            <translation>L’extension du compositeur doit être recompilée</translation>
+        </message>
+        <message>
+            <source>Compositor extension updated</source>
+            <translation>Extension du compositeur mise à jour</translation>
+        </message>
+        <message>
+            <source>The compositor extension was updated. Log out and back in to use it.</source>
+            <translation>L’extension du compositeur a été mise à jour. Fermez la session et rouvrez-la pour l’utiliser.</translation>
+        </message>
+        <message>
+            <source>Compositor extension rebuilt</source>
+            <translation>Extension du compositeur recompilée</translation>
+        </message>
+        <message>
+            <source>Compositor extension not rebuilt</source>
+            <translation>Extension du compositeur non recompilée</translation>
+        </message>
+        <message>
+            <source>The build tools are missing or another build is running. Run grassfield-compositor-rebuild in a terminal to see why.</source>
+            <translation>Les outils de compilation manquent ou une autre compilation est en cours. Lancez grassfield-compositor-rebuild dans un terminal pour en savoir plus.</translation>
+        </message>
+        <message>
+            <source>The build failed. Run grassfield-compositor-rebuild in a terminal to see why.</source>
+            <translation>La compilation a échoué. Lancez grassfield-compositor-rebuild dans un terminal pour en savoir plus.</translation>
+        </message>
+        <message>
+            <source>Updating the compositor extension</source>
+            <translation>Mise à jour de l’extension du compositeur</translation>
+        </message>
+        <message>
+            <source>Grassfield was updated. Click to update its compositor extension, then log out and back in. Window titlebars and minimize are unavailable until then.</source>
+            <translation>Grassfield a été mis à jour. Cliquez pour mettre à jour son extension du compositeur, puis fermez la session et rouvrez-la. Les barres de titre et la réduction des fenêtres sont indisponibles d’ici là.</translation>
+        </message>
+        <message>
+            <source>The update could not prepare the computer’s startup files. Open Updates for details.</source>
+            <translation>La mise à jour n’a pas pu préparer les fichiers de démarrage de l’ordinateur. Ouvrez Mises à jour pour en savoir plus.</translation>
+        </message>
+        <message>
+            <source>Compositor extension not loaded</source>
+            <translation>Extension du compositeur non chargée</translation>
+        </message>
+        <message>
+            <source>Window titlebars and minimize are unavailable (compositor extension not loaded).</source>
+            <translation>Les barres de titre et la réduction des fenêtres sont indisponibles (extension du compositeur non chargée).</translation>
         </message>
     </context>
 <context>

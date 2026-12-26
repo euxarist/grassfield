@@ -51,12 +51,18 @@ Singleton {
     onSessionLockedChanged: {
         if (sessionLocked && centerOpen)
             closeCenter();
+        if (sessionLocked)
+            endReply(false);
     }
     // The screen saver shows (shell.qml binds it to the Saver's `shown`, ADR-0032): banners wait, so that no sender and no preview
     // appear on an unattended screen. Nothing is dropped: the queue keeps them, no banner timer runs (a banner on screen when
     // the saver came up starts its time again), and they show once the saver ends. The Feed has them all along.
     property bool bannersHeld: false
-    onBannersHeldChanged: syncBannerTimers()
+    onBannersHeldChanged: {
+        if (bannersHeld)
+            endReply(false);
+        syncBannerTimers();
+    }
     // Wall clock for relative times, refreshed every 30 s.
     property real nowMs: Date.now()
 
@@ -98,6 +104,16 @@ Singleton {
     property var bannerTimers: ({})
     // Keys of banners under the pointer (a timer recreated by an update starts paused).
     property var heldKeys: ({})
+
+    // ---- answering in the notification (docs/specs/notifications.md, Answering) ----
+
+    // The banner whose field has the keyboard, "" for none: Banners.qml takes the keyboard while there is one.
+    property string replyKey: ""
+    // What was typed and not sent, by key: kept when the field is left or its card made again (not reactive: a field reads it once).
+    property var drafts: ({})
+    // The answers on their way, by key: {key: its number}; reassigned on every change.
+    property var sending: ({})
+    property int replies: 0
 
     // The apps that have sent notifications, for the Settings page (per-app previews): $configDir/notification-apps.json,
     // {"apps": [names]}, rewritten shortly after the set of names changes. Names only, never text.
@@ -276,7 +292,8 @@ Singleton {
     // has exactly that name.
     function senderEntry(key: string): var {
         const e = entryFor(key);
-        if (!e)
+        // A phone's notification comes from the phone's application: one of the same name here is another one.
+        if (!e || e.origin)
             return null;
         if (e.desktop) {
             const named = Apps.lookup(e.desktop);
@@ -309,7 +326,7 @@ Singleton {
         if (entry)
             return Apps.windowsOf(entry);
         const e = entryFor(key);
-        return e && e.desktop ? Compositor.toplevelsFor(e.desktop) : [];
+        return e && e.desktop && !e.origin ? Compositor.toplevelsFor(e.desktop) : [];
     }
 
     // ---- what the person has not seen ----
@@ -634,8 +651,89 @@ Singleton {
         }
     }
 
+    // Whether the notification takes an answer typed in it here and now: what it says is shown (NotificationPrefs), so what one
+    // answers is too. `replyTo`: the row's.
+    function answerable(replyTo: string, appName: string): bool {
+        return replyTo !== "" && previewShown(appName);
+    }
+
+    // The field of a banner was pressed: it takes the keyboard.
+    function beginReply(key: string): void {
+        if (replyKey === key || sending[key] || SessionState.refuses("reply"))
+            return;
+        const first = replyKey === "";
+        replyKey = key;
+        if (first)
+            FocusReturn.opened("reply");
+    }
+
+    // The banner gives the keyboard back; the text stays in its field. `restore` false: something else took it.
+    function endReply(restore: bool): void {
+        if (replyKey === "")
+            return;
+        replyKey = "";
+        FocusReturn.closed("reply", restore);
+    }
+
+    function sent(key: string): void {
+        const next = Object.assign({}, sending);
+        delete next[key];
+        sending = next;
+    }
+
+    // Sends the answer typed in the notification. A sender that keeps it (resident) closes or changes it once the answer went;
+    // until then "Sending…" stands in the field's place, and the field comes back with its text when nothing was heard.
+    function reply(key: string, text: string): void {
+        const n = liveByKey[key];
+        const answer = History.bounded(text.trim(), Tokens.notificationReplyMaxLength);
+        if (!n || !n.hasInlineReply || answer === "" || sending[key])
+            return;
+        const stays = n.resident;
+        drafts[key] = text;
+        if (replyKey === key)
+            endReply(true);
+        if (stays) {
+            const next = Object.assign({}, sending);
+            next[key] = ++replies;
+            sending = next;
+            replyWait.createObject(root, {key: key, number: replies});
+        }
+        n.sendInlineReply(answer);
+        if (!stays)
+            finish(key);
+    }
+
+    Component {
+        id: replyWait
+
+        Timer {
+            required property string key
+            required property int number
+
+            interval: Tokens.notificationReplyWait
+            running: true
+            onTriggered: {
+                if (root.sending[key] === number)
+                    root.sent(key);
+                destroy();
+            }
+        }
+    }
+
+    // Another surface takes the keyboard (Search, a menu, the Feed).
+    Connections {
+        target: FocusReturn
+
+        function onSurfaceOpened(name: string): void {
+            if (name !== "reply")
+                root.endReply(false);
+        }
+    }
+
     // Banner timed out: hide it only.
     function expireBanner(key: string): void {
+        if (replyKey === key)
+            endReply(true);
         const i = indexOfKey(bannerStore, key);
         if (i >= 0) {
             bannerStore.remove(i);
@@ -667,7 +765,15 @@ Singleton {
             n.dismiss();
     }
 
-    // Activates the default action (if any) and the sender's window, or a shell notice's own action; clears the entry.
+    // A click on the notification goes to its field: it takes an answer, and has nothing else to open (a default action, or its
+    // application: activateDefault).
+    function clickAnswers(key: string): bool {
+        const n = liveByKey[key];
+        const e = entryFor(key);
+        return !!n && e !== null && answerable(e.replyTo, e.appName) && !(n.actions || []).some(a => a.identifier === "default")
+            && senderEntry(key) === null && senderWindows(key).length === 0;
+    }
+
     // ---- said to a screen reader ----
     // The banners said already: one that is drawn again (another display, one below it gone) is not said twice.
     property var spoken: ({})
@@ -807,7 +913,9 @@ Singleton {
             bodyHtml: e.bodyHtml,
             time: e.time,
             urgency: e.urgency,
-            actionsJson: JSON.stringify(e.actions || [])
+            actionsJson: JSON.stringify(e.actions || []),
+            origin: e.origin || "",
+            replyTo: e.replyTo || ""
         };
     }
 
@@ -990,7 +1098,7 @@ Singleton {
         syncShown();
         // Dismissing a live notification costs ~5 ms in the server; after the Notify reply went out.
         if (evicted.length > 0)
-            Qt.callLater(() => evicted.forEach(k => finishLive(k)));
+            Qt.callLater(() => evicted.forEach(k => dropLive(k)));
     }
 
     // Keys of the entries that arrived while the Center is open (for the card's entrance animation, taken once by its
@@ -1144,6 +1252,17 @@ Singleton {
         if (n) {
             delete liveByKey[key];
             n.dismiss();
+        }
+    }
+
+    // The notification left the history by itself (the limits of ADR-0004): nobody dismissed it, and its sender is told so. A
+    // phone keeps its own.
+    function dropLive(key: string): void {
+        delete internalActions[key];
+        const n = liveByKey[key];
+        if (n) {
+            delete liveByKey[key];
+            n.expire();
         }
     }
 
@@ -1445,7 +1564,9 @@ Singleton {
             transient: n.transient,
             resident: n.resident,
             actions: actionsOf(n),
-            restored: false
+            restored: false,
+            origin: History.originOf(n.hints),
+            replyTo: n.hasInlineReply ? History.replyHint(n.inlineReplyPlaceholder, n.hints, qsTr("Reply")) : ""
         };
     }
 
@@ -1470,15 +1591,23 @@ Singleton {
             addEntry(entry);
         else
             replaceEntry(key, entry, timeout);
-        if (timeout === null && isNew) {
-            miss(key);
-        } else if (timeout !== null) {
+        if (isNew)
+            announce(entry, timeout, n);
+        else if (timeout !== null)
             showBanner(entry, timeout);
-            // The notification sound (Q-38): History.bannerSound, then Sounds (its switch, the volume, Calm). An allowed app's
-            // banner (Q-42's exceptions) brings its sound through Calm; a critical one shows through Calm silently, as before.
-            if (History.bannerSound(isNew, entry.urgency, n.hints))
-                Sounds.playNotice("notification", calm && !recordingCalm && NotificationPrefs.allowedIn(Settings.calmAllowedApps, entry.appName));
+    }
+
+    // The banner of a notification that is news, and its sound. `timeout`: bannerTimeoutOf's.
+    function announce(entry: var, timeout: var, n: var): void {
+        if (timeout === null) {
+            miss(entry.key);
+            return;
         }
+        showBanner(entry, timeout);
+        // The notification sound (Q-38): History.bannerSound, then Sounds (its switch, the volume, Calm). An allowed app's
+        // banner (Q-42's exceptions) brings its sound through Calm; a critical one shows through Calm silently, as before.
+        if (History.bannerSound(true, entry.urgency, n.hints))
+            Sounds.playNotice("notification", calm && !recordingCalm && NotificationPrefs.allowedIn(Settings.calmAllowedApps, entry.appName));
     }
 
     // The banner of an entry: null for none (Calm, unless critical or an allowed app; the sender's alert style None), else its
@@ -1496,17 +1625,17 @@ Singleton {
         const kept = {};
         history.forEach(e => kept[e.key] = true);
         for (const k in liveByKey) {
-            if (!kept[k]) {
-                const n = liveByKey[k];
-                delete liveByKey[k];
-                n.dismiss();
-            }
+            if (!kept[k])
+                dropLive(k);
         }
     }
 
     // The sender (or we) closed the notification.
     function closed(key: string, reason: int): void {
         delete liveByKey[key];
+        delete drafts[key];
+        if (sending[key])
+            sent(key);
         expireBanner(key);
         if (reason === NotificationCloseReason.CloseRequested) {
             setHistory(History.removeKey(history, key));
@@ -1536,6 +1665,19 @@ Singleton {
             return;
         const entry = makeEntry(n, key, old);
         const timeout = bannerTimeoutOf(entry, n.expireTimeout);
+        // The answer went: the conversation goes on.
+        if (sending[key]) {
+            delete drafts[key];
+            sent(key);
+        }
+        // A new message in a conversation whose banner has gone is news, as a first one is: at the top of the Feed, with a banner.
+        const said = entry.replyTo !== "" && (entry.body !== old.body || entry.summary !== old.summary);
+        if (said && !centerOpen && indexOfKey(bannerStore, key) < 0) {
+            setHistory(History.removeKey(history, key));
+            addEntry(entry);
+            announce(entry, timeout, n);
+            return;
+        }
         replaceEntry(key, entry, timeout);
         if (entry.urgency === 2 && old.urgency !== 2 && timeout !== null && indexOfKey(bannerStore, key) < 0)
             showBanner(entry, timeout);
@@ -1777,9 +1919,10 @@ Singleton {
             actionIconsSupported: false
             imageSupported: true
             persistenceSupported: true
-            inlineReplySupported: false
-            // The one extra hint read (Notification.hints): a sender asking for no sound (History.bannerSound).
-            extraHints: ["suppress-sound"]
+            inlineReplySupported: true
+            // The extra hints read (Notification.hints): a sender asking for no sound (History.bannerSound), the device a
+            // notification comes from (History.originOf) and what its answer's field says (History.replyHint).
+            extraHints: ["suppress-sound", "x-kde-origin-name", "x-kde-reply-placeholder-text"]
             onNotification: n => root.accept(n)
             Component.onCompleted: ownerCheck.start()
         }

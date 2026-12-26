@@ -92,12 +92,12 @@ ShellRoot {
         property: "lockConfirmed"
         value: LockClient.lockConfirmed
     }
-    // The compositor's own lock signal (hyprland-lock-notify-v1, read by the clipboard helper while it runs): one more input
+    // The compositor's own lock signal (hyprland-lock-notify-v1, read by the clipboard helpers while one runs): one more input
     // of LockClient.locked, so a push the UI missed never reads unlocked once the compositor holds a lock.
     Binding {
         target: LockClient
         property: "compositorLocked"
-        value: Clipboard.helperLocked
+        value: Clipboard.helperLocked || Connect.helperLocked
     }
     // Applications' org.freedesktop.ScreenSaver inhibitors (GF-016, served by the menu bridge to this process) and Stay Awake
     // (ADR-0079 section 3.4): leased to the security process's idle module (`idle inhibit`), renewed while they last.

@@ -184,10 +184,38 @@ Singleton {
             return true;
         }
         const line = Ongoing.actionLine(id, action);
-        if (SessionState.locked || line === "" || !socket.connected)
+        if (SessionState.locked || line === "")
+            return false;
+        const known = Ongoing.find(root.ongoing, id);
+        if (known !== null && known.source === "connect") {
+            Connect.act(id, action);
+            return true;
+        }
+        if (!socket.connected)
             return false;
         send(line);
         return true;
+    }
+
+    // The activities of Grassfield Connect (transfers), which come over its own socket: shown as the applications' are.
+    Connections {
+        target: Connect
+
+        function onActivity(msg: var): void {
+            const item = Ongoing.parse(msg);
+            if (!item)
+                return;
+            root.receiveOngoing(Object.assign(item, {source: "connect"}, Ongoing.callOf(msg)));
+            Audio.callsAre(Ongoing.phonesWithCalls(root.ongoing));
+        }
+        function onActivityEnded(id: string): void {
+            root.receiveOngoingEnd(id);
+            Audio.callsAre(Ongoing.phonesWithCalls(root.ongoing));
+        }
+        function onLost(): void {
+            root.ongoing = Ongoing.without(root.ongoing, "connect");
+            Audio.callsUnknown();
+        }
     }
 
     // Applies one parsed screensaver line (handleLine; tests call it directly).
@@ -513,7 +541,7 @@ Singleton {
             root.screenSaverInhibited = false;
             screensaverWatch.stop();
             // ... and the activities it relayed are gone with it (their publishers' state is unknown).
-            root.ongoing = Ongoing.ownOnly(root.ongoing);
+            root.ongoing = Ongoing.without(root.ongoing, "");
             root.openedWindow = "";
             root.openedRegistration = null;
             root.items = [];

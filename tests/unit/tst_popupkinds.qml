@@ -100,7 +100,7 @@ TestCase {
     function test_whatFadesOut() {
         for (const k of ["system", "app", "appfile", "appwindow", "appbridge", "tray", "volume", "network", "battery", "screenshare",
                 "stayawake", "input", "dock", "dockstack", "tiling", "tilingSuggest", "forcequit", "confirm", "appabout", "notice", "sharePicker", "windowsets",
-                "windowsetsave", "shortcuts", "power"])
+                "windowsetsave", "shortcuts", "power", "resume"])
 
             verify(PopupKinds.fadesOut(k), k + " fades out");
         for (const k of PopupKinds.panels)

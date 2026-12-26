@@ -136,7 +136,7 @@ void Insertion::selection(WaylandClipboard::Offer *offer)
     // The types the history reads come first, then the application's own ones, while there is time and room.
     m_toRead = plan.reads();
     for (const QByteArray &t : std::as_const(offer->types)) {
-        if (!m_toRead.contains(t) && t != ClipLogic::kPassingType && t != ClipLogic::kMarkerType && t != "TARGETS" && t != "MULTIPLE" && t != "TIMESTAMP"
+        if (!m_toRead.contains(t) && t != ClipLogic::kPassingType && t != ClipLogic::kMarkerType && t != ClipLogic::kKeptType && t != "TARGETS" && t != "MULTIPLE" && t != "TIMESTAMP"
             && t != "SAVE_TARGETS" && t != "DELETE")
             m_toRead << t;
     }

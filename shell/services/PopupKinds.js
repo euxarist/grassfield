@@ -6,7 +6,7 @@
 
 const kinds = ["system", "app", "appfile", "appwindow", "appbridge", "tray", "ongoing", "nowplaying", "agentusage", "systemstats", "worldclock", "volume", "network", "battery",
     "controlcenter", "dock", "dockstack", "forcequit", "confirm", "appabout", "notice", "tiling", "tilingSuggest", "sharePicker", "screenshare", "inputuse", "stayawake", "statusmore", "input",
-    "windowsets", "windowsetsave", "emoji", "barnav", "shortcuts", "power", "help"];
+    "windowsets", "windowsetsave", "emoji", "barnav", "shortcuts", "power", "help", "resume"];
 
 
 function known(kind) {
@@ -47,7 +47,7 @@ function fadesOut(kind) {
 
 // The kinds drawn as a Dialog (shell/overlay/Dialog.qml): an alert or a sheet, each with its own corner. tests/unit/
 // tst_overlayblur.qml holds this list to the Overlay's components: a new kind built on Dialog that is not here fails it.
-const dialogs = ["forcequit", "confirm", "appabout", "notice", "sharePicker", "shortcuts", "power", "help", "windowsets", "windowsetsave"];
+const dialogs = ["forcequit", "confirm", "appabout", "notice", "sharePicker", "shortcuts", "power", "help", "windowsets", "windowsetsave", "resume"];
 
 
 // Whether a popup of `kind` enters by the Overlay's sprout (owner decision Q-54; docs/design-system.md section 8): every kind the
