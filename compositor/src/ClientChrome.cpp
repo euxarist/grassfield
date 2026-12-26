@@ -563,7 +563,8 @@ namespace gf::chrome {
         void dropGrowth(SWatch& e, const PHLWINDOW& w, FrameRead read) {
             if (e.toldNormal || !e.beforeNormal || read != FrameRead::Whole)
                 return;
-            const CBox before = *std::exchange(e.beforeNormal, std::nullopt);
+            const CBox before = *e.beforeNormal;
+            e.beforeNormal.reset();
             const CBox now    = w->getWindowMainSurfaceBox();
             const auto target = w->layoutTarget();
             if (target && g_layoutManager && gf::compat::isFloating(w) && modeOf(w) == Fullscreen::FSMODE_NONE &&

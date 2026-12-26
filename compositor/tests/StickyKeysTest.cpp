@@ -16,13 +16,13 @@ TEST(StickyKeys, TheOptionAmongTheOthers) {
 
 TEST(StickyKeys, OnlyTheModifierKeysAndEachOnce) {
     EXPECT_EQ(held(0, 0), Held{});
-    EXPECT_EQ(held(0x02 | 0x10, 0x02 | 0x10), Held{}) << "Caps Lock and Num Lock have their own lights";
-    EXPECT_EQ(held(0x01 | 0x40, 0), (Held{.latched = 0x41, .locked = 0}));
-    EXPECT_EQ(held(0x01, 0x01 | 0x02), (Held{.latched = 0, .locked = 0x01})) << "a locked key is not said twice";
+    EXPECT_EQ(held(0x02U | 0x10U, 0x02U | 0x10U), Held{}) << "Caps Lock and Num Lock have their own lights";
+    EXPECT_EQ(held(0x01U | 0x40U, 0), (Held{.latched = 0x41U, .locked = 0}));
+    EXPECT_EQ(held(0x01U, 0x01U | 0x02U), (Held{.latched = 0, .locked = 0x01U})) << "a locked key is not said twice";
 }
 
 TEST(StickyKeys, TheEvent) {
     EXPECT_EQ(heldJson(held(0, 0)), R"({"v":"gfc/1","type":"keys-held","latched":[],"locked":[]})");
-    EXPECT_EQ(heldJson(held(0x01, 0x04)), R"({"v":"gfc/1","type":"keys-held","latched":["shift"],"locked":["ctrl"]})");
-    EXPECT_EQ(heldJson(held(0x80 | 0x40 | 0x08, 0)), R"({"v":"gfc/1","type":"keys-held","latched":["alt","super","altgr"],"locked":[]})");
+    EXPECT_EQ(heldJson(held(0x01U, 0x04U)), R"({"v":"gfc/1","type":"keys-held","latched":["shift"],"locked":["ctrl"]})");
+    EXPECT_EQ(heldJson(held(0x80U | 0x40U | 0x08U, 0)), R"({"v":"gfc/1","type":"keys-held","latched":["alt","super","altgr"],"locked":[]})");
 }
