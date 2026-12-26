@@ -390,7 +390,7 @@ Grassfield utilise les modèles et les agents que la personne a déjà : Ollama,
 - **Pourquoi** : « pourquoi ça rame ? ». Un diagnostic mesuré, qui marche sans modèle ; un modèle de l'ordinateur peut le mettre en mots.
 - **Un texte ou une zone de l'écran** : la personne le choisit, il est montré avant l'envoi. Jamais de lecture continue de l'écran, jamais d'écoute permanente.
 - **Garder** : une demande réussie devient une commande avec son raccourci, qui marche ensuite sans modèle. **Retrouver** : un fichier par son contenu, sa date et son type.
-- **Les menus de l'app active** se cherchent dans la Recherche. Dire peut en proposer un, avec un modèle de l'ordinateur seulement.
+- **Les menus de l'app active** se cherchent dans la Recherche. Dire peut en proposer un, avec un modèle de l'ordinateur seulement ; pas dans la 1.0, car aucun modèle n'a atteint le seuil (67 sur 100, il en faut 95 ; Q-82).
 - **Agir** : un agent lancé par la personne pilote Grassfield par une liste fermée de commandes (apparence, son, Calme, Éclairage nocturne, fenêtres).
 - Un modèle distant est **désactivé par défaut** et s'active service par service. La destination est écrite sur la ligne (« Sur cet ordinateur », « Envoyé à Anthropic ») et le texte est visible avant l'envoi.
 - Demander à Claude ou à Codex est fusionné **sans attendre la réponse de la revue juridique** (Q-140). La question lui reste posée (D1c) et n'a pas encore de réponse ; si c'est non, ces deux services sont retirés.
