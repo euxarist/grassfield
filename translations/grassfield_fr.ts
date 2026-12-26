@@ -1414,7 +1414,7 @@
         <translation>Autoriser une fois</translation>
     </message>
     <message>
-        <source>Don&apos;t Allow</source>
+        <source>Don’t Allow</source>
         <translation>Ne pas autoriser</translation>
     </message>
 </context>

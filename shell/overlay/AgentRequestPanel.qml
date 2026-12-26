@@ -87,7 +87,7 @@ Dialog {
         Choice {
             id: deny
             answer: "no"
-            text: qsTr("Don't Allow")
+            text: qsTr("Don’t Allow")
             primary: true
             focus: true
             next: once
