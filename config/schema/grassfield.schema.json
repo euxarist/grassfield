@@ -516,7 +516,7 @@
             },
             "desktops": {
               "type": "array",
-              "description": "The active layout of a desktop that has its own, before its display's (docs/specs/tiling.md TL38), at most 64: `id` its workspace id, `layout` as in `windows.activeLayouts.displays`. An array for the reason `desktops.names` is one; an entry goes with its desktop, as its name does (ADR-0070). Written by the shell only.",
+              "description": "The active layout of a desktop that has its own, before its display's (docs/specs/tiling.md TL38), at most 64: `id` its workspace id, `layout` as in `windows.activeLayouts.displays`. An array for the reason `desktops.names` is one; an entry goes with its desktop, and stays with one that has a name, as that desktop does (ADR-0070). Written by the shell only.",
               "items": {
                 "type": "object",
                 "additionalProperties": false,

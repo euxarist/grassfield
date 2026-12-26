@@ -5,6 +5,7 @@ import Grassfield.Ui
 import qs.lib
 import qs.platform
 import "../lib/layouts"
+import "../lib/DesktopNames.js" as DesktopNames
 import "../lib/WindowLayouts.js" as WindowLayouts
 import "../lib/WindowSets.js" as WindowSets
 
@@ -12,7 +13,7 @@ import "../lib/WindowSets.js" as WindowSets
 // (Settings.windowLayouts) before the built-in ones of the output's class (LayoutCatalogue), and the active layout of each
 // desktop, the one Shift shows during a move and Super+Ctrl+O arranges the windows in. The desktop's own choice wins, else its
 // display's (by the display's identity, ADR-0044), else the first built-in layout of the output's class; a desktop's choice goes
-// with the desktop, as its name does (ADR-0070).
+// with the desktop, and stays with one the person named, which stays too (ADR-0070).
 Singleton {
     id: root
 
@@ -171,7 +172,11 @@ Singleton {
             Settings.setActiveLayoutsDesktops(desktops);
     }
 
+    // Hyprland removed the desktop, or makes a new one of its id. One with a name is the same desktop, from one session to the next
+    // (Compositor.keptDesktops).
     function forget(workspaceId: int): void {
+        if (DesktopNames.nameOf(Settings.desktopNames, workspaceId) !== "")
+            return;
         const desktops = Object.assign({}, root.chosen.desktops);
         delete desktops[String(workspaceId)];
         root.storeDesktops(desktops);

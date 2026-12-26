@@ -540,7 +540,7 @@ Each requirement says what is built. The payloads and the token values are fixed
   opening goes on with them, unless the stored layouts changed meanwhile. It does not open under a security sheet. Entry points:
   the layout menu and the Window menu (Edit Layouts…), Search, Settings › Windows (IPC `layouts edit`).
   `tests/shell/layout_editor_service.sh` runs the host offscreen. Not verified yet on a compositor: the layer order, the blur, the work area.
-- **TL38** The active layout (8b). One per desktop: the desktop's own (by workspace id, gone with the desktop as its name is, ADR-0070),
+- **TL38** The active layout (8b). One per desktop: the desktop's own (by workspace id, gone with the desktop unless it has a name and so stays, ADR-0070),
   else its display's (by `DisplayRole.identity`, ADR-0044), else the first of the output class. `windows.activeLayouts`. Changed from
   the layout menu, Search and keys checked against `bindings.lua`, `forwarding.lua` and Omarchy's.
   As built (8b): the service `shell/services/Layouts.qml` (the person's layouts before the class's, the active one, the next one);

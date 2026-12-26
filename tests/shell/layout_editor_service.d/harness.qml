@@ -107,6 +107,11 @@ ShellRoot {
             case 6:
                 root.check(Layouts.activeOn("OFF-1", 3) === "left-right", "f: the choice went with the desktop");
                 Layouts.choose(4, Layouts.own[0].id);
+                // A desktop the person named is the same one when Hyprland makes it again: at the next login, or empty.
+                Settings.setDesktopNames({"4": "Work"});
+                Compositor.desktopRemoved(4);
+                Compositor.desktopAdded(4);
+                root.check(Settings.desktopNames["4"] === "Work" && Layouts.activeOn("OFF-1", 4) === Layouts.own[0].id, "f: a named desktop keeps its choice");
                 // Without the plugin no layout of the person's is offered, and what another desktop has stays kept.
                 root.features = Array.from(Capabilities.features);
                 Capabilities.features = [];

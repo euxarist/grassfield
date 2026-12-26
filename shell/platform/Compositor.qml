@@ -1763,6 +1763,11 @@ Singleton {
     // windows only carry geometry after a refresh). Overview sets it while open.
     property bool refreshOnEvents: false
 
+    // A desktop (a workspace of id > 0) was made or removed by Hyprland (`createworkspacev2`, `destroyworkspacev2`): the active layout of
+    // that id goes (services/Layouts.qml).
+    signal desktopAdded(int id)
+    signal desktopRemoved(int id)
+
     Timer {
         id: refreshTimer
         interval: 60
@@ -1843,6 +1848,15 @@ Singleton {
                 root.hiddenFrom.delete(closed);
                 if (closed !== "")
                     root.windowClosed(closed);
+            }
+            if (event.name === "createworkspacev2" || event.name === "destroyworkspacev2") {
+                const desktop = DesktopNames.eventId(event.data);
+                if (desktop > 0) {
+                    if (event.name === "createworkspacev2")
+                        root.desktopAdded(desktop);
+                    else
+                        root.desktopRemoved(desktop);
+                }
             }
             switch (event.name) {
             case "openwindow":

@@ -87,8 +87,8 @@ real work area. It opens from the capsule's layout menu, from Settings › Windo
 
 **2.3 A layout per display and per desktop.** One layout is *active* on each desktop. It is what the Shift drag shows and what a key
 applies. `windows.activeLayouts` keeps, by display identity (ADR-0044's `DisplayRole.identity`, never a connector alone), the
-display's layout, and by workspace id the desktop's own when it has one; the latter goes with its desktop, as its name does
-(ADR-0070). Without a choice, the active layout is the first of the output class.
+display's layout, and by workspace id the desktop's own when it has one; the latter goes with its desktop, and stays with
+one that has a name, as that desktop does (ADR-0070, amendment of 24 December). Without a choice, the active layout is the first of the output class.
 
 **2.4 Layouts during a drag.** Two gestures, each with its switch in Settings › Windows, both on:
 
