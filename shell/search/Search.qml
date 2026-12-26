@@ -37,7 +37,7 @@ import "../apps/Model.js" as Model // layering-exception: GF-087
 // commands (Power service), files (find-files.py: the nightly index, localsearch and a short walk of the home folder, in a process of
 // its own that ends with the query; stale answers ignored) and recent documents (recently-used.xbel, read only). Ask, the last row,
 // puts what was typed to the person's own Ollama (LocalModel.qml, ADR-0094), or to a service they turned on, through their own agent (AskService.qml,
-// off by default); nothing else of Search leaves the shell.
+// off by default). The web row gives the browser what was typed; nothing else of Search leaves the shell.
 // The Clipboard view (ADR-0034, docs/specs/clipboard.md CB-5 to CB-12, CB-15) shows the clipboard history instead: the items
 // of the Clipboard service, filtered by the helper's search, pasted, copied, pinned, deleted or previewed (ClipboardView.js).
 // Untrusted strings (desktop entries, file names, copied text) are only ever rendered as plain text.

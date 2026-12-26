@@ -66,15 +66,16 @@ TestCase {
     }
 
     // A key of the contract changes what it says (audit 2, A2b-05): eleven were read by nothing. They are retired, and a file that holds
-    // them still loads every other key.
+    // them still loads every other key. Two came back with Ask, which reads them (ADR-0094).
     function test_theKeysNothingReadAreRetired() {
         for (const key of ["capture.freeze", "capture.systemAudio", "capture.historyRetention", "capture.format", "capture.standardResolution", "capture.fps",
-                           "search.showMenuItems", "search.showSystemState", "search.localModel.enabled", "search.localModel.model", "search.localModel.keepConversations"]) {
+                           "search.showMenuItems", "search.showSystemState", "search.localModel.keepConversations"]) {
             verify(SettingsContract.ALL_DEFAULTS[key] === undefined, key + " has no default");
             verify(SettingsContract.validate(key, true) !== "", key + " is never written");
         }
         for (const key of ["freeze", "systemAudio", "historyRetention", "format", "standardResolution", "fps"])
             compare(schemaProperties()[key]["x-grassfield"].retired, true, key);
+        compare([SettingsContract.DEFAULTS["search.localModel.enabled"], SettingsContract.DEFAULTS["search.localModel.model"]], [true, ""]);
         compare(SettingsContract.read({capture: {fps: 30, hideDesktopIcons: true}}, "capture.hideDesktopIcons"), true);
     }
 }

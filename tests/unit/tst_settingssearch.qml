@@ -240,7 +240,7 @@ TestCase {
     function test_promise() {
         const t = make([twoModels]);
         verify(t.page.headingDetail.indexOf("never leaves") < 0);
-        verify(t.page.headingDetail.indexOf("unless you send it") > 0, t.page.headingDetail);
+        verify(/unless you choose to search the web or to ask a service you turned on here\.$/.test(t.page.headingDetail), t.page.headingDetail);
     }
 
     function test_noModel_data() {
