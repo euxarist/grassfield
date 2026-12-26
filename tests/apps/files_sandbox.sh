@@ -28,6 +28,9 @@ keys=$root/scripts/dev/keys.sh
 pointer=$root/scripts/dev/pointer.sh
 log=$dev/files-scenario.log
 
+# The names it looks for ("untitled folder", "gamma copy.txt", "Trash") are the English ones, whatever the computer speaks.
+export GRASSFIELD_LANG=en LC_ALL=en_US.UTF-8
+
 [[ -x $bin ]] || { echo "FAIL: $bin missing (run apps/files/build-direct.sh)"; exit 1; }
 # shellcheck source=../../scripts/dev/pidfile.sh
 . "$root/scripts/dev/pidfile.sh"
