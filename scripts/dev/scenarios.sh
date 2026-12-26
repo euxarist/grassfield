@@ -72,7 +72,8 @@ fi
 
 # What a scenario asks of nested-up.sh (their usage lines).
 session_of() { case $1 in */minimize_fallback.sh | */abi_mismatch.sh) echo --no-plugin ;; esac; }
-answers() { [[ $(timeout 20 tests/visual/ipc.sh lock status 2>/dev/null) == unlocked && $(timeout 20 tests/visual/ipc.sh capabilities status 2>/dev/null) == ready* ]]; }
+# Unlocked, the plugin there, and no window left by the scenario before (several refuse to start beside another's window).
+answers() { [[ $(timeout 20 scripts/nestctl -j clients 2>/dev/null | jq length 2>/dev/null) == 0 && $(timeout 20 tests/visual/ipc.sh lock status 2>/dev/null) == unlocked && $(timeout 20 tests/visual/ipc.sh capabilities status 2>/dev/null) == ready* ]]; }
 fresh_session() { # <options>
   local n
   timeout 60 scripts/dev/nested-down.sh >"$logs/session.log" 2>&1
