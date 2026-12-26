@@ -36,16 +36,16 @@ ShellRoot {
         repeat: true
         running: true
         onTriggered: {
-            const u = root.until;
-            if (u === null)
-                return;
-            if (u.cond()) {
+            // An error in a step leaves no condition behind: it is a failure too.
+            const u = root.until ?? {cond: () => false};
+            if (++root.ticks > 400) {
                 root.until = null;
-                u.then();
-            } else if (++root.ticks > 400) {
                 root.check("waited in vain for " + root.waited + " (" + JSON.stringify(search.detail) + ")", false);
                 root.finish();
+            } else if (u.cond()) {
                 root.until = null;
+                // After what the same change put off: the results are made again one turn after the model is found.
+                Qt.callLater(u.then);
             }
         }
     }
