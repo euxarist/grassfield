@@ -52,7 +52,7 @@ want=0123456789abcdef0123456789abcdef01234567_aq_0.16_hu_0.15_hg_1_hc_0.1_hlg_0.
 other=fedcba9876543210fedcba9876543210fedcba98_aq_0.15_hu_0.14_hg_0.5_hc_0.1_hlg_0.6
 expect "bash: the ABI of a version.h" "$("$script" --print-abi "$tmp/version.h")" "$want"
 expect "lua: the same ABI" "$(luamod "local f = io.open('$tmp/version.h'); print(c.abi(f:read('a')))")" "$want"
-grep -v HYPRLANG_VERSION "$tmp/version.h" >"$tmp/partial.h"
+grep -v HYPRCURSOR_VERSION "$tmp/version.h" >"$tmp/partial.h"
 "$script" --print-abi "$tmp/partial.h" >/dev/null 2>&1 && bad "bash: a missing field is an error" || pass "bash: a missing field is an error"
 expect "lua: a missing field gives nil" "$(luamod "local f = io.open('$tmp/partial.h'); print(c.abi(f:read('a')))")" "nil"
 if command -v cmake >/dev/null; then
@@ -61,6 +61,14 @@ if command -v cmake >/dev/null; then
   cmake -DVERSION_H="$tmp/partial.h" -DOUT="$tmp/partial.abi" -P "$root/compositor/abi-stamp.cmake" >/dev/null 2>&1 \
     && bad "cmake: a missing field fails the build" || pass "cmake: a missing field fails the build"
   [[ ! -e $tmp/partial.abi ]] && pass "cmake: no stamp for a partial version.h" || bad "cmake: no stamp for a partial version.h"
+fi
+# Hyprland after 0.57 has no hyprlang and leaves it out of its hash (#135): that field alone may be missing.
+grep -v HYPRLANG_VERSION "$tmp/version.h" >"$tmp/nolang.h"
+expect "bash: the ABI without hyprlang" "$("$script" --print-abi "$tmp/nolang.h")" "${want%_hlg_*}"
+expect "lua: the same ABI without hyprlang" "$(luamod "local f = io.open('$tmp/nolang.h'); print(c.abi(f:read('a')))")" "${want%_hlg_*}"
+if command -v cmake >/dev/null; then
+  cmake -DVERSION_H="$tmp/nolang.h" -DOUT="$tmp/nolang.abi" -P "$root/compositor/abi-stamp.cmake" >/dev/null 2>&1
+  expect "cmake: the same ABI without hyprlang" "$(cat "$tmp/nolang.abi" 2>/dev/null)" "${want%_hlg_*}"
 fi
 real=/usr/include/hyprland/src/version.h
 if [[ -r $real ]]; then
