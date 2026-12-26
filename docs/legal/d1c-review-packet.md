@@ -19,8 +19,9 @@ conclusion: the review does.
    centred at the bottom, window controls at the top left by default, Super as the command key with ⌘ symbols on a Mac
    keyboard, keyboard search, Space to preview, floating-first windows, an Overview whose layout is kept (owner decision
    Q-13), app icons on a rounded-square tile (Q-12), the radii of macOS 27 (Q-11, R-4.5.1).
-5. **The forms that differ** (annex A of the cahier, and what lots 1 to 6 built): the capsule instead of three coloured
-   dots; the horizon line of the active window; the fold instead of a genie; the Dock's Horizon line and Mist shelf, line
+5. **The forms that differ** (annex A of the cahier, and what lots 1 to 6 built): the mark "Horizon" (two hills over the
+   horizon line, `branding/icons/symbolic/grassfield-logo-full.svg`, whose trademark search is part of this review); the
+   capsule instead of three coloured dots; the fold instead of a genie; the Dock's Horizon line and Mist shelf, line
    indicators, veil and pulsing attention instead of magnification, bounce, puff, fanned stacks and a dot; Highland Mist
    (vegetal tint, fixed grain, dew rim, matt edge) instead of glass; Fraunces for headings; palette v2 (Vert Grassfield
    `#27723F`, Vert lumière `#52AE71`, Forêt, Terre) with vegetal grounds; symbols on a 24-unit grid; the Grassfield
