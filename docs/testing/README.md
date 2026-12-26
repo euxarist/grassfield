@@ -197,6 +197,12 @@ scripts/dev/test.sh                     data, logic, headless, and the tests/she
 scripts/dev/test.sh --layer headless    one layer, or several: --layer data,logic
 ```
 
+**The bare layers** (`nested`, `visual`): `just scenarios` (`scripts/dev/scenarios.sh`) runs them one after the other in a nested session,
+keeps every log and says for each what it is worth: *passed* needs a check that passed; a script that ends well without one (a SKIP) is
+*not checked*; one that refuses its environment (exit 2) is *not run*. Neither is a pass: the run then ends with exit 3 and names them. Two
+scenarios had checked nothing for weeks and nobody saw it (audit of 25 December 2026, A9-08). `--slow 2.5` makes the scenarios' own waits
+longer, for a computer without a graphics card.
+
 The end of every run prints one line per selected layer: `pass fail skip manual`. An explicitly requested layer that
 reports nothing but skips fails the run (`--layer nested` without a session). In the default run the nested layer is not
 gated (its scripts SKIP without a session by design); a layer with only bare commands (`visual`) is reported, not gated.

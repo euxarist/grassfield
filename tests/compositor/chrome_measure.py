@@ -2,24 +2,23 @@
 """Measures the plugin titlebar of one window on a GF-REF capture (tests/compositor/chrome.sh). No third-party modules.
 
 Usage: chrome_measure.py <capture.ppm> <surface x> <surface y> <surface w> <bar height> <close x> <minimize x> <zoom x>
-       <bar middle> [fill=<rrggbb>] [radius=<px>] [bar=<rrggbb>] [inactive=<rrggbb>] [rim=<px>]
+       <bar middle> [fill=<rrggbb>] [radius=<px>] [bar=<rrggbb>] [rim=<px>]
 Positions in output pixels (scale 1): the surface box from `hyprctl clients`, the titlebar geometry from
-tests/compositor/titlebar_geometry.sh (button centres right of the surface's left edge, bar middle above its top edge).
+tests/compositor/titlebar_geometry.sh (button centres right of the surface's left edge, bar middle above its top edge; "auto":
+found in the picture, for a bar drawn inside the surface whose height only its toolkit knows, printed as capsule_middle).
 The corners are found where the fill colour starts: the titlebar's colour by default; without the plugin (bar height 0)
-the window's own content colour (fill=). radius= is the window's rounding, for the junction check. bar= and inactive=:
-the palette of the appearance measured (ui/tokens/tokens.json "titlebar"; the dark values below by default). The bar is
+the window's own content colour (fill=). radius= is the window's rounding, for the junction check. bar=: the bar
+of the appearance measured (ui/tokens/tokens.json "titlebar"; the dark one below by default). The bar is
 measured down to the surface: the plugin draws no line under it. rim=: the device pixels of the dark appearance's inner rim the plugin draws just inside
 the frame (FR57): the bar's first rows and the window's side columns; the bar is measured inside it.
 Prints key=value lines:
-  <light>_cx <light>_cy   centre of the light (close, minimize, zoom), coverage-weighted, output px (pixel edges)
-  <light>_d               diameter from the light's covered area
-  <light>_ref             the colour the light is measured against: "colour" (its own) or "grey" (an inactive light: at
-                          least 100 inactive-grey pixels around its centre; a light-grey light on a light bar barely
-                          projects onto its own colour, so its centre and diameter come from the grey)
-  <light>_glyph           dark pixels inside the light (its glyph)
-  <light>_grey            pixels of the inactive grey (titlebarPalette(appearance).inactiveLight) around the light's centre
-  <light>_grey_core       the same inside a 5 px radius only: a coloured light's anti-aliased ring over a light bar can
-                          pass for the grey (the green edge on a light bar), its core cannot
+  capsule_left/_right/_top/_bottom   the edges of the capsule that holds the three buttons (pixel edges, output px): what
+                          differs from the bar, along the row of its middle and along the gaps between its buttons
+  fill, edge              its tone inside (between two buttons) and on its first and last rows (rrggbb)
+  <button>_disc           the tone round the symbol (close, minimize, zoom): the fill, or the button's own disc
+  <button>_cx <button>_cy centre of the symbol, weighted by how far each pixel is from the disc
+  <button>_w <button>_h   the symbol's box
+  <button>_ink            the pixel of the symbol furthest from the disc: its ink
   junction_left/_right    (with radius=) pixels of the content's top corner squares that the rounding cuts away (outside
                           the corner curve) and that differ from the content next to them: the curve between bar and
                           content; 0 when the bar and the content join square
@@ -30,20 +29,15 @@ Prints key=value lines:
   bar_left_gap            pixels of the bar's first column inside the rim (below the corner) that are not bar colour
   rim_left_rows           (with rim=) pixels of the frame's first column there that are lighter than the bar: the rim;
                           rim_left_expected, how many there are
-  corner_diag             first pixel of bar colour on the diagonal from the bar's top-left corner (-1: none)
+  corner_diag             first pixel of bar colour on the diagonal from the bar's top-left corner (-1: none); the capsule lies
+                          across it on the side it is on: only the other corner is measurable
   corner_diag_right       the same from the top-right corner
-  radius_estimate         corner radius estimated from corner_diag (rounding_power 2.6; about +-2)
+  radius_estimate         corner radius estimated from the smaller of the two (rounding_power 2.6; about +-2)
   background_ok           1 when the background next to the corner differs from the bar colour (corner measurable)
 """
 import sys
 
-BAR = (40, 40, 44)  # ui/tokens/tokens.json titlebar.backgroundDark (titlebarPalette(Dark).background)
-LIGHTS = {
-    "close": (0xE8, 0x3A, 0x52),
-    "minimize": (0xE6, 0xC6, 0x19),
-    "zoom": (0x2D, 0xC4, 0x7A),
-}
-INACTIVE = (0x5A, 0x5A, 0x5E)  # ui/tokens/tokens.json titlebar.inactiveButtonDark (titlebarPalette(Dark).inactiveLight)
+BAR = (0x1F, 0x27, 0x22)  # ui/tokens/tokens.json titlebar.backgroundDark (titlebarPalette(Dark).background)
 RIM = 0  # device pixels of the dark appearance's inner rim along the frame (option rim=; the plugin's FR57), 0 without it
 ROUNDING_POWER = 2.6  # config/hypr/grassfield/looknfeel.lua decoration.rounding_power
 
@@ -84,14 +78,6 @@ def close_to(c, ref, tol):
     return c is not None and max(abs(a - b) for a, b in zip(c, ref)) <= tol
 
 
-def coverage(c, light):
-    """How much of the light covers this pixel: projection of the colour between the bar and the light (or the grey)."""
-    d = [l - b for l, b in zip(light, BAR)]
-    n = sum(v * v for v in d)
-    t = sum((p - b) * v for p, b, v in zip(c, BAR, d)) / n
-    return min(1.0, max(0.0, t))
-
-
 def luminance(c):
     return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]
 
@@ -101,43 +87,93 @@ def lighter(c, ref):
     return c is not None and luminance(c) - luminance(ref) >= 4
 
 
-def measure_light(img, name, cx, cy):
-    light = LIGHTS[name]
-    grey = sum(1 for y in range(int(cy) - 7, int(cy) + 7) for x in range(int(cx) - 7, int(cx) + 7)
-               if close_to(img.at(x, y), INACTIVE, 12))
-    grey_core = sum(1 for y in range(int(cy) - 6, int(cy) + 6) for x in range(int(cx) - 6, int(cx) + 6)
-                    if (x + 0.5 - cx) ** 2 + (y + 0.5 - cy) ** 2 <= 25 and close_to(img.at(x, y), INACTIVE, 12))
-    # A coloured light is measured against its colour (as always); a grey (inactive) one against the grey.
-    ref_name, ref = ("grey", INACTIVE) if grey >= 100 else ("colour", light)
-    area = sx = sy = 0.0
-    for y in range(int(cy) - 11, int(cy) + 11):
-        for x in range(int(cx) - 11, int(cx) + 11):
-            c = img.at(x, y)
-            if c is None:
-                continue
-            a = coverage(c, ref)
-            if a < 0.05:
-                continue
-            area += a
-            sx += a * (x + 0.5)
-            sy += a * (y + 0.5)
-    if area <= 0:
-        return {f"{name}_cx": -1, f"{name}_cy": -1, f"{name}_d": 0, f"{name}_ref": ref_name, f"{name}_glyph": 0,
-                f"{name}_grey": grey, f"{name}_grey_core": grey_core}
-    mx, my = sx / area, sy / area
-    d = 2 * (area / 3.141592653589793) ** 0.5
-    glyph = 0
-    r = d / 2 - 1.5
-    for y in range(int(my) - 8, int(my) + 9):
-        for x in range(int(mx) - 8, int(mx) + 9):
-            c = img.at(x, y)
-            if c is None or (x + 0.5 - mx) ** 2 + (y + 0.5 - my) ** 2 > r * r:
-                continue
-            # Darker than the light but not the inactive grey (a grey light is darker than the yellow and green ones).
-            if luminance(c) < 0.75 * luminance(light) and coverage(c, light) > 0.2 and not close_to(c, INACTIVE, 12):
-                glyph += 1
-    return {f"{name}_cx": round(mx, 2), f"{name}_cy": round(my, 2), f"{name}_d": round(d, 2), f"{name}_ref": ref_name,
-            f"{name}_glyph": glyph, f"{name}_grey": grey, f"{name}_grey_core": grey_core}
+def mix(under, over, alpha):
+    return tuple(u + (o - u) * alpha for u, o in zip(under, over))
+
+
+def distance(a, b):
+    return max(abs(x - y) for x, y in zip(a, b))
+
+
+def median(colours):
+    """The middle colour, channel by channel: one pixel of a symbol or of an anti-aliased edge does not move it."""
+    return tuple(sorted(c[i] for c in colours)[len(colours) // 2] for i in range(3))
+
+
+def find_middle(img, gap, y0):
+    """The middle row (a pixel edge) of the capsule in a bar whose height is not known (a GTK header bar): the first run of at
+    least 20 rows that differ from the bar, in the column between two buttons, within 64 px of the bar's top; -1 without one."""
+    start = None
+    for y in range(y0, y0 + 65):
+        c = img.at(gap, y)
+        inside = c is not None and distance(c, BAR) >= 3
+        if inside and start is None:
+            start = y
+        if not inside and start is not None:
+            if y - start >= 20:
+                return (start + y) // 2
+            start = None
+    return -1
+
+
+def measure_capsule(img, x0, middle, centres):
+    """The capsule that holds the three buttons (cahier des charges R-4.1): its box, its two tones and its symbols.
+
+    x0: the bar's left edge; middle: the row its middle lies on (a pixel edge); centres: the three buttons' centres."""
+    out = {}
+    step = centres[1] - centres[0]
+    # Its left and right ends on the rows of its middle, its top and bottom above a gap between two buttons (no symbol there).
+    left = right = None
+    span = range(int(centres[0]) - 16, int(centres[2]) + 17)
+    differs = [img.at(x, int(middle)) is not None and distance(img.at(x, int(middle)), BAR) >= 3 for x in span]
+    # What touches either end before any bar is the window's own side and its rim, not the capsule.
+    first, last = (0 if False not in differs else differs.index(False)), (len(differs) if False not in differs else len(differs) - differs[::-1].index(False))
+    inside = [x for x, d in zip(span[first:last], differs[first:last]) if d]
+    if inside:
+        left, right = inside[0], inside[-1] + 1
+    # In each of the two gaps, the first and the last row that differ from the bar (inside, a window that is not active shows the
+    # bar itself), within two pixels of where they belong: the window's own edge, further up, is not the capsule's. The shorter
+    # of the two counts: the image of a pointer on a button hangs across the gap at its right.
+    top, bottom = -1, 10 ** 6
+    for gap in (int((centres[0] + centres[1]) / 2), int((centres[1] + centres[2]) / 2)):
+        rows = [y for y in range(int(middle) - 15, int(middle) + 15) if img.at(gap, y) and distance(img.at(gap, y), BAR) >= 3]
+        top, bottom = max(top, min(rows, default=int(middle))), min(bottom, max(rows, default=int(middle) - 1) + 1)
+    out["capsule_left"] = -1 if left is None else left
+    out["capsule_right"] = -1 if right is None else right
+    out["capsule_top"], out["capsule_bottom"] = top, bottom
+    # The fill, between the buttons' squares and at their corners; the outline, on the first and the last row of the capsule.
+    fill = median([img.at(int(c) + dx, int(middle) + dy) for c in (centres[0], centres[1]) for dx in (int(step / 2),) for dy in (-6, -3, 0, 3, 6)])
+    edge = median([img.at(int(centres[1]) + dx, y) for dx in (-6, -3, 0, 3, 6) for y in ((top, bottom - 1) if bottom > top else (int(middle),))])
+    out["fill"], out["edge"] = "%02x%02x%02x" % tuple(fill), "%02x%02x%02x" % tuple(edge)
+    for name, cx in zip(("close", "minimize", "zoom"), centres):
+        # The disc of a button: its colour beside the symbol, inside a circle of the button's size.
+        disc = median([img.at(int(cx + dx), int(middle + dy)) for dx, dy in ((-8, 0), (8, 0), (0, -8), (0, 8), (-6, -6), (6, 6))])
+        out[f"{name}_disc"] = "%02x%02x%02x" % tuple(disc)
+        # The symbol: what differs from the disc within the symbol's box, weighted by how far it goes from it.
+        weight = sx = sy = best = 0.0
+        box = [10 ** 6, 10 ** 6, -1, -1]
+        far = disc
+        for yy in range(int(middle) - 7, int(middle) + 7):
+            for xx in range(int(cx) - 7, int(cx) + 7):
+                c = img.at(xx, yy)
+                d = distance(c, disc)
+                if d > best:
+                    best, far = d, c
+        for yy in range(int(middle) - 7, int(middle) + 7):
+            for xx in range(int(cx) - 7, int(cx) + 7):
+                d = distance(img.at(xx, yy), disc)
+                if best < 12 or d < 0.25 * best:
+                    continue
+                weight += d
+                sx += d * (xx + 0.5)
+                sy += d * (yy + 0.5)
+                box = [min(box[0], xx), min(box[1], yy), max(box[2], xx + 1), max(box[3], yy + 1)]
+        ok = weight > 0
+        out[f"{name}_cx"] = round(sx / weight, 2) if ok else -1
+        out[f"{name}_cy"] = round(sy / weight, 2) if ok else -1
+        out[f"{name}_w"], out[f"{name}_h"] = (box[2] - box[0], box[3] - box[1]) if ok else (0, 0)
+        out[f"{name}_ink"] = "%02x%02x%02x" % tuple(far)
+    return out
 
 
 def junction(img, x0, y0, step_x, radius, reference):
@@ -171,19 +207,17 @@ def main():
     if len(sys.argv) < 10:
         raise SystemExit(__doc__)
     img = Image(sys.argv[1])
-    sx, sy, sw, bar_h, close_x, min_x, zoom_x, mid = (int(v) for v in sys.argv[2:10])
-    global BAR, INACTIVE, RIM  # the palette of the appearance measured (options bar= and inactive=, from the tokens)
+    sx, sy, sw, bar_h, close_x, min_x, zoom_x = (int(v) for v in sys.argv[2:9])
+    global BAR, RIM  # the bar of the appearance measured (option bar=, from the tokens)
     fill, radius = None, 0
     for option in sys.argv[10:]:
         key, _, value = option.partition("=")
-        if key in ("fill", "bar", "inactive"):
+        if key in ("fill", "bar"):
             colour = (int(value[0:2], 16), int(value[2:4], 16), int(value[4:6], 16))
             if key == "fill":
                 fill = colour
-            elif key == "bar":
-                BAR = colour
             else:
-                INACTIVE = colour
+                BAR = colour
         elif key == "radius":
             radius = int(value)
         elif key == "rim":
@@ -192,9 +226,15 @@ def main():
             raise SystemExit(__doc__)
     if fill is None:
         fill = BAR
-    out = {}
-    for name, ox in (("close", close_x), ("minimize", min_x), ("zoom", zoom_x)):
-        out.update(measure_light(img, name, sx + ox, sy - mid))
+    if sys.argv[9] == "auto":
+        middle = find_middle(img, sx + (close_x + min_x) // 2, sy)
+        print(f"capsule_middle={middle}")
+        if middle < 0:
+            return
+        mid = sy - middle
+    else:
+        mid = int(sys.argv[9])
+    out = measure_capsule(img, sx, sy - mid, [sx + close_x, sx + min_x, sx + zoom_x])
 
     col = sx + sw - 40
     last = img.at(col, sy - 1)
@@ -227,6 +267,7 @@ def main():
     # edge of the window border (1 px, drawn along the same curve) tints the pixels on the curve. Measured on GF-REF
     # (Hyprland 0.56.2, rounding_power 2.6, scale 1): inset 4 for rounding 12, 6 for 20, 8 for 26.
     inset = 1 - 2 ** (-1 / ROUNDING_POWER)
+    k = min((v for v in (k, out["corner_diag_right"]) if v >= 0), default=-1)
     out["radius_estimate"] = round((k - 1.5) / inset, 1) if k >= 0 else -1
     bg = img.at(sx - 8, top - 8)
     out["background_ok"] = int(bg is not None and not close_to(bg, fill, 30))

@@ -1047,9 +1047,10 @@ Lot 2 (2026-12-02):
   `tst_foldercolors.qml`, `tst_minimized.qml`, `tst_appmenumodel.qml`, `compositor/tests/TitlebarLayoutTest.cpp`,
   `ClientChromeTest.cpp`, `TilingTest.cpp` (the long press), `tests/ci/gtk_themes.py`, the contrast suite
   (`test_the_capsules_symbols_hold` replaces the lights' glyph test). `tests/compositor/titlebar_geometry.sh`,
-  `zoom_fill_apps.sh` and `tiling.sh` read the capsule's geometry. **Pending, not verified**: `tests/compositor/chrome.sh` and
-  `gtk_lights.sh` measured the lights' pixels; their capsule measurement is to be written on a nested session (they say so and
-  verify nothing until then).
+  `zoom_fill_apps.sh` and `tiling.sh` read the capsule's geometry. `tests/compositor/chrome.sh` and
+  `gtk_lights.sh` measure the capsule's pixels in a nested session since 26 December 2026 (its box, its tones at rest, under the
+  pointer and in a window that is not active, its symbols, the right side; GTK 3 and GTK 4): from lot 2 until then they said
+  SKIP and verified nothing.
 
 Lot 3 (2026-12-02):
 - The Dock's two forms (`dock.form`: `horizon`, the default, or `shelf`; Settings › Desktop and Dock › Dock form), its line

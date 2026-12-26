@@ -38,6 +38,8 @@
  {"path": "tests/visual/matrix.sh", "reason": "driver of run.sh over the finish matrix of docs/design-system.md section 16.2 (scales, appearances, Reduce Transparency, languages): candidate captures for the owner, no checks of its own"},
  {"path": "tests/integration/env_lines.sh", "reason": "helper sourced by global_menus.sh (the dev-only log lines that are not issues; tested by tests/shell/gates.sh)"},
  {"path": "tests/compositor/titlebar_geometry.sh", "reason": "helper sourced by the compositor scenarios (titlebar metrics from Theme.hpp)"},
+ {"path": "tests/compositor/capsule_look.sh", "reason": "helper sourced by chrome.sh and gtk_lights.sh (the capsule's expected sizes and tones)"},
+ {"path": "tests/compositor/settled.sh", "reason": "helper sourced by the nested scenarios (waits until a window has settled)"},
  {"path": "tests/integration/update_migrate_in_vm.sh", "reason": "runs update_migrate.sh inside a VM and reports its console effects; started by scripts/gates/vm-drill.sh update-migrate, refuses outside a VM"},
  {"path": "tests/integration/container.sh", "reason": "helper sourced by the docker tests and gates: the only place that runs docker (options held to a short list by tests/ci/no_privileged_containers.py), and the Omarchy tree mounts with bin/ links followed"},
  {"path": "tests/compositor/window_geometry.sh", "reason": "helper sourced by soak.sh and input_consistency.sh (real window geometry from hyprctl clients)"},

@@ -566,7 +566,7 @@ namespace gf::chrome {
             const CBox before = *std::exchange(e.beforeNormal, std::nullopt);
             const CBox now    = w->getWindowMainSurfaceBox();
             const auto target = w->layoutTarget();
-            if (target && g_layoutManager && w->isFloating() && modeOf(w) == Fullscreen::FSMODE_NONE &&
+            if (target && g_layoutManager && gf::compat::isFloating(w) && modeOf(w) == Fullscreen::FSMODE_NONE &&
                 grewForFrame(titlebar::Rect{before.x, before.y, before.w, before.h}, titlebar::Rect{now.x, now.y, now.w, now.h}))
                 g_layoutManager->setTargetGeom(CBox{now.x + ((now.w - before.w) / 2.0), now.y + ((now.h - before.h) / 2.0), before.w, before.h}, target);
         }

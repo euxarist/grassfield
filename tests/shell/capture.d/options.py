@@ -59,6 +59,10 @@ NAMES = ("grim", "slurp", "wl-copy", "notify-send", "hyprctl", "xdg-user-dir", "
 for name in NAMES:
     write(os.path.join(fake, "impl" if name == "notify-send" else "", name), r'''#!/usr/bin/python3 -I
 import json, os, re, signal, sys, time
+
+# A shell starts what it runs in the background with SIGINT ignored, and so would every child of this test be: the recorders it stands
+# in for would not end at the signal they are sent.
+signal.signal(signal.SIGINT, signal.default_int_handler)
 name = os.path.basename(sys.argv[0])
 data = sys.stdin.buffer.read() if name in ("slurp", "wl-copy") else b""
 def record(**extra):

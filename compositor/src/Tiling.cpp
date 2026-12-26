@@ -1411,9 +1411,10 @@ namespace gf::tiler {
             auto& s = st();
             if (!s.splits.empty())
                 scheduleAfter(); // TL33: a Split View Desktop may have lost a window (splitCheck, once Hyprland removed it)
-            if (w)
-                s.lastDesk.erase(idOf(w)); // its address may be another window's next
+            if (w) { // its address may be another window's next
+                s.lastDesk.erase(idOf(w));
                 s.away.erase(idOf(w));
+            }
             if (!w || !s.book.find(idOf(w)))
                 return;
             s.book.forget(idOf(w));

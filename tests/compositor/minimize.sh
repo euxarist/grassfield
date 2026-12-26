@@ -60,6 +60,8 @@ hypr_pid=$(cat "$dev/nested.pid" 2>/dev/null || true)
 # may name another worktree's session.
 # shellcheck source=../../scripts/dev/pidfile.sh
 . "$root/scripts/dev/pidfile.sh"
+# shellcheck source=settled.sh
+. "$root/tests/compositor/settled.sh"
 # shellcheck source=titlebar_geometry.sh
 . "$root/tests/compositor/titlebar_geometry.sh" || exit 2
 dev_nested_target "$dev" || exit 2
@@ -214,7 +216,7 @@ if ((stages_mode)); then
   WAYLAND_DISPLAY=$sock setsid "$root/scripts/dev/isolated.sh" foot -e sh -c 'stty raw -echo; exec cat -v >"$0"' "$cap_o" >/dev/null 2>&1 </dev/null &
   o_pid=$!
   pids+=("$o_pid")
-  sleep 1.5
+  settled ".pid == $o_pid"
   o_addr=$(query clients | jq -r --argjson p "$o_pid" '[.[] | select(.pid == $p)][0].address // ""')
   [[ -n $o_addr ]] || { echo "minimize: setup error: window O not found" >&2; exit 2; }
 fi

@@ -32,4 +32,6 @@ for project in apps/settings apps/wallpaper-tool apps/files apps/preview apps/st
 done
 # The headers of the repository are where each target looks for them (seconds: the compiler is not run).
 ((fail)) || python3 -I "$root/scripts/dev/check-cmake-includes.py" "$root" "${dirs[@]}" || fail=1
+# A new source of the compositor plugin is in the lists clang-tidy reads (just check-tidy, minutes, would say it only later).
+"$root/compositor/build-direct.sh" sources || fail=1
 exit $fail

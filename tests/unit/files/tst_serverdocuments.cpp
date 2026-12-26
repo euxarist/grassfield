@@ -596,6 +596,16 @@ TEST(ServerDocumentsLogic, TheFolderOfACopyIsCalledByItsServer)
     QDir(root).removeRecursively();
 }
 
+// KIO's SFTP goes on with a connection that is gone as long as the address is the same: the port tells it another one.
+TEST(ServerDocumentsLogic, AnotherConnectionToTheSamePlace)
+{
+    using namespace ServerDocuments;
+    const auto other = [](const char *url) { return anotherConnection(QUrl(QString::fromLatin1(url))).toString(); };
+    EXPECT_EQ(other("sftp://awa@nas/a.txt"), QStringLiteral("sftp://awa@nas:22/a.txt"));
+    EXPECT_EQ(other("sftp://awa@nas:2222/a.txt"), QStringLiteral("sftp://awa@nas:2222/a.txt"));
+    EXPECT_EQ(other("smb://nas/photos/a.odt"), QStringLiteral("smb://nas/photos/a.odt"));
+}
+
 TEST(ServerDocumentsLogic, WhichPlacesAreServersAndWhichAppsReadThem)
 {
     using namespace ServerDocuments;

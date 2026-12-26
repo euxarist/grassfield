@@ -4593,6 +4593,8 @@ QString FilesApp::placeShortcut(const QString &kind, const QUrl &url) const
 
 QUrl FilesApp::standardFolder(const QString &which) const
 {
+    if (which == QLatin1String("home"))
+        return QUrl::fromLocalFile(QDir::homePath());
     if (which == QLatin1String("desktop"))
         return QUrl::fromLocalFile(QStandardPaths::writableLocation(QStandardPaths::DesktopLocation));
     if (which == QLatin1String("documents"))

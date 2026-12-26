@@ -19,6 +19,8 @@ Restart=on-failure
 RestartSec=3
 # A copy being sent when the session ends has this long; what is left of it goes at the next start (nothing is deleted before).
 TimeoutStopSec=5
+# ADR-0054: the session's portal theme makes a blocking portal call at start; nothing of this program is drawn.
+UnsetEnvironment=QT_QPA_PLATFORMTHEME
 # KIO's workers run in it: the network, the home folder (the copies, known_hosts, the workers' own files) and the session bus.
 NoNewPrivileges=yes
 ProtectSystem=strict
