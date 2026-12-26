@@ -300,6 +300,11 @@ TestCase {
         verify(Files.nameMatches("/h/u/Rapport annuel budget 2026.odt", "budget rapport"));
         verify(Files.nameMatches("/h/u/Résumé école.pdf", "ecole resume"));
         verify(!Files.nameMatches("/h/u/Rapport.odt", "budget rapport"));
+        // A document that bears the name typed: no forgiven typo ("Screen Reader" for "readme") is shown beside it (Search.qml).
+        verify(Files.anyNamed(["/h/u/Budget.ods", "/h/u/readme.txt"], "readme"));
+        verify(!Files.anyNamed(["/h/u/Budget.ods"], "readme"));
+        verify(!Files.anyNamed([], "readme"));
+        verify(!Files.anyNamed(["/h/u/readme.txt"], ""));
         compare(Ranking.rankFiles(["/h/u/autre.txt", "/h/u/cœur.txt"], "coeur", {home: "/h/u"}, 5)[0], "/h/u/cœur.txt");
     }
 

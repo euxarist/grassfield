@@ -15,9 +15,9 @@
 #     sheets minimize-frames.png / restore-frames.png, count of frames showing the animation);
 #   2 restore A with a click on its Dock tile: `restored` event, A back on its display, on the Desktop that display shows,
 #     at its geometry, focused (owner decision D-1: never on the display of the Dock that was clicked);
-#   2b two displays (D-1, audit GF-001): the Dock moved to another output (the pointer rests on its bottom edge), A
-#     minimized, A's display switched to another Desktop, a click on A's tile on the other output: A comes back on its
-#     own display, on the Desktop it shows now, at its geometry, focused; then A, its Desktop and the Dock go back;
+#   2b two displays (D-1, audit GF-001): A minimized toward the Dock of its own display, that display switched to another
+#     Desktop, a click on A's tile in the Dock of the other output: A comes back on its own display, on the Desktop it shows
+#     now, at its geometry, focused; then A and its Desktop go back;
 #   3 repeat minimize + restore <repeats> times quickly; every 4th round the Dock tile is clicked while the
 #     minimize animation is still running; A must end at its geometry;
 #   4 a window closed during its minimize animation, another one closed during its restore animation;
@@ -183,7 +183,7 @@ pids+=($!)
 sleep 0.3
 
 # Every event line gets the time it was read (microseconds since the epoch) as its first field.
-stamp_events() { local l; while IFS= read -r l; do printf '%s %s\n' "${EPOCHREALTIME/./}" "$l"; done; }
+stamp_events() { local l; while IFS= read -r l; do printf '%s %s\n' "${EPOCHREALTIME//[.,]/}" "$l"; done; }
 socat -u UNIX-CONNECT:"${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/hypr/$sig/.socket2.sock" STDOUT 2>>"$log" </dev/null > >(stamp_events >"$events") &
 socat_pid=$!
 
@@ -325,7 +325,8 @@ shot before-minimize
 pointer abs "$min_x" "$bar_y" sleep 300 # hover first: the button's look must not count as an animation frame
 WAYLAND_DISPLAY=$sock grim -t ppm "$run/before-all.ppm" 2>>"$log"
 n=$(event_count minimized "$hex")
-to_minimized="^[0-9]+ movewindowv2>>$hex,-?[0-9]+,special:minimized\$"
+# Hyprland 0.56 gives a special workspace a negative number, 0.57 its name.
+to_minimized="^[0-9]+ movewindowv2>>$hex,(-?[0-9]+|special:minimized),special:minimized\$"
 moves=$(grep -cE "$to_minimized" "$events")
 f0=$(follow_lines)
 pointer abs "$min_x" "$bar_y" sleep 40 click
@@ -406,23 +407,12 @@ say "  restore animation: $(animation_ms "$to_workspace" restored) (move back ->
 contact_sheet restore "$run/restore-frames.png"
 say "  restore animation on screen: $(intermediate_frames restore "$run/before-restore-all.ppm" "$run/after-restore-all.ppm") frames (sheet: $run/restore-frames.png)"
 
-# 2b two displays (D-1): the Dock on another output than A's, A's display on another Desktop when the tile is clicked
-say "2b two displays: the Dock on the other display, A's display on another Desktop (D-1)"
+# 2b two displays (D-1): the tile of another output's Dock, A's display on another Desktop when it is clicked
+say "2b two displays: A's tile in the other display's Dock, A's display on another Desktop (D-1)"
 second=$(query monitors | jq -r --arg o "$out" '[.[] | select(.name != $o and (.disabled | not))][0].name // ""')
-# Brings the Dock to <display> (it moves to the display whose bottom edge the pointer rests on; the dwell is
-# Tokens.dockRevealDwell, as in tests/visual/dock-geometry.sh "onedock"), then lifts the pointer off the edge.
-dock_to() { # <display>
-  local dw dh
-  read -r dw dh < <(query monitors | jq -r --arg n "$1" '.[] | select(.name == $n) | "\(.width) \(.height)"')
-  [[ -n ${dh:-} ]] || return 1
-  timeout 20 "$root/scripts/dev/pointer.sh" output "$1" abs $((dw / 2)) $((dh / 2)) sleep 500 >>"$log" 2>&1
-  timeout 20 "$root/scripts/dev/pointer.sh" output "$1" abs $((dw / 2)) $((dh - 1)) sleep 1200 >>"$log" 2>&1
-  timeout 20 "$root/scripts/dev/pointer.sh" output "$1" abs $((dw / 2)) $((dh / 2)) sleep 600 >>"$log" 2>&1
-}
 if [[ -z $second ]]; then
   check "2b: a second display" 1 "only $out is enabled: the D-1 two-display case needs one (the nested session has WAYLAND-1)"
 else
-  dock_to "$second"
   n=$(event_count minimized "$hex")
   f2=$(follow_lines)
   pointer abs "$min_x" "$bar_y" sleep 300 # back on A's display: its titlebar press focuses that display
@@ -430,8 +420,15 @@ else
   wait_event minimized "$hex" "$n" 5000
   check "2b: minimized event" $? "count $(event_count minimized "$hex")"
   read -r d2_out d2_x d2_y <<<"$(dock_tile "$hex" "$f2")"
-  [[ ${d2_out:-} == "$second" ]]
-  check "2b: the shell's Dock rectangle for A is on $second" $? "tile centre ${d2_x:-?},${d2_y:-?} on ${d2_out:-?}"
+  [[ ${d2_out:-} == "$mon0" ]]
+  check "2b: the shell's Dock rectangle for A is in the Dock of its own display" $? "tile centre ${d2_x:-?},${d2_y:-?} on ${d2_out:-?}, expected on $mon0"
+  # The same tile in the other display's Dock: every display has its own (dock.allDisplays, the default), with the same tiles, centred.
+  if [[ -n ${d2_y:-} ]]; then
+    read -r d2_x d2_y < <(query monitors | jq -r --arg a "$d2_out" --arg b "$second" --argjson x "$d2_x" --argjson y "$d2_y" \
+      '(.[] | select(.name == $a)) as $m | (.[] | select(.name == $b)) as $o
+       | "\(($x - $m.width / $m.scale / 2 + $o.width / $o.scale / 2) | round) \(($y - $m.height / $m.scale + $o.height / $o.scale) | round)"')
+    d2_out=$second
+  fi
   # Another Desktop on A's display (created there: A's display is the focused one after the press): the first free id.
   used=$(query workspaces | jq -r '[.[].name] | join(" ")')
   alt_ws=""
@@ -459,13 +456,12 @@ else
   else
     check "2b: restore from the other display" 1 "no Dock rectangle for A: no tile is clicked"
   fi
-  # Back to the state of step 1 for the next steps: A on its Desktop, that Desktop shown on $out, the Dock where it was.
+  # Back to the state of step 1 for the next steps: A on its Desktop, that Desktop shown on $out.
   # $out is focused first: a Desktop focused while the other display has the focus is shown there (it moves with it).
   nestctl dispatch "hl.dsp.focus({ monitor = \"$out\" })" >>"$log" 2>&1
   nestctl dispatch "hl.dsp.window.move({ workspace = \"$ws0\", follow = false, window = \"address:$addr\" })" >>"$log" 2>&1
   nestctl dispatch "hl.dsp.focus({ workspace = \"$ws0\" })" >>"$log" 2>&1
   sleep 0.4
-  [[ $dock_out != "$second" ]] && dock_to "$dock_out"
   nestctl dispatch "hl.dsp.focus({ window = \"address:$addr\" })" >>"$log" 2>&1
   sleep 0.4
   # Step 3 clicks A's minimize button where step 1 found it, on $out: the Desktop's move may have taken A to the other

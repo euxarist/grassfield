@@ -418,11 +418,12 @@ Scope {
         let pages = showSettings && q !== "" ? SearchIndex.matchPages(settingsPageList, q) : [];
         // The Help answers a query that asks for it, and the words nothing else here answers.
         let help = showCommands && q !== "" ? Commands.helpPages(guide.pages, q, {help: qsTr("Help")}) : [];
-        // A forgiven typo answers only when nothing answers as typed: never next to a real match of another kind.
+        // A forgiven typo answers only when nothing answers as typed: never next to a real match of another kind, a document's name
+        // among them ("readme" is readme.txt, not the screen reader).
         const named = apps.length > 0 && apps[0].score >= Commands.MIN_SCORE || cmds.some(c => !c.typo) || pages.some(p => !p.typo);
         if (named && help.length > 0 && !help[0].asked)
             help = [];
-        const real = named || help.length > 0;
+        const real = named || help.length > 0 || Files.anyNamed((showDocuments ? fileHits : []).concat(showRecents ? recentList : []).map(f => f.path), lq);
         if (real) {
             cmds = cmds.filter(c => !c.typo);
             pages = pages.filter(p => !p.typo);

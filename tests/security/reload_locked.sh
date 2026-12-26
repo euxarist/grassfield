@@ -511,11 +511,11 @@ last_react=""
 foreign_release_and_wait() { # <step>
   local t0 now first="" s from
   from=$(wc -l <"$lock_log")
-  t0=${EPOCHREALTIME/./}
+  t0=${EPOCHREALTIME//[.,]/}
   echo "foreign unlock -> $(foreign_ipc unlock)"
   for _ in $(seq 1 60); do
     if compositor_locked; then
-      now=${EPOCHREALTIME/./}
+      now=${EPOCHREALTIME//[.,]/}
       first=$(((now - t0) / 1000))
       break
     fi
@@ -575,12 +575,12 @@ shell_settled() { # <seconds>
       entrance=$(grep -m1 "grassfield-security: ready" "$lock_log" 2>/dev/null)
       [[ -n $entrance ]] || { sleep 0.25; continue; }
     fi
-    t0=${EPOCHREALTIME/./}
+    t0=${EPOCHREALTIME//[.,]/}
     answer=$(ipc lock status)
-    ms=$(((${EPOCHREALTIME/./} - t0) / 1000))
+    ms=$(((${EPOCHREALTIME//[.,]/} - t0) / 1000))
     ((ms > slowest)) && slowest=$ms
     if [[ -n $answer ]] && ((ms <= 500)); then streak=$((streak + 1)); else streak=0; fi
-    ((streak >= 5)) && { settled=${EPOCHREALTIME/./}; break; }
+    ((streak >= 5)) && { settled=${EPOCHREALTIME//[.,]/}; break; }
     sleep 0.1
   done
   [[ -n $settled ]] || { echo "${entrance:+entrance logged, }slowest IPC answer $slowest ms"; return 1; }
@@ -813,12 +813,12 @@ step_foreign_gap() {
     bg_type "$word$word$word$word$word$word$word$word$word$word$word$word$word$word$word$word"
     sleep 0.05
     from=$(wc -l <"$lock_log")
-    t0=${EPOCHREALTIME/./}
+    t0=${EPOCHREALTIME//[.,]/}
     foreign_ipc unlock >/dev/null
-    t1=${EPOCHREALTIME/./}
+    t1=${EPOCHREALTIME//[.,]/}
     lo="" hi=""
     for _ in $(seq 1 300); do
-      if compositor_locked; then now=${EPOCHREALTIME/./}; lo=$(((now - t1) / 1000)); hi=$(((now - t0) / 1000)); break; fi
+      if compositor_locked; then now=${EPOCHREALTIME//[.,]/}; lo=$(((now - t1) / 1000)); hi=$(((now - t0) / 1000)); break; fi
       sleep 0.005
     done
     mid=$(typed_bytes)
