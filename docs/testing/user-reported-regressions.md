@@ -989,10 +989,10 @@ None of these reports came with a diagnostic report.
 
 ### Requests of December that are not failures
 
-Pull requests 100 to 137 also bring ideas. They are not defects, and each waits for a decision on its own: the mark « Horizon » (98), a camera pointer while
-choosing a window (110), a switch for middle-click paste (115), agents in the menu bar (116), a smaller margin before the mark (119), a processor graph in the bar
-(125), a window that grows out of its Dock tile (132), the Overview's windows that follow the fingers (137), and the next Hyprland after 0.57 (135). The menu on
-the Dock's separator (95) is older. The world clock (126) is taken with its author and off at first.
+Pull requests 95 to 137 also brought ideas. They were not defects, and they were taken on 26 December with their authors: the menu on the Dock's
+separator (95), a camera pointer while choosing a window (110), a switch for middle-click paste (115), a smaller margin before the mark (119), a window that grows out
+of its Dock tile (132, ADR-0078), the Overview's windows that follow the fingers (137), and the next Hyprland after 0.57 (135). Three came in off at first (Q-125,
+ADR-0106): the world clock (126), the agents' limits (116) and the processor graph (125). The mark « Horizon » (98) waits for the owner's word.
 
 ### The second audit (25 December 2026)
 
