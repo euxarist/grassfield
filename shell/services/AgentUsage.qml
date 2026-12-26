@@ -362,7 +362,7 @@ Singleton {
 
     readonly property int refreshSeconds: root.nearLimit ? Math.min(Tokens.agentUsageOpenRefreshAfterSec, Tokens.agentUsageRefreshIntervalSec) : Tokens.agentUsageRefreshIntervalSec
 
-    // It starts with the item and after each unlock: records that are still fresh then are left as they are.
+    // It starts with the item and after each unlock; records known to be fresh are left as they are.
     Timer {
         id: refreshTimer
         interval: root.refreshSeconds * 1000

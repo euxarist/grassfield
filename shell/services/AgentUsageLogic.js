@@ -407,7 +407,7 @@ function helpDisplayText(text) {
     case "Start Grok to see its limits; signing in again is not needed.":
         return qsTr("Start %1 to see its limits; signing in again is not needed.").arg("Grok");
     case "Grok's saved sign-in expired. Start Grok to refresh it.":
-        return qsTr("%1's saved sign-in expired. Start %1 to refresh it.").arg("Grok");
+        return qsTr("%1’s saved sign-in expired. Start %1 to refresh it.").arg("Grok");
     case "Set FIREWORKS_API_KEY, run `firectl set-api-key`, or sign in to Fireworks in pi or opencode.":
         return qsTr("Set %1, run %2, or sign in to Fireworks in pi or opencode.").arg("FIREWORKS_API_KEY").arg("`firectl set-api-key`");
     case "codex not found in PATH":

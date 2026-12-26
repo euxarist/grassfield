@@ -117,6 +117,14 @@ fi
 for c in omarchy-brightness-display-ddc omarchy-theme-set omarchy-theme-current omarchy-theme-list omarchy-menu-share omarchy-weather-location; do
   have "command $c exists (ADR-0045: DDC brightness, terminal themes, LocalSend, Weather)" test -x "$omarchy/bin/$c"
 done
+# Agent Usage (docs/specs/menubar.md, ADR-0106): the updater, the launcher and the account switch, with the arguments the shell passes.
+for c in omarchy-agent-usage-update omarchy-agent omarchy-agent-account-use; do
+  have "command $c exists (Agent Usage)" test -x "$omarchy/bin/$c"
+done
+have "omarchy-agent-usage-update still takes --force, --limits-only and --except and writes omarchy/agents/usage (Agent Usage)" \
+  bash -c 'for w in --force --limits-only --except omarchy/agents/usage; do grep -qe "$w" "$1" || exit 1; done' _ "$omarchy/bin/omarchy-agent-usage-update"
+have "omarchy-agent still takes --agent, --provider and --pick (Agent Usage)" \
+  bash -c 'for w in --agent --provider --pick; do grep -qe "^ *$w)" "$1" || exit 1; done' _ "$omarchy/bin/omarchy-agent"
 emojis=$omarchy/shell/plugins/emojis/emojis.json
 have "Emoji list $emojis is a JSON array of {e, k} whose group-first glyphs come in Unicode order (Emoji & Symbols' categories)" \
   python3 -I -c 'import json, sys
