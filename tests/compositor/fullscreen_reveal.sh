@@ -100,12 +100,19 @@ read -r x0 y0 w0 h0 fs0 _ < <(geom)
 say "fullscreen_reveal: nested pid $hypr_pid, output $out ${mon_w}x${mon_h}; foot ${w0}x${h0} at ($x0,$y0)"
 
 # Full screen through the zoom light with Alt held (zoom_restore.sh case 6).
-"$root/scripts/dev/keys.sh" -M alt -s 1500 -m alt >>"$log" 2>&1 &
-keys=$!
-sleep 0.4
-pointer abs $((x0 + GF_TB_ZOOM_X)) $((y0 - GF_TB_MID)) sleep 50 click sleep 700
-wait "$keys" 2>/dev/null
-read -r _ _ _ _ fs _ < <(geom)
+fs=0
+for _ in 1 2 3; do # once more when Alt or the click came too late (a slow computer)
+  "$root/scripts/dev/keys.sh" -M alt -s 2500 -m alt >>"$log" 2>&1 &
+  keys=$!
+  sleep 0.8
+  pointer abs $((x0 + GF_TB_ZOOM_X)) $((y0 - GF_TB_MID)) sleep 50 click sleep 700
+  wait "$keys" 2>/dev/null
+  for _ in $(seq 1 20); do
+    read -r _ _ _ _ fs _ < <(geom)
+    [[ $fs == 2 ]] && break 2
+    sleep 0.2
+  done
+done
 [[ $fs == 2 ]] || { say "setup error: foot did not enter full screen (fullscreen ${fs:-?})"; exit 2; }
 
 inset=$(query layers | jq -r --arg o "$out" '[.[$o].levels[][]? | select(.namespace == "grassfield-menubar") | .h] | max // 0')
