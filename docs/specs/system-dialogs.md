@@ -723,7 +723,9 @@ server “X”." with "Remember this password in my keychain", Cancel / Connect.
   leaves the disk locked); wrong arguments or stdout a terminal: exit 2 before asking; no prompt possible: exit 3. No
   "Remember this password" check box: udiskie's command interface cannot carry the choice back (its cache follows its own
   configuration). The bridge names the helper `disk` ("Disks"), on someone's behalf: any program can run it with a disk name
-  of its own (SC3b).
+  of its own (SC3b). Files uses the same command for a locked volume clicked in its sidebar (Files audit, E1.4): it runs
+  `udiskie-mount --quiet --recursive --password-prompt "…"`, whose standard output goes to `/dev/null` and whose error lines are all it
+  reads. The passphrase goes from the helper to udiskie, never to Files.
 - SC8 NetworkManager (built in step 9c: `bridges/prompter/src/NmAgent.{h,cpp}`, `NmSecrets.{h,cpp}`, decisions 9-27 to 9-35):
   the bridge's secret agent answers `GetSecrets` for `802-11-wireless-security` (WPA/WPA2 `psk`, WPA3 `psk`, WEP
   `wep-key<wep-tx-keyidx>`) and `802-1x` (the password, an EAP method that takes a name and a password, the connection's
@@ -1472,7 +1474,8 @@ owner decision Q-35, `docs/design-system.md` sections 12.9, 12.10 and 13):
   confined child of grassfield-portal (Qt PDF; Landlock: reading under /usr only; a measured seccomp allow-list: no socket,
   program, process, lock, ioctl, nor any act on another process; setsid, the locale's variables only, 512 MiB, one child at a
   time, one thread when it confines itself; an unlisted call answers ENOSYS; raw pixels read back; no preview when the
-  confinement cannot be installed) (6-10, 6-20, 6-25 to 6-27). The sheet may print as soon as the document is kept, its preview
+  confinement cannot be installed) (6-10, 6-20, 6-25 to 6-27). The same confinement holds the reader of a found file for Search
+  (`--document-text`, `docs/specs/text-commands.md` section 7), which the shell starts and which knows nothing of printing. The sheet may print as soon as the document is kept, its preview
   coming apart, and the document's own paper chosen with the first printer's options, or suggested when its size comes after
   them (6-13, 6-28). Print sends the job at once from that file and the sheet goes (6-15); a document that is not a PDF goes to
   x-d-p-gtk as it came, or fails when it came on a pipe, as does one whose sheet does not show in time once part of a pipe was

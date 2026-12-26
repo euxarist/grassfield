@@ -2,6 +2,7 @@
 
 #include "diskprobe.h"
 #include "filelogic.h"
+#include "phonelogic.h"
 #include "volumelogic.h"
 
 #include <QAbstractListModel>
@@ -18,6 +19,7 @@
 #include <functional>
 
 class KCoreDirLister;
+class Phones;
 class QSocketNotifier;
 
 // Sidebar entries: Favorites (Home, Applications, the standard user folders that exist), Locations (the system volume and
@@ -40,6 +42,9 @@ class PlacesModel : public QAbstractListModel
     // there are none) and how many there are.
     Q_PROPERTY(int firstPinnedRow READ firstPinnedRow NOTIFY favoritesChanged)
     Q_PROPERTY(int pinnedCount READ pinnedCount NOTIFY favoritesChanged)
+    // The places Files lists by itself, in their order, shown in the sidebar or not (FilesSettings.qml): {url, name, kind, shown}. Recents,
+    // the user's folders that exist, Applications, Computer, Network, Trash; never a volume or a folder of the user's own.
+    Q_PROPERTY(QVariantList standardPlaces READ standardPlaces NOTIFY favoritesChanged)
 
 public:
     enum Roles {
@@ -51,6 +56,9 @@ public:
         UdiRole,
         MountedRole,
         EjectableRole,
+        UnmountableRole,
+        // An encrypted volume still locked: mount() asks for its password.
+        LockedRole,
         BusyRole,
         // Tag entries: the stored tag and its palette index (-1 for a tag without a colour).
         TagRole,
@@ -74,9 +82,11 @@ public:
 
     // Row whose URL is `url` or its closest ancestor among the entries (for the sidebar highlight), else -1.
     Q_INVOKABLE int rowForUrl(const QUrl &url) const;
-    // Mount an unmounted volume; mounted(url) follows on success, error(message) on failure.
+    // Mount an unmounted volume (a locked one: its password is asked for first, by the session's own prompt); mounted(url)
+    // follows on success, error(message) on failure, nothing when the person closes the request.
     Q_INVOKABLE void mount(int row);
-    // Unmount (and eject when the drive supports it) a removable volume.
+    // Unmount a mounted volume (ejectable: a removable one, which also leaves its drive when that supports it; unmountable: any
+    // other but the system's, R-6.13.11).
     Q_INVOKABLE void eject(int row);
     // Files trashed items (KIO): the full or empty state is read again (the first item trashed on a volume makes a trash
     // folder nothing watched yet).
@@ -89,14 +99,20 @@ public:
 
     // The phones whose files Grassfield Connect can open (docs/specs/files.md FP-20b): one place each in Locations, opened and ejected as
     // a volume, then one for each other storage of an open one. mount() asks openPhone, eject() closePhone.
-    struct Phone {
+    struct PairedPhone {
         QString id;
         QString name;
         bool opening = false;
         QList<FileLogic::Segment> folders;
-        bool operator==(const Phone &o) const { return id == o.id && name == o.name && opening == o.opening && folders == o.folders; }
+        bool operator==(const PairedPhone &o) const { return id == o.id && name == o.name && opening == o.opening && folders == o.folders; }
     };
-    void setPhones(const QList<Phone> &phones);
+    void setPairedPhones(const QList<PairedPhone> &phones);
+    // Lists the phones, tablets and players plugged in, from now on (Phones): Files' own windows, not the panels of other applications,
+    // whose files must be on this computer.
+    void followPhones();
+    void setPhones(const QList<PhoneLogic::Phone> &phones);
+    // A phone opened by its device's name answered with its own (FolderModel::sentTo): its place has that name and that address.
+    void phoneSentTo(const QUrl &from, const QUrl &to);
 
     // The Tags section (stored tag names, display order).
     void setTags(const QStringList &tags);
@@ -112,6 +128,8 @@ public:
     void setFavorites(const QList<QUrl> &pinned, const QList<QUrl> &hidden);
     // Whether `url` is listed in Favorites now (a standard place not removed, or a folder of the user's).
     bool inFavorites(const QUrl &url) const;
+    QVariantList standardPlaces() const;
+    bool isStandard(const QUrl &url) const;
     // Whether a change the trash watch reported at `path` is one of a trash itself (the home trash's files folder or the Trash
     // folder that holds it, the files folder of another volume's trash), which the listings of trash:/ follow; a change in the
     // data folder (watched only until the home trash is made) is not.
@@ -136,6 +154,9 @@ signals:
     // File systems were mounted or unmounted at `points` (udisks2, or any mount: the mount table changed): the listings of
     // local folders on, above or right around them are listed again (FolderModel::mountsChanged).
     void mountsChanged(const QStringList &points);
+    // Phones came or went: the folders shown of one that is there no longer (its address among `gone`), or that could not be read, are
+    // listed again (FolderModel::phonesChanged).
+    void phonesChanged(const QList<QUrl> &gone);
     void favoritesChanged();
     void mounted(const QUrl &url);
     void openPhone(const QString &id);
@@ -155,10 +176,12 @@ private:
         QString name;
         QUrl url;
         QString iconName;
-        QString kind; // "recents" | "folder" | "applications" | "pinned" | "savedSearch" | "volume" | "phone" | "network" | "trash" | "tag"
+        QString kind; // "recents" | "folder" | "applications" | "pinned" | "savedSearch" | "volume" | "phone" | "pairedPhone" | "network" | "trash" | "tag"
         QString udi;
         bool mounted = true;
         bool ejectable = false;
+        bool unmountable = false;
+        bool locked = false;
         bool busy = false;
         QString tag;
         int tagColor = -1;
@@ -167,7 +190,7 @@ private:
         bool operator==(const Place &o) const
         {
             return section == o.section && name == o.name && url == o.url && iconName == o.iconName && kind == o.kind && udi == o.udi
-                && mounted == o.mounted && ejectable == o.ejectable && busy == o.busy && tag == o.tag && tagColor == o.tagColor
+                && mounted == o.mounted && ejectable == o.ejectable && unmountable == o.unmountable && locked == o.locked && busy == o.busy && tag == o.tag && tagColor == o.tagColor
                 && unavailable == o.unavailable && udisks == o.udisks;
         }
     };
@@ -178,6 +201,7 @@ private:
 
     // The list again, then the standard folders asked about.
     void rebuild();
+    QList<Place> pairedPlaces() const;
     // The standard and pinned folders asked about again (DiskProbe).
     void probeFolders();
     // Mount points that came or went (udisks2's mount points, the mount table): the folders asked about again (a favorite on
@@ -191,12 +215,16 @@ private:
     // Asks udisks2 for its objects (asynchronously; no udisks2 on the bus leaves the list as it is) and relists; then `then`.
     void refreshUdisks(std::function<void()> then = {});
     void mountUdisks(const QString &path);
+    void unlockUdisks(const QString &path, const QString &name);
+    void unmountUdisks(const QString &path, const QString &name);
+    static QString inUseText(const QString &name);
     QList<Place> devicePlaces();
     QList<Place> phonePlaces() const;
 
     QList<Place> m_places;
+    QList<Place> m_standard; // hidden ones too
     QStringList m_tags;
-    QList<Phone> m_phones;
+    QList<PairedPhone> m_paired;
     QList<SavedSearch> m_savedSearches;
     QList<QUrl> m_pinned;
     QList<QUrl> m_hidden;
@@ -233,6 +261,10 @@ private:
     QHash<QString, int> m_folderKinds;
     QSet<int> m_folderTokens;
     QList<VolumeLogic::Volume> m_udisks;
+    Phones *m_phoneWatch = nullptr;
+    QList<PhoneLogic::Phone> m_phones;
+    // Devices at work (a mount, an unmount, a password asked for): kept when the list is made again meanwhile.
+    QSet<QString> m_busy;
     // udisks2 answered once (its first list is what was mounted already, not a change).
     bool m_udisksKnown = false;
     QTimer m_udisksTimer;

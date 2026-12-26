@@ -45,11 +45,224 @@ TestCase {
         }
     }
 
-    function make() {
+    // The shell's answers to askShellForModels, one after the other; the last one again after that.
+    Component {
+        id: backendComponent
+        QtObject {
+            id: fake
+            property var answers: []
+            property int asked: 0
+            signal finished(string tag, bool ok, string output)
+            function askShellForModels(tag: string): void {
+                const a = answers[Math.min(asked, answers.length - 1)];
+                asked++;
+                Qt.callLater(() => fake.finished(tag, a !== null, a === null ? "" : JSON.stringify(a) + "\n"));
+            }
+            // The same for askShellForServices; none: no shell.
+            property var services: [null]
+            property int serviceAsked: 0
+            function askShellForServices(tag: string): void {
+                const a = services[Math.min(serviceAsked, services.length - 1)];
+                serviceAsked++;
+                Qt.callLater(() => fake.finished(tag, a !== null, a === null ? "" : JSON.stringify(a) + "\n"));
+            }
+        }
+    }
+
+    function make(answers, values, services) {
         const store = createTemporaryObject(storeComponent, testCase);
-        const page = createTemporaryObject(pageComponent, testCase, {store: store});
+        store.values = Object.assign({}, store.values, values ?? {});
+        const backend = answers ? createTemporaryObject(backendComponent, testCase, {answers: answers, services: services ?? [null]}) : null;
+        const page = createTemporaryObject(pageComponent, testCase, {store: store, backend: backend});
         verify(page);
-        return {store: store, page: page};
+        return {store: store, page: page, backend: backend};
+    }
+
+    function row(t, title) {
+        return find(t.page.contentItem, i => i.title === title && i.subtitle !== undefined);
+    }
+
+    readonly property var twoModels: ({state: "present", models: [{name: "llama3.2:3b", size: 2019393189}, {name: "mistral:7b", size: 4113301824}]})
+
+    // Ask (ADR-0094 slice 1.3): the models the shell found, which one is asked and what it takes.
+    function test_askModels() {
+        const t = make([{state: "looking", models: []}, twoModels]);
+        verify(!row(t, "Model").visible, "nothing is said before the answer");
+        verify(!row(t, "No model found").visible);
+        tryVerify(() => row(t, "Model").visible, 3000);
+        compare(t.backend.asked, 2, "asked again while the shell looks");
+        const box = named(t.page.contentItem, "Model");
+        compare(box.model.map(m => m.id), ["llama3.2:3b", "mistral:7b"]);
+        compare(box.value, "llama3.2:3b", "the first one without a choice");
+        verify(row(t, "Model").subtitle.indexOf("2.0 GB") > 0, row(t, "Model").subtitle);
+        box.picked("mistral:7b");
+        compare(last(t.store), {"search.localModel.model": "mistral:7b"});
+        compare(box.value, "mistral:7b");
+        verify(row(t, "Model").subtitle.indexOf("4.1 GB") > 0, row(t, "Model").subtitle);
+        t.store.set("search.localModel.model", "gone:1b");
+        compare(box.value, "llama3.2:3b", "a model that was removed: the first one, as the shell does");
+    }
+
+    // Say (slice 2.5): offered with a model that passed, and the page says so when the chosen one did not.
+    function test_say() {
+        const some = Object.assign({}, twoModels, {sayWith: "mistral:7b", models: twoModels.models.map(m => Object.assign({say: m.name === "mistral:7b"}, m))});
+        const t = make([some]);
+        tryVerify(() => row(t, "Say what you want done").visible);
+        verify(row(t, "Say what you want done").subtitle.indexOf("Not with this model") === 0, row(t, "Say what you want done").subtitle);
+        verify(row(t, "Say what you want done").subtitle.indexOf("mistral:7b") > 0, "it names one that did");
+        t.store.set("search.localModel.model", "mistral:7b");
+        verify(row(t, "Say what you want done").subtitle.indexOf("nothing runs before") > 0);
+        t.store.set("search.localModel.enabled", false);
+        verify(!row(t, "Say what you want done").visible);
+        const old = make([twoModels]);
+        tryVerify(() => row(old, "Model").visible);
+        verify(!row(old, "Say what you want done").visible, "a shell that does not say it");
+    }
+
+    function test_askSwitch() {
+        const t = make([twoModels]);
+        tryVerify(() => row(t, "Model").visible);
+        const toggle = named(t.page.contentItem, "Ask a model from Search");
+        verify(toggle.checked, "on by default: it does nothing without a model");
+        toggle.toggled(false);
+        compare(last(t.store), {"search.localModel.enabled": false});
+        verify(!row(t, "Model").visible);
+        const asked = t.backend.asked;
+        toggle.toggled(true);
+        compare(t.backend.asked, asked + 1, "turned on: asked again");
+        // The shell may not have read the switch yet.
+        const off = make([{state: "off", models: []}, twoModels]);
+        tryVerify(() => row(off, "Model").visible, 3000);
+        const never = make([twoModels], {"search.localModel.enabled": false});
+        compare(never.backend.asked, 0, "off: nothing is asked");
+    }
+
+    function claude(on, state, account) {
+        return [{id: "claude", on: on, state: state, account: account ?? ""}];
+    }
+    function codex(on, state, account) {
+        return [{id: "codex", on: on, state: state, account: account ?? ""}];
+    }
+
+    // The service (ADR-0094 D-2, slice 8.1): off until it is turned on here, with what is sent and by whom in words.
+    function test_service() {
+        const t = make([twoModels], {}, [claude(false, "looking"), claude(false, "found"), claude(true, "looking"), claude(true, "ready", "a@b.example · max")]);
+        const toggle = named(t.page.contentItem, "Ask Claude from Search");
+        verify(!row(t, "Claude").visible, "nothing before the agent is found");
+        tryVerify(() => row(t, "Claude").visible, 3000);
+        verify(!toggle.checked, "off by default");
+        verify(!row(t, "Claude account").visible);
+        const says = row(t, "Claude").subtitle;
+        for (const word of ["Anthropic", "Claude Code", "account", "date", "version", "shell", "folder", "identifies this computer"])
+            verify(says.indexOf(word) >= 0, word + ": " + says);
+        const asked = t.backend.serviceAsked;
+        toggle.toggled(true);
+        compare(last(t.store), {"search.askServices.claude": true});
+        compare(t.backend.serviceAsked, asked + 1, "turned on: asked again");
+        tryVerify(() => row(t, "Claude account").visible, 3000);
+        compare(row(t, "Claude account").subtitle, "Signed in as a@b.example · max");
+        toggle.toggled(false);
+        compare(last(t.store), {"search.askServices.claude": false});
+        verify(!row(t, "Claude account").visible);
+    }
+
+    // Two services: each has its switch and its account, and the one whose agent is not there has no row.
+    function test_services() {
+        const t = make([twoModels], {}, [claude(false, "found").concat(codex(false, "absent")), claude(false, "found").concat(codex(false, "found")), claude(false, "found").concat(codex(true, "ready", "ChatGPT"))]);
+        tryVerify(() => row(t, "Claude").visible, 3000);
+        verify(!row(t, "Codex").visible);
+        t.page.findServices();
+        tryVerify(() => row(t, "Codex").visible, 3000);
+        const says = row(t, "Codex").subtitle;
+        for (const word of ["OpenAI", "Codex", "account", "version", "identifies this computer"])
+            verify(says.indexOf(word) >= 0, word + ": " + says);
+        named(t.page.contentItem, "Ask Codex from Search").toggled(true);
+        compare(last(t.store), {"search.askServices.codex": true});
+        tryVerify(() => row(t, "Codex account").visible, 3000);
+        compare(row(t, "Codex account").subtitle, "Signed in with ChatGPT");
+        verify(!row(t, "Claude account").visible);
+        verify(!named(t.page.contentItem, "Ask Claude from Search").checked, "one switch, one service");
+        const key = make([twoModels], {"search.askServices.codex": true}, [codex(true, "ready", "API")]);
+        tryVerify(() => row(key, "Codex account").visible, 3000);
+        compare(row(key, "Codex account").subtitle, "Signed in with an API key");
+    }
+
+    // The shell has not read the switch yet: it is asked again.
+    function test_serviceJustOn() {
+        const t = make([twoModels], {"search.askServices.claude": true}, [claude(false, "found"), claude(true, "ready", "a@b.example")]);
+        tryVerify(() => row(t, "Claude account").visible, 3000);
+        compare(row(t, "Claude account").subtitle, "Signed in as a@b.example");
+        compare(find(row(t, "Claude account"), i => i.accessibleName === "Ask Claude from Search").visible, false, "one switch for a service");
+    }
+
+    function test_serviceState_data() {
+        return [
+            {tag: "signed-out", state: "signed-out", line: "signed out"},
+            {tag: "old", state: "old", line: "limited to a question"},
+            {tag: "elsewhere", state: "elsewhere", line: "elsewhere than to Anthropic"},
+            {tag: "error", state: "error", line: "doesn’t say"},
+            {tag: "absent", state: "absent", line: "isn’t installed"},
+            {tag: "ready", state: "ready", line: "Signed in"},
+            {tag: "unknown", state: "new", line: ""}
+        ];
+    }
+
+    function test_serviceState(data) {
+        const t = make([twoModels], {"search.askServices.claude": true}, [claude(true, data.state)]);
+        tryCompare(t.backend, "serviceAsked", 1);
+        wait(0);
+        wait(0);
+        verify(row(t, "Claude").visible, "its switch is on: it can be turned off");
+        compare(row(t, "Claude account").visible, data.line !== "");
+        if (data.line !== "")
+            verify(row(t, "Claude account").subtitle.indexOf(data.line) >= 0, row(t, "Claude account").subtitle);
+    }
+
+    function test_noService_data() {
+        return [
+            {tag: "not installed", answer: claude(false, "absent")},
+            {tag: "no shell", answer: null},
+            {tag: "not an answer", answer: "refused"},
+            {tag: "another service", answer: [{id: "other", on: false, state: "found"}, null]}
+        ];
+    }
+
+    function test_noService(data) {
+        const t = make([twoModels], {}, [data.answer]);
+        tryCompare(t.backend, "serviceAsked", 1);
+        wait(0);
+        wait(0);
+        verify(!row(t, "Claude").visible);
+        verify(!row(t, "Claude account").visible);
+    }
+
+    // The page's own sentence stays true whatever is on.
+    function test_promise() {
+        const t = make([twoModels]);
+        verify(t.page.headingDetail.indexOf("never leaves") < 0);
+        verify(/unless you choose to search the web or to ask a service you turned on here\.$/.test(t.page.headingDetail), t.page.headingDetail);
+    }
+
+    function test_noModel_data() {
+        return [
+            {tag: "no Ollama", answer: {state: "absent", models: []}, line: "running"},
+            {tag: "no model", answer: {state: "present", models: []}, line: "no model"},
+            {tag: "not a model", answer: {state: "present", models: [null, {name: 3, size: 1}, {name: "", size: 9}, {name: "a:1b"}]}, line: "no model"},
+            {tag: "no shell", answer: null, line: ""},
+            {tag: "not an answer", answer: "refused", line: ""}
+        ];
+    }
+
+    function test_noModel(data) {
+        const t = make([data.answer]);
+        tryCompare(t.backend, "asked", 1);
+        wait(0);
+        wait(0);
+        verify(!row(t, "Model").visible);
+        const none = row(t, "No model found");
+        compare(none.visible, data.line !== "");
+        if (data.line !== "")
+            verify(none.subtitle.indexOf(data.line) > 0, none.subtitle);
     }
 
     function find(item, pred) {

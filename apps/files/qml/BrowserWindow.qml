@@ -1,6 +1,8 @@
 pragma ComponentBehavior: Bound
 import QtQuick
 import Grassfield.Ui
+import "Nav.js" as Nav
+import "PanelLogic.js" as PanelLogic
 import "TagColors.js" as TagColors
 import "TabsLogic.js" as TabsLogic
 
@@ -22,6 +24,10 @@ Window {
     required property url startUrl
     // A tab of another window that this window takes as its first tab (Move Tab to New Window, a tab dragged out).
     property var adoptTab: null
+    // The tabs of a window of last time ({url, view}), the `startIndex`th shown (Main.qml restoreWindow).
+    property var startTabs: []
+    property int startIndex: 0
+    property int startFacing: -1
     // Every tab left for another window: closing then remembers no tab (Reopen Closed Tab).
     property bool emptied: false
 
@@ -90,14 +96,31 @@ Window {
         browserWin.manager.registerWindow(browserWin);
         if (browserWin.adoptTab)
             browserWin.adopt(browserWin.adoptTab, 0);
+        else if (browserWin.startTabs.length > 0)
+            browserWin.openTabs(browserWin.startTabs, browserWin.startIndex, browserWin.startFacing);
         else
             browserWin.newTab(browserWin.startUrl, null);
     }
 
-    // The size the person gave a window is kept for the next one (ADR-0026 part 1); a zoomed, full-screen or tiled window's never
-    // is. FilesApp asks the session which it is: Hyprland tells every window that it is maximized, so `visibility` says nothing.
+    // What the next start needs to open this window again (WindowsMemory.qml), null once its tabs went to another one.
+    readonly property var kept: browserWin.tabs.length === 0 ? null : {
+        width: browserWin.ownSize.width,
+        height: browserWin.ownSize.height,
+        current: browserWin.tabs.indexOf(browserWin.tab),
+        facing: browserWin.facing ? browserWin.tabs.indexOf(browserWin.facing) : -1,
+        tabs: browserWin.tabs.map(t => ({url: String(t.place), view: t.viewMode}))
+    }
+
+    // The size the person gave this window, kept for the next one (ADR-0026 part 1) and for this one when it comes back (ADR-0086 B); a
+    // zoomed, full-screen or tiled window's never is. FilesApp asks the session which it is: Hyprland tells every window that it is
+    // maximized, so `visibility` says nothing. Empty until it has one: the window then comes back at the usual size.
+    property size ownSize: Qt.size(0, 0)
     function keepSize(): void {
-        browserWin.app.rememberWindowSize(browserWin.width, browserWin.height);
+        const size = Qt.size(browserWin.width, browserWin.height);
+        browserWin.app.rememberWindowSize(size.width, size.height, () => {
+            if (browserWin)
+                browserWin.ownSize = size;
+        });
     }
 
     onWidthChanged: sizeTimer.restart()
@@ -123,6 +146,105 @@ Window {
         browserWin.focusTabLater();
     }
 
+    // The tabs of last time, the `index`th shown. The others wait to be shown before they list their folder: no server is asked for a tab
+    // that nobody looks at. `facing`: the one shown beside it, -1 for one folder.
+    function openTabs(list: var, index: int, facing: int): void {
+        const made = [];
+        for (let i = 0; i < list.length; i++) {
+            const restore = {url: list[i].url, history: [list[i].url], historyIndex: 0, viewMode: list[i].view, sortKey: browserWin.app.sortKey,
+                             sortDescending: browserWin.app.sortDescending};
+            const t = browserWin.manager.tabComponent.createObject(tabHostItem, {app: browserWin.app, win: browserWin, startUrl: list[i].url, tabId: browserWin.manager.nextTabId(), restore: restore,
+                                                                                asleep: i !== index});
+            if (t)
+                made.push(t);
+        }
+        browserWin.currentIndex = Math.max(0, Math.min(index, made.length - 1));
+        browserWin.tabs = made;
+        if (facing >= 0 && facing < made.length && facing !== browserWin.currentIndex)
+            browserWin.pair = [browserWin.tab, made[facing]];
+        browserWin.focusTabLater();
+    }
+
+    onTabChanged: {
+        if (browserWin.tab)
+            browserWin.tab.wake();
+    }
+
+    // Two folders (docs/specs/files.md, "Two folders"; R-6.13.13): two tabs of this window shown face to face, in any order here; empty
+    // with one folder. Another tab hides them both until one of them is shown again.
+    property var pair: []
+    // F3 made one of them: it goes when F3 shows one folder again.
+    property bool pairMade: false
+    readonly property var panes: TabsLogic.panes(browserWin.pair, browserWin.tabs)
+    // The one shown beside the current tab, which has the keyboard and the toolbar.
+    readonly property var facing: browserWin.tab !== null && browserWin.panes.includes(browserWin.tab) ? browserWin.panes.find(t => t !== browserWin.tab) : null
+    // The scopes of a search and what it lacks stay while the other folder has the keyboard: nothing moves under the pointer.
+    readonly property var searchTab: browserWin.facing !== null && browserWin.facing.fileSearch && browserWin.tab !== null && !browserWin.tab.fileSearch ? browserWin.facing : browserWin.tab
+
+    onFacingChanged: {
+        if (browserWin.facing)
+            browserWin.facing.wake();
+    }
+
+    // The keyboard goes into the other folder (a click, Tab): it is the current one.
+    Connections {
+        target: browserWin.facing
+        function onActiveFocusChanged(): void {
+            const other = browserWin.facing;
+            if (other?.activeFocus === true)
+                browserWin.currentIndex = browserWin.tabs.indexOf(other);
+        }
+    }
+
+    // View > Two Folders (F3): the folder shown opens a second time beside itself, or the one with the keyboard stays alone.
+    function toggleTwoFolders(): void {
+        const other = browserWin.facing;
+        if (other) {
+            const made = browserWin.pairMade;
+            browserWin.leavePair(other);
+            if (made)
+                browserWin.closeTab(browserWin.tabs.indexOf(other));
+            return;
+        }
+        const first = browserWin.tab;
+        if (first)
+            browserWin.makeBeside(first.place, first.fileSearch ? null : first.snapshot());
+    }
+
+    // A new tab at the right of the current one, beside it; it gets the keyboard.
+    function makeBeside(url: url, restore: var): void {
+        const first = browserWin.tab;
+        const at = browserWin.currentIndex + 1;
+        browserWin.newTab(url, restore);
+        browserWin.moveTab(browserWin.currentIndex, at);
+        browserWin.pair = [first, browserWin.tab];
+        browserWin.pairMade = true;
+    }
+
+    // A folder's menu > Open Beside: in the other folder, made when there is none. The keyboard stays where it is.
+    function openBeside(url: url): void {
+        if (browserWin.facing) {
+            browserWin.facing.navigate(url, true);
+            return;
+        }
+        browserWin.makeBeside(url, null);
+        browserWin.goToOtherFolder();
+    }
+
+    // A tab of the bar beside the current one.
+    function showBeside(tab: var): void {
+        if (!tab || tab === browserWin.tab || tab === browserWin.facing)
+            return;
+        browserWin.pairMade = false;
+        browserWin.pair = [browserWin.tab, tab];
+    }
+
+    // Go > Other Folder (F6).
+    function goToOtherFolder(): void {
+        if (browserWin.facing)
+            browserWin.selectTab(browserWin.tabs.indexOf(browserWin.facing));
+    }
+
     function focusTabLater(): void {
         Qt.callLater(() => {
             if (browserWin.tab)
@@ -139,11 +261,21 @@ Window {
         }
         const list = browserWin.tabs.slice();
         const t = list.splice(index, 1)[0];
+        // One of two folders closed: the other one stays shown.
+        const stays = t === browserWin.tab ? browserWin.facing : null;
         browserWin.manager.rememberClosedTab(t);
-        browserWin.currentIndex = TabsLogic.indexAfterClose(browserWin.currentIndex, index, browserWin.tabs.length);
+        browserWin.leavePair(t);
+        browserWin.currentIndex = stays ? list.indexOf(stays) : TabsLogic.indexAfterClose(browserWin.currentIndex, index, browserWin.tabs.length);
         browserWin.tabs = list;
         t.destroy();
         browserWin.focusTabLater();
+    }
+
+    function leavePair(tab: var): void {
+        if (!browserWin.pair.includes(tab))
+            return;
+        browserWin.pair = [];
+        browserWin.pairMade = false;
     }
 
     function closeOtherTabs(keep: var): void {
@@ -179,6 +311,7 @@ Window {
             Qt.callLater(browserWin.close);
             return;
         }
+        browserWin.leavePair(tab);
         browserWin.currentIndex = TabsLogic.indexAfterClose(browserWin.currentIndex, index, browserWin.tabs.length);
         browserWin.tabs = list;
     }
@@ -202,8 +335,66 @@ Window {
     // Dialogs --------------------------------------------------------------------------------
 
     Component {
-        id: infoComponent
-        InfoWindow {}
+        id: cardComponent
+        CardWindow {}
+    }
+
+    Component {
+        id: compareComponent
+        CompareWindow {}
+    }
+
+    // View > Compare Folders… (Shift+F3): the two folders shown, or the two selected ones (docs/specs/files.md, "Comparing two folders").
+    function compareShown(): void {
+        const picked = browserWin.tab?.pickedFolders() ?? [];
+        if (picked.length === 2)
+            browserWin.compareFolders(picked[0], picked[1]);
+        else if (browserWin.panes.length === 2)
+            browserWin.compareFolders(browserWin.panes[0].targetFolder.url, browserWin.panes[1].targetFolder.url);
+        else
+            browserWin.showNotice(qsTr("Show two folders, or select two, to compare them."));
+    }
+    function compareFolders(left: url, right: url): void {
+        const why = browserWin.app.compareRefusal(left, right);
+        if (why !== "")
+            browserWin.showNotice(why);
+        else
+            browserWin.openOwnWindow(compareComponent, {app: browserWin.app, browser: browserWin, comparison: browserWin.app.compareFolders(left, right)});
+    }
+
+    Component {
+        id: duplicatesComponent
+        DuplicatesWindow {}
+    }
+
+    // View > Find Duplicates…: in the folders selected, or in the folder shown (docs/specs/files.md, "Finding duplicates").
+    function findDuplicates(): void {
+        const m = browserWin.tab?.activeFolder;
+        const rows = m ? m.selectedRows() : [];
+        const folders = rows.length > 0 && rows.every(r => m.isDirAt(r)) ? m.selectedUrls() : browserWin.tab?.targetFolder ? [browserWin.tab.targetFolder.url] : [];
+        const why = browserWin.app.duplicatesRefusal(folders);
+        if (why !== "")
+            browserWin.showNotice(why);
+        else
+            browserWin.openOwnWindow(duplicatesComponent, {app: browserWin.app, browser: browserWin, duplicates: browserWin.app.findDuplicates(folders)});
+    }
+
+    // An item of a comparison, in the folder it is in on each side: face to face when it is in both.
+    function showCompared(left: string, right: string): void {
+        const inFolder = (tab, url) => {
+            if (url === "")
+                return;
+            tab.navigate(Qt.url(PanelLogic.parentUrl(url)), true);
+            tab.showItems([Qt.url(url)]);
+        };
+        if (left !== "" && right !== "" && browserWin.facing === null)
+            browserWin.makeBeside(Qt.url(PanelLogic.parentUrl(right)), null);
+        const sides = browserWin.facing !== null ? browserWin.panes : [browserWin.tab, browserWin.tab];
+        inFolder(sides[0], left);
+        inFolder(sides[1], right);
+        // The keyboard goes where the item is.
+        browserWin.selectTab(browserWin.tabs.indexOf(left !== "" ? sides[0] : sides[1]));
+        browserWin.requestActivate();
     }
 
     Component {
@@ -219,11 +410,11 @@ Window {
     // of QtQuick.Templates, loaded with Grassfield.Ui's controls (GF-085), matches this window's Shortcuts and its global
     // menu's keys on that ground: Ctrl+W typed in Get Info closed this window, and Get Info with it. A key belongs to the
     // key window alone, so this window's keys wait meanwhile (and those windows' own keys wait while this one is
-    // the key window: InfoWindow, CustomizeFolderWindow).
+    // the key window: CardWindow, CustomizeFolderWindow).
     readonly property bool childIsKey: browserWin.app.focusWindow !== null && browserWin.app.focusWindow !== undefined && browserWin.ownWindows.indexOf(browserWin.app.focusWindow) >= 0
     // A sheet of this window is up: the window under it takes no key meanwhile (Delete typed on a confirmation's button
     // trashed the selection behind the sheet; audit 2026-11 F1).
-    readonly property bool sheetUp: goSheet.shown || confirmSheet.shown || saveSheet.shown || renameSheet.shown || usedBySheet.shown || tagsSheet.shown || kioSheets.shownId >= 0
+    readonly property bool sheetUp: goSheet.shown || confirmSheet.shown || extensionSheet.shown || pictureSheet.shown || compressSheet.shown || saveSheet.shown || renameSheet.shown || usedBySheet.shown || tagsSheet.shown || kioSheets.shownId >= 0
     // This window's Shortcuts and its global menu's keys wait (GlobalMenu.keysHere).
     readonly property bool keysHeld: browserWin.childIsKey || browserWin.sheetUp
     // A text field has the keyboard (a name being edited, the search field): the keys that act on the selection or that
@@ -246,9 +437,25 @@ Window {
             browserWin.openOwnWindow(customizeComponent, {app: browserWin.app, urls: urls, folderName: name, iconName: iconName});
     }
 
-    function showInfo(info: var): void {
-        if (info && info.name !== undefined)
-            browserWin.openOwnWindow(infoComponent, {app: browserWin.app, info: info, browser: browserWin});
+    // The card of one item (FolderModel.info) or of several (FolderModel.sharedInfo).
+    function showInfo(info: var, follows: bool): var {
+        if (info.name === undefined && info.urls === undefined)
+            return null;
+        return browserWin.openOwnWindow(cardComponent, {app: browserWin.app, info: info, browser: browserWin, follows: follows});
+    }
+
+    // The selection card (View > Show Selection Card): one for this window, turned to what is selected in it.
+    property var selectionCard: null
+    function toggleSelectionCard(): void {
+        if (browserWin.selectionCard) {
+            browserWin.selectionCard.close();
+            return;
+        }
+        const card = browserWin.tab ? browserWin.showInfo(browserWin.tab.cardInfo(), true) : null;
+        if (!card)
+            return;
+        card.closing.connect(() => browserWin.selectionCard = null);
+        browserWin.selectionCard = card;
     }
 
     function confirm(title: string, message: string, confirmText: string, action: var): void {
@@ -390,6 +597,10 @@ Window {
             browserWin.showBanner(message, browserWin.bannerText === message ? browserWin.bannerDetails : "");
             browserWin.bannerItem = item;
             bannerTimer.stop();
+        }
+        function onNoticed(message: string): void {
+            if (browserWin.manager.lastActiveWindow === browserWin)
+                browserWin.showNotice(message);
         }
     }
 
@@ -547,6 +758,19 @@ Window {
         onActivated: browserWin.tab.copySelection(true)
         onActivatedAmbiguously: activated()
     }
+    // Two folders: straight into the other one, the clipboard left alone.
+    Shortcut {
+        sequence: "Shift+F5"
+        enabled: !browserWin.keysHeld && !browserWin.typing && browserWin.facing !== null
+        onActivated: browserWin.tab.sendSelection(false)
+        onActivatedAmbiguously: activated()
+    }
+    Shortcut {
+        sequence: "Shift+F6"
+        enabled: !browserWin.keysHeld && !browserWin.typing && browserWin.facing !== null
+        onActivated: browserWin.tab.sendSelection(true)
+        onActivatedAmbiguously: activated()
+    }
     // Move Item Here (the Finder's ⌥⌘V): the copied items moved into the shown folder.
     Shortcut {
         sequence: "Ctrl+Alt+V"
@@ -589,6 +813,12 @@ Window {
         sequence: "Ctrl+I"
         enabled: !browserWin.keysHeld && !browserWin.typing
         onActivated: browserWin.tab.getInfo()
+        onActivatedAmbiguously: activated()
+    }
+    Shortcut {
+        sequence: "Ctrl+Alt+I"
+        enabled: !browserWin.keysHeld && !browserWin.typing
+        onActivated: browserWin.toggleSelectionCard()
         onActivatedAmbiguously: activated()
     }
     Shortcut {
@@ -764,7 +994,7 @@ Window {
     Shortcut {
         sequence: "Ctrl+Y"
         enabled: !browserWin.keysHeld && !browserWin.typing
-        onActivated: browserWin.tab.glance()
+        onActivated: browserWin.tab.toggleGlance()
         onActivatedAmbiguously: activated()
     }
     Shortcut {
@@ -780,6 +1010,24 @@ Window {
         onActivatedAmbiguously: activated()
     }
     Shortcut {
+        sequence: "F3"
+        enabled: !browserWin.keysHeld
+        onActivated: browserWin.toggleTwoFolders()
+        onActivatedAmbiguously: activated()
+    }
+    Shortcut {
+        sequence: "Shift+F3"
+        enabled: !browserWin.keysHeld
+        onActivated: browserWin.compareShown()
+        onActivatedAmbiguously: activated()
+    }
+    Shortcut {
+        sequence: "F6"
+        enabled: !browserWin.keysHeld && browserWin.facing !== null
+        onActivated: browserWin.goToOtherFolder()
+        onActivatedAmbiguously: activated()
+    }
+    Shortcut {
         sequence: "Ctrl+Meta+S"
         enabled: !browserWin.keysHeld
         onActivated: browserWin.app.sidebarShown = !browserWin.app.sidebarShown
@@ -791,11 +1039,43 @@ Window {
         onActivated: browserWin.tab.togglePreview()
         onActivatedAmbiguously: activated()
     }
+    // The icon view's size. The plus sign needs Shift on many layouts: the key without it counts too.
+    Shortcut {
+        sequences: ["Ctrl++", "Ctrl+="]
+        enabled: !browserWin.keysHeld
+        onActivated: browserWin.tab.zoomIcons(1)
+        onActivatedAmbiguously: activated()
+    }
+    Shortcut {
+        sequence: "Ctrl+-"
+        enabled: !browserWin.keysHeld
+        onActivated: browserWin.tab.zoomIcons(-1)
+        onActivatedAmbiguously: activated()
+    }
+    Shortcut {
+        sequence: "Ctrl+0"
+        enabled: !browserWin.keysHeld
+        onActivated: browserWin.tab.resetIconSize()
+        onActivatedAmbiguously: activated()
+    }
+    Shortcut {
+        sequence: "Ctrl+,"
+        enabled: !browserWin.keysHeld
+        onActivated: browserWin.manager.openSettings(browserWin)
+        onActivatedAmbiguously: activated()
+    }
+    Shortcut {
+        sequence: "Ctrl+J"
+        enabled: !browserWin.keysHeld
+        onActivated: browserWin.toggleViewOptions(Qt.ShortcutFocusReason)
+        onActivatedAmbiguously: activated()
+    }
 
     // Layout ---------------------------------------------------------------------------------
 
     // File > Eject (Ctrl+E): the volume the sidebar points at (Sidebar.ejectRow).
     readonly property bool canEject: sidebar.ejectRow >= 0
+    readonly property bool ejectUnmounts: sidebar.ejectUnmounts
 
     function ejectVolume(): bool {
         return sidebar.eject();
@@ -840,11 +1120,36 @@ Window {
         visible: browserWin.app.sidebarShown
         // Above the content (the capsule's toolbar below is above both).
         z: 1
-        width: visible ? sidebar.fittedWidth : 0
+        width: visible ? Nav.paneWidth(sidebarEdge.dragged || browserWin.app.sidebarWidth, sidebar.fittedWidth, Tokens.filesSidebarMinWidth, sidebarEdge.to) : 0
         height: parent.height
         app: browserWin.app
         tab: browserWin.tab
         topInset: sidebarToolbar.height
+    }
+
+    // The sidebar's edge (files.md, "Widths"): under the toolbar, whose empty places move the window.
+    PaneEdge {
+        id: sidebarEdge
+        objectName: "sidebarEdge"
+        // The width while the edge moves, 0 when it does not.
+        property real dragged: 0
+        z: 2
+        visible: sidebar.visible
+        x: sidebar.width
+        y: sidebarToolbar.height
+        height: parent.height - y
+        name: qsTr("Width of the sidebar")
+        value: sidebar.width
+        from: Tokens.filesSidebarMinWidth
+        // The rest of the window keeps the room it has in the smallest one.
+        to: browserWin.width - (Tokens.filesWindowMinWidth - Tokens.filesSidebarWidth)
+        onMoved: width => sidebarEdge.dragged = width
+        onChosen: width => {
+            browserWin.app.sidebarWidth = width;
+            sidebarEdge.dragged = 0;
+        }
+        onReset: browserWin.app.sidebarWidth = 0
+        onDismissed: browserWin.tab?.focusView()
     }
 
     // The capsule in the corner of the sidebar when it sits on the left (ADR-0015; cahier des charges R-4.1.5); the toolbar over
@@ -927,6 +1232,7 @@ Window {
 
                 ViewSwitcher {
                     id: viewSwitcher
+                    objectName: "viewSwitcher"
                     anchors.verticalCenter: parent.verticalCenter
                     tab: browserWin.tab
                     compact: browserWin.compactViews
@@ -1088,19 +1394,28 @@ Window {
         // A search location's scope and filter rows (ADR-0027).
         ScopeBar {
             id: scopeBar
+            objectName: "scopeBar"
             // Right under the toolbar (Finder-Search: the pills 6 pt below it), the hidden rule's point not added.
             anchors.top: toolbarRule.opacity > 0 ? toolbarRule.bottom : tabBar.bottom
             width: parent.width
             height: implicitHeight
             app: browserWin.app
-            tab: browserWin.tab
+            tab: browserWin.searchTab
             onSaveRequested: browserWin.openSaveSearch()
+        }
+
+        // What the search shown could not look at (R-6.13.3): never in the status bar alone, hidden by default.
+        SearchNotice {
+            id: searchNotice
+            anchors.top: scopeBar.bottom
+            width: parent.width
+            model: browserWin.searchTab ? browserWin.searchTab.folder : null
         }
 
         // Error banner
         Rectangle {
             id: banner
-            anchors.top: scopeBar.bottom
+            anchors.top: searchNotice.bottom
             anchors.topMargin: visible ? Tokens.spacingSm : 0
             x: Tokens.spacingMd
             width: parent.width - 2 * Tokens.spacingMd
@@ -1190,18 +1505,80 @@ Window {
             anchors.bottom: pathBar.top
             width: parent.width
 
-            // Only the current tab is shown; the others keep their state.
+            // Only the current tab is shown, and the folder beside it; the others keep their state.
             property var currentTab: browserWin.tab
+            property var facingTab: browserWin.facing
+            property var panes: browserWin.panes
+            // The share of the width the left folder has while the edge moves, 0 when it does not.
+            property real draggedShare: 0
+            readonly property real leftWidth: TabsLogic.leftWidth(tabHostItem.draggedShare || browserWin.app.leftFolderShare, tabHostItem.width, Tokens.filesTwoFoldersMinWidth)
             onChildrenChanged: tabHostItem.layoutTabs()
             onCurrentTabChanged: tabHostItem.layoutTabs()
+            onFacingTabChanged: tabHostItem.layoutTabs()
+            onPanesChanged: tabHostItem.layoutTabs()
             function layoutTabs(): void {
+                // The window's own tab: `currentTab` follows it after `facingTab`, and the keyboard would go back to the tab it leaves.
+                const current = browserWin.tab;
                 for (let i = 0; i < tabHostItem.children.length; i++) {
                     const t = tabHostItem.children[i];
-                    t.anchors.fill = tabHostItem;
-                    t.visible = t === tabHostItem.currentTab;
-                    t.focus = t === tabHostItem.currentTab;
+                    // The two folders keep their places while a third tab hides them.
+                    const pane = tabHostItem.panes.indexOf(t);
+                    t.x = pane === 1 ? Qt.binding(() => tabHostItem.leftWidth + browserWin.hairline) : 0;
+                    t.width = pane < 0 ? Qt.binding(() => tabHostItem.width) : pane === 0 ? Qt.binding(() => tabHostItem.leftWidth) : Qt.binding(() => tabHostItem.width - tabHostItem.leftWidth - browserWin.hairline);
+                    t.height = Qt.binding(() => tabHostItem.height);
+                    t.visible = t === current || t === tabHostItem.facingTab;
+                    t.focus = t === current;
                 }
             }
+        }
+
+        // Between two folders: their line, and its edge.
+        Rectangle {
+            objectName: "twoFoldersLine"
+            visible: browserWin.facing !== null
+            x: tabHostItem.leftWidth
+            y: tabHostItem.y
+            width: browserWin.hairline
+            height: tabHostItem.height
+            color: Appearance.withAlpha(Appearance.colors.separator, Appearance.separatorOpacity)
+        }
+
+        // A press anywhere in the other folder makes it the current one, before the press does what it does there. Under the edge,
+        // whose press is its own.
+        Item {
+            x: browserWin.facing ? browserWin.facing.x : 0
+            y: tabHostItem.y
+            width: browserWin.facing ? browserWin.facing.width : 0
+            height: tabHostItem.height
+            visible: browserWin.facing !== null
+
+            PointHandler {
+                acceptedButtons: Qt.LeftButton | Qt.MiddleButton | Qt.RightButton
+                onActiveChanged: {
+                    if (active)
+                        browserWin.goToOtherFolder();
+                }
+            }
+        }
+
+        PaneEdge {
+            id: twoFoldersEdge
+            objectName: "twoFoldersEdge"
+            visible: browserWin.facing !== null
+            x: tabHostItem.leftWidth + browserWin.hairline
+            y: tabHostItem.y
+            height: tabHostItem.height
+            name: qsTr("Width of the left folder")
+            value: tabHostItem.leftWidth
+            from: Tokens.filesTwoFoldersMinWidth
+            to: tabHostItem.width - Tokens.filesTwoFoldersMinWidth
+            onMoved: width => tabHostItem.draggedShare = width / tabHostItem.width
+            onChosen: width => {
+                browserWin.app.leftFolderShare = width / tabHostItem.width;
+                tabHostItem.draggedShare = 0;
+            }
+            onReset: browserWin.app.leftFolderShare = 0
+            onDismissed: browserWin.tab?.focusView()
         }
 
         // View > Show Path Bar / Show Status Bar: hidden by default (decision F-11). Until Files has a progress window
@@ -1210,7 +1587,7 @@ Window {
             id: pathBar
             anchors.bottom: statusBar.top
             // A search shows the selected result's path (Finder-Search, FP-74) whatever View > Show Path Bar says.
-            visible: browserWin.app.pathBarShown || (browserWin.tab !== null && browserWin.tab.fileSearch)
+            visible: browserWin.app.pathBarShown || (browserWin.searchTab !== null && browserWin.searchTab.fileSearch)
             width: parent.width
             height: visible ? PixelGrid.snapUp(Tokens.filesPathBarHeight, browserWin.pixelRatio) : 0
             tab: browserWin.tab
@@ -1225,7 +1602,7 @@ Window {
             width: parent.width
             height: visible ? PixelGrid.snapUp(Tokens.filesStatusBarHeight, browserWin.pixelRatio) : 0
             Accessible.role: Accessible.StatusBar
-            Accessible.name: statusText.text
+            Accessible.name: gitText.visible ? qsTr("%1. %2", "the status bar: the items shown, then the Git project").arg(statusText.text).arg(gitText.text) : statusText.text
 
             Rectangle {
                 width: parent.width
@@ -1233,8 +1610,25 @@ Window {
                 color: Appearance.withAlpha(Appearance.colors.separator, Appearance.separatorOpacity)
             }
 
+            // The Git project of the folder shown, in the room the count leaves (docs/specs/files.md, "Git").
+            ElidedText {
+                id: gitText
+                objectName: "gitText"
+                textFormat: Text.PlainText
+                anchors.left: parent.left
+                anchors.leftMargin: Tokens.spacingMd
+                anchors.verticalCenter: parent.verticalCenter
+                width: Math.max(0, (parent.width - statusText.implicitWidth) / 2 - 2 * Tokens.spacingMd)
+                visible: text !== "" && browserWin.notice === "" && browserWin.app.activity === ""
+                text: browserWin.folder?.gitSummary ?? ""
+                color: Appearance.windowSecondary
+                font.family: Appearance.fontFamily
+                font.pixelSize: Tokens.typographyCaptionSize
+            }
+
             ElidedText {
                 id: statusText
+                objectName: "statusText"
                 textFormat: Text.PlainText
                 anchors.centerIn: parent
                 width: parent.width - 2 * Tokens.spacingMd
@@ -1245,6 +1639,8 @@ Window {
                 text: {
                     if (browserWin.notice !== "")
                         return browserWin.notice;
+                    if (browserWin.app.jobs.length > 0 && browserWin.app.jobs.every(job => job.state === "paused"))
+                        return qsTr("Paused");
                     if (browserWin.app.activity !== "")
                         return browserWin.app.activityPercent >= 0 ? qsTr("%1 %2%").arg(browserWin.app.activity).arg(browserWin.app.activityPercent) : browserWin.app.activity;
                     const f = browserWin.folder;
@@ -1253,16 +1649,12 @@ Window {
                     if (f.loading && f.count === 0)
                         return f.isSearch ? qsTr("Searching…") : qsTr("Loading…");
                     const total = f.count === 1 ? qsTr("1 item") : qsTr("%n items", "", f.count);
-                    const items = f.selectedCount > 0 ? qsTr("%n of %1 selected", "", f.selectedCount).arg(total) : total;
-                    // A search: still running, or stopped by its bounds (TagSearch, FileSearch) before it saw everything.
+                    const chosen = f.selectedCount > 0 ? qsTr("%n of %1 selected", "", f.selectedCount).arg(total) : total;
+                    // The selection and what it weighs (R-6.13.8).
+                    const items = f.selectedCount > 0 && f.selectedSizeText ? qsTr("%1 (%2)", "a selection and its size").arg(chosen).arg(f.selectedSizeText) : chosen;
+                    // A search still running; what a finished one lacks is said above the results (SearchNotice).
                     if (f.isSearch && f.loading)
                         return qsTr("%1, searching…").arg(items);
-                    if (f.isFileSearch && f.searchContentsUnavailable)
-                        return qsTr("Contents can’t be searched: the search index (localsearch) isn’t available.");
-                    if (f.isFileSearch && f.searchLimited)
-                        return qsTr("%1 (the search stopped early: add words or rules to narrow it)").arg(items);
-                    if (f.isSearch && f.searchLimited)
-                        return qsTr("%1 (the search stopped early: the folder holds too many items)").arg(items);
                     return f.freeSpace >= 0 ? qsTr("%1, %2 available").arg(items).arg(browserWin.app.formatSize(f.freeSpace)) : items;
                 }
             }
@@ -1278,6 +1670,39 @@ Window {
     Sheet {
         id: confirmSheet
         destructive: true
+    }
+
+    // A rename that changes the extension of a file (`change`: FilesApp.extensionChange) asks what it is for: the application the file
+    // opens with may change. `answer(keep)`: the name typed, with the extension the file had or as it is. Esc and Return keep it.
+    function askExtension(change: var, answer: var): void {
+        extensionSheet.ask(change, answer, browserWin.tab ? browserWin.tab.view : null);
+    }
+
+    // Quick Actions > Convert or Resize….
+    function convertPictures(urls: var, model: var): void {
+        pictureSheet.ask(urls, model, browserWin.tab ? browserWin.tab.view : null);
+    }
+
+    PictureCopySheet {
+        id: pictureSheet
+        objectName: "pictureSheet"
+        app: browserWin.app
+    }
+
+    // Compress As….
+    function compressAs(urls: var, model: var): void {
+        compressSheet.ask(urls, model, browserWin.tab ? browserWin.tab.view : null);
+    }
+
+    CompressSheet {
+        id: compressSheet
+        objectName: "compressSheet"
+        app: browserWin.app
+    }
+
+    ExtensionSheet {
+        id: extensionSheet
+        objectName: "extensionSheet"
     }
 
     // Tags… (FP-63): the named tags of the selection, each removable, and a field that adds one (a colour's name gives
@@ -1396,147 +1821,16 @@ Window {
         }
     }
 
-    // Rename N Items… (FP-57, the Finder's sheet): Replace Text, Add Text or Format, with the first new name as example.
-    property var renameUrls: []
-    property var renameModel: null
+    // Rename N Items… (RenameSheet.qml).
     function renameItems(urls: var, model: var): void {
-        if (urls.length === 0)
-            return;
-        browserWin.renameUrls = urls;
-        browserWin.renameModel = model;
-        renameMode.value = browserWin.app.renameMode();
-        renameFind.text = "";
-        renameWith.text = "";
-        renameAdd.text = "";
-        renameCustom.text = "";
-        renameStart.text = "1";
-        renameSheet.open();
-        browserWin.focusRename();
+        if (urls.length > 0)
+            renameSheet.start(urls, model);
     }
 
-    // The field of the chosen kind of renaming takes the keyboard.
-    function focusRename(): void {
-        (renameMode.value === "0" ? renameFind : renameMode.value === "1" ? renameAdd : renameCustom).forceActiveFocus();
-    }
-
-    readonly property var renameOptions: ({
-        mode: parseInt(renameMode.value), find: renameFind.text, replaceWith: renameWith.text, addText: renameAdd.text,
-        where: parseInt(renameWhere.value), format: parseInt(renameFormat.value), customFormat: renameCustom.text,
-        startAt: parseInt(renameStart.text) || 0
-    })
-
-    Sheet {
+    RenameSheet {
         id: renameSheet
-        title: qsTr("Rename %n Items", "", browserWin.renameUrls.length)
-        confirmText: qsTr("Rename")
-        // Numbers alone are no names: Return on the sheet as it opens renames nothing.
-        confirmEnabled: renameMode.value !== "2" || renameFormat.value === "2" || renameCustom.text.trim() !== ""
+        app: browserWin.app
         focusBack: browserWin.tab ? browserWin.tab.view : null
-        confirmHandler: () => browserWin.app.renameItems(browserWin.renameUrls, browserWin.renameOptions, browserWin.renameModel)
-
-        Column {
-            width: parent.width
-            spacing: Tokens.spacingSm
-
-            ComboBox {
-                id: renameMode
-                accessibleName: qsTr("Rename")
-                model: [{id: "0", text: qsTr("Replace Text")}, {id: "1", text: qsTr("Add Text")}, {id: "2", text: qsTr("Format")}]
-                value: "0"
-                onPicked: id => {
-                    renameMode.value = id;
-                    browserWin.app.keepRenameMode(id);
-                    browserWin.focusRename();
-                }
-            }
-
-            Row {
-                visible: renameMode.value === "0"
-                spacing: Tokens.spacingSm
-                TextField {
-                    id: renameFind
-                    width: Tokens.filesCriteriaValueWidth
-                    placeholderText: qsTr("Find")
-                    accessibleName: qsTr("Find")
-                }
-                TextField {
-                    id: renameWith
-                    width: Tokens.filesCriteriaValueWidth
-                    placeholderText: qsTr("Replace with")
-                    accessibleName: qsTr("Replace with")
-                }
-            }
-
-            Row {
-                visible: renameMode.value === "1"
-                spacing: Tokens.spacingSm
-                TextField {
-                    id: renameAdd
-                    width: Tokens.filesCriteriaValueWidth
-                    placeholderText: qsTr("Text")
-                    accessibleName: qsTr("Text to add")
-                }
-                ComboBox {
-                    id: renameWhere
-                    accessibleName: qsTr("Where")
-                    model: [{id: "0", text: qsTr("after name")}, {id: "1", text: qsTr("before name")}]
-                    value: "0"
-                    onPicked: id => renameWhere.value = id
-                }
-            }
-
-            Column {
-                visible: renameMode.value === "2"
-                spacing: Tokens.spacingSm
-                Row {
-                    spacing: Tokens.spacingSm
-                    ComboBox {
-                        id: renameFormat
-                        accessibleName: qsTr("Name Format")
-                        model: [{id: "0", text: qsTr("Name and Index")}, {id: "1", text: qsTr("Name and Counter")}, {id: "2", text: qsTr("Name and Date")}]
-                        value: "0"
-                        onPicked: id => renameFormat.value = id
-                    }
-                    ComboBox {
-                        accessibleName: qsTr("Where")
-                        model: renameWhere.model
-                        value: renameWhere.value
-                        onPicked: id => renameWhere.value = id
-                    }
-                }
-                Row {
-                    spacing: Tokens.spacingSm
-                    TextField {
-                        id: renameCustom
-                        width: Tokens.filesCriteriaValueWidth
-                        placeholderText: qsTr("New Name")
-                        accessibleName: qsTr("New Name")
-                    }
-                    TextField {
-                        id: renameStart
-                        width: Tokens.filesCriteriaValueWidth / 2
-                        visible: renameFormat.value !== "2"
-                        placeholderText: qsTr("Start at")
-                        accessibleName: qsTr("Start numbers at")
-                        inputMethodHints: Qt.ImhDigitsOnly
-                        validator: IntValidator {
-                            bottom: 0
-                        }
-                    }
-                }
-            }
-
-            ElidedText {
-                textFormat: Text.PlainText
-                width: parent.width
-                elide: Text.ElideMiddle
-                readonly property var preview: renameSheet.shown ? browserWin.app.renamePreview(browserWin.renameUrls.slice(0, 1), browserWin.renameOptions) : []
-                text: renameSheet.confirmEnabled ? qsTr("Example: %1").arg(preview.length > 0 ? DisplayName.text(preview[0]) : "") : qsTr("Type the name the items share: Village gives Village 1, Village 2…")
-                color: Appearance.windowSecondary
-                font.family: Appearance.fontFamily
-                font.pixelSize: Tokens.typographyCaptionSize
-            }
-        }
     }
 
     UsedBySheet {
@@ -1592,8 +1886,70 @@ Window {
         // inside it the sheet's z only orders it among its own children.
         z: 900
         prompts: browserWin.app.prompts ?? null
-        shown: browserWin.manager.promptWindow === browserWin && !goSheet.shown && !confirmSheet.shown && !saveSheet.shown && !renameSheet.shown && !usedBySheet.shown && !tagsSheet.shown && !menuLayer.visible
+        shown: browserWin.manager.promptWindow === browserWin && !goSheet.shown && !confirmSheet.shown && !extensionSheet.shown && !pictureSheet.shown && !compressSheet.shown && !saveSheet.shown && !renameSheet.shown && !usedBySheet.shown && !tagsSheet.shown && !menuLayer.visible
         focusBack: browserWin.tab ? browserWin.tab.view : null
+    }
+
+    // View Options (ViewOptions.qml), under the view switcher.
+    property bool viewOptionsShown: false
+
+    // `reason`: the keyboard's (its ring shows on the first control) or the menu's.
+    function toggleViewOptions(reason: int): void {
+        if (browserWin.viewOptionsShown) {
+            browserWin.closeViewOptions(true);
+            return;
+        }
+        viewOptionsLoader.look();
+        browserWin.viewOptionsShown = true;
+        (viewOptionsLoader.item as ViewOptions).takeKeys(reason);
+    }
+
+    // `back`: the keyboard goes back to the files (not when a press outside chose another place for it).
+    function closeViewOptions(back: bool): void {
+        if (!browserWin.viewOptionsShown)
+            return;
+        browserWin.viewOptionsShown = false;
+        if (back && browserWin.tab)
+            browserWin.tab.focusView();
+    }
+
+    // A press outside closes it and does what it does anyway. The toolbar stays out of it: the panel follows the view chosen there.
+    MouseArea {
+        z: 2
+        visible: browserWin.viewOptionsShown
+        y: main.y + toolbar.height
+        width: parent.width
+        height: parent.height - y
+        acceptedButtons: Qt.AllButtons
+        onPressed: mouse => {
+            browserWin.closeViewOptions(false);
+            mouse.accepted = false;
+        }
+    }
+
+    Loader {
+        id: viewOptionsLoader
+        z: 3
+        active: browserWin.viewOptionsShown
+        // The view switcher in the window, read when the panel opens and, while it is open, once the toolbar has laid itself out again.
+        property rect switcher
+        readonly property list<real> moved: [browserWin.width, main.x, viewSwitcher.width, tools.width]
+        onMovedChanged: if (browserWin.viewOptionsShown)
+            Qt.callLater(viewOptionsLoader.look)
+        function look(): void {
+            viewOptionsLoader.switcher = viewSwitcher.mapToItem(browserWin.contentItem, 0, 0, viewSwitcher.width, viewSwitcher.height);
+        }
+        readonly property real panelWidth: Tokens.filesViewOptionsWidth
+        x: Math.round(Math.max(Tokens.spacingMd, Math.min(browserWin.width - panelWidth - Tokens.spacingMd, switcher.x + switcher.width / 2 - panelWidth / 2)))
+        y: main.y + toolbar.height + Tokens.popoverTailHeight
+        sourceComponent: ViewOptions {
+            tab: browserWin.tab
+            app: browserWin.app
+            room: browserWin.height - viewOptionsLoader.y - Tokens.spacingMd
+            source: ({x: viewOptionsLoader.switcher.x - viewOptionsLoader.x, y: viewOptionsLoader.switcher.y - viewOptionsLoader.y,
+                      w: viewOptionsLoader.switcher.width, h: viewOptionsLoader.switcher.height})
+            onClosed: browserWin.closeViewOptions(true)
+        }
     }
 
     MenuLayer {

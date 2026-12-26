@@ -241,8 +241,9 @@ tested as well, and its result goes to the legal review (D1c).
 tree, as before.
 
 ### D-9. Release rule
-**Amended by ADR-0079 (2026-12-25, owner decision Q-73):** the public 1.0 also waits for lots 8 to 12, the custom layouts and the
-built-in tools. Below, read "lots 0 to 12".
+**Amended by ADR-0079 (2026-12-25, owner decision Q-73) and ADR-0094 (2026-12-26, owner decision Q-79):** the public 1.0 also waits
+for lots 8 to 12, the custom layouts and the built-in tools, and for lot 13, Ask, Say and Act; a slice of lot 13 that misses its
+threshold or its review is left out (Q-82). Below, read "lots 0 to 13".
 
 The public 1.0 ships only with lots 0 to 7 merged, D1a, D1b and D1c passed, and every existing gate still passing. Release
 candidates continue on the beta channel meanwhile (rc10 onward).

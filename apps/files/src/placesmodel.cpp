@@ -3,10 +3,12 @@
 #include "applicationslogic.h"
 #include "filelogic.h"
 #include "navlogic.h"
+#include "phones.h"
 #include "placesymbols.h"
 #include "recents.h"
 #include "runmode.h"
 #include "taglogic.h"
+#include "volumeactions.h"
 #include "workers.h"
 
 #include "operationerror.h"
@@ -166,6 +168,7 @@ PlacesModel::PlacesModel(QObject *parent, const DiskProbe::Options &disk)
                 volume.name = VolumeLogic::volumeName(o.value(QLatin1String("label")).toString(), volume.size);
                 volume.icon = o.value(QLatin1String("removable")).toBool() ? QStringLiteral("drive-removable-media") : QStringLiteral("drive-harddisk");
                 volume.mountPoint = o.value(QLatin1String("mountPoint")).toString();
+                volume.locked = o.value(QLatin1String("locked")).toBool();
                 volumes.append(volume);
             }
         }
@@ -399,8 +402,8 @@ void PlacesModel::rebuild()
 void PlacesModel::probeFolders()
 {
     QStringList folders;
-    for (const Place &p : std::as_const(m_places))
-        if ((p.kind == QLatin1String("folder") || p.kind == QLatin1String("pinned")) && p.url.isLocalFile())
+    for (const Place &p : m_places + m_standard)
+        if ((p.kind == QLatin1String("folder") || p.kind == QLatin1String("pinned")) && p.url.isLocalFile() && !folders.contains(p.url.toLocalFile()))
             folders << p.url.toLocalFile();
     // The standard folders the list may not show (one answered missing before) are asked again too. One call each: a hung
     // one keeps no other from its answer.
@@ -415,6 +418,13 @@ void PlacesModel::probeFolders()
 void PlacesModel::relist()
 {
     QList<Place> places;
+    m_standard.clear();
+    // A place of Files' own, listed unless it was removed from the sidebar.
+    const auto addStandard = [this, &places](const Place &place) {
+        m_standard.append(place);
+        if (!m_hidden.contains(NavLogic::sidebarUrl(place.url)))
+            places.append(place);
+    };
     const QString home = QDir::homePath();
     // Recents first, under no heading (decision F-5).
     Place recents;
@@ -423,7 +433,7 @@ void PlacesModel::relist()
     recents.url = Recents::locationUrl();
     recents.iconName = PlaceSymbols::recents();
     recents.kind = QStringLiteral("recents");
-    places.append(recents);
+    addStandard(recents);
     struct Standard {
         QStandardPaths::StandardLocation location;
         QString name;
@@ -440,14 +450,14 @@ void PlacesModel::relist()
     };
     for (const Standard &s : standard) {
         // Finder's Favorites: the Applications folder comes before Desktop, Documents and Downloads.
-        if (s.location == QStandardPaths::DesktopLocation && !m_hidden.contains(ApplicationsLogic::locationUrl())) {
+        if (s.location == QStandardPaths::DesktopLocation) {
             Place apps;
             apps.section = QStringLiteral("favorites");
             apps.name = tr("Apps");
             apps.url = ApplicationsLogic::locationUrl();
             apps.iconName = PlaceSymbols::applications();
             apps.kind = QStringLiteral("applications");
-            places.append(apps);
+            addStandard(apps);
         }
         const QString path = QDir::cleanPath(QStandardPaths::writableLocation(s.location));
         // Only folders that exist (the disk's answer; a folder not asked yet is listed); xdg-user-dirs maps missing ones to
@@ -457,9 +467,6 @@ void PlacesModel::relist()
         const int kind = m_folderKinds.value(path, 2);
         if (kind == 0 || kind == 1)
             continue;
-        // Removed from the sidebar by the user (Add to Sidebar of the folder lists it again).
-        if (m_hidden.contains(NavLogic::sidebarUrl(QUrl::fromLocalFile(path))))
-            continue;
         Place p;
         p.section = QStringLiteral("favorites");
         p.name = s.name;
@@ -467,7 +474,7 @@ void PlacesModel::relist()
         p.iconName = PlaceSymbols::forLocation(s.location);
         p.kind = QStringLiteral("folder");
         p.unavailable = kind == DiskProbe::kNotResponding;
-        places.append(p);
+        addStandard(p);
     }
 
     // The folders the user added, after the standard places, in their order (the Finder's Favorites). Never read here: a
@@ -505,9 +512,10 @@ void PlacesModel::relist()
     computer.url = QUrl::fromLocalFile(QStringLiteral("/"));
     computer.iconName = PlaceSymbols::computer();
     computer.kind = QStringLiteral("volume");
-    places.append(computer);
+    addStandard(computer);
     places += devicePlaces();
     places += phonePlaces();
+    places += pairedPlaces();
 
     if (networkAvailable()) {
         Place network;
@@ -516,7 +524,7 @@ void PlacesModel::relist()
         network.url = QUrl(QStringLiteral("remote:/"));
         network.iconName = PlaceSymbols::network();
         network.kind = QStringLiteral("network");
-        places.append(network);
+        addStandard(network);
     }
 
     if (!devSession()) {
@@ -526,7 +534,7 @@ void PlacesModel::relist()
         trash.url = QUrl(QStringLiteral("trash:/"));
         trash.iconName = PlaceSymbols::trash(m_trashEmpty);
         trash.kind = QStringLiteral("trash");
-        places.append(trash);
+        addStandard(trash);
     }
 
     for (const QString &tag : std::as_const(m_tags)) {
@@ -634,6 +642,20 @@ bool PlacesModel::inFavorites(const QUrl &url) const
     return false;
 }
 
+QVariantList PlacesModel::standardPlaces() const
+{
+    QVariantList out;
+    for (const Place &p : m_standard)
+        out.append(QVariantMap{{QStringLiteral("url"), p.url}, {QStringLiteral("name"), p.name}, {QStringLiteral("kind"), p.kind},
+                               {QStringLiteral("shown"), !m_hidden.contains(NavLogic::sidebarUrl(p.url))}});
+    return out;
+}
+
+bool PlacesModel::isStandard(const QUrl &url) const
+{
+    return std::any_of(m_standard.cbegin(), m_standard.cend(), [clean = NavLogic::sidebarUrl(url)](const Place &p) { return NavLogic::sidebarUrl(p.url) == clean; });
+}
+
 QList<PlacesModel::Place> PlacesModel::devicePlaces()
 {
     QList<Place> out;
@@ -646,6 +668,10 @@ QList<PlacesModel::Place> PlacesModel::devicePlaces()
             continue;
         if (volume && (volume->isIgnored() || volume->usage() != Solid::StorageVolume::FileSystem))
             continue;
+        // The root is Computer, listed above or taken off the sidebar: Solid lists it as a volume when it is an overlay (a live
+        // image, a container).
+        if (access->isAccessible() && access->filePath() == QLatin1String("/"))
+            continue;
         const auto *drive = driveOf(device);
         Place p;
         p.section = QStringLiteral("locations");
@@ -657,6 +683,8 @@ QList<PlacesModel::Place> PlacesModel::devicePlaces()
         p.iconName = PlaceSymbols::forDevice(device.icon());
         p.kind = QStringLiteral("volume");
         p.ejectable = p.mounted && drive && (drive->isRemovable() || drive->isHotpluggable());
+        p.unmountable = p.mounted && !p.ejectable && !VolumeLogic::isSystemMountPoint(access->filePath());
+        p.busy = m_busy.contains(p.udi);
         out.append(p);
         listed.insert(p.udi);
         // Follow mounts and unmounts done elsewhere.
@@ -674,21 +702,24 @@ QList<PlacesModel::Place> PlacesModel::devicePlaces()
         p.url = p.mounted ? QUrl::fromLocalFile(volume.mountPoint) : QUrl();
         p.iconName = PlaceSymbols::forDevice(volume.icon);
         p.kind = QStringLiteral("volume");
+        p.locked = volume.locked;
+        p.unmountable = p.mounted; // VolumeLogic leaves the system's out
         p.udisks = true;
+        p.busy = m_busy.contains(p.udi);
         out.append(p);
     }
     return out;
 }
 
-QList<PlacesModel::Place> PlacesModel::phonePlaces() const
+QList<PlacesModel::Place> PlacesModel::pairedPlaces() const
 {
     QList<Place> out;
-    for (const Phone &phone : m_phones) {
+    for (const PairedPhone &phone : m_paired) {
         Place p;
         p.section = QStringLiteral("locations");
         p.name = phone.name;
         p.udi = phone.id;
-        p.kind = QStringLiteral("phone");
+        p.kind = QStringLiteral("pairedPhone");
         p.iconName = PlaceSymbols::phone();
         p.mounted = !phone.folders.isEmpty();
         p.ejectable = p.mounted;
@@ -707,12 +738,74 @@ QList<PlacesModel::Place> PlacesModel::phonePlaces() const
     return out;
 }
 
-void PlacesModel::setPhones(const QList<Phone> &phones)
+void PlacesModel::setPairedPhones(const QList<PairedPhone> &phones)
 {
-    if (phones == m_phones)
+    if (phones == m_paired)
         return;
-    m_phones = phones;
+    m_paired = phones;
     relist();
+}
+
+void PlacesModel::followPhones()
+{
+    if (!m_phoneWatch) {
+        m_phoneWatch = new Phones(this);
+        connect(m_phoneWatch, &Phones::changed, this, [this] { setPhones(m_phoneWatch->list()); });
+    }
+    m_phoneWatch->follow();
+}
+
+QList<PlacesModel::Place> PlacesModel::phonePlaces() const
+{
+    QList<Place> out;
+    for (const PhoneLogic::Phone &phone : m_phones) {
+        // Nothing to eject: what is copied to it is there when the copy ends.
+        Place p;
+        p.section = QStringLiteral("locations");
+        p.name = phone.name;
+        p.url = phone.url;
+        p.iconName = PlaceSymbols::forPhone(phone.icon);
+        p.kind = QStringLiteral("phone");
+        p.udi = phone.udi;
+        out.append(p);
+    }
+    return out;
+}
+
+void PlacesModel::setPhones(const QList<PhoneLogic::Phone> &phones)
+{
+    QList<PhoneLogic::Phone> next = phones;
+    QList<QUrl> gone;
+    for (const PhoneLogic::Phone &known : std::as_const(m_phones)) {
+        const auto same = std::find_if(next.begin(), next.end(), [&known](const PhoneLogic::Phone &p) { return p.udi == known.udi; });
+        if (same == next.end())
+            gone.append(PhoneLogic::root(known.url));
+        else if (PhoneLogic::udiOf(known.url).isEmpty() && !PhoneLogic::udiOf(same->url).isEmpty())
+            *same = known; // it has told its name since
+    }
+    if (next == m_phones)
+        return;
+    m_phones = next;
+    PhoneLogic::setNames(m_phones);
+    relist();
+    emit phonesChanged(gone);
+}
+
+void PlacesModel::phoneSentTo(const QUrl &from, const QUrl &to)
+{
+    const QString udi = PhoneLogic::udiOf(from);
+    const QUrl device = PhoneLogic::root(to);
+    if (udi.isEmpty() || !device.isValid() || !PhoneLogic::udiOf(to).isEmpty())
+        return;
+    for (PhoneLogic::Phone &phone : m_phones) {
+        if (phone.udi != udi || phone.url == device)
+            continue;
+        phone.url = device;
+        phone.name = PhoneLogic::nameOf(to);
+        PhoneLogic::setNames(m_phones);
+        relist();
+        return;
+    }
 }
 
 void PlacesModel::setUdisksVolumes(const QList<VolumeLogic::Volume> &volumes)
@@ -791,9 +884,10 @@ void PlacesModel::setUdisksTree(const VolumeLogic::ObjectMap &tree)
 void PlacesModel::onUdisksSignal(const QDBusMessage &message)
 {
     if (message.member() == QLatin1String("PropertiesChanged")) {
-        // Only what changes a volume: its filesystem (mount points), its block device (label, type) or its partition.
+        // Only what changes a volume: its filesystem (mount points), its block device (label, type), its partition, its lock.
         const QString interface = message.arguments().value(0).toString();
-        if (!interface.endsWith(QLatin1String(".Filesystem")) && !interface.endsWith(QLatin1String(".Block")) && !interface.endsWith(QLatin1String(".Partition")))
+        if (!interface.endsWith(QLatin1String(".Filesystem")) && !interface.endsWith(QLatin1String(".Block")) && !interface.endsWith(QLatin1String(".Partition"))
+            && !interface.endsWith(QLatin1String(".Encrypted")))
             return;
     }
     m_udisksTimer.start();
@@ -844,6 +938,9 @@ void PlacesModel::mountUdisks(const QString &path)
                 });
                 return;
             }
+            // Closed by the person: nothing to say.
+            if (VolumeActions::outcomeOf(reply.error().name()) == VolumeActions::Outcome::Dismissed)
+                return;
             QString name;
             for (const VolumeLogic::Volume &v : std::as_const(m_udisks)) {
                 if (v.path == path)
@@ -855,6 +952,50 @@ void PlacesModel::mountUdisks(const QString &path)
         refreshUdisks();
         emit mounted(QUrl::fromLocalFile(reply.value()));
     });
+}
+
+QString PlacesModel::inUseText(const QString &name)
+{
+    return tr("“%1” is in use. Close what uses it, then try again.").arg(FileLogic::displayName(name));
+}
+
+void PlacesModel::unlockUdisks(const QString &path, const QString &name)
+{
+    const auto volume = std::find_if(m_udisks.cbegin(), m_udisks.cend(), [&path](const VolumeLogic::Volume &v) { return v.path == path; });
+    if (volume == m_udisks.cend())
+        return;
+    setBusy(path, true);
+    VolumeActions::unlock(volume->device, this, [this, path, name](VolumeActions::Outcome outcome) {
+        setBusy(path, false);
+        // The volume it holds is another object, mounted by the same command: it opens as a mounted one does.
+        refreshUdisks([this, path, outcome] {
+            if (outcome != VolumeActions::Outcome::Done)
+                return;
+            for (const VolumeLogic::Volume &v : std::as_const(m_udisks)) {
+                if (v.container == path && !v.mountPoint.isEmpty()) {
+                    emit mounted(QUrl::fromLocalFile(v.mountPoint));
+                    return;
+                }
+            }
+        });
+        if (outcome == VolumeActions::Outcome::Failed)
+            emit error(tr("“%1” stays locked. Check its password, then try again.").arg(FileLogic::displayName(name)));
+    });
+}
+
+void PlacesModel::unmountUdisks(const QString &path, const QString &name)
+{
+    const auto volume = std::find_if(m_udisks.cbegin(), m_udisks.cend(), [&path](const VolumeLogic::Volume &v) { return v.path == path; });
+    setBusy(path, true);
+    VolumeActions::unmount(QDBusConnection::systemBus(), path, volume == m_udisks.cend() ? QString() : volume->container, this,
+                           [this, path, name](VolumeActions::Outcome outcome) {
+                               setBusy(path, false);
+                               refreshUdisks();
+                               if (outcome == VolumeActions::Outcome::InUse)
+                                   emit error(inUseText(name));
+                               else if (outcome == VolumeActions::Outcome::Failed)
+                                   emit error(tr("The volume could not be unmounted."));
+                           });
 }
 
 int PlacesModel::rowCount(const QModelIndex &parent) const
@@ -885,6 +1026,10 @@ QVariant PlacesModel::data(const QModelIndex &index, int role) const
         return p.mounted;
     case EjectableRole:
         return p.ejectable;
+    case UnmountableRole:
+        return p.unmountable;
+    case LockedRole:
+        return p.locked;
     case BusyRole:
         return p.busy;
     case TagRole:
@@ -901,7 +1046,7 @@ QHash<int, QByteArray> PlacesModel::roleNames() const
 {
     return {{SectionRole, "section"}, {NameRole, "name"},       {UrlRole, "url"},
             {IconNameRole, "iconName"}, {KindRole, "kind"},     {UdiRole, "udi"},
-            {MountedRole, "mounted"},   {EjectableRole, "ejectable"}, {BusyRole, "busy"},
+            {MountedRole, "mounted"},   {EjectableRole, "ejectable"}, {UnmountableRole, "unmountable"}, {LockedRole, "locked"}, {BusyRole, "busy"},
             {TagRole, "tag"},           {TagColorRole, "tagColor"},   {UnavailableRole, "unavailable"}};
 }
 
@@ -946,6 +1091,10 @@ int PlacesModel::rowForUrl(const QUrl &url) const
 
 void PlacesModel::setBusy(const QString &udi, bool busy)
 {
+    if (busy)
+        m_busy.insert(udi);
+    else
+        m_busy.remove(udi);
     for (int i = 0; i < m_places.size(); ++i) {
         if (m_places[i].udi == udi) {
             m_places[i].busy = busy;
@@ -959,15 +1108,18 @@ void PlacesModel::mount(int row)
     if (row < 0 || row >= m_places.size() || m_places[row].udi.isEmpty())
         return;
     const QString udi = m_places[row].udi;
-    if (m_places[row].kind == QLatin1String("phone")) {
-        // Its row is busy from here until the state says how it ended (setPhones).
-        if (!m_places[row].busy)
-            emit openPhone(udi);
+    if (m_places[row].busy)
+        return; // a password is being asked for, or the mount is on its way
+    if (m_places[row].kind == QLatin1String("pairedPhone")) {
+        // Its row is busy from here until the state says how it ended (setPairedPhones).
+        emit openPhone(udi);
         return;
     }
     if (m_places[row].udisks) {
         if (m_places[row].mounted)
             emit mounted(m_places[row].url);
+        else if (m_places[row].locked && !m_udisksFake)
+            unlockUdisks(udi, m_places[row].name);
         else if (!m_udisksFake) {
             setBusy(udi, true);
             mountUdisks(udi);
@@ -1005,25 +1157,33 @@ void PlacesModel::eject(int row)
 {
     if (row < 0 || row >= m_places.size() || m_places[row].udi.isEmpty())
         return;
-    if (m_places[row].udisks)
+    if (m_places[row].unmountable) {
+        if (!m_udisksFake)
+            unmountUdisks(m_places[row].udi, m_places[row].name);
+        return;
+    }
+    if (!m_places[row].ejectable)
         return;
     const QString udi = m_places[row].udi;
-    if (m_places[row].kind == QLatin1String("phone")) {
+    if (m_places[row].kind == QLatin1String("pairedPhone")) {
         emit closePhone(udi);
         return;
     }
+    const QString name = m_places[row].name;
     Solid::Device device(udi);
     auto *access = device.as<Solid::StorageAccess>();
     if (!access)
         return;
     connect(
         access, &Solid::StorageAccess::teardownDone, this,
-        [this, udi, name = m_places[row].name, volume = m_places[row].url](Solid::ErrorType error, const QVariant &errorData, const QString &) {
+        [this, udi, name, volume = m_places[row].url](Solid::ErrorType error, const QVariant &errorData, const QString &) {
             setBusy(udi, false);
+            if (error == Solid::UserCanceled)
+                return;
             if (error != Solid::NoError) {
                 const QString said = errorData.toString();
                 const bool busy = error == Solid::DeviceBusy || said.contains(QLatin1String("busy"));
-                emit ejectFailed(OperationError::ejectFailure(Solid::Device(udi).displayName(), busy), said, volume, busy);
+                emit ejectFailed(OperationError::ejectFailure(name, busy), said, volume, busy);
                 return;
             }
             // Optical media also leave the drive.

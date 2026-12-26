@@ -649,6 +649,8 @@ Variants {
                     return sharePicker;
                 case "resume":
                     return resumePanel;
+                case "agentRequest":
+                    return agentRequest;
                 case "confirm":
                     return confirmDialog;
                 case "power":
@@ -844,6 +846,11 @@ Variants {
         Component {
             id: sharePicker
             SharePickerPanel {}
+        }
+
+        Component {
+            id: agentRequest
+            AgentRequestPanel {}
         }
 
         Component {

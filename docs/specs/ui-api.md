@@ -267,6 +267,10 @@ Properties added to a public type (not machine-checked: the block above tracks t
   comment), which amends the line above that says no shipped field does. `UninstallLogic.jiggleAngle()` removed (the delete
   mode stands still). Test: `tests/unit/tst_shellforms.qml`.
 
+- 2026-12-26 `SearchField.escapeClears` (bool, default `true`): `false` leaves Escape to the host with the text untouched. Search sets
+  it: Esc on a chip, in the detail view or in the clipboard's preview cleared the text before Search saw the key. Test:
+  `tests/unit/tst_controlstext.qml`.
+
 - 2026-12-10 `ToolButton` takes the focus by Tab (`focusPolicy: Qt.TabFocus`, was `Qt.NoFocus`): every toolbar button is in
   the Tab chain, a click still does not take the focus (audit T6). `FocusRing` gains `outset` (readonly real,
   `control.focusOutline` + `control.focusGap`): the ring stands 2 px off the shape. Tests: `tst_controlsbuttons`,
@@ -439,10 +443,12 @@ Properties added to a public type (not machine-checked: the block above tracks t
   `linePixels`, `heightPixels`, `lineItem`, `hillsItem`; `align()`. The mark's places draw it (`tests/ci/mark_places.py`);
   Search's About result keeps `Icon` (its results name a symbol). Test: `tests/unit/tst_grassfieldmark.qml` (at 1, 1.25, 1.5
   and 2).
-- 2026-12-26 add TextArea (ADR-0103 lot C6; `docs/specs/ui.md`, Text fields): a field of several lines on `FieldFrame`: `text`, `editor` (its
-  TextEdit, read-only alias), `placeholderText`, `accessibleName`, `maximumTextHeight` (default seven lines, then it scrolls), `acceptsReturn`
-  (default true: Return says `accepted()`, Shift+Return starts a line), `pixelRatio`, signal `accepted`. First user: Messages.
-  Test: `tests/unit/tst_controlstext.qml`.
+- 2026-12-26 add TextArea (docs/specs/files.md "Comments"; ADR-0103 lot C6; `docs/specs/ui.md`, Text fields): a text field of several
+  lines, the form of `TextField`: `text`, `length`, `readOnly`, `placeholderText`, `accessibleName`, `accessibleDescription`, `editor`
+  (its TextEdit, read-only alias), `fieldFocused`, `focusField(reason)`, `small` (small text, for a card), `pixelRatio`. It grows from
+  `minimumHeight` to `maximumHeight`, then scrolls; Tab goes to the next control. `accepted()` is Ctrl+Return, Return adds a line; with
+  `acceptsReturn` (default false; a message) Return is `accepted()` and Shift+Return adds the line. Users: the comment of a card in
+  Files, the message of Messages. Test: `tests/unit/tst_controlstext.qml`.
 
 - 2026-12-26 `Sheet.panelWidth` (real, default `control.sheetWidth`): a sheet that shows steps side by side asks for more; it still narrows
   with its window. Test: `tests/unit/tst_connectapp.qml`.

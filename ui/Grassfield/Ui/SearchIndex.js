@@ -36,12 +36,17 @@ function fold(s) {
     const hit = folded.get(s);
     if (hit !== undefined)
         return hit;
-    const f = s.toLowerCase().normalize("NFD").replace(COMBINING, "").normalize("NFC").replace(/œ/g, "oe").replace(/æ/g, "ae").replace(/ß/g, "ss")
-        .replace(SEPARATORS, " ").trim();
+    const f = folding(s);
     if (folded.size >= MAX_FOLDED)
         folded = new Map();
     folded.set(s, f);
     return f;
+}
+
+// The same without keeping it, for words that are not Grassfield's own (the menus of an application).
+function folding(s) {
+    return s.toLowerCase().normalize("NFD").replace(COMBINING, "").normalize("NFC").replace(/œ/g, "oe").replace(/æ/g, "ae").replace(/ß/g, "ss")
+        .replace(SEPARATORS, " ").trim();
 }
 
 function words(s) {
@@ -216,7 +221,8 @@ function pages() {
         {id: "privacy-screenshots", parent: "privacy", title: qsTranslate("Main", "Screenshots"), icon: "capture-screen", keywords: qsTranslate("Main", "privacy screenshots capture screen at any time apps allow"), also: "capture d’écran screen capture"},
         {id: "privacy-wallpaper", parent: "privacy", title: qsTranslate("Main", "Wallpaper Changes"), icon: "paintbrush", keywords: qsTranslate("Main", "privacy change wallpaper apps allow"), also: ""},
         {id: "privacy-remote-desktop", parent: "privacy", title: qsTranslate("Main", "Remote Desktop"), icon: "remote-desktop", keywords: qsTranslate("Main", "privacy remote desktop control saved choices"), also: ""},
-        {id: "privacy-screen-sharing", parent: "privacy", title: qsTranslate("Main", "Screen Sharing"), icon: "screen-share", keywords: qsTranslate("Main", "privacy screen sharing recording window saved choices"), also: ""}
+        {id: "privacy-screen-sharing", parent: "privacy", title: qsTranslate("Main", "Screen Sharing"), icon: "screen-share", keywords: qsTranslate("Main", "privacy screen sharing recording window saved choices"), also: ""},
+        {id: "privacy-agents", parent: "privacy", title: qsTranslate("Main", "Agents"), icon: "wrench", keywords: qsTranslate("Main", "privacy agents model claude code codex mcp allow"), also: "agent ia intelligence artificielle ai assistant"}
     ];
 }
 
@@ -228,6 +234,7 @@ function places() {
         {id: "network#airplane", parent: "network", title: qsTranslate("Main", "Airplane Mode"), icon: "airplane", keywords: qsTranslate("Main", "airplane flight mode turn radios off"), also: "mode avion vol couper le wifi couper les ondes"},
         {id: "wallpaper#screen-saver", parent: "wallpaper", title: qsTranslate("Main", "Screen Saver"), icon: "sparkle", keywords: qsTranslate("Main", "screen saver pictures clouds clock when inactive"), also: "screensaver économiseur d’écran"},
         {id: "search#clipboard", parent: "search", title: qsTranslate("Main", "Clipboard History"), icon: "clipboard", keywords: qsTranslate("Main", "clipboard history copied items copy paste"), also: "presse-papiers historique copier coller clipboard manager"},
+        {id: "search#ask", parent: "search", title: qsTranslate("Main", "Ask a Model"), icon: "lightbulb", keywords: qsTranslate("Main", "ask question model on this computer ollama claude codex"), also: "poser une question demander à un modèle ia intelligence artificielle ai assistant chatgpt openai anthropic llm"},
         {id: "users#password", parent: "users", title: qsTranslate("Main", "Change My Password"), icon: "lock-fill", keywords: qsTranslate("Main", "change my password login new password"), also: "mot de passe changer modifier mot de passe oublié password", asks: ["mot de passe", "password", "mon mot de passe", "my password"]},
         {id: "users#add", parent: "users", title: qsTranslate("Main", "Add an Account"), icon: "people", keywords: qsTranslate("Main", "add account new user person"), also: "ajouter un compte nouveau compte créer un compte utilisateur new user"},
         {id: "printers#scan", parent: "printers", title: qsTranslate("Main", "Scan a Document"), icon: "printer", keywords: qsTranslate("Main", "scan scanner document paper pdf"), also: "scanner numériser numérisation numériseur scan", asks: ["scanner", "numériser", "scan"]},

@@ -29,6 +29,7 @@
 - **Décisions des 24 et 26 décembre 2026 (§ 13)** : Q-61 à Q-65, Q-83 (Q-60 jusque-là) et Q-84 à Q-128, à confirmer.
 - **Décisions des 25 et 26 décembre 2026 (§ 13, Q-66 à Q-72)** : Fichiers et Regard ont leurs règles (§ 6.13).
 - **Décision du propriétaire du 26 décembre 2026 (§ 13, Q-141)** : le symbole de Grassfield est « Horizon » (§ 1). Il remplace « Deux reliefs », qui ne nomme plus que le principe de profondeur (§ 5.2).
+- **Décisions du 26 décembre 2026 (§ 13, Q-77 à Q-82, Q-140)** : l'IA devient un composant du système avec les modèles de la personne, avant la 1.0 (§ 6.15, lot 13, ADR-0094).
 - **Nouvelles règles** : R-0.5 et R-0.6 (documents, langue), R-4.1.8 (fenêtre active), R-4.2.8 (attention sans saut), R-4.8.5 (lexique), § 4.9 (icônes), § 5.5 (couleurs), R-7.7 (gestes), R-8.5 et R-8.6 (textes longs, sombre complet), § 6.9 à 6.12 (écrans ajoutés).
 - **Valeurs chiffrées** : recette de la Brume, échelle typographique, mouvements, Dock et capsule. Elles sont dans `docs/design-system.md` et `design-tokens.json`.
 - **Test D1a défini précisément** (§ 11) et déjà passé par les jetons livrés : 181 couleurs, aucune à moins de ΔE 9.
@@ -359,7 +360,7 @@ Voir § 4.2. Réglages › Bureau et Dock regroupe :
 *Change* : Stages devient **Plateaux / Plateaus** (R-4.8.2). Les groupes de fenêtres sont disposés en plateaux étagés en profondeur, chacun avec son nom, au lieu d'une bande de vignettes sur le côté.
 
 ### 6.6 Recherche et palette de commandes
-*Conservé* : la Recherche (apps, réglages, calcul, fichiers, presse-papiers) et le périmètre fonctionnel de l'ADR-0067.
+*Conservé* : la Recherche (apps, réglages, calcul, fichiers, presse-papiers) et le périmètre fonctionnel de l'ADR-0067, sauf sa décision D-net, modifiée par Q-77 (§ 6.15).
 *Change* : l'ADR-0067 visait « Spotlight de macOS 27 en structure et en apparence ». Elle est reprise : la structure est libre, l'apparence est Grassfield (Brume, en-têtes en Inter, vocabulaire du § 4.8).
 
 ### 6.7 Réglages rapides et Le Fil
@@ -433,6 +434,22 @@ Fichiers est le gestionnaire de fichiers de la session. Regard montre un éléme
 - **R-6.14.10** **Présentation** : retrouver le pointeur, montrer les clics, annoter l'écran.
 - **R-6.14.11** **Clavier** : raccourcis modifiables, touches de modification permutables, aide-mémoire des raccourcis (revue R12). Verrouiller, Arrêter une app et l'arrêt d'un enregistrement gardent toujours leur touche.
 - **R-6.14.12** **Aucun outil ne lit toutes les frappes.** Pas de remappage libre des touches, pas de menu d'accents sur une touche tenue : la touche Compose est là pour les accents.
+
+### 6.15 Demander, Dire et Agir (ADR-0094)
+Grassfield utilise les modèles et les agents que la personne a déjà : Ollama, Claude Code, Codex. Il n'en installe aucun et ne garde aucune clé. **Le modèle propose, seule la personne lance** (Q-81).
+- **Demander** : une ligne de la Recherche. Un texte part, un texte revient. Il n'est jamais lu comme une action.
+- **Dire** : la personne écrit ce qu'elle veut (« mode travail : sombre, Calme, Fichiers à gauche »). Le modèle choisit dans une liste fermée, Grassfield vérifie et affiche les actions, Retour les exécute, **Tout annuler** les défait. Ce qui ne s'annule pas est signalé avant Retour. Seulement avec un modèle de l'ordinateur, et seulement s'il propose la bonne action au moins 95 fois sur 100.
+- **Pourquoi** : « pourquoi ça rame ? ». Un diagnostic mesuré, qui marche sans modèle ; un modèle de l'ordinateur peut le mettre en mots.
+- **Un texte ou une zone de l'écran** : la personne le choisit, il est montré avant l'envoi. Jamais de lecture continue de l'écran, jamais d'écoute permanente.
+- **Garder** : une demande réussie devient une commande avec son raccourci, qui marche ensuite sans modèle. **Retrouver** : un fichier par son contenu, sa date et son type.
+- **Les menus de l'app active** se cherchent dans la Recherche. Dire peut en proposer un, avec un modèle de l'ordinateur seulement ; pas dans la 1.0, car aucun modèle n'a atteint le seuil (67 sur 100, il en faut 95 ; Q-82).
+- **Agir** : un agent lancé par la personne pilote Grassfield par une liste fermée de commandes (apparence, son, Calme, Éclairage nocturne, fenêtres).
+- Un modèle distant est **désactivé par défaut** et s'active service par service. La destination est écrite sur la ligne (« Sur cet ordinateur », « Envoyé à Anthropic ») et le texte est visible avant l'envoi.
+- Demander à Claude ou à Codex est fusionné **sans attendre la réponse de la revue juridique** (Q-140). La question lui reste posée (D1c) et n'a pas encore de réponse ; si c'est non, ces deux services sont retirés.
+- Avant un premier changement par un agent, **Grassfield demande lui-même** l'accord de la personne. L'accord vaut une fois ou jusqu'à la fin de la connexion, jamais pour toujours.
+- Jamais proposés, par un modèle ou par un agent : alimentation, corbeille, suppression, envoi, changement du réseau, scripts, presse-papiers. Un agent ne reçoit pas non plus les menus des apps ni les titres de fenêtres.
+- Tout ce qui ne demande pas de modèle marche sans modèle : les commandes, Tout annuler, le diagnostic, les commandes gardées, les menus, la recherche par contenu.
+- Forme : la Brume, et la ligne d'horizon pour l'attente (Q-53). Ni étincelles, ni dégradé arc-en-ciel, ni personnage.
 
 ### 6.16 Connect
 
@@ -576,14 +593,15 @@ La 1.0 publique attend la fin du changement de direction, les dispositions et ou
 | 4 | Brume sur toutes les surfaces, ombres, menus, barres latérales et barres d'outils, couleurs végétales, alias fontconfig retirés, symboles sur la grille Grassfield (`icon_strokes.py` recalculé), retrait de `glass.*` | `looknfeel.lua`, `windows.lua`, composants `Grassfield.Ui`, `fonts.conf`, `branding/icons/` |
 | 5 | Bureaux nommables et Vue d'ensemble ; Plateaux ; Recherche et panneau Apps | `shell/overview/`, `shell/stages/`, `shell/search/`, `shell/apps/` |
 | 6 | Pousse et repli selon la spec de mouvement, sons, Réglages rapides, Le Fil, lexique dans les fichiers de traduction, Quoi de neuf, écran de verrouillage (revue de sécurité) | `shell/overlay/`, `shell/notifications/`, `shell/security/lock/`, `translations/` |
-| 7 | D1a, D1b et D1c ; revue juridique ; rc10, puis 1.0 après le lot 12 | `docs/testing/`, notes de version |
+| 7 | D1a, D1b et D1c ; revue juridique ; rc10, puis 1.0 après le lot 13 (Q-73, Q-79 et Q-82) | `docs/testing/`, notes de version |
 | 8 | Dispositions (R-6.14.2 à R-6.14.5), en quatre pull requests :<br>• catalogue modifiable dans le plugin ;<br>• éditeur et disposition active ;<br>• Maj pendant le glisser et bandeau ;<br>• retour des fenêtres au rebranchement | `compositor/`, `shell/overlay/`, `apps/settings/`, `docs/specs/tiling.md` |
 | 9 | Outils du quotidien (R-6.14.6 à R-6.14.8), une pull request par surface (revue R12 pour Rester éveillé) | `apps/files/`, `shell/capture/`, `shell/search/`, `shell/overlay/`, `apps/settings/` |
 | 10 | Fenêtres (R-6.14.9) : garder au premier plan (prototype d'abord), miniature vivante, Mise en place | `compositor/`, `shell/` |
 | 11 | Présentation (R-6.14.10) | `compositor/`, `shell/capture/`, `apps/screenshot/` |
 | 12 | Clavier (R-6.14.11, R-6.14.12 ; revue R12) | `apps/settings/`, `config/hypr/`, `shell/` |
+| 13 | Demander, Dire et Agir (§ 6.15, ADR-0094), une pull request par tranche (26) :<br>• 1. Demander avec Ollama ;<br>• 2. Dire, voir, annuler ;<br>• 3. Pourquoi ;<br>• 4. un texte ou une zone de l'écran ;<br>• 5. garder et retrouver ;<br>• 6. les menus des apps ;<br>• 7. les agents, avec accord ;<br>• 8. Demander avec Claude Code puis Codex, sans attendre l'avis juridique (Q-140).<br>Revue de sécurité (R12) pour les tranches marquées dans l'ADR. Une tranche qui rate son seuil ou sa revue est retirée, la 1.0 n'attend pas (Q-82) | `shell/search/`, `shell/platform/`, `packaging/bin/`, `apps/settings/`, `docs/specs/security.md` |
 
-D1b n'attend pas les lots 8 à 12 : ses captures (bureau, fenêtre d'app, Vue d'ensemble) ne montrent aucune de ces surfaces. Il est repassé seulement si l'un de ces lots en change une. La revue juridique D1c reçoit un complément pour le bandeau, les zones et l'éditeur.
+D1b n'attend pas les lots 8 à 13 : ses captures (bureau, fenêtre d'app, Vue d'ensemble) ne montrent aucune de ces surfaces. Il est repassé seulement si l'un de ces lots en change une. La revue juridique D1c reçoit un complément pour le bandeau, les zones et l'éditeur.
 
 ---
 
@@ -667,6 +685,12 @@ D1b n'attend pas les lots 8 à 12 : ses captures (bureau, fenêtre d'app, Vue d'
 | Q-74 | 25 déc. | Éditeur de zones et dispositions pendant le glisser | **Oui, rouverts et pris**. Les refus d'octobre (ADR-0036) mesuraient Grassfield à un autre système, ce que l'ADR-0068 a aboli : la barre pendant le glisser (T1b) pour garder à la barre de menus son rôle macOS, l'éditeur de zones (W30) parce qu'il n'était au cœur d'aucune des deux références (R-6.14.2 à R-6.14.4). |
 | Q-75 | 25 déc. | Outils à écarter | **Cinq écartés** : éditeur de registre, éditeur du fichier hosts, éditeur de variables d'environnement, suggestions de paquets dans le terminal, clavier et souris partagés entre ordinateurs (§ 10). |
 | Q-76 | 26 déc. | Verrouiller pendant l'enregistrement d'un raccourci | **Accepté** : tant que le champ de Réglages enregistre (dix secondes au plus, et seulement quand il a le clavier), Super+Ctrl+Q arrive au champ, qui répond « déjà pris par Verrouiller », et ne verrouille pas l'écran (R-6.14.11 ; `docs/specs/shortcuts.md`). |
+| Q-77 | 26 déc. | Modèles d'IA distants | **Autorisés** : la décision D-net de l'ADR-0067 (« rien ne quitte la machine ») est modifiée. Conditions proposées avec la question et gardées : désactivé par défaut, choix explicite service par service, destination et texte visibles avant l'envoi (§ 6.15, ADR-0094). |
+| Q-78 | 26 déc. | Un agent peut-il agir sur le système ? | **Oui**, par une liste fermée de commandes, avec l'accord demandé par Grassfield et une revue de sécurité (R12) ; la lecture seule d'abord (ADR-0094). |
+| Q-79 | 26 déc. | L'IA, avant ou après la 1.0 ? | **Avant** : c'est le lot 13 (§ 12). |
+| Q-80 | 26 déc. | Aller plus loin que « Demander » ? | **Oui, tout avant la 1.0** : dire et annuler, le diagnostic, un texte ou une zone de l'écran, garder et retrouver, les menus des apps (§ 6.15, lot 13 étendu à 26 tranches, ADR-0094). |
+| Q-81 | 26 déc. | Un modèle peut-il proposer des actions ? | **Oui** : dans une liste fermée, vérifiées et affichées par Grassfield. Seul le Retour de la personne les lance (ADR-0094, D-1 et D-10). |
+| Q-82 | 26 déc. | Une tranche du lot 13 rate son seuil ou sa revue | **Elle est retirée et la 1.0 sort sans elle** (§ 12). |
 | Q-83 | 24 déc. | Super, touche de commande des apps (audit du 24 déc.) | **Oui, pour toutes les lettres** : Super+S enregistre, Super+T ouvre un onglet, Super+F cherche ; Q, W, M et H restent à la fenêtre ; Super+Ctrl est au shell (Le Fil : Super+Ctrl+H ; flottante ou en mosaïque : Super+Ctrl+G) ; Super+/ montre les raccourcis (ADR-0098). Numérotée Q-60 jusqu'au 26 décembre. |
 | Q-84 | 26 déc. | Les touches suivent leur signe | Super+-, Super+, ou Super+/ : **la touche qui écrit ce signe** sur le clavier choisi, et non sa place sur un clavier américain ; un chiffre est la touche du chiffre, avec ou sans Maj. Une touche tenue se répète après 500 ms. F1 est l'aide de l'app ; la liste des raccourcis est sur Super+/ et Super+F1 (et F1 sur le bureau). *Appliquée, à confirmer ; pour revenir : `config/hypr/grassfield/keys.lua`.* |
 | Q-85 | 26 déc. | La touche Super seule | Pressée et relâchée seule, elle **ouvre Apps**. Les autres habitudes de Windows (Super+L, Super+D, Super+E…) sont derrière un second interrupteur, éteint : elles prendraient les commandes des apps (Super+V colle). *Appliquée, à confirmer ; pour revenir : deux interrupteurs dans Réglages › Clavier.* |
@@ -722,12 +746,12 @@ D1b n'attend pas les lots 8 à 12 : ses captures (bureau, fenêtre d'app, Vue d'
 | Q-137 | 26 déc. | Connect : répondre depuis un iPhone | **Oui** : ses SMS et ses iMessages reçoivent leur réponse ici, dans la bulle et dans Messages (lot C7). WhatsApp aussi « si possible » : il ne l'est pas dans la bulle, puisque l'iPhone ne donne aucun moyen d'envoyer du texte à une app ; un bouton ouvre la conversation dans WhatsApp Web, la voie officielle. |
 | Q-138 | 26 déc. | Connect : les boutons de la capsule | **Gardés** : Refuser et Répondre pendant qu'un téléphone sonne, seule exception à Q-51. |
 | Q-139 | 26 déc. | Connect : ajouter un téléphone | **Un guide illustré avec un code QR**, qui mène à KDE Connect dans la boutique choisie (Google Play, F-Droid, App Store). Une app Grassfield pour téléphone n'est pas décidée ; elle se rediscute après l'essai sur de vrais téléphones. |
+| Q-140 | 26 déc. | Demander à Claude et à Codex (tranches 8.1 et 8.2) : attendre l'avis juridique pour les fusionner ? | **Non** : la question posée à la revue juridique (D1c) ne retient pas leur fusion. Elle reste ouverte et sans réponse ; les deux services restent désactivés par défaut ; si la réponse est non, une modification les retire. La revue de sécurité (R12) et Q-82 valent toujours (§ 6.15, ADR-0094 D-8). |
 | Q-141 | 26 déc. | Le symbole de Grassfield | **« Horizon »** : deux collines aux profils en cloche, une proche et une lointaine, plus haute, séparées par un filet de brume et posées au-dessus d'une ligne d'horizon. Il **remplace « Deux reliefs »** (31 octobre 2026) partout où le symbole est montré ; « Deux reliefs » reste le principe de profondeur (§ 5.2). Il entre dans cette version, en même temps que sur le site. La ligne appartient au symbole : aucune fenêtre n'en porte (Q-44). La revue juridique D1c, avec la recherche d'antériorité de ce dessin, **reste à faire** (ADR-0040). |
-
 
 Toutes les questions de direction sont tranchées.
 
-Q-84 à Q-128 ont été prises par délégation pendant les corrections du second audit (`docs/testing/ui-audit-2026-12-25.md`). Le propriétaire les confirme ou en revient une par une ; la liste courte, la plus importante d'abord, est dans `docs/testing/decisions-2026-12-26.md`. Les numéros Q-73 à Q-82 et Q-129 à Q-140 sont ceux d'autres demandes ouvertes. Q-141 est une décision du propriétaire.
+Q-84 à Q-128 ont été prises par délégation pendant les corrections du second audit (`docs/testing/ui-audit-2026-12-25.md`). Le propriétaire les confirme ou en revient une par une ; la liste courte, la plus importante d'abord, est dans `docs/testing/decisions-2026-12-26.md`. Les numéros Q-73 à Q-82 et Q-129 à Q-140 viennent des demandes de fusion entrées dans la même version. Q-141 est une décision du propriétaire.
 
 ---
 
@@ -762,6 +786,7 @@ Q-84 à Q-128 ont été prises par délégation pendant les corrections du secon
 - **Capsule** : le groupe des contrôles de fenêtre (§ 4.1).
 - **Pousse** : le mouvement d'ouverture (R-7.2). **Repli** : la réduction (§ 4.3).
 - **Plateaux / Plateaus** : le mode qui groupe les fenêtres d'une tâche, anciennement Stages.
+- **Demander / Ask** : poser une question à un modèle depuis la Recherche. **Dire / Say** : écrire ce qu'on veut faire, voir les actions, les lancer. **Agir / Act** : laisser un agent piloter Grassfield (§ 6.15).
 - **Le Fil** : l'historique des notifications. **Calme** : ne pas déranger et les modes de concentration, un seul mode (Q-42).
 - **Regard** : la fenêtre qui montre un élément sans l'ouvrir (§ 6.13). **Fiche** : la fenêtre de ses informations.
 - **Horizon** : le symbole de Grassfield, deux collines au-dessus de la ligne d'horizon.

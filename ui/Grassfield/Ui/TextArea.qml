@@ -1,56 +1,82 @@
 import QtQuick
 import QtQuick.Window
 
-// A field of several lines: TextField's box (FieldFrame), text, selection and placeholder, as tall as what is typed from one line up to
-// `maximumTextHeight`, then it scrolls. Return says `accepted()` and Shift+Return starts a line (a message); with `acceptsReturn` false
-// Return starts a line too. Tab leaves it: it is one stop of its window, not a page of text. Input method, selection, clipboard and
+// A text field of several lines (docs/design-system.md section 12.8): TextField's box (FieldFrame), its colours, selection, pointer,
+// placeholder and focus ring. It grows with what it holds from `minimumHeight` (a line at least) to `maximumHeight`, then
+// scrolls, the text cursor always in sight. Tab goes to the next control: it is one stop of its window, not a page of text.
+// Return adds a line and Ctrl+Return says `accepted()`; with `acceptsReturn` (a message) Return says it, and Shift+Return adds the line.
+// What becomes of the text is the owner's, and `fieldFocused` says when the keyboard leaves. Input method, selection, clipboard and
 // accessibility (EditableText, multi-line) are TextEdit's.
 Item {
     id: root
 
-    property alias text: input.text
-    // The text item: its selection, cut(), copy(), paste(), undo().
-    readonly property alias editor: input
+    property alias text: edit.text
+    property alias length: edit.length
+    property bool readOnly: false
+    property bool acceptsReturn: false
     property string placeholderText: ""
     property string accessibleName: ""
-    property real maximumTextHeight: 7 * Tokens.typographyBodyLineHeight
-    property bool acceptsReturn: true
+    property string accessibleDescription: ""
+    // In small text, for a card.
+    property bool small: false
+    property real minimumHeight: Tokens.controlFieldHeight
+    property real maximumHeight: Infinity
     // The window's device pixels per logical pixel (PixelGrid, ADR-0073).
     property real pixelRatio: PixelGrid.ratio(Window.window, Screen.devicePixelRatio)
+    readonly property bool fieldFocused: edit.activeFocus
+    // The text itself, for its cursor and selection, cut(), copy(), paste(), undo().
+    readonly property alias editor: edit
+    // Between the box and the text, above and below it.
+    readonly property real verticalMargin: root.small ? Tokens.spacingXs : Tokens.spacingSm
 
     signal accepted
 
+    function focusField(reason: int): void {
+        edit.forceActiveFocus(reason);
+    }
+
     implicitWidth: Tokens.settingsPickerWidth
-    implicitHeight: PixelGrid.snapUp(Math.min(input.implicitHeight, root.maximumTextHeight) + 2 * Tokens.spacingSm, root.pixelRatio)
+    implicitHeight: PixelGrid.snapUp(Math.max(root.minimumHeight, Math.min(root.maximumHeight, edit.implicitHeight + 2 * root.verticalMargin)), root.pixelRatio)
     opacity: Appearance.dimsDisabled(root) ? Tokens.materialDisabledOpacity : 1
 
     FieldFrame {
         anchors.fill: parent
         pixelRatio: root.pixelRatio
-        fieldRadius: Tokens.radiusGroup
-        ringShown: input.activeFocus
+        fieldRadius: root.small ? Tokens.radiusControl : Tokens.radiusGroup
+        ringShown: edit.activeFocus
     }
 
     Flickable {
         id: flick
         anchors.fill: parent
-        anchors.margins: Tokens.spacingSm
-        anchors.leftMargin: Tokens.spacingMd
-        clip: true
-        contentHeight: input.implicitHeight
+        anchors.topMargin: root.verticalMargin
+        anchors.bottomMargin: root.verticalMargin
+        anchors.leftMargin: root.small ? Tokens.spacingSm : Tokens.spacingMd
+        anchors.rightMargin: Tokens.spacingSm
+        contentWidth: width
+        contentHeight: edit.height
         boundsBehavior: Flickable.StopAtBounds
-        interactive: contentHeight > height
+        // A drag selects text; the wheel scrolls.
+        acceptedButtons: Qt.NoButton
+        clip: true
+
+        function show(place: rect): void {
+            if (place.y < flick.contentY)
+                flick.contentY = place.y;
+            else if (place.y + place.height > flick.contentY + flick.height)
+                flick.contentY = place.y + place.height - flick.height;
+        }
 
         TextEdit {
-            id: input
-            objectName: "textArea"
+            id: edit
+            objectName: "textAreaEdit"
             width: flick.width
             height: Math.max(implicitHeight, flick.height)
-            // Never written to while hidden or disabled, by a key or by an assistive technology (TextField's rule).
-            readOnly: !root.visible || !root.enabled
-            activeFocusOnTab: true
             textFormat: TextEdit.PlainText
             wrapMode: TextEdit.Wrap
+            // Read-only while hidden or disabled too, as TextField: the accessibility text write is refused with the keys.
+            readOnly: root.readOnly || !root.visible || !root.enabled
+            activeFocusOnTab: root.enabled
             selectByMouse: true
             // The selection survives the global menu taking the keyboard (Edit > Cut/Copy act on it).
             persistentSelection: true
@@ -58,49 +84,53 @@ Item {
             selectionColor: Appearance.highlight
             selectedTextColor: Appearance.highlightText
             font.family: Appearance.fontFamily
-            font.pixelSize: Tokens.typographyBodySize
+            font.pixelSize: root.small ? Tokens.typographyCaptionSize : Tokens.typographyBodySize
             font.weight: Tokens.typographyMenuWeight
             Accessible.role: Accessible.EditableText
             Accessible.multiLine: true
+            Accessible.readOnly: edit.readOnly
             Accessible.name: root.accessibleName !== "" ? root.accessibleName : root.placeholderText
-            Accessible.description: root.accessibleName !== "" ? root.placeholderText : ""
+            Accessible.description: root.accessibleDescription !== "" ? root.accessibleDescription : root.accessibleName !== "" ? root.placeholderText : ""
+            onCursorRectangleChanged: flick.show(cursorRectangle)
 
-            onCursorRectangleChanged: {
-                const r = input.cursorRectangle;
-                if (r.y < flick.contentY)
-                    flick.contentY = r.y;
-                else if (r.y + r.height > flick.contentY + flick.height)
-                    flick.contentY = r.y + r.height - flick.height;
+            function leave(event: var, forward: bool): void {
+                const next = edit.nextItemInFocusChain(forward);
+                event.accepted = next !== null;
+                if (next)
+                    next.forceActiveFocus(forward ? Qt.TabFocusReason : Qt.BacktabFocusReason);
             }
+            Keys.onTabPressed: event => edit.leave(event, !(event.modifiers & Qt.ShiftModifier))
+            Keys.onBacktabPressed: event => edit.leave(event, false)
             Keys.onPressed: event => {
-                if (event.key === Qt.Key_Tab || event.key === Qt.Key_Backtab) {
-                    const next = input.nextItemInFocusChain(event.key === Qt.Key_Tab);
-                    if (next)
-                        next.forceActiveFocus(event.key === Qt.Key_Tab ? Qt.TabFocusReason : Qt.BacktabFocusReason);
+                if (event.key !== Qt.Key_Return && event.key !== Qt.Key_Enter)
+                    return;
+                if (root.acceptsReturn ? !(event.modifiers & Qt.ShiftModifier) : (event.modifiers & Qt.ControlModifier)) {
                     event.accepted = true;
-                } else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
-                    if (root.acceptsReturn && !(event.modifiers & Qt.ShiftModifier)) {
-                        if (!event.isAutoRepeat)
-                            root.accepted();
-                    } else if (!input.readOnly) {
-                        input.remove(input.selectionStart, input.selectionEnd);
-                        input.insert(input.cursorPosition, "\n");
+                    if (!event.isAutoRepeat)
+                        root.accepted();
+                } else if (event.modifiers & Qt.ShiftModifier) {
+                    // TextEdit would make it a line separator.
+                    event.accepted = true;
+                    if (!edit.readOnly) {
+                        edit.remove(edit.selectionStart, edit.selectionEnd);
+                        edit.insert(edit.cursorPosition, "\n");
                     }
-                    event.accepted = true;
                 }
             }
 
             Text {
-                visible: input.text === "" && input.preeditText === ""
+                visible: edit.text === "" && edit.preeditText === "" && root.placeholderText !== ""
                 width: parent.width
                 text: root.placeholderText
                 textFormat: Text.PlainText
                 elide: Text.ElideRight
                 // TextField's placeholder colour.
                 color: Appearance.windowSurface && !Appearance.increaseContrast ? Appearance.colors.fieldPlaceholder : Appearance.colors.textSecondary
-                font: input.font
+                font: edit.font
                 Accessible.ignored: true
             }
+
+            TextCursor {}
         }
     }
 }

@@ -49,11 +49,11 @@ license=(MIT)
 # Everything the build compiles against or runs is here: `makepkg -s` installs the global depends and makedepends only,
 # not the depends of the package functions below. Found by the first builds in a clean container (grassfield-packages,
 # ADR-0033 f): hyprwayland-scanner (the plugin's protocol code, compositor/CMakeLists.txt), kio, solid, kcoreaddons and
-# kservice (apps/files), qt6-webengine (QtPdf) and qt6-multimedia (apps/preview). quickshell: the build records the version
+# kservice (apps/files), karchive (apps/portal: the text of a .docx or an .odt for Search), qt6-webengine (QtPdf) and qt6-multimedia (apps/preview). quickshell: the build records the version
 # the shell was built for (BUILD-DEPS, below), which Software Update's compatibility check reads (ADR-0033 s3.4).
 # desktop-file-utils: update-desktop-database, for the session's own entries (xdg/applications).
 makedepends=(cmake ninja pkgconf hyprland hyprwayland-scanner gtest lua extra-cmake-modules qt6-declarative qt6-tools
-             desktop-file-utils hyprcursor librsvg python dconf git wayland kio solid kcoreaddons kservice qt6-webengine qt6-multimedia libghostty-vt
+             desktop-file-utils hyprcursor librsvg python dconf git wayland kio solid kcoreaddons kservice karchive qt6-webengine qt6-multimedia libghostty-vt
              quickshell gcr-4 libsecret libei libxkbcommon)
 options=(!debug)
 # grassfield-icons (ADR-0017, owner decision 2026-10-23): ONE theme composed from two third-party themes by
@@ -327,14 +327,15 @@ package_grassfield-desktop() {
   # kded: KIO's trash change notifier (kded6's trashdirnotify module) tells every listing of the Trash that a trash folder
   # changed, whoever changed it; Files starts kded6 through D-Bus activation (audit 2026-11-30, 3.2). Not on Omarchy.
   # kio-extras: KIO's thumbnail worker (thumbnail.so) and its picture, audio, text and OpenDocument plugins are in it; without it
-  # Files and its open and save panels show every picture as its type icon (owner report 2026-12-12). ffmpegthumbnailer: the
-  # program of /usr/share/thumbnailers the worker runs for videos.
+  # Files and its open and save panels show every picture as its type icon (owner report 2026-12-12). It has none for videos and
+  # PDFs: the worker runs the programs of /usr/share/thumbnailers for them. ffmpegthumbnailer: the videos'. papers: the PDFs',
+  # optional because it is an application one may want to remove (owner decision Q-71). Both come with Omarchy.
   # kio-fuse: an app opens a file of a server (SMB, SFTP) at a real path, and saving it writes to the server; without it KIO hands the app a
   # copy, and what is saved there is lost to the server.
-  # kimageformats: Qt's readers of HEIF, AVIF, JPEG XL and RAW pictures, for Files, Preview and the wallpapers; libheif: what its
+  # kimageformats: Qt's readers of HEIF, AVIF, JPEG XL and RAW pictures, for Files, Preview and the wallpapers (Q-71); libheif: what its
   # HEIF reader reads with, a phone's .HEIC photos (an optional dependency of kimageformats, so it must be named here).
   # udiskie: grassfield-automount.service mounts removable media with it. A new Omarchy installation has it no longer since 4.6.3,
-  # and what Omarchy runs in its place belongs to its own session.
+  # and what Omarchy runs in its place belongs to its own session (Q-71).
   # fuse2: what the runtime of most AppImages mounts itself with; Files opens a downloaded one, which then runs.
   # accountsservice: Settings > Users (owner decision Q-59, ADR-0077) lists, adds and removes accounts and changes their name,
   # picture, password and administrator right through its D-Bus service, which runs useradd/userdel/usermod as root after its
@@ -353,7 +354,7 @@ package_grassfield-desktop() {
   # shell from their own package, never copied here. Not on Omarchy.
   # openssl: Settings re-keys the Vault after one's own password change in the Secret Service's encrypted session
   # (Diffie-Hellman and AES from libcrypto, ADR-0077 section 1b); in core, already there.
-  depends=(hyprland uwsm bubblewrap quickshell qt6-declarative qt6-wayland wayland qt6-svg inter-font kio kio-extras kded inotify-tools solid kcoreaddons kservice kwindowsystem kio-fuse ffmpegthumbnailer kimageformats libheif udiskie fuse2 qt6-multimedia qt6-imageformats qt6-webengine ffmpeg curl python librsvg hyprcursor breeze-icons grassfield-icons grassfield-wallpapers networkmanager bluez-utils wireplumber pipewire wl-clipboard grim slurp grassfield-keyring grassfield-hold grassfield-sanaga grassfield-notes pacman-contrib fakeroot gnome-keyring xdg-desktop-portal xdg-desktop-portal-gtk libcups gcr-4 libsecret polkit accountsservice libxcrypt openssl systemd-libs 'libghostty-vt>=1' 'libghostty-vt<2' ghostty-terminfo ghostty-shell-integration libei libxkbcommon sshfs bluez-obex)
+  depends=(hyprland uwsm bubblewrap quickshell qt6-declarative qt6-wayland wayland qt6-svg inter-font kio kio-extras kded inotify-tools solid kcoreaddons kservice karchive kwindowsystem kio-fuse ffmpegthumbnailer kimageformats libheif udiskie fuse2 qt6-multimedia qt6-imageformats qt6-webengine ffmpeg curl python librsvg hyprcursor breeze-icons grassfield-icons grassfield-wallpapers networkmanager bluez-utils wireplumber pipewire wl-clipboard grim slurp grassfield-keyring grassfield-hold grassfield-sanaga grassfield-notes pacman-contrib fakeroot gnome-keyring xdg-desktop-portal xdg-desktop-portal-gtk libcups gcr-4 libsecret polkit accountsservice libxcrypt openssl systemd-libs 'libghostty-vt>=1' 'libghostty-vt<2' ghostty-terminfo ghostty-shell-integration libei libxkbcommon sshfs bluez-obex)
   # grassfield-hold (ADR-0041 step 2a, SQ-3 A, owner decision of 2026-11-08): the bounds of the toolkit this build was made for;
   # the literal name is what pacman resolves first, and grassfield-unhold provides it without a bound (Software Update's
   # "Allow system updates Grassfield hasn't tested…"). Never constrain hyprland or kcoreaddons there.
@@ -390,6 +391,8 @@ package_grassfield-desktop() {
     'papers: thumbnails of PDF documents in Files (its thumbnailer; Preview shows PDFs without it)'
     'qt6-shadertools: your own shaders in the Terminal (ADR-0102)'
     'kdeconnect: Grassfield Connect, with phones, tablets and other computers (Settings > Connect installs it when it is turned on, ADR-0103)'
+    'usbmuxd: the phones that speak AFC among the places of Files (ADR-0090; Android phones need nothing)'
+    'libreoffice-fresh: the pages of office documents in Glance, made in a sandbox (libreoffice-still works too, ADR-0085)'
     'tesseract-data-fra: French text in Capture Text and in Preview (the English data is an Omarchy base package, ADR-0066 Q-5)'
   )
   # A login-path check after install and upgrade (GF-015). Nothing is installed in /etc, so no backup= entry: the SDDM drop-in
@@ -465,7 +468,7 @@ package_grassfield-desktop() {
   # user manager) and, from slice X3b, bubblewrap. The shell runs it by this path; it is not on PATH.
   # The commands a person types are on PATH (grassfield-report: the diagnostic report a beta tester attaches, ADR-0053).
   install -d "$pkgdir/usr/bin"
-  for tool in grassfield-login grassfield-login-check grassfield-nightshift grassfield-channel-set grassfield-report; do
+  for tool in grassfield-login grassfield-login-check grassfield-nightshift grassfield-channel-set grassfield-report grassfield-mcp; do
     ln -s "../lib/grassfield/$tool" "$pkgdir/usr/bin/$tool"
   done
   # Grassfield Connect (ADR-0103): the service (/usr/bin/grassfield-connect and its D-Bus interface), its unit, the engine's and the two that an
@@ -562,7 +565,7 @@ package_grassfield-desktop() {
   find "$root/packaging/greetd/ui" -maxdepth 1 -type f \( -name '*.qml' -o -name '*.js' -o -name qmldir \) \
     -exec install -m644 -t "$pkgdir/usr/share/grassfield/greeter/ui/" {} +
   _no_hidden "$pkgdir/usr/share/grassfield/greeter" || return 1
-  for unit in crash-watch battery-watch migrate-notify automount server-documents secrets-handover portal-settings portal shell-failed security pacman-watch login-language shell-watchdog; do
+  for unit in crash-watch battery-watch migrate-notify automount server-documents secrets-handover portal-settings portal file-manager file-manager-name shell-failed security pacman-watch login-language shell-watchdog; do
     install -Dm644 "$root/packaging/systemd/grassfield-$unit.service" "$pkgdir/usr/lib/systemd/user/grassfield-$unit.service"
   done
   # ADR-0041 step 2b (U31): the path unit that starts grassfield-pacman-watch.service when pacman's local database changes.
@@ -620,6 +623,9 @@ package_grassfield-desktop() {
     "$pkgdir/usr/share/grassfield/xdg/xdg-desktop-portal/portals/grassfield.portal"
   install -Dm644 "$root/packaging/dbus/org.freedesktop.impl.portal.desktop.grassfield.service" \
     "$pkgdir/usr/share/dbus-1/services/org.freedesktop.impl.portal.desktop.grassfield.service"
+  # grassfield-file-manager (ADR-0082; installed by files-build): its D-Bus service file, outside /usr/share/dbus-1/services, which
+  # holds Folio's for the same name (its -name unit copies it to the session's runtime folder).
+  install -Dm644 "$root/packaging/dbus/org.freedesktop.FileManager1.service" "$pkgdir/usr/share/grassfield/dbus-1/org.freedesktop.FileManager1.service"
   # The GTK themes: /usr/share/themes/Grassfield-<accent>[-hc][-dark] (named by the portal backend for GTK 3 and GTK 4).
   install -dm755 "$pkgdir/usr/share/themes"
   cp -r --no-preserve=ownership "$srcdir/gtk-themes/." "$pkgdir/usr/share/themes/"

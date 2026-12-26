@@ -35,7 +35,8 @@ Item {
         anchors.rightMargin: Tokens.spacingSm
         height: parent.height
         enabled: root.ready
-        maximumTextHeight: Tokens.messagesFieldMaxHeight
+        acceptsReturn: true
+        maximumHeight: Tokens.messagesFieldMaxHeight + 2 * verticalMargin
         placeholderText: root.placeholder
         onAccepted: root.send()
 

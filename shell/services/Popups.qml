@@ -14,7 +14,7 @@ import Quickshell.Io
 // kind: "" or one of PopupKinds.kinds: "system" | "app" | "appfile" | "appwindow" | "appbridge" | "tray" | "nowplaying" | "volume"
 //       | "network" | "battery" | "controlcenter" | "dock" | "dockstack" | "forcequit" | "confirm" | "appabout" | "notice" | "tiling"
 //       | "tilingSuggest" | "sharePicker" | "screenshare" | "stayawake" | "input" | "windowsets" | "windowsetsave" | "emoji" | "shortcuts"
-//       | "barnav"; open() refuses any other kind.
+//       | "barnav" | "agentRequest"; open() refuses any other kind.
 Singleton {
     id: root
 

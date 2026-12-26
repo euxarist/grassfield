@@ -41,6 +41,10 @@ TestCase {
         }
         function select(row: int, modifiers: int): void {
         }
+        function glanceList(): var {
+            const urls = selectedUrls();
+            return urls.length === 0 ? {} : {urls: urls, places: urls, current: 0, several: urls.length > 1, total: urls.length};
+        }
         function selectedUrls(): var {
             return [];
         }
@@ -182,7 +186,7 @@ TestCase {
             groups.push({title: letter, first: listing.count, count: size});
             for (let i = 0; i < size; i++) {
                 listing.append({name: letter + " " + i, url: "file:///sandbox/" + g + "-" + i, iconName: "", thumbnail: "", emblem: "", selected: false,
-                                isDir: false, folderColor: "", folderGlyph: "", canPreview: true, hidden: false, cut: false, dimmed: false, tagColors: [],
+                                isDir: false, folderColor: "", folderGlyph: "", canPreview: true, isPicture: true, hidden: false, cut: false, dimmed: false, tagColors: [],
                                 modifiedText: "", sizeText: "", kind: "Plain text document"});
             }
         }

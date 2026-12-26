@@ -25,7 +25,7 @@ FocusScope {
     readonly property var item: Ongoing.view(Ongoing.find(MenuBridge.ongoing, root.activityId), SessionState.locked)
     readonly property bool alive: root.item !== null
     readonly property bool redacted: root.alive && root.item.redacted
-    // The shell's own timer or reminder: its glyph stands where an app's icon would.
+    // The shell's own (a timer, a reminder, the agreement of an agent): its glyph stands where an app's icon would.
     readonly property bool own: root.alive && root.item.own === true
     // While it shows, a timer counts its seconds.
     readonly property bool watching: Popups.kind === "ongoing" && root.alive

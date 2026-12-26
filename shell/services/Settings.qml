@@ -199,6 +199,11 @@ Singleton {
     readonly property real searchHistoryResetAt: store.searchHistoryResetAt
     readonly property bool searchShowScripts: store.searchShowScripts
     readonly property var searchScriptFolders: store.searchScriptFolders
+    readonly property bool searchLocalModelEnabled: store.searchLocalModelEnabled
+    readonly property string searchLocalModelModel: store.searchLocalModelModel
+    readonly property bool searchAskServicesClaude: store.searchAskServicesClaude
+    readonly property bool searchAskServicesCodex: store.searchAskServicesCodex
+    readonly property bool agentsEnabled: store.agentsEnabled
     readonly property int screenSaverIdleMinutes: store.screenSaverIdleMinutes
     readonly property string screenSaverKind: store.screenSaverKind
     readonly property string screenSaverFolder: store.screenSaverFolder

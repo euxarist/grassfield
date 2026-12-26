@@ -1,5 +1,7 @@
 #include "previewlogic.h"
 
+#include "officesandbox.h"
+
 #include "filelogic.h"
 #include "folderviews.h"
 #include "runmode.h"
@@ -14,6 +16,7 @@
 #include <QLocale>
 #include <QMimeDatabase>
 #include <QRegularExpression>
+#include <QSet>
 #include <QImageReader>
 #include <QSettings>
 #include <QStringDecoder>
@@ -164,13 +167,32 @@ static bool isPlaylist(const QMimeType &mime, const QString &path)
     return looksLikePlaylist(path);
 }
 
-static Kind kindOf(const QMimeType &mime, bool playlist)
+// What bsdtar lists: the archives Files expands, and a few it doesn't. Not every zip: a book or a document holds parts no one looks for.
+static bool isArchiveType(const QString &name)
 {
-    const QString name = mime.name();
+    static const QSet<QString> types = {
+        QStringLiteral("application/zip"), QStringLiteral("application/x-7z-compressed"), QStringLiteral("application/x-tar"),
+        QStringLiteral("application/x-compressed-tar"), QStringLiteral("application/x-bzip-compressed-tar"),
+        QStringLiteral("application/x-bzip2-compressed-tar"), QStringLiteral("application/x-xz-compressed-tar"),
+        QStringLiteral("application/x-lzma-compressed-tar"), QStringLiteral("application/x-zstd-compressed-tar"),
+        QStringLiteral("application/vnd.rar"), QStringLiteral("application/x-rar"), QStringLiteral("application/vnd.ms-cab-compressed"),
+        QStringLiteral("application/vnd.efi.iso"), QStringLiteral("application/x-cd-image"), QStringLiteral("application/x-cpio"),
+        QStringLiteral("application/java-archive"), QStringLiteral("application/x-java-archive"), QStringLiteral("application/vnd.android.package-archive"),
+        QStringLiteral("application/vnd.comicbook+zip"), QStringLiteral("application/vnd.comicbook-rar"), QStringLiteral("application/x-cb7"),
+        QStringLiteral("application/x-rpm"), QStringLiteral("application/x-lha")};
+    return types.contains(name);
+}
+
+Kind kindOfType(const QString &name)
+{
+    const QMimeType mime = QMimeDatabase().mimeTypeForName(name);
     if (name == QLatin1String("application/pdf"))
         return Kind::Pdf;
-    if (playlist)
-        return Kind::Text;
+    // Before the text: RTF and the flat OpenDocument types are text too, and nobody reads them as such.
+    if (office::formatOf(name))
+        return Kind::Office;
+    if (isArchiveType(name))
+        return Kind::Archive;
     if (name.startsWith(QLatin1String("image/")))
         return Kind::Image;
     if (name.startsWith(QLatin1String("video/")))
@@ -187,13 +209,15 @@ static Kind kindOf(const QMimeType &mime, bool playlist)
 
 Kind classify(const QString &path)
 {
+    if (QFileInfo(path).isDir())
+        return Kind::Folder;
     const QMimeType mime = QMimeDatabase().mimeTypeForFile(path, QMimeDatabase::MatchDefault);
-    return kindOf(mime, mime.name() != QLatin1String("application/pdf") && isPlaylist(mime, path));
+    return mime.name() != QLatin1String("application/pdf") && isPlaylist(mime, path) ? Kind::Text : kindOfType(mime.name());
 }
 
 Kind classifyByName(const QString &path)
 {
-    return kindOf(QMimeDatabase().mimeTypeForFile(path, QMimeDatabase::MatchExtension), false);
+    return QFileInfo(path).isDir() ? Kind::Folder : kindOfType(QMimeDatabase().mimeTypeForFile(path, QMimeDatabase::MatchExtension).name());
 }
 
 bool isMarkdown(const QString &path)
@@ -389,6 +413,9 @@ QString kindName(Kind kind)
     case Kind::Text: return QStringLiteral("text");
     case Kind::Audio: return QStringLiteral("audio");
     case Kind::Video: return QStringLiteral("video");
+    case Kind::Office: return QStringLiteral("office");
+    case Kind::Archive: return QStringLiteral("archive");
+    case Kind::Folder: return QStringLiteral("folder");
     case Kind::Unsupported: break;
     }
     return QStringLiteral("unsupported");
@@ -522,7 +549,7 @@ bool isOpenableLink(const QString &link)
         && url.userInfo().isEmpty();
 }
 
-Arguments resolveArguments(const QStringList &args, const QString &cwd)
+Arguments resolveArguments(const QStringList &args, const QString &cwd, bool anyItem)
 {
     Arguments out;
     const auto refuse = [&out](const QString &message, const QString &kind, const QString &name) {
@@ -544,7 +571,8 @@ Arguments resolveArguments(const QStringList &args, const QString &cwd)
             refuse(QStringLiteral("not a user file: %1").arg(path), QStringLiteral("notFile"), info.fileName());
             continue;
         }
-        if (!info.isFile()) { // follows symlinks; rejects directories, devices, FIFOs, sockets
+        // Follows symlinks: rejects directories, devices, FIFOs and sockets, unless any item will do.
+        if (anyItem ? !info.exists() && !info.isSymLink() : !info.isFile()) {
             refuse(QStringLiteral("not a regular file: %1").arg(path), info.exists() ? QStringLiteral("notFile") : QStringLiteral("missing"), info.fileName());
             continue;
         }
@@ -562,15 +590,8 @@ Arguments resolveArguments(const QStringList &args, const QString &cwd)
 // Quick, name-based test (no file contents are read for the other files of a folder).
 static bool wantedByName(const QFileInfo &info, BrowseKinds kinds)
 {
-    const QMimeDatabase db;
-    const QMimeType mime = db.mimeTypeForFile(info, QMimeDatabase::MatchExtension);
-    const QString name = mime.name();
-    if (name.startsWith(QLatin1String("image/")))
-        return true;
-    if (kinds == BrowseKinds::ImagesOnly)
-        return false;
-    return name == QLatin1String("application/pdf") || name.startsWith(QLatin1String("video/")) || name.startsWith(QLatin1String("audio/"))
-        || name == QLatin1String("application/ogg") || name.startsWith(QLatin1String("text/")) || mime.inherits(QStringLiteral("text/plain"));
+    return kinds == BrowseKinds::Everything
+        || QMimeDatabase().mimeTypeForFile(info, QMimeDatabase::MatchExtension).name().startsWith(QLatin1String("image/"));
 }
 
 Browse browseFolder(const QString &path, BrowseKinds kinds, const SortSpec &sort, const std::atomic_bool *cancel)
@@ -578,7 +599,8 @@ Browse browseFolder(const QString &path, BrowseKinds kinds, const SortSpec &sort
     Browse out;
     out.paths << path;
     const QFileInfo self(path);
-    if (!self.isFile())
+    const bool everything = kinds == BrowseKinds::Everything;
+    if (!self.isFile() && !everything)
         return out;
     const QString selfPath = self.absoluteFilePath();
     QLocale locale;
@@ -603,24 +625,30 @@ Browse browseFolder(const QString &path, BrowseKinds kinds, const SortSpec &sort
         e.kind = type.comment();
         e.mimeTypes = QStringList{type.name()} + type.allAncestors();
         e.modified = info.lastModified();
+        e.isDir = info.isDir();
         e.created = info.birthTime();
         e.opened = info.lastRead();
-        e.size = info.size();
+        e.size = e.isDir ? -1 : info.size();
         if ((key == FileLogic::SortKey::Tags || by == FileLogic::GroupBy::Tags) && !info.isSymLink())
             e.tags = TagLogic::displayOrder(TagStore::read(info.absoluteFilePath()));
         return Item{info.absoluteFilePath(), e};
     };
     // The opened file is always part of the list at its sorted position, hidden or unreadable or not (an unreadable one
-    // shows its error in place); the other files must be regular (symlinks followed), readable, visible and of a wanted kind.
+    // shows its error in place); the other items must be readable, visible and wanted, a link's target there.
     QList<Item> items;
     items.append(makeItem(self));
-    QDirIterator it(self.absolutePath(), QDir::Files | QDir::NoDotAndDotDot);
+    // Hidden items are browsed where Files shows them (a Glance: its arrows go through what the window lists).
+    const bool hidden = everything && filesShowHidden();
+    QDir::Filters filters = QDir::Files | QDir::NoDotAndDotDot;
+    filters.setFlag(QDir::Dirs, everything);
+    filters.setFlag(QDir::Hidden, hidden);
+    QDirIterator it(self.absolutePath(), filters);
     while (it.hasNext() && items.size() < kMaxBrowsed) {
         if (cancel && cancel->load(std::memory_order_relaxed))
             return out;
         it.next();
         const QFileInfo info = it.fileInfo();
-        if (info.absoluteFilePath() == selfPath || info.fileName().startsWith(QLatin1Char('.')) || !wantedByName(info, kinds) || !info.isReadable())
+        if (info.absoluteFilePath() == selfPath || (!hidden && info.fileName().startsWith(QLatin1Char('.'))) || !wantedByName(info, kinds) || !info.isReadable())
             continue;
         items.append(makeItem(info));
     }
@@ -667,6 +695,10 @@ SortSpec filesSortSpec(const QString &folder, const QString &views)
     return spec;
 }
 
+bool filesShowHidden()
+{
+    return QSettings(QStringLiteral("Grassfield"), QStringLiteral("Files")).value(QStringLiteral("view/showHidden"), false).toBool();
+}
 
 bool vectorTooLarge(const QString &path, qint64 bytes)
 {

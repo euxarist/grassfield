@@ -1278,6 +1278,10 @@ QtObject {
     readonly property int searchClipMoreHit: densityMinHit
     // estimate: how long a row says Copied after the copy button or Ctrl+C (CB-8: a short Copied state) [ref: docs/specs/clipboard.md; ADR-0034]
     readonly property int searchClipCopiedMs: 1500
+    // estimate: how long the Why Is It Slow? diagnosis compares the processor and the programs, long enough to tell a program that works from one that only woke up, short enough to wait for [ref: docs/specs/diagnosis.md; ADR-0094]
+    readonly property int searchWhyMeasureMs: 2000
+    // estimate: once the dictation tool says it has finished typing, ms a Return in Search is still taken for its own (its last key can arrive after its state file); a person's Return comes later, after reading the line [ref: docs/specs/command-palette.md; ADR-0094]
+    readonly property int searchDictationRestMs: 300
     // the item preview beside the results panel (CB-11) at its widest; narrower when the display leaves less room beside the panel, under the panel below search.clipPreviewMinWidth, never over it (R-8.5; UI audit of 2026-12-09, 10.4) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/specs/clipboard.md; ADR-0034]
     readonly property int searchClipPreviewWidth: 440
     // the narrowest the item preview is drawn beside the results panel; with less room beside it the preview goes under the panel (R-8.5: at 1366 x 768 it is 396 wide beside the panel) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/specs/clipboard.md; ADR-0034]
@@ -1288,6 +1292,10 @@ QtObject {
     readonly property int searchClipPreviewTextSize: typographyBodySize
     // the first-use prompt's margins inside the results panel (CB-6) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/specs/clipboard.md; ADR-0034]
     readonly property int searchClipPromptPadding: spacingXl
+    // estimate: how long a list of actions waits for the window of an app it has just opened before it places it; past it, that action is told as not done (command-palette.md section 3.9) [ref: docs/specs/command-palette.md; ADR-0094]
+    readonly property int searchStepWindowWaitMs: 8000
+    // estimate: how often that window is looked for, only during the wait [ref: docs/specs/command-palette.md; ADR-0094]
+    readonly property int searchStepWindowPollMs: 100
     // estimate: the Actions list to the right edge of the results panel, the capsule-to-panel gap (search.capsuleGap) [ref: docs/specs/command-palette.md § 3.3 Actions panel; ADR-0067 D-1]
     readonly property int searchActionsGap: 11
     // estimate: the Actions list never narrower than this, so a single action is not a sliver beside the results (nested L1 2026-11-24: 149 px) [ref: docs/specs/command-palette.md § 3.3 Actions panel; ADR-0067 D-1]
@@ -1647,6 +1655,10 @@ QtObject {
     readonly property int settingsPointerRetryMs: 250
     // the pointer's size and colours (Accessibility > Display > Pointer, ADR-0014): attempts for one pointer size before waiting for the next change or compositor event (shell) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.1 Window and titlebar; docs/specs/settings.md § Pointer]
     readonly property int settingsPointerRetryMax: 5
+    // Settings > Search > Ask: the wait before the shell is asked again while it still looks for the models of this computer, ms; a look takes a few milliseconds when Ollama answers and at most 8 s (four requests of 2 s) [ref: docs/cahier-des-charges.md; docs/specs/command-palette.md; ADR-0094]
+    readonly property int settingsModelRetryMs: 500
+    // Settings > Search > Ask: how many times the shell is asked for the models of this computer before the pane says nothing about them (10 s with settings.modelRetryMs) [ref: docs/cahier-des-charges.md; docs/specs/command-palette.md; ADR-0094]
+    readonly property int settingsModelRetryMax: 20
     // the pointer's size and colours (Accessibility > Display > Pointer, ADR-0014): the quiet time after the last pointer colour change before the cursor theme is regenerated, ms (shell): a colour well dragged for a second makes one build, for the colour it stops on [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.1 Window and titlebar; docs/specs/settings.md § Pointer]
     readonly property int settingsPointerColorDebounceMs: 350
     // the pointer's size and colours (Accessibility > Display > Pointer, ADR-0014): a cursor theme build that runs longer than this is killed, ms (shell; a normal one takes about 2 s) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.1 Window and titlebar; docs/specs/settings.md § Pointer]
@@ -2327,6 +2339,8 @@ QtObject {
     readonly property int filesSpringDelay: dropSpringDelay
     // own value: a window size is kept this long after the last resize step (one write per resize, not per frame) [ref: docs/specs/files.md § Tabs and windows]
     readonly property int filesWindowSizeDelay: 250
+    // own value, ms: what is open is written down this long after a change, and a window closed is forgotten this long after it, so that all the windows a logout or Close All takes one by one come back together [ref: docs/decisions/ADR-0086-one-files-process.md § Decision; docs/specs/files.md § Tabs and windows]
+    readonly property int filesWindowsKeepDelay: 2000
     // own value: a folder that has listed nothing after this long shows the spinner in its view (ADR-0039 step 23), so a local folder never flashes it [ref: docs/specs/files.md § Views and selection; docs/decisions/ADR-0039-design-polish.md § Decision]
     readonly property int filesLoadingDelay: 500
     // Files: the path bar under the views, px: the window capsule's height (26, docs/design-system.md section 12.3) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.3 Capsule; docs/specs/files.md § Toolbar, sidebar and chrome]
@@ -2337,6 +2351,10 @@ QtObject {
     readonly property int filesStatusBarHeight: Math.max(typographyBodyLineHeight, Math.round(22 * Appearance.densityScale))
     // Files: an icon in the icon view, px: the squircle tile (R-4.9.1) at the desktop icons' size (desktopIcon.size) [ref: docs/cahier-des-charges.md; docs/design-system.md § 10. Iconography; docs/specs/files.md § Views and selection]
     readonly property int filesIconSize: 64
+    // Files: the sizes of the icon view, px, from the smallest whose name still reads beside its icon to a picture seen without opening it; the usual one (files.iconSize) is the third. The steps are sizes icon themes draw (192 is a picture's step), each a third to a half larger, so one notch of the wheel shows (R-6.13.10) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.9 Sidebars and toolbars; docs/specs/files.md § Views and selection]
+    readonly property var filesIconSizes: [32, 48, 64, 96, 128, 192, 256]
+    // Files: the View Options popover, px: the label column of a card (files.infoLabelMaxWidth, "Taille des icônes" in full) beside the list's columns, whose longest name is "Date de dernière ouverture" [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.9 Sidebars and toolbars; docs/specs/files.md § Views and selection]
+    readonly property int filesViewOptionsWidth: 344
     // Files: a cell of the icon view, px: the icon and a two-line name; the same grid as the desktop's (desktopIcon.cellWidth) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.18 Desktop; docs/specs/files.md § Views and selection]
     readonly property int filesIconCellWidth: 112
     // Files: a cell of the icon view's height, px (square, as the desktop's) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.18 Desktop; docs/specs/files.md § Views and selection]
@@ -2353,12 +2371,30 @@ QtObject {
     readonly property int filesListHeaderHeight: 28
     // Files: the list view's Date Modified column, px: a date and time in the region's format (French, +30 %); kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.1 Window and titlebar; docs/specs/files.md § Views and selection]
     readonly property int filesListDateWidth: 180
-    // Files: the list view's Size column, px; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.1 Window and titlebar; docs/specs/files.md § Views and selection]
-    readonly property int filesListSizeWidth: 90
+    // Files: the list view's Size column, px: a folder's number of items in French ("1 234 éléments", 96 px in the text style) and its two 8 px margins [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.1 Window and titlebar; docs/specs/files.md § Views and selection]
+    readonly property int filesListSizeWidth: 112
     // Files: the list view's Kind column, px; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.1 Window and titlebar; docs/specs/files.md § Views and selection]
     readonly property int filesListKindWidth: 150
+    // Files: the narrowest a column of the list view beside Name gets, px: a short size ("999 KB") and its two 8 px margins (R-6.13.10) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.1 Window and titlebar; docs/specs/files.md § Views and selection]
+    readonly property int filesListColumnMinWidth: 60
+    // Files: the zone that holds the edge between two headers of the list view, px, half on each side: the 8 px step of the scale (docs/design-system.md section 3), so a header keeps most of its width for its click [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.1 Window and titlebar; docs/specs/files.md § Views and selection]
+    readonly property int filesListColumnGrip: 8
     // Files: the list view's alternate rows: the fill colour at this opacity, quiet enough that the selection stays the one strong fill [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.1 Window and titlebar; docs/specs/files.md § Views and selection]
     readonly property real filesStripeOpacity: 0.04
+    // Files: the zone that holds the edge of the sidebar, of the preview pane or of a column, px, beside the edge: as wide as the list headers' (files.listColumnGrip), the 8 px step of the scale (docs/design-system.md section 3) (R-6.13.10) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.9 Sidebars and toolbars; docs/specs/files.md § Widths]
+    readonly property int filesPaneEdgeGrip: 8
+    // Files: what Left and Right add to a width whose edge has the keyboard, px: the step of the list view's columns (R-6.13.9) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.9 Sidebars and toolbars; docs/specs/files.md § Widths]
+    readonly property int filesPaneEdgeStep: spacingSm
+    // Files: the narrowest the sidebar gets, px: the symbol and about twelve letters of a place, and the window's controls whole above them (R-6.13.10) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.9 Sidebars and toolbars; docs/specs/files.md § Widths]
+    readonly property int filesSidebarMinWidth: 140
+    // Files: the narrowest the preview pane gets, px: a label of the facts beside a short value (R-6.13.10) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.9 Sidebars and toolbars; docs/specs/files.md § Widths]
+    readonly property int filesPreviewPaneMinWidth: 200
+    // Files: what the view keeps beside the preview pane, px: a cell of the icon view (files.iconCellWidth) and its margins; the pane as it opens leaves as much in the smallest window (R-6.13.10) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.9 Sidebars and toolbars; docs/specs/files.md § Widths]
+    readonly property int filesViewMinWidth: 160
+    // Files: the narrowest one of two folders face to face gets, px: a column of the icon view with its margins, or an icon and a name of about twenty letters in the list; the smallest window with its sidebar holds two (R-6.13.13) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.9 Sidebars and toolbars; docs/specs/files.md § Two folders]
+    readonly property int filesTwoFoldersMinWidth: 200
+    // Files: the narrowest a column of the column view gets, px: the icon, about eight letters and the chevron (R-6.13.10) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.9 Sidebars and toolbars; docs/specs/files.md § Widths]
+    readonly property int filesColumnMinWidth: 120
     // Files: a column of the column view, px: a name and its chevron; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.1 Window and titlebar; docs/specs/files.md § Views and selection]
     readonly property int filesColumnWidth: 245
     // Files' Show Card window (docs/design-system.md section 13: Show Card): its width, px: the icon, the name and a label column (files.infoLabelWidth) with its values; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.1 Window and titlebar; docs/specs/files.md § Functional requirements]
@@ -2371,8 +2407,34 @@ QtObject {
     readonly property int filesInfoLabelWidth: 100
     // the card window's and Customize Folder's right-aligned labels take a column as wide as the widest of them, never wider than this, so the values keep their room in the 264-wide card; past it a label ends in an ellipsis and its row keeps the whole label in its accessible name (R-8.5) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/specs/files.md]
     readonly property int filesInfoLabelMaxWidth: 120
+    // ms the selection rests before the selection card turns to it, so an arrow held down makes no card for each item it passes [ref: docs/cahier-des-charges.md; docs/specs/files.md § Selection card]
+    readonly property int filesCardFollowDelay: 120
+    // the card's comment field while it is short, px: three lines of small text and its margins, so it reads as a place to write more than a word [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.8 Fields and search; docs/specs/files.md § Comments]
+    readonly property int filesCardCommentHeight: 48
+    // the card's comment field at most, px: about eight lines, then it scrolls: the rest of the card stays near [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.8 Fields and search; docs/specs/files.md § Comments]
+    readonly property int filesCardCommentMaxHeight: 120
+    // the card's comment field: with less room than this beside the labels it stands under its own, px [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.8 Fields and search; docs/specs/files.md § Comments]
+    readonly property int filesCardCommentMinWidth: 120
     // Files' Show Card window (docs/design-system.md section 13: Show Card): the Privilege pop-up hugs its widest choice but not below this, px; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.7 Buttons and controls; docs/specs/files.md § Functional requirements]
     readonly property int filesInfoPrivilegeMinWidth: 96
+    // Files' window that compares two folders: its width, px: a name with the folder it is in, and a date with a size in French for each folder (files.compareSideShare), without a cut (R-6.13.13) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.1 Window and titlebar; docs/specs/files.md § Comparing two folders]
+    readonly property int filesCompareWidth: 880
+    // Files' window that compares two folders: its height, px: about fifteen rows between its choices and its buttons; the window grows [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.1 Window and titlebar; docs/specs/files.md § Comparing two folders]
+    readonly property int filesCompareHeight: 540
+    // Files' window that compares two folders: the share of its width for what each folder has of an item, so that both columns are the same; the names take the rest [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.9 Sidebars and toolbars; docs/specs/files.md § Comparing two folders]
+    readonly property real filesCompareSideShare: 0.32
+    // Files' window that compares two folders: the column between the two with what happens to an item, px: its sign (files.listIconSize) with room for a click, and the gap before the next column [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.9 Sidebars and toolbars; docs/specs/files.md § Synchronising two folders]
+    readonly property int filesCompareSignWidth: 44
+    // Files' window of the files that hold the same: its width, px: a box, a name with the folder it is in, and its date (files.listDateWidth) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.1 Window and titlebar; docs/specs/files.md § Finding duplicates]
+    readonly property int filesDuplicatesWidth: 720
+    // Files' window of the files that hold the same: its height, px: that of the window that compares two folders [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.1 Window and titlebar; docs/specs/files.md § Finding duplicates]
+    readonly property int filesDuplicatesHeight: filesCompareHeight
+    // Files' settings window: its width, px: a question over two lines at most in French beside its pop-up button (files.settingsChoiceWidth) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.1 Window and titlebar; docs/specs/files.md § Settings]
+    readonly property int filesSettingsWidth: 480
+    // Files' settings window: never shorter than this on a small screen, px: its first two groups; the rest scrolls [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.1 Window and titlebar; docs/specs/files.md § Settings]
+    readonly property int filesSettingsMinHeight: 320
+    // Files' settings window: its pop-up buttons, px, all of one width: the longest choice in French [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.1 Window and titlebar; docs/specs/files.md § Settings]
+    readonly property int filesSettingsChoiceWidth: 220
     // Files' Customize Folder window: its width, px: the preview, the colour row and the symbol grid; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.1 Window and titlebar; docs/specs/files.md § Folder colours and Customize Folder]
     readonly property int filesCustomizeWindowWidth: 440
     // Files' Customize Folder window: its height, px: the preview, the colour row, the custom colour, the symbol grid and field, the buttons; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.1 Window and titlebar; docs/specs/files.md § Folder colours and Customize Folder]
@@ -2389,6 +2451,14 @@ QtObject {
     readonly property int filesNoticeTimeout: 3000
     // Files: px a press must move before it becomes a drag, so a click with a shaky hand stays a click (as desktopIcon.dragThreshold) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.1 Window and titlebar; docs/specs/files.md § Views and selection]
     readonly property int filesDragThreshold: 6
+    // Files: the number of items on a drag's picture, px: the one counter's height and smallest width (docs/design-system.md section 12.4) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.19 Drop target; docs/specs/files.md § Views and selection]
+    readonly property int filesDragCountSize: dockBadgeSize
+    // Files: how far the number stands out of the dragged picture's top right corner, px: as the Dock's counter on its icon (docs/design-system.md section 12.4) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.19 Drop target; docs/specs/files.md § Views and selection]
+    readonly property int filesDragCountOverhang: dockBadgeOverhang
+    // Files: a drag held this near the edge of a listing scrolls it, px: two rows of the list, so the last row that shows is reached before the listing moves fast; at most a quarter of the listing; on the 4 px grid [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.19 Drop target; docs/specs/files.md § Views and selection]
+    readonly property int filesDragScrollZone: 40
+    // Files: how fast a listing scrolls under a drag held at its very edge, px per second: 48 rows of the list, about two of its default windows, and slower the farther from the edge, so the hand sets the speed [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.19 Drop target; docs/specs/files.md § Views and selection]
+    readonly property int filesDragScrollSpeed: 960
     // Files: the emblem on a link's icon, px: at most the symbol grid's smallest optical size (16, docs/design-system.md section 10), half the icon on smaller ones [ref: docs/cahier-des-charges.md; docs/design-system.md § 10. Iconography; docs/specs/files.md § Views and selection]
     readonly property int filesEmblemSize: 16
     // Files: the chevron of a folder row (column view, path bar, list header), px: the one chevron's small size (control.chevronSize) [ref: docs/cahier-des-charges.md § 13. Décisions du propriétaire; docs/design-system.md § 10. Iconography; docs/testing/ui-audit-2026-12-12.md § 10.4 Étape 3 : typographie et symboles]
@@ -2493,6 +2563,8 @@ QtObject {
     readonly property int filesPreviewActionIcon: controlToolIconSize
     // Files' preview pane: the bar's inner width is shared by three action slots (Rotate Left, Markup, More), centred whatever is offered [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.9 Sidebars and toolbars; docs/specs/files.md § Preview pane]
     readonly property int filesPreviewActionSlots: 3
+    // Files: the plate of the sign Git gives an item, on the corner of its icon, px: its 16 px symbol and 2 around it, on the 4 px grid [ref: docs/cahier-des-charges.md; docs/design-system.md § 10. Iconography; docs/specs/files.md § Git; ADR-0091]
+    readonly property int filesGitPlateSize: 20
     // Files' tags: the colour dot beside a file name, px; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.1 Window and titlebar; docs/specs/files.md § Desktop, accessibility and look]
     readonly property int filesTagDotSize: 10
     // Files' tags: stacked tag dots overlap by this much, px; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.1 Window and titlebar; docs/specs/files.md § Desktop, accessibility and look]
@@ -2623,6 +2695,10 @@ QtObject {
     readonly property int filesCriteriaValueWidth: 160
     // ms typing rests before the search starts again: the search follows the typing without starting a walk of the disk on every key (estimate) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.8 Fields and search; docs/specs/files.md § Search]
     readonly property int filesSearchDelay: 250
+    // Files' sheet that renames several items: its width, px: each name and the one it gets side by side, about forty letters each (R-6.13.3: every name is seen before it is given) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.10 Sheets, alerts, popovers; docs/specs/files.md § Renaming several items]
+    readonly property int filesRenameSheetWidth: 640
+    // Files' sheet that renames several items: the names shown before the list scrolls: with its options, the sheet fits a window of 560 px [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.10 Sheets, alerts, popovers; docs/specs/files.md § Renaming several items]
+    readonly property int filesRenameSheetRows: 8
     // Files' Go to Folder panel: its width, px: a path field and the list of recent folders; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.10 Sheets, alerts, popovers; docs/specs/files.md § Functional requirements]
     readonly property int filesGoPanelWidth: 460
     // Files' Go to Folder panel: its height, px; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.10 Sheets, alerts, popovers; docs/specs/files.md § Functional requirements]
@@ -2665,10 +2741,14 @@ QtObject {
     readonly property int filesConnectHistoryWidth: 24
     // Files' toolbar: the Tags button's glyph, px: the tool glyph size (control.toolIconSize, owner decision Q-49), one glyph size for every app's toolbar [ref: docs/cahier-des-charges.md § 13. Décisions du propriétaire; docs/design-system.md § 10. Iconography]
     readonly property int filesTagGlyphSize: controlToolIconSize
-    // Files' copy and move progress window: its width, px: the document icon, the title, the bar, the detail and the stop button; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.20 States; docs/specs/files.md § File operations]
-    readonly property int filesProgressWindowWidth: 404
+    // Files' copy and move progress window: its width, px: the document icon, the title, the bar, the detail with its amounts, its speed and its time on one line in French, and the buttons (R-6.13.3) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.20 States; docs/specs/files.md § Transfers]
+    readonly property int filesProgressWindowWidth: 480
     // Files' progress window while it asks a question or shows an error with no browser window left (ADR-0035 Q18, amended on 2026-12-24): the least height, px, that holds a conflict sheet whole (two title lines, three of text, Apply to All, two rows of buttons, panel.sheetPadding 20 and spacing.lg 16 around); on the 4 px grid; a longer text scrolls inside the sheet [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.10 Sheets, alerts, popovers; docs/specs/files.md § File operations]
     readonly property int filesProgressAskingHeight: 320
+    // Files' copy and move progress window: the line of the One at a time choice under the operations, px: a control's height with the spacing scale's 8 above and below, on the 4 px grid (R-6.13.9) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.20 States; docs/specs/files.md § Transfers]
+    readonly property int filesProgressFooterHeight: 40
+    // Files' copy and move progress window: the most lines of the list of what was left where it was before it scrolls (R-6.13.3), so that the window stays a small one [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.20 States; docs/specs/files.md § Transfers]
+    readonly property int filesProgressReportRows: 6
     // Files' copy and move progress window: an operation's row below the titlebar, px; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.20 States; docs/specs/files.md § File operations]
     readonly property int filesProgressRowHeight: 56
     // Files' copy and move progress window: the document's icon, px (docs/design-system.md section 12.11's app icon size, 32) [ref: docs/cahier-des-charges.md; docs/design-system.md § 10. Iconography; docs/specs/files.md § File operations]
@@ -2738,10 +2818,10 @@ QtObject {
     readonly property int previewSearchMinWidth: 120
     // the page ground of PDF thumbnails: documents are white in both appearances, as printed paper is [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.9 Sidebars and toolbars; docs/specs/preview.md § Behavior]
     readonly property string previewPaper: "#FFFFFF"
-    // Glance (docs/design-system.md section 13): the smallest Glance window, px, so its header and its open-with capsule fit [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.10 Sheets, alerts, popovers; docs/specs/preview.md § Behavior]
-    readonly property int previewGlanceMinWidth: 360
-    // Glance (docs/design-system.md section 13): the smallest Glance window height, px [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.10 Sheets, alerts, popovers; docs/specs/preview.md § Behavior]
-    readonly property int previewGlanceMinHeight: 240
+    // Glance (docs/design-system.md section 13): the smallest Glance window, px, so its header holds the arrows with their count, the contact sheet and full-screen buttons, an open-with capsule that names an application in French, and the start of the item's name [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.10 Sheets, alerts, popovers; ADR-0084]
+    readonly property int previewGlanceMinWidth: 520
+    // Glance (docs/design-system.md section 13): the smallest Glance window height, px: an item's card (preview.glanceCardHeight) under the header, as the arrows may bring one to a window sized for a small picture [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.10 Sheets, alerts, popovers; ADR-0083]
+    readonly property int previewGlanceMinHeight: 284
     // Glance (docs/design-system.md section 13): a Glance takes at most this share of the screen, so the window it was called from stays in view [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.10 Sheets, alerts, popovers; docs/specs/preview.md § Behavior]
     readonly property real previewGlanceScreenFraction: 0.7
     // Glance (docs/design-system.md section 13): a text file's Glance, px: a readable line length in Inter 13; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.10 Sheets, alerts, popovers; docs/specs/preview.md § Behavior]
@@ -2760,6 +2840,28 @@ QtObject {
     readonly property int previewGlanceVideoHeight: 480
     // Glance (docs/design-system.md section 13): an audio file's Glance height, px; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.10 Sheets, alerts, popovers; docs/specs/preview.md § Behavior]
     readonly property int previewGlanceMediaHeight: 220
+    // Glance on an item whose content cannot show (R-6.13.5): its height, px: the item's icon and four lines [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.10 Sheets, alerts, popovers; ADR-0083]
+    readonly property int previewGlanceCardHeight: 240
+    // Glance on a folder (R-6.13.5): its height, px: the folder's icon, three lines and its first items [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.10 Sheets, alerts, popovers; ADR-0083]
+    readonly property int previewGlanceFolderHeight: 320
+    // the icon of an item whose content cannot show, in Glance and the Viewer (R-6.13.5), px: half as large again as Show Card's (files.infoIconSize), as it stands alone [ref: docs/cahier-des-charges.md; docs/design-system.md § 10. Iconography; ADR-0083]
+    readonly property int previewCardIconSize: 96
+    // the picture of one of a folder's first items on its card, px: half the folder's own icon (preview.cardIconSize) [ref: docs/cahier-des-charges.md; docs/design-system.md § 10. Iconography; ADR-0083]
+    readonly property int previewCardItemSize: 48
+    // the column of one of a folder's first items on its card, px: five of them in the Glance's width (preview.glanceMediaWidth), with a caption under each [ref: docs/cahier-des-charges.md; docs/design-system.md § 10. Iconography; ADR-0083]
+    readonly property int previewCardItemWidth: 84
+    // the contact sheet of a Glance: an item's picture, px: the largest icon of Files' steps that keeps three to a row in a Glance on 1366 x 768 [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.10 Sheets, alerts, popovers; ADR-0084]
+    readonly property int previewSheetPictureSize: 128
+    // the contact sheet of a Glance: the least width of a cell, px: its picture, the plate's margin and air on each side (spacing.lg) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.10 Sheets, alerts, popovers; ADR-0084]
+    readonly property int previewSheetCellWidth: 160
+    // the contact sheet of a Glance: a cell's height, px: its picture, one line for its name and the air round them [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.10 Sheets, alerts, popovers; ADR-0084]
+    readonly property int previewSheetCellHeight: 176
+    // the contact sheet of a Glance: a smaller Glance grows to this width to show it, px: four cells to a row [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.10 Sheets, alerts, popovers; ADR-0084]
+    readonly property int previewSheetWidth: 680
+    // the contact sheet of a Glance: a smaller Glance grows to this height to show it, px: three rows of cells [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.10 Sheets, alerts, popovers; ADR-0084]
+    readonly property int previewSheetHeight: 560
+    // a Glance in full screen: its header and the pointer leave this long after the pointer last moved, ms: long enough to reach a button [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.10 Sheets, alerts, popovers; ADR-0084]
+    readonly property int previewFullScreenIdleMs: 2000
     // Glance (docs/design-system.md section 13): the header strip with the file's name and the buttons, px; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.10 Sheets, alerts, popovers; docs/specs/preview.md § Behavior]
     readonly property int previewGlanceHeaderHeight: 38
     // Glance (docs/design-system.md section 13): the time after its creation during which a Glance follows the output it is mapped on (the compositor reports it within a frame or two); later output changes are the person's own moves, ms [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.10 Sheets, alerts, popovers; docs/specs/preview.md § Behavior]

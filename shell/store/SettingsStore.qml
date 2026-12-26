@@ -140,11 +140,12 @@ Scope {
         property int store: 0
         property int updates: 0
         property int wallpaper: 0
+        property int agents: 0
         property int other: 0
     }
     readonly property var sectionNames: ["version", "appearance", "density", "material", "accessibility", "dock", "windows", "notifications",
         "calm", "lock", "energy", "hotCorners", "desktop", "desktops", "displays", "menubar", "accent", "terminal", "keyboard", "region", "preview", "icons",
-        "pointer", "capture", "search", "screensaver", "session", "sound", "store", "updates", "wallpaper"]
+        "pointer", "capture", "search", "screensaver", "session", "sound", "store", "updates", "wallpaper", "agents"]
 
     // The revision a dotted key's readers depend on: its top-level section's, or `other`.
     function sectionOf(path: string): string {
@@ -583,6 +584,12 @@ Scope {
     // The command palette (ADR-0067 D-8): scripts in Search and the script folders the person added (Settings > Search).
     readonly property bool searchShowScripts: read("search.showScripts")
     readonly property var searchScriptFolders: stable("searchScriptFolders", read("search.scriptFolders"))
+    readonly property bool searchLocalModelEnabled: read("search.localModel.enabled")
+    readonly property string searchLocalModelModel: read("search.localModel.model")
+    readonly property bool searchAskServicesClaude: read("search.askServices.claude")
+    readonly property bool searchAskServicesCodex: read("search.askServices.codex")
+    // Act (ADR-0094 D-4): the session answers the person's own agent.
+    readonly property bool agentsEnabled: read("agents.enabled")
     // The screen saver (Settings > Wallpaper > Screen Saver, ADR-0032): its delay in minutes (0 = never), which one, and the
     // slideshow's folder ("" = the Pictures folder).
     readonly property int screenSaverIdleMinutes: read("screensaver.idleMinutes")

@@ -469,7 +469,8 @@ Window {
         tab.navigate(url, true);
     }
 
-    function showInfo(info: var): void {
+    function showInfo(info: var, follows: bool): var {
+        return null;
     }
 
     function confirm(title: string, message: string, confirmText: string, action: var): void {
@@ -667,7 +668,7 @@ Window {
     Shortcut {
         sequence: "Ctrl+Y"
         enabled: panel.keysLive && panel.expanded
-        onActivated: tab.glance()
+        onActivated: tab.toggleGlance()
     }
     Shortcut {
         sequence: "Ctrl+Shift+P"
