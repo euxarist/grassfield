@@ -1,5 +1,10 @@
 # Grassfield 1.0 release-quality audit: 01, executive summary
 
+> **An interim audit, of 14 December 2026** (1.0.0-rc14, `main` at `79600358b`). It was not finished: the audits of
+> [24 December](../testing/ui-audit-2026-12-24.md) and [25 December 2026](../testing/ui-audit-2026-12-25.md) followed it, in a virtual machine with a
+> whole session, and they are the ones to follow for what is still to do. It is kept because the code, the tests and the ADRs cite its findings
+> (`GF-RQ-…`). [What became of each one](07-FINDINGS-REGISTER.md#state-on-26-december-2026) is in the register; everything else is as it was written.
+
 **Interim, 2026-12-14.** This version is written before the on-screen and hardware work is finished. Every statement below says
 whether it was measured, confirmed in the code, a prior claim or NOT TESTED. Section 9 lists what the final version still needs.
 

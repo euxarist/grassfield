@@ -3,6 +3,55 @@
 One register for every stage of the audit. Stage 2 (visual quality, `02-VISUAL-AUDIT.md`) created it; later stages append
 their findings after the last ID, never renumber, and close a finding only with the validation it names.
 
+## State on 26 December 2026
+
+Added when this audit entered `main`; the entries below are as they were written on 14 December. Each state was read in the code and the documents of
+that day (1.0.0-rc16 in preparation): nothing was measured again. "Superseded": a later audit looked at it, its document holds what is left.
+
+| Finding | State | Why |
+|---|---|---|
+| GF-RQ-001 | open | there is still no approved baseline, and `matrix.sh` runs 1, 1.25 and 2 |
+| GF-RQ-002 | open | `docs/design-system.md` § 12.7 says `accent`, the controls draw the selection fill |
+| GF-RQ-003 | fixed | a network's title has three lines (audit of 25 December, A2a-01) |
+| GF-RQ-004 | fixed | the off switch has an edge at 3:1 (`control.offEdgeOpacity`) |
+| GF-RQ-005 | fixed | What's New is an alert, its title is Inter bold: the cahier says so since 26 December (R-5.3.2, § 6.11) |
+| GF-RQ-006 | open | `Icon.qml` draws nothing with Qt Quick's software renderer |
+| GF-RQ-007 | open | the code has 24 px; § 16.3 and one sentence of `docs/design-system.md` still say 16 |
+| GF-RQ-100 | fixed | Grassfield's appearance in every Chromium profile (ADR-0015, amendment of 14 December) |
+| GF-RQ-101 | superseded | a whole session was looked at on 24 and 25 December ("Other people's applications") |
+| GF-RQ-102 | open | no fixture for a GTK 4 app outside the list of S1b |
+| GF-RQ-103 | open | the thin marks are still pinned at 1.91:1 and 2.33:1 in `tests/ci/gtk_themes.py` |
+| GF-RQ-104 | open | the Qt palette takes no contrast |
+| GF-RQ-105 | partly fixed | Omarchy 4.6.3 is reviewed (`docs/compat.md`), Folio is handled; `qttheme.lua` still says that Omarchy sets `gtk3` |
+| GF-RQ-106 | open | the limit for Qt 5 is not written |
+| GF-RQ-107 | open | the sheet still sets `accent_color` alone |
+| GF-RQ-108 | open | the comments of `config/hypr/grassfield/windows.lua` are the same |
+| GF-RQ-200 | partly fixed | A11-04 of 25 December: a shorter start, to be measured on the test laptop (gate P5) |
+| GF-RQ-201 | partly fixed | the shell and the security process are found by their units; the menu bridge is still looked for by a name `pgrep -x` cannot match |
+| GF-RQ-202 | fixed | P1 counts the security process |
+| GF-RQ-203 | open | `rebuildApps` is still one step, and P3 has not run on hardware |
+| GF-RQ-204 | open | to be measured on hardware |
+| GF-RQ-205 | open | no bound on the icons drawn |
+| GF-RQ-206 | partly fixed | a title that fits its bar is not drawn again during a resize; the rest is not measured |
+| GF-RQ-207 | open | a virtual machine since; still no AMD, NVIDIA or second display |
+| GF-RQ-208 | superseded | Orca ran on 25 December (A8-02 and the others of "Accessibility"); gate A1 has no tool yet |
+| GF-RQ-209 | open | `docs/testing/runs/` holds D1a alone |
+| GF-RQ-210 | fixed | the recipe no longer speaks of magnification |
+| GF-RQ-300 | fixed | a clip box follows the pass into the transform's canvas (`docs/specs/compositor.md`, HV3) |
+| GF-RQ-301 | open | the label is still centred without the pixel grid |
+| GF-RQ-302 | open | the scenarios keep their coordinates of scale 1 |
+| GF-RQ-303 | open | `lib.sh` does not set the phase of the day |
+| GF-RQ-304 | fixed | the sources are rewritten, and the provenance test knows Apple's words |
+| GF-RQ-305 | fixed | the first memo's window is taller (`memos.firstWindowHeight`) |
+| GF-RQ-400 | fixed | the packages ship the interface compiled (ADR-0056, amendment); to be measured on the test laptop |
+| GF-RQ-401 | partly fixed | the compilation is gone from these minutes; the rest was not measured again |
+| GF-RQ-402 | fixed | the stand-in reads the last used profile (ADR-0015, amendment of 14 December) |
+| GF-RQ-403 | fixed | `dialogs` is declared before its use |
+| GF-RQ-404 | open | for the security review (R12) |
+| GF-RQ-405 | fixed | the lock and the allowlist name Omarchy 4.6.3 |
+
+In all: 13 fixed, 5 partly fixed, 2 superseded, 19 open.
+
 ## How to read an entry
 
 - **ID.** `GF-RQ-NNN`, in the order found.
