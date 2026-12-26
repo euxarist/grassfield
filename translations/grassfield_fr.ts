@@ -5221,6 +5221,10 @@
         <translation>fuseaux horaires</translation>
     </message>
     <message>
+        <source>Time and weather of your cities (weather from wttr.in)</source>
+        <translation>Heure et météo de vos villes (météo demandée à wttr.in)</translation>
+    </message>
+    <message>
         <source>Hibernate</source>
         <translation>Veille prolongée</translation>
     </message>

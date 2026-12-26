@@ -22,9 +22,14 @@ struct Link {
 // What stands for a connection in a record: a digest, so that the file says nothing of where the person was. "" when the network can't
 // be told from another one. A wireless name alone tells nothing (anyone can give it): the key or the stay does, with the gateway.
 QString mark(const Link &link);
-// The marks of the connections in use now, "" for each one that can't be told. Blocking (D-Bus, bounded): not on the interface's thread.
+// The tunnels that are up, whoever started them (NetworkManager, wg-quick, Tailscale, OpenVPN by hand): the names of their devices in
+// `devices` (the folder /sys/class/net). A tunnel says which network answers for a name as much as a Wi-Fi does.
+QStringList tunnels(const QString &devices);
+// The marks of the connections and of the tunnels in use now, "" for each one that can't be told. Blocking (D-Bus, bounded): not on the
+// interface's thread.
 QStringList here();
-// Whether every connection in use now was in use then: one more could be the one that answers.
+// Whether the connections in use now are those in use then, no more and no less: one more could be the one that answers, and one less (a
+// VPN that went down) leaves the name to the network of the place.
 bool same(const QStringList &then, const QStringList &now);
 // Whether a server of this address proves who it is (its host key, its certificate), or is no server of a network at all (a phone).
 bool proved(const QUrl &url);

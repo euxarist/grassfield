@@ -509,13 +509,36 @@ TEST(ServerDocumentsLogic, WhichNetworkIsTheSame)
     const QString a = QStringLiteral("a");
     const QString b = QStringLiteral("b");
     EXPECT_TRUE(same({a}, {a}));
-    EXPECT_TRUE(same({a, b}, {b}));
+    EXPECT_TRUE(same({a, b}, {b, a}));
+    EXPECT_FALSE(same({a, b}, {b})) << "the VPN went down: the network of the place is left alone to answer";
     EXPECT_FALSE(same({a}, {a, b})) << "one more could be the one that answers";
     EXPECT_FALSE(same({a}, {}));
     EXPECT_FALSE(same({}, {}));
     EXPECT_FALSE(same({}, {a}));
     EXPECT_FALSE(same({QString()}, {QString()}));
     here(); // of this computer, whatever it is: it ends
+
+    // The tunnels, by their devices: a cable, a Wi-Fi, one that is down and a virtual machine's are none.
+    QTemporaryDir net;
+    const auto device = [&net](const char *name, const char *type, const char *flags, const char *state, const char *more = "") {
+        const QString dir = net.filePath(QString::fromLatin1(name));
+        QDir().mkpath(dir);
+        write(dir + QStringLiteral("/type"), type);
+        write(dir + QStringLiteral("/flags"), flags);
+        write(dir + QStringLiteral("/operstate"), state);
+        if (*more)
+            write(dir + QLatin1Char('/') + QString::fromLatin1(more), "x");
+    };
+    device("lo", "772\n", "0x9\n", "unknown\n");
+    device("enp1s0", "1\n", "0x1003\n", "up\n");
+    device("wg0", "65534\n", "0x10090\n", "down\n");
+    device("wg1", "65534\n", "0x100d1\n", "unknown\n");
+    device("tailscale0", "65534\n", "0x1091\n", "unknown\n", "tun_flags");
+    device("tap0", "1\n", "0x1003\n", "up\n", "tun_flags");
+    device("vnet0", "1\n", "0x1003\n", "unknown\n", "tun_flags");
+    write(net.filePath(QStringLiteral("vnet0/master")), "x");
+    device("ppp0", "512\n", "0x10d1\n", "unknown\n");
+    EXPECT_EQ(tunnels(net.path()).join(QLatin1Char(' ')).toStdString(), "ppp0 tailscale0 tap0 wg1");
 
     for (const char *proving : {"sftp://nas/a", "webdavs://cloud/a", "mtp:/Phone/a.jpg"})
         EXPECT_TRUE(proved(QUrl(QString::fromLatin1(proving)))) << proving;
