@@ -38,6 +38,8 @@ hypr_pid=$(cat "$dev/nested.pid" 2>/dev/null || true)
 # may name another worktree's session.
 # shellcheck source=../../scripts/dev/pidfile.sh
 . "$root/scripts/dev/pidfile.sh"
+# shellcheck source=settled.sh
+. "$root/tests/compositor/settled.sh"
 # shellcheck source=titlebar_geometry.sh
 . "$root/tests/compositor/titlebar_geometry.sh" || exit 2
 dev_nested_target "$dev" || exit 2
@@ -81,7 +83,7 @@ say "zoom_restore: nested pid $hypr_pid, instance $sig, output $out ${mon_w}x${m
 pointer abs $((mon_w / 2)) $((mon_h - 150)) sleep 50 # windows open on the output under the pointer
 WAYLAND_DISPLAY=$sock setsid "$root/scripts/dev/isolated.sh" foot >/dev/null 2>&1 </dev/null &
 pid=$!
-sleep 1.5
+settled ".pid == $pid"
 
 read -r x0 y0 w0 h0 fs0 < <(geom)
 [[ -n ${w0:-} && $fs0 == 0 ]] || { say "zoom_restore: setup error: window not found or not floating"; exit 2; }

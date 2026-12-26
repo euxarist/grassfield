@@ -298,7 +298,7 @@ say "minimize: nested pid $hypr_pid, output $out ${mon_w}x${mon_h}, Dock tiles f
 pointer abs $((mon_w / 2)) $((mon_h / 3)) sleep 50 # windows open on the output under the pointer
 a_pid=$(open_foot)
 pids+=("$a_pid")
-sleep 1.5
+settled ".pid == $a_pid"
 read -r addr x0 y0 w0 h0 ws0 < <(client "$a_pid")
 [[ -n ${addr:-} ]] || { say "minimize: setup error: window A not found"; exit 2; }
 hex=${addr#0x}
@@ -520,7 +520,7 @@ check "Hyprland alive after the repetition" $? "pid $hypr_pid"
 # 4 windows closed mid-animation
 say "4 close during the minimize and the restore animations"
 b_pid=$(open_foot)
-sleep 1.5
+settled ".pid == $b_pid"
 read -r b_addr bx by _ _ _ < <(client "$b_pid")
 if [[ -n ${b_addr:-} ]]; then
   pointer abs $((bx + GF_TB_MIN_X)) $((by - GF_TB_MID)) sleep 30 click
@@ -535,7 +535,7 @@ else
 fi
 c_pid=$(open_foot)
 pids+=("$c_pid")
-sleep 1.5
+settled ".pid == $c_pid"
 read -r c_addr cx cy _ _ _ < <(client "$c_pid")
 if [[ -n ${c_addr:-} ]]; then
   n=$(event_count minimized "${c_addr#0x}")
