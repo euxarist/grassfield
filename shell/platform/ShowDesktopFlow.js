@@ -138,6 +138,17 @@ function onEvent(state, ctx, name, data) {
         // a window was moved: our own dispatches are being applied, what follows is their consequence
         if (s.activation.open)
             s.activation.sealed = true;
+        // The window the activation names is back, however long it took and whatever the window list says yet: it is given the
+        // focus at the next look, also when the flow had stopped looking.
+        const act = s.activation;
+        const moved = Minimized.parseMoveWindowV2(data);
+        if (moved && SD.sameAddress(moved.address, act.after !== "" ? act.after : act.before)) {
+            act.left = moved.workspace !== SD.PARKING;
+            if (act.left && !act.open) {
+                act.tries = 0;
+                r.timers.activation = "restart";
+            }
+        }
         return r;
     }
     if (name === "activewindowv2") {
@@ -233,7 +244,7 @@ function onTimer(state, ctx, id) {
         if (!w)
             return r;   // nobody named, or it closed
         const mine = act.ours === true || s.ended.some(x => SD.sameAddress(x, a));   // the verify may have ended meanwhile
-        if (w.parked !== true) {
+        if (w.parked !== true || act.left === true) {
             if (mine)
                 send(r, Minimized.focusWindowRequest(a));   // it went back with the others and keeps the focus
         } else if (mine) {

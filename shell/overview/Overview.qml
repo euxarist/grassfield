@@ -674,7 +674,7 @@ Scope {
         // in its "releasing" stage at least `ms` (1 to 10000), so that a click during the release can be tested. Refused
         // otherwise.
         function holdNextRelease(ms: int): string {
-            if (!VisualFixtures.dev || ms < 1 || ms > 10000)
+            if (!VisualFixtures.dev || ms < 1 || ms > 60000)
                 return "refused";
             root.testReleaseHoldNext = ms;
             return "held";

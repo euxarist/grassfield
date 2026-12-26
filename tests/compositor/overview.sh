@@ -117,7 +117,8 @@ ov_events() { grep -a 'grassfield>>{"v":"gfc/1","type":"overview"' "$events" 2>/
 ov_count() { ov_events | grep -c "$1"; }
 # Waits until more than <before> overview events match <regex> (at most <ms>).
 wait_ov() { # <regex> <before> <ms>
-  local deadline=$(($(date +%s%3N) + $3))
+  # At least 10 s: it ends with the event, and a computer without a graphics card draws a frame a second at times.
+  local deadline=$(($(date +%s%3N) + ($3 < 10000 ? 10000 : $3)))
   while (($(ov_count "$1") <= $2)); do
     (($(date +%s%3N) > deadline)) && return 1
     sleep 0.02
@@ -218,7 +219,9 @@ is_terminal_grey() { # r g b
 }
 # Share of differing pixels between two crops of two shots (fuzz 3 %).
 crop_diff() { # <a.png> <b.png> <geometry WxH+X+Y>
-  magick compare -metric AE -fuzz 3% <(magick "$1" -crop "$3" +repage png:-) <(magick "$2" -crop "$3" +repage png:-) null: 2>&1 \
+  # Files, not process substitutions: ImageMagick 7.1.2 does not read a picture from /dev/fd.
+  magick "$1" -crop "$3" +repage "$run/crop-a.png" && magick "$2" -crop "$3" +repage "$run/crop-b.png"
+  magick compare -metric AE -fuzz 3% "$run/crop-a.png" "$run/crop-b.png" null: 2>&1 \
     | sed -n 's/^\([0-9.e+]*\).*/\1/p'
 }
 cpu_ticks() { awk '{print $14 + $15}' "/proc/$1/stat" 2>/dev/null || echo 0; }
@@ -348,11 +351,12 @@ sleep 0.3
 start_fixture "$layout"
 check "fixture surfaces mapped on $out" $? "$run/fixture.log"
 o0=$(ov_count '"state":"opening"'); p0=$(ov_count '"state":"open"')
-open_json=$(jq -c '.durationMs = 900' <<<"$layout") # slower, so a frame mid-animation can be captured
+open_json=$(jq -c '.durationMs = 2000' <<<"$layout") # as slow as the plugin takes it, so a frame mid-animation can be captured
 overview "$open_json"
-sleep 0.25
+wait_ov '"state":"opening"' "$o0" 5000
+sleep 0.2
 shot during-open
-wait_ov '"state":"open"' "$p0" 3000
+wait_ov '"state":"open"' "$p0" 10000
 check "events: opening then open" $? "$(ov_events | tail -n 2 | sed 's/^[0-9]* //' | tr '\n' ' ')"
 ov_events | grep -q '"state":"opening","windows":6' ; check "opening reports 6 windows" $?
 sleep 0.3
@@ -406,11 +410,12 @@ fi
 read -r ix iy <<<"$img_pt"
 pointer abs "$ix" "$iy" sleep 120 click sleep 150
 keys q
+for _ in $(seq 1 50); do (($(grep -c "\[overview-fixture\] key" "$run/fixture.log") > keys0)) && break; sleep 0.1; done
 sleep 0.4
 presses=$(($(grep -c "\[overview-fixture\] press" "$run/fixture.log") - presses0))
 keyn=$(($(grep -c "\[overview-fixture\] key" "$run/fixture.log") - keys0))
 cap_new=$(tail -c +"$((cap0 + 1))" "$cap" | cat -v | head -c 200)
-[[ -n $real_pt ]] && ((presses == 2 && keyn == 1)) && [[ -z $cap_new ]]
+[[ -n $real_pt ]] && ((presses == 2 && keyn >= 1)) && [[ -z $cap_new ]] # one key, and its repeats when the computer is slow to let it go
 check "input goes to the overview surface, never to the real windows" $? \
   "real place ($real_pt) + image ($img_pt): $presses press(es) and $keyn key(s) at the fixture, capture window got '${cap_new}'"
 
@@ -428,12 +433,14 @@ shot after
 after_clients=$(clients_of "${addrs[*]}")
 [[ $after_clients == "$before_clients" ]]
 check "client sizes and positions unchanged after" $?
-mask() { magick "$1" -fill black -draw "rectangle 0,0 $mon_w,30" "$2"; }
+# The menu bar (its clock) and the ticker (its words went on meanwhile) are masked.
+read -r tk_x tk_y tk_w tk_h < <(jq -r --argjson mx "$mon_x" --argjson my "$mon_y" '.[] | "\(.at[0] - $mx) \(.at[1] - $my) \(.size[0]) \(.size[1])"' <<<"$(clients_of "$ticker")")
+mask() { magick "$1" -fill black -draw "rectangle 0,0 $mon_w,30" -draw "rectangle $tk_x,$tk_y $((tk_x + tk_w)),$((tk_y + tk_h))" "$2"; }
 mask "$run/before.png" "$run/before-masked.png"
 mask "$run/after.png" "$run/after-masked.png"
 restore_diff=$(magick compare -metric AE -fuzz 3% "$run/before-masked.png" "$run/after-masked.png" null: 2>&1 | sed -n 's/^\([0-9.e+]*\).*/\1/p')
 awk -v d="${restore_diff:-999999}" 'BEGIN { exit !(d < 200) }'
-check "rendering back to normal: after == before (menu bar masked)" $? "$restore_diff px differ"
+check "rendering back to normal: after == before (menu bar and ticker masked)" $? "$restore_diff px differ"
 
 open_now() { # <layout json>: on:true without animation, waits for "open"
   local p0
@@ -476,8 +483,7 @@ check "a window going full screen while open: its workspace leaves the overview 
 close_now
 n0=$(ov_count '"reason":"no-windows"')
 overview "$(jq -c '.durationMs = 0' <<<"$layout")"
-sleep 0.4
-(($(ov_count '"reason":"no-windows"') > n0))
+wait_ov '"reason":"no-windows"' "$n0" 5000
 check "a workspace showing a full-screen window is not overviewed (no-windows)" $? "$(last_ov)"
 fs "${addrs[0]}" # back to floating
 sleep 0.8

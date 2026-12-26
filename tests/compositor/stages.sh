@@ -402,7 +402,9 @@ crop_diff() { # <a.png> <b.png> <tile index>
   local x y w h
   read -r x y w h < <(tile "$3")
   local geom="${w}x${h}+$((x - mon_x))+$((y - mon_y))"
-  magick compare -metric AE -fuzz 3% <(magick "$1" -crop "$geom" +repage png:-) <(magick "$2" -crop "$geom" +repage png:-) null: 2>&1 | sed -n 's/^\([0-9.e+]*\).*/\1/p'
+  # Files, not process substitutions: ImageMagick 7.1.2 does not read a picture from /dev/fd.
+  magick "$1" -crop "$geom" +repage "$run/crop-a.png" && magick "$2" -crop "$geom" +repage "$run/crop-b.png"
+  magick compare -metric AE -fuzz 3% "$run/crop-a.png" "$run/crop-b.png" null: 2>&1 | sed -n 's/^\([0-9.e+]*\).*/\1/p'
 }
 cpu_ticks() { awk '{print $14 + $15}' "/proc/$1/stat" 2>/dev/null || echo 0; }
 
