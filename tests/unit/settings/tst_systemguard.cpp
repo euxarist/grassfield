@@ -287,15 +287,17 @@ TEST(SystemGuard, FirmwareAndSnapshots)
     EXPECT_GE(actionTimeoutMs(refresh, 15000), 60000);
     EXPECT_TRUE(runsAlone(refresh)) << "the page says that it looks, and a second click starts nothing";
     const QString terminal = QStringLiteral("omarchy-launch-floating-terminal-with-presentation");
-    for (const char *command : {"omarchy-update-firmware", "omarchy-snapshot create", "omarchy-snapshot list", "omarchy-snapshot restore"})
+    for (const char *command : {"omarchy-update-firmware", "omarchy-snapshot restore"})
         EXPECT_TRUE(isLaunch({terminal, QString::fromLatin1(command)})) << command;
-    // Storage > Backup: that app and that page, nothing else of the Store.
-    EXPECT_TRUE(isLaunch({QStringLiteral("deja-dup")}));
-    EXPECT_TRUE(isLaunch({QStringLiteral("grassfield-store"), QStringLiteral("--page=app:org.gnome.DejaDup")}));
+    // The list and a new one go through the reviewed helper (ADR-0105), never a terminal.
+    for (const char *command : {"omarchy-snapshot create", "omarchy-snapshot list"})
+        EXPECT_FALSE(isLaunch({terminal, QString::fromLatin1(command)})) << command;
+    // The apps Settings leads to: that app and that page, nothing else of the Store.
     EXPECT_TRUE(isLaunch({QStringLiteral("simple-scan")}));
     EXPECT_TRUE(isLaunch({QStringLiteral("grassfield-store"), QStringLiteral("--page=app:net.thunderbird.Thunderbird")}));
     EXPECT_FALSE(isLaunch({QStringLiteral("remmina"), QStringLiteral("-c")}));
-    EXPECT_FALSE(isLaunch({QStringLiteral("deja-dup"), QStringLiteral("--backup")}));
+    EXPECT_FALSE(isLaunch({QStringLiteral("deja-dup")})) << "Grassfield's own backups took its place (ADR-0104)";
+    EXPECT_FALSE(isLaunch({QStringLiteral("simple-scan"), QStringLiteral("--help")}));
     EXPECT_FALSE(isLaunch({QStringLiteral("grassfield-store"), QStringLiteral("--page=uninstall:foot")}));
     EXPECT_FALSE(isLaunch({terminal, QStringLiteral("omarchy-snapshot boot 12")}));
     EXPECT_FALSE(isLaunch({terminal, QStringLiteral("omarchy-snapshot create; reboot")}));

@@ -80,7 +80,8 @@ Getting back
   backup stay.
 
 System snapshots (ADR-0105)
-- BK19. Shown only where snapper has a configuration for the system. The list, a new one and "Start From It…" ask for an
+- BK19. One sheet, opened from General > Updates (Go back after a bad update) and from General > Backups, only where snapper has a
+  configuration for the system. The list, a new one and "Start From It…" ask for an
   administrator's password (one action, kept for a few minutes), each behind a button that ends in "…". A closed password dialog
   says nothing. The sheet says that a snapshot holds none of the person's files and is not a backup.
 - BK20. The list is newest first: the date, and "Omarchy 4.5.0" (made before that version was replaced), "Made in Settings", or the
@@ -88,8 +89,8 @@ System snapshots (ADR-0105)
 - BK21. "Start From It…" is only on a snapshot the computer can start from now: systemd-boot, an entry that Omarchy published, its file on
   the start-up partition. It is confirmed, then the next start is prepared, once, and the session ends as with Restart…; an application
   that holds the restart back leaves the next start prepared. With Limine, the sheet says to choose the snapshot in the start-up menu.
-- BK22. While the computer runs from a snapshot (`/proc/cmdline`), the pane says that changes to the system are not kept, and offers
-  "Restore This System…": Omarchy's `omarchy-snapshot restore` in its terminal, behind the sheet that says why.
+- BK22. While the computer runs from a snapshot (`/proc/cmdline`), both panes say that changes to the system are not kept, and offer
+  "Restore This System…" (`SnapshotNote.qml`): Omarchy's `omarchy-snapshot restore` in its terminal, behind the sheet that says why.
 - BK23. The root program is `packaging/pacman/grassfield-snapshot-helper`: `list`, `create`, `boot N`, nothing else. Its answer is JSON.
   A dev session runs none of them; `GRASSFIELD_SNAPSHOT_FIXTURE` is then the list's answer.
 

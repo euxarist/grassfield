@@ -50,6 +50,7 @@ Rejected:
 | Borg | as good on a disk or over SSH; no S3 |
 | rsync with hard links | no encryption; a file system that has hard links; no server without a shell |
 | Our own format | never for people's only copy of their files |
+| Déjà Dup, installed on demand and opened from Settings (what 1.0.0-rc16 had first, Q-117) | restic too, and kept up by others; but off until the person turns it on, once a day at the soonest, one place at a time, no S3, and no previous versions in Files. Grassfield could not say when the last backup was made. An installed Déjà Dup is left alone, with its backups and its schedule |
 
 ### 2. One program, `grassfield-backup`, and no daemon
 

@@ -183,7 +183,7 @@ bool isRevealInFiles(const QStringList &argv, const QString &home);
 //                                                                       fido2, omarchy-security-fido2 --disable, omarchy-
 //                                                                       security-sshd (4.6), omarchy-pkg-add networkmanager-
 //                                                                       openvpn (VPN), sudo ufw enable (Network > Firewall),
-//                                                                       omarchy-snapshot create | list | restore
+//                                                                       omarchy-snapshot restore (ADR-0105)
 //   omarchy-voxtype-model                                               Keyboard > Dictation > Language Model… (it opens Omarchy's
 //                                                                       floating terminal itself)
 //   grassfield-store --page=translations                                Language & Region > Install… (the apps' translations):

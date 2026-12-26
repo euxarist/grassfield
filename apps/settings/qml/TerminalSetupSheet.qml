@@ -65,12 +65,8 @@ Sheet {
                 message: qsTr("Omarchy installs Squeekboard, a free keyboard for the screen, in a Terminal window and asks for your password there. Then turn it on here.")},
             "firmware": {title: qsTr("Update the Firmware"),
                 message: qsTr("Omarchy looks for the updates that the makers of this computer’s parts offer, and asks before it installs them, in a Terminal window. Keep the computer plugged in and do not turn it off meanwhile. Some updates end with a restart.")},
-            "snapshot-create": {title: qsTr("Make a Snapshot"),
-                message: qsTr("Omarchy saves a picture of the system and its apps as they are now, in a Terminal window, and asks for your password there. The oldest one goes when there are more than five.")},
-            "snapshot-list": {title: qsTr("Show the Snapshots"),
-                message: qsTr("Only an administrator may read the snapshots, so a Terminal window opens, asks for your password and lists them with their dates.")},
-            "snapshot-restore": {title: qsTr("Restore a Snapshot"),
-                message: qsTr("The system and its apps go back to the snapshot you started from, and what was installed or updated since is lost. Your documents stay. It runs in a Terminal window, which asks for your password.")},
+            "snapshot-restore": {title: qsTr("Restore This System"),
+                message: qsTr("Omarchy puts the system and its apps back for good to the snapshot this computer runs from; what was installed or updated since is lost. Your documents do not change. It runs in a Terminal window, which asks before it starts, and for your password.")},
             "firewall-on": {title: qsTr("Turn the Firewall On"),
                 message: qsTr("The firewall then refuses the connections that other devices start; yours still work. Only an administrator can turn it on, so a Terminal window opens and asks for your password.")}
         })

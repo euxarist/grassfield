@@ -50,13 +50,15 @@ session start a root program.
 
 ### 2. In Settings
 
-General > Backups has a "System Snapshots…" row where snapper has a `root` configuration. The sheet reads the list only when the
+One sheet, "System Snapshots…", where snapper has a `root` configuration. General > Updates leads to it (Q-108: one goes back after an
+update), and so does General > Backups, where people look for it and learn that it is not a backup. It takes the place of the three
+terminal commands Updates had at first (`omarchy-snapshot list`, `create`, `restore`). The sheet reads the list only when the
 person presses its button (it needs the password), and says what a snapshot is not: it is on this disk and does not hold the home
 folder. "Start From It…" is confirmed, then Settings asks the session to restart. With Limine the sheet says to choose the
 snapshot in the start-up menu.
 
-When the computer runs from a snapshot (`/proc/cmdline`), the pane says that changes to the system will not be kept, and offers
-"Restore This System…", which opens Omarchy's own restore in a terminal, as Software Update does for Omarchy's own steps.
+When the computer runs from a snapshot (`/proc/cmdline`), both panes say that changes to the system will not be kept, and offer
+"Restore This System…", which opens Omarchy's own restore in a terminal, only then, as Software Update does for Omarchy's own steps.
 
 ### 3. What stays out
 

@@ -120,10 +120,10 @@ TestCase {
     function test_page() {
         const s = sheet(pageComp);
         tryVerify(() => rows(s.item, "backupsSnapshots").length === 1);
-        compare(rows(s.item, "backupsFromSnapshot").length, 0);
+        compare(rows(s.item, "runningSnapshot").length, 0);
         const none = sheet(pageComp, {snapshotTool: false, runningSnapshot: 12});
         compare(rows(none.item, "backupsSnapshots").length, 0, "nothing where Omarchy makes none");
-        const note = rows(none.item, "backupsFromSnapshot")[0];
+        const note = rows(none.item, "runningSnapshot")[0];
         verify(note !== undefined, "the computer runs from a snapshot");
         spy.target = none.item;
         spy.signalName = "setupRequested";

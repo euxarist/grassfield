@@ -34,10 +34,9 @@ var TERMINAL = {
     "rotation-setup": "omarchy-pkg-add iio-sensor-proxy",
     // Accessibility > Keyboard > On-screen keyboard.
     "osk-setup": "omarchy-pkg-add squeekboard",
-    // Updates > Firmware and System Snapshots (audit 2, A11-41).
+    // Updates > Firmware (audit 2, A11-41).
     "firmware": "omarchy-update-firmware",
-    "snapshot-create": "omarchy-snapshot create",
-    "snapshot-list": "omarchy-snapshot list",
+    // Updates and Backups, while the computer runs from a snapshot (ADR-0105): Omarchy's restore of the system.
     "snapshot-restore": "omarchy-snapshot restore",
     // Keyboard > Input Sources: Omarchy's input methods (Grassfield.Ui InputMethods.METHODS; its command installs the engine, adds it to
     // fcitx5 and the fonts that go with it).

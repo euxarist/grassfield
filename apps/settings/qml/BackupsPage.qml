@@ -106,16 +106,10 @@ SettingsPage {
         onReturned: root.refresh()
     }
 
-    // The computer runs from a snapshot (ADR-0105): the system is a read-only copy with a layer that ends with the session.
-    StateMessage {
-        objectName: "backupsFromSnapshot"
-        visible: root.backend.runningSnapshot > 0
+    SnapshotNote {
         width: parent.width
-        glyph: "clock"
-        text: qsTr("This computer runs from a snapshot")
-        detail: qsTr("Changes to the system are not kept; your home folder is as usual. Restart to go back to the current system, or keep this one.")
-        actionText: qsTr("Restore This System…")
-        onActionTriggered: root.setupRequested("snapshot-restore")
+        backend: root.backend
+        onSetupRequested: id => root.setupRequested(id)
     }
 
     StateMessage {

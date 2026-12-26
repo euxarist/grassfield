@@ -729,9 +729,9 @@ bool isLaunch(const QStringList &argv)
     // Accessibility > Screen Reader > Orca Settings…: Orca's own preferences window.
     if (argv == QStringList{QStringLiteral("orca"), QStringLiteral("--setup")})
         return true;
-    // The apps Settings leads to where Grassfield has none of its own (General.js HELPER_APPS: backup, scan, mail and calendars, another
-    // computer's screen): opened without an argument, or their page in the Store.
-    static const QList<QPair<QString, QString>> helpers{{QStringLiteral("deja-dup"), QStringLiteral("org.gnome.DejaDup")}, {QStringLiteral("simple-scan"), QStringLiteral("org.gnome.SimpleScan")},
+    // The apps Settings leads to where Grassfield has none of its own (General.js HELPER_APPS: scan, mail and calendars, another computer's
+    // screen): opened without an argument, or their page in the Store.
+    static const QList<QPair<QString, QString>> helpers{{QStringLiteral("simple-scan"), QStringLiteral("org.gnome.SimpleScan")},
                                                         {QStringLiteral("thunderbird"), QStringLiteral("net.thunderbird.Thunderbird")}, {QStringLiteral("remmina"), QStringLiteral("org.remmina.Remmina")}};
     if (std::any_of(helpers.cbegin(), helpers.cend(), [&](const QPair<QString, QString> &app) {
             return argv == QStringList{app.first} || argv == QStringList{QStringLiteral("grassfield-store"), QStringLiteral("--page=app:") + app.second};
@@ -763,10 +763,9 @@ bool isLaunch(const QStringList &argv)
                                         QStringLiteral("omarchy-pkg-add cmake gcc make pkgconf hyprwayland-scanner lua wayland-protocols"), // i18n-ignore: a command
                                         // VPN: what an OpenVPN file needs (NetworkManager's plug-in, which brings openvpn).
                                         QStringLiteral("omarchy-pkg-add networkmanager-openvpn"), // i18n-ignore: a command
-                                        // Updates > Firmware, System Snapshots: Omarchy's own commands, which ask for the password.
+                                        // Updates > Firmware, and the restore of the system from a snapshot (ADR-0105): Omarchy's own commands,
+                                        // which ask for the password.
                                         QStringLiteral("omarchy-update-firmware"),
-                                        QStringLiteral("omarchy-snapshot create"), // i18n-ignore: a command
-                                        QStringLiteral("omarchy-snapshot list"), // i18n-ignore: a command
                                         QStringLiteral("omarchy-snapshot restore"), // i18n-ignore: a command
                                         // Accessibility > Keyboard > On-screen keyboard.
                                         QStringLiteral("omarchy-pkg-add squeekboard"), // i18n-ignore: a command

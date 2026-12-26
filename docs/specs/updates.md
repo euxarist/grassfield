@@ -40,7 +40,7 @@ Non-goals:
   and `grassfield-channel-scriptlet` (pacman's scriptlets), ADR-0033 c. (Grassfield Store's own root helper installs apps
   the user picks there: ADR-0037 b.1, which amends ADR-0033);
 - no automatic download or install;
-- no per-package choice, no rollback button (Omarchy's snapshots are the rollback; General > Backups > System Snapshots
+- no per-package choice, no rollback button (Omarchy's snapshots are the rollback; the System Snapshots… sheet, below in the pane,
   shows them and starts one once, owner decision Q-130, ADR-0105);
 - no App Center (master-prompt §4);
 - no publication of anything before the owner's decision (ADR-0033 h).

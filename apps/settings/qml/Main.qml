@@ -388,6 +388,7 @@ Window {
                 infoRequested: topic => updateSheet.made().openFor(topic),
                 paneRequested: id => root.select(id),
                 setupRequested: setup => terminalSetup.made().openFor(setup),
+                snapshotsRequested: () => snapshotsSheet.made().openSheet(),
                 endSessionRequested: action => (action === "restart" ? restartSheet : logOutSheet).made().open()
             }};
         case "storage":

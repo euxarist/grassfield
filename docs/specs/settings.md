@@ -72,7 +72,7 @@ Grassfield follows macOS 27 for both.
 Pay, Siri, Screen Time, AppleCare & Warranty, AirDrop & Continuity, AutoFill & Passwords, Startup Disk (the boot loader's
 configuration is never touched), Device Management, and Transfer or Reset. Backups were out of scope until rc14 ("snapshots are
 never touched"); owner decisions Q-129 and Q-130 (2026-12-26) lift that exclusion: General > Backups (ADR-0104, `backup.md`) and,
-in the same pane, the system snapshots (ADR-0105: seen, created, started once; restoring one stays Omarchy's). Users & Groups was out
+in the same pane and in Updates, the system snapshots (ADR-0105: seen, created, started once; restoring one stays Omarchy's). Users & Groups was out
 of scope until rc14 ("no account editing in 1.0"); owner decision Q-59 (2026-12-13, ADR-0077) lifts that exclusion: a Users pane
 after Fingerprint & Key (below), groups other than the administrator right staying out. Touch ID & Password was out of scope as well (owner, 2026-10-26: "fingerprint enrolment belongs to
 Omarchy's own setup, and changing a password is not a Settings action here"); ADR-0045 OC-0.8 (owner, 2026-11-04) supersedes
@@ -255,7 +255,8 @@ groups other than the administrator right (user accounts are the Users pane sinc
      ADR-0105; `SnapshotsSheet.qml`, `StartSnapshotSheet.qml`, `Snapshots.js`; `tests/unit/tst_settingssnapshots.qml`), where snapper
      has a configuration of the system: the list, Create… and Start From It…, each through `Backend.snapshots` and the root helper
      `grassfield-snapshot-helper` (`systemguard.h` `snapshotCommand`), which ask for an administrator's password; while the computer runs
-     from a snapshot, a note and Restore This System… (Omarchy's terminal, behind its sheet).
+     from a snapshot, a note and Restore This System… (`SnapshotNote.qml`: Omarchy's terminal, behind its sheet). Updates leads to the same
+     sheet and has the same note.
    - Sharing (ADR-0045 OC-7; `SharingPage.qml`, `Setups.js`; `tests/unit/tst_settingssetups.qml`): a General sub-pane (fr "Partage") with Remote Login (fr "Session à distance"): the switch reads `sshd.service`'s unit file state ("enabled", from the disk at each read, `sharing.state`) and turns it on (`EnableUnitFiles` then `StartUnit`) or off (`StopUnit` then `DisableUnitFiles`) through systemd's own polkit actions (`ssh.enable`, that one unit only); the first time (OpenSSH missing, or `/etc/ssh/sshd_config.d/10-omarchy-hardening.conf` absent) it opens Omarchy's `omarchy-setup-security-sshd` in its terminal instead, behind the sheet that says what it does (OpenSSH, the firewall's SSH port, an authorized key, password logins off). On when `sshd.service` starts with the computer or runs now (started by hand, "enabled-runtime": "Running, but not started with the computer."; security review of ADR-0045, L-3); turning on is refused in C++ too unless Omarchy's hardening file is a file (L-4). When on: "To log in to this computer remotely, type “ssh user@host”." ($USER and hostname1's host name, Omarchy's own line); on but not running says so.
    - Disk Encryption (ADR-0045 OC-8; in Privacy & Security, FileVault's place; `PrivacyPage.qml`, `DiskPasswordSheet.qml`): on or off from `lsblk -J -o NAME,TYPE,FSTYPE,MOUNTPOINTS` (a `crypto_LUKS` device under the file system mounted at "/"); when on, Change Password…: the sheet asks for the current password, the new one and the new one again (Change Password acts once they match), then UDisks2's `Encrypted.ChangePassphrase` on the LUKS device that `disk.state` found under the root file system (`disk.passphrase`; UDisks2 asks polkit); the passwords exist only in the three fields and the one request (built on the press, the fields emptied at once, and on Cancel, Esc, success and the window closing; never logged). The sheet names the keyboard layout the password is typed with when the computer starts (the console's, `/etc/vconsole.conf`: Omarchy's initramfs loads its KEYMAP) and warns while the first input source of Settings > Keyboard is another (L-2); no answer in time reads "The disk didn't answer in time. The password may have changed: try the new one first." (L-1). UDisks2 not answering or not finding the device: Omarchy's `omarchy-drive-password` in its terminal, behind the sheet. When off: "encryption cannot be turned on in place", no button.
    - Hibernation (ADR-0045 OC-9; in Battery and in Energy, `HibernationGroup.qml`): where `/sys/power/image_size` exists and Omarchy's setup is installed; On when `omarchy-hibernation-available` succeeds, "set up, but not available" when Omarchy's resume hook is there without enough swap; Set Up… / Remove… run `omarchy-hibernation-setup` / `omarchy-hibernation-remove` in Omarchy's terminal behind the sheet. Once it is on, Hibernate stands under Sleep in the Grassfield menu and in Search (`docs/specs/menubar.md`, A11-41).
@@ -750,8 +751,9 @@ through a polkit action the service already has.
   `refresh-remote`, granted to the person at the computer); Install… is Omarchy's command. fwupd starts for the answer and stops by itself.
   Hidden without Omarchy's command.
 - **Updates > System Snapshots** (`SnapshotGroup.qml`): what they are (the system and its apps, before each update, the last five; never the
-  documents), Show… and Make One… (`omarchy-snapshot list`, `create`: only an administrator may read snapper's), and how to go back: restart, choose a
-  snapshot in the start-up menu, then Restore… (`omarchy-snapshot restore`). A disk that keeps none is said in one sentence, without a button.
+  documents), and System Snapshots…, the sheet Backups opens too (ADR-0105, `backup.md` BK19 to BK23): the list, a new one, the start from one. A
+  disk that keeps none is said in one sentence, without a button. While the computer runs from a snapshot, both panes say so, with Restore This
+  System… (`SnapshotNote.qml`; `omarchy-snapshot restore` in Omarchy's terminal, the only one of its commands Settings starts).
 - **General > Fonts** (`FontsPage.qml`, `Fonts.js`, `src/fontfiles.h`). Terminal and code: Omarchy's list and command (`omarchy-font-list`,
   `omarchy-font-set`), so both sessions agree. Your fonts: the files of `$XDG_DATA_HOME/fonts`; Choose a File… and a font opened from
   Files (`org.grassfield.Settings.Fonts.desktop`: `grassfield-settings --font <file>`, D-Bus `Font`) show the font in its own letters first
@@ -784,8 +786,8 @@ through a polkit action the service already has.
   closes and once as the session ends; at the next login it starts them one after another, leaving those a login item brought. Once a
   session (a restart of the shell starts nothing). The file is emptied first and written again 30 s later: an app that takes the session down is not
   started at every login. Turned off, the file goes.
-- **Storage > Backup, Printers > Scan, Users > Mail and calendars, Sharing > This computer's screen** (`HelperAppRow.qml`, `General.js` HELPER_APPS):
-  what Grassfield has no app of its own for, with the way to one: Déjà Dup, Document Scanner, Thunderbird, Remmina; opened when it is there, its
+- **Printers > Scan, Users > Mail and calendars, Sharing > This computer's screen** (`HelperAppRow.qml`, `General.js` HELPER_APPS):
+  what Grassfield has no app of its own for, with the way to one: Document Scanner, Thunderbird, Remmina; opened when it is there, its
   page in the Store otherwise.
 - **Accessibility > Keyboard > On-screen keyboard** (`shell/services/OnScreenKeyboard.qml`, `on-screen-keyboard.sh`;
   `accessibility.onScreenKeyboard`): squeekboard, installed by Omarchy's command, started and shown while the switch (or Quick Settings' tile) is on, in the

@@ -33,8 +33,10 @@ SettingsPage {
     signal endSessionRequested(string action)
     // Another pane, by its id.
     signal paneRequested(string id)
-    // A setup of Omarchy's terminal, behind its sheet (Setups.js): the firmware, a snapshot.
+    // A setup of Omarchy's terminal, behind its sheet (Setups.js): the firmware, the restore of the system from a snapshot.
     signal setupRequested(string id)
+    // The system's snapshots, in the sheet Backups opens too.
+    signal snapshotsRequested
 
     title: qsTr("Updates")
 
@@ -801,10 +803,16 @@ SettingsPage {
         details: (root.system.details ?? {})[root.updates.holdTag] ?? ""
     }
 
+    SnapshotNote {
+        width: parent.width
+        backend: root.system?.backend ?? null
+        onSetupRequested: id => root.setupRequested(id)
+    }
+
     SnapshotGroup {
         backend: root.system?.backend ?? null
         configured: root.updates.snapshots
-        onSetupRequested: id => root.setupRequested(id)
+        onSnapshotsRequested: root.snapshotsRequested()
     }
 
     FirmwareGroup {
