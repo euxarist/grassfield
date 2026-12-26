@@ -6,7 +6,7 @@
 //
 // Usage: xdgact APP_ID [MIN_WIDTH | WxH]
 // Opens a small toplevel with the app id, prints "mapped" once it is shown, and waits. On SIGUSR1 it asks the compositor for an
-// activation token and activates its own surface with it: what an app does to bring its window forward (a real client request,
+// activation token (with the serial of the last click it received, if any) and activates its own surface with it: what an app does to bring its window forward (a real client request,
 // handled by Hyprland's CWindow::activate with misc.focus_on_activate), as opposed to the focus dispatcher. Prints "activated" when
 // the request is sent. On SIGUSR2 it attaches a null buffer and commits: the toplevel unmaps while every object stays alive (what an
 // app that closes to the tray does), and prints "unmapped". On SIGHUP it opens an xdg popup (no grab) on the middle of its right
@@ -260,6 +260,8 @@ static void open_popup(void) {
     wl_surface_commit(popup_surface);
 }
 
+static uint32_t input_serial; // of the last press or release of a button on one of its surfaces; 0 before any
+
 static void pointer_enter(void* data, struct wl_pointer* p, uint32_t serial, struct wl_surface* s, wl_fixed_t x, wl_fixed_t y) {
     (void)data;
     (void)p;
@@ -285,9 +287,9 @@ static void pointer_motion(void* data, struct wl_pointer* p, uint32_t time, wl_f
 static void pointer_button(void* data, struct wl_pointer* p, uint32_t serial, uint32_t time, uint32_t button, uint32_t state) {
     (void)data;
     (void)p;
-    (void)serial;
     (void)time;
     (void)button;
+    input_serial = serial;
     if (state == WL_POINTER_BUTTON_STATE_PRESSED && popup_surface && pointer_focus == popup_surface) {
         printf("popup pressed %s\n", app_id);
         fflush(stdout);
@@ -319,6 +321,9 @@ static void request_activation(const char* app_id) {
     xdg_activation_token_v1_add_listener(token, &token_listener, NULL);
     xdg_activation_token_v1_set_app_id(token, app_id);
     xdg_activation_token_v1_set_surface(token, surface);
+    // Hyprland 0.57 gives the front only to a token that carries the serial of an input this client received.
+    if (seat && input_serial)
+        xdg_activation_token_v1_set_serial(token, input_serial, seat);
     xdg_activation_token_v1_commit(token);
 }
 
