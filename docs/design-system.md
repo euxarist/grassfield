@@ -572,7 +572,8 @@ the item's (shifted only to stay on screen), at most `ongoing.capsuleMaxWidth` 3
 Inter 13/600, the time or the percent in tabular figures (a check when done, the word when stopped), and the progress as a horizon
 line along its lower edge (`accentLine`, the Dock's line weight, pale and pulsing without an amount). It comes at a moment (done,
 stopped, a timer's end, an incoming call) for `ongoing.momentMs` 4 s, one at a time, or after the pointer rests on the item for
-`control.tooltipDelay`; then folds back into the item. Sprout in, exit curve out, a fade under Reduce Motion. Never centred,
+`control.tooltipDelay`; then folds back into the item. A phone's call that rings (ADR-0093 lot C3) is the one capsule with buttons: Decline (destructive) then Answer
+(primary) at its end, at most `ongoing.callCapsuleMaxWidth` 400 wide, for as long as it rings. Sprout in, exit curve out, a fade under Reduce Motion. Never centred,
 never black, never a pill, never shaped round anything: the habit of glancing at what is going on, in Grassfield's form.
 
 ### 12.6 Menus and context menus
@@ -623,7 +624,7 @@ wider than tall (section 12.9).
 `density.minHit` around it, even when the disc drawn is smaller.
 
 ### 12.8 Fields and search
-Fields: `fieldFill`, radius 6, placeholder `fieldPlaceholder`; every text entry is `TextField`, `SearchField`,
+Fields: `fieldFill`, radius 6, placeholder `fieldPlaceholder`; every text entry is `TextField`, `TextArea` (several lines, 2026-12-26), `SearchField`,
 `PasswordField` or `SpinBox` (one fill, `control.fieldHeight`, the focus ring outside; UI audit of 2026-12-12, K5: nine fields
 were made by hand), Files' toolbar search included; `tests/ci/components.py` refuses an editable text role elsewhere. Search field: one component, `SearchField` (a flat field
 `toolbar.searchHeight` 26 tall, its glyph, its clear button), in the windows' sidebars and toolbars, the Apps panel and
@@ -677,7 +678,9 @@ with Keep Both as its default since 2026-12-24: ADR-0035 Q18, amended). `Sheet` 
 sheet's extra button that loses something says so with `destructive: true`. Popovers: radius 18, a tail of 19 × 13. **A
 question that answers itself** is the one other case: Restart, Shut Down and Log Out, just chosen and with a countdown, have the
 action as their default, so that Return does now what waiting would do; Esc cancels, and the question names the commands that still
-run in a terminal (docs/specs/menubar.md).
+run in a terminal (docs/specs/menubar.md). A sheet is 420 px wide (`control.sheetWidth`); one that shows steps side by side asks for
+more (`Sheet.panelWidth`, Connect's guides: `settings.guideSheetWidth`) and narrows with its window. While it is open Tab and Shift+Tab
+go round its own controls, never to the window under it.
 
 **The Help sheet** (« Aide » in the Grassfield menu, and from the search) is the shell's sheet shape, `panel.helpWidth` 720: its
 topics in the sidebar's rows on the left (`panel.helpTopicsWidth` 212, a glyph and a name, the accent on the chosen one), the page
@@ -843,6 +846,14 @@ Highlands, its own palette). Each drawing passes the legal review of gate D1c be
   screen reader. **A window that shows work in the background** (Files' In Progress) opens without the keyboard, in the lower right
   corner of the window it belongs to, 16 points in; a question never opens under it.
 
+**The steps of a guide** (owner decision Q-81; Settings › Connect, Add Phone… and Add iPhone…): at most three, side by side, each a
+picture as wide as its column over one sentence that begins with its number. The picture is the wallpaper's artwork (day in light,
+evening in dark) with a phone before it, cut by the lower edge: a body without a button, a notch or a camera, a screen of shared
+symbols and lines that stand for words, the row the sentence speaks of filled in the brand green. Brand palette only, with its
+Increase Contrast form; no word, no maker's phone, no maker's screen. Decorative and still, as a scene: the sentence says
+everything. A QR code takes a picture's place and has a name for assistive technologies; it is black on white in both appearances,
+four pixels a module at most, always a whole number of device pixels. These drawings pass gate D1c too.
+
 ### 12.21 Section header
 `SectionHeader` (Grassfield.Ui) is the one caption of a group of rows (UI audit of 2026-12-09, 8.4: one section anatomy):
 the title in the Headline role, Inter 13/600 in the text colour, in sentence case, with an optional description under it in
@@ -971,6 +982,10 @@ footnote) is full sentences that each end with a full stop ("This folder is empt
 for work under way, and the typographic ’ “ ” in both languages, in the QML, the C++, the polkit messages and the catalogue
 (`tests/ci/typographic_apostrophes.py`). Offline always reads "This computer
 is offline". A visible string never names a daemon, a protocol or a command.
+
+**Other makers' products** (cahier R-4.8.6, Q-78). A device or a service that is not ours keeps its real name, written as its
+maker writes it, in a sentence about it: "Add an iPhone", "Reply in WhatsApp Web". It never names a feature, an app or a
+setting of Grassfield, has no logo (the glyph is ours: `phone`, `message`), and is the same in every language.
 
 English is the source language of the strings (`qsTr`), French the first translation. Generic words (File, Edit, View,
 Window, Help, Favourites, Tags) stay.

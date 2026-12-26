@@ -245,7 +245,8 @@ ListView {
 
     // ---- The focus invariant ----
     // The focus target is a stable identity, never an item: {key (card), role, app, rank (card's rank in its group), cidx}.
-    // Roles: "card", "close" (the x), "clearGroup" (header Clear All), "showLess", "showAll", "more", "action:<id>".
+    // Roles: "card", "close" (the x), "clearGroup" (header Clear All), "showLess", "showAll", "reply" (the field that answers it),
+    // "send" (its button), "more", "action:<id>".
     // null while the focus is outside the cards (panel, Edit Widgets, the close circle: those are left alone).
     property var focusId: null
     // The displayed rows ({key, appName}) as of the last settled state: only the visual neighbourhood of a card that is
@@ -671,6 +672,8 @@ ListView {
         required property real time
         required property int urgency
         required property string actionsJson
+        required property string origin
+        required property string replyTo
         // Group info carried by the rows that need it (see Notifications.syncShown).
         required property int headCount
         required property bool headFirst
@@ -818,11 +821,16 @@ ListView {
             activeFocusOnTab: true
             Accessible.role: Accessible.ListItem
             Accessible.name: Notifications.summaryFor(item.summary, item.appName) !== "" ? Notifications.summaryFor(item.summary, item.appName) : Notifications.groupLabel(item.appName)
-            Accessible.description: Notifications.senderName(item.key, item.appName)
+            Accessible.description: item.origin !== "" ? qsTr("%1 on %2").arg(item.appName).arg(item.origin) : Notifications.senderName(item.key, item.appName)
             Accessible.focusable: true
             Accessible.onPressAction: row.open()
 
             function open(): void {
+                // It takes an answer and has nothing to open: the click goes to its field.
+                if (Notifications.clickAnswers(item.key)) {
+                    item.contentCtl.focusReply();
+                    return;
+                }
                 // Its action, or its application; a card that leads nowhere stays.
                 Notifications.activateDefault(item.key, "grassfield-notification-center");
             }
@@ -1117,12 +1125,25 @@ ListView {
                             iconSource: Notifications.appIconSource(shownImage, Notifications.appIconFor(item.appIcon, item.appName)) || Notifications.senderIcon(item.key)
                             sender: Notifications.senderName(item.key, item.appName)
                             imageSource: Notifications.thumbnailSource(shownImage)
+                            origin: item.origin
+                            replyTo: Notifications.answerable(item.replyTo, item.appName) ? item.replyTo : ""
+                            replyDraft: () => Notifications.drafts[item.key] || ""
+                            replySending: Notifications.sending[item.key] !== undefined
                             onActionTriggered: actionId => {
                                 if (item.actable(rowContent))
                                     Notifications.invokeAction(item.key, actionId);
                                 else
                                     list.queueResolve();
                             }
+                            onReplyEdited: text => Notifications.drafts[item.key] = text
+                            onReplySent: text => {
+                                if (item.actable(rowContent))
+                                    Notifications.reply(item.key, text);
+                                else
+                                    list.queueResolve();
+                            }
+                            // The Feed has the keyboard already: Escape goes back to the card, a second one closes the Feed.
+                            onReplyLeft: row.forceActiveFocus()
                         }
 
                         // A group that is not opened: the line that opens it (its Show All), "N more" on a capsule of the fill across

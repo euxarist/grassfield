@@ -128,6 +128,7 @@ add SearchIndex
 add PointerDevices
 add InputMethods
 add OwnShortcuts
+add TextArea
 ```
 
 ## Property changes of public types
@@ -412,6 +413,14 @@ Properties added to a public type (not machine-checked: the block above tracks t
   the lock's waking key) and `PasswordField.type(letter)` (a letter pressed on another control of the host goes to the field; control
   characters are ignored). `LockMessage.hint` (string, default "": a line that is not an error, under the message and the Caps Lock hint;
   the fingerprint reader). Tests: `tests/security/tst_passwordfield.qml`, `tst_lockmachine.qml`.
+
+- 2026-12-26 add TextArea (ADR-0093 lot C6; `docs/specs/ui.md`, Text fields): a field of several lines on `FieldFrame`: `text`, `editor` (its
+  TextEdit, read-only alias), `placeholderText`, `accessibleName`, `maximumTextHeight` (default seven lines, then it scrolls), `acceptsReturn`
+  (default true: Return says `accepted()`, Shift+Return starts a line), `pixelRatio`, signal `accepted`. First user: Messages.
+  Test: `tests/unit/tst_controlstext.qml`.
+
+- 2026-12-26 `Sheet.panelWidth` (real, default `control.sheetWidth`): a sheet that shows steps side by side asks for more; it still narrows
+  with its window. Test: `tests/unit/tst_connectapp.qml`.
 
 ## Compiled types of `Grassfield.I18n`
 `Grassfield.Ui` is QML and JS only; the one compiled plugin the shell loads is `Grassfield.I18n` (`ui/i18n`), so a compiled

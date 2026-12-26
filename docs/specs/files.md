@@ -58,8 +58,8 @@ Browse and manage files on KDE Frameworks KIO (owner decision D6): the feature i
 `grassfield-files`, app id `org.grassfield.Files`; never "Finder"). Trash, mounts, network protocols and thumbnailers
 are KIO/Solid's, never reimplemented. Non-goals for v1: an indexed search (the shell Search covers files; the tag
 search walks one folder tree, F16), named tags created in Files (only the colour tags are set here; tags of other
-applications are shown, kept and searchable), sharing services of its own (the Share menu offers LocalSend, Omarchy's,
-since ADR-0045 OC-13: see "Share menu" below), a built-in viewer (Space
+applications are shown, kept and searchable), sharing services of its own (the Share menu offers Connect's paired devices and
+LocalSend, Omarchy's: see "Share menu" below), a built-in viewer (Space
 starts Glance of `grassfield-preview`, see `docs/specs/preview.md`). Recents and Group By arrived with PR 2 ("Views and
 selection").
 
@@ -270,7 +270,7 @@ selection").
 | F3/F10 keyboard moves (also grouped), history, type-to-select, header sort, rubber band (also grouped: list spans, icon cells with sideways scroll), grouped icon layout, column prefix; F4/F15 view modes (Ctrl+1..4, saved value fallback, tag results as a list), strip moves, initial gallery row; a drag keeps its view (`Nav.shownView`) | `tests/unit/tst_filesnav.qml` (20 cases) | L0 |
 | F15 gallery on a stand-in listing: first item shown, Left/Right/Home/End along the strip, Up/Down still, Space and Return reach the tab, large previews asked for on the way, preview pane preference, the pane's Tags field; Recents refuses a drag, a strip drag is bracketed by the tab's dragStarted/dragFinished | `tests/unit/tst_filesgallery.qml` (8 cases) | L0 |
 | Grouped icon view on a stand-in listing: a view made before its size makes the cells it shows, only the sections near the view are made (600 groups), Show All and reveal | `tests/unit/tst_filesgrouped.qml` (3 cases) | L0 |
-| Sidebar: Eject target and menu; Recents takes no drop and does not spring; the Applications place opens its location | `tests/unit/tst_filessidebar.qml` (8 cases) | L0 |
+| Sidebar: Eject target and menu; Recents takes no drop and does not spring; the Applications place opens its location; a phone's place, closed, opening and open | `tests/unit/tst_filessidebar.qml` (9 cases) | L0 |
 | Preview pane quick actions: EXIF orientation table, kinds, minimal EXIF segment, little-endian tags, broken files, tags and mode kept, inode kept in place, PNG turned pixel by pixel; links, other kinds, animated PNGs and hard-linked files refused; the content decides (a JPEG named .png turns by its tag, a PNG named .bmp stays a PNG, a GIF, TIFF or WebP named .png is left byte for byte); a file over 128 MiB refused unread | `tests/unit/files/tst_imagerotate.cpp` (gtest, 13 tests) | L0 |
 | Preview pane Dimensions: a FIFO and a link to /dev/zero named .png refused without being opened, a 4 GiB file read up to the budget, a header that never ends (a PBM comment running through 4 GiB) stopped by the budget, a link swapped in after the check never followed (for the file or a folder above it; at the end of the path only where openat2 answers ENOSYS or EPERM), network and FUSE mounts never looked at (links into them included), sizes by content and EXIF orientation, the reader never blocks its caller and calls nobody after its owner | `tests/unit/files/tst_imagesize.cpp` (gtest, 10 tests, sandbox under `GRASSFIELD_TEST_TMP`) | L0 |
 | Key window: Get Info (opened with Ctrl+I) and Customize Folder take the keys; Ctrl+W (Escape in Get Info) closes them alone and the browser window stays with its tab, with and without the global menu; none of the browser's Shortcuts or keyed global menu items is live meanwhile, all are again after; with Get Info or Customize Folder open and the browser the key window, Ctrl+T, Ctrl+W (every press) and Escape act on the browser only. A drag keeps its view on a real tab until its handlers have returned | `tests/unit/tst_filesbrowser.qml` (9 cases: the real windows offscreen over a stand-in FilesApp) | L0 |
@@ -379,7 +379,7 @@ installed (not built here).
 - No job-tracker service (kuiserver): progress shows in the status bar (jobs run with `HideProgressInfo`).
 - Compositor plugin absent (nested dev): no titlebar; the window still works (title in the toolbar).
 - Icon theme missing a name: generic MIME icon, then `text-x-generic` / `folder`.
-- LocalSend (`localsend`) or `systemd-run` not on PATH: no Share button in the toolbar and no Share… in the item menu (looked up when
+- No paired device that takes files, and LocalSend (`localsend`) or `systemd-run` not on PATH: no Share button in the toolbar and no Share… in the item menu (looked up when
   a window opens or becomes active and when a menu is built); a send that cannot start says so in the window's banner.
 
 ## Automated tests · Manual verification steps
@@ -488,8 +488,8 @@ installed (not built here).
   "Apple Devices" entry is hidden (§14).
 - "Use as Wallpaper" is in the menu of one picture of this computer (audit 2, A13-15; `FilesApp::isPicture`): the running shell takes it
   (`wallpaper use`, `docs/specs/security.md`) as if it had been chosen in Settings; it is not offered for a selection of several.
-- Sharing is LocalSend only (Share > Send with LocalSend…, ADR-0045 OC-13): no Mail, Messages or nearby-device sheet of
-  Grassfield's own. LocalSend opens its own window to pick the device; the receiving device must be running LocalSend
+- Sharing is the paired devices of Connect (ADR-0093) and LocalSend (Share > Send with LocalSend…, ADR-0045 OC-13): no Mail or
+  Messages. LocalSend opens its own window to pick the device; the receiving device must be running LocalSend
   (and reachable on the local network: Omarchy's firewall opens LocalSend's port 53317 on this machine). Only local files
   and folders can be sent (not the Trash, Applications, a server's items or a search of a server). Not in the File menu
   (macOS has Share… there too). The send was not run in the cloud session that built it (no LocalSend there).
@@ -606,7 +606,8 @@ Every new chord is checked against `bindings.lua` and `forwarding.lua` in its PR
 | FP-17 | Back/forward capsule, title, ••• Action menu, search circle | done (lot 5, F1 match) | Finder-Home | — | — | — |
 | FP-18 | View switcher group (4 views; a single view popup ⌃ when the window is narrow) | done (PR 2: measured, 161 x 36; the pop-up while searching or where the title has no room) | Finder-Home, Finder-Search | — | — | 2 |
 | FP-19 | Group By toolbar button (grid ⌃) | done (PR 2) | Finder-Home | FolderModel sections | — | 2 |
-| FP-20 | Share button | done (ADR-0045 OC-13): a bare glyph before Tags while LocalSend is installed; its menu, which the item menu's Share… after Copy opens where that menu was (macOS 13 and later), starts with "Send with LocalSend…" (where macOS puts AirDrop) | Finder-Home | LocalSend (Omarchy's `omarchy-menu-share` invocation) | no Mail, Messages or other services; no Share… in the File menu | — |
+| FP-20 | Share button | done (ADR-0045 OC-13, ADR-0093 lot C2): a bare glyph before Tags while a paired device can take files or LocalSend is installed; its menu, which the item menu's Share… after Copy opens where that menu was (macOS 13 and later), starts with "Send to “Pixel”" for each paired device in reach, then "Send with LocalSend…" | Finder-Home | LocalSend (Omarchy's `omarchy-menu-share` invocation) | no Mail, Messages or other services; no Share… in the File menu | — |
+| FP-20b | A phone's files in the sidebar | done (ADR-0093 lot C6, CN-18): under Locations, one place for each paired phone in reach whose files may be opened here, dim until it is. A click opens it (a turning arc in the row's end, up to 15 s), then the window goes there; a card is a place of its own, "SD card (Pixel)"; Eject closes them all. Title and path name the phone, never the folder of the session. `grassfield-files --phone=<id>` opens it (Quick Settings › Open Its Files). Items put in the Trash there are **not verified** with a phone | — | `org.grassfield.Connect1` (`connectdevices.cpp`), `sshfs` through KDE Connect | no phone over USB (#185) | — |
 | FP-21 | Tags toolbar button (tag the selection) | done (combined PR 3–5): the colour tags and Tags… from the toolbar button; glyph measured on Finder-Search (18 pt) | Finder-Home | `user.xdg.tags` (F16) | — | 5 |
 | FP-22 | Search field expands to the full width while searching | done (combined PR 3–5): the field takes the toolbar's free width while a search is shown, the title keeping its room | Finder-Gallery, Finder-Search | — | — | 3 |
 | FP-23 | View > Hide/Show Toolbar ⌥⌘T, Sidebar ⌃⌘S, Path Bar ⌥⌘P, Status Bar ⌘/ (path and status bars hidden by default) | done (PR 2) except Hide Toolbar (the toolbar holds the window controls when the sidebar is hidden) | Finder-Home (no bars), Finder-Search (path bar) | QSettings | — | 2 |
@@ -1151,10 +1152,18 @@ macOS: the Finder is the first Dock tile, cannot be removed, and opens every fol
 - **Folders opened by the shell** (desktop double-click, Dock Trash, Search "Show in folder", Apps `revealExecutable`, any `gio open` / `xdg-open` of a folder) open in Grassfield Files in a REAL session (`GRASSFIELD_SESSION=1`, not dev), whatever the user's default handler is. `Apps.folderAware` / `AppLaunch.folderAwareArgv` rewrite `gio open T...` and `xdg-open T` into `bash shell/services/open-real.sh <opener> T...`, started through the app-scope launch path (`Apps.scoped`, uwsm-app): every folder target (a directory, a `file:` URL of one, `trash:/` or `trash:///`) goes to one `grassfield-files` process, every other target to the opener the shell asked for (files keep the user's default handler). Without `grassfield-files` on PATH everything goes to the opener. `gtk-launch`, `gio trash` and the like are unchanged. A dev session keeps the dev open policy (ADR-0011, `scripts/dev/open-policy.sh`).
 - Tests: `tests/shell/open_real.sh` (the script with fake Files, gio and xdg-open), `tests/unit/tst_applaunch.qml` (`folderAwareArgv`), `tests/unit/tst_dockmodel.qml`.
 
-## Share menu (ADR-0045 OC-13, LocalSend)
+## Share menu (ADR-0093 lot C2, Connect; ADR-0045 OC-13, LocalSend)
+
+**Connect's devices come first** (cahier R-6.14, docs/specs/connect.md CN-9): "Send to “Pixel”" « Envoyer à « Pixel » » for each paired device in reach that takes files,
+then a separator and LocalSend. Files and folders on this computer only, as for LocalSend, and up to 500 of them. `ConnectDevices`
+(`src/connectdevices.cpp`) reads `org.grassfield.Connect1` `State` and follows its `Changed`; it is made when a window first asks for its Share button, and never starts the
+service: with Connect off there is nothing and no Share button for it. A send is one `SendFiles` call; the progress and Stop are the menu bar's (In Progress), a refusal
+is a line in the window's banner. In a development session the items are dimmed and `FilesApp::sendToDevice` refuses. Tests:
+`tests/unit/files/tst_connectdevices.cpp`, `tst_filesshare.qml`, `tst_filesbrowser.qml` `test_shareSendsToAPairedDevice`.
+
 
 macOS: the toolbar's Share button and the item menu's Share open the sharing services, nearby-device sharing first. Here the
-one service is LocalSend, which Omarchy installs (`install/omarchy-base.packages`) and offers in its own Share menu.
+second service is LocalSend, which Omarchy installs (`install/omarchy-base.packages`) and offers in its own Share menu.
 
 - **Where:** a Share button, a bare glyph (`ViewGlyph` "share": a tray open at the top and a rising arrow) before Tags in the
   toolbar, and Share… « Partager… » after Copy / Copy Path in the item menu (and the Action menu), which opens the

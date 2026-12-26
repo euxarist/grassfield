@@ -934,6 +934,10 @@ QtObject {
     readonly property int panelHelpHeight: 408
     // the visible part of the shortcut list, px: about fifteen rows of menu.itemHeight, the sheet with its field and footer inside 1366 x 768 [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.10 Sheets, alerts, popovers; ADR-0098]
     readonly property int panelShortcutsListHeight: 360
+    // the width of the panel that lists another computer's session (Resume Its Session…), px: a document's name with its app and what becomes of it on a second line, in French too; wider than panel.forceQuitWidth, whose rows hold a name only [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.10 Sheets, alerts, popovers; docs/specs/connect.md § Behaviour]
+    readonly property int panelResumeWidth: 440
+    // rows of panel.resumeWidth's list before it scrolls, in menu rows, so that the panel stays smaller than a laptop's display (1366 × 768) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.10 Sheets, alerts, popovers; docs/specs/connect.md § Behaviour]
+    readonly property int panelResumeRows: 14
     // an app's icon in a row of Stop an App: the menu row height less 6, unchanged value, was a literal offset in ForceQuitPanel.qml (ADR-0039 step 3, the literals guard)
     readonly property int panelForceQuitIconSize: 18
     // estimate: three tiles of panel.sharePickerTileWidth with their gaps inside a sheet's padding (the system screen-sharing picker shows its displays and windows as a grid of thumbnails); no measured value yet, F1 sign-off pending (ADR-0035 D-6, step 7a)
@@ -1114,6 +1118,10 @@ QtObject {
     readonly property int notificationLineGap: 0
     // a banner stays this long before it leaves for the Feed, ms (requirement N2: default 5 s) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.11 Notifications and Le Fil; docs/specs/notifications.md § Functional requirements]
     readonly property int notificationBannerTimeout: 5000
+    // an answer typed in a notification says "Sending…" at most this long, ms, then its field comes back with the text: as long as a banner stays, so the wait and its end are seen on the same card (R-6.14.7) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.11 Notifications and Le Fil; docs/specs/notifications.md § Answering in the notification]
+    readonly property int notificationReplyWait: notificationBannerTimeout
+    // the longest answer typed in a notification, characters: what grassfield-connect sends to a phone (PhoneNotes::kMaxReply), so nothing typed is cut on the way (R-6.14.7) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.11 Notifications and Le Fil; docs/specs/notifications.md § Answering in the notification]
+    readonly property int notificationReplyMaxLength: 4000
     // a banner's body shows up to this many lines (the banner's anatomy in the spec's opening section: body up to 4 lines) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.11 Notifications and Le Fil; docs/specs/notifications.md § Le Fil and the banners]
     readonly property int notificationBannerBodyLines: 4
     // banners shown at once; older banners wait in the queue, so the column never covers the screen at 1366 x 768 [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.11 Notifications and Le Fil; docs/specs/notifications.md § Functional requirements]
@@ -2125,6 +2133,8 @@ QtObject {
     readonly property string settingsQrLight: "#ffffff"
     // the picture role (docs/design-system.md section 6.1): the QR code's small white card [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
     readonly property int settingsQrRadius: radiusControl
+    // Connect's Add Phone… and Add iPhone… sheets, px: three steps side by side, each as wide as a version 4 QR code with its quiet zone (41 modules of settings.qrModule, 164), two gaps of spacing.lg and the sheet's padding on both sides; narrower with its window, down to settings.windowMinWidth (owner decision Q-81) [ref: docs/cahier-des-charges.md § 13. Décisions du propriétaire; docs/design-system.md § 12.10 Sheets, alerts, popovers; docs/specs/connect.md § Behaviour]
+    readonly property int settingsGuideSheetWidth: 564
     // estimate: how long omarchy-network-qr may take (three nmcli reads and qrencode) before the sheet says it timed out (ADR-0045 OC-10)
     readonly property int settingsQrQueryMs: 15000
     // Fingerprint and Key: the enrolment sheet's ring round the fingerprint glyph, px, that fills with each accepted touch (ADR-0045 OC-0.7); kept from the pane's first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.10 Sheets, alerts, popovers; docs/specs/settings.md § Functional requirements; ADR-0045]
@@ -3922,6 +3932,8 @@ QtObject {
     readonly property int ongoingCapsuleGap: 4
     // owner decision Q-51 (ADR-0074 P4): the capsule never outgrows the popover it opens; a longer title is elided with its tooltip (R-8.5) [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0074]
     readonly property int ongoingCapsuleMaxWidth: ongoingPopoverWidth
+    // owner's rule CN-12 (ADR-0093, lot C3): the capsule of a phone's call that rings has Decline and Answer at its end, so it may grow to the widest a menu does and keep the caller's name whole [ref: docs/cahier-des-charges.md; docs/specs/connect.md § Behaviour; docs/decisions/ADR-0093-grassfield-connect.md]
+    readonly property int ongoingCallCapsuleMaxWidth: menuMaxWidth
     // owner decision Q-51 (ADR-0074 P1): the publishing app's icon at the optical size 20, one of the two symbol sizes (owner decision Q-49, docs/design-system.md section 6) [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0074]
     readonly property int ongoingCapsuleIconSize: 20
     // owner decisions Q-51 and Q-53 (ADR-0074 P1): the progress is the horizon line along the capsule's lower edge, at the Dock's line weight (R-4.2.4) [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0074]
@@ -4233,6 +4245,27 @@ QtObject {
     readonly property real memosAlertFillOpacity: 0.94
     // estimate: the in-memo Delete alert's Cancel button, the memo ink at this opacity on the paper (the paper is light in both appearances, so the system's button fill and label, white in the dark appearance, would be unreadable on it) [ref: docs/decisions/ADR-0051-memos.md; docs/specs/memos.md]
     readonly property real memosAlertButtonFillOpacity: 0.12
+
+    // Messages' first width, px: the conversations beside a thread whose lines stay short enough to read [ref: docs/cahier-des-charges.md § 6.14 Connect; docs/design-system.md § 12.1 Window and titlebar; docs/specs/messages.md § The window]
+    readonly property int messagesWindowWidth: 860
+    // Messages' first height, px: about a dozen messages above the field [ref: docs/cahier-des-charges.md § 6.14 Connect; docs/design-system.md § 12.1 Window and titlebar; docs/specs/messages.md § The window]
+    readonly property int messagesWindowHeight: 600
+    // the narrowest Messages window, px: the conversations whole and a thread of about forty characters, in French too; it tiles in half of 1366 x 768 [ref: docs/cahier-des-charges.md § 6.14 Connect; docs/design-system.md § 12.1 Window and titlebar; docs/specs/messages.md § The window]
+    readonly property int messagesWindowMinWidth: 620
+    // the shortest Messages window, px: a few messages above the field [ref: docs/cahier-des-charges.md § 6.14 Connect; docs/design-system.md § 12.1 Window and titlebar; docs/specs/messages.md § The window]
+    readonly property int messagesWindowMinHeight: 400
+    // the conversations' column, px: a name of twenty characters and its time on one line [ref: docs/cahier-des-charges.md § 6.14 Connect; docs/design-system.md § 12.1 Window and titlebar; docs/specs/messages.md § The window]
+    readonly property int messagesSidebarWidth: 260
+    // a conversation's row, px: its name over two lines of its last words, on the 8-pt scale [ref: docs/cahier-des-charges.md § 6.14 Connect; docs/design-system.md § 12.1 Window and titlebar; docs/specs/messages.md § The window]
+    readonly property int messagesRowHeight: 56
+    // the widest a message's plate gets, as a share of the thread: the free side says who wrote it [ref: docs/cahier-des-charges.md § 6.14 Connect; docs/design-system.md § 12.1 Window and titlebar; docs/specs/messages.md § The window]
+    readonly property real messagesPlateShare: 0.72
+    // a picture of a message, px, its longer side at most: enough to know it; a click opens it whole in the Viewer [ref: docs/cahier-des-charges.md § 6.14 Connect; docs/design-system.md § 12.1 Window and titlebar; docs/specs/messages.md § The window]
+    readonly property int messagesPictureSide: 200
+    // the field's most, px: seven lines of body text (17 px each); then it scrolls [ref: docs/cahier-des-charges.md § 6.14 Connect; docs/design-system.md § 12.1 Window and titlebar; docs/specs/messages.md § The window]
+    readonly property int messagesFieldMaxHeight: 119
+    // an unread conversation's mark, px: a short upright line of the horizon's weight at the row's start, one text line tall (never a dot) [ref: docs/cahier-des-charges.md § 6.14 Connect; docs/design-system.md § 12.1 Window and titlebar; docs/specs/messages.md § The window]
+    readonly property int messagesUnreadMark: 16
 
     // R-5.2: Highland Mist recipe (Fondations v2 board) [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
     readonly property string mistTintLight: "#E8F1E6"

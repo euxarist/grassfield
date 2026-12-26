@@ -59,6 +59,9 @@ Window {
     // ADR-0015: the window draws its own chrome; the apps' tagger (apps/windowchrome.h) names its role for the
     // compositor, whose plugin then draws no titlebar on it.
     property string gfChromeRole: "browser"
+    // What this window shows, read when Connect asks (apps/shownwindows.h): a folder on the disk; the Trash, a search or a server
+    // mean nothing on another computer.
+    readonly property url gfShows: browserWin.tab && String(browserWin.tab.url).startsWith("file:") ? browserWin.tab.url : ""
     property string bannerText: ""
     // The registrar is there: the window exports its menus to the global menu bar (GlobalMenu.qml).
     readonly property bool globalMenu: browserWin.manager.globalMenu
@@ -340,15 +343,17 @@ Window {
     onActiveChanged: {
         if (browserWin.active) {
             browserWin.manager.lastActiveWindow = browserWin;
-            browserWin.shareShown = browserWin.app.localSendAvailable();
+            browserWin.localSendShown = browserWin.app.localSendAvailable();
             if (browserWin.bannerText !== "")
                 bannerTimer.restart();
         }
     }
 
-    // The toolbar's Share button exists while there is something to share with (ADR-0045 OC-13: LocalSend installed), looked
-    // up when the window opens and each time it becomes active, so installing or removing LocalSend shows on the next visit.
-    property bool shareShown: browserWin.app.localSendAvailable()
+    // The toolbar's Share button exists while there is something to share with: a paired device in reach (ADR-0093), or
+    // LocalSend (ADR-0045 OC-13), looked up when the window opens and each time it becomes active, so installing or removing
+    // it shows on the next visit.
+    property bool localSendShown: browserWin.app.localSendAvailable()
+    readonly property bool shareShown: browserWin.localSendShown || browserWin.app.connectDevices.length > 0
 
     Connections {
         target: browserWin.app
@@ -961,15 +966,15 @@ Window {
 
                 // Share, Tags and Action: one toolbar group, as every toolbar's buttons (docs/design-system.md section 12.9;
                 // the UI audit of 2026-12-09, 8.2: they were bare glyphs beside capsules). Share only while there is something
-                // to share with (ADR-0045 OC-13: LocalSend installed; FP-20). Tags: the colour tags of the selection, and Tags…
-                // for named ones (FP-21, FP-63).
+                // to share with (a paired device in reach, or LocalSend installed; FP-20). Tags: the colour tags of the selection,
+                // and Tags… for named ones (FP-21, FP-63).
                 ToolbarGroup {
                     id: tagsGroup
                     objectName: "tagsGroup"
                     visible: browserWin.toolbarTagsShown
                     anchors.verticalCenter: parent.verticalCenter
 
-                    // The selection's Share menu (BrowserTab.shareMenu): "Send with LocalSend…" first; dimmed without a
+                    // The selection's Share menu (BrowserTab.shareMenu): the paired devices, then LocalSend; dimmed without a
                     // selection, in the Trash and in Applications.
                     ToolButton {
                         id: shareButton

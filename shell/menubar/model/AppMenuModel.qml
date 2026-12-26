@@ -456,6 +456,11 @@ QtObject {
             {separator: true},
             {id: "bringAll", text: qsTr("Bring All to Front"), enabled: ctx.windows.length > 0}
         ]);
+        // The Grassfield computers on which this window can go on (docs/specs/connect.md CN-14): only an app that says what it shows.
+        const others = canAct ? ctx.continueTo || [] : [];
+        if (others.length > 0)
+            items.push({separator: true});
+        others.forEach(d => items.push({id: "continueOn", device: d.id, text: qsTr("Continue on “%1”").arg(elide(d.name, root.titleMax))}));
         // From the window's own titlebar: the window alone, and what one looks for there, Close.
         if (ctx.fromTitlebar === true)
             return items.concat([{separator: true}, {id: "closeWindow", text: qsTr("Close Window"), shortcut: root.shortcuts.close, enabled: fw !== null}]);

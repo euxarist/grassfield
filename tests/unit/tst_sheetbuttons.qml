@@ -21,6 +21,25 @@ TestCase {
         width: 640
         height: 480
 
+        Button {
+            id: behind
+            push: true
+            text: "Behind"
+        }
+
+        Sheet {
+            id: chooser
+            title: "Choose"
+            showCancel: false
+            bodyComponent: Component {
+                SegmentedControl {
+                    objectName: "choice"
+                    model: [{id: "a", text: "A"}, {id: "b", text: "B"}]
+                    value: "a"
+                }
+            }
+        }
+
         Sheet {
             id: sheet
             title: "Replace the file?"
@@ -455,5 +474,31 @@ TestCase {
         verify(sheet.leaving !== null, "a leaving image");
         verify(tc.untyped(sheet.leaving).panelY < atRest - 1, "it leaves from above the place at rest, where it was: " + tc.untyped(sheet.leaving).panelY + " < " + atRest);
         tryVerify(() => sheet.leaving === null, 3000);
+    }
+
+    // The keyboard goes round the open sheet, never to the window under it (docs/design-system.md 12.10): what has it after each key.
+    function walk(keys: var): var {
+        return keys.map(k => {
+            keyClick(k, k === Qt.Key_Backtab ? Qt.ShiftModifier : Qt.NoModifier);
+            const at = tc.untyped(tc.Window.window.activeFocusItem);
+            return at.objectName !== "" ? at.objectName : at.text;
+        });
+    }
+
+    function test_theKeyboardStaysInTheSheet(): void {
+        behind.forceActiveFocus();
+        sheet.open();
+        compare(tc.walk([Qt.Key_Tab, Qt.Key_Tab, Qt.Key_Tab, Qt.Key_Tab]), ["Keep Both", "Cancel", "Replace", "Keep Both"]);
+        compare(tc.walk([Qt.Key_Backtab, Qt.Key_Backtab]), ["Replace", "Cancel"]);
+        verify(tc.untyped(tc.Window.window.activeFocusItem).visualFocus, "with its ring");
+        sheet.close();
+        // Straight back from the open sheet: its last button.
+        sheet.open();
+        compare(tc.walk([Qt.Key_Backtab]), ["Replace"]);
+        sheet.close();
+        chooser.open();
+        compare(tc.walk([Qt.Key_Tab, Qt.Key_Tab, Qt.Key_Tab]), ["choice", "OK", "choice"]);
+        keyClick(Qt.Key_Escape);
+        verify(!chooser.visible);
     }
 }

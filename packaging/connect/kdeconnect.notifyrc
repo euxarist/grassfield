@@ -1,0 +1,23 @@
+# Read by the engine's notifications through XDG_CONFIG_DIRS, in the Grassfield session only (grassfield-connect-engine): what
+# Grassfield Connect says itself. Everything else the engine says stays.
+# The pairing question is Settings > Connect's, which shows the code to compare (ADR-0093 D3).
+[Event/pairingRequest]
+Action=
+
+# A phone's notifications come under their own app's name, answered in place (PhoneNotes.h).
+[Event/notification]
+Action=
+
+[Event/batteryLow]
+Action=
+
+# Who is calling: in the menu bar when the phone is connected over Bluetooth, else in a notification of ours (Calls.h).
+[Event/callReceived]
+Action=
+
+[Event/missedCall]
+Action=
+
+# What went wrong with a phone's files: Files says it, where the person asked for them (Folders.h).
+[Event/error]
+Action=

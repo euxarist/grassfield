@@ -25,6 +25,7 @@ Licence texts shipped with the packages (`/usr/share/licenses/<package>/`):
 | `omarchy-MIT.txt` | grassfield-desktop | Omarchy's LICENSE, verbatim (v4.0.4: "Copyright (c) David Heinemeier Hansson"), for Omarchy-derived QML |
 | `unicode-license-v3.txt` | grassfield-desktop | Unicode License v3 notice for the derived grapheme tables and the emoji words (section 5a) |
 | `clipboard-protocols-notices.txt` | grassfield-desktop | the `<copyright>` blocks of `ext-data-control-v1.xml` (MIT) and `hyprland-lock-notify-v1.xml` (BSD-3-Clause), whose generated code is in `grassfield-clipboard-helper` (section 2a) |
+| `connect-protocols-notices.txt` | grassfield-desktop | the `<copyright>` blocks of `virtual-keyboard-unstable-v1.xml`, `wlr-virtual-pointer-unstable-v1.xml` and `xdg-output-unstable-v1.xml` (all MIT), whose generated client code is in `grassfield-connect-input` (section 2b) |
 
 ## 1. Built against, linked or generated from (grassfield-compositor)
 
@@ -96,6 +97,9 @@ cairo, libxkbcommon, libinput, wayland, libxcb, pixman, libdrm, libglvnd, libstd
 | libxcrypt 4.5.2 (package libxcrypt) | linked by `grassfield-settings`: `crypt_gensalt_rn` and `crypt_r` hash a new account password before AccountsService's `SetPassword` (ADR-0077) | pacman "LGPL"; header: LGPL-2.1-or-later (`crypt.h`) |
 | OpenSSL libcrypto 4.1 (package openssl) | linked by `grassfield-settings`: the Diffie-Hellman exchange and AES-128-CBC of the Secret Service's encrypted session when it re-keys the Vault (ADR-0077 section 1b) | Apache-2.0 per pacman |
 | libpwquality 1.4.5 (package libpwquality, optional) | loaded at run time by `grassfield-settings` when installed: `pwquality_check` on a new account password (ADR-0077); not linked | BSD-3-Clause OR GPL-2.0-or-later per pacman |
+| KDE Connect 26.12.0 (package kdeconnect, optional) | Settings › Connect installs it when Connect is turned on (ADR-0093): its daemon runs as a separate program, called over D-Bus; not linked, no code copied | GPL-2.0-or-later per pacman |
+| BlueZ's obexd 5.88 (package bluez-obex) | `grassfield-connect-messages.service` runs it while an iPhone whose messages are allowed is connected (ADR-0093 lot C7); a separate program, called over D-Bus | GPL-2.0-only per pacman |
+| ufw (package ufw, Omarchy's) | `grassfield-connect-helper` writes and removes Connect's rules with it (ADR-0093); a separate program | "GPL3" per pacman; run, not linked |
 | extra-cmake-modules (build) | CMake modules | pacman "LGPL"; module headers BSD-3-Clause/BSD-2-Clause |
 | uwsm | session launcher | MIT |
 
@@ -111,6 +115,18 @@ linked to LGPL hosts, and for the GPL-3.0 ffmpeg loaded by Preview and, through 
 
 Both notices ship as `clipboard-protocols-notices.txt`. Test only, never shipped: `tests/fixtures/fake-clipboard-server` compiles their
 server code.
+
+## 2b. Wayland protocol definitions in grassfield-connect-input (ADR-0093)
+
+| File | Source | Licence per the file | Use |
+|---|---|---|---|
+| `bridges/connect/protocols/virtual-keyboard-unstable-v1.xml` | the wlroots / Purism protocol, reduced to its requests, enums and arguments (the copy of `tests/tools/vkbd`) | MIT (its `<copyright>`: Kristian Høgsberg, Intel Corporation, Collabora Ltd., Purism SPC) | `wayland-scanner` client code compiled into `grassfield-connect-input` |
+| `bridges/connect/protocols/wlr-virtual-pointer-unstable-v1.xml` | wlr-protocols (copied from the Arch package's `/usr/share/wlr-protocols`) | MIT (its `<copyright>`: Josef Gajdusek) | the same |
+| `bridges/connect/protocols/xdg-output-unstable-v1.xml` | wayland-protocols, `unstable/xdg-output/` (copied from the Arch package's `/usr/share/wayland-protocols`) | MIT (its `<copyright>`: Red Hat Inc.) | the same |
+
+The notices ship as `connect-protocols-notices.txt`. KDE Connect, sshfs and xdg-desktop-portal are run as programs of their own packages:
+nothing of them is linked, copied or shipped. `engine-types.so`, which the loader brings into KDE Connect's daemon, is Grassfield's own code
+(MIT) and links Qt only.
 
 ## 3. Omarchy-derived code (MIT)
 

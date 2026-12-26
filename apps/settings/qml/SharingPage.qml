@@ -20,6 +20,8 @@ SettingsPage {
     // Main.qml opens the terminal sheet (TerminalSetupSheet) for Omarchy's first setup.
     signal setupRequested(string id)
     signal firewallRequested(string id, var shared)
+    // Another pane, that has what one may look for here.
+    signal openRequested(string id)
 
     // The name and the password of the shared connection (HotspotSheet); `offer`: the name offered the first time, this computer's.
     signal hotspotRequested(var spot, bool start, string offer)
@@ -143,6 +145,16 @@ SettingsPage {
         what: qsTr("The connection could not be shared")
     }
 
+    SettingsGroup {
+        SettingsRow {
+            title: qsTr("Phones and other computers")
+            subtitle: qsTr("Files, notifications, messages, calls and the clipboard, between your own devices.")
+            valueText: qsTr("Connect")
+            navigation: true
+            onClicked: root.openRequested("connect")
+        }
+    }
+
     // What is not there yet, said where one looks for it (audit 2, A11-41), with what one can do meanwhile.
     SettingsGroup {
         caption: qsTr("Not Available Yet")
@@ -156,11 +168,6 @@ SettingsPage {
             title: qsTr("This computer’s screen from another one")
             installedText: missingText
             missingText: qsTr("Nobody can see or use this screen from elsewhere yet. The other way round, Remmina, a free app, shows the screen of a Windows computer or of a server here.")
-        }
-        SettingsRow {
-            place: "phone"
-            title: qsTr("Your phone’s messages and notices")
-            subtitle: qsTr("Grassfield does not show them yet. For files, LocalSend sends them between a phone and this computer.")
         }
     }
 

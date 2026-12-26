@@ -24,6 +24,8 @@ Item {
     property Item focusBack: null
     // False: only the confirm button (an options sheet whose changes apply at once: "Done").
     property bool showCancel: true
+    // The panel's width, less when the window is narrower (a sheet with pictures side by side asks for more).
+    property real panelWidth: Tokens.controlSheetWidth
     // The cancel button's text (Displays' countdown sheet says "Revert").
     property string cancelText: qsTr("Cancel")
     // Buttons at the leading edge of the button row, [{id, text, destructive}] (destructive, optional: drawn as a choice that
@@ -193,7 +195,7 @@ Item {
         id: panel
         // A sheet never exceeds its window: it narrows to the window less the side margins, its text wraps; never
         // narrower than its Cancel / confirm pair, which stays whole.
-        width: Math.max(Math.min(Tokens.controlSheetWidth, root.width - 2 * Tokens.spacingLg), mainRow.implicitWidth + pane.leftPadding + pane.rightPadding)
+        width: Math.max(Math.min(root.panelWidth, root.width - 2 * Tokens.spacingLg), mainRow.implicitWidth + pane.leftPadding + pane.rightPadding)
         height: pane.implicitHeight
         anchors.horizontalCenter: parent.horizontalCenter
         y: Tokens.spacingLg

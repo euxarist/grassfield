@@ -165,7 +165,7 @@ TestCase {
             {tag: "rotation automatique", to: "displays#rotation"}, {tag: "icc", to: "displays#color-profile"},
             {tag: "rouvrir mes apps", to: "login#reopen"}, {tag: "sauvegarde", to: "storage#backup"}, {tag: "backup", to: "storage#backup"},
             {tag: "scanner", to: "printers#scan"}, {tag: "compte google", to: "users#internet-accounts"}, {tag: "bureau à distance", to: "sharing#remote-desktop"},
-            {tag: "sms", to: "sharing#phone"}, {tag: "tablette graphique", to: "mouse#pen"}
+            {tag: "sms", to: "connect"}, {tag: "téléphone", to: "connect"}, {tag: "tablette graphique", to: "mouse#pen"}
         ];
     }
     function test_everydayWords(data) {

@@ -9,19 +9,20 @@ import qs.services
 import qs.overlay.controlcenter
 import "controlcenter/Model.js" as Model
 import "../services/BrightnessLogic.js" as BrightnessLogic
+import "../services/ConnectLogic.js" as ConnectLogic
 import "../menubar/StatusLogic.js" as StatusLogic
 
 // Quick Settings (cahier des charges § 6.7, R-7.7; docs/design-system.md sections 4.3, 8 and 12.12; spec controlcenter.md): ONE
 // panel of Highland Mist (the panel class) under its menu bar item, the tiles laid on it as its near plane (cahier § 5.2, "Deux
 // reliefs"). From the top:
 //  * the toggles, on the 4-column grid of quicksettings.cell and quicksettings.gap: Wi-Fi, Bluetooth, Calm (calm.on, the one
-//    mode of Q-42), Appearance, Airplane Mode, Plateaus, Night Light and Low Power Mode, a tile of two cells each, its name and
-//    its state in words;
+//    mode of Q-42), Appearance, Connect (with a paired device), Airplane Mode, Plateaus, Night Light and Low Power Mode, a tile of
+//    two cells each, its name and its state in words;
 //    a toggle with nothing behind it is not shown and the others close up (a Flow, declared in row order, so Tab follows rows);
 //  * the levels: one tile of rows for the display, the keyboard backlight and the sound (mute, volume, the devices);
 //  * Now Playing, a strip across the panel;
 //  * the battery's line and the dev guard's note, as text on the panel.
-// Opening Wi-Fi, Bluetooth, Sound or Appearance shows its detail in place, in the same panel (back button in its header); Esc
+// Opening Wi-Fi, Bluetooth, Connect, Sound or Appearance shows its detail in place, in the same panel (back button in its header); Esc
 // goes back, then closes. Values come live from the services.
 // Motion (R-7.3, R-7.7, section 8; PanelMotion): the panel comes in from the screen's right edge over motion.panel on the panel
 // curve, its slight overshoot included, and leaves back towards that edge over motion.normal on the exit curve; the Overlay keeps
@@ -30,7 +31,7 @@ import "../menubar/StatusLogic.js" as StatusLogic
 FocusScope {
     id: root
 
-    // "", "wifi", "bluetooth", "sound" or "appearance".
+    // "", "wifi", "bluetooth", "connect", "sound" or "appearance".
     property string expanded: ""
     // The detail this panel was opened on, "" for none (Popups' payload: {section, network}).
     readonly property string wanted: Popups.kind === "controlcenter" && root.titleOf(Popups.data.section ?? "") !== "" ? Popups.data.section : ""
@@ -113,7 +114,7 @@ FocusScope {
         expanded = "";
         const reason = focusReason();
         Qt.callLater(() => {
-            const target = id === "wifi" ? wifi.row : id === "bluetooth" ? bluetooth.row : id === "sound" ? soundChevron : appearance.row;
+            const target = id === "wifi" ? wifi.row : id === "bluetooth" ? bluetooth.row : id === "connect" && connectTile.visible ? connectTile.row : id === "sound" ? soundChevron : appearance.row;
             target.forceActiveFocus(reason);
         });
     }
@@ -130,6 +131,8 @@ FocusScope {
             return qsTr("Wi-Fi");
         case "bluetooth":
             return qsTr("Bluetooth");
+        case "connect":
+            return qsTr("Connect");
         case "sound":
             return qsTr("Sound");
         case "appearance":
@@ -407,6 +410,27 @@ FocusScope {
                         expanded: root.expanded === "appearance"
                         onToggled: root.toggleSection("appearance")
                         onExpandToggled: root.toggleSection("appearance")
+                    }
+
+                    // The paired phones and computers (ADR-0093): there with the first of them, as Connect is off for most people.
+                    // Not a switch: Connect is turned on and off in Settings.
+                    ToggleTile {
+                        id: connectTile
+                        readonly property var here: ConnectLogic.summary(Connect.devices)
+                        iconName: "phone"
+                        switches: false
+                        title: qsTr("Connect")
+                        subtitle: here.count === 0 ? qsTr("Not connected") : here.count === 1 ? here.name : qsTr("%1 devices").arg(here.count)
+                        available: Connect.devices.length > 0
+                        expandable: true
+                        expanded: root.expanded === "connect"
+                        // The last one was unpaired, or the service went: nothing is left to show.
+                        onAvailableChanged: {
+                            if (!available && expanded)
+                                root.collapse();
+                        }
+                        onToggled: root.toggleSection("connect")
+                        onExpandToggled: root.toggleSection("connect")
                     }
 
                     ToggleTile {
@@ -757,6 +781,13 @@ FocusScope {
                         sourceComponent: BluetoothList {
                             glide: !root.swapping
                         }
+                    }
+
+                    Loader {
+                        width: parent.width
+                        active: root.expanded === "connect"
+                        visible: active
+                        sourceComponent: ConnectList {}
                     }
 
                     Loader {

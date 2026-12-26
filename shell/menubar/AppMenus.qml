@@ -131,7 +131,8 @@ Singleton {
             splittable: focusedHere ? Compositor.fitsHalf(focusedHere) : true,
             fixedSize: focusedHere ? Compositor.fixedSize(focusedHere) : false,
             fit: focusedHere ? Compositor.fitOf(focusedHere) : null,
-            outputs: focusedHere ? Compositor.otherOutputs(focusedHere) : []
+            outputs: focusedHere ? Compositor.otherOutputs(focusedHere) : [],
+            continueTo: focusedHere ? SessionResume.targetsFor(focusedHere) : []
         };
     }
 
@@ -214,6 +215,9 @@ Singleton {
         case "moveTo":
         case "moveToNew":
             Compositor.moveToplevelToSpace(ctx.focusedWindow, item.space);
+            break;
+        case "continueOn":
+            SessionResume.continueOn(item.device, ctx.focusedWindow);
             break;
         case "bringAll":
             FocusReturn.skip();

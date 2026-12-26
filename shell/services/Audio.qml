@@ -6,6 +6,7 @@ import qs.lib
 import Quickshell.Io
 import Quickshell.Services.Pipewire
 import "AudioRoutingLogic.js" as Routing
+import "../platform/Ongoing.js" as Ongoing
 
 // Default output (PipeWire through Quickshell). volume is 0..1 on the cubic scale of wpctl, pavucontrol and the volume
 // keys: Quickshell's PwNodeAudio.volume already speaks it (measured nested 2026-10-24: raw channelVolumes 0.007994,
@@ -211,6 +212,74 @@ Singleton {
             root.louderSeen = true;
         else if (root.louderSeen && root.deviceReady && root.deviceVolume > 1)
             root.setVolume(1, false);
+    }
+
+    // ---- the microphone during a phone's call (R-6.14.1, CN-12) ----
+    // While a call's sound is here, PipeWire has a stream that takes the microphone to the phone: "bluez_output.AA_BB_CC_DD_EE_FF.1".
+    // Muting it leaves the microphone to everything else. WirePlumber keeps a stream's mute for the next time, and the next call must
+    // not start muted: a stream that comes is put as asked, and what was asked is forgotten with the phone's last call. Only then: Connect can
+    // go away in the middle of a call, whose sound goes on, and a microphone that the person muted is never opened again by itself.
+    readonly property var callStreams: {
+        const all = Pipewire.nodes ? Pipewire.nodes.values : [];
+        return all.filter(n => n.isStream && n.name.startsWith("bluez_output."));
+    }
+    property var callMutes: []
+    // The phones that have a call, by Bluetooth address, as far as Connect says it.
+    property var callPhones: []
+
+    function callStream(phone: string): var {
+        return root.callStreams.find(n => phone !== "" && n.name.toUpperCase().replace(/_/g, ":").includes("." + phone)) ?? null;
+    }
+    function callMuted(phone: string): bool {
+        return root.callMutes.includes(phone);
+    }
+    function muteCall(phone: string, muted: bool): void {
+        root.backendWrite("call microphone", () => {
+            root.callMutes = root.callMutes.filter(p => p !== phone).concat(muted ? [phone] : []);
+            root.settleCalls();
+        });
+    }
+    function callsAre(phones: var): void {
+        const before = root.callPhones;
+        root.callPhones = phones;
+        root.keepCallMutes(before);
+    }
+    // Connect is gone: what becomes of a call shows in its sound alone.
+    function callsUnknown(): void {
+        root.callPhones = [];
+        root.keepCallMutes([]);
+    }
+    function keepCallMutes(before: var): void {
+        root.callMutes = Ongoing.mutesKept(root.callMutes, before, root.callPhones, root.callMutes.filter(p => root.callStream(p) !== null));
+    }
+    onCallStreamsChanged: root.keepCallMutes(root.callPhones)
+    function settleCalls(): void {
+        if (root.devSession)
+            return;
+        for (const node of root.callStreams) {
+            const muted = root.callMutes.some(p => root.callStream(p) === node);
+            if (node.ready && node.audio && node.audio.muted !== muted)
+                node.audio.muted = muted;
+        }
+    }
+
+    PwObjectTracker {
+        objects: root.callStreams
+    }
+
+    Instantiator {
+        model: root.callStreams
+
+        delegate: Connections {
+            required property var modelData
+
+            target: modelData
+            Component.onCompleted: root.settleCalls()
+
+            function onReadyChanged(): void {
+                root.settleCalls();
+            }
+        }
     }
 
     function describe(node: var): string {

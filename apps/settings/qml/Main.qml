@@ -241,6 +241,23 @@ Window {
                 infoRequested: device => bluetoothDevice.made().openFor(device),
                 forgetRequested: device => forgetDevice.made().openFor(device)
             }};
+        // Grassfield Connect (cahier des charges section 6.14, ADR-0093): the phones, tablets and other computers of the same person.
+        case "connect":
+            return {file: "ConnectPage.qml", given: machine, on: {
+                deviceRequested: device => connectDevice.made().openFor(device),
+                // A device that asks while another sheet is up waits in the list, with its Answer… button. The guide that adds a phone is
+                // waiting for it: the code opens above it.
+                pairRequested: device => {
+                    if (!root.sheets.some(s => s !== connectApp && s.shown))
+                        connectPair.made().openFor(device);
+                },
+                addressRequested: () => connectAddress.made().openEmpty(),
+                bluetoothRequested: () => root.select("bluetooth"),
+                phoneRequested: () => connectPhone.made().open(),
+                appRequested: () => connectApp.made().openFor("play"),
+                // The sheet with the code closes in the same reading, and gives the keyboard back first.
+                clipboardRequested: (device, name) => Qt.callLater(() => connectClipboard.made().openFor(device, name))
+            }};
         case "network":
             return {file: "NetworkPage.qml", given: machine, on: {
                 openRequested: pane => root.select(pane),
@@ -407,6 +424,7 @@ Window {
             return {file: "SharingPage.qml", given: machine, on: {
                 setupRequested: setup => terminalSetup.made().openFor(setup),
                 firewallRequested: (setup, shared) => terminalSetup.made().openForShared(setup, shared),
+                openRequested: pane => root.select(pane),
                 hotspotRequested: (spot, start, offer) => hotspotSheet.made().openFor(spot, start, offer)
             }};
         case "default-apps":
@@ -1492,6 +1510,66 @@ Window {
         on: ({forget: device => root.pageMade("BluetoothPage.qml")?.forget(device)})
     }
 
+    // Connect: a device's sheet, the code to compare, the clipboard's question, Unpair…, Add Phone…, Add iPhone… and Add Address…; the page
+    // acts on the answers.
+    LazySheet {
+        id: connectDevice
+        file: "ConnectDeviceSheet.qml"
+        follow: ({page: () => root.pageMade("ConnectPage.qml")})
+        on: ({unpairRequested: (device, name) => unpairDevice.made().openFor(device, name)})
+    }
+
+    LazySheet {
+        id: connectApp
+        file: "ConnectAppSheet.qml"
+        follow: ({page: () => root.pageMade("ConnectPage.qml")})
+        on: ({iphoneRequested: () => connectPhone.made().open()})
+    }
+
+    // It opens above the guide, which has the keyboard again after it.
+    LazySheet {
+        id: connectPair
+        file: "ConnectPairSheet.qml"
+        follow: ({page: () => root.pageMade("ConnectPage.qml")})
+        on: ({
+                shownChanged: () => {
+                    if (!connectPair.shown)
+                        connectApp.sheet?.resume();
+                }
+            })
+    }
+
+    LazySheet {
+        id: unpairDevice
+        file: "UnpairDeviceSheet.qml"
+        on: ({unpair: device => root.pageMade("ConnectPage.qml")?.unpair(device)})
+    }
+
+    LazySheet {
+        id: connectClipboard
+        file: "ConnectClipboardSheet.qml"
+        on: ({
+                share: device => root.pageMade("ConnectPage.qml")?.allow(device, "clipboard", true),
+                shownChanged: () => {
+                    if (!connectClipboard.shown)
+                        connectApp.sheet?.resume();
+                }
+            })
+    }
+
+    LazySheet {
+        id: connectPhone
+        file: "ConnectPhoneSheet.qml"
+        follow: ({page: () => root.pageMade("ConnectPage.qml")})
+        on: ({appRequested: () => connectApp.made().openFor("appstore")})
+    }
+
+    LazySheet {
+        id: connectAddress
+        file: "ConnectAddressSheet.qml"
+        on: ({add: address => root.pageMade("ConnectPage.qml")?.setAddress(address, true)})
+    }
+
     // Displays (ADR-0031): keep or revert a change while the shell counts down; Arrange… for several displays.
     LazySheet {
         id: displayKeep
@@ -1995,6 +2073,7 @@ Window {
 
     // Every sheet of the window, made or not.
     readonly property list<LazySheet> sheets: [batteryInfo, wifiPassword, joinNetwork, networkDetails, forgetNetwork, networkAddress, proxySheet, vpnAccount, vpnRename, vpnRemove, bluetoothDevice, forgetDevice,
+        connectDevice, connectApp, connectPair, unpairDevice, connectClipboard, connectPhone, connectAddress,
         displayKeep, displayArrange, printerSheet, removePrinter, addPrinter, keyboardShortcuts, shortcutChange, inputSources, layoutPicker,
         volumesSheet, emptyTrash, licencesSheet, appPicker, timeSheet, clockSheet, deleteSearchHistory, clearClipboardHistory, screenSaverSheet,
         lockMessageSheet, batteryOptionsSheet, powerOptionsSheet, screenCornersSheet, updateSheet, logOutSheet, restartSheet, finishSheet,

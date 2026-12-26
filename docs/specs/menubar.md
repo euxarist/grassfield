@@ -69,7 +69,7 @@ Per-screen top bar with the system menu, the application menus (T0: app, File, W
    - With no app in front the bold title is the desktop's, and its menu is the desktop's own (audit of 2026-12-24: it was the app menu's five rows, all greyed): New Folder (while the icons show), Change Wallpaper…, Edit Widgets…, Show All. The words of a desktop entry's action come from the entry; the few names nearly every app uses are translated when it gives them in English only (`Apps.actionName`).
    - App menu: About <App> (desktop entry name, comment, generic name, id, command; the desktop-entry Version key is not exposed by Quickshell), Hide <App> (moves its windows to `special:hidden`; Dock click or Show All brings each back to the desktop it was hidden from: audit of 2026-12-24, U7), Hide Others, Show All (enabled only when something is hidden), Quit <App> (xdg close request for every window of the app; not a kill).
    - File: New Window is shown only when the entry declares a `new-window` desktop action (that action runs), then every other `.desktop` Action as an item. Known limitation: without that action nothing is shown, because launching the entry again is not known to open a new window (`SingleMainWindow=true`, single-instance apps re-activate the existing one) and Quickshell does not expose `SingleMainWindow`. No real item: no File menu.
-   - Window: Minimize, Fill the Screen (one row for Zoom, which is Fill since ADR-0036 D78; Return to Previous Size on a filled window; Super+Alt+F, and Super+Ctrl+Return still fills), Enter/Exit Full Screen (toggle through the foreign-toplevel `maximized`/`fullscreen` requests), Move to Desktop > (the display's desktops by name in the Overview's order, "Desktop N" for one without a name of its own: `AppMenuModel.desktopText`, the labels from `Desktops.labelOf`, cahier des charges § 6.4; the current one checked and disabled, then New Desktop; moves without following; the layout menu's Send to Desktop lists them the same way), Bring All to Front, then the app's windows (title as plain text, elided to 40 characters, check on the focused one; a minimized window is marked and restored when chosen). A chosen window, and Bring All to Front, act once the menu's layer is gone (`Compositor.activateAfterLayer`, as the Dock's menu): while it holds the keyboard Hyprland raises a window and refuses it the keys.
+   - Window: Minimize, Fill the Screen (one row for Zoom, which is Fill since ADR-0036 D78; Return to Previous Size on a filled window; Super+Alt+F, and Super+Ctrl+Return still fills), Enter/Exit Full Screen (toggle through the foreign-toplevel `maximized`/`fullscreen` requests), Move to Desktop > (the display's desktops by name in the Overview's order, "Desktop N" for one without a name of its own: `AppMenuModel.desktopText`, the labels from `Desktops.labelOf`, cahier des charges § 6.4; the current one checked and disabled, then New Desktop; moves without following; the layout menu's Send to Desktop lists them the same way), Bring All to Front, "Continue on “Studio”" for each Grassfield computer on which the window can go on (docs/specs/connect.md CN-14), then the app's windows (title as plain text, elided to 40 characters, check on the focused one; a minimized window is marked and restored when chosen). A chosen window, and Bring All to Front, act once the menu's layer is gone (`Compositor.activateAfterLayer`, as the Dock's menu): while it holds the keyboard Hyprland raises a window and refuses it the keys.
    - **From a window's titlebar** (audit of 2026-12-25, A11-41): the other button pressed anywhere on the titlebar the compositor plugin draws
      opens the same Window menu at the pointer (`AppMenus`, the plugin's `titlebar-menu` event, `docs/specs/compositor.md` FR4d), for that
      window alone, without the list of the other windows and with Close Window at its end. An application's own Window menu stays in the bar.
@@ -109,7 +109,7 @@ Per-screen top bar with the system menu, the application menus (T0: app, File, W
      Known limitation: unlike the screen-sharing indicator it is not pinned in the corner when the bar hides over a full-screen
      window; it comes back with the bar.
    - Ongoing activities ("In Progress", ADR-0052; host: docs/specs/menu-bridge.md MB18): one item per activity an application
-     published through `org.grassfield.Ongoing1`, right of the third-party items, at most `ongoing.barMax` (3, the most recently
+     published through `org.grassfield.Ongoing1` (or Grassfield Connect through its own socket, docs/specs/connect.md), right of the third-party items, at most `ongoing.barMax` (3, the most recently
      started). The item is the kind's heavy glyph (`clock`, `transfer`, `record`, `download`, `phone`, `activity`) and, when there
      is one, its time (a countdown rounded up, or the elapsed time, m:ss and h:mm:ss) or its percent, in tabular figures; the
      time moves every `ongoing.tickMs`. A click opens popup kind `ongoing` (`shell/overlay/OngoingPopover.qml`, `ongoing.popoverWidth`
@@ -152,7 +152,10 @@ colour). Along its lower edge, on the straight run between its corners, the **ho
 `accentLine` where it holds `control.focusRingMinContrast` on the Mist, else the text colour (`Accent.focusRing`, as every line
 and ring on the Mist); an activity that tells no amount draws it pale and pulsing as the Dock's launching line, still under
 Reduce Motion; a call draws none. No button in the capsule: a click opens the activity's popover (an ended activity's capsule
-folds instead: nothing is left to open). Drawn by `shell/menubar/OngoingCapsule.qml`; the line is drawn there with the tokens
+folds instead: nothing is left to open). **One exception**, a phone's call that rings (`docs/specs/connect.md` CN-12, ADR-0093 lot C3): Decline then Answer end the row, in the
+place of the time, the capsule is at most `ongoing.callCapsuleMaxWidth` (400) wide, and it stays as long as the phone rings, not `ongoing.momentMs`; a menu, the lock or a
+full-screen window cuts it as any other, and it comes back after them while the phone still rings. Once the call is answered or given up its buttons no longer act, and
+the capsule folds as it was drawn, without another word. Drawn by `shell/menubar/OngoingCapsule.qml`; the line is drawn there with the tokens
 (Grassfield.Ui's shared horizon progress can take its place when it lands).
 
 **When.** At a **moment**, for `ongoing.momentMs` (4 s), then it folds back into its item (owner decision Q-51.1, moments only):
@@ -192,7 +195,8 @@ and the OSD use); hover on the bar the pointer is on.
 surface under the bar. It reaches from the bar's top so the menu shadow round the capsule is never cut along the bar (UI audit of
 2026-12-12, O10), the shadow's reach (`shadow.menuBlur` + `shadow.menuOffsetY`) round it within the screen, its left edge on a
 whole number of device pixels (`Ongoing.js` `frame`, `gridStep`: 4 logical px at 1.25), the capsule's edges and line on the
-device grid (ADR-0073); its input region is the capsule and the gap above it, so the bar's items and the windows under the shadow
+device grid (ADR-0073, with the bar's own ratio: a popup knows its own only once it shows, and a size that changed as it came left a capsule against the right
+inset undrawn at 1.25); its input region is the capsule and the gap above it, so the bar's items and the windows under the shadow
 keep every click. The bar's popups blur by the layer rule `gf-menubar-popup-blur` and its own `BackgroundEffect` region, which
 follows the capsule's scale (`scaledRect`; a region that follows an item ignores its scale, UI audit O6) and is asked for from
 half its fade, in and out (`Appearance.blurShown`, Q-47).

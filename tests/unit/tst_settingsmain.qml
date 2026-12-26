@@ -152,7 +152,7 @@ TestCase {
     // One is made the first time it is asked for and kept; its content, the first time it opens (Sheet.bodyComponent).
     function test_noSheetExistsBeforeItIsAskedFor() {
         const t = make(touchpad);
-        compare(t.win.sheets.length, 54, "35, the six of Users (ADR-0077), eleven of audit 2 (network, proxy, three of VPN, the Trash, licences, a shortcut, two of Fonts, the shared connection), Restore Original Settings… and the damaged file's Reset Everything…");
+        compare(t.win.sheets.length, 61, "35, the six of Users (ADR-0077), the seven of Connect (ADR-0093), eleven of audit 2 (network, proxy, three of VPN, the Trash, licences, a shortcut, two of Fonts, the shared connection), Restore Original Settings… and the damaged file's Reset Everything…");
         verify(t.win.sheets.every(s => s.sheet === null && !s.shown), "none with the window");
         verify(find(t.win.contentItem, i => i.focusBack !== undefined && i.confirmText !== undefined) === null, "none in its content");
         const lazy = [];
@@ -170,7 +170,7 @@ TestCase {
             if (s.bodyComponent !== null)
                 lazy.push(s);
         }
-        compare(lazy.length, 36, "every sheet with content of its own builds it lazily (Users adds four; the network, the proxy, a VPN’s sign-in, the licences and a shortcut five; Fonts two, the shared connection one)");
+        compare(lazy.length, 40, "every sheet with content of its own builds it lazily (Users adds four, Connect four; the network, the proxy, a VPN’s sign-in, the licences and a shortcut five; Fonts two, the shared connection one)");
         for (const s of lazy) {
             s.open();
             const made = s.bodyItem;
@@ -510,6 +510,61 @@ TestCase {
 
     // The window closed (src/main.cpp only hides it; the app may live on with About This Computer): a fingerprint enrolment is
     // stopped, the disk password's fields are emptied, the Wi-Fi code is dropped (security review of ADR-0045, M-1).
+    // Connect's guide that adds a phone (docs/specs/connect.md CN-24): the code to compare opens above it, and the keyboard comes back to it,
+    // even when the row that opened the code is gone.
+    function test_theGuideThatAddsAPhone() {
+        const t = make(testCase.touchpad);
+        const id = "a1b2c3d4_e5f6_4789_8abc_def012345678";
+        const read = pairing => t.backend.finished("connect.state", true, JSON.stringify({version: 1, running: true, engine: true, name: "desk", addresses: [], devices: pairing === "" ? [] : [
+                {id: id, name: "Pixel", kind: "phone", pairing: pairing, reachable: true, code: "D8A69204", failure: "", battery: -1, charging: false, lastSeen: 0, canRing: true, usable: [], allowed: {}}]}));
+        const within = outer => {
+            for (let i = t.win.activeFocusItem; i; i = i.parent) {
+                if (i === outer)
+                    return true;
+            }
+            return false;
+        };
+        showPage(t.win, "connect");
+        t.backend.finished("connect.set", true, "on open");
+        read("");
+        const page = find(t.win.contentItem, i => i.appRequested !== undefined && i.pairRequested !== undefined);
+        const guide = sheet(t.win, "iphoneRequested");
+        const pair = sheet(t.win, "stage");
+        page.appRequested();
+        compare([guide.shown, guide.store], [true, "play"]);
+        t.win.select("wifi");
+        compare(t.win.sectionTitle, "Connect", "the pane stays under it");
+        // Pair…, then Cancel: back on that button.
+        read("none");
+        const button = findDeep(findDeep(guide, i => i.objectName === "found-" + id), i => i.text === "Pair…" && i.push === true);
+        button.forceActiveFocus(Qt.TabFocusReason);
+        button.clicked();
+        verify(pair.shown && guide.shown);
+        verify(!within(guide));
+        pair.cancel();
+        compare(t.win.activeFocusItem, button);
+        // The phone asks: the code opens above the guide; paired, its row goes and the guide has the keyboard.
+        read("asking");
+        verify(pair.shown && guide.shown);
+        read("paired");
+        verify(!pair.shown && guide.shown);
+        verify(within(guide));
+        // The two guides lead to each other.
+        guide.extra("iphone");
+        const iphone = sheet(t.win, "inviting");
+        verify(iphone.shown && !guide.shown);
+        iphone.extra("app");
+        compare([iphone.shown, guide.shown, guide.store], [false, true, "appstore"]);
+        guide.close();
+        // Above any other sheet it waits in the list, as before.
+        const address = sheet(t.win, "openEmpty");
+        page.addressRequested();
+        verify(address.shown);
+        read("none");
+        read("asking");
+        verify(!pair.shown);
+    }
+
     function test_closingEndsWhatTheSheetsHold() {
         const t = make(testCase.touchpad);
         t.backend.devSession = false;
@@ -530,7 +585,7 @@ TestCase {
         compare(fields.length, 3);
         fields[0].text = "old secret";
         fields[1].text = "new secret";
-        const share = sheet(t.win, "cells");
+        const share = sheet(t.win, "net", x => x.code !== undefined);
         share.code = {size: 29, rows: []};
         share.open();
         const before = t.backend.stops;

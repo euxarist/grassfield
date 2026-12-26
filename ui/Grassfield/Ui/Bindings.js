@@ -150,6 +150,7 @@ const GROUPS = [
         QT_TRANSLATE_NOOP("Bindings", "Screenshot and recording options"),
         QT_TRANSLATE_NOOP("Bindings", "Capture text from the screen"),
         QT_TRANSLATE_NOOP("Bindings", "Stop the screen recording"),
+        QT_TRANSLATE_NOOP("Bindings", "Bring the pointer back"),
         QT_TRANSLATE_NOOP("Bindings", "Lock screen"),
         QT_TRANSLATE_NOOP("Bindings", "Focus the menu bar"),
         QT_TRANSLATE_NOOP("Bindings", "Focus the status menus"),

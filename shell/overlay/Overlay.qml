@@ -640,6 +640,8 @@ Variants {
                     return helpPanel;
                 case "sharePicker":
                     return sharePicker;
+                case "resume":
+                    return resumePanel;
                 case "confirm":
                     return confirmDialog;
                 case "power":
@@ -804,6 +806,11 @@ Variants {
         Component {
             id: forceQuit
             ForceQuitPanel {}
+        }
+
+        Component {
+            id: resumePanel
+            ResumePanel {}
         }
 
         Component {
