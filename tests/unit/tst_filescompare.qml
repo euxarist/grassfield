@@ -80,7 +80,7 @@ TestCase {
         fakeApp.focusWindow = w;
         w.requestActivate();
         tryVerify(() => w.active);
-        verify(waitForRendering(w.contentItem));
+        verify(waitForPolish(w));
         return w;
     }
 
