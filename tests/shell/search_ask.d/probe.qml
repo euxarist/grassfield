@@ -36,16 +36,15 @@ ShellRoot {
         repeat: true
         running: true
         onTriggered: {
-            const u = root.until;
-            if (u === null)
-                return;
-            if (u.cond()) {
+            // An error in a step leaves no condition behind: it is a failure too.
+            const u = root.until ?? {cond: () => false};
+            if (++root.ticks > 400) {
                 root.until = null;
-                u.then();
-            } else if (++root.ticks > 400) {
                 root.check("waited in vain for " + root.waited + " (" + JSON.stringify(search.detail) + ")", false);
                 root.finish();
+            } else if (u.cond()) {
                 root.until = null;
+                u.then();
             }
         }
     }
@@ -78,7 +77,8 @@ ShellRoot {
         search.show("");
         search.setQuery("zqx lake");
         check("no row without a model", search.items.length === 0);
-        when("the model", () => search.localModel.model !== "", offered);
+        // The results are made again after the turn that finds the model.
+        when("the model's row", () => search.items.length > 0, offered);
     }
 
     function offered(): void {
