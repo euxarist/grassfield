@@ -410,6 +410,7 @@ FocusScope {
                 Accessible.role: Accessible.ListItem
                 Accessible.focusable: true
                 Accessible.selected: plate.chosen
+                Accessible.focused: plate.activeFocus
                 Accessible.name: qsTr("Zone %1 of %2").arg(plate.index + 1).arg(root.zones.length)
                 Accessible.description: plate.zone ? qsTr("%1, %2").arg(root.shareOf(plate.zone)).arg(root.pixelsOf(plate.frame)) : ""
 

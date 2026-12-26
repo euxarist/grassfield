@@ -83,6 +83,7 @@ Dialog {
                 Accessible.name: row.modelData.name
                 Accessible.description: row.apps
                 Accessible.selected: row.current
+                Accessible.focused: row.current && ListView.view.activeFocus
 
                 // Concentric with the well (its corner less the list's margin; ADR-0039 step 13, G5).
                 Rectangle {

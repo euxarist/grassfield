@@ -13016,7 +13016,7 @@
     </message>
     <message>
         <source>Drag an input source to change the order: the first one is used at login.</source>
-        <translation>Faites glisser une méthode de saisie pour changer l’ordre : la première est utilisée à l’ouverture de session.</translation>
+        <translation>Faites glisser une méthode de saisie pour changer l’ordre&#xa0;: la première est utilisée à l’ouverture de session.</translation>
     </message>
     <message>
         <source>Add an input source to type in another layout or another language.</source>
@@ -22090,7 +22090,7 @@
     </message>
     <message>
         <source>%1 always stays; the keys you choose are added.</source>
-        <translation>%1 reste toujours ; les touches choisies s’y ajoutent.</translation>
+        <translation>%1 reste toujours&#xa0;; les touches choisies s’y ajoutent.</translation>
     </message>
     <message>
         <source>Use This Shortcut</source>
