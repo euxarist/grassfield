@@ -120,7 +120,7 @@ TestCase {
         fakeTab.passed = [];
         fakeTab.banner = "";
         view.focusView();
-        verify(waitForRendering(view));
+        verify(waitForPolish(view.Window.window));
     }
 
     function rowAt(row: int): var {
