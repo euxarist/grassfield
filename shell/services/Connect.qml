@@ -179,17 +179,20 @@ Singleton {
         root.tell([root.sessionLocked ? "P" : "R"]);
     }
 
-    // The folder is made first: a file in a folder that is not there cannot be watched for.
-    readonly property string folder: root.socketPath.replace(/\/[^/]*$/, "")
+    // The folder is there first: a file in a folder that is not there cannot be watched for. The session's is KeyWindow's, so nothing runs
+    // here for a Connect that is off; a dev session's own is made.
+    readonly property string devFolder: Mode.dev ? root.socketPath.replace(/\/[^/]*$/, "") : ""
+    property bool devFolderMade: false
     Process {
-        running: root.folder !== ""
-        command: ["mkdir", "-p", "-m", "700", "--", root.folder]
+        running: root.devFolder !== ""
+        command: ["mkdir", "-p", "-m", "700", "--", root.devFolder]
         // qmllint disable signal-handler-parameters
-        onExited: readyFile.path = root.socketPath.replace(/\.sock$/, "") + "-ready"
+        onExited: root.devFolderMade = true
         // qmllint enable signal-handler-parameters
     }
     FileView {
         id: readyFile
+        path: root.socketPath !== "" && (Mode.dev ? root.devFolderMade : KeyWindow.folderReady) ? root.socketPath.replace(/\.sock$/, "") + "-ready" : ""
         printErrors: false
         watchChanges: true
         onFileChanged: reload()

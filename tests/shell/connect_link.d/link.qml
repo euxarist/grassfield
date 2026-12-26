@@ -102,7 +102,9 @@ ShellRoot {
                 tile: t ? t.subtitle : null,
                 expanded: quick.expanded,
                 rows: quick.expanded === "connect" ? root.rows().map(r => [r.text, r.trailing, r.enabled]) : [],
-                locked: Connect.helperLocked
+                locked: Connect.helperLocked,
+                messages: Apps.listed().some(e => e.id === "org.grassfield.Messages"),
+                others: Apps.listed().map(e => e.id).filter(id => id !== "org.grassfield.Messages")
             });
             if (now === root.seen)
                 return;

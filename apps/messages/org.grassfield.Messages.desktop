@@ -1,4 +1,6 @@
 [Desktop Entry]
+# NoDisplay: without Grassfield Connect it has nothing to show, and Connect is off by default. The Grassfield shell lists it while Connect is on
+# (shell/services/Apps.qml, cahier R-6.16.3).
 Type=Application
 Name=Messages
 Name[fr]=Messages
@@ -11,5 +13,6 @@ Keywords[fr]=sms;texto;téléphone;message;connect;
 Exec=grassfield-messages
 Icon=org.grassfield.Messages
 Terminal=false
+NoDisplay=true
 Categories=Utility;
 StartupWMClass=org.grassfield.Messages

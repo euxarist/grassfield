@@ -227,10 +227,8 @@ Scope {
         const keepId = selected >= 0 && selected < items.length ? items[selected].id : "";
         const raw = [];
         const cache = {};
-        for (const e of DesktopEntries.applications.values) {
-            // NoDisplay, OnlyShowIn and NotShowIn: the shared list in the Apps service.
-            if (!Apps.isListed(e))
-                continue;
+        // NoDisplay, OnlyShowIn and NotShowIn: the shared list in the Apps service.
+        for (const e of Apps.listed()) {
             // Name, generic name, comment and keywords in the shell's language (Apps.localized).
             raw.push({id: e.id, name: Apps.displayName(e), genericName: Apps.displayGenericName(e), comment: Apps.displayComment(e),
                 keywords: Apps.displayKeywords(e), icon: e.icon, entry: e, category: Model.categoryOf(e.categories)});

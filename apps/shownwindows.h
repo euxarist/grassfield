@@ -6,11 +6,17 @@
 //   gfShows      the address of its document or folder; empty for one that means nothing on another computer (the Trash, a search)
 //   gfShowsPage  the page of a document, from 1; may be absent
 // A window without gfShows is not listed. `key`: the window that has the keyboard, or had it last (a shell menu holds it now).
+//
+// The name and the object are there only while Grassfield Connect runs (org.grassfield.Connect1 on the bus): off, it costs nothing and
+// tells nothing (cahier R-6.16.3).
 #pragma once
 
 #include <QCoreApplication>
 #include <QDBusConnection>
 #include <QDBusMessage>
+#include <QDBusPendingCallWatcher>
+#include <QDBusPendingReply>
+#include <QDBusServiceWatcher>
 #include <QDBusVirtualObject>
 #include <QGuiApplication>
 #include <QJsonArray>
@@ -39,15 +45,20 @@ public:
     static QString objectPath() { return QStringLiteral("/org/grassfield/Shown"); }
     static QString interfaceName() { return QStringLiteral("org.grassfield.Shown1"); }
 
-    // Takes the name without waiting for the bus's answer: a window never opens later for it.
+    // From now on, whenever Connect runs. Nothing here waits for the bus's answer: a window never opens later for it.
     void serve(QDBusConnection bus)
     {
-        if (!bus.registerVirtualObject(objectPath(), this))
-            return;
-        QDBusMessage request = QDBusMessage::createMethodCall(QStringLiteral("org.freedesktop.DBus"), QStringLiteral("/org/freedesktop/DBus"),
-                                                              QStringLiteral("org.freedesktop.DBus"), QStringLiteral("RequestName"));
-        request << serviceName() << 4u; // DBUS_NAME_FLAG_DO_NOT_QUEUE
-        bus.asyncCall(request);
+        const QString connect = QStringLiteral("org.grassfield.Connect1");
+        auto *service = new QDBusServiceWatcher(connect, bus, QDBusServiceWatcher::WatchForOwnerChange, this);
+        QObject::connect(service, &QDBusServiceWatcher::serviceOwnerChanged, this,
+                         [this, bus](const QString &, const QString &, const QString &owner) { answer(bus, !owner.isEmpty()); });
+        auto *there = new QDBusPendingCallWatcher(bus.asyncCall(ask(QStringLiteral("NameHasOwner")) << connect), this);
+        QObject::connect(there, &QDBusPendingCallWatcher::finished, this, [this, bus](QDBusPendingCallWatcher *call) {
+            const QDBusPendingReply<bool> reply = *call;
+            call->deleteLater();
+            if (reply.isValid() && reply.value())
+                answer(bus, true);
+        });
     }
 
     static QByteArray describe(const QWindowList &windows, const QWindow *key)
@@ -79,7 +90,23 @@ public:
     }
 
 private:
+    static QDBusMessage ask(const QString &method)
+    {
+        return QDBusMessage::createMethodCall(QStringLiteral("org.freedesktop.DBus"), QStringLiteral("/org/freedesktop/DBus"), QStringLiteral("org.freedesktop.DBus"), method);
+    }
+    void answer(QDBusConnection bus, bool on)
+    {
+        if (on == m_answers || (on && !bus.registerVirtualObject(objectPath(), this)))
+            return;
+        m_answers = on;
+        if (!on)
+            bus.unregisterObject(objectPath());
+        bus.asyncCall(on ? ask(QStringLiteral("RequestName")) << serviceName() << 4u // DBUS_NAME_FLAG_DO_NOT_QUEUE
+                         : ask(QStringLiteral("ReleaseName")) << serviceName());
+    }
+
     QPointer<QWindow> m_last;
+    bool m_answers = false;
 };
 
 } // namespace grassfield::apps

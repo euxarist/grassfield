@@ -44,7 +44,7 @@ if(GTest_FOUND)
     enable_testing()
     # tst_previewapp: the backend's worker-thread inspections, snippets and recognitions (offscreen QGuiApplication).
     add_executable(preview-unit-tests ../../tests/unit/preview/tst_previewlogic.cpp ../../tests/unit/preview/tst_shortcutstyle.cpp
-                   ../../tests/unit/preview/tst_previewapp.cpp src/previewlogic.cpp src/previewapp.cpp src/previewapp.h
+                   ../../tests/unit/preview/tst_previewapp.cpp ../../tests/unit/preview/tst_shownwindows.cpp src/previewlogic.cpp src/previewapp.cpp src/previewapp.h
                    ../files/src/filelogic.cpp ../files/src/folderviews.cpp ../files/src/taglogic.cpp ../files/src/tagstore.cpp
                    ../files/src/imagerotate.cpp)
     target_include_directories(preview-unit-tests PRIVATE src ../files/src ..)

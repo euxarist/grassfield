@@ -258,7 +258,7 @@ document was still on its way, is not moved for it. A window's size and place, u
 Preview when it was in Preview, else with the app chosen here for its type, never with one that the other computer names; one that may be a program is shown in Files. While
 the session is locked nothing opens: it waits for the unlock.
 
-`org.grassfield.Shown1` (session bus, `org.grassfield.Shown.p<pid>`, `/org/grassfield/Shown`): `Windows() → s`, a JSON list of `{title, url, page, key}`. Read-only, asked for and never watched. A window that
+`org.grassfield.Shown1` (session bus, `org.grassfield.Shown.p<pid>`, `/org/grassfield/Shown`): `Windows() → s`, a JSON list of `{title, url, page, key}`. Read-only, asked for and never watched, and there only while Connect runs. A window that
 means nothing elsewhere (the Trash, a search, a server) says an empty address; a Glance is not a document that is open.
 
 ### A phone's files
@@ -358,7 +358,7 @@ refuses; it writes it to its journal and does not say so on the bus.
   session can do the same through PipeWire's own service, with or without Connect.
 - For the review (C4): what a computer may learn is behind `session`, off at pairing: titles of windows, names of desktops and documents, addresses of pages that play, paths from the home folder, never
   absolute ones. Only a document it was told of can be fetched, for 12 hours, and not once the switch is off; a document offered by Continue on can be fetched under `files`.
-- For the review (C4): any program of the session can ask `org.grassfield.Shown1` what Files and Preview show. It could already read their windows' titles, and the files.
+- For the review (C4): any program of the session can ask `org.grassfield.Shown1` what Files and Preview show, while Connect runs. It could already read their windows' titles, and the files.
 - **A phone's notifications never cross the system bus**, which every account of the computer can read: BlueZ gives them by a private channel (`AcquireNotify`), and its
   usual subscription, whose values are signals, is never used. A bench listens to the whole bus and finds no text.
 - What the phone sends is bounded (8 KiB for an answer) and read field by field; the parser is run on 3,000 damaged answers under ASan. Texts are shown as plain text, never written to disk by the service.

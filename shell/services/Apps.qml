@@ -32,10 +32,19 @@ Singleton {
     // A desktop entry was launched through launch() (not one of its actions): Recent Items (the Grassfield menu).
     signal launched(string appId)
 
-    // Entry a launcher may show: not NoDisplay, not hidden by OnlyShowIn / NotShowIn, and Messages only while Connect is on: without it the
-    // app has nothing to show (R-6.16.3).
+    // Entry a launcher may show: not NoDisplay, not hidden by OnlyShowIn / NotShowIn. Messages is NoDisplay, for every other list of the
+    // computer (Files, Settings, another session), and shown here while Connect is on: without it the app has nothing to show (R-6.16.3).
+    readonly property string messagesId: "org.grassfield.Messages"
     function isListed(entry: var): bool {
-        return !entry.noDisplay && !Model.isHidden(root.hiddenIds, entry.id) && (root.connectOn || entry.id !== "org.grassfield.Messages");
+        return (entry.id === root.messagesId ? root.connectOn : !entry.noDisplay) && !Model.isHidden(root.hiddenIds, entry.id);
+    }
+    // Those entries, in Quickshell's order (its list leaves out the NoDisplay ones).
+    function listed(): var {
+        const out = DesktopEntries.applications.values.filter(e => root.isListed(e));
+        const messages = root.connectOn ? DesktopEntries.byId(root.messagesId) : null;
+        if (messages && root.isListed(messages) && out.indexOf(messages) < 0)
+            out.push(messages);
+        return out;
     }
 
     // Connect's service speaks with the shell; one that restarts (an update, a wake) does not make Messages leave and come back.
@@ -64,10 +73,8 @@ Singleton {
 
     function refreshIconSources(): void {
         const list = [];
-        for (const e of DesktopEntries.applications.values) {
-            if (root.isListed(e))
-                list.push({name: root.displayName(e).toLowerCase(), src: ThemeIcons.appIcon(e.icon, "application-x-executable")});
-        }
+        for (const e of root.listed())
+            list.push({name: root.displayName(e).toLowerCase(), src: ThemeIcons.appIcon(e.icon, "application-x-executable")});
         list.sort((a, b) => a.name.localeCompare(b.name));
         const sources = list.map(x => x.src);
         // The same sources: the prewarm is not run again.

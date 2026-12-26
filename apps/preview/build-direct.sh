@@ -24,7 +24,7 @@ if [[ ${1:-} == "--tests" ]]; then
   "$moc" "$here/src/previewapp.h" -o "$out/moc_previewapp_tests.cpp"
   # shellcheck disable=SC2046
   g++ "${cxxflags[@]}" -I"$here/src" -I"$here/../files/src" -I"$here/.." $(pkg-config --cflags Qt6Core Qt6Gui Qt6Qml Qt6Quick Qt6DBus) \
-    "$root/tests/unit/preview/tst_previewlogic.cpp" "$root/tests/unit/preview/tst_shortcutstyle.cpp" "$root/tests/unit/preview/tst_previewapp.cpp" \
+    "$root/tests/unit/preview/tst_previewlogic.cpp" "$root/tests/unit/preview/tst_shortcutstyle.cpp" "$root/tests/unit/preview/tst_previewapp.cpp" "$root/tests/unit/preview/tst_shownwindows.cpp" \
     "$here/src/previewlogic.cpp" "$here/src/previewapp.cpp" "$out/moc_previewapp_tests.cpp" \
     "${files[@]}" \
     $(pkg-config --libs Qt6Core Qt6Gui Qt6Qml Qt6Quick Qt6DBus) -lgtest -lgtest_main -pthread \
