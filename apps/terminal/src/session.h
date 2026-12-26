@@ -76,6 +76,7 @@ public:
         QByteArray directory;
         Environment environment;
         QByteArray integration; // the folder of the shell scripts, empty for none
+        QByteArray helpers;     // the folder of what they call for ssh, empty for none
         bool hold = false;
         // Moves a new process somewhere before it starts (its own scope); null starts it at once.
         std::function<void(pid_t, std::function<void()>)> adopt;
@@ -99,6 +100,8 @@ public:
     bool lingers() const { return m_lingers; }
     QString endText() const { return m_endText; }
     int exitCode() const { return m_end.exitCode; }
+    // The program reads a line that it does not show: a password (sudo, ssh).
+    bool hidesTyping() const;
     bool ownCommand() const { return !m_request.command.isEmpty(); }
 
     // --- what it says of itself

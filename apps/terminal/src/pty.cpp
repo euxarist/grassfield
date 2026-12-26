@@ -187,6 +187,12 @@ pid_t foregroundGroup(int master)
     return g > 0 ? g : 0;
 }
 
+bool readsHiddenLine(int master)
+{
+    termios t = {};
+    return master >= 0 && ::tcgetattr(master, &t) == 0 && (t.c_lflag & ICANON) && !(t.c_lflag & ECHO);
+}
+
 QString processName(pid_t pid)
 {
     QFile f(QStringLiteral("/proc/%1/comm").arg(pid));

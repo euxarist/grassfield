@@ -23,6 +23,7 @@ constexpr int kBlinkForMs = 10000; // after the last key the cursor stays: a pan
 constexpr int kSettleAfterMs = 120;
 constexpr int kDragScrollMs = 15;
 constexpr int kSpeechMs = 100;
+constexpr int kPromptCheckMs = 50; // some programs write their question, then stop the echo
 constexpr int kAnimationMs = 8; // the shortest wait between two frames of an image
 constexpr int kImagesMax = 1024; // places of images drawn in one frame: a program can ask for any number
 constexpr int kLinkRows = 32;   // rows that an address may wrap over, above and below the pointer
@@ -154,6 +155,9 @@ TerminalView::TerminalView(QQuickItem *parent)
             m_dragScroll.stop();
         polish();
     });
+    m_promptCheck.setSingleShot(true);
+    m_promptCheck.setInterval(kPromptCheckMs);
+    connect(&m_promptCheck, &QTimer::timeout, this, &TerminalView::checkHiddenTyping);
     m_speech.setSingleShot(true);
     m_speech.setInterval(kSpeechMs);
     connect(&m_speech, &QTimer::timeout, this, &TerminalView::speak);
@@ -197,9 +201,12 @@ void TerminalView::setSession(Session *s)
         connect(s, &Session::output, this, [this] {
             if (isVisible())
                 polish();
+            checkHiddenTyping();
+            m_promptCheck.start();
         });
         connect(s, &Session::matchesChanged, this, [this] { polish(); });
         connect(s, &Session::runningChanged, this, [this] {
+            checkHiddenTyping();
             updateInputMethod(Qt::ImEnabled);
             polish();
         });
@@ -213,6 +220,7 @@ void TerminalView::setSession(Session *s)
         if (hasActiveFocus())
             s->setKeyboard(true);
     }
+    checkHiddenTyping();
     m_measure = true;
     redraw();
     updatePointer();
@@ -819,14 +827,29 @@ void TerminalView::inputMethodEvent(QInputMethodEvent *e)
     e->accept();
     if (!m_session)
         return;
-    if (e->preeditString() != m_overlay.preedit) {
-        m_overlay.preedit = e->preeditString();
+    checkHiddenTyping();
+    const QString preedit = m_hiddenTyping ? QString() : e->preeditString();
+    if (preedit != m_overlay.preedit) {
+        m_overlay.preedit = preedit;
         redraw();
     }
     if (!e->commitString().isEmpty() && m_session->running()) {
         m_session->write(e->commitString().toUtf8());
         typed();
     }
+}
+
+void TerminalView::checkHiddenTyping()
+{
+    const bool hidden = m_session && m_session->hidesTyping();
+    if (hidden == m_hiddenTyping)
+        return;
+    m_hiddenTyping = hidden;
+    if (hidden && !m_overlay.preedit.isEmpty()) {
+        m_overlay.preedit.clear();
+        redraw();
+    }
+    updateInputMethod(Qt::ImHints);
 }
 
 QRectF TerminalView::cellRect(int row, int column) const
@@ -839,7 +862,10 @@ QVariant TerminalView::inputMethodQuery(Qt::InputMethodQuery query) const
 {
     switch (query) {
     case Qt::ImEnabled: return m_session && m_session->running();
-    case Qt::ImHints: return int(Qt::ImhNoAutoUppercase | Qt::ImhNoPredictiveText);
+    case Qt::ImHints: {
+        const int hints = Qt::ImhNoAutoUppercase | Qt::ImhNoPredictiveText;
+        return m_hiddenTyping ? hints | Qt::ImhHiddenText | Qt::ImhSensitiveData : hints;
+    }
     case Qt::ImCursorRectangle: return m_glyphs && m_cursor.y >= 0 ? cellRect(m_cursor.y, m_cursor.x) : QRectF();
     default: return QQuickItem::inputMethodQuery(query);
     }

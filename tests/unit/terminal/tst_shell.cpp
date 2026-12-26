@@ -20,6 +20,7 @@ ShellRequest request(const QByteArray &shell, const QList<QByteArray> &command =
     r.environment = Environment{"HOME=/home/kira", "PATH=/usr/bin", "LANG=fr_FR.UTF-8"} + more;
     r.version = "1.0";
     r.integration = kScripts;
+    r.helpers = "/h";
     r.ownTerminfo = true;
     r.readable = [](const QByteArray &) { return true; };
     return r;
@@ -55,17 +56,18 @@ TEST(Shell, BashLoadsTheScriptThroughPosixMode)
     EXPECT_EQ(environmentValue(c.environment, "GHOSTTY_BASH_ENV"), "/mine");
     EXPECT_EQ(environmentValue(c.environment, "HISTFILE"), "/home/kira/.bash_history");
     EXPECT_EQ(environmentValue(c.environment, "GHOSTTY_BASH_UNEXPORT_HISTFILE"), "1");
-    // The person's own history file is not touched, and the arguments after "--" are not options.
-    const ShellCommand own = prepareShell(request("/usr/bin/bash", {"/bin/bash", "--", "-c"}, {"HISTFILE=/h"}));
+    // The person's own history file is not touched, and the value of an option is not a script.
+    const ShellCommand own = prepareShell(request("/usr/bin/bash", {"/bin/bash", "-o", "vi", "+eO", "extglob", "--"}, {"HISTFILE=/h"}));
     EXPECT_TRUE(own.integrated);
-    EXPECT_EQ(own.arguments, (QList<QByteArray>{"/bin/bash", "--posix", "--", "-c"}));
+    EXPECT_EQ(own.arguments, (QList<QByteArray>{"/bin/bash", "--posix", "-o", "vi", "+eO", "extglob", "--"}));
     EXPECT_EQ(environmentValue(own.environment, "HISTFILE"), "/h");
     EXPECT_TRUE(environmentValue(own.environment, "GHOSTTY_BASH_UNEXPORT_HISTFILE").isNull());
 }
 
-TEST(Shell, ABashThatRunsOneCommandIsLeftAlone)
+TEST(Shell, ABashThatRunsOneCommandOrAScriptIsLeftAlone)
 {
-    for (const QList<QByteArray> &command : {QList<QByteArray>{"bash", "-c", "ls"}, QList<QByteArray>{"bash", "-lc", "ls"}, QList<QByteArray>{"bash", "--posix"}}) {
+    for (const QList<QByteArray> &command : {QList<QByteArray>{"bash", "-c", "ls"}, QList<QByteArray>{"bash", "-lc", "ls"}, QList<QByteArray>{"bash", "--posix"}, QList<QByteArray>{"bash", "x.sh", "-l"},
+                                             QList<QByteArray>{"bash", "-eo", "pipefail", "x.sh"}, QList<QByteArray>{"bash", "--", "-c"}}) {
         const ShellCommand c = prepareShell(request("/usr/bin/zsh", command));
         EXPECT_FALSE(c.integrated);
         EXPECT_EQ(c.arguments, command);
@@ -90,6 +92,20 @@ TEST(Shell, ZshFishElvishAndNushellFindTheirs)
     }
     EXPECT_EQ(prepareShell(request("/usr/bin/nu")).arguments, (QList<QByteArray>{"/usr/bin/nu", "--execute", "use ghostty *"}));
     EXPECT_EQ(environmentValue(prepareShell(request("/usr/bin/fish")).environment, "XDG_DATA_DIRS"), dir + ":/usr/local/share:/usr/share");
+}
+
+TEST(Shell, TheScriptsKnowWhatRunsSsh)
+{
+    const ShellCommand c = prepareShell(request("/usr/bin/bash", {}, {"GHOSTTY_BIN_DIR=/usr/bin"}));
+    EXPECT_EQ(environmentValue(c.environment, "GHOSTTY_BIN_DIR"), "/h");
+    EXPECT_EQ(environmentValue(c.environment, "GHOSTTY_SHELL_FEATURES"), "ssh-env,sudo");
+    // Without it, ssh is left as it is: a function that calls nothing would take it away.
+    ShellRequest r = request("/usr/bin/bash", {}, {"GHOSTTY_BIN_DIR=/usr/bin"});
+    r.readable = [](const QByteArray &path) { return !path.startsWith("/h/"); };
+    const ShellCommand without = prepareShell(r);
+    EXPECT_TRUE(without.integrated);
+    EXPECT_TRUE(environmentValue(without.environment, "GHOSTTY_BIN_DIR").isNull());
+    EXPECT_EQ(environmentValue(without.environment, "GHOSTTY_SHELL_FEATURES"), "sudo");
 }
 
 TEST(Shell, NoScriptsNoIntegration)

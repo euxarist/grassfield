@@ -44,6 +44,9 @@ add_library(grassfield-terminal-core STATIC
 target_include_directories(grassfield-terminal-core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src ${CMAKE_CURRENT_SOURCE_DIR}/..)
 target_link_libraries(grassfield-terminal-core PUBLIC Qt6::Core Qt6::Gui Qt6::GuiPrivate Qt6::Quick Qt6::QuickPrivate Qt6::DBus PkgConfig::GHOSTTY_VT)
 
+target_compile_definitions(grassfield-terminal-core PRIVATE
+    GRASSFIELD_TERMINAL_HELPERS_DIR="${CMAKE_INSTALL_PREFIX}/lib/grassfield/terminal")
+
 add_executable(grassfield-terminal src/main.cpp shaders/terminal.qrc)
 set_target_properties(grassfield-terminal PROPERTIES AUTORCC ON)
 target_include_directories(grassfield-terminal PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/../../ui/i18n)
@@ -52,6 +55,7 @@ target_compile_definitions(grassfield-terminal PRIVATE
     GRASSFIELD_TERMINAL_QML_DIR="${CMAKE_INSTALL_PREFIX}/share/grassfield/terminal/qml")
 
 install(TARGETS grassfield-terminal RUNTIME DESTINATION bin)
+install(PROGRAMS helpers/ghostty DESTINATION lib/grassfield/terminal) # what Ghostty's shell scripts call for ssh; not in PATH
 install(DIRECTORY qml/ DESTINATION share/grassfield/terminal/qml FILES_MATCHING PATTERN "*.qml" PATTERN "*.js")
 install(FILES org.grassfield.Terminal.desktop DESTINATION share/applications)
 install(FILES ${CMAKE_CURRENT_SOURCE_DIR}/../../branding/icons/apps/org.grassfield.Terminal.svg

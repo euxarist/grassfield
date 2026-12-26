@@ -196,6 +196,7 @@ private:
     void key(QKeyEvent *event, bool press);
     bool adjustSelection(const QKeyEvent &event);
     void typed();
+    void checkHiddenTyping(); // a password is asked: the input method keeps nothing of it and none of it is drawn
     bool toProgram(Qt::KeyboardModifiers modifiers) const; // the program asked for the pointer, and Shift does not take it back
     void report(GhosttyMouseAction action, GhosttyMouseButton button, Qt::KeyboardModifiers modifiers, QPointF position);
     QPointF gridOrigin() const;               // device pixels, from the item's corner
@@ -264,6 +265,9 @@ private:
     bool m_hovered = false;
     Link m_link;
     QString m_pressedLink;
+
+    bool m_hiddenTyping = false;
+    QTimer m_promptCheck;
 
     QTimer m_speech;
     QString m_spoken;

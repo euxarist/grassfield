@@ -75,8 +75,10 @@ not used: a node per line of rich text cannot repaint a full screen on time.
 It runs on a pseudo-terminal of its own, with every other descriptor closed, signals at their defaults and the folder of the
 pane it was opened from. `TERM` is `xterm-ghostty` where that entry is installed, `xterm-256color` otherwise; `COLORTERM` is
 `truecolor`; `TERM_PROGRAM` is `grassfield-terminal`. The shell integration is injected the way each shell loads it (bash, zsh,
-fish, Nushell, Elvish) and its `ssh-env` feature gives remote computers a `TERM` they know. Everything between `fork` and `exec`
-is prepared before the fork.
+fish, Nushell, Elvish), but not in a bash that runs a command or a script. Its `ssh-env` feature gives remote computers a `TERM`
+they know: Ghostty's scripts then run `"$GHOSTTY_BIN_DIR/ghostty" +ssh` in the place of `ssh`, and Ghostty is not installed, so a
+script of ours answers for it (`apps/terminal/helpers/ghostty`, in `/usr/lib/grassfield/terminal`, never in `PATH`). Everything
+between `fork` and `exec` is prepared before the fork.
 
 ### 6. The default terminal, at once
 
@@ -101,7 +103,7 @@ What a program prints is untrusted: it may come from a remote computer or a down
 | Read the clipboard (OSC 52) | refused, unless the person turned on asking; then an alert each time |
 | Open a link | only on Ctrl+click or from its menu; `http`, `https` and `mailto` only; a `file` link is shown in Files, never opened; the real address is shown before |
 | Notify | as plain text in Terminal's name, at most one every two seconds for a pane, and only while that pane is not looked at |
-| Read a file or a shared memory for an image | temporary files made for that purpose; no other path. Shared memory never: it is told by its name alone, reading it removes it, and the name may be another program's |
+| Read a file or a shared memory for an image | never, temporary files included: the image comes in the sequence. The engine opens a file while everything waits for it, and a shared memory is told by its name alone, may be another program's, and is removed once read |
 | Read the window's title back | never answered |
 
 Saving the text of the windows for the next session is off until the person turns it on; the file is private (0600) and holds

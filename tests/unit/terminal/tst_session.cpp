@@ -18,6 +18,7 @@
 
 #include <fcntl.h>
 #include <sys/mman.h>
+#include <sys/stat.h>
 #include <unistd.h>
 
 using namespace terminal;
@@ -299,6 +300,25 @@ TEST(Session, AProgramCannotTakeASharedMemoryThroughImages)
     ::shm_unlink(name.constData());
 }
 
+TEST(Session, AProgramCannotNameATemporaryFileForAnImage)
+{
+    // The engine would open it while the interface waits for the same lock: a named pipe has nothing to give, for ever.
+    const QByteArray path = QFile::encodeName(QDir::tempPath()) + "/tty-graphics-protocol-grassfield-test-" + QByteArray::number(::getpid());
+    QFile f(QFile::decodeName(path));
+    ASSERT_TRUE(f.open(QIODevice::WriteOnly));
+    f.write(QByteArray(4 * 4 * 3, 'x'));
+    f.close();
+    Session s(silent());
+    s.resize(80, 24, 8, 16);
+    const QByteArray image = "\x1b_Ga=T,i=7,s=4,v=4,f=24,t=t;" + path.toBase64() + "\x1b\\";
+    s.feed(image);
+    ASSERT_TRUE(f.exists()) << "it was read, then removed";
+    ASSERT_TRUE(f.remove());
+    ASSERT_EQ(::mkfifo(path.constData(), 0600), 0);
+    s.feed(image);
+    EXPECT_TRUE(f.remove());
+}
+
 TEST(Session, AFileFullOfPromptMarksIsReadAtOnce)
 {
     Session s(silent());
@@ -538,6 +558,35 @@ TEST_P(ShellIntegration, MarksPromptsCommandsAndFolders)
     QObject::connect(&r.session, &Session::finished, [&] { closed = true; });
     r.session.write("exit\r");
     EXPECT_TRUE(waitFor([&] { return closed; })) << "a shell whose last command failed still closes its pane";
+}
+
+// The scripts put a function in the place of ssh.
+TEST_P(ShellIntegration, SshReachesARemoteComputerWithATermItKnows)
+{
+    const QString shell = QStandardPaths::findExecutable(QString::fromLatin1(GetParam()));
+    if (shell.isEmpty() || !scriptsInstalled())
+        GTEST_SKIP() << GetParam() << " or ghostty-shell-integration is not installed";
+    QTemporaryDir bin;
+    QFile ssh(bin.filePath(QStringLiteral("ssh")));
+    ASSERT_TRUE(ssh.open(QIODevice::WriteOnly));
+    ssh.write("#!/bin/sh\nprintf 'TERM is %s' \"$TERM\"; printf ' <%s>' \"$@\"; echo\nexit 3\n");
+    ssh.close();
+    ASSERT_TRUE(ssh.setPermissions(QFile::ReadOwner | QFile::WriteOwner | QFile::ExeOwner));
+    Session::Request q = request();
+    setEnvironmentValue(q.environment, "SHELL", shell.toLocal8Bit());
+    setEnvironmentValue(q.environment, "PATH", bin.path().toLocal8Bit() + ':' + environmentValue(q.environment, "PATH"));
+    QFile rc(QDir::homePath() + QStringLiteral("/.zshrc"));
+    ASSERT_TRUE(rc.open(QIODevice::WriteOnly));
+    rc.close();
+    q.integration = kScripts;
+    q.helpers = QFile::encodeName(QFileInfo(QStringLiteral(__FILE__)).dir().absoluteFilePath(QStringLiteral("../../../apps/terminal/helpers")));
+    Running r(q);
+    int code = -2;
+    QObject::connect(&r.session, &Session::commandFinished, [&](const QString &, int e, qint64) { code = e; });
+    ASSERT_TRUE(waitFor([&] { return r.session.marked(); })) << qPrintable(r.session.plainText());
+    r.session.write("ssh -p 22 host 'a b' -- --x\r");
+    EXPECT_TRUE(r.shows("TERM is xterm-256color <-p> <22> <host> <a b> <--> <--x>")) << qPrintable(r.session.plainText());
+    EXPECT_TRUE(waitFor([&] { return code == 3; })) << code;
 }
 
 INSTANTIATE_TEST_SUITE_P(Shells, ShellIntegration, ::testing::Values("bash", "zsh", "fish"), [](const auto &info) { return std::string(info.param); });

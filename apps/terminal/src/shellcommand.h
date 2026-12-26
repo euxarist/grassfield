@@ -28,6 +28,7 @@ struct ShellRequest {
     Environment environment;   // the session's
     QByteArray version;        // TERM_PROGRAM_VERSION
     QByteArray integration;    // the folder of the integration scripts (/usr/share/ghostty); empty for none
+    QByteArray helpers;        // the folder of the "ghostty" they call for ssh (apps/terminal/helpers); empty for none
     bool ownTerminfo = false;  // the xterm-ghostty entry is installed
     // Tells whether a file can be read (tests give their own).
     std::function<bool(const QByteArray &)> readable;

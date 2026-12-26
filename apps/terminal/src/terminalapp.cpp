@@ -35,6 +35,10 @@
 
 #include <utility>
 
+#ifndef GRASSFIELD_TERMINAL_HELPERS_DIR
+#define GRASSFIELD_TERMINAL_HELPERS_DIR "/usr/lib/grassfield/terminal"
+#endif
+
 namespace terminal {
 
 namespace apps = grassfield::apps;
@@ -173,6 +177,7 @@ Session *TerminalApp::newSession(const QString &directory, bool launched, const 
     request.environment = m_launch.environment;
     request.directory = QFile::encodeName(!directory.isEmpty() && QFileInfo(directory).isDir() ? directory : QDir::homePath());
     request.integration = QByteArrayLiteral("/usr/share/ghostty");
+    request.helpers = QByteArrayLiteral(GRASSFIELD_TERMINAL_HELPERS_DIR);
     request.adopt = [this](pid_t pid, const std::function<void()> &done) { m_scopes.adopt(pid, done); };
     if (launched) {
         request.command = m_launch.command;

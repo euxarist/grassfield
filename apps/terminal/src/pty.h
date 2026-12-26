@@ -46,6 +46,8 @@ PtyEnd endOf(PtyProcess &process);
 
 // The process group in the terminal's foreground, 0 when it cannot be told.
 pid_t foregroundGroup(int master);
+// The program in front reads whole lines and the terminal does not echo them, as every password prompt sets it.
+bool readsHiddenLine(int master);
 // The short name of a process ("vim"), empty when it is gone.
 QString processName(pid_t pid);
 // The folder a process is in, empty when it cannot be read.
