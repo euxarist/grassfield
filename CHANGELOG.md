@@ -50,6 +50,7 @@ Requests that were open when the audits ended:
 
 - Fixed: on Qt 6.11 the administrator password sheet and the other secret sheets load. Their Details disclosure set two screen-reader
   properties that Qt added in 6.12, which stopped the whole sheet, so every authorization was refused there (#129).
+- Memos: the first memo of a new computer opens tall enough for its picture and its words together (#104).
 
 Security and privacy (three rounds of an independent review; every point of high, medium and low severity is repaired): SECURITY.md and
 docs/specs/security.md say what holds now.
