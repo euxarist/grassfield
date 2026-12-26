@@ -26,6 +26,7 @@
 - **Décision du 9 décembre 2026 (§ 13, Q-19)** : la barre de menus reste transparente par défaut (§ 6.1).
 - **Mises à jour du 26 décembre 2026** : deux règles suivent ce qui a été décidé et livré depuis. Le niveau Opaque est à 100 % (§ 5.2, Q-62 ; il était écrit à 0,97). « Quoi de neuf » est une alerte, son titre est en Inter gras (R-5.3.2, § 6.11 ; il était écrit en Fraunces).
 - **Décisions des 24 et 26 décembre 2026 (§ 13)** : Q-61 à Q-65, Q-83 (Q-60 jusque-là) et Q-84 à Q-128, à confirmer.
+- **Décisions des 25 et 26 décembre 2026 (§ 13, Q-66 à Q-72)** : Fichiers et Regard ont leurs règles (§ 6.13).
 - **Nouvelles règles** : R-0.5 et R-0.6 (documents, langue), R-4.1.8 (fenêtre active), R-4.2.8 (attention sans saut), R-4.8.5 (lexique), § 4.9 (icônes), § 5.5 (couleurs), R-7.7 (gestes), R-8.5 et R-8.6 (textes longs, sombre complet), § 6.9 à 6.12 (écrans ajoutés).
 - **Valeurs chiffrées** : recette de la Brume, échelle typographique, mouvements, Dock et capsule. Elles sont dans `docs/design-system.md` et `design-tokens.json`.
 - **Test D1a défini précisément** (§ 11) et déjà passé par les jetons livrés : 181 couleurs, aucune à moins de ΔE 9.
@@ -382,6 +383,28 @@ Après une mise à jour, une fenêtre présente les notes signées de `grassfiel
 - Les widgets sont en Brume (classe panneau), en trois tailles.
 - Les widgets tiers ne sont pas dans la v1.
 
+### 6.13 Fichiers et Regard
+
+Fichiers est le gestionnaire de fichiers de la session. Regard montre un élément sans l'ouvrir. Le détail est dans `docs/specs/files.md` et `docs/specs/preview.md` ; le plan de travail, dans l'audit du 25 décembre 2026 (`docs/testing/files-audit-2026-12-25.md`).
+
+*Conservé* : quatre vues, onglets, tags, recherches enregistrées, feuilles de conflit, annulation, contrôle avant d'ouvrir un programme, aperçus bornés, panneaux Ouvrir et Enregistrer.
+*Change* : les règles ci-dessous.
+
+- **R-6.13.1** **La cible** (décision Q-66). Fichiers et Regard tiennent face aux meilleurs gestionnaires de fichiers dans l'usage de tous les jours. Ces gestionnaires servent à mesurer l'écart ; ils ne justifient aucune forme. Une fonction s'ajoute pour l'habitude qu'elle sert, et prend une forme Grassfield (R-0.4).
+- **R-6.13.2** **Un seul gestionnaire répond** (décision Q-67). Dans une session Grassfield, un dossier ouvert ou un fichier montré par une autre app arrive dans Fichiers. L'adresse reçue vient d'une autre app : le fichier est montré, jamais ouvert. La session Omarchy garde Folio.
+- **R-6.13.3** **Rien ne se tait.** Une liste incomplète, un aperçu impossible, une action refusée ou arrêtée le disent là où la personne regarde, avec la raison et ce qu'elle peut faire. Une barre masquée par défaut ne porte jamais seule un message.
+- **R-6.13.4** **La recherche trouve ce qui existe** (décision Q-68). L'index accélère, le parcours du disque complète : un fichier arrivé à l'instant est trouvé. L'index reste facultatif. La portée porte un nom exact. Fichiers et la Recherche du shell suivent la même règle.
+- **R-6.13.5** **Regard répond à tout élément** : son contenu ; à défaut, le résumé d'un dossier ; à défaut, son icône, sa taille et un bouton au nom de l'app qui l'ouvre. Ce bouton passe par le contrôle de Fichiers avant ouverture.
+- **R-6.13.6** **Un fichier reçu n'est pas de confiance.** Lire, montrer ou convertir un fichier est borné en temps et en mémoire. Un document bureautique est converti dans un processus isolé, sans réseau, après revue de sécurité (décision Q-69).
+- **R-6.13.7** **Rien ne se perd.** Une copie survit à la fermeture de la fenêtre. Ce qui peut s'annuler s'annule. Ce qui efface pour de bon demande d'abord, avec « Annuler » par défaut.
+- **R-6.13.8** **Ce qu'on tient se compte.** Une sélection dit son nombre et sa taille, une image glissée dit combien d'éléments elle porte, et plusieurs éléments ont une fiche commune.
+- **R-6.13.9** **Tout au clavier.** Taper un nom atteint le fichier, espaces compris. Chaque vue, chaque réglage et chaque action a son chemin sans souris, et chaque contrôle a un nom (R-8.2, R-8.3).
+- **R-6.13.10** **La présentation appartient à la personne.** La vue, le tri, la taille des icônes, les colonnes et les largeurs se règlent, se retiennent par dossier et peuvent devenir le choix par défaut. Fenêtres et onglets se retrouvent au lancement.
+- **R-6.13.11** **Chaque volume a sa place.** Une clé branchée apparaît, montée. Un volume verrouillé apparaît aussi, et demande son mot de passe. Tout volume monté qui n'est pas celui du système peut être démonté.
+- **R-6.13.12** **Fichiers n'attend jamais.** Un disque, un serveur ou un dossier lent ne fige aucune fenêtre. Un dossier de 50 000 éléments est au repos en moins d'une seconde dans le banc de l'audit.
+- **R-6.13.13** **Deux dossiers face à face** dans une même fenêtre, au choix de la personne, dans une forme propre à Grassfield (décision Q-70). La fenêtre à un seul dossier reste la forme par défaut.
+- **R-6.13.14** **La forme.** Tout progrès et toute attente prennent la ligne d'horizon (Q-53). Un état (tag, Git, verrou, erreur) a un signe et un nom, jamais la couleur seule (R-8.4). Les mots sont ceux du § 4.8.
+
 ---
 
 ## 7. Comportements et interactions
@@ -582,6 +605,13 @@ La 1.0 publique attend la fin du changement de direction et un test D1 réussi. 
 | Q-63 | 24 déc. | Ouverture d'un fichier texte | **Un éditeur graphique par défaut** ; Neovim reste dans « Ouvrir avec », et le choix de la personne gagne toujours. |
 | Q-64 | 24 déc. | Portable sur batterie | **Veille après 15 minutes d'inactivité** ; jamais sur secteur. |
 | Q-65 | 24 déc. | Sanaga et Notes dans le Dock | **Épinglés seulement une fois au style de Grassfield** ; d'ici là, installés mais pas dans le Dock par défaut. Fait le 25 décembre dans leurs dépôts (capsule, police, icônes, menus dans la barre) : ils restent épinglés, et la rc15 ne se publie qu'avec ces versions. |
+| Q-66 | 25 déc. | Fichiers et Regard : la cible (audit du 25 déc., question 1) | **Une section du cahier** (§ 6.13), avec ses règles R-6.13.1 à R-6.13.14, à la place du but de parité de `docs/specs/files.md`, aboli par l'ADR-0068. |
+| Q-67 | 25 déc. | La place de Folio, le gestionnaire de fichiers d'Omarchy (question 2) | **Dans une session Grassfield, Fichiers répond seul**, y compris à « Afficher dans le dossier ». Folio reste installé et garde la session Omarchy (R-6.13.2). |
+| Q-68 | 25 déc. | L'index de recherche (question 3) | **`localsearch` reste facultatif** : l'index accélère, le parcours du disque complète (R-6.13.4). |
+| Q-69 | 25 déc. | L'aperçu des documents bureautiques (question 4) | **Oui, avec LibreOffice**, dans un processus isolé, sans réseau, borné en temps et en mémoire, après revue de sécurité (R-6.13.6). |
+| Q-70 | 25 déc. | Deux volets dans une fenêtre (question 5) | **Oui, à l'étape 3 du plan de l'audit**, dans une forme propre à Grassfield (R-6.13.13). |
+| Q-71 | 25 déc. | Les dépendances de Fichiers (question 6) | **`udiskie`, `kimageformats` et `ffmpegthumbnailer` deviennent fermes** ; `papers` est déclaré facultatif, avec son rôle (les vignettes des PDF). |
+| Q-72 | 26 déc. | Google Drive et les téléphones dans Fichiers (ligne E3.6, ADR-0090) | **Google Drive : rien pour l'instant.** Google a retiré à KDE l'accès à Drive : `kio-gdrive` ne lit plus aucun fichier. La question se rouvre si cet accès revient. **`usbmuxd` est déclaré facultatif**, avec son rôle (les téléphones qui parlent AFC). |
 | Q-83 | 24 déc. | Super, touche de commande des apps (audit du 24 déc.) | **Oui, pour toutes les lettres** : Super+S enregistre, Super+T ouvre un onglet, Super+F cherche ; Q, W, M et H restent à la fenêtre ; Super+Ctrl est au shell (Le Fil : Super+Ctrl+H ; flottante ou en mosaïque : Super+Ctrl+G) ; Super+/ montre les raccourcis (ADR-0098). Numérotée Q-60 jusqu'au 26 décembre. |
 | Q-84 | 26 déc. | Les touches suivent leur signe | Super+-, Super+, ou Super+/ : **la touche qui écrit ce signe** sur le clavier choisi, et non sa place sur un clavier américain ; un chiffre est la touche du chiffre, avec ou sans Maj. Une touche tenue se répète après 500 ms. F1 est l'aide de l'app ; la liste des raccourcis est sur Super+/ et Super+F1 (et F1 sur le bureau). *Appliquée, à confirmer ; pour revenir : `config/hypr/grassfield/keys.lua`.* |
 | Q-85 | 26 déc. | La touche Super seule | Pressée et relâchée seule, elle **ouvre Apps**. Les autres habitudes de Windows (Super+L, Super+D, Super+E…) sont derrière un second interrupteur, éteint : elles prendraient les commandes des apps (Super+V colle). *Appliquée, à confirmer ; pour revenir : deux interrupteurs dans Réglages › Clavier.* |
@@ -631,7 +661,7 @@ La 1.0 publique attend la fin du changement de direction et un test D1 réussi. 
 
 Toutes les questions de direction sont tranchées.
 
-Q-84 à Q-128 ont été prises par délégation pendant les corrections du second audit (`docs/testing/ui-audit-2026-12-25.md`). Le propriétaire les confirme ou en revient une par une ; la liste courte, la plus importante d'abord, est dans `docs/testing/decisions-2026-12-26.md`. Les numéros Q-66 à Q-82 sont ceux d'autres demandes ouvertes.
+Q-84 à Q-128 ont été prises par délégation pendant les corrections du second audit (`docs/testing/ui-audit-2026-12-25.md`). Le propriétaire les confirme ou en revient une par une ; la liste courte, la plus importante d'abord, est dans `docs/testing/decisions-2026-12-26.md`. Les numéros Q-73 à Q-82 sont ceux d'autres demandes ouvertes.
 
 ---
 
@@ -666,6 +696,7 @@ Q-84 à Q-128 ont été prises par délégation pendant les corrections du secon
 - **Pousse** : le mouvement d'ouverture (R-7.2). **Repli** : la réduction (§ 4.3).
 - **Plateaux / Plateaus** : le mode qui groupe les fenêtres d'une tâche, anciennement Stages.
 - **Le Fil** : l'historique des notifications. **Calme** : ne pas déranger et les modes de concentration, un seul mode (Q-42).
+- **Regard** : la fenêtre qui montre un élément sans l'ouvrir (§ 6.13). **Fiche** : la fenêtre de ses informations.
 - **Deux reliefs** : le symbole de Grassfield, et le principe de profondeur à deux plans.
 - **D1** : test de différence avec macOS (§ 11).
 - **A2, P1 à P5, C1, Q1, Q3, R12** : tests et règles du dépôt (`docs/testing/gates.md`).
