@@ -1066,23 +1066,28 @@ if nestctl -j grassfield 2>/dev/null | jq -e '.features | index("tiling-arrange"
   record_is() { local got; got=$(record_field "$1" state); say "  record of $1: $got (want $2)"; [[ $got == "$2" ]]; }
   sides_are() { local got; got=$(record_field "$1" sides); say "  sides of $1: $got (want $2)"; [[ $got == "$2" ]]; }
   keys() { "$root/scripts/dev/keys.sh" "$@" >>"$log" 2>&1; }
-  # A pointer gesture with a modifier held through it (keys.sh in the background): <wtype modifier> <hold ms> <pointer args>
+  # A modifier held until the caller lets it go, however long the gesture takes: hold_mod <Super_L|Alt_L>, then let_go.
+  hold_mod() {
+    rm -f "$run/mod.down" "$run/mod.up"
+    "$root/tests/tools/vkbd/vkbd.sh" down "$1" mark "$run/mod.down" until "$run/mod.up" up "$1" >>"$log" 2>&1 &
+    mod_pid=$!
+    for _ in $(seq 1 200); do [[ -e $run/mod.down ]] && return; sleep 0.05; done
+    say "  note: $1 was not pressed within 10 s"
+  }
+  let_go() { touch "$run/mod.up"; wait "$mod_pid" 2>/dev/null; sleep 0.8; }
+  # A pointer gesture with a modifier held through it: <Super_L|Alt_L> <pointer args>
   with_mod() {
-    local mod=$1 ms=$2 k
-    shift 2
-    keys -M "$mod" -s "$ms" -m "$mod" &
-    k=$!
-    sleep 0.3
+    hold_mod "$1"
+    shift
     pointer "$@"
-    wait "$k" 2>/dev/null
-    sleep 0.8
+    let_go
   }
   # Super+drag (Hyprland's move) from the window's middle to TO_X TO_Y (layout coordinates), held HOLD ms there.
   super_drag() { # to_x to_y hold_ms
     local x y w h _a fx fy tx=$(($1 - mx)) ty=$(($2 - my))
     read -r x y w h _a < <(geometry)
     fx=$((x + w / 2 - mx)) fy=$((y + h / 2 - my))
-    with_mod logo $(($3 + 1800)) abs "$fx" "$fy" sleep 100 down sleep 150 drag $(((fx + tx) / 2)) $(((fy + ty) / 2)) sleep 150 drag "$tx" "$ty" sleep "$3" up
+    with_mod Super_L abs "$fx" "$fy" sleep 100 down sleep 150 drag $(((fx + tx) / 2)) $(((fy + ty) / 2)) sleep 150 drag "$tx" "$ty" sleep "$3" up
   }
   # The foot window Free at its size from before, at (300, 200) on GF-REF, focused; waits until it is there (the next case
   # reads its box: under load a fixed pause read the box before the move, integrator nested pass of ce82fd3).
@@ -1145,7 +1150,7 @@ if nestctl -j grassfield 2>/dev/null | jq -e '.features | index("tiling-arrange"
   area_now
   read -r x y w h _a < <(geometry)
   px=$((x + w / 2 - mx)) py=$((y - GF_TB_MID - my)) qx=$((ax - mx + aw * 2 / 5)) qy=$((ay - my + ah / 2))
-  with_mod alt 2600 abs "$px" "$py" sleep 100 down sleep 150 drag $(((px + qx) / 2)) $(((py + qy) / 2)) sleep 150 drag "$qx" "$qy" sleep 100 up
+  with_mod Alt_L abs "$px" "$py" sleep 100 down sleep 150 drag $(((px + qx) / 2)) $(((py + qy) / 2)) sleep 150 drag "$qx" "$qy" sleep 100 up
   check "alt-drag: released in the middle with Alt held, at once, the left half (the pointer left of the middle)" is_box $((ax + m)) "$ry" "$halfw" "$fullh"
 
   free_foot
@@ -1165,7 +1170,7 @@ if nestctl -j grassfield 2>/dev/null | jq -e '.features | index("tiling-arrange"
   area_now
   read -r x y w h _a < <(geometry)
   cx=$((x + w + 3 - mx)) cy=$((y + h + 3 - my))
-  with_mod alt 2600 abs $((cx + 40)) $((cy + 40)) sleep 150 abs "$cx" "$cy" sleep 200 click sleep 120 click
+  with_mod Alt_L abs $((cx + 40)) $((cy + 40)) sleep 150 abs "$cx" "$cy" sleep 200 click sleep 120 click
   check "alt-corner: an Alt double-click on the bottom-right corner fills the work area" box_reached $((ax + m)) "$ry" $((aw - 2 * m)) "$fullh"
   free_foot
 
@@ -1220,16 +1225,13 @@ if nestctl -j grassfield 2>/dev/null | jq -e '.features | index("tiling-arrange"
   free_foot
   read -r x y w h _a < <(geometry)
   fx=$((x + w / 2 - mx)) fy=$((y + h / 2 - my))
-  keys -M logo -s 5200 -m logo &
-  k=$!
-  sleep 0.3
+  hold_mod Super_L
   pointer abs "$fx" "$fy" sleep 100 down sleep 150 drag $((fx + 100)) "$fy" sleep 2600 drag $((fx + 220)) "$fy" sleep 300 up &
   p=$!
   sleep 1.6
   nestctl plugin unload "$current_plugin" >>"$log" 2>&1
   wait "$p"
-  wait "$k" 2>/dev/null
-  sleep 0.8
+  let_go
   check "unload: Hyprland alive after the plugin unloaded in the middle of Hyprland's move" alive
   moved_on() { local x1 _y _w _h _a; read -r x1 _y _w _h _a < <(geometry); say "  x $x -> ${x1:-?} (want about +220)"; [[ -n ${x1:-} ]] && (( x1 - x >= 150 )); }
   check "unload: the drag went on as Hyprland's own" moved_on
