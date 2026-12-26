@@ -78,7 +78,6 @@ function systemCommands(t, st, act, refuses) {
         // The list of the keyboard shortcuts, as its key opens it (docs/specs/shortcuts.md).
         sys("sys.shortcuts", t.shortcuts, t.shortcutsWords, ["keyboard shortcuts", "shortcuts", "keys", "hotkeys", "raccourcis clavier", "raccourcis"], "keyboard",
             () => act.shortcuts(), true),
-
         sys("sys.volume.up", t.volumeUp, t.volumeUpWords, ["volume up", "louder"], "volume-3",
             () => act.volumeKey("up"), st.audioReady),
         sys("sys.volume.down", t.volumeDown, t.volumeDownWords, ["volume down", "quieter"], "volume-1",
@@ -168,8 +167,8 @@ const PLACES = ["left", "right", "top", "bottom", "top-left", "top-right", "bott
 const LAYOUTS = ["left-right", "right-left", "top-bottom", "bottom-top", "quarters", "left-quarters", "right-quarters", "top-quarters", "bottom-quarters"];
 
 // For the window that was active when Search opened. `ctx`: {hasTarget (it still exists), canTile, canArrange, canMoveOutput
-// (the plugin's tile-hover and another output), canMinimize, fullscreen}; `act`: {tile(place), arrange(layout), nextOutput(
-// direction), minimize(), keep(on), miniature(), fullscreen()}, each acting on that remembered window only (BuiltinCommands.qml resolves it by its
+// (the plugin's tile-hover and another output), canMinimize, fullscreen}; `act`: {tile(place), arrange(layout), arrangeOwn(id),
+// arrangeActive(), nextOutput(direction), minimize(), keep(on), miniature(), fullscreen()}, each acting on that remembered window only (BuiltinCommands.qml resolves it by its
 // address and drops it when it closed). `t`: {subtitle, tileFmt, arrangeFmt, places{}, layouts{}, ...}. Unavailable (hidden by Commands.match)
 // without the plugin feature, never faked.
 function windowCommands(t, ctx, act, refuses) {
@@ -190,7 +189,7 @@ function windowCommands(t, ctx, act, refuses) {
     // The person's own layouts, then the active one's commands (docs/specs/tiling.md TL36, TL38).
     for (const layout of ctx.ownLayouts || [])
         out.push(win("win.arrange." + layout.id, t.arrangeFmt.arg(layout.name), [t.tileWord, layout.name], ["window", "arrange", "tile", "layout"],
-            "zoom-glyph", () => act.arrange(layout.id), ctx.canArrange));
+            "zoom-glyph", () => act.arrangeOwn(layout.id), ctx.canArrange));
     out.push(win("win.arrange.active", t.arrangeFmt.arg(t.activeLayout), [t.tileWord, t.activeLayout], ["window", "arrange", "active layout"],
         "zoom-glyph", () => act.arrangeActive(), ctx.canArrange));
     out.push(win("win.display.next", t.nextDisplay, t.displayWords, ["move window to next display", "monitor", "screen"], "display",
@@ -199,7 +198,7 @@ function windowCommands(t, ctx, act, refuses) {
         () => act.nextOutput("left"), ctx.canMoveOutput));
     out.push(win("win.minimize", t.minimize, t.minimizeWords, ["minimize", "hide window"], "minimize-glyph",
         () => act.minimize(), ctx.canMinimize));
-    out.push(win("win.keep", ctx.kept ? t.keepOff : t.keepOn, t.keepWords, ["keep on top", "always on top", "above"], "zoom-glyph",
+    out.push(win("win.keep", ctx.kept ? t.keepOff : t.keepOn, t.keepOnWords, ["keep on top", "always on top", "above"], "zoom-glyph",
         () => act.keep(!ctx.kept), ctx.canKeep === true));
     out.push(win("win.miniature", t.miniature, t.miniatureWords, ["live miniature", "picture in picture", "thumbnail"], "capture-window",
         () => act.miniature(), ctx.hasMiniature !== true));
@@ -242,6 +241,7 @@ function toolCommands(t, st, act, refuses) {
 const AWAKE_WORDS = ["awake", "eveil", "eveille", "stay", "rester", "keep", "garder", "prevent", "empecher", "sleep", "veille"];
 // The words that ask for Calm (folded): "heure" and "demain" are in the titles of its timed rows and ask for nothing.
 const CALM_WORDS = ["calm", "calme", "quiet", "silence", "silencieux", "disturb", "deranger", "dnd", "focus", "concentration"];
+
 // Whatever the window: the next active layout of the desktop, the Layout Editor, the live miniatures. `ctx`: {canArrange,
 // canEditLayouts, miniatures (how many are open), sets ([{id, name}], Mise en place), canSaveSet}; `act`: {nextLayout(),
 // editLayouts(), closeMiniatures(), openSet(id), saveSet(), manageSets()}.
