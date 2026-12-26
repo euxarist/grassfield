@@ -1,4 +1,5 @@
 #include "core/Theme.hpp"
+#include "core/Protocol.hpp"
 #include "core/TitlebarLayout.hpp"
 
 #include <gtest/gtest.h>
@@ -345,6 +346,8 @@ TEST(CapsuleLook, TheWhiteSymbolHoldsOnTerre) {
 
 TEST(AccentColors, OnlyThreeLowerCaseHexColours) {
     using gf::theme::fromHex;
+    // The value reaches the parser whole: config() reads at most kMaxConfigValueBytes.
+    EXPECT_GE(gf::gfc::kMaxConfigValueBytes, std::string_view{"#27723f,#ffffff,#8fcb9b"}.size());
     const auto c = parseAccentColors("#27723f,#ffffff,#8fcb9b");
     ASSERT_TRUE(c.has_value());
     const AccentColors v = c.value_or(AccentColors{});

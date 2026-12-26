@@ -306,7 +306,9 @@ namespace gf::ipc {
             });
         }
 
-        void configNoThrow(const SLuaString<64>& key, const SLuaString<16>& value) noexcept {
+        using SConfigValue = SLuaString<gfc::kMaxConfigValueBytes + 1>;
+
+        void configNoThrow(const SLuaString<64>& key, const SConfigValue& value) noexcept {
             guarded("hl.plugin.grassfield.config", [&] {
                 if (key.ok && value.ok && key.view() == gf::stages::kConfigStagesEnabled) {
                     const auto on = gf::stages::parseStagesEnabled(key.view(), value.view());
@@ -586,7 +588,7 @@ namespace gf::ipc {
         // hl.plugin.grassfield.config(key, value): allowlisted settings only.
         int luaConfig(lua_State* L) {
             const auto key   = readString<64>(L, 1);
-            const auto value = readString<16>(L, 2);
+            const auto value = readString<gfc::kMaxConfigValueBytes + 1>(L, 2);
             configNoThrow(key, value);
             return pushNoOpDispatcher(L);
         }
