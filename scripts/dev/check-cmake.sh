@@ -3,7 +3,8 @@
 # prefix /usr), into scratch directories under .dev/cmake-check/. Nothing is installed.
 #
 #   scripts/dev/check-cmake.sh            configure only (seconds): catches a missing find_package component, such as the
-#                                         private Qt module that Qt 6.11 loads only when asked (Qt6::GuiPrivate)
+#                                         private Qt module that Qt 6.11 loads only when asked (Qt6::GuiPrivate), and a header
+#                                         of ours a target does not look for where it is (check-cmake-includes.py)
 #   scripts/dev/check-cmake.sh --build    configure and build every target (minutes)
 #
 # The build-direct.sh scripts do not read CMakeLists.txt, so without this a broken CMake definition would only show in
@@ -15,10 +16,11 @@ build=0
 [[ ${1:-} == --build ]] && build=1
 mkdir -p "$out"
 fail=0
-for project in apps/settings apps/wallpaper-tool apps/files apps/preview apps/clipboard-helper apps/store apps/secrets-handover apps/portal-settings apps/portal apps/activity apps/memos apps/screenshot bridges/menu-bridge bridges/prompter packaging/qt-platform-theme ui/i18n; do
+dirs=()
+for project in apps/settings apps/wallpaper-tool apps/files apps/preview apps/stack-helper apps/clipboard-helper apps/store apps/secrets-handover apps/portal-settings apps/portal apps/activity apps/memos apps/screenshot bridges/menu-bridge bridges/prompter packaging/qt-platform-theme ui/i18n; do
   dir=$out/$(basename "$project")
   log=$out/$(basename "$project").log
-  if cmake -S "$root/$project" -B "$dir" -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr >"$log" 2>&1 \
+  if cmake -S "$root/$project" -B "$dir" -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr -DCMAKE_EXPORT_COMPILE_COMMANDS=ON >"$log" 2>&1 \
     && { [[ $build == 0 ]] || cmake --build "$dir" >>"$log" 2>&1; }; then
     echo "ok:   $project ($([[ $build == 1 ]] && echo built || echo configured))"
   else
@@ -26,5 +28,8 @@ for project in apps/settings apps/wallpaper-tool apps/files apps/preview apps/cl
     tail -n 12 "$log"
     fail=1
   fi
+  dirs+=("$dir")
 done
+# The headers of the repository are where each target looks for them (seconds: the compiler is not run).
+((fail)) || python3 -I "$root/scripts/dev/check-cmake-includes.py" "$root" "${dirs[@]}" || fail=1
 exit $fail
