@@ -396,8 +396,8 @@ Variants {
                 property real menuY: 0
                 property Item menuReturn: null
                 // Room left of the cards for the x of a card, which sticks out of its top-left corner (the list is that
-                // much wider and taller; the cards keep their place).
-                readonly property int gutter: Math.ceil(Tokens.notificationCloseSize / 3)
+                // much wider and taller; the cards keep their place), and for the keyboard ring round that x: the list clips.
+                readonly property int gutter: Math.ceil(Tokens.notificationCloseSize / 3) + Tokens.controlFocusOutline
 
                 function openWidgetMenu(tile: Item, x: real, y: real, entry: var): void {
                     const p = tile.mapToItem(panelItem, x, y);
