@@ -595,21 +595,15 @@ QUrl FolderModel::searchBase() const
         const auto query = SearchLogic::fromUrl(m_url);
         if (query && !query->inComputer())
             return query->folder;
-        const QString root = grassfield::apps::runmode::devValue("SEARCH_ROOT");
-        return QUrl::fromLocalFile(root.isEmpty() ? QDir::homePath() : root);
+        return QUrl::fromLocalFile(FileSearch::homeRoot());
     }
     return TagLogic::searchFolder(m_url);
 }
 
 QString FolderModel::searchLack() const
 {
-    if (m_searchLacks & FileSearch::NoContents) {
-        const auto query = SearchLogic::fromUrl(m_url);
-        // In a folder the text files can be read (FileSearch::readTexts); the whole home would take minutes.
-        return query && query->inComputer() && !QStandardPaths::findExecutable(QStringLiteral("rg")).isEmpty()
-            ? tr("Words inside documents can’t be searched yet. In a folder, text files are read.")
-            : tr("Words inside documents can’t be searched yet.");
-    }
+    if (m_searchLacks & FileSearch::NoContents)
+        return tr("Words inside documents can’t be searched yet.");
     if (m_searchLacks & FileSearch::TooManyResults)
         return tr("Only the first %1 results are shown: add words or rules to narrow the search.").arg(QLocale().toString(FileSearch::kMaxResults));
     if (m_searchLacks & FileSearch::TooManyItems)
@@ -2594,19 +2588,11 @@ void FolderModel::startFileSearch()
         emit loadingChanged();
         return;
     }
-    FileSearch::Settings settings;
-    settings.query = *query;
-    settings.root = base.toLocalFile();
-    settings.showHidden = showHidden();
-    settings.localsearch = QStandardPaths::findExecutable(QStringLiteral("localsearch"));
-    settings.plocate = QStandardPaths::findExecutable(QStringLiteral("plocate"));
-    settings.ripgrep = QStandardPaths::findExecutable(QStringLiteral("rg"));
-    settings.plocateDb = grassfield::apps::runmode::devValue("SEARCH_PLOCATE_DB");
     watchChanges();
     m_listTimer.start();
     m_loading = true;
     emit loadingChanged();
-    m_fileSearch->start(settings);
+    m_fileSearch->start(FileSearch::settingsFor(*query, showHidden()));
 }
 
 void FolderModel::stopSearch()

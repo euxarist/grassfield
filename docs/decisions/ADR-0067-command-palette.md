@@ -1,7 +1,7 @@
 # ADR-0067: The command palette (Search with actions, commands, scripts, links, text replacements and a local model)
 Status: Accepted, built in part (commands, scripts, links and the local model in 1.0.0-rc15; quick keys and text replacements are read and
 offered nowhere; 2026-12-26, by the lead's delegation, to be confirmed by the owner). Before: Proposed; re-scoped by ADR-0068 (lot 0, 2026-12-02: see "Re-scope under ADR-0068" before the Context); its appearance clause superseded by ADR-0068 (lot 5, 2026-12-02: "Amendment: the appearance, lot 5") · Date: 2026-11-23 · Decider: owner (scope; D-ext, D-net, D-when, Q-1 and Q-2 answered 2026-11-23);
-integrator (design, delegated answers below, merge after review) · D-net and D-4 amended by ADR-0094 (2026-12-26) · Number: 0067 (the next free number on every ref on
+integrator (design, delegated answers below, merge after review) · D-net and D-4 amended by ADR-0094 (2026-12-26), D-6 after slice M1 (2026-12-26) · Number: 0067 (the next free number on every ref on
 2026-11-23: `git log --all` names ADRs up to 0066 and none mentions 0067; `docs/decisions/` ends at ADR-0066)
 
 ## Re-scope under ADR-0068 (lot 0, 2026-12-02)
@@ -323,6 +323,13 @@ either field, a `:cloud` or `-cloud` name, a malformed name or a size under 1 Mi
 - the conversation's previous turns, in a follow-up.
 Never: files, the clipboard history, screen contents, window titles, menu items, the Search query of another view.
 
+**How it is sent (amended 2026-12-26, slice A2).** Detection stays on `XMLHttpRequest`: it carries no text. The question goes through
+`curl`, already a dependency of the package. Measured with the shell's own Quickshell against a stand-in on the port: a
+`307` answer makes `XMLHttpRequest` send the whole body again to the address the answer names, and QML offers no way to refuse it; checking
+`responseURL` afterwards protects the answer, not the question. `curl` is told not to: `-q` (no `~/.curlrc`), `--noproxy *`, `--proto =http`,
+`--max-redirs 0`, one of the two constant addresses. The text goes on its standard input, never in its arguments, which every
+process can read. The listener check runs again right before each question, not from the 60 s cache.
+
 **What comes back** is plain text, drawn with `Text.PlainText`, never executed, never pasted without the person's choice (Copy
 or Paste, the latter through ADR-0034's targeted paste). The model gets no tools and cannot run commands.
 
@@ -350,12 +357,13 @@ The lock, a closed window, or the helper's `L 1` cancel the paste as PV-14 does;
 
 ### D-6. Menu items of the focused app (further than Raycast's macOS-only command)
 Search lists the menu items of the window it opened over (T1/T2 apps, through the global menu bridge), as Raycast's Search
-Menu Bar Items ([R20]) and the macOS Help menu (⇧⌘? [A4]) do. The shell walks the tree that `MenuBridge.qml` already holds,
-asking `aboutToShow` for submenus (as opening the menu bar does), capped at depth 4, 500 items and 300 ms. Rows show the path,
+Menu Bar Items ([R20]) and the macOS Help menu (⇧⌘? [A4]) do. The shell reads the tree that `MenuBridge.qml` already holds and does not
+walk it: a title of the bar that came empty is asked once (`aboutToShow`, as opening it does), a submenu never. Rows show the path,
 the shortcut and the toggle state; Return activates the item (`MenuBridge.activate`) after FocusReturn gives the window back,
-and only for that window's address. Labels (which may name documents) are never stored, logged or used for ranking. Slice M1
-measures real apps and decides whether a menu/1 additive `layout` request in the bridge is needed (then it is versioned in
-menu-bridge.md and ADR-0008's contract table).
+and only for that window's address. Labels (which may name documents) are never stored, logged or used for ranking.
+
+Amended 2026-12-26 after slice M1 (docs/specs/command-palette.md, "M1 report"): this decision asked every submenu first, capped at depth 4,
+500 items and 300 ms. In six real applications that added lists, not commands, took up to 0.7 s and made one of them write a file. menu/1 keeps its requests.
 
 ### D-7. Links (Raycast's quicklinks)
 A link is `{name, target, openWith?, args}`; placeholders as in the spec's T4 (`Placeholders.js`), `{argument}` values
@@ -484,7 +492,8 @@ scripts. The compositor plugin is not changed by this plan.
    limitations); the targeted paste is exact and already reviewed.
 8. **Forbid `{clipboard}` in web links.** Rejected for showing the expanded target first (D-7).
 9. **libqalculate for dates, zones and units.** Rejected: a new dependency; its currency update reaches the network.
-10. **Ollama via `curl` processes.** Rejected: a process per stream for no gain over XHR to loopback.
+10. **Ollama via `curl` processes.** Rejected at first (a process per stream for no gain over XHR to loopback), **then taken for the
+    question** (2026-12-26): XHR follows a redirect with the text, `curl` does not (D-4, "How it is sent").
 
 ## Failure modes
 - **No plugin:** window commands degrade as in tiling.md.

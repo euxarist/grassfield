@@ -28,6 +28,7 @@
 #include "serverdocumentsmain.h"
 #include "phones.h"
 #include "picturecopy.h"
+#include "searchcommand.h"
 #include "textrender.h"
 
 #include <QDBusConnection>
@@ -152,6 +153,17 @@ int main(int argc, char *argv[])
             return 1;
         }
         return 0;
+    }
+    // The shell's Search (ADR-0027, amendment 2): the files of a search location, one JSON object a line, no window.
+    if (argc >= 2 && qstrcmp(argv[1], "--search") == 0) {
+        QCoreApplication core(argc, argv);
+        const int status = SearchCommand::run(core.arguments().mid(2), [](const QByteArray &lines) {
+            std::fwrite(lines.constData(), 1, size_t(lines.size()), stdout);
+            std::fflush(stdout);
+        });
+        if (status == 2)
+            std::fprintf(stderr, "usage: grassfield-files --search grassfield-search:/?…\n");
+        return status;
     }
     // The documents of servers opened in apps go back to their servers (ADR-0093): no window, until the session ends or nothing is left.
     if (argc == 2 && qstrcmp(argv[1], "--server-documents") == 0) {

@@ -195,6 +195,9 @@ public:
     // (no shell, U10): finished(tag, ok, its one JSON line); in a dev session GRASSFIELD_UPDATE_FIXTURE is the answer,
     // GRASSFIELD_UPDATE_CHECK_CMD the checker, and its cache lies under the dev state (ADR-0033 "Dev sessions").
     Q_INVOKABLE void askShellToCheck(const QString &tag);
+    // The models of this computer that Search can ask (docs/specs/command-palette.md section 3.8): `call search localModels`,
+    // the same way; finished(tag, true, its JSON).
+    Q_INVOKABLE void askShellForModels(const QString &tag);
     Q_INVOKABLE void runUpdateChecker(const QString &tag);
     // Airplane Mode is the shell's (services/Connectivity.qml: it remembers which radios to bring back): it is asked to switch it,
     // as Quick Settings' tile does. The answer ("ok", "unavailable") comes as finished(tag, ...).

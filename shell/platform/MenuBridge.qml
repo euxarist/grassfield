@@ -50,7 +50,7 @@ Singleton {
     property var registrations: ({})
     // Windows whose appmenu event was re-requested from the plugin (once each).
     property var queried: ({})
-    // Window whose menus the bar shows: the focused window, kept while a shell popup holds the keyboard focus.
+    // Window whose menus the bar shows: the focused window, kept while the shell holds the keyboard (`held`).
     property string window: ""
     // Window whose menu the bridge was asked to open, and the registration it was opened with.
     property string openedWindow: ""
@@ -249,10 +249,10 @@ Singleton {
     function flushActivation(): void {
         activationSettle.stop();
         activationFallback.stop();
-        const line = root.pendingActivation;
+        // Sent before it is forgotten: with nothing left to wait for, the menu of a window that is no longer active is closed (`held`), and a choice after that is refused.
+        send(root.pendingActivation);
         root.pendingActivation = "";
         root.pendingActivationWindow = "";
-        send(line);
     }
 
     // The plugin says the keyboard entered `address`: the waiting action of that window goes after the settle time.
@@ -361,6 +361,14 @@ Singleton {
     // quick look belongs to the app that opened it).
     property string regularWindow: ""
 
+    // A menu of the shell or a surface such as Search holds the keyboard, or a command chosen there waits for its window: no window may be active then. The bar
+    // keeps showing the app's menus meanwhile, and Search lists them (shell/search/Menus.qml).
+    readonly property bool held: Popups.active || FocusReturn.anyOpen() || root.pendingActivation !== ""
+    onHeldChanged: {
+        if (!root.held)
+            root.updateFocus();
+    }
+
     function updateFocus(): void {
         let address = focusedAddress();
         if (address !== "") {
@@ -374,8 +382,7 @@ Singleton {
             if (address !== "" && !(own && own.service !== ""))
                 address = WindowTiling.ownerAddress(TilingLink.parents, address);
         }
-        // A shell popup (menus) takes the keyboard: the bar keeps showing the app's menus meanwhile.
-        if (address !== "" || !Popups.active)
+        if (address !== "" || !root.held)
             setWindow(address);
     }
 
@@ -556,14 +563,6 @@ Singleton {
         }
     }
 
-    Connections {
-        target: Popups
-
-        function onActiveChanged(): void {
-            if (!Popups.active)
-                root.updateFocus();
-        }
-    }
     Connections {
         target: TilingLink
 

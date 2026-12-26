@@ -7,12 +7,70 @@ import Grassfield.Ui
 // search.historyResetAt), Search Results: the kinds of results Search shows, each with its switch (search.show*), and the
 // clipboard history (ADR-0034 step 3, docs/specs/clipboard.md CB-13): Results from Clipboard, how long the history is
 // available, Keep clipboard history after logging out, and Clear Clipboard History… (clipboardClearRequested: Main asks, then
-// writes search.clipboard.clearedAt, and pinnedClearedAt too when the pinned items go). The shell follows the keys live
+// writes search.clipboard.clearedAt, and pinnedClearedAt too when the pinned items go). Ask (ADR-0094 slice 1.3): its switch and the
+// model a question goes to, among those the shell finds on this computer. The shell follows the keys live
 // (shell/search/Search.qml, shell/services/Clipboard.qml).
 SettingsPage {
     id: root
 
     required property var store
+    // Asks the shell for the models (backend.h askShellForModels); null in a test that does not need them.
+    property var backend: null
+
+    // The models Search can ask: {state, models: [{name, size, say}], sayWith} as the shell says it (LocalModel.qml `summary`); state "" while
+    // it has not answered, or when no shell can be asked.
+    property var found: ({state: "", models: [], sayWith: ""})
+    readonly property bool askOn: root.store.value("search.localModel.enabled") === true
+    // The one a question goes to, chosen as the shell does: the setting while it is installed, else the first.
+    readonly property var model: root.found.models.find(m => m.name === root.store.value("search.localModel.model")) ?? root.found.models[0] ?? null
+    property int asks: 0
+
+    function findModels(): void {
+        root.asks = 0;
+        root.askAgain();
+    }
+
+    function askAgain(): void {
+        if (root.backend === null || !root.askOn)
+            return;
+        root.asks++;
+        root.backend.askShellForModels("search.models");
+    }
+
+    // Asked once when the pane is shown, then each time the switch is turned on.
+    property bool shown: false
+    Component.onCompleted: {
+        root.shown = true;
+        root.findModels();
+    }
+    onAskOnChanged: {
+        if (root.shown)
+            root.findModels();
+    }
+
+    Connections {
+        target: root.backend
+
+        function onFinished(tag: string, ok: bool, output: string): void {
+            if (tag !== "search.models")
+                return;
+            let answer = null;
+            try {
+                answer = ok ? JSON.parse(output) : null;
+            } catch (e) {}
+            const models = Array.isArray(answer?.models) ? answer.models.filter(m => typeof m?.name === "string" && m.name !== "" && m.size > 0) : [];
+            root.found = {state: String(answer?.state ?? ""), models: models, sayWith: String(answer?.sayWith ?? "")};
+            // It is still looking, or has not read the switch yet.
+            if ((root.found.state === "looking" || root.found.state === "off") && root.asks < Tokens.settingsModelRetryMax)
+                askTimer.restart();
+        }
+    }
+
+    Timer {
+        id: askTimer
+        interval: Tokens.settingsModelRetryMs
+        onTriggered: root.askAgain()
+    }
 
     readonly property bool clipboardOn: root.store.value("search.clipboard.enabled") === true
 
@@ -105,9 +163,61 @@ SettingsPage {
             symbol: "power"
         }
     }
-    // The clipboard group comes last (W-39): the switch "Results from Clipboard" and a history of 30 minutes,
-    // 8 hours or 7 days (M-9). The pinned items stay while the history is off, so Clear stays available.
+
     SettingsGroup {
+        caption: qsTr("Ask", "the results' group whose row asks a model")
+        captionDetail: qsTr("When you choose it, Search puts what you typed, or what it shows you, to a model that runs on this computer with Ollama. Nothing else is sent, and it stays on this computer.")
+
+        SettingsRow {
+            title: qsTr("Ask a model from Search")
+
+            Toggle {
+                accessibleName: qsTr("Ask a model from Search")
+                checked: root.askOn
+                onToggled: c => root.store.set("search.localModel.enabled", c)
+            }
+        }
+
+        SettingsRow {
+            visible: root.askOn && root.model !== null
+            title: qsTr("Model")
+            // Ollama loads the whole model to answer, and keeps it a few minutes.
+            subtitle: root.model === null ? "" : qsTr("Takes at least %1 of memory while it answers and for a few minutes after.").arg(Qt.locale().formattedDataSize(root.model.size, 1, Locale.DataSizeSIFormat))
+
+            ComboBox {
+                inline: true
+                accessibleName: qsTr("Model")
+                model: root.found.models.map(m => ({id: m.name, text: m.name}))
+                value: root.model?.name ?? ""
+                onPicked: id => root.store.set("search.localModel.model", id)
+            }
+        }
+
+        // Say (ADR-0094 D-10): only with a model that passed its measure (docs/specs/say.md section 3).
+        SettingsRow {
+            visible: root.askOn && root.model !== null && root.found.sayWith !== ""
+            title: qsTr("Say what you want done")
+            subtitle: root.model?.say === true ? qsTr("Write it in Search, for example “dark mode and Files on the left”. You see the actions first, and nothing runs before you choose Run.")
+                : qsTr("Not with this model: it did not pass the test for this, or was not tested. %1 passed.", "%1: a model's name").arg(root.found.sayWith)
+        }
+
+        SettingsRow {
+            visible: root.askOn && root.model === null && (root.found.state === "absent" || root.found.state === "present")
+            title: qsTr("No model found")
+            subtitle: root.found.state === "present" ? qsTr("Ollama has no model that runs on this computer. The row appears in Search once it has one.") : qsTr("Ollama isn’t running on this computer. The row appears in Search once it is.")
+        }
+    }
+
+    ActiveAgain {
+        onReturned: root.findModels()
+    }
+
+    // The clipboard group comes last (W-39), under its own caption since Ask came before it: the switch "Results from Clipboard"
+    // and a history of 30 minutes, 8 hours or 7 days (M-9). The pinned items stay while the history is off, so Clear stays
+    // available.
+    SettingsGroup {
+        caption: qsTr("Clipboard")
+
         SettingsRow {
             place: "clipboard"
             title: qsTr("Results from Clipboard")

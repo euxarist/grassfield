@@ -36,12 +36,17 @@ function fold(s) {
     const hit = folded.get(s);
     if (hit !== undefined)
         return hit;
-    const f = s.toLowerCase().normalize("NFD").replace(COMBINING, "").normalize("NFC").replace(/œ/g, "oe").replace(/æ/g, "ae").replace(/ß/g, "ss")
-        .replace(SEPARATORS, " ").trim();
+    const f = folding(s);
     if (folded.size >= MAX_FOLDED)
         folded = new Map();
     folded.set(s, f);
     return f;
+}
+
+// The same without keeping it, for words that are not Grassfield's own (the menus of an application).
+function folding(s) {
+    return s.toLowerCase().normalize("NFD").replace(COMBINING, "").normalize("NFC").replace(/œ/g, "oe").replace(/æ/g, "ae").replace(/ß/g, "ss")
+        .replace(SEPARATORS, " ").trim();
 }
 
 function words(s) {

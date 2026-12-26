@@ -77,7 +77,7 @@ stay refused by `LocalModel.js`: that row says "On this computer".
 ### D-3. Ask: what is sent, by provider
 | Provider | Path | What leaves the shell |
 |---|---|---|
-| Ollama | the shell, over loopback HTTP (ADR-0067 D-4, unchanged) | the text |
+| Ollama | the shell, over loopback HTTP (ADR-0067 D-4, as slice 1.2 amended it: `curl`, which follows no redirect) | the text |
 | Claude Code, Codex | `grassfield-ask`, a one-shot helper outside the shell | the text, plus the technical context the agent adds by itself |
 
 ADR-0067 D-4 promised "only the typed text". **That promise cannot be kept with an agent**, so it is not made: Settings says
@@ -125,8 +125,8 @@ Two rules come from the catalogue as it is today:
   be the terminal it runs in. The list of windows gives each one an opaque handle, valid for this connection only, and every
   window tool requires one.
 
-Every change goes through `Commands.run` with the origin `agent`: one place runs a command, with its availability and lock
-gates. The registry lives in `Search.qml` today; slice 2.1 makes it reachable while Search is closed.
+Every change goes through `Steps.apply` (`shell/search/Steps.qml`, slice 2.1): one place checks the step against the closed
+list, whether the machine has what it sets, and the lock. The rows of Search go through it too. It works while Search is closed.
 
 ### D-5. Grassfield asks, not the agent
 The person may have allowed everything in their agent. So the shell shows its own request before the first change:
@@ -254,22 +254,22 @@ One pull request each. "R12" is the dedicated security review.
 | 1.2 | Ask with Ollama: the row, the answer as it comes, Stop, Copy, Paste (A2) | 1.1, R12, ADR-0067's review of A2 |
 | 1.3 | Its Settings: on or off, the model, the memory it takes (E4) | 1.2 |
 | 1.4 | Ask when Search finds nothing (P14, A3) | 1.2 |
-| 2.1 | Commands that set a state: appearance, volume, mute, media, Calm, Night Light (D-10) | |
-| 2.2 | Open an app or a Settings page; place, arrange, minimize windows (D-10) | 2.1 |
-| 2.3 | Undo All (D-10) | 2.1 |
-| 2.4 | The 100 sentences and the tool that scores a model (D-10) | 2.2; the measure on the owner's machine |
-| 2.5 | Say (D-10) | 1.1, 2.3, 2.4 passed, R12 |
-| 2.6 | Dictation in the field of Search | |
-| 3.1 | The diagnosis, without a model (D-11) | |
-| 3.2 | "Why is it slow?" in words, on this computer (D-11) | 1.2, 3.1, R12 |
-| 4.1 | The text commands and the "text to send" view (A6, D-12) | 1.2, R12 |
-| 4.2 | Ask about the text of a part of the screen (D-12) | 4.1, the capture of pull request #200, R12 |
-| 4.3 | Ask about an image, with a local model that reads images (D-12) | 4.2, R12 |
-| 5.1 | Keep (D-13) | 2.3; its action on a Say list comes with 2.5 |
-| 5.2 | Find by content, date and kind (D-13) | pull requests #147 and #148 |
-| 5.3 | Ask about a found file (D-13) | 4.1, 5.2, R12 |
-| 6.1 | Reading real menus: time and side effects (palette M1) | the owner's machine |
-| 6.2 | The menus of the active app in Search (palette M2, M3) | 6.1 |
+| 2.1 | **Built.** Commands that set a state: appearance, volume, mute, media, Calm, Night Light (D-10) | |
+| 2.2 | **Built.** Open an app or a Settings page; place, arrange, minimize windows (D-10) | 2.1 |
+| 2.3 | **Built.** Undo All (D-10) | 2.1 |
+| 2.4 | **Built**, measured in a container (`docs/specs/say.md` section 3). The 100 sentences and the tool that scores a model (D-10) | 2.2; the measure on the owner's machine |
+| 2.5 | **Built.** Say (D-10) | 1.1, 2.3, 2.4 passed, R12 |
+| 2.6 | **Built.** Dictation in the field of Search | |
+| 3.1 | **Built.** The diagnosis, without a model (D-11) | 1.1 |
+| 3.2 | **Built.** "Why is it slow?" in words, on this computer (D-11) | 1.2, 3.1, R12 |
+| 4.1 | **Built.** The text commands and the "text to send" view (A6, D-12) | 1.2, R12 |
+| 4.2 | **Built.** Ask about the text of a part of the screen (D-12) | 4.1, R12 |
+| 4.3 | **Built.** Ask about an image, with a local model that reads images (D-12) | 4.2, R12 |
+| 5.1 | **Built**, but for its keyboard shortcut (`docs/specs/keep.md` section 3). Keep (D-13) | 2.3; its action on a Say list comes with 2.5; the shortcut with P7 and P8 |
+| 5.2 | **Built.** Find by content, date and kind (D-13) | pull requests #147 and #148 |
+| 5.3 | **Built.** Ask about a found file (D-13) | 4.1, 5.2, R12 |
+| 6.1 | **Done** (`docs/specs/command-palette.md`, "M1 report"), in a container. Reading real menus: time and side effects (palette M1) | |
+| 6.2 | **Built.** The menus of the active app in Search (palette M2, M3) | 6.1 |
 | 6.3 | Say proposes a menu item (D-14) | 2.5, 6.2, R12 |
 | 7.1 | The channel of Act (D-6) | R12 |
 | 7.2 | `grassfield-mcp`, the Read class, the switch in Settings (D-4) | 7.1, R12 |

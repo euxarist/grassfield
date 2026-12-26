@@ -36,7 +36,7 @@ if(GTest_FOUND)
         # The tests build-direct.sh --tests also runs (searches, archives, staging prune) and what they need.
         ../../tests/unit/files/tst_tagsearch.cpp ../../tests/unit/files/tst_folderprune.cpp ../../tests/unit/files/tst_search.cpp ../../tests/unit/files/tst_archive.cpp
         src/tagsearch.cpp src/tagsearch.h src/searchlogic.cpp src/archivelogic.cpp src/archivejob.cpp src/archivejob.h src/filesearch.cpp src/filesearch.h
-        src/savedsearches.cpp src/savedsearches.h src/programlaunch.h src/workers.cpp src/workers.h
+        src/searchcommand.cpp src/searchcommand.h src/savedsearches.cpp src/savedsearches.h src/programlaunch.h src/workers.cpp src/workers.h
         # What a file says of itself, and the sandbox of the programs that read it (ADR-0087).
         ../../tests/unit/files/tst_picturecopy.cpp src/picturecopy.cpp ../../tests/unit/files/tst_filefacts.cpp ../../tests/unit/files/tst_factsreader.cpp src/filefacts.cpp src/factsreader.cpp src/factsreader.h ../confine.cpp
         ../../tests/unit/files/tst_renamebatch.cpp src/renamebatch.cpp src/renamebatch.h

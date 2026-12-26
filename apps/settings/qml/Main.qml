@@ -308,7 +308,7 @@ Window {
                 batteryOptionsRequested: () => batteryOptionsSheet.made().open()
             }};
         case "search":
-            return {file: "SearchPage.qml", given: {store: cfg}, on: {
+            return {file: "SearchPage.qml", given: settings, on: {
                 historyDeleteRequested: () => deleteSearchHistory.made().open(),
                 clipboardClearRequested: () => {
                     clearClipboardHistory.made().alsoPinned = false;

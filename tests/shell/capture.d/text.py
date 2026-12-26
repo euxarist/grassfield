@@ -1,6 +1,7 @@
 # ADR-0066 D-7, slice C3 (`text`) and C8 (`selection --previous`) of packaging/bin/grassfield-capture, against fakes of grim,
 # slurp, tesseract, zbarimg, wl-copy, notify-send and hyprctl (run by tests/shell/capture.sh as `python3 -I text.py <root> <tmp>`).
 # The fakes log every call with its argv, its standard input's size and, for wl-copy, what it was given.
+import base64
 import json
 import os
 import re
@@ -234,6 +235,57 @@ check(r.returncode == 1 and calls("grim") == [], "under the lock (Hyprland's dis
 r = go(["text"], FAKE_TEXT="from slurp")
 check(r.returncode == 0 and calls("slurp") and calls("grim") and calls("grim")[0]["argv"][-2] == "10,20 300x100"
       and calls("wl-copy")[0]["data"] == "from slurp", "without --geometry the crosshair chooses the area")
+
+# ---- text --print: for the shell's Search (ADR-0094 D-12), which reads the standard output ----
+def nowhere_else():
+    return calls("wl-copy") == [] and calls("notify-send") == [] and not os.path.exists(result_file)
+
+
+r = go(["text", "--print"], FAKE_TEXT="Déjà vu\nline 2\f\n", LANG="fr_FR.UTF-8", FAKE_LANGS="eng\nfra")
+check(r.returncode == 0 and r.stdout == "Déjà vu\nline 2".encode() and calls("slurp") and tess()[0]["argv"][-1] == "fra+eng",
+      "--print: the text of the area the crosshair chose, on the standard output [%r]" % r.stdout)
+check(nowhere_else(), "--print: nothing is copied, no notice, no result file")
+check("vu" not in open(os.path.join(folder, "capture-state.json")).read(), "--print: the text is not in the state file")
+r = go(["text", "--print"] + GEO, FAKE_TEXT="around it", FAKE_QR="QR-Code:WIFI:P:secret\n")
+check(r.returncode == 0 and r.stdout == b"around it" and calls("zbarimg") == [] and nowhere_else(), "--print: a QR code is not read")
+r = go(["text", "--print"] + GEO, FAKE_TEXT=" \n\f")
+check(r.returncode == 4 and r.stdout == b"" and nowhere_else(), "--print: no text, exit 4")
+r = go(["text", "--print"] + GEO, FAKE_TEXT="x", FAKE_LANGS="deu\nosd", LANG="fr_FR.UTF-8")
+check(r.returncode == 5 and r.stdout == b"" and tess() == [], "--print: no language to read with, exit 5")
+r = go(["text", "--print"] + GEO, PATH=empty + ":/nonexistent", FAKE_TEXT="x")
+check(r.returncode == 5 and r.stdout == b"" and nowhere_else(), "--print: no tesseract, exit 5")
+r = go(["text", "--print"], FAKE_TEXT="x", FAKE_SLURP="")
+check(r.returncode == 3 and r.stdout == b"" and calls("grim") == [] and nowhere_else(), "--print: nothing chosen, no picture, exit 3")
+with open(marker, "w") as f:
+    f.write("locked\n")
+os.chmod(marker, 0o600)
+r = go(["text", "--print"], FAKE_TEXT="x")
+check(r.returncode == 1 and r.stdout == b"" and calls("slurp") == [] and calls("grim") == [], "--print: nothing under the lock, exit 1")
+os.unlink(marker)
+# ---- picture --print: the area itself, for a model that reads pictures (ADR-0094 D-12) ----
+r = go(["picture", "--print"], FAKE_TEXT="x", FAKE_QR="QR-Code:x\n")
+shot = calls("grim")
+check(r.returncode == 0 and base64.b64decode(r.stdout, validate=True).startswith(b"P6") and calls("slurp") and tess() == [] and calls("zbarimg") == [],
+      "picture --print: the picture of the area the crosshair chose, in base64, and nothing reads it")
+check(nowhere_else(), "picture --print: nothing is copied, no notice, no result file")
+check(len(shot) == 1 and shot[0]["argv"] == ["-t", "png", "-s", "2.0000", "-g", "10,20 300x100", "-"], "picture --print: a PNG, enlarged for a model to read small letters [%r]" % shot[0]["argv"])
+r = go(["picture", "--print", "--geometry", "0,0 1920x1080"])
+scale = float(calls("grim")[0]["argv"][3])
+check(1.49e6 < 1920 * scale * 1080 * scale < 1.501e6, "picture --print: a large area is made smaller, to what a model reads [%r]" % scale)
+r = go(["picture", "--print"], FAKE_SLURP="")
+check(r.returncode == 3 and r.stdout == b"" and calls("grim") == [], "picture --print: nothing chosen, no picture, exit 3")
+with open(marker, "w") as f:
+    f.write("locked\n")
+os.chmod(marker, 0o600)
+r = go(["picture", "--print"])
+check(r.returncode == 1 and r.stdout == b"" and calls("slurp") == [] and calls("grim") == [], "picture --print: nothing under the lock, exit 1")
+os.unlink(marker)
+for bad in (["picture"], ["picture", "--geometry", "1,2 3x4"], ["picture", "--print", "x"], ["picture", "--print", "--geometry", "0,0 0x4"]):
+    r = go(bad)
+    check(r.returncode == 2 and r.stdout == b"" and calls("grim") == [], "bad arguments %r: the usage, exit 2" % " ".join(bad))
+for bad in (["text", "--print", "--print"], ["text", "--print", "--geometry"], ["text", "--geometry", "1,2 3x4", "--print"], ["text", "--print", "x"]):
+    r = go(bad)
+    check(r.returncode == 2 and r.stdout == b"" and calls("grim") == [], "bad arguments %r: the usage, exit 2" % " ".join(bad))
 
 # the language table equals Preview's
 js = open(os.path.join(root, "apps/preview/qml/TextInImages.js")).read()

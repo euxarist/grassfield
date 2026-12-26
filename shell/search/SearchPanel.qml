@@ -10,6 +10,7 @@ import qs.platform
 import qs.services
 import "Actions.js" as ActionsJs
 import "ClipboardView.js" as ClipView
+import "Details.js" as Details
 import "KeyedRows.js" as KeyedRows
 import "../lib/PointerGate.js" as PointerGate
 
@@ -97,6 +98,11 @@ Variants {
                 radius: Tokens.searchPanelRadius
             }
 
+            Region {
+                item: detail.visible ? detail : null
+                radius: Tokens.searchPanelRadius
+            }
+
             // Only while a menu is open: a Loader keeps its last size once it unloads.
             Region {
                 item: win.menuKind !== "" ? menuLoader : null
@@ -136,16 +142,17 @@ Variants {
             shown: win.shown
         }
 
-        // How many answers there are, said once they are all there and the typing paused; the chosen one is said by its row.
+        // How many answers there are, said once they are all there and the typing paused; the chosen one is said by its row. Say and Ask
+        // are offers and no answers; a name being typed, or a question on a text or a file, looks for nothing.
         Timer {
             id: spokenCount
             interval: 700
             onTriggered: {
                 const c = root.controller;
-                if (!win.shown || win.clipView || c.query.trim() === "" || c.filesPending)
+                if (!win.shown || win.clipView || c.naming || c.asking || c.query.trim() === "" || c.filesPending)
                     return;
-                const none = c.groups.length === 0 || c.groups[0].id === "elsewhere";
-                field.Accessible.announce(none ? qsTr("No Results for “%1”").arg(c.query.trim()) : qsTr("%n result(s)", "", c.items.length));
+                const none = c.nothingFound || c.groups[0].id === "elsewhere";
+                field.Accessible.announce(none ? qsTr("No Results for “%1”").arg(c.query.trim()) : qsTr("%n result(s)", "", c.items.filter(it => !c.isOffer(it)).length));
             }
         }
 
@@ -156,6 +163,12 @@ Variants {
                 if (win.shown)
                     spokenCount.restart();
             }
+        }
+
+        // Whether the dictation tool is typing: its Return runs nothing.
+        Dictation {
+            id: dictation
+            active: win.shown
         }
 
         // Unmapped after its fade-out: the view it showed resets now, never during the fade (U9).
@@ -221,6 +234,9 @@ Variants {
                     return;
                 field.text = root.controller.query;
                 field.forceActiveFocus();
+                // The name to start from goes as soon as the person types their own.
+                if (root.controller.naming)
+                    field.selectAll();
             }
         }
 
@@ -334,6 +350,38 @@ Variants {
                 return true;
             }
             return false;
+        }
+
+        // An action of Details.keyAction, while the detail view is open.
+        function detailKey(action: string): void {
+            const c = root.controller;
+            const actions = c.detail.actions;
+            switch (action) {
+            case "back":
+                c.leaveDetail();
+                return;
+            case "field":
+                c.ringDetail(-1);
+                return;
+            case "next":
+                c.ringDetail(Details.stepAction(c.detailAction, actions.length, 1));
+                return;
+            case "previous":
+                c.ringDetail(Details.stepAction(c.detailAction, actions.length, -1));
+                return;
+            case "press":
+                c.runDetailAction(actions[c.detailAction]?.id ?? "");
+                return;
+            case "primary":
+                // Nothing while an answer is awaited: a second Return, or one held down, would stop the question it has just asked.
+                if (c.detail.state !== "waiting")
+                    c.runDetailAction(actions[0]?.id ?? "");
+                return;
+            case "copy":
+                c.runDetailAction("copy");
+                return;
+            }
+            detail.scrollBy(action);
         }
 
         function rowMenuModel(item: var): var {
@@ -542,8 +590,9 @@ Variants {
             // Chips need something to choose between; a lone category is the list itself.
             readonly property bool chipsShown: root.controller.chipsShown
             readonly property real chipBlock: chipsShown ? Tokens.launcherChipHeight + Tokens.searchChipBottom : 0
-            // A query nothing answers (file search settled): a centred notice instead of a bare field.
-            readonly property bool noResults: !win.clipView && !hasResults && root.controller.query.trim() !== "" && !root.controller.filesPending
+            // A query nothing answers (file search settled): a centred notice instead of a bare field, above the Ask row when there
+            // is one.
+            readonly property bool noResults: !win.clipView && root.controller.nothingFound && root.controller.query.trim() !== "" && !root.controller.filesPending
             // The Clipboard view without rows: a notice (No Items, No Results, the helper's state) or the first-use prompt.
             readonly property string clipStatus: win.clipView ? win.clipStatusText() : ""
             readonly property bool prompt: win.clipView && root.controller.clipPrompt
@@ -603,12 +652,19 @@ Variants {
                 y: Tokens.searchFieldInset
                 width: panel.width - 2 * Tokens.searchFieldInset - (capsuleButton.visible ? capsuleButton.width + Tokens.spacingSm : 0)
                 // The Clipboard view shows the clipboard symbol in the field (M-3).
-                glyph: win.clipView ? "clipboard" : "search"
-                placeholderText: win.clipView ? qsTr("Clipboard") : qsTr("Search")
-                accessibleName: win.clipView ? qsTr("Clipboard") : qsTr("Search")
-                Accessible.description: win.clipView ? qsTr("Type to search the clipboard history") : qsTr("Type to search apps, files, calculations and commands")
+                glyph: win.clipView ? "clipboard" : root.controller.naming ? "pin" : root.controller.askingFile ? "document" : root.controller.askingPicture ? "capture-selection" : root.controller.asking ? "capture-text" : "search"
+                // What the field is for, by name.
+                readonly property var names: ({clipboard: qsTr("Clipboard"), naming: qsTr("Name of the Command"), file: qsTr("Ask About This File"), picture: qsTr("Ask About This Picture"), text: qsTr("Ask About This Text"), search: qsTr("Search")})
+                readonly property string what: names[win.clipView ? "clipboard" : root.controller.naming ? "naming" : root.controller.askingFile ? "file" : root.controller.askingPicture ? "picture" : root.controller.asking ? "text" : "search"]
+                placeholderText: what
+                accessibleName: what
+                readonly property var hows: ({clipboard: qsTr("Type to search the clipboard history"), naming: qsTr("Return keeps the command under this name, Escape does not"),
+                    asking: qsTr("Return puts the question to the model with what is shown beside it"), search: qsTr("Type to search apps, files, calculations and commands")})
+                Accessible.description: hows[win.clipView ? "clipboard" : root.controller.naming ? "naming" : root.controller.asking ? "asking" : "search"]
                 focus: true
                 focusRing: false
+                // Esc is one of the keys below: it leaves the chips, the detail view or the preview before it clears the text.
+                escapeClears: false
                 // No blinking caret in the visual fixture: a captured frame must not depend on the blink phase.
                 cursorVisible: activeFocus && !VisualFixtures.active
 
@@ -623,6 +679,11 @@ Variants {
                 Keys.onPressed: event => {
                     const c = root.controller;
                     const ctrl = (event.modifiers & Qt.ControlModifier) !== 0;
+                    // Dictation types the words here; a Return it sends with them runs nothing (Dictation.js).
+                    if ((event.key === Qt.Key_Return || event.key === Qt.Key_Enter) && dictation.holdsReturn()) {
+                        event.accepted = true;
+                        return;
+                    }
                     // The Clipboard view has its own keys (ClipboardView.keyAction); a key it does not use types into the field.
                     if (c.clipboardView) {
                         const action = ClipView.keyAction(event.key, event.modifiers, field.text === "", field.selectedText !== "");
@@ -634,6 +695,19 @@ Variants {
                         c.enterClipboard();
                         event.accepted = true;
                         return;
+                    }
+                    // The detail view has its own keys (Details.keyAction); a key it does not use types into the field.
+                    if (c.detail !== null) {
+                        // Backspace held down over the question does not go on to close the text it is about.
+                        const back = field.text === "" && !(c.asking && c.details.length === 1);
+                        const act = Details.keyAction(event.key, event.modifiers, back, field.selectedText !== "", c.zone === "detail");
+                        if (act !== "") {
+                            // A key held down since the row does not press what came meanwhile.
+                            if (!event.isAutoRepeat || act !== "primary" && act !== "press")
+                                win.detailKey(act);
+                            event.accepted = true;
+                            return;
+                        }
                     }
                     event.accepted = true;
                     // The chips hold the keyboard reach (the field keeps the text focus): they take their keys first, and
@@ -682,7 +756,9 @@ Variants {
                         c.activateSelected(ctrl);
                         break;
                     case Qt.Key_Escape:
-                        if (field.text !== "")
+                        if (c.naming)
+                            c.cancelNaming();
+                        else if (field.text !== "")
                             field.text = "";
                         else
                             c.hide();
@@ -709,7 +785,7 @@ Variants {
                 y: field.y + (field.height - height) / 2
                 width: Math.max(Tokens.searchClipMoreSize, Tokens.searchClipMoreHit)
                 height: width
-                visible: more || field.text === ""
+                visible: more || field.text === "" && !root.controller.naming && !root.controller.asking
                 Accessible.role: Accessible.Button  // button-ok: the field's end button, its focus the controller's zone
                 Accessible.name: more ? qsTr("More") : qsTr("Clipboard")
                 Accessible.focused: focused
@@ -919,7 +995,7 @@ Variants {
                 ListView {
                     id: list
                     x: Tokens.searchRowInset
-                    y: panel.listTop
+                    y: panel.listTop + (panel.notice ? Tokens.searchEmptyHeight : 0)
                     width: panel.width - 2 * Tokens.searchRowInset
                     height: Math.max(0, panel.height - y - Tokens.spacingSm - (panel.footer ? footerText.height : 0))
                     visible: panel.hasResults
@@ -1020,7 +1096,10 @@ Variants {
                                 radius: Tokens.searchRowRadius
                                 color: Appearance.withAlpha(Appearance.colors.fill, Tokens.searchSelectionFillOpacity)
 
+                                // While the detail view is open, Return and the arrows are its own: the row keeps its fill, the
+                                // place it opened from, and the ring goes (one target for Return at a time).
                                 SelectionRing {
+                                    visible: root.controller.detail === null
                                     inside: true
                                     shapeRadius: Tokens.searchRowRadius
                                 }
@@ -1040,7 +1119,7 @@ Variants {
                                     visible: row.info.iconSource !== undefined && !filePicture.visible
                                     source: row.info.iconSource === undefined ? "" : (row.info.appIcon !== undefined ? ThemeIcons.appIcon(row.info.appIcon, "application-x-executable") : row.info.iconSource)
                                     fallback: row.info.appIcon !== undefined ? "app" : ""
-                                    fallbackLabel: row.info.title ?? ""
+                                    fallbackLabel: row.info.appName ?? row.info.title ?? ""
                                     asynchronous: true
                                 }
 
@@ -1433,6 +1512,28 @@ Variants {
             }
         }
 
+        // The detail view (P11): the text a row opened, where the clipboard's preview stands and never at the same time (the
+        // Clipboard view opens none). It is as tall as its text: beside the panel, from the panel's own height to the tallest the
+        // results may be; under it, on a narrow display, at most the room there. Past that the text scrolls.
+        DetailPane {
+            id: detail
+
+            readonly property var place: ClipView.previewPlace(win.width, win.height, {x: panel.x, y: panel.y, w: panel.width, h: panel.restHeight}, Tokens.searchClipPreviewGap, Tokens.searchEdgeMargin, Tokens.searchClipPreviewWidth, Tokens.searchClipPreviewMinWidth, Tokens.searchEmptyHeight)
+
+            visible: level !== null && panel.visible
+            opacity: win.panelMotion.opacity
+            x: place.x
+            y: place.y
+            width: place.w
+            height: implicitHeight
+            minHeight: place.beside ? place.h : 0
+            maxHeight: place.beside ? Math.max(place.h, win.height * Tokens.searchMaxHeightFraction) : place.h
+            level: root.controller.detail
+            ringed: root.controller.detailAction
+            copied: root.controller.detailCopied
+            onActionTriggered: id => root.controller.runDetailAction(id)
+        }
+
         // The row menu (secondary click, the Menu key, Shift+F10) and the More menu, inside this window: it already covers the
         // screen and holds the keyboard. A press outside the menu closes it and is swallowed.
         MouseArea {
@@ -1543,6 +1644,10 @@ Variants {
                             break;
                         case Qt.Key_Return:
                         case Qt.Key_Enter:
+                            if (dictation.holdsReturn()) {
+                                event.accepted = true;
+                                break;
+                            }
                             if (menu.currentIndex >= 0 && menu.currentIndex < box.visibleActions.length)
                                 menu.activated(box.visibleActions[menu.currentIndex], false);
                             event.accepted = true;

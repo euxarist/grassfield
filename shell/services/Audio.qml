@@ -119,6 +119,13 @@ Singleton {
         });
     }
 
+    function setMuted(muted: bool): bool {
+        return backendWrite("mute", () => {
+            if (ready && !VisualFixtures.active)
+                levelSink.audio.muted = muted;
+        });
+    }
+
     // Volume keys (volume up|down|mute|microphone IPC): wpctl on the output whose level counts, 5 percent steps, never above maxVolume; up
     // gives a muted output its sound back, `microphone` turns the default source off or on (Routing.keyCommands).
     function keyStep(direction: string): bool {

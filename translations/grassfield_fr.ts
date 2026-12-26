@@ -2,6 +2,108 @@
 <!DOCTYPE TS>
 <TS version="2.1" language="fr" sourcelanguage="en">
     <context>
+        <name>About</name>
+        <message>
+            <source>Ask About Text on the Screen…</source>
+            <translation>Demander à propos d’un texte à l’écran…</translation>
+        </message>
+        <message>
+            <source>Ask About a Picture on the Screen…</source>
+            <translation>Demander à propos d’une image à l’écran…</translation>
+        </message>
+        <message>
+            <source>Draw an area. %1</source>
+            <comment>%1: On this computer, with a model's name</comment>
+            <translation>Tracez une zone. %1</translation>
+        </message>
+        <message>
+            <source>Text on the Screen</source>
+            <translation>Texte à l’écran</translation>
+        </message>
+        <message>
+            <source>Picture on the Screen</source>
+            <translation>Image à l’écran</translation>
+        </message>
+        <message>
+            <source>Nothing is sent before you ask.</source>
+            <translation>Rien n’est envoyé avant votre demande.</translation>
+        </message>
+        <message>
+            <source>Waiting for an answer…</source>
+            <translation>En attente d’une réponse…</translation>
+        </message>
+        <message>
+            <source>Ask</source>
+            <comment>a button: puts the question typed in the field</comment>
+            <translation>Demander</translation>
+        </message>
+        <message>
+            <source>Stop</source>
+            <translation>Arrêter</translation>
+        </message>
+        <message>
+            <source>Choose Another Area</source>
+            <translation>Choisir une autre zone</translation>
+        </message>
+        <message>
+            <source>Type a question about this text</source>
+            <translation>Écrivez une question sur ce texte</translation>
+        </message>
+        <message>
+            <source>Type a question about this picture</source>
+            <translation>Écrivez une question sur cette image</translation>
+        </message>
+        <message>
+            <source>Describe</source>
+            <comment>a button: the model says what a picture shows</comment>
+            <translation>Décrire</translation>
+        </message>
+        <message>
+            <source>A model can misread a picture. Escape shows it again.</source>
+            <translation>Un modèle peut mal lire une image. Échap la montre à nouveau.</translation>
+        </message>
+        <message>
+            <source>No text was found there.</source>
+            <translation>Aucun texte trouvé à cet endroit.</translation>
+        </message>
+        <message>
+            <source>There is too much text there: %1 characters, and a model gets %2 at most.</source>
+            <translation>Il y a trop de texte à cet endroit : %1 caractères, et un modèle en reçoit %2 au plus.</translation>
+        </message>
+        <message>
+            <source>Text recognition is not installed.</source>
+            <translation>La reconnaissance de texte n’est pas installée.</translation>
+        </message>
+        <message>
+            <source>The screen could not be read.</source>
+            <translation>L’écran n’a pas pu être lu.</translation>
+        </message>
+        <message>
+            <source>screen</source>
+            <translation>écran</translation>
+        </message>
+        <message>
+            <source>area</source>
+            <translation>zone</translation>
+        </message>
+        <message>
+            <source>read</source>
+            <translation>lire</translation>
+        </message>
+        <message>
+            <source>translation</source>
+            <translation>traduction</translation>
+        </message>
+        <message>
+            <source>image</source>
+            <translation>image</translation>
+        </message>
+        <message>
+            <source>describe</source>
+            <translation>décrire</translation>
+        </message>
+    </context>
+<context>
         <name>AboutFacts</name>
         <message>
             <source>%1 (1 thread)</source>
@@ -5327,6 +5429,10 @@
             <comment>a selection and its size</comment>
             <translation>%1 (%2)</translation>
         </message>
+        <message>
+            <source>Custom Format</source>
+            <translation>Format personnalisé</translation>
+        </message>
     </context>
 <context>
         <name>BuiltinCommands</name>
@@ -5837,6 +5943,93 @@
         <message>
             <source>Center</source>
             <translation>Centrer</translation>
+        </message>
+        <message>
+            <source>put move place the window to on at in</source>
+            <comment>the words allowed around an app's name and a place, as in "put Files on the left", one space between them</comment>
+            <translation>mets mettre place placer déplace déplacer la le les fenêtre de du à au sur en dans</translation>
+        </message>
+        <message>
+            <source>Move %1: %2</source>
+            <comment>an app's name, then a place on the screen</comment>
+            <translation>Déplacer %1 : %2</translation>
+        </message>
+        <message>
+            <source>Minimize %1</source>
+            <comment>an app's name</comment>
+            <translation>Réduire %1</translation>
+        </message>
+        <message>
+            <source>volume sound</source>
+            <comment>the words that name the volume in a query, one space between them</comment>
+            <translation>volume son</translation>
+        </message>
+        <message>
+            <source>set the to at</source>
+            <comment>the words allowed around them, as in "set the volume to 40", one space between them</comment>
+            <translation>mettre mets régler règle le du à au sur</translation>
+        </message>
+        <message>
+            <source>Set Volume to %1%</source>
+            <translation>Régler le volume à %1 %</translation>
+        </message>
+        <message>
+            <source>Undo</source>
+            <translation>Annuler</translation>
+        </message>
+        <message>
+            <source>Undo All</source>
+            <translation>Tout annuler</translation>
+        </message>
+        <message>
+            <source>undo</source>
+            <translation>annuler</translation>
+        </message>
+        <message>
+            <source>put back</source>
+            <translation>remettre</translation>
+        </message>
+        <message>
+            <source>Dark Appearance</source>
+            <translation>Apparence sombre</translation>
+        </message>
+        <message>
+            <source>dark</source>
+            <translation>sombre</translation>
+        </message>
+        <message>
+            <source>Light Appearance</source>
+            <translation>Apparence claire</translation>
+        </message>
+        <message>
+            <source>light</source>
+            <translation>clair</translation>
+        </message>
+        <message>
+            <source>Automatic Appearance</source>
+            <translation>Apparence automatique</translation>
+        </message>
+        <message>
+            <source>Open %1</source>
+            <comment>an app's name</comment>
+            <translation>Ouvrir %1</translation>
+        </message>
+        <message>
+            <source>Open Settings: %1</source>
+            <comment>a Settings page's name</comment>
+            <translation>Ouvrir les Réglages : %1</translation>
+        </message>
+        <message>
+            <source>Keep as a Command…</source>
+            <translation>Garder comme commande…</translation>
+        </message>
+        <message>
+            <source>keep</source>
+            <translation>garder</translation>
+        </message>
+        <message>
+            <source>new command</source>
+            <translation>nouvelle commande</translation>
         </message>
     </context>
 <context>
@@ -7642,6 +7835,17 @@
         </message>
     </context>
 <context>
+        <name>DetailPane</name>
+        <message>
+            <source>In progress</source>
+            <translation>En cours</translation>
+        </message>
+        <message>
+            <source>Copied</source>
+            <translation>Copié</translation>
+        </message>
+    </context>
+<context>
         <name>DevNote</name>
         <message>
             <source>dev: not applied</source>
@@ -9121,6 +9325,104 @@
         <message>
             <source>Clear All</source>
             <translation>Tout effacer</translation>
+        </message>
+    </context>
+<context>
+        <name>FileAbout</name>
+        <message>
+            <source>Reading the file…</source>
+            <translation>Lecture du fichier…</translation>
+        </message>
+        <message>
+            <source>Type a question about this file</source>
+            <translation>Écrivez une question sur ce fichier</translation>
+        </message>
+        <message>
+            <source>Waiting for an answer…</source>
+            <translation>En attente d’une réponse…</translation>
+        </message>
+        <message>
+            <source>Ask</source>
+            <comment>a button: puts the question typed in the field</comment>
+            <translation>Demander</translation>
+        </message>
+        <message>
+            <source>Next Passages</source>
+            <comment>a button: shows the passages of a file that come after these for the same question</comment>
+            <translation>Passages suivants</translation>
+        </message>
+        <message>
+            <source>Stop</source>
+            <translation>Arrêter</translation>
+        </message>
+        <message>
+            <source>Open</source>
+            <translation>Ouvrir</translation>
+        </message>
+        <message>
+            <source>The whole file goes with your question. Nothing is sent before you ask.</source>
+            <translation>Le fichier entier accompagne votre question. Rien n’est envoyé avant votre demande.</translation>
+        </message>
+        <message>
+            <source>Type a question: what the file says about it shows here, and goes with it. Nothing is sent before you ask.</source>
+            <translation>Écrivez une question : ce que le fichier en dit s’affiche ici et l’accompagne. Rien n’est envoyé avant votre demande.</translation>
+        </message>
+        <message>
+            <source>The whole file goes with the question:</source>
+            <translation>Le fichier entier accompagne la question :</translation>
+        </message>
+        <message>
+            <source>Goes with the question, chosen among %1 passages:</source>
+            <comment>above the passages of a file that are put to a model with the question</comment>
+            <translation>Accompagnent la question, choisis parmi %1 passages :</translation>
+        </message>
+        <message>
+            <source>The file has none of these words. Its start goes with the question:</source>
+            <translation>Le fichier ne contient aucun de ces mots. Son début accompagne la question :</translation>
+        </message>
+        <message>
+            <source>Only the start of this file was read.</source>
+            <translation>Seul le début de ce fichier a été lu.</translation>
+        </message>
+        <message>
+            <source>What the answer cites:</source>
+            <comment>above passages of a file</comment>
+            <translation>Ce que cite la réponse :</translation>
+        </message>
+        <message>
+            <source>The answer cites nothing. What the model was given:</source>
+            <comment>above passages of a file</comment>
+            <translation>La réponse ne cite rien. Ce que le modèle a reçu :</translation>
+        </message>
+        <message>
+            <source>%1 · Page %2</source>
+            <comment>above a passage of a file: its number, and its page</comment>
+            <translation>%1 · Page %2</translation>
+        </message>
+        <message>
+            <source>%1 · Line %2</source>
+            <comment>above a passage of a file: its number, and its first line</comment>
+            <translation>%1 · Ligne %2</translation>
+        </message>
+        <message>
+            <source>This file is protected by a password.</source>
+            <translation>Ce fichier est protégé par un mot de passe.</translation>
+        </message>
+        <message>
+            <source>This file holds no text that can be read here.</source>
+            <translation>Ce fichier ne contient pas de texte lisible ici.</translation>
+        </message>
+        <message>
+            <source>No text was found in this file: its pages may be pictures. Open it, then use Ask About Text on the Screen.</source>
+            <translation>Aucun texte trouvé dans ce fichier : ses pages sont peut-être des images. Ouvrez-le, puis utilisez Demander à propos d’un texte à l’écran.</translation>
+        </message>
+        <message>
+            <source>This file isn’t there any more.</source>
+            <translation>Ce fichier n’est plus là.</translation>
+        </message>
+        <message>
+            <source>This file could not be read.</source>
+            <translation>Ce fichier n’a pas pu être lu.</translation>
         </message>
     </context>
 <context>
@@ -15115,6 +15417,18 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
             <source>Tags</source>
             <translation>Étiquettes</translation>
         </message>
+        <message>
+            <source>Use this application to open all documents like this one.</source>
+            <translation>Utiliser cette application pour ouvrir tous les documents de ce type.</translation>
+        </message>
+        <message>
+            <source>The default application couldn’t be changed.</source>
+            <translation>L’application par défaut n’a pas pu être modifiée.</translation>
+        </message>
+        <message>
+            <source>The privileges of the owner, the group and everyone are given to everything in the folder. Folders, and files some class can already run, can be opened or run by those who can read them. Items that belong to someone else stay as they are.</source>
+            <translation>Les privilèges du propriétaire, du groupe et de tout le monde sont donnés à tout le contenu du dossier. Les dossiers, et les fichiers déjà exécutables par l’un d’eux, peuvent être ouverts ou exécutés par ceux qui peuvent les lire. Les éléments qui appartiennent à quelqu’un d’autre restent tels quels.</translation>
+        </message>
     </context>
 <context>
         <name>InputMenu</name>
@@ -15514,6 +15828,57 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <message>
             <source>Certificates (*.pem *.crt *.cer *.der)</source>
             <translation>Certificats (*.pem *.crt *.cer *.der)</translation>
+        </message>
+    </context>
+<context>
+        <name>Kept</name>
+        <message>
+            <source>Type a name for this command</source>
+            <translation>Donnez un nom à cette commande</translation>
+        </message>
+        <message>
+            <source>Keep “%1”</source>
+            <translation>Garder « %1 »</translation>
+        </message>
+        <message>
+            <source>Replace “%1”</source>
+            <translation>Remplacer « %1 »</translation>
+        </message>
+        <message>
+            <source>Rename to “%1”</source>
+            <translation>Renommer en « %1 »</translation>
+        </message>
+        <message>
+            <source>“%1” is already a command</source>
+            <translation>« %1 » est déjà une commande</translation>
+        </message>
+        <message>
+            <source>Your commands could not be read, so nothing was changed</source>
+            <translation>Vos commandes n’ont pas pu être lues, rien n’a donc été modifié</translation>
+        </message>
+        <message>
+            <source>This command could not be kept</source>
+            <translation>Cette commande n’a pas pu être gardée</translation>
+        </message>
+        <message>
+            <source>Can’t run: the app is not installed (%1)</source>
+            <translation>Impossible : l’application n’est pas installée (%1)</translation>
+        </message>
+        <message>
+            <source>Can’t run: no such window is open (%1)</source>
+            <translation>Impossible : aucune fenêtre de ce genre n’est ouverte (%1)</translation>
+        </message>
+        <message>
+            <source>Can’t run on this computer now (%1)</source>
+            <translation>Impossible sur cet ordinateur pour l’instant (%1)</translation>
+        </message>
+        <message>
+            <source>Rename…</source>
+            <translation>Renommer…</translation>
+        </message>
+        <message>
+            <source>Delete Command</source>
+            <translation>Supprimer la commande</translation>
         </message>
     </context>
 <context>
@@ -17975,6 +18340,10 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
             <source>The catalog is from %1 and may be out of date.</source>
             <translation>Le catalogue date du %1 et n’est peut-être plus à jour.</translation>
         </message>
+        <message>
+            <source>search results history calculator conversions documents commands clipboard copy paste ask model ollama</source>
+            <translation>recherche résultats historique calculatrice conversions documents commandes presse-papiers copier coller demander modèle ollama</translation>
+        </message>
     </context>
 <context>
         <name>MediaView</name>
@@ -18472,6 +18841,30 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <message>
             <source>Context menu</source>
             <translation>Menu contextuel</translation>
+        </message>
+    </context>
+<context>
+        <name>Menus</name>
+        <message>
+            <source>In %1</source>
+            <comment>the results' group of an application's menu commands; %1 is its name</comment>
+            <translation>Dans %1</translation>
+        </message>
+        <message>
+            <source>Menus</source>
+            <translation>Menus</translation>
+        </message>
+        <message>
+            <source>On</source>
+            <translation>Activé</translation>
+        </message>
+        <message>
+            <source>Off</source>
+            <translation>Désactivé</translation>
+        </message>
+        <message>
+            <source>This command is no longer in the menus</source>
+            <translation>Cette commande n’est plus dans les menus</translation>
         </message>
     </context>
 <context>
@@ -23006,6 +23399,126 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         </message>
     </context>
 <context>
+        <name>Say</name>
+        <message>
+            <source>%1. Shows the actions</source>
+            <comment>%1: On this computer, with a model's name; what the row does: nothing runs yet</comment>
+            <translation>%1. Montre les actions</translation>
+        </message>
+        <message>
+            <source>Choosing the actions…</source>
+            <translation>Choix des actions…</translation>
+        </message>
+        <message>
+            <source>Stop</source>
+            <translation>Arrêter</translation>
+        </message>
+        <message>
+            <source>Try Again</source>
+            <translation>Réessayer</translation>
+        </message>
+        <message>
+            <source>Ask</source>
+            <comment>a button: puts the sentence to the model as a question</comment>
+            <translation>Demander</translation>
+        </message>
+        <message>
+            <source>Run</source>
+            <translation>Exécuter</translation>
+        </message>
+        <message>
+            <source>Done</source>
+            <translation>Terminé</translation>
+        </message>
+        <message>
+            <source>Undo</source>
+            <translation>Annuler</translation>
+        </message>
+        <message>
+            <source>Undo All</source>
+            <translation>Tout annuler</translation>
+        </message>
+        <message>
+            <source>Keep…</source>
+            <comment>a button: keeps the actions as a command of one's own</comment>
+            <translation>Garder…</translation>
+        </message>
+        <message>
+            <source>Nothing has changed yet.</source>
+            <translation>Rien n’a encore changé.</translation>
+        </message>
+        <message>
+            <source>Nothing runs until every line can.</source>
+            <translation>Rien n’est exécuté tant qu’une ligne ne peut pas l’être.</translation>
+        </message>
+        <message>
+            <source>Running…</source>
+            <translation>En cours…</translation>
+        </message>
+        <message>
+            <source>Done.</source>
+            <comment>every action of the list ran</comment>
+            <translation>C’est fait.</translation>
+        </message>
+        <message>
+            <source>Not all of it could be done.</source>
+            <translation>Tout n’a pas pu être fait.</translation>
+        </message>
+        <message>
+            <source>Undone, except what you changed since.</source>
+            <translation>Annulé, sauf ce que vous avez changé depuis.</translation>
+        </message>
+        <message>
+            <source>This can’t be undone any more.</source>
+            <translation>Ce n’est plus annulable.</translation>
+        </message>
+        <message>
+            <source>Search can’t do all of this. It sets the appearance, the volume, media, Calm and Night Light, opens an app or a page of Settings, and places windows.</source>
+            <translation>La Recherche ne peut pas faire tout cela. Elle règle l’apparence, le volume, les médias, Calme et l’éclairage nocturne, ouvre une app ou une page de Réglages, et place les fenêtres.</translation>
+        </message>
+        <message>
+            <source>The model’s answer can’t be used, so nothing was run.</source>
+            <translation>La réponse du modèle est inutilisable : rien n’a été exécuté.</translation>
+        </message>
+        <message>
+            <source>%1 (can’t be undone)</source>
+            <comment>%1: an action, for example Open Files</comment>
+            <translation>%1 (ne s’annule pas)</translation>
+        </message>
+        <message>
+            <source>%1 (could not be done)</source>
+            <comment>%1: an action</comment>
+            <translation>%1 (n’a pas pu être fait)</translation>
+        </message>
+        <message>
+            <source>%1 (the app is not installed)</source>
+            <comment>%1: an action</comment>
+            <translation>%1 (l’app n’est pas installée)</translation>
+        </message>
+        <message>
+            <source>%1 (no such window is open)</source>
+            <comment>%1: an action</comment>
+            <translation>%1 (aucune fenêtre de ce genre n’est ouverte)</translation>
+        </message>
+        <message>
+            <source>%1 (not on this computer now)</source>
+            <comment>%1: an action</comment>
+            <translation>%1 (impossible sur cet ordinateur pour l’instant)</translation>
+        </message>
+        <message>
+            <source>No window is in front</source>
+            <translation>Aucune fenêtre n’est au premier plan</translation>
+        </message>
+        <message>
+            <source>No app is called “%1”</source>
+            <translation>Aucune app ne s’appelle « %1 »</translation>
+        </message>
+        <message>
+            <source>“%1” can be several apps: %2</source>
+            <translation>« %1 » peut désigner plusieurs apps : %2</translation>
+        </message>
+    </context>
+<context>
         <name>ScopeBar</name>
         <message>
             <source>Search scope</source>
@@ -24074,6 +24587,268 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
             <source>This script can't run: its sandbox isn't installed</source>
             <translation>Ce script ne peut pas s’exécuter : son bac à sable n’est pas installé</translation>
         </message>
+        <message>
+            <source>New Command</source>
+            <translation>Nouvelle commande</translation>
+        </message>
+        <message>
+            <source>On this computer, with %1</source>
+            <comment>where a question goes; %1 is a model's name</comment>
+            <translation>Sur cet ordinateur, avec %1</translation>
+        </message>
+        <message>
+            <source>%1: %2</source>
+            <comment>a command, then the text it is done to</comment>
+            <translation>%1 : %2</translation>
+        </message>
+        <message>
+            <source>Kept. Type its name here to run it again</source>
+            <translation>Gardée. Tapez son nom ici pour la relancer</translation>
+        </message>
+        <message>
+            <source>Ask</source>
+            <comment>the results' group whose row asks a model</comment>
+            <translation>Demander</translation>
+        </message>
+        <message>
+            <source>This Text</source>
+            <comment>the results' group while the field asks about a text read on the screen</comment>
+            <translation>Ce texte</translation>
+        </message>
+        <message>
+            <source>This Picture</source>
+            <comment>the results' group while the field asks about a part of the screen</comment>
+            <translation>Cette image</translation>
+        </message>
+        <message>
+            <source>This File</source>
+            <comment>the results' group while the field asks about a file</comment>
+            <translation>Ce fichier</translation>
+        </message>
+        <message>
+            <source>Say</source>
+            <comment>the results' group whose row turns a sentence into actions</comment>
+            <translation>Dire</translation>
+        </message>
+        <message>
+            <source>contains “%1”</source>
+            <comment>what a file holds, among the filters of a search</comment>
+            <translation>contient « %1 »</translation>
+        </message>
+        <message>
+            <source>PDF</source>
+            <translation>PDF</translation>
+        </message>
+        <message>
+            <source>Images</source>
+            <translation>Images</translation>
+        </message>
+        <message>
+            <source>Movies</source>
+            <translation>Vidéos</translation>
+        </message>
+        <message>
+            <source>Music</source>
+            <translation>Musique</translation>
+        </message>
+        <message>
+            <source>Spreadsheets</source>
+            <translation>Feuilles de calcul</translation>
+        </message>
+        <message>
+            <source>Presentations</source>
+            <translation>Présentations</translation>
+        </message>
+        <message>
+            <source>Archives</source>
+            <translation>Archives</translation>
+        </message>
+        <message>
+            <source>Folders</source>
+            <translation>Dossiers</translation>
+        </message>
+        <message>
+            <source>Text documents</source>
+            <comment>a kind of file, among the filters of a search</comment>
+            <translation>Documents texte</translation>
+        </message>
+        <message>
+            <source>Modified %1</source>
+            <comment>a file; %1 is a date in words: yesterday, last week, in June 2026, since 3 June 2026</comment>
+            <translation>Modifié %1</translation>
+        </message>
+        <message>
+            <source>Opened %1</source>
+            <comment>a file; %1 is a date in words: yesterday, last week, in June 2026, since 3 June 2026</comment>
+            <translation>Ouvert %1</translation>
+        </message>
+        <message>
+            <source>Created %1</source>
+            <comment>a file; %1 is a date in words: yesterday, last week, in June 2026, since 3 June 2026</comment>
+            <translation>Créé %1</translation>
+        </message>
+        <message>
+            <source>today</source>
+            <comment>after Modified, Opened or Created</comment>
+            <translation>aujourd’hui</translation>
+        </message>
+        <message>
+            <source>yesterday</source>
+            <comment>after Modified, Opened or Created</comment>
+            <translation>hier</translation>
+        </message>
+        <message>
+            <source>this week</source>
+            <comment>after Modified, Opened or Created</comment>
+            <translation>cette semaine</translation>
+        </message>
+        <message>
+            <source>this month</source>
+            <comment>after Modified, Opened or Created</comment>
+            <translation>ce mois-ci</translation>
+        </message>
+        <message>
+            <source>this year</source>
+            <comment>after Modified, Opened or Created</comment>
+            <translation>cette année</translation>
+        </message>
+        <message>
+            <source>last week</source>
+            <comment>after Modified, Opened or Created</comment>
+            <translation>la semaine dernière</translation>
+        </message>
+        <message>
+            <source>last month</source>
+            <comment>after Modified, Opened or Created</comment>
+            <translation>le mois dernier</translation>
+        </message>
+        <message>
+            <source>last year</source>
+            <comment>after Modified, Opened or Created</comment>
+            <translation>l’année dernière</translation>
+        </message>
+        <message>
+            <source>on %1</source>
+            <comment>after Modified, Opened or Created; %1 is a day: 3 June 2026</comment>
+            <translation>le %1</translation>
+        </message>
+        <message>
+            <source>in %1</source>
+            <comment>after Modified, Opened or Created; %1 is a month or a year: June 2026, 2026</comment>
+            <translation>en %1</translation>
+        </message>
+        <message>
+            <source>since %1</source>
+            <comment>after Modified, Opened or Created; %1 is a day: 3 June 2026</comment>
+            <translation>depuis le %1</translation>
+        </message>
+        <message>
+            <source>before %1</source>
+            <comment>after Modified, Opened or Created; %1 is a day: 3 June 2026</comment>
+            <translation>avant le %1</translation>
+        </message>
+        <message>
+            <source>after %1</source>
+            <comment>after Modified, Opened or Created; %1 is a day: 3 June 2026</comment>
+            <translation>après le %1</translation>
+        </message>
+        <message>
+            <source>from %1 to %2</source>
+            <comment>after Modified, Opened or Created; two days: 3 June 2026</comment>
+            <translation>du %1 au %2</translation>
+        </message>
+        <message>
+            <source>Searching…</source>
+            <translation>Recherche…</translation>
+        </message>
+        <message>
+            <source>Show in Files, where each filter can be changed</source>
+            <translation>Afficher dans Fichiers, où chaque filtre se change</translation>
+        </message>
+        <message>
+            <source>No file found. Show in Files to change the filters</source>
+            <translation>Aucun fichier trouvé. Afficher dans Fichiers pour changer les filtres</translation>
+        </message>
+        <message>
+            <source>Stopped before the end. Show in Files to search in one folder</source>
+            <translation>Arrêtée avant la fin. Afficher dans Fichiers pour chercher dans un seul dossier</translation>
+        </message>
+        <message>
+            <source>What files hold can’t be read here. Show in Files to change the filters</source>
+            <translation>Le contenu des fichiers ne peut pas être lu ici. Afficher dans Fichiers pour changer les filtres</translation>
+        </message>
+        <message>
+            <source>Search in Files</source>
+            <translation>Rechercher dans Fichiers</translation>
+        </message>
+        <message>
+            <source>Ask About This File…</source>
+            <translation>Demander à propos de ce fichier…</translation>
+        </message>
+        <message>
+            <source>Choose</source>
+            <translation>Choisir</translation>
+        </message>
+        <message>
+            <source>The text could not be copied</source>
+            <translation>Le texte n’a pas pu être copié</translation>
+        </message>
+        <message>
+            <source>Waiting for an answer…</source>
+            <translation>En attente d’une réponse…</translation>
+        </message>
+        <message>
+            <source>Stop</source>
+            <translation>Arrêter</translation>
+        </message>
+        <message>
+            <source>The model gave no answer</source>
+            <translation>Le modèle n’a rien répondu</translation>
+        </message>
+        <message>
+            <source>Stopped</source>
+            <translation>Arrêté</translation>
+        </message>
+        <message>
+            <source>The answer is too long: this is its start</source>
+            <translation>La réponse est trop longue : en voici le début</translation>
+        </message>
+        <message>
+            <source>Ollama isn’t running on this computer any more</source>
+            <translation>Ollama ne fonctionne plus sur cet ordinateur</translation>
+        </message>
+        <message>
+            <source>This model isn’t installed any more</source>
+            <translation>Ce modèle n’est plus installé</translation>
+        </message>
+        <message>
+            <source>This is too long for this model</source>
+            <translation>C’est trop long pour ce modèle</translation>
+        </message>
+        <message>
+            <source>There isn’t enough free memory for this model</source>
+            <translation>Il n’y a pas assez de mémoire libre pour ce modèle</translation>
+        </message>
+        <message>
+            <source>The model stopped answering</source>
+            <translation>Le modèle ne répond plus</translation>
+        </message>
+        <message>
+            <source>The answer was interrupted</source>
+            <translation>La réponse a été interrompue</translation>
+        </message>
+        <message>
+            <source>Paste</source>
+            <translation>Coller</translation>
+        </message>
+        <message>
+            <source>Try Again</source>
+            <translation>Réessayer</translation>
+        </message>
+        <message>
+            <source>The model could not answer</source>
+            <translation>Le modèle n’a pas pu répondre</translation>
+        </message>
     </context>
 <context>
         <name>SearchCapsule</name>
@@ -24267,6 +25042,56 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
             <source>Applications</source>
             <translation>Applications</translation>
         </message>
+        <message>
+            <source>Ask</source>
+            <comment>the results' group whose row asks a model</comment>
+            <translation>Demander</translation>
+        </message>
+        <message>
+            <source>When you choose it, Search puts what you typed, or what it shows you, to a model that runs on this computer with Ollama. Nothing else is sent, and it stays on this computer.</source>
+            <translation>Quand vous le choisissez, la Recherche transmet ce que vous avez tapé, ou ce qu’elle vous montre, à un modèle qui fonctionne sur cet ordinateur avec Ollama. Rien d’autre n’est envoyé, et cela reste sur cet ordinateur.</translation>
+        </message>
+        <message>
+            <source>Ask a model from Search</source>
+            <translation>Demander à un modèle depuis la Recherche</translation>
+        </message>
+        <message>
+            <source>Model</source>
+            <translation>Modèle</translation>
+        </message>
+        <message>
+            <source>Takes at least %1 of memory while it answers and for a few minutes after.</source>
+            <translation>Occupe au moins %1 de mémoire pendant qu’il répond et quelques minutes après.</translation>
+        </message>
+        <message>
+            <source>Say what you want done</source>
+            <translation>Dire ce que vous voulez faire</translation>
+        </message>
+        <message>
+            <source>Write it in Search, for example “dark mode and Files on the left”. You see the actions first, and nothing runs before you choose Run.</source>
+            <translation>Écrivez-le dans la Recherche, par exemple « mode sombre et Fichiers à gauche ». Vous voyez d’abord les actions, et rien n’est exécuté avant que vous choisissiez Exécuter.</translation>
+        </message>
+        <message>
+            <source>Not with this model: it did not pass the test for this, or was not tested. %1 passed.</source>
+            <comment>%1: a model's name</comment>
+            <translation>Pas avec ce modèle : il n’a pas réussi le test prévu pour cela, ou n’a pas été testé. %1 l’a réussi.</translation>
+        </message>
+        <message>
+            <source>No model found</source>
+            <translation>Aucun modèle trouvé</translation>
+        </message>
+        <message>
+            <source>Ollama has no model that runs on this computer. The row appears in Search once it has one.</source>
+            <translation>Ollama n’a aucun modèle qui fonctionne sur cet ordinateur. La ligne apparaîtra dans la Recherche dès qu’il en aura un.</translation>
+        </message>
+        <message>
+            <source>Ollama isn’t running on this computer. The row appears in Search once it is.</source>
+            <translation>Ollama ne fonctionne pas sur cet ordinateur. La ligne apparaîtra dans la Recherche dès qu’il fonctionnera.</translation>
+        </message>
+        <message>
+            <source>Clipboard</source>
+            <translation>Presse-papiers</translation>
+        </message>
     </context>
 <context>
         <name>SearchPanel</name>
@@ -24432,6 +25257,30 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <message>
             <source>The search stopped before the end: search in a folder with Files.</source>
             <translation>La recherche s’est arrêtée avant la fin : cherchez dans un dossier avec Fichiers.</translation>
+        </message>
+        <message>
+            <source>Return puts the question to the model with what is shown beside it</source>
+            <translation>Retour pose la question au modèle avec ce qui est affiché à côté</translation>
+        </message>
+        <message>
+            <source>Name of the Command</source>
+            <translation>Nom de la commande</translation>
+        </message>
+        <message>
+            <source>Ask About This Text</source>
+            <translation>Demander à propos de ce texte</translation>
+        </message>
+        <message>
+            <source>Ask About This Picture</source>
+            <translation>Demander à propos de cette image</translation>
+        </message>
+        <message>
+            <source>Ask About This File</source>
+            <translation>Demander à propos de ce fichier</translation>
+        </message>
+        <message>
+            <source>Return keeps the command under this name, Escape does not</source>
+            <translation>Entrée garde la commande sous ce nom, Échap l’abandonne</translation>
         </message>
     </context>
 <context>
@@ -25342,6 +26191,114 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     </context>
 <context>
         <name>SharedInfoCard</name>
+        <message numerus="yes">
+            <source>%n items</source>
+            <translation>
+                <numerusform>%n élément</numerusform>
+                <numerusform>%n éléments</numerusform>
+            </translation>
+        </message>
+        <message>
+            <source>%1 Card</source>
+            <translation>Fiche de %1</translation>
+        </message>
+        <message>
+            <source>Calculating…</source>
+            <translation>Calcul en cours…</translation>
+        </message>
+        <message>
+            <source>%1 without the folders</source>
+            <translation>%1 sans les dossiers</translation>
+        </message>
+        <message>
+            <source>Unknown</source>
+            <translation>Inconnue</translation>
+        </message>
+        <message numerus="yes">
+            <source>%1 for %n items</source>
+            <translation>
+                <numerusform>%1 pour %n élément</numerusform>
+                <numerusform>%1 pour %n éléments</numerusform>
+            </translation>
+        </message>
+        <message>
+            <source>Mixed</source>
+            <comment>several items: a value they do not share</comment>
+            <translation>Varie</translation>
+        </message>
+        <message>
+            <source>on some: %1</source>
+            <comment>tags that only some of the items have</comment>
+            <translation>sur certains : %1</translation>
+        </message>
+        <message>
+            <source>%1; %2</source>
+            <comment>the tags of all the items; those of some</comment>
+            <translation>%1 ; %2</translation>
+        </message>
+        <message>
+            <source>Kind:</source>
+            <translation>Type :</translation>
+        </message>
+        <message>
+            <source>Size:</source>
+            <translation>Taille :</translation>
+        </message>
+        <message>
+            <source>Where:</source>
+            <translation>Emplacement :</translation>
+        </message>
+        <message>
+            <source>Several folders</source>
+            <translation>Plusieurs dossiers</translation>
+        </message>
+        <message>
+            <source>Created:</source>
+            <translation>Création :</translation>
+        </message>
+        <message>
+            <source>Modified:</source>
+            <translation>Modification :</translation>
+        </message>
+        <message>
+            <source>Read &amp; Write</source>
+            <translation>Lecture et écriture</translation>
+        </message>
+        <message>
+            <source>Read only</source>
+            <translation>Lecture seule</translation>
+        </message>
+        <message>
+            <source>Write only</source>
+            <translation>Écriture seule</translation>
+        </message>
+        <message>
+            <source>No Access</source>
+            <translation>Aucun accès</translation>
+        </message>
+        <message>
+            <source>Sharing &amp; Permissions</source>
+            <translation>Partage et permissions</translation>
+        </message>
+        <message>
+            <source>Several owners</source>
+            <translation>Plusieurs propriétaires</translation>
+        </message>
+        <message>
+            <source>%1 (Me)</source>
+            <translation>%1 (moi)</translation>
+        </message>
+        <message>
+            <source>Several groups</source>
+            <translation>Plusieurs groupes</translation>
+        </message>
+        <message>
+            <source>everyone</source>
+            <translation>tout le monde</translation>
+        </message>
+    </context>
+<context>
+        <name>SharedInfoWindow</name>
         <message numerus="yes">
             <source>%n items</source>
             <translation>
@@ -29219,6 +30176,197 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         </message>
     </context>
 <context>
+        <name>TextCommands</name>
+        <message>
+            <source>summary</source>
+            <translation>résumé</translation>
+        </message>
+        <message>
+            <source>correct</source>
+            <translation>corriger</translation>
+        </message>
+        <message>
+            <source>rewrite</source>
+            <translation>reformuler</translation>
+        </message>
+        <message>
+            <source>spelling</source>
+            <translation>orthographe</translation>
+        </message>
+        <message>
+            <source>translation</source>
+            <translation>traduction</translation>
+        </message>
+        <message>
+            <source>language</source>
+            <translation>langue</translation>
+        </message>
+        <message>
+            <source>meaning</source>
+            <translation>sens</translation>
+        </message>
+        <message>
+            <source>English</source>
+            <comment>in: Translate to English</comment>
+            <translation>anglais</translation>
+        </message>
+        <message>
+            <source>French</source>
+            <comment>in: Translate to French</comment>
+            <translation>français</translation>
+        </message>
+        <message>
+            <source>Spanish</source>
+            <comment>in: Translate to Spanish</comment>
+            <translation>espagnol</translation>
+        </message>
+        <message>
+            <source>German</source>
+            <comment>in: Translate to German</comment>
+            <translation>allemand</translation>
+        </message>
+        <message>
+            <source>Italian</source>
+            <comment>in: Translate to Italian</comment>
+            <translation>italien</translation>
+        </message>
+        <message>
+            <source>Portuguese</source>
+            <comment>in: Translate to Portuguese</comment>
+            <translation>portugais</translation>
+        </message>
+        <message>
+            <source>Dutch</source>
+            <comment>in: Translate to Dutch</comment>
+            <translation>néerlandais</translation>
+        </message>
+        <message>
+            <source>Polish</source>
+            <comment>in: Translate to Polish</comment>
+            <translation>polonais</translation>
+        </message>
+        <message>
+            <source>Swedish</source>
+            <comment>in: Translate to Swedish</comment>
+            <translation>suédois</translation>
+        </message>
+        <message>
+            <source>Turkish</source>
+            <comment>in: Translate to Turkish</comment>
+            <translation>turc</translation>
+        </message>
+        <message>
+            <source>Russian</source>
+            <comment>in: Translate to Russian</comment>
+            <translation>russe</translation>
+        </message>
+        <message>
+            <source>Ukrainian</source>
+            <comment>in: Translate to Ukrainian</comment>
+            <translation>ukrainien</translation>
+        </message>
+        <message>
+            <source>Arabic</source>
+            <comment>in: Translate to Arabic</comment>
+            <translation>arabe</translation>
+        </message>
+        <message>
+            <source>Hindi</source>
+            <comment>in: Translate to Hindi</comment>
+            <translation>hindi</translation>
+        </message>
+        <message>
+            <source>Chinese</source>
+            <comment>in: Translate to Chinese</comment>
+            <translation>chinois</translation>
+        </message>
+        <message>
+            <source>Japanese</source>
+            <comment>in: Translate to Japanese</comment>
+            <translation>japonais</translation>
+        </message>
+        <message>
+            <source>Korean</source>
+            <comment>in: Translate to Korean</comment>
+            <translation>coréen</translation>
+        </message>
+        <message>
+            <source>Translate Copied Text to %1</source>
+            <comment>a language</comment>
+            <translation>Traduire le texte copié en %1</translation>
+        </message>
+        <message>
+            <source>Summarize Copied Text</source>
+            <translation>Résumer le texte copié</translation>
+        </message>
+        <message>
+            <source>Improve Copied Text</source>
+            <translation>Améliorer le texte copié</translation>
+        </message>
+        <message>
+            <source>Translate Copied Text</source>
+            <translation>Traduire le texte copié</translation>
+        </message>
+        <message>
+            <source>Explain Copied Text</source>
+            <translation>Expliquer le texte copié</translation>
+        </message>
+        <message>
+            <source>Summarize</source>
+            <translation>Résumer</translation>
+        </message>
+        <message>
+            <source>Improve</source>
+            <translation>Améliorer</translation>
+        </message>
+        <message>
+            <source>Translate to %1</source>
+            <comment>a language</comment>
+            <translation>Traduire en %1</translation>
+        </message>
+        <message>
+            <source>Explain</source>
+            <translation>Expliquer</translation>
+        </message>
+        <message>
+            <source>There is no copied text. Copy a text, then try again.</source>
+            <translation>Aucun texte n’est copié. Copiez un texte, puis réessayez.</translation>
+        </message>
+        <message>
+            <source>What you copied is not a text.</source>
+            <translation>Ce que vous avez copié n’est pas un texte.</translation>
+        </message>
+        <message>
+            <source>What you copied is marked as a password: it is not read.</source>
+            <translation>Ce que vous avez copié est marqué comme un mot de passe : il n’est pas lu.</translation>
+        </message>
+        <message>
+            <source>The copied text is too long: %1 characters, and a model gets %2 at most.</source>
+            <translation>Le texte copié est trop long : %1 caractères, et un modèle en reçoit %2 au plus.</translation>
+        </message>
+        <message>
+            <source>The copied text could not be read</source>
+            <translation>Le texte copié n’a pas pu être lu</translation>
+        </message>
+        <message>
+            <source>Try Again</source>
+            <translation>Réessayer</translation>
+        </message>
+        <message>
+            <source>The model gets this text when you choose, and nothing before.</source>
+            <comment>under the copied text, shown whole</comment>
+            <translation>Le modèle reçoit ce texte quand vous choisissez, et rien avant.</translation>
+        </message>
+        <message>
+            <source>Waiting for an answer…</source>
+            <translation>En attente d’une réponse…</translation>
+        </message>
+        <message>
+            <source>Stop</source>
+            <translation>Arrêter</translation>
+        </message>
+    </context>
+<context>
         <name>TextMenu</name>
         <message>
             <source>Copy</source>
@@ -31008,6 +32156,217 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <message>
             <source>Continue</source>
             <translation>Continuer</translation>
+        </message>
+    </context>
+<context>
+        <name>Why</name>
+        <message>
+            <source>Why Is It Slow?</source>
+            <translation>Pourquoi est-ce lent ?</translation>
+        </message>
+        <message>
+            <source>Measures this computer</source>
+            <translation>Mesure cet ordinateur</translation>
+        </message>
+        <message>
+            <source>slow</source>
+            <translation>lent</translation>
+        </message>
+        <message>
+            <source>lag</source>
+            <translation>ralentissement</translation>
+        </message>
+        <message>
+            <source>diagnosis</source>
+            <translation>diagnostic</translation>
+        </message>
+        <message>
+            <source>speed</source>
+            <translation>vitesse</translation>
+        </message>
+        <message>
+            <source>Measured on this computer</source>
+            <translation>Mesuré sur cet ordinateur</translation>
+        </message>
+        <message numerus="yes">
+            <source>Measuring for %n seconds…</source>
+            <translation>
+                <numerusform>Mesure pendant %n seconde…</numerusform>
+                <numerusform>Mesure pendant %n secondes…</numerusform>
+            </translation>
+        </message>
+        <message>
+            <source>Measure Again</source>
+            <translation>Mesurer à nouveau</translation>
+        </message>
+        <message>
+            <source>This computer could not be measured</source>
+            <translation>Cet ordinateur n’a pas pu être mesuré</translation>
+        </message>
+        <message>
+            <source>Open Activity</source>
+            <translation>Ouvrir Activité</translation>
+        </message>
+        <message>
+            <source>Open Storage</source>
+            <translation>Ouvrir Stockage</translation>
+        </message>
+        <message>
+            <source>Open Battery</source>
+            <translation>Ouvrir Batterie</translation>
+        </message>
+        <message>
+            <source>Open Energy</source>
+            <translation>Ouvrir Énergie</translation>
+        </message>
+        <message>
+            <source>Open Network</source>
+            <translation>Ouvrir Réseau</translation>
+        </message>
+        <message>
+            <source>Open Wi-Fi</source>
+            <translation>Ouvrir Wi-Fi</translation>
+        </message>
+        <message>
+            <source>Copy</source>
+            <translation>Copier</translation>
+        </message>
+        <message>
+            <source>Explain</source>
+            <translation>Expliquer</translation>
+        </message>
+        <message>
+            <source>%1 is reading the measures…</source>
+            <comment>a model's name</comment>
+            <translation>%1 lit les mesures…</translation>
+        </message>
+        <message>
+            <source>Stop</source>
+            <translation>Arrêter</translation>
+        </message>
+        <message>
+            <source>In plain words, by %1 (a model can be wrong)</source>
+            <comment>a model's name</comment>
+            <translation>En clair, par %1 (un modèle peut se tromper)</translation>
+        </message>
+        <message>
+            <source>Try Again</source>
+            <translation>Réessayer</translation>
+        </message>
+        <message>
+            <source>%1%</source>
+            <comment>a measure, for example 87%</comment>
+            <translation>%1 %</translation>
+        </message>
+        <message>
+            <source>The system</source>
+            <translation>Le système</translation>
+        </message>
+        <message>
+            <source>%1 is not responding.</source>
+            <translation>%1 ne répond pas.</translation>
+        </message>
+        <message>
+            <source>Programs wait for memory %1 of the time (a problem from %2).</source>
+            <translation>Les programmes attendent la mémoire %1 du temps (un problème à partir de %2).</translation>
+        </message>
+        <message>
+            <source>%1 uses the most: about %2.</source>
+            <translation>%1 en utilise le plus : environ %2.</translation>
+        </message>
+        <message>
+            <source>%1 of the memory is left (a problem below %2).</source>
+            <translation>Il reste %1 de la mémoire (un problème sous %2).</translation>
+        </message>
+        <message>
+            <source>The processor is busy at %1 (a problem from %2).</source>
+            <translation>Le processeur est occupé à %1 (un problème à partir de %2).</translation>
+        </message>
+        <message>
+            <source>%1 takes %2 of it.</source>
+            <translation>%1 en prend %2.</translation>
+        </message>
+        <message>
+            <source>The processor is hot and slows itself down.</source>
+            <translation>Le processeur est trop chaud et se ralentit lui-même.</translation>
+        </message>
+        <message>
+            <source>Programs wait for the disk %1 of the time (a problem from %2).</source>
+            <translation>Les programmes attendent le disque %1 du temps (un problème à partir de %2).</translation>
+        </message>
+        <message>
+            <source>%1 reads and writes the most: %2 per second.</source>
+            <translation>%1 lit et écrit le plus : %2 par seconde.</translation>
+        </message>
+        <message>
+            <source>The disk is almost full: %1 free of %2 (a problem below %3).</source>
+            <translation>Le disque est presque plein : %1 libres sur %2 (un problème sous %3).</translation>
+        </message>
+        <message>
+            <source>%1 keeps one processor core busy at %2 (a problem from %3). It can be slow while the rest is not.</source>
+            <translation>%1 occupe un cœur du processeur à %2 (un problème à partir de %3). Ce programme peut être lent alors que le reste ne l’est pas.</translation>
+        </message>
+        <message>
+            <source>Low Power Mode is on: the processor runs slower.</source>
+            <translation>Le mode économie d’énergie est activé : le processeur tourne moins vite.</translation>
+        </message>
+        <message>
+            <source>This computer is not connected to the internet: pages and downloads wait.</source>
+            <translation>Cet ordinateur n’est pas connecté à Internet : les pages et les téléchargements attendent.</translation>
+        </message>
+        <message>
+            <source>The Wi-Fi signal is weak: %1 (a problem below %2). Pages and downloads can be slow.</source>
+            <translation>Le signal Wi-Fi est faible : %1 (un problème sous %2). Les pages et les téléchargements peuvent être lents.</translation>
+        </message>
+        <message>
+            <source>%1 closed unexpectedly in the last hour.</source>
+            <translation>%1 s’est fermé de façon inattendue dans la dernière heure.</translation>
+        </message>
+        <message numerus="yes">
+            <source>%1 closed unexpectedly %n times in the last hour.</source>
+            <translation>
+                <numerusform>%1 s’est fermé %n fois de façon inattendue dans la dernière heure.</numerusform>
+                <numerusform>%1 s’est fermé %n fois de façon inattendue dans la dernière heure.</numerusform>
+            </translation>
+        </message>
+        <message>
+            <source>Nothing that slows this computer down was found.</source>
+            <translation>Aucune cause de lenteur n’a été trouvée.</translation>
+        </message>
+        <message>
+            <source>One thing can slow this computer down:</source>
+            <translation>Une chose peut ralentir cet ordinateur :</translation>
+        </message>
+        <message numerus="yes">
+            <source>%n things can slow this computer down:</source>
+            <translation>
+                <numerusform>%n chose peut ralentir cet ordinateur :</numerusform>
+                <numerusform>%n choses peuvent ralentir cet ordinateur :</numerusform>
+            </translation>
+        </message>
+        <message>
+            <source>Memory used: %1 of %2</source>
+            <translation>Mémoire utilisée : %1 sur %2</translation>
+        </message>
+        <message>
+            <source>Processor: %1</source>
+            <translation>Processeur : %1</translation>
+        </message>
+        <message>
+            <source>Waiting for memory: %1 of the time</source>
+            <translation>Attente de la mémoire : %1 du temps</translation>
+        </message>
+        <message>
+            <source>Waiting for the disk: %1 of the time</source>
+            <translation>Attente du disque : %1 du temps</translation>
+        </message>
+        <message>
+            <source>Free space: %1 of %2</source>
+            <translation>Espace libre : %1 sur %2</translation>
+        </message>
+        <message>
+            <source>Measures</source>
+            <translation>Mesures</translation>
         </message>
     </context>
 <context>

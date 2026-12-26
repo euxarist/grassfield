@@ -53,6 +53,7 @@ add_library(grassfield-files-core STATIC
     ${GF_FILES_SRC}/filesearch.cpp ${GF_FILES_SRC}/filesearch.h
     ${GF_FILES_SRC}/documentindex.cpp ${GF_FILES_SRC}/documentindex.h
     ${GF_FILES_SRC}/windowframe.h
+    ${GF_FILES_SRC}/searchcommand.cpp ${GF_FILES_SRC}/searchcommand.h
     ${GF_FILES_SRC}/savedsearches.cpp ${GF_FILES_SRC}/savedsearches.h
     ${GF_FILES_SRC}/applicationslogic.cpp ${GF_FILES_SRC}/applicationslogic.h
     ${GF_FILES_SRC}/appicons.cpp ${GF_FILES_SRC}/appicons.h
