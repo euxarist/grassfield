@@ -187,7 +187,17 @@ start_fixture() { # <grid json> [keyboard: exclusive (default) | none] [second o
     grep -q "\[overview-fixture\] output .* found" "$run/fixture.log" 2>/dev/null && break
     sleep 0.1
   done
-  sleep 0.5 # surfaces mapped and the keyboard taken
+  # Surfaces mapped and the keyboard taken (20 s at most: the plugin refuses a chrome that does not hold it); without the keyboard,
+  # nothing tells it.
+  if [[ ${2:-exclusive} == exclusive ]]; then
+    for i in $(seq 1 200); do
+      grep -q "\[overview-fixture\] keyboard held" "$run/fixture.log" 2>/dev/null && break
+      sleep 0.1
+    done
+  else
+    sleep 1.5
+  fi
+  sleep 0.5
   grep -q "\[overview-fixture\] output $out found" "$run/fixture.log"
 }
 stop_fixture() {
