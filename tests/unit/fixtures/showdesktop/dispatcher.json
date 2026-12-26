@@ -1,31 +1,41 @@
 {
   "scenario": "dispatcher",
-  "focusBefore": "0x5701f48ec760",
-  "window": "0x5701f45c76b0",
+  "focusBefore": "0x5500011ba630",
+  "window": "0x5500011b9870",
   "windows": [
     {
-      "address": "0x5701f45c76b0",
+      "address": "0x5500011b9870",
       "workspace": 2,
       "x": 2050,
-      "y": 302,
+      "y": 265,
       "class": "gf-sd-main"
     },
     {
-      "address": "0x5701f48d4380",
+      "address": "0x5500011b9e50",
       "workspace": 2,
-      "x": 2050,
-      "y": 261,
+      "x": 2082,
+      "y": 297,
       "class": "gf-sd-main"
     },
     {
-      "address": "0x5701f48ec760",
+      "address": "0x5500011ba630",
       "workspace": 2,
-      "x": 2050,
-      "y": 261,
+      "x": 2114,
+      "y": 329,
       "class": "gf-sd-other"
     }
   ],
   "events": [
+    {
+      "t": 0,
+      "name": "activewindow",
+      "data": "gf-sd-other,"
+    },
+    {
+      "t": 0,
+      "name": "activewindowv2",
+      "data": "5500011ba630"
+    },
     {
       "t": 0,
       "name": "activespecial",
@@ -34,7 +44,7 @@
     {
       "t": 0,
       "name": "activespecialv2",
-      "data": "-98,special:desktop,GF-REF"
+      "data": "special:desktop,special:desktop,GF-REF"
     },
     {
       "t": 0,
@@ -44,42 +54,92 @@
     {
       "t": 0,
       "name": "activewindowv2",
-      "data": "5701f45c76b0"
+      "data": "5500011b9870"
     },
     {
-      "t": 5,
+      "t": 413,
       "name": "activespecial",
       "data": ",GF-REF"
     },
     {
-      "t": 5,
+      "t": 413,
       "name": "activespecialv2",
       "data": ",,GF-REF"
     },
     {
-      "t": 6,
+      "t": 413,
       "name": "movewindowv2",
-      "data": "5701f45c76b0,2,2"
+      "data": "5500011b9870,2,2"
     },
     {
-      "t": 7,
-      "name": "movewindowv2",
-      "data": "5701f48d4380,2,2"
-    },
-    {
-      "t": 8,
-      "name": "movewindowv2",
-      "data": "5701f48ec760,2,2"
-    },
-    {
-      "t": 139,
+      "t": 413,
       "name": "activewindow",
       "data": "gf-sd-main,"
     },
     {
-      "t": 139,
+      "t": 413,
       "name": "activewindowv2",
-      "data": "5701f45c76b0"
+      "data": "5500011b9e50"
+    },
+    {
+      "t": 413,
+      "name": "activespecial",
+      "data": "special:desktop,GF-REF"
+    },
+    {
+      "t": 413,
+      "name": "activespecialv2",
+      "data": "special:desktop,special:desktop,GF-REF"
+    },
+    {
+      "t": 413,
+      "name": "movewindowv2",
+      "data": "5500011b9e50,2,2"
+    },
+    {
+      "t": 426,
+      "name": "activewindow",
+      "data": "gf-sd-other,"
+    },
+    {
+      "t": 426,
+      "name": "activewindowv2",
+      "data": "5500011ba630"
+    },
+    {
+      "t": 427,
+      "name": "movewindowv2",
+      "data": "5500011ba630,2,2"
+    },
+    {
+      "t": 428,
+      "name": "activewindow",
+      "data": ","
+    },
+    {
+      "t": 429,
+      "name": "activewindowv2",
+      "data": ""
+    },
+    {
+      "t": 713,
+      "name": "activespecial",
+      "data": ",GF-REF"
+    },
+    {
+      "t": 713,
+      "name": "activespecialv2",
+      "data": ",,GF-REF"
+    },
+    {
+      "t": 713,
+      "name": "activewindow",
+      "data": "gf-sd-other,"
+    },
+    {
+      "t": 713,
+      "name": "activewindowv2",
+      "data": "5500011ba630"
     }
   ]
 }

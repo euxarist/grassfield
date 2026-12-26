@@ -249,7 +249,10 @@ with tempfile.TemporaryDirectory() as out:
                           'url("assets/close-hover.svg")', 'url("assets/maximize-backdrop@2.svg")',
                           # The spacing the bar adds, taken back on each button and not between two (Chrome reads one button's
                           # margins alone, A3-38), and given back by the box.
-                          "margin: 0 -2px 0 -3px;", "padding: 2px 4px 2px 5px;" if gen.value(w["capsulePadding"]) == 2 else "padding: "]
+                          "margin: 0 -2px 0 -3px;", "headerbar box.right separator.titlebutton { min-width: 0; margin: 0;",
+                          "headerbar box.left button.titlebutton.maximize:not(:last-child) { margin-right: -8px;",
+                          "headerbar box.right button.titlebutton.close:not(:first-child) { margin-left: -9px;",
+                          "padding: 2px 4px 2px 5px;" if gen.value(w["capsulePadding"]) == 2 else "padding: "]
                 if re.search(r"titlebutton \+ button.titlebutton", text):
                     shape.append(f"{name} gtk3: a margin between two title buttons, which Chrome never sees")
                 # GTK 3 never sets :hover on the box that holds the buttons (measured in nested, Evince): no state may wait for it.

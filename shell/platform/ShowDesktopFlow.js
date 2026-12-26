@@ -180,7 +180,13 @@ function onEvent(state, ctx, name, data) {
         s.parking = SD.parkingShownAfter(s.parking, name, data);
         if (!shows && s.activation.open)
             s.activation.sealed = true;   // the workspace is hidden again: the events that follow are not the activation's
-        if (shows) {
+        const named = s.activation.after !== "" || s.activation.before !== "";
+        if (shows && named && s.records.length === 0 && s.verify.records.length > 0) {
+            // The windows are on their way back for an activation: as they leave, Hyprland 0.57 gives the focus to the next one that is
+            // still parked, which shows the workspace once more. Nobody asked for that one: the workspace is hidden again, and
+            // the activation keeps the window it names.
+            hideByState(s, ctx, r);
+        } else if (shows) {
             const seen = s.focusSeen;
             const before = s.seq - seen.seq <= ctx.lookbackEvents ? seen.address : "";   // the timer decides whether it may be focused
             s.activation = {open: true, sealed: false, before: before, after: "", tries: 0};

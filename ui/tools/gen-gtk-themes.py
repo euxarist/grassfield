@@ -482,6 +482,10 @@ def capsule_css(version, hc, p, tokens):
         img = lambda k, state="": ", ".join(f"{x} button.titlebutton.{k}{state} image" for x in pre)  # noqa: E731
         # The bar puts GTK3_BUTTON_SPACING between two buttons; each gives up its half, and the box takes back what the first and the
         # last gave. On every button and not between two, because Chrome reads one button's margins alone (audit of 2026-12-24, A3-38).
+        # Once the application puts a widget at that side of its bar, GTK shows a line (separator.titlebutton) in the box, after the buttons
+        # at the left and before them at the right, with GTK3_BUTTON_SPACING of its own: the line is not drawn, and the button next to it
+        # takes its room back, so that the capsule ends where its last button does. At the left only maximize can: nothing tells
+        # another button that the line, and not a button, follows it (a dialog's lone close keeps those 6 px).
         pull_left = (GTK3_BUTTON_SPACING - gap + 1) // 2
         pull_right = GTK3_BUTTON_SPACING - gap - pull_left
         every = ", ".join(sel(k) for k in BUTTONS)
@@ -496,12 +500,15 @@ headerbar box.left {{ margin-left: {inset - GTK_BAR_PADDING}px; }}
 headerbar box.right {{ margin-right: {inset - GTK_BAR_PADDING}px; }}
 .default-decoration.titlebar box.left {{ margin-left: {inset - GTK_DECORATION_PADDING}px; }}
 .default-decoration.titlebar box.right {{ margin-right: {inset - GTK_DECORATION_PADDING}px; }}
+headerbar box.left separator.titlebutton, headerbar box.right separator.titlebutton {{ min-width: 0; margin: 0; background: none; }}
 {every} {{
   min-width: {b}px; min-height: {b}px; padding: 0; margin: 0 -{pull_right}px 0 -{pull_left}px; border: none; border-radius: 50%; background-color: transparent;
   background-repeat: no-repeat; background-position: center; background-size: {glyph}px {glyph}px;
   box-shadow: none; text-shadow: none; -gtk-icon-shadow: none; color: {p['capsuleInk']};
 }}
 {every_img} {{ opacity: 0; margin: 0; padding: 0; }}
+headerbar box.left button.titlebutton.maximize:not(:last-child) {{ margin-right: -{pull_right + GTK3_BUTTON_SPACING}px; }}
+headerbar box.right button.titlebutton.close:not(:first-child) {{ margin-left: -{pull_left + GTK3_BUTTON_SPACING}px; }}
 """
         for k in BUTTONS:
             disc, pressed = ((p["capsuleClose"], p["capsuleClosePressed"]) if k == "close"
