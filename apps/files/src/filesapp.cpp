@@ -17,6 +17,7 @@
 #include "folderstylelogic.h"
 #include "fskind.h"
 #include "imagerotate.h"
+#include "itemversions.h"
 #include "kioprompts.h"
 #include "placesmodel.h"
 #include "recents.h"
@@ -253,6 +254,7 @@ FilesApp::FilesApp(const QList<QUrl> &initialUrls, QObject *parent)
                                         emit operationFailed(message);
                                     }))
     , m_places(new PlacesModel(this))
+    , m_versions(new ItemVersions(this))
     , m_settings(QStringLiteral("Grassfield"), QStringLiteral("Files"))
     , m_folderViews(grassfield::apps::runmode::stateDir() + QStringLiteral("/files-views.json"))
 {
@@ -467,6 +469,11 @@ QObject *FilesApp::prompts() const
 QObject *FilesApp::applicationChooser() const
 {
     return m_prompts->applications();
+}
+
+QObject *FilesApp::versions() const
+{
+    return m_versions;
 }
 
 QString FilesApp::homePath() const

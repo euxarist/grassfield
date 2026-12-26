@@ -116,8 +116,23 @@ TestCase {
     }
 
     // What Main.qml and the windows read of FilesApp.
+    // The backups (FilesApp.versions, src/itemversions.h).
+    QtObject {
+        id: fakeVersions
+        property bool set: false
+        property real pictureBytes: 0
+        property var asked: []
+        signal answered(int id, var answer)
+        function available(): bool { return set; }
+        function pathOf(url: url): string { return String(url).startsWith("file:") ? String(url).substring(7) : ""; }
+        function versions(path: string): int { asked = asked.concat([path]); return asked.length; }
+        function present(path: string): bool { return true; }
+        function cancel(id: int): void {}
+    }
+
     QtObject {
         id: fakeApp
+        property var versions: fakeVersions
         // New Terminal at Folder: the folders a terminal was opened in.
         property var terminals: []
         function openTerminal(target: url): void {
@@ -628,6 +643,45 @@ TestCase {
         tab.runAction("terminalHere", folder);
         compare(fakeApp.terminals.length, 3, "nothing opens on a server");
         folder.url = before;
+    }
+
+    // Previous Versions… (ADR-0078): one item of this computer, or the folder shown; in the menus only once a backup is set up; its
+    // window is one of the browser's own.
+    function test_previousVersions() {
+        const files = test.openFiles(false);
+        const win = files.windows[0];
+        const tab = win.tab;
+        const folder = tab.folder;
+        const has = menu => menu.some(i => i.id === "versions");
+        folder.selected = [];
+        folder.selectedCount = 0;
+        fakeVersions.set = false;
+        verify(!has(tab.backgroundMenu(folder)), "no backup, no item");
+        fakeVersions.set = true;
+        verify(has(tab.backgroundMenu(folder)));
+        folder.selected = [0];
+        folder.selectedCount = 1;
+        verify(has(tab.itemMenu(folder)));
+        const before = win.ownWindows.length;
+        fakeVersions.asked = [];
+        tab.runAction("versions", folder);
+        compare(win.ownWindows.length, before + 1);
+        compare(fakeVersions.asked, [fakeVersions.pathOf(folder.info(0).url)]);
+        win.ownWindows[before].close();
+        compare(win.ownWindows.length, before);
+        folder.selected = [0, 1];
+        folder.selectedCount = 2;
+        verify(!has(tab.itemMenu(folder)), "one item at a time");
+        folder.selected = [];
+        folder.selectedCount = 0;
+        folder.isTrash = true;
+        verify(!has(tab.backgroundMenu(folder)), "not in the Trash");
+        folder.isTrash = false;
+        const here = folder.url;
+        folder.url = "sftp://host/home/u";
+        verify(!has(tab.backgroundMenu(folder)), "not on a server");
+        folder.url = here;
+        fakeVersions.set = false;
     }
 
     // Cut (owner request 2026-11-07, decision F-18, over the Finder's F-6): Cut before Copy in the item menu, Ctrl+X, and Esc

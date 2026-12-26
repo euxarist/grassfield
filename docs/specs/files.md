@@ -1052,6 +1052,31 @@ macOS 26 colours folders (System Settings > Appearance > Folder Color: the accen
 - Tests: `tests/unit/files/tst_folderprune.cpp` (pruning against a fake file system and mount table: a link into a share or through a local folder to one is never statted inside it, link chains and loops, only ENOENT/ENOTDIR is gone, mount points with a trailing slash, exit while a stat is blocked, the debounce max wait), `tests/unit/files/tst_folderstyle.cpp` (format, shared symbol vectors, mount table, pruning off the GUI thread and only of local entries, cap and byte limit, paste re-key, watch premise, grapheme handling, round trip, unknown keys kept, other attributes untouched, failed read aborts the write, read-only folder uses the fallback, entry yields to the attribute, corrupt store never overwritten, links/files/missing refused, reload sees another process, performance), `tests/unit/tst_foldercolors.qml` (the plate arithmetic against the measured plates, A2 and one engraving direction per mode and appearance, one read per icon file whatever the colours, setting and per-folder precedence, stored value, getfattr and store parsers, settings key, live switch of `FolderIcon`: no layer for the theme colour), `tests/unit/tst_settingsstore.qml` parity and `tests/shell/settings_roundtrip` for `icons.folderColor`. Captures: `tests/visual/folder-colours*.sh` (not regression scenarios).
 - Limits: the symbol picker is a fixed set plus a text field (no emoji panel); symbols are not translated or described beyond their own glyph for screen readers; the desktop does not show a folder's look when the path contains characters `getfattr` escapes; Search and Dock stacks are not applicable yet.
 
+## Previous versions
+Owner decision Q-60 (2026-12-26), ADR-0078; the engine and its rules are `docs/specs/backup.md` (BK15, BK16).
+
+- **Where**: "Previous Versions…" (fr « Versions précédentes… ») in the menu of one selected item, in the menu of the folder's
+  background (the folder shown: how a file deleted from it comes back) and in the File menu. Only for the home folder's items on
+  this computer, never in the Trash, Applications or an Open or Save panel. The window's menus have it only once a backup is set up
+  (`backup.json` lists a place and the program is installed); the File menu's is dimmed until then.
+- **The window** (`VersionsWindow.qml`, `Versions.js`; one per item, a child of its browser window): the backup's date in the title style and
+  when the file last changed and its size; the file's picture, or what the folder held; the dates as dashes on the horizon line
+  (`HorizonPager`, the past at the start, `files.versionsDashes` at most, the line following the date shown) between Older and Newer;
+  the places that have this version, and one line for each place whose versions cannot be shown, with the reason. It opens on the newest
+  version that is not the current one.
+- **A folder**: its items, folders first, "No longer there" in words on those that are gone. A double click or Return goes into a
+  folder, Back or Backspace out of it; the date changes without leaving it. The buttons act on the item picked, else on the folder.
+- **Buttons**: Restore Beside (the default: a name of its own, never over anything), Replace (the current version goes to the Trash first; if
+  it cannot, nothing is replaced), Restore alone where nothing of that name is there now, Glance. A line says what they will do, then what
+  was done, with Show. Neither restores a version that is the current one, nor the whole home folder (Settings does).
+- **Keys**: Left and Right change the date, Up and Down the item, Space glances, Return restores beside, Escape and Ctrl+W close.
+- **How** (`src/itemversions.h`): Files runs `grassfield-backup` (`versions`, `list`, `fetch`, `put`) and reads its JSON; it never runs restic
+  and never has the key. A request that nobody waits for any more is ended; a `put` always goes to its end, even when Files quits. The
+  picture comes from the desktop's thumbnailers, in their process, for a file of at most 16 MiB (a larger one is read when Glance is asked).
+- Tests: `tests/unit/tst_filesversions.qml` (the logic, the window over a stand-in, the menus' condition), `tests/unit/files/tst_itemversions.cpp`
+  (the program's calls and answers over a fake program), `tests/integration/backup.sh` (the real program).
+- Limits: no search in the backups by name (open the folder that held the file); a restore is not in Undo (what Replace moved is in the Trash).
+
 ## Default file manager (owner request 2026-10-20; macOS model)
 
 macOS: the Finder is the first Dock tile, cannot be removed, and opens every folder the system opens. Grassfield Files is the same.

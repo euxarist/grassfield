@@ -4153,6 +4153,10 @@
         <source>Ctrl+Super+T</source>
         <translation>Ctrl+Super+T</translation>
     </message>
+    <message>
+        <source>Previous Versions…</source>
+        <translation>Versions précédentes…</translation>
+    </message>
     <message numerus="yes">
         <source>Rename %n Items…</source>
         <translation>
@@ -9022,6 +9026,10 @@
             <numerusform>Couper %n élément</numerusform>
             <numerusform>Couper %n éléments</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>Previous Versions…</source>
+        <translation>Versions précédentes…</translation>
     </message>
     <message numerus="yes">
         <source>Copy %n Items</source>
@@ -20217,6 +20225,223 @@
     <message>
         <source>Your password was changed, but the Vault could not be changed: it still opens with your old password.</source>
         <translation>Votre mot de passe a été modifié, mais le Coffre n’a pas pu l’être&#xa0;: il s’ouvre toujours avec votre ancien mot de passe.</translation>
+    </message>
+</context>
+<context>
+    <name>VersionsWindow</name>
+    <message>
+        <source>Previous Versions of “%1”</source>
+        <translation>Versions précédentes de «&#xa0;%1&#xa0;»</translation>
+    </message>
+    <message>
+        <source>today, %1</source>
+        <translation>aujourd’hui, %1</translation>
+    </message>
+    <message>
+        <source>yesterday, %1</source>
+        <translation>hier, %1</translation>
+    </message>
+    <message>
+        <source>%1, %2</source>
+        <comment>a date, a time</comment>
+        <translation>%1, %2</translation>
+    </message>
+    <message>
+        <source>Its disk isn’t connected.</source>
+        <translation>Son disque n’est pas branché.</translation>
+    </message>
+    <message>
+        <source>The backups are no longer there.</source>
+        <translation>Les sauvegardes n’y sont plus.</translation>
+    </message>
+    <message>
+        <source>There are other backups there now.</source>
+        <translation>Il y a maintenant d’autres sauvegardes à cet endroit.</translation>
+    </message>
+    <message>
+        <source>The server doesn’t answer.</source>
+        <translation>Le serveur ne répond pas.</translation>
+    </message>
+    <message>
+        <source>The server refused the connection.</source>
+        <translation>Le serveur a refusé la connexion.</translation>
+    </message>
+    <message>
+        <source>The Vault didn’t give the key of the backups. Unlock it and try again.</source>
+        <translation>Le Coffre n’a pas donné la clé des sauvegardes. Déverrouillez-le et réessayez.</translation>
+    </message>
+    <message>
+        <source>Another computer or program is using these backups. Try again in a moment.</source>
+        <translation>Un autre ordinateur ou programme utilise ces sauvegardes. Réessayez dans un instant.</translation>
+    </message>
+    <message>
+        <source>There isn’t enough space on this disk.</source>
+        <translation>Il n’y a pas assez de place sur ce disque.</translation>
+    </message>
+    <message>
+        <source>This folder can’t be written to.</source>
+        <translation>Il est impossible d’écrire dans ce dossier.</translation>
+    </message>
+    <message>
+        <source>The current version can’t go to the Trash, so nothing was replaced.</source>
+        <translation>La version actuelle ne peut pas aller à la Corbeille&#xa0;: rien n’a été remplacé.</translation>
+    </message>
+    <message>
+        <source>This item isn’t in your home folder, so the backups don’t have it.</source>
+        <translation>Cet élément n’est pas dans votre dossier personnel&#xa0;: les sauvegardes ne l’ont pas.</translation>
+    </message>
+    <message>
+        <source>A program that backups need isn’t installed.</source>
+        <translation>Un programme nécessaire aux sauvegardes n’est pas installé.</translation>
+    </message>
+    <message>
+        <source>The settings of the backups cannot be read.</source>
+        <translation>Les réglages des sauvegardes sont illisibles.</translation>
+    </message>
+    <message>
+        <source>Something went wrong. Try again in a moment.</source>
+        <translation>Un problème est survenu. Réessayez dans un instant.</translation>
+    </message>
+    <message>
+        <source>“%1” is back. The version it replaces is in the Trash.</source>
+        <translation>«&#xa0;%1&#xa0;» est de retour. La version remplacée est dans la Corbeille.</translation>
+    </message>
+    <message>
+        <source>“%1” is back.</source>
+        <translation>«&#xa0;%1&#xa0;» est de retour.</translation>
+    </message>
+    <message>
+        <source>The version is beside the current one: “%1”.</source>
+        <translation>La version est à côté de l’actuelle&#xa0;: «&#xa0;%1&#xa0;».</translation>
+    </message>
+    <message>
+        <source>Looking in the backups…</source>
+        <translation>Recherche dans les sauvegardes…</translation>
+    </message>
+    <message>
+        <source>The versions can’t be shown</source>
+        <translation>Les versions ne peuvent pas être affichées</translation>
+    </message>
+    <message>
+        <source>No previous version</source>
+        <translation>Aucune version précédente</translation>
+    </message>
+    <message>
+        <source>“%1” can’t be read now. %2</source>
+        <translation>«&#xa0;%1&#xa0;» n’est pas lisible pour le moment. %2</translation>
+    </message>
+    <message>
+        <source>The backups don’t have this item yet, or it is in a folder they leave out.</source>
+        <translation>Les sauvegardes n’ont pas encore cet élément, ou il est dans un dossier exclu.</translation>
+    </message>
+    <message>
+        <source>Try Again</source>
+        <translation>Réessayer</translation>
+    </message>
+    <message>
+        <source>The folder as it was at that time</source>
+        <translation>Le dossier tel qu’il était à ce moment-là</translation>
+    </message>
+    <message>
+        <source>Last changed: %1 · %2</source>
+        <comment>a date, a size</comment>
+        <translation>Dernière modification&#xa0;: %1 · %2</translation>
+    </message>
+    <message>
+        <source>The same as the current version</source>
+        <translation>Identique à la version actuelle</translation>
+    </message>
+    <message>
+        <source>Preview of “%1”</source>
+        <translation>Aperçu de «&#xa0;%1&#xa0;»</translation>
+    </message>
+    <message>
+        <source>Reading this version</source>
+        <translation>Lecture de cette version</translation>
+    </message>
+    <message>
+        <source>Back to the Enclosing Folder</source>
+        <translation>Revenir au dossier parent</translation>
+    </message>
+    <message>
+        <source>Reading this folder…</source>
+        <translation>Lecture du dossier…</translation>
+    </message>
+    <message>
+        <source>Nothing here at that time</source>
+        <translation>Rien ici à ce moment-là</translation>
+    </message>
+    <message>
+        <source>Items of the folder</source>
+        <translation>Éléments du dossier</translation>
+    </message>
+    <message>
+        <source>No longer there</source>
+        <translation>N’est plus là</translation>
+    </message>
+    <message>
+        <source>Older Version</source>
+        <translation>Version plus ancienne</translation>
+    </message>
+    <message>
+        <source>Version</source>
+        <translation>Version</translation>
+    </message>
+    <message>
+        <source>Newer Version</source>
+        <translation>Version plus récente</translation>
+    </message>
+    <message>
+        <source>%1 of %2</source>
+        <translation>%1 sur %2</translation>
+    </message>
+    <message>
+        <source>Kept in: %1</source>
+        <translation>Gardée dans&#xa0;: %1</translation>
+    </message>
+    <message>
+        <source>The versions in “%1” aren’t shown. %2</source>
+        <translation>Les versions de «&#xa0;%1&#xa0;» ne sont pas affichées. %2</translation>
+    </message>
+    <message>
+        <source>Restoring “%1”…</source>
+        <translation>Restauration de «&#xa0;%1&#xa0;»…</translation>
+    </message>
+    <message>
+        <source>Choose what to restore. For the whole folder, use Settings, General, Backups.</source>
+        <translation>Choisissez quoi restaurer. Pour le dossier entier, passez par Réglages, Général, Sauvegardes.</translation>
+    </message>
+    <message>
+        <source>There is nothing to restore: this version is the current one.</source>
+        <translation>Il n’y a rien à restaurer&#xa0;: cette version est l’actuelle.</translation>
+    </message>
+    <message>
+        <source>“%1” is no longer there: it comes back to its place.</source>
+        <translation>«&#xa0;%1&#xa0;» n’est plus là&#xa0;: il revient à sa place.</translation>
+    </message>
+    <message>
+        <source>“%1”: Replace moves the current version to the Trash first.</source>
+        <translation>«&#xa0;%1&#xa0;»&#xa0;: Remplacer met d’abord la version actuelle à la Corbeille.</translation>
+    </message>
+    <message>
+        <source>Show</source>
+        <translation>Afficher</translation>
+    </message>
+    <message>
+        <source>Glance</source>
+        <translation>Regard</translation>
+    </message>
+    <message>
+        <source>Replace</source>
+        <translation>Remplacer</translation>
+    </message>
+    <message>
+        <source>Restore</source>
+        <translation>Restaurer</translation>
+    </message>
+    <message>
+        <source>Restore Beside</source>
+        <translation>Restaurer à côté</translation>
     </message>
 </context>
 <context>

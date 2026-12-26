@@ -17,6 +17,7 @@
 #include <QLockFile>
 #include <QProcess>
 #include <QSet>
+#include <QStandardPaths>
 #include <QSysInfo>
 #include <QTemporaryDir>
 
@@ -741,6 +742,8 @@ QJsonObject Engine::put(const QJsonObject &request)
         if (readOnlyFolder)
             ::chmod(itemName.constData(), st.st_mode | S_IWUSR);
         if (mode == QLatin1String("replace") && exists(target)) {
+            // Qt makes the Trash, not the folder that holds it (a new account has none yet).
+            QDir().mkpath(QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation));
             trashed = QFile::moveToTrash(target);
             if (!trashed)
                 reason = QStringLiteral("trash");

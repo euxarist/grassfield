@@ -10,7 +10,12 @@ Format: one section per version, newest first.
   folder, an external disk, or a server (S3 or SFTP). Backups are encrypted before they leave this computer; the key stays in
   the Vault, and a recovery sheet, which Grassfield asks you to save first, opens them on any other computer. Kept: every hour
   of the last day, then a week of days, five weeks and twelve months. Everything works without a connection from a folder or a
-  disk. Grassfield now depends on restic, installed with this update.
+  disk. Grassfield now depends on restic, installed with this update. Set them up in Settings › General › Backups, which also
+  restores the whole home folder, in a new folder or in place.
+
+- New: Previous Versions… in Files, on a file, a folder or the folder shown. The dates of the backups are dashes on the horizon
+  line; the version comes back beside the current one, or in its place with the current one in the Trash first. A file deleted
+  from a folder is found in that folder's previous versions.
 
 - Fixed: Ctrl-Super-X starts and stops dictation again. The key's command began with a shell test in brackets, which
   Hyprland reads as window rules, so the key did nothing even with Dictation on in Settings › Keyboard.

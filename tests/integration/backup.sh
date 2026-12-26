@@ -174,6 +174,12 @@ part_two() {
   is "replace: the old version is there" "$(cat "$home/Documents/report.txt") $(stat -c %Y "$home/Documents/report.txt")" "one $(date -d '2026-01-02 03:04:05' +%s)"
   is "and the current one is in the Trash" "$(jq -r .trashed <<<"$r") $(cat "$home/.local/share/Trash/files/report.txt")" "true three"
   rm "$home/Documents/report.txt"
+  # A new account has no ~/.local/share yet: its Trash is made, the version comes back.
+  mv "$home/.local/share" "$c/share"
+  echo newer >"$home/Documents/report.txt"
+  is "replace without a Trash yet: one is made" "$(put replace "$home/Documents/report.txt" | jq -r .trashed) $(cat "$home/Documents/report.txt") $(cat "$home"/.local/share/Trash/files/report.txt)" "true one newer"
+  mv "$home/.local/share" "$c/new-share" && mv "$c/share" "$home/.local/share"
+  rm "$home/Documents/report.txt"
   is "replace a deleted file: back at its place" "$(put replace "$home/Documents/report.txt" | jq -r .path)" "$home/Documents/report.txt"
   is "outside the home is refused" "$(put beside /tmp/x | jq -r .reason)" request
   sub=$(gb versions "$home/Documents/Sub" | jq -c --arg t "$home/Documents/Sub" '.versions[0] | {destination: .places[0].destination, snapshot: .places[0].snapshot, path: .places[0].path, taken, target: $t, mode: "beside"}')

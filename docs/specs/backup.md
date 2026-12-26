@@ -96,6 +96,7 @@ System snapshots (ADR-0079)
   versions, restores, another computer).
 - `tests/unit/tst_settingsbackups.qml`: the Settings pane and its sheets over a fake program; `tests/unit/settings/`: the exact verbs, the
   request on the standard input, a dev session that changes nothing.
+- `tests/unit/tst_filesversions.qml`, `tests/unit/files/tst_itemversions.cpp`, `tests/unit/tst_filesbrowser.qml` (the menus): Files' Previous Versions….
 - `tests/shell/session_services.sh`: the timer and the units.
 
 By hand on 2026-12-26, in a container, with restic 0.20.0:
@@ -105,6 +106,7 @@ By hand on 2026-12-26, in a container, with restic 0.20.0:
 | An S3 server (moto): set-up, copy, direct backup, server gone | works; `offline` in 3 s |
 | An SFTP server (OpenSSH): unknown host, known host with a key, no key | `hostkey`; works; `login` |
 | gnome-keyring on a private bus: the key kept, read, removed | works; the key is in no file but the sheet |
+| Files' Previous Versions window over the real program: a file, a folder and what it lost, a picture, an item never backed up; beside, then in place | works; a home without a Trash yet was refused (`trash`): fixed, and in the integration test |
 
 **Not verified:** a real external disk pulled out, a real cloud server, a home of several hundred GB, a locked Vault that asks, the units in a real Grassfield
 session, In Progress, sleep during a backup, and everything of the system snapshots on a real Omarchy.
