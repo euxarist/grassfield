@@ -25,7 +25,8 @@ were forwarded to the application as Ctrl chords. Every other letter reached the
    and with Shift, except the letters of the window: Q (quit), W (close), M (minimize), H (hide). Also the comma (the
    application's settings), minus, equal and 0 (its zoom), beside the digits and arrows that were there. In a terminal, only what the terminal
    itself offers goes through, as Ctrl+Shift (copy, paste, new window, new tab, find); the other letters do nothing there, so
-   Super+S never stops the output and Super+R never opens a history search by accident.
+   Super+S never stops the output and Super+R never opens a history search by accident. Grassfield's Terminal has commands of its own on
+   Super: it receives the others as they are pressed, and types none (ADR-0102, section 9).
 2. **Super with Ctrl is the shell.** Tiling was there already, with the clipboard history, the lock and the emoji panel. The Feed moves
    from Super+N to **Super+Ctrl+H** (its history), the floating or tiling switch from Super+T to **Super+Ctrl+G**.
 3. **The Desktops leave Ctrl.** Super+Alt+Left/Right goes to the previous or next Desktop, Super+Ctrl+1 to 9 to the n-th; with

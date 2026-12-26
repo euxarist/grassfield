@@ -1158,6 +1158,19 @@
  {"path": "tests/shell/frozen_tools.sh", "layer": "headless"},
  {"path": "tests/shell/draw_screen.sh", "layer": "headless"},
  {"path": "tests/shell/pointer_marks.sh", "layer": "headless"},
- {"path": "tests/shell/stay_awake.sh", "layer": "headless"}
+ {"path": "tests/shell/stay_awake.sh", "layer": "headless"},
+ {"path": "tests/unit/tst_terminallogic.qml", "layer": "headless"},
+ {"path": "tests/unit/tst_terminalwindow.qml", "layer": "headless"},
+ {"path": "tests/unit/terminal/tst_app.cpp", "layer": "logic"},
+ {"path": "tests/unit/terminal/tst_draw.cpp", "layer": "logic"},
+ {"path": "tests/unit/terminal/tst_input.cpp", "layer": "logic"},
+ {"path": "tests/unit/terminal/tst_launch.cpp", "layer": "logic"},
+ {"path": "tests/unit/terminal/tst_main.cpp", "layer": "logic"},
+ {"path": "tests/unit/terminal/tst_pty.cpp", "layer": "logic"},
+ {"path": "tests/unit/terminal/tst_session.cpp", "layer": "logic"},
+ {"path": "tests/unit/terminal/tst_shell.cpp", "layer": "logic"},
+ {"path": "tests/unit/terminal/tst_view.cpp", "layer": "logic"},
+ {"path": "tests/shell/terminal_rules.sh", "layer": "logic"},
+ {"path": "tests/integration/terminal_ends.sh", "layer": "logic"}
 ]
 }

@@ -38,6 +38,7 @@ const GROUPS = [
         "Switch application",
         "Switch to the previous application",
         QT_TRANSLATE_NOOP("Bindings", "Terminal"),
+        QT_TRANSLATE_NOOP("Bindings", "Show or hide the drop-down terminal"),
         QT_TRANSLATE_NOOP("Bindings", "Apps"),
         QT_TRANSLATE_NOOP("Bindings", "Search"),
         QT_TRANSLATE_NOOP("Bindings", "Files"),

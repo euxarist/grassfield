@@ -2190,7 +2190,8 @@ is drawn as Hyprland does.
   Overview and Apps surfaces follow it, the shell opens or closes at a committed end.
 - Forwarded chords (`forwarding.lua`) decide terminal / Files by the keyboard's holder, `hl.plugin.grassfield.keyboard_holder()`
   ("window:<class>", "layer:<namespace>", "none"); without the plugin a mapped exclusive layer holds the keys. Search open over a terminal
-  gets Ctrl+Left for Alt+Left.
+  gets Ctrl+Left for Alt+Left. Grassfield's Terminal (ADR-0102) receives the letters and signs it alone has commands for with Super held, and F1.
+  In every terminal Super+Backspace is Ctrl+U.
 - The config forks nothing on a reload: the plugin's `file_identity`, `read_file` and `list_files` (core/FileProbe: lstat, a
   non-blocking regular-file read, a plain sorted listing) replace `stat`, `[ -f ] && timeout head` and `find | sort`;
   `voxtype` is looked up on PATH by Lua. The loader's `--vetted` check of a user build runs once per build and instance: its

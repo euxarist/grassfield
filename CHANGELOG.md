@@ -43,6 +43,19 @@ Finding and doing:
   and Get Flatpak are accepted on every Omarchy from 4.6.0 to 4.6.3.
 - Emoji & Characters: French words, accented letters, signs and currencies; what was copied comes back.
 
+A terminal of Grassfield's own:
+
+- Terminal (owner decision Q-60, ADR-0102) opens where foot did: Super+Return, the Dock, Open Terminal Here in Files. Tabs, panes side by
+  side (Super+D, Super+Shift+D), a search field, a command palette (Super+Shift+P) and menus in the menu bar; colours that follow Light and
+  Dark; ligatures, emoji, images and links; a command's progress on its tab, on the Dock and in the menu bar, and a notification when a long one
+  ends. Super+Alt+Return shows and hides a terminal that drops from the menu bar. Its windows come back after a restart.
+- foot stays installed: choose it again in Settings › Default Apps. A terminal you had chosen stays yours, and a Dock you arranged yourself is
+  left as it is. The Omarchy session keeps its own terminal.
+- Grassfield now depends on libghostty-vt (the engine of Ghostty), ghostty-terminfo and ghostty-shell-integration, installed with this update;
+  qt6-shadertools is optional, for your own shaders.
+- In Settings › Appearance, the group that makes Omarchy's themes follow Light and Dark is now called Other Terminals and Developer Apps:
+  Grassfield's Terminal follows by itself.
+
 Fixed: the menu bar no longer drops the date before other items; the single Dock follows the display in use; notifications lead to their window;
 widgets keep their place when the display changes; the zoom follows the keyboard; Settings opens with half as much to read; the apps of GTK 4 start
 several times faster on a slow computer; French says one word for one thing, in every app. 470 findings in all.
@@ -80,7 +93,7 @@ Thank you to euxarist, whose requests are in this version: #95, #100, #101 and #
 
 ## 1.0.0-rc15 (release candidate, 2026-12-25)
 
-The usage audit of 24 December (docs/testing/ui-audit-2026-12-24.md, owner decisions Q-60 to Q-65). What changes under your hands first:
+The usage audit of 24 December (docs/testing/ui-audit-2026-12-24.md, owner decisions Q-61 to Q-65 and Q-83). What changes under your hands first:
 
 - **Changed keys** (ADR-0098). Super with a letter is the command of the app in front, for every letter: Super+S saves, Super+N, T, F, P,
   O and R do what the app's own menu says. Super+Q quits the app. Ctrl+← and Ctrl+→ move by word again and Ctrl+1 to 9 go to the apps:
