@@ -31,3 +31,4 @@ EmojiPanel 1.0 EmojiPanel.qml
 BarNav 1.0 BarNav.qml
 ShortcutsPanel 1.0 ShortcutsPanel.qml
 WorldClockPopover 1.0 WorldClockPopover.qml
+SystemStatsPopover 1.0 SystemStatsPopover.qml

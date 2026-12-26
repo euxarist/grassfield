@@ -532,6 +532,8 @@ Scope {
             // Now Playing ("Show When Active"): while a player has a session (playing, or paused with a track).
             // World Clock: a globe whose popover gives the time of your cities (WorldClock, docs/specs/menubar.md item 6).
             readonly property bool showWorldClock: Settings.menubarShowWorldClock
+            // System Stats: the processor's recent load in the bar (StatsSampler, docs/specs/menubar.md item 6).
+            readonly property bool showSystemStats: Settings.menubarShowSystemStats
             readonly property bool showNowPlaying: Logic.nowPlayingShown(Settings.menubarShowNowPlaying, Media.available, Media.playing, Media.title)
             // Screen sharing (ADR-0035 D-6, step 7b): while an app shares the screen through the portal (xdph's streams). Never
             // optional: a privacy indicator does not give way when the status area is crowded.
@@ -737,6 +739,8 @@ Scope {
                     list.push({key: "capture", width: statusIconWidth, optional: true});
                 if (showNowPlaying)
                     list.push({key: "nowplaying", width: statusIconWidth, optional: true});
+                if (showSystemStats)
+                    list.push({key: "systemstats", width: systemStatsButton.implicitWidth, optional: true});
                 if (showWorldClock)
                     list.push({key: "worldclock", width: statusIconWidth, optional: true});
                 if (showRecording)
@@ -810,6 +814,8 @@ Scope {
                     out.push({text: qsTr("Screen Capture"), iconName: "capture-selection", run: () => root.captureRequested(win.outputName)});
                 if (hidden.nowplaying)
                     out.push({text: Media.title !== "" ? qsTr("Now Playing: %1").arg(Media.title) : qsTr("Now Playing"), iconName: "now-playing", run: () => win.openFor("nowplaying", moreButton, "right", {})});
+                if (hidden.systemstats)
+                    out.push({text: qsTr("System Stats"), iconName: "activity", run: () => win.openFor("systemstats", moreButton, "right", {})});
                 if (hidden.worldclock)
                     out.push({text: qsTr("World Clock"), iconName: "globe", run: () => win.openFor("worldclock", moreButton, "right", {})});
                 if (hidden.search)
@@ -921,6 +927,11 @@ Scope {
                 if (!showWorldClock && isOpen("worldclock"))
                     Qt.callLater(Popups.close);
             }
+            // System Stats switched off in Settings: its open popover goes with it.
+            onShowSystemStatsChanged: {
+                if (!showSystemStats && isOpen("systemstats"))
+                    Qt.callLater(Popups.close);
+            }
 
             // The input sources went down to one (Settings, or the keyboard list changed): the open Input menu would list one.
             onShowInputChanged: {
@@ -945,7 +956,7 @@ Scope {
 
             // Menu tracking: while one of this bar's menus is open, moving onto another title or status item opens
             // its menu without a click. The clock (the Feed) and Calm's indicator are not menus.
-            readonly property var trackedKinds: ["system", "app", "appfile", "appwindow", "appbridge", "network", "volume", "battery", "controlcenter", "tray", "ongoing", "nowplaying", "worldclock", "screenshare", "inputuse", "statusmore", "input"]
+            readonly property var trackedKinds: ["system", "app", "appfile", "appwindow", "appbridge", "network", "volume", "battery", "controlcenter", "tray", "ongoing", "nowplaying", "systemstats", "worldclock", "screenshare", "inputuse", "statusmore", "input"]
             // A popup of this bar's kinds is open on this output. Menus follow the pointer across the bar (tracking);
             // panels stay open until a click outside, Esc or a click on another item (StatusLogic.hoverTracks).
             readonly property bool barPopup: Popups.active && Popups.screenName === win.outputName && trackedKinds.indexOf(Popups.kind) >= 0
@@ -1128,7 +1139,7 @@ Scope {
             function openFirstStatus(): void {
                 const all = win.navEntries();
                 for (let i = 0; i < all.length; i++) {
-                    if (["input", "network", "volume", "battery", "controlcenter", "nowplaying", "worldclock", "screenshare", "inputuse", "statusmore", "tray", "ongoing"].indexOf(all[i].kind) >= 0) {
+                    if (["input", "network", "volume", "battery", "controlcenter", "nowplaying", "systemstats", "worldclock", "screenshare", "inputuse", "statusmore", "tray", "ongoing"].indexOf(all[i].kind) >= 0) {
                         win.openEntry(all[i]);
                         return;
                     }
@@ -1381,6 +1392,10 @@ Scope {
                     } else {
                         openFor("worldclock", win.hiddenStatus.worldclock ? moreButton : worldClockButton, "right", {});
                     }
+                    break;
+                case "systemstats":
+                    if (win.showSystemStats)
+                        openFor("systemstats", win.hiddenStatus.systemstats ? moreButton : systemStatsButton, "right", {});
                     break;
                 case "screenshare":
                     if (win.showScreenShare)
@@ -2088,6 +2103,66 @@ Scope {
                                 heavy: true
                                 color: win.barText
                                 name: "now-playing"
+                            }
+                        }
+
+                        // System Stats: the processor's load over the last stats.barGraphWidth samples as a small graph, and its
+                        // figure. Optional: it gives way when the bar is crowded. While it shows, the sampler reads /proc.
+                        BarButton {
+                            id: systemStatsButton
+                            menuKind: "systemstats"
+                            objectName: "menubar-systemstats"
+                            tint: win.barTint
+                            shadowed: !win.showBackground
+                            shadowColor: win.barShadow
+                            padding: Tokens.menubarStatusItemPadding
+                            visible: win.showSystemStats && !win.hiddenStatus.systemstats
+                            accessibleName: StatsSampler.haveSample ? qsTr("System Stats, processor %1%, memory %2%").arg(Math.round(StatsSampler.cpu * 100)).arg(Math.round(StatsSampler.memoryShare * 100)) : qsTr("System Stats")
+                            active: win.isOpen("systemstats")
+                            onActivated: win.popup("systemstats")
+                            opensMenu: true
+                            onEntered: win.hoverSwitch("systemstats")
+
+                            // The sampler runs while at least one bar shows the item, and never behind the lock.
+                            property bool sampling: false
+                            readonly property bool wantsSamples: visible && !SessionState.locked
+                            onWantsSamplesChanged: systemStatsButton.setSampling(systemStatsButton.wantsSamples)
+                            Component.onCompleted: systemStatsButton.setSampling(systemStatsButton.wantsSamples)
+                            Component.onDestruction: systemStatsButton.setSampling(false)
+                            function setSampling(on: bool): void {
+                                if (on === systemStatsButton.sampling)
+                                    return;
+                                systemStatsButton.sampling = on;
+                                StatsSampler.users += on ? 1 : -1;
+                            }
+
+                            HistoryGraph {
+                                width: Tokens.statsBarGraphWidth
+                                height: Tokens.menubarIconSize
+                                capacity: Tokens.statsBarGraphWidth
+                                values: StatsSampler.cpuUserHistory.map((u, i) => u + (StatsSampler.cpuSystemHistory[i] || 0))
+                                color: win.barText
+                            }
+
+                            Text {
+                                // As wide as "100%": the item keeps its width while the figure changes.
+                                width: Math.max(implicitWidth, statsWidest.advanceWidth)
+                                horizontalAlignment: Text.AlignRight
+                                textFormat: Text.PlainText
+                                text: qsTr("%1%").arg(StatsSampler.haveSample ? Math.round(StatsSampler.cpu * 100) : 0)
+                                color: win.barText
+                                font.family: Appearance.fontFamily
+                                font.pixelSize: Tokens.typographyMenuSize
+                                font.weight: Tokens.typographyMenuWeight
+                                font.features: {"tnum": 1}
+                            }
+
+                            TextMetrics {
+                                id: statsWidest
+                                text: qsTr("%1%").arg(100)
+                                font.family: Appearance.fontFamily
+                                font.pixelSize: Tokens.typographyMenuSize
+                                font.weight: Tokens.typographyMenuWeight
                             }
                         }
 

@@ -82,6 +82,7 @@ ShellRoot {
         ["menubar.showScreenCapture", true, () => Settings.menubarShowScreenCapture === true],
         ["menubar.showWorldClock", true, () => Settings.menubarShowWorldClock === true],
         ["menubar.worldClockZones", ["Asia/Tokyo"], () => Settings.menubarWorldClockZones.length === 1 && Settings.menubarWorldClockZones[0] === "Asia/Tokyo"],
+        ["menubar.showSystemStats", true, () => Settings.menubarShowSystemStats === true],
         ["menubar.showDesktop", false, () => Settings.menubarShowDesktop === false],
         ["menubar.clockDate", "never", () => Settings.menubarClockDate === "never"],
         ["menubar.clockDate", "bogus", () => Settings.menubarClockDate === "auto"],

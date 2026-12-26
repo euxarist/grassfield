@@ -173,7 +173,7 @@
  {"path": "tests/unit/tst_displayname.qml", "layer": "headless"},
  {"path": "tests/unit/tst_displayrole.qml", "layer": "headless"},
  {"path": "tests/unit/tst_displayscope.qml", "layer": "headless"},
-{"path": "tests/unit/tst_displayarrival.qml", "layer": "headless"},
+ {"path": "tests/unit/tst_displayarrival.qml", "layer": "headless"},
  {"path": "tests/shell/display_names.sh", "layer": "logic"},
  {"path": "tests/shell/history_quarantine.sh", "layer": "logic"},
  {"path": "tests/shell/channel_set_rule.sh", "layer": "logic"},
@@ -268,8 +268,8 @@
  {"path": "tests/unit/tst_help.qml", "layer": "logic"},
  {"path": "tests/unit/tst_forcequitrows.qml", "layer": "logic"},
  {"path": "tests/unit/tst_keywindowfile.qml", "layer": "logic"},
-{"path": "tests/unit/tst_confirmtranslate.qml", "layer": "logic"},
-{"path": "tests/unit/tst_bannersblur.qml", "layer": "logic"},
+ {"path": "tests/unit/tst_confirmtranslate.qml", "layer": "logic"},
+ {"path": "tests/unit/tst_bannersblur.qml", "layer": "logic"},
  {"path": "tests/unit/tst_emoji.qml", "layer": "logic"},
  {"path": "tests/unit/tst_clockhours.qml", "layer": "headless"},
  {"path": "tests/unit/tst_runmode.qml", "layer": "headless"},
@@ -985,7 +985,7 @@
  {"path": "tests/visual/icon-modes-surfaces.sh", "layer": "visual", "runner": "bare"},
  {"path": "tests/visual/icon-modes-switch-memory.sh", "layer": "nested", "runner": "bare"},
  {"path": "tests/visual/icon-shader-cold.sh", "layer": "nested", "runner": "bare"},
-  {"path": "tests/visual/menubar-macos.sh", "layer": "visual", "runner": "bare"},
+ {"path": "tests/visual/menubar-macos.sh", "layer": "visual", "runner": "bare"},
  {"path": "tests/visual/menubar-fullscreen.sh", "layer": "visual", "runner": "bare"},
  {"path": "tests/visual/menubar-status.sh", "layer": "visual", "runner": "bare"},
  {"path": "tests/visual/nc-open-slide.sh", "layer": "visual", "runner": "bare"},
@@ -1124,6 +1124,9 @@
  {"path": "tests/unit/tst_mistphase.qml", "layer": "headless"},
  {"path": "tests/unit/tst_shortcutlist.qml", "layer": "headless"},
  {"path": "tests/shell/menubar_capsule.sh", "layer": "headless"},
- {"path": "tests/visual/scenarios/ongoing-capsule.sh", "layer": "visual", "runner": "bare"}
+ {"path": "tests/visual/scenarios/ongoing-capsule.sh", "layer": "visual", "runner": "bare"},
+ {"path": "tests/unit/tst_statslogic.qml", "layer": "headless"},
+ {"path": "tests/unit/tst_historygraph.qml", "layer": "headless"},
+ {"path": "tests/shell/system_stats/shell.qml", "layer": "headless"}
 ]
 }

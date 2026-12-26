@@ -5,7 +5,7 @@ import "../../shell/widgets/Registry.js" as Registry
 import "../../shell/widgets/Placements.js" as Placements
 import "../../shell/widgets/Calendar.js" as Calendar
 import "../../shell/widgets/ArtUrl.js" as ArtUrl
-import "../../shell/widgets/SystemStats.js" as Stats
+import "../../shell/services/StatsLogic.js" as Stats
 
 // Widgets v1 logic: registry/manifest validation, placement persistence, grid snapping, calendar math.
 TestCase {

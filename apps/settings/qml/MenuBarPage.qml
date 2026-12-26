@@ -206,6 +206,14 @@ SettingsPage {
             symbol: "capture-selection"
         }
 
+        // The processor's recent load as a small graph and its figure; a click opens the System Stats popover. Off by default.
+        ControlRow {
+            key: "menubar.showSystemStats"
+            title: qsTr("System Stats")
+            subtitle: qsTr("The processor’s load as a small graph. A click shows memory, network, disks and the busiest processes.")
+            symbol: "activity"
+        }
+
         // A globe whose popover gives the time, daylight and weather of your cities.
         ControlRow {
             key: "menubar.showWorldClock"

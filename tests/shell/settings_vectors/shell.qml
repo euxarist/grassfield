@@ -76,6 +76,7 @@ ShellRoot {
             "menubar.showScreenCapture": "menubarShowScreenCapture",
             "menubar.showWorldClock": "menubarShowWorldClock",
             "menubar.worldClockZones": "menubarWorldClockZones",
+            "menubar.showSystemStats": "menubarShowSystemStats",
             "menubar.showDesktop": "menubarShowDesktop",
             "menubar.clockDate": "menubarClockDate",
             "menubar.clockShowAmPm": "menubarClockShowAmPm",

@@ -477,6 +477,8 @@ Scope {
     // The World Clock item, and its cities besides your own (tzdata zone names, in order).
     readonly property bool menubarShowWorldClock: read("menubar.showWorldClock")
     readonly property var menubarWorldClockZones: stable("menubarWorldClockZones", read("menubar.worldClockZones"))
+    // The System Stats item, off by default (Q-125): nothing is read while it is off.
+    readonly property bool menubarShowSystemStats: read("menubar.showSystemStats")
     // The desktop's name, leftmost in the status area (on by default; the owner may remove it).
     readonly property bool menubarShowDesktop: read("menubar.showDesktop")
     readonly property string menubarClockDate: read("menubar.clockDate")

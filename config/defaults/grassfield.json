@@ -123,6 +123,7 @@
     "showBatteryPercentage": true,
     "showCalm": true,
     "showScreenCapture": false,
+    "showSystemStats": false,
     "showWorldClock": false,
     "worldClockZones": [],
     "showDesktop": true,

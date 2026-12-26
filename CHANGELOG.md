@@ -64,6 +64,9 @@ Requests that were open when the audits ended:
 - Settings › Mouse has Middle-click paste, on by default. Off, the middle button no longer pastes the last selected text in any app (#115).
 - **A window launched from the Dock grows out of its tile**, with the compositor plugin; any other new window fades in at its size, and
   under Reduce Motion every one does (decision Q-54, ADR-0078, #132).
+- **System Stats, an option of the menu bar** (Settings › Menu Bar, off at first): the processor's load as a small graph with its figure. A click
+  shows the processor, an NVIDIA graphics card, the memory, the network and the disks, each with its graph, then the busiest processes, sorted
+  by the column you choose, and a button to Activity. Nothing is read while it is off (ADR-0106, #125).
 
 Security and privacy (three rounds of an independent review; every point of high, medium and low severity is repaired): SECURITY.md and
 docs/specs/security.md say what holds now.
