@@ -198,6 +198,8 @@ public:
     // The models of this computer that Search can ask (docs/specs/command-palette.md section 3.8): `call search localModels`,
     // the same way; finished(tag, true, its JSON).
     Q_INVOKABLE void askShellForModels(const QString &tag);
+    // The services Search can send a question to (docs/specs/ask-services.md section 4): `call search askServices`, the same way.
+    Q_INVOKABLE void askShellForServices(const QString &tag);
     Q_INVOKABLE void runUpdateChecker(const QString &tag);
     // Airplane Mode is the shell's (services/Connectivity.qml: it remembers which radios to bring back): it is asked to switch it,
     // as Quick Settings' tile does. The answer ("ok", "unavailable") comes as finished(tag, ...).

@@ -203,6 +203,14 @@
       "keepOnDisk": false,
       "clearedAt": 0,
       "pinnedClearedAt": 0
+    },
+    "localModel": {
+      "enabled": true,
+      "model": ""
+    },
+    "askServices": {
+      "claude": false,
+      "codex": false
     }
   },
   "screensaver": {

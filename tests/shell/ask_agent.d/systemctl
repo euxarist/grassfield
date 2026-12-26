@@ -1,0 +1,16 @@
+#!/usr/bin/python3 -I
+# A stand-in for `systemctl --user kill … UNIT` (tests/shell/ask_agent.sh): kills the process group the stand-in of systemd-run started for it.
+import os
+import signal
+import sys
+
+here = os.path.dirname(os.path.realpath(__file__))
+unit = os.path.join(here, os.path.basename(sys.argv[-1]))
+if not os.path.exists(unit):
+    sys.exit(1)
+with open(unit, encoding="utf-8") as f:
+    pid = int(f.read() or 0)
+try:
+    os.killpg(pid, signal.SIGKILL)
+except (OSError, ValueError):
+    sys.exit(1)

@@ -541,6 +541,16 @@ void Backend::askShellForModels(const QString &tag)
           grassfield::apps::runmode::kShellIpcMs, Track::None, env);
 }
 
+void Backend::askShellForServices(const QString &tag)
+{
+    QProcessEnvironment env;
+    const QStringList ipc = shellIpc(tag, &env);
+    if (ipc.isEmpty())
+        return;
+    start(QStringList{QStringLiteral("qs")} + ipc + QStringList{QStringLiteral("search"), QStringLiteral("askServices")}, tag,
+          grassfield::apps::runmode::kShellIpcMs, Track::None, env);
+}
+
 void Backend::askShellAirplane(bool on, const QString &tag)
 {
     QProcessEnvironment env;

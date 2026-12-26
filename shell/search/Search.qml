@@ -12,6 +12,7 @@ import qs.overlay
 import "../platform/ScreenChoice.js" as ScreenChoice
 import "Actions.js" as Actions
 import "Ask.js" as Ask
+import "AskService.js" as Services
 import "Calc.js" as Calc
 import "Commands.js" as Commands
 import "ClipboardView.js" as ClipView
@@ -35,7 +36,8 @@ import "../apps/Model.js" as Model // layering-exception: GF-087
 // Providers: apps (DesktopEntries + Ranking.js), calculator (Calc.js), conversion (Units.js),
 // commands (Power service), files (find-files.py: the nightly index, localsearch and a short walk of the home folder, in a process of
 // its own that ends with the query; stale answers ignored) and recent documents (recently-used.xbel, read only). Ask, the last row,
-// puts what was typed to the person's own Ollama (LocalModel.qml, ADR-0094); nothing else of Search leaves the shell.
+// puts what was typed to the person's own Ollama (LocalModel.qml, ADR-0094), or to a service they turned on, through their own agent (AskService.qml,
+// off by default); nothing else of Search leaves the shell.
 // The Clipboard view (ADR-0034, docs/specs/clipboard.md CB-5 to CB-12, CB-15) shows the clipboard history instead: the items
 // of the Clipboard service, filtered by the helper's search, pasted, copied, pinned, deleted or previewed (ClipboardView.js).
 // Untrusted strings (desktop entries, file names, copied text) are only ever rendered as plain text.
@@ -240,6 +242,10 @@ Scope {
         const target = DesktopState.holdsKeyboard ? null : Compositor.activeWindow();
         Clipboard.watchTarget(target ? target.address : "");
         localModel.look();
+        // Off, nothing of it is asked but by Settings.
+        for (const s of askServices)
+            if (s.enabled)
+                s.look();
         screenName = focusedScreenName();
         // A text on the screen that is being chosen is given up.
         about.cancel();
@@ -555,7 +561,7 @@ Scope {
         }
         onChanged: patch => root.updateDetail(saying.levelId, patch)
         onAsked: request => root.putQuestion(request, saying.levelId, () => {}, (how, text, answer) => saying.answered(how, answer, root.endText(how, false)))
-        onQuestion: text => root.askModel(text)
+        onQuestion: text => root.askModel(text, "")
         onKeep: text => keeper.begin(text)
         onLeft: root.hide()
     }
@@ -614,9 +620,16 @@ Scope {
         return {kind: "text", key: "text", title: t.text === "" ? name : qsTr("%1: %2", "a command, then the text it is done to").arg(name).arg(t.text), subtitle: localPlace, glyph: texts.glyphs[t.what], what: t.what, to: t.to, text: t.text};
     }
 
-    // The row that asks (ADR-0094): what is sent, word for word, and where it goes.
-    function mkAsk(text: string): var {
-        return {kind: "ask", key: "ask", title: text, subtitle: localPlace, glyph: "lightbulb"};
+    // The rows that ask (ADR-0094): what is sent, word for word, and where it goes. `service`: an AskService, null for the model of this computer.
+    function mkAsk(text: string, service: var): var {
+        const id = service?.service.id ?? "";
+        return {kind: "ask", key: id === "" ? "ask" : "ask:" + id, to: id, title: text, subtitle: service ? servicePlace(service.service) : localPlace, glyph: "lightbulb"};
+    }
+
+    readonly property string serviceWords: qsTr("Sent to %1, with %2", "where a question goes; %1 is a company's name, %2 its model's")
+
+    function servicePlace(service: var): string {
+        return serviceWords.arg(service.to).arg(service.name);
     }
 
     // The icon the desktop and Files show for the same file (its type in the shared MIME database; audit A4-24), and a picture's own
@@ -824,13 +837,14 @@ Scope {
         g = Filters.apply(g, filter, filter !== "" ? chipLabels[filter] : "");
 
         // Say, then Ask, always last: a chip narrows to results, and a sentence is none.
-        const sentence = localModel.model !== "" && filter === "" ? Ask.question(query) : "";
+        const sentence = askable && filter === "" ? Ask.question(query) : "";
         // What it sets are commands. A sentence that is a command already needs no model to become one.
+        const local = localModel.model !== "";
         const said = showCommands && diagnosis === null && text === null && countdown === null ? saying.row(sentence) : null;
         if (said !== null)
             g.push({id: "say", title: qsTr("Say", "the results' group whose row turns a sentence into actions"), items: [said]});
         if (sentence !== "")
-            g.push({id: "ask", title: qsTr("Ask", "the results' group whose row asks a model"), items: (text !== null && text.text !== "" ? [mkText(text)] : []).concat([mkAsk(sentence)])});
+            g.push({id: "ask", title: qsTr("Ask", "the results' group whose row asks a model"), items: (text !== null && text.text !== "" ? [mkText(text)] : []).concat(local ? [mkAsk(sentence, null)] : [], askServices.filter(s => s.ready).map(s => mkAsk(sentence, s)))});
 
         const flat = [];
         const rowList = [];
@@ -1209,7 +1223,7 @@ Scope {
                 about.action("ask");
             return;
         case "ask":
-            askModel(item.title);
+            askModel(item.title, item.to);
             return;
         case "text":
             if (item.text === "")
@@ -1483,7 +1497,7 @@ Scope {
         else if (detail.id === saying.levelId)
             saying.action(id);
         else if (id === "again")
-            askModel(askedText);
+            askModel(askedText, askedTo);
     }
 
     // Copies the text and keeps the view open, as the Clipboard view's Copy does (CB-8); `paste`: then closes Search and pastes it into
@@ -1541,6 +1555,20 @@ Scope {
         onModelChanged: Qt.callLater(root.modelChanged)
     }
 
+    // The services a question can be sent to (AskService.js), each off until the person turns it on.
+    readonly property AskService claude: AskService {
+        service: Services.SERVICES[0]
+        enabled: Settings.searchAskServicesClaude
+        onReadyChanged: Qt.callLater(root.modelChanged)
+    }
+    readonly property AskService codex: AskService {
+        service: Services.SERVICES[1]
+        enabled: Settings.searchAskServicesCodex
+        onReadyChanged: Qt.callLater(root.modelChanged)
+    }
+    readonly property var askServices: [claude, codex]
+    readonly property bool askable: localModel.model !== "" || askServices.some(s => s.ready)
+
     function modelChanged(): void {
         if (!open || clipboardView)
             return;
@@ -1552,8 +1580,9 @@ Scope {
     // The question being answered: {handle, answer, level (the view it writes in), shown(text), ended(why, text, answer)}, null when none is. A new question, its view closed, Search closed and the lock
     // each end it, and nothing it still sends is read.
     property var question: null
-    // The text of the last one, for Try Again (the view's title is shortened).
+    // The text of the last one, for Try Again (the view's title is shortened), and the service it went to, "" for the model of this computer.
     property string askedText: ""
+    property string askedTo: ""
 
     function dropQuestion(): void {
         const q = question;
@@ -1563,31 +1592,36 @@ Scope {
             q.handle.stop();
     }
 
-    // Shows the view of a question of the person's and puts it to the model. Only from the Ask row and from Try Again, each showing the text.
-    function askModel(text: string): void {
-        if (localModel.model === "" || SessionState.refuses("search"))
+    // Shows the view of a question of the person's and puts it where its row said (`to`), never elsewhere. Only from an Ask row and from Try Again, each
+    // showing the text and where it goes.
+    function askModel(text: string, to: string): void {
+        const service = askServices.find(s => s.service.id === to) ?? null;
+        if (to !== "" ? !service?.enabled : localModel.model === "")
+            return;
+        if (SessionState.refuses("search"))
             return;
         dropQuestion();
         if (!openDetail({
             id: "ask",
             title: text,
-            subtitle: mkAsk(text).subtitle,
+            subtitle: mkAsk(text, service).subtitle,
             state: "waiting",
             message: qsTr("Waiting for an answer…"),
             actions: [{id: "stop", text: qsTr("Stop")}]
         }))
             return;
         askedText = text;
-        putQuestion({text: text}, "ask", text => root.updateDetail("ask", {text: text, message: ""}), (why, text) => root.answerEnded("ask", why, text));
+        askedTo = to;
+        putQuestion({text: text, service: service}, "ask", text => root.updateDetail("ask", {text: text, message: ""}), (why, text) => root.answerEnded("ask", why, text, service));
     }
 
-    // Puts `request` ({text, quick, room}, LocalModel.js) to the model of this computer; its answer goes to the open level `level`: `shown` as it
-    // comes, `ended` once, with how it ended (`endText` says it), the text as it is read and the answer as it came.
+    // Puts `request` ({text, quick, room}, LocalModel.js) to the model of this computer, or its text alone to `request.service`; its answer goes to the
+    // open level `level`: `shown` as it comes, `ended` once, with how it ended (`endText` says it), the text as it is read and the answer as it came.
     function putQuestion(request: var, level: string, shown: var, ended: var): void {
         const q = {handle: null, answer: "", level: level, shown: shown, ended: ended};
         dropQuestion();
         question = q;
-        const handle = localModel.ask(request, {
+        const on = {
             piece: piece => {
                 if (root.question !== q)
                     return;
@@ -1601,7 +1635,8 @@ Scope {
                 if (root.question === q)
                     root.questionEnded(why);
             }
-        });
+        };
+        const handle = request.service ? request.service.ask(request.text, on) : localModel.ask(request, on);
         // It may have ended at once (Ollama gone since the row was drawn).
         if (question === q)
             q.handle = handle;
@@ -1642,8 +1677,27 @@ Scope {
         return told[why] ?? qsTr("The model could not answer");
     }
 
-    // The answer of the level `level` ended. What came is kept, whatever the end.
-    function answerEnded(level: string, why: string, text: string): void {
+    // The same for a question sent to a service. It says who refused, and never offers another destination.
+    function serviceEndText(why: string, empty: bool, service: var): string {
+        const told = {
+            done: empty ? qsTr("The model gave no answer") : "",
+            stopped: qsTr("Stopped"),
+            long: qsTr("The answer is too long: this is its start"),
+            absent: qsTr("%1 isn’t installed on this computer any more", "%1: a program's name").arg(service.agent),
+            "signed-out": qsTr("%1 is signed out: sign in to it, then try again", "%1: a program's name").arg(service.agent),
+            old: qsTr("This version of %1 can’t be limited to a question, so nothing was sent", "%1: a program's name").arg(service.agent),
+            unbounded: qsTr("%1 could not be limited to a question, so it was stopped", "%1: a program's name").arg(service.agent),
+            elsewhere: qsTr("%1 is set up to send elsewhere than to %2, so nothing was sent", "%1: a program's name; %2: a company's").arg(service.agent).arg(service.to),
+            account: qsTr("%1 refused the account of %2", "%1: a company's name; %2: a program's").arg(service.to).arg(service.agent),
+            limit: qsTr("Your account at %1 has reached its limit for now", "%1: a company's name").arg(service.to),
+            network: qsTr("%1 could not be reached", "%1: a company's name").arg(service.to),
+            timeout: qsTr("The answer took too long")
+        };
+        return told[why] ?? qsTr("%1 could not answer", "%1: a model's name").arg(service.name);
+    }
+
+    // The answer of the level `level` ended. What came is kept, whatever the end. `service`: the one it was sent to, null for the model of this computer.
+    function answerEnded(level: string, why: string, text: string, service: var): void {
         const actions = [];
         if (text !== "") {
             actions.push({id: "copy", text: qsTr("Copy")});
@@ -1655,7 +1709,7 @@ Scope {
         updateDetail(level, {
             text: text,
             state: why === "done" && text !== "" || why === "stopped" || why === "long" ? "done" : "failed",
-            message: endText(why, text === ""),
+            message: service ? serviceEndText(why, text === "", service.service) : endText(why, text === ""),
             actions: actions
         });
     }
@@ -2131,6 +2185,12 @@ Scope {
         // Settings > Search: whether a model of this computer was found, and which (LocalModel.qml `summary`). Nothing is asked of it.
         function localModels(): string {
             return JSON.stringify(root.localModel.summary());
+        }
+
+        // The same for the services a question can be sent to: whether each is on, and how the person's agent for it is (AskService.qml `summary`). Nothing
+        // is sent.
+        function askServices(): string {
+            return JSON.stringify(root.askServices.map(s => s.summary()));
         }
 
         // JSON of the visible groups.

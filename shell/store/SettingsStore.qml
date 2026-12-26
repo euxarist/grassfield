@@ -559,6 +559,10 @@ Scope {
     // The command palette (ADR-0067 D-8): scripts in Search and the script folders the person added (Settings > Search).
     readonly property bool searchShowScripts: read("search.showScripts")
     readonly property var searchScriptFolders: stable("searchScriptFolders", read("search.scriptFolders"))
+    readonly property bool searchLocalModelEnabled: read("search.localModel.enabled")
+    readonly property string searchLocalModelModel: read("search.localModel.model")
+    readonly property bool searchAskServicesClaude: read("search.askServices.claude")
+    readonly property bool searchAskServicesCodex: read("search.askServices.codex")
     // The screen saver (Settings > Wallpaper > Screen Saver, ADR-0032): its delay in minutes (0 = never), which one, and the
     // slideshow's folder ("" = the Pictures folder).
     readonly property int screenSaverIdleMinutes: read("screensaver.idleMinutes")

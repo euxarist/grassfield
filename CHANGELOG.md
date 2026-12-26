@@ -62,6 +62,12 @@ A row says what it sends and where, it is never selected for you, and nothing le
 - Summarize, improve, translate or explain a copied text; ask about a part of the screen that you draw around, or about a file that was found (a PDF,
   a Word or OpenDocument text, a plain text): the answer names its passages and their page. A small model can be wrong: check the passage under it.
 
+Ask Claude or Codex, with the Claude Code or the Codex and the account you already have. Each is off until you turn it on in Settings › Search:
+
+- A row of its own says “Sent to Anthropic, with Claude” or “Sent to OpenAI, with Codex”. It sends what you typed when you choose it, and nothing else of
+  the computer; Settings says which account is used and what the program adds by itself.
+- The program gets no tool, no file and no command of your computer. Codex answers all at once, at the end.
+
 Fixed: Settings › General › Software Update asks the running shell to check, as it was meant to; the menu bar no longer drops the date before other
 items; the single Dock follows the display in use; notifications lead to their window; widgets keep their place when the display changes; the zoom
 follows the keyboard; Settings opens with half as much to read; the apps of GTK 4 start several times faster on a slow computer; French says one word

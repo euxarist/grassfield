@@ -359,6 +359,9 @@ processes), `Search.qml` (`mkAsk`, `askModel`, `answerEnded`).
 - **When nothing is found** (slice 1.4): "No Results for “…”" stays, with the ways on it holds (docs/specs/search.md, "Nothing found"), and Ask
   stands under them. It waits for the file search, as before, so it does not blink. Return still does nothing by itself: a word mistyped is
   not a question.
+- **A service on the internet** (slices 8.1 and 8.2): a row for Claude and one for Codex, each off until the person turns it on, that sends the typed question
+  through their own agent.
+  All of it is in `docs/specs/ask-services.md`.
 - **Not built here:** the other rows of N12 (Search Files for, Create Link, Create Text Replacement: they need a search from the command
   line in Files and the panes E2 and E3), follow-up questions (A4, out of 1.0).
 - **Development:** a development session looks for Ollama only with `GRASSFIELD_LOCAL_MODEL=1`, so that no test reaches the owner's.

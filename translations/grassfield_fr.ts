@@ -24849,6 +24849,60 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
             <source>The model could not answer</source>
             <translation>Le modèle n’a pas pu répondre</translation>
         </message>
+        <message>
+            <source>Sent to %1, with %2</source>
+            <comment>where a question goes; %1 is a company's name, %2 its model's</comment>
+            <translation>Envoyé à %1, avec %2</translation>
+        </message>
+        <message>
+            <source>%1 isn’t installed on this computer any more</source>
+            <comment>%1: a program's name</comment>
+            <translation>%1 n’est plus installé sur cet ordinateur</translation>
+        </message>
+        <message>
+            <source>%1 is signed out: sign in to it, then try again</source>
+            <comment>%1: a program's name</comment>
+            <translation>%1 est déconnecté : connectez-vous-y, puis réessayez</translation>
+        </message>
+        <message>
+            <source>This version of %1 can’t be limited to a question, so nothing was sent</source>
+            <comment>%1: a program's name</comment>
+            <translation>Cette version de %1 ne peut pas être limitée à une question : rien n’a été envoyé</translation>
+        </message>
+        <message>
+            <source>%1 could not be limited to a question, so it was stopped</source>
+            <comment>%1: a program's name</comment>
+            <translation>%1 n’a pas pu être limité à une question : il a été arrêté</translation>
+        </message>
+        <message>
+            <source>%1 is set up to send elsewhere than to %2, so nothing was sent</source>
+            <comment>%1: a program's name; %2: a company's</comment>
+            <translation>%1 est réglé pour envoyer ailleurs que chez %2 : rien n’a été envoyé</translation>
+        </message>
+        <message>
+            <source>%1 refused the account of %2</source>
+            <comment>%1: a company's name; %2: a program's</comment>
+            <translation>%1 a refusé le compte de %2</translation>
+        </message>
+        <message>
+            <source>Your account at %1 has reached its limit for now</source>
+            <comment>%1: a company's name</comment>
+            <translation>Votre compte chez %1 a atteint sa limite pour l’instant</translation>
+        </message>
+        <message>
+            <source>%1 could not be reached</source>
+            <comment>%1: a company's name</comment>
+            <translation>%1 est injoignable</translation>
+        </message>
+        <message>
+            <source>The answer took too long</source>
+            <translation>La réponse a pris trop de temps</translation>
+        </message>
+        <message>
+            <source>%1 could not answer</source>
+            <comment>%1: a model's name</comment>
+            <translation>%1 n’a pas pu répondre</translation>
+        </message>
     </context>
 <context>
         <name>SearchCapsule</name>
@@ -25091,6 +25145,80 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <message>
             <source>Clipboard</source>
             <translation>Presse-papiers</translation>
+        </message>
+        <message>
+            <source>Signed in as %1</source>
+            <comment>%1: an account, as Claude Code says it</comment>
+            <translation>Connecté en tant que %1</translation>
+        </message>
+        <message>
+            <source>Sends what you typed to OpenAI, with the Codex installed on this computer and the account you use there. Codex adds the system’s version and a number that identifies this computer.</source>
+            <translation>Envoie ce que vous avez tapé à OpenAI, avec le Codex installé sur cet ordinateur et le compte que vous y utilisez. Codex ajoute la version du système et un numéro qui identifie cet ordinateur.</translation>
+        </message>
+        <message>
+            <source>Signed in</source>
+            <translation>Connecté</translation>
+        </message>
+        <message>
+            <source>%1 isn’t installed on this computer. The row appears in Search once it is, and signed in.</source>
+            <comment>%1: a program's name</comment>
+            <translation>%1 n’est pas installé sur cet ordinateur. La ligne apparaîtra dans la Recherche dès qu’il le sera et que vous y serez connecté.</translation>
+        </message>
+        <message>
+            <source>%1 is signed out. The row appears in Search once you sign in to it.</source>
+            <comment>%1: a program's name</comment>
+            <translation>%1 est déconnecté. La ligne apparaîtra dans la Recherche dès que vous y serez connecté.</translation>
+        </message>
+        <message>
+            <source>This version of %1 can’t be limited to a question, so Search doesn’t use it.</source>
+            <comment>%1: a program's name</comment>
+            <translation>Cette version de %1 ne peut pas être limitée à une question : la Recherche ne l’utilise pas.</translation>
+        </message>
+        <message>
+            <source>%1 is set up to send elsewhere than to %2, so Search doesn’t use it.</source>
+            <comment>%1: a program's name; %2: a company's</comment>
+            <translation>%1 est réglé pour envoyer ailleurs que chez %2 : la Recherche ne l’utilise pas.</translation>
+        </message>
+        <message>
+            <source>%1 doesn’t say how it is, so Search doesn’t use it.</source>
+            <comment>%1: a program's name</comment>
+            <translation>%1 ne dit pas dans quel état il est : la Recherche ne l’utilise pas.</translation>
+        </message>
+        <message>
+            <source>Signed in with an API key</source>
+            <translation>Connecté avec une clé d’API</translation>
+        </message>
+        <message>
+            <source>Signed in with %1</source>
+            <comment>%1: a service's name, for example ChatGPT</comment>
+            <translation>Connecté avec %1</translation>
+        </message>
+        <message>
+            <source>Search finds apps, documents, settings and answers on this computer, and runs system commands. What you type stays on this computer, unless you send it to a service you turned on here.</source>
+            <translation>Recherche trouve les apps, les documents, les réglages et des réponses sur cet ordinateur, et lance les commandes système. Ce que vous tapez reste sur cet ordinateur, sauf si vous l’envoyez à un service que vous avez activé ici.</translation>
+        </message>
+        <message>
+            <source>Ask a Service on the Internet</source>
+            <comment>the results' group whose rows send a question to a service</comment>
+            <translation>Demander à un service sur Internet</translation>
+        </message>
+        <message>
+            <source>Search shows a row that says who receives your question. It is sent only when you choose that row, and nothing from this computer is added to it but what is said here.</source>
+            <translation>La Recherche montre une ligne qui dit qui reçoit votre question. Elle n’est envoyée que si vous choisissez cette ligne, et rien de cet ordinateur n’y est ajouté, sauf ce qui est dit ici.</translation>
+        </message>
+        <message>
+            <source>%1 account</source>
+            <comment>%1: a service's name, for example Claude</comment>
+            <translation>Compte %1</translation>
+        </message>
+        <message>
+            <source>Ask %1 from Search</source>
+            <comment>%1: a service's name, for example Claude</comment>
+            <translation>Demander à %1 depuis la Recherche</translation>
+        </message>
+        <message>
+            <source>Sends what you typed to Anthropic, with the Claude Code installed on this computer and the account you use there. Claude Code adds the date, the system’s version, the shell, the path of an empty folder and a number that identifies this computer.</source>
+            <translation>Envoie ce que vous avez tapé à Anthropic, avec le Claude Code installé sur cet ordinateur et le compte que vous y utilisez. Claude Code ajoute la date, la version du système, le shell, le chemin d’un dossier vide et un numéro qui identifie cet ordinateur.</translation>
         </message>
     </context>
 <context>

@@ -1,0 +1,99 @@
+# A question to a service on the internet
+
+ADR-0094 D-2, D-3 and D-8 (slices 8.1 and 8.2). Search sends a question that was typed to a service the person chose, through the agent they
+already have and are signed in to, and shows the answer in the detail view (`docs/specs/command-palette.md` sections 3.7 and 3.8). Nothing else
+of Grassfield is sent by this path. **Dedicated review R12 required**; the row does not ship before the legal answer
+(`docs/legal/d1c-review-packet.md`, D-8).
+
+Files: `packaging/bin/grassfield-ask` (runs the agent), `shell/search/AskService.js` (what it says, read), `AskService.qml` (the helper's
+processes), `Search.qml` (`mkAsk`, `askModel`, `serviceEndText`), `apps/settings/qml/SearchPage.qml`.
+
+## 1. What the person sees
+- **Off until they turn it on** in Settings › Search, service by service. Off, the agent is never run; Settings only looks whether its file is
+  there, to offer the switch.
+- **A row of its own**, one for each service that is on, in the group "Ask", under the one of the model of this computer: the text that will be sent,
+  word for word, and "Sent to Anthropic, with Claude" or "Sent to OpenAI, with Codex". It is there when the agent is signed in and can be limited to a question. As the other Ask rows, it is never chosen for
+  the person: Return right after typing sends nothing.
+- **Only what was typed in the field.** The text commands, a file, a text or a picture of the screen, the diagnosis, Say and the menus go to a model
+  of this computer or nowhere. No row for them names a service.
+- **The answer** comes as it is written (Claude Code) or whole (Codex, which gives nothing before the end), with Stop, then Copy, Paste and Try Again, as in section 3.8. Try Again goes to the same service.
+- **A refusal is said, and nothing goes elsewhere**: signed out, set up for another server, a version that cannot be limited, the account refused,
+  its limit reached, no network, three minutes passed. The service's own words are not shown.
+- **Settings** says who receives the question, what the agent adds by itself, and which account it is signed in with, in the agent's words (Codex says
+  only whether it is ChatGPT or an API key). The page
+  no longer says that what is typed never leaves the computer: it stays there unless the person sends it to a service they turned on.
+
+## 2. What is sent
+| | |
+|---|---|
+| By Grassfield | the text of the row, and one fixed instruction (`INSTRUCTIONS`: answer briefly, in the question's language, in plain text) |
+| By Claude Code, by itself | the date, the platform and version of the system, the name of the shell, the path of its working folder (always `/question`), the name of the model, a random identifier of this installation and of the question |
+| By Codex, by itself | its version, the platform and version of the system, the time of the question, random identifiers of this installation and of the question, the name of the model, the description of its own tools |
+
+Measured (`tests/shell/ask_agent_real.sh`) for a question of 20 characters: one request of 2.3 KB with Claude Code 2.1.358, no tool in it; one of 14.6 KB with
+Codex 0.180.0, almost all of it the description of tools that answer nothing (section 3).
+
+## 3. `grassfield-ask`
+A program that runs for one question. `AGENT` is `claude` or `codex`. `--find AGENT` says whether it is installed, without running it; `--status AGENT` asks
+the agent how it is; `AGENT` alone reads a question on its standard input and prints events, one JSON object a line. The states and the ends are in its header.
+
+- **Which program:** `claude` or `codex` in one of a few fixed places (a package's, its installer's, npm's), never by PATH, and only a file that nobody but
+  root or the person can write. It is run as it is. A shim of a version manager (mise, asdf) is not one: it does not work without the person's settings.
+- **How it is run:** a transient user unit (`systemd-run --user`), at most 180 s, 1 GB and 64 tasks (Claude Code took 124 MB and 11).
+- **In a box where the person's files are not** (bubblewrap, which `grassfield-desktop` depends on already; `box` in the program). It holds `/usr`, `/etc`
+  and `/opt`, read-only; the agent's own program, read-only; an empty working folder; the network. Of the person it holds the folder of the agent's
+  account alone, in which every file and folder but the account is hidden: the instructions, the settings, the skills, the past conversations. So a file is
+  out of reach whatever the agent, or a new version of it, does with a text. The agent's status is asked in the same box.
+- **The account's folder is the real one and can be written**, because the agent renews its sign-in there by replacing a file, under a lock that the person's
+  other agents share. With the file shown alone, Codex asked for a renewal 23 times and could not keep one, which can sign the person out.
+- **The environment is chosen, not inherited:** a home folder that does not hold the person's name, a fixed PATH, the language. `CLAUDE_CONFIG_DIR` and
+  `CODEX_HOME` say which folder of the account is shown. `ANTHROPIC_API_KEY`, `ANTHROPIC_BASE_URL` and the like do not pass: they would change who pays or who receives.
+- **Claude Code's options:** `-p --restricted --tools "" --strict-mcp-config --no-session-persistence --disable-slash-commands`. No tool, no server, no hook, no
+  settings nor instructions of the person or of a project, nothing kept.
+- **Codex's options:** `exec --ephemeral --ignore-user-config --ignore-rules --sandbox read-only --web-search disabled --no-subagents --no-read-memories`; 23
+  features off by name (`off` in the program: the shell, `view_image`, the browser, the hooks, the plugins, the helper that would stay…); and settings: no
+  instructions of a project, no list of skills, no history, its logs and state in the box's memory. It still names four tools to the model. Two run a
+  program the model writes, and answer "code-mode host is disabled"; two speak to the person, who is not there.
+- **`view_image` reads nothing**, which is the test D-3 asks for before Codex enters Ask: off, a call answers "unsupported call: view_image", and the box has no
+  file of the person's to read.
+- **A text is never a command of the agent.** Without `--disable-slash-commands`, a question that starts with "/" runs one: `/heapdump` wrote the
+  agent's memory in the home folder, `/init` sent a long instruction. The option is there, and the text goes after a line break, which is enough by
+  itself. "@name" makes the agent send the file of that name from its working folder: that folder is empty.
+- **Checked before each question:** the agent's help must name every option, and Codex must say that each of those features is off; its status must say that it is
+  signed in, and Claude Code's that it is to its own service (Codex's options leave out the person's settings, which could name another). An
+  organization's settings (`/etc/claude-code`, `/etc/codex`) that name another server count as another service. Without bubblewrap, or where no box can be
+  made, the agent is not run at all. If one check fails, nothing is sent and no less restricted form is tried; the row goes away and a line of the journal
+  says which state it was.
+- **Checked again while it answers:** Claude Code lists its tools and servers in its first event; Codex lists none, but says each one it uses. If one lists a
+  tool, does not list them, or uses another than those four, it is stopped, and no question goes to it until the shell starts again.
+- **The question is on standard input**, never in an argument, and in no journal.
+- **It ends** with Stop, a new query, its view closed, Search closed and the lock, or when the shell is gone: the helper kills the whole unit.
+- **Claude Code asks a service that refuses three times**, not eleven as it does by itself (more than a minute). Codex has no such option for its own service: a
+  refused account is said after about 10 s, a service that is down or out of reach after 30 s.
+
+## 4. Settings and the shell
+`search.askServices.claude` and `search.askServices.codex` (false). Settings asks the running shell, `search askServices`, which answers `[{id, on, state, account}]` and sends no
+question. "ready" is used again for an hour, any other state for a minute; both are asked again after a question that ended on them.
+
+A development session asks no service: `AskService.qml` runs only the helper that `GRASSFIELD_ASK_AGENT` names, which tests set.
+
+## 5. Tests
+- `tests/shell/ask_agent.sh`: the helper against stand-ins of the agent, bubblewrap, `systemd-run` and `systemctl`: what it gets, where, who is not
+  asked, every end.
+- `tests/shell/ask_agent_box.sh`: the real box, with a program in the agent's place that looks for the person's files, writes where it can and
+  renews its account. Skipped where no box can be made.
+- `tests/shell/ask_agent_real.sh`: the person's real Claude Code and Codex against stand-ins for their services, **in a network without a way out** and
+  with a dummy key: what is really sent; nothing of the person's; nine texts that look like commands or files; for Codex, the tools its service could name
+  all the same. **To run at each new version of an agent**, which can change its options. Skipped without an agent or bubblewrap.
+- `tests/shell/search_ask_service.sh`: the real Search and helper with the stand-in agent, from the switch to the answer.
+- `tests/unit/tst_searchaskservice.qml`, `tests/unit/tst_settingssearch.qml`.
+
+**Not verified:** a real answer from either service (no test may ask it), and the unit under a real user manager, whose stand-in runs the same
+command without its limits. Both are on the list for the owner's machine.
+
+## 6. What this does not protect against
+- **What the service does with the question.** It is the person's account and its terms.
+- **An agent changed by its maker.** A new version could add to what it sends. The checks see its options and its tools, not its words to its service;
+  `ask_agent_real.sh` does, when it is run.
+- **The system's own folders** are readable in the box: what a person put in `/etc`, `/opt` or `/usr` is there.
+- **A program that runs as the person** can replace the agent in the home folder, as it can read the agent's account there.

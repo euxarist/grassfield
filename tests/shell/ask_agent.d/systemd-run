@@ -1,0 +1,18 @@
+#!/usr/bin/python3 -I
+# A stand-in for systemd-run (tests/shell/ask_agent.sh, ask_agent_real.sh): writes its arguments beside itself, then runs the command after "--"
+# in a process group whose number is written under the unit's name for the stand-in of systemctl.
+import json
+import os
+import subprocess
+import sys
+
+here = os.path.dirname(os.path.realpath(__file__))
+args = sys.argv[1:]
+cut = args.index("--")
+options = dict(a[2:].split("=", 1) if "=" in a else (a[2:], "") for a in args[:cut] if not a.startswith("--property"))
+with open(os.path.join(here, "units"), "a", encoding="utf-8") as f:
+    f.write(json.dumps({"options": args[:cut], "command": args[cut + 1:]}) + "\n")
+proc = subprocess.Popen(args[cut + 1:], start_new_session=True)
+with open(os.path.join(here, options["unit"] + ".service"), "w", encoding="utf-8") as f:
+    f.write(str(proc.pid))
+sys.exit(proc.wait() and 1)
