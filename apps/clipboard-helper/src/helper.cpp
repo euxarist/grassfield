@@ -1161,7 +1161,7 @@ void Helper::leaveShellUnit()
     busctl->setArguments({QStringLiteral("--user"), QStringLiteral("--quiet"), QStringLiteral("call"), QStringLiteral("org.freedesktop.systemd1"),
                           QStringLiteral("/org/freedesktop/systemd1"), QStringLiteral("org.freedesktop.systemd1.Manager"), QStringLiteral("StartTransientUnit"),
                           QStringLiteral("ssa(sv)a(sa(sv))"), QStringLiteral("grassfield-clipboard-helper-%1.scope").arg(pid), QStringLiteral("fail"),
-                          QStringLiteral("3"), QStringLiteral("Description"), QStringLiteral("s"), QStringLiteral("Grassfield clipboard history"),
+                          QStringLiteral("3"), QStringLiteral("Description"), QStringLiteral("s"), QStringLiteral("Grassfield clipboard"),
                           QStringLiteral("PIDs"), QStringLiteral("au"), QStringLiteral("1"), pid, QStringLiteral("CollectMode"), QStringLiteral("s"),
                           QStringLiteral("inactive-or-failed"), QStringLiteral("0")});
     busctl->setStandardOutputFile(QProcess::nullDevice());

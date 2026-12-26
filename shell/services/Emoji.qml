@@ -418,10 +418,10 @@ Singleton {
         insertWatch.stop();
         insertDeadline.stop();
         if (p.lender !== null) {
-            if (Compositor.dispatchRequest(ClipLogic.pasteRequest(p.target))) {
-                // The window's process: a read by any other (an input method keeps every copy) is not the paste.
-                p.lender.write("SENT " + (active ? Compositor.pidOf(Compositor.focusedToplevel) : 0) + "\n");
-            } else {
+            // The window's process: a read by any other (an input method keeps every copy) is not the paste. Said before the keys go: the
+            // window may read before a line written after them.
+            p.lender.write("SENT " + (active ? Compositor.pidOf(Compositor.focusedToplevel) : 0) + "\n");
+            if (!Compositor.dispatchRequest(ClipLogic.pasteRequest(p.target))) {
                 p.lender.write("CANCEL\n");
                 root.lastInsert = "not sent";
                 Failures.report("emoji", p.emoji, "the paste could not be sent");

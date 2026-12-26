@@ -427,7 +427,7 @@ gets nothing, and what was copied before is gone. The insertion of Emoji & Chara
 - `grassfield-clipboard-helper --insert <glyph> --display <socket>`: a process for one insertion, started by `shell/services/Emoji.qml`
   whether the history is on or off, in a scope of its own. It keeps the copy that is on the clipboard in its memory (its types as offered,
   1.5 s and 32 MiB at most), offers the glyph with the password hint and says `READY`; the shell sends the keys of §4 to the remembered
-  window once it is active, and says `SENT <pid>`, the window's process; the helper sees the window read the glyph (the process that holds
+  window once it is active, saying `SENT <pid>`, the window's process, just before them; the helper sees the window read the glyph (the process that holds
   the reading end of the pipe is the window's, or the compositor for an X11 window: an input method reads every new copy, and its read is
   not the paste; a process that cannot be looked at counts as the window), gives the former copy back half a second later, says
   `DONE read`, and serves it until another copy is made. Unread after 10 s: `DONE unread`, and the shell tells the person.

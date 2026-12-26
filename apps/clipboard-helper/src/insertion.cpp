@@ -221,6 +221,8 @@ void Insertion::send(const QByteArray &mime, int fd)
         bytes = "secret";
     } else if (mime != ClipLogic::kPassingType) {
         bytes = m_glyph.toUtf8();
+        if (!m_sent && readCommands)
+            readCommands();
         // A read before the keys is someone else's, not the window's, and so may be one after them: an input method or a clipboard
         // manager reads every new copy, a moment late on a busy computer.
         if (m_sent && askedByWindow(fd)) {

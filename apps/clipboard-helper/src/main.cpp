@@ -225,7 +225,7 @@ int runInsertion(int argc, char **argv, const QByteArray &display, const QByteAr
     ::fcntl(0, F_SETFL, ::fcntl(0, F_GETFL) | O_NONBLOCK);
     QSocketNotifier input(0, QSocketNotifier::Read);
     QByteArray buffer;
-    QObject::connect(&input, &QSocketNotifier::activated, &app, [&insertion, &input, &buffer] {
+    insertion.readCommands = [&insertion, &input, &buffer] {
         char chunk[256];
         const ssize_t n = ::read(0, chunk, sizeof chunk);
         if (n < 0)
@@ -242,7 +242,8 @@ int runInsertion(int argc, char **argv, const QByteArray &display, const QByteAr
         }
         if (buffer.size() > 1024)
             buffer.clear(); // no command is that long
-    });
+    };
+    QObject::connect(&input, &QSocketNotifier::activated, &app, [&insertion] { insertion.readCommands(); });
     return app.exec();
 }
 } // namespace

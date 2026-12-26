@@ -698,6 +698,19 @@ paste_is "insert: the copy made before is back" ins "text/plain;charset=utf-8" "
 paste_is "insert: in all its types" ins text/html "<b>copied before</b>"
 paste_is "insert: the application's own too" ins application/x-own own
 check "insert: the history was asked nothing" "$offers" "$(count "$tmp/insh.out" '^O\|')"
+# On a busy computer the window's read and the shell's line come together, in any order.
+start_insert i0 ins 🚀
+said i0 READY 5 >/dev/null
+# shellcheck disable=SC2154
+kill -STOP "$pid_i0"
+srv ins "PASTE text/plain;charset=utf-8 $tmp/paste.i0"
+sleep 0.3
+ins i0 "SENT $$"
+sleep 0.1
+kill -CONT "$pid_i0"
+check "insert: a read that comes with the shell's line is the paste" "DONE read" "$(said i0 'DONE read' 5)"
+sleep 0.2
+paste_is "insert: and the former copy is back again" ins "text/plain;charset=utf-8" "copied before"
 # A second one while the first glyph is still lent (the shell ends the first): the former copy is not lost.
 start_insert i2 ins é
 said i2 READY 5 >/dev/null
