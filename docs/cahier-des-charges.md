@@ -25,7 +25,7 @@
   - les fichiers de règles et de design sont en anglais.
 - **Décision du 9 décembre 2026 (§ 13, Q-19)** : la barre de menus reste transparente par défaut (§ 6.1).
 - **Mises à jour du 26 décembre 2026** : deux règles suivent ce qui a été décidé et livré depuis. Le niveau Opaque est à 100 % (§ 5.2, Q-62 ; il était écrit à 0,97). « Quoi de neuf » est une alerte, son titre est en Inter gras (R-5.3.2, § 6.11 ; il était écrit en Fraunces).
-- **Décisions des 24 et 26 décembre 2026 (§ 13)** : Q-61 à Q-65, Q-83 (Q-60 jusque-là) et Q-84 à Q-127, à confirmer.
+- **Décisions des 24 et 26 décembre 2026 (§ 13)** : Q-61 à Q-65, Q-83 (Q-60 jusque-là) et Q-84 à Q-128, à confirmer.
 - **Nouvelles règles** : R-0.5 et R-0.6 (documents, langue), R-4.1.8 (fenêtre active), R-4.2.8 (attention sans saut), R-4.8.5 (lexique), § 4.9 (icônes), § 5.5 (couleurs), R-7.7 (gestes), R-8.5 et R-8.6 (textes longs, sombre complet), § 6.9 à 6.12 (écrans ajoutés).
 - **Valeurs chiffrées** : recette de la Brume, échelle typographique, mouvements, Dock et capsule. Elles sont dans `docs/design-system.md` et `design-tokens.json`.
 - **Test D1a défini précisément** (§ 11) et déjà passé par les jetons livrés : 181 couleurs, aucune à moins de ΔE 9.
@@ -627,10 +627,11 @@ La 1.0 publique attend la fin du changement de direction et un test D1 réussi. 
 | Q-125 | 26 déc. | Horloge mondiale, activité de l'ordinateur | L'horloge mondiale d'un contributeur est reprise, **éteinte d'origine** ; elle dit à quel service elle demande la météo. Le widget Système montre aussi le réseau ; pas d'élément de plus dans la barre. *Appliquée, à confirmer ; pour revenir : `menubar.showWorldClock`.* |
 | Q-126 | 26 déc. | Pavé tactile, hibernation | Éteint par sa touche, le pavé **revient seul** quand la dernière souris s'en va. « Hiberner » n'est proposé que s'il est configuré, et agit aussitôt, comme « Mettre en veille ». *Appliquée, à confirmer ; pour revenir : `Touchpad.qml`, `Power.canHibernate`.* |
 | Q-127 | 26 déc. | Le partage de connexion et le pare-feu | L'accès ouvert dans le pare-feu **reste ouvert** quand on arrête le partage ; une ligne le dit et permet de le fermer. Le mot de passe du réseau partagé se lit en clair sur sa feuille : on le lit à un invité. *Appliquée, à confirmer ; pour revenir : Réglages › Wi-Fi ; `HotspotGroup.qml`.* |
+| Q-128 | 26 déc. | Ce qu'on copie et l'app qu'on ferme | Ce qu'on a copié **reste après la fermeture de son app**, en mémoire seulement, jusqu'à la copie suivante ou la fin de la session, même historique éteint. Une copie marquée comme un mot de passe n'est jamais gardée. « Effacer l'historique » vide aussi cette copie. *Appliquée, à confirmer ; pour revenir : `wanted` dans `shell/services/Clipboard.qml` (ADR-0101).* |
 
 Toutes les questions de direction sont tranchées.
 
-Q-84 à Q-127 ont été prises par délégation pendant les corrections du second audit (`docs/testing/ui-audit-2026-12-25.md`). Le propriétaire les confirme ou en revient une par une ; la liste courte, la plus importante d'abord, est dans `docs/testing/decisions-2026-12-26.md`. Les numéros Q-66 à Q-82 sont ceux d'autres demandes ouvertes.
+Q-84 à Q-128 ont été prises par délégation pendant les corrections du second audit (`docs/testing/ui-audit-2026-12-25.md`). Le propriétaire les confirme ou en revient une par une ; la liste courte, la plus importante d'abord, est dans `docs/testing/decisions-2026-12-26.md`. Les numéros Q-66 à Q-82 sont ceux d'autres demandes ouvertes.
 
 ---
 

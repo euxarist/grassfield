@@ -33,6 +33,7 @@ Dites « oui », ou dites lesquels changer : chacun se défait seul. Le détail 
 23. « Rétablir les réglages d'origine » ne vide ni le Dock, ni l'historique du presse-papiers. (Q-120)
 24. L'essai avec des personnes (D1b) montre le mode sombre, celui du premier démarrage. (`docs/testing/d1-protocol.md`)
 25. Quatorze décisions d'architecture, livrées sans être acceptées, le sont. (Q-122)
+26. Ce que vous avez copié reste après la fermeture de l'app, jusqu'à la copie suivante ou la fin de la session. (Q-128)
 
 ## Ce qui n'attend que vous
 

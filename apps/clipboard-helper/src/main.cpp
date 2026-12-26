@@ -250,6 +250,10 @@ int runInsertion(int argc, char **argv, const QByteArray &display, const QByteAr
 
 int main(int argc, char **argv)
 {
+    // What was copied stays in memory: no core file of it on the disk (ADR-0101), and no other program of the person reads it here.
+    const struct rlimit noCore = {0, 0};
+    ::setrlimit(RLIMIT_CORE, &noCore);
+    ::prctl(PR_SET_DUMPABLE, 0, 0, 0, 0);
     // Before anything that could look at them: the display is only the one named on the command line.
     ::unsetenv("WAYLAND_SOCKET");
     ::unsetenv("WAYLAND_DISPLAY");

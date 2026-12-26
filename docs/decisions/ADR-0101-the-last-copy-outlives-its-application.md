@@ -44,6 +44,8 @@ the copy again in every case would bring back what a person, a password manager 
 
 - The helper runs in every session. With the history off it has no timer and does nothing between two copies.
 - With the history off, Grassfield now reads the last copy. It stays in this process's memory until the next copy and reaches neither the disk, nor
-  Search, nor a log.
+  Search, nor a log, nor a core file: the helper allows none (`RLIMIT_CORE` 0, `PR_SET_DUMPABLE` 0).
+- A kept copy has no end of its own: it stays until the next copy or the end of the session, as it does while its application is open. An
+  end (30 minutes) was weighed; it would make a later Paste do nothing, without a word (Q-128).
 - An application's own formats (a spreadsheet's cells) end with it: the text and its HTML remain.
 - After a restart of the shell, the copy that is on the clipboard is not known: it is kept from the next one on.

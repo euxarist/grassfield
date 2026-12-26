@@ -149,6 +149,7 @@ wait "$decoy_pid" 2>/dev/null
 srv main "SELECT text/plain;charset=utf-8|hex:$(hex 'before the start')"
 start_helper a "$tmp/main.sock" --retention 600000
 waitline "$tmp/a.out" '^S\|ok' 5 >/dev/null || bad "the helper did not start"
+check "no core file of what was copied (ADR-0101)" "0 0" "$(awk '/^Max core file size/ { print $5, $6 }' "/proc/$pid_a/limits" 2>/dev/null)"
 check "lock state reported at start" "L|0" "$(waitline "$tmp/a.out" '^L\|' 2)"
 sleep 0.3
 check "no data-control device before the shell resumes" 0 "$(count "$tmp/main.out" '^DEVICE$')"
