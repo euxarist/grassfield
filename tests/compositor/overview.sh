@@ -658,7 +658,9 @@ kill -0 "$socat_pid" 2>/dev/null && kill -0 "$hypr_pid" 2>/dev/null && ((flood_e
   && [[ $(clients_of "${addrs[*]}") == "$before_clients" ]]
 check "flood of 1000 overview calls in one dispatch" $? "$flood_events overview event(s) posted, last: $last"
 
-# 8. unload during an open overview, then load again.
+# 8. unload during an open overview, then load again. The picture to come back to has the fixture's backdrop too.
+shot closed-before-unload
+grey_closed=$(grey_count "$run/closed-before-unload.png" "$layout" 0 6)
 p0=$(ov_count '"state":"open"')
 overview "$(jq -c '.durationMs = 0' <<<"$layout")"
 wait_ov '"state":"open"' "$p0" 2000
@@ -674,15 +676,10 @@ shot after-unload
 (($(ov_count '"reason":"unavailable"') > u0))
 ev_rc=$?
 unload_clients=$(clients_of "${addrs[*]}")
-grey_left=0
-for i in "${!addrs[@]}"; do
-  read -r x y w h < <(jq -r --argjson i "$i" '.windows[$i] | "\(.x) \(.y) \(.w) \(.h)"' <<<"$layout")
-  read -r r g b < <(mean_rgb "$run/after-unload.png" $((x - mon_x + w / 2)) $((y - mon_y + h / 2 + h / 5)) 40 40)
-  is_terminal_grey "$r" "$g" "$b" && grey_left=$((grey_left + 1))
-done
-((unload_rc == 0 && alive == 0 && ev_rc == 0)) && [[ $unload_clients == "$before_clients" ]] && ((grey_left == grey_before))
+grey_left=$(grey_count "$run/after-unload.png" "$layout" 0 6)
+((unload_rc == 0 && alive == 0 && ev_rc == 0)) && [[ $unload_clients == "$before_clients" ]] && ((grey_left == grey_closed && grey_left < 6))
 check "unload during the overview: Hyprland alive, windows back at their place, closed/unavailable posted" $? \
-  "unload rc $unload_rc, terminal grey at $grey_left/6 rect centres (as before: $grey_before)"
+  "unload rc $unload_rc, terminal grey at $grey_left/6 rect centres (closed, before: $grey_closed)"
 nestctl plugin load "$plugin" >>"$log" 2>&1
 load_rc=$?
 sleep 0.5
