@@ -54,6 +54,8 @@ Requests that were open when the audits ended:
 - The menu bar has one margin, 12 px, at both ends (#119).
 - Emoji & Characters also inserts in foot and Chromium when the clipboard helper cannot run: the emoji is pasted with Ctrl+V, never with
   Shift+Insert (#114).
+- In the Overview and in Plateaus a window keeps its corners under its title bar, and a translucent window no longer shows a darker strip
+  there (#109).
 
 Security and privacy (three rounds of an independent review; every point of high, medium and low severity is repaired): SECURITY.md and
 docs/specs/security.md say what holds now.
