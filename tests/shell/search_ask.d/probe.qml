@@ -44,7 +44,8 @@ ShellRoot {
                 root.finish();
             } else if (u.cond()) {
                 root.until = null;
-                u.then();
+                // After what the same change put off: the results are made again one turn after the model is found.
+                Qt.callLater(u.then);
             }
         }
     }
@@ -77,8 +78,7 @@ ShellRoot {
         search.show("");
         search.setQuery("zqx lake");
         check("no row without a model", search.items.length === 0);
-        // The results are made again after the turn that finds the model.
-        when("the model's row", () => search.items.length > 0, offered);
+        when("the model", () => search.localModel.model !== "", offered);
     }
 
     function offered(): void {
