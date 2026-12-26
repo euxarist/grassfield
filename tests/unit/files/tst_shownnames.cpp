@@ -125,6 +125,16 @@ TEST_F(ShownNames, APersonsFolderHasOneName)
 }
 
 // A launcher wears a launcher's icon and says it is one, whatever its Icon= and Comment= ask for (A5-22).
+// The names the QML asks for: an unknown one is an empty address, which goes nowhere without a word.
+TEST(StandardFolders, EachNameHasAFolder)
+{
+    FilesApp app(QList<QUrl>{});
+    for (const char *name : {"home", "desktop", "documents", "downloads", "computer"})
+        EXPECT_TRUE(app.standardFolder(QString::fromLatin1(name)).isLocalFile()) << name;
+    EXPECT_EQ(app.standardFolder(QStringLiteral("home")), QUrl::fromLocalFile(QDir::homePath()));
+    EXPECT_TRUE(app.standardFolder(QStringLiteral("nowhere")).isEmpty());
+}
+
 TEST(ShownItems, ALauncherLooksLikeOne)
 {
     QTemporaryDir dir;

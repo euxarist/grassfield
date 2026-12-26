@@ -279,7 +279,7 @@ TestCase {
             return text;
         }
         function standardFolder(which: string): url {
-            return "";
+            return which === "home" ? "file:///home/awa" : "";
         }
         function placeShortcut(kind: string, target: url): string {
             return "";
@@ -1408,6 +1408,20 @@ TestCase {
         verify(tab.history.every(url => String(url).indexOf("/run/media") < 0), "nothing of it to go back to");
         tab.back();
         compare(String(tab.url).indexOf("/run/media"), -1);
+    }
+
+    // A window opened on the stick itself has no folder before it: the home folder, never the folder that is gone.
+    function test_aWindowOpenedOnAVolumeThatGoesShowsHome() {
+        const files = test.openFiles(false);
+        const browser = files.windows[0];
+        const tab = browser.tab;
+        tab.navigate("file:///run/media/awa/CLE%20AWA", true);
+        tab.history = ["file:///run/media/awa/CLE AWA"];
+        tab.historyIndex = 0;
+        tab.folder.volumeGone("file:///run/media/awa/CLE%20AWA");
+        compare(String(tab.url), "file:///home/awa");
+        compare(tab.history.length, 1);
+        compare(browser.notice, "“CLE AWA” isn’t connected any more.");
     }
 
     // A folder that can't be written says so when a key asks for a change there.
