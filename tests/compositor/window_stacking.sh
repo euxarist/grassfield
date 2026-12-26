@@ -30,6 +30,8 @@ dev=$root/.dev
 out=${WS_OUTPUT:-GF-REF}
 # shellcheck source=../../scripts/dev/pidfile.sh
 . "$root/scripts/dev/pidfile.sh"
+# shellcheck source=settled.sh
+. "$root/tests/compositor/settled.sh"
 # shellcheck source=titlebar_geometry.sh
 . "$root/tests/compositor/titlebar_geometry.sh" || exit 2
 dev_nested_target "$dev" || exit 2
@@ -61,7 +63,7 @@ start_foot() { # <colour> <title>; the pid is left in $started
     >/dev/null 2>&1 </dev/null &
   started=$!
   pids+=("$started")
-  sleep 1.5
+  settled ".pid == $started"
 }
 geom() { # <title> -> "x y w h floating address" relative to the output
   clients | jq -r --arg t "$1" --argjson mx "$mon_x" --argjson my "$mon_y" \

@@ -16,6 +16,10 @@ import sys
 import time
 import zlib
 
+# A shell starts what it runs in the background with SIGINT ignored, and so would every child of this test be: the recorders it stands
+# in for would not end at the signal they are sent.
+signal.signal(signal.SIGINT, signal.default_int_handler)
+
 root, tmp = sys.argv[1:3]
 failed = False
 
@@ -59,10 +63,6 @@ NAMES = ("grim", "slurp", "wl-copy", "notify-send", "hyprctl", "xdg-user-dir", "
 for name in NAMES:
     write(os.path.join(fake, "impl" if name == "notify-send" else "", name), r'''#!/usr/bin/python3 -I
 import json, os, re, signal, sys, time
-
-# A shell starts what it runs in the background with SIGINT ignored, and so would every child of this test be: the recorders it stands
-# in for would not end at the signal they are sent.
-signal.signal(signal.SIGINT, signal.default_int_handler)
 name = os.path.basename(sys.argv[0])
 data = sys.stdin.buffer.read() if name in ("slurp", "wl-copy") else b""
 def record(**extra):
@@ -675,7 +675,7 @@ with open(state_file, "w") as f:
                "recorderStart": ticks(outsider.pid)}, f)
 r = stop()
 outsider.wait(timeout=10)
-check(r.returncode == 0 and outsider.returncode == -signal.SIGINT, "the recorder recognised by pid, start time and parent gets SIGINT")
+check(r.returncode == 0 and outsider.returncode == -signal.SIGINT, "the recorder recognised by pid, start time and parent gets SIGINT (stop %d, recorder %d: %s)" % (r.returncode, outsider.returncode, r.stderr[-300:]))
 for p in (grand,):
     p.kill()
     p.wait()
@@ -700,7 +700,7 @@ with open(state_file, "w") as f:
 r = stop()
 orphan.wait(timeout=10)
 check(r.returncode == 0 and orphan.returncode == -signal.SIGINT and state().get("phase") == "idle" and bystander.poll() is None,
-      "a recorder its dead helper left running is ended by stop (SIGINT), the state idle")
+      "a recorder its dead helper left running is ended by stop (SIGINT), the state idle (stop %d, recorder %d: %s)" % (r.returncode, orphan.returncode, r.stderr[-300:]))
 bystander.kill()
 bystander.wait()
 with open(state_file, "w") as f:

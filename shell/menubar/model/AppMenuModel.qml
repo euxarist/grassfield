@@ -24,6 +24,7 @@ QtObject {
     // config/hypr/grassfield/bindings.lua (SUPER plays Command, ADR-0002). Update both together.
     readonly property var shortcuts: ({
         hide: qsTr("Super+H"),
+        quit: qsTr("Super+Q"),
         close: qsTr("Super+W"),
         minimize: qsTr("Super+M"),
         zoom: qsTr("Super+Alt+F"),
@@ -337,7 +338,7 @@ QtObject {
             {id: "hideOthers", text: qsTr("Hide Others"), enabled: ctx.othersCount > 0},
             {id: "showAll", text: qsTr("Show All"), enabled: ctx.hiddenCount > 0},
             {separator: true},
-            {id: "quit", text: qsTr("Quit %1").arg(n), enabled: ctx.windows.length > 0}
+            {id: "quit", text: qsTr("Quit %1").arg(n), shortcut: root.shortcuts.quit, enabled: ctx.windows.length > 0}
         ];
     }
 
