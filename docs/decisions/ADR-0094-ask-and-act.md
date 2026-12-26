@@ -268,7 +268,7 @@ One pull request each. "R12" is the dedicated security review.
 | 5.1 | Keep (D-13) | 2.3; its action on a Say list comes with 2.5 |
 | 5.2 | Find by content, date and kind (D-13) | pull requests #147 and #148 |
 | 5.3 | Ask about a found file (D-13) | 4.1, 5.2, R12 |
-| 6.1 | Reading real menus: time and side effects (palette M1) | the owner's machine |
+| 6.1 | **Done** (`docs/specs/command-palette.md`, "M1 report"), in a container. Reading real menus: time and side effects (palette M1) | |
 | 6.2 | The menus of the active app in Search (palette M2, M3) | 6.1 |
 | 6.3 | Say proposes a menu item (D-14) | 2.5, 6.2, R12 |
 | 7.1 | The channel of Act (D-6) | R12 |

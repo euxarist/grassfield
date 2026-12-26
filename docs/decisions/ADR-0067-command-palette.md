@@ -1,6 +1,6 @@
 # ADR-0067: The command palette (Search with actions, commands, scripts, links, text replacements and a local model)
 Status: Proposed; re-scoped by ADR-0068 (lot 0, 2026-12-02: see "Re-scope under ADR-0068" before the Context); its appearance clause superseded by ADR-0068 (lot 5, 2026-12-02: "Amendment: the appearance, lot 5") · Date: 2026-11-23 · Decider: owner (scope; D-ext, D-net, D-when, Q-1 and Q-2 answered 2026-11-23);
-integrator (design, delegated answers below, merge after review) · D-net and D-4 amended by ADR-0094 (2026-12-26) · Number: 0067 (the next free number on every ref on
+integrator (design, delegated answers below, merge after review) · D-net and D-4 amended by ADR-0094 (2026-12-26), D-6 after slice M1 (2026-12-26) · Number: 0067 (the next free number on every ref on
 2026-11-23: `git log --all` names ADRs up to 0066 and none mentions 0067; `docs/decisions/` ends at ADR-0066)
 
 ## Re-scope under ADR-0068 (lot 0, 2026-12-02)
@@ -349,12 +349,13 @@ The lock, a closed window, or the helper's `L 1` cancel the paste as PV-14 does;
 
 ### D-6. Menu items of the focused app (further than Raycast's macOS-only command)
 Search lists the menu items of the window it opened over (T1/T2 apps, through the global menu bridge), as Raycast's Search
-Menu Bar Items ([R20]) and the macOS Help menu (⇧⌘? [A4]) do. The shell walks the tree that `MenuBridge.qml` already holds,
-asking `aboutToShow` for submenus (as opening the menu bar does), capped at depth 4, 500 items and 300 ms. Rows show the path,
+Menu Bar Items ([R20]) and the macOS Help menu (⇧⌘? [A4]) do. The shell reads the tree that `MenuBridge.qml` already holds and does not
+walk it: a title of the bar that came empty is asked once (`aboutToShow`, as opening it does), a submenu never. Rows show the path,
 the shortcut and the toggle state; Return activates the item (`MenuBridge.activate`) after FocusReturn gives the window back,
-and only for that window's address. Labels (which may name documents) are never stored, logged or used for ranking. Slice M1
-measures real apps and decides whether a menu/1 additive `layout` request in the bridge is needed (then it is versioned in
-menu-bridge.md and ADR-0008's contract table).
+and only for that window's address. Labels (which may name documents) are never stored, logged or used for ranking.
+
+Amended 2026-12-26 after slice M1 (docs/specs/command-palette.md, "M1 report"): this decision asked every submenu first, capped at depth 4,
+500 items and 300 ms. In six real applications that added lists, not commands, took up to 0.7 s and made one of them write a file. menu/1 keeps its requests.
 
 ### D-7. Links (Raycast's quicklinks)
 A link is `{name, target, openWith?, args}`; placeholders as in the spec's T4 (`Placeholders.js`), `{argument}` values
