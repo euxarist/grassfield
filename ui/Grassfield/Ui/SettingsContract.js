@@ -208,7 +208,7 @@ const ALL_DEFAULTS = {
     "accessibility.onScreenKeyboard": false,
     "accessibility.visualAlert": false,
     "accessibility.screenReader": false,
-    "dock.pinned": ["sanaga", "grassfield-notes", "foot", "org.grassfield.Settings"],
+    "dock.pinned": ["sanaga", "grassfield-notes", "org.grassfield.Terminal", "org.grassfield.Settings"],
     "dock.size": 48,
     "dock.position": "bottom",
     "dock.form": "horizon",

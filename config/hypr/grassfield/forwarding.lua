@@ -114,8 +114,8 @@ end
 
 local holder_class = keys_of.holder_class
 
--- Terminals (Omarchy's definition, default/hypr/apps/terminals.lua, plus the common ones) keep Alt+arrows: tmux, vim and readline bind them.
-local TERMINAL_CLASSES = { "alacritty", "kitty", "com.mitchellh.ghostty", "foot", "footclient", "org.codeberg.dnkl.foot", "wezterm", "org.wezfurlong.wezterm",
+-- Terminals (Grassfield's own first, ADR-0078; Omarchy's definition, default/hypr/apps/terminals.lua, plus the common ones) keep Alt+arrows: tmux, vim and readline bind them.
+local TERMINAL_CLASSES = { "org.grassfield.terminal", "alacritty", "kitty", "com.mitchellh.ghostty", "foot", "footclient", "org.codeberg.dnkl.foot", "wezterm", "org.wezfurlong.wezterm",
   -- Other common terminals (Omarchy's list stays the base): GNOME, KDE, XFCE, X11 and tiling-friendly ones.
   "org.gnome.ptyxis", "org.gnome.console", "org.gnome.terminal", "gnome-terminal-server", "org.kde.konsole", "konsole", "xterm", "uxterm", "xterm-256color",
   "st", "st-256color", "urxvt", "rxvt", "terminator", "com.gexperts.tilix", "tilix", "xfce4-terminal", "lxterminal", "qterminal", "terminology",
