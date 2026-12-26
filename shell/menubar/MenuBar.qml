@@ -1793,7 +1793,7 @@ Scope {
                         id: rightRow
                         anchors {
                             right: parent.right
-                            // On the device grid (PixelGrid, P2): the inset is 18.5 less the item padding.
+                            // On the device grid (PixelGrid, P2): the inset less the item padding.
                             rightMargin: PixelGrid.snap(Tokens.menubarInsetRight - Tokens.menubarItemPadding, PixelGrid.ratio(Window.window, Screen.devicePixelRatio))
                             verticalCenter: parent.verticalCenter
                         }

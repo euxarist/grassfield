@@ -562,7 +562,8 @@ strip under the bar. The band, when one is needed, is the Mist bar class and ada
 background" setting, a strip over which neither text tone reaches 4.5:1, a full-screen window, Reduce Transparency (Opaque)
 and Increase Contrast. Left: the Grassfield mark, the app name (bold), its menus. Right: the named
 desktop (Inter 13, a small desktop glyph), status glyphs redrawn on the symbol grid at one size (no glyph scaled beside the
-others), the clock. The open item's plate has the menus' highlight radius (7) and one margin, `menubar.highlightPad`, for
+others), the clock. What is at each end of the bar stops `spacing.md` (12) from the screen's edge (`menubar.insetLeft`, `insetRight`;
+R-4.5.2). The open item's plate has the menus' highlight radius (7) and one margin, `menubar.highlightPad`, for
 every item. Compact mode follows density.
 
 **The In Progress capsule** (ADR-0074, owner decision Q-51; `docs/specs/menubar.md`). An ongoing activity's item grows
