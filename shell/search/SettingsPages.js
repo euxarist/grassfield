@@ -31,7 +31,8 @@ const PAGES = [
     {id: "printers", icon: "printer"},
     {id: "keyboard", icon: "keyboard"},
     {id: "about", icon: "grassfield-logo"},
-    {id: "software-update", icon: "gear"}
+    {id: "software-update", icon: "gear"},
+    {id: "backups", icon: "drive-external"}
 ];
 
 // Below this a page does not match (the same floor as the commands: a substring or better).

@@ -78,6 +78,8 @@ Window {
         {id: "about", parent: "general", title: qsTr("About"), icon: "info", keywords: qsTr("version system hardware processor memory computer name graphics serial")},
         {id: "software-update", parent: "general", title: qsTr("Updates"), icon: "arrow-down-circle", keywords: qsTr("software update upgrade new version release notes beta omarchy packages automatic")},
         {id: "storage", parent: "general", title: qsTr("Storage"), icon: "drive", keywords: qsTr("disk space volume free used documents downloads pictures music videos trash")},
+        // Q-60, ADR-0078: the backups of the home folder.
+        {id: "backups", parent: "general", title: qsTr("Backups"), icon: "drive-external", keywords: qsTr("backups backup restore copy save recovery external disk server cloud time previous versions lost deleted files history")},
         {id: "datetime", parent: "general", title: qsTr("Date & Time"), icon: "clock", keywords: qsTr("clock time zone city automatic network time ntp 24-hour")},
         {id: "login", parent: "general", title: qsTr("Login Items"), icon: "list", keywords: qsTr("login items startup autostart open at login background services")},
         {id: "language", parent: "general", title: qsTr("Language & Region"), icon: "globe", keywords: qsTr("language region formats locale date number first day of week calendar text in images text recognition qr code")},
@@ -193,6 +195,10 @@ Window {
         if (accountPassword.shown)
             accountPassword.cancel();
         accountPassword.clearFields();
+        // Backups (ADR-0078): a server's secret key and the recovery key typed in Add a Place… and Use Existing Backups….
+        if (addBackupPlace.shown)
+            addBackupPlace.cancel();
+        addBackupPlace.clearSecrets();
     }
 
     onClosing: root.endPrivateSheets()
@@ -306,6 +312,8 @@ Window {
                     return softwareUpdatePage;
                 case "storage":
                     return storagePage;
+                case "backups":
+                    return backupsPage;
                 case "datetime":
                     return dateTimePage;
                 case "language":
@@ -1331,6 +1339,59 @@ Window {
         }
     }
 
+    Component {
+        id: backupsPage
+        BackupsPage {
+            backend: root.backend
+            system: sys
+            onAddRequested: connect => addBackupPlace.openFor(connect)
+            onPlaceRequested: id => backupPlace.openFor(id)
+            onSheetRequested: recoverySheet.openSheet()
+            onExclusionsRequested: backupExclusions.openSheet()
+            onRestoreRequested: backupRestore.openSheet()
+        }
+    }
+
+    readonly property var backupsState: (root.pageItem as BackupsPage)?.backups ?? null
+
+    AddBackupPlaceSheet {
+        id: addBackupPlace
+        system: sys
+        // The first place makes the key: its recovery sheet comes next, before any automatic backup (ADR-0078 section 4).
+        onAdded: sheetSaved => {
+            if (!sheetSaved)
+                recoverySheet.openSheet();
+        }
+    }
+
+    RecoverySheet {
+        id: recoverySheet
+        system: sys
+    }
+
+    BackupPlaceSheet {
+        id: backupPlace
+        backups: root.backupsState
+        onRemoveRequested: place => removeBackupPlace.openFor(place)
+    }
+
+    RemoveBackupPlaceSheet {
+        id: removeBackupPlace
+        system: sys
+    }
+
+    BackupExclusionsSheet {
+        id: backupExclusions
+        system: sys
+        backups: root.backupsState
+    }
+
+    BackupRestoreSheet {
+        id: backupRestore
+        system: sys
+        backups: root.backupsState
+    }
+
     // The page's state, for the sheets (null while another pane is shown).
     readonly property var usersState: (root.pageItem as UsersPage)?.accountsState ?? null
 
@@ -1734,7 +1795,8 @@ Window {
         volumesSheet, appPicker, timeSheet, clockSheet, deleteSearchHistory, clearClipboardHistory, screenSaverSheet,
         lockMessageSheet, batteryOptionsSheet, powerOptionsSheet, screenCornersSheet, updateSheet, logOutSheet, restartSheet, finishSheet,
         shareNetwork, diskPassword, fingerprintEnroll, deleteFingerprint, terminalSetup, accountSheet, addAccount, accountPassword,
-        removeAccount, renameAccount, revokeAdmin]
+        removeAccount, renameAccount, revokeAdmin,
+        addBackupPlace, recoverySheet, backupPlace, removeBackupPlace, backupExclusions, backupRestore]
 
     Instantiator {
         model: root.sheets

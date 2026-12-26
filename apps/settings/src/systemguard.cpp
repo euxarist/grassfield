@@ -481,6 +481,47 @@ int actionTimeoutMs(const QStringList &argv, int requested)
     return asksForPassword(argv) ? std::max(requested, kPromptMs) : requested;
 }
 
+bool isBackupCall(const QString &verb, const QStringList &args, bool withRequest)
+{
+    if (verb == QLatin1String("setup") || verb == QLatin1String("set") || verb == QLatin1String("restore"))
+        return args.isEmpty() && withRequest;
+    if (withRequest)
+        return false;
+    if (verb == QLatin1String("state") || verb == QLatin1String("now") || verb == QLatin1String("stop"))
+        return args.isEmpty();
+    if (args.size() != 1)
+        return false;
+    if (verb == QLatin1String("snapshots") || verb == QLatin1String("remove")) {
+        static const QRegularExpression id(QRegularExpression::anchoredPattern(QStringLiteral("[0-9a-f]{8}")));
+        return id.match(args.first()).hasMatch();
+    }
+    if (verb != QLatin1String("sheet"))
+        return false;
+    const QString &file = args.first();
+    if (!file.startsWith(QLatin1Char('/')) || file.size() > 4096 || QDir::cleanPath(file) != file || file == QLatin1String("/"))
+        return false;
+    for (const QChar c : file) {
+        if (c.category() == QChar::Other_Control)
+            return false;
+    }
+    return true;
+}
+
+bool isBackupQuery(const QString &verb)
+{
+    return verb == QLatin1String("state");
+}
+
+int backupTimeoutMs(const QString &verb)
+{
+    constexpr int kPromptMs = 130000;
+    if (verb == QLatin1String("setup"))
+        return 2 * kPromptMs;
+    if (verb == QLatin1String("snapshots") || verb == QLatin1String("sheet") || verb == QLatin1String("remove"))
+        return kPromptMs;
+    return 20000;
+}
+
 bool isRevealInFiles(const QStringList &argv, const QString &home)
 {
     if (argv.size() != 3 || argv.at(0) != QLatin1String("/usr/bin/grassfield-files") || argv.at(1) != QLatin1String("--"))

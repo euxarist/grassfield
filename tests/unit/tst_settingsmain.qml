@@ -142,7 +142,7 @@ TestCase {
     // it opens (Sheet.bodyComponent) and kept for the next time; a sheet without content of its own has only its text.
     function test_noSheetBodyExistsBeforeItsFirstShow() {
         const t = make(touchpad);
-        compare(t.win.sheets.length, 40, "34, and the six of Users (ADR-0077)");
+        compare(t.win.sheets.length, 46, "34, the six of Users (ADR-0077) and the six of Backups (ADR-0078)");
         const lazy = [];
         for (const s of t.win.sheets) {
             verify(s.bodyItem === null, s.title + ": no body before the first show");
@@ -155,7 +155,7 @@ TestCase {
             if (s.bodyComponent !== null)
                 lazy.push(s);
         }
-        compare(lazy.length, 27, "every sheet with content of its own builds it lazily (Users adds four)");
+        compare(lazy.length, 31, "every sheet with content of its own builds it lazily (Users adds four, Backups four)");
         for (const s of lazy) {
             s.open();
             const made = s.bodyItem;
@@ -514,6 +514,10 @@ TestCase {
         const share = sheet(t.win, "cells");
         share.code = {size: 29, rows: []};
         share.open();
+        const place = sheet(t.win, "clearSecrets");
+        place.openFor(true);
+        place.form.secretKeyField.text = "server secret";
+        place.form.keyField.text = "recovery key";
         const before = t.backend.stops;
         t.win.close();
         verify(!t.win.visible);
@@ -523,6 +527,8 @@ TestCase {
         compare(fields.map(f => f.text), ["", "", ""], "the disk password's fields are empty");
         verify(!disk.shown);
         compare(share.code, null, "the Wi-Fi code is dropped");
+        compare([place.form.secretKeyField.text, place.form.keyField.text], ["", ""], "the keys of the backups are emptied");
+        verify(!place.shown);
         // Shown again: nothing comes back.
         t.win.show();
         disk.openSheet();

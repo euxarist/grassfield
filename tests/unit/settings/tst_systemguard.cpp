@@ -969,3 +969,34 @@ TEST(DefaultAppsGuard, OnlyTheListAndTheRecordAndInDevOnlyUnderDev)
     QDir(root + QStringLiteral("/.dev/dab-cfg")).removeRecursively();
     QDir(root + QStringLiteral("/.dev/dab-state")).removeRecursively();
 }
+
+TEST(Backups, OnlySettingsOwnVerbsWithExactlyTheirArguments)
+{
+    const QString id = QStringLiteral("0a1b2c3d");
+    for (const QString &verb : {QStringLiteral("state"), QStringLiteral("now"), QStringLiteral("stop")}) {
+        EXPECT_TRUE(isBackupCall(verb, {}, false));
+        EXPECT_FALSE(isBackupCall(verb, {}, true));
+        EXPECT_FALSE(isBackupCall(verb, {id}, false));
+    }
+    for (const QString &verb : {QStringLiteral("setup"), QStringLiteral("set"), QStringLiteral("restore")}) {
+        EXPECT_TRUE(isBackupCall(verb, {}, true));
+        EXPECT_FALSE(isBackupCall(verb, {}, false)) << "without its request";
+        EXPECT_FALSE(isBackupCall(verb, {QStringLiteral("secret")}, true)) << "nothing of a request on the command line";
+    }
+    for (const QString &verb : {QStringLiteral("snapshots"), QStringLiteral("remove")}) {
+        EXPECT_TRUE(isBackupCall(verb, {id}, false));
+        for (const QString &bad : {QString(), QStringLiteral("0A1B2C3D"), QStringLiteral("--help12"), QStringLiteral("0a1b2c3d\n"), QStringLiteral("0a1b2c3d4")})
+            EXPECT_FALSE(isBackupCall(verb, {bad}, false)) << bad.toStdString();
+    }
+    EXPECT_TRUE(isBackupCall(QStringLiteral("sheet"), {QStringLiteral("/run/media/u/Key/Fiche de récupération.txt")}, false));
+    for (const QString &bad : {QStringLiteral("sheet.txt"), QStringLiteral("/"), QStringLiteral("/home/u/../v/x"), QStringLiteral("/home/u/a\nb"), QStringLiteral("-")})
+        EXPECT_FALSE(isBackupCall(QStringLiteral("sheet"), {bad}, false)) << bad.toStdString();
+    // Files' and the units' verbs.
+    for (const QString &verb : {QStringLiteral("run"), QStringLiteral("run-restore"), QStringLiteral("put"), QStringLiteral("versions"), QStringLiteral("fetch"), QStringLiteral("list"), QString()}) {
+        EXPECT_FALSE(isBackupCall(verb, {}, false));
+        EXPECT_FALSE(isBackupCall(verb, {id}, false));
+        EXPECT_FALSE(isBackupCall(verb, {}, true));
+    }
+    EXPECT_TRUE(isBackupQuery(QStringLiteral("state")));
+    EXPECT_FALSE(isBackupQuery(QStringLiteral("snapshots"))) << "it may ask for the Vault";
+}

@@ -136,7 +136,9 @@ Item {
         }
 
         Row {
-            visible: action.visible || disclose.visible
+            // From the message's own properties, not the buttons' `visible`: that one is false while the message is hidden, so a message
+            // made hidden and shown later never got its button.
+            visible: root.actionText !== "" || root.details !== ""
             x: root.leading ? 0 : Math.round((parent.width - width) / 2)
             spacing: Tokens.stateMessageGap
 

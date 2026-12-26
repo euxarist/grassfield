@@ -49,7 +49,8 @@ Setting up
 - BK3. The first place makes the key. The next ones take the same key, so one sheet opens them all.
 - BK4. No automatic backup before the recovery sheet is saved. The program writes it, readable by the person only; its key is in
   no other file. The sheet is the one text of Grassfield that names restic and its commands (an exception to
-  `docs/design-system.md` section 13): it must work without Grassfield.
+  `docs/design-system.md` section 13): it must work without Grassfield. Settings names S3 and SSH once each, under the fields that need
+  them: a provider's page uses these words, and there are no others.
 - BK5. "Use Existing Backups…" takes the key typed (case, spaces and dashes do not matter; O reads as 0, I and L as 1) or the sheet
   itself.
 
@@ -93,6 +94,8 @@ System snapshots (ADR-0079)
 - `tests/unit/backup/tst_logic.cpp`: the key, the destinations and what they refuse, restic's words and lists, versions, names.
 - `tests/integration/backup.sh`: the program with the real restic on a scratch home: about 70 checks (set-up, copies, conditions, failures,
   versions, restores, another computer).
+- `tests/unit/tst_settingsbackups.qml`: the Settings pane and its sheets over a fake program; `tests/unit/settings/`: the exact verbs, the
+  request on the standard input, a dev session that changes nothing.
 - `tests/shell/session_services.sh`: the timer and the units.
 
 By hand on 2026-12-26, in a container, with restic 0.20.0:

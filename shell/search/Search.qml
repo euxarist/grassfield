@@ -154,7 +154,9 @@ Scope {
         {id: "keyboard", title: qsTr("Keyboard"), keywords: [qsTr("shortcuts"), qsTr("keys"), qsTr("dictation")]},
         {id: "about", title: qsTr("About"), keywords: [qsTr("version"), qsTr("system"), qsTr("hardware")]},
         // The lexicon's name (R-4.8.5: Mises à jour / Updates); the former name stays a keyword.
-        {id: "software-update", title: qsTr("Updates"), keywords: [qsTr("software update"), qsTr("update"), qsTr("upgrade"), qsTr("new version"), qsTr("beta")]}
+        {id: "software-update", title: qsTr("Updates"), keywords: [qsTr("software update"), qsTr("update"), qsTr("upgrade"), qsTr("new version"), qsTr("beta")]},
+        // Q-60, ADR-0078.
+        {id: "backups", title: qsTr("Backups"), keywords: [qsTr("backup"), qsTr("restore"), qsTr("recovery sheet"), qsTr("external disk"), qsTr("previous versions")]}
     ].map(p => Object.assign({icon: SettingsPages.PAGES.find(d => d.id === p.id).icon}, p))
 
     // Latency log (P4): timestamps taken at the IPC call and at the keystroke.

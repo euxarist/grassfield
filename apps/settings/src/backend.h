@@ -81,6 +81,7 @@ class Backend : public QObject
     // The diagnostic report (ADR-0053, /usr/lib/grassfield/grassfield-report) is installed (checked, not run): About shows
     // "Create Diagnostic Report…".
     Q_PROPERTY(bool reportTool READ reportTool CONSTANT)
+    Q_PROPERTY(bool backupTool READ backupTool CONSTANT)
     // The actions that may wait for a password and still run, tag -> what (polkit actions of busAct, omarchy-language of act:
     // one per tag, busjobs.h InFlight). A page shows its waiting state from it, also when it is opened again while the dialog
     // is up.
@@ -183,6 +184,16 @@ public:
     // session without GRASSFIELD_SHELL_DIR, a refusal) is finished(tag, false, ...). runUpdateChecker runs the checker itself
     // (no shell, U10): finished(tag, ok, its one JSON line); in a dev session GRASSFIELD_UPDATE_FIXTURE is the answer,
     // GRASSFIELD_UPDATE_CHECK_CMD the checker, and its cache lies under the dev state (ADR-0033 "Dev sessions").
+    // General > Backups (ADR-0078): runs a verb of grassfield-backup (systemguard.h isBackupCall) and emits finished(tag, ok, its JSON
+    // answer). `request`, when not empty, goes to its standard input: it may hold a key, and is neither logged nor kept. A verb that
+    // changes something is a pending action of its tag. A dev session reads `state` only (GRASSFIELD_BACKUP_FIXTURE: a canned one).
+    // False when nothing was started.
+    Q_INVOKABLE bool backup(const QString &verb, const QStringList &args, const QVariantMap &request, const QString &tag);
+    // The program and restic are installed.
+    bool backupTool() const;
+    // For the unit tests: another program in the place of the installed one. Not reachable from QML.
+    void setBackupTool(const QString &program) { m_backupTool = program; }
+    static QString backupFixture();
     Q_INVOKABLE void askShellToCheck(const QString &tag);
     Q_INVOKABLE void runUpdateChecker(const QString &tag);
     // Whether a live process holds Omarchy's update lock ($XDG_RUNTIME_DIR/omarchy-update.lock, a flock): read from
@@ -326,6 +337,7 @@ private:
     QHash<QString, QString> m_loggedFailures;
     QHash<QString, QTimer *> m_changeTimers;
     QSet<QString> m_changedMeanwhile;
+    QString m_backupTool;
     bool wallpaperAllowed(const QStringList &argv) const;
     void onPath(const QString &path);
     // What a process ends when it finishes: nothing, its query (m_queries) or its action (m_actions).

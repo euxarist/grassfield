@@ -1,0 +1,149 @@
+import QtQuick
+import "Backups.js" as Backups
+
+// The words of General > Backups (docs/specs/backup.md): what grassfield-backup's reasons and states mean, for the pane and its sheets.
+QtObject {
+    // "today, 14:05", "yesterday, 14:05", or the date and the time: inside a sentence.
+    function when(ms: double): string {
+        if (ms <= 0)
+            return "";
+        const d = new Date(ms);
+        const time = d.toLocaleTimeString(Qt.locale(), Locale.ShortFormat);
+        const day = new Date();
+        if (d.toDateString() === day.toDateString())
+            return qsTr("today, %1").arg(time);
+        day.setDate(day.getDate() - 1);
+        if (d.toDateString() === day.toDateString())
+            return qsTr("yesterday, %1").arg(time);
+        return qsTr("%1, %2", "a date, a time").arg(d.toLocaleDateString(Qt.locale(), Locale.ShortFormat)).arg(time);
+    }
+
+    // The same alone, in a list.
+    function whenAlone(ms: double): string {
+        const s = when(ms);
+        return s.charAt(0).toLocaleUpperCase() + s.substring(1);
+    }
+
+    function size(bytes: double): string {
+        return Qt.locale().formattedDataSize(bytes, 1, Locale.DataSizeSIFormat);
+    }
+
+    function kind(id: string): string {
+        switch (id) {
+        case "disk":
+            return qsTr("Disk");
+        case "s3":
+            return qsTr("Online storage");
+        case "sftp":
+            return qsTr("Server");
+        }
+        return qsTr("Folder on this computer");
+    }
+
+    function symbol(id: string): string {
+        return ({disk: "drive-external", s3: "cloud", sftp: "network-wired"})[id] ?? "folder";
+    }
+
+    // A place, in one line.
+    function status(place: var): string {
+        const s = Backups.placeState(place);
+        switch (s) {
+        case "new":
+            return qsTr("No backup yet");
+        case "ok":
+            return qsTr("Last backup: %1").arg(when(place.lastSuccess));
+        case "absent":
+            return qsTr("Not connected");
+        case "missing":
+            return qsTr("The backups are no longer there");
+        case "stopped":
+            return qsTr("The last backup was stopped");
+        case "offline":
+            return qsTr("Cannot be reached");
+        case "full":
+            return qsTr("Full");
+        case "metered":
+            return qsTr("Waiting for a connection that isn’t metered");
+        }
+        return qsTr("The last backup did not work");
+    }
+
+    // Why something did not work: a sentence, and what to do when there is something to do.
+    function reason(code: string): string {
+        switch (code) {
+        case "absent":
+            return qsTr("The disk isn’t connected. Connect it and try again.");
+        case "missing":
+            return qsTr("The backups are no longer where they were. Remove this place, or put its folder back.");
+        case "other":
+            return qsTr("There are other backups in this place now. Remove it, then add it again.");
+        case "none":
+            return qsTr("There are no backups in this place.");
+        case "needsKey":
+            return qsTr("This place already has backups. Enter their recovery key, or choose their recovery sheet.");
+        case "key":
+            return qsTr("The recovery key doesn’t open these backups.");
+        case "sheet":
+            return qsTr("This file isn’t a recovery sheet.");
+        case "vault":
+            return qsTr("The Vault didn’t give the key of the backups. Unlock it and try again.");
+        case "offline":
+            return qsTr("The server doesn’t answer. Check the address and your connection.");
+        case "login":
+            return qsTr("The server refused the connection. Check the name and the keys.");
+        case "hostkey":
+            return qsTr("This computer doesn’t know this server yet, or the server has changed. Connect to it once from a terminal, then try again.");
+        case "metered":
+            return qsTr("The connection is metered: online backups wait for another one.");
+        case "battery":
+            return qsTr("The battery is low: the backup waits for the power adapter.");
+        case "full":
+            return qsTr("There is no space left in this place.");
+        case "readonly":
+            return qsTr("This place cannot be written to.");
+        case "busy":
+            return qsTr("Another computer or program is using these backups. Try again in a moment.");
+        case "occupied":
+            return qsTr("The folder “Grassfield Backups” is already there, with something else in it.");
+        case "already":
+            return qsTr("This place is already in the list.");
+        case "outside":
+            return qsTr("Choose a folder inside your home folder.");
+        case "stopped":
+            return qsTr("It was stopped.");
+        case "program":
+            return qsTr("A program that backups need isn’t installed.");
+        case "state":
+            return qsTr("The settings of the backups cannot be read.");
+        case "address":
+            return qsTr("This address isn’t valid.");
+        case "bucket":
+            return qsTr("This storage name isn’t valid.");
+        case "user":
+            return qsTr("This user name isn’t valid.");
+        case "port":
+            return qsTr("This port isn’t valid.");
+        case "folder":
+            return qsTr("This folder isn’t valid.");
+        case "aside":
+            return qsTr("The current files could not be set aside, so nothing was replaced.");
+        }
+        return qsTr("Something went wrong. Try again in a moment.");
+    }
+
+    // What a run does now.
+    function phase(progress: var): string {
+        switch (progress === null ? "" : progress.phase) {
+        case "copy":
+            return progress.name !== "" ? qsTr("Copying to “%1”").arg(progress.name) : qsTr("Copying");
+        case "tidy":
+            return qsTr("Removing old backups");
+        case "check":
+            return qsTr("Checking the backups");
+        case "prepare":
+        case "":
+            return qsTr("Preparing");
+        }
+        return progress.fraction >= 0 ? qsTr("%1%", "progress").arg(Math.floor(progress.fraction * 100)) : qsTr("In progress");
+    }
+}

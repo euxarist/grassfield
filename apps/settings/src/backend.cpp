@@ -172,12 +172,14 @@ Backend::Backend(QObject *parent)
         m_devRoot = QFileInfo(dev).dir().absolutePath();
         m_wallpaperTool = QCoreApplication::applicationDirPath() + QStringLiteral("/grassfield-wallpaper");
         m_wallpaperCache = dev + QStringLiteral("/cache/wallpapers");
+        m_backupTool = QCoreApplication::applicationDirPath() + QStringLiteral("/grassfield-backup");
         const QString pictures = grassfield::apps::runmode::devValue("PICTURES_DIR");
         m_picturesDir = pictures.isEmpty() ? dev + QStringLiteral("/wallpapers") : pictures;
         // Under .dev, where the dev guard lets a wallpaper be (the package installs them under /usr/share).
         m_wallpaperPhotosDir = dev + QStringLiteral("/photos");
     } else {
         m_wallpaperTool = QStringLiteral("/usr/lib/grassfield/grassfield-wallpaper");
+        m_backupTool = QStringLiteral("/usr/lib/grassfield/grassfield-backup");
         const QString xdg = qEnvironmentVariable("XDG_CACHE_HOME");
         m_wallpaperCache = (xdg.isEmpty() ? QDir::homePath() + QStringLiteral("/.cache") : xdg) + QStringLiteral("/grassfield/wallpapers");
         const QString pictures = grassfield::apps::runmode::devValue("PICTURES_DIR");
@@ -447,6 +449,71 @@ bool Backend::omarchyUpdate() const
 bool Backend::reportTool() const
 {
     return QFileInfo(QStringLiteral("/usr/lib/grassfield/grassfield-report")).isExecutable();
+}
+
+bool Backend::backupTool() const
+{
+    return !backupFixture().isEmpty() || (QFileInfo(m_backupTool).isExecutable() && (m_dev || QFileInfo(QStringLiteral("/usr/bin/restic")).isExecutable()));
+}
+
+QString Backend::backupFixture()
+{
+    return grassfield::apps::runmode::devValue("BACKUP_FIXTURE");
+}
+
+bool Backend::backup(const QString &verb, const QStringList &args, const QVariantMap &request, const QString &tag)
+{
+    using namespace grassfield::settings;
+    const bool query = isBackupQuery(verb);
+    if (m_dev && !query) {
+        qInfo().noquote() << "dev guard: backup" << verb << "suppressed"; // i18n-ignore: a log line
+        emit suppressed(verb);
+        return false;
+    }
+    if (!isBackupCall(verb, args, !request.isEmpty())) {
+        qWarning().noquote() << "refused a backup call that is not one of Settings':" << verb; // i18n-ignore: a log line
+        return false;
+    }
+    if (const QString fixture = backupFixture(); !fixture.isEmpty()) {
+        const QVariantMap r = readText(fixture);
+        const bool ok = r.value(QStringLiteral("ok")).toBool();
+        const QString text = r.value(QStringLiteral("text")).toString();
+        QTimer::singleShot(0, this, [this, tag, ok, text] { emit finished(tag, ok, text); });
+        return true;
+    }
+    if (!query && !beginAction(tag, verb))
+        return false;
+    // Not start(): the answer is JSON whatever the exit status, a refusal is a reason of its own that the page words, and the program
+    // writes the recovery sheet and names folders in the session's language, so it keeps the environment.
+    auto *p = new QProcess(this);
+    const auto answer = [this, p, tag, query](bool ok, const QString &out) {
+        if (!query)
+            endAction(tag);
+        emit finished(tag, ok, out);
+        p->deleteLater();
+    };
+    auto *timer = new QTimer(p);
+    timer->setSingleShot(true);
+    connect(timer, &QTimer::timeout, p, [p] { p->kill(); });
+    connect(p, &QProcess::errorOccurred, this, [this, answer, verb](QProcess::ProcessError e) {
+        if (e != QProcess::FailedToStart)
+            return;
+        qWarning().noquote() << "settings: grassfield-backup" << verb << "could not start"; // i18n-ignore: a log line
+        answer(false, QStringLiteral("{\"ok\":false,\"reason\":\"program\"}"));
+    });
+    connect(p, &QProcess::finished, this, [p, answer, verb](int code, QProcess::ExitStatus status) {
+        const QByteArray out = p->readAllStandardOutput();
+        const QByteArray said = p->readAllStandardError().trimmed().left(2048); // the program's own line for the journal: a reason, never a key
+        if (!said.isEmpty())
+            qWarning().noquote() << "settings:" << verb << QString::fromUtf8(said);
+        answer(status == QProcess::NormalExit && code == 0, QString::fromUtf8(out));
+    });
+    p->start(m_backupTool, QStringList{verb} + args);
+    if (!request.isEmpty())
+        p->write(QJsonDocument(QJsonObject::fromVariantMap(request)).toJson(QJsonDocument::Compact));
+    p->closeWriteChannel();
+    timer->start(backupTimeoutMs(verb));
+    return true;
 }
 
 bool Backend::updateRunner() const

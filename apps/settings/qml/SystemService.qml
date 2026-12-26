@@ -71,6 +71,21 @@ QtObject {
         return root.backend.act(what, spec, tag);
     }
 
+    // A verb of the backup program (Backend.backup, ADR-0078), with its JSON request when it takes one: `state` is a query, the
+    // others are guarded and one at a time per tag, as act. The answer is backend.finished(tag, ok, JSON); true when it was started.
+    function backup(verb: string, args: var, request: var, tag: string): bool {
+        if (verb !== "state") {
+            if (root.dev) {
+                console.info("dev guard: backup " + verb + " suppressed");
+                root.suppressedNote = true;
+                return false;
+            }
+            if (root.busy(tag))
+                return false;
+        }
+        return root.backend.backup(verb, args, request ?? {}, tag);
+    }
+
     // `errors[tag]` while an action was refused because another of its tag still runs (ErrorNote words it).
     readonly property string busyMark: "\u0001busy"
 

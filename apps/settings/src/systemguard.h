@@ -62,6 +62,18 @@ bool namesWallpaperTool(const QString &program);
 // changes and adding or removing a printer are D-Bus calls (Backend::busAct).
 bool isActionProgram(const QString &program);
 
+// General > Backups (ADR-0078): the verbs of /usr/lib/grassfield/grassfield-backup that Settings runs, with exactly their arguments:
+//   state | now | stop            nothing
+//   snapshots <id> | remove <id>  a place's identifier, 8 hexadecimal digits
+//   sheet <file>                  a clean absolute path
+//   setup | set | restore         nothing: the request is JSON on the standard input (`withRequest`), so no key is in a list of processes
+// Files' verbs (versions, list, fetch, put) and the units' (run, run-restore) are refused.
+bool isBackupCall(const QString &verb, const QStringList &args, bool withRequest);
+// `state` alone changes nothing and asks nothing: the one verb of a dev session.
+bool isBackupQuery(const QString &verb);
+// How long Settings waits for the answer: a server's set-up, or a person who unlocks the Vault.
+int backupTimeoutMs(const QString &verb);
+
 // Settings > Sound's alert preview (ADR-0047 B-4), exactly ui/Grassfield/Ui/SoundEffects.js previewArgv's form:
 //   pw-play --media-role Notification --volume <0.000-1.000> [--target <PipeWire node name>] --
 //       /usr/share/sounds/grassfield/stereo/grassfield-alert-<one of the six ids>.wav

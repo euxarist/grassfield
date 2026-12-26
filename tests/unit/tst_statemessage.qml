@@ -97,6 +97,17 @@ TestCase {
         compare(actionSpy.count, 1, "the button triggers the action");
     }
 
+    // A message made while its place is hidden (a pane whose state is not read yet) has its buttons when it is shown.
+    function test_buttonsOfAMessageShownLater() {
+        const item = make({visible: false, text: "Nothing here", actionText: "Choose…", details: "raw"});
+        verify(!find(item, "stateAction").visible);
+        item.visible = true;
+        verify(find(item, "stateAction").visible);
+        verify(find(item, "stateDisclose").visible);
+        item.actionText = "";
+        verify(!find(item, "stateAction").visible);
+    }
+
     function test_detailsOnlyOnRequest() {
         const m = make({text: "The change could not be made.", alert: true, details: "wpctl: Connection refused"});
         compare(m.Accessible.role, Accessible.AlertMessage, "a failure is an alert");
