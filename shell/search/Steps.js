@@ -166,9 +166,9 @@ function windowAsked(query, t, open) {
 
 // ---- Undo ----
 //
-// A record is what a run kept of a step: {step, address (of its window, "" for none), before, after}. `before` and `after` are its state
-// (Steps.qml `state`) read around it; for a window that is placed or arranged, `before` is where every window was
-// (WindowTiling.parsePlaces), null when it could not be read.
+// A record is what a run kept of a step: {step, address (of its window, "" for none), before, after, woke (a level that gave a muted
+// output its sound back)}. `before` and `after` are its state (Steps.qml `state`) read around it; for a window that is placed or arranged,
+// `before` is where every window was (WindowTiling.parsePlaces), null when it could not be read.
 
 // Whether a step can be put back at all: an app that opened, a page and another track cannot.
 function undoable(step) {
@@ -181,7 +181,7 @@ function leavesUndo(record) {
         return false;
     if (record.step.action === "place" || record.step.action === "arrange")
         return record.before !== null;
-    return !holds(record.step, record.before);
+    return record.woke === true || !holds(record.step, record.before);
 }
 
 // The value that sets `state` again (the steps with values of their own words).
@@ -207,7 +207,9 @@ function kept(record, now) {
 // before (what was there ahead of the first one)}].
 function statesBack(records) {
     const out = [];
-    for (const r of records) {
+    // A level that gave the sound back set two states.
+    const states = records.flatMap(r => r.woke === true ? [{step: {action: "mute", value: "off"}, address: r.address, before: true, after: false}, r] : [r]);
+    for (const r of states) {
         if (r.step.action === "place" || r.step.action === "arrange" || !leavesUndo(r))
             continue;
         const known = out.findIndex(b => b.record.step.action === r.step.action && b.record.address === r.address);

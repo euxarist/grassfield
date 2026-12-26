@@ -437,6 +437,9 @@ minimized one only when all are). It is looked up when the step runs: a window t
 - **A level typed:** "volume 40", "set the volume to 40 %" gives Set Volume to 40% (`sys.volume.set`), the first of the commands. The
   query must hold one whole number from 0 to 100, a word for the volume, and nothing else than a few link words, so a file named "volume 2
   notes" is still found first. "volume +10" is a change, not a level: no row. The row depends on the query, so it is not in the catalogue.
+- **A level is heard:** a level above 0 gives a muted output its sound back, as in Control Center (`Audio.setVolume`), and its undo makes it
+  silent again. Two exceptions: a list that mutes stays silent whatever level it sets after, and one step down asked by an agent
+  (`docs/specs/act.md`) leaves a muted output silent, as the volume key does.
 - **A window named by its app:** "files left", "put Files on the left", "minimize files" act on that app's window instead of the one Search
   opened over (`win.named`). Every word must be understood: the place in the words of the Window menu, the start of the name of one open
   app, and link words around them. Two apps that match as well, an app without a window or a word too many give no row. A window that is

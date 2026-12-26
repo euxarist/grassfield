@@ -91,6 +91,12 @@ TestCase {
         compare(back([rec("volume", 40, 80), rec("mute", "on", false), rec("volume", 10, 40)]), ["volume 80", "mute false"], "set twice: what was there ahead of the first");
         compare(back([rec("minimize", "on", false, "a"), rec("minimize", "on", false, "b"), rec("place", "left", {}, "c"), rec("open", "x", undefined)]), ["minimize b false", "minimize a false"]);
         compare(back([]), []);
+        // A level that gave a muted output its sound back: silent again, even when the level itself was there already.
+        const woke = (value, before) => Object.assign(rec("volume", value, before), {woke: true});
+        compare(back([woke(40, 80)]), ["volume 80", "mute true"]);
+        verify(Steps.leavesUndo(woke(40, 40)));
+        compare(back([woke(40, 40)]), ["volume 40", "mute true"]);
+        compare(back([woke(40, 80), rec("mute", "on", false), rec("volume", 20, 40)]), ["volume 80", "mute true"], "silent ahead of the first");
     }
 
     function test_kept() {

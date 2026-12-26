@@ -88,14 +88,20 @@ Singleton {
         return undefined;
     }
 
+    // Whether the step gives a muted output its sound back: a level above 0 does, as in Control Center (Audio.setVolume).
+    function wakes(step: var): bool {
+        return step.action === "volume" && step.value > 0 && Audio.muted;
+    }
+
     // Sets one step. False: refused (the lock, a step outside the list, nothing to set it on). A state already there is left alone.
-    function apply(step: var): bool {
+    // `wake` false: a level leaves a muted output silent.
+    function apply(step: var, wake = true): bool {
         if (SessionState.refuses("search") || !StepsJs.valid(step) || !root.available(step.action))
             return false;
         const top = StepsJs.ACTIONS[step.action].window ? root.windowOf(step) : null;
         if (StepsJs.ACTIONS[step.action].window && top === null)
             return false;
-        if (StepsJs.holds(step, root.state(step)))
+        if (StepsJs.holds(step, root.state(step)) && !(wake && root.wakes(step)))
             return true;
         switch (step.action) {
         case "open":
@@ -117,7 +123,7 @@ Singleton {
             Settings.setAppearance(step.value);
             break;
         case "volume":
-            Audio.setVolume(step.value / 100);
+            Audio.setVolume(step.value / 100, wake);
             break;
         case "mute":
             Audio.setMuted(step.value === "on");
@@ -213,12 +219,15 @@ Singleton {
         const spot = step.action === "place" || step.action === "arrange";
         const address = window ? root.addressOf(step) : "";
         const before = spot ? root.tiling.places : window && address === "" ? null : root.state(step);
-        const done = root.apply(step);
+        // A list that mutes stays silent, whatever level it sets after.
+        const woke = root.wakes(step) && !root.records.some(r => r.done && r.step.action === "mute" && r.step.value === "on");
+        const done = root.apply(step, woke);
         root.records.push({
             step: step,
             address: address,
             before: before,
             after: spot || !done ? null : root.state(step),
+            woke: woke,
             done: done
         });
         root.left = root.left.slice(1);
@@ -270,7 +279,7 @@ Singleton {
                     root.apply({
                         action: step.action,
                         value: step.action === "calm" ? (b.before.on && b.before.until === 0 ? "on" : "off") : StepsJs.valueOf(step.action, b.before)
-                    });
+                    }, false);
             }
         }
         for (const w of StepsJs.placesBack(back, root.tiling.places ?? {})) {

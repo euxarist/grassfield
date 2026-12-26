@@ -105,7 +105,8 @@ Singleton {
     }
 
     function run(channel: var, asked: var, step: var): var {
-        const done = step === null || Steps.apply(step);
+        // As the volume keys: up gives a muted output its sound back, down leaves it silent.
+        const done = step === null || Steps.apply(step, asked.args.direction !== "down");
         root.log(channel, asked, done ? "done" : "failed");
         if (!done)
             return "failed";

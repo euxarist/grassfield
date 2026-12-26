@@ -183,6 +183,16 @@ ShellRoot {
         check("too loud is no row", !has("volume 140", "Set Volume to 140%") && !has("volume 140", "Set Volume to 100%"));
         check("mute", run("mute") === "Mute" && fakeSink.audio.muted);
         check("then unmute", run("mute") === "Unmute" && !fakeSink.audio.muted);
+        // A level gives a muted output its sound back, as in Control Center; its undo makes it silent again.
+        fakeSink.audio.volume = 0.8;
+        fakeSink.audio.muted = true;
+        check("a level is heard", run("volume 40") === "Set Volume to 40%" && !fakeSink.audio.muted);
+        check("its undo", Steps.undo() && Math.round(fakeSink.audio.volume * 100) === 80 && fakeSink.audio.muted);
+        check("the level that is there is heard too", run("volume 80") === "Set Volume to 80%" && !fakeSink.audio.muted && Steps.undo() && fakeSink.audio.muted);
+        check("0 stays silent", run("volume 0") === "Set Volume to 0%" && fakeSink.audio.muted);
+        check("a volume key's step down stays silent", Steps.apply({action: "volume", value: 30}, false) && fakeSink.audio.muted);
+        fakeSink.audio.volume = 0;
+        fakeSink.audio.muted = false;
         // A new session starts dark.
         check("what is there is not offered", Settings.appearance === "dark" && !has("dark appearance", "Dark Appearance"));
         check("light", run("light mode") === "Light Appearance");

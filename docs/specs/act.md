@@ -66,7 +66,7 @@ from its own, whatever the program says.
 | `read_desktop` | none | answers `appearance` (light, dark, auto), `dark_now`, `volume` (0 to 100), `muted`, `calm`, `calm_until`, `night_light`, `wifi` (on or off) | Read: the switch is enough |
 | `list_windows` | none | answers each window's handle, app and display. **Never a title**: it names documents | Ask first |
 | `set_appearance` | `appearance`: light, dark, auto | | Ask first |
-| `step_volume` | `direction`: up, down | 5 per cent, as a volume key; never a level | Ask first |
+| `step_volume` | `direction`: up, down | 5 per cent, as a volume key: up gives a muted output its sound back, down leaves it silent; never a level | Ask first |
 | `set_muted` | `muted` | | Ask first |
 | `control_media` | `action`: play, pause, next, previous | | Ask first |
 | `set_calm` | `calm`: on, off, hour, tomorrow | | Ask first |
