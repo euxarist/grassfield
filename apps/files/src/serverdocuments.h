@@ -89,6 +89,10 @@ bool isScratch(const QString &name);
 bool readsAddress(const KService &service, const QUrl &url);
 // Whether an app needs a working copy of `url`: not a file of this computer, nor one of the Trash or of Files' own lists.
 bool isOnServer(const QUrl &url);
+// The same place by another connection: KIO's SFTP keeps a connection that the server or the network ended, says "cannot write" to
+// everything sent by it, and never opens another one for the same address. With its port written out the address is another one to
+// KIO, and the same server. Any other kind of address, or one that names a port, is given back as it is.
+QUrl anotherConnection(const QUrl &url);
 // The name of a version that can't take the document's name on the server, someone else having changed it meanwhile.
 QString versionName(const QString &name, const QDateTime &now);
 } // namespace ServerDocuments
@@ -183,6 +187,8 @@ private:
     bool mayGo(const ServerDocuments::Folder &folder, const ServerDocuments::Document &document, int *next);
     bool onItsNetwork(const QString &id, const QUrl &url) const;
     bool mayStill(const QString &item) const;
+    // The address the jobs of this try use for `url`.
+    QUrl way(const QUrl &url) const;
     // Reads the server's file: whether it is `digest`, or KIO's error.
     void readBack(const QUrl &url, const std::function<void(int error, const QString &text, const QByteArray &digest)> &then);
     void verify(const QString &id, const QString &name);
@@ -205,6 +211,7 @@ private:
     QUrl m_goingTo;
     QPointer<KIO::Job> m_job;
     bool m_mayAsk = false; // the person is there: a server may ask for its password
+    bool m_anew = false; // this try goes by another connection than the one before (anotherConnection)
     int m_settleMs = 700;
     int m_retryMs = 15000;
     ServerDocuments::Network m_network;

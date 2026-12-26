@@ -1137,7 +1137,9 @@ saves beside it too, and a copy is deleted only once the server gave back what i
 short put aside to recover the work stays). A server that can't prove who it is (SMB, FTP, WebDAV over http) is sent nothing by itself on
 another network than the one the document was opened on (`networkplace.h`): it waits, the notification says so and offers Send to nas
 Anyway. What can't be sent stays, is tried again, also at the next session, and a notification says
-why; its Show Document opens the folder. A version someone else saved meanwhile is never written over. One password question per server
+why; its Show Document opens the folder. A connection that ended (the server restarted, the network changed) is not a server that refuses: KIO's
+SFTP would go on with it, so the document is sent again at once by another connection (`anotherConnection`), and only what fails there is
+told. A version someone else saved meanwhile is never written over. One password question per server
 and per session of Files (`serversession.h`).
 Tests: `tests/unit/files/tst_serverdocuments.cpp`; with a real SMB and a real SFTP server, on the screen of the virtual machine.
 

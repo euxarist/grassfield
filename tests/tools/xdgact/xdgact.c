@@ -293,6 +293,9 @@ static void pointer_button(void* data, struct wl_pointer* p, uint32_t serial, ui
     if (state == WL_POINTER_BUTTON_STATE_PRESSED && popup_surface && pointer_focus == popup_surface) {
         printf("popup pressed %s\n", app_id);
         fflush(stdout);
+    } else if (state == WL_POINTER_BUTTON_STATE_RELEASED) {
+        printf("clicked %s\n", app_id);
+        fflush(stdout);
     }
 }
 static void pointer_axis(void* data, struct wl_pointer* p, uint32_t time, uint32_t axis, wl_fixed_t value) {

@@ -197,6 +197,14 @@ bool isOnServer(const QUrl &url)
     return !here.contains(url.scheme()) && !TagLogic::isSearchUrl(url) && !SearchLogic::isSearchUrl(url);
 }
 
+QUrl anotherConnection(const QUrl &url)
+{
+    QUrl other = url;
+    if (url.scheme() == QLatin1String("sftp") && url.port() == -1)
+        other.setPort(22);
+    return other;
+}
+
 QString versionName(const QString &name, const QDateTime &now)
 {
     const qsizetype dot = name.lastIndexOf(QLatin1Char('.'));
@@ -566,7 +574,7 @@ void ServerDocumentKeeper::attend(KIO::Job *job)
 
 void ServerDocumentKeeper::readBack(const QUrl &url, const std::function<void(int, const QString &, const QByteArray &)> &then)
 {
-    KIO::TransferJob *job = KIO::get(url, KIO::Reload, KIO::HideProgressInfo);
+    KIO::TransferJob *job = KIO::get(way(url), KIO::Reload, KIO::HideProgressInfo);
     attend(job);
     auto hash = std::make_shared<QCryptographicHash>(QCryptographicHash::Sha256);
     connect(job, &KIO::TransferJob::data, this, [hash](KIO::Job *, const QByteArray &data) { hash->addData(data); });
@@ -618,9 +626,14 @@ void ServerDocumentKeeper::verify(const QString &id, const QString &name)
     }
 }
 
+QUrl ServerDocumentKeeper::way(const QUrl &url) const
+{
+    return m_anew ? anotherConnection(url) : url;
+}
+
 void ServerDocumentKeeper::stat(const QUrl &url, const std::function<void(int, const QString &, qint64, qint64)> &then)
 {
-    KIO::StatJob *job = KIO::stat(url, KIO::StatJob::DestinationSide, KIO::StatDefaultDetails, KIO::HideProgressInfo);
+    KIO::StatJob *job = KIO::stat(way(url), KIO::StatJob::DestinationSide, KIO::StatDefaultDetails, KIO::HideProgressInfo);
     attend(job);
     connect(job, &KJob::result, this, [job, then] {
         const KIO::UDSEntry entry = job->statResult();
@@ -644,6 +657,7 @@ void ServerDocumentKeeper::send(const QString &id, const QString &name)
     // The first try after a save: the person has just worked on it, and may be asked for the password.
     if (m_items[key(id, name)].tries == 0)
         m_mayAsk = true;
+    m_anew = m_items[key(id, name)].tries % 2 == 1;
     // As it is now: the app may save again while it goes.
     const QString path = pathOf(m_root, *folder, *document);
     const QString snapshot = m_root + QLatin1Char('/') + id + QStringLiteral(".sending");
@@ -682,7 +696,7 @@ void ServerDocumentKeeper::send(const QString &id, const QString &name)
 
 void ServerDocumentKeeper::upload(const QString &id, const QString &name, const QString &snapshot, const QByteArray &what, const QUrl &target, bool overwrite, bool beside)
 {
-    KIO::FileCopyJob *job = KIO::file_copy(QUrl::fromLocalFile(snapshot), target, -1, KIO::HideProgressInfo | (overwrite ? KIO::Overwrite : KIO::DefaultFlags));
+    KIO::FileCopyJob *job = KIO::file_copy(QUrl::fromLocalFile(snapshot), way(target), -1, KIO::HideProgressInfo | (overwrite ? KIO::Overwrite : KIO::DefaultFlags));
     attend(job);
     connect(job, &KJob::result, this, [this, job, id, name, snapshot, what, target, beside] {
         const qint64 length = QFileInfo(snapshot).size();
@@ -761,6 +775,13 @@ void ServerDocumentKeeper::failed(const QString &id, const QString &name, const 
     const int error = denied(errorIn) && !m_mayAsk && !denied(m_items.value(key(id, name)).toldError) ? KIO::ERR_CANNOT_LOGIN : errorIn;
     qWarning().noquote() << "grassfield-files: a document was not sent to" << url.adjusted(QUrl::RemovePassword).toDisplayString() << errorIn << text;
     Item &item = m_items[key(id, name)];
+    // The connection may be what is gone, and not the server: once more at once, by another one, before anything is told.
+    if (item.tries == 0 && !asksThePerson(error) && anotherConnection(url) != url) {
+        item.again = m_clock.elapsed();
+        ++item.tries;
+        finished();
+        return;
+    }
     item.again = m_clock.elapsed() + std::min<qint64>(qint64(m_retryMs) << std::min(item.tries, 10), kMostRetryMs);
     ++item.tries;
     // Told once, and again when what stands in the way has become the person's to answer: the tries it makes by itself ask nothing.
