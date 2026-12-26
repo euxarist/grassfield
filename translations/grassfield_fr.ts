@@ -6343,6 +6343,10 @@
             <source>Privilege of %1</source>
             <translation>Privilège de %1</translation>
         </message>
+        <message>
+            <source>Permission of %1</source>
+            <translation>Autorisation de %1</translation>
+        </message>
     </context>
 <context>
         <name>CardComment</name>
@@ -15305,6 +15309,30 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
             <source>OK</source>
             <translation>OK</translation>
         </message>
+        <message>
+            <source>Was in:</source>
+            <translation>Venait de :</translation>
+        </message>
+        <message>
+            <source>Name on disk:</source>
+            <translation>Nom sur le disque :</translation>
+        </message>
+        <message>
+            <source>Deleted:</source>
+            <translation>Supprimé le :</translation>
+        </message>
+        <message>
+            <source>Use this app to open all documents like this one.</source>
+            <translation>Utiliser cette app pour ouvrir tous les documents de ce type.</translation>
+        </message>
+        <message>
+            <source>The default app couldn’t be changed.</source>
+            <translation>L’app par défaut n’a pas pu être modifiée.</translation>
+        </message>
+        <message>
+            <source>Everything in the folder gets the same permissions. What belongs to someone else stays as it is.</source>
+            <translation>Tout le contenu du dossier reçoit les mêmes autorisations. Ce qui appartient à quelqu’un d’autre ne change pas.</translation>
+        </message>
     </context>
 <context>
         <name>InfoWindow</name>
@@ -18456,6 +18484,14 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <message>
             <source>privacy agents model claude code codex mcp allow</source>
             <translation>confidentialité agents modèle claude code codex mcp autoriser</translation>
+        </message>
+        <message>
+            <source>Ask a Model</source>
+            <translation>Demander à un modèle</translation>
+        </message>
+        <message>
+            <source>ask question model on this computer ollama claude codex</source>
+            <translation>demander question modèle sur cet ordinateur ollama claude codex</translation>
         </message>
     </context>
 <context>
@@ -23361,6 +23397,14 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
                 <numerusform>%n éléments ne disent pas quand ils ont été pris : ils reçoivent la date de leur dernière modification.</numerusform>
             </translation>
         </message>
+        <message>
+            <source>New Name</source>
+            <translation>Nouveau nom</translation>
+        </message>
+        <message>
+            <source>Type the name the items share: Village gives Village 1, Village 2…</source>
+            <translation>Tapez le nom commun des éléments : Village donne Village 1, Village 2…</translation>
+        </message>
     </context>
 <context>
         <name>ResolutionChoices</name>
@@ -25062,6 +25106,14 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
             <comment>%1: a model's name</comment>
             <translation>%1 n’a pas pu répondre</translation>
         </message>
+        <message>
+            <source>Search in a Folder with Files</source>
+            <translation>Chercher dans un dossier avec Fichiers</translation>
+        </message>
+        <message>
+            <source>The search stopped before the end of the disk</source>
+            <translation>La recherche s’est arrêtée avant la fin du disque</translation>
+        </message>
     </context>
 <context>
         <name>SearchCapsule</name>
@@ -25353,8 +25405,8 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
             <translation>Connecté avec %1</translation>
         </message>
         <message>
-            <source>Search finds apps, documents, settings and answers on this computer, and runs system commands. What you type stays on this computer, unless you send it to a service you turned on here.</source>
-            <translation>Recherche trouve les apps, les documents, les réglages et des réponses sur cet ordinateur, et lance les commandes système. Ce que vous tapez reste sur cet ordinateur, sauf si vous l’envoyez à un service que vous avez activé ici.</translation>
+            <source>Search finds apps, documents, settings and answers on this computer, and runs system commands. What you type stays on this computer, unless you choose to search the web or to ask a service you turned on here.</source>
+            <translation>Recherche trouve les apps, les documents, les réglages et des réponses sur cet ordinateur, et lance les commandes système. Ce que vous tapez reste sur cet ordinateur, sauf si vous choisissez de chercher sur Internet ou d’interroger un service que vous avez activé ici.</translation>
         </message>
         <message>
             <source>Ask a Service on the Internet</source>
