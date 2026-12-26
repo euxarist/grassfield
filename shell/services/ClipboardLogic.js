@@ -76,12 +76,13 @@ function isTerminalClass(cls) {
     return TERMINAL_CLASSES.indexOf(c) >= 0 || TERMINAL_PREFIXES.some(p => c.startsWith(p));
 }
 
-// The helper's answer to an offer: true only while the history is on, neither lock source says locked, no authorization request
-// is open or ended less than AUTH_GRACE_MS ago (authorizingGrace: the service's Timer), and the active window is not a protected
+// The helper's answer to an offer, for the history and for the last copy it keeps with the history off (the helper knows which): true
+// only while neither lock source says locked, no authorization request is open or ended less than AUTH_GRACE_MS ago
+// (authorizingGrace: the service's Timer), and the active window is not a protected
 // password manager (ADR-0034 §2), the list of them known (protectedClasses: parseProtected's result).
-// s: {enabled, locked, helperLocked, authorizing, authorizingGrace, activeClass, protectedClasses}
-function mayRecord(s) {
-    if (!s || s.enabled !== true || s.locked !== false || s.helperLocked !== false || s.authorizing !== false
+// s: {locked, helperLocked, authorizing, authorizingGrace, activeClass, protectedClasses}
+function mayRead(s) {
+    if (!s || s.locked !== false || s.helperLocked !== false || s.authorizing !== false
             || s.authorizingGrace !== false || !Array.isArray(s.protectedClasses))
         return false;
     return !isProtectedClass(s.activeClass, s.protectedClasses);

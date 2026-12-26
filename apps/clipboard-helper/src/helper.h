@@ -28,6 +28,9 @@ public:
         QString runtimeDir;   // tmpfs directory of thumbnails and previews (--runtime)
         qint64 retentionMs = ClipLogic::kDefaultRetentionMs;
         bool historyStore = false;
+        // False (--keep-only): no history. No store is read, written or deleted, nothing is listed; only the last copy is kept, in
+        // memory, for its application's end (KeptCopy). The shell's `H` turns the history on and off.
+        bool history = true;
         // The settings' clears (search.clipboard.clearedAt, .pinnedClearedAt; ms) as the shell read them: carried out at start
         // when they differ from the ones recorded beside the stores (applyClears). -1: not given.
         qint64 clearedAtMs = -1;
@@ -68,6 +71,7 @@ public:
 private:
     struct Pending;
     struct Writer;
+    struct KeptCopy;
     // One worker run waiting its turn: a new copy's image (recorded only with its thumbnail) or a stored image's thumbnail.
     struct ImageJob {
         QByteArray id;
@@ -82,7 +86,8 @@ private:
     void updateCapture();
     void selection(WaylandClipboard::Offer *offer, bool first);
     void abortPending();
-    void answer(quint64 seq, bool yes, const QString &app);
+    // `x11`: the process of the X11 window in front (0: none); `windows`: the processes that have a window.
+    void answer(quint64 seq, bool yes, const QString &app, qint64 x11, const QList<qint64> &windows);
     void readNext();
     void readable();
     void readDone(ClipLogic::ReadResult::Status status);
@@ -108,6 +113,18 @@ private:
     // B-10: the clipboard was cleared (or replaced by blank text) by its source: a copy recorded less than kClearedSoonMs
     // before may have been a password; the shell is told (`K <id>`) and decides.
     void clearedSoon();
+
+    // The last copy outlives its application (docs/specs/clipboard.md, KC-1 to KC-10): the selection ended without a new one, and the
+    // process it was copied in is gone.
+    void openHistory();
+    void closeHistory();
+    void keepRead(Pending &p, const QByteArray &id);
+    void dropKept();
+    void selectionEnded();
+    void watchLeaving();
+    void stopLeaving();
+    void leavingOver(bool gone);
+    void offerKept();
     void copy(const QByteArray &id, bool plainOnly);
     void ownSelectionConfirmed();
     void send(const QByteArray &mime, int fd);
@@ -147,6 +164,15 @@ private:
     // The item we serve (a copy: it stays on the clipboard when the history drops it), and whether only its plain text is offered.
     ClipLogic::Item m_owned;
     bool m_ownedPlainOnly = false;
+    // Who holds the clipboard, as far as the kept copy is concerned. Lent: an emoji on its way to a window (insertion.h).
+    enum class Holder { Unknown, App, Lent, Self };
+    Holder m_holder = Holder::Unknown;
+    // The last copy, while the application it was copied in holds the clipboard; then what the helper serves in its place.
+    std::unique_ptr<KeptCopy> m_kept;
+    std::unique_ptr<KeptCopy> m_served;
+    QSocketNotifier *m_leaving = nullptr;
+    QTimer m_leavingAsk;
+    QTimer m_leavingEnd;
     QByteArray m_requestedId;
     QList<Writer *> m_writers;
     QTimer m_indexTimer;

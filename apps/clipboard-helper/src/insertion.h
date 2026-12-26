@@ -39,7 +39,10 @@ public:
 
     // 0 when it runs, else the exit code (1: no display, 3: an unsupported compositor, 4: the session is locked).
     int start();
-    // "SENT <pid>": the paste's keys were sent to a window of that process (0 or absent: not known). "CANCEL": there will be no paste.
+    // Reads the shell's lines that have come (command()): done before a read of the glyph is judged, for on a busy computer the window's
+    // read and the line that names the window arrive together.
+    std::function<void()> readCommands;
+    // "SENT <pid>": the paste's keys are being sent to a window of that process (0 or absent: not known). "CANCEL": there will be no paste.
     void command(const QByteArray &line);
     // The shell is gone: the former copy is given back at once and stays served.
     void shellGone();

@@ -87,7 +87,7 @@ WebP, link previews or any network access, the primary selection, Share (no Linu
 | ID | Requirement | Step |
 |---|---|---|
 | CB-1 | `grassfield-clipboard-helper` records copies as ADR-0034 §1 decides: kinds, text with its HTML and RTF parts, images (PNG, JPEG, WebP) thumbnailed by the worker only, caps, refusal before any read, dedupe, history limits (100 items, 64 MiB), retention (30 min, 8 h, 7 days; default 8 h; boot id kept with each time), pins (50, 32 MiB, never expired) | 1 |
-| CB-2 | The shell service `Clipboard` (shell/services) starts the helper only while `search.clipboard.enabled` is true, with `--display` (ADR-0034 §8); answers each offer (`Y`/`N`, ADR-0034 §2); pauses it while `SessionState.locked`, resumes after; keeps the helper's `L` lock state; applies retention, the history store switch, `clearedAt` and `pinnedClearedAt`; exposes the items to Search | 1 |
+| CB-2 | The shell service `Clipboard` (shell/services) runs the helper with `--display` (ADR-0034 §8) and tells it when `search.clipboard.enabled` is true (KC-1); answers each offer (`Y`/`N`, ADR-0034 §2); pauses it while `SessionState.locked`, resumes after; keeps the helper's `L` lock state; applies retention, the history store switch, `clearedAt` and `pinnedClearedAt`; exposes the items to Search | 1 |
 | CB-3 | Settings keys in `config/schema/grassfield.schema.json`: `search.clipboard.enabled` (false), `.retention` ("30m", "8h", "7d"; "8h"), `.keepOnDisk` (false), `.clearedAt` (0), `.pinnedClearedAt` (0) | 1 |
 | CB-4 | The pinned store (always) and the opt-in history store (ADR-0034 §5), directories 0700 and files 0600 whatever the umask | 1 |
 | CB-5 | Search's Clipboard view: ⌘4 (Super+4, which `forwarding.lua` sends to Search as Ctrl+4; Ctrl+4 typed as such belongs to the app since 1.0.0-rc15, ADR-0098), the Clipboard button to the right of the empty field, and Super+Ctrl+V from anywhere (opens Search in the view; again closes it; `bindings.lua`, IPC `search clipboard`); the field shows the clipboard symbol and the placeholder "Clipboard"; Backspace in an empty field leaves the view | 2 |
@@ -120,6 +120,24 @@ WebP, link previews or any network access, the primary selection, Share (no Linu
 
 **Components (UI audit of 2026-12-12, K6, K11).** Emoji & Characters is the one `Popover` without a tail (it opens at the pointer). The keyboard's cell wears the selection ring on the cell's own edge (it was a full accent square); the pointer's cell the hover ink, at once and fading out (Q-46); the glyph keeps the text colour.
 
+## The last copy outlives its application (ADR-0101; finding T-05)
+With the history on or off, what a person copied can still be pasted once the application it was copied in has closed.
+
+| ID | Requirement |
+|---|---|
+| KC-1 | The helper runs from the start of the session (`--keep-only`) and touches no store until the shell tells it the history's settings: `H 0\|1 <retention> <store> <cleared at> <pinned cleared at>` (also when the history is turned on or off: the process and the clipboard it serves stay) |
+| KC-2 | It keeps the last copy, one, in memory: the copy before is given back at the next one; nothing of it goes to the disk (the history's own stores excepted), to Search or to a log |
+| KC-3 | Kept, byte for byte, and offered under the same types: the plain text (under its five names), its HTML and RTF; one picture (PNG, JPEG, WebP, 16 MiB at most); the files' list with `x-special/gnome-copied-files` and `application/x-kde-cutselection`, so a cut stays a cut. A type over its limit is not kept, never a part of it; without its main type (the text, the picture, the list) there is no copy to keep |
+| KC-4 | Read while the application is there, with the history's one read of each copy, after the shell's answer and with its limits of size and time (10 s before the first byte, 2 s without progress, 60 s in all) |
+| KC-5 | Kept only for an application with a window: the process that wrote the copy (`SO_PASSCRED` on the first type read) is one of those the shell names in `Y <seq> <app> <X11 pid> <pid,pid…>`; the compositor writes for X11 applications, then it is the X11 window in front |
+| KC-6 | The clipboard becomes empty: the copy is offered again as soon as that process has ended (a pidfd: no polling), 10 s at most. After 150 ms the helper asks `G <pid>`; the shell answers `G <pid> 1` when that process still has a window: the application emptied the clipboard itself, which stays empty, as with an application that is still there after 10 s |
+| KC-7 | Never kept: what PV-1, PV-2, PV-3 and PV-12 keep out of the history, and the copies of programs without a window (`wl-copy`, `pass -c`: emptying the clipboard is what ends them) |
+| KC-8 | Clear Clipboard History forgets the copy kept, and empties the clipboard when it holds a copy offered again; deleting an item forgets the copy kept when it is that one |
+| KC-9 | An application that ends behind the lock: offered after the unlock. A copy made before the lock is still known after it when the selection has the same types and its process is there |
+| KC-10 | An emoji's insertion (ES-7) over a copy kept: when its process ends before it gave the former copy back, the helper offers that one. The primary selection (the middle click) is never read nor offered |
+
+With the history on, the item keeps its place and its time: a copy offered again is no new copy.
+
 ## Privacy requirements
 | ID | Requirement |
 |---|---|
@@ -137,6 +155,7 @@ WebP, link previews or any network access, the primary selection, Share (no Linu
 | PV-12 | Nothing is recorded while an authorization (polkit) request is open (its sheet shown or held behind the lock) or in the 2 s after it ends (Q11, a monotonic timer), so an echo-on answer copied from its field is never kept; the state comes from `AuthAgent.requestActive` through `SessionState.authorizing` (ADR-0034 §2) |
 | PV-13 | The helper reaches only the display named by `--display` (an absolute path to a socket owned by the user): it unsets `WAYLAND_DISPLAY` and `WAYLAND_SOCKET`, connects the socket itself, checks the peer's user (`SO_PEERCRED`) and uses `wl_display_connect_to_fd`, never `wl_display_connect` (which takes `WAYLAND_SOCKET` first); it has no default display |
 | PV-14 | The paste's key up is never conditional: its Hyprland timer is armed before the key down is sent, and it follows the key down after 50 ms to the same window address, so no V stays pressed in the target app; the paste is dropped if Hyprland reported `closewindow` for the remembered address since Search opened (an address can be reused) |
+| PV-15 | With the history off the last copy is read as well (KC-2), under PV-1, PV-2, PV-3 and PV-12: it stays in the helper's memory until the next copy, and reaches neither the disk, nor Search, nor a log |
 
 ## Strings (English, French)
 | English | French |
@@ -190,13 +209,16 @@ WebP, link previews or any network access, the primary selection, Share (no Linu
 | CB-5 to CB-15 | `just shot` light and dark, en and fr; geometry and tints against the measurements, A2 | visual |
 
 ## Known limitations
+- The last copy (KC): an application's own formats end with it (a spreadsheet's cells paste as text and HTML), as do GIF, BMP and TIFF pictures;
+  a copy made before the shell restarted is not known; an application that empties the clipboard and ends in the same moment is taken for
+  one that closed, unless its copy had a password's hint.
 - Wayland does not say which client made a copy: the source badge is the app that was frontmost (ADR-0034 §3).
 - A program the history pastes into must accept Ctrl+V (Ctrl+Shift+V in terminals); an app with another paste key gets the
   item on its clipboard only.
 - Formatted text is pasted as the source app produced it; HTML may reference remote images that the target app chooses to
   load (as with any paste). Grassfield itself never renders it.
-- When the helper exits (history turned off, logout) while it owns the clipboard, the clipboard becomes empty, as with any
-  Wayland app that owns it. When the shell goes (a crash, a restart: the helper's stdin or stdout closes, or the shell's
+- When the helper exits (a crash, logout) while it owns the clipboard, the clipboard becomes empty, as with any
+  Wayland app that owns it. Turning the history off no longer ends it (KC-1). When the shell goes (a crash, a restart: the helper's stdin or stdout closes, or the shell's
   process ends), a helper that serves the clipboard keeps serving that one item (audit round 2; it forgets the history,
   records nothing, says nothing) until another client takes the clipboard, the compositor connection ends, or 8 h. To
   outlive a restart of the shell's unit it leaves that unit at start for a scope of its own

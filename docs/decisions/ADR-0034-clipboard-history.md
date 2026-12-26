@@ -427,7 +427,7 @@ gets nothing, and what was copied before is gone. The insertion of Emoji & Chara
 - `grassfield-clipboard-helper --insert <glyph> --display <socket>`: a process for one insertion, started by `shell/services/Emoji.qml`
   whether the history is on or off, in a scope of its own. It keeps the copy that is on the clipboard in its memory (its types as offered,
   1.5 s and 32 MiB at most), offers the glyph with the password hint and says `READY`; the shell sends the keys of §4 to the remembered
-  window once it is active, and says `SENT <pid>`, the window's process; the helper sees the window read the glyph (the process that holds
+  window once it is active, saying `SENT <pid>`, the window's process, just before them; the helper sees the window read the glyph (the process that holds
   the reading end of the pipe is the window's, or the compositor for an X11 window: an input method reads every new copy, and its read is
   not the paste; a process that cannot be looked at counts as the window), gives the former copy back half a second later, says
   `DONE read`, and serves it until another copy is made. Unread after 10 s: `DONE unread`, and the shell tells the person.
@@ -438,3 +438,13 @@ gets nothing, and what was copied before is gone. The insertion of Emoji & Chara
 - Rejected: one more command of the history's process (it does not run while the history is off, which is a person's choice); `wtype`
   (a glyph of several code points, or an input method in between, comes out differently in some applications); a longer fixed delay (no
   delay is right for every application).
+
+## Amendment 2026-12-26: the helper runs with the history off, for the last copy (ADR-0101, finding T-05)
+- The shell runs the helper from the start of the session, without the history (`--keep-only`), and tells it the settings with `H` at its first usable
+  read of grassfield.json and when the history is turned on or off. Until then it touches no store. §6 stands otherwise: `H 0` deletes
+  `history/` and carries out the clears asked, as the store jobs do, which now run only when there is no helper.
+- With the history off the helper reads each copy that §2 lets it read and keeps the last one in memory. It is no history: one copy, never on
+  the disk, never shown.
+- Clear leaves the clipboard as it is, with one exception: a copy that only the helper still holds, for an application that has closed, goes.
+- The first type of a copy is read through a socket pair, which tells the process that wrote it (ADR-0101). Its number stays in the helper and in its
+  question to the shell (`G`).

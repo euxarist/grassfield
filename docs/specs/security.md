@@ -2388,7 +2388,8 @@ same directory and the modules move without moving a file), one step at a time u
   surface keeps refusing. Refusing is right for anything that is not a lock request; never for a lock request.
 - A push the UI missed is corrected by the next beat or the UI's own read (2 s); until then the compositor's signal reads
   locked once the lock is drawn, and the lock surface covers every output and holds the keyboard whatever the UI reads.
-  With the clipboard history off the helper does not run and that signal is absent: the push and the beat alone.
+  That signal is there with the clipboard history off too (the helper always runs, ADR-0101); it is absent only while the helper is
+  not running: the push and the beat alone.
 - A same-user process can write the file, as it can call any IPC target: a forged `unlocked` can make the UI's own
   refusals open while the session is locked, never the session (the compositor keeps input and rendering on the lock
   surfaces). Before S3 it also reached the two security modules that stayed in the UI: the polkit agent's device rule

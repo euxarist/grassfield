@@ -698,6 +698,19 @@ paste_is "insert: the copy made before is back" ins "text/plain;charset=utf-8" "
 paste_is "insert: in all its types" ins text/html "<b>copied before</b>"
 paste_is "insert: the application's own too" ins application/x-own own
 check "insert: the history was asked nothing" "$offers" "$(count "$tmp/insh.out" '^O\|')"
+# On a busy computer the window's read and the shell's line come together, in any order.
+start_insert i0 ins 🚀
+said i0 READY 5 >/dev/null
+# shellcheck disable=SC2154
+kill -STOP "$pid_i0"
+srv ins "PASTE text/plain;charset=utf-8 $tmp/paste.i0"
+sleep 0.3
+ins i0 "SENT $$"
+sleep 0.1
+kill -CONT "$pid_i0"
+check "insert: a read that comes with the shell's line is the paste" "DONE read" "$(said i0 'DONE read' 5)"
+sleep 0.2
+paste_is "insert: and the former copy is back again" ins "text/plain;charset=utf-8" "copied before"
 # A second one while the first glyph is still lent (the shell ends the first): the former copy is not lost.
 start_insert i2 ins é
 said i2 READY 5 >/dev/null
@@ -743,6 +756,244 @@ wait "$pid_i6" 2>/dev/null
 check "insert: refused while the session is locked" "4 LOCKED" "$? $(cat "$tmp/i6.out")"
 srv ins UNLOCK
 stop_helper insh
+
+# --- 13. The last copy outlives its application (docs/specs/clipboard.md KC-1 to KC-10) ----------------------------------------
+start_server kc
+start_app() { # a new process for the next copies; its pid in $app
+  local n
+  n=$(count "$tmp/kc.out" '^APP [0-9]')
+  srv kc APP
+  app=$(waitline_nth "$tmp/kc.out" '^APP [0-9]' $((n + 1)) 5)
+  app=${app#APP }
+}
+end_app() {
+  local n
+  n=$(count "$tmp/kc.out" '^APP_ENDED')
+  srv kc APP_END
+  waitline_nth "$tmp/kc.out" '^APP_ENDED' $((n + 1)) 5 >/dev/null
+}
+# app_copies <helper> <SELECT's parts> [<X11 pid> [<pids with a window>]]: the copy, the shell's answer, and the time to read it
+app_copies() {
+  local before seq
+  before=$(count "$tmp/$1.out" '^O\|')
+  srv kc "SELECT $2"
+  seq=$(field "$(waitline_nth "$tmp/$1.out" '^O\|' $((before + 1)) 5)" 2)
+  hlp "$1" Y "$seq" org.example.App "${3:-0}" "${4-1234,$app}"
+  sleep 0.3
+}
+selections() { count "$tmp/kc.out" '^SELECTION'; }
+offered_again() { # <what> <selections before> <seconds>
+  if waitline_nth "$tmp/kc.out" '^SELECTION' $(($2 + 1)) "$3" >/dev/null; then pass "$1"; else bad "$1: nothing was offered"; fi
+}
+plain="text/plain;charset=utf-8"
+rm -rf "$tmp/state-kc"
+start_helper kh "$tmp/kc.sock" --keep-only --state "$tmp/state-kc" --runtime "$tmp/run/kept"
+hlp kh R
+waitline "$tmp/kc.out" '^DEVICE$' 5 >/dev/null || bad "kept: no device"
+sleep 0.2
+
+start_app
+app_copies kh "$plain|hex:$(hex 'du texte') text/html|hex:$(hex '<b>du texte</b>')"
+n=$(selections)
+end_app
+srv kc CLEAR
+offered_again "kept: the application ends, its copy is offered again" "$n" 2
+paste_is "kept: its text" kc "$plain" "du texte"
+paste_is "kept: under the plain text's other names" kc UTF8_STRING "du texte"
+paste_is "kept: its formatted text" kc text/html "<b>du texte</b>"
+check "kept: no history, so no item is listed" 0 "$(count "$tmp/kh.out" '^[IXA]\|')"
+check "kept: nothing on the disk" "" "$(ls -A "$tmp/state-kc" 2>/dev/null)"
+
+# Its connection ends before its process does: the shell sees no window of it.
+start_app
+app_copies kh "$plain|hex:$(hex 'plus lent')"
+n=$(selections)
+srv kc CLEAR
+check "kept: the shell is asked about an application that may be leaving" "G|$app" "$(waitline "$tmp/kh.out" "^G\|$app\$" 3)"
+hlp kh G "$app" 0
+sleep 0.5
+check "kept: nothing before its process ends" "$n" "$(selections)"
+end_app
+offered_again "kept: a process that ends a moment later" "$n" 2
+paste_is "kept: its text too" kc "$plain" "plus lent"
+
+# Files: a cut stays a cut, in the formats of GNOME's and KDE's file managers.
+start_app
+uris=$'file:///tmp/a%20b.txt\r\n'
+app_copies kh "text/uri-list|hex:$(hex "$uris") x-special/gnome-copied-files|hex:$(hex $'cut\nfile:///tmp/a%20b.txt') application/x-kde-cutselection|hex:$(hex 1) $plain|hex:$(hex '/tmp/a b.txt')"
+n=$(selections)
+end_app
+srv kc CLEAR
+offered_again "kept: files" "$n" 2
+paste_is "kept: the files' list" kc text/uri-list "${uris%$'\n'}"
+paste_is "kept: a cut, for GNOME" kc x-special/gnome-copied-files $'cut\nfile:///tmp/a%20b.txt'
+paste_is "kept: a cut, for KDE" kc application/x-kde-cutselection 1
+paste_is "kept: the files' text" kc text/plain "/tmp/a b.txt"
+
+# A picture, byte for byte.
+start_app
+app_copies kh "image/png|file:$tmp/red.png"
+n=$(selections)
+end_app
+srv kc CLEAR
+offered_again "kept: a picture" "$n" 2
+srv kc "PASTE image/png $tmp/kept.png"
+waitline "$tmp/kc.out" '^PASTED image/png' 5 >/dev/null
+cmp -s "$tmp/red.png" "$tmp/kept.png"
+check "kept: the picture's own bytes" 0 $?
+
+# An X11 application: the compositor writes for it, the shell names the window in front.
+end_app
+sleep 300 &
+x11=$!
+pids+=("$x11")
+app_copies kh "$plain|hex:$(hex 'de X11')" "$x11" ""
+n=$(selections)
+kill "$x11"
+srv kc CLEAR
+offered_again "kept: an X11 application's copy" "$n" 2
+paste_is "kept: its text, from X11" kc "$plain" "de X11"
+
+# What stays empty: an application that empties the clipboard itself, its window still there or, 10 s later, itself still there.
+start_app
+app_copies kh "$plain|hex:$(hex 'effacé')"
+n=$(selections)
+asked=$(count "$tmp/kh.out" '^G\|')
+srv kc CLEAR
+waitline_nth "$tmp/kh.out" '^G\|' $((asked + 1)) 3 >/dev/null
+hlp kh G "$app" 1
+sleep 0.2
+end_app
+sleep 0.5
+check "kept: a clipboard emptied by its application stays empty" "$n" "$(selections)"
+start_app
+app_copies kh "$plain|hex:$(hex 'effacé sans fenêtre')"
+n=$(selections)
+asked=$(count "$tmp/kh.out" '^G\|')
+srv kc CLEAR
+waitline_nth "$tmp/kh.out" '^G\|' $((asked + 1)) 3 >/dev/null
+hlp kh G "$app" 0
+sleep 10.2
+end_app
+sleep 0.5
+check "kept: also by one that has no window and stays" "$n" "$(selections)"
+# A program without a window (wl-copy, what \`pass -c\` runs) ends because the clipboard is emptied.
+start_app
+app_copies kh "$plain|hex:$(hex 'motdepasse')" 0 1234
+end_app
+srv kc CLEAR
+sleep 0.5
+check "kept: never the copy of a program without a window" "$n" "$(selections)"
+# A password is never read, and the copy before it is forgotten.
+start_app
+app_copies kh "$plain|hex:$(hex 'avant')"
+receives=$(count "$tmp/kc.out" '^RECEIVE')
+srv kc "SELECT $plain|hex:$(hex motdepasse) x-kde-passwordManagerHint|hex:$(hex secret)"
+sleep 0.3
+end_app
+srv kc CLEAR
+sleep 0.5
+check "kept: a password is not read" "$receives" "$(count "$tmp/kc.out" '^RECEIVE')"
+check "kept: nor anything offered after it" "$n" "$(selections)"
+# What the shell refuses (a protected application, an authorization) is not kept.
+start_app
+before=$(count "$tmp/kh.out" '^O\|')
+srv kc "SELECT $plain|hex:$(hex 'refusé')"
+hlp kh N "$(field "$(waitline_nth "$tmp/kh.out" '^O\|' $((before + 1)) 5)" 2)"
+end_app
+srv kc CLEAR
+sleep 0.5
+check "kept: not a copy the shell refuses" "$n" "$(selections)"
+
+# The application ends behind the lock: offered after the unlock.
+start_app
+app_copies kh "$plain|hex:$(hex 'verrou')"
+n=$(selections)
+srv kc LOCK
+waitline "$tmp/kh.out" '^L\|1$' 3 >/dev/null
+end_app
+srv kc CLEAR
+sleep 0.5
+check "kept: nothing is offered behind the lock" "$n" "$(selections)"
+srv kc UNLOCK
+offered_again "kept: after the unlock" "$n" 3
+paste_is "kept: its text after the unlock" kc "$plain" verrou
+
+# An emoji's insertion over it: the process that lends the emoji ends before it gave the copy back.
+start_app
+app_copies kh "$plain|hex:$(hex 'sous un émoji')"
+start_insert i7 kc 🚀
+said i7 READY 5 >/dev/null
+end_app
+n=$(selections)
+# shellcheck disable=SC2154
+kill -9 "$pid_i7"
+offered_again "kept: an insertion that breaks does not lose the copy" "$n" 2
+paste_is "kept: the copy under the emoji" kc "$plain" "sous un émoji"
+start_insert i8 kc 🚀
+said i8 READY 5 >/dev/null
+ins i8 CANCEL
+said i8 'DONE cancelled' 5 >/dev/null
+sleep 0.2
+paste_is "kept: an insertion over a copy offered again gives it back" kc "$plain" "sous un émoji"
+
+# Clear History: what the person clears does not come back, and what was kept for them leaves the clipboard.
+start_app
+app_copies kh "$plain|hex:$(hex 'à oublier')"
+n=$(selections)
+hlp kh CH
+end_app
+srv kc CLEAR
+sleep 0.5
+check "kept: a cleared copy does not come back" "$n" "$(selections)"
+start_app
+app_copies kh "$plain|hex:$(hex 'à oublier aussi')"
+n=$(selections)
+end_app
+srv kc CLEAR
+offered_again "kept: offered, then cleared" "$n" 2
+cleared=$(count "$tmp/kc.out" '^CLEARED$')
+hlp kh CH
+waitline_nth "$tmp/kc.out" '^CLEARED$' $((cleared + 1)) 3 >/dev/null
+check "kept: Clear History empties the clipboard of it" 0 $?
+
+# The history turned on and off in the same process, with its settings; the clipboard it serves stays.
+start_app
+app_copies kh "$plain|hex:$(hex 'gardé')"
+n=$(selections)
+end_app
+srv kc CLEAR
+offered_again "kept: before the history is turned on" "$n" 2
+hlp kh H 1 600000 1 0 0
+start_app
+app_copies kh "$plain|hex:$(hex 'historique')"
+item=$(field "$(waitline "$tmp/kh.out" '^I\|' 3)" 2)
+n=$(selections)
+end_app
+srv kc CLEAR
+offered_again "kept: with the history on" "$n" 2
+check "kept: the history's item is the one on the clipboard" "A|$item" "$(waitline "$tmp/kh.out" "^A\|$item\$" 3)"
+check "kept: no second item for it" 1 "$(count "$tmp/kh.out" '^I\|')"
+sleep 0.4
+check "kept: the history's store, with the switch" 1 "$(find "$tmp/state-kc/history" -name '*.item' 2>/dev/null | wc -l)"
+hlp kh H 0 600000 1 0 0
+sleep 0.4
+check "kept: the history off deletes its store" 0 "$(find "$tmp/state-kc" -name '*.item' 2>/dev/null | wc -l)"
+paste_is "kept: the clipboard stays when the history is turned off" kc "$plain" "historique"
+
+# The shell goes: the copy served stays, as an item of the history does (ADR-0064).
+# shellcheck disable=SC2154 # set by start_helper (printf -v)
+f=$hlp_kh
+exec {f}>&-
+sleep 0.3
+paste_is "kept: the copy outlives the shell" kc "$plain" "historique"
+srv kc "SELECT $plain|hex:$(hex 'une autre')"
+# shellcheck disable=SC2154
+wait "$pid_kh" 2>/dev/null
+check "kept: another copy then ends the helper" 0 $?
+for text in "du texte" "plus lent" motdepasse "à oublier" "a b.txt"; do
+  ! grep -aqF "$text" "$tmp/kh.err" || bad "kept: the log holds a copy's text"
+done
 
 if ((fail)); then exit 1; fi
 echo "PASS clipboard_helper: all"
