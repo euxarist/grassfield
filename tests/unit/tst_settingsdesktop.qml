@@ -101,7 +101,7 @@ TestCase {
     function test_editLayoutsAsksTheShell() {
         const t = make(true);
         const backend = createTemporaryObject(layoutBackend, testCase);
-        t.page.backend = backend;
+        t.page.system = {backend: backend};
         const button = find(t.page, i => i.text === "Edit Layouts…" && typeof i.clicked === "function");
         verify(button, "the button is there");
         button.clicked();

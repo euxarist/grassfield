@@ -579,7 +579,7 @@ TestCase {
         verify(rows.some(r => r.title === "Next Desktop" && r.keys.indexOf("Super+Alt+Right") >= 0));
         verify(rows.every(r => r.keys.every(k => k.indexOf("XF86") < 0)));
         compare(rows.filter(r => r.title === "Quit the app").length, 1);
-        compare(Bindings.rows(list, "DESKTOP next", t => t, k => k).map(r => r.title), ["Next Desktop", "Move the window to the next Desktop"]);
+        compare(Bindings.rows(list, "DESKTOP next", t => t, k => k).map(r => r.title), ["Next Desktop", "Move the window to the next Desktop", "Use the next layout on this desktop"]);
         compare(Bindings.rows(list, "enregistrer", t => t === "Save" ? "Enregistrer" : t, k => k).length, 1);
         compare(Bindings.rows(list, "fermer fenetre", t => t === "Close window" ? "Fermer la fenêtre" : t, k => k).length, 1);
         compare(Bindings.rows(list, "zzz", t => t, k => k).length, 0);

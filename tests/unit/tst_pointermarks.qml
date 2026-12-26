@@ -66,8 +66,8 @@ TestCase {
     // The key is bound once and is one of the shell's known requests.
     function test_theKey() {
         const lua = read("config/hypr/grassfield/bindings.lua");
-        compare(lua.split("SUPER + ALT + code:18").length, 2);
-        verify(lua.indexOf('bind("SUPER + ALT + code:18", "Find the pointer", shell("pointer", "find"))') > 0);
+        compare(lua.split('digit("SUPER + ALT", 0,').length, 2);
+        verify(lua.indexOf('bind_chords(keys_of.digit("SUPER + ALT", 0, shell("pointer", "find")), "Find the pointer")') > 0);
         compare(Shortcuts.parseKey("gfkey/1 pointer find"), {target: "pointer", fn: "find", args: []});
     }
 

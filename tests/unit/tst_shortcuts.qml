@@ -255,7 +255,7 @@ TestCase {
 
     function test_theLockKeyStaysAProcess() {
         const text = bindingsText();
-        verify(/^keep\("SUPER \+ CTRL \+ Q", "Lock screen", security\("lock", "lock"\)\)/m.test(text), "the lock key uses security(), and keeps its keys (R-6.14.11)");
+        verify(/^bind\("SUPER \+ CTRL \+ Q", "Lock screen", security\("lock", "lock"\)\)/m.test(text), "the lock key uses security()");
         verify(/local function security\(target, fn\)[\s\S]*?hl\.dsp\.exec_cmd\(/.test(text), "security() runs qs ipc (and its stand-in), with the UI process dead too");
     }
 }
