@@ -42,3 +42,28 @@ paths = [
 regexes = [
   '''^\s*"[A-Za-z0-9._/+-]+": "[0-9a-f]{64}",?\s*$''',
 ]
+
+[[allowlists]]
+description = "WireGuard's example key from its manual page, wg(8), in the tests of the VPN import"
+targetRules = ["generic-api-key"]
+condition = "AND"
+regexTarget = "line"
+paths = [
+  '''^tests/unit/settings/tst_systemguard\.cpp$''',
+  '''^tests/unit/settings/tst_backend\.cpp$''',
+]
+regexes = [
+  '''yAnz5TF\+lXXJte14tji3zlMNq\+hd2rYUIgJBgB3fBmk=''',
+]
+
+[[allowlists]]
+description = "Names of keys in a list of shortcuts, as Hyprland prints it (\"key\": \"XF86Calculator\")"
+targetRules = ["generic-api-key"]
+condition = "AND"
+regexTarget = "line"
+paths = [
+  '''^tests/unit/data/binds\.json$''',
+]
+regexes = [
+  '''^\s*"key": "XF86[A-Za-z0-9]+",?\s*$''',
+]
