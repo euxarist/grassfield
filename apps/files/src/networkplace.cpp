@@ -141,7 +141,7 @@ QHash<QString, QStringList> attached()
     QHash<QString, QStringList> out;
     const QList<QNetworkInterface> interfaces = QNetworkInterface::allInterfaces();
     for (const QNetworkInterface &interface : interfaces) {
-        if (!interface.flags().testFlag(QNetworkInterface::IsUp) || interface.flags().testFlag(QNetworkInterface::IsLoopBack))
+        if (!interface.flags().testFlag(QNetworkInterface::IsUp) || !interface.flags().testFlag(QNetworkInterface::IsRunning) || interface.flags().testFlag(QNetworkInterface::IsLoopBack))
             continue;
         QStringList places;
         const QList<QNetworkAddressEntry> entries = interface.addressEntries();
