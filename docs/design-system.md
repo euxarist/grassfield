@@ -835,6 +835,7 @@ Interface words are part of the design (cahier R-4.8.5). FR / EN:
 | Screenshot (the app) | Capture | Capture |
 | Focus (the Screenshot tool that dims all but a box) | Halo | Halo |
 | Emoji & Symbols | Émojis et caractères… | Emoji & Characters… |
+| Time Machine | Sauvegardes ; Versions précédentes… | Backups; Previous Versions… |
 
 **States and casing.** States are in sentence case. A noun phrase, or a state line among controls (a list or menu row, a
 tile), takes no full stop ("No results", "Wi-Fi is off"). Prose (a view's message, a note, a notice, a detail line, a

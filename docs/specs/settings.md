@@ -69,8 +69,10 @@ macOS 27 removed two panes and moved what they held:
 Grassfield follows macOS 27 for both.
 
 **Out of scope (no Linux counterpart, or Apple services):** Account, iCloud, Internet Accounts, Game Center, Wallet & Apple
-Pay, Siri, Screen Time, AppleCare & Warranty, AirDrop & Continuity, AutoFill & Passwords, Startup Disk (the boot loader is
-never touched), Time Machine (snapshots are never touched), Device Management, and Transfer or Reset. Users & Groups was out
+Pay, Siri, Screen Time, AppleCare & Warranty, AirDrop & Continuity, AutoFill & Passwords, Startup Disk (the boot loader's
+configuration is never touched), Device Management, and Transfer or Reset. Backups were out of scope until rc14 ("snapshots are
+never touched"); owner decisions Q-60 and Q-61 (2026-12-26) lift that exclusion: General > Backups (ADR-0078, `backup.md`) and,
+in the same pane, the system snapshots (ADR-0079: seen, created, started once; restoring one stays Omarchy's). Users & Groups was out
 of scope until rc14 ("no account editing in 1.0"); owner decision Q-59 (2026-12-13, ADR-0077) lifts that exclusion: a Users pane
 after Fingerprint & Key (below), groups other than the administrator right staying out. Touch ID & Password was out of scope as well (owner, 2026-10-26: "fingerprint enrolment belongs to
 Omarchy's own setup, and changing a password is not a Settings action here"); ADR-0045 OC-0.8 (owner, 2026-11-04) supersedes
