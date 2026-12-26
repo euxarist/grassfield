@@ -1,6 +1,6 @@
 .pragma library
 
-// Files' Share menu (ADR-0045 OC-13, ADR-0093, docs/specs/files.md FP-20): which selection can be sent, to a device paired with
+// Files' Share menu (ADR-0045 OC-13, ADR-0103, docs/specs/files.md FP-20): which selection can be sent, to a device paired with
 // this computer (Grassfield Connect) or with LocalSend, and the argument vector of the latter, pure for the tests
 // (tests/unit/tst_filesshare.qml). The sends themselves are FilesApp's (C++): sendToDevice asks Connect, and sendWithLocalSend
 // runs nothing but this vector and checks it again: the same program and options, then paths that are absolute and exist on

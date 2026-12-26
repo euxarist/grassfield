@@ -1,6 +1,6 @@
 # Messages
 
-Status: built with lots C6 and C7 of Grassfield Connect (ADR-0093; cahier des charges R-6.14). Requirements **CN-19** and **CN-21** of `docs/specs/connect.md`.
+Status: built with lots C6 and C7 of Grassfield Connect (ADR-0103; cahier des charges R-6.16). Requirements **CN-19** and **CN-21** of `docs/specs/connect.md`.
 
 Grassfield Messages (`apps/messages`, `grassfield-messages`, app id `org.grassfield.Messages`) shows the SMS of an Android phone, and the SMS and iMessages of
 an iPhone, connected with Grassfield Connect, and answers them. The phone keeps the messages: the app is a window on them, and nothing of a message, a contact or
@@ -14,7 +14,7 @@ they are answered in their notification (CN-11), or on their maker's page for an
 | # | Rule |
 |---|---|
 | MS-1 | **Opens** from Quick Settings › Connect (Open Its Messages, on a phone that gives them; an iPhone is not listed there), from Search and from Apps. Its entry is listed only while Connect is on (`shell/services/Apps.qml`). One window per user: a second launch brings it forward, on the phone asked for (`--phone=<id>`). |
-| MS-2 | **Says why it is empty** (R-6.14.6): Connect is off, no phone is added (both: Connect Settings…), the phone is away, it does not give its messages (what to do on it), they are not allowed here (Allow, the `messages` permission, or the iPhone's switch), the iPhone's owner has not allowed them on it (what to do there; Connect Settings…), or it was asked and has not answered. An iPhone is "near, with Bluetooth on", another phone "on the same network". |
+| MS-2 | **Says why it is empty** (R-6.16.6): Connect is off, no phone is added (both: Connect Settings…), the phone is away, it does not give its messages (what to do on it), they are not allowed here (Allow, the `messages` permission, or the iPhone's switch), the iPhone's owner has not allowed them on it (what to do there; Connect Settings…), or it was asked and has not answered. An iPhone is "near, with Bluetooth on", another phone "on the same network". |
 | MS-3 | **Conversations**: the newest first, with whom (the phone's contacts, else the number), when, and the last words on two lines; “You:” before one's own, “Not sent:” before one the phone could not send. Unread ones have their name in bold and a short upright line; they lose both when they are opened **here**. The phone's own mark is not changed: an Android phone's protocol has no word for it, and an iPhone's is changed by an answer only. |
 | MS-4 | **Search** finds a name, a number or the last words of a conversation. The phone is not asked to search older messages: it cannot. |
 | MS-5 | **A thread** opens at its end and reads upwards; forty messages at a time are asked, more as its top comes near, a thousand at most. The day, then who and when above each run of messages. A message's words are plain text: selected and copied, never read as markup, and no link opens by itself. |

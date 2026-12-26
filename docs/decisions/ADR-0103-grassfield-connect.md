@@ -1,9 +1,9 @@
-# ADR-0093: Grassfield Connect: phones and other computers
+# ADR-0103: Grassfield Connect: phones and other computers
 
-Status: **Accepted** (owner, 2026-12-26: Q-73 to Q-80); lots C1 to C7 built, R12 review due · Date: 2026-12-26 · Decider: owner · Number: 0093 (0078 to 0092 are taken on `main` or in
-open pull requests) · Related: ADR-0008 and ADR-0052 (the bridge, its socket, In Progress), ADR-0034 (the clipboard history and
+Status: **Accepted** (owner, 2026-12-26: Q-131 to Q-139); lots C1 to C7 built, R12 review due · Date: 2026-12-26 · Decider: owner · Number: 0103 (0093 while
+it was on its own branch) · Related: ADR-0008 and ADR-0052 (the bridge, its socket, In Progress), ADR-0034 (the clipboard history and
 what it never records), ADR-0045 OC-13 (LocalSend), ADR-0074 (the In Progress capsule and its incoming call), ADR-0019 (run mode),
-ADR-0030 (system changes through polkit), #185 (phones over USB in Files), cahier des charges § 6.7, § 6.14, § 10, R-4.8.1, R-7.3, R-8.4 ·
+ADR-0030 (system changes through polkit), #185 (phones over USB in Files), cahier des charges § 6.7, § 6.16, § 10, R-4.8.1, R-7.3, R-8.4 ·
 Spec: `docs/specs/connect.md` · Bench: `spikes/connect/`
 
 **Security-sensitive (R12).** This ADR lets other devices reach the session over the network and opens the firewall. Every lot
@@ -168,20 +168,20 @@ Sources: [KDE Connect 26.12.0](https://invent.kde.org/network/kdeconnect-kde/-/t
 
 ## Owner's decisions (26 December 2026)
 
-The owner accepted the four recommendations (Q-73 to Q-76), then, with the lots C1 to C6 built, took the four decisions they left open (Q-77 to Q-80). The cahier has them (§ 6.14, R-6.14.1 to R-6.14.7, R-4.8.6).
+The owner accepted the four recommendations (Q-131 to Q-134), then, with the lots C1 to C6 built, took the four decisions they left open (Q-135 to Q-138). The cahier has them (§ 6.16, R-6.16.1 to R-6.16.7, R-4.8.6).
 
 | Decision | Question | Answer |
 |---|---|---|
-| Q-73 | The engine | KDE Connect and PipeWire under Grassfield's interface, not a protocol of our own |
-| Q-74 | When | After the public 1.0, built meanwhile on its own branches: every lot reopens R12 |
-| Q-75 | Default | Off; installed when the person turns it on |
-| Q-76 | The first phone | Android first; an iPhone's notifications without an app in C5 |
-| Q-77 | The name of the messages' app | Messages, kept |
-| Q-78 | The name of other makers' products | Written as it is, "iPhone" included, when the interface speaks of them (cahier R-4.8.6) |
-| Q-79 | Answering from an iPhone | Yes: its SMS and iMessages, in the notification and in Messages; WhatsApp "if possible" (lot C7) |
-| Q-80 | Decline and Answer in the capsule | Kept while a phone rings: the one exception to Q-51 |
+| Q-131 | The engine | KDE Connect and PipeWire under Grassfield's interface, not a protocol of our own |
+| Q-132 | When | After the public 1.0, built meanwhile on its own branches: every lot reopens R12. In `main` since the owner's request of the same day, off by default (R-6.16.3); to be confirmed |
+| Q-133 | Default | Off; installed when the person turns it on |
+| Q-134 | The first phone | Android first; an iPhone's notifications without an app in C5 |
+| Q-135 | The name of the messages' app | Messages, kept |
+| Q-136 | The name of other makers' products | Written as it is, "iPhone" included, when the interface speaks of them (cahier R-4.8.6) |
+| Q-137 | Answering from an iPhone | Yes: its SMS and iMessages, in the notification and in Messages; WhatsApp "if possible" (lot C7) |
+| Q-138 | Decline and Answer in the capsule | Kept while a phone rings: the one exception to Q-51 |
 
-The owner also asked for the answer to a message **in the notification itself** (R-6.14.7): "The reply in the bubble", below.
+The owner also asked for the answer to a message **in the notification itself** (R-6.16.7): "The reply in the bubble", below.
 
 ## Lot C1 as built
 
@@ -264,7 +264,7 @@ no transfer shows. The service then answers as `org.kde.kuiserver`, to the engin
 - **Not verified**: a real phone, so no answer to WhatsApp, Messenger or an SMS has been tried; Hyprland, so the keyboard's way into a banner
   (`hyprland_focus_grab_v1`) is read in its sources, not seen; the clipboard helper under Hyprland's data control (it ran under sway's).
 
-### The reply in the bubble (R-6.14.7, for C2)
+### The reply in the bubble (R-6.16.7, for C2)
 
 Tried end to end on the bench: the real engine, the pretend phone, and a small Quickshell notification server that says it accepts inline
 replies. The notification arrived with a reply field and its app's own name; the text typed came back to the phone as
@@ -285,8 +285,8 @@ pane lists the phones by their Bluetooth name, apart from the paired devices.
 **The sound stays on the phone until someone answers here.** By default PipeWire takes any call's sound as soon as the phone offers it, so a phone in a pocket answered by hand would
 be heard on the desk. `RejectSCO` is set for each phone as it arrives. `grassfield-connect` stopped or absent, PipeWire goes back to its own rule.
 
-**Buttons in the capsule.** ADR-0074 P1 says that the capsule has none (Q-51.3). CN-12, accepted with Q-73, asks for Answer and Decline there: a call does not wait for a
-second click. The exception is a ringing phone call and nothing else. The owner kept them (Q-80).
+**Buttons in the capsule.** ADR-0074 P1 says that the capsule has none (Q-51.3). CN-12, accepted with Q-131, asks for Answer and Decline there: a call does not wait for a
+second click. The exception is a ringing phone call and nothing else. The owner kept them (Q-138).
 
 **What the engine adds** is the caller's name (its telephony plugin, open at pairing under "Say who is calling"), which many phones do not send over Bluetooth, and, for a
 phone that is not connected in Bluetooth, a notification that somebody calls.
@@ -342,7 +342,7 @@ computer. BlueZ has another way, a socket for the caller alone (`AcquireNotify`)
 **What the service does not say is not guessed.** A phone gives two actions with their words and no meaning; so they are buttons with those words, and closing a notification here does not "clear" it there. It
 does not say either that its owner has not allowed it yet: the pane says "nothing received yet", and the channels are opened again from time to time, since a subscription made before that choice stays silent.
 
-**Named in the interface since Q-78.** The lot was built with "a phone other than an Android phone". The pane and its sheet now say "iPhone", and call the choice on it by the name it has there, "Share System Notifications".
+**Named in the interface since Q-136.** The lot was built with "a phone other than an Android phone". The pane and its sheet now say "iPhone", and call the choice on it by the name it has there, "Share System Notifications".
 
 **A reply, one day.** The service has none. BlueFerry shows that an iPhone also gives its messages over Bluetooth's message profile (MAP), where a text can be sent back: SMS and iMessage only, not
 WhatsApp or Messenger, through one more program (`obexd`). Not built, and not promised: a decision to take on its own.
@@ -379,7 +379,7 @@ the portal, which wants the number of the capture; a session that was refused, c
 again with its number, a session that stays open behind a gate. To be reported upstream.
 
 **Never at the lock screen, in either direction**: a device does not type a password here, and a password typed here does not go to a device. The four permissions of this lot and their defaults are in `docs/specs/connect.md`; what acts on this computer is closed until
-the person opens it (R-6.14.4).
+the person opens it (R-6.16.4).
 
 **The way back does not depend on the other computer.** Super+Shift+Esc is a binding that Hyprland answers during a capture (`allow_input_capture`) with its own dispatcher.
 
@@ -397,7 +397,7 @@ the person opens it (R-6.14.4).
 
 ## Lot C7 as built
 
-Asked for by Q-79: answer an iPhone's messages from here, "WhatsApp too if possible".
+Asked for by Q-137: answer an iPhone's messages from here, "WhatsApp too if possible".
 
 **Its messages come as they come to a car.** The notifications of an iPhone (C5) carry two buttons and never a text. What takes a text is the way a car uses: Bluetooth's message and phone book profiles, over classic Bluetooth. BlueZ has them
 in one more program, `obexd` (`bluez-obex`, 0.6 MB, with `libical`), a **new dependency** of `grassfield-desktop`, for the same reason as `sshfs`. It runs only while an iPhone whose messages are allowed is connected (8 MB measured here), in a unit of ours that loads
@@ -442,12 +442,12 @@ The seven lots were read again as a whole once built, against the sources of Blu
 
 ### A phone is added from a guide
 
-The pane said to install KDE Connect and left the rest to the person. Owner decision Q-81: a guide in three drawn steps, whose first one is a QR code (CN-24, R-6.14.8).
+The pane said to install KDE Connect and left the rest to the person. Owner decision Q-139: a guide in three drawn steps, whose first one is a QR code (CN-24, R-6.16.8).
 
 - **An app of ours was weighed and is not decided.** It would show Grassfield's name on the phone and could pair by its own code, for one more program to write, sign, publish in two stores and keep safe, and an iPhone would let it do no more. Real phones are tried first.
 - **The code opens a store's page, and cannot pair.** KDE Connect registers no address for that (its sources, read on 2026-12-26). The code says nothing of this computer.
 - **The codes are written down, not made.** `qrencode` is Omarchy's and may not be there; three addresses that never change do not need it, nor a library. A test reads them back with a reader of its own, so a wrong module cannot ship.
-- **Three stores, side by side.** An Android phone has Google Play or not, and an iPhone only the App Store; the computer cannot know which phone is in front of it. The makers' names are written, their badges are not used (Q-78, R-4.8.6).
+- **Three stores, side by side.** An Android phone has Google Play or not, and an iPhone only the App Store; the computer cannot know which phone is in front of it. The makers' names are written, their badges are not used (Q-136, R-4.8.6).
 - **Not verified**: a phone's camera before a real screen, the stores' pages opened by a phone, the app's own words. The codes were read off captures of the pane by a program (OpenCV), in light, in dark and at 1.25.
 
 Sources for C7: [Bluetooth profiles of iOS](https://support.apple.com/en-us/HT204387) · ANCS above · [Accessory Notifications](https://developer.apple.com/documentation/accessorynotifications) ·

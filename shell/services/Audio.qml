@@ -214,7 +214,7 @@ Singleton {
             root.setVolume(1, false);
     }
 
-    // ---- the microphone during a phone's call (R-6.14.1, CN-12) ----
+    // ---- the microphone during a phone's call (R-6.16.1, CN-12) ----
     // While a call's sound is here, PipeWire has a stream that takes the microphone to the phone: "bluez_output.AA_BB_CC_DD_EE_FF.1".
     // Muting it leaves the microphone to everything else. WirePlumber keeps a stream's mute for the next time, and the next call must
     // not start muted: a stream that comes is put as asked, and what was asked is forgotten with the phone's last call. Only then: Connect can

@@ -1,4 +1,4 @@
-// The notifications of a phone that gives them over Bluetooth by itself (ADR-0093 lot C5; docs/specs/connect.md CN-16): the protocol
+// The notifications of a phone that gives them over Bluetooth by itself (ADR-0103 lot C5; docs/specs/connect.md CN-16): the protocol
 // byte by byte, then PhoneAlerts on a private bus with a pretend bluetoothd and a pretend phone behind it.
 #include "bluetooth.h"
 

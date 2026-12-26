@@ -6,7 +6,7 @@ import Quickshell.Services.Notifications
 import Grassfield.Ui
 import qs.notifications
 
-// Answering in the notification (docs/specs/notifications.md, Answering in the notification; R-6.14.7) on the REAL singleton, the
+// Answering in the notification (docs/specs/notifications.md, Answering in the notification; R-6.16.7) on the REAL singleton, the
 // REAL banner stack and the REAL list of the Feed, side by side in a plain window (scripts/dev/test.sh: `qs -p
 // tests/shell/notif_reply`, offscreen, a dev session without the D-Bus server). The sender is a stand-in with the properties and
 // signals of Quickshell's Notification. The keyboard itself (the compositor's focus grab, Banners.qml) needs Hyprland: not here.

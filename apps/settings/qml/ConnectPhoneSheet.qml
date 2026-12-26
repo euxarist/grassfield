@@ -2,7 +2,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import Grassfield.Ui
 
-// Connect > Add iPhone… (ADR-0093 lots C5 and C7; docs/specs/connect.md CN-16, CN-21): what to do on an iPhone, which gives its
+// Connect > Add iPhone… (ADR-0103 lots C5 and C7; docs/specs/connect.md CN-16, CN-21): what to do on an iPhone, which gives its
 // notifications and its messages over Bluetooth by itself. While it is open this computer shows itself to the phones around, and the one that comes with its
 // notifications is added; the service stops by itself after a few minutes.
 Sheet {

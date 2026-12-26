@@ -148,7 +148,7 @@ public:
     // per access point and per saved profile, every 4 s), Settings follows their change signals on the system bus:
     // NetworkManager's and UPower's PropertiesChanged, BlueZ's PropertiesChanged, InterfacesAdded and InterfacesRemoved,
     // AccountsService's UserAdded, UserDeleted and Changed (Users, ADR-0077), and on the session bus Connect's Changed and its
-    // coming and going (ADR-0093, connectSignals). `what` is "nm", "bt", "power", "accounts" or "connect"; the first call subscribes (the connection is made on a worker; the match rules are added from
+    // coming and going (ADR-0103, connectSignals). `what` is "nm", "bt", "power", "accounts" or "connect"; the first call subscribes (the connection is made on a worker; the match rules are added from
     // this thread, which waits for nothing). busChanged(what) follows a change: at once, then at most once per kBusChangeMs while
     // changes keep coming (an access point's strength changes at every scan; kConnectChangeMs for Connect, where someone waits for a
     // code to compare). busSignals turns true once subscribed; until
@@ -226,7 +226,7 @@ public:
     // The canned `accounts.state` answer busQuery gives in a dev session (GRASSFIELD_ACCOUNTS_FIXTURE, "" otherwise): the visual
     // tests show Users without AccountsService and never the owner's own accounts (tests/visual/users-pane.sh, ADR-0077).
     static QString accountsFixture();
-    // The same for Connect (GRASSFIELD_CONNECT_FIXTURE, ADR-0093): {"way": grassfield-connect-set's two words, "state": the
+    // The same for Connect (GRASSFIELD_CONNECT_FIXTURE, ADR-0103): {"way": grassfield-connect-set's two words, "state": the
     // service's answer}, for `connect.state` and for the query of grassfield-connect-set.
     static QString connectFixture();
     // Wi-Fi and Bluetooth over D-Bus (systembus.h): NetworkManager and BlueZ on the system bus, on a worker thread each, the
@@ -240,7 +240,7 @@ public:
     // file system) and "fprint.state" (fprintd's reader and enrolled fingers), and the actions ssh.enable, disk.passphrase,
     // fprint.delete and fprint.enroll. ADR-0077 (Users) adds the read-only "accounts.state" (AccountsService's person accounts,
     // logind's signed-in users) and the account.* actions (accounts.h), each of which AccountsService asks polkit for. An enrolment sends each status fprintd gives as progress(tag, status) before its
-    // finished(tag, ...); ADR-0093 (Connect) adds "connect.state" and the connect.* actions, on the session bus (connectbus.h); stopEnroll() ends the one under way (the sheet closed), which then answers "enroll-stopped".
+    // finished(tag, ...); ADR-0103 (Connect) adds "connect.state" and the connect.* actions, on the session bus (connectbus.h); stopEnroll() ends the one under way (the sheet closed), which then answers "enroll-stopped".
     Q_INVOKABLE void busQuery(const QString &what, const QString &tag);
     Q_INVOKABLE bool busAct(const QString &what, const QVariantMap &op, const QString &tag);
     Q_INVOKABLE void stopEnroll();
@@ -383,7 +383,7 @@ private Q_SLOTS:
     void upowerSignal(const QDBusMessage &message);
     // Users (ADR-0077): AccountsService's UserAdded, UserDeleted and each account's Changed.
     void accountsSignal(const QDBusMessage &message);
-    // Connect (ADR-0093): its service's Changed, and the service coming or going (NameOwnerChanged for its name alone).
+    // Connect (ADR-0103): its service's Changed, and the service coming or going (NameOwnerChanged for its name alone).
     void connectSignal(const QDBusMessage &message);
 
 private:

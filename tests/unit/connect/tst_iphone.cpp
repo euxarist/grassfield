@@ -1,4 +1,4 @@
-// An iPhone's SMS and iMessages (ADR-0093 lot C7; docs/specs/connect.md CN-21 to CN-23): the format of a message, then PhoneTexts and the
+// An iPhone's SMS and iMessages (ADR-0103 lot C7; docs/specs/connect.md CN-21 to CN-23): the format of a message, then PhoneTexts and the
 // answer in a notification on a private bus, with a pretend bluetoothd, a pretend obexd and a pretend phone behind them.
 #include "Management.h"
 #include "bluetooth.h"

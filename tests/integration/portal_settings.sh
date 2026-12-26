@@ -49,7 +49,7 @@ name=org.freedesktop.impl.portal.desktop.grassfield_settings
 unit=$pk/systemd/grassfield-portal-settings.service
 
 # --- static ------------------------------------------------------------------------------------------------------------
-desc="the session's routing lists only Secret (gnome-keyring, as Omarchy 4.5.0), Settings, FileChooser, Access, AppChooser and Print (D-4, D-5, D-7): Grassfield first, then gtk; and RemoteDesktop, for Grassfield Connect alone (ADR-0093)"
+desc="the session's routing lists only Secret (gnome-keyring, as Omarchy 4.5.0), Settings, FileChooser, Access, AppChooser and Print (D-4, D-5, D-7): Grassfield first, then gtk; and RemoteDesktop, for Grassfield Connect alone (ADR-0103)"
 check test "$(grep -v '^#' "$pk/xdg/xdg-desktop-portal/hyprland-portals.conf" | grep -v '^$' | tr '\n' ' ')" = \
   "[preferred] org.freedesktop.impl.portal.Secret=gnome-keyring org.freedesktop.impl.portal.Settings=grassfield-settings;gtk org.freedesktop.impl.portal.FileChooser=grassfield;gtk org.freedesktop.impl.portal.Access=grassfield;gtk org.freedesktop.impl.portal.AppChooser=grassfield;gtk org.freedesktop.impl.portal.Print=grassfield;gtk org.freedesktop.impl.portal.RemoteDesktop=grassfield-connect "
 desc="the .portal file, the D-Bus service file and the unit name the same bus name and program"

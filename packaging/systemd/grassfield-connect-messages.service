@@ -1,7 +1,7 @@
 [Unit]
 Description=Grassfield Connect's way to an iPhone's messages (BlueZ's obexd)
 Documentation=file:///usr/share/doc/grassfield/README.md
-# ADR-0093 lot C7. Started and stopped by grassfield-connect.service, only while an iPhone whose messages are allowed is connected, and gone
+# ADR-0103 lot C7. Started and stopped by grassfield-connect.service, only while an iPhone whose messages are allowed is connected, and gone
 # with it. BlueZ's own unit (obex.service) also offers this computer's files and contacts to every paired device: this one loads its two
 # client parts only (the transport, and the notices of new messages).
 BindsTo=grassfield-connect.service

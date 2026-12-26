@@ -1,6 +1,6 @@
 #pragma once
 
-// The RemoteDesktop portal's backend, for the engine alone (ADR-0093, lot C6): xdg-desktop-portal passes here what the engine asks before it
+// The RemoteDesktop portal's backend, for the engine alone (ADR-0103, lot C6): xdg-desktop-portal passes here what the engine asks before it
 // may move a pointer, and Hyprland's own backend does not offer it. The person's answer is a switch in Settings > Connect, given once for a
 // device: until one has it, this program does not run. Any other application is refused, as it is without Grassfield.
 

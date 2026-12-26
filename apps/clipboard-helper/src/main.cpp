@@ -13,7 +13,7 @@
 //                                      (insertion.h), history on or off. stdout: READY (send the keys), then DONE read | unread |
 //                                      cancelled; or UNSUPPORTED, LOCKED, ERROR <why>. stdin: SENT <window's process> (the keys were sent), CANCEL.
 //                                      It then serves the former copy until another one is made, also once the shell is gone.
-//   grassfield-clipboard-helper --announce --display <absolute socket>  for Grassfield Connect (announcer.h, ADR-0093 D4): says that
+//   grassfield-clipboard-helper --announce --display <absolute socket>  for Grassfield Connect (announcer.h, ADR-0103 D4): says that
 //                                      something was copied; records nothing. Its lines: S, L and O as below, C (the clipboard
 //                                      changed), P <pid> <kind> (the approved copy is there, written by that process)
 //

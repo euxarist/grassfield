@@ -1,4 +1,4 @@
-// Unit tests of apps/settings/src/connectbus.h (Settings > Connect, ADR-0093) over a fake bus: what is sent to
+// Unit tests of apps/settings/src/connectbus.h (Settings > Connect, ADR-0103) over a fake bus: what is sent to
 // org.grassfield.Connect1 and what its answers become, no bus needed.
 #include <gtest/gtest.h>
 
@@ -162,7 +162,7 @@ TEST(ConnectBus, ItsErrorsAreSaidInWords)
     EXPECT_EQ(said(QStringLiteral("org.freedesktop.DBus.Error.ServiceUnknown: nobody")), QStringLiteral("the service is not running"));
 }
 
-// grassfield-connect-set (ADR-0093 D5): asked with no argument it reads, in a dev session too; `on` and `off` are the only actions, of the
+// grassfield-connect-set (ADR-0103 D5): asked with no argument it reads, in a dev session too; `on` and `off` are the only actions, of the
 // installed file, and `on` has the time an installation takes. Its root helper is never Settings' to run.
 TEST(ConnectSet, OnAndOffAreTheOnlyActionsAndNoArgumentIsAQuery)
 {

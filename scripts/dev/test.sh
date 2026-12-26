@@ -366,7 +366,7 @@ gtest_suite tests/unit/memos "apps/memos/build-direct.sh --tests >/dev/null && a
 # Revert and the history entry. Built twice: plain, then with ASan and UBSan. The packaging is tests/shell/screenshot_package.sh.
 gtest_suite tests/unit/screenshot "apps/screenshot/build-direct.sh --tests >/dev/null && apps/screenshot/build-direct.sh --tests --asan" \
   ".dev/build/screenshot-unit-tests --gtest_brief=1" ".dev/build/screenshot-unit-tests-asan --gtest_brief=1"
-# Grassfield Messages (ADR-0093 lot C6): what the Connect service answers read as data, the rows of the window, people and numbers, and
+# Grassfield Messages (ADR-0103 lot C6): what the Connect service answers read as data, the rows of the window, people and numbers, and
 # the backend with a pretend service on its own D-Bus daemon (skipped where the sandbox has no Unix sockets). Built twice: plain, then
 # with ASan and UBSan.
 gtest_suite tests/unit/messages "apps/messages/build-direct.sh --tests >/dev/null && apps/messages/build-direct.sh --tests --asan" \
@@ -376,7 +376,7 @@ gtest_suite tests/unit/messages "apps/messages/build-direct.sh --tests >/dev/nul
 # Built twice: plain, then with ASan and UBSan.
 gtest_suite tests/unit/menu-bridge "bridges/menu-bridge/build-direct.sh --tests >/dev/null && bridges/menu-bridge/build-direct.sh --tests --asan" \
   ".dev/build/menu-bridge-unit-tests --gtest_brief=1" ".dev/build/menu-bridge-unit-tests-asan --gtest_brief=1"
-# grassfield-connect (ADR-0093): the policy written for a paired device, the engine's files, the client of the engine and its notices
+# grassfield-connect (ADR-0103): the policy written for a paired device, the engine's files, the client of the engine and its notices
 # over a fake engine on a private bus. Built twice: plain, then with ASan and UBSan. With the real engine: tests/integration/connect_engine.sh.
 gtest_suite tests/unit/connect "bridges/connect/build-direct.sh --tests >/dev/null && bridges/connect/build-direct.sh --tests --asan" \
   ".dev/build/connect-unit-tests --gtest_brief=1" ".dev/build/connect-unit-tests-asan --gtest_brief=1"

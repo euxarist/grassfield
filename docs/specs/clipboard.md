@@ -138,7 +138,7 @@ With the history on or off, what a person copied can still be pasted once the ap
 
 With the history on, the item keeps its place and its time: a copy offered again is no new copy.
 
-## Grassfield Connect's copies (`--announce`, ADR-0093 D4)
+## Grassfield Connect's copies (`--announce`, ADR-0103 D4)
 `grassfield-clipboard-helper --announce` is a second, separate mode of the helper, for docs/specs/connect.md CN-7. It says that a copy was made and by which
 process, never what: it asks for no data. `shell/services/Connect.qml` runs it only while a paired device in reach may have the clipboard, whether the history is on or
 off. Each copy is judged as the history's is (PV-1, PV-2, PV-3, the same function, `Clipboard.trusted`); a refused one is told to Connect as "changed", so that nothing older is sent in its

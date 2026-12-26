@@ -7,7 +7,7 @@ import qs.platform
 import "ClipboardLogic.js" as ClipboardLogic
 import "ConnectLogic.js" as Logic
 
-// Grassfield Connect in the shell (ADR-0093, docs/specs/connect.md): the paired devices for Quick Settings, their transfers for In
+// Grassfield Connect in the shell (ADR-0103, docs/specs/connect.md): the paired devices for Quick Settings, their transfers for In
 // Progress (shell.qml hands them to MenuBridge), the lock, and the copies that may be sent to a device. Connect is off for most
 // people: nothing runs and nothing is tried until grassfield-connect says it is there (the file beside its socket).
 Singleton {
@@ -215,7 +215,7 @@ Singleton {
         }
     }
 
-    // ---- the clipboard (ADR-0093 D4) ----
+    // ---- the clipboard (ADR-0103 D4) ----
     // A helper of its own, apart from the history's, that says when something was copied and never what (announcer.h): it runs only
     // while a device that may have the clipboard is connected.
 

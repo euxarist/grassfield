@@ -2,7 +2,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import Grassfield.Ui
 
-// Connect > Pair…, and the answer to a device that asks (R-6.14.3; docs/specs/connect.md): both devices show the same code, and the
+// Connect > Pair…, and the answer to a device that asks (R-6.16.3; docs/specs/connect.md): both devices show the same code, and the
 // person compares the two. Asked from here, the other device accepts and the sheet waits; asked by the other device, Pair
 // accepts here, and Return does not (a device nobody expected must not be paired by habit). Closing the sheet says no to a question
 // and calls off one asked from here. The page acts on the choice (`pair`, `answer`).

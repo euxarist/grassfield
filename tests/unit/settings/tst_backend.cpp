@@ -1238,7 +1238,7 @@ TEST_F(BackendBusTest, ChangeSignalsOfTheSystemServicesAreFollowedAndCoalesced)
     QDBusConnection::disconnectFromBus(QStringLiteral("fake-upower"));
 }
 
-// Connect (ADR-0093): its service's Changed on the session bus, and the service coming or going; no other name's, and none of the
+// Connect (ADR-0103): its service's Changed on the session bus, and the service coming or going; no other name's, and none of the
 // system bus's pages is told.
 TEST_F(BackendBusTest, ConnectsServiceIsFollowedOnTheSessionBus)
 {

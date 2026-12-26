@@ -1,6 +1,6 @@
 #pragma once
 
-// What a paired device may do (ADR-0093 D3, cahier R-6.14.4): the engine opens nearly everything to a paired device, so
+// What a paired device may do (ADR-0103 D3, cahier R-6.16.4): the engine opens nearly everything to a paired device, so
 // Grassfield writes its own choice before a device is paired and again at each start. Pure: no bus, no file.
 
 #include <QMap>

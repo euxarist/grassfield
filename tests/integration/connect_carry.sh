@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# What Grassfield Connect carries between this computer and a paired phone, with the real engine and a pretend phone (ADR-0093 lot C2):
+# What Grassfield Connect carries between this computer and a paired phone, with the real engine and a pretend phone (ADR-0103 lot C2):
 #
 #   1  the clipboard: closed at pairing; once open, the phone's copy comes here; ours leaves only when the shell says that it may (a
 #      copy it holds back, a password, never does), and nothing comes or goes while the session is locked

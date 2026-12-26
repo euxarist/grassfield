@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # The calls of a phone connected over Bluetooth, with the installed PipeWire and WirePlumber as they are by default, and a pretend phone
-# that speaks the Hands-Free Profile (ADR-0093 lot C3, tests/fixtures/fake-bluez-phone.py):
+# that speaks the Hands-Free Profile (ADR-0103 lot C3, tests/fixtures/fake-bluez-phone.py):
 #
 #   1  the computer offers itself as a hands-free set, and the phone's calls are off its sound until one is answered here
 #   2  a call rings: it is said with its number; answered here, the phone hears it; the keypad reaches it; a second call is answered and

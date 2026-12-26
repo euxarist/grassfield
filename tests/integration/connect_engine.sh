@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# grassfield-connect with the real engine (KDE Connect's kdeconnectd) and a pretend phone, on a private bus (ADR-0093).
+# grassfield-connect with the real engine (KDE Connect's kdeconnectd) and a pretend phone, on a private bus (ADR-0103).
 #
 #   1  every plugin of the installed engine has a decision in bridges/connect/src/Policy.cpp
 #   2  a device paired before Connect was turned on has the policy in its file before the engine starts

@@ -1,7 +1,7 @@
 [Unit]
 Description=This computer's Bluetooth says that it is hands-free equipment (Grassfield Connect)
 Documentation=file:///usr/share/doc/grassfield/README.md
-# ADR-0093 lot C7. An iPhone gives its messages to that kind of device only. Started and stopped by grassfield-connect.service, while an
+# ADR-0103 lot C7. An iPhone gives its messages to that kind of device only. Started and stopped by grassfield-connect.service, while an
 # iPhone is added or its messages are allowed, and gone with it: the computer says what it was again.
 BindsTo=grassfield-connect.service
 After=grassfield-connect.service

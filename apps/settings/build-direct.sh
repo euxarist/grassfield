@@ -21,7 +21,7 @@ if [[ ${1:-} == "--tests" ]]; then
   # D-Bus (systembus.cpp, against a canned bus: no bus needed), the Backend's glue (backend.cpp: its processes run fake
   # commands from a scratch PATH; it never connects to a bus) and the one-instance hand-over (settingsinstance.h, on a private
   # dbus-daemon of its own), the icon theme lookup of image://icon (iconlookup.h, any thread), Users over a canned AccountsService
-  # (accounts.cpp, ADR-0077; libcrypt for the password's hash) and Connect over a canned service (connectbus.cpp, ADR-0093): Qt Core, Qt Gui and the Qt DBus types.
+  # (accounts.cpp, ADR-0077; libcrypt for the password's hash) and Connect over a canned service (connectbus.cpp, ADR-0103): Qt Core, Qt Gui and the Qt DBus types.
   # --asan: the same with -fsanitize=address,undefined (.dev/build/settings-unit-tests-asan).
   extra=()
   suffix=""

@@ -392,7 +392,7 @@ TestCase {
         Appearance.dark = false;
     }
 
-    // TextArea (ADR-0093 lot C6): TextField's box for several lines, as tall as its text up to a limit; Return is the host's or a line's.
+    // TextArea (ADR-0103 lot C6): TextField's box for several lines, as tall as its text up to a limit; Return is the host's or a line's.
     function test_aFieldOfSeveralLines() {
         const one = area.height;
         verify(one >= Tokens.controlFieldHeight);

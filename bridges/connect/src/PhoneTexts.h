@@ -1,6 +1,6 @@
 #pragma once
 
-// The SMS and iMessages of an iPhone (ADR-0093 lot C7, CN-21): what Texts.h is to an Android phone, over Bluetooth and without an app. The
+// The SMS and iMessages of an iPhone (ADR-0103 lot C7, CN-21): what Texts.h is to an Android phone, over Bluetooth and without an app. The
 // phone gives a list of messages, not of conversations: they are put together by who is at the other end. Kept in memory while the phone
 // is connected and the permission is on; nothing of a message is left on this computer.
 

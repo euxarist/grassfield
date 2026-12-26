@@ -1,5 +1,5 @@
 #!/bin/bash
-# Starts Grassfield Connect's engine, KDE Connect's own daemon, unchanged (ADR-0093 D1). Run by grassfield-connect-engine.service only.
+# Starts Grassfield Connect's engine, KDE Connect's own daemon, unchanged (ADR-0103 D1). Run by grassfield-connect-engine.service only.
 #
 # What it adds is an environment, so that the engine leaves two things to Grassfield:
 #   XDG_CONFIG_DIRS  a kdeconnect.notifyrc that silences its own pairing question, whose Accept button would skip the code (D3)

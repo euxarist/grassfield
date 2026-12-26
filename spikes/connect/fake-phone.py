@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: MIT
-# Spike of ADR-0093 (Grassfield Connect): a pretend phone that speaks the KDE Connect protocol, version 8, over the network.
+# Spike of ADR-0103 (Grassfield Connect): a pretend phone that speaks the KDE Connect protocol, version 8, over the network.
 # It connects to a running kdeconnectd, asks to pair, and once accepted sends a battery level, a notification with a reply
 # field and an incoming call; every packet it receives is printed. Not a product file: nothing installs or imports it.
 #

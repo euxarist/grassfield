@@ -1,7 +1,7 @@
 .pragma library
 .import "../platform/MenuBridge.js" as Bridge
 
-// The shell's side of connect/1, grassfield-connect's socket (ADR-0093, docs/specs/connect.md). Pure functions, unit-tested by
+// The shell's side of connect/1, grassfield-connect's socket (ADR-0103, docs/specs/connect.md). Pure functions, unit-tested by
 // tests/unit/tst_connect.qml; shell/services/Connect.qml runs them. What a device says of itself went through the service; it is
 // checked here again (the socket is a trust boundary too).
 

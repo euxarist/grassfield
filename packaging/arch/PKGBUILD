@@ -226,7 +226,7 @@ build() {
   cmake -S "$(_root)/apps/memos" -B "$srcdir/memos-build" -G Ninja \
     -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr
   cmake --build "$srcdir/memos-build"
-  # Grassfield Messages (ADR-0093 lot C6): the app, its QML, its desktop entry and its icon; packaged in grassfield-desktop.
+  # Grassfield Messages (ADR-0103 lot C6): the app, its QML, its desktop entry and its icon; packaged in grassfield-desktop.
   cmake -S "$(_root)/apps/messages" -B "$srcdir/messages-build" -G Ninja \
     -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr
   cmake --build "$srcdir/messages-build"
@@ -238,7 +238,7 @@ build() {
   cmake -S "$(_root)/bridges/menu-bridge" -B "$srcdir/menu-bridge-build" -G Ninja \
     -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr -DGRASSFIELD_BUILD_TESTS=ON
   cmake --build "$srcdir/menu-bridge-build"
-  # grassfield-connect (ADR-0093): Grassfield Connect's own service, over KDE Connect (run, never linked, and not a build dependency).
+  # grassfield-connect (ADR-0103): Grassfield Connect's own service, over KDE Connect (run, never linked, and not a build dependency).
   cmake -S "$(_root)/bridges/connect" -B "$srcdir/connect-build" -G Ninja \
     -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr -DGRASSFIELD_BUILD_TESTS=ON
   cmake --build "$srcdir/connect-build"
@@ -330,7 +330,7 @@ package_grassfield-desktop() {
   # accountsservice: Settings > Users (owner decision Q-59, ADR-0077) lists, adds and removes accounts and changes their name,
   # picture, password and administrator right through its D-Bus service, which runs useradd/userdel/usermod as root after its
   # own polkit actions: Grassfield ships no root helper for it. D-Bus activated (nothing to enable). Not on Omarchy 4.6.
-  # Grassfield Connect (ADR-0093, lot C6): libei and libxkbcommon, which grassfield-connect-input links to let another device move the
+  # Grassfield Connect (ADR-0103, lot C6): libei and libxkbcommon, which grassfield-connect-input links to let another device move the
   # pointer and type (already there with xorg-xwayland and hyprland), and sshfs, with which KDE Connect shows a phone's files. It is a
   # dependency and not installed with the engine when Connect is turned on: the Store's root helper installs applications only, and this
   # one is a command of 90 KB whose libraries are already there. Nothing of it runs before a phone's files are opened.
@@ -374,7 +374,7 @@ package_grassfield-desktop() {
     'iio-sensor-proxy: a picture that turns with the computer (Settings > Displays)'
     'fwupd: firmware updates (Settings > Updates)'
     'papers: thumbnails of PDF documents in Files (its thumbnailer; Preview shows PDFs without it)'
-    'kdeconnect: Grassfield Connect, with phones, tablets and other computers (Settings > Connect installs it when it is turned on, ADR-0093)'
+    'kdeconnect: Grassfield Connect, with phones, tablets and other computers (Settings > Connect installs it when it is turned on, ADR-0103)'
     'tesseract-data-fra: French text in Capture Text and in Preview (the English data is an Omarchy base package, ADR-0066 Q-5)'
   )
   # A login-path check after install and upgrade (GF-015). Nothing is installed in /etc, so no backup= entry: the SDDM drop-in
@@ -451,7 +451,7 @@ package_grassfield-desktop() {
   for tool in grassfield-login grassfield-login-check grassfield-nightshift grassfield-channel-set grassfield-report; do
     ln -s "../lib/grassfield/$tool" "$pkgdir/usr/bin/$tool"
   done
-  # Grassfield Connect (ADR-0093): the service (/usr/bin/grassfield-connect and its D-Bus interface), its unit, the engine's and the two that an
+  # Grassfield Connect (ADR-0103): the service (/usr/bin/grassfield-connect and its D-Bus interface), its unit, the engine's and the two that an
   # iPhone's messages need (off until Settings > Connect enables the first), the drop-in that keeps the engine's own autostart entry out of this session, what
   # the engine is started with (its wrapper, the xdg-open that opens nothing for a device, the notices it must not show) and, for the
   # SECURITY REVIEW (R12), the root program of the first two polkit actions; that of the two others (grassfield-connect-class) is built with the
@@ -622,7 +622,7 @@ package_grassfield-desktop() {
   DESTDIR="$pkgdir" cmake --install "$srcdir/activity-build"
   # Grassfield Memos (ADR-0051; no root part, no service).
   DESTDIR="$pkgdir" cmake --install "$srcdir/memos-build"
-  # Grassfield Messages (ADR-0093 lot C6; no service of its own, it talks to grassfield-connect).
+  # Grassfield Messages (ADR-0103 lot C6; no service of its own, it talks to grassfield-connect).
   DESTDIR="$pkgdir" cmake --install "$srcdir/messages-build"
   # The Dock's Apps tile: Grassfield's own drawing (ADR-0040 IQ-B5 C), found through any icon theme's hicolor fallback.
   install -Dm644 "$root/branding/icons/apps/org.grassfield.Apps.svg" "$pkgdir/usr/share/icons/hicolor/scalable/apps/org.grassfield.Apps.svg"

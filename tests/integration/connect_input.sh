@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # One pointer and one keyboard for two computers, with the real engine, the real xdg-desktop-portal and a pretend other computer
-# (ADR-0093 lot C6, CN-20):
+# (ADR-0103 lot C6, CN-20):
 #
 #   1  the other one moves the pointer and types here: nothing before the person allows it; then a window gets the motion, the clicks, the
 #      wheel, the characters whatever the layout, the shortcuts; nothing while the session is locked, nothing from another application

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: MIT
-# Spike of ADR-0093: one pretend computer. A private session bus, a headless Wayland compositor (sway: it has the data-control
+# Spike of ADR-0103: one pretend computer. A private session bus, a headless Wayland compositor (sway: it has the data-control
 # protocol the clipboard needs, no GPU) and kdeconnectd, for an unprivileged user of a throwaway machine. README.md says how.
 # Never run it on a computer someone works on: it starts kdeconnectd, which listens on the network.
 set -euo pipefail

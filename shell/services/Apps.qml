@@ -33,7 +33,7 @@ Singleton {
     signal launched(string appId)
 
     // Entry a launcher may show: not NoDisplay, not hidden by OnlyShowIn / NotShowIn, and Messages only while Connect is on: without it the
-    // app has nothing to show (R-6.14.3).
+    // app has nothing to show (R-6.16.3).
     function isListed(entry: var): bool {
         return !entry.noDisplay && !Model.isHidden(root.hiddenIds, entry.id) && (root.connectOn || entry.id !== "org.grassfield.Messages");
     }

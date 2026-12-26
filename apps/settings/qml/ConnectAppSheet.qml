@@ -4,7 +4,7 @@ import Grassfield.Ui
 import "Connect.js" as Connect
 import "ConnectApp.js" as ConnectApp
 
-// Connect > Add Phone… (docs/specs/connect.md CN-24; owner decision Q-81): how a phone or a tablet comes to this computer, in three drawn
+// Connect > Add Phone… (docs/specs/connect.md CN-24; owner decision Q-139): how a phone or a tablet comes to this computer, in three drawn
 // steps. The first one is a code that its camera reads, which opens KDE Connect in its store. The phone shows under them as soon as it is
 // found, with Pair…; the code to compare opens above this sheet (ConnectPairSheet), which stays for the last step.
 Sheet {

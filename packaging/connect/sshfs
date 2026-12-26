@@ -1,5 +1,5 @@
 #!/bin/bash
-# The sshfs of Grassfield Connect's engine (see grassfield-connect-engine): a phone's files (ADR-0093 lot C6, CN-18). The phone says whom to
+# The sshfs of Grassfield Connect's engine (see grassfield-connect-engine): a phone's files (ADR-0103 lot C6, CN-18). The phone says whom to
 # connect as, which port and which folder: checked here, since the engine puts them in the command as they come (R12). What it adds: nothing
 # of the phone can be run or act as another user, and a phone that went away is noticed in 15 s, not in minutes. A mount left by an engine
 # that ended badly is taken away first. Any other caller gets the real sshfs.

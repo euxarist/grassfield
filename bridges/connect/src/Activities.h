@@ -1,6 +1,6 @@
 #pragma once
 
-// What Connect shows as In Progress (ADR-0052, R-6.14): a transfer, a call. The shell is told over our own socket and not
+// What Connect shows as In Progress (ADR-0052, R-6.16): a transfer, a call. The shell is told over our own socket and not
 // through org.grassfield.Ongoing1, which knows an application by its unit: this service is not one. Same fields, same limits.
 
 #include <QHash>

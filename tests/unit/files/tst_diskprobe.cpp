@@ -260,7 +260,7 @@ TEST(DiskProbe, ASlowShareIsWaitedForUpToTheTotal)
 
 // Files' sidebar (re-review of 65311e0, MAJOR 2): the standard folders are asked about off the GUI thread. The list comes
 // at once; a folder that is not there leaves it; one that does not answer stays, unavailable (dimmed).
-// The phones Grassfield Connect can open (ADR-0093, CN-18): places of their own, opened and ejected as volumes.
+// The phones Grassfield Connect can open (ADR-0103, CN-18): places of their own, opened and ejected as volumes.
 TEST(PlacesModelPhones, ARowThatOpensThenItsStorages)
 {
     PlacesModel places(nullptr, options());

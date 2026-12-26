@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
   <!-- Grassfield Messages: a thread as the app draws it, on a light tile: a plate at the start with its two lines, the answer's at the
-       end in the brand green, and the horizon line under it, on its way (ADR-0093 lot C6; the grammar of the own app icons of
+       end in the brand green, and the horizon line under it, on its way (ADR-0103 lot C6; the grammar of the own app icons of
        ADR-0040; plates without a tail). CC-BY-SA-4.0, see branding/LICENSES.md. -->
   <defs>
     <linearGradient id="tile" x1="0" y1="0" x2="0" y2="1">

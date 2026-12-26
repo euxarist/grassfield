@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: MIT
-"""A pretend phone that speaks the KDE Connect protocol, version 8, to a running kdeconnectd (ADR-0093; tests/integration/connect_engine.sh,
+"""A pretend phone that speaks the KDE Connect protocol, version 8, to a running kdeconnectd (ADR-0103; tests/integration/connect_engine.sh,
 spikes/connect). It connects, then does what its standard input says and prints every packet it receives ("<< TYPE BODY").
 
 usage: fake-connect-phone.py HOST DEVICE_ID FOLDER

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE policyconfig PUBLIC "-//freedesktop//DTD PolicyKit Policy Configuration 1.0//EN"
  "http://www.freedesktop.org/standards/PolicyKit/1/policyconfig.dtd">
-<!-- Grassfield Connect (ADR-0093 D5): the two ways to run grassfield-connect-helper as root through pkexec, which tells them apart by
+<!-- Grassfield Connect (ADR-0103 D5): the two ways to run grassfield-connect-helper as root through pkexec, which tells them apart by
      the helper's first argument.
      - turn-on installs KDE Connect if it is missing and opens its ports to private networks: an administrator's password every time.
      - turn-off only takes those rules out of the firewall: no password, so that Connect can always be closed.

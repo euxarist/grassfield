@@ -1,6 +1,6 @@
 .pragma library
 
-// Settings > Connect (ADR-0093; docs/specs/connect.md): what grassfield-connect-set and Grassfield's Connect service answer, read into
+// Settings > Connect (ADR-0103; docs/specs/connect.md): what grassfield-connect-set and Grassfield's Connect service answer, read into
 // plain values, and the actions the pane sends. Pure: no wording (qsTr stays in the QML), no process, no bus.
 
 const SET = "/usr/lib/grassfield/grassfield-connect-set";
@@ -160,7 +160,7 @@ function pending(devices) {
     return devices.filter(d => d.pairing === "asked" || d.pairing === "asking").map(d => d.id);
 }
 
-// What a paired device has not: said in its sheet (R-6.14.6). Nothing while it is not known yet.
+// What a paired device has not: said in its sheet (R-6.16.6). Nothing while it is not known yet.
 function missing(device) {
     // A computer has no calls, no text messages and no files it gives, and a session or a pointer only Grassfield shares: nothing they lack.
     const computer = device && (device.kind === "laptop" || device.kind === "desktop");

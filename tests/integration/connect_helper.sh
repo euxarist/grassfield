@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# grassfield-connect-helper, its two polkit actions and grassfield-connect-set in a throwaway Arch container (ADR-0093 D5): the real
+# grassfield-connect-helper, its two polkit actions and grassfield-connect-set in a throwaway Arch container (ADR-0103 D5): the real
 # ufw, pacman, polkitd and pkexec, the Store's real helper, and a small package named kdeconnect from a repository made here. Never on
 # a real machine. ufw writes its rules there without loading them (a container has no firewall of its own): what the kernel then lets
 # through is a check for a real machine (docs/testing/gates.md, Connect).

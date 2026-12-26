@@ -1,6 +1,6 @@
 # Read by the engine's notifications through XDG_CONFIG_DIRS, in the Grassfield session only (grassfield-connect-engine): what
 # Grassfield Connect says itself. Everything else the engine says stays.
-# The pairing question is Settings > Connect's, which shows the code to compare (ADR-0093 D3).
+# The pairing question is Settings > Connect's, which shows the code to compare (ADR-0103 D3).
 [Event/pairingRequest]
 Action=
 

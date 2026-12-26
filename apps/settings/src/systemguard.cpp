@@ -254,7 +254,7 @@ bool isReadOnlyQuery(const QStringList &argv)
     // Software Update: how many of Omarchy's migrations are still pending (a number; it reads Omarchy's markers and writes nothing).
     if (program == QLatin1String("/usr/lib/grassfield/grassfield-migrate-notify"))
         return args == QStringList{QStringLiteral("--pending")};
-    // Connect (ADR-0093): whether it is on for this account and whether the firewall lets the other devices in, two words that
+    // Connect (ADR-0103): whether it is on for this account and whether the firewall lets the other devices in, two words that
     // grassfield-connect-set prints with no argument (it reads systemd's and ufw's files). The installed file, never one on PATH.
     if (program == QLatin1String("/usr/lib/grassfield/grassfield-connect-set"))
         return args.isEmpty();
@@ -851,7 +851,7 @@ bool isAllowedAction(const QStringList &argv)
         return argv.size() == 2
             && (argv.at(1) == QLatin1String("stable") || argv.at(1) == QLatin1String("beta") || argv.at(1) == QLatin1String("repair")
                 || argv.at(1) == QLatin1String("off") || argv.at(1) == QLatin1String("hold") || argv.at(1) == QLatin1String("unhold"));
-    // Connect (ADR-0093 D5): on (the polkit dialog when the engine or the firewall needs it) or off.
+    // Connect (ADR-0103 D5): on (the polkit dialog when the engine or the firewall needs it) or off.
     if (argv.first() == QLatin1String("/usr/lib/grassfield/grassfield-connect-set"))
         return argv.size() == 2 && (argv.at(1) == QLatin1String("on") || argv.at(1) == QLatin1String("off"));
     // Printers: the user's default printer, or one queue's paper size (~/.cups/lpoptions).

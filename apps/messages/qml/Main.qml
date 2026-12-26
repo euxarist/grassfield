@@ -2,7 +2,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import Grassfield.Ui
 
-// Grassfield Messages (docs/specs/messages.md; ADR-0093 lots C6 and C7, CN-19, CN-21): the messages of a phone connected with Grassfield Connect. The
+// Grassfield Messages (docs/specs/messages.md; ADR-0103 lots C6 and C7, CN-19, CN-21): the messages of a phone connected with Grassfield Connect. The
 // conversations on the left, the one chosen on the right with the field under it. The phone keeps the messages; when there is nothing
 // to show, the window says why and what to do.
 Window {
@@ -551,7 +551,7 @@ Window {
                 Accessible.name: text
             }
 
-            // Instead of the field (R-6.14.7).
+            // Instead of the field (R-6.16.7).
             Text {
                 objectName: "mute"
                 visible: root.mute
@@ -581,7 +581,7 @@ Window {
             }
         }
 
-        // Why there is nothing, and what to do (cahier des charges R-6.14.6).
+        // Why there is nothing, and what to do (cahier des charges R-6.16.6).
         StateMessage {
             objectName: "phoneState"
             anchors.fill: parent

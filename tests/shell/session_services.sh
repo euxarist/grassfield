@@ -354,7 +354,7 @@ for unit in omarchy-crash-watch omarchy-migrate-notify omarchy-update-user-notif
   d=$pk/systemd/$unit.service.d/10-grassfield.conf
   check bash -c 'grep -qx "ConditionEnvironment=!GRASSFIELD_SESSION=1" "$1" && grep -Eq "^  for unit in (.* )?$2( .*)?; do" "$3"' _ "$d" "$unit" "$pk/arch/PKGBUILD"
 done
-# Grassfield Connect (ADR-0093): its service waits for Settings > Connect, writes the permissions, and only then does the engine start;
+# Grassfield Connect (ADR-0103): its service waits for Settings > Connect, writes the permissions, and only then does the engine start;
 # the kdeconnect package's own autostart entry stays out of this session only.
 c=$pk/systemd/grassfield-connect.service e=$pk/systemd/grassfield-connect-engine.service
 desc="grassfield-connect.service: session-only, ready before its engine starts, gone with the session, enabled by nothing in the package"

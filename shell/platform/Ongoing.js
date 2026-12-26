@@ -117,7 +117,7 @@ function parse(msg) {
     };
 }
 
-// ---- a phone's call (R-6.14.1, docs/specs/connect.md: Grassfield Connect alone tells one; an application's call has none of it) ----
+// ---- a phone's call (R-6.16.1, docs/specs/connect.md: Grassfield Connect alone tells one; an application's call has none of it) ----
 
 var callPhases = ["ringing", "dialing", "active", "held"];
 

@@ -1,6 +1,6 @@
 <!DOCTYPE node PUBLIC "-//freedesktop//DTD D-BUS Object Introspection 1.0//EN"
  "http://www.freedesktop.org/standards/dbus/1.0/introspect.dtd">
-<!-- Grassfield Connect (ADR-0093, docs/specs/connect.md): served by grassfield-connect at /org/grassfield/Connect1 while Connect is
+<!-- Grassfield Connect (ADR-0103, docs/specs/connect.md): served by grassfield-connect at /org/grassfield/Connect1 while Connect is
      on, for Settings, Files and Messages. An error is org.grassfield.Connect1.Error.Unknown (no such device, or not in that state),
      .Invalid (an argument) or .Failed (the engine refused or did not answer). -->
 <node name="/org/grassfield/Connect1">

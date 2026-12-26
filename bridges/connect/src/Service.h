@@ -20,7 +20,7 @@ namespace gf::connect {
     inline constexpr const char* kConnectService = "org.grassfield.Connect1";
     inline constexpr const char* kConnectPath    = "/org/grassfield/Connect1";
 
-    // An address the person typed (R-6.14, "Connect by Address…"): an IPv4 or IPv6 address, or a host name.
+    // An address the person typed (R-6.16, "Connect by Address…"): an IPv4 or IPv6 address, or a host name.
     bool isAddress(const QString& address);
 
     class Service : public QObject, protected QDBusContext {

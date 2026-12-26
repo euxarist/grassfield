@@ -152,7 +152,7 @@ colour). Along its lower edge, on the straight run between its corners, the **ho
 `accentLine` where it holds `control.focusRingMinContrast` on the Mist, else the text colour (`Accent.focusRing`, as every line
 and ring on the Mist); an activity that tells no amount draws it pale and pulsing as the Dock's launching line, still under
 Reduce Motion; a call draws none. No button in the capsule: a click opens the activity's popover (an ended activity's capsule
-folds instead: nothing is left to open). **One exception**, a phone's call that rings (`docs/specs/connect.md` CN-12, ADR-0093 lot C3): Decline then Answer end the row, in the
+folds instead: nothing is left to open). **One exception**, a phone's call that rings (`docs/specs/connect.md` CN-12, ADR-0103 lot C3): Decline then Answer end the row, in the
 place of the time, the capsule is at most `ongoing.callCapsuleMaxWidth` (400) wide, and it stays as long as the phone rings, not `ongoing.momentMs`; a menu, the lock or a
 full-screen window cuts it as any other, and it comes back after them while the phone still rings. Once the call is answered or given up its buttons no longer act, and
 the capsule folds as it was drawn, without another word. Drawn by `shell/menubar/OngoingCapsule.qml`; the line is drawn there with the tokens

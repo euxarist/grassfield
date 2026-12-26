@@ -1,6 +1,6 @@
 .pragma library
 
-// What SessionResume.qml decides (docs/specs/connect.md CN-14, CN-15; ADR-0093 lot C4): what is told of the session here, what is listed
+// What SessionResume.qml decides (docs/specs/connect.md CN-14, CN-15; ADR-0103 lot C4): what is told of the session here, what is listed
 // of another computer's, and on which desktop each thing opens. Pure functions, unit-tested by tests/unit/tst_resume.qml.
 
 // The apps of Grassfield whose windows say what they show (apps/shownwindows.h).

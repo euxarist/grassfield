@@ -10,10 +10,10 @@
 #include <QVariantList>
 
 // The devices the Share menu can send to (docs/specs/files.md FP-20): those paired with this computer that Grassfield Connect
-// (org.grassfield.Connect1, ADR-0093) reaches now and that may exchange files. Files only asks that service: it never starts it (no one
+// (org.grassfield.Connect1, ADR-0103) reaches now and that may exchange files. Files only asks that service: it never starts it (no one
 // owns the name while Connect is off, and there is nothing to send to then), and never talks to a device.
 //
-// And the phones whose own files can be opened here (ADR-0093 lot C6, CN-18), for the sidebar: the service mounts them when asked, in a
+// And the phones whose own files can be opened here (ADR-0103 lot C6, CN-18), for the sidebar: the service mounts them when asked, in a
 // folder of the session, and says where.
 class ConnectDevices : public QObject
 {

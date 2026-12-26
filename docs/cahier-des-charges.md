@@ -234,7 +234,7 @@ Les noms propres sont : Brume / Mist, Ligne d'horizon / Horizon Line, Étagère 
 - **R-4.9.2** Les symboles suivent une grille de 24 unités, un trait de 1,75 à 24 px (deux graisses : 1,75 et 2,25), des terminaisons rondes. Chaque symbole est dessiné une fois et réutilisé partout. `tests/ci/icon_strokes.py`, qui fixe aujourd'hui des graisses tirées de macOS, est recalculé sur cette échelle au lot 4.
 - **R-4.9.3** Les glyphes sont monochromes (couleur du texte ou accent). Sur une tuile, le glyphe blanc tient 3:1 aux deux bouts de son dégradé.
 
-- **R-4.8.6** **Les produits des autres gardent leur nom** (décision Q-78). Quand l'interface parle d'un appareil ou d'un service qui n'est pas à nous, elle l'appelle par son vrai nom : iPhone, Android, WhatsApp, Messenger, KDE Connect. C'est une référence, dans une phrase : jamais le nom d'une fonction, d'une app ou d'un réglage de Grassfield, jamais un logo, jamais un nouvel identifiant interne.
+- **R-4.8.6** **Les produits des autres gardent leur nom** (décision Q-136). Quand l'interface parle d'un appareil ou d'un service qui n'est pas à nous, elle l'appelle par son vrai nom : iPhone, Android, WhatsApp, Messenger, KDE Connect. C'est une référence, dans une phrase : jamais le nom d'une fonction, d'une app ou d'un réglage de Grassfield, jamais un logo, jamais un nouvel identifiant interne.
 
 ---
 
@@ -384,18 +384,18 @@ Après une mise à jour, une fenêtre présente les notes signées de `grassfiel
 - Les widgets sont en Brume (classe panneau), en trois tailles.
 - Les widgets tiers ne sont pas dans la v1.
 
-### 6.14 Connect
+### 6.16 Connect
 
-(Le § 6.13 est réservé par une pull request en cours.) Décisions Q-73 à Q-81, ADR-0093.
+(Les § 6.13 à 6.15 sont réservés par des pull requests en cours.) Décisions Q-131 à Q-139, ADR-0103.
 
-- **R-6.14.1** Grassfield Connect relie l'ordinateur aux téléphones et aux autres ordinateurs de la personne : presse-papiers, fichiers, notifications, appels, reprise d'une session de travail. Sans compte, sans nuage : rien ne quitte ses appareils.
-- **R-6.14.2** Il parle des protocoles ouverts que les autres systèmes connaissent déjà ; Grassfield dessine toute l'interface.
-- **R-6.14.3** Il est désactivé par défaut. Désactivé, il ne coûte ni processus, ni mémoire, ni port ouvert.
-- **R-6.14.4** Chaque appareil a ses permissions. Ce qui agit sur l'ordinateur (pointeur, clavier, commandes) est fermé jusqu'à ce que la personne l'ouvre.
-- **R-6.14.5** Un mot de passe copié ne part jamais vers un autre appareil.
-- **R-6.14.6** L'interface dit ce qu'un appareil ne sait pas faire, au lieu de le laisser découvrir.
-- **R-6.14.7** On répond à un message du téléphone **dans la bulle**, sans ouvrir de fenêtre, dès que l'app du téléphone le permet. Quand elle ne le permet pas, aucun champ n'apparaît.
-- **R-6.14.8** Ajouter un téléphone se fait sans connaître le nom d'aucune app : trois étapes dessinées, un code que l'appareil photo lit, et le téléphone qui apparaît sous les étapes dès qu'il est trouvé. Les dessins sont ceux de Grassfield, jamais l'écran d'un fabricant.
+- **R-6.16.1** Grassfield Connect relie l'ordinateur aux téléphones et aux autres ordinateurs de la personne : presse-papiers, fichiers, notifications, appels, reprise d'une session de travail. Sans compte, sans nuage : rien ne quitte ses appareils.
+- **R-6.16.2** Il parle des protocoles ouverts que les autres systèmes connaissent déjà ; Grassfield dessine toute l'interface.
+- **R-6.16.3** Il est désactivé par défaut. Désactivé, il ne coûte ni processus, ni mémoire, ni port ouvert.
+- **R-6.16.4** Chaque appareil a ses permissions. Ce qui agit sur l'ordinateur (pointeur, clavier, commandes) est fermé jusqu'à ce que la personne l'ouvre.
+- **R-6.16.5** Un mot de passe copié ne part jamais vers un autre appareil.
+- **R-6.16.6** L'interface dit ce qu'un appareil ne sait pas faire, au lieu de le laisser découvrir.
+- **R-6.16.7** On répond à un message du téléphone **dans la bulle**, sans ouvrir de fenêtre, dès que l'app du téléphone le permet. Quand elle ne le permet pas, aucun champ n'apparaît.
+- **R-6.16.8** Ajouter un téléphone se fait sans connaître le nom d'aucune app : trois étapes dessinées, un code que l'appareil photo lit, et le téléphone qui apparaît sous les étapes dès qu'il est trouvé. Les dessins sont ceux de Grassfield, jamais l'écran d'un fabricant.
 
 ---
 
@@ -643,15 +643,15 @@ La 1.0 publique attend la fin du changement de direction et un test D1 réussi. 
 | Q-126 | 26 déc. | Pavé tactile, hibernation | Éteint par sa touche, le pavé **revient seul** quand la dernière souris s'en va. « Hiberner » n'est proposé que s'il est configuré, et agit aussitôt, comme « Mettre en veille ». *Appliquée, à confirmer ; pour revenir : `Touchpad.qml`, `Power.canHibernate`.* |
 | Q-127 | 26 déc. | Le partage de connexion et le pare-feu | L'accès ouvert dans le pare-feu **reste ouvert** quand on arrête le partage ; une ligne le dit et permet de le fermer. Le mot de passe du réseau partagé se lit en clair sur sa feuille : on le lit à un invité. *Appliquée, à confirmer ; pour revenir : Réglages › Wi-Fi ; `HotspotGroup.qml`.* |
 | Q-128 | 26 déc. | Ce qu'on copie et l'app qu'on ferme | Ce qu'on a copié **reste après la fermeture de son app**, en mémoire seulement, jusqu'à la copie suivante ou la fin de la session, même historique éteint. Une copie marquée comme un mot de passe n'est jamais gardée. « Effacer l'historique » vide aussi cette copie. *Appliquée, à confirmer ; pour revenir : `wanted` dans `shell/services/Clipboard.qml` (ADR-0101).* |
-| Q-73 | 26 déc. | Connect : le moteur (ADR-0093) | **KDE Connect et PipeWire sous l'interface de Grassfield** : Grassfield dessine tout et décide des permissions ; il n'écrit pas son propre protocole réseau. |
-| Q-74 | 26 déc. | Connect : le calendrier | **Après la 1.0 publique** : construit sur ses propres branches, lot par lot, chacun avec sa revue de sécurité (R12). |
-| Q-75 | 26 déc. | Connect : l'activation | **Désactivé par défaut**, installé seulement quand la personne l'active. |
-| Q-76 | 26 déc. | Connect : le premier téléphone | **Android d'abord** ; les notifications de l'iPhone sans application viennent au lot C5. |
-| Q-77 | 26 déc. | Connect : le nom de l'app des messages | **Messages** : le mot ordinaire est gardé. La revue juridique D1c le voit quand même. |
-| Q-78 | 26 déc. | Le nom des produits des autres | **On écrit leur vrai nom** : « iPhone », « Android », « WhatsApp »… quand l'interface parle d'eux (R-4.8.6). |
-| Q-79 | 26 déc. | Connect : répondre depuis un iPhone | **Oui** : ses SMS et ses iMessages reçoivent leur réponse ici, dans la bulle et dans Messages (lot C7). WhatsApp aussi « si possible » : il ne l'est pas dans la bulle, puisque l'iPhone ne donne aucun moyen d'envoyer du texte à une app ; un bouton ouvre la conversation dans WhatsApp Web, la voie officielle. |
-| Q-80 | 26 déc. | Connect : les boutons de la capsule | **Gardés** : Refuser et Répondre pendant qu'un téléphone sonne, seule exception à Q-51. |
-| Q-81 | 26 déc. | Connect : ajouter un téléphone | **Un guide illustré avec un code QR**, qui mène à KDE Connect dans la boutique choisie (Google Play, F-Droid, App Store). Une app Grassfield pour téléphone n'est pas décidée ; elle se rediscute après l'essai sur de vrais téléphones. |
+| Q-131 | 26 déc. | Connect : le moteur (ADR-0103) | **KDE Connect et PipeWire sous l'interface de Grassfield** : Grassfield dessine tout et décide des permissions ; il n'écrit pas son propre protocole réseau. |
+| Q-132 | 26 déc. | Connect : le calendrier | **Après la 1.0 publique** : construit sur ses propres branches, lot par lot, chacun avec sa revue de sécurité (R12). Le même jour, à la demande du propriétaire, Connect est **entré dans `main`, éteint d'origine** (R-6.16.3). *À confirmer ; pour revenir : retirer la page Connect et ses unités, rien d'autre n'en dépend.* |
+| Q-133 | 26 déc. | Connect : l'activation | **Désactivé par défaut**, installé seulement quand la personne l'active. |
+| Q-134 | 26 déc. | Connect : le premier téléphone | **Android d'abord** ; les notifications de l'iPhone sans application viennent au lot C5. |
+| Q-135 | 26 déc. | Connect : le nom de l'app des messages | **Messages** : le mot ordinaire est gardé. La revue juridique D1c le voit quand même. |
+| Q-136 | 26 déc. | Le nom des produits des autres | **On écrit leur vrai nom** : « iPhone », « Android », « WhatsApp »… quand l'interface parle d'eux (R-4.8.6). |
+| Q-137 | 26 déc. | Connect : répondre depuis un iPhone | **Oui** : ses SMS et ses iMessages reçoivent leur réponse ici, dans la bulle et dans Messages (lot C7). WhatsApp aussi « si possible » : il ne l'est pas dans la bulle, puisque l'iPhone ne donne aucun moyen d'envoyer du texte à une app ; un bouton ouvre la conversation dans WhatsApp Web, la voie officielle. |
+| Q-138 | 26 déc. | Connect : les boutons de la capsule | **Gardés** : Refuser et Répondre pendant qu'un téléphone sonne, seule exception à Q-51. |
+| Q-139 | 26 déc. | Connect : ajouter un téléphone | **Un guide illustré avec un code QR**, qui mène à KDE Connect dans la boutique choisie (Google Play, F-Droid, App Store). Une app Grassfield pour téléphone n'est pas décidée ; elle se rediscute après l'essai sur de vrais téléphones. |
 
 Toutes les questions de direction sont tranchées.
 

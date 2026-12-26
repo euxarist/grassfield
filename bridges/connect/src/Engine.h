@@ -1,6 +1,6 @@
 #pragma once
 
-// The engine's side of the session bus (ADR-0093 D1): the devices it knows, kept up to date from its signals, and the few calls
+// The engine's side of the session bus (ADR-0103 D1): the devices it knows, kept up to date from its signals, and the few calls
 // Grassfield makes. Never starts the engine by calling it: its unit does (grassfield-connect-engine.service), with the
 // environment that keeps its own pairing question and its opening of files away.
 
@@ -47,7 +47,7 @@ namespace gf::connect {
         void setPermission(const QString& id, const QString& permission, bool on, Done done);
         void ring(const QString& id, Done done);
 
-        // The clipboard goes neither way while the session is locked, nor until the shell has said that it is not (R-6.14.4).
+        // The clipboard goes neither way while the session is locked, nor until the shell has said that it is not (R-6.16.4).
         void setUnlocked(bool unlocked);
         bool unlocked() const { return m_unlocked; }
 
@@ -67,7 +67,7 @@ namespace gf::connect {
         QString deviceOf(const QDBusMessage& message) const;
         // Paired, there, and with this permission on now.
         bool may(const QString& id, const QString& permission) const;
-        // Sends what the clipboard holds now: the engine takes no text (ADR-0093 D4). The caller has checked what that is; it is not
+        // Sends what the clipboard holds now: the engine takes no text (ADR-0103 D4). The caller has checked what that is; it is not
         // sent when the clipboard changed meanwhile (clipboardChanged).
         void sendClipboard(const QString& id, Done done);
         void sendClipboardToAll();
@@ -112,7 +112,7 @@ namespace gf::connect {
         void noteGone(const QString& id, const QString& number);
         // A phone rings. That it stopped, or was answered, the engine does not say.
         void callAnnounced(const QString& id, const QString& number, const QString& name);
-        // The engine lists a device it does not serve (two engines started at the same moment, ADR-0093 Evidence).
+        // The engine lists a device it does not serve (two engines started at the same moment, ADR-0103 Evidence).
         void confused();
 
       private slots:

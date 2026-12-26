@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Settings > Connect (ADR-0093, docs/specs/connect.md) in the nested session, light then dark: the pane when Connect is on, a paired
+# Settings > Connect (ADR-0103, docs/specs/connect.md) in the nested session, light then dark: the pane when Connect is on, a paired
 # device's sheet, the question of a device that asks to pair, and the pane when Connect is off. What the pane reads is canned for the
 # Settings app only, through the dev plumbing GRASSFIELD_CONNECT_FIXTURE (ADR-0019): no service, no engine, no firewall is touched. A dev
 # session runs no connect.* action and grassfield-connect-set changes nothing there.

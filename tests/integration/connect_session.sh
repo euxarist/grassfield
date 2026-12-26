@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Between two Grassfield computers, with the real engine and a pretend one (ADR-0093 lot C4; docs/specs/connect.md CN-14, CN-15):
+# Between two Grassfield computers, with the real engine and a pretend one (ADR-0103 lot C4; docs/specs/connect.md CN-14, CN-15):
 #
 #   1  the two know each other by a plugin without code that the engine lists and never loads
 #   2  Continue on: a document that an app here shows is offered there, and sent when it is asked for; nothing else can be asked for

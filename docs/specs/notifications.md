@@ -132,7 +132,7 @@ Status: implemented in M2 (see "Implementation notes"); N10 (lock screen) belong
   is what finds a timer after a sleep (within 10 s). Nothing runs without a timer.
 
 ## Answering in the notification
-A message is answered where it shows, in its banner or its card in the Feed (cahier des charges R-6.14.7; ADR-0093, lot C2).
+A message is answered where it shows, in its banner or its card in the Feed (cahier des charges R-6.16.7; ADR-0103, lot C2).
 
 - **When there is a field**: the sender offers it, with an action named `inline-reply` (the server's capability of that name;
   Quickshell's `Notification.hasInlineReply`). Grassfield Connect sends it for a phone's messages whose app takes an answer

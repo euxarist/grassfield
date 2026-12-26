@@ -572,7 +572,7 @@ the item's (shifted only to stay on screen), at most `ongoing.capsuleMaxWidth` 3
 Inter 13/600, the time or the percent in tabular figures (a check when done, the word when stopped), and the progress as a horizon
 line along its lower edge (`accentLine`, the Dock's line weight, pale and pulsing without an amount). It comes at a moment (done,
 stopped, a timer's end, an incoming call) for `ongoing.momentMs` 4 s, one at a time, or after the pointer rests on the item for
-`control.tooltipDelay`; then folds back into the item. A phone's call that rings (ADR-0093 lot C3) is the one capsule with buttons: Decline (destructive) then Answer
+`control.tooltipDelay`; then folds back into the item. A phone's call that rings (ADR-0103 lot C3) is the one capsule with buttons: Decline (destructive) then Answer
 (primary) at its end, at most `ongoing.callCapsuleMaxWidth` 400 wide, for as long as it rings. Sprout in, exit curve out, a fade under Reduce Motion. Never centred,
 never black, never a pill, never shaped round anything: the habit of glancing at what is going on, in Grassfield's form.
 
@@ -846,7 +846,7 @@ Highlands, its own palette). Each drawing passes the legal review of gate D1c be
   screen reader. **A window that shows work in the background** (Files' In Progress) opens without the keyboard, in the lower right
   corner of the window it belongs to, 16 points in; a question never opens under it.
 
-**The steps of a guide** (owner decision Q-81; Settings › Connect, Add Phone… and Add iPhone…): at most three, side by side, each a
+**The steps of a guide** (owner decision Q-139; Settings › Connect, Add Phone… and Add iPhone…): at most three, side by side, each a
 picture as wide as its column over one sentence that begins with its number. The picture is the wallpaper's artwork (day in light,
 evening in dark) with a phone before it, cut by the lower edge: a body without a button, a notch or a camera, a screen of shared
 symbols and lines that stand for words, the row the sentence speaks of filled in the brand green. Brand palette only, with its
@@ -983,7 +983,7 @@ for work under way, and the typographic ’ “ ” in both languages, in the QM
 (`tests/ci/typographic_apostrophes.py`). Offline always reads "This computer
 is offline". A visible string never names a daemon, a protocol or a command.
 
-**Other makers' products** (cahier R-4.8.6, Q-78). A device or a service that is not ours keeps its real name, written as its
+**Other makers' products** (cahier R-4.8.6, Q-136). A device or a service that is not ours keeps its real name, written as its
 maker writes it, in a sentence about it: "Add an iPhone", "Reply in WhatsApp Web". It never names a feature, an app or a
 setting of Grassfield, has no logo (the glyph is ours: `phone`, `message`), and is the same in every language.
 

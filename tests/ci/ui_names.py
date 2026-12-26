@@ -21,7 +21,7 @@ keyword such as "do not disturb" or "software update" keeps someone's habit find
 a visible name. Exception: `ui-names-ignore` on the line.
 HOUSE (audit of 2026-12-26, A7-31): the second names of our own things, in the catalogue (every source and every translation is there): one
 thing has one word in each language, docs/design-system.md section 13, "One thing, one word". A line of search words is not a visible name.
-Owner decision Q-78 (2026-12-26, cahier R-4.8.6): someone else's device or service keeps its real name in a sentence about it (iPhone,
+Owner decision Q-136 (2026-12-26, cahier R-4.8.6): someone else's device or service keeps its real name in a sentence about it (iPhone,
 Android, WhatsApp), so "iPhone" is not in the list. The rest of it stays: those would name something of Grassfield's.
 tests/visual/test_token_provenance.py reads these lists too (BANNED, LEXICON and the "Mac" rule): a token's source names none
 of them (gate D1a, cahier R-5.1.2), so the names live here only. Run as a script, not imported, this file scans the tree.

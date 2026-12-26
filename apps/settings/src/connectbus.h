@@ -4,7 +4,7 @@
 #include <QString>
 #include <QVariantMap>
 
-// Settings > Connect (ADR-0093; docs/specs/connect.md): Grassfield's own service on the session bus, org.grassfield.Connect1
+// Settings > Connect (ADR-0103; docs/specs/connect.md): Grassfield's own service on the session bus, org.grassfield.Connect1
 // (bridges/connect), and never the engine behind it: what a paired device may do is that service's to decide and to write.
 // Pure over a BusCaller, tested with a fake bus (tests/unit/settings/tst_connectbus.cpp).
 namespace grassfield::settings {

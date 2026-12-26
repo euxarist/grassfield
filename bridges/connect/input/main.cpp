@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-// grassfield-connect-input: one mouse and keyboard for several devices (ADR-0093 lot C6, docs/specs/connect.md CN-20). Run by
+// grassfield-connect-input: one mouse and keyboard for several devices (ADR-0103 lot C6, docs/specs/connect.md CN-20). Run by
 // grassfield-connect, never by the person, from the moment a device may use it.
 //
 // Usage: grassfield-connect-input receive | return

@@ -1,5 +1,5 @@
 #!/bin/bash
-# Turns Grassfield Connect on and off for this account (ADR-0093 D5; docs/specs/connect.md CN-1). The user's command, also run by
+# Turns Grassfield Connect on and off for this account (ADR-0103 D5; docs/specs/connect.md CN-1). The user's command, also run by
 # Settings with no terminal; it refuses to run as root.
 #
 #   grassfield-connect-set           print two words: on | off, then what stands between this computer and the others:

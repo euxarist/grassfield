@@ -164,7 +164,7 @@ function pages() {
     return [
         {id: "wifi", group: 1, title: qsTranslate("Main", "Wi-Fi"), icon: "wifi-3", keywords: qsTranslate("Main", "wireless network internet networkmanager"), also: "wifi wlan connexion sans fil réseau hidden network réseau masqué mot de passe wifi password"},
         {id: "bluetooth", group: 1, title: qsTranslate("Main", "Bluetooth"), icon: "bluetooth", keywords: qsTranslate("Main", "devices headphones pair connect"), also: "bt airpods earbuds écouteurs casque appairer jumeler manette controller"},
-        // Grassfield Connect (cahier section 6.14, ADR-0093): the phones, tablets and other computers of the same person.
+        // Grassfield Connect (cahier section 6.16, ADR-0103): the phones, tablets and other computers of the same person.
         {id: "connect", group: 1, title: qsTranslate("Main", "Connect"), icon: "phone", keywords: qsTranslate("Main", "connect phone tablet android iphone computer pair share files send notifications calls messages media kde connect"), also: "téléphone sms messages du téléphone smartphone android iphone kde connect whatsapp messenger appairer jumeler", asks: ["sms", "téléphone", "phone"]},
         {id: "network", group: 1, title: qsTranslate("Main", "Network"), icon: "network-wired", keywords: qsTranslate("Main", "ethernet wired ip address router dns firewall"), also: "internet câble cable lan filaire connexion proxy pare-feu"},
         {id: "vpn", group: 1, title: qsTranslate("Main", "VPN"), icon: "vpn", keywords: qsTranslate("Main", "vpn wireguard openvpn tunnel"), also: "réseau privé private network"},

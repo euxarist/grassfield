@@ -1,6 +1,6 @@
 #pragma once
 
-// The notification service that iPhones offer over Bluetooth (its specification: ADR-0093, Sources; lot C5), without any bus: eight
+// The notification service that iPhones offer over Bluetooth (its specification: ADR-0103, Sources; lot C5), without any bus: eight
 // bytes for each notification that comes, changes or goes, a question for its texts, an answer cut into pieces, and two actions. All of
 // it is another machine's data (R12): what is not exactly as specified is dropped.
 

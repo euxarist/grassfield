@@ -3,7 +3,7 @@ import QtTest
 import "../../shell/services/ResumeLogic.js" as Logic
 import "../../shell/services/ConnectLogic.js" as Link
 
-// Continue on <computer> and Resume Its Session (docs/specs/connect.md CN-14, CN-15; ADR-0093 lot C4): what is told of the session here, the list of
+// Continue on <computer> and Resume Its Session (docs/specs/connect.md CN-14, CN-15; ADR-0103 lot C4): what is told of the session here, the list of
 // another computer's, where each thing opens, and the lines of the socket that carry them. SessionResume and its panel against a
 // stand-in of the service are tests/shell/connect_resume.sh.
 TestCase {

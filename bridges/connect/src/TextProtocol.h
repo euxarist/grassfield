@@ -1,6 +1,6 @@
 #pragma once
 
-// The messages an iPhone gives and takes over Bluetooth (the Message Access Profile, through BlueZ's obexd; ADR-0093 lot C7), without any
+// The messages an iPhone gives and takes over Bluetooth (the Message Access Profile, through BlueZ's obexd; ADR-0103 lot C7), without any
 // bus: a line of its list, the text of one message, and the letter in which an answer is handed to it. All of it is another machine's
 // data (R12): each text is cleaned and bounded, and what is not a message is dropped.
 

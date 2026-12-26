@@ -1,4 +1,4 @@
-// The clipboard for Grassfield Connect (ADR-0093 D4): says that something was copied, never what. Started by
+// The clipboard for Grassfield Connect (ADR-0103 D4): says that something was copied, never what. Started by
 // shell/services/Connect.qml while a device that may have the clipboard is connected; a process of its own, so that the history can
 // be off. It asks the shell about each copy as the history's helper does, with the same refusals (a password manager's hint, too many
 // types), keeps nothing and writes nothing to disk.

@@ -1,4 +1,4 @@
-// Tells which computers give the pointer back (ADR-0093, lot C6). The engine offers to share this computer's mouse and keyboard with any
+// Tells which computers give the pointer back (ADR-0103, lot C6). The engine offers to share this computer's mouse and keyboard with any
 // device that takes a pointer, phones included, and there it would stay: only a computer whose engine understands
 // "kdeconnect.shareinputdevices.request" says when the pointer leaves its screen. This plugin sends that packet and nothing else, by its
 // description: the engine lists it for those computers alone (Policy.h, kPointerPlugin). It has no code and is never created.

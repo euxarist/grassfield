@@ -7,7 +7,7 @@ import qs.platform
 import "../platform/QuickLook.js" as QuickLook
 import "ResumeLogic.js" as Logic
 
-// Between two Grassfield computers (docs/specs/connect.md CN-14, CN-15; ADR-0093 D8, lot C4), the shell's part: it tells what is open here,
+// Between two Grassfield computers (docs/specs/connect.md CN-14, CN-15; ADR-0103 D8, lot C4), the shell's part: it tells what is open here,
 // lists what is open there (shell/overlay/ResumePanel.qml), and opens what was chosen, each thing on its desktop. The service
 // (grassfield-connect) speaks to the other computer, checks what it says and brings the documents. A program does not move from one
 // computer to the other: what was open there opens here, and only on a click.

@@ -1,6 +1,6 @@
 #pragma once
 
-// Calls of a phone on this computer (R-6.14.1, CN-12 and CN-13): each call of a phone that may, as an activity the shell draws, with what can
+// Calls of a phone on this computer (R-6.16.1, CN-12 and CN-13): each call of a phone that may, as an activity the shell draws, with what can
 // be done with it. The sound comes to this computer only when the person answers here or asks for it: until then the phone is refused it, since
 // a phone sends the sound of every call to a hands-free computer by itself, and the microphone with it.
 

@@ -19,7 +19,7 @@ namespace gf::connect {
         constexpr int kClockSeconds = 10;
         // The app of the SMS and iMessages.
         const QString kMessages = QStringLiteral("com.apple.MobileSMS");
-        // Two that the phone gives no way to answer from here, and whose makers have a page of the web for it (Q-79).
+        // Two that the phone gives no way to answer from here, and whose makers have a page of the web for it (Q-137).
         const QStringList kWhatsApp{QStringLiteral("net.whatsapp.WhatsApp"), QStringLiteral("net.whatsapp.WhatsAppSMB")};
         const QString     kMessenger = QStringLiteral("com.facebook.Messenger");
 
@@ -115,7 +115,7 @@ namespace gf::connect {
                 end(path);
         }
         // This computer says that it takes notifications only once a phone is there that was paired: said before, an iPhone pairs with
-        // that alone, and has two entries for this computer after (ADR-0093 lot C7).
+        // that alone, and has two entries for this computer after (ADR-0103 lot C7).
         bool missing = false;
         for (const Bluetooth::Phone& phone : phones) {
             const bool allowed = m_grants.alerts().contains(phone.address);

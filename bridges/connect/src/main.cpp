@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-// grassfield-connect: phones and other computers (ADR-0093, docs/specs/connect.md). It decides what each device may do, tells the
+// grassfield-connect: phones and other computers (ADR-0103, docs/specs/connect.md). It decides what each device may do, tells the
 // engine (kdeconnectd, its own unit) and serves org.grassfield.Connect1 to Settings and Files. It opens no network socket itself.
 //
 // Usage: grassfield-connect [--version]

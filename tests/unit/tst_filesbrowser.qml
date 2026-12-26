@@ -413,7 +413,7 @@ TestCase {
         function sendWithLocalSend(argv: var): void {
             fakeApp.localSent = fakeApp.localSent.concat([argv]);
         }
-        // Share > Send to a paired device (ADR-0093): those in reach, and what was sent.
+        // Share > Send to a paired device (ADR-0103): those in reach, and what was sent.
         property var connectDevices: []
         property var deviceSent: []
         function sendToDevice(id: string, paths: var): void {
@@ -1012,7 +1012,7 @@ TestCase {
         folder.selected = [];
     }
 
-    // Share > Send to “Pixel 9” (ADR-0093): the paired devices in reach come first, the toolbar's Share button follows them while the
+    // Share > Send to “Pixel 9” (ADR-0103): the paired devices in reach come first, the toolbar's Share button follows them while the
     // window is open, a click sends the selection, and nothing leaves the Trash.
     function test_shareSendsToAPairedDevice() {
         const files = test.openFiles(false);

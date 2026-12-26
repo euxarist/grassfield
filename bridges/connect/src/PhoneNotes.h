@@ -1,6 +1,6 @@
 #pragma once
 
-// A phone's notifications here (R-6.14.7, CN-11): each under its own app's name with the device it comes from, answered in place when
+// A phone's notifications here (R-6.16.7, CN-11): each under its own app's name with the device it comes from, answered in place when
 // the app on the phone offers it, dismissed on both sides. The engine's own notifications are silenced (kdeconnect.notifyrc); this
 // reads what it holds and sends one of ours.
 

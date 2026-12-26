@@ -7,7 +7,7 @@ set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_AUTOMOC ON)
 
-# Grassfield Messages (docs/specs/messages.md; ADR-0093 lot C6): a phone's SMS; packaged in grassfield-desktop.
+# Grassfield Messages (docs/specs/messages.md; ADR-0103 lot C6): a phone's SMS; packaged in grassfield-desktop.
 find_package(Qt6 REQUIRED COMPONENTS Core Gui Qml Quick DBus)
 # Qt 6.10+ defines the private module targets (Qt6::GuiPrivate, linked below for windowchrome.h) only when asked for.
 find_package(Qt6 REQUIRED COMPONENTS GuiPrivate)

@@ -1,6 +1,6 @@
 #pragma once
 
-// What two Grassfield computers say to each other (docs/specs/connect.md, "Between two Grassfield computers"; ADR-0093 lot C4). The
+// What two Grassfield computers say to each other (docs/specs/connect.md, "Between two Grassfield computers"; ADR-0103 lot C4). The
 // engine carries files and links only; a link that is not a web address it hands on without opening it. So a message is one:
 // "grassfield-connect:" and the message as JSON, in base64url. It travels inside the engine's own encrypted link, between paired
 // devices, and leaves no file. Everything is read here and nowhere else: what another computer sends is checked, cut and cleaned.

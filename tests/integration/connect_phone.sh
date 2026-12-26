@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# A phone's own files and its SMS, with the real engine and a pretend phone (ADR-0093 lot C6, CN-18 and CN-19):
+# A phone's own files and its SMS, with the real engine and a pretend phone (ADR-0103 lot C6, CN-18 and CN-19):
 #
 #   1  its files: mounted only when asked for, with a command that is checked; open once the mount is really there; closed, the folder is
 #      free again; what the phone says cannot change the command

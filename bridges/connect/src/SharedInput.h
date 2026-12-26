@@ -1,6 +1,6 @@
 #pragma once
 
-// One pointer and one keyboard for several devices (ADR-0093 lot C6, CN-20): when the program that moves the pointer here for another device
+// One pointer and one keyboard for several devices (ADR-0103 lot C6, CN-20): when the program that moves the pointer here for another device
 // (grassfield-connect-input receive) and the one that brings ours back (... return) run, and when they act. The engine's plugins open only
 // once they are ready: the engine asks for its session once, and never again when nobody answers.
 

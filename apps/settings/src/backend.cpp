@@ -92,7 +92,7 @@ QProcessEnvironment cLocaleEnvironment()
 
 const QString kConnectSet = QStringLiteral("/usr/lib/grassfield/grassfield-connect-set");
 
-// The written reason for grassfield-connect-set's exit status (ADR-0093 D5; its header lists them).
+// The written reason for grassfield-connect-set's exit status (ADR-0103 D5; its header lists them).
 QString writtenConnectFailure(int code)
 {
     switch (code) {

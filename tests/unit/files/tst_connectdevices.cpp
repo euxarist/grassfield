@@ -1,4 +1,4 @@
-// Files' Share menu: the devices Grassfield Connect says files can be sent to (apps/files/src/connectdevices.h; ADR-0093,
+// Files' Share menu: the devices Grassfield Connect says files can be sent to (apps/files/src/connectdevices.h; ADR-0103,
 // docs/specs/files.md FP-20): what of the service's answer counts, and the client against a stand-in service on a private bus
 // (skipped without a dbus-daemon).
 #include "connectdevices.h"

@@ -1328,7 +1328,7 @@ FocusScope {
     }
 
     // The Share menu of the selection (the toolbar's Share button, and the item menu's Share…; ADR-0045 OC-13,
-    // ShareLogic.js): the paired devices in reach (Grassfield Connect, ADR-0093), then "Send with LocalSend…" when LocalSend is
+    // ShareLogic.js): the paired devices in reach (Grassfield Connect, ADR-0103), then "Send with LocalSend…" when LocalSend is
     // installed (looked up now: installed or removed while Files runs counts), enabled for local files and folders only.
     function shareMenu(model: var): var {
         const urls = model ? model.selectedUrls() : [];

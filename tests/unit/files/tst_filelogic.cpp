@@ -346,7 +346,7 @@ TEST(PathSegments, OutsideHomeStartsAtRoot)
     EXPECT_EQ(urls(s), QStringList({"file:///", "file:///usr", "file:///usr/share"}));
     EXPECT_EQ(labels(pathSegments(QUrl::fromLocalFile("/"), "/home/ana", "Computer", "Trash")), QStringList({"Computer"}));
 
-    // A phone's folders (ADR-0093, CN-18): shown by their names, never by the session's folder they are in.
+    // A phone's folders (ADR-0103, CN-18): shown by their names, never by the session's folder they are in.
     const auto file = [](const char *path) { return QUrl::fromLocalFile(QString::fromLatin1(path)); };
     const QList<Segment> named{{"Pixel 9", file("/run/user/1000/abc/storage/emulated/0")}, {"SD card", file("/run/user/1000/abc/storage/AB-12")}, {"Pixel 9", file("/run/user/1000/abc")}};
     const auto shown = [&](const char *path) { return labels(pathSegments(file(path), "/home/ana", "Computer", "Trash", named)); };

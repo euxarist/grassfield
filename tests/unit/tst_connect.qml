@@ -3,7 +3,7 @@ import QtTest
 import "../../shell/services/ConnectLogic.js" as Logic
 import "../../shell/platform/Ongoing.js" as Ongoing
 
-// The shell's side of Grassfield Connect's socket (shell/services/ConnectLogic.js, connect/1; ADR-0093, docs/specs/connect.md): what the
+// The shell's side of Grassfield Connect's socket (shell/services/ConnectLogic.js, connect/1; ADR-0103, docs/specs/connect.md): what the
 // service says, checked again, what is asked of it, and its activities beside the applications' (Ongoing.without). The services
 // themselves against a stand-in of the service are tests/shell/connect_link.sh.
 TestCase {

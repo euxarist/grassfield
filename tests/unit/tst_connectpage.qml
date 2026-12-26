@@ -5,7 +5,7 @@ import "../../apps/settings/qml/Connect.js" as Connect
 import "../../apps/settings/qml/ConnectApp.js" as ConnectApp
 import "../../apps/settings/qml" as SettingsQml
 
-// Settings > Connect (ADR-0093; docs/specs/connect.md): what the two sources answer (Connect.js), what the pane shows and sends, and
+// Settings > Connect (ADR-0103; docs/specs/connect.md): what the two sources answer (Connect.js), what the pane shows and sends, and
 // the pairing sheet's stages, over a fake backend.
 TestCase {
     id: testCase
@@ -249,7 +249,7 @@ TestCase {
         compare(spy.count, 2, "a new question is a new one");
     }
 
-    // The phones connected over Bluetooth, whose calls come here (R-6.14.1).
+    // The phones connected over Bluetooth, whose calls come here (R-6.16.1).
     function test_theCallsOfAPhone() {
         const t = make("on open", []);
         const spy = createTemporaryObject(spyComp, testCase, {target: t.page, signalName: "bluetoothRequested"});
@@ -544,7 +544,7 @@ TestCase {
         verify(!sheet.shown, "unpaired from the other side");
     }
 
-    // R-6.14.6: what a device has not is said, once it is known what it has.
+    // R-6.16.6: what a device has not is said, once it is known what it has.
     function test_aDeviceSaysWhatItHasNot() {
         const paired = more => [device(phone, "Pixel", Object.assign({pairing: "paired"}, more))];
         const t = make("on open", paired({usable: ["notifications", "calls", "files", "clipboard", "media", "volume"], allowed: {}}));

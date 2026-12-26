@@ -414,7 +414,7 @@ Properties added to a public type (not machine-checked: the block above tracks t
   characters are ignored). `LockMessage.hint` (string, default "": a line that is not an error, under the message and the Caps Lock hint;
   the fingerprint reader). Tests: `tests/security/tst_passwordfield.qml`, `tst_lockmachine.qml`.
 
-- 2026-12-26 add TextArea (ADR-0093 lot C6; `docs/specs/ui.md`, Text fields): a field of several lines on `FieldFrame`: `text`, `editor` (its
+- 2026-12-26 add TextArea (ADR-0103 lot C6; `docs/specs/ui.md`, Text fields): a field of several lines on `FieldFrame`: `text`, `editor` (its
   TextEdit, read-only alias), `placeholderText`, `accessibleName`, `maximumTextHeight` (default seven lines, then it scrolls), `acceptsReturn`
   (default true: Return says `accepted()`, Shift+Return starts a line), `pixelRatio`, signal `accepted`. First user: Messages.
   Test: `tests/unit/tst_controlstext.qml`.

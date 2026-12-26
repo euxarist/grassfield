@@ -1,6 +1,6 @@
 #pragma once
 
-// A phone's SMS (ADR-0093 lot C6, CN-19): what the engine says of them, cleaned and bounded, kept in memory while the phone is there and the
+// A phone's SMS (ADR-0103 lot C6, CN-19): what the engine says of them, cleaned and bounded, kept in memory while the phone is there and the
 // permission is on. The phone keeps them; nothing of a message is written on this computer.
 
 #include "Engine.h"

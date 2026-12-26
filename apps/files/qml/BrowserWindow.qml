@@ -349,7 +349,7 @@ Window {
         }
     }
 
-    // The toolbar's Share button exists while there is something to share with: a paired device in reach (ADR-0093), or
+    // The toolbar's Share button exists while there is something to share with: a paired device in reach (ADR-0103), or
     // LocalSend (ADR-0045 OC-13), looked up when the window opens and each time it becomes active, so installing or removing
     // it shows on the next visit.
     property bool localSendShown: browserWin.app.localSendAvailable()

@@ -5,7 +5,7 @@ import qs.services
 import qs.overlay.controlcenter
 import "Model.js" as Model
 
-// Expanded Connect section (docs/specs/controlcenter.md; ADR-0093 lot C2): the paired devices, connected first, and what can be asked of
+// Expanded Connect section (docs/specs/controlcenter.md; ADR-0103 lot C2): the paired devices, connected first, and what can be asked of
 // each connected one from here. What a device may do is chosen in Settings; an action that it may not or cannot do is not shown.
 Column {
     id: root

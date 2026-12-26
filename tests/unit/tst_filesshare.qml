@@ -2,7 +2,7 @@ import QtQuick
 import QtTest
 import "../../apps/files/qml/ShareLogic.js" as ShareLogic
 
-// Files' Share menu (apps/files/qml/ShareLogic.js; ADR-0045 OC-13, ADR-0093, docs/specs/files.md FP-20): which selections can be
+// Files' Share menu (apps/files/qml/ShareLogic.js; ADR-0045 OC-13, ADR-0103, docs/specs/files.md FP-20): which selections can be
 // sent (local files and folders only: no Trash, Applications, network or search location), the paths decoded from Files' URLs,
 // the paired devices in the menu, and the argument vector, Omarchy's own invocation (omarchy-menu-share) with one argument per
 // item. The menus and the sends through the stand-in FilesApp are tests/unit/tst_filesbrowser.qml (test_shareSendsWithLocalSend,

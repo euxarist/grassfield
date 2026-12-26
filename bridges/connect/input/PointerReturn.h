@@ -1,6 +1,6 @@
 #pragma once
 
-// Brings the pointer back from another computer (ADR-0093, lot C6). The engine captures it through the InputCapture portal and gives it back
+// Brings the pointer back from another computer (ADR-0103, lot C6). The engine captures it through the InputCapture portal and gives it back
 // with Release, without the number of the capture; xdg-desktop-portal-hyprland 1.5.0 requires that number and does nothing ("Release missing
 // activation_id"), so the pointer would stay away for good. This hears the engine's call and says it again with the number. When the engine or
 // that portal is mended, it finds nothing to do.

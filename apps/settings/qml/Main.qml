@@ -241,7 +241,7 @@ Window {
                 infoRequested: device => bluetoothDevice.made().openFor(device),
                 forgetRequested: device => forgetDevice.made().openFor(device)
             }};
-        // Grassfield Connect (cahier des charges section 6.14, ADR-0093): the phones, tablets and other computers of the same person.
+        // Grassfield Connect (cahier des charges section 6.16, ADR-0103): the phones, tablets and other computers of the same person.
         case "connect":
             return {file: "ConnectPage.qml", given: machine, on: {
                 deviceRequested: device => connectDevice.made().openFor(device),

@@ -648,7 +648,7 @@ bool isReadOnlyCall(const QString &service, const QString &iface, const QString 
     // Users (ADR-0077): AccountsService's accounts and their properties, logind's signed-in users. Every change is an action.
     if (isAccountsReadCall(service, iface, member))
         return true;
-    // Connect (ADR-0093): what its service says of itself and of the devices.
+    // Connect (ADR-0103): what its service says of itself and of the devices.
     if (isConnectReadCall(service, iface, member))
         return true;
     // The General pane's services: their properties, the list of time zones and the user's unit files.
@@ -1707,7 +1707,7 @@ bool validAction(const QVariantMap &op)
     // Users (ADR-0077): accounts.h.
     if (isAccountAction(op))
         return validAccountAction(op);
-    // Connect (ADR-0093): connectbus.h.
+    // Connect (ADR-0103): connectbus.h.
     if (isConnectAction(op))
         return validConnectAction(op);
     return false;
@@ -2182,7 +2182,7 @@ QString runAction(BusCaller &bus, const QVariantMap &op, const QStringList &ownD
     if (isAccountAction(op))
         return runAccountAction(bus, op, systemAccountsHost());
 
-    // Connect (ADR-0093): Grassfield's own service on the session bus (connectbus.h).
+    // Connect (ADR-0103): Grassfield's own service on the session bus (connectbus.h).
     if (isConnectAction(op))
         return runConnectAction(bus, op);
 

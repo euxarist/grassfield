@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""A phone that takes calls, for tests/integration/connect_calls.sh (ADR-0093 lot C3): a fake bluetoothd on a private "system" bus with one
+"""A phone that takes calls, for tests/integration/connect_calls.sh (ADR-0103 lot C3): a fake bluetoothd on a private "system" bus with one
 adapter and one connected phone, and the phone's end of the Hands-Free Profile (HFP 1.8, the audio gateway), so that the installed
 PipeWire makes a real gateway of it.
 

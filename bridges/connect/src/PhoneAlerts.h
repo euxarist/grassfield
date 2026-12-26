@@ -1,6 +1,6 @@
 #pragma once
 
-// The notifications of an iPhone, which gives them over Bluetooth by itself, without an app (cahier R-6.14.1, CN-16): each under its own
+// The notifications of an iPhone, which gives them over Bluetooth by itself, without an app (cahier R-6.16.1, CN-16): each under its own
 // app's name with the phone it comes from, its two actions under the phone's own words, gone here when gone there. This service of the
 // phone takes no answer: an SMS or an iMessage is answered through its messages (PhoneTexts.h, CN-22), where the one who wrote is found.
 

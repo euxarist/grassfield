@@ -1,6 +1,6 @@
-# Spike: Grassfield Connect's engine (ADR-0093)
+# Spike: Grassfield Connect's engine (ADR-0103)
 
-The bench behind the "Evidence" section of `docs/decisions/ADR-0093-grassfield-connect.md`: two pretend computers and a
+The bench behind the "Evidence" section of `docs/decisions/ADR-0103-grassfield-connect.md`: two pretend computers and a
 pretend phone, to see what KDE Connect does without Plasma, over D-Bus, on Wayland. Nothing here is installed or imported.
 
 - `session.sh`: a private bus, a headless sway and `kdeconnectd`, as an unprivileged user. It refuses to run outside a container.

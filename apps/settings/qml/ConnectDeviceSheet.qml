@@ -3,8 +3,8 @@ import QtQuick
 import Grassfield.Ui
 import "Connect.js" as Connect
 
-// Connect > a paired device (docs/specs/connect.md): its state, Make It Ring, what it may do (R-6.14.4: one switch per permission,
-// written at once and kept by the service; what this computer may do with it, then what it may do here; only the permissions this device can use, and under them what it has not, R-6.14.6) and Unpair…. Live: it reads the pane's device,
+// Connect > a paired device (docs/specs/connect.md): its state, Make It Ring, what it may do (R-6.16.4: one switch per permission,
+// written at once and kept by the service; what this computer may do with it, then what it may do here; only the permissions this device can use, and under them what it has not, R-6.16.6) and Unpair…. Live: it reads the pane's device,
 // so a switch shows what the service recorded.
 Sheet {
     id: root

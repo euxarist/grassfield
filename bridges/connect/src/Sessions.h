@@ -1,6 +1,6 @@
 #pragma once
 
-// Continue on another computer, and resume what is open there (docs/specs/connect.md CN-14, CN-15; ADR-0093 D8, lot C4), between two
+// Continue on another computer, and resume what is open there (docs/specs/connect.md CN-14, CN-15; ADR-0103 D8, lot C4), between two
 // Grassfield computers. This side of it both ways: it says what a window or the whole session shows, and gets, lists and opens what
 // the other one said. Nothing opens without a click; a document travels only when someone opens it, and only one that was named to
 // that very computer.

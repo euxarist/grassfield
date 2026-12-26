@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# The notifications and the messages of a phone that gives them over Bluetooth by itself (ADR-0093 lots C5 and C7), with the real service and a
+# The notifications and the messages of a phone that gives them over Bluetooth by itself (ADR-0103 lots C5 and C7), with the real service and a
 # pretend bluetoothd, obexd and phone (tests/fixtures/fake-bluez-alerts.py):
 #
 #   1  nothing is said of this computer, and nothing asked of a phone, before the person adds one

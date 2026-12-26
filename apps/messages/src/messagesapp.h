@@ -1,4 +1,4 @@
-// Grassfield Messages' backend (docs/specs/messages.md; ADR-0093 lots C6 and C7, CN-19, CN-21): a phone's messages through grassfield-connect
+// Grassfield Messages' backend (docs/specs/messages.md; ADR-0103 lots C6 and C7, CN-19, CN-21): a phone's messages through grassfield-connect
 // (org.grassfield.Connect1 on the session bus). The phone keeps them; nothing of a message is written on this computer, and nothing is
 // remembered when the window closes.
 #pragma once

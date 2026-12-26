@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Direct build of Grassfield Messages with g++ (see CMakeLists.txt; ADR-0093 lot C6).
+# Direct build of Grassfield Messages with g++ (see CMakeLists.txt; ADR-0103 lot C6).
 # Usage: apps/messages/build-direct.sh [--install-paths]   (.dev/build/grassfield-messages; --install-paths bakes /usr/share)
 #        apps/messages/build-direct.sh --tests [--asan]     (.dev/build/messages-unit-tests, or -asan with
 #                                                         -fsanitize=address,undefined)

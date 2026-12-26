@@ -251,7 +251,7 @@ TestCase {
         verify(/extraHints: \["suppress-sound",/.test(xhr.responseText));
     }
 
-    // Answering in the notification (R-6.14.7): where a notification comes from, and what the field of its answer says.
+    // Answering in the notification (R-6.16.7): where a notification comes from, and what the field of its answer says.
     function test_originAndReply() {
         compare(History.originOf({"x-kde-origin-name": "Pixel 9"}), "Pixel 9");
         compare(History.originOf({"x-kde-origin-name": " Pixel\n9\u0007 "}), "Pixel 9", "one line");

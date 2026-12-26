@@ -1,6 +1,6 @@
 #pragma once
 
-// The transfers of the engine, as In Progress activities with Stop (R-6.14, CN-10). The engine reports a transfer the way every KDE
+// The transfers of the engine, as In Progress activities with Stop (R-6.16, CN-10). The engine reports a transfer the way every KDE
 // program does, to the desktop's progress server (org.kde.kuiserver, org.kde.JobViewServerV2 and org.kde.JobViewV3 of KJobWidgets);
 // nobody serves it in this session, so this does, **for the engine only**: any other KDE program is told to keep its own progress
 // window, as it does today.

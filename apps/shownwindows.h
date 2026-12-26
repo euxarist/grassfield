@@ -1,5 +1,5 @@
 // Shared by the Grassfield apps (R5: one copy). What each window of this app shows, for "Continue on <computer>" and "Resume Its
-// Session" (docs/specs/connect.md; ADR-0093 lot C4): org.grassfield.Shown1.Windows() -> s at org.grassfield.Shown.p<pid>, object
+// Session" (docs/specs/connect.md; ADR-0103 lot C4): org.grassfield.Shown1.Windows() -> s at org.grassfield.Shown.p<pid>, object
 // /org/grassfield/Shown, a JSON list of {"title", "url", "page", "key"}. Read-only: nothing can be asked of the app but this.
 //
 // A window says it with two QML properties, read when someone asks and never watched:

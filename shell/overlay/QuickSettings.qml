@@ -412,7 +412,7 @@ FocusScope {
                         onExpandToggled: root.toggleSection("appearance")
                     }
 
-                    // The paired phones and computers (ADR-0093): there with the first of them, as Connect is off for most people.
+                    // The paired phones and computers (ADR-0103): there with the first of them, as Connect is off for most people.
                     // Not a switch: Connect is turned on and off in Settings.
                     ToggleTile {
                         id: connectTile

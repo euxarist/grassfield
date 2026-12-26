@@ -1,5 +1,5 @@
 #!/bin/bash -p
-# grassfield-connect-helper: the program of Grassfield Connect's two polkit actions (ADR-0093 D5, packaging/connect/
+# grassfield-connect-helper: the program of Grassfield Connect's two polkit actions (ADR-0103 D5, packaging/connect/
 # org.grassfield.connect.policy). SECURITY REVIEW REQUIRED (R12): it runs as root. Started only by grassfield-connect-set, as
 #   pkexec /usr/lib/grassfield/grassfield-connect-helper on    installs the engine if it is missing, through the Store's own helper
 #                                                              (its rules: a repository's app, never a partial upgrade), then lets

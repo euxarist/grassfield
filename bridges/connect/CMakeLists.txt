@@ -3,7 +3,7 @@ include(${CMAKE_CURRENT_SOURCE_DIR}/../../cmake/GrassfieldVersion.cmake) # VERSI
 project(grassfield-connect VERSION ${GF_VERSION_NUMERIC} LANGUAGES CXX C)
 add_compile_definitions(GRASSFIELD_VERSION="${GF_VERSION}")
 
-# ADR-0093: C++/Qt 6 (QtCore + QtDBus + QtNetwork for the address type), no other dependency. KDE Connect is run, never linked.
+# ADR-0103: C++/Qt 6 (QtCore + QtDBus + QtNetwork for the address type), no other dependency. KDE Connect is run, never linked.
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_AUTOMOC ON)

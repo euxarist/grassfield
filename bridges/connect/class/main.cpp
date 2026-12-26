@@ -1,4 +1,4 @@
-// grassfield-connect-class: what kind of device this computer's Bluetooth says that it is (ADR-0093 lot C7, packaging/connect/
+// grassfield-connect-class: what kind of device this computer's Bluetooth says that it is (ADR-0103 lot C7, packaging/connect/
 // org.grassfield.connect.policy). SECURITY REVIEW REQUIRED (R12): it runs as root, started only by grassfield-connect-class.service, as
 //   pkexec /usr/lib/grassfield/grassfield-connect-class hands-free   hands-free equipment, as in a car: the only kind to which an iPhone
 //                                                                    gives its messages

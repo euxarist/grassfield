@@ -469,7 +469,7 @@ bind("XF86AudioMedia", "Music", launch("music"), { locked = false })
 -- Ctrl+Shift+Esc opens Activity Monitor from anywhere (Windows' Task Manager key; owner AQ6, ADR-0038 AM64).
 bind("CTRL + SHIFT + ESCAPE", "Activity Monitor", launch("activity"), { locked = false })
 
--- Connect's shared mouse and keyboard (ADR-0093 lot C6, docs/specs/connect.md CN-20): while the pointer is on another computer, every key goes
+-- Connect's shared mouse and keyboard (ADR-0103 lot C6, docs/specs/connect.md CN-20): while the pointer is on another computer, every key goes
 -- there; this one stays here (allow_input_capture) and brings the pointer back, whatever became of the other computer. Without a
 -- capture the dispatcher does nothing. Read with pcall: a Hyprland without the dispatcher has no capture either.
 local has_release, release = pcall(function() return hl.dsp.release_input_capture() end)

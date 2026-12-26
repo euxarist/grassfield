@@ -1,6 +1,6 @@
 #pragma once
 
-// A phone's own files (ADR-0093 lot C6, CN-18). The engine mounts them with sshfs in the session's runtime folder and says so as soon as it
+// A phone's own files (ADR-0103 lot C6, CN-18). The engine mounts them with sshfs in the session's runtime folder and says so as soon as it
 // has *started* that; here they are open once the system's table of mounts has them. Nothing is mounted until the person asks.
 
 #include "Engine.h"

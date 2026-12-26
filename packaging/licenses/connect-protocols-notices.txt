@@ -1,4 +1,4 @@
-Notices of the protocol definitions compiled into grassfield-connect-input (grassfield-desktop, ADR-0093).
+Notices of the protocol definitions compiled into grassfield-connect-input (grassfield-desktop, ADR-0103).
 Each block is the <copyright> element of the vendored XML in bridges/connect/protocols/, verbatim but for its XML indentation.
 
 == virtual-keyboard-unstable-v1.xml (the wlroots / Purism protocol; MIT)

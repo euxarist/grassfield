@@ -1,6 +1,6 @@
 #pragma once
 
-// Two parts of an iPhone's messages that this service does not run itself (ADR-0093 lot C7): each is a unit of the user's systemd, bound to
+// Two parts of an iPhone's messages that this service does not run itself (ADR-0103 lot C7): each is a unit of the user's systemd, bound to
 // this one's, started only while it is needed.
 
 #include "Bluetooth.h"

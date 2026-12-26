@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# grassfield-connect-set and grassfield-connect-helper (ADR-0093 D5) with stand-ins for pkexec, systemctl, pacman, ufw and the Store's
+# grassfield-connect-set and grassfield-connect-helper (ADR-0103 D5) with stand-ins for pkexec, systemctl, pacman, ufw and the Store's
 # helper: what each word means, the order of the steps, every exit code. The real ones are tests/integration/connect_helper.sh.
 set -uo pipefail
 root=$(git -C "$(dirname "$0")" rev-parse --show-toplevel)

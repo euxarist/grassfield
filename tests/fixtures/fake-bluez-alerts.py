@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""A phone that gives its notifications and its messages over Bluetooth by itself, for tests/integration/connect_alerts.sh (ADR-0093 lots C5
+"""A phone that gives its notifications and its messages over Bluetooth by itself, for tests/integration/connect_alerts.sh (ADR-0103 lots C5
 and C7): a fake bluetoothd on a private "system" bus, the phone's notification service behind it, and on a private session bus a fake
 notification server and a fake obexd, with the phone's messages behind it.
 

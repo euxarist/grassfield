@@ -642,7 +642,7 @@ exec {f}>&-
 wait "$pid_w" 2>/dev/null
 check "a helper that serves nothing ends with its shell (exit 0)" 0 "$?"
 
-# --- 11. --announce (Grassfield Connect, ADR-0093 D4): who copied, never what; nothing kept -----------------------------------
+# --- 11. --announce (Grassfield Connect, ADR-0103 D4): who copied, never what; nothing kept -----------------------------------
 start_server link
 mkfifo "$tmp/ann.in"
 env -i PATH=/usr/bin:/bin "$helper" --announce --display "$tmp/link.sock" <"$tmp/ann.in" >"$tmp/ann.out" 2>"$tmp/ann.err" &

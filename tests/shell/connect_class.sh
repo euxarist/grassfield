@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# grassfield-connect-class (ADR-0093 lot C7, a root program: R12) against a pretend kernel (tests/fixtures/fake-bluetooth-kernel.cpp): what it
+# grassfield-connect-class (ADR-0103 lot C7, a root program: R12) against a pretend kernel (tests/fixtures/fake-bluetooth-kernel.cpp): what it
 # asks of each adapter, what it remembers, and that it puts it back. Neither root nor Bluetooth is needed, and none is touched.
 set -uo pipefail
 root=$(git -C "$(dirname "$0")" rev-parse --show-toplevel)

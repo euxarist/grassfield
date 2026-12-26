@@ -1,7 +1,7 @@
 [Unit]
 Description=Grassfield Connect (phones and other computers)
 Documentation=file:///usr/share/doc/grassfield/README.md
-# ADR-0093. Off until Settings > Connect turns it on (grassfield-connect-set enables it for this account): nothing starts it otherwise.
+# ADR-0103. Off until Settings > Connect turns it on (grassfield-connect-set enables it for this account): nothing starts it otherwise.
 # It writes what each device may do, says it is ready, and only then does the engine start.
 PartOf=graphical-session.target
 After=graphical-session.target

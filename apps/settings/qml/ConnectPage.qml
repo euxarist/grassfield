@@ -4,7 +4,7 @@ import Grassfield.Ui
 import "Connect.js" as Connect
 import "System.js" as System
 
-// Connect (docs/specs/connect.md; ADR-0093; cahier des charges section 6.14): the switch, My Devices (the paired ones: a click opens
+// Connect (docs/specs/connect.md; ADR-0103; cahier des charges section 6.16): the switch, My Devices (the paired ones: a click opens
 // the device's sheet, with what it may do), Nearby Devices (Pair… shows a code to compare) and the devices added by address.
 // Two sources: grassfield-connect-set says whether Connect is on for this account and whether the firewall lets the devices in, and
 // turns it on or off (the only step that may ask for a password); Grassfield's own service on the session bus says what the
