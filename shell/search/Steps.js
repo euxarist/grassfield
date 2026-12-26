@@ -208,7 +208,12 @@ function kept(record, now) {
 function statesBack(records) {
     const out = [];
     // A level that gave the sound back set two states.
-    const states = records.flatMap(r => r.woke === true ? [{step: {action: "mute", value: "off"}, address: r.address, before: true, after: false}, r] : [r]);
+    const states = [];
+    for (const r of records) {
+        if (r.woke === true)
+            states.push({step: {action: "mute", value: "off"}, address: r.address, before: true, after: false});
+        states.push(r);
+    }
     for (const r of states) {
         if (r.step.action === "place" || r.step.action === "arrange" || !leavesUndo(r))
             continue;
