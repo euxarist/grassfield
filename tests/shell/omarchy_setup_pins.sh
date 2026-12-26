@@ -4,7 +4,8 @@
 #   1. every supported release (a drift lock) is there, each command names its own file, the files and the lists agree;
 #   2. the installed Omarchy, and Omarchy packages in pacman's cache, give the same lists (SKIP without them);
 #   3. controls: a release missing, a changed digest and a changed tree are found;
-#   4. on a made-up tree, a command's list has what it reaches and nothing it only names in a comment.
+#   4. on a made-up tree, a command's list has what it reaches and nothing it only names in a comment;
+#   5. the oldest Omarchy the installation script accepts is there, with every command.
 # Needs python3.
 set -uo pipefail
 root=$(git -C "$(dirname "$0")" rev-parse --show-toplevel)
@@ -24,6 +25,12 @@ if [[ -d /usr/share/omarchy/migrations && -x /usr/bin/omarchy-pkg-add ]] && gen 
 else
   echo "SKIP: omarchy setups: the installed Omarchy is not a supported release (its tree is NOT VERIFIED here)"
 fi
+
+desc="the oldest Omarchy the installation script accepts is listed, with every command"
+min=$(sed -n 's/^readonly GF_MIN_OMARCHY=\([0-9.]*\)$/\1/p' "$root/packaging/install/grassfield-install.sh.in")
+check python3 -I -c 'import json, sys
+r = {x["omarchy"].split("-")[0]: x for x in json.load(open(sys.argv[1]))["releases"]}
+sys.exit(not (sys.argv[2] in r and set(r[sys.argv[2]]["commands"]) == set(max(r.values(), key=lambda x: len(x["commands"]))["commands"])))' "$root/packaging/store/omarchy-setups.json" "$min"
 
 # A copy of the tool that reads a list and locks of the test's own.
 mkdir -p "$tmp/repo/scripts/dev" "$tmp/repo/packaging/store" "$tmp/repo/docs/upstream"

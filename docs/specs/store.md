@@ -584,7 +584,7 @@ installed on Omarchy), Omarchy 4.0.4's commands, `pacman` 7.1, `yay` (Omarchy's,
 - Apps outside AppStream and our catalog show pacman's one-line description and a generic icon.
 - Omarchy's recipes are Omarchy's: their effects are those of the installed Omarchy release; our catalog's text describes the
   release it was written against (4.0.4), and CI checks the names, not the behaviour. The files that run are the ones Grassfield
-  read for the installed release (`omarchy-setups.json`, ADR-0080).
+  read for the installed release (`omarchy-setups.json`, ADR-0080), from the oldest one the installer accepts (4.6.0) to 4.6.3.
 - A replayed old catalog is refused only once a newer one has been seen on that machine.
 - Flatpaks are not updated by `omarchy update` (the Store updates them, step 4) and have no Dock badge (ST8). A Flatpak install
   can be stopped (what flatpak finished, runtimes, stays for the next install or the next removal's `--unused`); a removal
