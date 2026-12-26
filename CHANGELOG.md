@@ -52,6 +52,8 @@ Requests that were open when the audits ended:
   properties that Qt added in 6.12, which stopped the whole sheet, so every authorization was refused there (#129).
 - Memos: the first memo of a new computer opens tall enough for its picture and its words together (#104).
 - The menu bar has one margin, 12 px, at both ends (#119).
+- Emoji & Characters also inserts in foot and Chromium when the clipboard helper cannot run: the emoji is pasted with Ctrl+V, never with
+  Shift+Insert (#114).
 
 Security and privacy (three rounds of an independent review; every point of high, medium and low severity is repaired): SECURITY.md and
 docs/specs/security.md say what holds now.
