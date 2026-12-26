@@ -132,6 +132,8 @@ tr() { # <English>: the text in the session's language
     fr:"Grassfield opens at your next login") printf '%s' "Grassfield s’ouvrira à votre prochaine connexion" ;;
     fr:"Omarchy opens at your next login") printf '%s' "Omarchy s’ouvrira à votre prochaine connexion" ;;
     fr:"Log out when you are ready.") printf '%s' "Fermez la session quand vous voulez." ;;
+    fr:"The next login starts Grassfield (log out and in to switch).") printf '%s' "La prochaine connexion ouvrira Grassfield (fermez la session, puis rouvrez-la)." ;;
+    fr:"The next login starts Omarchy (log out and in to switch).") printf '%s' "La prochaine connexion ouvrira Omarchy (fermez la session, puis rouvrez-la)." ;;
     *) printf '%s' "$1" ;;
   esac
 }
@@ -157,7 +159,11 @@ case ${1:-start} in
     printf '%s\n' "$2" >"$config"
     # The user's choice starts afresh: no fallback from earlier quick exits.
     rm -f "$quick_state"
-    echo "Next login starts: $2 (log out and in to switch)."
+    case $2 in
+      grassfield) tr "The next login starts Grassfield (log out and in to switch)." ;;
+      *) tr "The next login starts Omarchy (log out and in to switch)." ;;
+    esac
+    echo
     if [ "${3:-}" = --notify ] && command -v notify-send >/dev/null 2>&1; then
       case $2 in
         grassfield) title=$(tr "Grassfield opens at your next login") ;;

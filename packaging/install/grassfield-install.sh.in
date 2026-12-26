@@ -1032,7 +1032,7 @@ do_handover() {
 do_session() {
   step 'Session' 'Session'
   # The login screen speaks the language of this session from its first time.
-  if [[ -x $GF_ROOT/usr/lib/grassfield/grassfield-login-language ]]; then "$GF_ROOT/usr/lib/grassfield/grassfield-login-language" || true; fi
+  if [[ -x $GF_ROOT/usr/lib/grassfield/grassfield-login-language ]]; then "$GF_ROOT/usr/lib/grassfield/grassfield-login-language" >/dev/null || true; fi
   grassfield-login set "$SESSION" ||
     note "could not set the session: run  grassfield-login set $SESSION" "session non réglée : lancez  grassfield-login set $SESSION"
 }
