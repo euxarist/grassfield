@@ -1026,7 +1026,8 @@ without the person, so it is bound to what the person chose:
 
 - **To whom.** By itself it speaks only to a server that proves who it is (SFTP: the known host key; WebDAV over https: the certificate), or,
   for SMB, FTP and WebDAV over http, only while the connections in use are exactly those the document was opened over, tunnels included,
-  whoever started them (a VPN that goes down leaves the name to the network of the place): the same profile of
+  whoever started them, each by its device and its addresses (a VPN that goes down, or stays up without an address, leaves the name to the
+  network of the place; one without a device, such as IPsec by hand, is not seen): the same profile of
   NetworkManager and the same hardware address of the gateway, and for a wireless network without a key the same stay. A network that
   can't be told from another is none. Elsewhere no connection is made at all, so neither the document nor a proof of the password leaves;
   the person can send that version once from the notification, which names the server. A connection that changes on the way stops it.

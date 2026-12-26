@@ -1,5 +1,6 @@
 #pragma once
 
+#include <QHash>
 #include <QString>
 #include <QStringList>
 #include <QUrl>
@@ -22,9 +23,13 @@ struct Link {
 // What stands for a connection in a record: a digest, so that the file says nothing of where the person was. "" when the network can't
 // be told from another one. A wireless name alone tells nothing (anyone can give it): the key or the stay does, with the gateway.
 QString mark(const Link &link);
-// The tunnels that are up, whoever started them (NetworkManager, wg-quick, Tailscale, OpenVPN by hand): the names of their devices in
-// `devices` (the folder /sys/class/net). A tunnel says which network answers for a name as much as a Wi-Fi does.
-QStringList tunnels(const QString &devices);
+// The devices of this computer that lead to a network, with where they are on it: an IPv4 address, the prefix of an IPv6 one (its own part
+// changes every day), nothing that is only of the link.
+QHash<QString, QStringList> attached();
+// The tunnels in use, whoever started them (NetworkManager, wg-quick, Tailscale, OpenVPN by hand): those of the folder `devices`
+// (/sys/class/net) that are in `attached`, as "name address…". A tunnel says which network answers for a name as much as a Wi-Fi does; one
+// that is up without an address leads nowhere, and two may have the same name.
+QStringList tunnels(const QString &devices, const QHash<QString, QStringList> &attached);
 // The marks of the connections and of the tunnels in use now, "" for each one that can't be told. Blocking (D-Bus, bounded): not on the
 // interface's thread.
 QStringList here();

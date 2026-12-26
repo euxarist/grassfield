@@ -541,27 +541,35 @@ TEST(ServerDocumentsLogic, WhichNetworkIsTheSame)
     EXPECT_FALSE(same({QString()}, {QString()}));
     here(); // of this computer, whatever it is: it ends
 
-    // The tunnels, by their devices: a cable, a Wi-Fi, one that is down and a virtual machine's are none.
+    // The tunnels, by their devices and where they are: a cable, a Wi-Fi, one without an address and a virtual machine's are none.
     QTemporaryDir net;
-    const auto device = [&net](const char *name, const char *type, const char *flags, const char *state, const char *more = "") {
+    const auto device = [&net](const char *name, const char *type, const char *more = "") {
         const QString dir = net.filePath(QString::fromLatin1(name));
         QDir().mkpath(dir);
         write(dir + QStringLiteral("/type"), type);
-        write(dir + QStringLiteral("/flags"), flags);
-        write(dir + QStringLiteral("/operstate"), state);
         if (*more)
             write(dir + QLatin1Char('/') + QString::fromLatin1(more), "x");
     };
-    device("lo", "772\n", "0x9\n", "unknown\n");
-    device("enp1s0", "1\n", "0x1003\n", "up\n");
-    device("wg0", "65534\n", "0x10090\n", "down\n");
-    device("wg1", "65534\n", "0x100d1\n", "unknown\n");
-    device("tailscale0", "65534\n", "0x1091\n", "unknown\n", "tun_flags");
-    device("tap0", "1\n", "0x1003\n", "up\n", "tun_flags");
-    device("vnet0", "1\n", "0x1003\n", "unknown\n", "tun_flags");
+    device("enp1s0", "1\n");
+    device("wg1", "65534\n");
+    device("tailscale0", "65534\n", "tun_flags");
+    device("tap0", "1\n", "tun_flags");
+    device("vnet0", "1\n", "tun_flags");
     write(net.filePath(QStringLiteral("vnet0/master")), "x");
-    device("ppp0", "512\n", "0x10d1\n", "unknown\n");
-    EXPECT_EQ(tunnels(net.path()).join(QLatin1Char(' ')).toStdString(), "ppp0 tailscale0 tap0 wg1");
+    device("ppp0", "512\n");
+    QHash<QString, QStringList> attached{{QStringLiteral("enp1s0"), {QStringLiteral("192.168.1.20")}}, {QStringLiteral("wg1"), {QStringLiteral("10.8.0.2")}},
+                                         {QStringLiteral("tap0"), {QStringLiteral("10.9.0.2"), QStringLiteral("fd00::")}}, {QStringLiteral("vnet0"), {QStringLiteral("10.0.0.1")}},
+                                         {QStringLiteral("ppp0"), {QStringLiteral("10.7.0.2")}}};
+    EXPECT_EQ(tunnels(net.path(), attached).join(QLatin1String("; ")).toStdString(), "ppp0 10.7.0.2; tap0 10.9.0.2 fd00::; wg1 10.8.0.2") << "tailscale0 is up without an address: turned off";
+    const QStringList then = tunnels(net.path(), attached);
+    attached[QStringLiteral("wg1")] = {QStringLiteral("10.66.0.5")};
+    EXPECT_NE(tunnels(net.path(), attached), then) << "another VPN of the same name";
+    const QHash<QString, QStringList> mine = NetworkPlace::attached();
+    for (const QStringList &places : mine) {
+        EXPECT_FALSE(places.isEmpty());
+        for (const QString &place : places)
+            EXPECT_FALSE(place.startsWith(QLatin1String("fe80")) || place.startsWith(QLatin1String("169.254")) || place.startsWith(QLatin1String("127."))) << place.toStdString();
+    }
 
     for (const char *proving : {"sftp://nas/a", "webdavs://cloud/a", "mtp:/Phone/a.jpg"})
         EXPECT_TRUE(proved(QUrl(QString::fromLatin1(proving)))) << proving;
