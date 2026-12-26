@@ -932,7 +932,7 @@ Behaviour: `docs/specs/capture-suite.md` 3.1, 3.4 and 3.5.
   digits under it. Opaque: what it magnifies is a picture in the same window, which no blur reaches.
 - **The Ruler** (`capture.ruler*`): near-white lines with a dark rim on both sides, a bar across each end. Seen on any picture, and
   never by its colour alone.
-- **The bar of a tool** (Pick Color, Ruler, Draw on Screen): the capture toolbar's plate at the capture toolbar's place, Close first,
+- **The bar of a tool** (Pick Colour, Ruler, Draw on Screen): the capture toolbar's plate at the capture toolbar's place, Close first,
   then the tools, then what belongs to the tool in hand. A colour is a disc; the one in hand has a ring round it.
 - **A mark of the pointer** is a ring of the accent between two hairlines of the accent's own text colour. **A click opens** it
   from the pointer (`presentation.clickSize` 48); **finding closes** it on the pointer (`presentation.findFrom` 420 to
@@ -1032,7 +1032,7 @@ person would say: a verb, no noun piled on a noun, nothing a person of twelve wo
 
 **Proposed with ADR-0079, taken as retained when the owner launched the work (2026-12-25; ADR-0079, Open questions):** Éditeur de dispositions / Layout Editor;
 Bandeau de dispositions / Layout Strip; Garder au premier plan / Keep on Top; Miniature vivante / Live Miniature; Mise en place /
-Mise en Place; Rester éveillé / Stay Awake; Pipette / Pick Color; Règle / Ruler; Coller comme / Paste As; Utilisé par… / Used By…;
+Mise en Place; Rester éveillé / Stay Awake; Pipette / Pick Colour; Règle / Ruler; Coller comme / Paste As; Utilisé par… / Used By…;
 Retrouver le pointeur / Find Pointer; Annoter l'écran / Draw on Screen; Raccourcis clavier / Keyboard Shortcuts (« aide-mémoire des raccourcis » in the rule R-6.14.11; the sheet has one name).
 
 

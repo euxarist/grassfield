@@ -724,7 +724,7 @@ Variants {
                         capsule: true
                         enabled: CaptureState.phase === "idle"
                         iconName: "eyedropper"
-                        accessibleName: qsTr("Pick Color")
+                        accessibleName: qsTr("Pick Colour")
                         onClicked: root.controller.startTool("color")
                     }
 

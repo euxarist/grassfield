@@ -72,7 +72,7 @@ FocusScope {
             // Both lists.
             function scroll(count: int): void {
                 own.list.flickBy(count);
-                app.item?.list.flickBy(count);
+                (app.item as AppColumn)?.list.flickBy(count);
             }
 
             Keys.onDownPressed: scroll(1)
@@ -94,23 +94,7 @@ FocusScope {
                 active: root.paired
                 visible: app.active
                 width: (parent.width - parent.spacing) / 2
-                sourceComponent: Column {
-                    property alias list: appRows.list
-
-                    spacing: Tokens.spacingSm
-
-                    Title {
-                        text: root.appName
-                    }
-
-                    Rows {
-                        id: appRows
-                        objectName: "appShortcuts"
-                        width: parent.width
-                        rows: root.foundAppRows
-                        listName: root.appName
-                    }
-                }
+                sourceComponent: AppColumn {}
             }
 
             Column {
@@ -130,6 +114,25 @@ FocusScope {
                     changing: root.editing
                 }
             }
+        }
+    }
+
+    // The app in front: its name over its list.
+    component AppColumn: Column {
+        property alias list: appRows.list
+
+        spacing: Tokens.spacingSm
+
+        Title {
+            text: root.appName
+        }
+
+        Rows {
+            id: appRows
+            objectName: "appShortcuts"
+            width: parent.width
+            rows: root.foundAppRows
+            listName: root.appName
         }
     }
 

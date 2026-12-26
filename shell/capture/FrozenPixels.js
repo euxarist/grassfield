@@ -1,6 +1,6 @@
 .pragma library
 
-// The pixels of a frozen picture, for Pick Color and Ruler (ADR-0079 section 3.2, R-6.14.7; spec docs/specs/capture-suite.md
+// The pixels of a frozen picture, for Pick Colour and Ruler (ADR-0079 section 3.2, R-6.14.7; spec docs/specs/capture-suite.md
 // § 3.1): the helper's frame (a binary PPM) read as it is, the colour of a device pixel, that colour as text, and the edges round
 // a pixel. Pure functions (tests/unit/tst_frozenpixels.qml).
 
@@ -50,7 +50,7 @@ function colourAt(picture, x, y) {
 
 // ---- the colour as text ----
 
-// The forms Pick Color copies (capture.colorFormat), in the bar's order.
+// The forms Pick Colour copies (capture.colorFormat), in the bar's order.
 var FORMATS = ["hex", "rgb", "hsl", "oklch"];
 
 function hue(r, g, b, max, span) {

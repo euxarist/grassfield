@@ -131,8 +131,8 @@ it fails, the handle is limited to 4 windows, not the layouts.
   that hold the item open, read from `/proc`. Those of other accounts are not readable, and the sheet says so. Stopping one goes
   through Stop an App.
 
-**3.2 Capture.** **Pick Color** and **Ruler** work on the frozen screen of ADR-0066 (slices A5 and A6: the frozen surface and its
-loupe, whose helper side is built and whose shell side is not). They are therefore built after those two slices. Pick Color
+**3.2 Capture.** **Pick Colour** and **Ruler** work on the frozen screen of ADR-0066 (slices A5 and A6: the frozen surface and its
+loupe, whose helper side is built and whose shell side is not). They are therefore built after those two slices. Pick Colour
 copies the colour (hexadecimal, RGB, HSL, or `oklch()`); Ruler gives the distance in device and logical pixels, between edges
 found in the frame. Windows with `no_screen_share` stay hidden from both.
 

@@ -112,7 +112,7 @@ Security (an independent review of these changes, no critical or high finding; i
   or at a low battery warning. In Search's Clipboard view, Paste As pastes a copied text on one line, in upper or lower case, as
   Markdown or as indented JSON. Settings › Displays sets the contrast and the input source of an external display that answers for them.
   In Files, Used By, in Show Card, names the apps that hold an item open. Screen Capture can freeze the screen first, with a magnifier to choose to the pixel;
-  Pick Color copies the colour under the pointer, and Ruler measures what is on the screen.
+  Pick Colour copies the colour under the pointer, and Ruler measures what is on the screen.
 
 - New: window tools (ADR-0079, lot 10). Keep on Top, in the Window menu and the menu of a window's zoom button, keeps a window above
   the others of its desktop, but never above a full-screen one. Live Miniature, in the same menus, is a small floating picture of a

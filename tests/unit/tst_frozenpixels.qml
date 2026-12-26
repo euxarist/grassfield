@@ -4,7 +4,7 @@ import QtTest
 import "../../shell/capture"
 import "../../shell/capture/FrozenPixels.js" as Pixels
 
-// Pick Color and Ruler on the frozen screen (ADR-0079 section 3.2, R-6.14.7; docs/specs/capture-suite.md § 3.1): the helper's frame
+// Pick Colour and Ruler on the frozen screen (ADR-0079 section 3.2, R-6.14.7; docs/specs/capture-suite.md § 3.1): the helper's frame
 // read as it is, the four forms of a colour, the edges round a point, a distance brought to the edges near its ends, and both
 // tools driven by the pointer and by the keys on one display.
 TestCase {

@@ -103,7 +103,7 @@ TestCase {
         verify(theirs !== null && own !== null);
         verify(app.mapToItem(list, 0, 0).x + app.width <= own.mapToItem(list, 0, 0).x, "side by side, the app's first");
         compare(theirs.Accessible.name, "Files");
-        const field = find(list, i => i instanceof SearchField);
+        const field = find(list, i => i instanceof SearchField) as SearchField;
         list.forceActiveFocus();
         verify(field.activeFocus, "it opens in its field");
         // Typing keeps the rows whose name, keys or group hold every word, in both lists, whatever the accents.

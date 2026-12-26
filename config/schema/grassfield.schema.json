@@ -1636,7 +1636,7 @@
             "oklch"
           ],
           "default": "hex",
-          "description": "Pick Color: the form the color is copied in, chosen last in its bar: hexadecimal, rgb(), hsl() or oklch()."
+          "description": "Pick Colour: the form the colour is copied in, chosen last in its bar: hexadecimal, rgb(), hsl() or oklch()."
         },
         "hideDesktopIcons": {
           "type": "boolean",

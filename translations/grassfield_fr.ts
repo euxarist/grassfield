@@ -5041,6 +5041,14 @@
         <translation>retour</translation>
     </message>
     <message>
+        <source>Pick Colour</source>
+        <translation>Pipette</translation>
+    </message>
+    <message>
+        <source>colour picker</source>
+        <translation>sélecteur de couleur</translation>
+    </message>
+    <message>
         <source>window</source>
         <translation>fenêtre</translation>
     </message>
@@ -5365,14 +5373,6 @@
         <translation>Capture</translation>
     </message>
     <message>
-        <source>Pick Color</source>
-        <translation>Pipette</translation>
-    </message>
-    <message>
-        <source>color picker</source>
-        <translation>sélecteur de couleur</translation>
-    </message>
-    <message>
         <source>eyedropper</source>
         <translation>compte-gouttes</translation>
     </message>
@@ -5585,7 +5585,7 @@
         <translation>Pointez un élément pour le mesurer, ou faites glisser d’un point à un autre</translation>
     </message>
     <message>
-        <source>Click to copy the color under the pointer</source>
+        <source>Click to copy the colour under the pointer</source>
         <translation>Cliquez pour copier la couleur sous le pointeur</translation>
     </message>
     <message>
@@ -5771,6 +5771,10 @@
         <translation>Vidéo</translation>
     </message>
     <message>
+        <source>Pick Colour</source>
+        <translation>Pipette</translation>
+    </message>
+    <message>
         <source>Record</source>
         <translation>Filmer</translation>
     </message>
@@ -5785,10 +5789,6 @@
     <message>
         <source>Show Clicks</source>
         <translation>Montrer les clics</translation>
-    </message>
-    <message>
-        <source>Pick Color</source>
-        <translation>Pipette</translation>
     </message>
     <message>
         <source>Ruler</source>
@@ -7657,7 +7657,7 @@
         <translation>%1 (%2)</translation>
     </message>
     <message>
-        <source>Color</source>
+        <source>Colour</source>
         <translation>Couleur</translation>
     </message>
     <message>
@@ -10724,7 +10724,7 @@
         <translation>Règle</translation>
     </message>
     <message>
-        <source>Pick Color</source>
+        <source>Pick Colour</source>
         <translation>Pipette</translation>
     </message>
     <message>

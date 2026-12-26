@@ -69,7 +69,7 @@ Scope {
             nextTrack: qsTr("Next Track"), nextTrackWords: [qsTr("skip"), qsTr("next song")],
             previousTrack: qsTr("Previous Track"), previousTrackWords: [qsTr("previous song"), qsTr("back")],
             subtitleCapture: qsTr("Capture"),
-            pickColor: qsTr("Pick Color"), pickColorWords: [qsTr("color picker"), qsTr("eyedropper"), qsTr("hexadecimal")],
+            pickColor: qsTr("Pick Colour"), pickColorWords: [qsTr("colour picker"), qsTr("eyedropper"), qsTr("hexadecimal")],
             ruler: qsTr("Ruler"), rulerWords: [qsTr("measure"), qsTr("distance"), qsTr("pixels")],
             draw: qsTr("Draw on Screen"), drawWords: [qsTr("annotate"), qsTr("pen"), qsTr("presentation")],
             findPointer: qsTr("Find Pointer"), findPointerWords: [qsTr("cursor"), qsTr("mouse")],

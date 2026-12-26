@@ -4,7 +4,7 @@ import Grassfield.Ui
 import "FrozenPixels.js" as Pixels
 
 // The bar of the frozen screen's tools (spec docs/specs/capture-suite.md § 3.1), the capture toolbar's plate and grammar: Close,
-// the two tools (Pick Color, Ruler: they work on the same picture, so either is one press away) and, for Pick Color, the form the
+// the two tools (Pick Colour, Ruler: they work on the same picture, so either is one press away) and, for Pick Colour, the form the
 // colour is copied in. Tab reaches its buttons.
 //
 // One is on every display and only one of those windows has the keyboard: none of them dims for it. Its plate takes the Mist's opaque form: the picture behind it is in the same window, where the compositor blurs nothing.
@@ -28,7 +28,7 @@ Item {
     width: row.implicitWidth + 2 * Tokens.captureToolbarPadding
     height: Tokens.captureToolbarHeight
     Accessible.role: Accessible.ToolBar
-    Accessible.name: root.tool === "ruler" ? qsTr("Ruler") : qsTr("Pick Color")
+    Accessible.name: root.tool === "ruler" ? qsTr("Ruler") : qsTr("Pick Colour")
 
     HoverHandler {
         id: hover
@@ -72,7 +72,7 @@ Item {
                 checkable: true
                 checked: root.tool === "color"
                 iconName: "eyedropper"
-                accessibleName: qsTr("Pick Color")
+                accessibleName: qsTr("Pick Colour")
                 onClicked: root.toolChosen("color")
             }
 

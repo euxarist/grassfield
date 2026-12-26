@@ -17,7 +17,7 @@ import "CaptureFrozen.js" as Frozen
 // Esc cancels. The keyboard works too: the arrows move the point by one device pixel (ten with Shift), Space starts an area and
 // ends it, Return takes what the point is on.
 //
-// The same surface carries the frozen screen's tools (ADR-0079 section 3.2: Pick Color and Ruler; the helper's `freeze`, kind
+// The same surface carries the frozen screen's tools (ADR-0079 section 3.2: Pick Colour and Ruler; the helper's `freeze`, kind
 // "tool"): FrozenTool on each display, with their bar. The helper is let go as soon as every display has its picture, so its frames
 // leave the disk and a tool stays as long as it is used; another capture ends it before its picture is taken.
 //
@@ -152,12 +152,12 @@ Scope {
         }
     }
 
-    // Pick Color: the colour goes to the clipboard, the loupe says so for a moment, and the tool closes. wl-copy stays to serve
+    // Pick Colour: the colour goes to the clipboard, the loupe says so for a moment, and the tool closes. wl-copy stays to serve
     // the text: in a scope of its own, as Search's own copy (it outlives a restart of the shell).
     function copyColor(text: string): void {
         if (session === null || copied)
             return;
-        Quickshell.execDetached(Apps.helperScoped(["wl-copy", "--", text], "Grassfield Pick Color copy"));
+        Quickshell.execDetached(Apps.helperScoped(["wl-copy", "--", text], "Grassfield Pick Colour copy"));
         copied = true;
         farewell.restart();
     }
@@ -242,7 +242,7 @@ Scope {
                 Accessible.name: qsTr("Frozen Screen")
                 Accessible.description: {
                     if (root.tooling)
-                        return root.tool === "ruler" ? qsTr("Point at something to measure it, or drag from one point to another") : qsTr("Click to copy the color under the pointer");
+                        return root.tool === "ruler" ? qsTr("Point at something to measure it, or drag from one point to another") : qsTr("Click to copy the colour under the pointer");
                     return root.open && root.session.mode === "window" ? qsTr("Click a window to capture it") : qsTr("Drag to capture an area, or click a window");
                 }
                 // The compositor gives the keyboard to one display, not always the one the pointer is on: a key acts on the display

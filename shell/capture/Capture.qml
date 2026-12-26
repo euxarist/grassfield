@@ -234,7 +234,7 @@ Scope {
         launch.restart();
     }
 
-    // Pick Color and Ruler (the toolbar's buttons, Search): the screen is frozen for them once what asked is gone, and CaptureFrozen
+    // Pick Colour and Ruler (the toolbar's buttons, Search): the screen is frozen for them once what asked is gone, and CaptureFrozen
     // shows it. Nothing while the helper is busy: a recording or a countdown owns its state. Draw on Screen draws over the live
     // screen, a recording's too: it needs no helper.
     function startTool(name: string): void {

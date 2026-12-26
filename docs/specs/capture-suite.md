@@ -264,7 +264,7 @@ The existing keys and the toolbar keep their behaviour, and the toolbar grows:
   `capture.readoutOffset` from the pointer, turns over at the display's edges and shows on the display looked at last. Past the
   picture's edge the glass is black. Its plate takes the Mist's opaque form: the compositor blurs what is behind a window, not
   a picture in the same window.
-- **The tools of the frozen screen** (ADR-0079 § 3.2, R-6.14.7: Pick Color and Ruler; `FrozenTool.qml`, `FrozenToolBar.qml`,
+- **The tools of the frozen screen** (ADR-0079 § 3.2, R-6.14.7: Pick Colour and Ruler; `FrozenTool.qml`, `FrozenToolBar.qml`,
   `FrozenPixels.js`). Two buttons of the capture toolbar, after the areas, and two commands of Search start them
   (`Capture.startTool`; Search asks in the shell, `CaptureState.toolWanted`); no key and no request from outside starts them. They need an idle helper: a recording or a
   countdown owns its state, so the buttons are disabled and Search does not list them meanwhile.
@@ -274,7 +274,7 @@ The existing keys and the toolbar keep their behaviour, and the toolbar grows:
     started over a tool ends it first: the helper is told to take its picture once the tool is off the screen (`CaptureState.frozenReady`).
   - Values are read in the frame's own bytes, one device pixel, never on the screen. A window hidden from screen sharing
     (`no_screen_share`) is black in the frame, as in every capture: neither tool shows its colours or its edges.
-  - **Pick Color**: the loupe says the colour under the point, with a disc of it; a click or Return copies it, the loupe says
+  - **Pick Colour**: the loupe says the colour under the point, with a disc of it; a click or Return copies it, the loupe says
     "Copied" for `capture.copiedMs`, and the tool closes. The bar chooses the form, kept as `capture.colorFormat`: `#2F6FD4`,
     `rgb(47, 111, 212)`, `hsl(217, 66%, 51%)` or `oklch(0.556 0.169 259.4)`, never with the language's decimal comma.
   - **Ruler**: two lines through the point show the room round it, each up to the first pixel that differs from the point's own by
@@ -461,7 +461,7 @@ so in a recording or a shared screen.
 
 A pen, an arrow, a rectangle and a highlighter over the live screen, or over the screen frozen under them (ADR-0079 § 5, R-6.14.10;
 « Annoter l’écran »).
-- **Entry.** The capture toolbar's third tool (`draw-screen`, beside Pick Color and Ruler) and Search's Draw on Screen (`Capture.startTool`). Unlike the
+- **Entry.** The capture toolbar's third tool (`draw-screen`, beside Pick Colour and Ruler) and Search's Draw on Screen (`Capture.startTool`). Unlike the
   frozen screen's tools it does not need an idle helper, so it can be used in a recording. No key is bound.
 - **The drawing is the capture editor's.** The QML module `Grassfield.Drawing` (`ui/drawing`) compiles in the editor's shapes and
   geometry, its undo stack, its tools and its scene model (`apps/screenshot/src`: `annotations`, `layers`, `undostack`, `toolcontroller`,
@@ -474,7 +474,7 @@ A pen, an arrow, a rectangle and a highlighter over the live screen, or over the
   cross from one to the next, and there is one undo.
 - **The bar** (`DrawBar.qml`, on every display; the frozen tools' plate and place): Close, the four tools (P, A, R, H, the editor's letters),
   the editor's seven colours (red at first; the tool and the colour are kept until the shell ends), Undo (Ctrl+Z) and Freeze the Screen.
-- **Live or frozen.** Freeze the Screen takes the helper's `freeze` pictures, as Pick Color does, and shows them under the drawing,
+- **Live or frozen.** Freeze the Screen takes the helper's `freeze` pictures, as Pick Colour does, and shows them under the drawing,
   which is not in them; pressed again, the live screen comes back. The helper is let go once every display shows its picture, so
   its frames leave the disk at once. It needs an idle helper: during a recording the button is unavailable. When the pictures do not come
   (`capture.freezeWaitMs`, or the helper gives up) the screen stays live.

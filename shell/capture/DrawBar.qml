@@ -108,7 +108,7 @@ Item {
             captionShown: false
             swatchSize: Tokens.screenshotSwatchSize
             activeFocusOnTab: true
-            accessibleName: qsTr("Color")
+            accessibleName: qsTr("Colour")
             model: Draw.COLOURS.map(name => ({
                         id: name,
                         color: Tokens.colorSwatch[name],

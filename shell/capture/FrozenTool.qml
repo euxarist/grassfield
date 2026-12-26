@@ -6,7 +6,7 @@ import "CaptureFrozen.js" as Frozen
 import "FrozenPixels.js" as Pixels
 
 // One display of the frozen screen under a tool (ADR-0079 section 3.2, R-6.14.7; spec docs/specs/capture-suite.md § 3.1):
-// Pick Color takes the colour of the device pixel under the point; Ruler measures the room round the point, up to the edges found
+// Pick Colour takes the colour of the device pixel under the point; Ruler measures the room round the point, up to the edges found
 // in the picture, or the distance between two points (a drag, or Space twice), each brought to the edge near it. The loupe shows
 // the point and says the value, over the tools' bar when both are at the same place. Nothing here reads the live screen: a window hidden from screen sharing is black in the picture.
 Item {
