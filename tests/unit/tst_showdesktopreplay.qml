@@ -12,6 +12,8 @@ import "../../shell/platform/ShowDesktop.js" as SD
 //    shown once more as A leaves it (the focus goes to the next parked window), which names nobody;
 //  - xdgact.json: a real xdg-activation request by a client (tests/tools/xdgact): urgent, activewindowv2 <X> BEFORE activespecial;
 //    what follows the hide (the first window that comes back takes the focus) is a consequence of the ending, not the activation.
+//  - dispatcher-slow.json, xdgact-slow.json: both on 0.57.2 and a computer so busy that the windows left the parking workspace a
+//    second after they were asked to, when the flow had stopped looking, and the workspace was not shown again.
 // The recorded events include what the running shell caused (the hide, the moves, its own focus request): they are replayed as
 // they are, and the dispatches the flow returns are checked (the replay does not apply them: Hyprland already did, in the file).
 TestCase {
@@ -25,6 +27,7 @@ TestCase {
     property var wins: []
     property var deadlines: ({})
     property var hyprlandShows: ({})
+    property bool listLags: false
 
     function load(name) {
         const xhr = new XMLHttpRequest();
@@ -94,7 +97,7 @@ TestCase {
             clock = t0 + e.t;
             if (e.name === "movewindowv2") {
                 const w = wins.find(x => SD.sameAddress(x.address, e.data.split(",")[0]));
-                if (w)
+                if (w && !listLags)
                     w.parked = e.data.split(",")[2] === SD.PARKING;
             }
             // what Hyprland says about the parking workspace (the recorded events are its truth, our hide included)
@@ -114,10 +117,11 @@ TestCase {
     function toggles() { return out.filter(d => d.indexOf("toggle_special") >= 0).length; }
     function moves() { return out.filter(d => d.indexOf("window.move") >= 0); }
 
-    function check(fx, hides) {
+    function check(fx, hides, again) {   // again: a window may be sent back more than once (the verify, on a slow computer)
         verify(out.length > 0 && out[0] === SD.hideParkingRequest(), "the hide is the first dispatch: " + JSON.stringify(out));
         compare(toggles(), hides, "a hide for each time the workspace was shown");
-        compare(moves().length, fx.windows.length, "every window goes back");
+        if (!again)
+            compare(moves().length, fx.windows.length, "every window goes back");
         for (const w of fx.windows)
             verify(moves().some(m => m.indexOf("address:0x" + SD.address(w.address)) >= 0), "window " + w.address + " goes back");
         compare(st.records.length, 0, "Show Desktop is over");
@@ -155,6 +159,29 @@ TestCase {
         const wanted = focusRequests();
         compare(wanted.length, 1, "exactly one focus request: " + JSON.stringify(wanted));
         verify(wanted[0].indexOf("address:0x" + SD.address(fx.window)) >= 0, "for the window that was asked for (" + fx.window + "): " + wanted[0]);
+    }
+
+    // As recorded: nothing after the moves names the window that was activated, and it has the focus all the same.
+    function test_theActivationsRecordedOnASlowComputer_data() {
+        return [{tag: "dispatcher-slow"}, {tag: "xdgact-slow"}];
+    }
+    function test_theActivationsRecordedOnASlowComputer(row) {
+        const fx = load(row.tag);
+        const left = fx.events.find(e => e.name === "movewindowv2");
+        verify(left.t > 4 * checkMs, "the windows leave after the last look: " + left.t + " ms");
+        replay(fx);
+        check(fx, 1, true);
+    }
+
+    // The window list lags behind the events: it still calls the window parked at the next look.
+    function test_theWindowListLagsBehindTheEvents() {
+        const fx = load("dispatcher-slow");
+        listLags = true;
+        replay(fx);
+        listLags = false;
+        const wanted = focusRequests();
+        compare(wanted.length, 1, "exactly one focus request: " + JSON.stringify(wanted));
+        verify(wanted[0].indexOf("address:0x" + SD.address(fx.window)) >= 0, wanted[0]);
     }
 
     function test_aRealXdgActivationOrderRecordedFromHyprland() {
