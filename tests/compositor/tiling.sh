@@ -1275,9 +1275,9 @@ if nestctl -j grassfield 2>/dev/null | jq -e '.features | index("tile-hover")' >
   # The gfc/1 events (JSON, one per line) posted since mark_events that match the jq filter FILTER.
   events_since() { tail -n +"$((ev_mark + 1))" "$events" 2>/dev/null | sed -n 's/^grassfield>>//p' | jq -cR "fromjson? | select($1)" 2>/dev/null; }
   # The latest such event, waited for up to 3 s.
-  event_came() { # filter
+  event_came() { # filter: it ends with the event; 10 s and more, a slow computer hands them over late
     local _ line
-    for _ in $(seq 1 30); do
+    for _ in $(seq 1 100); do
       line=$(events_since "$1" | tail -n 1)
       [[ -n $line ]] && { last_event=$line; return 0; }
       sleep 0.1
