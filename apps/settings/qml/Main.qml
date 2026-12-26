@@ -79,7 +79,7 @@ Window {
         {id: "software-update", parent: "general", title: qsTr("Updates"), icon: "arrow-down-circle", keywords: qsTr("software update upgrade new version release notes beta omarchy packages automatic")},
         {id: "storage", parent: "general", title: qsTr("Storage"), icon: "drive", keywords: qsTr("disk space volume free used documents downloads pictures music videos trash")},
         // Q-60, ADR-0078: the backups of the home folder.
-        {id: "backups", parent: "general", title: qsTr("Backups"), icon: "drive-external", keywords: qsTr("backups backup restore copy save recovery external disk server cloud time previous versions lost deleted files history")},
+        {id: "backups", parent: "general", title: qsTr("Backups"), icon: "drive-external", keywords: qsTr("backups backup restore copy save recovery external disk server cloud system snapshots rollback time previous versions lost deleted files history")},
         {id: "datetime", parent: "general", title: qsTr("Date & Time"), icon: "clock", keywords: qsTr("clock time zone city automatic network time ntp 24-hour")},
         {id: "login", parent: "general", title: qsTr("Login Items"), icon: "list", keywords: qsTr("login items startup autostart open at login background services")},
         {id: "language", parent: "general", title: qsTr("Language & Region"), icon: "globe", keywords: qsTr("language region formats locale date number first day of week calendar text in images text recognition qr code")},
@@ -1349,6 +1349,8 @@ Window {
             onSheetRequested: recoverySheet.openSheet()
             onExclusionsRequested: backupExclusions.openSheet()
             onRestoreRequested: backupRestore.openSheet()
+            onSnapshotsRequested: snapshotsSheet.openSheet()
+            onSetupRequested: id => terminalSetup.openFor(id)
         }
     }
 
@@ -1390,6 +1392,19 @@ Window {
         id: backupRestore
         system: sys
         backups: root.backupsState
+    }
+
+    // The system's snapshots (ADR-0079): the list, then the restart into one, which ends the session as Restart… does.
+    SnapshotsSheet {
+        id: snapshotsSheet
+        system: sys
+        onStartRequested: item => startSnapshot.openFor(item)
+    }
+
+    StartSnapshotSheet {
+        id: startSnapshot
+        system: sys
+        onArmed: updateState.endSession("restart")
     }
 
     // The page's state, for the sheets (null while another pane is shown).
@@ -1796,7 +1811,7 @@ Window {
         lockMessageSheet, batteryOptionsSheet, powerOptionsSheet, screenCornersSheet, updateSheet, logOutSheet, restartSheet, finishSheet,
         shareNetwork, diskPassword, fingerprintEnroll, deleteFingerprint, terminalSetup, accountSheet, addAccount, accountPassword,
         removeAccount, renameAccount, revokeAdmin,
-        addBackupPlace, recoverySheet, backupPlace, removeBackupPlace, backupExclusions, backupRestore]
+        addBackupPlace, recoverySheet, backupPlace, removeBackupPlace, backupExclusions, backupRestore, snapshotsSheet, startSnapshot]
 
     Instantiator {
         model: root.sheets

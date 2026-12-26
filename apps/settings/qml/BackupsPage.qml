@@ -18,6 +18,8 @@ SettingsPage {
     signal sheetRequested
     signal exclusionsRequested
     signal restoreRequested
+    signal snapshotsRequested
+    signal setupRequested(string id)
 
     title: qsTr("Backups")
     headingDetail: qsTr("Your home folder is saved every hour, in the places you choose. The backups are encrypted: only this computer and your recovery sheet open them.")
@@ -102,6 +104,18 @@ SettingsPage {
 
     ActiveAgain {
         onReturned: root.refresh()
+    }
+
+    // The computer runs from a snapshot (ADR-0079): the system is a read-only copy with a layer that ends with the session.
+    StateMessage {
+        objectName: "backupsFromSnapshot"
+        visible: root.backend.runningSnapshot > 0
+        width: parent.width
+        glyph: "clock"
+        text: qsTr("This computer runs from a snapshot")
+        detail: qsTr("Changes to the system are not kept; your home folder is as usual. Restart to go back to the current system, or keep this one.")
+        actionText: qsTr("Restore This System…")
+        onActionTriggered: root.setupRequested("snapshot-restore")
     }
 
     StateMessage {
@@ -293,6 +307,19 @@ SettingsPage {
             }
             enabled: !root.running
             onClicked: root.restoreRequested()
+        }
+    }
+
+    SettingsGroup {
+        objectName: "backupsSnapshots"
+        visible: root.backend.snapshotTool === true
+        footnote: qsTr("Snapshots keep the system as it was before an update, on this same disk. They hold none of your files and are not a backup.")
+
+        SettingsRow {
+            navigation: true
+            title: qsTr("System Snapshots…")
+            symbol: "clock"
+            onClicked: root.snapshotsRequested()
         }
     }
 

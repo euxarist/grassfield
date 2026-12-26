@@ -522,6 +522,23 @@ int backupTimeoutMs(const QString &verb)
     return 20000;
 }
 
+QStringList snapshotCommand(const QString &verb, int number)
+{
+    const QStringList helper{QStringLiteral("/usr/bin/pkexec"), QStringLiteral("/usr/lib/grassfield/grassfield-snapshot-helper"), verb};
+    if (verb == QLatin1String("list") || verb == QLatin1String("create"))
+        return number == 0 ? helper : QStringList();
+    if (verb == QLatin1String("boot") && number >= 1 && number <= 999999999)
+        return helper + QStringList{QString::number(number)};
+    return {};
+}
+
+int runningSnapshotOf(const QString &cmdline)
+{
+    static const QRegularExpression root(QStringLiteral("(?:^|\\s)rootflags=(?:[^\\s,]*,)*subvol=[^\\s,]*/\\.snapshots/([1-9][0-9]{0,8})/snapshot(?:[\\s,]|$)"));
+    const QRegularExpressionMatch m = root.match(cmdline);
+    return m.hasMatch() ? m.captured(1).toInt() : 0;
+}
+
 bool isRevealInFiles(const QStringList &argv, const QString &home)
 {
     if (argv.size() != 3 || argv.at(0) != QLatin1String("/usr/bin/grassfield-files") || argv.at(1) != QLatin1String("--"))
@@ -562,7 +579,9 @@ bool isLaunch(const QStringList &argv)
                                         QStringLiteral("omarchy-security-fingerprint --disable"),
                                         QStringLiteral("omarchy-security-fido2"),
                                         QStringLiteral("omarchy-security-fido2 --disable"),
-                                        QStringLiteral("omarchy-security-sshd")};
+                                        QStringLiteral("omarchy-security-sshd"),
+                                        // Backups > Restore This System… (ADR-0079): only offered while the computer runs from a snapshot.
+                                        QStringLiteral("omarchy-snapshot restore")}; // i18n-ignore: a command
     return argv == QStringList{QStringLiteral("/usr/lib/grassfield/grassfield-update-run")}
         || (argv.size() == 2 && argv.at(0) == QLatin1String("omarchy-launch-floating-terminal-with-presentation") && inTerminal.contains(argv.at(1)))
         // Dictation's Language Model… (ADR-0045 OC-5): Omarchy's command opens its floating terminal itself (`voxtype setup model`).

@@ -13,6 +13,11 @@ Format: one section per version, newest first.
   disk. Grassfield now depends on restic, installed with this update. Set them up in Settings › General › Backups, which also
   restores the whole home folder, in a new folder or in place.
 
+- New: System Snapshots… in Settings › General › Backups (owner decision Q-61, ADR-0079). The snapshots Omarchy keeps of the system,
+  with an administrator's password: see them, make one, and restart from one where the computer starts with systemd-boot (with
+  Limine, choose it in the start-up menu). While the computer runs from a snapshot, the pane says so and opens Omarchy's own
+  restore. Snapshots hold none of your files and are not a backup.
+
 - New: Previous Versions… in Files, on a file, a folder or the folder shown. The dates of the backups are dashes on the horizon
   line; the version comes back beside the current one, or in its place with the current one in the Trash first. A file deleted
   from a folder is found in that folder's previous versions.

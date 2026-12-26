@@ -81,7 +81,17 @@ Getting back
 
 System snapshots (ADR-0079)
 - BK19. Shown only where snapper has a configuration for the system. The list, a new one and "Start From It…" ask for an
-  administrator's password. Restoring opens Omarchy's own steps.
+  administrator's password (one action, kept for a few minutes), each behind a button that ends in "…". A closed password dialog
+  says nothing. The sheet says that a snapshot holds none of the person's files and is not a backup.
+- BK20. The list is newest first: the date, and "Omarchy 4.5.0" (made before that version was replaced), "Made in Settings", or the
+  description as it is. A new one counts among those Omarchy keeps (five): the oldest leaves, and the sheet says so.
+- BK21. "Start From It…" is only on a snapshot the computer can start from now: systemd-boot, an entry that Omarchy published, its file on
+  the start-up partition. It is confirmed, then the next start is prepared, once, and the session ends as with Restart…; an application
+  that holds the restart back leaves the next start prepared. With Limine, the sheet says to choose the snapshot in the start-up menu.
+- BK22. While the computer runs from a snapshot (`/proc/cmdline`), the pane says that changes to the system are not kept, and offers
+  "Restore This System…": Omarchy's `omarchy-snapshot restore` in its terminal, behind the sheet that says why.
+- BK23. The root program is `packaging/pacman/grassfield-snapshot-helper`: `list`, `create`, `boot N`, nothing else. Its answer is JSON.
+  A dev session runs none of them; `GRASSFIELD_SNAPSHOT_FIXTURE` is then the list's answer.
 
 ## Without a connection, without the disk
 | Place | Offline | Disk not connected |
@@ -98,6 +108,8 @@ System snapshots (ADR-0079)
   request on the standard input, a dev session that changes nothing.
 - `tests/unit/tst_filesversions.qml`, `tests/unit/files/tst_itemversions.cpp`, `tests/unit/tst_filesbrowser.qml` (the menus): Files' Previous Versions….
 - `tests/shell/session_services.sh`: the timer and the units.
+- `tests/shell/snapshot_helper.sh`: the root helper over stand-ins (its command line, its environment, the entries it accepts, a waiting
+  restore, `create`), its polkit policy. `tests/unit/tst_settingssnapshots.qml`, `tests/unit/settings/`: the sheets and the calls.
 
 By hand on 2026-12-26, in a container, with restic 0.20.0:
 | What | Result |
@@ -107,6 +119,7 @@ By hand on 2026-12-26, in a container, with restic 0.20.0:
 | An SFTP server (OpenSSH): unknown host, known host with a key, no key | `hostkey`; works; `login` |
 | gnome-keyring on a private bus: the key kept, read, removed | works; the key is in no file but the sheet |
 | Files' Previous Versions window over the real program: a file, a folder and what it lost, a picture, an item never backed up; beside, then in place | works; a home without a Trash yet was refused (`trash`): fixed, and in the integration test |
+| The snapshot helper with snapper 0.13.2 on a btrfs loop device (bootctl stood in for) | the list, a new one, the clean-up that keeps five; an odd description comes through |
 
 **Not verified:** a real external disk pulled out, a real cloud server, a home of several hundred GB, a locked Vault that asks, the units in a real Grassfield
 session, In Progress, sleep during a backup, and everything of the system snapshots on a real Omarchy.

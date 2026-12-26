@@ -74,6 +74,13 @@ bool isBackupQuery(const QString &verb);
 // How long Settings waits for the answer: a server's set-up, or a person who unlocks the Vault.
 int backupTimeoutMs(const QString &verb);
 
+// General > Backups > System Snapshots… (ADR-0079; R12): the whole command line of a verb of the root helper, through pkexec and the
+// polkit action org.grassfield.snapshots.manage: `list` and `create` take no number (0), `boot` a snapshot's, 1 to 999999999.
+// Empty for anything else.
+QStringList snapshotCommand(const QString &verb, int number);
+// The snapshot the running system started from, read from /proc/cmdline (`rootflags=…subvol=…/.snapshots/N/snapshot`); 0 for none.
+int runningSnapshotOf(const QString &cmdline);
+
 // Settings > Sound's alert preview (ADR-0047 B-4), exactly ui/Grassfield/Ui/SoundEffects.js previewArgv's form:
 //   pw-play --media-role Notification --volume <0.000-1.000> [--target <PipeWire node name>] --
 //       /usr/share/sounds/grassfield/stereo/grassfield-alert-<one of the six ids>.wav
@@ -154,7 +161,8 @@ bool isRevealInFiles(const QStringList &argv, const QString &home);
 //                                                                       remove-dictation-voxtype (4.5), or omarchy-security-
 //                                                                       fingerprint --terminal|--disable, omarchy-security-
 //                                                                       fido2, omarchy-security-fido2 --disable, omarchy-
-//                                                                       security-sshd (4.6)
+//                                                                       security-sshd (4.6); and `omarchy-snapshot restore`
+//                                                                       (ADR-0079: Omarchy's restore of the system)
 //   omarchy-voxtype-model                                               Keyboard > Dictation > Language Model… (it opens Omarchy's
 //                                                                       floating terminal itself)
 // Exactly these argument vectors, nothing else.

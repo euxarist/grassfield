@@ -20,6 +20,8 @@ Reports about any of these are treated as security issues:
   leaking or logging a password or PIN, a sheet answering for another requester;
 - the **update helper** and its **polkit action** and rule (`packaging/pacman/`: `org.grassfield.packages.policy`,
   `49-grassfield-update.rules`), including anything that lets a non-administrator run privileged code or change the channel;
+- the **system snapshots' root helper** and its polkit action (`packaging/pacman/`: `grassfield-snapshot-helper`,
+  `org.grassfield.snapshots.policy`);
 - the **install script** (`packaging/install/`, served from `packages.grassfield.site`) and the checksum and key it checks;
 - **package signing**: the signing key, the keyring package (`grassfield-keyring`), the repository metadata, and the way pacman is
   told to trust them;

@@ -39,7 +39,9 @@ Sheet {
             "dictation-model": {title: qsTr("Choose a Speech Model"),
                 message: qsTr("Voxtype lists its speech models in a Terminal window: larger ones recognise more and are slower. The one you choose is downloaded and used from then on.")},
             "dictation-remove": {title: qsTr("Remove Dictation"),
-                message: qsTr("Omarchy stops Voxtype and removes it with its speech models and settings, in a Terminal window.")}
+                message: qsTr("Omarchy stops Voxtype and removes it with its speech models and settings, in a Terminal window.")},
+            "snapshot-restore": {title: qsTr("Restore This System"),
+                message: qsTr("Omarchy puts the system back for good to the snapshot this computer runs from. Your home folder does not change. It runs in a Terminal window because it replaces the system; it asks before it starts, and for your password.")}
         })
 
     // The Omarchy command (or Omarchy's launcher) that is not installed, "" when all are (ADR-0045 OC-0.3: looked for when the

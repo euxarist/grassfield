@@ -82,6 +82,8 @@ class Backend : public QObject
     // "Create Diagnostic Report…".
     Q_PROPERTY(bool reportTool READ reportTool CONSTANT)
     Q_PROPERTY(bool backupTool READ backupTool CONSTANT)
+    Q_PROPERTY(bool snapshotTool READ snapshotTool CONSTANT)
+    Q_PROPERTY(int runningSnapshot READ runningSnapshot CONSTANT)
     // The actions that may wait for a password and still run, tag -> what (polkit actions of busAct, omarchy-language of act:
     // one per tag, busjobs.h InFlight). A page shows its waiting state from it, also when it is opened again while the dialog
     // is up.
@@ -194,6 +196,17 @@ public:
     // For the unit tests: another program in the place of the installed one. Not reachable from QML.
     void setBackupTool(const QString &program) { m_backupTool = program; }
     static QString backupFixture();
+    // Backups > System Snapshots… (ADR-0079): runs a verb of the root helper (systemguard.h snapshotCommand), which asks for an
+    // administrator's password, and emits finished(tag, ok, its JSON answer; {"reason":"cancelled"} or "denied" when polkit refused).
+    // A pending action of its tag. In a dev session nothing runs: `list` answers GRASSFIELD_SNAPSHOT_FIXTURE when it is set.
+    Q_INVOKABLE bool snapshots(const QString &verb, int number, const QString &tag);
+    // The helper, pkexec and snapper are installed, and snapper has a configuration of the system.
+    bool snapshotTool() const;
+    // For the unit tests: a program in the place of pkexec. Not reachable from QML.
+    void setElevator(const QString &program) { m_elevator = program; }
+    // The snapshot this computer runs from, 0 for none.
+    int runningSnapshot() const;
+    static QString snapshotFixture();
     Q_INVOKABLE void askShellToCheck(const QString &tag);
     Q_INVOKABLE void runUpdateChecker(const QString &tag);
     // Whether a live process holds Omarchy's update lock ($XDG_RUNTIME_DIR/omarchy-update.lock, a flock): read from
@@ -338,6 +351,10 @@ private:
     QHash<QString, QTimer *> m_changeTimers;
     QSet<QString> m_changedMeanwhile;
     QString m_backupTool;
+    QString m_elevator;
+    // Runs a program whose answer is JSON whatever its exit status (backup, snapshots): `input` to its standard input, then
+    // finished(tag, ok, answer). `pending`: tag is a pending action until then.
+    void askProgram(const QString &program, const QStringList &args, const QByteArray &input, const QString &verb, const QString &tag, bool pending, int timeoutMs);
     bool wallpaperAllowed(const QStringList &argv) const;
     void onPath(const QString &path);
     // What a process ends when it finishes: nothing, its query (m_queries) or its action (m_actions).

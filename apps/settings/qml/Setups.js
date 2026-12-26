@@ -24,7 +24,9 @@ var TERMINAL = {
     "hibernation-setup": "omarchy-hibernation-setup",
     "hibernation-remove": "omarchy-hibernation-remove",
     "dictation-setup": "omarchy-voxtype-install",
-    "dictation-remove": "omarchy-voxtype-remove"
+    "dictation-remove": "omarchy-voxtype-remove",
+    // ADR-0079: Omarchy's restore of the system, offered while the computer runs from a snapshot (Backups).
+    "snapshot-restore": "omarchy-snapshot restore"
 };
 
 // Omarchy 4.5 renamed the two dictation commands (omarchy-install-dictation-voxtype, omarchy-remove-dictation-voxtype: the old

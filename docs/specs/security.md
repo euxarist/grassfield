@@ -1543,6 +1543,27 @@ argument is added to the helper's vector, no polkit action or rule changes.
   the operation, not a link, not root's; run bare in a throwaway Arch container), `tests/unit/tst_softwareupdate.qml` (the
   strict reads, Cancel's window, the logs' end), `tests/unit/tst_settingssoftwareupdate.qml` (the pane).
 
+## The system's snapshots (owner decision Q-61, ADR-0079; R12 review required)
+New: one program that runs as root, `/usr/lib/grassfield/grassfield-snapshot-helper` (`packaging/pacman/`), and one polkit action,
+`org.grassfield.snapshots.manage` (`auth_admin_keep` in the active local session, `no` otherwise). No rule, no unit, no daemon.
+- Input: its argument vector, `list`, `create` or `boot N` (1 to 9 digits, no leading zero); anything else is exit 2 before any
+  program runs. `bash -p`, then `env -i`, as the channel helper. Settings builds the same three forms (`systemguard.h`
+  `snapshotCommand`) and starts only `/usr/bin/pkexec` with them, never in a dev session.
+- What it runs: `snapper` (`list`, `create`, `cleanup number`, on the `root` configuration), `bootctl` (`--print-boot-path`,
+  `set-oneshot`), `systemctl is-active`, each bounded, by absolute path. No Omarchy script. It writes no file.
+- What it reads: Omarchy's `state`, `entries` and `restore/journal`, as data, only when root's own, no link, and writable by no one else.
+  An entry goes to `bootctl` only when it has the closed form of a file name (no slash, no leading `-` or `@`), its file is on the start-up
+  partition and its snapshot is there.
+- What the kept authorization gives a program that can drive Settings' process for those minutes: the list, new snapshots (each one
+  pushes the oldest out: five in a row leave none from before), and one start from an older system. The last two are the residual risk for
+  the review: an older system may have a flaw that an update fixed, until the next start. Asking every time (`auth_admin`) would close it, at
+  the price of a password for the list and another for what follows.
+- The answer goes to Settings as JSON; descriptions are shown as plain text on one line, without control or direction characters.
+- Backups themselves (ADR-0078) run as the person, never as root. For the same review: the key's way from the Vault to restic
+  (`docs/specs/backup.md` sections on the key and the sheet) and the server's secret key.
+- Tests: `tests/shell/snapshot_helper.sh`, `tests/unit/settings/`, `tests/unit/tst_settingssnapshots.qml`. **Not verified:** pkexec with the
+  installed policy, systemd-boot and Limine on a real Omarchy, a start from a snapshot.
+
 ## L5 polkit (owner, real session)
 Never `pkexec` a real program for this test; `pkcheck` only asks polkit whether this terminal's shell may run the action
 and runs nothing as root. In a terminal of the Grassfield session:

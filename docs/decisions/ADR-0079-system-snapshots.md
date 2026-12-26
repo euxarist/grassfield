@@ -31,13 +31,18 @@ Read on 2026-12-26 in Omarchy's repository (ed8a3fcb, `bin/omarchy-snapshot`, `d
 
 | Verb | What it does |
 |---|---|
-| `list` | the snapshots of the `root` configuration (number, date, description, whether the computer can start from it), one line each |
-| `create` | one snapshot of `root`, described "Grassfield Settings", then snapper's own clean-up of the numbered ones |
-| `boot N` | systemd-boot only: arms the entry of snapshot N for the next start, once, after checking that the entry and its image exist |
+| `list` | the snapshots of the `root` configuration as snapper's own JSON (number, date, description), what starts the computer, and the numbers it can start from |
+| `create` | one snapshot of `root`, described "Grassfield Settings", then snapper's own clean-up of the numbered ones; with systemd-boot, waits up to two minutes for its start-up entry; then the list again |
+| `boot N` | systemd-boot only: arms the entry of snapshot N for the next start, once, after checking that the entry and its image exist and that no restore of Omarchy's waits for that start |
 
 It follows ADR-0030 and ADR-0033 c: bash with `-p`, started again under `env -i`, arguments checked against closed forms before anything else,
 no variable read, no Omarchy script run, absolute program paths. It writes nothing itself. It never deletes a snapshot by
 number and never restores one.
+
+Omarchy's files are read as data, only when they are root's own and no one else can write them: `state` (what starts the computer),
+`entries` and `restore/journal` under `/var/lib/omarchy/boot`. The start-up partition comes from `bootctl --print-boot-path`, not from
+Omarchy's `omarchy-boot-partitions`. After `create`, the entry is built by Omarchy's own snapper plugin and service: the helper only
+waits for it.
 
 The action is `auth_admin_keep` for an active local session and refused otherwise: the list says when the system was updated, and
 one password covers the list and what follows for a few minutes. A passwordless list was rejected: it would let any program of the
@@ -46,7 +51,7 @@ session start a root program.
 ### 2. In Settings
 
 General > Backups has a "System Snapshots…" row where snapper has a `root` configuration. The sheet reads the list only when the
-person asks for it (it needs the password), and says what a snapshot is not: it is on this disk and does not hold the home
+person presses its button (it needs the password), and says what a snapshot is not: it is on this disk and does not hold the home
 folder. "Start From It…" is confirmed, then Settings asks the session to restart. With Limine the sheet says to choose the
 snapshot in the start-up menu.
 

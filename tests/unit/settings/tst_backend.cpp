@@ -1174,6 +1174,67 @@ TEST_F(BackendTest, ABackupRequestGoesThroughTheStandardInput)
 }
 
 // A dev session reads the state (a canned one) and changes nothing.
+// ADR-0079: the root helper's command line, its answer whatever the exit status, and pkexec's two refusals.
+TEST_F(BackendTest, ASnapshotVerbGoesThroughPkexecAndItsRefusalsAreNamed)
+{
+    QFile f(scratch(QStringLiteral("elevator")));
+    ASSERT_TRUE(f.open(QIODevice::WriteOnly));
+    f.write("#!/bin/sh\necho \"$*\" >> '" + QFile::encodeName(scratch(QStringLiteral("elevator.args")))
+            + "'\ncase $2 in list) echo '{\"ok\":true}' ;; create) echo '{\"ok\":false,\"reason\":\"snapper\"}'; exit 1 ;; boot) exit $((124 + $3)) ;; esac\n");
+    f.close();
+    ASSERT_TRUE(f.setPermissions(QFileDevice::ReadOwner | QFileDevice::WriteOwner | QFileDevice::ExeOwner));
+    Backend backend;
+    backend.setElevator(f.fileName());
+    QStringList answers;
+    QObject::connect(&backend, &Backend::finished, &backend, [&](const QString &, bool ok, const QString &out) { answers << (ok ? QStringLiteral("+") : QStringLiteral("-")) + out.trimmed(); });
+    const QString tag = QStringLiteral("snapshots.act");
+    const auto ask = [&](const QString &verb, int number) {
+        answers.clear();
+        return backend.snapshots(verb, number, tag) && spinUntil([&] { return !answers.isEmpty(); }) ? answers.first() : QString();
+    };
+    ASSERT_TRUE(backend.snapshots(QStringLiteral("list"), 0, tag));
+    EXPECT_TRUE(backend.pendingActions().contains(tag));
+    EXPECT_FALSE(backend.snapshots(QStringLiteral("list"), 0, tag)) << "one at a time";
+    ASSERT_TRUE(spinUntil([&] { return !answers.isEmpty(); }));
+    EXPECT_EQ(answers, QStringList{QStringLiteral("+{\"ok\":true}")});
+    EXPECT_TRUE(backend.pendingActions().isEmpty());
+    EXPECT_EQ(ask(QStringLiteral("create"), 0), QStringLiteral("-{\"ok\":false,\"reason\":\"snapper\"}"));
+    EXPECT_EQ(ask(QStringLiteral("boot"), 2), QStringLiteral("-{\"ok\":false,\"reason\":\"cancelled\"}"));
+    EXPECT_EQ(ask(QStringLiteral("boot"), 3), QStringLiteral("-{\"ok\":false,\"reason\":\"denied\"}"));
+    EXPECT_FALSE(backend.snapshots(QStringLiteral("restore"), 1, tag));
+    EXPECT_FALSE(backend.snapshots(QStringLiteral("boot"), 0, tag));
+    QFile args(scratch(QStringLiteral("elevator.args")));
+    ASSERT_TRUE(args.open(QIODevice::ReadOnly));
+    const QByteArray helper("/usr/lib/grassfield/grassfield-snapshot-helper ");
+    EXPECT_EQ(args.readAll(), helper + "list\n" + helper + "create\n" + helper + "boot 2\n" + helper + "boot 3\n");
+    backend.setElevator(scratch(QStringLiteral("gone")));
+    EXPECT_EQ(ask(QStringLiteral("list"), 0), QStringLiteral("-{\"ok\":false,\"reason\":\"program\"}"));
+}
+
+TEST_F(BackendTest, ADevSessionRunsNoSnapshotVerb)
+{
+    EnvGuard env({"GRASSFIELD_DEV", "GRASSFIELD_SESSION", "GRASSFIELD_SNAPSHOT_FIXTURE"});
+    qputenv("GRASSFIELD_DEV", "1");
+    qunsetenv("GRASSFIELD_SESSION");
+    qunsetenv("GRASSFIELD_SNAPSHOT_FIXTURE");
+    Backend backend;
+    backend.setElevator(QStringLiteral("/bin/false"));
+    for (const QString &verb : {QStringLiteral("list"), QStringLiteral("create")})
+        EXPECT_FALSE(backend.snapshots(verb, 0, QStringLiteral("snapshots.act")));
+    QFile f(scratch(QStringLiteral("snapshots.json")));
+    ASSERT_TRUE(f.open(QIODevice::WriteOnly));
+    f.write("{\"ok\":true}");
+    f.close();
+    qputenv("GRASSFIELD_SNAPSHOT_FIXTURE", QFile::encodeName(f.fileName()));
+    QStringList answers;
+    QObject::connect(&backend, &Backend::finished, &backend, [&](const QString &, bool, const QString &out) { answers << out; });
+    EXPECT_TRUE(backend.snapshotTool());
+    EXPECT_FALSE(backend.snapshots(QStringLiteral("boot"), 2, QStringLiteral("snapshots.act")));
+    ASSERT_TRUE(backend.snapshots(QStringLiteral("list"), 0, QStringLiteral("snapshots.act")));
+    ASSERT_TRUE(spinUntil([&] { return !answers.isEmpty(); }));
+    EXPECT_EQ(answers, QStringList{QStringLiteral("{\"ok\":true}")});
+}
+
 TEST_F(BackendTest, ADevSessionChangesNoBackup)
 {
     EnvGuard env({"GRASSFIELD_DEV", "GRASSFIELD_SESSION", "GRASSFIELD_BACKUP_FIXTURE"});

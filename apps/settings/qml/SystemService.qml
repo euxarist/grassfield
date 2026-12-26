@@ -86,6 +86,19 @@ QtObject {
         return root.backend.backup(verb, args, request ?? {}, tag);
     }
 
+    // A verb of the root helper of the system's snapshots (Backend.snapshots, ADR-0079): `list`, `create`, or `boot` and a number. It
+    // asks for a password, so one at a time per tag. The answer is backend.finished(tag, ok, JSON); true when it was started.
+    function snapshots(verb: string, number: int, tag: string): bool {
+        if (root.busy(tag))
+            return false;
+        if (root.dev && verb !== "list") {
+            console.info("dev guard: snapshot " + verb + " suppressed");
+            root.suppressedNote = true;
+            return false;
+        }
+        return root.backend.snapshots(verb, number, tag);
+    }
+
     // `errors[tag]` while an action was refused because another of its tag still runs (ErrorNote words it).
     readonly property string busyMark: "\u0001busy"
 

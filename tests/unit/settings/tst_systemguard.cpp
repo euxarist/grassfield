@@ -970,6 +970,40 @@ TEST(DefaultAppsGuard, OnlyTheListAndTheRecordAndInDevOnlyUnderDev)
     QDir(root + QStringLiteral("/.dev/dab-state")).removeRecursively();
 }
 
+// ADR-0079 (R12): the root helper gets a closed set of command lines, through pkexec only.
+TEST(Snapshots, TheRootHelpersCommandLines)
+{
+    const QStringList helper{QStringLiteral("/usr/bin/pkexec"), QStringLiteral("/usr/lib/grassfield/grassfield-snapshot-helper")};
+    EXPECT_EQ(snapshotCommand(QStringLiteral("list"), 0), helper + QStringList{QStringLiteral("list")});
+    EXPECT_EQ(snapshotCommand(QStringLiteral("create"), 0), helper + QStringList{QStringLiteral("create")});
+    EXPECT_EQ(snapshotCommand(QStringLiteral("boot"), 12), helper + (QStringList{QStringLiteral("boot"), QStringLiteral("12")}));
+    for (const int n : {0, -1, 1000000000})
+        EXPECT_TRUE(snapshotCommand(QStringLiteral("boot"), n).isEmpty()) << n;
+    EXPECT_TRUE(snapshotCommand(QStringLiteral("list"), 3).isEmpty());
+    for (const QString &verb : {QString(), QStringLiteral("restore"), QStringLiteral("delete"), QStringLiteral("--help"), QStringLiteral("list "), QStringLiteral("LIST")}) {
+        EXPECT_TRUE(snapshotCommand(verb, 0).isEmpty()) << verb.toStdString();
+        EXPECT_TRUE(snapshotCommand(verb, 3).isEmpty()) << verb.toStdString();
+    }
+    // Never through the general lists: pkexec is no action and no launch.
+    EXPECT_FALSE(isAllowedAction(helper + QStringList{QStringLiteral("list")}));
+    EXPECT_FALSE(isLaunch(helper + QStringList{QStringLiteral("list")}));
+    const QString terminal = QStringLiteral("omarchy-launch-floating-terminal-with-presentation");
+    EXPECT_TRUE(isLaunch({terminal, QStringLiteral("omarchy-snapshot restore")}));
+    EXPECT_FALSE(isLaunch({terminal, QStringLiteral("omarchy-snapshot")}));
+    EXPECT_FALSE(isLaunch({terminal, QStringLiteral("omarchy-snapshot restore 3")}));
+}
+
+TEST(Snapshots, TheOneTheComputerRunsFrom)
+{
+    EXPECT_EQ(runningSnapshotOf(QStringLiteral("quiet root=/dev/mapper/root rootflags=subvol=@/.snapshots/12/snapshot rw noresume\n")), 12);
+    EXPECT_EQ(runningSnapshotOf(QStringLiteral("rootflags=compress=zstd,subvol=/@/.snapshots/7/snapshot")), 7);
+    EXPECT_EQ(runningSnapshotOf(QStringLiteral("rootflags=subvol=/@/.snapshots/7/snapshot,ro x")), 7);
+    for (const QString &line : {QString(), QStringLiteral("root=/dev/sda2 rootflags=subvol=@ rw"), QStringLiteral("rootflags=subvol=@/.snapshots/0/snapshot"),
+             QStringLiteral("rootflags=subvol=@/.snapshots/7/snapshots"), QStringLiteral("myrootflags=subvol=@/.snapshots/7/snapshot"),
+             QStringLiteral("rootflags=subvol=@ note=/.snapshots/7/snapshot")})
+        EXPECT_EQ(runningSnapshotOf(line), 0) << line.toStdString();
+}
+
 TEST(Backups, OnlySettingsOwnVerbsWithExactlyTheirArguments)
 {
     const QString id = QStringLiteral("0a1b2c3d");

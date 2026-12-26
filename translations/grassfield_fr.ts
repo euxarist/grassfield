@@ -2727,6 +2727,38 @@
         <translation>La dernière sauvegarde n’a pas fonctionné</translation>
     </message>
     <message>
+        <source>Made in Settings</source>
+        <translation>Créé dans Réglages</translation>
+    </message>
+    <message>
+        <source>Omarchy %1</source>
+        <translation>Omarchy %1</translation>
+    </message>
+    <message>
+        <source>Only an administrator can use the system’s snapshots.</source>
+        <translation>Seul un administrateur peut utiliser les instantanés du système.</translation>
+    </message>
+    <message>
+        <source>Omarchy makes no snapshots on this computer.</source>
+        <translation>Omarchy ne crée pas d’instantanés sur cet ordinateur.</translation>
+    </message>
+    <message>
+        <source>This computer cannot start from this snapshot any more.</source>
+        <translation>Cet ordinateur ne peut plus démarrer sur cet instantané.</translation>
+    </message>
+    <message>
+        <source>This computer cannot start from a snapshot chosen here.</source>
+        <translation>Cet ordinateur ne peut pas démarrer sur un instantané choisi ici.</translation>
+    </message>
+    <message>
+        <source>Omarchy will restore the system at the next start. Restart first.</source>
+        <translation>Omarchy va restaurer le système au prochain démarrage. Redémarrez d’abord.</translation>
+    </message>
+    <message>
+        <source>The system’s snapshots cannot be used now. Try again in a moment.</source>
+        <translation>Les instantanés du système sont inutilisables pour le moment. Réessayez dans un instant.</translation>
+    </message>
+    <message>
         <source>The disk isn’t connected. Connect it and try again.</source>
         <translation>Le disque n’est pas branché. Branchez-le et réessayez.</translation>
     </message>
@@ -2907,6 +2939,18 @@
         <translation>Prochaine sauvegarde&#xa0;: %1</translation>
     </message>
     <message>
+        <source>This computer runs from a snapshot</source>
+        <translation>Cet ordinateur a démarré sur un instantané</translation>
+    </message>
+    <message>
+        <source>Changes to the system are not kept; your home folder is as usual. Restart to go back to the current system, or keep this one.</source>
+        <translation>Les modifications du système ne sont pas gardées&#xa0;; votre dossier personnel est comme d’habitude. Redémarrez pour revenir au système actuel, ou gardez celui-ci.</translation>
+    </message>
+    <message>
+        <source>Restore This System…</source>
+        <translation>Restaurer ce système…</translation>
+    </message>
+    <message>
         <source>Backups aren’t available</source>
         <translation>Sauvegardes indisponibles</translation>
     </message>
@@ -3037,6 +3081,14 @@
     <message>
         <source>Last restore: %1</source>
         <translation>Dernière restauration&#xa0;: %1</translation>
+    </message>
+    <message>
+        <source>Snapshots keep the system as it was before an update, on this same disk. They hold none of your files and are not a backup.</source>
+        <translation>Les instantanés gardent le système tel qu’il était avant une mise à jour, sur ce même disque. Ils ne contiennent aucun de vos fichiers et ne sont pas une sauvegarde.</translation>
+    </message>
+    <message>
+        <source>System Snapshots…</source>
+        <translation>Instantanés du système…</translation>
     </message>
 </context>
 <context>
@@ -11379,10 +11431,6 @@
         <translation>Sauvegardes</translation>
     </message>
     <message>
-        <source>backups backup restore copy save recovery external disk server cloud time previous versions lost deleted files history</source>
-        <translation>sauvegardes sauvegarde sauvegarder restaurer copie récupération disque externe serveur nuage temps versions précédentes fichiers perdus supprimés historique</translation>
-    </message>
-    <message>
         <source>Date &amp; Time</source>
         <translation>Date et heure</translation>
     </message>
@@ -11629,6 +11677,10 @@
     <message>
         <source>Calm</source>
         <translation>Calme</translation>
+    </message>
+    <message>
+        <source>backups backup restore copy save recovery external disk server cloud system snapshots rollback time previous versions lost deleted files history</source>
+        <translation>sauvegardes sauvegarde sauvegarder restaurer copie récupération disque externe serveur nuage instantanés système revenir en arrière temps versions précédentes fichiers perdus supprimés historique</translation>
     </message>
     <message>
         <source>language region formats locale date number first day of week calendar text in images text recognition qr code</source>
@@ -17122,6 +17174,81 @@
     </message>
 </context>
 <context>
+    <name>SnapshotsSheet</name>
+    <message>
+        <source>System Snapshots</source>
+        <translation>Instantanés du système</translation>
+    </message>
+    <message>
+        <source>Omarchy keeps the system as it was before the last updates. Your files are not in it: they stay as they are when the system goes back.</source>
+        <translation>Omarchy garde le système tel qu’il était avant les dernières mises à jour. Vos fichiers n’en font pas partie&#xa0;: ils restent tels quels quand le système revient en arrière.</translation>
+    </message>
+    <message>
+        <source>Done</source>
+        <translation>Terminé</translation>
+    </message>
+    <message>
+        <source>Not applied in a dev session.</source>
+        <translation>Non appliqué dans une session de développement.</translation>
+    </message>
+    <message>
+        <source>New snapshot</source>
+        <translation>Nouvel instantané</translation>
+    </message>
+    <message>
+        <source>Making it. This can take a minute.</source>
+        <translation>Création en cours. Cela peut prendre une minute.</translation>
+    </message>
+    <message>
+        <source>Only the most recent ones are kept: the oldest leaves.</source>
+        <translation>Seuls les plus récents sont gardés&#xa0;: le plus ancien s’en va.</translation>
+    </message>
+    <message>
+        <source>Create…</source>
+        <translation>Créer…</translation>
+    </message>
+    <message>
+        <source>Snapshots kept</source>
+        <translation>Instantanés gardés</translation>
+    </message>
+    <message>
+        <source>An administrator’s password is needed to see them.</source>
+        <translation>Le mot de passe d’un administrateur est nécessaire pour les voir.</translation>
+    </message>
+    <message>
+        <source>Show…</source>
+        <translation>Afficher…</translation>
+    </message>
+    <message>
+        <source>To start from one, restart the computer and choose it in the start-up menu.</source>
+        <translation>Pour démarrer sur l’un d’eux, redémarrez l’ordinateur et choisissez-le dans le menu de démarrage.</translation>
+    </message>
+    <message>
+        <source>This computer cannot start from a snapshot.</source>
+        <translation>Cet ordinateur ne peut pas démarrer sur un instantané.</translation>
+    </message>
+    <message>
+        <source>No snapshot yet</source>
+        <translation>Aucun instantané pour le moment</translation>
+    </message>
+    <message>
+        <source>Snapshot %1</source>
+        <translation>Instantané %1</translation>
+    </message>
+    <message>
+        <source>Running now</source>
+        <translation>En cours d’utilisation</translation>
+    </message>
+    <message>
+        <source>Start From It…</source>
+        <translation>Démarrer…</translation>
+    </message>
+    <message>
+        <source>Start from the snapshot: %1</source>
+        <translation>Démarrer sur l’instantané&#xa0;: %1</translation>
+    </message>
+</context>
+<context>
     <name>SoftwareUpdate</name>
     <message>
         <source>1 update</source>
@@ -18156,6 +18283,29 @@
     <message>
         <source>Back to %1</source>
         <translation>Retour à %1</translation>
+    </message>
+</context>
+<context>
+    <name>StartSnapshotSheet</name>
+    <message>
+        <source>Restart from this snapshot?</source>
+        <translation>Redémarrer sur cet instantané&#xa0;?</translation>
+    </message>
+    <message>
+        <source>The computer restarts with the system as it was: %1. Your files stay as they are now. Changes to the system are not kept, and the start after that one uses the current system again.</source>
+        <translation>L’ordinateur redémarre avec le système tel qu’il était&#xa0;: %1. Vos fichiers restent comme maintenant. Les modifications du système ne sont pas gardées, et le démarrage suivant reprend le système actuel.</translation>
+    </message>
+    <message>
+        <source>snapshot %1</source>
+        <translation>instantané %1</translation>
+    </message>
+    <message>
+        <source>Restart</source>
+        <translation>Redémarrer</translation>
+    </message>
+    <message>
+        <source>Not applied in a dev session.</source>
+        <translation>Non appliqué dans une session de développement.</translation>
     </message>
 </context>
 <context>
@@ -19834,6 +19984,14 @@
     <message>
         <source>Omarchy stops Voxtype and removes it with its speech models and settings, in a Terminal window.</source>
         <translation>Omarchy arrête Voxtype et le supprime avec ses modèles vocaux et ses réglages, dans une fenêtre du Terminal.</translation>
+    </message>
+    <message>
+        <source>Restore This System</source>
+        <translation>Restaurer ce système</translation>
+    </message>
+    <message>
+        <source>Omarchy puts the system back for good to the snapshot this computer runs from. Your home folder does not change. It runs in a Terminal window because it replaces the system; it asks before it starts, and for your password.</source>
+        <translation>Omarchy ramène définitivement le système à l’instantané sur lequel cet ordinateur a démarré. Votre dossier personnel ne change pas. Cela se passe dans une fenêtre du Terminal, car le système est remplacé&#xa0;; une confirmation et votre mot de passe y sont demandés.</translation>
     </message>
     <message>
         <source>This needs Omarchy’s “%1”, which is not installed on this computer.</source>

@@ -68,6 +68,34 @@ QtObject {
         return qsTr("The last backup did not work");
     }
 
+    // Where a snapshot of the system comes from (Snapshots.origin).
+    function origin(o: var): string {
+        switch (o.kind) {
+        case "settings":
+            return qsTr("Made in Settings");
+        case "update":
+            return qsTr("Omarchy %1").arg(o.detail);
+        }
+        return o.detail;
+    }
+
+    // Why a snapshot verb did not work (ADR-0079); a closed password dialog says nothing.
+    function snapshotReason(code: string): string {
+        switch (code) {
+        case "denied":
+            return qsTr("Only an administrator can use the system’s snapshots.");
+        case "config":
+            return qsTr("Omarchy makes no snapshots on this computer.");
+        case "entry":
+            return qsTr("This computer cannot start from this snapshot any more.");
+        case "starter":
+            return qsTr("This computer cannot start from a snapshot chosen here.");
+        case "restore":
+            return qsTr("Omarchy will restore the system at the next start. Restart first.");
+        }
+        return qsTr("The system’s snapshots cannot be used now. Try again in a moment.");
+    }
+
     // Why something did not work: a sentence, and what to do when there is something to do.
     function reason(code: string): string {
         switch (code) {
