@@ -623,7 +623,8 @@ wider than tall (section 12.9).
 `density.minHit` around it, even when the disc drawn is smaller.
 
 ### 12.8 Fields and search
-Fields: `fieldFill`, radius 6, placeholder `fieldPlaceholder`; every text entry is `TextField`, `SearchField`,
+Fields: `fieldFill`, radius 6, placeholder `fieldPlaceholder`; every text entry is `TextField`, `TextArea` (several lines, in small
+text: it grows with what it holds, then scrolls; Return adds a line, Tab leaves it, Ctrl+Return keeps it), `SearchField`,
 `PasswordField` or `SpinBox` (one fill, `control.fieldHeight`, the focus ring outside; UI audit of 2026-12-12, K5: nine fields
 were made by hand), Files' toolbar search included; `tests/ci/components.py` refuses an editable text role elsewhere. Search field: one component, `SearchField` (a flat field
 `toolbar.searchHeight` 26 tall, its glyph, its clear button), in the windows' sidebars and toolbars, the Apps panel and
@@ -674,7 +675,8 @@ are the sheet shape of `shell/overlay/Dialog.qml`, the same corner and footer. A
 tiling popover from the zoom light. **A destructive button is never the default** (docs/specs/system-dialogs.md section 3): it is drawn with the
 destructive label, Cancel is the filled default and takes Return and Esc, with no exception (Files' copy and move conflict asks
 with Keep Both as its default since 2026-12-24: ADR-0035 Q18, amended). `Sheet` and the shell's confirmation apply it by themselves; a
-sheet's extra button that loses something says so with `destructive: true`. Popovers: radius 18, a tail of 19 × 13. **A
+sheet's extra button that loses something says so with `destructive: true`. Tab and Shift+Tab go round a `Sheet`'s own controls, never
+to those of the window under it. Popovers: radius 18, a tail of 19 × 13. **A
 question that answers itself** is the one other case: Restart, Shut Down and Log Out, just chosen and with a countdown, have the
 action as their default, so that Return does now what waiting would do; Esc cancels, and the question names the commands that still
 run in a terminal (docs/specs/menubar.md).
@@ -688,13 +690,22 @@ At the standard text size no page scrolls: a text that does not fit is shortened
 **The popover** is Grassfield.Ui's `Popover` (UI audit of 2026-12-09, T4: the bar's popovers had corners of 12, 18 and 30 and
 two Mist classes): the panel class at the menu's elevation, `radius.popover`, and an optional tail (`popover.tailWidth` ×
 `popover.tailHeight`) on one edge pointing at what opened it, kept clear of the corners, filled with the body's Mist and
-overlapping it by one device pixel. The host's blur region takes `radius` and the tail. Now Playing draws it (no tail: it
+overlapping it by one device pixel. The host's blur region takes `radius` and the tail. Inside an app's window, where nothing is
+blurred behind it, `paper` lays the Mist over the window's paper, so what it covers never shows through (Files' View Options, the
+Viewer's Info). Now Playing draws it (no tail: it
 hangs under the bar), and the In Progress popover with its tail rising to the bar under its item; the sound menu and the
 layout menu are menus of the menu class. Every other floating panel opened from a place or an item draws it too (UI audit of
 2026-12-12, K6): Settings' colour well (its tail on the edge facing the well), the Viewer's Info (its tail at the Info button),
 About This Wallpaper, the tiling suggestions, Emoji & Characters and the weather location (no tail: opened at a point or
 centred in a zone). A tail is never drawn by hand (`tests/ci/components.py`); the Dock menu's tail (a menu), the tooltip's
 pointer and the Dock stack (a Mist panel with a panel's elevation, R-4.2.3) are the written exceptions.
+
+**Glance** is a panel with one header: the name, then previous and next with their count, the contact sheet, full screen, and one capsule
+that opens the item (ADR-0083, ADR-0084). It is never narrower than `preview.glanceMinWidth`, where the capsule holds an application's name in French. In
+full screen the item is on the window's paper, without a black surround; the header and the pointer leave after
+`preview.fullScreenIdleMs` and come back with the first move. **The contact sheet** is a grid of the list's items, a picture of at most
+`preview.sheetPictureSize` over a name, in cells of `preview.sheetCellWidth` × `preview.sheetCellHeight`; the current one is a plate of
+the accent, as in Files' lists. Its three symbols (`sheet`, `fullScreen`, `leaveFullScreen`) follow section 10's grid and stroke.
 
 **One form for every system prompt** (UI audit of 2026-12-09, section 10.5; ADR-0035 9-18 and 5a-4 amended). The polkit sheet,
 the secret sheets and their notices, the safe-mode alert and the portal's permission alerts draw Grassfield.Ui's `AlertFrame`:
@@ -817,6 +828,11 @@ never drawn in the keyboard focus colour. A target that opens under a resting dr
 opens after the one spring delay, `drop.springDelay` 500 ms (`files.springDelay` refers to it); meanwhile the horizon line fills
 under the target, from empty when the drag rests to full when it opens (`HorizonProgress` `waiting`, 12.22, Q-53): along a row's
 name, a column entry's or a place's bottom, an icon's plate, a tab's foot. (UI audit 10.6.)
+**What is dragged** (Files, R-6.13.8): the picture of the item held, at the icon view's size, and, for several items, their
+number in the Dock's counter form (12.4) at the picture's top right corner (`files.dragCountSize`, `files.dragCountOverhang`),
+on the accent: the red of a counter means something waits, and nothing does here. One picture, never a pile. A listing scrolls
+while the drag is held within `files.dragScrollZone` of its edge, the faster the nearer the edge (`files.dragScrollSpeed` at the
+edge itself); under Reduce Motion it moves a page at a time, at once.
 **Everywhere** (the finish plan of 2026-12-12, J5): Files' tabs (their pill), Settings' wallpaper preview and a memo's writing
 area wear it too. A DropArea that is not a target the ring can wear (the insertion slot between Files' tabs, a whole window, the
 bare desktop whose folders wear it) says why above it (`// drop-ring-exempt: <reason>`); `tests/ci/drop_rings.py` (run by
@@ -871,7 +887,8 @@ apps. Grassfield.Ui's `HorizonProgress` draws it; nothing else draws a progress 
   percentage in the Dock's tooltip and name). Disabled, it dims to `material.disabledOpacity`.
 - **Sites**: `ProgressBar` draws it (Files' copy window under the item's name, Settings' updates and wallpaper, the Store's
   operation sheet); the Slider's track (12.7); the Store's page loading along its toolbar's bottom edge (indeterminate); the
-  Dock's progress under a tile's icon (12.4); Files' spring-loaded targets (12.19); the OSD's level (12.11).
+  Dock's progress under a tile's icon (12.4); Files' spring-loaded targets (12.19); the OSD's level (12.11); Glance's card under
+  "Preparing the pages…" (indeterminate, `preview.cardIconSize` wide, ADR-0085).
 - **Pages**: `HorizonPager` shows pages as dashes on the line: one dash of `horizon.pagerDash` per page, the shown page's
   `horizon.pagerDashShown` long and in `accentLine`, the others in the surface's secondary ink, `horizon.pagerThickness` thick
   (the Dock's line under an open app), `horizon.pagerGap` apart; told by the length, never by colour alone. Horizontal under the

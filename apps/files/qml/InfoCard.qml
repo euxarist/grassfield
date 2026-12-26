@@ -3,16 +3,16 @@ import QtQuick
 import Grassfield.Ui
 import "TagColors.js" as TagColors
 
-// Get Info: kind, size (folders are measured with KIO::directorySize), location, dates, and Sharing & Permissions: the
-// owner, the group and everyone with the Finder's privilege pop-ups, editable for the user's own items (ADR-0028 option
+// The card of one item (CardWindow): its name, kind, size (folders are measured with KIO::directorySize), location, dates, and Sharing &
+// Permissions: the owner, the group and everyone with their privilege pop-ups, editable for the user's own items (ADR-0028 option
 // 1), the reason shown beside the padlock otherwise.
-Window {
+Item {
     id: root
     // A rule or frame: one point (apps.borderWidth, ADR-0039 D5) in whole device pixels, 1 px at 1.25 where 1 pt drew a soft
     // 1.25 px (UI audit 2026-11-05 U37); 1 px at 1x and 2 px at 2x as before.
     // The window's device pixels per logical pixel, and the app border as whole device pixels (PixelGrid, ADR-0073; the screen's
     // ratio is 2 on a 1.25 output, UI audit of 2026-12-12, C2).
-    property real pixelRatio: PixelGrid.ratio(root, Screen.devicePixelRatio)
+    property real pixelRatio: PixelGrid.ratio(Window.window, Screen.devicePixelRatio)
     readonly property real hairline: PixelGrid.stroke(Tokens.appsBorderWidth, pixelRatio)
 
     required property var app
@@ -24,10 +24,12 @@ Window {
     // Tags, read again whenever Files writes tags (FilesApp.tagRevision).
     readonly property string tagsReason: {
         void root.app.tagRevision;
+        void root.permissions;
         return root.app.tagsUnavailable([root.info.url]);
     }
     readonly property var tagStates: {
         void root.app.tagRevision;
+        void root.permissions;
         // Also for a read-only item: its tags show (disabled swatches), only changing them is refused.
         return root.app.colorTagStates([root.info.url]);
     }
@@ -35,7 +37,25 @@ Window {
     // `info` is the snapshot taken when the window opened.
     readonly property string tagNames: {
         void root.app.tagRevision;
+        void root.permissions;
         return root.app.tagNamesOf(root.info.url).join(", ");
+    }
+
+    readonly property string comment: {
+        void root.app.tagRevision;
+        void root.permissions;
+        return root.isApplication ? "" : root.app.commentOf(root.info.url);
+    }
+    readonly property string commentReason: {
+        void root.app.tagRevision;
+        void root.permissions;
+        return root.isApplication ? "" : root.app.commentUnavailable(root.info.url);
+    }
+
+    // What the item says of itself (FilesApp.factsOf): empty until it is read, away from the interface.
+    readonly property var facts: {
+        void root.app.factsRevision;
+        return root.isApplication || root.info.isDir ? [] : root.app.factsOf(root.info.url, root.info.stamp ?? "");
     }
 
     // The folder's own look, read again whenever Files writes one (FilesApp.folderStyleRevision).
@@ -43,26 +63,44 @@ Window {
         void root.app.folderStyleRevision;
         return root.info.isDir ? root.app.folderStyleOf(root.info.url) : {color: "", glyph: ""};
     }
-    readonly property string customizeReason: root.info.isDir ? root.app.folderStyleUnavailable([root.info.url]) : "x"
+    readonly property string customizeReason: {
+        void root.permissions;
+        return root.info.isDir ? root.app.folderStyleUnavailable([root.info.url]) : "x";
+    }
 
-    title: qsTr("%1 Card").arg(DisplayName.text(root.info.name))
-    width: Tokens.filesInfoWindowWidth
-    height: Tokens.filesInfoWindowHeight
-    minimumWidth: Tokens.filesInfoWindowWidth
-    minimumHeight: Tokens.filesInfoWindowHeight / 2
-    color: Appearance.windowFill
-    visible: true
+    // Where the page starts, under the window's titlebar, and how far it is scrolled.
+    property real topMargin: 0
+    property alias scrolled: page.contentY
+    readonly property string title: qsTr("%1 Card").arg(DisplayName.text(root.info.name))
+    // A question is put to the person.
+    readonly property bool asking: extensionSheet.shown || changeAllSheet.shown || applySheet.shown || ownershipSheet.shown
 
-    onClosing: Qt.callLater(root.destroy)
+    // Before the card closes or turns to another item: keeps the comment being typed. False when it could not be written.
+    function commit(): bool {
+        return commentLine.commit();
+    }
+
+    // The folder's size being measured (FilesApp.directorySize).
+    property int measuring: 0
+    Component.onDestruction: {
+        root.app.stopMeasuring(root.measuring);
+        // What comes of it is then said by the window (FilesApp.operationFailed).
+        if (root.taking)
+            root.taking.heard = false;
+    }
 
     Component.onCompleted: {
+        root.lookForOthers();
         if (root.info.isDir && String(root.info.url).startsWith("grassfield-apps:")) {
             // The Applications location is no folder on disk: its size is the number of applications (the grid's list).
             const n = root.app.applicationsCount();
             root.folderSize = n === 1 ? qsTr("1 item") : qsTr("%n items", "", n);
         } else if (root.info.isDir) {
             root.folderSize = qsTr("Calculating…");
-            root.app.directorySize(root.info.url, (bytes, files, folders) => {
+            root.measuring = root.app.directorySize(root.info.url, (bytes, files, folders) => {
+                // The card may be gone by then.
+                if (!root)
+                    return;
                 const n = files + folders;
                 const size = root.app.formatSize(bytes);
                 root.folderSize = bytes < 0 ? qsTr("Unknown") : n === 1 ? qsTr("%1 for 1 item").arg(size) : qsTr("%1 for %n items", "", n).arg(size);
@@ -76,14 +114,6 @@ Window {
     function customize(): void {
         if (root.browser)
             root.browser.customizeFolders([root.info.url], root.info.name, root.info.iconName);
-    }
-
-    // Only while this window is the key window: Qt also matches a window's Shortcuts while its transient parent (the
-    // browser) has the keyboard, and Escape or Ctrl+W typed there closed Get Info or went astray.
-    Shortcut {
-        sequences: [StandardKey.Close, "Escape"]
-        enabled: root.app.focusWindow === root
-        onActivated: root.close()
     }
 
     // An application of the Applications location: what its desktop entry says, read-only.
@@ -110,7 +140,7 @@ Window {
         font.weight: Tokens.typographySmallWeight
     }
     readonly property real labelColumn: {
-        let widest = root.isApplication ? 0 : tagLabel.implicitWidth;
+        let widest = root.isApplication ? 0 : Math.max(nameLine.labelImplicitWidth, tagLine.labelImplicitWidth, commentLine.labelImplicitWidth);
         const size = labelMetrics.font.pixelSize; // follows the text size
         for (const row of root.rows) {
             if (row && row.header === undefined && row.value !== undefined && row.value !== "")
@@ -122,15 +152,17 @@ Window {
     readonly property var rows: root.isApplication ? root.applicationRows : [
         {label: qsTr("Kind:"), value: root.info.kind},
         {label: qsTr("Size:"), value: root.info.isDir ? root.folderSize : qsTr("%1 (%2 bytes)").arg(root.info.sizeText).arg(root.info.bytes)},
+        ...root.facts.map(fact => ({label: qsTr("%1:").arg(fact.label), value: DisplayName.text(fact.value)})),
         {label: root.info.deleted !== undefined ? qsTr("Was in:") : qsTr("Where:"), value: DisplayName.text(root.info.where)},
         {label: qsTr("Name on disk:"), value: DisplayName.text(root.info.diskName ?? "")},
         {label: qsTr("Deleted:"), value: root.info.deleted},
         {label: qsTr("Created:"), value: root.info.created === "--" ? "" : root.info.created},
         {label: qsTr("Modified:"), value: root.info.modified},
         {label: qsTr("Opened:"), value: root.info.accessed},
+        {label: qsTr("Git:"), value: root.info.git},
         {label: qsTr("Link to:"), value: root.info.linkDest},
         {header: qsTr("Sharing & Permissions")},
-        {label: qsTr("You can:"), value: root.info.writable ? qsTr("Read & Write") : root.info.readable ? qsTr("Read only") : qsTr("No Access")}
+        {label: qsTr("You can:"), value: root.permissions.writable ?? root.info.writable ? qsTr("Read & Write") : root.permissions.readable ?? root.info.readable ? qsTr("Read only") : qsTr("No Access")}
     ]
 
     // Open with stands before Sharing & Permissions and its rows, which end with the owner's, the group's and everyone's.
@@ -174,32 +206,44 @@ Window {
     Connections {
         target: root.app
         function onPermissionsChanged(url: url): void {
+            if (!root.app.sameUrl(url, root.info.url))
+                return;
+            root.permissions = root.app.permissionsOf(root.info.url);
+            root.lookForOthers();
+        }
+        function onOthersFound(url: url, found: bool): void {
             if (root.app.sameUrl(url, root.info.url))
-                root.permissions = root.app.permissionsOf(root.info.url);
+                root.othersInside = found;
         }
     }
 
-    // ADR-0015: the window draws its own chrome (the titlebar style of grassfield-ui); the apps' tagger
-    // (apps/windowchrome.h) names its role for the compositor, whose plugin then draws no titlebar on it.
-    property string gfChromeRole: "info"
+    // Taking ownership (ADR-0092): of an item of someone else's, or of what someone else has in a folder of the person's.
+    property bool othersInside: false
+    readonly property bool takeable: root.permissionsShown && (root.permissions.takeable === true || root.permissions.ownedByMe && root.othersInside)
+    // The change that the system asks about, or makes (OwnershipChange), and what there was to say of the last one.
+    property var taking: null
+    property string takingTrouble: ""
 
-    UnifiedToolbar {
-        id: chrome
-        width: parent.width
-        window: root
-        style: "titlebar"
-        title: root.title
-        doubleClickAction: root.app.titlebarDoubleClick
-        canMinimize: root.app.canMinimize
+    function lookForOthers(): void {
+        if (root.permissionsShown && root.permissions.isDir && root.permissions.ownedByMe)
+            root.app.lookForOthers(root.info.url);
+        else
+            root.othersInside = false;
     }
 
-    Flickable {
+    Connections {
+        target: root.taking
+        function onEnded(trouble: string): void {
+            root.taking = null;
+            root.takingTrouble = trouble;
+        }
+    }
+
+    PageFlick {
+        id: page
         anchors.fill: parent
-        anchors.topMargin: chrome.height
-        acceptedButtons: Qt.NoButton
+        anchors.topMargin: root.topMargin
         contentHeight: content.implicitHeight + 2 * Tokens.spacingLg
-        boundsBehavior: Flickable.StopAtBounds
-        clip: true
 
         Column {
             id: content
@@ -268,112 +312,53 @@ Window {
                 color: Appearance.withAlpha(Appearance.colors.separator, Appearance.separatorOpacity)
             }
 
-            // Colour tags of the item: a click adds or removes one (user.xdg.tags). Items that can't carry tags (remote,
-            // in the Trash, links, volumes without extended attributes) show the row disabled, the reason under it and
-            // in a tooltip.
-            Item {
+            CardName {
+                id: nameLine
+                // The folder a window shows is not renamed from inside; an application, a place (Trash, a volume) is not a file.
+                visible: !root.isApplication && root.info.shownFolder !== true
+                width: content.width
+                app: root.app
+                labelWidth: root.labelColumn
+                name: root.info.name // raw-name-ok: the name itself, to be edited; the title shows it through DisplayName
+                url: root.info.url
+                isDir: root.info.isDir
+                reason: nameLine.visible ? root.app.renameUnavailable(root.info.url) : ""
+                ask: (change, answer) => extensionSheet.ask(change, answer, nameLine)
+            }
+
+            CardTags {
                 id: tagLine
                 visible: !root.isApplication
                 width: content.width
-                height: tagSwatches.implicitHeight
-                Accessible.role: Accessible.Grouping
-                Accessible.name: tagLabel.text
+                labelWidth: root.labelColumn
+                reason: root.tagsReason
+                names: root.tagNames
+                model: TagColors.swatches(Tokens, root.app.colorTagNames, root.tagStates)
+                onChosen: index => root.app.toggleColorTag([root.info.url], index)
+            }
 
-                ElidedText {
-                    id: tagLabel
-                    textFormat: Text.PlainText
-                    width: root.labelColumn
-                    y: Tokens.spacingXs
-                    horizontalAlignment: Text.AlignRight
-                    text: qsTr("Tags:")
-                    color: Appearance.windowSecondary
-                    font.family: Appearance.fontFamily
-                    font.pixelSize: Tokens.typographyCaptionSize
-                }
-
-                SwatchRow {
-                    id: tagSwatches
-                    x: root.labelColumn + Tokens.spacingSm - Tokens.menuItemPadding
-                    width: parent.width - x
-                    enabled: root.tagsReason === ""
-                    caption: root.tagsReason === "" ? root.tagNames : root.tagNames === "" ? root.tagsReason : qsTr("%1 (%2)").arg(root.tagNames).arg(root.tagsReason)
-                    accessibleName: qsTr("Tags")
-                    model: TagColors.swatches(Tokens, root.app.colorTagNames, root.tagStates)
-                    onChosen: index => root.app.toggleColorTag([root.info.url], index)
-                }
-
-                HoverHandler {
-                    id: tagHover
-                }
-
-                Tooltip {
-                    text: root.tagsReason
-                    shown: tagHover.hovered && root.tagsReason !== ""
-                    x: tagSwatches.x
-                    y: -height - Tokens.spacingXs
-                    z: 1
-                }
+            CardComment {
+                id: commentLine
+                // An item elsewhere (a server, the Trash) can't have one: the tags' line above already says why.
+                visible: !root.isApplication && String(root.info.url).startsWith("file:")
+                width: content.width
+                labelWidth: root.labelColumn
+                comment: root.comment
+                reason: root.commentReason
+                keep: text => root.app.setComment(root.info.url, text)
             }
 
             Repeater {
                 id: lines
                 model: root.firstRows
 
-                delegate: Item {
-                    id: line
+                delegate: CardRow {
                     required property var modelData
-                    readonly property bool isHeader: line.modelData.header !== undefined
-
                     width: content.width
-                    visible: line.isHeader || (line.modelData.value !== undefined && line.modelData.value !== "")
-                    // A header: spacing.md above it, then its title line; its own gap to the rows is the column's spacing.
-                    height: !visible ? 0 : line.isHeader ? Tokens.spacingMd + sectionHeader.height - Tokens.spacingSm
-                                                         : Math.max(labelText.implicitHeight, valueText.implicitHeight)
-                    // A header is its section header's heading; a row is read as its label and value.
-                    Accessible.ignored: line.isHeader
-                    Accessible.role: Accessible.StaticText
-                    Accessible.name: line.isHeader ? "" : line.modelData.label + " " + line.modelData.value
-
-                    // Grassfield.Ui's one section header (docs/design-system.md section 12.21) from the content's leading edge.
-                    SectionHeader {
-                        id: sectionHeader
-                        objectName: "infoSectionHeader"
-                        visible: line.isHeader
-                        y: Tokens.spacingMd
-                        width: parent.width
-                        text: line.isHeader ? line.modelData.header : ""
-                    }
-
-                    // Labels align with the first value line; a cut label shows its whole text in the tooltip (R-8.5; UI audit
-                    // of 2026-12-12, T11).
-                    ElidedText {
-                        id: labelText
-                        textFormat: Text.PlainText
-                        visible: !line.isHeader
-                        width: root.labelColumn
-                        horizontalAlignment: Text.AlignRight
-                        elide: Text.ElideRight
-                        text: line.isHeader ? "" : line.modelData.label
-                        color: Appearance.windowSecondary
-                        font.family: Appearance.fontFamily
-                        font.pixelSize: Tokens.typographyCaptionSize
-                        font.weight: Tokens.typographySmallWeight
-                    }
-
-                    Text {
-                        id: valueText
-                        textFormat: Text.PlainText
-                        visible: !line.isHeader
-                        x: root.labelColumn + Tokens.spacingSm
-                        width: parent.width - x
-                        text: line.isHeader ? "" : (line.modelData.value ?? "")
-                        wrapMode: Text.WrapAtWordBoundaryOrAnywhere
-                        lineHeightMode: Text.FixedHeight
-                        lineHeight: Tokens.typographyCaptionLineHeight
-                        color: Appearance.colors.text
-                        font.family: Appearance.fontFamily
-                        font.pixelSize: Tokens.typographyCaptionSize
-                    }
+                    header: modelData.header ?? ""
+                    label: modelData.label ?? ""
+                    value: modelData.value ?? ""
+                    labelWidth: root.labelColumn
                 }
             }
 
@@ -434,93 +419,34 @@ Window {
                 Accessible.name: qsTr("Sharing & Permissions")
 
                 Repeater {
+                    // Each row carries what it shows: when the disk answers that the item is gone, the rows go with their last values
+                    // instead of reading an answer that has none.
                     model: root.permissionsShown ? [
-                        {who: 0, name: root.permissions.ownedByMe ? qsTr("%1 (Me)").arg(root.permissions.owner) : root.permissions.owner},
-                        {who: 1, name: root.permissions.group},
-                        {who: 2, name: qsTr("everyone")}
-                    ] : []
+                        {who: 0, person: root.permissions.ownedByMe ? qsTr("%1 (Me)").arg(root.permissions.owner) : root.permissions.owner, groups: []},
+                        {who: 1, person: root.permissions.group, groups: root.permissions.editable ? root.permissions.groups : []},
+                        {who: 2, person: qsTr("everyone"), groups: []}
+                    ].map(row => Object.assign(row, {group: root.permissions.group, editable: root.permissions.editable, access: root.permissions.access[row.who]})) : []
 
-                    delegate: Item {
+                    delegate: CardAccessRow {
                         id: permissionRow
                         required property var modelData
                         width: parent.width
-                        height: privilege.implicitHeight
-                        // The Name column takes what the Privilege column leaves (Finder's table): it never runs under it, and a
-                        // long name elides.
-                        readonly property real nameWidth: Math.max(0, permissionRow.width - privilege.width - Tokens.spacingSm)
-                        Accessible.role: Accessible.Row
-                        Accessible.name: DisplayName.text(permissionRow.modelData.name)
-
-                        // The group's own pop-up: the user's groups (the item can be given to any of them).
-                        ComboBox {
-                            id: groupChoice
-                            objectName: "groupChoice"
-                            visible: permissionRow.modelData.who === 1 && root.permissions.editable && root.permissions.groups.length > 1
-                            // Inline, like the Privilege cell: the group's name as text with the up-down disc, at the Name
-                            // column's start, as wide as it needs up to the column's width.
-                            inline: true
-                            minimumWidth: 0
-                            width: Math.min(implicitWidth, permissionRow.nameWidth)
-                            anchors.verticalCenter: parent.verticalCenter
-                            accessibleName: qsTr("Group")
-                            model: visible ? root.permissions.groups.map(g => ({id: g, text: g})) : []
-                            value: root.permissions.group
-                            onPicked: id => root.app.setGroup(root.info.url, id)
-                        }
-
-                        ElidedText {
-                            textFormat: Text.PlainText
-                            objectName: "nameText"
-                            visible: !groupChoice.visible
-                            width: permissionRow.nameWidth
-                            anchors.verticalCenter: parent.verticalCenter
-                            text: DisplayName.text(permissionRow.modelData.name)
-                            color: Appearance.colors.text
-                            font.family: Appearance.fontFamily
-                            font.pixelSize: Tokens.typographyCaptionSize
-                        }
-
-                        ComboBox {
-                            id: privilege
-                            objectName: "privilege"
-                            // A table cell's pop-up (the Privilege column): the value as text and the up-down disc,
-                            // no bezel, so the Name column keeps room for a short name in every language.
-                            inline: true
-                            minimumWidth: Tokens.filesInfoPrivilegeMinWidth
-                            anchors.right: parent.right
-                            anchors.verticalCenter: parent.verticalCenter
-                            enabled: root.permissions.editable
-                            accessibleName: qsTr("Permission of %1").arg(DisplayName.text(permissionRow.modelData.name))
-                            model: root.accessChoices
-                            value: String(root.permissions.access[permissionRow.modelData.who])
-                            onPicked: id => root.app.setAccess(root.info.url, permissionRow.modelData.who, parseInt(id))
-                        }
+                        name: permissionRow.modelData.person
+                        groups: permissionRow.modelData.groups
+                        group: permissionRow.modelData.group
+                        editable: permissionRow.modelData.editable
+                        choices: root.accessChoices
+                        access: permissionRow.modelData.access
+                        onGroupPicked: group => root.app.setGroup(root.info.url, group)
+                        onAccessPicked: access => root.app.setAccess(root.info.url, permissionRow.modelData.who, access)
                     }
                 }
 
                 // The padlock: closed with the reason when the item can't be changed here.
-                Row {
+                CardLock {
                     visible: !root.permissions.editable
                     width: content.width
-                    spacing: Tokens.spacingSm
-
-                    Icon {
-                        name: "lock"
-                        size: Tokens.menuIconSize
-                        color: Appearance.windowSecondary
-                    }
-
-                    Text {
-                        textFormat: Text.PlainText
-                        width: parent.width - Tokens.menuIconSize - Tokens.spacingSm
-                        text: root.permissions.reason || ""
-                        wrapMode: Text.Wrap
-                        lineHeightMode: Text.FixedHeight
-                        lineHeight: Tokens.typographyCaptionLineHeight
-                        color: Appearance.windowSecondary
-                        font.family: Appearance.fontFamily
-                        font.pixelSize: Tokens.typographyCaptionSize
-                    }
+                    reason: root.permissions.reason || ""
                 }
 
                 Text {
@@ -532,12 +458,95 @@ Window {
                     Accessible.name: qsTr("Mode %1").arg(text)
                 }
 
+                Text {
+                    objectName: "othersInside"
+                    visible: root.takeable && root.permissions.ownedByMe === true
+                    textFormat: Text.PlainText
+                    width: content.width
+                    wrapMode: Text.Wrap
+                    lineHeightMode: Text.FixedHeight
+                    lineHeight: Tokens.typographyCaptionLineHeight
+                    text: qsTr("Some of what is in it belongs to someone else.")
+                    color: Appearance.windowSecondary
+                    font.family: Appearance.fontFamily
+                    font.pixelSize: Tokens.typographyCaptionSize
+                }
+
+                Button {
+                    id: takeButton
+                    objectName: "takeOwnership"
+                    visible: root.takeable && !root.taking
+                    text: qsTr("Take Ownership…")
+                    onClicked: {
+                        root.takingTrouble = "";
+                        ownershipSheet.ask(root.info.url, takeButton);
+                    }
+                }
+
+                Row {
+                    objectName: "takingOwnership"
+                    visible: root.taking !== null
+                    spacing: Tokens.spacingSm
+
+                    Spinner {
+                        anchors.verticalCenter: parent.verticalCenter
+                        running: root.taking !== null
+                    }
+                    Text {
+                        anchors.verticalCenter: parent.verticalCenter
+                        textFormat: Text.PlainText
+                        text: qsTr("Waiting for the system…")
+                        color: Appearance.windowSecondary
+                        font.family: Appearance.fontFamily
+                        font.pixelSize: Tokens.typographyCaptionSize
+                    }
+                }
+
+                Row {
+                    visible: root.takingTrouble !== ""
+                    width: content.width
+                    spacing: Tokens.spacingSm
+
+                    Icon {
+                        name: "exclamationmark-triangle"
+                        size: Tokens.menuIconSize
+                        color: Appearance.colors.text
+                    }
+                    Text {
+                        objectName: "takingTrouble"
+                        textFormat: Text.PlainText
+                        width: content.width - Tokens.menuIconSize - Tokens.spacingSm
+                        wrapMode: Text.Wrap
+                        lineHeightMode: Text.FixedHeight
+                        lineHeight: Tokens.typographyCaptionLineHeight
+                        text: root.takingTrouble
+                        color: Appearance.colors.text
+                        font.family: Appearance.fontFamily
+                        font.pixelSize: Tokens.typographyCaptionSize
+                        Accessible.role: Accessible.AlertMessage
+                        Accessible.name: text
+                    }
+                }
+
                 Button {
                     visible: root.permissionsShown && root.permissions.editable === true && root.permissions.isDir === true
                     text: qsTr("Apply to enclosed items…")
                     onClicked: applySheet.open()
                 }
             }
+        }
+    }
+
+    ExtensionSheet {
+        id: extensionSheet
+    }
+
+    OwnershipSheet {
+        id: ownershipSheet
+        app: root.app
+        onBegun: change => {
+            change.heard = true;
+            root.taking = change;
         }
     }
 

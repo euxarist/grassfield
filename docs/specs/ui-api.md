@@ -128,6 +128,7 @@ add SearchIndex
 add PointerDevices
 add InputMethods
 add OwnShortcuts
+add TextArea
 ```
 
 ## Property changes of public types
@@ -389,6 +390,10 @@ Properties added to a public type (not machine-checked: the block above tracks t
   tint, `mistBand()` and `barBand()` an optional output (their result carries `tint`). `Material.tintColor` defaults to
   `Appearance.mistTintOn(screenName, Appearance.dark)` and its shadow to `Appearance.shadowOn(screenName)`. Existing users
   unchanged while the host sets neither (the apps). Test: `tests/unit/tst_mistphase.qml`.
+- 2026-12-25 `TextArea` (docs/specs/files.md "Comments"): a text field of several lines, the form of `TextField`. `text`,
+  `length`, `readOnly`, `accessibleName`, `accessibleDescription`, `editor` (the TextEdit), `fieldFocused`, `focusField(reason)`,
+  `accepted()` on Ctrl+Return; it grows from `minimumHeight` to `maximumHeight`, then scrolls; Tab goes to the next control.
+  Test: `tests/unit/tst_controlstext.qml`.
 
 - 2026-12-24 `add SearchIndex` (JS; usage audit of 2026-12-24, T3): the one vocabulary and matcher of the searches that find a
   setting. `pages()` (every page of Grassfield Settings: id, group or parent, title, icon, keywords, `also`), `available(list,

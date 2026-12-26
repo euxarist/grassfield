@@ -2,15 +2,20 @@
 #include "runmode.h"
 #include <QCommandLineParser>
 #include <QDir>
+#include <QEventLoopLocker>
 #include <QQmlApplicationEngine>
 #include <QQuickWindow>
 #include <QStandardPaths>
+#include <QTimer>
 #include <QUrl>
+
+#include <memory>
 
 #include "translationloader.h"
 #include "applicationslogic.h"
 #include "filelogic.h"
 #include "filesapp.h"
+#include "filesinstance.h"
 #include "globalmenu.h"
 #include "inputcolors.h"
 #include "inputsecrets.h"
@@ -21,6 +26,8 @@
 #include "navlogic.h"
 #include "serverdocuments.h"
 #include "serverdocumentsmain.h"
+#include "phones.h"
+#include "picturecopy.h"
 #include "textrender.h"
 
 #include <QDBusConnection>
@@ -31,6 +38,7 @@
 #include <KIO/RestoreJob>
 
 #include <algorithm>
+#include <csignal>
 #include <cstdio>
 
 #ifndef GRASSFIELD_FILES_QML_DIR
@@ -45,6 +53,12 @@ int main(int argc, char *argv[])
     // The icon decoder child (AppIcons::loadIsolated runs this binary): decode stdin to a PNG on stdout and nothing else.
     if (AppIcons::isDecodeChildInvocation(argc, argv))
         return AppIcons::decodeChildMain(argc, argv);
+    // The child that makes a copy of a picture, or a PDF of pictures (PictureJob runs this binary).
+    if (PictureCopy::isChildInvocation(argc, argv))
+        return PictureCopy::childMain(argc, argv);
+    // The child that lists the phones plugged in (Phones runs this binary).
+    if (Phones::isChildInvocation(argc, argv))
+        return Phones::childMain(argc, argv);
     // Session start (config/hypr/grassfield/autostart.lua; decision F-19 of docs/specs/files.md): Grassfield's apps become the
     // Grassfield session's defaults for their types where the user's grassfield-mimeapps.list has no entry yet; nothing else
     // runs, no window. Only in that session: elsewhere the name is not in XDG_CURRENT_DESKTOP and nothing is written.
@@ -171,9 +185,12 @@ int main(int argc, char *argv[])
     // --info: the Get Info window of each location instead of a browser window (the desktop's Get Info).
     const QCommandLineOption infoOption(QStringLiteral("info"), QObject::tr("Show the card of each location."));
     parser.addOption(infoOption);
-    // --select: each location's folder, the location selected in it ("show in folder").
+    // --select: each location's folder, the location selected in it ("show in folder": grassfield-file-manager, the shell's Search).
     const QCommandLineOption selectOption(QStringLiteral("select"), QObject::tr("Show each location selected in its folder."));
     parser.addOption(selectOption);
+    // --open: each location opened as a double-click in Files opens it, through the same check (Glance's button, ADR-0083).
+    const QCommandLineOption openOption(QStringLiteral("open"), QObject::tr("Open each location as a double-click does."));
+    parser.addOption(openOption);
     parser.process(app);
     // --info shows its window only once the folder listing ended: KIO jobs hold quit locks, and the last one released with
     // no window open yet would quit the app before the window appears. It quits when its last window closes instead.
@@ -189,6 +206,37 @@ int main(int argc, char *argv[])
             urls << url;
     }
 
+    // One Files for all its windows (ADR-0086): a second start hands over what it was asked to show, and leaves. Not --open, which no
+    // address that comes over the bus may reach.
+    FilesInstance instance;
+    bool first = false;
+    const QString how = parser.isSet(infoOption) ? QStringLiteral("info") : parser.isSet(selectOption) ? QStringLiteral("select") : QStringLiteral("windows");
+    // Nor an archive given to Files, which this start expands (FilesApp::expandsWhenGiven): what comes over the bus is shown, never opened.
+    const bool opens = parser.isSet(openOption) || (how == QLatin1String("windows") && std::any_of(urls.cbegin(), urls.cend(), FilesApp::expandsWhenGiven));
+    if (!opens && (!urls.isEmpty() || how == QLatin1String("windows"))) {
+        QDBusConnection bus = QDBusConnection::sessionBus();
+        switch (claimOrHandOver(bus, &instance, urls, how, qEnvironmentVariable("XDG_ACTIVATION_TOKEN"))) {
+        case FilesLaunch::Leave:
+            return 0;
+        case FilesLaunch::Run: {
+            first = true;
+            // While it ends, a start takes the name instead of waiting for it.
+            QObject::connect(&app, &QCoreApplication::aboutToQuit, &app, [bus]() mutable { bus.unregisterService(FilesInstance::serviceName()); });
+            // The terminal it was started from takes no window opened from elsewhere with it. A handler, not SIG_IGN, which every program
+            // Files starts would inherit.
+            struct sigaction ignored{};
+            ignored.sa_handler = [](int) {};
+            ignored.sa_flags = SA_RESTART;
+            ::sigaction(SIGHUP, &ignored, nullptr);
+            break;
+        }
+        case FilesLaunch::Alone:
+            if (bus.isConnected())
+                qWarning("grassfield-files: the running Files does not answer; this one has its own windows");
+            break;
+        }
+    }
+
     // KIO's trash change notifier (kded6's trashdirnotify module, package kded): it tells every KIO listing of trash:/, in Files
     // and in any other KDE application, that a trash folder changed, whoever changed it (gio, a GTK application). Outside Plasma
     // nothing starts kded6; it is D-Bus activatable (org.kde.kded6), so Files asks the bus to start it, without waiting for the
@@ -202,7 +250,11 @@ int main(int argc, char *argv[])
     // The backend outlives the engine (declared first, destroyed last): bindings that run while the engine tears the
     // windows down still see it.
     FilesApp files(urls);
+    files.setRemembersWindows(first);
+    if (first)
+        files.startTrashAge();
     files.setSelectInitial(parser.isSet(selectOption));
+    files.setOpenInitial(parser.isSet(openOption));
 
     QQmlApplicationEngine engine;
     // ADR-0039 step 17: the window keeps its key look while a shell menu or the Control Center holds the keyboard (keywindow.h).
@@ -238,10 +290,45 @@ int main(int argc, char *argv[])
                                  {QStringLiteral("infoOnly"), parser.isSet(infoOption)}});
     QObject::connect(
         &engine, &QQmlApplicationEngine::objectCreationFailed, &app, [] { QCoreApplication::exit(1); }, Qt::QueuedConnection);
-    engine.load(QUrl::fromLocalFile(QDir(qmlDir).absoluteFilePath(QStringLiteral("Main.qml"))));
-    if (engine.rootObjects().isEmpty())
+    const auto showWindows = [&engine, &qmlDir, &instance, &app] {
+        engine.load(QUrl::fromLocalFile(QDir(qmlDir).absoluteFilePath(QStringLiteral("Main.qml"))));
+        if (engine.rootObjects().isEmpty())
+            return false;
+        // The registrar may appear later (an app started before the bridge) or restart: the menus follow it.
+        QObject *root = engine.rootObjects().constFirst();
+        grassfield::apps::followGlobalMenu(root, "globalMenu");
+        QObject::connect(&instance, &FilesInstance::showRequested, root, [&app, root](const QList<QUrl> &asked, const QString &how, const QString &token) {
+            // Started for a card (--info), Files now has windows, whose copies it waits for.
+            if (how != QLatin1String("info"))
+                app.setQuitLockEnabled(true);
+            // The token for Qt's next activation request: a new window's, or that of the one brought forward.
+            if (!token.isEmpty())
+                qputenv("XDG_ACTIVATION_TOKEN", token.toUtf8());
+            QMetaObject::invokeMethod(root, "show", Q_ARG(QVariant, QVariant::fromValue(asked)), Q_ARG(QString, how));
+        });
+        return true;
+    };
+    files.followGit();
+    if (files.opensWithoutWindow()) {
+        // --open of documents their application opens: no window of Files. KIO's jobs hold the program until the documents are handed
+        // over (their quit locks, and this one while the jobs are made), then it ends. What Files has to say about one of them
+        // opens its folder, with the message.
+        auto failed = std::make_shared<QMetaObject::Connection>();
+        *failed = QObject::connect(&files, &FilesApp::operationFailed, &app, [&files, showWindows, failed](const QString &message) {
+            QObject::disconnect(*failed);
+            if (!showWindows())
+                QCoreApplication::exit(1);
+            QTimer::singleShot(0, &files, [&files, message] { emit files.operationFailed(message); });
+        });
+        QTimer::singleShot(0, &files, [&files] {
+            const QEventLoopLocker lock;
+            files.openInitialLocations();
+        });
+        return app.exec();
+    }
+    if (!showWindows())
         return 1;
-    // The registrar may appear later (an app started before the bridge) or restart: the menus follow it.
-    grassfield::apps::followGlobalMenu(engine.rootObjects().constFirst(), "globalMenu");
+    QTimer::singleShot(0, &files, &FilesApp::followPhones);
+    QTimer::singleShot(0, &files, &FilesApp::openInitialLocations); // --open, or an archive to expand: with a window there for its sheet or its message
     return app.exec();
 }

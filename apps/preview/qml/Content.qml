@@ -1,8 +1,9 @@
+pragma ComponentBehavior: Bound
 import QtQuick
 import Grassfield.Ui
 
 // The view of one file: picks the viewer by kind (loaded on demand, so QtPdf and QtMultimedia are
-// only loaded when needed) or shows why there is nothing to show.
+// only loaded when needed), or shows the item's card (ItemCard) when its content cannot show.
 Item {
     id: root
 
@@ -10,6 +11,20 @@ Item {
     required property int fileIndex
     property bool autoplay: false
     property string searchText: ""
+    // The card carries the button that opens the item (a window without one of its own for it: the Viewer).
+    property bool cardButton: false
+    // The card, null while the content shows or is read.
+    readonly property ItemCard card: cardLoader.item as ItemCard
+
+    // An office document and an archive show here, and are opened with their application or with Files: the Viewer does no more with them.
+    readonly property bool elsewhere: root.info.office === true || root.info.archive === true
+
+    // What opens one while its content shows (the card has its own).
+    readonly property ItemOpener opener: ItemOpener {
+        backend: root.backend
+        fileIndex: root.fileIndex
+        info: root.elsewhere ? root.info : ({})
+    }
 
     // What the backend found in the file (PreviewApp.inspect). Read on the backend's worker (P4 of the 2026-11 audit: the
     // sniffing, an image's size, a text's 2 MiB never on this thread): until it is in, the file's name and kind from the
@@ -27,7 +42,35 @@ Item {
         return {ok: false, pending: true, name: f?.name ?? "", kind: f?.kind ?? "", url: f?.url ?? ""};
     }
 
+    // The pages of an office document (ADR-0085) or what an archive holds (ADR-0089): asked once it is known for one, the card in their
+    // place meanwhile.
+    property int pagesRequest: 0
+    property int contentsRequest: 0
+
+    onInfoChanged: {
+        // An item of another place whose content could show: Files gets it, and says how it goes (awayChanged).
+        if (root.info.wanted === true)
+            root.backend.fetch(root.fileIndex);
+        if (root.info.ok === true || root.info.error)
+            return;
+        if (root.info.office === true && root.pagesRequest === 0)
+            root.pagesRequest = root.backend.requestPages(root.fileIndex);
+        else if (root.info.archive === true && root.contentsRequest === 0)
+            root.contentsRequest = root.backend.requestContents(root.fileIndex);
+    }
+    Component.onDestruction: root.forgetPages()
+
+    function forgetPages(): void {
+        if (root.pagesRequest !== 0)
+            root.backend.cancelPages();
+        if (root.contentsRequest !== 0)
+            root.backend.cancelContents();
+        root.pagesRequest = 0;
+        root.contentsRequest = 0;
+    }
+
     function inspect(): void {
+        root.forgetPages();
         if (typeof root.backend.requestInspect === "function") {
             root.info = root.provisional(root.fileIndex);
             root.inspectRequest = root.backend.requestInspect(root.fileIndex);
@@ -45,12 +88,32 @@ Item {
             if (request !== 0 && request === root.inspectRequest)
                 root.info = info;
         }
+
+        // The card there is says what is new: no other takes its place.
+        function onAwayChanged(index: int): void {
+            if (index === root.fileIndex && root.info.away === true)
+                root.info = root.backend.inspect(index);
+        }
+
+        function onPagesReady(request: int, pages: string, error: string): void {
+            if (request === 0 || request !== root.pagesRequest)
+                return;
+            root.pagesRequest = 0;
+            root.info = Object.assign({}, root.info, pages !== "" ? {ok: true, kind: "pdf", url: pages} : {error: error});
+        }
+
+        function onContentsReady(request: int, contents: var, error: string): void {
+            if (request === 0 || request !== root.contentsRequest)
+                return;
+            root.contentsRequest = 0;
+            root.info = Object.assign({}, root.info, error === "" ? {ok: true, contents: contents} : {error: error});
+        }
     }
     // Whether a picture's menu offers it as the wallpaper (the Viewer's window; not a Glance).
     property bool takesWallpaper: false
-    // The loaded viewer (common interface: canZoom, zoomLabel, pageCount, currentPage, zoomIn() ...).
     // What the note under the view takes of its height: what floats over the foot of the view stands above it.
     readonly property real noteHeight: noteBar.visible ? noteBar.height : 0
+    // The loaded viewer (common interface: canZoom, zoomLabel, pageCount, currentPage, zoomIn() ...).
     readonly property var view: loader.item
 
     // The viewers scroll their content (PDF pages, zoomed images): nothing may be drawn over the toolbar.
@@ -64,6 +127,8 @@ Item {
             return "PdfView.qml";
         case "text":
             return "TextView.qml";
+        case "archive":
+            return "ArchiveView.qml";
         case "audio":
         case "video":
             return "MediaView.qml";
@@ -79,7 +144,9 @@ Item {
         root.inspect();
     }
     onFileIndexChanged: root.follow()
-    // The list changed under the view (a file thrown away, a copy saved): another file may now have this place.
+
+    // The list changed under the view (a file thrown away, a copy saved, a Glance that follows Files): another file may now have this
+    // place, once the window has its new place too.
     Connections {
         target: root.backend
         ignoreUnknownSignals: true
@@ -111,6 +178,8 @@ Item {
             right: parent.right
             bottom: noteBar.top
         }
+        // The keyboard is on what the window shows until another control takes it: a long text, pages and a list scroll at once (R-6.13.9).
+        focus: true
         active: root.info.ok === true
         source: root.fileSource(root.info.kind ?? "")
     }
@@ -143,7 +212,7 @@ Item {
         target: loader.item
         property: "backend"
         value: root.backend
-        when: loader.item !== null && (root.info.kind === "image" || root.info.kind === "text")
+        when: loader.item !== null && (root.info.kind === "image" || root.info.kind === "text" || root.info.kind === "archive")
     }
 
     // The window saves copies of a picture (the viewer; not a Glance).
@@ -231,10 +300,26 @@ Item {
     Message {
         objectName: "contentMessage"
         anchors.fill: parent
-        visible: root.info.ok !== true && root.info.pending !== true
+        visible: root.info.ok !== true && root.info.pending !== true && !cardLoader.active
         // Nothing was opened: which file, and why (the backend's sentence; its English errors are the terminal's).
-        readonly property var refusal: root.info.name ? null : root.backend.refusal ?? null
-        title: root.info.name ? DisplayName.text(root.info.name) : refusal?.title ? DisplayName.text(refusal.title) : qsTr("Nothing to show")
+        readonly property var refusal: root.backend.refusal ?? null
+        title: refusal?.title ? DisplayName.text(refusal.title) : qsTr("Nothing to show")
         text: refusal?.text ?? root.info.error ?? ""
+    }
+
+    Loader {
+        id: cardLoader
+        objectName: "contentCard"
+        anchors.fill: parent
+        active: root.info.ok !== true && root.info.pending !== true && (root.info.name ?? "") !== ""
+        sourceComponent: ItemCard {
+            backend: root.backend
+            fileIndex: root.fileIndex
+            info: root.info
+            showButton: root.cardButton
+            preparing: root.pagesRequest !== 0 ? qsTr("Preparing the pages…") : root.contentsRequest !== 0 ? qsTr("Reading the archive…")
+                : root.info.coming !== true ? "" : root.info.kind === "folder" ? qsTr("Reading the folder…") : qsTr("Getting a copy to show…")
+            progress: root.info.progress ?? -1
+        }
     }
 }

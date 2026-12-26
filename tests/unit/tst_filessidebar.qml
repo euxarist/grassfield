@@ -44,6 +44,7 @@ TestCase {
     }
 
     property var ejected: []
+    property var mountedRows: []
     property var menus: []
 
     ListModel {
@@ -59,6 +60,8 @@ TestCase {
             kind: "folder"
             mounted: true
             ejectable: false
+            unmountable: false
+            locked: false
             busy: false
             tag: ""
             tagColor: -1
@@ -73,6 +76,8 @@ TestCase {
             kind: "volume"
             mounted: true
             ejectable: true
+            unmountable: false
+            locked: false
             busy: false
             tag: ""
             tagColor: -1
@@ -87,6 +92,8 @@ TestCase {
             kind: "volume"
             mounted: true
             ejectable: true
+            unmountable: false
+            locked: false
             busy: true
             tag: ""
             tagColor: -1
@@ -102,6 +109,8 @@ TestCase {
             kind: "applications"
             mounted: true
             ejectable: false
+            unmountable: false
+            locked: false
             busy: false
             tag: ""
             tagColor: -1
@@ -116,6 +125,8 @@ TestCase {
             kind: "recents"
             mounted: true
             ejectable: false
+            unmountable: false
+            locked: false
             busy: false
             tag: ""
             tagColor: -1
@@ -131,6 +142,59 @@ TestCase {
             kind: "pinned"
             mounted: true
             ejectable: false
+            unmountable: false
+            locked: false
+            busy: false
+            tag: ""
+            tagColor: -1
+            unavailable: false
+        }
+
+        // An internal disk's volume: unmounted, never ejected (row 6).
+        ListElement {
+            section: "locations"
+            name: "Data"
+            url: "file:///run/media/u/Data"
+            iconName: "drive-internal"
+            kind: "volume"
+            mounted: true
+            ejectable: false
+            unmountable: true
+            locked: false
+            busy: false
+            tag: ""
+            tagColor: -1
+            unavailable: false
+        }
+
+        // An encrypted volume nobody unlocked (row 7).
+        ListElement {
+            section: "locations"
+            name: "Vault"
+            url: ""
+            iconName: "drive-external"
+            kind: "volume"
+            mounted: false
+            ejectable: false
+            unmountable: false
+            locked: true
+            busy: false
+            tag: ""
+            tagColor: -1
+            unavailable: false
+        }
+
+        // A phone (row 8): opened by a click, and nothing is dropped on its top, where there are only its memories.
+        ListElement {
+            section: "locations"
+            name: "Pixel 7"
+            url: "mtp:/Pixel 7"
+            iconName: "phone"
+            kind: "phone"
+            mounted: true
+            ejectable: false
+            unmountable: false
+            locked: false
             busy: false
             tag: ""
             tagColor: -1
@@ -151,6 +215,7 @@ TestCase {
             tc.ejected = tc.ejected.concat([row]);
         }
         function mount(row: int): void {
+            tc.mountedRows = tc.mountedRows.concat([row]);
         }
     }
 
@@ -190,6 +255,12 @@ TestCase {
             property var menuLayer: QtObject {
                 function open(items, x, y, cb, back, flag): void {
                     tc.menus = tc.menus.concat([{items: items, cb: cb, keyboard: flag}]);
+                }
+            }
+            property var manager: QtObject {
+                property var windows: []
+                function newWindow(url, tab): void {
+                    fakeTab.win.manager.windows = fakeTab.win.manager.windows.concat([String(url)]);
                 }
             }
             property var tabs: []
@@ -241,6 +312,7 @@ TestCase {
 
     function init() {
         tc.ejected = [];
+        tc.mountedRows = [];
         tc.menus = [];
         fakeTab.url = "file:///media/usb";
         tc.forceActiveFocus();
@@ -272,12 +344,14 @@ TestCase {
         compare(panel.height, sidebar.height);
         compare(panel.width, sidebar.width);
         compare(panel.radius, 0, "the window's corners clip it");
-        // The list keeps the focus ring's room in its own margins (it clips): the rows, not the list, stand on the inset.
-        verify(list.y + list.topMargin >= inset + Tokens.spacingSm, "the first row starts inside the sidebar, not on its edge: " + list.y);
-        verify(list.x + list.leftMargin >= inset + Tokens.filesSidebarInset, "the window's inset from the left edge");
-        compare(list.leftMargin, Tokens.controlFocusOutline);
-        compare(list.rightMargin, Tokens.controlFocusOutline);
-        verify(list.y + list.height <= panel.y + panel.height - inset, "the window's inset from the bottom edge");
+        // The list keeps the focus ring's room around it (what holds it clips): the rows stand on the inset.
+        const at = list.mapToItem(sidebar, 0, 0);
+        verify(at.y >= inset + Tokens.spacingSm, "the first row starts inside the sidebar, not on its edge: " + at.y);
+        verify(at.x >= inset + Tokens.filesSidebarInset, "the window's inset from the left edge: " + at.x);
+        const room = list.mapToItem(list.parent, 0, 0);
+        verify(room.x >= Tokens.controlFocusOutline && room.y >= Tokens.controlFocusOutline, "the ring is not cut: " + room.x);
+        verify(list.parent.width - room.x - list.width >= Tokens.controlFocusOutline, "nor on the right");
+        verify(at.y + list.height <= panel.y + panel.height - inset, "the window's inset from the bottom edge");
     }
 
     // Grassfield's symbols, not the installed icon theme's (UI audit of 2026-12-12, T3): each row draws the model's symbol name
@@ -299,12 +373,13 @@ TestCase {
                 stack.push(it.children[i]);
         }
         const names = glyphs.map(g => g.name);
-        for (const n of ["home", "drive-external", "apps", "clock", "folder"])
+        for (const n of ["home", "drive-external", "apps", "clock", "folder", "lock"])
             verify(names.indexOf(n) >= 0, n + " drawn: " + names);
         for (const g of glyphs) {
             verify(String(g.directory).endsWith("/icons/"), "the shared set: " + g.directory);
             verify(g.followsText, "a place's symbol follows Text Size with its name: " + g.name);
-            compare(g.size, Tokens.filesSidebarIconSize);
+            // A state's sign beside the name is the eject symbol's size.
+            compare(g.size, g.name === "lock" ? Tokens.filesSidebarEjectSize : Tokens.filesSidebarIconSize);
         }
         verify(ejectGlyph !== null, "Eject draws the set's eject symbol");
         verify(!ejectGlyph.followsText, "inside the eject button's fixed box");
@@ -338,6 +413,23 @@ TestCase {
         tryCompare(sidebar, "ejectRow", -1, 1000, "a busy volume is not ejected twice");
     }
 
+    // The ring stands outside its row: nothing above the row may cut it (R-6.13.9), on the first row as on the others.
+    function test_theRingOfTheKeyboardIsWhole() {
+        const list = tc.findList(sidebar);
+        list.forceActiveFocus(Qt.TabFocusReason);
+        sidebar.keyRow = 0;
+        const row = findChild(list.itemAtIndex(0), "filesSidebarRow");
+        verify(row);
+        const out = Tokens.controlFocusOutline + Tokens.controlFocusGap;
+        for (let above = row.parent; above; above = above.parent) {
+            if (!above.clip)
+                continue;
+            const at = row.mapToItem(above, -out, -out);
+            verify(at.x >= 0 && at.y >= 0, "cut at " + at.x + ", " + at.y);
+            verify(at.x + row.width + 2 * out <= above.width, "cut on the right");
+        }
+    }
+
     // The context menu of an ejectable volume row offers Eject, and it ejects that row.
     function test_contextMenuOfAVolumeRowOffersEject() {
         // The row of "USB": click it with the right button through the list item.
@@ -353,6 +445,42 @@ TestCase {
         // A busy volume row has no menu.
         mouseClick(listView.itemAtIndex(2), 20, 8, Qt.RightButton);
         compare(tc.menus.length, 1);
+    }
+
+    // Any mounted volume but the system's can be unmounted (R-6.13.11), by the same paths: its menu, File > Unmount and Ctrl+E. It
+    // has no eject button: it does not leave its drive.
+    function test_anInternalVolumeIsUnmounted() {
+        fakeTab.url = "file:///run/media/u/Data";
+        tryCompare(sidebar, "ejectRow", 6);
+        verify(sidebar.ejectUnmounts, "the File menu says Unmount");
+        const listView = findList(sidebar);
+        const item = listView.itemAtIndex(6);
+        verify(item !== null);
+        mouseClick(item, 20, item.height / 2, Qt.RightButton);
+        compare(tc.menus.length, 1);
+        compare(tc.menus[0].items.map(i => i.text), ["Unmount"]);
+        tc.menus[0].cb("eject");
+        compare(tc.ejected, [6]);
+        fakeTab.url = "file:///media/usb";
+        tryCompare(sidebar, "ejectRow", 1);
+        verify(!sidebar.ejectUnmounts, "a stick is ejected");
+    }
+
+    // A locked volume has its place, a sign and a name, and asks for its password on a click or from its menu (R-6.13.11, R-8.4).
+    function test_aLockedVolumeIsShownAndUnlocked() {
+        const listView = findList(sidebar);
+        const item = listView.itemAtIndex(7);
+        verify(item !== null);
+        compare(item.Accessible.name, "Vault, locked");
+        verify(findChild(item, "lockGlyph").visible);
+        verify(!findChild(listView.itemAtIndex(6), "lockGlyph").visible, "only a locked one");
+        mouseClick(item, 20, item.height / 2);
+        compare(tc.mountedRows, [7]);
+        mouseClick(item, 20, item.height / 2, Qt.RightButton);
+        compare(tc.menus.length, 1);
+        compare(tc.menus[0].items.map(i => i.text), ["Unlock…"]);
+        tc.menus[0].cb("unlock");
+        compare(tc.mountedRows, [7, 7]);
     }
 
     // The spring delay of a place under a resting drag shows as the horizon line filling along the place's bottom (owner
@@ -385,7 +513,7 @@ TestCase {
         const listView = findList(sidebar);
         verify(listView !== null);
         fakeTab.hovered = [];
-        for (const row of [{index: 4, accepted: false}, {index: 0, accepted: true}]) {
+        for (const row of [{index: 4, accepted: false}, {index: 8, accepted: false}, {index: 0, accepted: true}]) {
             const item = listView.itemAtIndex(row.index);
             verify(item !== null);
             const p = item.mapToItem(tc, item.width / 2, item.height / 2);
@@ -397,12 +525,25 @@ TestCase {
             if (row.accepted)
                 verify(incoming.Drag.target !== null, "Home takes the drag");
             else
-                compare(incoming.Drag.target, null, "Recents takes no drag");
+                compare(incoming.Drag.target, null, "Recents and a phone take no drag");
             if (!row.accepted)
                 compare(incoming.Drag.drop(), Qt.IgnoreAction);
             incoming.Drag.active = false;
         }
         compare(fakeTab.hovered, ["file:///home/u"], "only Home sprang");
+    }
+
+    // A phone opens with a click, and has nothing to eject (docs/specs/files.md, Phones).
+    function test_aPhoneOpensAndIsNotEjected() {
+        const listView = findList(sidebar);
+        const item = listView.itemAtIndex(8);
+        verify(item !== null);
+        fakeTab.navigated = [];
+        mouseClick(item, 20, item.height / 2);
+        compare(fakeTab.navigated.map(u => decodeURI(u)), ["mtp:/Pixel 7"]);
+        compare(tc.mountedRows, []);
+        mouseClick(item, 20, item.height / 2, Qt.RightButton);
+        compare(tc.menus, [], "nothing to eject, nor to remove");
     }
 
     // The Applications place (kind "applications") is an ordinary place to the sidebar: a click opens its location in the tab
@@ -417,7 +558,7 @@ TestCase {
         compare(fakeTab.navigated, ["grassfield-apps:/"]);
         mouseClick(item, 20, item.height / 2, Qt.RightButton);
         compare(tc.menus.length, 1, "the Favorites place menu");
-        compare(tc.menus[0].items.filter(i => i.text).map(i => i.text), ["Open in New Tab", "Remove from Sidebar"], "no Eject on a place that cannot be ejected");
+        compare(tc.menus[0].items.filter(i => i.text).map(i => i.text), ["Open in New Tab", "Open in New Window", "Open Beside", "Remove from Sidebar"], "no Eject on a place that cannot be ejected");
     }
 
     // A standard folder whose disk does not answer is listed, dimmed (PlacesModel's "unavailable"; re-review of 24bdf58,
@@ -433,7 +574,7 @@ TestCase {
     }
 
     // Favorites editing (FP-27; owner report 2026-11-07: "there is no way to pin a folder in the sidebar, neither with right-click
-    // nor by drag and drop"). A Favorites folder place's menu: Open in New Tab and Remove from Sidebar, for a folder of the
+    // nor by drag and drop"). A Favorites folder place's menu: Open in New Tab, Open in New Window and Remove from Sidebar, for a folder of the
     // user's and a standard one alike (FilesApp hides a standard place); the Menu key opens the keyboard row's menu.
     function test_aFavoritesPlaceMenuRemovesItFromTheSidebar() {
         const listView = findList(sidebar);
@@ -444,12 +585,14 @@ TestCase {
             const item = listView.itemAtIndex(row);
             mouseClick(item, 20, item.height / 2, Qt.RightButton);
             compare(tc.menus.length, 1, "row " + row + " has a menu");
-            compare(tc.menus[0].items.filter(i => i.text).map(i => i.text), ["Open in New Tab", "Remove from Sidebar"]);
+            compare(tc.menus[0].items.filter(i => i.text).map(i => i.text), ["Open in New Tab", "Open in New Window", "Open Beside", "Remove from Sidebar"]);
             tc.menus[0].cb("unlist");
         }
         compare(fakeApp.removed, ["file:///home/u/Projects", "file:///home/u"]);
         tc.menus[0].cb("newTab");
         compare(fakeTab.win.tabs, ["file:///home/u"]);
+        tc.menus[0].cb("newWindow");
+        compare(fakeTab.win.manager.windows, ["file:///home/u"]);
         // The keyboard: the Menu key on the row the keyboard is on.
         tc.menus = [];
         sidebar.forceActiveFocus();
@@ -458,7 +601,7 @@ TestCase {
         keyClick(Qt.Key_Menu);
         compare(tc.menus.length, 1, "the Menu key opens the row's menu");
         verify(tc.menus[0].keyboard, "opened for the keyboard (its first row selected)");
-        compare(tc.menus[0].items.filter(i => i.text).map(i => i.text), ["Open in New Tab", "Remove from Sidebar"]);
+        compare(tc.menus[0].items.filter(i => i.text).map(i => i.text), ["Open in New Tab", "Open in New Window", "Open Beside", "Remove from Sidebar"]);
         // A panel's sidebar edits nothing.
         tc.menus = [];
         fakeTab.chooser = {filter: {}};

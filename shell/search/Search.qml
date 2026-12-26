@@ -151,8 +151,8 @@ Scope {
     readonly property string home: Quickshell.env("HOME")
     // Dev/test knobs: file results are limited to this root ($HOME; in a dev session GRASSFIELD_SEARCH_ROOT or the dev apps-home's
     // files folder, Apps.searchRoot) and plocate can use
-    // another database, so tests do not depend on the owner's index.
-    readonly property string filesRoot: Apps.searchRoot
+    // another database, so tests do not depend on the owner's index (a test sets its own root).
+    property string filesRoot: Apps.searchRoot
     readonly property string plocateDb: Mode.devValue("SEARCH_PLOCATE_DB")
     // Dev session: the dev apps-home, never the owner's recent files.
     readonly property string dataHome: Apps.dataHome
@@ -386,7 +386,9 @@ Scope {
     function elsewhere(words: string): var {
         const store = {kind: "elsewhere", key: "elsewhere:store", title: qsTr("Search the Store"), subtitle: qsTr("Apps to install"), iconSource: "", appIcon: "org.grassfield.Store", place: "store", ordered: false};
         const web = {kind: "elsewhere", key: "elsewhere:web", title: qsTr("Search the Web"), subtitle: qsTr("In your browser"), glyph: "globe", place: "web", ordered: false};
-        return Apps.hasStore() ? [store, web] : [web];
+        // What is missing may be there all the same (R-6.13.4): a search in one folder reads it to its end.
+        const files = {kind: "elsewhere", key: "elsewhere:files", title: qsTr("Search in a Folder with Files"), subtitle: qsTr("The search stopped before the end of the disk"), iconSource: "", appIcon: "org.grassfield.Files", place: "files", ordered: false};
+        return (filesStopped ? [files] : []).concat(Apps.hasStore() ? [store] : [], [web]);
     }
 
     // "minuteur 10 min", "reminder 3 pm call Awa" (Countdowns.read): the row Return sets it with.
@@ -548,10 +550,13 @@ Scope {
     // True while only async file results changed: keep the user's selection.
     property bool fileHitsOnly: false
 
-    // ---- files (find-files.py) -----------------------------------------------------------
+    // ---- files (find-files.py: the indexes and a short walk, then the disk to its end: ADR-0027, amendment 1) --
 
     property int fileSeq: 0
     property var liveSearches: []
+    // What the running search has found so far, and whether the disk was not read to its end (its 2 s).
+    property var filesFound: []
+    property bool filesStopped: false
 
     // Whether the file search answers this query (trimmed): two letters, and Settings > Search shows documents.
     function wantsFiles(q: string): bool {
@@ -569,6 +574,8 @@ Scope {
 
         Process {
             id: proc
+            // The second one of a query: the disk, read to its end (find-files.py --whole).
+            property bool whole: false
             property int seq: 0
             property string term: ""
             stdout: StdioCollector {
@@ -577,12 +584,12 @@ Scope {
         }
     }
 
-    // One process a query, ended with it: `timeout` passes its end on to plocate and localsearch, which it runs, and bounds them all
-    // on a computer too busy for the bounds of its own.
-    function spawnSearch(seq: int, term: string): void {
+    // One process at a time for a query, ended with it: `timeout` passes its end on to plocate and localsearch, which it runs, and bounds
+    // them all on a computer too busy for the bounds of its own.
+    function spawnSearch(seq: int, term: string, whole: bool): void {
         const argv = ["timeout", "-k", "1", "8", "python3", "-I", Quickshell.shellPath("search/find-files.py")]
-            .concat(plocateDb !== "" ? ["--db", plocateDb] : [], ...xdgDirs.map(d => ["--dir", d]), [filesRoot, term]);
-        const p = searchProc.createObject(root, {seq: seq, term: term, command: argv}) as Process;
+            .concat(whole ? ["--whole"] : [], plocateDb !== "" ? ["--db", plocateDb] : [], ...xdgDirs.map(d => ["--dir", d]), [filesRoot, term]);
+        const p = searchProc.createObject(root, {seq: seq, term: term, whole: whole, command: argv}) as Process;
         // Reassigned, not pushed: a mutated array does not notify, and filesPending must see the search start.
         liveSearches = liveSearches.concat([p]);
         p.running = true;
@@ -593,7 +600,9 @@ Scope {
         if (!wantsFiles(term))
             return;
         fileSeq++;
-        spawnSearch(fileSeq, term);
+        filesFound = [];
+        filesStopped = false;
+        spawnSearch(fileSeq, term, false);
     }
 
     function cancelFiles(): void {
@@ -612,16 +621,23 @@ Scope {
             return;
         const t0 = Date.now();
         // More candidates than are shown: the ranking (junk names, generated folders, depth, XDG folders, usage) keeps the best.
-        const found = Files.parseFound(text, filesRoot);
+        const known = new Set(filesFound.map(f => f.path));
+        filesFound = filesFound.concat(Files.parseFound(text, filesRoot).filter(f => !known.has(f.path)));
         const byPath = {};
-        for (const f of found)
+        for (const f of filesFound)
             byPath[f.path] = f;
-        fileHits = Ranking.rankFiles(found.map(f => f.path), proc.term, {home: filesRoot, xdgDirs: xdgDirs, usage: usage, now: t0}, Tokens.searchMaxFiles).map(p => byPath[p]);
-        filesAnswered = proc.term;
+        fileHits = Ranking.rankFiles(filesFound.map(f => f.path), proc.term, {home: filesRoot, xdgDirs: xdgDirs, usage: usage, now: t0}, Tokens.searchMaxFiles).map(p => byPath[p]);
+        // The first answer shows at once; what no index knows and the short walk did not reach is read then, to the end of the disk.
+        if (!proc.whole) {
+            spawnSearch(proc.seq, proc.term, true);
+        } else {
+            filesStopped = !Files.readToTheEnd(text);
+            filesAnswered = proc.term;
+        }
         fileHitsOnly = true;
         compute();
         fileHitsOnly = false;
-        console.info("grassfield-shell: search files via index", found.length, "results, merge", Date.now() - t0, "ms");
+        console.info("grassfield-shell: search files via", proc.whole ? "the disk" : "index", filesFound.length, "results, merge", Date.now() - t0, "ms");
     }
 
     // ---- activation ----------------------------------------------------------------------
@@ -684,7 +700,9 @@ Scope {
             return;
         case "elsewhere":
             hide();
-            if (item.place === "store")
+            if (item.place === "files")
+                Apps.openDetached(["gio", "open", filesRoot]);
+            else if (item.place === "store")
                 Apps.searchStore(query.trim());
             else
                 Apps.searchWeb(query.trim());

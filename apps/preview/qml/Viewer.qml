@@ -792,6 +792,7 @@ Window {
         Popover {
             objectName: "infoPopover"
             anchors.fill: parent
+            paper: true
             tailEdge: "top"
             tailAt: info.tipX
         }
@@ -1108,6 +1109,7 @@ Window {
         autoplay: true
         editable: true
         takesWallpaper: true
+        cardButton: true
         focus: true
     }
 

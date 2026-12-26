@@ -13,21 +13,28 @@ mkdir -p "$out"
 # GCC 16 warns inside Qt headers (-Wsfinae-incomplete); keep our own warnings visible.
 cxxflags=(-std=c++17 -O2 -Wall -Wextra -Wno-sfinae-incomplete -fPIC "-DGRASSFIELD_VERSION=\"$(tr -d "[:space:]" <"$root/VERSION")\"") # VERSION: the one version source
 
-# What the viewer shares with Files: the order of a folder, where Files keeps it, and the lossless turn.
-files=("$here/../files/src/filelogic.cpp" "$here/../files/src/folderviews.cpp" "$here/../files/src/taglogic.cpp" "$here/../files/src/tagstore.cpp"
-  "$here/../files/src/imagerotate.cpp")
+# What the viewer shares with Files, as in CMakeLists.txt.
+files=$here/../files/src
+files_logic=("$files/filelogic.cpp" "$files/folderviews.cpp" "$files/launchguard.cpp" "$files/archivelogic.cpp" "$files/folderstylelogic.cpp" "$files/folderstylestore.cpp" "$files/taglogic.cpp" "$files/tagstore.cpp" "$files/imagerotate.cpp")
+# KDE Frameworks 6 ship CMake configs only (no pkg-config files).
+kf=(-I/usr/include/KF6/KService -I/usr/include/KF6/KCoreAddons -I/usr/include/KF6/KConfig -I/usr/include/KF6/KConfigCore)
 
 if [[ ${1:-} == "--tests" ]]; then
   # tst_previewapp needs the backend (previewapp.cpp, its moc, Qt Quick for the image provider).
   moc=/usr/lib/qt6/moc
   [[ -x $moc ]] || moc=$(command -v moc-qt6 || command -v moc)
   "$moc" "$here/src/previewapp.h" -o "$out/moc_previewapp_tests.cpp"
+  "$moc" "$here/src/glanceinput.h" -o "$out/moc_glanceinput_tests.cpp"
+  "$moc" "$here/src/officepreview.h" -o "$out/moc_officepreview_tests.cpp"
+  "$moc" "$here/src/archivecontents.h" -o "$out/moc_archivecontents_tests.cpp"
   # shellcheck disable=SC2046
-  g++ "${cxxflags[@]}" -I"$here/src" -I"$here/../files/src" -I"$here/.." $(pkg-config --cflags Qt6Core Qt6Gui Qt6Qml Qt6Quick Qt6DBus) \
+  g++ "${cxxflags[@]}" -I"$here/src" -I"$here/../files/src" -I"$here/.." "${kf[@]}" $(pkg-config --cflags Qt6Core Qt6Gui Qt6Qml Qt6Quick Qt6DBus) \
     "$root/tests/unit/preview/tst_previewlogic.cpp" "$root/tests/unit/preview/tst_shortcutstyle.cpp" "$root/tests/unit/preview/tst_previewapp.cpp" \
-    "$here/src/previewlogic.cpp" "$here/src/previewapp.cpp" "$out/moc_previewapp_tests.cpp" \
-    "${files[@]}" \
-    $(pkg-config --libs Qt6Core Qt6Gui Qt6Qml Qt6Quick Qt6DBus) -lgtest -lgtest_main -pthread \
+    "$root/tests/unit/preview/tst_itemcard.cpp" "$root/tests/unit/preview/tst_glanceinput.cpp" "$root/tests/unit/preview/tst_officepreview.cpp" "$root/tests/unit/preview/tst_archivecontents.cpp" \
+    "$here/src/previewlogic.cpp" "$here/src/previewapp.cpp" "$here/src/itemcard.cpp" "$here/src/glanceinput.cpp" \
+    "$here/src/officesandbox.cpp" "$here/../confine.cpp" "$here/src/officepreview.cpp" "$here/src/archivecontents.cpp" "$out/moc_previewapp_tests.cpp" "$out/moc_glanceinput_tests.cpp" "$out/moc_officepreview_tests.cpp" "$out/moc_archivecontents_tests.cpp" \
+    "${files_logic[@]}" \
+    $(pkg-config --libs Qt6Core Qt6Gui Qt6Qml Qt6Quick Qt6DBus) -lKF6Service -lKF6CoreAddons -lgtest -lgtest_main -pthread \
     -o "$out/preview-unit-tests"
   echo "built $out/preview-unit-tests"
   exit 0
@@ -43,12 +50,21 @@ fi
 moc=/usr/lib/qt6/moc
 [[ -x $moc ]] || moc=$(command -v moc-qt6 || command -v moc)
 "$moc" "$here/src/previewapp.h" -o "$out/moc_previewapp.cpp"
+"$moc" "$here/src/glanceinput.h" -o "$out/moc_glanceinput.cpp"
+"$moc" "$here/src/officepreview.h" -o "$out/moc_officepreview.cpp"
+"$moc" "$here/src/archivecontents.h" -o "$out/moc_archivecontents.cpp"
 
 # shellcheck disable=SC2046
 g++ "${cxxflags[@]}" "${defs[@]}" \
-  -I"$here/src" -I"$here/../files/src" -I"$here/.." -I"$root/ui/i18n" -I"$out" \
+  -I"$here/src" -I"$here/../files/src" -I"$here/.." -I"$root/ui/i18n" -I"$out" "${kf[@]}" \
   $(pkg-config --cflags Qt6Gui Qt6Qml Qt6Quick Qt6DBus) $(pkg-config --cflags wayland-client) -I/usr/include/qt6/QtGui/$(pkg-config --modversion Qt6Gui) -I/usr/include/qt6/QtGui/$(pkg-config --modversion Qt6Gui)/QtGui -I/usr/include/qt6/QtCore/$(pkg-config --modversion Qt6Gui) \
-  "$here/src/main.cpp" "$here/src/previewapp.cpp" "$here/src/previewlogic.cpp" "${files[@]}" "$out/moc_previewapp.cpp" \
-  $(pkg-config --libs Qt6Gui Qt6Qml Qt6Quick Qt6DBus) -lwayland-client \
+  "$here/src/main.cpp" "$here/src/previewapp.cpp" "$here/src/previewlogic.cpp" "$here/src/itemcard.cpp" "$here/src/glanceinput.cpp" "$here/src/officesandbox.cpp" "$here/../confine.cpp" "$here/src/officepreview.cpp" "$here/src/archivecontents.cpp" \
+  "${files_logic[@]}" "$out/moc_previewapp.cpp" "$out/moc_glanceinput.cpp" "$out/moc_officepreview.cpp" "$out/moc_archivecontents.cpp" \
+  $(pkg-config --libs Qt6Gui Qt6Qml Qt6Quick Qt6DBus) -lKF6Service -lKF6CoreAddons -lwayland-client \
   -o "$out/grassfield-preview"
 echo "built $out/grassfield-preview"
+
+# What a PDF says of itself, for Files (ADR-0087).
+# shellcheck disable=SC2046
+g++ "${cxxflags[@]}" "$here/src/pdffacts_main.cpp" $(pkg-config --cflags Qt6Core Qt6Pdf) $(pkg-config --libs Qt6Core Qt6Pdf) -o "$out/grassfield-pdf-facts"
+echo "built $out/grassfield-pdf-facts"

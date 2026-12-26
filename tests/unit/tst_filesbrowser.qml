@@ -4,7 +4,7 @@ import QtTest
 import Grassfield.Ui
 import "../../apps/files/qml"
 
-// The real Files windows offscreen (Main.qml, BrowserWindow.qml, BrowserTab.qml, InfoWindow.qml, CustomizeFolderWindow.qml,
+// The real Files windows offscreen (Main.qml, BrowserWindow.qml, BrowserTab.qml, CardWindow.qml, CustomizeFolderWindow.qml,
 // GlobalMenu.qml) over a stand-in FilesApp.
 // - The window the browser opens for itself (Get Info, Customize Folder) is the key window once it opens: Ctrl+W closes it
 //   alone and the browser window stays with its tab (Cmd+W closes the key window only), with and without the
@@ -25,6 +25,9 @@ TestCase {
             property url url
             property bool loading: false
             property string error: ""
+            property string errorDetail: ""
+            property bool errorRetries: false
+            property int reloads: 0
             property real freeSpace: -1
             property bool isTrash: false
             // The Applications location: the rows are applications, opened by launchApplication.
@@ -34,7 +37,8 @@ TestCase {
             property var selected: []
             property bool writable: true
             property bool isSearch: false
-            property bool searchLimited: false
+            property string searchLack: ""
+            property bool searchUnanswered: false
             property string filterText: ""
             property int groupBy: 0
             property var groups: []
@@ -46,16 +50,24 @@ TestCase {
             property int largePreviewSize: 0
             property int currentRow: -1
             property int selectedCount: 0
+            property string gitSummary: ""
+            property string selectedSizeText: ""
             signal redirected(url url)
             signal volumeGone(url root)
+            signal sentTo(url from, url to)
+            signal selectionChanged
             function selectedRows(): var {
                 return folder.selected;
+            }
+            function glanceList(): var {
+                const urls = selectedUrls();
+                return urls.length === 0 ? {} : {urls: urls, places: urls, current: 0, several: urls.length > 1, total: urls.length};
             }
             function selectedUrls(): var {
                 return folder.selected.map(r => folder.urlAt(r));
             }
             function isSelected(row: int): bool {
-                return false;
+                return folder.selected.indexOf(row) >= 0;
             }
             function select(row: int, modifiers: int): void {
             }
@@ -63,7 +75,13 @@ TestCase {
             }
             function clearSelection(): void {
             }
+            // What Glance's moves did here.
+            property var moves: []
             function selectUrls(urls: var): void {
+                folder.moves = folder.moves.concat(["select " + urls.join(" ")]);
+            }
+            function lookAt(target: url): void {
+                folder.moves = folder.moves.concat(["look at " + target]);
             }
             function findPrefix(prefix: string, from: int): int {
                 return -1;
@@ -71,7 +89,12 @@ TestCase {
             // Rows of the listing by address (the refused rename looks its item up).
             property var rows: ({})
             function rowForUrl(target: url): int {
-                return folder.rows[String(target)] ?? -1;
+                if (folder.rows[String(target)] !== undefined)
+                    return folder.rows[String(target)];
+                for (let i = 0; i < folder.count; i++)
+                    if (folder.get(i).url === String(target))
+                        return i;
+                return -1;
             }
             // The rows that are folders.
             property var dirRows: []
@@ -82,19 +105,27 @@ TestCase {
                 return folder.isApplications ? "App " + row : "";
             }
             function urlAt(row: int): url {
-                return folder.isApplications ? "grassfield-app:/app" + row : folder.url;
+                return folder.isApplications ? "grassfield-app:/app" + row : folder.get(row)?.url ?? folder.url;
             }
+            // The items asked to be selected once listed.
+            property var expected: []
             function expect(target: url, rename: bool): void {
+                folder.expected = folder.expected.concat([target]);
             }
             function expectAlone(target: url): void {
             }
-            property int reloads: 0
             function reload(): void {
                 folder.reloads++;
+                folder.error = "";
             }
             function requestPreview(row: int, large: bool): void {
             }
             function cancelPreview(target: url, large: bool): void {
+            }
+            // The card of several items, as FolderModel.sharedInfo() gives it.
+            function sharedInfo(): var {
+                return {count: folder.selected.length, urls: folder.selectedUrls(), measure: [], files: folder.selected.length, folders: 0, bytes: 0, kind: "",
+                        contents: "", where: "/", applications: false, created: "", modified: ""};
             }
             // Get Info of the listed folder itself (row -1), as FolderModel.info() gives it.
             function info(row: int): var {
@@ -109,6 +140,7 @@ TestCase {
 
     ListModel {
         id: places
+        property var standardPlaces: []
         property bool trashEmpty: true
         signal mounted(url url)
         function rowForUrl(target: url): int {
@@ -121,6 +153,50 @@ TestCase {
     }
 
     // What Main.qml and the windows read of FilesApp.
+    // A FolderCompare that has nothing to say.
+    Component {
+        id: duplicatesComponent
+        ListModel {
+            property string name: "a"
+            property string phase: "done"
+            property string error: ""
+            property int found: 0
+            property int percent: -1
+            property string keep: "every"
+            property int copies: 0
+            property string copiesSize: ""
+            property int marked: 0
+            property string markedSize: ""
+            property int leftOut: 0
+            property bool busy: false
+            property int spared: 0
+            function again(): void {}
+            function stop(): void {}
+        }
+    }
+
+    Component {
+        id: comparisonComponent
+        ListModel {
+            property string leftName: "a"
+            property string rightName: "b"
+            property string phase: "done"
+            property string error: ""
+            property int found: 0
+            property int percent: -1
+            property bool contents: false
+            property bool canReadContents: true
+            property string shown: "differences"
+            property var counts: ({onlyLeft: 0, onlyRight: 0, newerLeft: 0, newerRight: 0, other: 0, same: 0, all: 0, differences: 0})
+            property string aim: "compare"
+            property bool removes: false
+            property bool busy: false
+            property var plan: ({left: {added: 0, replaced: 0, removed: 0, newer: 0, server: false}, right: {added: 0, replaced: 0, removed: 0, newer: 0, server: false}, bytes: 0, size: "", items: 0})
+            function again(): void {}
+            function stop(): void {}
+        }
+    }
+
     QtObject {
         id: fakeApp
         // New Terminal at Folder: the folders a terminal was opened in.
@@ -144,6 +220,21 @@ TestCase {
         function inSidebar(target: url): bool {
             return fakeApp.inSidebarUrls.indexOf(String(target)) >= 0;
         }
+        // Glance: what Space asked to show, whose Glance is open, and what it was told since (GlanceLink).
+        property var glanced: []
+        property var glanceOwner: null
+        property int followed: 0
+        signal glanceMoved(url url, bool several)
+        signal glanceOpens(url url)
+        function glance(list: var, owner: var): void {
+            fakeApp.glanced = fakeApp.glanced.concat([list.urls.map(u => String(u))]);
+        }
+        function followGlance(list: var): void {
+            fakeApp.followed++;
+        }
+        function closeGlance(): void {
+            fakeApp.glanceOwner = null;
+        }
         property bool dark: false
         property bool reduceMotion: false
         property string accentColor: "multicolor"
@@ -154,6 +245,24 @@ TestCase {
         property int windowWidth: 0
         property int windowHeight: 0
         property url newWindowUrl: "file:///sandbox"
+        // Files' settings (FilesSettings.qml), and the renames asked.
+        property bool restoresWindows: true
+        property bool warnsExtension: true
+        property bool searchesFolder: false
+        property bool removesOldTrash: false
+        property var renamed: []
+        property var batches: []
+        function renameBatch(urls: var, folder: var): var {
+            fakeApp.batches = fakeApp.batches.concat([urls.length]);
+            return null;
+        }
+        function rename(target: url, newName: string, folder: var): void {
+            fakeApp.renamed = fakeApp.renamed.concat([newName]);
+        }
+        function extensionChange(target: url, newName: string): var {
+            return newName.endsWith(".md") ? {from: "txt", to: "md", kept: newName.slice(0, -2) + "txt"} : newName.endsWith(".txt") ? {} : {from: "txt", to: "", kept: newName + ".txt"};
+        }
+        property string searchedFolder: ""
         property var initialUrls: []
         property var startWindows: []
         property int processId: 4242
@@ -204,6 +313,15 @@ TestCase {
             fakeApp.deleted = fakeApp.deleted.concat([urls.map(u => String(u))]);
         }
         property bool devSession: true
+        property var templates: []
+        property bool hasTemplatesFolder: true
+        property var newFiles: []
+        function newFile(directory, file, folder): void {
+            fakeApp.newFiles = fakeApp.newFiles.concat([[String(directory), file]]);
+        }
+        function openTemplatesFolder(): url {
+            return "file:///sandbox/Templates";
+        }
         property int tagRevision: 0
         property int folderStyleRevision: 0
         property var colorTagNames: []
@@ -214,6 +332,23 @@ TestCase {
         // FilesApp.focusWindow is QGuiApplication::focusWindow(), which QML cannot read: the test sets it wherever it moves
         // the keyboard (test.giveKeys), as the compositor and Qt do in the app.
         property var focusWindow: null
+        property var compared: []
+        property string compareAnswer: ""
+        function compareRefusal(left: url, right: url): string {
+            return fakeApp.compareAnswer;
+        }
+        function compareFolders(left: url, right: url): var {
+            fakeApp.compared = [String(left), String(right)];
+            return comparisonComponent.createObject(test);
+        }
+        property var searched: []
+        function duplicatesRefusal(folders: var): string {
+            return folders.length === 0 ? "Select a folder." : String(folders[0]).startsWith("file:") ? "" : "On this computer only.";
+        }
+        function findDuplicates(folders: var): var {
+            fakeApp.searched = folders.map(String);
+            return duplicatesComponent.createObject(test);
+        }
         // The views each folder was given (FilesApp.setFolderView), by url.
         property var folderViews: ({})
         signal prefsChanged
@@ -227,6 +362,7 @@ TestCase {
         function hasTrash(urls: var): bool {
             return urls.every(url => String(url).startsWith("file:"));
         }
+        signal noticed(string message)
         // FilesApp's: a drag from another application left a window (Main.qml outsideDrags).
         signal outsideDragEnded(var window, bool dropped)
         function createFolderModel(owner: var): var {
@@ -240,6 +376,30 @@ TestCase {
             const all = Object.assign({}, fakeApp.folderViews);
             all[String(target)] = Object.assign({}, all[String(target)] || {}, view);
             fakeApp.folderViews = all;
+            fakeApp.folderViewChanged();
+        }
+        signal folderViewChanged
+        function forgetFolderView(target: url): void {
+            const all = Object.assign({}, fakeApp.folderViews);
+            delete all[String(target)];
+            fakeApp.folderViews = all;
+            fakeApp.folderViewChanged();
+        }
+        property int sidebarWidth: 0
+        property int previewWidth: 0
+        property real leftFolderShare: 0
+        // Copy and Move to the other folder.
+        property var sent: []
+        function transfer(urls: var, destination: url, folder: var, move: bool): void {
+            fakeApp.sent = fakeApp.sent.concat([{urls: urls, into: folder, move: move}]);
+        }
+        // The default options (View Options > Use as Default).
+        property var defaultView: ({})
+        function setDefaultView(view: var): void {
+            fakeApp.viewMode = view.mode;
+            fakeApp.sortKey = view.sortKey;
+            fakeApp.sortDescending = view.sortDescending;
+            fakeApp.defaultView = {groupBy: view.groupBy, iconSize: view.iconSize, columns: view.columns, columnWidth: view.columnWidth};
         }
         function pathSegments(target: url): var {
             const path = decodeURI(String(target));
@@ -269,6 +429,7 @@ TestCase {
             return {valid: true, text: decodeURIComponent(t.substring(t.indexOf("q=") + 2)), folder: "", criteria: []};
         }
         function searchUrl(query: var): url {
+            fakeApp.searchedFolder = String(query.folder);
             return "grassfield-search:/?q=" + encodeURIComponent(query.text || "");
         }
         function noteFolder(target: url): void {
@@ -300,7 +461,7 @@ TestCase {
             return false;
         }
         function defaultDescending(key: int): bool {
-            return false;
+            return key === 2 || key === 3;
         }
         function isDirectChild(parent: url, child: url): bool {
             return false;
@@ -330,11 +491,21 @@ TestCase {
         }
         function reparent(object: var, parent: var): void {
         }
+        property int factsRevision: 0
+        function factsOf(target: url, stamp: string): var {
+            return [];
+        }
         function tagsUnavailable(urls: var): string {
             return "";
         }
         function colorTagStates(urls: var): var {
             return [];
+        }
+        function commentOf(target: url): string {
+            return "";
+        }
+        function commentUnavailable(target: url): string {
+            return "";
         }
         function tagNamesOf(target: url): var {
             return [];
@@ -349,10 +520,33 @@ TestCase {
         }
         // Get Info's Sharing & Permissions (ADR-0028): nothing to edit here.
         signal permissionsChanged(url url)
+        signal othersFound(url url, bool found)
+        function lookForOthers(target: url): void {
+        }
+        function takeOwnership(target: url): var {
+            return null;
+        }
         function permissionsOf(target: url): var {
             return {valid: false};
         }
         property var jobs: []
+        property var reports: []
+        property var startsAsked: []
+        function windowsFor(urls: var, select: bool): var {
+            fakeApp.startsAsked = [String(urls[0]), select];
+            return [];
+        }
+        function dismissReport(id: int): void {
+            fakeApp.reports = fakeApp.reports.filter(report => report.id !== id);
+        }
+        function dismissReports(): void {
+            fakeApp.reports = [];
+        }
+        property bool oneTransferAtATime: false
+        property int resumed: 0
+        function resumeJobs(): void {
+            fakeApp.resumed++;
+        }
         function mimeTypeOf(target: url): string {
             return "text/plain";
         }
@@ -362,10 +556,82 @@ TestCase {
         function setDefaultApplication(mimeType: string, storageId: string): bool {
             return true;
         }
-        function directorySize(target: url, done: var): void {
+        function directorySize(target: url, done: var): int {
+            return 0;
+        }
+        function stopMeasuring(request: int): void {
+        }
+        signal itemsMoved(var from, var to)
+        function infoAfterMove(info: var, from: var, to: var): var {
+            return {};
+        }
+        function renameUnavailable(target: url): string {
+            return "";
+        }
+        signal sharedRead(int request, var result)
+        function readShared(urls: var): int {
+            return 0;
         }
         // Applications that open the selection (Open With's list).
         property var openWithApps: []
+        // The pictures of the selection Files can turn, and what was turned.
+        property var rotatable: []
+        property var turned: []
+        // The person's own actions, and those that were run.
+        property int expanded: 0
+        function expand(url: url, folder: var): void {
+            fakeApp.expanded++;
+        }
+        property var ownActions: []
+        property var ranActions: []
+        function userActions(urls: var, folder: var): var {
+            return fakeApp.ownActions;
+        }
+        function runUserAction(file: string, urls: var, shown: url): void {
+            fakeApp.ranActions = fakeApp.ranActions.concat([[file, urls.length]]);
+        }
+        function openActionsFolder(): url {
+            return "file:///actions";
+        }
+        function rotatableImages(urls: var): var {
+            return urls.filter(url => fakeApp.rotatable.includes(String(url)));
+        }
+        function rotateImages(urls: var, clockwise: bool): void {
+            fakeApp.turned = fakeApp.turned.concat([[urls.map(String), clockwise]]);
+        }
+        // The pictures copies can be made of, and what was made.
+        property var copiable: []
+        property var copied: []
+        function copiablePictures(urls: var): var {
+            return urls.filter(url => fakeApp.copiable.includes(String(url)));
+        }
+        property bool editor: false
+        function canAnnotate(urls: var): bool {
+            return fakeApp.editor && urls.length === 1 && fakeApp.copiable.includes(String(urls[0]));
+        }
+        function annotateCopy(url: url, folder: var): void {
+            fakeApp.copied = fakeApp.copied.concat([[[String(url)], "annotate", 0]]);
+        }
+        function pictureCopyName(url: url, format: string): string {
+            return "copy." + format;
+        }
+        function copyPictures(urls: var, format: string, longest: int, folder: var): void {
+            fakeApp.copied = fakeApp.copied.concat([[urls.map(String), format, longest]]);
+        }
+        function createPdf(urls: var, folder: var): void {
+            fakeApp.copied = fakeApp.copied.concat([[urls.map(String), "pdf", 0]]);
+        }
+        property bool archivesAsFolders: false
+        property bool showsGit: true
+        property bool hasGit: true
+        // The folder of the selected archive ("": it is no archive).
+        property string archive: ""
+        function archiveFolder(url: url): url {
+            return fakeApp.archive;
+        }
+        function itemOf(folder: url): url {
+            return folder;
+        }
         function applicationsFor(urls: var): var {
             return fakeApp.openWithApps;
         }
@@ -592,6 +858,719 @@ TestCase {
         compare(tab.searchText, "");
     }
 
+    // A phone answers under its own name (FolderModel.sentTo): the tab, its history and the sidebar have that address, and going back does
+    // not open the one before it again (docs/specs/files.md, Phones).
+    function test_aPhoneAnswersUnderItsName() {
+        const files = test.openFiles(false);
+        const tab = files.windows[0].tab;
+        const start = String(tab.url);
+        const depth = tab.history.length;
+        tab.navigate("mtp:udi=/org/kde/solid/udev/usb/1-2", true);
+        compare(tab.history.length, depth + 1);
+        tab.folder.sentTo(tab.url, "mtp:/Pixel 7");
+        compare(decodeURI(String(tab.url)), "mtp:/Pixel 7");
+        compare(tab.history.length, depth + 1, "the same step of the history");
+        compare(decodeURI(String(tab.history[tab.historyIndex])), "mtp:/Pixel 7");
+        tab.back();
+        compare(String(tab.url), start);
+        tab.forward();
+        compare(decodeURI(String(tab.url)), "mtp:/Pixel 7");
+    }
+
+    // A phone that is locked, a server whose question was closed: Try Again asks once more, and the keyboard goes to the view, not with
+    // the button (R-6.13.3, R-6.13.9).
+    function test_aFolderThatMayAnswerTheNextTime() {
+        const files = test.openFiles(false);
+        const browser = files.windows[0];
+        const tab = browser.tab;
+        tab.folder.error = "This folder can’t be found.";
+        const state = findChild(browser.contentItem, "folderState");
+        verify(state !== null && state.visible);
+        compare(state.text, "This folder can’t be found.");
+        compare(state.actionText, "", "asking again changes nothing");
+        tab.folder.error = "The connection was cancelled.";
+        tab.folder.errorRetries = true;
+        compare(state.actionText, "Try Again");
+        const button = findButton(state, "Try Again");
+        verify(button !== null);
+        tryVerify(() => button.visible && button.width > 0);
+        waitForRendering(state);
+        button.forceActiveFocus(Qt.TabFocusReason);
+        verify(button.activeFocus);
+        test.type(Qt.Key_Space, Qt.NoModifier);
+        compare(tab.folder.reloads, 1);
+        compare(state.actionText, "");
+        verify(!button.activeFocus);
+        verify(tab.activeFocus, "the keyboard is in the tab");
+        const view = state.parent;
+        verify(view.activeFocus, "in its view");
+    }
+
+    function findButton(parent: Item, text: string): var {
+        for (const child of parent.children) {
+            if (child instanceof Button && child.text === text)
+                return child;
+            const found = test.findButton(child, text);
+            if (found)
+                return found;
+        }
+        return null;
+    }
+
+    // Another application shows files in their folder (Files --select, ADR-0082): each window at its folder, the items selected as
+    // soon as they are listed, and what is not there, or hidden, said.
+    function test_showInFolder() {
+        const files = test.openFiles(false);
+        const win = files.windows[0];
+        const tab = win.tab;
+        const folder = tab.folder;
+        const item = name => ({name: name, url: "file:///tmp/" + name, iconName: "text-plain", thumbnail: "", emblem: "", selected: false, isDir: false, folderColor: "",
+                               folderGlyph: "", canPreview: false, isPicture: false, hidden: false, cut: false, dimmed: false, tagColors: []});
+        folder.append(item("a"));
+        folder.append(item("b"));
+        folder.expected = [];
+        folder.selected = [folder.rowForUrl("file:///tmp/b")];
+        tab.showItems([Qt.url("file:///tmp/b")]);
+        compare(folder.expected.map(String).join(), "file:///tmp/b");
+        // A folder slower to list than an expectation lasts: asked again once its rows are there.
+        folder.selected = [];
+        folder.expected = [];
+        tab.showItems([Qt.url("file:///tmp/b")]);
+        compare(folder.expected.map(String).join(), "file:///tmp/b,file:///tmp/b");
+        compare(win.bannerText, "");
+        // Not listed yet: nothing is said before the listing ends.
+        folder.loading = true;
+        tab.showItems([Qt.url("file:///tmp/gone%20file")]);
+        compare(win.bannerText, "");
+        folder.loading = false;
+        compare(win.bannerText, "“gone file” isn’t in this folder.");
+        win.bannerText = "";
+        tab.showItems([Qt.url("file:///tmp/.config")]);
+        compare(win.bannerText, "“.config” is hidden: Show Hidden Files shows it.");
+        win.bannerText = "";
+        folder.clear();
+    }
+
+    // What a search could not look at is said where one looks, with the status bar hidden as it is by default (R-6.13.3; audit of
+    // 2026-12-25, E1.1): in the middle of an empty view, above the results otherwise, and not while it still runs.
+    function test_aSearchSaysWhatItLacks() {
+        const files = test.openFiles(false);
+        const browser = files.windows[0];
+        const tab = browser.tab;
+        const folder = tab.folder;
+        tab.setSearch("aqua");
+        tryCompare(tab, "fileSearch", true, 2000);
+        folder.isSearch = true;
+        const notice = findChild(browser.contentItem, "searchNotice");
+        const state = findChild(tab, "folderState");
+        verify(notice && state);
+        verify(!fakeApp.statusBarShown, "the status bar is hidden");
+        verify(state.visible);
+        compare(state.text, "No results");
+        compare(state.detail, "");
+        verify(!notice.visible);
+
+        folder.searchLack = "The search stopped.";
+        compare(state.detail, "The search stopped.", "under No results");
+        folder.searchUnanswered = true;
+        compare(state.text, "The contents of files can’t be searched here.", "nothing was searched: never No results");
+        folder.searchUnanswered = false;
+
+        folder.append({name: "f", url: "file:///tmp/f", iconName: "text-plain", thumbnail: "", emblem: "", selected: false, isDir: false, folderColor: "",
+                       folderGlyph: "", canPreview: false, isPicture: false, hidden: false, cut: false, dimmed: false, tagColors: []});
+        verify(notice.visible && notice.height > 0, "above the results");
+        compare(notice.text, "The search stopped.");
+        folder.loading = true;
+        verify(!notice.visible, "still running");
+        const word = findChild(browser.contentItem, "searchingText");
+        verify(word !== null);
+        tryCompare(word, "visible", true, Tokens.filesLoadingDelay + 1000);
+        verify(findChild(browser.contentItem, "searchProgress").visible);
+        folder.loading = false;
+        verify(!word.visible);
+        folder.searchLack = "";
+        verify(!notice.visible);
+        folder.clear();
+    }
+
+    // The scope bar offers the folder the search started from, but not the home folder twice.
+    function test_searchScopesAreTwoPlaces() {
+        const files = test.openFiles(false);
+        const tab = files.windows[0].tab;
+        tab.setSearch("aqua");
+        tryCompare(tab, "fileSearch", true, 2000);
+        tab.searchOrigin = "file:///tmp/Some%20folder";
+        compare(tab.searchScopeFolder, Qt.url("file:///tmp/Some%20folder"));
+        tab.searchOrigin = "file://" + fakeApp.homePath;
+        compare(String(tab.searchScopeFolder), "");
+    }
+
+    // Typing a name with a space in it (audit of 2026-12-25, E1.5): while a name is being typed the space belongs to it and
+    // Glance stays shut; alone, and once the typing has rested, Space opens Glance.
+    function test_spaceInATypedName() {
+        const files = test.openFiles(false);
+        const tab = files.windows[0].tab;
+        const folder = tab.folder;
+        folder.selected = [0];
+        folder.selectedCount = 1;
+        tab.focusView();
+        fakeApp.glanced = [];
+        keyClick(Qt.Key_Space);
+        compare(fakeApp.glanced.length, 1, "Space alone opens Glance");
+        for (const letter of ["P", "h", "o", "t", "o", " ", "7"])
+            keyClick(letter);
+        compare(tab.typeBuffer, "Photo 7", "the space is part of the name");
+        compare(fakeApp.glanced.length, 1, "and opens nothing in the middle of it");
+        tab.typeTime = Date.now() - Tokens.filesTypeaheadResetMs - 1;
+        keyClick(Qt.Key_Space);
+        compare(fakeApp.glanced.length, 2, "the typing has rested: Space is Glance again");
+    }
+
+    // ADR-0084: the Glance a tab opened follows its selection, the selection follows its arrows, and the same key closes it.
+    function test_theSelectionAndItsGlanceFollowEachOther() {
+        const files = test.openFiles(false);
+        const tab = files.windows[0].tab;
+        const folder = tab.folder;
+        folder.append({url: "file:///sandbox/a.png"});
+        folder.append({url: "file:///sandbox/b.png"});
+        folder.selected = [0];
+        folder.selectedCount = 1;
+        tab.focusView();
+        fakeApp.glanced = [];
+        fakeApp.followed = 0;
+        folder.selectionChanged();
+        wait(0);
+        compare(fakeApp.followed, 0, "no Glance is open: nothing to tell");
+        keyClick(Qt.Key_Space);
+        compare(fakeApp.glanced.length, 1);
+        fakeApp.glanceOwner = tab;
+        folder.selectionChanged();
+        folder.selectionChanged();
+        tryCompare(fakeApp, "followed", 1, 1000, "once for a selection that is cleared, then made");
+        fakeApp.glanceMoved("file:///sandbox/b.png", false);
+        fakeApp.glanceMoved("file:///sandbox/a.png", true);
+        fakeApp.glanceMoved("file:///elsewhere/c.png", false);
+        compare(folder.moves, ["select file:///sandbox/b.png", "look at file:///sandbox/a.png"], "an item of another folder leaves the selection alone");
+        // Its button, on an item that is not on this computer: opened as with Return.
+        fakeApp.opened = [];
+        fakeApp.glanceOpens("file:///sandbox/b.png");
+        fakeApp.glanceOpens("file:///elsewhere/c.png");
+        compare(fakeApp.opened, ["file:///sandbox/b.png"]);
+        // Another tab's Glance is not this one's.
+        fakeApp.glanceOwner = files;
+        fakeApp.glanceMoved("file:///sandbox/a.png", false);
+        compare(folder.moves.length, 2);
+        fakeApp.glanceOwner = tab;
+        keyClick(Qt.Key_Space);
+        compare(fakeApp.glanceOwner, null, "Space closes what Space opened");
+        compare(fakeApp.glanced.length, 1);
+        // The menu's words are "Glance at": it shows, whatever is open.
+        fakeApp.glanceOwner = tab;
+        tab.glance();
+        compare(fakeApp.glanced.length, 2);
+        fakeApp.glanceOwner = null;
+    }
+
+    // R-6.13.5: an application has no content to look at; Space shows its card, not nothing.
+    function test_spaceOnAnApplicationShowsItsCard() {
+        const files = test.openFiles(false);
+        const tab = files.windows[0].tab;
+        const folder = tab.folder;
+        folder.isApplications = true;
+        folder.selected = [0];
+        folder.selectedCount = 1;
+        fakeApp.glanced = [];
+        tab.focusView();
+        keyClick(Qt.Key_Space);
+        compare(fakeApp.glanced.length, 0, "Glance is not asked");
+        const card = test.newOwnWindow(files.windows[0], 0);
+        verify(card instanceof CardWindow, "its card is open");
+        card.close();
+        folder.isApplications = false;
+    }
+
+    // files.md F4: the list's columns are chosen from its menus, kept for the folder, and one added out of sight is scrolled to.
+    function test_listColumnsAreTheFoldersOwn() {
+        const files = test.openFiles(false);
+        const tab = files.windows[0].tab;
+        verify(!tab.backgroundMenu(tab.folder).some(i => i.id === "listColumns"), "no such choice in another view");
+        tab.setViewMode("list");
+        tryVerify(() => tab.listShown && tab.view !== null);
+        const menu = () => tab.backgroundMenu(tab.folder).find(i => i.id === "listColumns").submenu;
+        compare(menu().filter(i => i.checked).map(i => i.id), ["column:modified", "column:size", "column:kind"]);
+        tab.runAction("column:tags", tab.folder);
+        compare(fakeApp.folderView(tab.url).columns.map(c => c.id), ["modified", "size", "kind", "tags"]);
+        const list = tab.view.children.find(i => i.itemAtIndex !== undefined);
+        tryVerify(() => list.contentX + list.width >= list.contentWidth - 1, 1000, "the added column is in view");
+        tab.runAction("column:size", tab.folder);
+        compare(tab.listColumns.map(c => c.id), ["modified", "kind", "tags"]);
+        tab.runAction("defaultColumns", tab.folder);
+        compare(tab.listColumns.map(c => c.id), ["modified", "size", "kind"]);
+        tab.setViewMode("icons");
+    }
+
+    // The keys of the icons' size (files.md F3), in the icon view only, kept for the folder.
+    function test_iconSizeKeys() {
+        const files = test.openFiles(false);
+        const tab = files.windows[0].tab;
+        tab.setViewMode("icons");
+        tryVerify(() => tab.iconsShown && tab.view !== null);
+        const usual = Tokens.filesIconSize;
+        compare(tab.iconSize, usual);
+        test.type(Qt.Key_Plus, Qt.ControlModifier);
+        const larger = tab.iconSize;
+        verify(larger > usual);
+        compare(fakeApp.folderView(tab.url).iconSize, larger);
+        verify(tab.view.cellWidth >= larger);
+        test.type(Qt.Key_Equal, Qt.ControlModifier);
+        verify(tab.iconSize > larger, "the plus sign's key without Shift");
+        test.type(Qt.Key_0, Qt.ControlModifier);
+        compare(tab.iconSize, usual);
+        for (let i = 0; i < 9; i++)
+            test.type(Qt.Key_Minus, Qt.ControlModifier);
+        compare(tab.iconSize, Tokens.filesIconSizes[0]);
+        verify(!tab.canReduceIcons && tab.canEnlargeIcons);
+        tab.setViewMode("list");
+        tryVerify(() => tab.listShown);
+        test.type(Qt.Key_Plus, Qt.ControlModifier);
+        compare(tab.iconSize, Tokens.filesIconSizes[0], "another view has no such size");
+        verify(!tab.canEnlargeIcons);
+        fakeApp.forgetFolderView(tab.url);
+    }
+
+    // View Options (Ctrl+J): what the shown folder has, changed there and kept for it.
+    function test_viewOptions() {
+        const files = test.openFiles(false);
+        const browser = files.windows[0];
+        const tab = browser.tab;
+        fakeApp.forgetFolderView(tab.url);
+        tab.setViewMode("icons");
+        tryVerify(() => tab.iconsShown && tab.view !== null);
+        fakeApp.forgetFolderView(tab.url);
+        test.type(Qt.Key_J, Qt.ControlModifier);
+        verify(browser.viewOptionsShown);
+        const find = name => test.findIn(browser.contentItem, name);
+        verify(find("optionsSort").activeFocus, "the keyboard starts on the first control");
+        verify(!find("optionsFollow").enabled, "nothing of its own yet");
+        compare(find("optionsSort").value, "0");
+        find("optionsSort").picked("3");
+        compare(fakeApp.folderView(tab.url).sortKey, 3);
+        verify(find("optionsDescending").checked, "Size starts with the largest");
+        verify(find("optionsFollow").enabled);
+        find("optionsGroup").picked("2");
+        compare(tab.groupBy, 2);
+        find("optionsSize").moved(4);
+        compare(tab.iconSize, Tokens.filesIconSizes[4]);
+        verify(!find("optionsColumn-size") || !find("optionsColumn-size").visible, "columns are the list's");
+
+        // It follows the view, chosen while it is open.
+        test.type(Qt.Key_2, Qt.ControlModifier);
+        tryVerify(() => tab.listShown);
+        wait(50);
+        verify(browser.viewOptionsShown);
+        verify(find("optionsSort").activeFocus, "the new view does not take the keyboard");
+        verify(!find("optionsSize").visible);
+        find("optionsColumn-tags").click();
+        verify(tab.hasListColumn("tags"));
+        fakeApp.setFolderView(tab.url, {columnWidth: Tokens.filesColumnWidth + 40});
+
+        // Use as Default: a folder without its own opens this way. The button has nothing left to do then.
+        const make = find("optionsDefault");
+        verify(make.enabled);
+        make.clicked();
+        compare(fakeApp.viewMode, "list");
+        compare(fakeApp.sortKey, 3);
+        compare(fakeApp.defaultView.groupBy, 2);
+        compare(fakeApp.defaultView.iconSize, Tokens.filesIconSizes[4]);
+        compare(fakeApp.defaultView.columns.map(c => c.id), ["modified", "size", "kind", "tags"]);
+        compare(fakeApp.defaultView.columnWidth, Tokens.filesColumnWidth + 40);
+        verify(!make.enabled);
+        tab.navigate("file:///sandbox/other");
+        tryVerify(() => String(tab.url) === "file:///sandbox/other");
+        compare([tab.sortKey, tab.groupBy, tab.iconSize, tab.columnWidth], [3, 2, Tokens.filesIconSizes[4], Tokens.filesColumnWidth + 40]);
+        verify(tab.hasListColumn("tags"));
+
+        // Follow the Default drops what this folder had of its own.
+        tab.setGroupBy(0);
+        tab.toggleListColumn("size");
+        verify(find("optionsFollow").enabled);
+        find("optionsFollow").clicked();
+        compare(tab.groupBy, 2);
+        verify(tab.hasListColumn("size"));
+        compare(fakeApp.folderView(tab.url), {});
+        verify(!find("optionsFollow").enabled);
+
+        // Esc closes it and the files have the keyboard again.
+        find("optionsSort").forceActiveFocus();
+        test.type(Qt.Key_Escape, Qt.NoModifier);
+        verify(!browser.viewOptionsShown);
+        verify(tab.view.activeFocus);
+        fakeApp.setDefaultView({mode: "icons", sortKey: 0, sortDescending: false, groupBy: 0, iconSize: Tokens.filesIconSize, columns: undefined});
+        fakeApp.defaultView = {};
+        fakeApp.folderViews = {};
+    }
+
+    // E2.9 (files.md, "Widths"): the edges of the sidebar and of the preview, with the pointer and with the keyboard; what is chosen is
+    // for every window and stays the choice in a window too narrow for it.
+    // Two folders (docs/specs/files.md, "Two folders"; R-6.13.13): two tabs face to face; the bars and the keys are those of the one that has
+    // the keyboard.
+    function test_twoFolders() {
+        const files = test.openFiles(false);
+        const browser = files.windows[0];
+        const first = browser.tab;
+        const line = findChild(browser.contentItem, "twoFoldersLine");
+        verify(first.previewShown === fakeApp.previewPane && !line.visible && browser.facing === null);
+        compare(findChild(browser.contentItem, "scopeBar").tab, first);
+
+        test.type(Qt.Key_F3, Qt.NoModifier);
+        compare(browser.tabs.length, 2);
+        const second = browser.tab;
+        verify(second !== first && browser.facing === first, "the new one has the keyboard");
+        compare(browser.tabs.indexOf(second), 1, "at the right");
+        compare(String(second.place), String(first.place), "the same folder");
+        verify(first.visible && second.visible && line.visible);
+        const room = first.parent.width;
+        compare(first.x, 0);
+        compare(first.width, Math.round(room / 2));
+        verify(second.x >= first.width && second.x + second.width <= room);
+        verify(first.besideKeyboard && !second.besideKeyboard);
+        tryVerify(() => second.view.activeFocus);
+
+        // F6, Tab's focus and a click go to the other one.
+        test.type(Qt.Key_F6, Qt.NoModifier);
+        compare(browser.tab, first);
+        verify(second.visible && second.besideKeyboard);
+        tryVerify(() => first.view.activeFocus);
+        // A listing that ends beside takes no keyboard (BrowserTab's onLoaded).
+        second.focusView();
+        wait(50);
+        compare(browser.tab, first);
+        second.view.forceActiveFocus();
+        tryCompare(browser, "tab", second);
+        mouseClick(first, 30, first.height - 30);
+        tryCompare(browser, "tab", first);
+        tryVerify(() => first.view.activeFocus);
+
+        // The preview has no room; its choice is kept.
+        fakeApp.previewPane = true;
+        verify(!first.previewShown && !second.previewShown);
+        first.togglePreview();
+        verify(fakeApp.previewPane && String(browser.notice).length > 0, "said: " + browser.notice);
+
+        // The edge between them: the share is kept, a double-click gives two halves.
+        const edge = findChild(browser.contentItem, "twoFoldersEdge");
+        mousePress(edge, 2, 200);
+        mouseMove(edge, -78, 200);
+        mouseRelease(edge, 2, 200);
+        compare(first.width, Math.round(room / 2) - 80);
+        verify(Math.abs(fakeApp.leftFolderShare * room - first.width) < 1);
+        edge.forceActiveFocus();
+        test.type(Qt.Key_Return, Qt.NoModifier);
+        compare(fakeApp.leftFolderShare, 0);
+        compare(first.width, Math.round(room / 2));
+        test.type(Qt.Key_Escape, Qt.NoModifier);
+        tryVerify(() => first.view.activeFocus);
+
+        // A third tab hides them both, and one of them shown brings both back.
+        browser.newTab(first.place, null);
+        const third = browser.tab;
+        verify(browser.facing === null && !first.visible && !second.visible && !line.visible);
+        compare(third.width, room);
+        browser.selectTab(browser.tabs.indexOf(second));
+        verify(first.visible && second.visible && browser.facing === first);
+        // Another tab beside: F3 made none of the two, so it closes none.
+        browser.showBeside(third);
+        verify(browser.facing === third && !first.visible);
+        test.type(Qt.Key_F3, Qt.NoModifier);
+        compare(browser.tabs.length, 3);
+        verify(browser.facing === null && browser.tab === second && !third.visible);
+        compare(second.width, room);
+        verify(second.previewShown, "the preview is back");
+        fakeApp.previewPane = false;
+
+        // F3 closes the one it had made, or the first one: the folder with the keyboard stays.
+        test.type(Qt.Key_F3, Qt.NoModifier);
+        compare(browser.tabs.length, 4);
+        test.type(Qt.Key_F3, Qt.NoModifier);
+        compare(browser.tabs.length, 3);
+        // One of the two closed: the other one stays shown, whatever follows it in the bar.
+        browser.selectTab(0);
+        const kept = browser.tab;
+        browser.showBeside(browser.tabs[2]);
+        const beside = browser.facing;
+        browser.closeTab(0);
+        compare(browser.tab, beside);
+        verify(browser.facing === null && beside.visible);
+        compare(kept === beside, false);
+    }
+
+    // Compare Folders (docs/specs/files.md, "Comparing two folders"): the two folders shown or the two selected; what an item is shown in.
+    function test_compareFolders() {
+        const files = test.openFiles(false);
+        const browser = files.windows[0];
+        const first = browser.tab;
+        fakeApp.compared = [];
+        fakeApp.compareAnswer = "";
+        test.type(Qt.Key_F3, Qt.ShiftModifier);
+        verify(browser.notice !== "" && fakeApp.compared.length === 0, "one folder: said");
+        test.type(Qt.Key_F3, Qt.NoModifier);
+        const second = browser.tab;
+        second.navigate("file:///sandbox/other", true);
+        fakeApp.compareAnswer = "One of these folders is inside the other.";
+        test.type(Qt.Key_F3, Qt.ShiftModifier);
+        compare(browser.notice, fakeApp.compareAnswer);
+        compare(browser.ownWindows.length, 0);
+        fakeApp.compareAnswer = "";
+        test.type(Qt.Key_F3, Qt.ShiftModifier);
+        compare(fakeApp.compared, [String(first.targetFolder.url), "file:///sandbox/other"], "in the order they are shown");
+        const w = test.newOwnWindow(browser, 0);
+        verify(w instanceof CompareWindow);
+        test.giveKeys(browser);
+        // An item both have: each in its folder, the keyboard on the left one.
+        browser.showCompared("file:///sandbox/a/2024/x.jpg", "file:///sandbox/b/2024/x.jpg");
+        compare([String(first.folder.url), String(second.folder.url)], ["file:///sandbox/a/2024", "file:///sandbox/b/2024"]);
+        compare(browser.tab, first);
+        browser.showCompared("", "file:///sandbox/b/y.jpg");
+        compare([String(first.folder.url), String(second.folder.url)], ["file:///sandbox/a/2024", "file:///sandbox/b"]);
+        compare(browser.tab, second);
+        // One folder again: an item only one has is shown there, one both have makes two folders.
+        test.type(Qt.Key_F3, Qt.NoModifier);
+        compare(browser.facing, null);
+        browser.showCompared("file:///sandbox/a/z.jpg", "");
+        verify(browser.facing === null && String(browser.tab.folder.url) === "file:///sandbox/a");
+        browser.showCompared("file:///sandbox/a/x.jpg", "file:///sandbox/b/x.jpg");
+        verify(browser.facing !== null);
+        compare(browser.panes.map(tab => String(tab.folder.url)), ["file:///sandbox/a", "file:///sandbox/b"]);
+        w.close();
+        tryCompare(browser.ownWindows, "length", 0);
+    }
+
+    // Find Duplicates (docs/specs/files.md, "Finding duplicates"): in the folders selected, or in the one shown.
+    function test_findDuplicates() {
+        const files = test.openFiles(false);
+        const browser = files.windows[0];
+        browser.findDuplicates();
+        compare(fakeApp.searched, [String(browser.tab.targetFolder.url)]);
+        const w = test.newOwnWindow(browser, 0);
+        verify(w instanceof DuplicatesWindow);
+        test.giveKeys(browser);
+        const model = browser.tab.activeFolder;
+        model.dirRows = [0, 1];
+        model.selected = [0, 1];
+        model.selectedCount = 2;
+        verify(browser.tab.quickActions(model).some(action => action.id === "findDuplicates"));
+        browser.tab.runAction("findDuplicates", model);
+        compare(fakeApp.searched, model.selectedUrls().map(String));
+        compare(fakeApp.searched.length, 2);
+        model.selected = [0, 2];
+        verify(!browser.tab.quickActions(model).some(action => action.id === "findDuplicates"));
+        browser.findDuplicates();
+        compare(fakeApp.searched, [String(browser.tab.targetFolder.url)]);
+        browser.tab.navigate("sftp://host/home", true);
+        const windows = browser.ownWindows.length;
+        browser.findDuplicates();
+        compare(browser.notice, "On this computer only.");
+        compare(browser.ownWindows.length, windows);
+    }
+
+    // Transfers (docs/specs/files.md): the window comes back when it was closed, a paused one is shown, and goes on when no window is left.
+    function test_aPausedTransferIsSeen() {
+        const files = test.openFiles(false);
+        const browser = files.windows[0];
+        const row = state => ({id: 1, title: "Copying", detail: "", percent: 10, transfer: true, state: state});
+        verify(!browser.tab.backgroundMenu(browser.tab.folder).some(i => i.id === "transfers"));
+        fakeApp.resumed = 0;
+        fakeApp.jobs = [row("running")];
+        tryVerify(() => files.progressWindow !== null && files.progressWindow.visible, 3000);
+        files.progressWindow.close();
+        verify(!files.progressWindow.visible);
+        verify(browser.tab.backgroundMenu(browser.tab.folder).some(i => i.id === "transfers"));
+        browser.tab.runAction("transfers", browser.tab.folder);
+        verify(files.progressWindow.visible);
+        files.progressWindow.close();
+        fakeApp.jobs = [row("paused")]; // from the menu bar
+        verify(files.progressWindow.visible);
+        files.progressWindow.close();
+        compare(fakeApp.resumed, 0, "the browser window is there");
+        browser.close();
+        tryCompare(fakeApp, "resumed", 1);
+        fakeApp.jobs = [];
+    }
+
+    // A copy that left items where they were: its window opens for it, stays when the copies are over, and shows an item in its folder.
+    function test_theReportOpensItsWindow() {
+        const files = test.openFiles(false);
+        const report = {id: 4, title: "1 item wasn’t copied", detail: "“a” to “b”", left: 1, items: [{name: "a.txt", url: Qt.url("file:///from/a.txt"), reason: ""}]};
+        fakeApp.jobs = [{id: 4, title: "Copying", detail: "", percent: 10, transfer: true, state: "running"}];
+        fakeApp.reports = [report];
+        fakeApp.jobs = [];
+        verify(files.progressWindow !== null && files.progressWindow.visible);
+        compare(files.windows[0].notice, report.title);
+        fakeApp.startsAsked = [];
+        files.progressWindow.showRequested(Qt.url("file:///from/a.txt"));
+        compare(fakeApp.startsAsked, ["file:///from/a.txt", true]);
+        fakeApp.dismissReport(4);
+        verify(!files.progressWindow.visible);
+        // Closed: seen.
+        fakeApp.reports = [report];
+        verify(files.progressWindow.visible);
+        files.progressWindow.close();
+        compare(fakeApp.reports.length, 0);
+    }
+
+    // Copy and Move to the other folder, with the keys and from the menu; Open Beside.
+    function test_betweenTwoFolders() {
+        const files = test.openFiles(false);
+        const browser = files.windows[0];
+        const first = browser.tab;
+        first.folder.selected = [0];
+        first.folder.selectedCount = 1;
+        const menu = () => first.itemMenu(first.folder).map(i => i.id);
+        verify(!menu().includes("copyToOther"), "one folder");
+        fakeApp.sent = [];
+        test.type(Qt.Key_F5, Qt.ShiftModifier);
+        compare(fakeApp.sent, []);
+
+        // Beside, and the keyboard stays.
+        browser.openBeside("file:///sandbox/Folder");
+        const second = browser.facing;
+        verify(second !== null && browser.tab === first && browser.tabs.indexOf(second) === 1);
+        compare(String(second.place), "file:///sandbox/Folder");
+        const row = first.itemMenu(first.folder).find(i => i.id === "moveToOther");
+        verify(row.enabled);
+        compare(row.name, second.title);
+        tryVerify(() => first.view.activeFocus);
+        test.type(Qt.Key_F5, Qt.ShiftModifier);
+        test.type(Qt.Key_F6, Qt.ShiftModifier);
+        compare(fakeApp.sent.length, 2);
+        compare(fakeApp.sent[0].move, false);
+        compare(fakeApp.sent[1].move, true);
+        verify(fakeApp.sent[0].into === second.targetFolder && fakeApp.sent[0].urls.length === 1);
+        compare(browser.tab, first, "the keyboard stays");
+        // Again: the same second folder goes there.
+        browser.openBeside("file:///sandbox/Other");
+        verify(browser.facing === second && browser.tabs.length === 2);
+        compare(String(second.place), "file:///sandbox/Other");
+
+        // Nothing can be put there: said, dimmed in the menu.
+        second.folder.writable = false;
+        verify(first.otherFolder === null && !first.itemMenu(first.folder).find(i => i.id === "copyToOther").enabled);
+        browser.notice = "";
+        test.type(Qt.Key_F5, Qt.ShiftModifier);
+        compare(fakeApp.sent.length, 2);
+        verify(browser.notice.length > 0);
+        second.folder.writable = true;
+    }
+
+    // They come back at the next start.
+    function test_twoFoldersOfLastTime() {
+        const files = test.openFiles(false);
+        const kept = {url: "file:///sandbox", view: "icons"};
+        const browser = files.restoreWindow({width: 0, height: 0, current: 2, facing: 0, tabs: [kept, kept, kept]});
+        verify(browser.facing === browser.tabs[0] && browser.tab === browser.tabs[2]);
+        verify(browser.tabs[0].visible && !browser.tabs[1].visible && browser.tabs[2].visible);
+        compare(browser.kept.facing, 0);
+        compare(browser.tabs[0].x, 0, "in the order of the bar");
+        browser.showBeside(browser.tabs[1]);
+        compare(browser.kept.facing, 1);
+        const one = files.restoreWindow({width: 0, height: 0, current: 0, tabs: [kept, kept]});
+        verify(one.facing === null, "a file of before");
+        compare(one.kept.facing, -1);
+    }
+
+    function test_widths() {
+        const files = test.openFiles(false);
+        const browser = files.windows[0];
+        const tab = browser.tab;
+        const edge = findChild(browser.contentItem, "sidebarEdge");
+        const usual = Tokens.filesSidebarWidth;
+        compare(edge.x, usual);
+        mousePress(edge, 2, 200);
+        mouseMove(edge, 52, 200);
+        compare(edge.x, usual + 50, "it follows the pointer");
+        compare(fakeApp.sidebarWidth, 0, "nothing is kept while it moves");
+        mouseRelease(edge, 2, 200);
+        compare(fakeApp.sidebarWidth, usual + 50);
+        compare(edge.x, usual + 50);
+        browser.width = Tokens.filesWindowMinWidth;
+        tryCompare(edge, "x", usual, 2000, "the files keep their room");
+        compare(fakeApp.sidebarWidth, usual + 50);
+        browser.width = Tokens.filesWindowWidth;
+        tryCompare(edge, "x", usual + 50);
+
+        edge.forceActiveFocus();
+        test.type(Qt.Key_Left, Qt.NoModifier);
+        compare(fakeApp.sidebarWidth, usual + 50 - Tokens.filesPaneEdgeStep);
+        for (let i = 0; i < 40; i++)
+            test.type(Qt.Key_Left, Qt.NoModifier);
+        compare(fakeApp.sidebarWidth, Tokens.filesSidebarMinWidth);
+        test.type(Qt.Key_Return, Qt.NoModifier);
+        compare(fakeApp.sidebarWidth, 0);
+        compare(edge.x, usual);
+        test.type(Qt.Key_Escape, Qt.NoModifier);
+        tryVerify(() => tab.view.activeFocus, 2000, "back to the files");
+
+        const paneEdge = findChild(browser.contentItem, "previewPaneEdge");
+        verify(!paneEdge.visible);
+        fakeApp.previewPane = true;
+        tryVerify(() => paneEdge.visible);
+        const x = paneEdge.x;
+        compare(x, tab.width - Tokens.filesPreviewPaneWidth);
+        mousePress(paneEdge, 2, 200);
+        mouseMove(paneEdge, -58, 200);
+        mouseRelease(paneEdge, 2, 200);
+        compare(fakeApp.previewWidth, Tokens.filesPreviewPaneWidth + 60, "it grows to the left");
+        compare(tab.view.width, tab.width - fakeApp.previewWidth, "the view gives the room");
+        paneEdge.forceActiveFocus();
+        test.type(Qt.Key_Left, Qt.NoModifier);
+        compare(fakeApp.previewWidth, Tokens.filesPreviewPaneWidth + 60 + Tokens.filesPaneEdgeStep);
+        mouseDoubleClickSequence(paneEdge, 2, 200);
+        compare(fakeApp.previewWidth, 0);
+        fakeApp.previewPane = false;
+    }
+
+    // A press outside closes it; one on the panel does not reach the files under it.
+    function test_viewOptionsPress() {
+        const files = test.openFiles(false);
+        const browser = files.windows[0];
+        browser.toggleViewOptions(Qt.PopupFocusReason);
+        const panel = test.findIn(browser.contentItem, "viewOptionsPopover");
+        // The tail points at the view switcher, wherever the panel had to stand, and follows it.
+        const popover = test.findIn(browser.contentItem, "viewOptionsPopover");
+        const middle = () => test.findIn(browser.contentItem, "viewSwitcher").mapToItem(popover, test.findIn(browser.contentItem, "viewSwitcher").width / 2, 0).x;
+        fuzzyCompare(popover.tailAt, middle(), 1);
+        browser.width += 60;
+        tryVerify(() => Math.abs(popover.tailAt - middle()) <= 1);
+        // A window as short as it can be: the panel stays inside it, and the keyboard brings its last control into view.
+        const height = browser.height;
+        browser.height = browser.minimumHeight;
+        browser.tab.setViewMode("list");
+        tryVerify(() => browser.tab.listShown && popover.height < 400);
+        const seen = item => item.mapToItem(popover, 0, 0).y >= 0 && item.mapToItem(popover, 0, item.height).y <= popover.height;
+        const last = test.findIn(browser.contentItem, "optionsDefault");
+        last.forceActiveFocus(Qt.TabFocusReason);
+        verify(seen(last));
+        test.findIn(browser.contentItem, "optionsSort").forceActiveFocus(Qt.TabFocusReason);
+        verify(seen(test.findIn(browser.contentItem, "optionsSort")));
+        browser.height = height;
+        browser.tab.setViewMode("icons");
+        mouseClick(panel, panel.width / 2, 1);
+        verify(browser.viewOptionsShown);
+        mouseClick(browser.contentItem, browser.width / 2, browser.height - 60);
+        verify(!browser.viewOptionsShown);
+    }
+
+    function findIn(item: Item, name: string): var {
+        if (item.objectName === name)
+            return item;
+        for (const child of item.children) {
+            const found = test.findIn(child, name);
+            if (found)
+                return found;
+        }
+        return null;
+    }
+
     // UI audit 2026-11-05 U11: in a narrow window an open search never covers back and forward; Tags and Action yield first.
     function test_narrowSearchKeepsBackAndForward() {
         const files = test.openFiles(false);
@@ -622,6 +1601,44 @@ TestCase {
         browser.width = Tokens.filesWindowWidth;
         tryVerify(() => browser.toolbarTagsShown, 1000, "wide: Tags and Action back");
         tab.setSearch("");
+    }
+
+    // New File, in the background menu: an empty text file, the person's templates, their folder (docs/specs/files.md, "New files").
+    function test_newFile() {
+        const files = test.openFiles(false);
+        const tab = files.windows[0].tab;
+        const folder = tab.folder;
+        const entry = () => tab.backgroundMenu(folder).find(i => i.id === "newFile");
+        fakeApp.newFiles = [];
+        compare(entry().submenu.map(i => i.text ?? "-"), ["Text File", "-", "Open Templates Folder"]);
+        fakeApp.templates = [{file: "Letter.odt", name: "Letter"}, {file: "Notes: a.md", name: "Notes: a"}];
+        compare(entry().submenu.map(i => i.text ?? "-"), ["Text File", "-", "Letter", "Notes: a", "-", "Open Templates Folder"]);
+        for (const item of entry().submenu.filter(i => i.id !== undefined && i.id !== "templatesFolder"))
+            tab.runAction(item.id, folder);
+        const here = String(folder.url);
+        compare(fakeApp.newFiles, [[here, ""], [here, "Letter.odt"], [here, "Notes: a.md"]]);
+        // A session without a folder for them.
+        fakeApp.hasTemplatesFolder = false;
+        fakeApp.templates = [];
+        compare(entry().submenu.map(i => i.text ?? "-"), ["Text File"]);
+        fakeApp.hasTemplatesFolder = true;
+        // Nothing is made where nothing can be written, nor in the Trash.
+        folder.writable = false;
+        verify(!entry().enabled);
+        tab.newFile("", folder);
+        compare(fakeApp.newFiles.length, 3);
+        folder.writable = true;
+        folder.isTrash = true;
+        compare(entry(), undefined);
+        folder.isTrash = false;
+        tab.runAction("templatesFolder", folder);
+        tryCompare(tab.folder, "url", "file:///sandbox/Templates");
+        // Open in New Window: a window of its own on the selected folder.
+        folder.dirRows = [0];
+        folder.selected = [0];
+        folder.selectedCount = 1;
+        tab.runAction("newWindow", folder);
+        compare(files.windows.length, 2);
     }
 
     // New Terminal at Folder (owner report 2026-11-22: "opening a terminal from a folder takes acrobatics through Services"): a
@@ -655,7 +1672,8 @@ TestCase {
         const item = items.find(i => i.id === "terminal");
         verify(item !== undefined, "a folder's menu has New Terminal at Folder");
         verify(item.enabled);
-        compare(items.map(i => i.id ?? "-").indexOf("terminal"), items.map(i => i.id ?? "-").indexOf("newTab") + 1, "right after Open in New Tab");
+        const from = items.findIndex(i => i.id === "newWindow");
+        compare(items.slice(from, from + 3).map(i => i.id), ["newWindow", "beside", "terminal"], "right after the other ways to open it");
         tab.runAction("terminal", folder);
         compare(fakeApp.terminals.length, 2);
         // The keyboard: the selected folder.
@@ -921,6 +1939,211 @@ TestCase {
         folder.isApplications = false;
     }
 
+    // The status bar says the Git project of the folder shown, in the room the count leaves; a notice has the bar to itself.
+    function test_statusBarSaysTheGitProject() {
+        const files = test.openFiles(false);
+        const win = files.windows[0];
+        const git = findChild(win.contentItem, "gitText");
+        const status = findChild(win.contentItem, "statusText");
+        fakeApp.statusBarShown = true;
+        verify(!git.visible, "a folder of no project");
+        win.tab.folder.gitSummary = "Branch main, 3 changes";
+        compare(git.text, "Branch main, 3 changes");
+        verify(git.visible);
+        verify(git.x + git.width < status.x + (status.width - status.implicitWidth) / 2, "it stops before the count");
+        compare(git.parent.Accessible.name, status.text + ". Branch main, 3 changes");
+        win.showNotice("Copied");
+        verify(!git.visible);
+        compare(git.parent.Accessible.name, "Copied");
+        win.tab.folder.gitSummary = "";
+        fakeApp.statusBarShown = false;
+    }
+
+    // Files audit E1.7 (R-6.13.8): the status bar says how much the selection weighs; without a known size (folders), it says
+    // the number alone.
+    function test_statusBarGivesTheSelectionsSize() {
+        const files = test.openFiles(false);
+        const win = files.windows[0];
+        const folder = win.tab.folder;
+        for (let i = 0; i < 3; i++)
+            folder.append({name: "f" + i, url: "file:///tmp/f" + i, iconName: "text-plain", thumbnail: "", emblem: "", selected: false, isDir: false, folderColor: "",
+                           folderGlyph: "", canPreview: false, isPicture: false, hidden: false, cut: false, dimmed: false, tagColors: []});
+        const status = findChild(win.contentItem, "statusText");
+        verify(status !== null, "the status bar's text");
+        folder.selectedCount = 2;
+        compare(status.text, "2 of 3 items selected", "no size known");
+        folder.selectedSizeText = "4.2 MB";
+        compare(status.text, "2 of 3 items selected (4.2 MB)");
+        folder.freeSpace = 1000;
+        compare(status.text, "2 of 3 items selected (4.2 MB), " + fakeApp.formatSize(1000) + " available");
+        folder.selectedCount = 0;
+        folder.selectedSizeText = "";
+        folder.freeSpace = -1;
+        compare(status.text, "3 items");
+        folder.clear();
+    }
+
+    // The Menu key is about the selection (R-6.13.9): after Select All in a folder just opened, or with the current item taken out of the
+    // selection, it opened the folder's menu, or another item's, and the selection was lost.
+    function test_theMenuKeyIsAboutTheSelection() {
+        const files = test.openFiles(false);
+        const browser = files.windows[0];
+        const tab = browser.tab;
+        const folder = tab.folder;
+        const about = () => {
+            tab.contextMenuForKeyboard(folder);
+            verify(browser.menuLayer.visible);
+            const ids = Array.from(browser.menuLayer.children).find(c => c.model !== undefined && c.currentIndex !== undefined).model.map(i => i.id ?? "-");
+            browser.menuLayer.close();
+            return ids.includes("trash") ? "items" : "folder";
+        };
+        folder.isApplications = false;
+        folder.currentRow = -1;
+        compare(about(), "folder");
+        folder.selected = [0, 1];
+        folder.selectedCount = 2;
+        compare(about(), "items");
+        folder.selected = [];
+        folder.selectedCount = 0;
+        compare(about(), "folder");
+    }
+
+    // Quick Actions, in the item menu of pictures Files can turn: all of the selection, or none.
+    // An archive opens as a folder from its menu, or when it is opened if the settings say so; its menu then has Expand (ADR-0089).
+    function test_anArchiveOpensAsAFolder() {
+        const files = test.openFiles(false);
+        const tab = files.windows[0].tab;
+        const folder = tab.folder;
+        const own = () => tab.itemMenu(folder).filter(i => i.id === "openAsFolder" || i.id === "expand").map(i => i.text);
+        const start = String(tab.url);
+        folder.selected = [0];
+        folder.selectedCount = 1;
+        compare(own(), [], "no archive");
+        fakeApp.archive = "zip:/docs/Trip.zip";
+        compare(own(), ["Open as Folder"]);
+        tab.runAction("openAsFolder", folder);
+        compare(String(tab.url), "zip:/docs/Trip.zip");
+        tab.back();
+        fakeApp.opened = [];
+        tab.activate(0, folder, 0);
+        compare(fakeApp.opened.length, 1, "opened: Files expands it");
+        fakeApp.archivesAsFolders = true;
+        compare(own(), ["Expand"]);
+        tab.activate(0, folder, 0);
+        compare(String(tab.url), "zip:/docs/Trip.zip");
+        tab.back();
+        compare(String(tab.url), start);
+        folder.selected = [0];
+        folder.selectedCount = 1;
+        tab.openSelection();
+        compare(String(tab.url), "zip:/docs/Trip.zip");
+        compare(fakeApp.opened.length, 1);
+        tab.runAction("expand", folder);
+        compare(fakeApp.expanded, 1);
+        fakeApp.archivesAsFolders = false;
+        fakeApp.archive = "";
+    }
+
+    // The person's own actions come after Files' own, with their folder; they run with the whole selection (ADR-0088).
+    function test_theActionsOfThePerson() {
+        const files = test.openFiles(false);
+        const tab = files.windows[0].tab;
+        const folder = tab.folder;
+        folder.selected = [0, 1];
+        folder.selectedCount = 2;
+        const quick = () => tab.itemMenu(folder).find(i => i.id === "quickActions");
+        verify(!quick(), "none: nothing to show");
+        compare(tab.quickActionItems(folder, true).map(i => i.id), ["actionsFolder"]);
+        fakeApp.ownActions = [{file: "small.sh", name: "Make Smaller"}];
+        compare(quick().submenu.map(i => i.separator ? "-" : i.id), ["action:small.sh", "-", "actionsFolder"]);
+        fakeApp.rotatable = folder.selectedUrls().map(String);
+        compare(quick().submenu.map(i => i.separator ? "-" : i.id), ["rotateLeft", "rotateRight", "-", "action:small.sh", "-", "actionsFolder"]);
+        fakeApp.ranActions = [];
+        tab.runAction("action:small.sh", folder);
+        compare(fakeApp.ranActions, [["small.sh", 2]]);
+        tab.runAction("actionsFolder", folder);
+        compare(String(tab.url), "file:///actions");
+        fakeApp.rotatable = [];
+        fakeApp.ownActions = [];
+    }
+
+    function test_quickActionsOfPictures() {
+        const files = test.openFiles(false);
+        const tab = files.windows[0].tab;
+        const folder = tab.folder;
+        folder.isApplications = false;
+        folder.selected = [0];
+        folder.selectedCount = 1;
+        const quick = () => tab.itemMenu(folder).find(i => i.id === "quickActions");
+        verify(quick() === undefined, "not a picture");
+        fakeApp.rotatable = folder.selectedUrls().map(String);
+        compare(quick().submenu.map(i => i.text), ["Rotate Left", "Rotate Right"]);
+        fakeApp.turned = [];
+        tab.runAction("rotateLeft", folder);
+        tab.runAction("rotateRight", folder);
+        compare(fakeApp.turned, [[fakeApp.rotatable, false], [fakeApp.rotatable, true]]);
+        folder.isTrash = true;
+        compare(tab.quickActions(folder), [], "not in the Trash");
+        folder.isTrash = false;
+        folder.selected = [];
+        folder.selectedCount = 0;
+        compare(tab.quickActions(folder), []);
+        fakeApp.rotatable = [];
+    }
+
+    // Copies of pictures: a sheet asks for the format and the size, and says what does not change; a PDF is made at once.
+    function test_copiesOfPictures() {
+        const files = test.openFiles(false);
+        const browser = files.windows[0];
+        const tab = browser.tab;
+        const folder = tab.folder;
+        folder.isApplications = false;
+        folder.selected = [0];
+        folder.selectedCount = 1;
+        const pictures = folder.selectedUrls().map(String);
+        fakeApp.copiable = pictures;
+        fakeApp.copied = [];
+        compare(tab.quickActions(folder).map(a => a.text), ["Convert or Resize…", "Create PDF"], "a kind that can't be turned");
+        verify(tab.quickActions(folder)[0].icon !== undefined, "the pane's strip shows the first one with its icon");
+        fakeApp.rotatable = pictures;
+        compare(tab.quickActions(folder).map(a => a.text), ["Rotate Left", "Rotate Right", "Convert or Resize…", "Create PDF"]);
+
+        fakeApp.editor = true;
+        compare(tab.quickActions(folder).map(a => a.text), ["Rotate Left", "Rotate Right", "Annotate a Copy", "Convert or Resize…", "Create PDF"]);
+        tab.runAction("annotateCopy", folder);
+        compare(fakeApp.copied, [[pictures, "annotate", 0]]);
+        fakeApp.editor = false;
+        fakeApp.copied = [];
+
+        tab.runAction("createPdf", folder);
+        compare(fakeApp.copied, [[pictures, "pdf", 0]]);
+        const sheet = findChild(browser.contentItem, "pictureSheet");
+        verify(!sheet.shown);
+        tab.runAction("convertPictures", folder);
+        verify(sheet.shown);
+        verify(browser.sheetUp);
+        const format = findChild(sheet, "copyFormat");
+        const size = findChild(sheet, "copySize");
+        keyClick(Qt.Key_Tab);
+        tryVerify(() => format.activeFocus);
+        compare(findChild(sheet, "copyExample").text, "Example: copy.jpeg");
+        format.picked("webp");
+        compare(findChild(sheet, "copyExample").text, "Example: copy.webp");
+        size.picked("1600");
+        keyClick(Qt.Key_Escape);
+        verify(!sheet.shown);
+        compare(fakeApp.copied.length, 1, "Esc makes nothing");
+        tab.runAction("convertPictures", folder);
+        compare(size.value, "1600", "the last choice stays");
+        keyClick(Qt.Key_Return);
+        verify(!sheet.shown);
+        compare(fakeApp.copied[1], [pictures, "webp", 1600]);
+        fakeApp.rotatable = [];
+        fakeApp.copiable = [];
+        folder.selected = [];
+        folder.selectedCount = 0;
+    }
+
     // Open With (ADR-0035 5c-1): Finder's submenu, the type's applications then Other…, which asks for the Choose Application
     // panel; with no application for the type, Other… alone. Not for a folder.
     function test_openWithOther() {
@@ -1132,7 +2355,7 @@ TestCase {
         test.verifyBrowserKeys(browser, data.globalMenu, true, "the browser is the key window");
         test.type(Qt.Key_I, Qt.ControlModifier);
         const info = test.newOwnWindow(browser, 0);
-        verify(info instanceof InfoWindow);
+        verify(info instanceof CardWindow);
         verify(browser.childIsKey);
         test.verifyBrowserKeys(browser, data.globalMenu, false, "Get Info is the key window");
         const closed = signalSpy.createObject(test, {target: info, signalName: "closing"});
@@ -1155,6 +2378,169 @@ TestCase {
         test.giveKeys(browser);
         test.type(Qt.Key_W, Qt.ControlModifier);
         tryCompare(files.windows, "length", 0, 2000, "the browser's Ctrl+W closes the browser");
+    }
+
+    // Ctrl+I with several items opens one card for all of them (R-6.13.8), however many: it used to open a window for each of
+    // the first ten and left the others out without a word.
+    function test_severalItemsHaveOneCard() {
+        const files = test.openFiles(false);
+        const browser = files.windows[0];
+        browser.tab.folder.selected = Array.from({length: 12}, (_, i) => i);
+        test.type(Qt.Key_I, Qt.ControlModifier);
+        const card = test.newOwnWindow(browser, 0);
+        verify(card.card instanceof SharedInfoCard);
+        compare(card.info.count, 12);
+        wait(50);
+        compare(browser.ownWindows.length, 1, "one window");
+        test.type(Qt.Key_Escape, Qt.NoModifier);
+        tryCompare(browser, "ownWindows", []);
+        // One item keeps its own card.
+        test.giveKeys(browser);
+        browser.tab.folder.selected = [0];
+        test.type(Qt.Key_I, Qt.ControlModifier);
+        const one = test.newOwnWindow(browser, 0);
+        verify(one.card instanceof InfoCard);
+    }
+
+    // Ctrl+Alt+I: one card for the window, turned to what is selected there; the keyboard stays with the list (E2.6).
+    function test_theSelectionCardOfAWindow() {
+        const files = test.openFiles(false);
+        const browser = files.windows[0];
+        const second = {id: "selectionCard"};
+        const words = () => browser.tab.backgroundMenu(browser.tab.folder).find(i => i.id === second.id).text;
+        browser.tab.folder.selected = [0];
+        const shown = words();
+        test.type(Qt.Key_I, Qt.ControlModifier | Qt.AltModifier);
+        tryVerify(() => browser.selectionCard !== null);
+        const win = browser.selectionCard;
+        verify(win.follows && win.card instanceof InfoCard);
+        verify(words() !== shown, "the menu says what it does now");
+        browser.tab.folder.selected = [0, 1, 2];
+        browser.tab.folder.selectionChanged();
+        tryVerify(() => win.card instanceof SharedInfoCard);
+        // The cards of Show Card stay on their items.
+        test.giveKeys(browser);
+        browser.tab.runAction("info", browser.tab.folder);
+        compare(browser.ownWindows.length, 2);
+        verify(!browser.ownWindows[1].follows);
+        test.giveKeys(browser);
+        test.type(Qt.Key_I, Qt.ControlModifier | Qt.AltModifier);
+        tryVerify(() => browser.selectionCard === null);
+        compare(browser.ownWindows.length, 1, "the other card stays");
+    }
+
+    // Ctrl+, opens Files' settings: one window for all of Files, over the browser that asked for it last. Its keys close it alone.
+    function test_theSettingsAreOneWindow() {
+        const files = test.openFiles(false);
+        const first = files.windows[0];
+        test.type(Qt.Key_Comma, Qt.ControlModifier);
+        const settings = test.newOwnWindow(first, 0);
+        verify(settings instanceof FilesSettings);
+        verify(files.settings === settings);
+        test.verifyBrowserKeys(first, false, false, "the settings are the key window");
+        files.openSettings(first);
+        compare(first.ownWindows.length, 1, "the one that is there");
+        const second = files.newWindow("file:///other", null);
+        files.openSettings(second);
+        tryCompare(first.ownWindows, "length", 0);
+        const moved = test.newOwnWindow(second, 0);
+        verify(files.settings === moved, "over the window that asked last");
+        test.type(Qt.Key_Escape, Qt.NoModifier);
+        tryCompare(second.ownWindows, "length", 0);
+        compare(files.settings, null);
+        compare(files.windows.length, 2, "the browsers stay");
+    }
+
+    // Something Files did by itself (the Trash after 30 days) is said in the status bar of the window used last, and there only.
+    function test_whatFilesDidByItselfIsSaid() {
+        const files = test.openFiles(false);
+        const first = files.windows[0];
+        const second = files.newWindow("file:///other", null);
+        test.giveKeys(second);
+        tryVerify(() => files.lastActiveWindow === second);
+        fakeApp.noticed("3 items deleted");
+        compare(second.notice, "3 items deleted");
+        compare(first.notice, "");
+    }
+
+    // Several items: F2 and Return open their sheet, as one item gets its field.
+    function test_severalItemsAreRenamedInTheirSheet() {
+        const files = test.openFiles(false);
+        const browser = files.windows[0];
+        const tab = browser.tab;
+        tab.folder.selected = [0, 1];
+        tab.folder.selectedCount = 2;
+        fakeApp.batches = [];
+        test.type(Qt.Key_F2, Qt.NoModifier);
+        tryCompare(fakeApp, "batches", [2]);
+        verify(browser.sheetUp);
+        test.type(Qt.Key_Escape, Qt.NoModifier);
+        tryVerify(() => !browser.sheetUp);
+        tab.renameSelection();
+        compare(fakeApp.batches, [2, 2]);
+    }
+
+    // A rename that changes a file's extension asks first; the name typed stays either way.
+    function test_anExtensionThatChangesAsksFirst() {
+        const files = test.openFiles(false);
+        const browser = files.windows[0];
+        const tab = browser.tab;
+        const sheet = findChild(browser, "extensionSheet");
+        const rename = (row, name) => {
+            fakeApp.renamed = [];
+            tab.startRename(tab.folder, row);
+            tab.commitRename(name);
+        };
+        rename(0, "note.txt");
+        compare(fakeApp.renamed, ["note.txt"], "the extension stays: no question");
+        // Return keeps the extension.
+        rename(0, "note.md");
+        verify(sheet.shown);
+        verify(browser.sheetUp);
+        compare(fakeApp.renamed, []);
+        verify(sheet.title.indexOf(".txt") > 0 && sheet.title.indexOf(".md") > 0, sheet.title);
+        wait(50);
+        test.type(Qt.Key_Return, Qt.NoModifier);
+        verify(!sheet.shown);
+        compare(fakeApp.renamed, ["note.txt"]);
+        rename(0, "note.md");
+        sheet.confirm();
+        compare(fakeApp.renamed, ["note.md"]);
+        rename(0, "note");
+        verify(sheet.gone);
+        test.type(Qt.Key_Escape, Qt.NoModifier);
+        compare(fakeApp.renamed, ["note.txt"]);
+        // A folder has no extension; without the question, the name is taken as it is.
+        tab.folder.dirRows = [0];
+        rename(0, "note.md");
+        compare(fakeApp.renamed, ["note.md"]);
+        tab.folder.dirRows = [];
+        fakeApp.warnsExtension = false;
+        rename(0, "note.md");
+        compare(fakeApp.renamed, ["note.md"]);
+        verify(!sheet.shown);
+        fakeApp.warnsExtension = true;
+    }
+
+    // Where a search starts: the home folder, or the folder shown when the settings say so and it can be looked in.
+    function test_whereASearchStarts_data() {
+        return [
+            {tag: "home", shown: "file:///sandbox/work", inFolder: false, folder: ""},
+            {tag: "the folder shown", shown: "file:///sandbox/work", inFolder: true, folder: "file:///sandbox/work"},
+            {tag: "the home folder shown", shown: "file:///sandbox", inFolder: true, folder: ""},
+            {tag: "a server", shown: "sftp://host/work", inFolder: true, folder: ""}
+        ];
+    }
+
+    function test_whereASearchStarts(data) {
+        fakeApp.searchesFolder = data.inFolder;
+        fakeApp.searchedFolder = "none";
+        const tab = test.openFiles(false).windows[0].tab;
+        tab.navigate(data.shown, true);
+        tab.searchText = "report";
+        tab.applySearch();
+        compare(fakeApp.searchedFolder, data.folder);
+        fakeApp.searchesFolder = false;
     }
 
     // A sheet of the browser is up: none of its keys is live, and they are again once it closed. A text field with the
@@ -1645,6 +3031,40 @@ TestCase {
 
     // A menu open by the keyboard holds the question too (AppKit holds sheets during menu tracking): Return and Esc stay
     // the menu's. Once the question shows, a view that takes the keyboard a moment later gives it back to the sheet.
+    // ADR-0086 B: a window of last time, with its tabs. Only the one shown lists its folder; the others when they are looked at.
+    function test_aWindowOfLastTimeListsTheTabShownOnly() {
+        const files = openFiles(false);
+        const browser = files.restoreWindow({width: 1000, height: 700, current: 1, tabs: [{url: "file:///sandbox/one", view: "columns"}, {url: "file:///sandbox/two", view: "list"},
+            {url: "file:///sandbox/three", view: "no such view"}]});
+        verify(browser !== null);
+        compare(browser.width, 1000);
+        compare(browser.height, 700);
+        compare(browser.tabs.map(t => String(t.url)), ["file:///sandbox/one", "file:///sandbox/two", "file:///sandbox/three"]);
+        compare(browser.currentIndex, 1);
+        compare(browser.tabs.map(t => t.viewMode), ["columns", "list", "icons"]);
+        compare(browser.tabs.map(t => String(t.folder.url)), ["", "file:///sandbox/two", ""], "a server is not asked for a tab nobody looks at");
+        verify(browser.tabs[0].view === null);
+        // What it gives for the next start, the tabs that sleep included.
+        compare(browser.kept.current, 1);
+        compare(browser.kept.tabs.map(t => t.url), ["file:///sandbox/one", "file:///sandbox/two", "file:///sandbox/three"]);
+        browser.selectTab(2);
+        compare(String(browser.tabs[2].folder.url), "file:///sandbox/three");
+        verify(browser.tabs[2].view !== null);
+        verify(!browser.tabs[2].canBack);
+        compare(String(browser.tabs[0].folder.url), "", "the first one still waits");
+        browser.close();
+    }
+
+    // A search is not run again at the next start: its tab comes back where the search was made.
+    function test_aSearchComesBackAsItsFolder() {
+        const files = openFiles(false);
+        const browser = files.windows[0];
+        const start = browser.kept.tabs[0].url;
+        browser.tab.setSearch("letter");
+        tryVerify(() => browser.tab.fileSearch, 3000);
+        compare(browser.kept.tabs[0].url, start);
+    }
+
     function test_kioQuestionWaitsForTheMenu() {
         fakePrompts.current = ({});
         fakePrompts.replies = [];

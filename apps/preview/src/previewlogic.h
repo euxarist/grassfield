@@ -14,7 +14,7 @@ class QTextDocument;
 // Everything the viewer opens is untrusted: only local regular files, bounded sizes.
 namespace preview {
 
-enum class Kind { Image, Pdf, Text, Audio, Video, Unsupported };
+enum class Kind { Image, Pdf, Text, Audio, Video, Office, Archive, Folder, Unsupported };
 
 // Caps (docs/specs/preview.md).
 constexpr int kMaxImageSide = 16384;               // px per side
@@ -33,9 +33,11 @@ constexpr int kMaxBrowsed = 20000;                 // files of a folder that can
 // argument is rejected (other schemes, remote file hosts, empty). Relative paths use `cwd`.
 QString localPathFromArgument(const QString &arg, const QString &cwd, QString *error = nullptr);
 
-// Routing by MIME type: images, PDF, text and code, audio, video.
+// Routing by MIME type: images, PDF, text and code, audio, video, office documents (officesandbox.h), archives (archivecontents.h).
 Kind classify(const QString &path);
-// The same from the file's name alone, for the list of a folder (thousands of files are not opened for it; the one shown is
+// The same from a type alone: a file that is not on this computer.
+Kind kindOfType(const QString &mimeType);
+// The same from the item's name alone, for the list of a folder (thousands of files are not opened for it; the one shown is
 // classified by its content, classify).
 Kind classifyByName(const QString &path);
 
@@ -136,8 +138,8 @@ Recognition recognitionCommand(const QString &tool, const QString &languages);
 // the chip's (apps/preview/qml/TextInImages.js isLink).
 bool isOpenableLink(const QString &link);
 
-// Command line: accepted local paths (at most kMaxFiles, regular files only, duplicates removed) and
-// one message per rejected argument.
+// Command line: accepted local paths (at most kMaxFiles, duplicates removed) and one message per rejected argument. Regular files
+// only, or with `anyItem` (a Glance, R-6.13.5) every item: a folder, a link whose target is gone, a socket. Nothing is opened here.
 // `errors` is for the terminal, in English. `refusal` is why the first refused argument was, for the window: "missing" (no such file),
 // "remote" (not on this computer) or "notFile" (a folder, a device); `refused`: its name.
 struct Arguments {
@@ -146,11 +148,11 @@ struct Arguments {
     QString refusal;
     QString refused;
 };
-Arguments resolveArguments(const QStringList &args, const QString &cwd);
+Arguments resolveArguments(const QStringList &args, const QString &cwd, bool anyItem = false);
 
 // The other files of the folder of `path`, in the order Grassfield Files shows them (same comparison: numeric,
-// case-insensitive names; the folder's own arrangement in Files decides key, direction and groups). Only regular, readable, visible files
-// of the wanted kind (by file name: images only, or every kind Preview can show). `path` itself is always in the list
+// case-insensitive names; the folder's own arrangement in Files decides key, direction and groups). Only readable, visible items:
+// the images (by file name), or everything, folders included (a Glance). `path` itself is always in the list
 // at its sorted position, hidden or unreadable or not (the opened file is always shown, an unreadable one with
 // an error); unreadable siblings are skipped. At most kMaxBrowsed entries. Read only. Meant for
 // a worker thread: `cancel` (when set to true) stops the listing early and gives just `path`.
@@ -158,16 +160,18 @@ struct SortSpec {
     int key = 0; // FileLogic::SortKey, 0 to 7 (by application: by name here, the Viewer does not know them)
     bool descending = false;
     int groupBy = 0; // FileLogic::GroupBy, 0 for none
-    bool foldersFirst = true; // folders are not listed: kept for the shared comparison
+    bool foldersFirst = true;
 };
 struct Browse {
     QStringList paths;
     int index = 0; // position of the opened file in `paths`
 };
-enum class BrowseKinds { ImagesOnly, Previewable };
+enum class BrowseKinds { ImagesOnly, Everything };
 Browse browseFolder(const QString &path, BrowseKinds kinds, const SortSpec &sort, const std::atomic_bool *cancel = nullptr);
 // How Grassfield Files shows `folder`: its own arrangement (`views`: files-views.json, FolderViews; "" for the state folder's), else
 // the defaults of the Files settings (QSettings Grassfield/Files). Read only.
 SortSpec filesSortSpec(const QString &folder, const QString &views = {});
+// Whether Files shows hidden items (the same settings).
+bool filesShowHidden();
 
 } // namespace preview

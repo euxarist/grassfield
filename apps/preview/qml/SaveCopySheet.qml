@@ -2,7 +2,7 @@ import QtQuick
 import Grassfield.Ui
 import "Crop.js" as Crop
 
-// Save a Copy (docs/specs/preview.md P15): the picture, or the part a crop keeps, in another size or another format, always as a new
+// Save a Copy (docs/specs/preview.md P20): the picture, or the part a crop keeps, in another size or another format, always as a new
 // file beside it: the picture itself is never written. `width` × `height`: the pixels there are to save.
 Sheet {
     id: root

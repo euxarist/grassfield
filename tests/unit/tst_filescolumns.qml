@@ -61,6 +61,10 @@ TestCase {
                 }
                 return -1;
             }
+            function glanceList(): var {
+                const urls = selectedUrls();
+                return urls.length === 0 ? {} : {urls: urls, places: urls, current: 0, several: urls.length > 1, total: urls.length};
+            }
             function selectedUrls(): var {
                 return listing.currentRow >= 0 ? [listing.get(listing.currentRow).url] : [];
             }
@@ -85,8 +89,8 @@ TestCase {
                 // photo.png first: a pane made with its row already 0 saw no change of it.
                 const rows = [["photo.png", false], ["Folder", true], ["note.txt", false], ["\u05e9\u05dc\u05d5\u05dd.txt", false], ["Other", true]];
                 for (const r of rows) {
-                    listing.append({name: r[0], url: "file:///sandbox/" + r[0], iconName: "", emblem: "", selected: false, isDir: r[1],
-                                    folderColor: "", folderGlyph: "", hidden: false, cut: false, dimmed: false, tagColors: []});
+                    listing.append({name: r[0], url: "file:///sandbox/" + r[0], iconName: "", emblem: "", thumbnail: "", canPreview: false, isPicture: false, selected: false, isDir: r[1],
+                                    folderColor: "", folderGlyph: "", hidden: false, cut: false, dimmed: false, tagColors: [], gitSign: "", gitText: ""});
                 }
             }
         }
@@ -99,9 +103,31 @@ TestCase {
         property var segments: [{url: "file:///sandbox"}]
         property var activated: []
         property var chooser: null
+        // The widths (BrowserTab).
+        property int viewsRevision: 0
+        property real paneRoom: 1000
+        property real draggedPaneWidth: 0
+        property real keptPaneWidth: 0
+        readonly property real paneWidth: fakeTab.draggedPaneWidth || fakeTab.keptPaneWidth || Tokens.filesPreviewPaneWidth
+        function keepPaneWidth(width: real): void {
+            fakeTab.keptPaneWidth = width;
+            fakeTab.draggedPaneWidth = 0;
+        }
+        function columnWidthOf(url: url): real {
+            return fakeTab.app.widths[String(url)] ?? Tokens.filesColumnWidth;
+        }
+        function quickActions(model: var): var {
+            return [];
+        }
         property var app: QtObject {
             property bool columnPreview: false
-            function rotatableImages(urls: var): var {
+            property var widths: ({})
+            function setFolderView(url: url, view: var): void {
+                fakeTab.app.widths = Object.assign({}, fakeTab.app.widths, {[String(url)]: view.columnWidth});
+                fakeTab.viewsRevision++;
+            }
+            property int factsRevision: 0
+            function factsOf(target: url, stamp: string): var {
                 return [];
             }
             function tagsUnavailable(urls: var): string {
@@ -519,5 +545,116 @@ TestCase {
         compare(rowNamed("photo.png").opacity, 1, "only the cut item");
         listing.setProperty(2, "cut", false);
         tryCompare(rowNamed("note.txt"), "opacity", 1);
+    }
+    // What Git says of an entry (R-6.13.14): its sign before the chevron, its name in what the entry is called; the text ends before it.
+    function test_whatGitSaysOfAnEntry() {
+        tryVerify(() => rowNamed("note.txt") !== null, 2000, "the column is listed");
+        const listing = columns.activeModel;
+        const entry = rowNamed("note.txt");
+        const signOf = item => {
+            for (const child of item.children) {
+                const found = child.sign !== undefined ? child : signOf(child);
+                if (found !== null)
+                    return found;
+            }
+            return null;
+        };
+        verify(signOf(entry) === null);
+        const before = entry.neededWidth;
+        listing.setProperty(2, "gitText", "Modified");
+        listing.setProperty(2, "gitSign", "pencil");
+        tryVerify(() => signOf(entry) !== null);
+        compare(signOf(entry).sign, "pencil");
+        compare(entry.Accessible.name, "note.txt, Modified");
+        verify(entry.neededWidth > before, "a column fitted to its names keeps the sign's room");
+        listing.setProperty(2, "gitSign", "");
+        listing.setProperty(2, "gitText", "");
+        tryVerify(() => signOf(entry) === null);
+        compare(entry.Accessible.name, "note.txt");
+    }
+
+    function columnOf(index: int): var {
+        return columns.columnAt(index);
+    }
+
+    // An edge of the column view (PaneEdge) by its name, in column `index`.
+    function edgeOf(index: int): var {
+        return findChild(columns.columnAt(index), "columnEdge");
+    }
+
+    // E2.9: each column has the width of its folder, which its edge sets with the pointer; the others keep theirs.
+    function test_theEdgeOfAColumnSetsItsWidth() {
+        tryVerify(() => rowNamed("note.txt") !== null, 2000, "the column is listed");
+        fakeTab.follows = true;
+        mouseClick(rowIn(0, "Folder"), 40, 10, Qt.LeftButton);
+        waitForColumns(2);
+        const first = columns.columnAt(0);
+        const second = columns.columnAt(1);
+        const edge = edgeOf(0);
+        compare(first.width, Tokens.filesColumnWidth);
+        mousePress(edge, 2, 100);
+        mouseMove(edge, 22, 100);
+        compare(first.width, Tokens.filesColumnWidth + 20, "it follows the pointer");
+        compare(fakeTab.app.widths, {}, "nothing is kept while it moves");
+        mouseMove(edge, 32, 100);
+        mouseRelease(edge, 12, 100);
+        const wide = first.width;
+        verify(wide > Tokens.filesColumnWidth + 20);
+        compare(fakeTab.app.widths, {"file:///sandbox": wide});
+        compare(second.width, Tokens.filesColumnWidth, "the next one keeps its own");
+        tryVerify(() => second.x === wide, 2000, "and stands after it");
+        mousePress(edge, 2, 100);
+        mouseMove(edge, -2000, 100);
+        mouseRelease(edge, -2000, 100);
+        compare(first.width, Tokens.filesColumnMinWidth);
+        // Too wide for the view: as wide as it.
+        fakeTab.app.setFolderView("file:///sandbox", {columnWidth: 5000});
+        compare(first.width, columns.width);
+        fakeTab.app.widths = {};
+        fakeTab.viewsRevision++;
+        backToTheSandbox();
+    }
+
+    // A double-click, or Return on the edge, makes the column as wide as its names.
+    function test_aColumnFitsItsNames() {
+        tryVerify(() => rowNamed("note.txt") !== null, 2000, "the column is listed");
+        const listing = columns.activeModel;
+        const edge = edgeOf(0);
+        mouseDoubleClickSequence(edge, 2, 100);
+        const narrow = columns.columnAt(0).width;
+        verify(narrow < Tokens.filesColumnWidth, "its names are short: " + narrow);
+        listing.setProperty(2, "name", "a name long enough to ask for a wide column.txt");
+        verify(rowNamed("a name long enough to ask for a wide column.txt").neededWidth > narrow);
+        edge.forceActiveFocus();
+        keyClick(Qt.Key_Return);
+        compare(columns.columnAt(0).width, Math.ceil(rowNamed("a name long enough to ask for a wide column.txt").neededWidth));
+        listing.setProperty(2, "name", "note.txt");
+        fakeTab.app.widths = {};
+        fakeTab.viewsRevision++;
+    }
+
+    // Without a mouse: the edge of the column the keyboard works in is a stop of Tab.
+    function test_theEdgeOfAColumnWithTheKeyboard() {
+        tryVerify(() => rowNamed("note.txt") !== null, 2000, "the column is listed");
+        fakeTab.follows = true;
+        mouseClick(rowIn(0, "Folder"), 40, 10, Qt.LeftButton);
+        waitForColumns(2);
+        compare(columns.activeColumn, 0);
+        verify(edgeOf(0).activeFocusOnTab);
+        verify(!edgeOf(1).activeFocusOnTab, "one stop, not one for each column");
+        columnOf(0).focusList();
+        keyClick(Qt.Key_Tab);
+        tryVerify(() => edgeOf(0).activeFocus);
+        keyClick(Qt.Key_Right);
+        keyClick(Qt.Key_Right);
+        keyClick(Qt.Key_Left);
+        compare(columns.columnAt(0).width, Tokens.filesColumnWidth + Tokens.filesPaneEdgeStep);
+        compare(edgeOf(0).Accessible.name, "Width of the column " + columnOf(0).model.title);
+        keyClick(Qt.Key_Escape);
+        verify(!edgeOf(0).activeFocus);
+        compare(columns.activeColumn, 0, "back to the files");
+        fakeTab.app.widths = {};
+        fakeTab.viewsRevision++;
+        backToTheSandbox();
     }
 }

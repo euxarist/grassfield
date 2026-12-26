@@ -47,7 +47,7 @@ TestCase {
             property bool isSearch: false
             property bool isRecents: false
             readonly property bool isApplications: String(listing.url).startsWith("grassfield-apps:")
-            property bool searchLimited: false
+            property string searchLack: ""
             property string filterText: ""
             property int groupBy: 0
             property var groups: []
@@ -112,7 +112,7 @@ TestCase {
                         groups.push({title: group, first: listing.count, count: 0});
                     if (grouped)
                         groups[groups.length - 1].count += 1;
-                    listing.append({name: e[0], url: url, iconName: "", thumbnail: "", largeThumbnail: "", emblem: "", isDir: e[1], canPreview: false,
+                    listing.append({name: e[0], url: url, iconName: "", thumbnail: "", largeThumbnail: "", emblem: "", isDir: e[1], canPreview: false, isPicture: false,
                                     hidden: false, cut: false, dimmed: listing.dimmedFor(e[0], e[1]), tagColors: [], folderColor: "", folderGlyph: "",
                                     selected: keep.indexOf(url) >= 0 && !listing.dimmedFor(e[0], e[1]), modifiedText: "", sizeText: "", kind: "", group: group});
                 }
@@ -153,6 +153,10 @@ TestCase {
                         rows.push(i);
                 }
                 return rows;
+            }
+            function glanceList(): var {
+                const urls = selectedUrls();
+                return urls.length === 0 ? {} : {urls: urls, places: urls, current: 0, several: urls.length > 1, total: urls.length};
             }
             function selectedUrls(): var {
                 return listing.selectedRows().map(r => listing.get(r).url);
@@ -331,11 +335,24 @@ TestCase {
         function formatSize(bytes: real): string {
             return String(bytes);
         }
+        property int factsRevision: 0
+        function factsOf(target: url, stamp: string): var {
+            return [];
+        }
         function tagsUnavailable(urls: var): string {
             return "";
         }
         function folderStyleUnavailable(urls: var): string {
             return "";
+        }
+        property bool archivesAsFolders: false
+        property bool showsGit: true
+        property bool hasGit: true
+        function archiveFolder(url: url): url {
+            return "";
+        }
+        function itemOf(folder: url): url {
+            return folder;
         }
         function applicationsFor(urls: var): var {
             return [];
@@ -377,10 +394,19 @@ TestCase {
         function uriList(urls: var): string {
             return "";
         }
+        function userActions(urls: var, folder: var): var {
+            return [];
+        }
         function rotatableImages(urls: var): var {
             return [];
         }
-        function glance(urls: var): void {
+        function canAnnotate(urls: var): bool {
+            return false;
+        }
+        function copiablePictures(urls: var): var {
+            return [];
+        }
+        function glance(list: var, owner: var): void {
         }
         function makeFolder(directory: url, name: string, done: var): void {
             fakeApp.made = fakeApp.made.concat([String(directory) + "/" + name]);

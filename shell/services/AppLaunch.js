@@ -105,7 +105,8 @@ function fileUrl(path) {
 function openRequest(argv) {
     const a = Array.from(argv || []).map(String);
     const name = a.length > 0 ? a[0].replace(/^.*\//, "") : "";
-    // Files showing an item in its folder: a dev session opens the folder.
+    // Files showing an item in its folder (ADR-0082): a dev session opens the folder (its open policy knows folders and files, not a
+    // selection).
     if (name === "grassfield-files" && a[1] === "--select")
         return a.length > 3 ? {"targets": a.slice(3).map(path => path.substring(0, Math.max(1, path.lastIndexOf("/"))))} : {"refuse": "nothing to open"};
     if (name === "gio" && a[1] === "open")

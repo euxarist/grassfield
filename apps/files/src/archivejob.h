@@ -40,6 +40,13 @@ public:
 
     // Compress `names` (items of `folder`) into a zip in `folder`; Expand `archive` next to itself. `bsdtar`: the
     // program's path ("" when it is missing: the job fails at once with that message).
+    // How the archive is made: its format (ArchiveLogic::formatOf), its name without the extension ("" for the usual one) and, for a zip, a password.
+    struct Making {
+        QString format = QStringLiteral("zip");
+        QString stem = {};
+        QString password = {};
+    };
+    static ArchiveJob *compress(const QString &bsdtar, const QString &folder, const QStringList &names, QObject *parent, const Making &making);
     static ArchiveJob *compress(const QString &bsdtar, const QString &folder, const QStringList &names, QObject *parent = nullptr);
     static ArchiveJob *expand(const QString &bsdtar, const QString &archive, QObject *parent = nullptr);
     ~ArchiveJob() override;
@@ -55,6 +62,10 @@ public:
     // What bsdtar wrote when it failed ("" for a failure of ours), for Show Details.
     QString said() const;
 
+    // The answer to passwordNeeded, once for each. A password goes to bsdtar on its standard input, the only way in: never on a command line, which
+    // every process of the session can read, never in a file or a message, and nothing keeps it.
+    void givePassword(const QString &password);
+
     // Staging names still in use are recorded, one line each, in stagingRegistry() (<state>/files-staging, ADR-0020): the
     // boot, the Files process and its start time, the percent-encoded path. A Files that was killed during a Compress or an
     // Expand leaves its lines; sweepStaleStaging() (FilesApp, at start, off the GUI thread) removes the items of lines whose
@@ -68,6 +79,8 @@ public:
     static int sweepStaleStaging(const QString &registry = QString());
 
 signals:
+    // The Expand waits for the archive's password (givePassword, or cancel). `wrong`: the one given isn't.
+    void passwordNeeded(bool wrong);
     // `error` is "" on success and on a cancel; `result` the new archive or the expanded item.
     void finished(bool ok, const QString &error, const QString &result);
 
@@ -99,13 +112,18 @@ private:
     bool m_done = false;
     ArchiveLogic::ListingTally m_tally;
     QByteArray m_errors;
+    QByteArray m_end; // the last bytes it wrote there
+    Making m_making;
+    // bsdtar asked for a password and waits; how many it was given.
+    bool m_asked = false;
+    int m_given = 0;
     // Expand of a downloaded archive: the worker that copies its marks onto the staging tree, and its stop flag.
     QThread *m_marking = nullptr;
     std::shared_ptr<std::atomic_bool> m_stop = std::make_shared<std::atomic_bool>(false);
     bool m_unsafe = false;
     // Entries the marking may walk (0: no cap); only a test changes it (ArchiveJobTestAccess, tst_fileslaunch.cpp).
     static inline qint64 s_markCap = 0;
-    // Files stays running while an archive is made or expanded, also with its last window closed (KIO's jobs hold the same lock).
+    // Files stays running while an archive is made or expanded, also with its last window closed (ADR-0086; KIO's jobs hold the same lock).
     QEventLoopLocker m_running;
     friend class ArchiveJobTestAccess;
     // Called on the removal worker right before a staging item is removed; only a test sets it (tst_archive.cpp).

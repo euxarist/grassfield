@@ -99,6 +99,130 @@ Security (an independent review of these changes, no critical or high finding; i
 - A laptop undocked with its lid closed always asks for the lock, even while Hyprland does not answer; the lid of Apple Silicon, Chromebook
   and Snapdragon laptops asks for it too.
 
+- New, Files: the card of an item that belongs to someone else, a file that `sudo` left in your folder for example, has Take Ownership…: after an administrator's password it is
+  yours, with everything in it if you say so.
+- Changed, Files: Apply to enclosed items no longer wakes the setuid or setgid bit of a file that its owner or its group could not run.
+- New, Files: View > Compare Folders (Shift+F3) says what differs between two folders and all they hold, on this computer or on a server: what only one of them
+  has, what is newer, what is different. Return shows an item in both, Space looks at both.
+- New, Files: the same window synchronizes the two folders: bring both up to date, or make one like the other. Each item shows what will happen to it, and you can change it. What
+  is replaced or removed goes to the Trash, and one Undo brings both folders back.
+- New, Files: View > Find Duplicates… lists the files that hold the same in a folder, whatever their names. Tick the ones that go to the Trash; one of each always stays.
+- New, Files: in a Git project, what is new, modified, ready to commit or in conflict has a sign, in every view, and the status bar says the branch and how many
+  changes there are. Files only reads the project. Files Settings > Git projects puts it out.
+- New, Files: a phone, a tablet or a player plugged in is among the locations of the sidebar, with its name. When it is locked, Files says what to do and Try Again
+  asks it once more.
+- Fixed, Files: closing the question of a server (its password) showed an empty folder, and the question came back every ten seconds. Files says that the connection was
+  cancelled, and asks again only when you do.
+- Fixed: Show Details was missing under a failure that came after the view was open.
+- Fixed, Files: the title and the path bar call the network and its shares by their names, no longer "remote:" and "smb:".
+- New, Files: pause a copy or a move and let it go on, in its window or from the menu bar. Several copies can go one at a time: Move Up and Start Now set
+  their order. The window says the speed, and View > Show Transfers brings it back when it was closed.
+- New, Files: Compress As… makes a zip, a 7z or a compressed tar, under the name you want, and a zip with a password.
+- New, Files: expanding an archive under a password asks for it. Files could only say no.
+- Fixed, Files: closing the last window while an archive was being made or expanded lost it without a word. Files ends it first.
+- New, Glance: Space shows items that are not on this computer: a server's, a phone's, those inside an archive. A copy is made for the time of the look, 64 MB at
+  most, and the card says how far it is.
+- New, Glance: Space on an archive shows what it holds: its items in their folders, their sizes, and what it weighs once expanded.
+- Fixed, Glance: a long text scrolls with the arrow and Page keys at once. It never had the keyboard.
+- New, Files: an archive can be opened as a folder, without being expanded (Open as Folder in its menu). Items are opened, copied or dragged out of it.
+  Files Settings > Archives says what opening an archive does.
+- New, Files: your own actions. A script or a program in the Actions folder (File > Quick Actions > Open Actions Folder) is listed under Quick Actions
+  for the items it takes. Files asks before it runs one for the first time, and when it has changed.
+- New, Files: renaming several items shows every new name before anything is renamed, and marks those that can't be used. It can also replace text with a
+  regular expression, in the name or the extension, change the case, and name pictures by the date they were taken. Two items can exchange their names.
+- New, Files: when a copy or a move leaves items where they were, its window stays and says how many, which ones and why. Skipping all the items whose name is
+  taken no longer skips, without a word, those that fail.
+- New, Files: two folders face to face in one window (View > Two Folders, F3). They are two tabs shown together: each keeps its view and its selection, and
+  F6 or a click goes from one to the other. A tab's menu puts any tab beside the current one, and the window comes back so at the next start.
+- New, Files: Copy to and Move to the other folder (Shift+F5, Shift+F6) when two folders are shown, and Open Beside for a folder.
+- New, Files: New File, in the menu of a folder's background and in File, makes an empty text file or a copy of one of your templates: the files of your
+  Templates folder, which the same menu opens. Undo moves the new file to the Trash.
+- New, Files: Open in New Window, beside Open in New Tab, for a folder and for a folder of the sidebar.
+- New, Files: drag the edge of the sidebar, of the preview pane or of a column to set its width; a double-click gives the usual width back, or fits a column
+  to its names. With the keyboard: Tab to the edge, then Left and Right.
+- New, Files: Quick Actions > Convert or Resize… makes JPEG, PNG or WebP copies of the selected pictures, as large or smaller, beside the originals.
+  Create PDF puts the selected pictures in one PDF, a page for each. Undo takes them back.
+- New, Files: Quick Actions > Annotate a Copy makes a copy of a picture and opens it in the editor of Capture, to crop it, draw or write on it.
+- New, Files: Undo and Redo work for a picture's rotation, one step for all the pictures turned at once.
+- Fixed, Files: a context menu could open with one of its rows selected, Move to Trash for instance, and Return did it. It was the row that lay under the
+  pointer where the menu before had been.
+- Fixed, Files: in the sidebar, the ring that shows where the keyboard is was cut on its sides, and at the top for the first place. It is whole.
+- Fixed, Files: the Menu key after Select All opens the menu of the selected items. In a folder just opened it opened the folder's menu, and
+  the selection was lost.
+- New, Files: Quick Actions in the item menu and in the File menu turn the selected pictures, with the preview pane hidden too.
+- New, Files: change a file's name in its card. A name that can't be used is refused there, with the reason.
+- New, Files: a card that shows whatever you select, beside the list (View > Show Selection Card, Ctrl+Alt+I). It turns with the arrows,
+  shows what several items have in common, and closes with its window.
+- Fixed, Files: a card goes on when its item is renamed or moved, by Files, an Undo or another application. It kept the old name, and its
+  tags and permissions no longer worked.
+- Fixed, Files: Esc on a question asked in a card answered it and closed the card too. It only answers now.
+- Fixed, Files: on a disk that can't keep a folder's colour itself, folders renamed together keep their own, also after an Undo.
+- New, Files: the card and the preview pane say what the file itself carries: the camera of a photo, its settings and the day it was taken; how
+  long a film or a song lasts, its title, artist and album; how many pages a PDF has. Films, songs and PDFs are read apart from Files, by a
+  program that sees nothing else.
+- New, Files: write a comment about a file or folder in its card. The list can show and sort by comments, and the preview pane shows them. Other
+  file managers read the same comments.
+- New, Files: Undo and Redo work for tags and comments, in one step for everything that was tagged at once.
+- New, Files: in its settings, what has been in the Trash for more than 30 days can be deleted by itself, once a day while Files is open. Off
+  until you choose it; if there is anything that old, Files says how many items and asks first.
+- New, Files: its own settings (Ctrl+, or File > Settings…). Choose what opens when Files starts and where new windows and tabs open, whether
+  the search field looks in your home folder or in the folder you see, and which places the sidebar lists.
+- Fixed, Files: the keyboard reaches the colour tags of a card, and the card scrolls to the control it reaches.
+- Fixed: Tab goes round the buttons of a question asked over a window (Delete immediately?, a password, a printer's options, in every app).
+  It went to the controls of the window behind, so a question's other answer could not be reached with the keyboard.
+- New, Files: a rename that changes a file's extension asks first, and keeps the extension unless you say otherwise. Its settings turn the
+  question off.
+- New, Files: your windows and tabs come back when you open Files again, after a logout as after closing it. "Show in folder" shows that
+  folder only; your windows wait for the next time you open Files itself.
+- Changed, Files: all its windows are one program, wherever they were opened from. A tab can go to any of them, Undo and Reopen Closed Tab
+  know them all, and Files takes less memory. "Show in folder" uses the tab that already shows the folder instead of one more window.
+- Fixed, Files: after an Undo that kept a copy changed since it was made, Files went on running without a window. It stops with its last
+  window again.
+- New, Glance: the pages of office documents (Word, Excel, PowerPoint, OpenDocument, RTF): the first 50, in a second or two, when
+  LibreOffice is installed. The document is read apart from everything: no network, no other file, bounded in time and memory, no macro.
+- New, Glance: Files and Glance follow each other. The arrows go through what the window shows, in its order, and the selection goes with
+  them; select another item in Files and Glance shows it. Space again closes it.
+- New, Glance: full screen (F or F11; the header leaves when nothing moves) and a contact sheet of every item (G). Esc goes back one
+  step, Space always closes.
+- New, Files: the icons have the size you want, from 32 to 256 pixels: Ctrl and the wheel, Ctrl++ and Ctrl+-, or the slider of the new
+  View Options (Ctrl+J). Each folder keeps its size, with its view, its order, its groups and its columns; "Use as Default" gives them
+  to every folder that has none of its own, "Follow the Default" takes them back.
+- Changed, Files: a large folder opens several times faster, in every view (50,000 files in the list: under one second in our test
+  bench, close to five before). Sorting it again takes two to five times less, and Files less memory.
+- New, Files: in the list, a folder shows what it holds without leaving the one you are in: click the chevron before it, or press Right;
+  Left closes it.
+- Fixed, Files: an item renamed keeps its highlight. It was still selected, but nothing showed it.
+- New, Files: in the list and the columns, pictures and films show their thumbnail. In the list, a folder says how many items it holds.
+- New, Files: the list view's columns are yours. Choose them with a right-click on the header (Date Created, Date Last Opened, Tags and
+  Application join the first three), drag a header to move its column, drag the edge between two to set their widths. Each folder keeps
+  its own.
+- New, Glance: it answers for every item. A folder shows how many items it holds, its size and the first of them; a document it can't
+  show has its icon, its size and a button named after the application that opens it. The arrows go through everything in the folder.
+- New, Files: an encrypted volume that is locked has its place in the sidebar, with a lock; a click asks for its password in the
+  session's own prompt, then opens it. Before, a password mistyped when the disk was plugged left nothing to try again with.
+- New, Files: every mounted volume but the system's can be unmounted (its menu in the sidebar, File > Unmount, Ctrl+E); an
+  encrypted one is locked again. A volume in use is named, with what to do, in place of udisks2's English message.
+- Fixed, Files: "Show in folder" from a browser, a mail or chat application opens Files with the file selected, in the Grassfield
+  session (it opened Folio). The file is shown, never opened; one that is no longer there is said. Folio stays installed and keeps
+  the Omarchy session. Search (Ctrl+Return) and the capture card's Show in Files select the file too.
+- New, Files: a search in a folder looks inside its text files (+, then Contents), with no search index installed. PDF and office
+  documents still need the index (`localsearch`), and Files says so.
+- Fixed, Files and Search: a file is found whatever the search index knows of it. The index and the file name database answer
+  first, then the disk completes them: a document downloaded a minute ago, or one in a folder the index skips, is there. The
+  scope of a search in Files is named "Home", which is what it searches. When a search could not see everything, the view says
+  so, even with the status bar hidden.
+- Fixed, Files: typing a name that contains a space ("Photo 7") reaches the file; the space no longer opens Glance in the
+  middle of it. Space alone still opens Glance.
+- New, Files: a selection of several items says what it weighs, in the status bar and in the preview pane ("4.2 MB", or
+  "4.2 MB without the folders": the content of a folder is not measured).
+- New, Files: a drag of several items shows how many it carries, in every view, and a listing scrolls while files are held at
+  its edge, so a drag reaches a folder that is not on screen.
+- New, Files: Show Card on several items opens one card for all of them (total size, first and last dates, the tags and
+  permissions they share, changed for all at once) in place of a window for each of the first ten. Fixed in the same card:
+  the last tag colours are no longer cut by the window's edge.
+- Changed, package: `udiskie` (removable media), `kimageformats` (HEIF, AVIF and JPEG XL pictures) and `ffmpegthumbnailer`
+  (video thumbnails) are now dependencies (owner decision Q-71). `papers` is optional: it makes the thumbnails of PDFs.
+
 - Fixed: Ctrl-Super-X starts and stops dictation again. The key's command began with a shell test in brackets, which
   Hyprland reads as window rules, so the key did nothing even with Dictation on in Settings › Keyboard.
 

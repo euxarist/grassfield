@@ -57,14 +57,17 @@ Item {
         const m = root.model;
         return m && m.dimensionsAt && root.info && root.row >= 0 ? m.dimensionsAt(root.row) : "";
     }
-    // The selection's quick actions (FilesApp.rotatableImages): local pictures Files can rotate. None in an Open or Save
-    // panel, which changes no file.
-    readonly property var rotatable: {
-        void root.revision;
-        const m = root.model;
-        return m && root.selectedCount > 0 && !root.tab.chooser ? root.tab.app.rotatableImages(m.selectedUrls()) : [];
+    // What the item says of itself (FilesApp.factsOf): empty until it is read, away from the interface.
+    readonly property var facts: {
+        void root.tab.app.factsRevision;
+        return root.info && !root.info.isDir ? root.tab.app.factsOf(root.info.url, root.info.stamp ?? "").filter(fact => fact.key !== "dimensions" || root.dimensions === "") : [];
     }
-    readonly property bool hasActions: root.rotatable.length > 0 && root.rotatable.length === root.selectedCount
+    // The selection's quick actions (BrowserTab.quickActions): the first of them in the strip, the others under More….
+    readonly property var actionList: {
+        void root.revision;
+        return root.tab.quickActions(root.model);
+    }
+    readonly property bool hasActions: root.actionList.length > 0
     // What the Tags field tags: the selection, else the shown folder.
     readonly property var tagUrls: {
         void root.revision;
@@ -86,7 +89,7 @@ Item {
         return size === 1 ? qsTr("1 byte") : qsTr("%1 bytes").arg(text);
     }
 
-    width: Tokens.filesPreviewPaneWidth
+    width: root.tab.paneWidth
     Accessible.role: Accessible.Pane
     Accessible.name: qsTr("Preview")
 
@@ -95,12 +98,20 @@ Item {
         ignoreUnknownSignals: true
         // Only a change of the shown item or of a selected one is read again (thumbnails of the rest arrive all the time).
         function onDataChanged(topLeft: var, bottomRight: var): void {
-            for (let r = topLeft.row; r <= bottomRight.row; r++) {
-                if (r === root.row || root.model.isSelected(r)) {
+            const shown = root.row >= topLeft.row && root.row <= bottomRight.row;
+            // One item or none: it is the one shown.
+            for (let r = topLeft.row; !shown && root.selectedCount > 1 && r <= bottomRight.row; r++) {
+                if (root.model.isSelected(r)) {
                     root.revision++;
                     return;
                 }
             }
+            if (shown)
+                root.revision++;
+        }
+        // The folder itself, when nothing is selected, says its project.
+        function onGitChanged(): void {
+            root.revision++;
         }
         function onSelectionChanged(): void {
             root.revision++;
@@ -300,7 +311,8 @@ Item {
                         textFormat: Text.PlainText
                         width: parent.width
                         visible: text !== ""
-                        text: !root.info ? "" : root.info.isDir || root.info.size < 0 ? root.info.kind : qsTr("%1 – %2").arg(root.info.kind).arg(root.info.sizeText)
+                        // Several items: what they weigh (R-6.13.8), the status bar being hidden by default.
+                        text: !root.info ? (root.selectedCount > 1 && root.model.selectedSizeText ? root.model.selectedSizeText : "") : root.info.isDir || root.info.size < 0 ? root.info.kind : qsTr("%1 – %2").arg(root.info.kind).arg(root.info.sizeText)
                         wrapMode: Text.Wrap
                         lineHeightMode: Text.FixedHeight
                         lineHeight: Tokens.typographyBodyLineHeight
@@ -349,6 +361,9 @@ Item {
                     {label: qsTr("Created"), value: root.info.created, more: false},
                     {label: qsTr("Modified"), value: root.info.modified, more: false},
                     {label: qsTr("Dimensions"), value: root.dimensions, more: false},
+                    ...root.facts.map(fact => ({label: fact.label, value: DisplayName.text(fact.value), more: fact.more})),
+                    {label: qsTr("Git"), value: root.info.git ?? "", more: false},
+                    {label: qsTr("Comment"), value: DisplayName.text(root.info.comment ?? ""), more: false},
                     {label: qsTr("Last opened"), value: root.info.accessed, more: true},
                     {label: qsTr("Size"), value: root.info.isDir ? "" : root.byteCount(root.info.size, root.info.bytes), more: true},
                     {label: qsTr("Where"), value: root.info.deleted !== undefined ? "" : DisplayName.text(root.info.where), more: true}
@@ -491,8 +506,7 @@ Item {
         }
     }
 
-    // Quick actions of the selection (Rotate Left, More…). Markup needs an annotation editor that
-    // Grassfield does not have (docs/specs/preview.md non-goals), so it is not offered.
+    // Quick actions of the selection: the first one, and More….
     Rectangle {
         id: actions
         visible: root.hasActions
@@ -506,17 +520,16 @@ Item {
             y: Tokens.filesPreviewActionTop
 
             Repeater {
-                model: [
-                    {id: "rotateLeft", icon: "rotate-left", text: qsTr("Rotate Left")},
-                    {id: "more", icon: "more-circle", text: qsTr("More…")}
-                ]
+                id: strip
+                model: root.actionList.slice(0, 1).concat([{id: "more", icon: "more-circle", text: qsTr("More…")}])
 
                 delegate: Item {
                     id: action
 
                     required property var modelData
 
-                    width: (actions.width - 2 * Tokens.filesPreviewInset) / Tokens.filesPreviewActionSlots
+                    // They share the strip: a caption is not cut while there is room beside it.
+                    width: (actions.width - 2 * Tokens.filesPreviewInset) / Math.min(Tokens.filesPreviewActionSlots, strip.count)
                     height: actionColumn.implicitHeight
                     // A Tab stop that Space or Return runs, with the shared ring on keyboard focus (ADR-0039 step 23).
                     activeFocusOnTab: true
@@ -574,14 +587,12 @@ Item {
     }
 
     function runAction(id: string, anchor: Item): void {
-        if (id === "rotateLeft") {
-            root.tab.app.rotateImages(root.rotatable, false);
+        if (id !== "more") {
+            root.tab.runAction(id, root.model);
             return;
         }
         const p = anchor.mapToItem(null, 0, -Tokens.spacingXs);
-        root.tab.win.menuLayer.open([{id: "rotateRight", text: qsTr("Rotate Right")}], p.x, p.y, chosen => {
-            if (chosen === "rotateRight")
-                root.tab.app.rotateImages(root.rotatable, true);
-        }, root.tab.view, false);
+        root.tab.win.menuLayer.open(root.actionList.slice(1).map(action => ({id: action.id, text: action.text})), p.x, p.y,
+                                    chosen => root.tab.runAction(chosen, root.model), root.tab.view, false);
     }
 }

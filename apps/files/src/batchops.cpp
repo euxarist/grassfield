@@ -1,7 +1,10 @@
 #include "batchops.h"
 
+#include "tagstore.h"
+
 #include <QFile>
 
+#include <algorithm>
 #include <cerrno>
 #include <cstdio>
 #include <dirent.h>
@@ -137,6 +140,18 @@ int run(const Step &step)
         return ::mkdir(to.constData(), 0777) == 0 ? 0 : errno;
     case Step::Kind::Rmdir:
         return ::rmdir(to.constData()) == 0 ? 0 : errno;
+    case Step::Kind::Attribute: {
+        QByteArray now;
+        const TagStore::ReadResult read = TagStore::readAttr(step.to, step.attribute.constData(), &now);
+        if (read != TagStore::ReadResult::Ok && read != TagStore::ReadResult::NoData) {
+            struct stat st;
+            return ::lstat(to.constData(), &st) != 0 ? errno : EIO;
+        }
+        if (now != step.before)
+            return ESTALE;
+        int error = 0;
+        return TagStore::writeAttr(step.to, step.attribute.constData(), step.after, nullptr, &error) ? 0 : error;
+    }
     }
     return EINVAL;
 }
@@ -154,6 +169,8 @@ Step inverted(const Step &step)
         return {Step::Kind::Rmdir, step.from, step.to};
     case Step::Kind::Rmdir:
         return {Step::Kind::Mkdir, step.from, step.to};
+    case Step::Kind::Attribute:
+        return {Step::Kind::Attribute, step.from, step.to, step.attribute, step.after, step.before};
     }
     return step;
 }
@@ -171,6 +188,22 @@ Steps inverse(const Steps &steps)
     out.reserve(steps.size());
     for (auto it = steps.crbegin(); it != steps.crend(); ++it)
         out.append(inverted(*it));
+    return out;
+}
+
+QList<QPair<QString, QString>> moves(const Steps &steps)
+{
+    QList<QPair<QString, QString>> out;
+    for (const Step &step : steps) {
+        if (step.kind != Step::Kind::Rename)
+            continue;
+        const auto passing = std::find_if(out.begin(), out.end(), [&step](const QPair<QString, QString> &move) { return move.second == step.from; });
+        if (passing != out.end())
+            passing->second = step.to;
+        else
+            out.append({step.from, step.to});
+    }
+    out.removeIf([](const QPair<QString, QString> &move) { return move.first == move.second; });
     return out;
 }
 

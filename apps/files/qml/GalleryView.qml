@@ -1,7 +1,6 @@
 pragma ComponentBehavior: Bound
 import QtQuick
 import Grassfield.Ui
-import "IconSource.js" as IconSource
 import "Nav.js" as Nav
 
 // Gallery view: a large preview of the current item (its KIO thumbnail at the gallery size, the icon-size thumbnail
@@ -20,7 +19,7 @@ FocusScope {
     required property var tab
     required property var model
 
-    readonly property bool showInfo: root.tab.app.galleryInfo
+    readonly property bool showInfo: root.tab.app.galleryInfo && root.tab.halfWindow !== true
     readonly property int pageItems: Math.max(1, Math.floor(strip.width / Tokens.filesGalleryStripCellWidth))
     // Bumped by every change of the listing (dates, names, tags) so the info panel reads the current item again.
     property int revision: 0
@@ -75,25 +74,16 @@ FocusScope {
         }
     }
 
-    // Drag source shared by the strip's cells (the system drag starts when Drag.active turns true).
-    Item {
-        id: dragProxy
-        width: Tokens.filesGalleryStripIconSize
-        height: Tokens.filesGalleryStripIconSize
-        visible: false
-        Drag.dragType: Drag.Automatic
-        // A thumbnail has its own size, up to twice the icon's: the picture dragged is the icon seen.
-        Drag.imageSourceSize: Qt.size(Tokens.filesGalleryStripIconSize, Tokens.filesGalleryStripIconSize)
-        // No link: Wayland drag and drop has none (a drop proposing it is refused); Files makes an alias itself
-        // for Option-Cmd (FilesApp.drop).
-        Drag.supportedActions: Qt.CopyAction | Qt.MoveAction
-        Drag.proposedAction: Qt.MoveAction
-        Drag.hotSpot.x: Tokens.filesGalleryStripIconSize / 2
-        Drag.hotSpot.y: Tokens.filesGalleryStripIconSize / 2
-        Drag.onDragFinished: dropAction => {
-            dragProxy.Drag.active = false;
-            root.tab.dragFinished(dropAction);
-        }
+    // The drag of the selection, shared by the strip's cells, and the strip that scrolls under a drag held at its end.
+    DragSource {
+        id: dragSource
+        tab: root.tab
+    }
+
+    DragScroll {
+        view: strip
+        tab: root.tab
+        sideways: true
     }
 
     // Background: drops into this folder and the folder's context menu.
@@ -127,7 +117,7 @@ FocusScope {
     // the request when it goes away, so the neighbours kept by cacheBuffer are ready before the arrows reach them.
     ListView {
         id: pager
-        width: parent.width - (root.showInfo ? Tokens.filesPreviewPaneWidth : 0)
+        width: parent.width - (root.showInfo ? root.tab.paneWidth : 0)
         height: parent.height - Tokens.filesGalleryStripHeight
         orientation: ListView.Horizontal
         model: root.model
@@ -355,12 +345,16 @@ FocusScope {
             // A file the Open or Save panel cannot take (FolderModel.chooser).
             required property bool dimmed
             required property var tagColors
+            required property var model
+            // What Git says of the item ("" nothing).
+            readonly property string gitSign: cell.model.gitSign ?? ""
+            readonly property string gitText: cell.model.gitText ?? ""
 
             width: Tokens.filesGalleryStripCellWidth
             height: strip.height
             opacity: cell.dimmed ? Tokens.materialDisabledOpacity : cell.hidden || cell.cut ? Tokens.filesHiddenOpacity : 1
             Accessible.role: Accessible.ListItem
-            Accessible.name: DisplayName.text(cell.name)
+            Accessible.name: cell.gitText === "" ? DisplayName.text(cell.name) : qsTr("%1, %2", "an item and what Git says of it").arg(DisplayName.text(cell.name)).arg(cell.gitText)
             Accessible.selectable: true
             Accessible.selected: cell.selected
             Accessible.description: cellDots.names
@@ -403,7 +397,7 @@ FocusScope {
                 // Selected: a fill as every content view, the one selection rule (docs/design-system.md section 12.9; UI audit of
                 // 2026-12-12, K1): the accent while the window is key, the inactive selection while it is not; a ring only for
                 // the keyboard's focus.
-                color: cell.selected && Appearance.looksKey(cellPlate.Window.window, cellPlate.Window.active) ? Appearance.colors.selection
+                color: cell.selected && !root.tab.besideKeyboard && Appearance.looksKey(cellPlate.Window.window, cellPlate.Window.active) ? Appearance.colors.selection
                     : cell.selected ? Appearance.colors.inactiveSelection : Appearance.withAlpha(Appearance.colors.fill, Tokens.materialFillOpacity)
                 visible: cell.selected
 
@@ -435,6 +429,18 @@ FocusScope {
                 emblem: cell.emblem
             }
 
+            // What Git says, at the picture's top right corner.
+            Loader {
+                active: cell.gitSign !== ""
+                anchors.right: stripIcon.right
+                anchors.top: stripIcon.top
+                sourceComponent: GitSign {
+                    plate: true
+                    sign: cell.gitSign
+                    name: cell.gitText
+                }
+            }
+
             // Colour tags at the thumbnail's bottom right corner.
             TagDots {
                 id: cellDots
@@ -460,7 +466,7 @@ FocusScope {
                 id: mouse
                 anchors.fill: parent
                 acceptedButtons: Qt.LeftButton | Qt.RightButton
-                drag.target: root.model.isApplications ? null : dragProxy
+                drag.target: root.model.isApplications ? null : dragSource
                 drag.threshold: Tokens.filesDragThreshold
                 property bool collapseOnRelease: false
 
@@ -475,6 +481,7 @@ FocusScope {
                     mouse.collapseOnRelease = cell.selected && mods === 0;
                     if (!cell.selected || mods !== 0)
                         root.model.select(cell.index, mods, true);
+                    dragSource.prepare(root.model, cell);
                 }
                 // A formal parameter: an injected `mouse` (the event) would hide the MouseArea's id.
                 onReleased: () => {
@@ -489,10 +496,7 @@ FocusScope {
                 drag.onActiveChanged: {
                     if (mouse.drag.active) {
                         mouse.collapseOnRelease = false;
-                        dragProxy.Drag.mimeData = root.tab.app.dragData(root.model.selectedUrls());
-                        dragProxy.Drag.imageSource = cell.thumbnail !== "" ? cell.thumbnail : IconSource.url(cell.iconName);
-                        root.tab.dragStarted();
-                        dragProxy.Drag.active = true;
+                        dragSource.start(root.model);
                     }
                 }
             }

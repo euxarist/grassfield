@@ -1,7 +1,7 @@
 import QtQuick
 import Grassfield.Ui
 
-// What was just done with the file, for a moment, over the foot of the view (docs/specs/preview.md P15, P16): "Copied", the name of a
+// What was just done with the file, for a moment, over the foot of the view (docs/specs/preview.md P20, P21): "Copied", the name of a
 // copy. Nothing waits for an answer.
 Item {
     id: root
