@@ -352,7 +352,7 @@ FilesApp::FilesApp(const QList<QUrl> &initialUrls, QObject *parent)
         if (const quint64 serial = std::exchange(m_undoing, 0)) {
             m_book->giveBack(serial, [this, serial, failed = m_undoFailed](const QStringList &stayed) {
                 if (!stayed.isEmpty())
-                    emit operationFailed(stayed.size() == 1 ? tr("The “%1” that was replaced is still in the Trash: another item has its name.").arg(stayed.first())
+                    emit operationFailed(stayed.size() == 1 ? tr("The “%1” that was replaced is still in the Trash: another item has its name.").arg(FileLogic::displayName(stayed.first()))
                                                             : tr("%n replaced items are still in the Trash: other items have their names.", "", int(stayed.size())));
                 else if (!failed && !m_book->wordsOf(serial).isEmpty())
                     emit undone(m_book->wordsOf(serial), m_book->foldersOf(serial));
