@@ -28,9 +28,7 @@ title_x() { # kind -> centre x of that left title on GF-REF
   vs_ipc menubar bridgeState "$VS_OUTPUT" | jq -r --arg k "$1" '.bar[] | select(.kind == $k) | (.x + .w / 2 | floor)' | head -n 1
 }
 foot_state() { "$VS_ROOT/scripts/nestctl" clients -j | jq -r '.[] | select(.title == "mbm-foot") | .workspace.name'; }
-px_diff() { # a b crop -> differing pixels (fuzz 6 %)
-  { magick compare -fuzz 6% -metric AE <(magick "$1" -crop "$3" +repage png:-) <(magick "$2" -crop "$3" +repage png:-) null: 2>&1 || true; } | awk '{print int($1)}'
-}
+px_diff() { vs_crop_diff "$1" "$2" "$3"; } # a b crop -> differing pixels (fuzz 6 %)
 reset_menus() { vs_ipc menubar close >/dev/null; vs_sleep 0.4; }
 
 vs_session >/dev/null
