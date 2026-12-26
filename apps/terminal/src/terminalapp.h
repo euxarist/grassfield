@@ -26,7 +26,7 @@ struct Launch {
     QList<QByteArray> command;
     QString title;
     bool hold = false;
-    // A process for one command, one identity or --hold (ADR-0078 section 4): it takes no request of the bus and keeps no windows.
+    // A process for one command, one identity or --hold (ADR-0102 section 4): it takes no request of the bus and keeps no windows.
     bool single = false;
 };
 

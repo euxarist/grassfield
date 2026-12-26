@@ -298,7 +298,7 @@ local function memo_place(window)
   return true
 end
 
--- The drop-down terminal (ADR-0078; docs/specs/terminal.md TM5): a window of the Terminal whose xdg-toplevel tag is
+-- The drop-down terminal (ADR-0102; docs/specs/terminal.md TM5): a window of the Terminal whose xdg-toplevel tag is
 -- "terminal-dropdown-<percent>" opens against the menu bar of the display in use, in its middle, that many hundredths of the
 -- free area high. Nothing is left free above it: it draws its own bar (windows.lua, gf-client-chrome). It is not pinned: no rule raises a
 -- window on the strength of a name its client chose (ADR-0051 D-6); its keys bring it to the desktop in use instead.

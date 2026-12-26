@@ -1,9 +1,9 @@
-// What a pane runs and the environment it gets (docs/specs/terminal.md, "The program in the pane"; ADR-0078 section 5). Pure
+// What a pane runs and the environment it gets (docs/specs/terminal.md, "The program in the pane"; ADR-0102 section 5). Pure
 // functions of their request: nothing here reads the process environment or starts anything.
 //
 // The shell integration (prompts, commands, folders and titles marked by the shell) comes from Ghostty's own package,
 // ghostty-shell-integration: this file only sets the variables and arguments each shell needs to load those scripts. They are
-// never copied (ADR-0078 section 2).
+// never copied (ADR-0102 section 2).
 #pragma once
 
 #include <QByteArray>

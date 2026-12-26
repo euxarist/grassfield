@@ -4244,19 +4244,19 @@ QtObject {
     readonly property int terminalWindowMinHeight: 240
     // Terminal: the space round the text of a pane, px: a step of the spacing scale; it does not follow Density, which is for controls [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/specs/terminal.md]
     readonly property int terminalPadding: 12
-    // Terminal: the size of the text, px, until a person chooses another: the body size, so a command line reads like the rest of the desktop; Text Size multiplies it in the app [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/specs/terminal.md; ADR-0078]
+    // Terminal: the size of the text, px, until a person chooses another: the body size, so a command line reads like the rest of the desktop; Text Size multiplies it in the app [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/specs/terminal.md; ADR-0102]
     readonly property int terminalTextSize: 13
     // Terminal: the height of a line over the font's own: air between lines of code, and borders still meet because they are drawn on the cell [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/specs/terminal.md]
     readonly property real terminalLineHeight: 1.1
     // Terminal: the stroke of a bar or underline cursor and of the hollow cursor of a pane without the keyboard, px: the horizon line's weight [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/specs/terminal.md]
     readonly property int terminalCursorThickness: 2
-    // Terminal: a pane without the keyboard is shaded by the fill colour at this opacity, beside its hollow cursor (R-8.4); its text keeps 4.5:1, measured by tests/visual/test_contrast_tokens.py [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/specs/terminal.md; ADR-0078]
+    // Terminal: a pane without the keyboard is shaded by the fill colour at this opacity, beside its hollow cursor (R-8.4); its text keeps 4.5:1, measured by tests/visual/test_contrast_tokens.py [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/specs/terminal.md; ADR-0102]
     readonly property real terminalVeilOpacity: opacityO05
     // Terminal: text a program asks to be faint, over its ground; raised by Increase Contrast (R-8.3) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/specs/terminal.md]
     readonly property real terminalFaintOpacity: Appearance.increaseContrast ? 0.85 : opacityO60
-    // Terminal: the least contrast of a text and its ground when a program chose both by name, white on blue for one: A2; 7:1 under Increase Contrast [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/specs/terminal.md; ADR-0078]
+    // Terminal: the least contrast of a text and its ground when a program chose both by name, white on blue for one: A2; 7:1 under Increase Contrast [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/specs/terminal.md; ADR-0102]
     readonly property real terminalNamedContrast: Appearance.increaseContrast ? 7.0 : 4.5
-    // Terminal: the least contrast of colours a program gave by value: left alone (1), and A2 under Increase Contrast [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/specs/terminal.md; ADR-0078]
+    // Terminal: the least contrast of colours a program gave by value: left alone (1), and A2 under Increase Contrast [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/specs/terminal.md; ADR-0102]
     readonly property real terminalGivenContrast: Appearance.increaseContrast ? 4.5 : 1.0
     // Terminal: the strip over the hairline between two panes that takes the pointer, px: twice the 4 px grid, so that a hairline can be caught [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/specs/terminal.md]
     readonly property int terminalDividerGrab: 8
@@ -4310,9 +4310,9 @@ QtObject {
     readonly property int terminalSettingsControlWidth: controlSliderDefaultWidth
     // Terminal: a colour of a theme shown in the settings, px: the compact glyph's box [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/specs/terminal.md]
     readonly property int terminalSwatchSize: controlToolIconCompactSize
-    // Terminal: the sixteen colours programs name, light appearance, in their order (black, red, green, yellow, blue, magenta, cyan, white, then the bright ones): the family's hues; 4.5:1 on the window's ground, veil included, except the two whites, which programs use as a fill; D1a dE 9 or more, moved by the nudge method (section 2.4) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/specs/terminal.md; ADR-0078]
+    // Terminal: the sixteen colours programs name, light appearance, in their order (black, red, green, yellow, blue, magenta, cyan, white, then the bright ones): the family's hues; 4.5:1 on the window's ground, veil included, except the two whites, which programs use as a fill; D1a dE 9 or more, moved by the nudge method (section 2.4) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/specs/terminal.md; ADR-0102]
     readonly property var terminalLightAnsi: ["#0C1A15", "#9B4A35", "#27723F", "#836431", "#2F5878", "#7C4569", "#2B6A6C", "#DFDDD7", "#68756D", "#B4553C", "#388050", "#8A6A20", "#3E6F96", "#95557F", "#3A7C7D", "#F8F5F0"]
-    // Terminal: the sixteen colours programs name, dark appearance, in the same order: 4.5:1 on the window's ground, veil included, except black, which programs use as a fill; D1a dE 9 or more, moved by the nudge method (section 2.4) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/specs/terminal.md; ADR-0078]
+    // Terminal: the sixteen colours programs name, dark appearance, in the same order: 4.5:1 on the window's ground, veil included, except black, which programs use as a fill; D1a dE 9 or more, moved by the nudge method (section 2.4) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/specs/terminal.md; ADR-0102]
     readonly property var terminalDarkAnsi: ["#3A4640", "#DD8A72", "#52AE71", "#E7C87A", "#7FAECB", "#C795B8", "#79BDB4", "#DFDDD7", "#8FA096", "#EDA793", "#8FCB9B", "#F2DDA4", "#A6C9DF", "#DDB6D1", "#A2D6CF", "#F8F5F0"]
 
     // R-5.2: Highland Mist recipe (Fondations v2 board) [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]

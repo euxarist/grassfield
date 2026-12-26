@@ -116,7 +116,7 @@ const FILES_ID = "org.grassfield.Files";
 const OLD_DEFAULT_PINNED = ["foot", "chromium", "org.gnome.Nautilus"];
 // Second default (rc releases before ADR-0055, Chromium first): Sanaga and Notes are the bundled apps now.
 const PREVIOUS_DEFAULT_PINNED = ["chromium", "foot", "org.grassfield.Settings"];
-// Third default (before ADR-0078): foot, Omarchy's terminal; Grassfield's own takes its place.
+// Third default (before ADR-0102): foot, Omarchy's terminal; Grassfield's own takes its place.
 const FOOT_DEFAULT_PINNED = ["sanaga", "grassfield-notes", "foot", "org.grassfield.Settings"];
 const DEFAULT_PINNED = ["sanaga", "grassfield-notes", "org.grassfield.Terminal", "org.grassfield.Settings"];
 

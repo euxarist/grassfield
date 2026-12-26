@@ -1,4 +1,4 @@
-// The Terminal unit tests' main (ADR-0078): a QGuiApplication around the cases (fonts, colours and images need one), always
+// The Terminal unit tests' main (ADR-0102): a QGuiApplication around the cases (fonts, colours and images need one), always
 // offscreen but for the GPU pass that tst_view.cpp starts under Xvfb, in a home of their own: no shell started here reads or writes
 // the person's files.
 #include "shellcommand.h"

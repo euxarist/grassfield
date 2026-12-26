@@ -1,4 +1,4 @@
-// terminal-windows.json: the windows to bring back at the next launch (docs/specs/terminal.md TM6; ADR-0078 section 10). Written while
+// terminal-windows.json: the windows to bring back at the next launch (docs/specs/terminal.md TM6; ADR-0102 section 10). Written while
 // windows are open, so the end of the session, a crash or a lost compositor leave it as it was; closing the last window empties
 // it. The file is private (0600): it holds folders, and the text of the panes when the person asked for it.
 //

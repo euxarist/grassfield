@@ -1,10 +1,10 @@
-# ADR-0078: Grassfield Terminal on libghostty-vt, in foot's place
+# ADR-0102: Grassfield Terminal on libghostty-vt, in foot's place
 
 Status: Accepted · Date: 2026-12-25 · Decider: owner (decision Q-60 of 2026-12-25: « Lance l'App terminal avec toutes tes
 suggestions... On va se passer de foot. »), design by the integrator · Related: cahier des charges § 13 (Q-60; also Q-24, Q-32,
 Q-38, Q-44, Q-53), R-0.2, R-5.2.1, R-5.4.1, R-7.6, R-8.3 to R-8.6, § 10; ADR-0005 (licences), ADR-0011 (application launches),
 ADR-0015 (client chrome), ADR-0019 (run mode), ADR-0020 (persisted files), ADR-0055 (the default Dock), ADR-0072 (printing),
-ADR-0074 (In Progress); `docs/specs/terminal.md` · Number: 0078 (the next free number after ADR-0077)
+ADR-0074 (In Progress); `docs/specs/terminal.md` · Number: 0102 (0078 in its pull request, a number that another decision has)
 
 ## Context
 

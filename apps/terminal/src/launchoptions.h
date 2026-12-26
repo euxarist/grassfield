@@ -19,7 +19,7 @@ struct LaunchOptions {
     QList<QByteArray> command; // after -e: the arguments as they came (bytes, they need not be text)
     QString error;             // what is wrong with the line; empty when it can be run
 
-    // A launch that names a command, an identity or --hold runs in a process of its own (ADR-0078 section 4).
+    // A launch that names a command, an identity or --hold runs in a process of its own (ADR-0102 section 4).
     bool ownProcess() const { return !command.isEmpty() || !appId.isEmpty() || !title.isEmpty() || hold; }
 };
 

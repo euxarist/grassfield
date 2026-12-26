@@ -349,7 +349,7 @@ void Session::setCallbacks()
     const size_t clipboardMax = size_t(kClipboardMax);
     set(GHOSTTY_TERMINAL_OPT_CLIPBOARD_WRITE_MAX_BYTES, &clipboardMax);
     // Images: in the sequence, or in a temporary file made for it. No other path may be read, and no shared memory: it is told by a name
-    // that may be another program's, and reading it removes it (ADR-0078 section 7).
+    // that may be another program's, and reading it removes it (ADR-0102 section 7).
     set(GHOSTTY_TERMINAL_OPT_KITTY_IMAGE_STORAGE_LIMIT, &kImagesMax);
     const QByteArray temporary = QFile::encodeName(QDir::tempPath());
     const GhosttyString temporaryPath = borrowed(temporary);

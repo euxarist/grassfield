@@ -1,4 +1,4 @@
-// terminal.json, the Terminal's own settings (docs/specs/terminal.md, Interfaces; ADR-0020; ADR-0078 section 10). This class is the
+// terminal.json, the Terminal's own settings (docs/specs/terminal.md, Interfaces; ADR-0020; ADR-0102 section 10). This class is the
 // file's only writer; a change made by another Terminal process or by hand is read as it comes.
 #pragma once
 

@@ -7,7 +7,7 @@ set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_AUTOMOC ON)
 
-# Grassfield Terminal (ADR-0078): the engine is Ghostty's library, libghostty-vt, from the system's package; the windows, the
+# Grassfield Terminal (ADR-0102): the engine is Ghostty's library, libghostty-vt, from the system's package; the windows, the
 # drawing and the pseudo-terminals are ours. Packaged in grassfield-desktop like Memos.
 find_package(Qt6 REQUIRED COMPONENTS Core Gui Qml Quick DBus)
 # Qt 6.10+ defines the private module targets (windowchrome.h, the key mapper, QRhi, a Quick item for screen readers) only when
@@ -56,7 +56,7 @@ install(DIRECTORY qml/ DESTINATION share/grassfield/terminal/qml FILES_MATCHING 
 install(FILES org.grassfield.Terminal.desktop DESTINATION share/applications)
 install(FILES ${CMAKE_CURRENT_SOURCE_DIR}/../../branding/icons/apps/org.grassfield.Terminal.svg
     DESTINATION share/icons/hicolor/scalable/apps)
-# The default terminal of the Grassfield session (ADR-0078 section 6), read by xdg-terminal-exec after a person's own choice.
+# The default terminal of the Grassfield session (ADR-0102 section 6), read by xdg-terminal-exec after a person's own choice.
 install(FILES grassfield-xdg-terminals.list DESTINATION share/xdg-terminal-exec)
 
 # Unit tests (gtest), also run by scripts/dev/test.sh through build-direct.sh --tests.

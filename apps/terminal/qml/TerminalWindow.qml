@@ -455,7 +455,7 @@ Window {
 
     function paneMenu(pane: var, x: real, y: real): void {
         const link = pane.view?.linkAt(x, y) ?? "", at = pane.mapToItem(null, x, y);
-        // Where it really goes first: what the text says may be another address (ADR-0078 section 7).
+        // Where it really goes first: what the text says may be another address (ADR-0102 section 7).
         const items = link === "" ? [] : [{id: "address", text: root.backend.linkText(link), enabled: false}, {id: "open-link", text: qsTr("Open Link")}, {id: "copy-link", text: qsTr("Copy Link")}, {separator: true}];
         items.push(root.row("copy"), root.row("paste"), root.row("select-all"), {separator: true}, root.row("split-right"), root.row("split-down"));
         if (pane.tab.sessions.length > 1)

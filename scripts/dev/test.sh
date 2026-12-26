@@ -362,7 +362,7 @@ gtest_suite tests/unit/activity "apps/activity/build-direct.sh --tests >/dev/nul
 # plain paste), the frames read from Hyprland (a fake socket) and the backend. Built twice: plain, then with ASan and UBSan.
 gtest_suite tests/unit/memos "apps/memos/build-direct.sh --tests >/dev/null && apps/memos/build-direct.sh --tests --asan" \
   ".dev/build/memos-unit-tests --gtest_brief=1" ".dev/build/memos-unit-tests-asan --gtest_brief=1"
-# Grassfield Terminal (ADR-0078): the command line, each shell's environment, programs on real pseudo-terminals, and a pane's
+# Grassfield Terminal (ADR-0102): the command line, each shell's environment, programs on real pseudo-terminals, and a pane's
 # session on Ghostty's library: titles, folders, progress, notifications, paste, clipboard, search and history from the bytes a
 # program prints, and real bash, zsh and fish with the ghostty-shell-integration package's scripts when they are installed. Built
 # twice: plain, then with ASan and UBSan. Then the app itself, for the test of how it ends (it skips itself where the app is not built).

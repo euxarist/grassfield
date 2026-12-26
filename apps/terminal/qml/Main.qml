@@ -5,7 +5,7 @@ import "Commands.js" as Commands
 import "SplitLogic.js" as SplitLogic
 import "TabsLogic.js" as TabsLogic
 
-// The Terminal (docs/specs/terminal.md): its windows, the drop-down terminal and the settings window. One process holds them all (ADR-0078
+// The Terminal (docs/specs/terminal.md): its windows, the drop-down terminal and the settings window. One process holds them all (ADR-0102
 // section 4), so tabs move between windows and a program outlives the window it was started in. It quits when none of them is left.
 QtObject {
     id: root

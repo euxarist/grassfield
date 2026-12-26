@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# The end of Grassfield Terminal (docs/specs/terminal.md TM6, ADR-0078 section 10), with the real app and real shells, no display (Qt's
+# The end of Grassfield Terminal (docs/specs/terminal.md TM6, ADR-0102 section 10), with the real app and real shells, no display (Qt's
 # offscreen platform) and a session bus of its own: a signal ends it whatever runs in its panes, and what was open is kept; the
 # drop-down terminal's last pane takes the app with it.
 #

@@ -153,7 +153,7 @@ groups other than the administrator right (user accounts are the Users pane sinc
      the Overview and the Dock and moving wallpapers are; fr « Effets »; "Live previews" until 2026-12-25, when it set the previews alone) and Density (`density`: Comfort, the default, Compact or Dense; fr « Densité »:
      « Confort », « Compacte », « Dense »; cahier des charges R-5.4, R-8.1: the tokens marked `density` scale by 1, 0.875 or
      0.75, a hit target never under 24, text keeps its size; docs/specs/ui.md, Density). Last, Other Terminals and Developer Apps (ADR-0045 OC-11; fr « Autres terminaux et
-     apps de développement »; Terminal and Developer Apps before ADR-0078: Grassfield's own Terminal follows the appearance by itself and its colours
+     apps de développement »; Terminal and Developer Apps before ADR-0102: Grassfield's own Terminal follows the appearance by itself and its colours
      are in its own settings, docs/specs/terminal.md), Grassfield's own group, in the pane's rows, switch and inline pop-ups (OC-0.7): Match Appearance
      (`terminal.matchAppearance`, off by default; fr « Suivre l’apparence »), with it on, Light Theme and Dark Theme (`terminal.lightTheme`,
      default "Catppuccin Latte", and `terminal.darkTheme`, default "Tokyo Night"; fr « Thème clair », « Thème sombre »: Omarchy's

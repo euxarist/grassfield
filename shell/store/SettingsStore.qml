@@ -411,7 +411,7 @@ Scope {
     // A sound when a notification banner is posted (Q-38).
     readonly property bool soundNotifications: read("sound.notifications")
     // A default list of an earlier release (a file written by it holds it) reads as the current default: Files is the fixed
-    // first tile now, Nautilus is no default any more, and Grassfield's Terminal takes foot's place (ADR-0078; same rule as
+    // first tile now, Nautilus is no default any more, and Grassfield's Terminal takes foot's place (ADR-0102; same rule as
     // DockModel.migratePinned). Any other list, a
     // user's own, is returned as it is. Nothing is written back. The Dock owns this key and its recent list and stack options.
     // The object views below keep their identity while their value is the same (stable()): a change of dock.size does not tell

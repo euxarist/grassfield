@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Direct build of Grassfield Terminal with g++ (see CMakeLists.txt; ADR-0078).
+# Direct build of Grassfield Terminal with g++ (see CMakeLists.txt; ADR-0102).
 # Usage: apps/terminal/build-direct.sh [--install-paths]   (.dev/build/grassfield-terminal; --install-paths bakes /usr/share)
 #        apps/terminal/build-direct.sh --tests [--asan]     (.dev/build/terminal-unit-tests, or -asan with
 #                                                             -fsanitize=address,undefined)

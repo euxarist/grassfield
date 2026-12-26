@@ -1,4 +1,4 @@
-// One Terminal process for every plain window (ADR-0078 section 4). The pattern of Grassfield Memos' (apps/memos/src/memosinstance.h):
+// One Terminal process for every plain window (ADR-0102 section 4). The pattern of Grassfield Memos' (apps/memos/src/memosinstance.h):
 // the running Terminal owns a name on the session bus, and a second launch hands its request over, with its xdg-activation token,
 // and leaves. Two requests, and no way to name a command: whoever can reach the bus can open a window, not run something in it.
 //

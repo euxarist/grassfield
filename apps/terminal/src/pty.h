@@ -1,4 +1,4 @@
-// A program on a pseudo-terminal of its own (ADR-0078 section 5): a new session, the terminal as its controlling one, every
+// A program on a pseudo-terminal of its own (ADR-0102 section 5): a new session, the terminal as its controlling one, every
 // other descriptor closed at exec, signals at their defaults. Everything is prepared before fork(); between fork() and exec()
 // only async-signal-safe calls run, because the interface and the renderer have threads of their own.
 #pragma once

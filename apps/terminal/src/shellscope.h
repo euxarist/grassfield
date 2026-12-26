@@ -1,4 +1,4 @@
-// A systemd scope for each shell (ADR-0078 section 4): when the memory guard ends a job, it ends that shell's jobs and not every
+// A systemd scope for each shell (ADR-0102 section 4): when the memory guard ends a job, it ends that shell's jobs and not every
 // window of the one process. The scope carries the Terminal's application id, so Activity Monitor and the Dock keep counting it
 // with the Terminal (apps/activity/src/units.cpp reads the name).
 #pragma once

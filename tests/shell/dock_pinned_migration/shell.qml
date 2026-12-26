@@ -7,7 +7,7 @@ import qs.store
 
 // The Dock's default pins and their migration (ADR-0055 D-7), through the real SettingsStore reading real files: no stored list,
 // and the default lists of the earlier releases (["foot","chromium","org.gnome.Nautilus"],
-// ["chromium","foot","org.grassfield.Settings"], then ["sanaga","grassfield-notes","foot","org.grassfield.Settings"], ADR-0078), read as the current default (Sanaga, Notes, Terminal, Settings); a list that is a
+// ["chromium","foot","org.grassfield.Settings"], then ["sanaga","grassfield-notes","foot","org.grassfield.Settings"], ADR-0102), read as the current default (Sanaga, Notes, Terminal, Settings); a list that is a
 // variation of one of them, a list the user made, and an emptied list are the user's and stay as they are. Nothing is written back.
 // The file is rewritten under ONE live store, step by step. Offscreen (scripts/dev/test.sh: `qs -p tests/shell/dock_pinned_migration`).
 // Prints "dock-pinned-migration: PASS" or the failing step.

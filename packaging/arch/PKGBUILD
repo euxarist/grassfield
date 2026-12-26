@@ -226,7 +226,7 @@ build() {
   cmake -S "$(_root)/apps/memos" -B "$srcdir/memos-build" -G Ninja \
     -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr
   cmake --build "$srcdir/memos-build"
-  # Grassfield Terminal (ADR-0078): the app on libghostty-vt, its QML, its desktop entry, its icon and the session's default terminal
+  # Grassfield Terminal (ADR-0102): the app on libghostty-vt, its QML, its desktop entry, its icon and the session's default terminal
   # list; packaged in grassfield-desktop.
   cmake -S "$(_root)/apps/terminal" -B "$srcdir/terminal-build" -G Ninja \
     -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr
@@ -326,7 +326,7 @@ package_grassfield-desktop() {
   # picture, password and administrator right through its D-Bus service, which runs useradd/userdel/usermod as root after its
   # own polkit actions: Grassfield ships no root helper for it. D-Bus activated (nothing to enable). Not on Omarchy 4.6.
   # libxcrypt: Settings hashes a new password with crypt(3) before AccountsService's SetPassword; in core, already there.
-  # libghostty-vt: the engine of Grassfield Terminal (ADR-0078, owner decision Q-60), linked at its soname 1: the upper bound keeps
+  # libghostty-vt: the engine of Grassfield Terminal (ADR-0102, owner decision Q-60), linked at its soname 1: the upper bound keeps
   # that library until a Grassfield built for the next one is in the channel, or the session's terminal would not start.
   # ghostty-terminfo: the description of the terminal its programs look up (TERM=xterm-ghostty). ghostty-shell-integration: the scripts
   # that tell it where prompts, commands and folders are; the bash and zsh ones are GPL-3.0-or-later, run by the person's
@@ -368,7 +368,7 @@ package_grassfield-desktop() {
     'iio-sensor-proxy: a picture that turns with the computer (Settings > Displays)'
     'fwupd: firmware updates (Settings > Updates)'
     'papers: thumbnails of PDF documents in Files (its thumbnailer; Preview shows PDFs without it)'
-    'qt6-shadertools: your own shaders in the Terminal (ADR-0078)'
+    'qt6-shadertools: your own shaders in the Terminal (ADR-0102)'
     'tesseract-data-fra: French text in Capture Text and in Preview (the English data is an Omarchy base package, ADR-0066 Q-5)'
   )
   # A login-path check after install and upgrade (GF-015). Nothing is installed in /etc, so no backup= entry: the SDDM drop-in
@@ -593,7 +593,7 @@ package_grassfield-desktop() {
   DESTDIR="$pkgdir" cmake --install "$srcdir/activity-build"
   # Grassfield Memos (ADR-0051; no root part, no service).
   DESTDIR="$pkgdir" cmake --install "$srcdir/memos-build"
-  # Grassfield Terminal (ADR-0078; no root part, no service): with /usr/share/xdg-terminal-exec/grassfield-xdg-terminals.list, which makes
+  # Grassfield Terminal (ADR-0102; no root part, no service): with /usr/share/xdg-terminal-exec/grassfield-xdg-terminals.list, which makes
   # it the default terminal of the Grassfield session alone, after a person's own choice.
   DESTDIR="$pkgdir" cmake --install "$srcdir/terminal-build"
   # The Dock's Apps tile: Grassfield's own drawing (ADR-0040 IQ-B5 C), found through any icon theme's hicolor fallback.

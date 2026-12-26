@@ -1,5 +1,5 @@
 # Terminal spec · apps-engineer · owner decision Q-60 (2026-12-25)
-Decision record: `docs/decisions/ADR-0078-terminal.md`. The app is "Terminal" in English and French; internal names
+Decision record: `docs/decisions/ADR-0102-terminal.md`. The app is "Terminal" in English and French; internal names
 `apps/terminal`, `grassfield-terminal`, `org.grassfield.Terminal`. Its engine is Ghostty's library `libghostty-vt`; Ghostty is
 named in `THIRD_PARTY.md` and in this file, never in the interface (R-4.8.5, `docs/design-system.md` section 13).
 
@@ -34,7 +34,7 @@ Words of the interface: window, tab (« onglet »), pane (« volet »: one part 
 | TM19 | With the shell's marks: Previous Prompt, Next Prompt, Select Command Output (of the command at the top of the view, else of the last one); Clear removes the history too | built, `tst_session.cpp` |
 | TM20 | A command longer than 10 s that ends while its pane is not looked at says so in a notification with its name and result; its progress shows on the tab, on the Dock's tile and in In Progress (ADR-0074) | built, `tst_app.cpp`, `tst_terminalwindow.qml`; the Dock's tile and the capsule not seen in a session |
 | TM21 | Bell: the counter on the tab and the Dock's attention; the sound only if chosen, never during Calm (Q-28, Q-38) | built, `tst_session.cpp`, `tst_terminalwindow.qml`; the sound not heard |
-| **Safety** (ADR-0078 section 7) | | |
+| **Safety** (ADR-0102 section 7) | | |
 | TM22 | A paste that could run by itself shows its text in an alert first; Cancel is the default | built, `tst_session.cpp`, `tst_terminalwindow.qml` |
 | TM23 | A program may write the clipboard from the pane that has the keyboard, up to 1 MiB; it may read it only if the setting lets it ask, with an alert each time | built, `tst_session.cpp`, `tst_terminalwindow.qml` |
 | TM24 | Links: only `http`, `https`, `mailto` open; `file` is shown in Files; anything else is copied, not opened | built, `tst_input.cpp`, `tst_app.cpp` |
@@ -45,7 +45,7 @@ Words of the interface: window, tab (« onglet »), pane (« volet »: one part 
 | TM27 | A shader file (GLSL, the Shadertoy form Ghostty takes: `mainImage`, at most 1 MiB) can filter the panes; off by default; read again when the file changes; it moves only while the pane has the keyboard, never under Reduce Motion; needs `qt6-shadertools` and the graphics card, and says in words what is missing or the first error | built, `tst_app.cpp`, a run under OpenGL |
 | TM28 | Print… (Q-32, ADR-0072): the selection, else the whole history, in black on white, through the Print portal | built; the portal's sheet not verified |
 | **System** | | |
-| TM29 | The default terminal of the Grassfield session (ADR-0078 section 6): Super+Return, the Dock, Files' New Terminal at Folder, Omarchy's launchers; a person's own choice wins | built, `terminal_rules.sh` (with the real `xdg-terminal-exec`), `bundled_apps.sh`, `dock_pinned_migration` |
+| TM29 | The default terminal of the Grassfield session (ADR-0102 section 6): Super+Return, the Dock, Files' Open Terminal Here, Omarchy's launchers; a person's own choice wins | built, `terminal_rules.sh` (with the real `xdg-terminal-exec`), `bundled_apps.sh`, `dock_pinned_migration` |
 | TM30 | Global menus File, Edit, View, Panes while the registrar exists; every action has its key without them, or its line in the command palette | built, `tst_terminalwindow.qml`; the exported menus read over D-Bus, not seen in the menu bar |
 | TM31 | Screen readers: the pane is a terminal text with its caret and its new lines announced; every control named; the whole app by keyboard | built, `tst_view.cpp` (Speech); Orca not verified |
 | TM32 | A pane whose program cannot start says why in words and offers to try again; a program that a signal ended, or that failed in its first second before any prompt, leaves its text on screen with the reason, until a key closes it; so does every program of a pane opened with `--hold`. The others close their pane | built, `tst_session.cpp`, `tst_view.cpp`, `tst_terminalwindow.qml` |

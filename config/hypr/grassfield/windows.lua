@@ -26,7 +26,7 @@ hl.window_rule({ name = "gf-no-maximize-event-untagged", match = { class = "nega
 -- Grassfield Memos (ADR-0051) draws a memo's strip instead of lights; its tag is the memo's (`memo:<id>...`, any tag matches).
 hl.window_rule({ name = "gf-client-chrome", match = { class = "^org\\.grassfield\\.(Files|Settings|Preview|Store|Activity|Memos|Screenshot|Terminal)$", xdg_tag = ".+" }, tag = "+grassfield-client-chrome" })
 
--- Grassfield Terminal (ADR-0078): whoever starts a command in a terminal may name the window's application id
+-- Grassfield Terminal (ADR-0102): whoever starts a command in a terminal may name the window's application id
 -- (xdg-terminal-exec --app-id: Omarchy's menus and tools do), so the xdg tag alone says that the window draws its own chrome,
 -- as the panels' below. The worst a claim gets is a window without the plugin's titlebar.
 hl.window_rule({ name = "gf-client-chrome-terminal", match = { xdg_tag = "^terminal(-settings)?$" }, tag = "+grassfield-client-chrome" })

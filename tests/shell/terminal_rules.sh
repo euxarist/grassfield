@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Grassfield Terminal's compositor rules (ADR-0078, docs/specs/terminal.md TM5, TM29), offline: the drop-down terminal's place, the names the
+# Grassfield Terminal's compositor rules (ADR-0102, docs/specs/terminal.md TM5, TM29), offline: the drop-down terminal's place, the names the
 # app and the configuration share, and the default terminal's file. What the rules do on screen is checked in a nested session
 # (NOT VERIFIED here).
 set -uo pipefail
