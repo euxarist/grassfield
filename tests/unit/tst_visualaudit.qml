@@ -176,7 +176,7 @@ TestCase {
     }
 
     // The Grassfield mark's two files (branding/LICENSES.md, ADR-0040 "Brand"): grassfield-logo is the 16-24 px optical
-    // version (Search's About result draws it, the other places draw GrassfieldMark from the hills files below);
+    // version in one file (the website draws it; the interface draws GrassfieldMark from the hills files below);
     // grassfield-logo-full is the full mark for 32 px and more (the brand kit, the website, the boot screen). This is the test
     // that keeps them loadable: both decode with Qt's SVG reader, on the 24 grid, and stay two different drawings. The hills
     // files GrassfieldMark draws decode too, 96 units wide (the mark's width) by the hills' height (mark.*Hills).

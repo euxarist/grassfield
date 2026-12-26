@@ -39,7 +39,8 @@ What already holds for the new direction:
 - no Apple product name in the 4,791 translated strings;
 - Grassfield's own icons, sounds (dewdrop, meadow, reed, thistle, lantern, ember), cursors and wallpapers;
 - the brand kit (`branding/brandkit-proposal/`): the "Deux reliefs" mark, the greens, and the story of the Grassfields
-  highlands of West Cameroon;
+  highlands of West Cameroon (amended 2026-12-26, owner decision Q-141: the mark is "Horizon", ADR-0040; the greens and the
+  story do not change);
 - WhiteSur, dropped on 2026-10-21 (ADR-0017 amendment).
 
 ### The owner's brief (2026-11-30)

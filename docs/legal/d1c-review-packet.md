@@ -20,7 +20,7 @@ conclusion: the review does.
    keyboard, keyboard search, Space to preview, floating-first windows, an Overview whose layout is kept (owner decision
    Q-13), app icons on a rounded-square tile (Q-12), the radii of macOS 27 (Q-11, R-4.5.1).
 5. **The forms that differ** (annex A of the cahier, and what lots 1 to 6 built): the mark "Horizon" (two hills over the
-   horizon line, `branding/icons/symbolic/grassfield-logo-full.svg`, whose trademark search is part of this review); the
+   horizon line, `branding/icons/symbolic/grassfield-logo-full.svg`; **open**, see the first point below); the
    capsule instead of three coloured dots; the fold instead of a genie; the Dock's Horizon line and Mist shelf, line
    indicators, veil and pulsing attention instead of magnification, bounce, puff, fanned stacks and a dot; Highland Mist
    (vegetal tint, fixed grain, dew rim, matt edge) instead of glass; Fraunces for headings; palette v2 (Vert Grassfield
@@ -31,6 +31,13 @@ conclusion: the review does.
    identifier; no font alias carrying an Apple font name (R-4.6.2, `tests/shell/fontconfig_session.sh`).
 
 ## Points the review should look at
+- **The mark "Horizon": open.** The owner takes it into this version and on the website (owner decision Q-141, 2026-12-26) before
+  this review; that decision clears nothing. It replaces "Deux reliefs" of 2026-10-31, so nothing said about the former drawing
+  holds for this one. To look at: a trademark search for this figure (two hills above a line, alone and beside the name), and
+  who holds the rights on a drawing computed by a script that an AI assistant wrote, from a direction the owner chose
+  (`branding/LICENSES.md`). The drawing: `branding/icons/symbolic/grassfield-logo-full.svg` and its 16-24 px version
+  `grassfield-logo.svg`, written by `branding/brandkit-proposal/build-horizon.py`; the lockups with the name in Fraunces are in
+  `branding/brandkit-proposal/assets/`. It is shown in the menu bar, About, Software Update, the boot screen and the website.
 - **The radii** follow macOS 27 by an owner decision (Q-11): the only values kept from a measurement on purpose.
 - **The Overview's layout** is kept (Q-13); D1b reopens it if it fails.
 - **Omarchy's own fontconfig** (`50-omarchy.conf`, package `omarchy-settings`) maps `-apple-system` and
@@ -55,4 +62,4 @@ default layer for third-party apps and carries its risk to this review: `grassfi
 amendment of 2026-10-23 describes (the Apple-logo files replaced, `packaging/arch/icons-apple-logos.txt`), and
 `docs/legal/licenses-audit.md` lists its licence. Owner decision Q-55 (2026-12-12) adds the empty-state illustrations, small
 Highlands scenes (`ui/Grassfield/Ui/Artwork.js`, the `GrassfieldArtwork` family): each drawing passes this review. Not started: it needs a reviewer and the D1b reports. Prepared on
-2026-12-02 with lots 1 to 6 and brought up to date on 2026-12-13.
+2026-12-02 with lots 1 to 6 and brought up to date on 2026-12-13; the mark, on 2026-12-26.

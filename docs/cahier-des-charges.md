@@ -27,6 +27,7 @@
 - **Mises à jour du 26 décembre 2026** : deux règles suivent ce qui a été décidé et livré depuis. Le niveau Opaque est à 100 % (§ 5.2, Q-62 ; il était écrit à 0,97). « Quoi de neuf » est une alerte, son titre est en Inter gras (R-5.3.2, § 6.11 ; il était écrit en Fraunces).
 - **Décisions des 24 et 26 décembre 2026 (§ 13)** : Q-61 à Q-65, Q-83 (Q-60 jusque-là) et Q-84 à Q-128, à confirmer.
 - **Décisions des 25 et 26 décembre 2026 (§ 13, Q-66 à Q-72)** : Fichiers et Regard ont leurs règles (§ 6.13).
+- **Décision du propriétaire du 26 décembre 2026 (§ 13, Q-141)** : le symbole de Grassfield est « Horizon » (§ 1). Il remplace « Deux reliefs », qui ne nomme plus que le principe de profondeur (§ 5.2).
 - **Nouvelles règles** : R-0.5 et R-0.6 (documents, langue), R-4.1.8 (fenêtre active), R-4.2.8 (attention sans saut), R-4.8.5 (lexique), § 4.9 (icônes), § 5.5 (couleurs), R-7.7 (gestes), R-8.5 et R-8.6 (textes longs, sombre complet), § 6.9 à 6.12 (écrans ajoutés).
 - **Valeurs chiffrées** : recette de la Brume, échelle typographique, mouvements, Dock et capsule. Elles sont dans `docs/design-system.md` et `design-tokens.json`.
 - **Test D1a défini précisément** (§ 11) et déjà passé par les jetons livrés : 181 couleurs, aucune à moins de ΔE 9.
@@ -59,7 +60,7 @@
 
 Grassfield n'est pas défini par ce qu'il n'est pas. Son identité vient de son nom.
 
-**Ancrage.** Les hauts plateaux des Grassfields, dans l'Ouest du Cameroun : des reliefs posés sur une même ligne, la brume du matin, l'herbe haute, la lumière qui la traverse. Le symbole « Horizon » (choisi le 13 décembre 2026, après « Deux reliefs » du 31 octobre) en est la traduction.
+**Ancrage.** Les hauts plateaux des Grassfields, dans l'Ouest du Cameroun : des reliefs posés sur une même ligne, la brume du matin, l'herbe haute, la lumière qui la traverse. Le symbole « Horizon » (décision Q-141 ; il remplace « Deux reliefs », du 31 octobre 2026) en est la traduction.
 
 **Caractère** (repris du kit de marque) : **calme, clair, accueillant, précis**. La voix est faite de phrases courtes et de bénéfices concrets, en français comme en anglais.
 
@@ -67,7 +68,7 @@ Grassfield n'est pas défini par ce qu'il n'est pas. Son identité vient de son 
 
 | Élément | Valeur |
 |---|---|
-| Symbole | « Horizon » (choix du propriétaire, 13 décembre 2026) : deux collines et la ligne d'horizon, `branding/icons/symbolic/grassfield-logo*.svg` (validation juridique en cours) |
+| Symbole | « Horizon » (décision Q-141) : deux collines au-dessus de la ligne d'horizon, `branding/icons/symbolic/grassfield-logo*.svg` (revue juridique D1c à faire) |
 | Couleurs principales | Vert Grassfield `#27723F`, Vert lumière `#52AE71`, Encre `#0C1A15`, Forêt `#173C2B`, Surface claire `#F4F7F2`, Terre `#9B4A35` |
 | Couleurs d'appoint | Or `#E7C87A`, Ocre `#836431`, Sauge `#6E967C`, Lichen `#A9BDB1`, Ardoise `#3E5A73`, Lac `#2F5878` |
 | Brume | teinte claire `#E8F1E6`, teinte sombre `#17221C` |
@@ -658,10 +659,11 @@ La 1.0 publique attend la fin du changement de direction et un test D1 réussi. 
 | Q-126 | 26 déc. | Pavé tactile, hibernation | Éteint par sa touche, le pavé **revient seul** quand la dernière souris s'en va. « Hiberner » n'est proposé que s'il est configuré, et agit aussitôt, comme « Mettre en veille ». *Appliquée, à confirmer ; pour revenir : `Touchpad.qml`, `Power.canHibernate`.* |
 | Q-127 | 26 déc. | Le partage de connexion et le pare-feu | L'accès ouvert dans le pare-feu **reste ouvert** quand on arrête le partage ; une ligne le dit et permet de le fermer. Le mot de passe du réseau partagé se lit en clair sur sa feuille : on le lit à un invité. *Appliquée, à confirmer ; pour revenir : Réglages › Wi-Fi ; `HotspotGroup.qml`.* |
 | Q-128 | 26 déc. | Ce qu'on copie et l'app qu'on ferme | Ce qu'on a copié **reste après la fermeture de son app**, en mémoire seulement, jusqu'à la copie suivante ou la fin de la session, même historique éteint. Une copie marquée comme un mot de passe n'est jamais gardée. « Effacer l'historique » vide aussi cette copie. *Appliquée, à confirmer ; pour revenir : `wanted` dans `shell/services/Clipboard.qml` (ADR-0101).* |
+| Q-141 | 26 déc. | Le symbole de Grassfield | **« Horizon »** : deux collines aux profils en cloche, une proche et une lointaine, plus haute, séparées par un filet de brume et posées au-dessus d'une ligne d'horizon. Il **remplace « Deux reliefs »** (31 octobre 2026) partout où le symbole est montré ; « Deux reliefs » reste le principe de profondeur (§ 5.2). Il entre dans cette version, en même temps que sur le site. La ligne appartient au symbole : aucune fenêtre n'en porte (Q-44). La revue juridique D1c, avec la recherche d'antériorité de ce dessin, **reste à faire** (ADR-0040). |
 
 Toutes les questions de direction sont tranchées.
 
-Q-84 à Q-128 ont été prises par délégation pendant les corrections du second audit (`docs/testing/ui-audit-2026-12-25.md`). Le propriétaire les confirme ou en revient une par une ; la liste courte, la plus importante d'abord, est dans `docs/testing/decisions-2026-12-26.md`. Les numéros Q-73 à Q-82 sont ceux d'autres demandes ouvertes.
+Q-84 à Q-128 ont été prises par délégation pendant les corrections du second audit (`docs/testing/ui-audit-2026-12-25.md`). Le propriétaire les confirme ou en revient une par une ; la liste courte, la plus importante d'abord, est dans `docs/testing/decisions-2026-12-26.md`. Les numéros Q-73 à Q-82 et Q-129 à Q-140 sont ceux d'autres demandes ouvertes. Q-141 est une décision du propriétaire.
 
 ---
 
@@ -684,6 +686,7 @@ Q-84 à Q-128 ont été prises par délégation pendant les corrections du secon
 | Vert `#195E3F` (interface) et `#26763F` (marque) | Palette v2 : `#27723F` et `#52AE71` (R-5.5.1) |
 | Fonds de papier chaud | Fonds végétaux (R-5.5.2) |
 | Vocabulaire du français d'Apple | Lexique Grassfield (R-4.8.5) |
+| Symbole « Deux reliefs » (31 octobre 2026) | « Horizon » (§ 1, Q-141) |
 | Stages | Plateaux / Plateaus (R-4.8.2) |
 | Bureaux « Bureau N » | Bureaux nommables et persistants (§ 6.4) |
 

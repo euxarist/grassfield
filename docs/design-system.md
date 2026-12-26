@@ -463,6 +463,13 @@ Apple sound.
   weight of their own, 1.4 px (section 12.3), outside the grid's scale and outside `icon_strokes.py` (they are tokens, not SVG).
   It is drawn in whole device pixels (1 at 1x, 2 at 1.25, 3 at 2x: `PixelGrid.stroke`, ADR-0073), so a straight stroke covers
   whole rows.
+- **The mark** (owner decision Q-141; ADR-0040): "Horizon", two bell-shaped hills, a near one and a farther, taller one, parted
+  by a cut of mist, above a rounded horizon line. One colour, no gradient, no sun, no letter. One geometry
+  (`branding/brandkit-proposal/build-horizon.py`) writes every file and the `mark.*` proportions, and `just check-brand` fails on a
+  file drawn by hand. Two versions: the optical one for 16 to 24 px (wider mist, thicker line), the full one from `mark.fullFrom`
+  (32 px). In the interface it is always `GrassfieldMark`, whose line falls on whole device pixels at every scale. Its places are
+  few (`tests/ci/mark_places.py`): the Grassfield menu, in the bar's text colour; About and Grassfield's own rows of Software
+  Update, in the green of section 2.1 for the ground (light or dark); and the boot screen, in the lock face's text colour. The lock and login screens show none. The line is the mark's: no window wears one (Q-44).
 - **Glyph colour**: monochrome, `text` or `accent`; tiles carry a white glyph at ≥ 3:1 on both ends of their gradient.
 - **Cursors** (`branding/cursors/`, ADR-0014 amendment 2026-12-10): Grassfield's own set on a 32-unit grid, SVG hyprcursor
   plus XCursor at `cursor.sizes`. Habits kept (an arrow up-left, a hand on links, an I-beam, a busy sign); forms Grassfield's

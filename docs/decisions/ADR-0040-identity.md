@@ -70,6 +70,12 @@ and IQ-B3 here changes the palette only, not which controls read it.
   geometry, the horizon line a rounded rectangle), so the line is on whole device pixels at every size and scale (one static
   file put it on 2.5 device pixels at 16 px and 1.25, a grey band), and the menu bar's heavy copy of `grassfield-logo.svg` is
   retired. No surface draws that file any more (Search's About result shows its pane's symbol); it stays the one-file optical version.
+  **2026-12-26: the owner takes "Horizon" into this version** (owner decision Q-141 of the cahier), together with the website's
+  request that shows it. It supersedes "Deux reliefs" (the amendment of 2026-10-31 above) wherever the mark is drawn; "Deux
+  reliefs" stays the name of the depth principle only (cahier § 5.2). It also supersedes the interim plan that kept the former
+  mark on the website until D1c. Nothing is cleared by it: the trademark search and the legal review (D1c) are still to be
+  done, on this drawing, and they still gate the public 1.0 and any announcement. The horizon line belongs to the mark, the
+  Dock and progress: no window wears one (Q-44).
 - Every illustration is made here or under a compatible licence, documented in `docs/legal` (E39). No Apple asset and
   no Apple trademark name (master-prompt §14).
 - The lock screen (`shell/security/lock`) and idle handling are security modules: only `WlSessionLock`,
@@ -963,7 +969,7 @@ principle this ADR already named, "everything appears once, in its place", which
 | ID-9 | Unchanged | Already the owner's (IQ-T5) | — |
 | ID-10 | Kept | P-7; its fade takes its duration from `motion.*` with a Reduce Motion form of at most 100 ms (R-7.3) | 6 |
 | ID-11 | Kept, value changed | The About tile uses the brand green, now palette v2 `#27723F` (cahier Q-16, R-5.5.1) | 1 (tokens) |
-| ID-12 | Kept | One name for the mark, "the Grassfield mark" (the "Horizon" symbol since 2026-12-13, cahier § 1; "Deux reliefs" before) | — |
+| ID-12 | Kept | One name for the mark, "the Grassfield mark" (the "Horizon" symbol, cahier § 1 and Q-141; "Deux reliefs" before) | — |
 | ID-13 | Unchanged | Done | — |
 | ID-14 | Kept | An appearance switch crossfades; under Reduce Motion it cuts, which keeps R-7.3's limit of 100 ms | — |
 | ID-15 | Kept | P-7 | 6 (lock) |

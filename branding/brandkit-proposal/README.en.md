@@ -2,7 +2,7 @@
 
 English translation of [README.md](README.md), the owner's French text, which remains the reference.
 
-**Status: identity under validation.** Since 13 December 2026 the symbol is "Horizon", which the owner chose after three rounds of sketches (`branding/concepts/grassfield-horizon-v7/`); it replaces "Deux reliefs" of 31 October, whose directions are kept as provenance. It is a vector drawing made of filled shapes, computed by `branding/brandkit-proposal/build-horizon.py`. It is part of the system logo resources; the other elements remain proposals. Visual and legal validation remain to be done before a public launch or a filing.
+**Status: identity under validation.** Since 13 December 2026 the symbol is "Horizon" (owner decision Q-141 of the cahier des charges, 26 December 2026: it goes into this version and on the website), which the owner chose after three rounds of sketches (`branding/concepts/grassfield-horizon-v7/`); it replaces "Deux reliefs" of 31 October, whose directions are kept as provenance. It is a vector drawing made of filled shapes, computed by `branding/brandkit-proposal/build-horizon.py`. It is part of the system logo resources; the other elements remain proposals. Visual and legal validation remain to be done before a public launch or a filing.
 
 Open [the brand board](brandboard.html) in a browser. The concept images the mark was chosen from are not part of the public repository. The SVGs and their transparent PNG exports are in [assets](assets/).
 

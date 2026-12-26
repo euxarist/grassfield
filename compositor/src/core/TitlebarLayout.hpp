@@ -97,7 +97,7 @@ namespace gf::titlebar {
     // ---- The capsule's look (cahier des charges R-4.1.2, R-4.1.3; docs/design-system.md, the Capsule component) ----
 
     // The accent of the appearance shown, as the shell pushes it (config "accentColors"): the hover tint, the minimize and zoom
-    // discs and their symbol, the horizon line of the active window.
+    // discs and their symbol (no line on the active window, Q-44).
     struct AccentColors {
         theme::Rgba accent     = theme::kDefaultAccent;
         theme::Rgba accentText = theme::kCloseGlyphColor;

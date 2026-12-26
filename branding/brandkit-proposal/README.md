@@ -2,7 +2,7 @@
 
 English: [README.en.md](README.en.md).
 
-**Statut : identité en cours de validation.** Depuis le 13 décembre 2026, le symbole est « Horizon », choisi par le propriétaire après trois séries d’esquisses (`branding/concepts/grassfield-horizon-v7/`) ; il remplace « Deux reliefs » du 31 octobre, dont les pistes restent conservées comme provenance. C’est un dessin vectoriel en formes pleines, calculé par `branding/brandkit-proposal/build-horizon.py`. Il est intégré aux ressources du logo système ; les autres éléments restent proposés. La validation visuelle et juridique reste à faire avant lancement public ou dépôt.
+**Statut : identité en cours de validation.** Depuis le 13 décembre 2026, le symbole est « Horizon » (décision Q-141 du cahier des charges, 26 décembre 2026 : il entre dans cette version et sur le site), choisi par le propriétaire après trois séries d’esquisses (`branding/concepts/grassfield-horizon-v7/`) ; il remplace « Deux reliefs » du 31 octobre, dont les pistes restent conservées comme provenance. C’est un dessin vectoriel en formes pleines, calculé par `branding/brandkit-proposal/build-horizon.py`. Il est intégré aux ressources du logo système ; les autres éléments restent proposés. La validation visuelle et juridique reste à faire avant lancement public ou dépôt.
 
 Ouvrir [la planche de marque](brandboard.html) dans un navigateur. Les images de concept dont la marque est issue ne font pas partie du dépôt public. Les SVG et leurs exports PNG transparents sont dans [assets](assets/).
 

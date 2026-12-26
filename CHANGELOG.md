@@ -48,6 +48,7 @@ several times faster on a slow computer; French says one word for one thing, in 
 
 Requests that were open when the audits ended:
 
+- The mark of Grassfield is new: “Horizon”, two hills above a line, in the menu bar, About, Software Update and the boot screen (#98).
 - Fixed: on Qt 6.11 the administrator password sheet and the other secret sheets load. Their Details disclosure set two screen-reader
   properties that Qt added in 6.12, which stopped the whole sheet, so every authorization was refused there (#129).
 - Memos: the first memo of a new computer opens tall enough for its picture and its words together (#104).
