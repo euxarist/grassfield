@@ -37,7 +37,8 @@ double ink(int size)
 
 TEST(TextRender, IdeogramsKeepTheirWeightAtTextSizes)
 {
-    if (!qGuiApp || !QFontDatabase::families().contains(QStringLiteral("Noto Sans CJK SC")))
+    // Not qGuiApp: it casts whatever application there is, and this suite may run under a plain QCoreApplication.
+    if (!qobject_cast<QGuiApplication *>(QCoreApplication::instance()) || !QFontDatabase::families().contains(QStringLiteral("Noto Sans CJK SC")))
         GTEST_SKIP() << "no application, or Noto Sans CJK is not installed";
     ASSERT_TRUE(grassfield::apps::keepStemsEven()) << "Qt exports qt_getFreetype no more: the ideograms are bold again at text sizes";
     // The same outlines at 13 px as at 52, where nothing is ever darkened: as much ink for their size (it was a third more).
