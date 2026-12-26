@@ -389,6 +389,10 @@ Properties added to a public type (not machine-checked: the block above tracks t
   tint, `mistBand()` and `barBand()` an optional output (their result carries `tint`). `Material.tintColor` defaults to
   `Appearance.mistTintOn(screenName, Appearance.dark)` and its shadow to `Appearance.shadowOn(screenName)`. Existing users
   unchanged while the host sets neither (the apps). Test: `tests/unit/tst_mistphase.qml`.
+- 2026-12-15 `MenuItem`: a disabled row reports pointer moves through `hovered` and never `clicked`; `PopupMenu.hoverRow`
+  treats a disabled row like the gap between rows, and `PopupMenu` keeps a press on itself (disabled rows, separators,
+  headers, padding) so it never reaches the host's click-outside area (PR #99). Existing users unchanged (the volume
+  menu's rows are never disabled). Test: `tests/unit/tst_popupmenu.qml`.
 
 - 2026-12-24 `add SearchIndex` (JS; usage audit of 2026-12-24, T3): the one vocabulary and matcher of the searches that find a
   setting. `pages()` (every page of Grassfield Settings: id, group or parent, title, icon, keywords, `also`), `available(list,
