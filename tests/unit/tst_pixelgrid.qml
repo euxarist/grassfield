@@ -339,6 +339,15 @@ TestCase {
     }
 
     // The ratio is the window's, and the scale this run asked for (QT_SCALE_FACTOR).
+    // Along a side whose length is not a whole number of device pixels, the surface's own pixels count.
+    function test_axisRatio() {
+        compare(PixelGrid.axisRatio(690, 1.25), 863 / 690);
+        compare(PixelGrid.axisRatio(688, 1.25), 1.25);
+        compare(PixelGrid.axisRatio(690, 2), 2);
+        compare(PixelGrid.axisRatio(0, 1.25), 1.25, "no window yet");
+        compare(PixelGrid.axisRatio(690, 0), 1, "no ratio known");
+    }
+
     function test_theRatioIsTheWindows() {
         verify(scene.Window.window !== null);
         compare(tc.ratio, scene.Window.window.devicePixelRatio);

@@ -259,6 +259,48 @@ TestCase {
         verify(whole(m.lineItem.mapToItem(null, 0, 0).y, r));
     }
 
+    // Settings is 690 logical pixels high: at 1.25 that is 862.5, its surface has 863 device rows and the scene is stretched to them.
+    // The mark is on the rows of that surface, near the top as near the bottom, and again after the window is resized.
+    Component {
+        id: oddWindow
+
+        Window {
+            id: odd
+            property alias mark: oddMark
+            width: 401
+            height: 690
+            visible: true
+            // The device row the surface gives to a logical y.
+            function row(y: real): real {
+                return y * Math.round(odd.height * 1.25) / odd.height;
+            }
+
+            GrassfieldMark {
+                id: oddMark
+                x: 21
+                y: 364.8
+                pixelRatio: 1.25
+                color: "#000000" // literal-ok colour: black ink on the white ground
+            }
+        }
+    }
+
+    function test_theLineIsOnTheRowsOfAWindowOfHalfAPixel() {
+        const w = createTemporaryObject(oddWindow, tc);
+        const off = () => {
+            const y = w.row(w.mark.lineItem.mapToItem(null, 0, 0).y);
+            return Math.abs(y - Math.round(y));
+        };
+        for (const y of [20.3, 364.8, 640.1]) {
+            w.mark.y = y;
+            tryVerify(() => off() < 0.02, 1000, "at " + y + ": " + off());
+        }
+        for (const h of [692, 531, 598]) {
+            w.height = h;
+            tryVerify(() => w.height === h && off() < 0.02, 1000, "resized to " + h + ": " + off());
+        }
+    }
+
     // A picture, silent unless a host names it.
     function test_accessibility() {
         const m = make(16, 1);

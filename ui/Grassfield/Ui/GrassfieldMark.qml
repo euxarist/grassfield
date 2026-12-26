@@ -56,15 +56,17 @@ Item {
     Accessible.name: root.accessibleName
     Accessible.ignored: root.accessibleName === ""
 
-    // The ink's offset: the mark centred in the item, its origin on the nearest device pixel of the window. Called when the
-    // mark, one of its ancestors, the window or the ratio moves or changes size.
+    // The ink's offset: the mark centred in the item, its origin on the nearest device pixel of the window, counted along each side
+    // of it (PixelGrid.axisRatio: at 1.25 a window 690 high is stretched to 863 device rows, a quarter of a row at mid-height).
+    // Called when the mark, one of its ancestors, the window or the ratio moves or changes size.
     function align(): void {
         const r = root.pixelRatio;
         const cx = (root.width - ink.width) / 2;
         const cy = (root.height - ink.height) / 2;
         const p = root.mapToItem(null, cx, cy);
-        root.inkX = cx + PixelGrid.snap(p.x, r) - p.x;
-        root.inkY = cy + PixelGrid.snap(p.y, r) - p.y;
+        const w = root.Window.window;
+        root.inkX = cx + PixelGrid.snap(p.x, PixelGrid.axisRatio(w ? w.width : 0, r)) - p.x;
+        root.inkY = cy + PixelGrid.snap(p.y, PixelGrid.axisRatio(w ? w.height : 0, r)) - p.y;
     }
     function scheduleAlign(): void {
         Qt.callLater(root.align);
@@ -113,6 +115,8 @@ Item {
     onHeightPixelsChanged: root.scheduleAlign()
     onWidthPixelsChanged: root.scheduleAlign()
     Window.onWindowChanged: root.scheduleWatch()
+    Window.onWidthChanged: root.scheduleAlign()
+    Window.onHeightChanged: root.scheduleAlign()
     Component.onCompleted: root.watchAncestors()
     Component.onDestruction: root.unwatchAncestors()
 

@@ -351,7 +351,8 @@ wallpaper's crossfade (no nested session; `qs ipc call wallpaper phase <dawn|day
 
 ## Pixel grid (ADR-0073; docs/design-system.md section 16.1 Geometry; UI audit of 2026-12-12, C2 and P)
 
-- **One module**, `Grassfield.Ui/PixelGrid.js`: `ratio(window, fallback)`, `hairline(r)`, `stroke(width, r)`,
+- **One module**, `Grassfield.Ui/PixelGrid.js`: `ratio(window, fallback)`, `axisRatio(extent, r)` (along one side of a window
+  whose length is not a whole number of device pixels), `hairline(r)`, `stroke(width, r)`,
   `devicePixels(v, r)`, `snap`, `snapDown`, `snapUp`, `strokeCentre(v, width, r)`, `wholeRatio(r)`, `onGrid(v, r)`.
 - **The ratio is the window's** (`QQuickWindow.devicePixelRatio`, 1.25 on a 1.25 output). A screen's ratio
   (`Screen.devicePixelRatio`, a ShellScreen's) is wl_output's integer scale, 2 on a 1.25 output: it is only the fallback before
