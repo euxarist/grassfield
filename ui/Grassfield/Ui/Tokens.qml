@@ -2089,6 +2089,8 @@ QtObject {
     readonly property string settingsQrLight: "#ffffff"
     // the picture role (docs/design-system.md section 6.1): the QR code's small white card [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
     readonly property int settingsQrRadius: radiusControl
+    // Connect's Add Phone… and Add iPhone… sheets, px: three steps side by side, each as wide as a version 4 QR code with its quiet zone (41 modules of settings.qrModule, 164), two gaps of spacing.lg and the sheet's padding on both sides; narrower with its window, down to settings.windowMinWidth (owner decision Q-81) [ref: docs/cahier-des-charges.md § 13. Décisions du propriétaire; docs/design-system.md § 12.10 Sheets, alerts, popovers; docs/specs/connect.md § Behaviour]
+    readonly property int settingsGuideSheetWidth: 564
     // estimate: how long omarchy-network-qr may take (three nmcli reads and qrencode) before the sheet says it timed out (ADR-0045 OC-10)
     readonly property int settingsQrQueryMs: 15000
     // Fingerprint and Key: the enrolment sheet's ring round the fingerprint glyph, px, that fills with each accepted touch (ADR-0045 OC-0.7); kept from the pane's first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.10 Sheets, alerts, popovers; docs/specs/settings.md § Functional requirements; ADR-0045]

@@ -1097,29 +1097,42 @@ Window {
             backend: root.backend
             system: sys
             onDeviceRequested: id => connectDevice.openFor(id)
-            // A device that asks while another sheet is up waits in the list, with its Answer… button.
+            // A device that asks while another sheet is up waits in the list, with its Answer… button. The guide that adds a phone is
+            // waiting for it: the code opens above it.
             onPairRequested: id => {
-                if (!root.sheets.some(s => (s as Sheet).shown))
+                if (!root.sheets.some(s => s !== connectApp && (s as Sheet).shown))
                     connectPair.openFor(id);
             }
             onAddressRequested: connectAddress.openEmpty()
             onBluetoothRequested: root.select("bluetooth")
             onPhoneRequested: connectPhone.open()
+            onAppRequested: connectApp.openFor("play")
             // The sheet with the code closes in the same reading, and gives the keyboard back first.
             onClipboardRequested: (id, name) => Qt.callLater(() => connectClipboard.openFor(id, name))
         }
     }
 
-    // Connect: a device's sheet, the code to compare, the clipboard's question, Unpair…, Add iPhone… and Add Address…; the page acts on the answers.
+    // Connect: a device's sheet, the code to compare, the clipboard's question, Unpair…, Add Phone…, Add iPhone… and Add Address…; the page acts on the answers.
     ConnectDeviceSheet {
         id: connectDevice
         page: root.pageItem as ConnectPage
         onUnpairRequested: (id, name) => unpairDevice.openFor(id, name)
     }
 
+    // Before the sheets that open above it: the code to compare, the clipboard's question.
+    ConnectAppSheet {
+        id: connectApp
+        page: root.pageItem as ConnectPage
+        onIphoneRequested: connectPhone.open()
+    }
+
     ConnectPairSheet {
         id: connectPair
         page: root.pageItem as ConnectPage
+        onShownChanged: {
+            if (!connectPair.shown)
+                connectApp.resume();
+        }
     }
 
     UnpairDeviceSheet {
@@ -1130,11 +1143,16 @@ Window {
     ConnectClipboardSheet {
         id: connectClipboard
         onShare: id => (root.pageItem as ConnectPage)?.allow(id, "clipboard", true)
+        onShownChanged: {
+            if (!connectClipboard.shown)
+                connectApp.resume();
+        }
     }
 
     ConnectPhoneSheet {
         id: connectPhone
         page: root.pageItem as ConnectPage
+        onAppRequested: connectApp.openFor("appstore")
     }
 
     ConnectAddressSheet {
@@ -1784,7 +1802,7 @@ Window {
 
     // Every sheet of the window. Each gives the keyboard focus back, when it closes, to what had it as the sheet appeared (the
     // page's button that opened it; Sheet.open shows the sheet before it moves the focus into its panel): focusBack.
-    readonly property list<Item> sheets: [batteryInfo, wifiPassword, networkDetails, forgetNetwork, bluetoothDevice, forgetDevice, connectDevice, connectPair, unpairDevice, connectClipboard, connectPhone, connectAddress,
+    readonly property list<Item> sheets: [batteryInfo, wifiPassword, networkDetails, forgetNetwork, bluetoothDevice, forgetDevice, connectDevice, connectPair, unpairDevice, connectClipboard, connectApp, connectPhone, connectAddress,
         displayKeep, displayArrange, printerSheet, removePrinter, addPrinter, keyboardShortcuts, inputSources, layoutPicker,
         volumesSheet, appPicker, timeSheet, clockSheet, deleteSearchHistory, clearClipboardHistory, screenSaverSheet,
         lockMessageSheet, batteryOptionsSheet, powerOptionsSheet, screenCornersSheet, updateSheet, logOutSheet, restartSheet, finishSheet,

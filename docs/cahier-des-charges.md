@@ -384,7 +384,7 @@ Après une mise à jour, une fenêtre présente les notes signées de `grassfiel
 
 ### 6.14 Connect
 
-(Le § 6.13 est réservé par une pull request en cours.) Décisions Q-73 à Q-80, ADR-0093.
+(Le § 6.13 est réservé par une pull request en cours.) Décisions Q-73 à Q-81, ADR-0093.
 
 - **R-6.14.1** Grassfield Connect relie l'ordinateur aux téléphones et aux autres ordinateurs de la personne : presse-papiers, fichiers, notifications, appels, reprise d'une session de travail. Sans compte, sans nuage : rien ne quitte ses appareils.
 - **R-6.14.2** Il parle des protocoles ouverts que les autres systèmes connaissent déjà ; Grassfield dessine toute l'interface.
@@ -393,6 +393,7 @@ Après une mise à jour, une fenêtre présente les notes signées de `grassfiel
 - **R-6.14.5** Un mot de passe copié ne part jamais vers un autre appareil.
 - **R-6.14.6** L'interface dit ce qu'un appareil ne sait pas faire, au lieu de le laisser découvrir.
 - **R-6.14.7** On répond à un message du téléphone **dans la bulle**, sans ouvrir de fenêtre, dès que l'app du téléphone le permet. Quand elle ne le permet pas, aucun champ n'apparaît.
+- **R-6.14.8** Ajouter un téléphone se fait sans connaître le nom d'aucune app : trois étapes dessinées, un code que l'appareil photo lit, et le téléphone qui apparaît sous les étapes dès qu'il est trouvé. Les dessins sont ceux de Grassfield, jamais l'écran d'un fabricant.
 
 ---
 
@@ -597,6 +598,7 @@ La 1.0 publique attend la fin du changement de direction et un test D1 réussi. 
 | Q-78 | 26 déc. | Le nom des produits des autres | **On écrit leur vrai nom** : « iPhone », « Android », « WhatsApp »… quand l'interface parle d'eux (R-4.8.6). |
 | Q-79 | 26 déc. | Connect : répondre depuis un iPhone | **Oui** : ses SMS et ses iMessages reçoivent leur réponse ici, dans la bulle et dans Messages (lot C7). WhatsApp aussi « si possible » : il ne l'est pas dans la bulle, puisque l'iPhone ne donne aucun moyen d'envoyer du texte à une app ; un bouton ouvre la conversation dans WhatsApp Web, la voie officielle. |
 | Q-80 | 26 déc. | Connect : les boutons de la capsule | **Gardés** : Refuser et Répondre pendant qu'un téléphone sonne, seule exception à Q-51. |
+| Q-81 | 26 déc. | Connect : ajouter un téléphone | **Un guide illustré avec un code QR**, qui mène à KDE Connect dans la boutique choisie (Google Play, F-Droid, App Store). Une app Grassfield pour téléphone n'est pas décidée ; elle se rediscute après l'essai sur de vrais téléphones. |
 
 Toutes les questions de direction sont tranchées.
 

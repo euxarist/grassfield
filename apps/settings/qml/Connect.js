@@ -139,6 +139,11 @@ function nearby(devices) {
         .sort((a, b) => Number(b.pairing === "asking") - Number(a.pairing === "asking") || byName(a, b)).map(row);
 }
 
+// A phone or a tablet, for the guide that adds one (CN-24): a computer or a television nearby is not what it waits for.
+function handheld(kind) {
+    return kind === "phone" || kind === "tablet";
+}
+
 // The first device that asks to pair and was not shown yet (`offered`: ids), "" for none.
 function asking(devices, offered) {
     const d = devices.find(x => x.pairing === "asking" && offered.indexOf(x.id) < 0);

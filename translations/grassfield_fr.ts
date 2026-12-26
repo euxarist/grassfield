@@ -4916,6 +4916,78 @@
     </message>
 </context>
 <context>
+    <name>ConnectAppSheet</name>
+    <message>
+        <source>in the App Store</source>
+        <extracomment>Where KDE Connect is: ends &quot;look for KDE Connect %1&quot; and &quot;QR code of KDE Connect %1&quot;.</extracomment>
+        <translation>dans l’App Store</translation>
+    </message>
+    <message>
+        <source>in F-Droid</source>
+        <translation>dans F-Droid</translation>
+    </message>
+    <message>
+        <source>in Google Play</source>
+        <translation>dans Google Play</translation>
+    </message>
+    <message>
+        <source>Add a phone or a tablet</source>
+        <translation>Ajouter un téléphone ou une tablette</translation>
+    </message>
+    <message>
+        <source>On an iPhone, KDE Connect carries files and the clipboard. Notifications, messages and calls come without an app: Add iPhone…</source>
+        <translation>Sur un iPhone, KDE Connect s’occupe des fichiers et du presse-papiers. Les notifications, les messages et les appels arrivent sans app&#xa0;: Ajouter un iPhone…</translation>
+    </message>
+    <message>
+        <source>KDE Connect is the free app that speaks with this computer.</source>
+        <translation>KDE Connect est l’app gratuite qui parle avec cet ordinateur.</translation>
+    </message>
+    <message>
+        <source>Done</source>
+        <translation>OK</translation>
+    </message>
+    <message>
+        <source>Add iPhone…</source>
+        <translation>Ajouter un iPhone…</translation>
+    </message>
+    <message>
+        <source>Store</source>
+        <translation>Boutique</translation>
+    </message>
+    <message>
+        <source>QR code of KDE Connect %1</source>
+        <translation>Code QR de KDE Connect %1</translation>
+    </message>
+    <message>
+        <source>1. Scan this code with the phone’s camera, or look for KDE Connect %1, and install it.</source>
+        <translation>1. Scannez ce code avec l’appareil photo du téléphone, ou cherchez KDE Connect %1, puis installez l’app.</translation>
+    </message>
+    <message>
+        <source>2. Open it on the same network as this computer, and choose “%1”. Pair if both show the same code.</source>
+        <translation>2. Ouvrez-la sur le même réseau que cet ordinateur et choisissez «&#xa0;%1&#xa0;». Jumelez si les deux affichent le même code.</translation>
+    </message>
+    <message>
+        <source>2. Open it on the same network as this computer, and choose this computer. Pair if both show the same code.</source>
+        <translation>2. Ouvrez-la sur le même réseau que cet ordinateur et choisissez cet ordinateur. Jumelez si les deux affichent le même code.</translation>
+    </message>
+    <message>
+        <source>3. Keep it open while something is on its way: an iPhone pauses it soon after you leave it.</source>
+        <translation>3. Gardez-la ouverte tant que quelque chose est en route&#xa0;: un iPhone la met en pause peu après que vous l’avez quittée.</translation>
+    </message>
+    <message>
+        <source>3. On the phone, allow KDE Connect what you want to have here: notifications, messages, files.</source>
+        <translation>3. Sur le téléphone, autorisez à KDE Connect ce que vous voulez avoir ici&#xa0;: notifications, messages, fichiers.</translation>
+    </message>
+    <message>
+        <source>Paired with this computer</source>
+        <translation>Jumelé avec cet ordinateur</translation>
+    </message>
+    <message>
+        <source>Waiting for a phone or a tablet</source>
+        <translation>En attente d’un téléphone ou d’une tablette</translation>
+    </message>
+</context>
+<context>
     <name>ConnectClipboardSheet</name>
     <message>
         <source>Share the clipboard with “%1”?</source>
@@ -5256,6 +5328,33 @@
     </message>
 </context>
 <context>
+    <name>ConnectNearbyRow</name>
+    <message>
+        <source>Wants to pair with this computer</source>
+        <translation>Veut se jumeler avec cet ordinateur</translation>
+    </message>
+    <message>
+        <source>Waiting for its answer</source>
+        <translation>En attente de sa réponse</translation>
+    </message>
+    <message>
+        <source>Answer…</source>
+        <translation>Répondre…</translation>
+    </message>
+    <message>
+        <source>Pair…</source>
+        <translation>Jumeler…</translation>
+    </message>
+    <message>
+        <source>Answer %1</source>
+        <translation>Répondre à %1</translation>
+    </message>
+    <message>
+        <source>Pair with %1</source>
+        <translation>Jumeler avec %1</translation>
+    </message>
+</context>
+<context>
     <name>ConnectPage</name>
     <message>
         <source>Connect</source>
@@ -5354,6 +5453,14 @@
         <translation>Aucun appareil jumelé</translation>
     </message>
     <message>
+        <source>Another phone or tablet</source>
+        <translation>Un autre téléphone ou une tablette</translation>
+    </message>
+    <message>
+        <source>Add Phone…</source>
+        <translation>Ajouter un téléphone…</translation>
+    </message>
+    <message>
         <source>Calls</source>
         <translation>Appels</translation>
     </message>
@@ -5408,30 +5515,6 @@
     <message>
         <source>On an Android phone or tablet, install KDE Connect and open it on the same network. On another computer, turn on Connect or open KDE Connect.</source>
         <translation>Sur un téléphone ou une tablette Android, installez KDE Connect et ouvrez-le sur le même réseau. Sur un autre ordinateur, activez Connect ou ouvrez KDE Connect.</translation>
-    </message>
-    <message>
-        <source>Wants to pair with this computer</source>
-        <translation>Veut se jumeler avec cet ordinateur</translation>
-    </message>
-    <message>
-        <source>Waiting for its answer</source>
-        <translation>En attente de sa réponse</translation>
-    </message>
-    <message>
-        <source>Answer…</source>
-        <translation>Répondre…</translation>
-    </message>
-    <message>
-        <source>Pair…</source>
-        <translation>Jumeler…</translation>
-    </message>
-    <message>
-        <source>Answer %1</source>
-        <translation>Répondre à %1</translation>
-    </message>
-    <message>
-        <source>Pair with %1</source>
-        <translation>Jumeler avec %1</translation>
     </message>
     <message>
         <source>No devices found</source>
@@ -5554,6 +5637,10 @@
     <message>
         <source>Try Again</source>
         <translation>Réessayer</translation>
+    </message>
+    <message>
+        <source>Files and Clipboard…</source>
+        <translation>Fichiers et presse-papiers…</translation>
     </message>
     <message>
         <source>1. On the iPhone, open Settings › Bluetooth and choose “%1”. Pair only if both show the same code.</source>

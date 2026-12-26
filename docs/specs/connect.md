@@ -35,6 +35,7 @@ the names that other systems give to such features stay out (`tests/ci/ui_names.
 | CN-21 | **An iPhone's messages**, SMS and iMessage, in Messages, over Bluetooth and without an app: read, answered, begun, with the names of its contacts. A switch of its own in Settings › Connect, off; the iPhone's owner allows it there too, and what to do on it is said until it is done. **Said, not hidden** (R-6.14.6): a group is read but not answered from here, and what the iPhone does not give (pictures, a group's other people, older messages) stays on it | C7 built |
 | CN-22 | **An iPhone's message is answered in its notification** (R-6.14.7), when it is certain who wrote it: the notification has a name and words only, so the message is looked for among the iPhone's own. Found, one person: a field. A group, two that could be it, or none: no field | C7 built |
 | CN-23 | **WhatsApp and Messenger on an iPhone**: the iPhone gives no way to write in their place, so their notification has no field but a button, "Reply in WhatsApp Web" or "Reply in Messenger", which opens the maker's own page; WhatsApp's on the conversation itself when the contacts name one number for that person, with its country | C7 built |
+| CN-24 | **A phone is added from a guide**: Add Phone… shows three drawn steps, the first one a QR code that opens KDE Connect in Google Play, F-Droid or the App Store; the phone shows under them as soon as it is found, with Pair…, and stays there for the last step. Add iPhone… has its three steps drawn too, and each guide leads to the other | after C7, built |
 
 ## Parts
 
@@ -145,6 +146,15 @@ The sheet shows the switches in these two groups, and only those the device can 
 
 Settings › Connect (`docs/specs/settings.md`): `apps/settings/qml/ConnectPage.qml` and its sheets. In a dev session it reads a canned state,
 `GRASSFIELD_CONNECT_FIXTURE` (a file: `{"way": "on open", "state": {…}}`, ADR-0019), and changes nothing.
+
+**Adding a phone** (CN-24, owner decision Q-81; `ConnectAppSheet.qml`, `ConnectSteps.qml`, `ConnectPicture.qml`, `QrCode.qml`, `ConnectApp.js`): opening the guide looks for devices once, as Search Again does. Only phones and tablets show in it; one that was paired before
+it opened does not, one paired meanwhile does. Add Phone… is off while the firewall is closed (the pane says so above it): no phone would show. The code to compare opens above it, then the clipboard's question, and the keyboard comes back to it.
+
+- **The codes** are written in `ConnectApp.js`: the three addresses never change with the person or the computer, so nothing makes a code here and nothing is asked of the network. A code holds the store's address and nothing else, neither this computer's name nor its
+  address on the network: KDE Connect has no address that pairs a device. `tests/unit/tst_connectapp.qml` reads each one back, module by module. When a store moves the app, the address and its code change together (the file says how they are made).
+- **What it says of the app** is what KDE's own pages say: open it on the same network, choose the computer, compare the code. The words of its buttons are not quoted: they were not checked on a phone.
+- **On an iPhone** the app carries files and the clipboard while it is open; the rest comes over Bluetooth, without it (below).
+- **The pictures** are Grassfield's (design-system 12.20): a phone of no maker, symbols and lines, no word and no maker's screen.
 
 ### Notifications
 
@@ -324,7 +334,7 @@ restarts. After a wake or a network change (logind, NetworkManager), `grassfield
 
 ## States, each in light, dark, French and at 1366 × 768
 
-C7 adds: an iPhone's messages asked, refused, read, away · a conversation that is not answered from here · a notification with a field, with a button to a page, an answer not sent, not confirmed. C6 adds: a phone's place closed, opening, open, with a card, not opened · Messages: Connect off, no phone, away, not given, not allowed, asked, no conversation chosen, a thread, a message on its way, not
+The guide adds: each of the three stores · waiting for a phone · a phone found, asking, just paired. C7 adds: an iPhone's messages asked, refused, read, away · a conversation that is not answered from here · a notification with a field, with a button to a page, an answer not sent, not confirmed. C6 adds: a phone's place closed, opening, open, with a card, not opened · Messages: Connect off, no phone, away, not given, not allowed, asked, no conversation chosen, a thread, a message on its way, not
 confirmed, not sent, a new message · the edge of a device, shown while its switch is on. C5 adds: no phone added · this computer shows itself, no longer shows itself · a phone that is live, silent, away, switched off · no Bluetooth. C4 adds: Continue on with one computer, several, none; the panel that waits, not shared, no answer, nothing open, its list; an app or a folder that is not here. C3 adds: a call that rings, that one makes on the phone, that goes on here or on the phone, that waits; the keypad; muted; no phone in Bluetooth, one, several. C1 draws: off · not installed · being set up · on, no device · nearby, not paired · asking · asked by a device · refused, no answer, gone · paired and
 connected · paired, not connected · firewall closed · another firewall · KDE Connect removed · the service stopped. C2 adds: the clipboard question · Quick Settings with one device, several, none
 connected, none paired (no tile) · a reply being written, sent, refused · a transfer in progress, stopped, failed. **Not drawn**: an old phone app the engine
@@ -382,6 +392,7 @@ refuses; it writes it to its journal and does not say so on the bus.
 - `tests/shell/connect_link.sh`: the shell's real services and Quick Settings over a pretend service and a pretend clipboard helper;
   `tests/shell/clipboard_helper.sh` (section 11): the announce mode; `tests/shell/notif_reply`, `tests/unit/tst_connect.qml`, `tst_notifhistory.qml`.
 - `tests/unit/files/tst_connectdevices.cpp`, `tests/unit/tst_filesshare.qml`, `tst_filesbrowser.qml`: Files.
+- `tests/unit/tst_connectapp.qml`: the three QR codes read back to their addresses, the card that draws them, the pictures; `tst_connectpage.qml`: the guide's steps, stores and phones; `tst_sheetbuttons.qml`: the keyboard in a sheet.
 - `tests/integration/connect_carry.sh`: the real engine and a pretend phone; the clipboard, the answer, files both ways, Stop, the lock.
 - `tests/integration/connect_calls.sh`: the installed PipeWire and WirePlumber, and a pretend phone that speaks the Hands-Free Profile
   (`tests/fixtures/fake-bluez-phone.py`): ringing, answering, the keypad, a second call, hanging up, declining, answering on the phone, the switch. No radio, so no sound.

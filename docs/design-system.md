@@ -644,6 +644,9 @@ are the sheet shape of `shell/overlay/Dialog.qml`, the same corner and footer. A
 tiling popover from the zoom light. **A destructive button is never the default** (docs/specs/system-dialogs.md section 3): it is drawn with the
 destructive label, Cancel is the filled default and takes Return and Esc; the one written exception (Files' copy and move
 conflict, Q18) sets `destructiveDefault` on the sheet. `Sheet` and the shell's confirmation apply it by themselves. Popovers: radius 18, a tail of 19 × 13.
+A sheet is 420 px wide (`control.sheetWidth`); one that shows steps side by side asks for more (`Sheet.panelWidth`, Connect's guides:
+`settings.guideSheetWidth`) and narrows with its window. While it is open Tab and Shift+Tab go round its own controls, never to the
+window under it.
 
 **The popover** is Grassfield.Ui's `Popover` (UI audit of 2026-12-09, T4: the bar's popovers had corners of 12, 18 and 30 and
 two Mist classes): the panel class at the menu's elevation, `radius.popover`, and an optional tail (`popover.tailWidth` ×
@@ -770,6 +773,14 @@ folder), no search result (a cairn on empty hills), the empty Feed (a low sun), 
 sentence says everything and assistive technologies skip the picture; still, so no motion. Not in a leading message, a narrow
 column or while busy. Familiar in the habit (an empty view that is drawn, not blank), Grassfield's in the form (its own
 Highlands, its own palette). Each drawing passes the legal review of gate D1c before a public release.
+
+**The steps of a guide** (owner decision Q-81; Settings › Connect, Add Phone… and Add iPhone…): at most three, side by side, each a
+picture as wide as its column over one sentence that begins with its number. The picture is the wallpaper's artwork (day in light,
+evening in dark) with a phone before it, cut by the lower edge: a body without a button, a notch or a camera, a screen of shared
+symbols and lines that stand for words, the row the sentence speaks of filled in the brand green. Brand palette only, with its
+Increase Contrast form; no word, no maker's phone, no maker's screen. Decorative and still, as a scene: the sentence says
+everything. A QR code takes a picture's place and has a name for assistive technologies; it is black on white in both appearances,
+four pixels a module at most, always a whole number of device pixels. These drawings pass gate D1c too.
 
 ### 12.21 Section header
 `SectionHeader` (Grassfield.Ui) is the one caption of a group of rows (UI audit of 2026-12-09, 8.4: one section anatomy):

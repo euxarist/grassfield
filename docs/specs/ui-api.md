@@ -387,6 +387,10 @@ Properties added to a public type (not machine-checked: the block above tracks t
   (default true: Return says `accepted()`, Shift+Return starts a line), `pixelRatio`, signal `accepted`. First user: Messages.
   Test: `tests/unit/tst_controlstext.qml`.
 
+- 2026-12-26 `Sheet.panelWidth` (real, default `control.sheetWidth`): a sheet that shows steps side by side asks for more; it still narrows
+  with its window. Tab and Shift+Tab now go round the sheet's own controls: the first Tab went to the window's first control, under the
+  sheet, and the last one left it. Existing users change by that alone. Test: `tests/unit/tst_sheetbuttons.qml`.
+
 ## Compiled types of `Grassfield.I18n`
 `Grassfield.Ui` is QML and JS only; the one compiled plugin the shell loads is `Grassfield.I18n` (`ui/i18n`), so a compiled
 public type lives there. Not machine-checked (the block above tracks the qmldir). Append-only, one line each.

@@ -2,6 +2,7 @@ import QtQuick
 import QtTest
 import Grassfield.Ui
 import "../../apps/settings/qml/Connect.js" as Connect
+import "../../apps/settings/qml/ConnectApp.js" as ConnectApp
 import "../../apps/settings/qml" as SettingsQml
 
 // Settings > Connect (ADR-0093; docs/specs/connect.md): what the two sources answer (Connect.js), what the pane shows and sends, and
@@ -77,6 +78,10 @@ TestCase {
     Component {
         id: phoneComp
         SettingsQml.ConnectPhoneSheet {}
+    }
+    Component {
+        id: appComp
+        SettingsQml.ConnectAppSheet {}
     }
     Component {
         id: spyComp
@@ -337,7 +342,8 @@ TestCase {
         compare(lastOp(t), {op: "connect.invite", on: true});
         verify(says(sheet, "choose “atelier”"));
         verify(says(sheet, "Waiting for an iPhone"));
-        compare(sheet.extraButtons.length, 0);
+        compare(sheet.extraButtons.map(b => b.id), ["app"]);
+        compare(findChild(sheet, "steps").steps.map(s => s.picture), ["bluetooth", "share", "messages"]);
         readAlerts(t, Object.assign({}, idle, {inviting: true}));
         readAlerts(t, Object.assign({}, idle, {inviting: true, phones: [{address: other, name: "Ewa’s phone", on: true, state: "live"}]}));
         verify(!says(sheet, "Waiting for an iPhone"));
@@ -350,9 +356,108 @@ TestCase {
         sheet.extra("again");
         compare(lastOp(t), {op: "connect.invite", on: true});
         verify(!says(sheet, "no longer shows itself"));
-        sheet.close();
+        // Files and the clipboard need the app: the other guide.
+        const app = createTemporaryObject(spyComp, testCase, {target: sheet, signalName: "appRequested"});
+        sheet.extra("app");
+        compare(app.count, 1);
         tryVerify(() => !sheet.shown);
         compare(lastOp(t), {op: "connect.invite", on: false});
+    }
+
+    // ---- the guide that adds a phone (CN-24) ----
+
+    function test_theGuideShowsTheCodeOfTheStoreThatIsChosen() {
+        const t = make("on open", []);
+        const asked = createTemporaryObject(spyComp, testCase, {target: t.page, signalName: "appRequested"});
+        verify(says(t.page, "No paired devices"));
+        findChild(t.page, "addPhone").clicked();
+        compare(asked.count, 1);
+        const sheet = createTemporaryObject(appComp, testCase, {page: t.page});
+        t.backend.ops = [];
+        sheet.openFor("play");
+        verify(sheet.shown);
+        compare(lastOp(t), {op: "connect.refresh"}, "it looks for the phone at once");
+        const steps = findChild(sheet, "steps");
+        const address = () => ConnectApp.STORES.find(s => JSON.stringify(ConnectApp.code(s.id)) === JSON.stringify(steps.steps[0].code)).address;
+        compare(address(), "https://play.google.com/store/apps/details?id=org.kde.kdeconnect_tp");
+        verify(says(sheet, "look for KDE Connect in Google Play"));
+        verify(says(sheet, "choose “desk”"));
+        verify(says(sheet, "allow KDE Connect what you want to have here"));
+        compare(sheet.extraButtons, []);
+        findChild(sheet, "stores").picked("fdroid");
+        compare(address(), "https://f-droid.org/packages/org.kde.kdeconnect_tp/");
+        compare(steps.steps[0].codeName, "QR code of KDE Connect in F-Droid");
+        verify(says(sheet, "look for KDE Connect in F-Droid"));
+        // An iPhone's app does less, and the rest has its own sheet.
+        findChild(sheet, "stores").picked("appstore");
+        compare(address(), "https://apps.apple.com/app/id1580245991");
+        verify(says(sheet, "look for KDE Connect in the App Store"));
+        verify(says(sheet, "carries files and the clipboard"));
+        verify(says(sheet, "Keep it open while something is on its way"));
+        const iphone = createTemporaryObject(spyComp, testCase, {target: sheet, signalName: "iphoneRequested"});
+        compare(sheet.extraButtons.map(b => b.id), ["iphone"]);
+        sheet.extra("iphone");
+        compare(iphone.count, 1);
+        verify(!sheet.shown);
+    }
+
+    function test_theGuideShowsThePhoneAsSoonAsItIsFound() {
+        const old = "c1b2c3d4_e5f6_4789_8abc_def012345678";
+        const mine = device(old, "Tablet", {kind: "tablet", pairing: "paired"});
+        const t = make("on open", [mine, device(desk, "Desk", {kind: "desktop"})]);
+        const sheet = createTemporaryObject(appComp, testCase, {page: t.page});
+        const read = devices => {
+            t.page.refresh();
+            t.backend.finished("connect.state", true, stateOf(devices));
+        };
+        sheet.openFor("play");
+        verify(says(sheet, "Waiting for a phone or a tablet"));
+        verify(!says(sheet, "Desk"), "a computer nearby is not a phone");
+        verify(!says(sheet, "Tablet"), "nor one that was paired before");
+        read([mine, device(desk, "Desk", {kind: "desktop"}), device(phone, "Pixel")]);
+        verify(!says(sheet, "Waiting for a phone or a tablet"));
+        const pair = createTemporaryObject(spyComp, testCase, {target: t.page, signalName: "pairRequested"});
+        findChild(sheet, "found-" + phone).pairRequested();
+        compare(pair.signalArguments[0][0], phone);
+        read([mine, device(phone, "Pixel", {pairing: "asking", code: "D8A69204"})]);
+        verify(says(sheet, "Wants to pair with this computer"));
+        // Paired: it stays, for the last step.
+        read([mine, device(phone, "Pixel", {pairing: "paired"})]);
+        verify(sheet.shown);
+        verify(says(sheet, "Pixel"));
+        verify(says(sheet, "Paired with this computer"));
+        verify(!says(sheet, "Waiting for a phone or a tablet"));
+        // Opened again: that phone is one of the devices now.
+        sheet.close();
+        sheet.openFor("play");
+        verify(says(sheet, "Waiting for a phone or a tablet"));
+        verify(!says(sheet, "Pixel"));
+    }
+
+    function test_theGuideTakesTheKeyboardBack() {
+        const t = make("on open", [device(phone, "Pixel")]);
+        const sheet = createTemporaryObject(appComp, testCase, {page: t.page});
+        sheet.resume();
+        verify(!sheet.shown, "only a guide that is open");
+        sheet.openFor("fdroid");
+        const above = createTemporaryObject(pairComp, testCase, {page: t.page});
+        above.openFor(phone);
+        above.close();
+        sheet.resume();
+        compare([sheet.shown, sheet.store], [true, "fdroid"]);
+        keyClick(Qt.Key_Return);
+        verify(!sheet.shown, "Done answers Return again");
+    }
+
+    // Off, or behind a closed firewall, no phone would ever show in it; the pane says why above.
+    function test_noGuideWhenNoPhoneCouldBeFound() {
+        for (const [way, devices, can] of [["off open", null, false], ["on closed", [], false], ["on open", [], true], ["on none", [], true], ["on other", [], true]]) {
+            const t = make(way, devices);
+            const add = findChild(t.page, "addPhone");
+            compare(add.visible && add.enabled, can, way);
+            const iphone = createTemporaryObject(phoneComp, testCase, {page: t.page});
+            compare(iphone.extraButtons.length, can ? 1 : 0, way);
+        }
     }
 
     // ---- the pairing sheet ----

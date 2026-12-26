@@ -14,14 +14,18 @@ Sheet {
     readonly property var alerts: root.page ? root.page.alerts : null
     readonly property string here: root.alerts && root.alerts.name !== "" ? root.alerts.name : qsTr("this computer")
     readonly property bool inviting: root.alerts !== null && root.alerts.inviting
+    signal appRequested
+
     // It showed itself, and no longer does.
     property bool over: false
 
+    panelWidth: Tokens.settingsGuideSheetWidth
     title: qsTr("Add an iPhone")
     message: root.over ? qsTr("This computer no longer shows itself to the iPhones around.") : qsTr("This computer shows itself to the iPhones around as “%1”.").arg(root.here)
     confirmText: qsTr("Done")
     showCancel: false
-    extraButtons: root.over ? [{id: "again", text: qsTr("Try Again")}] : []
+    // Files and the clipboard need the app on it (ConnectAppSheet).
+    extraButtons: (root.over ? [{id: "again", text: qsTr("Try Again")}] : []).concat(root.page && root.page.addable ? [{id: "app", text: qsTr("Files and Clipboard…")}] : [])
 
     function show(on: bool): void {
         root.over = false;
@@ -32,8 +36,12 @@ Sheet {
     onShownChanged: root.show(root.shown)
     onInvitingChanged: root.over = root.shown && !root.inviting
     onExtra: id => {
-        if (id === "again")
+        if (id === "again") {
             root.show(true);
+        } else if (id === "app") {
+            root.close();
+            root.appRequested();
+        }
     }
 
     // Built the first time the sheet opens, and kept (Sheet.bodyComponent).
@@ -41,28 +49,20 @@ Sheet {
         Column {
             spacing: Tokens.spacingMd
 
-            Repeater {
-                model: [qsTr("1. On the iPhone, open Settings › Bluetooth and choose “%1”. Pair only if both show the same code.").arg(root.here),
-                    qsTr("2. In the same list, tap the “i” next to “%1” and turn on “Share System Notifications”. It can take a minute to appear.").arg(root.here),
-                    qsTr("3. To read and answer its messages here, turn them on below, then allow messages and contacts in the same place on the iPhone.")]
-
-                delegate: Text {
-                    id: step
-
-                    required property string modelData
-
-                    textFormat: Text.PlainText
-                    width: parent ? parent.width : 0
-                    text: step.modelData
-                    wrapMode: Text.Wrap
-                    color: Appearance.colors.text
-                    lineHeightMode: Text.FixedHeight
-                    lineHeight: Tokens.typographyBodyLineHeight
-                    font.family: Appearance.fontFamily
-                    font.pixelSize: Tokens.typographyBodySize
-                    Accessible.role: Accessible.StaticText
-                    Accessible.name: step.text
-                }
+            ConnectSteps {
+                objectName: "steps"
+                width: parent.width
+                shape: Tokens.stateMessageSceneHeight / Tokens.stateMessageSceneWidth
+                steps: [{
+                        picture: "bluetooth",
+                        text: qsTr("1. On the iPhone, open Settings › Bluetooth and choose “%1”. Pair only if both show the same code.").arg(root.here)
+                    }, {
+                        picture: "share",
+                        text: qsTr("2. In the same list, tap the “i” next to “%1” and turn on “Share System Notifications”. It can take a minute to appear.").arg(root.here)
+                    }, {
+                        picture: "messages",
+                        text: qsTr("3. To read and answer its messages here, turn them on below, then allow messages and contacts in the same place on the iPhone.")
+                    }]
             }
 
             SettingsGroup {

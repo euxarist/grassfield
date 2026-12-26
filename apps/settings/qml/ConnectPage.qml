@@ -22,6 +22,7 @@ SettingsPage {
     signal addressRequested
     signal bluetoothRequested
     signal phoneRequested
+    signal appRequested
 
     title: qsTr("Connect")
     headingDetail: qsTr("Share files, notifications and media controls with your phone, your tablet and your other computers, over your own network.")
@@ -49,6 +50,8 @@ SettingsPage {
     readonly property bool turning: root.turningNow !== ""
     readonly property bool on: root.setting !== null && root.setting.on
     readonly property string way: root.setting !== null ? root.setting.way : ""
+    // A phone could be found: behind a closed firewall the guide that adds one would wait for ever.
+    readonly property bool addable: root.live && root.way !== "closed"
     // The engine answers: devices can come and go.
     readonly property bool live: root.on && root.reading !== null && root.reading.engine
     readonly property var devices: root.reading !== null ? root.reading.devices : []
@@ -66,7 +69,9 @@ SettingsPage {
     ListModel {
         id: callersModel
     }
-    // Shown in the sheet that adds a phone too.
+    // Shown in the sheets that add a phone too.
+    readonly property alias pairedDevices: pairedModel
+    readonly property alias nearbyDevices: nearbyModel
     readonly property ListModel alertsModel: ListModel {}
 
     onPhonesChanged: System.syncModel(callersModel, root.phones, "address")
@@ -329,9 +334,15 @@ SettingsPage {
             }
         }
 
-        EmptyListRow {
-            visible: pairedModel.count === 0
-            text: qsTr("No paired devices")
+        SettingsRow {
+            title: pairedModel.count === 0 ? qsTr("No paired devices") : qsTr("Another phone or tablet")
+            Button {
+                objectName: "addPhone"
+                push: true
+                enabled: root.addable
+                text: qsTr("Add Phone…")
+                onClicked: root.appRequested()
+            }
         }
     }
 
@@ -419,24 +430,9 @@ SettingsPage {
         Repeater {
             model: nearbyModel
 
-            delegate: SettingsRow {
+            delegate: ConnectNearbyRow {
                 id: near
-
-                required property string device
-                required property string name
-                required property string kind
-                required property string pairing
-
-                title: near.name
-                subtitle: near.pairing === "asking" ? qsTr("Wants to pair with this computer") : near.pairing === "asked" ? qsTr("Waiting for its answer") : ""
-                symbol: Connect.glyph(near.kind)
-                Button {
-                    push: true
-                    primary: near.pairing === "asking"
-                    text: near.pairing === "asking" ? qsTr("Answer…") : qsTr("Pair…")
-                    Accessible.name: near.pairing === "asking" ? qsTr("Answer %1").arg(near.name) : qsTr("Pair with %1").arg(near.name)
-                    onClicked: root.pairRequested(near.device)
-                }
+                onPairRequested: root.pairRequested(near.device)
             }
         }
 

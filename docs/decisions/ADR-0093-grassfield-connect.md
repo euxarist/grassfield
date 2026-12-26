@@ -440,6 +440,16 @@ The seven lots were read again as a whole once built, against the sources of Blu
 - **A microphone muted during a call opened by itself** when Connect stopped in the middle of it. It stays muted until that call ends.
 - **The firewall was said "open" with one rule of the twelve**, and a person's own rule with a comment was replaced by ours, then removed by `off`. Both are for the review (R12), as is `grassfield-connect-class`.
 
+### A phone is added from a guide
+
+The pane said to install KDE Connect and left the rest to the person. Owner decision Q-81: a guide in three drawn steps, whose first one is a QR code (CN-24, R-6.14.8).
+
+- **An app of ours was weighed and is not decided.** It would show Grassfield's name on the phone and could pair by its own code, for one more program to write, sign, publish in two stores and keep safe, and an iPhone would let it do no more. Real phones are tried first.
+- **The code opens a store's page, and cannot pair.** KDE Connect registers no address for that (its sources, read on 2026-12-26). The code says nothing of this computer.
+- **The codes are written down, not made.** `qrencode` is Omarchy's and may not be there; three addresses that never change do not need it, nor a library. A test reads them back with a reader of its own, so a wrong module cannot ship.
+- **Three stores, side by side.** An Android phone has Google Play or not, and an iPhone only the App Store; the computer cannot know which phone is in front of it. The makers' names are written, their badges are not used (Q-78, R-4.8.6).
+- **Not verified**: a phone's camera before a real screen, the stores' pages opened by a phone, the app's own words. The codes were read off captures of the pane by a program (OpenCV), in light, in dark and at 1.25.
+
 Sources for C7: [Bluetooth profiles of iOS](https://support.apple.com/en-us/HT204387) · ANCS above · [Accessory Notifications](https://developer.apple.com/documentation/accessorynotifications) ·
 [a chat by its number](https://faq.whatsapp.com/5913398998672934) and [unofficial apps](https://faq.whatsapp.com/1217634902127718) (WhatsApp) · [BlueFerry](https://blueferry.weirdware.io/docs/en/user/pairing/) ·
 [an accessory that iOS does not show](https://dev.to/harrisonsec/the-bluetooth-accessory-ios-would-not-show-512e) · BlueZ 5.88's source and manual pages.

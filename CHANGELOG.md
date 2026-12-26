@@ -33,6 +33,8 @@ Format: one section per version, newest first.
     Search while Connect is on.
   - **One mouse and one keyboard for two Grassfield computers**: push the pointer past the edge of the screen, and it goes to the other computer with the keyboard. Super+Shift+Esc
     brings it back. The KDE Connect app of a phone can be this computer's trackpad and keyboard. Both are off until you say so, and stop while the computer is locked.
+  - **Add Phone…** shows the way in three pictures: a QR code that opens KDE Connect in Google Play, F-Droid or the App Store, then what to do on the phone, which shows there as soon as it is found. Add iPhone… has its pictures too.
+- Fixed: in a sheet of an app, Tab went to the window under it. It now goes round the sheet's own controls.
 - Fixed: at a fractional scale, a capsule of In Progress against the right edge of the menu bar could stay undrawn.
 
 - Fixed: Ctrl-Super-X starts and stops dictation again. The key's command began with a shell test in brackets, which
