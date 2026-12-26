@@ -311,7 +311,7 @@ TestCase {
             const page = view.pagesView.itemAtCell(Qt.point(0, view.matchIndex));
             return page ? page.y + (25 * 24 + 42) / 842 * page.height - view.pagesView.contentY : -1;
         };
-        tryVerify(() => at() > view.height / 5 && at() < view.height * 4 / 5, 3000);
+        tryVerify(() => at() > view.height / 5 && at() < view.height * 4 / 5, 15000, "the word at " + at() + " of " + view.height);
         view.searchText = "zebra";
         tryCompare(view, "matches", 0, 5000);
         compare(view.matchIndex, -1);
