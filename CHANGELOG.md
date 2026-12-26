@@ -56,6 +56,8 @@ Requests that were open when the audits ended:
   Shift+Insert (#114).
 - In the Overview and in Plateaus a window keeps its corners under its title bar, and a translucent window no longer shows a darker strip
   there (#109).
+- A secondary click on the line that separates the Dock's tiles opens the Dock's own menu: hide it automatically, choose its edge, open
+  its settings on that display (#95).
 
 Security and privacy (three rounds of an independent review; every point of high, medium and low severity is repaired): SECURITY.md and
 docs/specs/security.md say what holds now.

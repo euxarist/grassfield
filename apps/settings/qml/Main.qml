@@ -299,7 +299,8 @@ Window {
                 setupRequested: setup => terminalSetup.made().openFor(setup)
             }};
         case "desktop":
-            return {file: "DesktopPage.qml", given: settings, on: {screenCornersRequested: () => screenCornersSheet.made().open()}};
+            return {file: "DesktopPage.qml", given: settings, follow: {requestedDisplay: () => root.desktopDisplay},
+                on: {screenCornersRequested: () => screenCornersSheet.made().open()}};
         case "windows":
             return {file: "WindowsPage.qml", given: {store: cfg, system: sys}, on: {logOutRequested: () => logOutSheet.made().open()}};
         case "menubar":
@@ -541,7 +542,8 @@ Window {
     // Back and forward through the panes (the toolbar's capsule): NavHistory.js.
     property var navState: ({back: [], forward: [], current: ""})
 
-    // A section id may carry a display: "wallpaper@DP-2" opens Wallpaper on that output (the desktop's Change Wallpaper…).
+    // A section id may carry a display: "wallpaper@DP-2" opens Wallpaper on that output (the desktop's Change Wallpaper…), "desktop@DP-2"
+    // Desktop & Dock (the Dock's own menu).
     // It may name a place on the pane: "search#clipboard" (SearchIndex.places); an app of Notifications may be called anything.
     function paneOf(id: string): string {
         if (id.indexOf(root.notificationAppPrefix) === 0)
@@ -600,6 +602,8 @@ Window {
 
     // The output Wallpaper is asked to show; set again, to the same name too, at each request.
     property string wallpaperDisplay: root.displayOf(root.startSection)
+    // The same for Desktop & Dock (the Dock's own menu, Dock Settings… for that Dock's display).
+    property string desktopDisplay: root.paneOf(root.startSection) === "desktop" ? root.displayOf(root.startSection) : ""
 
     // A sheet is over the window. Its answer goes to the page under it, so the pane does not change meanwhile (the global
     // menu's View items and a request from another process still reach select: the Wi-Fi password typed, or a display trial
@@ -616,6 +620,8 @@ Window {
         root.pendingPlace = root.shownPlace;
         root.wallpaperDisplay = "";
         root.wallpaperDisplay = root.paneOf(id) === "wallpaper" ? root.displayOf(id) : "";
+        root.desktopDisplay = "";
+        root.desktopDisplay = root.paneOf(id) === "desktop" ? root.displayOf(id) : "";
         root.navState = NavHistory.visit(root.navState, shown);
         root.selectedId = shown;
         Qt.callLater(root.openPlace);
