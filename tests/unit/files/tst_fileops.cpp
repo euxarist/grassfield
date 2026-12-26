@@ -320,6 +320,29 @@ TEST_F(FileOps, NewFolderWithSelectionIsOneUndoStep)
     EXPECT_FALSE(present(d("New Folder With Items 3")));
 }
 
+// The window's Undo and Redo follow undoChanged: after one Undo both are said to be possible again (a scenario found Redo dead, and a
+// second Undo with it).
+TEST_F(FileOps, TheWindowHearsThatAnUndoIsOver)
+{
+    FilesApp app(QList<QUrl>{});
+    bool undoSaid = false;
+    bool redoSaid = false;
+    QObject::connect(&app, &FilesApp::undoChanged, &app, [&] {
+        undoSaid = app.canUndo();
+        redoSaid = app.canRedo();
+    });
+    app.newFolder(url(m_dir.path()), nullptr);
+    ASSERT_TRUE(waitFor([&] { return present(d("untitled folder")); }));
+    app.rename(url(d("untitled folder")), QStringLiteral("Projects"), nullptr);
+    ASSERT_TRUE(waitFor([&] { return present(d("Projects")) && app.undoText().contains(QLatin1String("Projects")); }));
+    app.undo();
+    ASSERT_TRUE(waitFor([&] { return present(d("untitled folder")); }));
+    EXPECT_TRUE(waitFor([&] { return redoSaid; }, 5000)) << "Redo";
+    EXPECT_TRUE(undoSaid) << "Undo again: the new folder itself";
+    app.redo();
+    EXPECT_TRUE(waitFor([&] { return present(d("Projects")); }));
+}
+
 TEST_F(FileOps, RenameNItemsIsAllOrNothingAndOneUndoStep)
 {
     FilesApp app(QList<QUrl>{});
