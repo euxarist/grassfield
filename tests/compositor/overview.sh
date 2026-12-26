@@ -417,7 +417,7 @@ if [[ -n $real_pt ]]; then
 fi
 read -r ix iy <<<"$img_pt"
 pointer abs "$ix" "$iy" sleep 120 click sleep 150
-keys q
+keys -k q
 for _ in $(seq 1 50); do (($(grep -c "\[overview-fixture\] key" "$run/fixture.log") > keys0)) && break; sleep 0.1; done
 sleep 0.4
 presses=$(($(grep -c "\[overview-fixture\] press" "$run/fixture.log") - presses0))
@@ -461,7 +461,7 @@ close_now() { overview '{"on":false,"durationMs":0}'; sleep 0.3; }
 # 5b. closing the ACTIVE window while open retargets (spec): the overview stays, the other windows stay in the layout.
 p=$(foot_bg); pids+=("$p"); victim_pid=$p
 victim=$(address_of "$p")
-sleep 0.6
+for _ in $(seq 1 100); do [[ $(nestctl -j activewindow | jq -r '.address // ""') == "$victim" ]] && break; sleep 0.1; done
 layout7=$(grid_json true 0 "${addrs[@]}" "$victim")
 start_fixture "$layout7" >/dev/null
 active=$(nestctl -j activewindow | jq -r '.address // ""')
