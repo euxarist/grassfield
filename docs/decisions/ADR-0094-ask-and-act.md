@@ -2,7 +2,8 @@
 
 Status: Accepted (owner, 2026-12-26; extended the same day with D-10 to D-15 and the 26 slices) · Date: 2026-12-26 · Decider:
 owner (Q-77 to Q-82 of 2026-12-26: remote models allowed, an agent may act on the system, before 1.0, the extended plan, a
-model may propose actions, a failed slice does not hold the 1.0), design by the integrator ·
+model may propose actions, a failed slice does not hold the 1.0; Q-140 of the same day: the open legal question does not hold back
+the merge of 8.1 and 8.2), design by the integrator ·
 Related: cahier des charges § 6.15, § 12 (lot 13), § 13; ADR-0067
 (D-net and D-4, amended here), ADR-0045 (OC-0: reuse Omarchy, do not fork it), ADR-0035 (the picker's one-time socket),
 ADR-0052 and ADR-0074 (In Progress), ADR-0019 (run mode), R12 (security review), `docs/specs/command-palette.md`,
@@ -165,13 +166,16 @@ of D-5, except a dev test hook refused in a real session.
 - **A document that carries orders** can steer an agent. The closed list and D-5 bound what it gets from Grassfield, not what
   it does elsewhere.
 
-### D-8. Terms of use: the legal review decides one path
+### D-8. Terms of use: one path is a question for the legal review
 Anthropic's terms forbid third-party developers to "route requests through Free, Pro, Max, or Ultra plan credentials on behalf
 of their users", and say this does not stop a person from signing in "to the unmodified Claude Code binary with their own
 Claude subscription". Whether **Ask** with a subscription falls on one side or the other is a question for D1c
-(`docs/legal/d1c-review-packet.md`), not for this ADR. **The Claude row of Ask does not ship before that answer**, nor the
-Codex row before the same answer for OpenAI. Act does not wait for it: the person runs their own agent. "Claude Code" is never a feature
-name; the feature is Ask / « Demander ».
+(`docs/legal/d1c-review-packet.md`), not for this ADR, and so is the same question for Codex and OpenAI. **Both questions are open: neither
+has an answer.** This section first said that the two rows would not ship before it. The owner decided otherwise on 2026-12-26 (Q-140): slices
+8.1 and 8.2 are merged without waiting for the answer. Both services stay off by default, and if the answer is no, a later change takes them
+out. The other conditions stand: the dedicated security review, and Q-82.
+
+Act does not depend on it: the person runs their own agent. "Claude Code" is never a feature name; the feature is Ask / « Demander ».
 
 ### D-9. Delegated choices (integrator, R-0.2)
 - **The names**: Ask / « Demander ». One row in Search, the Mist, the horizon line while waiting (Q-53). No sparkle, rainbow
@@ -278,8 +282,8 @@ One pull request each. "R12" is the dedicated security review.
 | 7.1 | **Built.** The channel of Act (D-6) | R12 |
 | 7.2 | **Built.** `grassfield-mcp`, the Read class, the switch in Settings (D-4) | 7.1, R12 |
 | 7.3 | **Built.** The "Ask first" class, the request (D-5), the In Progress entry | 2.2, 7.2, R12 |
-| 8.1 | **Built** (`docs/specs/ask-services.md`), not to be merged before D1c's answer. `grassfield-ask` with Claude Code (D-3) | 4.1, R12, D1c's answer (D-8) |
-| 8.2 | **Built** (`docs/specs/ask-services.md`), not to be merged before D1c's answer for OpenAI. `grassfield-ask` with Codex (D-3) | 8.1, R12, D1c's answer (D-8), a test of `view_image` |
+| 8.1 | **Built** (`docs/specs/ask-services.md`). `grassfield-ask` with Claude Code (D-3). Merged without waiting for D1c's answer, still open (Q-140, D-8) | 4.1, R12 |
+| 8.2 | **Built** (`docs/specs/ask-services.md`). `grassfield-ask` with Codex (D-3). Merged without waiting for D1c's answer for OpenAI, still open (Q-140, D-8) | 8.1, R12, a test of `view_image` |
 
 Steps 1, 2 and 7 do not depend on each other before 2.5 and 7.3. Codex comes last because two tools remain: if `view_image` can
 read a file while restricted, Codex does not enter Ask, and stays available in Act.
@@ -319,5 +323,6 @@ screen, AI inside Files and Memos.
 - Two new helpers in `packaging/bin/`, one IPC function, one popup kind, new settings keys. No new dependency: each agent is
   optional, and its absence removes its row.
 - The public 1.0 now also waits for lot 13, but not for a slice that missed its threshold or its review (Q-82): that slice is
-  left out, with no row, no setting and no promise in the notes. D1c receives two more questions.
+  left out, with no row, no setting and no promise in the notes. D1c receives two more questions, and 8.1 and 8.2 do not wait for
+  their answer (Q-140).
 - Each agent update can change its options: the probe of D-3 and the fake-agent suite are the guard, and need upkeep.

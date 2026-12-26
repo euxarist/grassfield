@@ -43,8 +43,9 @@ conclusion: the review does.
   person's own, unmodified Claude Code (`claude -p`), signed in with their own subscription, and show the answer? Anthropic's
   terms (https://code.claude.com/docs/en/legal-and-compliance, read 2026-12-26) forbid third-party developers to "route
   requests through Free, Pro, Max, or Ultra plan credentials on behalf of their users", and say this does not stop a person
-  from signing in "to the unmodified Claude Code binary with their own Claude subscription". That row of Search does not ship
-  before the answer. An API key instead of a subscription is asked too.
+  from signing in "to the unmodified Claude Code binary with their own Claude subscription". The owner
+  decided on 2026-12-26 (Q-140) that this row of Search, off by default, is merged without waiting for the answer; the question stays
+  open, and a no takes the row out by a later change. An API key instead of a subscription is asked too.
 - **The same question for OpenAI's Codex** signed in with a ChatGPT plan (`codex exec`). OpenAI's pages were read in extracts
   only: the reviewer needs their full text.
 - **The names of other companies' products** in Settings and on the row ("Claude", "Codex", "Ollama", "Sent to Anthropic"):

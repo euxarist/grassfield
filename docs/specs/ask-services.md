@@ -2,8 +2,9 @@
 
 ADR-0094 D-2, D-3 and D-8 (slices 8.1 and 8.2). Search sends a question that was typed to a service the person chose, through the agent they
 already have and are signed in to, and shows the answer in the detail view (`docs/specs/command-palette.md` sections 3.7 and 3.8). Nothing else
-of Grassfield is sent by this path. **Dedicated review R12 required**; the row does not ship before the legal answer
-(`docs/legal/d1c-review-packet.md`, D-8).
+of Grassfield is sent by this path. **Dedicated review R12 required.** Whether the terms of each service allow it is an open question of the legal
+review (`docs/legal/d1c-review-packet.md`); the owner decided on 2026-12-26 not to hold the merge back for its answer (Q-140, D-8). If the
+answer is no, a later change takes the row out.
 
 Files: `packaging/bin/grassfield-ask` (runs the agent), `shell/search/AskService.js` (what it says, read), `AskService.qml` (the helper's
 processes), `Search.qml` (`mkAsk`, `askModel`, `serviceEndText`), `apps/settings/qml/SearchPage.qml`.
