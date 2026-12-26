@@ -161,14 +161,13 @@ check test "$a $b $c $("$tmp/ns" status)" = "off off off on"
 # --- screenshots, autostart, units, packaging ---------------------------------------------------------------------------
 sys=$root/config/hypr/grassfield/system.lua
 desc="screenshots: Super+Shift+3 (by keycode) runs Grassfield's capture of the screen, Super+Shift+4 and Print a selection, never Omarchy's tool (ADR-0035 D-10)"
-check bash -c 'grep -q "SUPER + SHIFT + code:12\", \"Screenshot of the screen\", capture(\"screen\")" "$1" && grep -q "SUPER + SHIFT + code:13\", \"Screenshot of a selection\", capture(\"selection\")" "$1" && grep -q "^bind(\"PRINT\", \"Screenshot of a selection\", capture(\"selection\")" "$1" && grep -q "exec_cmd(\"/usr/lib/grassfield/grassfield-capture \" .. mode)" "$1" && ! grep -q "omarchy-capture" "$1"' _ "$sys"
+check bash -c 'grep -q "SUPER + SHIFT + code:12\", capture(\"screen\")" "$1" && grep -q "SUPER + SHIFT + code:13\", capture(\"selection\")" "$1" && grep -q "hl.bind(\"PRINT\", capture(\"selection\")" "$1" && grep -q "exec_cmd(\"/usr/lib/grassfield/grassfield-capture \" .. mode)" "$1" && ! grep -q "omarchy-capture" "$1"' _ "$sys"
 desc="Capture Text: Super+Shift+2 and the keypad's 2 (keycodes 11 and 88) run grassfield-capture text, each bound once, in the real session only (ADR-0066 A4)"
-check bash -c 'grep -q "^bind(\"SUPER + SHIFT + code:11\", \"Capture text from the screen\", capture(\"text\")" "$2" && grep -q "^also(\"SUPER + SHIFT + code:88\", \"SUPER + SHIFT + code:11\", \"Capture text from the screen\", capture(\"text\"))" "$2" && ! grep -Eq "code:(11|88)\"" "$1" && for k in 11 88; do [ "$(grep -Ec "^(bind|also)\(\"SUPER \+ SHIFT \+ code:$k\"" "$2")" = 1 ] || exit 1; done' _ "$root/config/hypr/grassfield/bindings.lua" "$sys"
+check bash -c 'grep -q "hl.bind(\"SUPER + SHIFT + code:11\", capture(\"text\")" "$2" && grep -q "hl.bind(\"SUPER + SHIFT + code:88\", capture(\"text\")" "$2" && ! grep -Eq "code:(11|88)\"" "$1" && for k in 11 88; do [ "$(grep -c "code:$k\"" "$2")" = 1 ] || exit 1; done' _ "$root/config/hypr/grassfield/bindings.lua" "$sys"
 desc="capture toolbar: Super+Shift+5 (by keycode) opens the shell's toolbar, bound once (bindings.lua, not system.lua); Ctrl+Super+Esc runs grassfield-capture stop in the real session (ADR-0045 OC-1)"
-check bash -c 'grep -q "bind(\"SUPER + SHIFT + code:14\", \"Screenshot and recording options\", shell(\"capture\", \"toggle\"))" "$1" && ! grep -q "code:14" "$2" && grep -q "^bind(\"SUPER + CTRL + ESCAPE\", \"Stop the screen recording\", capture(\"stop\"))" "$2" && ! grep -q "ESCAPE" <(grep -v "\"SUPER + ALT + ESCAPE\|\"CTRL + SHIFT + ESCAPE\|\"SUPER + SHIFT + ESCAPE" "$1")' _ "$root/config/hypr/grassfield/bindings.lua" "$sys"
-desc="screenshots and the capture toolbar: the numeric keypad's 3, 4 and 5 (keycodes 89, 83 and 84, the same with NumLock on or off) do what the top row's do, each bound once, as twins of those, so that the person's own keys replace both (ADR-0097)"
-check bash -c 'grep -q "^also(\"SUPER + SHIFT + code:89\", \"SUPER + SHIFT + code:12\", \"Screenshot of the screen\", capture(\"screen\"))" "$2" && grep -q "^also(\"SUPER + SHIFT + code:83\", \"SUPER + SHIFT + code:13\", \"Screenshot of a selection\", capture(\"selection\"))" "$2" && grep -q "also(\"SUPER + SHIFT + code:84\", \"SUPER + SHIFT + code:14\", \"Screenshot and recording options\", shell(\"capture\", \"toggle\"))" "$1" && ! grep -q "code:84" "$2" && ! grep -Eq "code:(83|89)" "$1" && ! grep -Eq "^bind\(\"[^\"]*code:(83|84|89)" "$1" && for k in 83 84 89; do [ "$(grep -c "code:$k\"" "$1" "$2" | awk -F: "{ s += \$2 } END { print s }")" = 1 ] || exit 1; done' _ "$root/config/hypr/grassfield/bindings.lua" "$sys"
-
+check bash -c 'grep -q "bind(\"SUPER + SHIFT + code:14\", \"Screenshot and recording options\", shell(\"capture\", \"toggle\"))" "$1" && ! grep -q "code:14" "$2" && grep -q "hl.bind(\"SUPER + CTRL + ESCAPE\", capture(\"stop\")" "$2" && ! grep -q "ESCAPE" <(grep -v "SUPER + ALT + ESCAPE\|CTRL + SHIFT + ESCAPE" "$1")' _ "$root/config/hypr/grassfield/bindings.lua" "$sys"
+desc="screenshots and the capture toolbar: the numeric keypad's 3, 4 and 5 (keycodes 89, 83 and 84, the same with NumLock on or off) do what the top row's do, each bound once, outside Settings' list of literal bind() lines"
+check bash -c 'grep -q "hl.bind(\"SUPER + SHIFT + code:89\", capture(\"screen\")" "$2" && grep -q "hl.bind(\"SUPER + SHIFT + code:83\", capture(\"selection\")" "$2" && grep -q "also(\"SUPER + SHIFT + code:84\", \"SUPER + SHIFT + code:14\", \"Screenshot and recording options\", shell(\"capture\", \"toggle\"))" "$1" && ! grep -q "code:84" "$2" && ! grep -Eq "code:(83|89)" "$1" && ! grep -Eq "^bind\(\"[^\"]*code:(83|84|89)" "$1" && for k in 83 84 89; do [ "$(grep -c "code:$k\"" "$1" "$2" | awk -F: "{ s += \$2 } END { print s }")" = 1 ] || exit 1; done' _ "$root/config/hypr/grassfield/bindings.lua" "$sys"
 # Hyprland's code:N is the xkb keycode (evdev + 8): the installed keymap data must give these keys those numbers.
 xkb_codes=/usr/share/X11/xkb/keycodes/evdev
 if [[ -r $xkb_codes ]]; then
@@ -180,9 +179,7 @@ fi
 desc="screenshots: slurp's crosshair layer (namespace selection) is never faded out, so no picture shows it (ADR-0035 D-10)"
 check grep -q 'hl.layer_rule({ name = "gf-capture-selection-no-anim", match = { namespace = "^selection\$" }, no_anim = true })' "$root/config/hypr/grassfield/windows.lua"
 desc="capture toolbar: the countdown plate's layer goes without a fade, and both capture layers are blurred (ADR-0045 OC-1)"
-check bash -c 'grep -q "hl.layer_rule({ name = \"gf-capture-countdown-no-anim\", match = { namespace = \"^grassfield-capture-countdown\$\" }, no_anim = true })" "$1" && grep -q "|stages|capture|capture-countdown|capture-thumbnail|miniature|miniature-part)\\$\" }, blur = true" "$1"' _ "$root/config/hypr/grassfield/windows.lua"
-desc="live miniature and part picker: they fade themselves, the compositor adds nothing (docs/specs/window-tools.md)"
-check grep -q 'hl.layer_rule({ name = "gf-miniature-no-anim", match = { namespace = "^grassfield-miniature(-part)?\$" }, no_anim = true })' "$root/config/hypr/grassfield/windows.lua"
+check bash -c 'grep -q "hl.layer_rule({ name = \"gf-capture-countdown-no-anim\", match = { namespace = \"^grassfield-capture-countdown\$\" }, no_anim = true })" "$1" && grep -q "|stages|capture|capture-countdown|capture-thumbnail)\\$\" }, blur = true" "$1"' _ "$root/config/hypr/grassfield/windows.lua"
 desc="floating thumbnail: its cards map and unmap without a fade, so none is left in the next picture (ADR-0066 A2)"
 check grep -q 'hl.layer_rule({ name = "gf-capture-thumbnail-no-anim", match = { namespace = "^grassfield-capture-thumbnail\$" }, no_anim = true })' "$root/config/hypr/grassfield/windows.lua"
 desc="capture toolbar: its own layer maps without a fade, so the keyboard hand-over between displays does not blink the bar (ADR-0045 OC-1)"
@@ -194,17 +191,6 @@ for unit in crash-watch battery-watch migrate-notify automount server-documents;
   u=$pk/systemd/grassfield-$unit.service
   check bash -c 'grep -q "grassfield-$3.service" "$1" && grep -qx "ConditionEnvironment=GRASSFIELD_SESSION=1" "$2" && grep -qx "NoNewPrivileges=yes" "$2" && grep -qx "ProtectSystem=strict" "$2" && grep -qx "PrivateTmp=yes" "$2" && grep -q "grassfield-\$unit.service" "$4" && grep -q "for unit in .*$3" "$4"' _ "$auto" "$u" "$unit" "$pk/arch/PKGBUILD"
 done
-# "Show in folder" (ADR-0082): the units, the activation file and the program name each other, and the file is never installed
-# beside Folio's.
-desc="grassfield-file-manager.service and its -name unit: session-only, part of the session target, hardened, the activation file only in the runtime folder"
-check bash -c 'u=$1/systemd/grassfield-file-manager.service n=$1/systemd/grassfield-file-manager-name.service f=$1/dbus/org.freedesktop.FileManager1.service
-  for l in Type=dbus BusName=org.freedesktop.FileManager1 ConditionEnvironment=GRASSFIELD_SESSION=1 PartOf=graphical-session.target Wants=grassfield-file-manager-name.service \
-    NoNewPrivileges=yes ProtectSystem=strict ExecStart=/usr/lib/grassfield/grassfield-file-manager; do grep -qxF -- "$l" "$u" || exit 1; done
-  for l in ConditionEnvironment=GRASSFIELD_SESSION=1 PartOf=graphical-session.target RemainAfterExit=yes; do grep -qxF -- "$l" "$n" || exit 1; done
-  grep -qF "%t/dbus-1/services/org.freedesktop.FileManager1.service" "$n" && [ "$(grep -c "ReloadConfig$" "$n")" = 2 ] &&
-  grep -qx "Name=org.freedesktop.FileManager1" "$f" && grep -qx "SystemdService=grassfield-file-manager.service" "$f" && grep -qx "Exec=/usr/lib/grassfield/grassfield-file-manager" "$f" &&
-  grep -q "share/grassfield/dbus-1/org.freedesktop.FileManager1.service" "$1/arch/PKGBUILD" && ! grep -q "share/dbus-1/services/org.freedesktop.FileManager1" "$1/arch/PKGBUILD" &&
-  grep -q "for unit in .* file-manager file-manager-name " "$1/arch/PKGBUILD"' _ "$pk"
 # The Secret Service handover (ADR-0035 D-12): its first phase (a leftover ksecretd lets go of org.freedesktop.secrets) ends
 # before the shell starts, so no app opened from the Dock reaches KWallet there; the shell never waits more than 10 s for it.
 u=$pk/systemd/grassfield-secrets-handover.service
@@ -231,7 +217,7 @@ LUA
   FINALIZE_RC=1 run_auto
   check grep -q -- "--no-block grassfield-shell.service grassfield-security.service" "$tmp/auto/log"
   desc="autostart: every unit of ours that starts by itself is in it, once"
-  check bash -c '[[ $(sed -n "s/.*--no-block //p" "$1" | tr " " "\n" | sort | uniq -d | wc -l) == 0 && $(sed -n "s/.*--no-block //p" "$1" | wc -w) == 16 ]]' _ "$tmp/auto/log"
+  check bash -c '[[ $(sed -n "s/.*--no-block //p" "$1" | tr " " "\n" | sort | uniq -d | wc -l) == 0 && $(sed -n "s/.*--no-block //p" "$1" | wc -w) == 15 ]]' _ "$tmp/auto/log"
   desc="autostart: every unit it names is installed"
   missing=""
   for u in $(sed -n 's/.*--no-block //p' "$tmp/auto/log"); do [[ -f $pk/systemd/$u ]] || missing+=" $u"; done
@@ -321,7 +307,7 @@ check bash -c 'grep -qx "Type=notify" "$1" && grep -qx "NotifyAccess=main" "$1" 
 desc="grassfield-prompter.service: the security process's unit is an argument (--peer-unit grassfield-security.service: the secret sheets run beside the polkit agent since ADR-0041 S3, ADR-0035 decision 9-7), the socket directory is kept for the menu bridge, no [Install]"
 check bash -c 'grep -qx "ExecStart=/usr/lib/grassfield/grassfield-prompter --peer-unit grassfield-security.service" "$1" && grep -qx "RuntimeDirectory=grassfield" "$1" && grep -qx "RuntimeDirectoryPreserve=yes" "$1" && grep -qx "UMask=0077" "$1" && ! grep -q "^\[Install\]" "$1" && ! grep -q "^Environment=" "$1"' _ "$u"
 desc="grassfield-prompter: installed where its unit runs it, built, tested and packaged by the PKGBUILD, which declares gcr-4 and libsecret (step 9e)"
-check bash -c 'grep -q "RUNTIME DESTINATION lib/grassfield" "$1" && grep -q "packaging/systemd/grassfield-prompter.service DESTINATION lib/systemd/user" "$1" && grep -q "cmake --install \"\$srcdir/prompter-build\"" "$2" && grep -q "\"\$srcdir/prompter-build/prompter-unit-tests\"" "$2" && grep -qE "^  depends=\(.* gcr-4 libsecret( [^)]*)?\)" "$2" && grep -qE "^ +quickshell gcr-4 libsecret( [^)]*)?\)" "$2"' _ "$root/bridges/prompter/CMakeLists.txt" "$pk/arch/PKGBUILD"
+check bash -c 'grep -q "RUNTIME DESTINATION lib/grassfield" "$1" && grep -q "packaging/systemd/grassfield-prompter.service DESTINATION lib/systemd/user" "$1" && grep -q "cmake --install \"\$srcdir/prompter-build\"" "$2" && grep -q "\"\$srcdir/prompter-build/prompter-unit-tests\"" "$2" && grep -qE "^  depends=\(.* gcr-4 libsecret( [^)]*)?\)" "$2" && grep -qE "^ +quickshell gcr-4 libsecret\)" "$2"' _ "$root/bridges/prompter/CMakeLists.txt" "$pk/arch/PKGBUILD"
 # ADR-0035 decision 10-1 (opus review of step 10, MAJOR): Omarchy's bt-agent never runs beside the bridge's pairing agent.
 # Its drop-in skips it in this session and stops it with the session that started it (Omarchy's unit has no PartOf=, and
 # the user manager can outlive a logout); the bridge's unit stops one still running before it starts, one way only
@@ -339,28 +325,28 @@ check grep -qx "export XDG_SESSION_CLASS=user" "$pk/uwsm/env-grassfield"
 desc="grassfield-automount.service runs udiskie with grassfield-askpass as its password command; the helper is built and installed to /usr/lib/grassfield"
 check bash -c 'grep -qx "ExecStart=/usr/lib/grassfield/grassfield-automount" "$1" && grep -qxF "udiskie --automount --no-notify --no-tray --password-prompt \"/usr/lib/grassfield/grassfield-askpass udiskie {device_presentation}\" &" "$3" && grep -qF "install(TARGETS grassfield-prompter grassfield-askpass RUNTIME DESTINATION lib/grassfield)" "$2" && grep -qF "add_executable(grassfield-askpass src/askpass.cpp" "$2"' _ "$pk/systemd/grassfield-automount.service" "$root/bridges/prompter/CMakeLists.txt" "$pk/bin/grassfield-automount"
 # A10-11: a stick connected while the session is locked is opened at the unlock, not before (docs/specs/security.md, "Lock
-# coverage"). The real program on stand-ins: udiskie counts while it runs, logind's answer is a file, its signals another.
+# coverage"). The real program on stand-ins: udiskie only stays, logind's answer is a file, its signals another, read from its first
+# line (gdbus listens before it says whose the name is). What the kernel says of the process is waited for, never a delay.
 desc="removable media: udiskie is held while logind says the session is locked, goes on at the unlock, and its end is the unit's"
 if command -v setsid >/dev/null; then
   mkdir -p "$tmp/am"
-  printf '#!/bin/bash\necho $$ >"%s/am/pid"\nn=0\nwhile [[ ! -e %s/am/end ]]; do n=$((n + 1)); echo "$n" >"%s/am/n"; sleep 0.05; done\nexit 5\n' "$tmp" "$tmp" "$tmp" >"$tmp/am/udiskie"
+  printf '#!/bin/bash\necho $$ >"%s/am/pid"\nwhile [[ ! -e %s/am/end ]]; do sleep 0.05; done\nexit 5\n' "$tmp" "$tmp" >"$tmp/am/udiskie"
   printf '#!/bin/bash\ncase "$*" in *LockedHint*) cat "%s/am/hint" ;; *Display*) echo 7 ;; esac\n' "$tmp" >"$tmp/am/loginctl"
-  printf '#!/bin/bash\necho "The name org.freedesktop.login1 is owned by :1.2"\nexec tail -n 0 -f "%s/am/signals"\n' "$tmp" >"$tmp/am/gdbus"
+  printf '#!/bin/bash\necho "The name org.freedesktop.login1 is owned by :1.2"\nexec tail -n +1 -f "%s/am/signals"\n' "$tmp" >"$tmp/am/gdbus"
   chmod +x "$tmp/am"/{udiskie,loginctl,gdbus}
   echo no >"$tmp/am/hint"; : >"$tmp/am/signals"
   setsid env -u XDG_SESSION_ID PATH="$tmp/am:$PATH" bash "$pk/bin/grassfield-automount" >/dev/null 2>&1 &
   am=$!
-  look() { local a; a=$(cat "$tmp/am/n" 2>/dev/null); sleep 0.6; [[ $(cat "$tmp/am/n" 2>/dev/null) != "$a" ]] && echo runs || echo held; }
-  # The state once it is the one expected, waited for on a busy computer; else what it is after 15 s.
-  moves() { local i s; for i in $(seq 1 20); do s=$(look); [[ $s == "$1" ]] && break; sleep 0.15; done; echo "$s"; }
+  # Whether udiskie is stopped (state T) or not, once it is as asked or after 20 s.
+  now() { grep -q '^State:[[:space:]]*T' "/proc/$(cat "$tmp/am/pid" 2>/dev/null)/status" 2>/dev/null && echo held || echo runs; }
+  becomes() { local i; for ((i = 0; i < 200; i++)); do [[ -s $tmp/am/pid && $(now) == "$1" ]] && break; sleep 0.1; done; now; }
   hint() { echo "$1" >"$tmp/am/hint"; echo "/org/freedesktop/login1/session/_37: org.freedesktop.DBus.Properties.PropertiesChanged ('org.freedesktop.login1.Session', {'LockedHint': <true>}, @as [])" >>"$tmp/am/signals"; }
-  a=$(moves runs); hint yes; b=$(moves held); hint no; c=$(moves runs)
-  hint yes; d=$(moves held); : >"$tmp/am/end"; d=$d-$(look); hint no
+  a=$(becomes runs); hint yes; b=$(becomes held); hint no; c=$(becomes runs)
+  hint yes; d=$(becomes held); : >"$tmp/am/end"; sleep 0.5; d+=" $(now)"; hint no
   rc=0; wait "$am" || rc=$?
-  pkill -f "tail -n 0 -f $tmp/am/signals" || true
+  pkill -f "tail -n [+]1 -f $tmp/am/signals" || true
   pkill -s "$am" || true
-  [[ "$a $b $c $d $rc" == "runs held runs held-held 5" ]] || echo "  removable media, seen: $a $b $c $d $rc"
-  check test "$a $b $c $d $rc" = "runs held runs held-held 5"
+  check test "$a $b $c $d $rc" = "runs held runs held held 5"
 else
   echo "SKIP: $desc (no setsid)"
 fi
@@ -371,30 +357,6 @@ for unit in omarchy-crash-watch omarchy-migrate-notify omarchy-update-user-notif
   d=$pk/systemd/$unit.service.d/10-grassfield.conf
   check bash -c 'grep -qx "ConditionEnvironment=!GRASSFIELD_SESSION=1" "$1" && grep -Eq "^  for unit in (.* )?$2( .*)?; do" "$3"' _ "$d" "$unit" "$pk/arch/PKGBUILD"
 done
-# Grassfield Connect (ADR-0103): its service waits for Settings > Connect, writes the permissions, and only then does the engine start;
-# the kdeconnect package's own autostart entry stays out of this session only.
-c=$pk/systemd/grassfield-connect.service e=$pk/systemd/grassfield-connect-engine.service
-desc="grassfield-connect.service: session-only, ready before its engine starts, gone with the session, enabled by nothing in the package"
-check bash -c 'grep -qx "ConditionEnvironment=GRASSFIELD_SESSION=1" "$1" && grep -qx "Type=notify" "$1" && grep -qx "PartOf=graphical-session.target" "$1" && grep -qx "Wants=grassfield-connect-engine.service" "$1" && grep -qx "BindsTo=grassfield-connect.service" "$2" && grep -qx "After=grassfield-connect.service" "$2" && grep -qx "ConditionEnvironment=GRASSFIELD_SESSION=1" "$2" && ! grep -q "^\[Install\]" "$2" && ! grep -rqs "grassfield-connect" "$3/config/hypr" "$3/packaging/arch/grassfield-desktop.install"' _ "$c" "$e" "$root"
-desc="grassfield-connect.service: no network of its own, NoNewPrivileges, seccomp, no option that needs a user namespace"
-check bash -c 'grep -qx "RestrictAddressFamilies=AF_UNIX" "$1" && grep -qx "NoNewPrivileges=yes" "$1" && grep -qx "SystemCallFilter=@system-service" "$1" && ! grep -qE "^(CapabilityBoundingSet|PrivateTmp|PrivateDevices|PrivateNetwork|ProtectSystem|ProtectHome|ProtectProc|ProtectKernelTunables|ReadWritePaths|ReadOnlyPaths)=" "$1"' _ "$c"
-m=$pk/systemd/grassfield-connect-messages.service k=$pk/systemd/grassfield-connect-class.service
-desc="an iPhone's messages (lot C7): both units are session-only, gone with Connect, started by nothing but it, and installed"
-check bash -c 'for u in "$1" "$2"; do grep -qx "ConditionEnvironment=GRASSFIELD_SESSION=1" "$u" && grep -qx "BindsTo=grassfield-connect.service" "$u" && ! grep -q "^\[Install\]" "$u" && grep -qF "packaging/systemd/${u##*/}\"" "$3/arch/PKGBUILD" || exit 1; done; ! grep -rqsE "(Wants|Requires|enable).*grassfield-connect-(messages|class)" "$3"' _ "$m" "$k" "$pk"
-desc="grassfield-connect-messages.service: obexd offers nothing of this computer, no network, NoNewPrivileges, seccomp"
-check bash -c 'grep -qx "ExecStart=/usr/lib/bluetooth/obexd -n -p bluetooth,mns" "$1" && grep -qx "RestrictAddressFamilies=AF_UNIX AF_BLUETOOTH" "$1" && grep -qx "NoNewPrivileges=yes" "$1" && grep -qx "SystemCallFilter=@system-service" "$1" && grep -qE "^  depends=\(.*[ (]bluez-obex[ )]" "$2/arch/PKGBUILD"' _ "$m" "$pk"
-desc="grassfield-connect-class.service: what it changes is put back when it stops, by the two polkit actions of that program and no password"
-check python3 -I -c 'import sys, xml.etree.ElementTree as E
-a = {i.get("id").rsplit(".", 1)[1]: i for i in E.parse(sys.argv[1]).getroot().iter("action")}
-said = lambda w: ([x.text for x in a[w].iter("annotate")], [x.text for x in a[w].find("defaults")])
-p = "/usr/lib/grassfield/grassfield-connect-class"
-ok = said("hands-free") == ([p, "hands-free"], ["no", "no", "yes"]) and said("computer") == ([p, "computer"], ["no", "yes", "yes"])
-u = open(sys.argv[2]).read()
-sys.exit(not (ok and f"ExecStart=/usr/bin/pkexec --disable-internal-agent {p} hands-free\n" in u and f"ExecStopPost=/usr/bin/pkexec --disable-internal-agent {p} computer\n" in u and "\nRemainAfterExit=yes\n" in u))' "$pk/connect/org.grassfield.connect.policy" "$k"
-desc="drop-in keeps KDE Connect's own autostart entry out of the Grassfield session only"
-check grep -qx "ConditionEnvironment=!GRASSFIELD_SESSION=1" "$pk/systemd/app-org.kde.kdeconnect.daemon@autostart.service.d/10-grassfield.conf"
-desc="Connect: every file of packaging/connect, both units, the drop-in and the service are installed and tested by the PKGBUILD; KDE Connect is only suggested"
-check bash -c 'for f in "$1"/connect/*; do grep -qF "\$root/packaging/connect/${f##*/}\"" "$1/arch/PKGBUILD" || exit 1; done; grep -qF "packaging/systemd/grassfield-connect.service\" \"\$root/packaging/systemd/grassfield-connect-engine.service\"" "$1/arch/PKGBUILD" && grep -qF "app-org.kde.kdeconnect.daemon@autostart.service.d/10-grassfield.conf" "$1/arch/PKGBUILD" && grep -qF "cmake --install \"\$srcdir/connect-build\"" "$1/arch/PKGBUILD" && grep -qF "\"\$srcdir/connect-build/connect-unit-tests\"" "$1/arch/PKGBUILD" && grep -qE "^    .kdeconnect: " "$1/arch/PKGBUILD" && ! grep -qE "^  (make)?depends=\(.*kdeconnect" "$1/arch/PKGBUILD"' _ "$pk"
 desc="every helper in packaging/bin and packaging/shims is executable and installed by one PKGBUILD line (regular files only)"
 check bash -c 'for f in "$1"/bin/* "$1"/shims/*; do [[ -d $f || -x $f ]] || exit 1; done; grep -qF "find \"\$root/packaging/bin\" -maxdepth 1 -type f -exec install -m755 -t \"\$pkgdir/usr/lib/grassfield/\" {} +" "$1/arch/PKGBUILD" && grep -qF "find \"\$root/packaging/shims\" -maxdepth 1 -type f -exec install -m755 -t \"\$pkgdir/usr/lib/grassfield/omarchy-shims/\" {} +" "$1/arch/PKGBUILD"' _ "$pk"
 desc="ADR-0035 D-3: session.lua puts the directory the PKGBUILD installs first in Hyprland's PATH (guard_path)"
