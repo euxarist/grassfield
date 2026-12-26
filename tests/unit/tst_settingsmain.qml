@@ -84,6 +84,9 @@ TestCase {
                 return [];
             }
             // Software Update: the shell is asked (the answer comes through the file).
+            function askShellForServices(tag: string): void {
+            }
+
             function askShellForModels(tag: string): void {
                 Qt.callLater(() => backend.finished(tag, false, ""));
             }

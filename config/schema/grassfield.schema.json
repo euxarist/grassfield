@@ -1507,6 +1507,18 @@
               "description": "Search keeps conversations with the local model for 7 days (Settings > Search > Local Model). Off: they live in memory and end when Search closes."
             }
           }
+        },
+        "askServices": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "The services on the internet that Search can send a question to, through the person's own agent (ADR-0094 D-2). Each one is off until the person turns it on.",
+          "properties": {
+            "claude": {
+              "type": "boolean",
+              "default": false,
+              "description": "Search offers a row that sends the typed question to Anthropic, through the Claude Code installed on this computer (Settings > Search > Ask). Off: that program is never run."
+            }
+          }
         }
       }
     },

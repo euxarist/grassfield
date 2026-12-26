@@ -197,6 +197,9 @@
       "enabled": true,
       "model": "",
       "keepConversations": false
+    },
+    "askServices": {
+      "claude": false
     }
   },
   "screensaver": {

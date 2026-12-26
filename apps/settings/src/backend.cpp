@@ -473,6 +473,12 @@ void Backend::askShellForModels(const QString &tag)
     askShell(ipc.isEmpty() ? QStringList() : ipc + QStringList{QStringLiteral("search"), QStringLiteral("localModels")}, tag);
 }
 
+void Backend::askShellForServices(const QString &tag)
+{
+    const QStringList ipc = grassfield::apps::runmode::shellIpcArgs();
+    askShell(ipc.isEmpty() ? QStringList() : ipc + QStringList{QStringLiteral("search"), QStringLiteral("askServices")}, tag);
+}
+
 void Backend::askShell(const QStringList &argv, const QString &tag)
 {
     if (argv.isEmpty()) {

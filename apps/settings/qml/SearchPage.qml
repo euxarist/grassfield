@@ -8,7 +8,8 @@ import Grassfield.Ui
 // clipboard history (ADR-0034 step 3, docs/specs/clipboard.md CB-13): Results from Clipboard, how long the history is
 // available, Keep clipboard history after logging out, and Clear Clipboard History… (clipboardClearRequested: Main asks, then
 // writes search.clipboard.clearedAt, and pinnedClearedAt too when the pinned items go). Ask (ADR-0094 slice 1.3): its switch and the
-// model a question goes to, among those the shell finds on this computer. The shell follows the keys live
+// model a question goes to, among those the shell finds on this computer. The services on the internet (ADR-0094 D-2, slice 8.1), each off until it is
+// turned on here, with the account its agent says and what that agent adds. The shell follows the keys live
 // (shell/search/Search.qml, shell/services/Clipboard.qml).
 SettingsPage {
     id: root
@@ -30,6 +31,36 @@ SettingsPage {
         root.askAgain();
     }
 
+    // Claude as the shell says it (AskService.qml `summary`): {on, state, account}; state "" while no shell has answered.
+    property var claude: ({on: false, state: "", account: ""})
+    readonly property bool claudeOn: root.store.value("search.askServices.claude") === true
+    property int serviceAsks: 0
+
+    function findServices(): void {
+        root.serviceAsks = 0;
+        root.askServicesAgain();
+    }
+
+    function askServicesAgain(): void {
+        if (root.backend === null)
+            return;
+        root.serviceAsks++;
+        root.backend.askShellForServices("search.services");
+    }
+
+    // What the row says of the agent, "" when there is nothing to say.
+    function claudeWords(state: string, account: string): string {
+        const told = {
+            ready: account !== "" ? qsTr("Signed in as %1", "%1: an account, as Claude Code says it").arg(account) : qsTr("Signed in"),
+            absent: qsTr("Claude Code isn’t installed on this computer. The row appears in Search once it is, and signed in."),
+            "signed-out": qsTr("Claude Code is signed out. The row appears in Search once you sign in to it."),
+            old: qsTr("This version of Claude Code can’t be limited to a question, so Search doesn’t use it."),
+            elsewhere: qsTr("Claude Code is set up to send elsewhere than to Anthropic, so Search doesn’t use it."),
+            error: qsTr("Claude Code doesn’t say how it is, so Search doesn’t use it.")
+        };
+        return told[state] ?? "";
+    }
+
     function askAgain(): void {
         if (root.backend === null || !root.askOn)
             return;
@@ -42,6 +73,11 @@ SettingsPage {
     Component.onCompleted: {
         root.shown = true;
         root.findModels();
+        root.findServices();
+    }
+    onClaudeOnChanged: {
+        if (root.shown)
+            root.findServices();
     }
     onAskOnChanged: {
         if (root.shown)
@@ -52,12 +88,20 @@ SettingsPage {
         target: root.backend
 
         function onFinished(tag: string, ok: bool, output: string): void {
-            if (tag !== "search.models")
+            if (tag !== "search.models" && tag !== "search.services")
                 return;
             let answer = null;
             try {
                 answer = ok ? JSON.parse(output) : null;
             } catch (e) {}
+            if (tag === "search.services") {
+                const told = Array.isArray(answer) ? answer.find(s => s?.id === "claude") : null;
+                root.claude = {on: told?.on === true, state: String(told?.state ?? ""), account: String(told?.account ?? "")};
+                // It is still looking, or has not read the switch yet.
+                if (told && (root.claude.state === "looking" || root.claude.on !== root.claudeOn) && root.serviceAsks < Tokens.settingsModelRetryMax)
+                    serviceTimer.restart();
+                return;
+            }
             const models = Array.isArray(answer?.models) ? answer.models.filter(m => typeof m?.name === "string" && m.name !== "" && m.size > 0) : [];
             root.found = {state: String(answer?.state ?? ""), models: models, sayWith: String(answer?.sayWith ?? "")};
             // It is still looking, or has not read the switch yet.
@@ -70,6 +114,12 @@ SettingsPage {
         id: askTimer
         interval: Tokens.settingsModelRetryMs
         onTriggered: root.askAgain()
+    }
+
+    Timer {
+        id: serviceTimer
+        interval: Tokens.settingsModelRetryMs
+        onTriggered: root.askServicesAgain()
     }
 
     readonly property bool clipboardOn: root.store.value("search.clipboard.enabled") === true
@@ -91,7 +141,7 @@ SettingsPage {
 
     title: qsTr("Search")
     // What the pane holds, under its heading (the one pane header form; UI audit of 2026-12-09, 5.10).
-    headingDetail: qsTr("Search finds apps, documents, settings and answers on this computer, and runs system commands. What you type never leaves this computer.")
+    headingDetail: qsTr("Search finds apps, documents, settings and answers on this computer, and runs system commands. What you type stays on this computer, unless you send it to a service you turned on here.")
 
     // One kind of result: its symbol, its name and its switch (a row of the one anatomy, SettingsRow).
     component ResultRow: SettingsRow {
@@ -208,8 +258,35 @@ SettingsPage {
         }
     }
 
+    // The services on the internet (ADR-0094 D-2, docs/specs/ask-services.md). There once the agent is on this computer, or while its switch is on.
+    SettingsGroup {
+        visible: root.claudeOn || root.claude.state !== "" && root.claude.state !== "looking" && root.claude.state !== "absent"
+        caption: qsTr("Ask a Service on the Internet", "the results' group whose rows send a question to a service")
+        captionDetail: qsTr("Search shows a row that says who receives your question. It is sent only when you choose that row, and nothing from this computer is added to it but what is said here.")
+
+        SettingsRow {
+            title: "Claude" // i18n-ignore: a name
+            subtitle: qsTr("Sends what you typed to Anthropic, with the Claude Code installed on this computer and the account you use there. Claude Code adds the date, the system’s version, the shell, the path of an empty folder and a number that identifies this computer.")
+
+            Toggle {
+                accessibleName: qsTr("Ask Claude from Search")
+                checked: root.claudeOn
+                onToggled: c => root.store.set("search.askServices.claude", c)
+            }
+        }
+
+        SettingsRow {
+            visible: root.claudeOn && subtitle !== ""
+            title: qsTr("Account")
+            subtitle: root.claude.on ? root.claudeWords(root.claude.state, root.claude.account) : ""
+        }
+    }
+
     ActiveAgain {
-        onReturned: root.findModels()
+        onReturned: {
+            root.findModels();
+            root.findServices();
+        }
     }
 
     // The clipboard group comes last (W-39), under its own caption since Ask came before it: the switch "Results from Clipboard"

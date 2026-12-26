@@ -4,6 +4,7 @@ BuiltinCommands 1.0 BuiltinCommands.qml
 CommandStore 1.0 CommandStore.qml
 Kept 1.0 Kept.qml
 DetailPane 1.0 DetailPane.qml
+AskService 1.0 AskService.qml
 LocalModel 1.0 LocalModel.qml
 Menus 1.0 Menus.qml
 Dictation 1.0 Dictation.qml

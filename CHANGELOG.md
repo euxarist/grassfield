@@ -17,6 +17,11 @@ Format: one section per version, newest first.
 
 - Fixed: in Search, Esc on a filter chip leaves the chips and keeps what you typed, and Esc in the clipboard's preview closes
   the preview first. It cleared the text in both cases.
+- New, Search: ask Claude, with the Claude Code and the account you already have. Off until you turn it on in Settings › Search. A row of its own says
+  "Sent to Anthropic, with Claude": it sends what you typed when you choose it, and nothing else. Settings says which account is used and what
+  Claude Code adds by itself. It gets no tool, no file and no command of your computer.
+- Changed, Settings › Search: the page said that what you type never leaves the computer. It now says that it stays there unless you send it to
+  a service you turned on.
 - New, Search: the menus of the application in front. Type "word wrap" or "export" over an application whose menus are in the menu bar: its
   commands are listed with their place and shortcut, and Return chooses one. Nothing of them is kept. The menu bar also keeps the
   application's menus while Search is open.

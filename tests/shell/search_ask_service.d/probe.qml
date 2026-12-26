@@ -1,0 +1,149 @@
+pragma ComponentBehavior: Bound
+import QtQuick
+import Quickshell
+import qs.search
+
+// A question to a service on the REAL Search and the real grassfield-ask, whose agent and unit are stand-ins (tests/shell/search_ask_service.sh runs it
+// and reads what the agent got). Prints "search-ask-service: PASS" or the failures.
+ShellRoot {
+    id: root
+
+    property var failures: []
+    property var until: null
+    property string waited: ""
+    property int ticks: 0
+
+    function check(name: string, ok: bool): void {
+        if (!ok)
+            failures.push(name);
+    }
+
+    // Runs `then` once `cond` holds; 10 s without it is a failure.
+    function when(name: string, cond: var, then: var): void {
+        waited = name;
+        until = {cond: cond, then: then};
+        ticks = 0;
+    }
+
+    function finish(): void {
+        console.log(failures.length === 0 ? "search-ask-service: PASS" : "search-ask-service: FAIL " + failures.join("; "));
+        Qt.exit(failures.length === 0 ? 0 : 1);
+    }
+
+    Timer {
+        interval: 20
+        repeat: true
+        running: true
+        onTriggered: {
+            const u = root.until;
+            if (u === null)
+                return;
+            if (u.cond()) {
+                root.until = null;
+                u.then();
+            } else if (++root.ticks > 500) {
+                root.check("waited in vain for " + root.waited + " (" + JSON.stringify(search.detail) + " " + search.ipc.askServices() + ")", false);
+                root.finish();
+                root.until = null;
+            }
+        }
+    }
+
+    Search {
+        id: search
+        showApps: false
+        showDocuments: false
+        showRecents: false
+    }
+
+    function told(): var {
+        return JSON.parse(search.ipc.askServices())[0];
+    }
+
+    function ask(text: string): void {
+        if (!search.open)
+            search.show("");
+        search.setQuery(text);
+        search.activate(search.items.find(i => i.kind === "ask"), false);
+    }
+
+    function ended(): bool {
+        return search.detail !== null && search.detail.state !== "waiting";
+    }
+
+    function ids(): string {
+        return search.detail.actions.map(a => a.id).join(" ");
+    }
+
+    Component.onCompleted: {
+        search.show("");
+        search.setQuery("zqx sky");
+        check("off: no row", search.items.length === 0);
+        when("Settings to hear that the agent is there", () => told().state === "found", () => {
+            check("off, it says so and no account", !told().on && told().account === "");
+            search.claude.enabled = true;
+            check("on: it is asked", told().on && told().state === "looking");
+            when("the agent's account", () => told().state === "ready", offered);
+        });
+    }
+
+    function offered(): void {
+        check("its account: " + told().account, told().account === "a@b.example · max");
+        search.setQuery("zqx sky");
+        const row = search.items[0];
+        check("one row, that says where it goes: " + JSON.stringify(row), search.items.length === 1 && row.key === "ask:claude" && row.title === "zqx sky" && row.subtitle === "Sent to Anthropic, with Claude");
+        check("it is not chosen for the person", search.selected === -1 && search.nothingFound);
+        search.activateSelected(false);
+        check("Return right after typing sends nothing", search.detail === null);
+        search.setQuery("summarize some words");
+        check("no text command and no Say without a model of this computer: " + search.items.map(i => i.key), search.items.every(i => i.kind !== "text" && i.kind !== "say"));
+        ask("why is it blue?");
+        check("it waits, with Stop, and says where it went", search.detail.state === "waiting" && ids() === "stop" && search.detail.subtitle === "Sent to Anthropic, with Claude");
+        when("an answer", ended, answered);
+    }
+
+    function answered(): void {
+        check("the whole answer, its marks off: " + search.detail.text, search.detail.text === "The sky is blue." && search.detail.message === "" && ids() === "copy");
+        ask("slow one");
+        when("its first words", () => search.detail.text !== "", () => {
+            check("shown while it goes on", search.detail.state === "waiting" && search.detail.text === "The");
+            search.runDetailAction("stop");
+            check("Stop keeps what came", search.detail.state === "done" && search.detail.text === "The" && ids() === "copy again");
+            search.runDetailAction("again");
+            check("Try Again sends the same to the same", search.detail.state === "waiting" && search.detail.title === "slow one" && search.detail.subtitle.startsWith("Sent to Anthropic"));
+            when("the second try", () => search.detail.text !== "", () => {
+                search.closeForLock();
+                check("a lock ends it and forgets it", search.question === null && search.detail === null && search.askedText === "");
+                ask("limit me");
+                when("the end at a limit", ended, refused);
+            });
+        });
+    }
+
+    function refused(): void {
+        check("the reason in our words: " + search.detail.message, search.detail.state === "failed" && search.detail.message.indexOf("limit") >= 0 && search.detail.message.indexOf("canary") < 0 && ids() === "again");
+        ask("give it a tool");
+        when("the end of a loose agent", ended, () => {
+            check("it is stopped: " + search.detail.message, search.detail.state === "failed" && search.detail.text === "" && search.detail.message.indexOf("limited to a question") >= 0);
+            search.setQuery("zqx again");
+            check("and its row is gone", search.items.length === 0 && !search.claude.ready);
+            check("Settings hears it", told().state === "old");
+            search.claude.state = "ready";
+            check("even when it says again that it can be asked", !search.claude.ready && told().state === "old");
+            search.localModel.found = {state: "present", models: ["m:1b"], readers: [], sizes: {"m:1b": 1}};
+            search.setQuery("zqx here");
+            check("a model of this computer still answers, and no other: " + search.items.map(i => i.key), search.items.length === 1 && search.items[0].key === "ask");
+            search.localModel.found = {state: "absent", models: [], readers: [], sizes: {}};
+            search.claude.unbounded = false;
+            search.setQuery("zqx again");
+            check("(there again for the rest)", search.items.length === 1);
+            const row = search.items[0];
+            search.claude.enabled = false;
+            search.setQuery("zqx off");
+            check("turned off: no row", search.items.length === 0);
+            search.activate(row, false);
+            check("and a row drawn before sends nothing", search.detail === null && search.question === null);
+            finish();
+        });
+    }
+}

@@ -528,6 +528,7 @@ Scope {
     readonly property bool searchLocalModelEnabled: read("search.localModel.enabled")
     readonly property string searchLocalModelModel: read("search.localModel.model")
     readonly property bool searchLocalModelKeepConversations: read("search.localModel.keepConversations")
+    readonly property bool searchAskServicesClaude: read("search.askServices.claude")
     // The screen saver (Settings > Wallpaper > Screen Saver, ADR-0032): its delay in minutes (0 = never), which one, and the
     // slideshow's folder ("" = the Pictures folder).
     readonly property int screenSaverIdleMinutes: read("screensaver.idleMinutes")

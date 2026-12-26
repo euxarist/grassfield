@@ -187,6 +187,8 @@ public:
     // The models of this computer that Search can ask (docs/specs/command-palette.md section 3.8): `call search localModels`,
     // the same way; finished(tag, true, its JSON).
     Q_INVOKABLE void askShellForModels(const QString &tag);
+    // The services Search can send a question to (docs/specs/ask-services.md section 4): `call search askServices`, the same way.
+    Q_INVOKABLE void askShellForServices(const QString &tag);
     Q_INVOKABLE void runUpdateChecker(const QString &tag);
     // Whether a live process holds Omarchy's update lock ($XDG_RUNTIME_DIR/omarchy-update.lock, a flock): read from
     // /proc/locks, never by taking the lock (a test would make `omarchy update` say "already running"). The pane does not

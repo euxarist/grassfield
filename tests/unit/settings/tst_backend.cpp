@@ -595,6 +595,23 @@ TEST_F(BackendTest, TheShellIsAskedForTheModels)
     EXPECT_EQ(recorded(QStringLiteral("qs")).size(), 1);
 }
 
+// The services Search can send a question to (docs/specs/ask-services.md section 4): asked the same way, by a function that sends none.
+TEST_F(BackendTest, TheShellIsAskedForItsServices)
+{
+    EnvGuard env{"GRASSFIELD_DEV", "GRASSFIELD_SESSION", "GRASSFIELD_SHELL_DIR"};
+    writeRecorder(QStringLiteral("qs"), "[]");
+    Answers seen;
+    Backend backend;
+    seen.listen(backend);
+    const QString tag = QStringLiteral("search.services");
+    backend.askShellForServices(tag);
+    ASSERT_TRUE(spinUntil([&] { return seen.finished.value(tag) >= 1; }));
+    EXPECT_TRUE(seen.ok.value(tag));
+    EXPECT_EQ(seen.output.value(tag).trimmed(), QStringLiteral("[]"));
+    ASSERT_EQ(recorded(QStringLiteral("qs")).size(), 1);
+    EXPECT_TRUE(recorded(QStringLiteral("qs")).at(0).startsWith(QStringLiteral("ipc -p /usr/share/grassfield/shell call search askServices|")));
+}
+
 // A dev session asks the shell GRASSFIELD_SHELL_DIR names, and no shell at all without it (never the installed one).
 TEST_F(BackendTest, ADevSessionAsksOnlyItsOwnShell)
 {
