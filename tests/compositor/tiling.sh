@@ -207,7 +207,7 @@ mkdir -p "$run"
 log=$run/run.log
 say() { printf '%s %s\n' "$(date '+%H:%M:%S.%3N')" "$*" | tee -a "$log"; }
 nestctl() { timeout 10 "$root/scripts/nestctl" "$@"; }
-pointer() { timeout 30 "$root/scripts/dev/pointer.sh" output "$out" "$@" >>"$log" 2>&1; }
+pointer() { timeout 130 "$root/scripts/dev/pointer.sh" output "$out" "$@" >>"$log" 2>&1; }
 fail=0
 hyprlog=${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/hypr/$DEV_NESTED_SIG/hyprland.log
 log_lines() { grep -ac "" "$hyprlog" 2>/dev/null || echo 0; }
@@ -472,6 +472,14 @@ grip_of() { # address: the middle of its titlebar relative to GF-REF, "px py"
   nestctl clients -j | jq -r --arg a "$1" --argjson mx "$mx" --argjson my "$my" --argjson mid "$GF_TB_MID" \
     '.[] | select(.address == $a) | "\((.at[0] + .size[0] / 2 - $mx) | floor) \((.at[1] - $mid - $my) | floor)"'
 }
+# The window has left the screen, its program alive (at most 10 s; then half a second for the plugin's own look at it).
+unmapped() {
+  for _ in $(seq 1 100); do nestctl clients -j | jq -e --arg a "$1" 'all(.[]; .address != $a or (.mapped | not))' >/dev/null 2>&1 && break; sleep 0.1; done
+  sleep 0.5
+}
+c1_state_is() { [[ $(nestctl grassfield-tiling 2>>"$log" | jq -r --arg a "${c1_other#0x}" '[.outputs[].windows[] | select(.address == $a)][0].state // "none"') == "$1" ]]; }
+# A drag that is under way until its caller makes $run/drag.go: its pointer is given "mark $run/drag.on until $run/drag.go" in the middle.
+drag_ready() { for _ in $(seq 1 200); do [[ -e $run/drag.on ]] && return; sleep 0.05; done; say "  note: the drag had not begun after 10 s"; }
 c1_other=""
 run_c1() { # name focused|unfocused moving|still
   local name=$1 focus=$2 motion=$3 px py p
@@ -481,18 +489,22 @@ run_c1() { # name focused|unfocused moving|still
     check "C1 $name: the victim window opened" false
     return
   fi
+  rm -f "$run/drag.on" "$run/drag.go"
   if [[ $motion == moving ]]; then
-    pointer abs "$px" "$py" down sleep 150 drag $((px + 40)) "$py" sleep 2200 drag $((px + 120)) $((py + 30)) sleep 150 drag $((px + 160)) $((py + 40)) sleep 300 up &
+    pointer abs "$px" "$py" down sleep 150 drag $((px + 40)) "$py" mark "$run/drag.on" until "$run/drag.go" drag $((px + 120)) $((py + 30)) sleep 150 drag $((px + 160)) $((py + 40)) sleep 300 up &
   else
-    pointer abs "$px" "$py" down sleep 150 drag $((px + 40)) "$py" sleep 2200 up &
+    pointer abs "$px" "$py" down sleep 150 drag $((px + 40)) "$py" mark "$run/drag.on" until "$run/drag.go" up &
   fi
   p=$!
-  sleep 0.8
+  drag_ready
+  sleep 0.3
   if [[ $focus == unfocused ]]; then
     nestctl dispatch "hl.dsp.focus({ window = 'address:$c1_other' })" >>"$log" 2>&1
     sleep 0.3
   fi
   kill -USR2 "$xdg_pid" 2>/dev/null
+  unmapped "$xdg_addr"
+  touch "$run/drag.go"
   wait "$p"
   sleep 0.8
   check "C1 $name: the dragged window unmapped (alive) during the drag ($focus, $motion): Hyprland alive" alive
@@ -531,11 +543,17 @@ run_c1_edge() {
     return
   fi
   hx=$((lx + lw + (rx - lx - lw) / 2 - mx)) hy=$((ly - tb + (lh + tb) / 2 - my))
-  pointer abs "$hx" "$hy" sleep 300 down drag $((hx + 40)) "$hy" sleep 2200 drag 2 "$hy" sleep 300 up &
+  rm -f "$run/drag.on" "$run/drag.go"
+  pointer abs "$hx" "$hy" sleep 300 down drag $((hx + 40)) "$hy" mark "$run/drag.on" until "$run/drag.go" drag 2 "$hy" sleep 300 up &
   p=$!
-  sleep 1.2
+  drag_ready
+  sleep 0.3
   kill -USR2 "$xdg_pid" 2>/dev/null
+  unmapped "$xdg_addr"
+  touch "$run/drag.go"
   wait "$p"
+  # The drag has ended once the other window is no longer "resizing": a slow computer is still at its last moves here.
+  for _ in $(seq 1 60); do c1_state_is resizing || break; sleep 0.25; done
   sleep 0.8
   check "C1 shared-edge: the victim unmapped (alive) during the edge's drag: Hyprland alive" alive
   c1_edge_guarded() {
@@ -1066,23 +1084,28 @@ if nestctl -j grassfield 2>/dev/null | jq -e '.features | index("tiling-arrange"
   record_is() { local got; got=$(record_field "$1" state); say "  record of $1: $got (want $2)"; [[ $got == "$2" ]]; }
   sides_are() { local got; got=$(record_field "$1" sides); say "  sides of $1: $got (want $2)"; [[ $got == "$2" ]]; }
   keys() { "$root/scripts/dev/keys.sh" "$@" >>"$log" 2>&1; }
-  # A pointer gesture with a modifier held through it (keys.sh in the background): <wtype modifier> <hold ms> <pointer args>
+  # A modifier held until the caller lets it go, however long the gesture takes: hold_mod <Super_L|Alt_L>, then let_go.
+  hold_mod() {
+    rm -f "$run/mod.down" "$run/mod.up"
+    "$root/tests/tools/vkbd/vkbd.sh" down "$1" mark "$run/mod.down" until "$run/mod.up" up "$1" >>"$log" 2>&1 &
+    mod_pid=$!
+    for _ in $(seq 1 200); do [[ -e $run/mod.down ]] && return; sleep 0.05; done
+    say "  note: $1 was not pressed within 10 s"
+  }
+  let_go() { touch "$run/mod.up"; wait "$mod_pid" 2>/dev/null; sleep 0.8; }
+  # A pointer gesture with a modifier held through it: <Super_L|Alt_L> <pointer args>
   with_mod() {
-    local mod=$1 ms=$2 k
-    shift 2
-    keys -M "$mod" -s "$ms" -m "$mod" &
-    k=$!
-    sleep 0.3
+    hold_mod "$1"
+    shift
     pointer "$@"
-    wait "$k" 2>/dev/null
-    sleep 0.8
+    let_go
   }
   # Super+drag (Hyprland's move) from the window's middle to TO_X TO_Y (layout coordinates), held HOLD ms there.
   super_drag() { # to_x to_y hold_ms
     local x y w h _a fx fy tx=$(($1 - mx)) ty=$(($2 - my))
     read -r x y w h _a < <(geometry)
     fx=$((x + w / 2 - mx)) fy=$((y + h / 2 - my))
-    with_mod logo $(($3 + 1800)) abs "$fx" "$fy" sleep 100 down sleep 150 drag $(((fx + tx) / 2)) $(((fy + ty) / 2)) sleep 150 drag "$tx" "$ty" sleep "$3" up
+    with_mod Super_L abs "$fx" "$fy" sleep 100 down sleep 150 drag $(((fx + tx) / 2)) $(((fy + ty) / 2)) sleep 150 drag "$tx" "$ty" sleep "$3" up
   }
   # The foot window Free at its size from before, at (300, 200) on GF-REF, focused; waits until it is there (the next case
   # reads its box: under load a fixed pause read the box before the move, integrator nested pass of ce82fd3).
@@ -1145,7 +1168,7 @@ if nestctl -j grassfield 2>/dev/null | jq -e '.features | index("tiling-arrange"
   area_now
   read -r x y w h _a < <(geometry)
   px=$((x + w / 2 - mx)) py=$((y - GF_TB_MID - my)) qx=$((ax - mx + aw * 2 / 5)) qy=$((ay - my + ah / 2))
-  with_mod alt 2600 abs "$px" "$py" sleep 100 down sleep 150 drag $(((px + qx) / 2)) $(((py + qy) / 2)) sleep 150 drag "$qx" "$qy" sleep 100 up
+  with_mod Alt_L abs "$px" "$py" sleep 100 down sleep 150 drag $(((px + qx) / 2)) $(((py + qy) / 2)) sleep 150 drag "$qx" "$qy" sleep 100 up
   check "alt-drag: released in the middle with Alt held, at once, the left half (the pointer left of the middle)" is_box $((ax + m)) "$ry" "$halfw" "$fullh"
 
   free_foot
@@ -1165,7 +1188,7 @@ if nestctl -j grassfield 2>/dev/null | jq -e '.features | index("tiling-arrange"
   area_now
   read -r x y w h _a < <(geometry)
   cx=$((x + w + 3 - mx)) cy=$((y + h + 3 - my))
-  with_mod alt 2600 abs $((cx + 40)) $((cy + 40)) sleep 150 abs "$cx" "$cy" sleep 200 click sleep 120 click
+  with_mod Alt_L abs $((cx + 40)) $((cy + 40)) sleep 150 abs "$cx" "$cy" sleep 200 click sleep 120 click
   check "alt-corner: an Alt double-click on the bottom-right corner fills the work area" box_reached $((ax + m)) "$ry" $((aw - 2 * m)) "$fullh"
   free_foot
 
@@ -1220,16 +1243,13 @@ if nestctl -j grassfield 2>/dev/null | jq -e '.features | index("tiling-arrange"
   free_foot
   read -r x y w h _a < <(geometry)
   fx=$((x + w / 2 - mx)) fy=$((y + h / 2 - my))
-  keys -M logo -s 5200 -m logo &
-  k=$!
-  sleep 0.3
+  hold_mod Super_L
   pointer abs "$fx" "$fy" sleep 100 down sleep 150 drag $((fx + 100)) "$fy" sleep 2600 drag $((fx + 220)) "$fy" sleep 300 up &
   p=$!
   sleep 1.6
   nestctl plugin unload "$current_plugin" >>"$log" 2>&1
   wait "$p"
-  wait "$k" 2>/dev/null
-  sleep 0.8
+  let_go
   check "unload: Hyprland alive after the plugin unloaded in the middle of Hyprland's move" alive
   moved_on() { local x1 _y _w _h _a; read -r x1 _y _w _h _a < <(geometry); say "  x $x -> ${x1:-?} (want about +220)"; [[ -n ${x1:-} ]] && (( x1 - x >= 150 )); }
   check "unload: the drag went on as Hyprland's own" moved_on
@@ -1273,9 +1293,9 @@ if nestctl -j grassfield 2>/dev/null | jq -e '.features | index("tile-hover")' >
   # The gfc/1 events (JSON, one per line) posted since mark_events that match the jq filter FILTER.
   events_since() { tail -n +"$((ev_mark + 1))" "$events" 2>/dev/null | sed -n 's/^grassfield>>//p' | jq -cR "fromjson? | select($1)" 2>/dev/null; }
   # The latest such event, waited for up to 3 s.
-  event_came() { # filter
+  event_came() { # filter: it ends with the event; 10 s and more, a slow computer hands them over late
     local _ line
-    for _ in $(seq 1 30); do
+    for _ in $(seq 1 100); do
       line=$(events_since "$1" | tail -n 1)
       [[ -n $line ]] && { last_event=$line; return 0; }
       sleep 0.1

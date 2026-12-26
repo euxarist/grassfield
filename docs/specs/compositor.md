@@ -404,11 +404,11 @@ rendering DBusMenu menus (that is `grassfield-menu-bridge` and the shell, step B
   current state with `"reason":"invalid"`. Always returns `hl.dsp.no_op()`. Log lines go through the request log budget
   (FR24).
 - **FR26** For `on:true` each listed window is transformed only if it is mapped, not hidden, not pinned, on the active,
-  non-special workspace of its monitor, not full screen and not on a workspace that shows a full-screen window
-  (`FSMODE_FULLSCREEN`; maximized is allowed; decision 2026-10-18: on macOS a full-screen app is a Desktop of its own, and
-  Hyprland draws only the full-screen window on its workspace) and its rect lies inside that monitor (1 px tolerance);
+  non-special workspace of its monitor, and its rect lies inside that monitor (1 px tolerance);
   other entries are ignored (logged). If windows were listed and none qualifies, nothing changes and the current state is
-  posted with `"reason":"no-windows"`. Windows are transformed only while the shell's chrome covers them (R13 fix, relaxed
+  posted with `"reason":"no-windows"`. A request that lists a window whose workspace shows a full-screen or a maximized one is
+  refused as a whole, `"reason":"fullscreen"`: Hyprland does not draw what is behind, and the shell shows thumbnails
+  (`overview.md`). Windows are transformed only while the shell's chrome covers them (R13 fix, relaxed
   2026-10-18): every monitor of the qualifying windows has a mapped layer surface with namespace `grassfield-overview`
   (any keyboard interactivity), and the seat keyboard is on such a surface (or one of its popups) whose interactivity is
   `Exclusive` (the focused output's; with every chrome Exclusive, Hyprland refused to give the keyboard back after the
