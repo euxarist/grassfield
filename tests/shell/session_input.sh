@@ -61,6 +61,11 @@ local function flat(key)  -- the last value set for input.<key> by any hl.config
   for _, c in ipairs(log.config) do if c.input and c.input[key] ~= nil then v = c.input[key] end end
   return v
 end
+local function middle_click()  -- the last misc.middle_click_paste set by any hl.config call
+  local v
+  for _, c in ipairs(log.config) do if c.misc and c.misc.middle_click_paste ~= nil then v = c.misc.middle_click_paste end end
+  return v
+end
 local function say(...) print(table.concat({ ... }, " ")) end
 local function debug_value(key)  -- the last value set for debug.<key> by any hl.config call
   local v
@@ -184,6 +189,18 @@ elseif case == "pointer-file" then
   say("broken", tostring(s.sensitivity), tostring(s.natural_scroll))
   s = gi.settings(d .. "/missing.lua")
   say("missing", tostring(s.sensitivity), tostring(s.natural_scroll), s.secondary_click)
+elseif case == "middle-click" then
+  -- Settings > Mouse > Middle-click paste: off is Hyprland's own option; on, the person's configuration decides, unless the page wins.
+  local d = os.getenv("TMPCASE")
+  os.execute("mkdir -p " .. d)
+  local gi = dofile(repo .. "/config/hypr/grassfield/input.lua")
+  local function apply(body, last)
+    local f = io.open(d .. "/m.lua", "w"); f:write(body); f:close(); log.config = {}
+    if last then gi.apply_last(d .. "/m.lua", d .. "/none.lua") else gi.apply(d .. "/m.lua", d .. "/none.lua") end
+    return tostring(middle_click())
+  end
+  say("middle-click default", apply("return {}\n"), "off", apply("return { middle_click_paste = false }\n"), "on", apply("return { middle_click_paste = true }\n"))
+  say("middle-click last", apply("return { middle_click_paste = true, wins = true }\n", true), "theirs", apply("return { middle_click_paste = false }\n", true))
 elseif case == "keyboard-file" then
   -- Settings > Keyboard: keyboard.lua applies between Omarchy's defaults and the user's input.lua, only the keys it holds.
   local d = os.getenv("TMPCASE")
@@ -379,6 +396,11 @@ desc="A11-60: with wins, the keyboard's choices come after the user's input.lua;
 check grep -q "^keyboard-wins us,fr 15 pointer-theirs 0.9 true problems 0$" <<<"$out"
 desc="A11-60: the pointer's choices win too, and nothing Settings does not show is taken from the user's file"
 check grep -q "^pointer-wins 0.4 false follow_mouse 1$" <<<"$out"
+out=$(run middle-click)
+desc="Settings > Mouse > Middle-click paste: off reaches every app through Hyprland, on leaves the person's own configuration alone"
+check grep -q "^middle-click default nil off false on nil$" <<<"$out"
+desc="...and comes back after the person's own input.lua only when the page has the last word"
+check grep -q "^middle-click last true theirs nil$" <<<"$out"
 out=$(run pointer-file)
 desc="GF-066: out-of-range, mistyped and unknown entries of the Settings file keep the defaults"
 check grep -q "^invalid 0 true false two_finger$" <<<"$out"

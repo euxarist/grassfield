@@ -172,6 +172,22 @@ TestCase {
         compare(t.win.colorName, "gold", "an unknown name is the default colour");
     }
 
+    // The middle button pastes the text last selected, plain, where it is pressed; with Settings' switch off it pastes nothing, and the
+    // press does not reach the text under it, which would paste by itself.
+    function test_theMiddleButtonPastesUnlessItIsOff() {
+        const t = makeMemo();
+        const text = find(t.win.contentItem, "memoText");
+        const inserts = () => t.backend.formatter.calls.filter(c => c.name === "insert").length;
+        const before = inserts();
+        mouseClick(text, text.width / 2, Tokens.spacingSm, Qt.MiddleButton);
+        compare(inserts(), before + 1);
+        const length = text.length;
+        t.backend.middleClickPaste = false;
+        mouseClick(text, text.width / 2, Tokens.spacingSm, Qt.MiddleButton);
+        compare(inserts(), before + 1, "off: nothing is pasted");
+        compare(text.length, length, "nor by the text itself");
+    }
+
     // The capsule's close is the memo's Close; a memo is paper, light in both appearances, so its controls take the light
     // appearance (A2).
     function test_theCapsuleClosesTheMemo() {

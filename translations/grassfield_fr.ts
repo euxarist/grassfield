@@ -16376,6 +16376,14 @@
             <source>Mouse</source>
             <translation>Souris</translation>
         </message>
+        <message>
+            <source>Middle-click paste</source>
+            <translation>Coller avec le bouton du milieu</translation>
+        </message>
+        <message>
+            <source>The middle button pastes the text you last selected</source>
+            <translation>Le bouton du milieu colle le dernier texte sélectionné</translation>
+        </message>
     </context>
 <context>
         <name>NavCapsule</name>

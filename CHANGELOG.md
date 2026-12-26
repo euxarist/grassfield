@@ -61,6 +61,7 @@ Requests that were open when the audits ended:
 - In Apps, an app's menu also shows its program in Files, and the Menu key or Shift+F10 opens it on a search's first answer too (#100).
 - Picking a window to capture shows a camera of Grassfield's own as the pointer, in the person's pointer colours and size; the toolbar keeps
   the arrow, and a display to capture shows the crosshair (#110).
+- Settings › Mouse has Middle-click paste, on by default. Off, the middle button no longer pastes the last selected text in any app (#115).
 
 Security and privacy (three rounds of an independent review; every point of high, medium and low severity is repaired): SECURITY.md and
 docs/specs/security.md say what holds now.

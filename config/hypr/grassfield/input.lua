@@ -20,6 +20,7 @@
 --   gesture_spaces       boolean        swipe left or right with three fingers between Spaces (bindings.lua)
 --   gesture_overview     boolean        swipe up and down with three fingers for the Overview
 --   gesture_apps         boolean        pinch with the thumb and three fingers for Apps
+--   middle_click_paste   boolean        the middle button pastes the text last selected (misc.middle_click_paste)
 --
 -- Settings > Keyboard writes keyboard.lua next to it, the same kind of chunk; only the keys it holds are applied:
 --   repeat_rate          integer 0..100     repeats per second (0: keys do not repeat)
@@ -54,6 +55,7 @@ M.defaults = {
   gesture_spaces = true,
   gesture_overview = true,
   gesture_apps = true,
+  middle_click_paste = true,
 }
 
 local function config_file(name)
@@ -250,7 +252,7 @@ function M.settings(path)
   if type(saved.sensitivity) == "number" and saved.sensitivity >= -1 and saved.sensitivity <= 1 then
     out.sensitivity = saved.sensitivity
   end
-  for _, k in ipairs({ "natural_scroll", "mouse_natural_scroll", "left_handed", "tap_to_click", "gesture_spaces", "gesture_overview", "gesture_apps" }) do
+  for _, k in ipairs({ "natural_scroll", "mouse_natural_scroll", "left_handed", "tap_to_click", "gesture_spaces", "gesture_overview", "gesture_apps", "middle_click_paste" }) do
     if type(saved[k]) == "boolean" then out[k] = saved[k] end
   end
   if saved.secondary_click == "two_finger" or saved.secondary_click == "corner" then
@@ -273,10 +275,20 @@ local function pointer(s)
   }
 end
 
+-- The middle button's paste is no input option. Off, Hyprland keeps no primary selection, so no app has another's to paste (one may still
+-- paste its own). On is Hyprland's default: said only over the person's own configuration (`last`), which decides otherwise.
+local function middle_click(s, last)
+  if last or not s.middle_click_paste then hl.config({ misc = { middle_click_paste = s.middle_click_paste } }) end
+end
+
 -- Once the user's own input.lua was read (omarchy.lua): the choices whose file says that they come last (A11-60).
 function M.apply_last(path, keyboard_path, definition)
   local saved = read_table(path or M.path())
-  if saved and saved.wins == true then hl.config({ input = pointer(M.settings(path)) }) end
+  if saved and saved.wins == true then
+    local s = M.settings(path)
+    hl.config({ input = pointer(s) })
+    middle_click(s, true)
+  end
   local keyboard = read_table(keyboard_path or M.keyboard_path())
   if keyboard and keyboard.wins == true then
     local k = M.keyboard(keyboard_path)
@@ -322,6 +334,7 @@ function M.apply(path, keyboard_path, definition)
     },
   })
   hl.config({ input = pointer(s) })
+  middle_click(s, false)
   return s
 end
 
