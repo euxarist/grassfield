@@ -128,8 +128,10 @@ whatever the screen held.
 ### 9. Keys
 
 A terminal's plain Ctrl keys belong to the program in it. The Terminal's own actions take Ctrl+Shift, as Ghostty does on Linux;
-the habit of Super as ⌘ is kept where the desktop leaves the key free (Super+F, G, K, D, P, comma, plus, minus, 0). Super+T, W and N
-are the desktop's. Every action has a name in the command palette and its keys can be changed.
+Super is the command key, as in every application (ADR-0098): the desktop sends Super+C, V, T, N and F as Ctrl+Shift, like to any
+terminal, and leaves the other letters and the comma to the Terminal as they are pressed (Super+A, D, G, K, P), with Shift too. So a person
+can give a Super key of their own to an action. Super+Q, W, M and H are the desktop's, for the app and its window. F1 belongs to the program,
+not to the desktop's list of shortcuts. Every action has a name in the command palette and its keys can be changed.
 
 ### 10. Files
 

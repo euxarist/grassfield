@@ -57,6 +57,7 @@ window of the same Desktop (within 16 px, and that window mapped) opens 32 px do
 again at the top left of the free area (each new diagonal 32 px further right) when it would leave it. Not only Files, nor only one app's windows: four
 terminals stood in one place and looked like one window. 32 px is the titlebar's height (`titlebar.height`): the bar of the window behind, its name and its
 capsule, stays readable and clickable. A window as large as the free area, a dialog, a panel, a memo and the picture-in-picture stay where they are.
+Grassfield's own windows say their role in their toplevel tag: `browser`, `viewer` and `terminal` cascade, every other tag is a panel's.
 The position from the last close (point 2, first item) and the dragged-out tab under the pointer are not built.
 
 `fit` also changed: a window made smaller to fit keeps the margin of a filled window (`tiling.margin`, 8 px) on the sides it was cut, and the 32 px

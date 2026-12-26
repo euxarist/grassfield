@@ -89,13 +89,18 @@ local function has_sibling(window)
   return false
 end
 
--- Picture-in-Picture, utility and tagged windows keep the size they ask for.
+-- Grassfield's own applications name each window's role in its xdg-toplevel tag (ADR-0015). These are the main windows of the ones that open
+-- several; any other tag is a panel, an alert, a memo or the drop-down terminal, which have a place of their own.
+local MAIN_TAGS = { ["browser"] = true, ["viewer"] = true, ["terminal"] = true }
+
+-- Picture-in-Picture, utility and tagged windows keep the size and the place they ask for.
 local function is_auxiliary(window)
   local title = ((window.title or "") .. " " .. (window.initial_title or "")):lower()
   if title:find("picture[- ]in[- ]picture") then
     return true
   end
-  return window.pinned == true or (window.xdg_tag or "") ~= ""
+  local tag = window.xdg_tag or ""
+  return window.pinned == true or (tag ~= "" and not MAIN_TAGS[tag])
 end
 
 local function has_tag(window, name)

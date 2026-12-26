@@ -13,8 +13,8 @@ Words of the interface: window, tab (« onglet »), pane (« volet »: one part 
 | TM1 | The window has the capsule, the unified toolbar (52) and an opaque ground (`colors.windowBackground`; R-5.2.1). Title: the name the person gave the tab, else what the program calls itself, else the command that runs, else the folder's name; the folder is the subtitle. The toolbar holds New Tab (until there are tabs, whose strip has it), Split Right, Split Down and Find; in a narrow window the open Find field takes their room. No line along the top (Q-44) | built, `tst_terminalwindow.qml` |
 | TM2 | Tabs: a strip in the form of Files' (`terminal.tab*`), shown from two tabs on; drag to reorder, onto another window to move there, out of the window to make one of its own; middle click or × closes; its menu and the command palette rename it. A tab says its title, a counter for a bell it has not shown yet, and its command's progress as the horizon line at its foot with its percentage; a window with one tab shows that progress in its toolbar | built, `tst_terminallogic.qml`, `tst_terminalwindow.qml`; the drag with a real pointer on Xvfb |
 | TM3 | Panes: a tab splits right or down as often as its size allows; each pane is a program of its own. Move between panes by direction, drag or keys to resize, equalize, zoom one pane over the tab and back. The pane with the keyboard has the full cursor; the others a hollow cursor and a shade of `colors.fill` at `terminal.veilOpacity` over an unchanged text, which keeps its contrast (never the shade alone, R-8.4) | built, `tst_terminallogic.qml`, `tst_terminalwindow.qml`, `tst_view.cpp` |
-| TM4 | Closing asks only when a program other than the shell runs in what would close: it names it. Return never stops what runs (Cancel is the default) | built, `tst_terminalwindow.qml` |
-| TM5 | Drop-down terminal: Super+Alt+Return shows it under the menu bar of the display in use, on the desktop in use, 80 % of the free width and the height of the settings; the same keys hide it, and its panes keep running. Open but without the keyboard, the keys bring it to the display and the desktop in use. It hides when another window takes the keyboard if that is chosen. No rule pins or raises it (ADR-0051 D-6). It is not among the windows brought back | built, `tst_terminalwindow.qml`, `terminal_rules.sh`; its place under a running Hyprland not verified |
+| TM4 | Closing asks only when a program other than the shell runs in what would close: it names it. Return never stops what runs (Cancel is the default). Log Out, Restart and Shut Down name the commands of the open windows themselves (`ConfirmDialog.qml`): the Terminal does not ask again then | built, `tst_terminalwindow.qml` |
+| TM5 | Drop-down terminal: Super+Alt+Return shows it under the menu bar of the display in use, on the desktop in use, 80 % of the free width and the height of the settings; the same keys hide it, and its panes keep running. Open but without the keyboard, the keys bring it to the display and the desktop in use. It hides when another window takes the keyboard if that is chosen. No rule pins or raises it (ADR-0051 D-6). It is not among the windows brought back. Known limit: a command in the hidden drop-down terminal is not named by Log Out | built, `tst_terminalwindow.qml`, `terminal_rules.sh`; its place under a running Hyprland not verified |
 | TM6 | Windows come back: the end of the session, a crash or a lost compositor leave the windows, tabs, panes, folders and sizes to reopen at the next launch; a window that a person closes, Quit included, does not come back. Log Out, Restart and Shut Down close every window too, and that is no person closing it: the app sees the lock of `grassfield-session-end` and keeps what was open when it began. A window whose return brought the app down twice stays away. The text of the panes comes back, under a line that says so, only with "Bring back the text too" (off); it is then written every minute and at the end of the session | built, `tst_app.cpp`, `tst_terminalwindow.qml`, `terminal_ends.sh` |
 | **Text** | | |
 | TM7 | The grid: 24-bit colours, bold, italic, faint, the five underlines with their colour, overline, strikethrough, blink (steady under Reduce Motion), reverse, invisible; ligatures; emoji and double-width characters; combining marks; borders that meet (box, block, Braille, Powerline drawn on the cell's pixels) at every size and scale. Hebrew and Arabic keep the order of the cells | built, `tst_draw.cpp`, `tst_view.cpp` (software and OpenGL) |
@@ -52,13 +52,14 @@ Words of the interface: window, tab (« onglet »), pane (« volet »: one part 
 
 ## Keys
 Ctrl alone belongs to the program in the pane, and so do Alt+digits and Alt+arrows. The Terminal's own keys are below; every one
-can be changed (TM26). The Super column is the habit of Super as ⌘, where the desktop leaves the key to the app; Super+C, Super+V
-and Super+1 to 9 are sent by the desktop as the keys of the first column (`config/hypr/grassfield/forwarding.lua`).
+can be changed (TM26). Super is the command key (ADR-0098, ADR-0102 section 9): the desktop sends Super+C, V, T, N, F, 1 to 9, =, - and
+0 as the keys of the first column, and the other letters and the comma with Super held (`config/hypr/grassfield/forwarding.lua`,
+`tests/shell/bindings_forward.sh`). Super+W closes the window and Super+Q quits, from the desktop, after the question of TM4. F1 is the program's.
 
 | Action | Keys | With Super |
 |---|---|---|
-| New Window | Ctrl+Shift+N | |
-| New Tab | Ctrl+Shift+T | |
+| New Window | Ctrl+Shift+N | Super+N |
+| New Tab | Ctrl+Shift+T | Super+T |
 | Close Pane (the tab with the last pane, the window with the last tab) | Ctrl+Shift+W | |
 | Quit | Ctrl+Shift+Q | |
 | Split Right, Split Down | Ctrl+Shift+O, Ctrl+Shift+E | Super+D, Super+Shift+D |
@@ -69,7 +70,7 @@ and Super+1 to 9 are sent by the desktop as the keys of the first column (`confi
 | Tab 1 to 8, last tab | Ctrl+1 to 8, Ctrl+9 (only while there are tabs to go to) | Super+1 to 9 |
 | Move Tab Left, Move Tab Right | Ctrl+Shift+PageUp, Ctrl+Shift+PageDown | |
 | Copy, Paste | Ctrl+Shift+C, Ctrl+Shift+V; Ctrl+Insert, Shift+Insert | Super+C, Super+V |
-| Select All | Ctrl+Shift+A | |
+| Select All | Ctrl+Shift+A | Super+A |
 | Find; Next, Previous match | Ctrl+Shift+F; Ctrl+Shift+G, Ctrl+Shift+H | Super+F; Super+G, Super+Shift+G |
 | Command Palette | Ctrl+Shift+P | Super+Shift+P |
 | Previous Prompt, Next Prompt | Ctrl+Shift+Up, Ctrl+Shift+Down | |

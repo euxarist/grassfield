@@ -25,7 +25,7 @@ applications, Super with Ctrl is the shell's) and the owner's decisions Q-83 and
 8. **KS8 Super alone**, pressed and let go within half a second with nothing else, opens Apps; not over a full-screen window. Settings ›
    Keyboard turns it off (`super_alone = "off"`), and Sticky Keys does too: Super let go waits there for the next key, which Apps would take.
 9. **KS9 The keys learnt elsewhere.** Alt+F4 closes the window, Ctrl+Alt+Delete opens "Stop an App", Super+F1 shows the shortcuts, and so does F1 on the
-   desktop and in Grassfield's own windows (in any other window F1 is that application's help). Settings › Keyboard › "Shortcuts as on Windows"
+   desktop and in Grassfield's own windows except the Terminal (in any other window F1 is that application's help). Settings › Keyboard › "Shortcuts as on Windows"
    (`windows_keys = true`, off as shipped) adds Super+L (lock), D (desktop), E (Files), I (Settings), P (Settings › Displays), V (clipboard history),
    Shift+S (capture) and Super with the arrows (left, right, fill, back to the size before); Ctrl keeps the application's commands.
 10. **KS10 The hardware keys.** Volume, brightness and keyboard light as in `osd.md`; Play, Pause, Next and Previous act on the player the bar shows,

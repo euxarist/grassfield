@@ -120,6 +120,9 @@ local TERMINAL_CLASSES = { "org.grassfield.terminal", "alacritty", "kitty", "com
   "org.gnome.ptyxis", "org.gnome.console", "org.gnome.terminal", "gnome-terminal-server", "org.kde.konsole", "konsole", "xterm", "uxterm", "xterm-256color",
   "st", "st-256color", "urxvt", "rxvt", "terminator", "com.gexperts.tilix", "tilix", "xfce4-terminal", "lxterminal", "qterminal", "terminology",
   "rio", "contour", "cool-retro-term" }
+-- Grassfield's own terminal (ADR-0102): a window of the family whose commands have keys with Super, and whose plain keys, F1 among
+-- them, are the program's.
+local OWN_TERMINAL = "org.grassfield.terminal"
 local function terminal_focused()
   local class = holder_class()
   if class == "" then
@@ -164,8 +167,13 @@ word_key("ALT + DELETE", "Delete the next word", "CTRL", "Delete")
 local function terminal_aware(mods, key, terminal_mods)
   local plain = forward(mods, key)
   local in_terminal = terminal_mods and forward(terminal_mods, key) or function() end
+  -- Grassfield's Terminal takes the chord as it is pressed: its Split Right is Super+D, and the person can give others (ADR-0102, section
+  -- 9). One it has no command for is not typed.
+  local in_own = terminal_mods and in_terminal or forward((mods:gsub("^CTRL", "SUPER")), key)
   return function()
-    if terminal_focused() then
+    if holder_class() == OWN_TERMINAL then
+      in_own()
+    elseif terminal_focused() then
       in_terminal()
     else
       plain()
@@ -184,7 +192,7 @@ bind("SUPER + SHIFT + Z", "Redo", terminal_aware("CTRL SHIFT", "Z"), { repeating
 -- Super+F finds, with Shift too. Without a bind here the chord reached the application with Super held and the letter was
 -- typed in the document. Not in the list: the letters the session keeps for the window (Q, W, M, H: bindings.lua), and
 -- those above. In a terminal the letters belong to the shell inside it: only the terminals' own commands go through, with
--- Ctrl+Shift as terminals have them (new window, new tab, find), the others do nothing.
+-- Ctrl+Shift as terminals have them (new window, new tab, find), the others do nothing, except in Grassfield's own (terminal_aware).
 -- The commands most applications share have a name, so the shortcut list shows them; the others have none and are not in it.
 bind("SUPER + N", "New", terminal_aware("CTRL", "N", "CTRL SHIFT"))
 bind("SUPER + O", "Open", terminal_aware("CTRL", "O"))
@@ -287,13 +295,18 @@ bind("SUPER + SHIFT + DOWN", "Select to the end of the document", forward("CTRL 
 
 -- Command+Backspace deletes to the start of the line: select to it (Shift+Home), then Backspace, as two chords. The second
 -- goes right after the first one's key-up (50 ms, forward above): a longer wait only lets typed keys land between the two.
+-- A terminal selects nothing with Shift+Home (Grassfield's scrolls to its top): there it is Ctrl+U, which shells and vim have for this.
 -- In Files, Command+Backspace moves the selection to the Trash (Files' own Ctrl+Backspace, which deletes
 -- the word before the cursor while a name is edited). On the desktop too: the same files, the same keys (audit of 2026-12-25).
 local select_to_line_start, delete_back = forward("SHIFT", "Home"), forward("", "BackSpace")
-local files_trash = forward("CTRL", "BackSpace")
+local files_trash, line_kill = forward("CTRL", "BackSpace"), forward("CTRL", "U")
 bind("SUPER + BACKSPACE", "Delete to the beginning of the line", function()
   if files_focused() or desktop_focused() then
     files_trash()
+    return
+  end
+  if terminal_focused() then
+    line_kill()
     return
   end
   select_to_line_start()
@@ -310,12 +323,12 @@ for _, code in ipairs({ 49, 94, 51 }) do
 end
 
 -- F1 is the application's help. On the desktop and in Grassfield's own windows, which have none, it shows the shortcuts (as Super+F1),
--- unless the person gave the list other keys (session.shortcuts_sheet is nil then).
+-- unless the person gave the list other keys (session.shortcuts_sheet is nil then). In the Terminal it is the program's (htop, mc, vim).
 if session.shortcuts_sheet then
   local help = forward("", "F1")
   bind("F1", "Keyboard shortcuts", function()
     local class = holder_class()
-    if class == "" or class:find("^org%.grassfield%.") or class == "grassfield-notes" then
+    if class ~= OWN_TERMINAL and (class == "" or class:find("^org%.grassfield%.") or class == "grassfield-notes") then
       hl.dispatch(session.shortcuts_sheet)
     else
       help()

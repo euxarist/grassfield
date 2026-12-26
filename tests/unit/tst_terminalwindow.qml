@@ -400,8 +400,9 @@ TestCase {
         m.windows[2].close();
         compare(b.kept.length, 2, "a window that a person closes does not come back");
         b.ending = true;
+        m.windows[1].session.program = "make";
         m.windows[1].close();
-        compare(m.windows.length, 1);
+        compare(m.windows.length, 1, "a program that runs does not hold the session: the question of Log Out named it");
         verify(m.ending);
         win.close();
         compare(m.windows.length, 0);

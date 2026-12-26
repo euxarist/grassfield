@@ -70,7 +70,8 @@ Window {
             return;
         }
         const all = TabsLogic.sessionsOf(root.tabs);
-        if (root.mayClose || root.busy(all).length === 0) {
+        // Log Out, Restart and Shut Down named what still runs before they began (ConfirmDialog): no second question, which would stop them.
+        if (root.mayClose || root.busy(all).length === 0 || root.backend.sessionEnding()) {
             root.manager.windowClosed(root);
             return;
         }
@@ -175,7 +176,7 @@ Window {
         root.ask({
             title: title,
             message: names.length === 1 ? qsTr("“%1” is still running. It will be stopped.").arg(names[0])
-                                        : qsTr("%n programs are still running and will be stopped: %1.", "", names.length).arg(Qt.locale().createSeparatedList(names)),
+                                        : qsTr("%n programs are still running and will be stopped: %1.", "", names.length).arg(Qt.locale(Qt.uiLanguage || Qt.locale().name).createSeparatedList(names)),
             confirm: qsTr("Stop and Close"),
             destructive: true,
             yes: then

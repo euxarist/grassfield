@@ -143,6 +143,7 @@ sent("SUPER + bracketright", "firefox", "send_key_state(ALT,Right,down) send_key
 -- F1 is the application's help; on the desktop and in Grassfield's own windows it shows the shortcuts, as Super+F1 does.
 sent("F1", "libreoffice-writer", "send_key_state(,F1,down) send_key_state(,F1,up)")
 sent("F1", "org.grassfield.Files", "event(,,)")
+sent("F1", "org.grassfield.Terminal", "send_key_state(,F1,down) send_key_state(,F1,up)")
 sent("F1", nil, "event(,,)")
 -- Command+number and Command+Up reach the keys the Grassfield apps advertise with Ctrl (by keycode: every layout).
 for n = 1, 9 do sent("SUPER + code:" .. (n + 9), "org.grassfield.Files", "send_key_state(CTRL,code:" .. (n + 9) .. ",down) send_key_state(CTRL,code:" .. (n + 9) .. ",up)") end
@@ -169,6 +170,11 @@ for _, l in ipairs({ "S", "T", "N", "P", "C", "V" }) do sent("SUPER + SHIFT + " 
 for _, l in ipairs({ "T", "N", "F" }) do sent("SUPER + " .. l, "foot", both("CTRL SHIFT", l)) end
 for _, l in ipairs({ "S", "R", "P", "O", "L", "D", "K", "U" }) do sent("SUPER + " .. l, "kitty", "") end
 sent("SUPER + SHIFT + T", "kitty", "")
+-- Grassfield's Terminal: Ctrl+Shift for what every terminal has, the chord itself for its other commands (ADR-0102 section 9).
+for _, l in ipairs({ "C", "V", "T", "N", "F" }) do sent("SUPER + " .. l, "org.grassfield.Terminal", both("CTRL SHIFT", l)) end
+for _, l in ipairs({ "A", "D", "G", "K", "P", "Z", "comma" }) do sent("SUPER + " .. l, "org.grassfield.Terminal", both("SUPER", l)) end
+for _, l in ipairs({ "D", "G", "P" }) do sent("SUPER + SHIFT + " .. l, "org.grassfield.Terminal", both("SUPER SHIFT", l)) end
+sent("ALT + LEFT", "org.grassfield.Terminal", both("ALT", "Left"))
 sent("SUPER + comma", "org.kde.kate", both("CTRL", "comma"))
 sent("SUPER + minus", "foot", both("CTRL", "minus"))
 sent("SUPER + equal", "firefox", both("CTRL", "equal"))
@@ -195,6 +201,8 @@ sent("SUPER + SHIFT + UP", "firefox", both("CTRL SHIFT", "Home"))
 sent("SUPER + SHIFT + DOWN", "org.grassfield.Files", both("CTRL SHIFT", "End"))
 -- Command+Backspace: Shift+Home, then BackSpace from the timer (the stub runs timers in order, including ones they add).
 sent("SUPER + BACKSPACE", "firefox", both("SHIFT", "Home") .. " " .. both("", "BackSpace"))
+-- A terminal selects nothing: Ctrl+U.
+for _, terminal in ipairs({ "foot", "org.grassfield.Terminal" }) do sent("SUPER + BACKSPACE", terminal, both("CTRL", "U")) end
 -- In Files it is Move to Trash.
 sent("SUPER + BACKSPACE", "org.grassfield.Files", both("CTRL", "BackSpace"))
 print("repeat " .. tostring(binds["ALT + LEFT"].opts.repeating) .. " " .. tostring(binds["ALT + BACKSPACE"].opts.repeating) .. " undo " .. tostring(binds["SUPER + Z"].opts.repeating) .. " " .. tostring(binds["SUPER + SHIFT + Z"].opts.repeating))

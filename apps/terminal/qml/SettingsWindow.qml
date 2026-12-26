@@ -413,7 +413,7 @@ Window {
             if (others.length > 0)
                 return qsTr("%1 is for “%2”. Press it again to use it here instead.").arg(root.manager.shownKeys(keysSheet.pressed)).arg(root.manager.nameOf(others[0]));
             const now = root.manager.bindings[keysSheet.command].map(k => root.manager.shownKeys(k));
-            return (now.length > 0 ? qsTr("Now %1.").arg(Qt.locale().createSeparatedList(now)) + " " : "") + qsTr("Press the new keys, with Ctrl, Alt or Super.");
+            return (now.length > 0 ? qsTr("Now %1.").arg(Qt.locale(Qt.uiLanguage || Qt.locale().name).createSeparatedList(now)) + " " : "") + qsTr("Press the new keys, with Ctrl, Alt or Super.");
         }
         confirmText: qsTr("Restore")
         confirmEnabled: root.settings.keys[keysSheet.command] !== undefined
