@@ -62,6 +62,8 @@ Requests that were open when the audits ended:
 - Picking a window to capture shows a camera of Grassfield's own as the pointer, in the person's pointer colours and size; the toolbar keeps
   the arrow, and a display to capture shows the crosshair (#110).
 - Settings › Mouse has Middle-click paste, on by default. Off, the middle button no longer pastes the last selected text in any app (#115).
+- **A window launched from the Dock grows out of its tile**, with the compositor plugin; any other new window fades in at its size, and
+  under Reduce Motion every one does (decision Q-54, ADR-0078, #132).
 
 Security and privacy (three rounds of an independent review; every point of high, medium and low severity is repaired): SECURITY.md and
 docs/specs/security.md say what holds now.
@@ -72,7 +74,7 @@ Thank you to euxarist, whose requests are in this version: #101, #111, #112, #11
 
 The usage audit of 24 December (docs/testing/ui-audit-2026-12-24.md, owner decisions Q-60 to Q-65). What changes under your hands first:
 
-- **Changed keys** (ADR-0078). Super with a letter is the command of the app in front, for every letter: Super+S saves, Super+N, T, F, P,
+- **Changed keys** (ADR-0098). Super with a letter is the command of the app in front, for every letter: Super+S saves, Super+N, T, F, P,
   O and R do what the app's own menu says. Super+Q quits the app. Ctrl+← and Ctrl+→ move by word again and Ctrl+1 to 9 go to the apps:
   desktops are on **Super+Alt+← and →** and **Super+Ctrl+1 to 9** (Settings › Keyboard › Change Desktop with Ctrl gives the former keys
   back). Alt+Tab goes by last use; tiling is on Super+Ctrl+G, the Feed on Super+Ctrl+H.

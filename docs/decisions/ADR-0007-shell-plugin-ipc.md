@@ -314,8 +314,8 @@ enum tile-hover.state: enter leave open
 feature decorations minimize config appmenu overview desktop-focus desktop-focus-v2 stages-available stages
 feature cursor-refresh overview-focus minimize-effect window-tiling layer-pointer appearance client-chrome frame-times
 feature keyboard-focus tiling-arrange tiling-layouts tile-hover tiling-groups tiling-shared-edge tiling-split tiling-split-rows
-feature tiling-split-titles zoom-fill toplevel-drag monitor-reapply monitor-presented capsule
-verb hello minimize restore config appmenu overview stages cursor_refresh overview_focus tile arrange tile_popover move_to group_front split unsplit window_size keyboard_holder file_identity read_file list_files settle monitors_reapply typing capture_pointer
+feature tiling-split-titles zoom-fill toplevel-drag monitor-reapply monitor-presented capsule sprout
+verb hello minimize restore config appmenu overview stages cursor_refresh overview_focus tile arrange tile_popover move_to group_front split unsplit window_size keyboard_holder file_identity read_file list_files settle monitors_reapply typing capture_pointer sprout
 ```
 
 ## Evidence
@@ -425,3 +425,12 @@ true and a toolbar surface (layer `grassfield-capture`) is mapped, through Hyprl
 `false`, or the close of a toolbar surface, gives the pointer back. A client cannot ask for it itself: a Wayland pointer shape
 comes from a fixed list. No feature, event or reply: the shell sends it guarded, and without the plugin the pick keeps the
 crosshair. Contract: docs/specs/compositor.md FR65, docs/specs/capture-suite.md C2b.
+
+## Amendment 2026-12-18: sprout from the Dock tile (additive)
+A verb for the sprout of a window launched from its Dock tile (owner decision Q-54, cahier des charges R-7.2; ADR-0078):
+`hl.plugin.grassfield.sprout(appIds, x, y, w, h)`, `appIds` up to four plain ids separated by one space (the desktop entry's
+id, its StartupWMClass, the last part of a reverse-DNS id), the rectangle the tile in layout coordinates. The first window of
+that app that opens within 8 s grows from the tile; nothing is returned and no event follows. Feature `sprout`, last in the
+list, while the verb is registered and the plugin's listeners are up. The shell sends it only with that feature and never
+under Reduce Motion; without it, a new window fades in at its size. Contract and mechanism: docs/specs/compositor.md "Sprout
+from the Dock tile".

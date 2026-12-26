@@ -21,6 +21,7 @@
 #include "Overview.hpp"
 #include "OverviewFocus.hpp"
 #include "Plugin.hpp"
+#include "Sprout.hpp"
 #include "Stages.hpp"
 #include "Tiling.hpp"
 #include "Titlebar.hpp"
@@ -312,6 +313,7 @@ namespace {
         step("minimizer", [] { gf::minimizer::stop(); }); // before the Lua entry points go: animations complete, snapshots dropped
         step("overview", [] { gf::overviewer::stop(); });   // every window back to normal rendering, transformers detached
         step("stages", [] { gf::stager::stop(); });          // strip windows shown normally, input unblocked, transformers detached
+        step("sprout", [] { gf::sprouter::stop(); });        // growing windows shown normally, transformers detached
         step("overview focus", [] { gf::overviewFocus::stop(); }); // a waiting request ends "unavailable"; watches and timer removed
         step("toplevel drag", [] { gf::toplevelDrag::stop(); });   // before tiling: its preview goes; logger, listeners and global removed
         step("tiling", [] { gf::tiler::stop(); });                 // records forgotten, its callback removed, "unavailable" posted
@@ -545,6 +547,13 @@ APICALL EXPORT PLUGIN_DESCRIPTION_INFO PLUGIN_INIT(HANDLE handle) {
             if (!gf::stickyKeys::start())
                 gf::log(Log::WARN, "sticky keys listener failed to register; the bar shows no held key");
         });
+        // Optional feature: without it a window launched from the Dock fades in at its size (Hyprland's windowsIn).
+        bool sproutOk = false;
+        gf::guarded("sprout start", [&] { sproutOk = gf::sprouter::start(); });
+        if (!sproutOk) {
+            gf::guarded("sprout rollback", [] { gf::sprouter::stop(); });
+            gf::log(Log::WARN, "sprout listeners failed to register; sprout not advertised");
+        }
         if (!gf::ipc::registerAll())
             gf::log(Log::WARN, "some IPC entry points failed to register");
         // ADR-0036 D78: window-tiling is known now; client-chrome windows' own maximize becomes the plugin's Zoom (Fill).
