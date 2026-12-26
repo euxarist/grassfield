@@ -187,7 +187,7 @@ TestCase {
         compare(shown.count, 1);
         compare(String(shown.signalArguments[0][0]), "file:///from/2.txt");
         // Another one opens: one list at a time.
-        verify(waitForRendering(win.contentItem));
+        verify(waitForPolish(win));
         mouseClick(test.buttons(win, "items")[1]);
         compare(win.height, closed + Tokens.filesListRowHeight + Tokens.spacingMd);
         mouseClick(test.buttons(win, "dismiss")[1]);
