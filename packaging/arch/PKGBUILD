@@ -190,6 +190,10 @@ build() {
   cmake -S "$(_root)/apps/secrets-handover" -B "$srcdir/secrets-handover-build" -G Ninja \
     -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr
   cmake --build "$srcdir/secrets-handover-build"
+  # grassfield-backup (ADR-0078): the backups of the home folder, with restic; Settings, Files and two user units run it.
+  cmake -S "$(_root)/apps/backup" -B "$srcdir/backup-build" -G Ninja \
+    -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr
+  cmake --build "$srcdir/backup-build"
   # grassfield-portal-settings (ADR-0035 D-8): the Settings portal backend (appearance and accent for other toolkits).
   cmake -S "$(_root)/apps/portal-settings" -B "$srcdir/portal-settings-build" -G Ninja \
     -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr
@@ -323,7 +327,8 @@ package_grassfield-desktop() {
   # libxcrypt: Settings hashes a new password with crypt(3) before AccountsService's SetPassword; in core, already there.
   # openssl: Settings re-keys the Vault after one's own password change in the Secret Service's encrypted session
   # (Diffie-Hellman and AES from libcrypto, ADR-0077 section 1b); in core, already there.
-  depends=(hyprland uwsm bubblewrap quickshell qt6-declarative qt6-wayland wayland qt6-svg inter-font kio kio-extras kded inotify-tools solid kcoreaddons kservice kwindowsystem kio-fuse ffmpegthumbnailer kimageformats libheif udiskie fuse2 qt6-multimedia qt6-imageformats qt6-webengine ffmpeg curl python librsvg hyprcursor breeze-icons grassfield-icons grassfield-wallpapers networkmanager bluez-utils wireplumber pipewire wl-clipboard grim slurp grassfield-keyring grassfield-hold grassfield-sanaga grassfield-notes pacman-contrib fakeroot gnome-keyring xdg-desktop-portal xdg-desktop-portal-gtk libcups gcr-4 libsecret polkit accountsservice libxcrypt openssl systemd-libs)
+  depends=(hyprland uwsm bubblewrap quickshell qt6-declarative qt6-wayland wayland qt6-svg inter-font kio kio-extras kded inotify-tools solid kcoreaddons kservice kwindowsystem kio-fuse ffmpegthumbnailer kimageformats libheif udiskie fuse2 qt6-multimedia qt6-imageformats qt6-webengine ffmpeg curl python librsvg hyprcursor breeze-icons grassfield-icons grassfield-wallpapers networkmanager bluez-utils wireplumber pipewire wl-clipboard grim slurp grassfield-keyring grassfield-hold grassfield-sanaga grassfield-notes pacman-contrib fakeroot gnome-keyring xdg-desktop-portal xdg-desktop-portal-gtk libcups gcr-4 libsecret polkit accountsservice libxcrypt openssl systemd-libs restic)
+  # restic (owner decision Q-60, ADR-0078): the backups of the home folder; run by grassfield-backup only.
   # grassfield-hold (ADR-0041 step 2a, SQ-3 A, owner decision of 2026-11-08): the bounds of the toolkit this build was made for;
   # the literal name is what pacman resolves first, and grassfield-unhold provides it without a bound (Software Update's
   # "Allow system updates Grassfield hasn't tested…"). Never constrain hyprland or kcoreaddons there.
@@ -447,6 +452,10 @@ package_grassfield-desktop() {
   # grassfield-channel-set's `hold-state` reads the hold's bounds with the code the build computed them with.
   install -Dm644 "$root/packaging/arch/hold-bounds.sh" "$pkgdir/usr/lib/grassfield/grassfield-hold-bounds.sh"
   install -Dm644 "$root/packaging/pacman/org.grassfield.packages.policy" "$pkgdir/usr/share/polkit-1/actions/org.grassfield.packages.policy"
+  # ADR-0079 (owner decision Q-61; SECURITY REVIEW, R12): the root helper of Settings' System Snapshots… and its polkit action. It
+  # uses snapper and bootctl where Omarchy installed them; Settings shows nothing without them.
+  install -m755 -t "$pkgdir/usr/lib/grassfield/" "$root/packaging/pacman/grassfield-snapshot-helper"
+  install -Dm644 "$root/packaging/pacman/org.grassfield.snapshots.policy" "$pkgdir/usr/share/polkit-1/actions/org.grassfield.snapshots.policy"
   # Owner decision SU-M2 (ADR-0033 s5; OPUS SECURITY REVIEW): the sudo of Omarchy's migrations that grassfield-update-helper
   # runs, alone in its folder (the first of their PATH), the polkit rule that lets their unit alone start root units, and
   # that unit's primary group (no member; pacman's sysusers hook creates it).
@@ -514,6 +523,10 @@ package_grassfield-desktop() {
   install -Dm644 "$root/packaging/systemd/grassfield-login-language.path" "$pkgdir/usr/lib/systemd/user/grassfield-login-language.path"
   # ADR-0041 step 6a (SQ-5 A): the timer that starts the shell's liveness probe, grassfield-shell-watchdog.service, every 30 s.
   install -Dm644 "$root/packaging/systemd/grassfield-shell-watchdog.timer" "$pkgdir/usr/lib/systemd/user/grassfield-shell-watchdog.timer"
+  # ADR-0078: the hourly backup's timer and its two units, whose names give their progress to Settings (ADR-0052 D2).
+  install -Dm644 -t "$pkgdir/usr/lib/systemd/user/" "$root/packaging/systemd/grassfield-backup.timer" \
+    "$root/packaging/systemd/app-org.grassfield.Settings@backup.service" \
+    "$root/packaging/systemd/app-org.grassfield.Settings@restore.service"
   # bt-agent (Omarchy's pairing agent that answers bluetoothd without asking): grassfield-prompter is the pairing agent of
   # this session (ADR-0035 D-11, decision 10-1). owed (Omarchy 4.5.0's video wallpaper daemon, package owe): the shell draws
   # the wallpaper in this session.
@@ -544,6 +557,8 @@ package_grassfield-desktop() {
   DESTDIR="$pkgdir" cmake --install "$srcdir/clipboard-helper-build"
   # grassfield-secrets-handover: /usr/lib/grassfield/grassfield-secrets-handover (run by its user unit, above).
   DESTDIR="$pkgdir" cmake --install "$srcdir/secrets-handover-build"
+  # grassfield-backup: /usr/lib/grassfield/grassfield-backup (its user units, above; Settings and Files).
+  DESTDIR="$pkgdir" cmake --install "$srcdir/backup-build"
   # grassfield-portal-settings: /usr/lib/grassfield/grassfield-portal-settings (its user unit, above, and D-Bus activation),
   # the session's portal routing and .portal file (read through env-grassfield's XDG_DATA_DIRS), and its D-Bus service file.
   DESTDIR="$pkgdir" cmake --install "$srcdir/portal-settings-build"

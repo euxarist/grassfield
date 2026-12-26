@@ -628,6 +628,8 @@ La 1.0 publique attend la fin du changement de direction et un test D1 réussi. 
 | Q-126 | 26 déc. | Pavé tactile, hibernation | Éteint par sa touche, le pavé **revient seul** quand la dernière souris s'en va. « Hiberner » n'est proposé que s'il est configuré, et agit aussitôt, comme « Mettre en veille ». *Appliquée, à confirmer ; pour revenir : `Touchpad.qml`, `Power.canHibernate`.* |
 | Q-127 | 26 déc. | Le partage de connexion et le pare-feu | L'accès ouvert dans le pare-feu **reste ouvert** quand on arrête le partage ; une ligne le dit et permet de le fermer. Le mot de passe du réseau partagé se lit en clair sur sa feuille : on le lit à un invité. *Appliquée, à confirmer ; pour revenir : Réglages › Wi-Fi ; `HotspotGroup.qml`.* |
 | Q-128 | 26 déc. | Ce qu'on copie et l'app qu'on ferme | Ce qu'on a copié **reste après la fermeture de son app**, en mémoire seulement, jusqu'à la copie suivante ou la fin de la session, même historique éteint. Une copie marquée comme un mot de passe n'est jamais gardée. « Effacer l'historique » vide aussi cette copie. *Appliquée, à confirmer ; pour revenir : `wanted` dans `shell/services/Clipboard.qml` (ADR-0101).* |
+| Q-60 | 26 déc. | Sauvegardes | **Un panneau « Sauvegardes »** dans Réglages › Général (ADR-0078, `docs/specs/backup.md`) : le dossier personnel, chaque heure, vers un ou plusieurs emplacements au choix (un dossier ou un disque interne, un disque externe, un serveur S3 ou SFTP), chiffré, par `restic`, sans démon ni droit d'administrateur. La clé est générée, gardée dans le Coffre, et une **fiche de récupération** est obligatoire avant la première sauvegarde automatique. Conservation : 24 heures, 7 jours, 5 semaines, 12 mois. Restauration complète depuis Réglages, avec ou sans connexion selon l'emplacement ; « Versions précédentes… » dans Fichiers. Une restauration ne remplace jamais un fichier sans en garder la version actuelle. Le travail commence maintenant, sans attendre la 1.0. |
+| Q-61 | 26 déc. | Instantanés du système | **Voir, créer et démarrer** un instantané du système depuis Réglages (ADR-0079, revue R12) ; la restauration reste celle d'Omarchy. Les instantanés protègent le système, sur le même disque ; ils ne remplacent pas une sauvegarde, et l'interface le dit. |
 
 Toutes les questions de direction sont tranchées.
 
@@ -665,6 +667,7 @@ Q-84 à Q-128 ont été prises par délégation pendant les corrections du secon
 - **Capsule** : le groupe des contrôles de fenêtre (§ 4.1).
 - **Pousse** : le mouvement d'ouverture (R-7.2). **Repli** : la réduction (§ 4.3).
 - **Plateaux / Plateaus** : le mode qui groupe les fenêtres d'une tâche, anciennement Stages.
+- **Sauvegardes** : les copies chiffrées du dossier personnel, et leurs versions passées (Q-60). **Fiche de récupération** : le document qui porte la clé des sauvegardes, à garder hors de l'ordinateur. **Instantané** : un état du système gardé sur le même disque par Omarchy (Q-61).
 - **Le Fil** : l'historique des notifications. **Calme** : ne pas déranger et les modes de concentration, un seul mode (Q-42).
 - **Deux reliefs** : le symbole de Grassfield, et le principe de profondeur à deux plans.
 - **D1** : test de différence avec macOS (§ 11).

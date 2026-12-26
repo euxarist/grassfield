@@ -17,7 +17,7 @@ build=0
 mkdir -p "$out"
 fail=0
 dirs=()
-for project in apps/settings apps/wallpaper-tool apps/files apps/preview apps/stack-helper apps/clipboard-helper apps/store apps/secrets-handover apps/portal-settings apps/portal apps/activity apps/memos apps/screenshot bridges/menu-bridge bridges/prompter packaging/qt-platform-theme ui/i18n; do
+for project in apps/settings apps/wallpaper-tool apps/files apps/preview apps/stack-helper apps/clipboard-helper apps/store apps/secrets-handover apps/backup apps/portal-settings apps/portal apps/activity apps/memos apps/screenshot bridges/menu-bridge bridges/prompter packaging/qt-platform-theme ui/i18n; do
   dir=$out/$(basename "$project")
   log=$out/$(basename "$project").log
   if cmake -S "$root/$project" -B "$dir" -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr -DCMAKE_EXPORT_COMPILE_COMMANDS=ON >"$log" 2>&1 \

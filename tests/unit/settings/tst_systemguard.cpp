@@ -1259,3 +1259,68 @@ TEST(DefaultAppsGuard, OnlyTheListAndTheRecordAndInDevOnlyUnderDev)
     QDir(root + QStringLiteral("/.dev/dab-cfg")).removeRecursively();
     QDir(root + QStringLiteral("/.dev/dab-state")).removeRecursively();
 }
+
+// ADR-0079 (R12): the root helper gets a closed set of command lines, through pkexec only.
+TEST(Snapshots, TheRootHelpersCommandLines)
+{
+    const QStringList helper{QStringLiteral("/usr/bin/pkexec"), QStringLiteral("/usr/lib/grassfield/grassfield-snapshot-helper")};
+    EXPECT_EQ(snapshotCommand(QStringLiteral("list"), 0), helper + QStringList{QStringLiteral("list")});
+    EXPECT_EQ(snapshotCommand(QStringLiteral("create"), 0), helper + QStringList{QStringLiteral("create")});
+    EXPECT_EQ(snapshotCommand(QStringLiteral("boot"), 12), helper + (QStringList{QStringLiteral("boot"), QStringLiteral("12")}));
+    for (const int n : {0, -1, 1000000000})
+        EXPECT_TRUE(snapshotCommand(QStringLiteral("boot"), n).isEmpty()) << n;
+    EXPECT_TRUE(snapshotCommand(QStringLiteral("list"), 3).isEmpty());
+    for (const QString &verb : {QString(), QStringLiteral("restore"), QStringLiteral("delete"), QStringLiteral("--help"), QStringLiteral("list "), QStringLiteral("LIST")}) {
+        EXPECT_TRUE(snapshotCommand(verb, 0).isEmpty()) << verb.toStdString();
+        EXPECT_TRUE(snapshotCommand(verb, 3).isEmpty()) << verb.toStdString();
+    }
+    // Never through the general lists: pkexec is no action and no launch.
+    EXPECT_FALSE(isAllowedAction(helper + QStringList{QStringLiteral("list")}));
+    EXPECT_FALSE(isLaunch(helper + QStringList{QStringLiteral("list")}));
+    const QString terminal = QStringLiteral("omarchy-launch-floating-terminal-with-presentation");
+    EXPECT_TRUE(isLaunch({terminal, QStringLiteral("omarchy-snapshot restore")}));
+    EXPECT_FALSE(isLaunch({terminal, QStringLiteral("omarchy-snapshot")}));
+    EXPECT_FALSE(isLaunch({terminal, QStringLiteral("omarchy-snapshot restore 3")}));
+}
+
+TEST(Snapshots, TheOneTheComputerRunsFrom)
+{
+    EXPECT_EQ(runningSnapshotOf(QStringLiteral("quiet root=/dev/mapper/root rootflags=subvol=@/.snapshots/12/snapshot rw noresume\n")), 12);
+    EXPECT_EQ(runningSnapshotOf(QStringLiteral("rootflags=compress=zstd,subvol=/@/.snapshots/7/snapshot")), 7);
+    EXPECT_EQ(runningSnapshotOf(QStringLiteral("rootflags=subvol=/@/.snapshots/7/snapshot,ro x")), 7);
+    for (const QString &line : {QString(), QStringLiteral("root=/dev/sda2 rootflags=subvol=@ rw"), QStringLiteral("rootflags=subvol=@/.snapshots/0/snapshot"),
+             QStringLiteral("rootflags=subvol=@/.snapshots/7/snapshots"), QStringLiteral("myrootflags=subvol=@/.snapshots/7/snapshot"),
+             QStringLiteral("rootflags=subvol=@ note=/.snapshots/7/snapshot")})
+        EXPECT_EQ(runningSnapshotOf(line), 0) << line.toStdString();
+}
+
+TEST(Backups, OnlySettingsOwnVerbsWithExactlyTheirArguments)
+{
+    const QString id = QStringLiteral("0a1b2c3d");
+    for (const QString &verb : {QStringLiteral("state"), QStringLiteral("now"), QStringLiteral("stop")}) {
+        EXPECT_TRUE(isBackupCall(verb, {}, false));
+        EXPECT_FALSE(isBackupCall(verb, {}, true));
+        EXPECT_FALSE(isBackupCall(verb, {id}, false));
+    }
+    for (const QString &verb : {QStringLiteral("setup"), QStringLiteral("set"), QStringLiteral("restore")}) {
+        EXPECT_TRUE(isBackupCall(verb, {}, true));
+        EXPECT_FALSE(isBackupCall(verb, {}, false)) << "without its request";
+        EXPECT_FALSE(isBackupCall(verb, {QStringLiteral("secret")}, true)) << "nothing of a request on the command line";
+    }
+    for (const QString &verb : {QStringLiteral("snapshots"), QStringLiteral("remove")}) {
+        EXPECT_TRUE(isBackupCall(verb, {id}, false));
+        for (const QString &bad : {QString(), QStringLiteral("0A1B2C3D"), QStringLiteral("--help12"), QStringLiteral("0a1b2c3d\n"), QStringLiteral("0a1b2c3d4")})
+            EXPECT_FALSE(isBackupCall(verb, {bad}, false)) << bad.toStdString();
+    }
+    EXPECT_TRUE(isBackupCall(QStringLiteral("sheet"), {QStringLiteral("/run/media/u/Key/Fiche de récupération.txt")}, false));
+    for (const QString &bad : {QStringLiteral("sheet.txt"), QStringLiteral("/"), QStringLiteral("/home/u/../v/x"), QStringLiteral("/home/u/a\nb"), QStringLiteral("-")})
+        EXPECT_FALSE(isBackupCall(QStringLiteral("sheet"), {bad}, false)) << bad.toStdString();
+    // Files' and the units' verbs.
+    for (const QString &verb : {QStringLiteral("run"), QStringLiteral("run-restore"), QStringLiteral("put"), QStringLiteral("versions"), QStringLiteral("fetch"), QStringLiteral("list"), QString()}) {
+        EXPECT_FALSE(isBackupCall(verb, {}, false));
+        EXPECT_FALSE(isBackupCall(verb, {id}, false));
+        EXPECT_FALSE(isBackupCall(verb, {}, true));
+    }
+    EXPECT_TRUE(isBackupQuery(QStringLiteral("state")));
+    EXPECT_FALSE(isBackupQuery(QStringLiteral("snapshots"))) << "it may ask for the Vault";
+}

@@ -238,6 +238,19 @@ desc="grassfield-secrets-handover.service: none of the options that would put it
 check bash -c '! grep -qE "^(PrivateUsers|PrivateTmp|PrivateDevices|PrivateNetwork|NetworkNamespacePath|PrivateIPC|IPCNamespacePath|PrivateMounts|PrivatePIDs|MountAPIVFS|BindLogSockets|BindPaths|BindReadOnlyPaths|TemporaryFileSystem|RootDirectory|RootImage|ExtensionDirectories|ExtensionImages|ProtectSystem|ProtectHome|ProtectProc|ProcSubset|ProtectKernelTunables|ProtectKernelModules|ProtectKernelLogs|ProtectControlGroups|ProtectClock|ProtectHostname|ReadWritePaths|ReadOnlyPaths|InaccessiblePaths|ExecPaths|NoExecPaths)=" "$1"' _ "$u"
 desc="grassfield-secrets-handover.service: Type=notify with a 10 s start limit, no [Install], runs the helper where CMake installs it"
 check bash -c 'grep -qx "Type=notify" "$1" && grep -qx "NotifyAccess=main" "$1" && grep -qx "TimeoutStartSec=10" "$1" && ! grep -q "^\[Install\]" "$1" && grep -qx "ExecStart=/usr/lib/grassfield/grassfield-secrets-handover" "$1" && grep -q "RUNTIME DESTINATION lib/grassfield" "$2" && grep -q "cmake --install \"\$srcdir/secrets-handover-build\"" "$3"' _ "$u" "$root/apps/secrets-handover/CMakeLists.txt" "$pk/arch/PKGBUILD"
+# The backups (owner decision Q-60, ADR-0078): an hourly timer and a oneshot; the units' names are what the In Progress host reads, and
+# neither is a template (launchers make transient units of that prefix).
+t=$pk/systemd/grassfield-backup.timer
+desc="grassfield-backup.timer: hourly, made up for after a time off, not at the session's start, session only, started by the autostart, installed by the PKGBUILD with its two units"
+check bash -c 'grep -qx "OnCalendar=hourly" "$1" && grep -qx "Persistent=true" "$1" && grep -qx "RandomizedDelaySec=10min" "$1" && grep -qx "ConditionEnvironment=GRASSFIELD_SESSION=1" "$1" &&
+  grep -qx "Unit=app-org.grassfield.Settings@backup.service" "$1" && grep -q "^  local services = .* grassfield-backup.timer " "$2/config/hypr/grassfield/autostart.lua" &&
+  for f in grassfield-backup.timer app-org.grassfield.Settings@backup.service app-org.grassfield.Settings@restore.service; do grep -qF "packaging/systemd/$f" "$2/packaging/arch/PKGBUILD" || exit 1; done &&
+  ! ls "$2/packaging/systemd" | grep -q "@\.service$"' _ "$t" "$root"
+for unit in "backup:run --scheduled" "restore:run-restore"; do
+  desc="app-org.grassfield.Settings@${unit%%:*}.service: a oneshot behind everything else, session only, no core file, no Qt D-Bus message dump, a stop that reaches the program alone"
+  check bash -c 'for l in "Type=oneshot" "ExecStart=/usr/lib/grassfield/grassfield-backup $2" "ConditionEnvironment=GRASSFIELD_SESSION=1" "Slice=background.slice" "IOSchedulingClass=idle" "LimitCORE=0" \
+    "UnsetEnvironment=QDBUS_DEBUG" "NoNewPrivileges=yes" "KillMode=mixed" "TimeoutStartSec=infinity"; do grep -qx -- "$l" "$1" || exit 1; done; ! grep -q "^\[Install\]" "$1"' _ "$pk/systemd/app-org.grassfield.Settings@${unit%%:*}.service" "${unit#*:}"
+done
 # ADR-0041 step 2b (U31): pacman's local database watched by a path unit; its oneshot service waits for a transaction's
 # burst to settle and asks the shell for a check (`update check system`); both start with the session and skip themselves
 # outside it; nothing runs as root.

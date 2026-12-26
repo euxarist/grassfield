@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE policyconfig PUBLIC "-//freedesktop//DTD PolicyKit Policy Configuration 1.0//EN"
+ "http://www.freedesktop.org/standards/PolicyKit/1/policyconfig.dtd">
+<!-- Settings > General > Backups > System Snapshots… (ADR-0079, owner decision Q-61): grassfield-snapshot-helper, which accepts
+     only `list`, `create` and `boot N`, lists the snapshots Omarchy keeps of the system, makes one, or has the next start use one,
+     once. An administrator's password, kept for a few minutes. Never for an inactive or remote session. -->
+<policyconfig>
+  <vendor>Grassfield</vendor>
+  <action id="org.grassfield.snapshots.manage">
+    <description>See, make and start from snapshots of the system</description>
+    <description xml:lang="fr">Voir, créer et démarrer des instantanés du système</description>
+    <message>Authentication is required to use the snapshots of the system</message>
+    <message xml:lang="fr">Une authentification est nécessaire pour utiliser les instantanés du système</message>
+    <defaults>
+      <allow_any>no</allow_any>
+      <allow_inactive>no</allow_inactive>
+      <allow_active>auth_admin_keep</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/lib/grassfield/grassfield-snapshot-helper</annotate>
+  </action>
+</policyconfig>

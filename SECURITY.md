@@ -21,8 +21,9 @@ Reports about any of these are treated as security issues:
   leaking or logging a password or PIN, a sheet answering for another requester;
 - the **programs that run as root through polkit**, their actions and rules, including anything that lets a non-administrator run
   privileged code: the update helper, the channel helper and the hold helper (`packaging/pacman/`, `org.grassfield.packages.policy`,
-  `49-grassfield-update.rules`), the Store's helper (`packaging/store/`, `org.grassfield.store.policy`), and the way from the lock
-  screen to the login screen (`packaging/greetd/49-grassfield-switch-user.rules`);
+  `49-grassfield-update.rules`), the Store's helper (`packaging/store/`, `org.grassfield.store.policy`), the system snapshots'
+  helper (`packaging/pacman/grassfield-snapshot-helper`, `org.grassfield.snapshots.policy`), and the way from the lock screen to the
+  login screen (`packaging/greetd/49-grassfield-switch-user.rules`);
 - the **install script** (`packaging/install/`, served from `packages.grassfield.site`) and the checksum and key it checks;
 - **package signing**: the signing key, the keyring package (`grassfield-keyring`), the repository metadata, and the way pacman is
   told to trust them;

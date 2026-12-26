@@ -206,6 +206,11 @@ Window {
         CustomizeFolderWindow {}
     }
 
+    Component {
+        id: versionsComponent
+        VersionsWindow {}
+    }
+
     // The windows this window opened for itself and that are still open (Get Info, Customize Folder): its transient
     // children, placed and stacked with it and closed with it.
     property var ownWindows: []
@@ -239,6 +244,20 @@ Window {
     function customizeFolders(urls: var, name: string, iconName: string): void {
         if (urls && urls.length > 0)
             browserWin.openOwnWindow(customizeComponent, {app: browserWin.app, urls: urls, folderName: name, iconName: iconName});
+    }
+
+    // Previous Versions… of one item (ADR-0078). `info`: FolderModel.info().
+    function showVersions(info: var): void {
+        const path = info && info.url !== undefined ? browserWin.app.versions.pathOf(info.url) : "";
+        if (path !== "")
+            browserWin.openOwnWindow(versionsComponent, {app: browserWin.app, path: path, name: info.name, iconName: info.iconName, browser: browserWin});
+    }
+
+    // Shows a file in its folder, selected (a version that came back).
+    function revealFile(url: url, folder: url): void {
+        browserWin.requestActivate();
+        browserWin.tab.navigate(folder, true);
+        browserWin.tab.folder.expect(url, false);
     }
 
     function showInfo(info: var): void {

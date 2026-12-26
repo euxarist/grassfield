@@ -816,6 +816,25 @@ FocusScope {
             root.win.showInfo(m.info(rows[i]));
     }
 
+    // Previous Versions… (ADR-0078): of the one item selected, else of the folder shown. "" where the backups have nothing (not on
+    // this computer, outside the home folder, in the Trash) and while no backup is set up.
+    function versionsTarget(model: var): var {
+        const m = model ?? root.activeFolder;
+        if (!m || root.chooser || m.isTrash || m.isApplications || !root.app.versions || !root.app.versions.available())
+            return null;
+        const rows = m.selectedRows();
+        if (rows.length > 1 || (rows.length === 0 && m.isSearch))
+            return null;
+        const info = m.info(rows.length === 1 ? rows[0] : -1);
+        return info && info.url !== undefined && root.app.versions.pathOf(info.url) !== "" ? info : null;
+    }
+
+    function showVersions(): void {
+        const info = root.versionsTarget(root.activeFolder);
+        if (info)
+            root.win.showVersions(info);
+    }
+
     // Whether Customize Folder applies to the selection (local folders only).
     function canCustomize(): bool {
         const m = root.activeFolder;
@@ -1206,6 +1225,9 @@ FocusScope {
         items.push({id: "trash", text: root.withoutTrash ? qsTr("Delete…") : qsTr("Move to Trash"), shortcut: qsTr("Ctrl+Backspace"), enabled: editable});
         items.push({separator: true});
         items.push({id: "info", text: qsTr("Show Card"), shortcut: qsTr("Ctrl+I")});
+        // Only where backups are set up (Settings > General > Backups): elsewhere it would lead nowhere.
+        if (root.versionsTarget(model))
+            items.push({id: "versions", text: qsTr("Previous Versions…")});
         if (rows.every(r => model.isDirAt(r)))
             items.push({id: "customize", text: qsTr("Customize Folder…"), enabled: root.app.folderStyleUnavailable(model.selectedUrls()) === ""});
         // Finder's order: Rename (Rename N Items… for several), Compress, Duplicate, Make Alias, Glance.
@@ -1263,6 +1285,9 @@ FocusScope {
             items.push({separator: true});
         }
         items.push({id: "info", text: qsTr("Show Card"), shortcut: qsTr("Ctrl+I")});
+        // Of the folder shown: how a file that was deleted from it comes back.
+        if (root.versionsTarget(model))
+            items.push({id: "versions", text: qsTr("Previous Versions…")});
         items.push({separator: true});
         const n = root.app.clipboardCount;
         const pastable = root.app.canPaste && model.writable;
@@ -1450,6 +1475,9 @@ FocusScope {
             break;
         case "info":
             root.getInfo();
+            break;
+        case "versions":
+            root.showVersions();
             break;
         case "customize":
             root.customizeSelection();

@@ -921,6 +921,7 @@ Interface words are part of the design (cahier R-4.8.5). FR / EN:
 | Screenshot (the app) | Capture | Capture |
 | Focus (the Screenshot tool that dims all but a box) | Halo | Halo |
 | Emoji & Symbols | Émojis et caractères… | Emoji & Characters… |
+| Time Machine | Sauvegardes ; Versions précédentes… | Backups; Previous Versions… |
 
 **One thing, one word** (audit of 2026-12-26, A7-31). What a person meets in two places has one name in each language; the words of the last
 column are not shown any more. `tests/ci/ui_names.py` (`HOUSE`) refuses those that can be told by a program.

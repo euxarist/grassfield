@@ -1,0 +1,71 @@
+# ADR-0079: The system's snapshots in Settings
+
+Status: Proposed · Date: 2026-12-26 · Decider: owner (decision Q-61 of 2026-12-26), design by the integrator · Related:
+ADR-0078 (backups of the home folder: another subject), ADR-0030 and ADR-0033 (root helpers through pkexec: the rules followed
+here), ADR-0019, R12 (security review), `docs/specs/backup.md`, `docs/specs/updates.md` (Omarchy's snapshots are the rollback) ·
+Number: 0079 (the next free number after ADR-0078)
+
+**Security-sensitive (R12).** This ADR adds a program that runs as root. It needs the dedicated security review before it ships.
+
+## Context
+
+Omarchy takes a snapshot of the system with snapper before each update, keeps the last five, and lets one start from them. Until
+now Settings said nothing of them. The owner decided (Q-61) that Settings shows them, creates one and starts the computer from
+one. Restoring one stays Omarchy's.
+
+Read on 2026-12-26 in Omarchy's repository (ed8a3fcb, `bin/omarchy-snapshot`, `default/snapper/root`,
+`install/config/snapper.sh`), not run on a real Omarchy:
+
+- One snapper configuration, `root`, for `/`. It allows no ordinary user, so even the list needs root.
+- Two start-up programs. With systemd-boot, `/var/lib/omarchy/boot/entries` (tab-separated: profile, entry, title) names each
+  snapshot's start-up entry and `bootctl set-oneshot` starts one once. With Limine the choice is made in Limine's own menu: a
+  running system cannot make it.
+- A restore replaces the system's subvolume. It is a different program for each of the two, and it asks its own questions.
+
+## Decision
+
+### 1. A root helper of three verbs
+
+`/usr/lib/grassfield/grassfield-snapshot-helper`, started only by `pkexec` through its own action,
+`org.grassfield.snapshots.manage`:
+
+| Verb | What it does |
+|---|---|
+| `list` | the snapshots of the `root` configuration as snapper's own JSON (number, date, description), what starts the computer, and the numbers it can start from |
+| `create` | one snapshot of `root`, described "Grassfield Settings", then snapper's own clean-up of the numbered ones; with systemd-boot, waits up to two minutes for its start-up entry; then the list again |
+| `boot N` | systemd-boot only: arms the entry of snapshot N for the next start, once, after checking that the entry and its image exist and that no restore of Omarchy's waits for that start |
+
+It follows ADR-0030 and ADR-0033 c: bash with `-p`, started again under `env -i`, arguments checked against closed forms before anything else,
+no variable read, no Omarchy script run, absolute program paths. It writes nothing itself. It never deletes a snapshot by
+number and never restores one.
+
+Omarchy's files are read as data, only when they are root's own and no one else can write them: `state` (what starts the computer),
+`entries` and `restore/journal` under `/var/lib/omarchy/boot`. The start-up partition comes from `bootctl --print-boot-path`, not from
+Omarchy's `omarchy-boot-partitions`. After `create`, the entry is built by Omarchy's own snapper plugin and service: the helper only
+waits for it.
+
+The action is `auth_admin_keep` for an active local session and refused otherwise: the list says when the system was updated, and
+one password covers the list and what follows for a few minutes. A passwordless list was rejected: it would let any program of the
+session start a root program.
+
+### 2. In Settings
+
+General > Backups has a "System Snapshots…" row where snapper has a `root` configuration. The sheet reads the list only when the
+person presses its button (it needs the password), and says what a snapshot is not: it is on this disk and does not hold the home
+folder. "Start From It…" is confirmed, then Settings asks the session to restart. With Limine the sheet says to choose the
+snapshot in the start-up menu.
+
+When the computer runs from a snapshot (`/proc/cmdline`), the pane says that changes to the system will not be kept, and offers
+"Restore This System…", which opens Omarchy's own restore in a terminal, as Software Update does for Omarchy's own steps.
+
+### 3. What stays out
+
+Restoring from Settings, deleting a snapshot, changing how many are kept, scheduling them, and any write to the start-up
+program's configuration.
+
+## Consequences
+
+- One polkit action and one root program more: both in the R12 review's list (`docs/specs/security.md`).
+- A snapshot made by hand counts among the five that Omarchy keeps: the oldest one leaves. The sheet says so.
+- The format of `/var/lib/omarchy/boot/entries` is Omarchy's own and may change: anything the helper does not recognise means "cannot be started from here", never
+  a guess.

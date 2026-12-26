@@ -179,6 +179,7 @@ Backend::Backend(QObject *parent)
         const QString id = m_keepId;
         emit displayKeepSettled(id, QStringLiteral("silent"), QString());
     });
+    m_elevator = QStringLiteral("/usr/bin/pkexec");
     connect(this, &Backend::fileChanged, this, [this](const QString &path) {
         if (!m_keepId.isEmpty() && path == displaysStateFile())
             settleDisplayKeep();
@@ -189,12 +190,14 @@ Backend::Backend(QObject *parent)
         m_devRoot = QFileInfo(dev).dir().absolutePath();
         m_wallpaperTool = QCoreApplication::applicationDirPath() + QStringLiteral("/grassfield-wallpaper");
         m_wallpaperCache = dev + QStringLiteral("/cache/wallpapers");
+        m_backupTool = QCoreApplication::applicationDirPath() + QStringLiteral("/grassfield-backup");
         const QString pictures = grassfield::apps::runmode::devValue("PICTURES_DIR");
         m_picturesDir = pictures.isEmpty() ? dev + QStringLiteral("/wallpapers") : pictures;
         // Under .dev, where the dev guard lets a wallpaper be (the package installs them under /usr/share).
         m_wallpaperPhotosDir = dev + QStringLiteral("/photos");
     } else {
         m_wallpaperTool = QStringLiteral("/usr/lib/grassfield/grassfield-wallpaper");
+        m_backupTool = QStringLiteral("/usr/lib/grassfield/grassfield-backup");
         const QString xdg = qEnvironmentVariable("XDG_CACHE_HOME");
         m_wallpaperCache = (xdg.isEmpty() ? QDir::homePath() + QStringLiteral("/.cache") : xdg) + QStringLiteral("/grassfield/wallpapers");
         const QString pictures = grassfield::apps::runmode::devValue("PICTURES_DIR");
@@ -465,6 +468,127 @@ bool Backend::omarchyUpdate() const
 bool Backend::reportTool() const
 {
     return QFileInfo(QStringLiteral("/usr/lib/grassfield/grassfield-report")).isExecutable();
+}
+
+bool Backend::backupTool() const
+{
+    return !backupFixture().isEmpty() || (QFileInfo(m_backupTool).isExecutable() && (m_dev || QFileInfo(QStringLiteral("/usr/bin/restic")).isExecutable()));
+}
+
+QString Backend::backupFixture()
+{
+    return grassfield::apps::runmode::devValue("BACKUP_FIXTURE");
+}
+
+bool Backend::backup(const QString &verb, const QStringList &args, const QVariantMap &request, const QString &tag)
+{
+    using namespace grassfield::settings;
+    const bool query = isBackupQuery(verb);
+    if (m_dev && !query) {
+        qInfo().noquote() << "dev guard: backup" << verb << "suppressed"; // i18n-ignore: a log line
+        emit suppressed(verb);
+        return false;
+    }
+    if (!isBackupCall(verb, args, !request.isEmpty())) {
+        qWarning().noquote() << "refused a backup call that is not one of Settings':" << verb; // i18n-ignore: a log line
+        return false;
+    }
+    if (const QString fixture = backupFixture(); !fixture.isEmpty()) {
+        const QVariantMap r = readText(fixture);
+        const bool ok = r.value(QStringLiteral("ok")).toBool();
+        const QString text = r.value(QStringLiteral("text")).toString();
+        QTimer::singleShot(0, this, [this, tag, ok, text] { emit finished(tag, ok, text); });
+        return true;
+    }
+    if (!query && !beginAction(tag, verb))
+        return false;
+    askProgram(m_backupTool, QStringList{verb} + args, request.isEmpty() ? QByteArray() : QJsonDocument(QJsonObject::fromVariantMap(request)).toJson(QJsonDocument::Compact), verb, tag,
+               !query, backupTimeoutMs(verb));
+    return true;
+}
+
+void Backend::askProgram(const QString &program, const QStringList &args, const QByteArray &input, const QString &verb, const QString &tag, bool pending, int timeoutMs)
+{
+    // Not start(): the answer is JSON whatever the exit status, a refusal is a reason of its own that the page words, and the program
+    // writes the recovery sheet and names folders in the session's language, so it keeps the environment.
+    auto *p = new QProcess(this);
+    const auto answer = [this, p, tag, pending](bool ok, const QString &out) {
+        if (pending)
+            endAction(tag);
+        emit finished(tag, ok, out);
+        p->deleteLater();
+    };
+    auto *timer = new QTimer(p);
+    timer->setSingleShot(true);
+    connect(timer, &QTimer::timeout, p, [p] { p->kill(); });
+    connect(p, &QProcess::errorOccurred, this, [answer, verb](QProcess::ProcessError e) {
+        if (e != QProcess::FailedToStart)
+            return;
+        qWarning().noquote() << "settings: the program of" << verb << "could not start"; // i18n-ignore: a log line
+        answer(false, QStringLiteral("{\"ok\":false,\"reason\":\"program\"}"));
+    });
+    connect(p, &QProcess::finished, this, [this, p, answer, verb](int code, QProcess::ExitStatus status) {
+        const QByteArray out = p->readAllStandardOutput();
+        const QByteArray said = p->readAllStandardError().trimmed().left(2048); // the program's own line for the journal: a reason, never a key
+        // pkexec's own statuses: the person closed the dialog, or polkit said no.
+        if (p->program() == m_elevator && status == QProcess::NormalExit && (code == 126 || code == 127)) {
+            answer(false, code == 126 ? QStringLiteral("{\"ok\":false,\"reason\":\"cancelled\"}") : QStringLiteral("{\"ok\":false,\"reason\":\"denied\"}"));
+            return;
+        }
+        if (!said.isEmpty())
+            qWarning().noquote() << "settings:" << verb << QString::fromUtf8(said);
+        answer(status == QProcess::NormalExit && code == 0, QString::fromUtf8(out));
+    });
+    p->start(program, args);
+    if (!input.isEmpty())
+        p->write(input);
+    p->closeWriteChannel();
+    timer->start(timeoutMs);
+}
+
+bool Backend::snapshotTool() const
+{
+    if (!snapshotFixture().isEmpty())
+        return true;
+    const auto runs = [](const QString &path) { return QFileInfo(path).isExecutable(); };
+    return runs(QStringLiteral("/usr/bin/pkexec")) && runs(QStringLiteral("/usr/lib/grassfield/grassfield-snapshot-helper")) && runs(QStringLiteral("/usr/bin/snapper"))
+        && QFileInfo::exists(QStringLiteral("/etc/snapper/configs/root"));
+}
+
+QString Backend::snapshotFixture()
+{
+    return grassfield::apps::runmode::devValue("SNAPSHOT_FIXTURE");
+}
+
+int Backend::runningSnapshot() const
+{
+    return grassfield::settings::runningSnapshotOf(readText(QStringLiteral("/proc/cmdline")).value(QStringLiteral("text")).toString());
+}
+
+bool Backend::snapshots(const QString &verb, int number, const QString &tag)
+{
+    const QStringList argv = grassfield::settings::snapshotCommand(verb, number);
+    if (argv.isEmpty()) {
+        qWarning().noquote() << "refused a snapshot call that is not one of Settings':" << verb; // i18n-ignore: a log line
+        return false;
+    }
+    if (m_dev) {
+        if (verb == QLatin1String("list") && !snapshotFixture().isEmpty()) {
+            const QVariantMap r = readText(snapshotFixture());
+            QTimer::singleShot(0, this, [this, tag, r] { emit finished(tag, r.value(QStringLiteral("ok")).toBool(), r.value(QStringLiteral("text")).toString()); });
+            return true;
+        }
+        qInfo().noquote() << "dev guard: snapshot" << verb << "suppressed"; // i18n-ignore: a log line
+        emit suppressed(verb);
+        return false;
+    }
+    if (!beginAction(tag, verb))
+        return false;
+    // The time a person has to give the password. Past it the program is root's: Settings cannot end it, and it answers by itself,
+    // since each of its steps is bounded.
+    constexpr int kPromptMs = 130000;
+    askProgram(m_elevator, argv.mid(1), QByteArray(), verb, tag, true, kPromptMs);
+    return true;
 }
 
 bool Backend::updateRunner() const

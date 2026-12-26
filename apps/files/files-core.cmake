@@ -56,6 +56,7 @@ add_library(grassfield-files-core STATIC
     ${GF_FILES_SRC}/folderstylestore.cpp ${GF_FILES_SRC}/folderstylestore.h
     ${GF_FILES_SRC}/folderviews.cpp ${GF_FILES_SRC}/folderviews.h
     ${GF_FILES_SRC}/imagerotate.cpp ${GF_FILES_SRC}/imagerotate.h
+    ${GF_FILES_SRC}/itemversions.cpp ${GF_FILES_SRC}/itemversions.h
     ${GF_FILES_SRC}/imagesize.cpp ${GF_FILES_SRC}/imagesize.h
     ${GF_FILES_SRC}/recents.cpp ${GF_FILES_SRC}/recents.h
     ${GF_FILES_SRC}/kioprompts.cpp ${GF_FILES_SRC}/kioprompts.h

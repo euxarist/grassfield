@@ -1,0 +1,108 @@
+#include "state.h"
+
+#include "runmode.h"
+
+#include <QDir>
+#include <QFile>
+#include <QFileInfo>
+#include <QJsonDocument>
+#include <QLockFile>
+#include <QSaveFile>
+
+#include <algorithm>
+
+namespace grassfield::backup {
+
+Destination *State::find(const QString &id)
+{
+    const auto it = std::find_if(destinations.begin(), destinations.end(), [&id](const Destination &d) { return d.id == id; });
+    return it == destinations.end() || id.isEmpty() ? nullptr : &*it;
+}
+
+qint64 State::lastSuccess() const
+{
+    qint64 last = 0;
+    for (const Destination &d : destinations)
+        last = std::max(last, d.lastSuccess);
+    return last;
+}
+
+QString statePath()
+{
+    return apps::runmode::stateDir() + QStringLiteral("/backup.json");
+}
+
+std::optional<State> readState()
+{
+    QFile f(statePath());
+    if (!f.exists())
+        return State();
+    if (!f.open(QIODevice::ReadOnly))
+        return std::nullopt;
+    const QJsonDocument document = QJsonDocument::fromJson(f.read(4 * 1024 * 1024));
+    const QJsonObject o = document.object();
+    if (o.value(QLatin1String("version")).toInt() != 1)
+        return std::nullopt;
+    State s;
+    s.automatic = o.value(QLatin1String("automatic")).toBool(true);
+    s.pausedUntil = qint64(o.value(QLatin1String("pausedUntil")).toDouble());
+    s.warned = qint64(o.value(QLatin1String("warned")).toDouble());
+    s.trouble = qint64(o.value(QLatin1String("trouble")).toDouble());
+    s.waiting = o.value(QLatin1String("waiting")).toString();
+    s.lastRestore = o.value(QLatin1String("lastRestore")).toObject();
+    const QJsonArray excludes = o.value(QLatin1String("excludes")).toArray();
+    for (const QJsonValue &v : excludes) {
+        if (v.toString().startsWith(QLatin1Char('/')))
+            s.excludes << v.toString();
+    }
+    const QJsonArray destinations = o.value(QLatin1String("destinations")).toArray();
+    for (const QJsonValue &v : destinations) {
+        const Destination d = destinationFrom(v.toObject());
+        if (!d.id.isEmpty())
+            s.destinations << d;
+    }
+    return s;
+}
+
+bool updateState(const std::function<void(State &)> &change)
+{
+    const QString path = statePath();
+    QDir().mkpath(QFileInfo(path).path());
+    QLockFile lock(path + QStringLiteral(".lock"));
+    lock.setStaleLockTime(0); // stale when its process is gone, whatever the time
+    if (!lock.tryLock(10000))
+        return false;
+    std::optional<State> state = readState();
+    if (!state) {
+        std::fprintf(stderr, "grassfield-backup: backup.json cannot be read (damaged, or of a later version): left as it is\n");
+        return false;
+    }
+    change(*state);
+    QJsonArray destinations;
+    for (const Destination &d : std::as_const(state->destinations))
+        destinations << toJson(d);
+    const QJsonObject o{{QStringLiteral("version"), 1}, {QStringLiteral("automatic"), state->automatic}, {QStringLiteral("pausedUntil"), double(state->pausedUntil)},
+                        {QStringLiteral("excludes"), QJsonArray::fromStringList(state->excludes)}, {QStringLiteral("destinations"), destinations},
+                        {QStringLiteral("warned"), double(state->warned)}, {QStringLiteral("trouble"), double(state->trouble)},
+                        {QStringLiteral("waiting"), state->waiting}, {QStringLiteral("lastRestore"), state->lastRestore}};
+    return writePrivate(path, QJsonDocument(o).toJson(QJsonDocument::Indented));
+}
+
+QString runtimeDir()
+{
+    const QString base = qEnvironmentVariable("XDG_RUNTIME_DIR");
+    if (!base.startsWith(QLatin1Char('/')))
+        return {};
+    const QString dir = base + QStringLiteral("/grassfield");
+    if (!QFileInfo::exists(dir) && QDir().mkpath(dir))
+        QFile::setPermissions(dir, QFile::ReadOwner | QFile::WriteOwner | QFile::ExeOwner);
+    return dir;
+}
+
+bool writePrivate(const QString &path, const QByteArray &bytes)
+{
+    QSaveFile f(path);
+    return f.open(QIODevice::WriteOnly) && f.setPermissions(QFile::ReadOwner | QFile::WriteOwner) && f.write(bytes) == bytes.size() && f.commit();
+}
+
+} // namespace grassfield::backup

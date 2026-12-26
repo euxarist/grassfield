@@ -52,6 +52,7 @@ class OngoingPublisher;
 class PlacesModel;
 class KioPrompts;
 class DocumentIndex;
+class ItemVersions;
 
 // Application services for the QML windows. Every file operation is a KIO job (copy, move, trash,
 // restore, mkdir, rename, delete, empty trash, paste), recorded in KIO::FileUndoManager where KIO
@@ -68,6 +69,8 @@ class FilesApp : public QObject
     // Files' Choose Application panels (Open With > Other…, KIO's question when a type has no application; ADR-0035 D-5,
     // step 5c): qml/Main.qml makes each one.
     Q_PROPERTY(QObject *applicationChooser READ applicationChooser CONSTANT)
+    // The backups' versions of an item (ADR-0078): VersionsWindow.qml and the menus' Previous Versions….
+    Q_PROPERTY(QObject *versions READ versions CONSTANT)
     // The Store's answer to `grassfield-store --removable` (JSON text, "" until it came): which applications of the Applications
     // location it may uninstall (ADR-0046). The QML reads it with UninstallLogic.parse and removes nothing itself.
     Q_PROPERTY(QString removableText READ removableText NOTIFY removableTextChanged)
@@ -164,6 +167,7 @@ public:
     QObject *prompts() const;
     QObject *documentIndex() const;
     QObject *applicationChooser() const;
+    QObject *versions() const;
     QString homePath() const;
     QList<QUrl> initialUrls() const { return m_initialUrls; }
     QVariantList startWindows() const;
@@ -745,6 +749,7 @@ private:
     KioPrompts *m_prompts = nullptr;
     DocumentIndex *m_documentIndex = nullptr;
     PlacesModel *m_places = nullptr;
+    ItemVersions *m_versions = nullptr;
     SavedSearches *m_savedSearches = nullptr;
     quint64 m_completionGeneration = 0;
     // Stored lists read back: valid URLs only, bounded.

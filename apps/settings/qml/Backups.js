@@ -1,0 +1,156 @@
+.pragma library
+
+// Pure logic of General > Backups (owner decision Q-60, ADR-0078, docs/specs/backup.md): the answers of grassfield-backup and the
+// requests sent to it. No I/O and no words here: the pane and its sheets ask through SystemService.backup, BackupWords.qml says it.
+
+const KINDS = ["folder", "disk", "s3", "sftp"];
+
+// The answer of any verb: the program's object, or {ok: false, reason: "failed"} for anything that is not one.
+function parseAnswer(ok, text) {
+    let o = null;
+    try {
+        o = JSON.parse(text);
+    } catch (e) {
+        o = null;
+    }
+    if (o === null || typeof o !== "object" || Array.isArray(o))
+        return {ok: false, reason: "failed"};
+    if (ok !== true || o.ok !== true)
+        return Object.assign({}, o, {ok: false, reason: typeof o.reason === "string" && o.reason !== "" ? o.reason : "failed"});
+    return o;
+}
+
+function text(v) {
+    return typeof v === "string" ? v : "";
+}
+
+function count(v) {
+    return typeof v === "number" && isFinite(v) && v > 0 ? v : 0;
+}
+
+// What `state` says, every field present and of its type; null when the answer is not one (`answer` is parseAnswer's).
+function parseState(answer) {
+    if (!answer.ok || !Array.isArray(answer.destinations))
+        return null;
+    const places = answer.destinations.filter(d => d && /^[0-9a-f]{8}$/.test(text(d.id)) && KINDS.indexOf(d.kind) >= 0).map(d => ({
+                id: d.id,
+                kind: d.kind,
+                name: text(d.name),
+                address: text(d.address),
+                presence: text(d.presence),
+                sameDisk: d.sameDisk === true,
+                sheet: d.sheet === true,
+                free: count(d.free),
+                total: count(d.total),
+                bytes: count(d.bytes),
+                backups: count(d.backups),
+                unread: count(d.unread),
+                damaged: count(d.damaged) > 0,
+                lastSuccess: count(d.lastSuccess),
+                lastResult: text(d.lastResult)
+            }));
+    const progress = answer.progress && typeof answer.progress === "object" && text(answer.progress.operation) !== "" ? {
+        operation: answer.progress.operation,
+        phase: text(answer.progress.phase),
+        name: text(answer.progress.name),
+        fraction: typeof answer.progress.fraction === "number" ? Math.max(-1, Math.min(1, answer.progress.fraction)) : -1
+    } : null;
+    const r = answer.lastRestore && typeof answer.lastRestore === "object" ? answer.lastRestore : {};
+    return {
+        home: text(answer.home),
+        places: places,
+        automatic: answer.automatic !== false,
+        pausedUntil: count(answer.pausedUntil),
+        sheet: answer.sheet === true,
+        excludes: (Array.isArray(answer.excludes) ? answer.excludes : []).filter(p => typeof p === "string" && p !== ""),
+        waiting: text(answer.waiting),
+        lastSuccess: count(answer.lastSuccess),
+        next: count(answer.next),
+        running: answer.running === true,
+        progress: answer.running === true ? progress : null,
+        lastRestore: count(r.time) > 0 ? {time: r.time, folder: text(r.folder), mode: text(r.mode), replaced: count(r.replaced), reason: text(r.reason)} : null
+    };
+}
+
+// The state of one place, a word BackupWords turns into a sentence: where it is now comes before how the last run went.
+function placeState(place) {
+    if (place.presence === "absent" || place.presence === "missing")
+        return place.presence;
+    if (place.lastResult === "" && place.lastSuccess === 0)
+        return "new";
+    return place.lastResult === "" ? "ok" : place.lastResult;
+}
+
+// Backups can be read there now, as far as one can tell without asking a server.
+function canRestoreFrom(place) {
+    return place.presence !== "absent" && place.presence !== "missing";
+}
+
+// Every place is on the disk of the files: the loss of the disk takes both.
+function onlyOnSameDisk(state) {
+    return state.places.length > 0 && state.places.every(p => p.sameDisk);
+}
+
+// What the pane says first: "running", "restoring", "none" (never backed up) or "last".
+function headline(state) {
+    if (state.running)
+        return state.progress !== null && state.progress.operation === "restore" ? "restoring" : "running";
+    return state.lastSuccess > 0 ? "last" : "none";
+}
+
+// The line under it: why no automatic backup comes, or when the next one does; "" for nothing to say.
+function outlook(state, now) {
+    if (!state.sheet)
+        return "sheet";
+    if (!state.automatic)
+        return "off";
+    if (state.pausedUntil > now)
+        return "paused";
+    if (state.waiting !== "")
+        return "waiting";
+    return state.next > now ? "next" : "";
+}
+
+// The request that adds a place, from the sheet's fields (all strings); null while one it needs is empty.
+function setupRequest(kind, f, connect) {
+    const t = name => text(f[name]).trim();
+    let r = null;
+    if (kind === "folder" && t("path") !== "")
+        r = {kind: "folder", path: f.path};
+    else if (kind === "s3" && t("endpoint") !== "" && t("bucket") !== "" && t("accessKey") !== "" && t("secretKey") !== "")
+        r = {kind: "s3", endpoint: t("endpoint"), bucket: t("bucket"), region: t("region"), folder: t("folder"), accessKey: t("accessKey"), secretKey: t("secretKey")};
+    else if (kind === "sftp" && t("host") !== "" && t("user") !== "" && /^[0-9]{0,5}$/.test(t("port")))
+        r = {kind: "sftp", host: t("host"), user: t("user"), port: Number(t("port")), folder: t("folder")};
+    if (r === null)
+        return null;
+    r.name = t("name");
+    if (connect) {
+        r.connect = true;
+        if (t("sheet") !== "")
+            r.sheet = f.sheet;
+        else if (t("key") !== "")
+            r.key = t("key");
+        else
+            return null;
+    }
+    return r;
+}
+
+// The backups of a place (`snapshots`), newest first.
+function parseBackups(answer) {
+    if (!answer.ok || !Array.isArray(answer.snapshots))
+        return [];
+    return answer.snapshots.filter(s => s && /^[0-9a-f]{8,64}$/.test(text(s.id)) && count(s.time) > 0)
+        .map(s => ({id: s.id, time: s.time, host: text(s.host), files: count(s.files), bytes: count(s.bytes)}));
+}
+
+// "/home/ada/Videos" as "Videos", inside the home; the whole path elsewhere.
+function shortPath(path, home) {
+    return home !== "" && path.indexOf(home + "/") === 0 ? path.substring(home.length + 1) : path;
+}
+
+// The path of a dialog's file:// URL; "" for any other URL.
+function pathOf(url) {
+    const s = String(url);
+    return s.indexOf("file:///") === 0 ? decodeURIComponent(s.substring(7)).replace(/(.)\/+$/, "$1") : "";
+}

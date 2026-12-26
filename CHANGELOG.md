@@ -99,6 +99,22 @@ Security (an independent review of these changes, no critical or high finding; i
 - A laptop undocked with its lid closed always asks for the lock, even while Hyprland does not answer; the lid of Apple Silicon, Chromebook
   and Snapdragon laptops asks for it too.
 
+- New: Backups (owner decision Q-60, ADR-0078). Grassfield saves your home folder every hour, once you have chosen where: a
+  folder, an external disk, or a server (S3 or SFTP). Backups are encrypted before they leave this computer; the key stays in
+  the Vault, and a recovery sheet, which Grassfield asks you to save first, opens them on any other computer. Kept: every hour
+  of the last day, then a week of days, five weeks and twelve months. Everything works without a connection from a folder or a
+  disk. Grassfield now depends on restic, installed with this update. Set them up in Settings › General › Backups, which also
+  restores the whole home folder, in a new folder or in place.
+
+- New: System Snapshots… in Settings › General › Backups (owner decision Q-61, ADR-0079). The snapshots Omarchy keeps of the system,
+  with an administrator's password: see them, make one, and restart from one where the computer starts with systemd-boot (with
+  Limine, choose it in the start-up menu). While the computer runs from a snapshot, the pane says so and opens Omarchy's own
+  restore. Snapshots hold none of your files and are not a backup.
+
+- New: Previous Versions… in Files, on a file, a folder or the folder shown. The dates of the backups are dashes on the horizon
+  line; the version comes back beside the current one, or in its place with the current one in the Trash first. A file deleted
+  from a folder is found in that folder's previous versions.
+
 - Fixed: Ctrl-Super-X starts and stops dictation again. The key's command began with a shell test in brackets, which
   Hyprland reads as window rules, so the key did nothing even with Dictation on in Settings › Keyboard.
 
