@@ -67,6 +67,7 @@ ShellRoot {
             "menubar.showBackground": "menubarShowBackground",
             "menubar.autoHide": "menubarAutoHide",
             "menubar.showNowPlaying": "menubarShowNowPlaying",
+            "menubar.showAgentUsage": "menubarShowAgentUsage",
             "menubar.showSearch": "menubarShowSearch",
             "menubar.showWifi": "menubarShowWifi",
             "menubar.showSound": "menubarShowSound",

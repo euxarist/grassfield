@@ -122,8 +122,9 @@ Grassfield source headers name `omacom/omarchy`, branch quattro; both are record
 | `shell/security/lock/Lock.qml` | `shell/plugins/lock/Service.qml` | PamContext wiring, WlSessionLock secure state, stranded-lock signal |
 | `shell/security/idle/Idle.qml` | `shell/plugins/services/idle/Service.qml` | IdleMonitor with respectInhibitors |
 | `shell/security/polkit/AuthAgent.qml` | `shell/plugins/polkit/PolkitAgent.qml` | PolkitAgent/AuthFlow wiring |
+| `shell/services/AgentUsageLogic.js` | `shell/plugins/agents/` | The rules of the agents panel: accounts split into rows, model-scoped windows, the alarm's thresholds, the refresh rhythm, the table of the agents' commands |
 
-These three files are security modules; their headers say "Copyright (c) David Heinemeier Hansson, MIT License", as
+The first three files are security modules; their headers say "Copyright (c) David Heinemeier Hansson, MIT License", as
 upstream's LICENSE at tag v4.0.4 (basecamp/omarchy@c668141e9c42b13c80c9ca4ea108e11708c5e8a5, the installed version;
 identical at v4.0.6). The installed omarchy package carries no licence file; the text below is upstream's LICENSE,
 verbatim (also shipped as `omarchy-MIT.txt`; `scripts/dev/check-licenses.sh` compares the text from the copyright line on with

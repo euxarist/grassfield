@@ -535,6 +535,8 @@ Scope {
             // System Stats: the processor's recent load in the bar (StatsSampler, docs/specs/menubar.md item 6).
             readonly property bool showSystemStats: Settings.menubarShowSystemStats
             readonly property bool showNowPlaying: Logic.nowPlayingShown(Settings.menubarShowNowPlaying, Media.available, Media.playing, Media.title)
+            // Agent Usage: the subscriptions Omarchy's agent-usage collectors found; hidden with no records to show.
+            readonly property bool showAgentUsage: Settings.menubarShowAgentUsage && AgentUsage.hasData
             // Screen sharing (ADR-0035 D-6, step 7b): while an app shares the screen through the portal (xdph's streams). Never
             // optional: a privacy indicator does not give way when the status area is crowded.
             readonly property bool showScreenShare: SharePicker.sharing
@@ -739,6 +741,8 @@ Scope {
                     list.push({key: "capture", width: statusIconWidth, optional: true});
                 if (showNowPlaying)
                     list.push({key: "nowplaying", width: statusIconWidth, optional: true});
+                if (showAgentUsage)
+                    list.push({key: "agentusage", width: statusIconWidth, optional: true});
                 if (showSystemStats)
                     list.push({key: "systemstats", width: systemStatsButton.implicitWidth, optional: true});
                 if (showWorldClock)
@@ -814,6 +818,8 @@ Scope {
                     out.push({text: qsTr("Screen Capture"), iconName: "capture-selection", run: () => root.captureRequested(win.outputName)});
                 if (hidden.nowplaying)
                     out.push({text: Media.title !== "" ? qsTr("Now Playing: %1").arg(Media.title) : qsTr("Now Playing"), iconName: "now-playing", run: () => win.openFor("nowplaying", moreButton, "right", {})});
+                if (hidden.agentusage)
+                    out.push({text: qsTr("Agent Usage"), iconName: "gauge", run: () => win.openFor("agentusage", moreButton, "right", {})});
                 if (hidden.systemstats)
                     out.push({text: qsTr("System Stats"), iconName: "activity", run: () => win.openFor("systemstats", moreButton, "right", {})});
                 if (hidden.worldclock)
@@ -933,6 +939,12 @@ Scope {
                     Qt.callLater(Popups.close);
             }
 
+            // Agent Usage went away (its last record went, switched off in Settings): its open popover would list nothing.
+            onShowAgentUsageChanged: {
+                if (!showAgentUsage && isOpen("agentusage"))
+                    Qt.callLater(Popups.close);
+            }
+
             // The input sources went down to one (Settings, or the keyboard list changed): the open Input menu would list one.
             onShowInputChanged: {
                 if (!showInput && isOpen("input"))
@@ -956,7 +968,7 @@ Scope {
 
             // Menu tracking: while one of this bar's menus is open, moving onto another title or status item opens
             // its menu without a click. The clock (the Feed) and Calm's indicator are not menus.
-            readonly property var trackedKinds: ["system", "app", "appfile", "appwindow", "appbridge", "network", "volume", "battery", "controlcenter", "tray", "ongoing", "nowplaying", "systemstats", "worldclock", "screenshare", "inputuse", "statusmore", "input"]
+            readonly property var trackedKinds: ["system", "app", "appfile", "appwindow", "appbridge", "network", "volume", "battery", "controlcenter", "tray", "ongoing", "nowplaying", "agentusage", "systemstats", "worldclock", "screenshare", "inputuse", "statusmore", "input"]
             // A popup of this bar's kinds is open on this output. Menus follow the pointer across the bar (tracking);
             // panels stay open until a click outside, Esc or a click on another item (StatusLogic.hoverTracks).
             readonly property bool barPopup: Popups.active && Popups.screenName === win.outputName && trackedKinds.indexOf(Popups.kind) >= 0
@@ -1139,7 +1151,7 @@ Scope {
             function openFirstStatus(): void {
                 const all = win.navEntries();
                 for (let i = 0; i < all.length; i++) {
-                    if (["input", "network", "volume", "battery", "controlcenter", "nowplaying", "systemstats", "worldclock", "screenshare", "inputuse", "statusmore", "tray", "ongoing"].indexOf(all[i].kind) >= 0) {
+                    if (["input", "network", "volume", "battery", "controlcenter", "nowplaying", "agentusage", "systemstats", "worldclock", "screenshare", "inputuse", "statusmore", "tray", "ongoing"].indexOf(all[i].kind) >= 0) {
                         win.openEntry(all[i]);
                         return;
                     }
@@ -1383,6 +1395,10 @@ Scope {
                 case "nowplaying":
                     if (win.showNowPlaying)
                         openFor("nowplaying", nowPlayingButton, "right", {});
+                    break;
+                case "agentusage":
+                    if (win.showAgentUsage)
+                        openFor("agentusage", win.hiddenStatus.agentusage ? moreButton : agentUsageButton, "right", {});
                     break;
                 case "worldclock":
                     // Asked by Search while the item is off: it comes to the bar, then opens once it has its place.
@@ -2106,6 +2122,40 @@ Scope {
                             }
                         }
 
+                        // Agent Usage: the AI coding subscriptions' limits and token summary, from Omarchy's records.
+                        // Optional: it gives way when the bar is crowded.
+                        BarButton {
+                            id: agentUsageButton
+                            menuKind: "agentusage"
+                            objectName: "menubar-agentusage"
+                            tint: win.barTint
+                            shadowed: !win.showBackground
+                            shadowColor: win.barShadow
+                            padding: Tokens.menubarStatusItemPadding
+                            visible: win.showAgentUsage && !win.hiddenStatus.agentusage
+                            accessibleName: AgentUsage.alarming ? qsTr("Agent Usage, a limit is nearly reached") : qsTr("Agent Usage")
+                            active: win.isOpen("agentusage")
+                            onActivated: win.popup("agentusage")
+                            opensMenu: true
+                            onEntered: win.hoverSwitch("agentusage")
+                            // Right click: the default agent (omarchy-agent --pick: Omarchy's chooser when none is set); middle click: check the numbers again (Omarchy's bar button).
+                            onAuxPressed: button => {
+                                if (button === "right")
+                                    AgentUsage.launchPicker();
+                                else
+                                    AgentUsage.refresh(true);
+                            }
+
+                            Icon {
+                                size: win.glyphSize
+                                heavy: true
+                                color: win.barText
+                                // An exclamation beside the gauge when a limit, balance or spend is nearly out (R-8.4: a
+                                // shape, never a colour alone; AgentUsageLogic.alarming).
+                                name: AgentUsage.alarming ? "gauge-alert" : "gauge"
+                            }
+                        }
+
                         // System Stats: the processor's load over the last stats.barGraphWidth samples as a small graph, and its
                         // figure. Optional: it gives way when the bar is crowded. While it shows, the sampler reads /proc.
                         BarButton {
@@ -2138,7 +2188,7 @@ Scope {
 
                             HistoryGraph {
                                 width: Tokens.statsBarGraphWidth
-                                height: Tokens.menubarIconSize
+                                height: win.glyphSize
                                 capacity: Tokens.statsBarGraphWidth
                                 values: StatsSampler.cpuUserHistory.map((u, i) => u + (StatsSampler.cpuSystemHistory[i] || 0))
                                 color: win.barText

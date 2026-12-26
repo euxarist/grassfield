@@ -20,7 +20,7 @@ var PANES = {
     windows: ["dock.minimizeEffect", "windows.titlebarDoubleClick", "windows.controlsSide", "windows.tilingEdges", "windows.tilingMenuBar", "windows.tilingOptionDrag",
               "windows.tilingMargins", "windows.tilingLayouts", "windows.tilingSuggestions", "windows.tilingGroups", "windows.stages", "windows.rebuildExtension"],
     menubar: ["menubar.showBackground", "menubar.autoHide", "menubar.showNowPlaying", "menubar.showSearch", "menubar.showWifi", "menubar.showSound", "menubar.showBattery",
-              "menubar.showBatteryPercentage", "menubar.showCalm", "menubar.showScreenCapture", "menubar.showSystemStats", "menubar.showWorldClock", "menubar.showDesktop", "menubar.showTrayItems", "menubar.recentItems",
+              "menubar.showBatteryPercentage", "menubar.showCalm", "menubar.showScreenCapture", "menubar.showAgentUsage", "menubar.showSystemStats", "menubar.showWorldClock", "menubar.showDesktop", "menubar.showTrayItems", "menubar.recentItems",
               "menubar.clockDate", "menubar.clockShowDayOfWeek", "menubar.clockHours", "menubar.clockShowAmPm", "menubar.clockFlashSeparators", "menubar.clockShowSeconds",
               "menubar.outputs"],
     search: ["search.showApps", "search.showDocuments", "search.showRecents", "search.showCalculator", "search.showConversions", "search.showSettings", "search.showCommands"],

@@ -116,6 +116,7 @@ TestCase {
             // with its tail (docs/design-system.md section 12.10).
             {tag: "Quick Settings", path: "shell/overlay/QuickSettings.qml", classes: ["panel"], elevation: "menu"},
             {tag: "Now Playing popover", path: "shell/overlay/NowPlayingPopover.qml", classes: []},
+            {tag: "Agent Usage popover", path: "shell/overlay/AgentUsagePopover.qml", classes: []},
             {tag: "World Clock popover", path: "shell/overlay/WorldClockPopover.qml", classes: []},
             {tag: "System Stats popover", path: "shell/overlay/SystemStatsPopover.qml", classes: []},
             {tag: "In Progress popover", path: "shell/overlay/OngoingPopover.qml", classes: []},

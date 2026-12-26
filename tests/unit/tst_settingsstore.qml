@@ -114,7 +114,7 @@ TestCase {
 
     // Settings > Menu Bar: every key of the pane has the default the shell assumes and refuses a wrong value.
     function test_menuBarPaneKeys() {
-        const booleans = ["showWifi", "showSound", "showBattery", "showBatteryPercentage", "showCalm", "showNowPlaying", "showSearch",
+        const booleans = ["showWifi", "showSound", "showBattery", "showBatteryPercentage", "showCalm", "showNowPlaying", "showAgentUsage", "showSearch",
             "showBackground", "showTrayItems", "clockShowAmPm", "clockFlashSeparators", "clockShowDayOfWeek", "clockShowSeconds",
             "showScreenCapture", "showDesktop", "showSystemStats", "showWorldClock"];
         for (const k of booleans) {
@@ -125,6 +125,7 @@ TestCase {
         compare(Store.DEFAULTS["menubar.clockShowSeconds"], false);
         compare(Store.DEFAULTS["menubar.showScreenCapture"], false, "the Screen Capture item is off by default");
         compare(Store.DEFAULTS["menubar.showSystemStats"], false, "the System Stats item is off by default (Q-125)");
+        compare(Store.DEFAULTS["menubar.showAgentUsage"], false, "the Agent Usage item is off by default (Q-125)");
         compare(Store.DEFAULTS["menubar.showDesktop"], true, "the desktop's name is shown by default");
         compare(Store.DEFAULTS["menubar.showWorldClock"], false, "the World Clock item is off by default: Search turns it on");
         compare(Store.DEFAULTS["menubar.worldClockZones"], [], "no city besides your own until you add one");

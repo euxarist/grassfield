@@ -67,6 +67,9 @@ Requests that were open when the audits ended:
 - **System Stats, an option of the menu bar** (Settings › Menu Bar, off at first): the processor's load as a small graph with its figure. A click
   shows the processor, an NVIDIA graphics card, the memory, the network and the disks, each with its graph, then the busiest processes, sorted
   by the column you choose, and a button to Activity. Nothing is read while it is off (ADR-0106, #125).
+- **Agent Usage, an option of the menu bar** (Settings › Menu Bar, off at first): the limits, the balance and the spend of your AI coding
+  subscriptions, from Omarchy's agents. The gauge gets an exclamation when a limit is nearly out; a click lists the subscriptions, each with
+  a button that opens its agent. Each service is asked for its limits only while the item is on, never while the session is locked (ADR-0106, #116).
 
 Security and privacy (three rounds of an independent review; every point of high, medium and low severity is repaired): SECURITY.md and
 docs/specs/security.md say what holds now.
