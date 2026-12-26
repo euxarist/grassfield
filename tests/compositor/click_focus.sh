@@ -375,7 +375,11 @@ client_case() { # <name>
   for path in "${paths[@]}"; do
     focus_a
     # Content: near the left edge, half-way down (clear of the centre buttons of a welcome screen such as Obsidian's).
-    if [[ $path == content ]]; then x=$((cx + 30)) y=$((cy + ch / 2)); else x=$((cx + cw / 2)) y=$((cy - GF_TB_MID)); fi
+    # Titlebar: above the window, or its own first row for the applications that draw their titlebar themselves (Settings, Nautilus).
+    if [[ $path == content ]]; then x=$((cx + 30)) y=$((cy + ch / 2)); else
+      x=$((cx + cw / 2)) y=$((cy - GF_TB_MID))
+      [[ $name == qt || $name == gtk4 ]] && y=$((cy + GF_TB_MID))
+    fi
     click "$x" "$y"
     ms 700
     act=$(active)
