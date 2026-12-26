@@ -383,6 +383,8 @@ if [[ $mode == check ]]; then
   [[ -n $win_o && $r == *"desktopA= "* && $r == *"footO=no"* ]]
   check "9 a window that opens while the desktop holds the keyboard gets the keys, without a click" $? "$r"
   kill "$p" 2>/dev/null
+  # Gone from the screen: a window that closes after the click on the desktop hands the keyboard on.
+  for _ in $(seq 1 100); do [[ -z $(address_of "$p") ]] && break; sleep 0.1; done
   sleep 0.5
   # ---- 3. hover and presses on the Dock and the menu bar keep the keyboard on the desktop ----
   say "case 3: the desktop keeps the keys over the Dock and the menu bar"

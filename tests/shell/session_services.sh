@@ -350,14 +350,17 @@ if command -v setsid >/dev/null; then
   echo no >"$tmp/am/hint"; : >"$tmp/am/signals"
   setsid env -u XDG_SESSION_ID PATH="$tmp/am:$PATH" bash "$pk/bin/grassfield-automount" >/dev/null 2>&1 &
   am=$!
-  moves() { local a; sleep 0.6; a=$(cat "$tmp/am/n" 2>/dev/null); sleep 0.6; [[ $(cat "$tmp/am/n" 2>/dev/null) != "$a" ]] && echo runs || echo held; }
+  look() { local a; a=$(cat "$tmp/am/n" 2>/dev/null); sleep 0.6; [[ $(cat "$tmp/am/n" 2>/dev/null) != "$a" ]] && echo runs || echo held; }
+  # The state once it is the one expected, waited for on a busy computer; else what it is after 15 s.
+  moves() { local i s; for i in $(seq 1 20); do s=$(look); [[ $s == "$1" ]] && break; sleep 0.15; done; echo "$s"; }
   hint() { echo "$1" >"$tmp/am/hint"; echo "/org/freedesktop/login1/session/_37: org.freedesktop.DBus.Properties.PropertiesChanged ('org.freedesktop.login1.Session', {'LockedHint': <true>}, @as [])" >>"$tmp/am/signals"; }
-  a=$(moves); hint yes; b=$(moves); hint no; c=$(moves)
-  hint yes; sleep 0.6; : >"$tmp/am/end"; d=$(moves); hint no
+  a=$(moves runs); hint yes; b=$(moves held); hint no; c=$(moves runs)
+  hint yes; d=$(moves held); : >"$tmp/am/end"; d=$d-$(look); hint no
   rc=0; wait "$am" || rc=$?
   pkill -f "tail -n 0 -f $tmp/am/signals" || true
   pkill -s "$am" || true
-  check test "$a $b $c $d $rc" = "runs held runs held 5"
+  [[ "$a $b $c $d $rc" == "runs held runs held-held 5" ]] || echo "  removable media, seen: $a $b $c $d $rc"
+  check test "$a $b $c $d $rc" = "runs held runs held-held 5"
 else
   echo "SKIP: $desc (no setsid)"
 fi

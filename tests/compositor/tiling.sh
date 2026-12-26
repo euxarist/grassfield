@@ -1248,10 +1248,13 @@ if nestctl -j grassfield 2>/dev/null | jq -e '.features | index("tiling-arrange"
   read -r x y w h _a < <(geometry)
   fx=$((x + w / 2 - mx)) fy=$((y + h / 2 - my))
   hold_mod Super_L
-  pointer abs "$fx" "$fy" sleep 100 down sleep 150 drag $((fx + 100)) "$fy" sleep 2600 drag $((fx + 220)) "$fy" sleep 300 up &
+  rm -f "$run/drag.on" "$run/drag.go"
+  pointer abs "$fx" "$fy" sleep 100 down sleep 150 drag $((fx + 100)) "$fy" mark "$run/drag.on" until "$run/drag.go" drag $((fx + 220)) "$fy" sleep 300 up &
   p=$!
-  sleep 1.6
+  drag_ready
+  sleep 0.3
   nestctl plugin unload "$current_plugin" >>"$log" 2>&1
+  touch "$run/drag.go"
   wait "$p"
   let_go
   check "unload: Hyprland alive after the plugin unloaded in the middle of Hyprland's move" alive
