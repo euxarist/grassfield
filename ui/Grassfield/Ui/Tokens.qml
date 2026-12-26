@@ -458,7 +458,7 @@ QtObject {
 
     // the menu bar's height, px: one of the base metrics the direction change kept (docs/design-system.md sections 3 and 12.5: menu bar 24 px); already the least hit target (density.minHit, R-5.4.3), so the density leaves it [ref: docs/cahier-des-charges.md; docs/design-system.md § 3. Space, size and density; docs/specs/menubar.md § Functional requirements]
     readonly property int menubarHeight: 24
-    // the room on each side of a menu title, px: two titles' ink 20 apart, and with menubar.insetLeft the Grassfield mark centred at 27 and the app name from 55 (tests/unit/tst_visualaudit.qml); the open title's plate takes the same room (docs/design-system.md section 12.5); off the spacing scale (docs/design-system.md section 3), kept at 10: the nearest step (8) would move it by 2, a change of look (UI audit of 2026-12-09, T3) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.5 Menu bar; docs/specs/menubar.md § Functional requirements]
+    // the room on each side of a menu title, px: two titles' ink 20 apart, and with menubar.insetLeft the Grassfield mark centred at 20 and the app name from 48 (tests/unit/tst_visualaudit.qml); the open title's plate takes the same room (docs/design-system.md section 12.5); off the spacing scale (docs/design-system.md section 3), kept at 10: the nearest step (8) would move it by 2, a change of look (UI audit of 2026-12-09, T3) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.5 Menu bar; docs/specs/menubar.md § Functional requirements]
     readonly property int menubarItemPadding: 10
     // the status glyphs' size, px: the symbol grid's smallest optical size (docs/design-system.md section 10: 16, 20, 24), one size for every status glyph, none scaled beside the others (docs/design-system.md section 12.5) [ref: docs/cahier-des-charges.md; docs/design-system.md § 10. Iconography; docs/specs/menubar.md § Functional requirements]
     readonly property int menubarIconSize: 16
@@ -470,10 +470,10 @@ QtObject {
     readonly property real menubarStatusItemPadding: 8.5
     // the open item's plate reaches this far beyond its content, titles, status glyphs and the clock alike (spacing.sm), so the bar has one margin (UI audit 2026-12-09, 5.1: 14, 8.5 or 12.5 by item before); the plate takes the menus' highlight radius (radius.menu less menu.padding) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
     readonly property int menubarHighlightPad: 8
-    // the screen edge to the Grassfield mark, px: with menubar.itemPadding the mark is centred at 27 and the app name starts at 55 (tests/unit/tst_visualaudit.qml); off the spacing scale (docs/design-system.md section 3), kept at 19: the nearest step (16) would move it by 3, a change of look (UI audit of 2026-12-09, T3) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.5 Menu bar; docs/specs/menubar.md § Functional requirements]
-    readonly property int menubarInsetLeft: 19
-    // the clock's end to the screen edge, px; off the spacing scale (docs/design-system.md section 3), kept at 18.5, a half pixel off the grid at 1x: the nearest step (16) would move it by 2.5, a change of look (UI audit of 2026-12-09, T3) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.5 Menu bar; docs/specs/menubar.md § Clock and crowding]
-    readonly property real menubarInsetRight: 18.5
+    // the screen edge to the Grassfield mark, px: the spacing scale's md step (R-4.5.2: a spacing comes from Grassfield's scale), the same at both ends of the bar; with menubar.itemPadding the mark is centred at 20 and the app name starts at 48 (tests/unit/tst_visualaudit.qml) [ref: docs/cahier-des-charges.md § 4.5 Proportions; docs/design-system.md § 12.5 Menu bar; docs/specs/menubar.md § Functional requirements]
+    readonly property int menubarInsetLeft: 12
+    // the clock's end to the screen edge, px: the spacing scale's md step (R-4.5.2: a spacing comes from Grassfield's scale), the same at both ends of the bar (menubar.insetLeft) [ref: docs/cahier-des-charges.md § 4.5 Proportions; docs/design-system.md § 12.5 Menu bar; docs/specs/menubar.md § Clock and crowding]
+    readonly property int menubarInsetRight: 12
     // the longest wait of a minute clock between two checks (WallClock), ms: a Timer stops counting while the machine sleeps, so this bounds how long the time can be stale after a wake, at 6 wakeups a minute per clock [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.5 Menu bar; docs/specs/menubar.md § Clock and crowding]
     readonly property int menubarClockMaxWaitMs: 10000
     // the transparent bar (Q-19): a bar showing the dark foreground switches to light when the wallpaper strip's relative luminance falls below this; black text keeps 4.5:1 or more down to it, so the band is needed only where A2 asks (tests/visual/test_contrast_tokens.py) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.5 Menu bar; docs/specs/menubar.md § Functional requirements]
@@ -3906,6 +3906,27 @@ QtObject {
     // the selected tab's indicator of GTK 3.24.52 Adwaita and GTK 4.24.1 Default (box-shadow inset 4 px): the generated GTK themes recolour it, never resize it [ref: docs/decisions/ADR-0035-system-dialogs.md D-8]
     readonly property int gtkTabIndicatorWidth: 4
 
+    // the Agent Usage popover's width, px: a subscription's name, tier and limit line fit on one row beside the meter, and the longest French note wraps to two lines [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.10 Sheets, alerts, popovers; docs/specs/menubar.md]
+    readonly property int agentUsagePopoverWidth: 360
+    // the Agent Usage popover's tallest box, px: about eight subscription rows; beyond it the popover scrolls, so it never reaches the Dock at 1366 x 768 (CLAUDE.md section 4) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.10 Sheets, alerts, popovers; docs/specs/menubar.md]
+    readonly property int agentUsagePopoverMaxHeight: 460
+    // the inset of the Agent Usage popover's content, on the Quick Settings panel's padding so the two popovers read as one family [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.10 Sheets, alerts, popovers; docs/specs/menubar.md]
+    readonly property int agentUsagePadding: quicksettingsPadding
+    // the square of an agent's initial in the Agent Usage popover, px: a status-glyph-sized plate beside the agent's name, wide enough for one capital at the body size [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.10 Sheets, alerts, popovers; docs/specs/menubar.md]
+    readonly property int agentUsageBadgeSize: 26
+    // the Agent Usage heading's glyph, px: one of the two symbol sizes (owner decision Q-49, docs/design-system.md section 10) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/specs/menubar.md]
+    readonly property int agentUsageIconSize: 20
+    // how often Agent Usage runs Omarchy's omarchy-agent-usage-update while the menu bar item is shown, seconds: the Agents panel's own fifteen-minute refresh [ref: docs/cahier-des-charges.md; docs/specs/menubar.md]
+    readonly property int agentUsageRefreshIntervalSec: 900
+    // opening the Agent Usage popover checks the limits again when the records are older than this, seconds: Omarchy's three-minute floor for probing providers (Anthropic refuses more often) [ref: docs/cahier-des-charges.md; docs/specs/menubar.md]
+    readonly property int agentUsageOpenRefreshAfterSec: 180
+    // a collector whose record carries retryAdvised is retried this long after the last update, seconds: Omarchy's Agents panel retry interval [ref: docs/cahier-des-charges.md; docs/specs/menubar.md]
+    readonly property int agentUsageRetryAfterSec: 30
+    // while the Agent Usage popover is open, its reset countdowns and last-updated line move once a minute, ms [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.10 Sheets, alerts, popovers; docs/specs/menubar.md]
+    readonly property int agentUsageClockMs: 60000
+    // the Agent Usage popover's summary line swaps to its next fact at this pace, ms: the Agents panel's 2.8-second rotation [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.10 Sheets, alerts, popovers; docs/specs/menubar.md]
+    readonly property int agentUsagePhraseIntervalMs: 2800
+
     // own value: ongoing activities the menu bar shows at once, the most recently started (ADR-0052 D6) [ref: docs/decisions/ADR-0052-ongoing-activities.md; docs/specs/menubar.md]
     readonly property int ongoingBarMax: 3
     // estimate: an ongoing activity's popover under the menu bar, about Now Playing's two Quick Settings columns wide (ADR-0052 D6) [ref: docs/decisions/ADR-0052-ongoing-activities.md; docs/specs/menubar.md]
@@ -4088,6 +4109,27 @@ QtObject {
     // the largest weather answer the World Clock reads: the current conditions of at most 13 places are under 4 KB; curl's --max-filesize and the parser's cap [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.10 Sheets, alerts, popovers; docs/specs/menubar.md]
     readonly property int worldClockWeatherMaxBytes: 65536
 
+    // the System Stats status item (docs/specs/menubar.md item 6, status area): the shell's one sampler (StatsSampler) reads /proc every this many ms while the item is in a bar, its popover is open or a System widget is in view, the widget's rhythm (widget.sampleMs) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.10 Sheets, alerts, popovers; docs/specs/menubar.md]
+    readonly property int statsSampleMs: widgetSampleMs
+    // the System Stats graphs keep this many samples, two minutes at stats.sampleMs: long enough to see a burst come and go, short enough that a sample stays wider than a device pixel in the popover's graphs [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.10 Sheets, alerts, popovers; docs/specs/menubar.md]
+    readonly property int statsHistorySamples: 60
+    // the System Stats item's processor graph in the bar, px: the last 26 samples one logical pixel each, as tall as a status glyph (menubar.iconSize), so the item reads as one more status item and not a panel [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.10 Sheets, alerts, popovers; docs/specs/menubar.md]
+    readonly property int statsBarGraphWidth: 26
+    // the area under the bar graph's line, in the bar's own text colour at this opacity: one colour as every status glyph (A2 over any wallpaper), the line carrying the value and the fill only its mass (R-8.4: no information by colour) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.10 Sheets, alerts, popovers; docs/specs/menubar.md]
+    readonly property real statsBarGraphFillOpacity: opacityO35
+    // the System Stats popover's width, px: a graph of stats.historySamples samples at better than five device pixels each and the longest French detail line (« Lecture 999,9 Mo/s · Écriture 999,9 Mo/s ») on one line at the body size [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.10 Sheets, alerts, popovers; docs/specs/menubar.md]
+    readonly property int statsPopoverWidth: 320
+    // a System Stats popover graph's height, px: five sections, the busiest processes and the Activity button fit under the bar at 1366 x 768 (CLAUDE.md section 4) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.10 Sheets, alerts, popovers; docs/specs/menubar.md]
+    readonly property int statsGraphHeight: 30
+    // the System Stats popover lists this many of the busiest processes: enough to see an app with its helpers beside the others, and the popover still fits under the bar at 1366 x 768; Activity, one click away, has them all [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.10 Sheets, alerts, popovers; docs/specs/menubar.md]
+    readonly property int statsProcessRows: 9
+    // the System Stats popover's process list is measured over this many seconds (top's delay), and only while the popover is open [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.10 Sheets, alerts, popovers; docs/specs/menubar.md]
+    readonly property int statsProcessSeconds: 2
+    // the line of a System Stats graph, px: the stroke of the Grassfield line glyphs (tiling.glyphStroke, files.viewGlyphStroke), so the bar graph reads as one more status glyph at menubar.iconSize [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.10 Sheets, alerts, popovers; docs/specs/menubar.md]
+    readonly property real statsGraphStroke: 1.5
+    // the full height of a System Stats rate graph (network, disks) is at least this many bytes per second, 100 KB/s: an idle link or disk draws a flat floor instead of magnifying its background noise into peaks [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.10 Sheets, alerts, popovers; docs/specs/menubar.md]
+    readonly property int statsRateFloor: 100000
+
     // Activity (docs/design-system.md section 13): the default window width, px: the CPU tab's eight default columns without a scroll (ADR-0038); kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.1 Window and titlebar; docs/specs/activity.md § Window and navigation; ADR-0038]
     readonly property int activityWindowWidth: 980
     // Activity (docs/design-system.md section 13): the default window height, px (ADR-0038); kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.1 Window and titlebar; docs/specs/activity.md § Window and navigation; ADR-0038]
@@ -4173,6 +4215,8 @@ QtObject {
     readonly property int memosWindowWidth: 240
     // a new memo's height, px (ADR-0051) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.1 Window and titlebar; docs/specs/memos.md § Requirements; ADR-0051]
     readonly property int memosWindowHeight: 200
+    // the height of the first memo of a first launch, px: its writing area (this less memos.stripHeight and two memos.textMargin: 212) holds the whole first-run message, the Memos scene (stateMessage.sceneHeight), the sentence and its two-line detail inside stateMessage.padding, which needs 183 at text size 1 and 198 at 1.3, in English and in French; at memos.windowHeight the area is 152 and the detail's last line was cut (owner decision Q-55, MM20; no clipped text, docs/design-system.md section 16.1; release-quality audit GF-RQ-305). Later memos open at memos.windowHeight [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/specs/memos.md § Requirements; ADR-0051]
+    readonly property int memosFirstWindowHeight: 260
     // estimate: the narrowest memo, room for both boxes and a few words of the collapsed first line [ref: docs/decisions/ADR-0051-memos.md; docs/specs/memos.md]
     readonly property int memosWindowMinWidth: 120
     // estimate: the shortest expanded memo, its titlebar row and two lines of text with their margins [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/decisions/ADR-0051-memos.md; docs/specs/memos.md; docs/testing/ui-audit-2026-12-09.md]
@@ -4405,4 +4449,19 @@ QtObject {
 
     // Q-54: what sprouts from its source (a menu from its title, a popover from its anchor, a Dock folder's panel from its tile) is drawn and takes input from its first frame and reaches full ink in this time while it grows (R-7.7: menus are instant); with no visible source, this fade alone [ref: docs/cahier-des-charges.md § 13. Décisions du propriétaire; docs/design-system.md § 8. Motion; ADR-0068]
     readonly property int sproutFadeDuration: motionFast
+
+    // the Grassfield mark drawn by GrassfieldMark: the hills' height as a share of the mark's width, in the optical version (16-24 px), from the one geometry (branding/brandkit-proposal/build-horizon.py: 40 of 96 design units; `just check-brand` fails when it differs) [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0040]
+    readonly property real markOpticalHills: 0.4167
+    // the mist between the hills' base and the horizon line as a share of the mark's width, optical version: 1.5 of the 22.56 units the mark spans on the 24 grid (grassfield-logo.svg, foot 13.5, line from 15), at least one device pixel (1 px at 16 px); from build-horizon.py, checked by `just check-brand` [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0040]
+    readonly property real markOpticalGap: 0.0665
+    // the horizon line's thickness as a share of the mark's width, optical version: 3 of 22.56 units on the 24 grid (grassfield-logo.svg, line 15 to 18), so 2 whole device pixels at 16 px; rounded to whole device pixels at every size and scale; from build-horizon.py, checked by `just check-brand` [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0040]
+    readonly property real markOpticalLine: 0.133
+    // the hills' height as a share of the mark's width, full version (32 px and more): 40 of 96 design units (build-horizon.py; `just check-brand`) [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0040]
+    readonly property real markFullHills: 0.4167
+    // the space between the hills' base and the line as a share of the mark's width, full version: 1.5 of 22.56 units (grassfield-logo-full.svg, foot 15, line from 16.5), as thick as the line; from build-horizon.py, checked by `just check-brand` [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0040]
+    readonly property real markFullGap: 0.0665
+    // the horizon line's thickness as a share of the mark's width, full version: 1.5 of 22.56 units (grassfield-logo-full.svg, line 16.5 to 18); from build-horizon.py, checked by `just check-brand` [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0040]
+    readonly property real markFullLine: 0.0665
+    // the mark's logical width from which GrassfieldMark draws the full version (its thinner line and narrower mist), below it the optical one: the brand kit's split, the full symbol for 32 px and more and its optical version for 16-24 px (branding/brandkit-proposal/README.en.md); the rule of GrassfieldMark's version "auto", on the drawn width; About's mark, 30 px at Text Size 1 and up to 39 at 1.3, forces the optical version (version "optical"), so Text Size never swaps its drawing [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0040]
+    readonly property int markFullFrom: 32
 }

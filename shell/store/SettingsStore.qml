@@ -466,6 +466,8 @@ Scope {
     readonly property bool menubarShowBackground: read("menubar.showBackground")
     readonly property string menubarAutoHide: read("menubar.autoHide")
     readonly property bool menubarShowNowPlaying: read("menubar.showNowPlaying")
+    // The Agent Usage item, on by default while Omarchy's agent-usage records exist.
+    readonly property bool menubarShowAgentUsage: read("menubar.showAgentUsage")
     readonly property bool menubarShowSearch: read("menubar.showSearch")
     readonly property bool menubarShowWifi: read("menubar.showWifi")
     readonly property bool menubarShowSound: read("menubar.showSound")
@@ -477,6 +479,8 @@ Scope {
     // The World Clock item, and its cities besides your own (tzdata zone names, in order).
     readonly property bool menubarShowWorldClock: read("menubar.showWorldClock")
     readonly property var menubarWorldClockZones: stable("menubarWorldClockZones", read("menubar.worldClockZones"))
+    // The System Stats item, off by default (Q-125): nothing is read while it is off.
+    readonly property bool menubarShowSystemStats: read("menubar.showSystemStats")
     // The desktop's name, leftmost in the status area (on by default; the owner may remove it).
     readonly property bool menubarShowDesktop: read("menubar.showDesktop")
     readonly property string menubarClockDate: read("menubar.clockDate")

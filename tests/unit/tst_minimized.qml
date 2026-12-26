@@ -145,6 +145,21 @@ TestCase {
         compare(Minimized.windowCall("minimize", "55ab", {x: "1); os.exit(", y: 0, w: 1, h: 1}), "");
     }
 
+    // ADR-0078: a launch from a Dock tile, with the ids its window's class may have.
+    function test_sproutCallIsBuiltFromValidatedPieces() {
+        compare(Minimized.sproutCall("com.discordapp.Discord.desktop", "discord", {x: 2300.4, y: 1010.6, w: 52, h: 52}),
+                "function() local p = hl.plugin and hl.plugin.grassfield; if p and p.sprout then p.sprout(\"com.discordapp.Discord discord\", 2300, 1011, 52, 52) end end");
+        compare(Minimized.sproutIds("foot", ""), ["foot"]);
+        compare(Minimized.sproutIds("org.gnome.Nautilus", "org.gnome.Nautilus"), ["org.gnome.Nautilus", "Nautilus"], "a duplicate once");
+        compare(Minimized.sproutIds("Foot", "foot"), ["Foot"], "duplicates compare without case");
+        // Rejected: no id, an id that is not plain, no tile.
+        compare(Minimized.sproutCall("", "", {x: 0, y: 0, w: 52, h: 52}), "");
+        compare(Minimized.sproutCall("a\"); os.exit() --", "b c", {x: 0, y: 0, w: 52, h: 52}), "");
+        compare(Minimized.sproutCall("foot", "", null), "");
+        compare(Minimized.sproutCall("foot", "", {x: 0, y: 0, w: 0, h: 0}), "");
+        compare(Minimized.sproutCall("foot", "", {x: NaN, y: 0, w: 52, h: 52}), "");
+    }
+
     function test_configCallAllowlist() {
         compare(Minimized.configCall("titlebarDoubleClick", "minimize"),
                 "function() local p = hl.plugin and hl.plugin.grassfield; if p and p.config then p.config(\"titlebarDoubleClick\", \"minimize\") end end");
@@ -339,6 +354,12 @@ TestCase {
     function test_overviewCallOpenIsAValidatedLuaString() {
         const call = Minimized.overviewCall({on: true, durationMs: 350, curve: [0.2, 0, 0, 1], windows: [{address: "0x55AB", x: 10.4, y: 20.6, w: 300.2, h: 200.5}]});
         compare(call, ovHead + "\"{\\\"on\\\":true,\\\"durationMs\\\":350,\\\"curve\\\":[0.2,0,0,1],\\\"windows\\\":[{\\\"address\\\":\\\"0x55ab\\\",\\\"x\\\":10,\\\"y\\\":21,\\\"w\\\":300,\\\"h\\\":201}]}\"" + ovTail);
+    }
+
+    function test_overviewCallFollowCarriesProgress() {
+        const call = Minimized.overviewCall({on: true, durationMs: 0, curve: [0.32, 0.72, 0, 1], progress: 0.43219, windows: [{address: "0x55AB", x: 10, y: 20, w: 300, h: 200}]});
+        verify(call.indexOf("\\\"progress\\\":0.4322") >= 0);
+        compare(Minimized.overviewCall({on: true, durationMs: 0, progress: 1.5, windows: [{address: "0x55AB", x: 10, y: 20, w: 300, h: 200}]}), "");
     }
 
     function test_overviewCallCloseNeedsNoWindows() {

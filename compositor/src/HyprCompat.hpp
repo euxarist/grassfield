@@ -353,7 +353,12 @@ namespace gf::compat {
     template <typename P>
     float rounding(const P& w) {
 #if GF_HYPRLAND_057
-        return w->presentation().rounding();
+        // Hyprland after 0.57.0 returns per-corner radii; the plugin draws one radius.
+        const auto r = w->presentation().rounding();
+        if constexpr (std::is_arithmetic_v<std::remove_cvref_t<decltype(r)>>)
+            return r;
+        else
+            return r.max();
 #else
         return w->rounding();
 #endif
@@ -517,10 +522,20 @@ namespace gf::compat {
         for (const auto& ls : layers | std::views::reverse) {
             if (!ls || !ls->mapped() || !ls->acceptsInput() || !ls->popupHead())
                 continue;
-            if (const auto at = ls->popupHead()->at(pos, true)) {
+            // Hyprland after 0.57.0 replaced CPopup::at with surfaceAt (the surface and its local coordinates). A generic
+            // lambda, so the branch the installed headers lack is never instantiated.
+            const auto hit = [&](const auto& head) -> std::pair<SP<CWLSurfaceResource>, Vector2D> {
+                if constexpr (requires { head->surfaceAt(pos); })
+                    return head->surfaceAt(pos);
+                else if (const auto at = head->at(pos, true))
+                    return {at->wlSurface()->resource(), pos - at->coordsGlobal()};
+                else
+                    return {};
+            }(ls->popupHead());
+            if (hit.first) {
                 *layerFound    = ls.lock();
-                *surfaceCoords = pos - at->coordsGlobal();
-                return at->wlSurface()->resource();
+                *surfaceCoords = hit.second;
+                return hit.first;
             }
         }
         return nullptr;
@@ -874,16 +889,28 @@ namespace gf::compat {
 
     // ---- a pass element of the plugin's own (the window shadow, ADR-0076): drawn when the pass runs ----
     // 0.56 and 0.57 both run an EK_CUSTOM element's draw() while the pass renders (IElementRenderer::drawCustom), with the
-    // context passed in 0.57; the element draws there with the renderer and returns no sub-elements.
+    // context passed in 0.57; the element draws there with the renderer (drawGf), then the renderer draws the elements it
+    // hands over (elementsGf: Hyprland's own, made while the pass renders, with that pass's render state; none by default).
+    // The pass's simplification asks where it draws and what it covers (boundingBoxGf, opaqueRegionGf: monitor-local logical;
+    // by default no box, so it gets the pass's whole damage, and covers nothing). None of them may throw.
     class CCustomPassElement : public IPassElement {
       public:
         virtual void drawGf() = 0; // with the current context
+        virtual std::vector<UP<IPassElement>> elementsGf() {
+            return {};
+        }
+        virtual std::optional<CBox> boundingBoxGf() {
+            return std::nullopt;
+        }
+        virtual CRegion opaqueRegionGf() {
+            return {};
+        }
 
 #if GF_HYPRLAND_057
         std::vector<UP<IPassElement>> draw(Render::CRenderContext& ctx) override {
             const CCurrentContext current{ctx};
             drawGf();
-            return {};
+            return elementsGf();
         }
         bool needsLiveBlur(Render::CRenderContext& /*ctx*/) override {
             return false;
@@ -891,10 +918,24 @@ namespace gf::compat {
         bool needsPrecomputeBlur(Render::CRenderContext& /*ctx*/) override {
             return false;
         }
+        std::optional<CBox> boundingBox(Render::CRenderContext& ctx) override {
+            const CCurrentContext current{ctx};
+            return boundingBoxGf();
+        }
+        CRegion opaqueRegion(Render::CRenderContext& ctx) override {
+            const CCurrentContext current{ctx};
+            return opaqueRegionGf();
+        }
 #else
         std::vector<UP<IPassElement>> draw() override {
             drawGf();
-            return {};
+            return elementsGf();
+        }
+        std::optional<CBox> boundingBox() override {
+            return boundingBoxGf();
+        }
+        CRegion opaqueRegion() override {
+            return opaqueRegionGf();
         }
         bool needsLiveBlur() override {
             return false;
@@ -907,6 +948,16 @@ namespace gf::compat {
             return EK_CUSTOM;
         }
     };
+
+    // Where the renderer draws `box` (device pixels) in the pass being rendered: `box` through that pass's render modifiers,
+    // as IElementRenderer::drawRect and OpenGL renderRect move an element's box (0.57: the translation into a transformed
+    // window's canvas, ElementRenderer drawTransformedWindow; none in a monitor's pass). Read while the pass renders (a
+    // CCustomPassElement's elementsGf), not when the element is queued.
+    inline CBox drawnBox(const CBox& box, RenderContext& ctx = currentContext()) {
+        CBox drawn = box;
+        renderData(ctx).renderModif.applyToBox(drawn);
+        return drawn;
+    }
 
     // Hyprland's shadow shader (the renderer's drawShadow, as its drop shadow draws): `box` and `range` in device pixels on the
     // monitor being rendered, `round` the corner in device pixels. 0.57 takes the render context and the window's presentation.

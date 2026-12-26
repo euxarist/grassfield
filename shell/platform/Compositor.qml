@@ -436,6 +436,18 @@ Singleton {
         return rect || {x: 0, y: 0, w: 0, h: 0};
     }
 
+    // An app launched from its Dock tile (`key`, the tile's key; `entry`, its desktop entry): with the plugin's "sprout" its
+    // first window grows from that tile (owner decision Q-54, R-7.2; ADR-0078). Under Reduce Motion nothing is sent: the
+    // window fades in place, as every new window without a visible source does. Sent before the launch, so the plugin knows
+    // the tile when the window maps.
+    function announceLaunch(key: string, entry: var): void {
+        if (!Capabilities.has("sprout") || Settings.reduceMotion || !entry)
+            return;
+        const owner = root.dockOwners[root.dockScreenName] || root.dockOwners[root.focusedScreenName];
+        const rect = owner ? owner.appTileRect(key) : null;
+        dispatchRequest(Minimized.sproutCall(entry.id, entry.startupClass, rect));
+    }
+
     // Name of the monitor a window is on ("" if unknown).
     function windowScreenName(top: var): string {
         return top && top.workspace && top.workspace.monitor ? top.workspace.monitor.name : "";
@@ -1106,6 +1118,11 @@ Singleton {
         if (WindowTiling.membersOf(TilingLink.groups, address).length === 0)
             return "no group";
         return dispatchRequest(Minimized.groupFrontCall(address)) ? "sent" : "failed";
+    }
+
+    // The camera pointer of the capture toolbar's window pick on or off (capture-suite.md C2b; a no-op without the plugin).
+    function capturePointer(on: bool): void {
+        root.dispatchRequest(Minimized.capturePointerCall(on));
     }
 
     // Activate (activate) a window, its tile group coming forward with it.

@@ -26,6 +26,8 @@
 - **Décision du 9 décembre 2026 (§ 13, Q-19)** : la barre de menus reste transparente par défaut (§ 6.1).
 - **Mises à jour du 26 décembre 2026** : deux règles suivent ce qui a été décidé et livré depuis. Le niveau Opaque est à 100 % (§ 5.2, Q-62 ; il était écrit à 0,97). « Quoi de neuf » est une alerte, son titre est en Inter gras (R-5.3.2, § 6.11 ; il était écrit en Fraunces).
 - **Décisions des 24 et 26 décembre 2026 (§ 13)** : Q-61 à Q-65, Q-83 (Q-60 jusque-là) et Q-84 à Q-128, à confirmer.
+- **Décisions des 25 et 26 décembre 2026 (§ 13, Q-66 à Q-72)** : Fichiers et Regard ont leurs règles (§ 6.13).
+- **Décision du propriétaire du 26 décembre 2026 (§ 13, Q-141)** : le symbole de Grassfield est « Horizon » (§ 1). Il remplace « Deux reliefs », qui ne nomme plus que le principe de profondeur (§ 5.2).
 - **Nouvelles règles** : R-0.5 et R-0.6 (documents, langue), R-4.1.8 (fenêtre active), R-4.2.8 (attention sans saut), R-4.8.5 (lexique), § 4.9 (icônes), § 5.5 (couleurs), R-7.7 (gestes), R-8.5 et R-8.6 (textes longs, sombre complet), § 6.9 à 6.12 (écrans ajoutés).
 - **Valeurs chiffrées** : recette de la Brume, échelle typographique, mouvements, Dock et capsule. Elles sont dans `docs/design-system.md` et `design-tokens.json`.
 - **Test D1a défini précisément** (§ 11) et déjà passé par les jetons livrés : 181 couleurs, aucune à moins de ΔE 9.
@@ -58,7 +60,7 @@
 
 Grassfield n'est pas défini par ce qu'il n'est pas. Son identité vient de son nom.
 
-**Ancrage.** Les hauts plateaux des Grassfields, dans l'Ouest du Cameroun : des reliefs posés sur une même ligne, la brume du matin, l'herbe haute, la lumière qui la traverse. Le symbole « Deux reliefs » (choisi le 31 octobre 2026) en est déjà la traduction.
+**Ancrage.** Les hauts plateaux des Grassfields, dans l'Ouest du Cameroun : des reliefs posés sur une même ligne, la brume du matin, l'herbe haute, la lumière qui la traverse. Le symbole « Horizon » (décision Q-141 ; il remplace « Deux reliefs », du 31 octobre 2026) en est la traduction.
 
 **Caractère** (repris du kit de marque) : **calme, clair, accueillant, précis**. La voix est faite de phrases courtes et de bénéfices concrets, en français comme en anglais.
 
@@ -66,7 +68,7 @@ Grassfield n'est pas défini par ce qu'il n'est pas. Son identité vient de son 
 
 | Élément | Valeur |
 |---|---|
-| Symbole | « Deux reliefs », `branding/icons/symbolic/grassfield-logo*.svg` (validation juridique en cours) |
+| Symbole | « Horizon » (décision Q-141) : deux collines au-dessus de la ligne d'horizon, `branding/icons/symbolic/grassfield-logo*.svg` (revue juridique D1c à faire) |
 | Couleurs principales | Vert Grassfield `#27723F`, Vert lumière `#52AE71`, Encre `#0C1A15`, Forêt `#173C2B`, Surface claire `#F4F7F2`, Terre `#9B4A35` |
 | Couleurs d'appoint | Or `#E7C87A`, Ocre `#836431`, Sauge `#6E967C`, Lichen `#A9BDB1`, Ardoise `#3E5A73`, Lac `#2F5878` |
 | Brume | teinte claire `#E8F1E6`, teinte sombre `#17221C` |
@@ -382,6 +384,28 @@ Après une mise à jour, une fenêtre présente les notes signées de `grassfiel
 - Les widgets sont en Brume (classe panneau), en trois tailles.
 - Les widgets tiers ne sont pas dans la v1.
 
+### 6.13 Fichiers et Regard
+
+Fichiers est le gestionnaire de fichiers de la session. Regard montre un élément sans l'ouvrir. Le détail est dans `docs/specs/files.md` et `docs/specs/preview.md` ; le plan de travail, dans l'audit du 25 décembre 2026 (`docs/testing/files-audit-2026-12-25.md`).
+
+*Conservé* : quatre vues, onglets, étiquettes, recherches enregistrées, feuilles de conflit, annulation, contrôle avant d'ouvrir un programme, aperçus bornés, panneaux Ouvrir et Enregistrer.
+*Change* : les règles ci-dessous.
+
+- **R-6.13.1** **La cible** (décision Q-66). Fichiers et Regard tiennent face aux meilleurs gestionnaires de fichiers dans l'usage de tous les jours. Ces gestionnaires servent à mesurer l'écart ; ils ne justifient aucune forme. Une fonction s'ajoute pour l'habitude qu'elle sert, et prend une forme Grassfield (R-0.4).
+- **R-6.13.2** **Un seul gestionnaire répond** (décision Q-67). Dans une session Grassfield, un dossier ouvert ou un fichier montré par une autre app arrive dans Fichiers. L'adresse reçue vient d'une autre app : le fichier est montré, jamais ouvert ; une archive confiée à Fichiers y montre son contenu, comme un dossier (Q-119). La session Omarchy garde Folio.
+- **R-6.13.3** **Rien ne se tait.** Une liste incomplète, un aperçu impossible, une action refusée ou arrêtée le disent là où la personne regarde, avec la raison et ce qu'elle peut faire. Une barre masquée par défaut ne porte jamais seule un message.
+- **R-6.13.4** **La recherche trouve ce qui existe** (décision Q-68). L'index accélère, le parcours du disque complète : un fichier arrivé à l'instant est trouvé. L'index reste facultatif. La portée porte un nom exact. Fichiers et la Recherche du shell suivent la même règle.
+- **R-6.13.5** **Regard répond à tout élément** : son contenu ; à défaut, le résumé d'un dossier ; à défaut, son icône, sa taille et un bouton au nom de l'app qui l'ouvre. Ce bouton passe par le contrôle de Fichiers avant ouverture.
+- **R-6.13.6** **Un fichier reçu n'est pas de confiance.** Lire, montrer ou convertir un fichier est borné en temps et en mémoire. Un document bureautique est converti dans un processus isolé, sans réseau, après revue de sécurité (décision Q-69).
+- **R-6.13.7** **Rien ne se perd.** Une copie survit à la fermeture de la fenêtre. Ce qui peut s'annuler s'annule ; ce qu'on remplace, ou ce qu'une annulation retire, va à la corbeille (Q-97, Q-124). Ce qui efface pour de bon demande d'abord, avec « Annuler » par défaut.
+- **R-6.13.8** **Ce qu'on tient se compte.** Une sélection dit son nombre et sa taille, une image glissée dit combien d'éléments elle porte, et plusieurs éléments ont une fiche commune.
+- **R-6.13.9** **Tout au clavier.** Taper un nom atteint le fichier, espaces compris. Chaque vue, chaque réglage et chaque action a son chemin sans souris, et chaque contrôle a un nom (R-8.2, R-8.3).
+- **R-6.13.10** **La présentation appartient à la personne.** La vue, le tri, la taille des icônes, les colonnes et les largeurs se règlent, se retiennent par dossier et peuvent devenir le choix par défaut. Fenêtres et onglets se retrouvent au lancement.
+- **R-6.13.11** **Chaque volume a sa place.** Une clé branchée apparaît, montée. Un volume verrouillé apparaît aussi, et demande son mot de passe. Tout volume monté qui n'est pas celui du système peut être démonté.
+- **R-6.13.12** **Fichiers n'attend jamais.** Un disque, un serveur ou un dossier lent ne fige aucune fenêtre. Un dossier de 50 000 éléments est au repos en moins d'une seconde dans le banc de l'audit.
+- **R-6.13.13** **Deux dossiers face à face** dans une même fenêtre, au choix de la personne, dans une forme propre à Grassfield (décision Q-70). La fenêtre à un seul dossier reste la forme par défaut.
+- **R-6.13.14** **La forme.** Tout progrès et toute attente prennent la ligne d'horizon (Q-53). Un état (étiquette, Git, verrou, erreur) a un signe et un nom, jamais la couleur seule (R-8.4). Les mots sont ceux du § 4.8.
+
 ---
 
 ## 7. Comportements et interactions
@@ -582,6 +606,13 @@ La 1.0 publique attend la fin du changement de direction et un test D1 réussi. 
 | Q-63 | 24 déc. | Ouverture d'un fichier texte | **Un éditeur graphique par défaut** ; Neovim reste dans « Ouvrir avec », et le choix de la personne gagne toujours. |
 | Q-64 | 24 déc. | Portable sur batterie | **Veille après 15 minutes d'inactivité** ; jamais sur secteur. |
 | Q-65 | 24 déc. | Sanaga et Notes dans le Dock | **Épinglés seulement une fois au style de Grassfield** ; d'ici là, installés mais pas dans le Dock par défaut. Fait le 25 décembre dans leurs dépôts (capsule, police, icônes, menus dans la barre) : ils restent épinglés, et la rc15 ne se publie qu'avec ces versions. |
+| Q-66 | 25 déc. | Fichiers et Regard : la cible (audit du 25 déc., question 1) | **Une section du cahier** (§ 6.13), avec ses règles R-6.13.1 à R-6.13.14, à la place du but de parité de `docs/specs/files.md`, aboli par l'ADR-0068. |
+| Q-67 | 25 déc. | La place de Folio, le gestionnaire de fichiers d'Omarchy (question 2) | **Dans une session Grassfield, Fichiers répond seul**, y compris à « Afficher dans le dossier ». Folio reste installé et garde la session Omarchy (R-6.13.2). |
+| Q-68 | 25 déc. | L'index de recherche (question 3) | **`localsearch` reste facultatif** : l'index accélère, le parcours du disque complète (R-6.13.4). |
+| Q-69 | 25 déc. | L'aperçu des documents bureautiques (question 4) | **Oui, avec LibreOffice**, dans un processus isolé, sans réseau, borné en temps et en mémoire, après revue de sécurité (R-6.13.6). |
+| Q-70 | 25 déc. | Deux volets dans une fenêtre (question 5) | **Oui, à l'étape 3 du plan de l'audit**, dans une forme propre à Grassfield (R-6.13.13). |
+| Q-71 | 25 déc. | Les dépendances de Fichiers (question 6) | **`udiskie`, `kimageformats` et `ffmpegthumbnailer` deviennent fermes** ; `papers` est déclaré facultatif, avec son rôle (les vignettes des PDF). |
+| Q-72 | 26 déc. | Google Drive et les téléphones dans Fichiers (ligne E3.6, ADR-0090) | **Google Drive : rien pour l'instant.** Google a retiré à KDE l'accès à Drive : `kio-gdrive` ne lit plus aucun fichier. La question se rouvre si cet accès revient. **`usbmuxd` est déclaré facultatif**, avec son rôle (les téléphones qui parlent AFC). |
 | Q-83 | 24 déc. | Super, touche de commande des apps (audit du 24 déc.) | **Oui, pour toutes les lettres** : Super+S enregistre, Super+T ouvre un onglet, Super+F cherche ; Q, W, M et H restent à la fenêtre ; Super+Ctrl est au shell (Le Fil : Super+Ctrl+H ; flottante ou en mosaïque : Super+Ctrl+G) ; Super+/ montre les raccourcis (ADR-0098). Numérotée Q-60 jusqu'au 26 décembre. |
 | Q-84 | 26 déc. | Les touches suivent leur signe | Super+-, Super+, ou Super+/ : **la touche qui écrit ce signe** sur le clavier choisi, et non sa place sur un clavier américain ; un chiffre est la touche du chiffre, avec ou sans Maj. Une touche tenue se répète après 500 ms. F1 est l'aide de l'app ; la liste des raccourcis est sur Super+/ et Super+F1 (et F1 sur le bureau). *Appliquée, à confirmer ; pour revenir : `config/hypr/grassfield/keys.lua`.* |
 | Q-85 | 26 déc. | La touche Super seule | Pressée et relâchée seule, elle **ouvre Apps**. Les autres habitudes de Windows (Super+L, Super+D, Super+E…) sont derrière un second interrupteur, éteint : elles prendraient les commandes des apps (Super+V colle). *Appliquée, à confirmer ; pour revenir : deux interrupteurs dans Réglages › Clavier.* |
@@ -624,14 +655,15 @@ La 1.0 publique attend la fin du changement de direction et un test D1 réussi. 
 | Q-122 | 26 déc. | Les ADR livrées sans être acceptées | Quatorze décisions livrées se disaient « proposées » : elles sont **acceptées telles que construites**, par délégation. L'ADR-0023 (une seule définition de construction) n'a jamais été faite et le dit. *Appliquée, à confirmer ; pour revenir : `docs/decisions/`.* |
 | Q-123 | 26 déc. | Un document ouvert depuis un serveur | **Fichiers en garde une copie de travail** et renvoie chaque enregistrement. Si le serveur ne répond pas, rien n'est perdu : la copie reste, une notification le dit, et l'envoi reprend (ADR-0093). *Appliquée, à confirmer ; pour revenir : l'unité `grassfield-server-documents.service`.* |
 | Q-124 | 26 déc. | La corbeille, les archives, Annuler | La corbeille dit quand et d'où chaque élément a été jeté. Un double-clic ouvre une archive, sauf une bande dessinée (`.cbz`) ou une image disque. Annuler « Dupliquer », « Compresser » ou « Décompresser » **met le résultat à la corbeille**, sans l'effacer. *Appliquée, à confirmer ; pour revenir : `docs/specs/files.md`.* |
-| Q-125 | 26 déc. | Horloge mondiale, activité de l'ordinateur | L'horloge mondiale d'un contributeur est reprise, **éteinte d'origine** ; elle dit à quel service elle demande la météo. Le widget Système montre aussi le réseau ; pas d'élément de plus dans la barre. *Appliquée, à confirmer ; pour revenir : `menubar.showWorldClock`.* |
+| Q-125 | 26 déc. | Horloge mondiale, activité de l'ordinateur | L'horloge mondiale d'un contributeur est reprise, **éteinte d'origine** ; elle dit à quel service elle demande la météo. Le widget Système montre aussi le réseau ; pas d'élément de plus dans la barre pour qui n'en demande pas : l'activité de l'ordinateur et les limites des agents d'IA y viennent en option, **éteintes d'origine** elles aussi (reprises du même contributeur, ADR-0106). *Appliquée, à confirmer ; pour revenir : `menubar.showWorldClock`, `menubar.showSystemStats`, `menubar.showAgentUsage`.* |
 | Q-126 | 26 déc. | Pavé tactile, hibernation | Éteint par sa touche, le pavé **revient seul** quand la dernière souris s'en va. « Hiberner » n'est proposé que s'il est configuré, et agit aussitôt, comme « Mettre en veille ». *Appliquée, à confirmer ; pour revenir : `Touchpad.qml`, `Power.canHibernate`.* |
 | Q-127 | 26 déc. | Le partage de connexion et le pare-feu | L'accès ouvert dans le pare-feu **reste ouvert** quand on arrête le partage ; une ligne le dit et permet de le fermer. Le mot de passe du réseau partagé se lit en clair sur sa feuille : on le lit à un invité. *Appliquée, à confirmer ; pour revenir : Réglages › Wi-Fi ; `HotspotGroup.qml`.* |
 | Q-128 | 26 déc. | Ce qu'on copie et l'app qu'on ferme | Ce qu'on a copié **reste après la fermeture de son app**, en mémoire seulement, jusqu'à la copie suivante ou la fin de la session, même historique éteint. Une copie marquée comme un mot de passe n'est jamais gardée. « Effacer l'historique » vide aussi cette copie. *Appliquée, à confirmer ; pour revenir : `wanted` dans `shell/services/Clipboard.qml` (ADR-0101).* |
+| Q-141 | 26 déc. | Le symbole de Grassfield | **« Horizon »** : deux collines aux profils en cloche, une proche et une lointaine, plus haute, séparées par un filet de brume et posées au-dessus d'une ligne d'horizon. Il **remplace « Deux reliefs »** (31 octobre 2026) partout où le symbole est montré ; « Deux reliefs » reste le principe de profondeur (§ 5.2). Il entre dans cette version, en même temps que sur le site. La ligne appartient au symbole : aucune fenêtre n'en porte (Q-44). La revue juridique D1c, avec la recherche d'antériorité de ce dessin, **reste à faire** (ADR-0040). |
 
 Toutes les questions de direction sont tranchées.
 
-Q-84 à Q-128 ont été prises par délégation pendant les corrections du second audit (`docs/testing/ui-audit-2026-12-25.md`). Le propriétaire les confirme ou en revient une par une ; la liste courte, la plus importante d'abord, est dans `docs/testing/decisions-2026-12-26.md`. Les numéros Q-66 à Q-82 sont ceux d'autres demandes ouvertes.
+Q-84 à Q-128 ont été prises par délégation pendant les corrections du second audit (`docs/testing/ui-audit-2026-12-25.md`). Le propriétaire les confirme ou en revient une par une ; la liste courte, la plus importante d'abord, est dans `docs/testing/decisions-2026-12-26.md`. Les numéros Q-73 à Q-82 et Q-129 à Q-140 sont ceux d'autres demandes ouvertes. Q-141 est une décision du propriétaire.
 
 ---
 
@@ -654,6 +686,7 @@ Q-84 à Q-128 ont été prises par délégation pendant les corrections du secon
 | Vert `#195E3F` (interface) et `#26763F` (marque) | Palette v2 : `#27723F` et `#52AE71` (R-5.5.1) |
 | Fonds de papier chaud | Fonds végétaux (R-5.5.2) |
 | Vocabulaire du français d'Apple | Lexique Grassfield (R-4.8.5) |
+| Symbole « Deux reliefs » (31 octobre 2026) | « Horizon » (§ 1, Q-141) |
 | Stages | Plateaux / Plateaus (R-4.8.2) |
 | Bureaux « Bureau N » | Bureaux nommables et persistants (§ 6.4) |
 
@@ -666,7 +699,9 @@ Q-84 à Q-128 ont été prises par délégation pendant les corrections du secon
 - **Pousse** : le mouvement d'ouverture (R-7.2). **Repli** : la réduction (§ 4.3).
 - **Plateaux / Plateaus** : le mode qui groupe les fenêtres d'une tâche, anciennement Stages.
 - **Le Fil** : l'historique des notifications. **Calme** : ne pas déranger et les modes de concentration, un seul mode (Q-42).
-- **Deux reliefs** : le symbole de Grassfield, et le principe de profondeur à deux plans.
+- **Regard** : la fenêtre qui montre un élément sans l'ouvrir (§ 6.13). **Fiche** : la fenêtre de ses informations.
+- **Horizon** : le symbole de Grassfield, deux collines au-dessus de la ligne d'horizon.
+- **Deux reliefs** : le principe de profondeur à deux plans, que dessinent aussi les deux collines du symbole.
 - **D1** : test de différence avec macOS (§ 11).
 - **A2, P1 à P5, C1, Q1, Q3, R12** : tests et règles du dépôt (`docs/testing/gates.md`).
 

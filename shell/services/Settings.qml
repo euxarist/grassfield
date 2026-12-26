@@ -226,6 +226,7 @@ Singleton {
     readonly property bool menubarShowBackground: store.menubarShowBackground
     readonly property string menubarAutoHide: store.menubarAutoHide
     readonly property bool menubarShowNowPlaying: store.menubarShowNowPlaying
+    readonly property bool menubarShowAgentUsage: store.menubarShowAgentUsage
     readonly property bool menubarShowSearch: store.menubarShowSearch
     readonly property bool menubarShowWifi: store.menubarShowWifi
     readonly property bool menubarShowSound: store.menubarShowSound
@@ -235,6 +236,7 @@ Singleton {
     readonly property bool menubarShowScreenCapture: store.menubarShowScreenCapture
     readonly property bool menubarShowWorldClock: store.menubarShowWorldClock
     readonly property var menubarWorldClockZones: store.menubarWorldClockZones
+    readonly property bool menubarShowSystemStats: store.menubarShowSystemStats
     readonly property bool menubarShowDesktop: store.menubarShowDesktop
     readonly property string menubarClockDate: store.menubarClockDate
     readonly property bool menubarClockShowAmPm: store.menubarClockShowAmPm

@@ -20,6 +20,15 @@ function ratio(window, fallback) {
     return fallback > 0 ? fallback : 1;
 }
 
+// The device pixels per logical pixel along one side of a window. A window's surface has whole device pixels: 690 logical pixels at
+// 1.25 are 862.5, the surface is 863, and the scene is stretched to it by 863 / 862.5. A thing placed far from the window's
+// corner is on the device grid only when it is snapped with this ratio, not with `ratio`. `extent` is the window's width or
+// height in logical pixels; `r` alone while it is not known.
+function axisRatio(extent, r) {
+    const k = r > 0 ? r : 1;
+    return extent > 0 ? Math.max(1, Math.round(extent * k)) / extent : k;
+}
+
 // One device pixel, in logical pixels: a hairline, a seam, the matt edge of the Mist.
 function hairline(r) {
     return 1 / (r > 0 ? r : 1);

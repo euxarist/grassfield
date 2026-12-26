@@ -1744,13 +1744,13 @@ namespace gf::tiler {
         // border icon of resize_on_border), set while the pointer rests on a handle and during its drag.
         void edgeCursor(std::optional<bool> vertical) {
             auto& s = st();
-            if (!Pointer::Cursor::overrideController)
+            if (!GF_CURSOR_OVERRIDE)
                 return;
             if (vertical) {
-                Pointer::Cursor::overrideController->setOverride(*vertical ? "ew-resize" : "ns-resize", Pointer::Cursor::CURSOR_OVERRIDE_SPECIAL_ACTION);
+                GF_CURSOR_OVERRIDE->setOverride(*vertical ? "ew-resize" : "ns-resize", Pointer::Cursor::CURSOR_OVERRIDE_SPECIAL_ACTION);
                 s.edgeCursor = true;
             } else if (std::exchange(s.edgeCursor, false)) {
-                Pointer::Cursor::overrideController->unsetOverride(Pointer::Cursor::CURSOR_OVERRIDE_SPECIAL_ACTION);
+                GF_CURSOR_OVERRIDE->unsetOverride(Pointer::Cursor::CURSOR_OVERRIDE_SPECIAL_ACTION);
             }
         }
 

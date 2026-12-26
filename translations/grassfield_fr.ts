@@ -1718,6 +1718,271 @@
     </message>
 </context>
 <context>
+    <name>AgentUsageLogic</name>
+    <message>
+        <source>Session</source>
+        <translation>Session</translation>
+    </message>
+    <message>
+        <source>Weekly</source>
+        <translation>Hebdomadaire</translation>
+    </message>
+    <message>
+        <source>Monthly</source>
+        <translation>Mensuel</translation>
+    </message>
+    <message>
+        <source>Spend limit</source>
+        <translation>Plafond de dépenses</translation>
+    </message>
+    <message>
+        <source>Limit</source>
+        <translation>Limite</translation>
+    </message>
+    <message>
+        <source>%1 session</source>
+        <translation>Session %1</translation>
+    </message>
+    <message>
+        <source>%1 weekly</source>
+        <translation>%1 hebdomadaire</translation>
+    </message>
+    <message>
+        <source>%1 monthly</source>
+        <translation>%1 mensuel</translation>
+    </message>
+    <message>
+        <source>Balance unavailable</source>
+        <translation>Solde indisponible</translation>
+    </message>
+    <message>
+        <source>Out of credits</source>
+        <translation>Crédits épuisés</translation>
+    </message>
+    <message>
+        <source>%1 limits unavailable</source>
+        <translation>Limites de %1 indisponibles</translation>
+    </message>
+    <message>
+        <source>%1 unavailable</source>
+        <translation>%1 indisponible</translation>
+    </message>
+    <message>
+        <source>Sign-in expired</source>
+        <translation>Connexion expirée</translation>
+    </message>
+    <message>
+        <source>Waiting for auth</source>
+        <translation>Connexion en attente</translation>
+    </message>
+    <message>
+        <source>Limits paused</source>
+        <translation>Limites en pause</translation>
+    </message>
+    <message>
+        <source>Run %1 to restore authoritative usage.</source>
+        <translation>Exécutez %1 pour restaurer l’utilisation officielle.</translation>
+    </message>
+    <message>
+        <source>Run %1 to authenticate.</source>
+        <translation>Exécutez %1 pour vous authentifier.</translation>
+    </message>
+    <message>
+        <source>Start %1, or run %2, to sign in.</source>
+        <translation>Lancez %1 ou exécutez %2 pour vous connecter.</translation>
+    </message>
+    <message>
+        <source>Start %1 to see its limits; signing in again is not needed.</source>
+        <translation>Lancez %1 pour voir ses limites&#xa0;; il n’est pas nécessaire de vous reconnecter.</translation>
+    </message>
+    <message>
+        <source>%1’s saved sign-in expired. Start %1 to refresh it.</source>
+        <translation>La connexion enregistrée de %1 a expiré. Lancez %1 pour l’actualiser.</translation>
+    </message>
+    <message>
+        <source>Set %1, run %2, or sign in to Fireworks in pi or opencode.</source>
+        <translation>Définissez %1, exécutez %2, ou connectez-vous à Fireworks dans pi ou opencode.</translation>
+    </message>
+    <message>
+        <source>%1 not found in PATH</source>
+        <translation>%1 est introuvable dans PATH</translation>
+    </message>
+    <message>
+        <source>%1 usage scan failed</source>
+        <translation>L’analyse d’utilisation de %1 a échoué</translation>
+    </message>
+    <message>
+        <source>Limits may be out of date</source>
+        <translation>Les limites peuvent être obsolètes</translation>
+    </message>
+    <message>
+        <source>%1: %2% of its session allowance</source>
+        <translation>%1&#xa0;: %2&#xa0;% de son allocation de session</translation>
+    </message>
+    <message>
+        <source>%1: %2% of its weekly allowance</source>
+        <translation>%1&#xa0;: %2&#xa0;% de son allocation hebdomadaire</translation>
+    </message>
+    <message>
+        <source>%1: %2% of its monthly allowance</source>
+        <translation>%1&#xa0;: %2&#xa0;% de son allocation mensuelle</translation>
+    </message>
+    <message>
+        <source>%1: %2% of its %3 allowance</source>
+        <translation>%1&#xa0;: %2&#xa0;% de son allocation «&#xa0;%3&#xa0;»</translation>
+    </message>
+    <message>
+        <source>Last updated time unavailable</source>
+        <translation>Heure de la dernière mise à jour inconnue</translation>
+    </message>
+    <message>
+        <source>Last updated less than a minute ago</source>
+        <translation>Mis à jour il y a moins d’une minute</translation>
+    </message>
+    <message>
+        <source>Last updated %1 ago</source>
+        <translation>Mis à jour il y a %1</translation>
+    </message>
+    <message>
+        <source>%1m</source>
+        <comment>duration in minutes</comment>
+        <translation>%1&#xa0;min</translation>
+    </message>
+    <message>
+        <source>%1h %2m</source>
+        <comment>duration in hours and minutes</comment>
+        <translation>%1&#xa0;h %2&#xa0;min</translation>
+    </message>
+    <message>
+        <source>%1d %2h</source>
+        <comment>duration in days and hours</comment>
+        <translation>%1&#xa0;j %2&#xa0;h</translation>
+    </message>
+    <message>
+        <source>Reset</source>
+        <translation>Réinitialisé</translation>
+    </message>
+    <message>
+        <source>Resets in %1</source>
+        <translation>Réinitialisation dans %1</translation>
+    </message>
+    <message>
+        <source>Not updated yet</source>
+        <translation>Pas encore mis à jour</translation>
+    </message>
+    <message>
+        <source>Updated just now</source>
+        <translation>Mis à jour à l’instant</translation>
+    </message>
+    <message>
+        <source>Updated %1 min ago</source>
+        <translation>Mis à jour il y a %1 min</translation>
+    </message>
+    <message>
+        <source>Updated %1 ago</source>
+        <translation>Mis à jour il y a %1</translation>
+    </message>
+    <message>
+        <source>$%1</source>
+        <comment>an amount in US dollars</comment>
+        <translation>%1&#xa0;$</translation>
+    </message>
+    <message>
+        <source>%1 left</source>
+        <translation>%1 restants</translation>
+    </message>
+    <message>
+        <source>about %1</source>
+        <translation>environ %1</translation>
+    </message>
+    <message>
+        <source>%1 of %2 this month</source>
+        <translation>%1 sur %2 ce mois-ci</translation>
+    </message>
+    <message>
+        <source>%1 in 30 days</source>
+        <translation>%1 sur 30 jours</translation>
+    </message>
+    <message>
+        <source>Unknown model</source>
+        <translation>Modèle inconnu</translation>
+    </message>
+    <message>
+        <source>%1B</source>
+        <comment>a number in billions</comment>
+        <translation>%1&#xa0;Md</translation>
+    </message>
+    <message>
+        <source>%1M</source>
+        <comment>a number in millions</comment>
+        <translation>%1&#xa0;M</translation>
+    </message>
+    <message>
+        <source>%1K</source>
+        <comment>a number in thousands</comment>
+        <translation>%1&#xa0;k</translation>
+    </message>
+    <message>
+        <source>%1 tokens this week</source>
+        <translation>%1 jetons cette semaine</translation>
+    </message>
+    <message>
+        <source>%1 tokens today</source>
+        <translation>%1 jetons aujourd’hui</translation>
+    </message>
+    <message>
+        <source>Mostly %1</source>
+        <translation>Surtout %1</translation>
+    </message>
+    <message>
+        <source>Busiest day: %1</source>
+        <translation>Jour le plus actif&#xa0;: %1</translation>
+    </message>
+    <message>
+        <source>%1 prompts today</source>
+        <translation>%1 requêtes aujourd’hui</translation>
+    </message>
+    <message>
+        <source>%1 sessions today</source>
+        <translation>%1 sessions aujourd’hui</translation>
+    </message>
+</context>
+<context>
+    <name>AgentUsagePopover</name>
+    <message>
+        <source>No activity recorded yet</source>
+        <translation>Aucune activité enregistrée pour l’instant</translation>
+    </message>
+    <message>
+        <source>Agent Usage</source>
+        <translation>Usage des agents</translation>
+    </message>
+    <message>
+        <source>No subscriptions found</source>
+        <translation>Aucun abonnement trouvé</translation>
+    </message>
+    <message>
+        <source>Open %1</source>
+        <translation>Ouvrir %1</translation>
+    </message>
+    <message>
+        <source>Limit</source>
+        <translation>Limite</translation>
+    </message>
+    <message>
+        <source>%1%</source>
+        <translation>%1&#xa0;%</translation>
+    </message>
+    <message>
+        <source>%1: %2%</source>
+        <translation>%1&#xa0;: %2&#xa0;%</translation>
+    </message>
+    <message>
+        <source>Updating…</source>
+        <translation>Mise à jour…</translation>
+    </message>
+</context>
+<context>
     <name>AirplaneGroup</name>
     <message>
         <source>Airplane Mode</source>
@@ -2571,6 +2836,10 @@
     <message>
         <source>Keep in Dock</source>
         <translation>Garder dans le Dock</translation>
+    </message>
+    <message>
+        <source>Show in Files</source>
+        <translation>Afficher dans Fichiers</translation>
     </message>
     <message>
         <source>Move to Folder</source>
@@ -7227,6 +7496,30 @@
     <message>
         <source>Quit</source>
         <translation>Quitter</translation>
+    </message>
+    <message>
+        <source>Left</source>
+        <translation>Gauche</translation>
+    </message>
+    <message>
+        <source>Bottom</source>
+        <translation>Bas</translation>
+    </message>
+    <message>
+        <source>Right</source>
+        <translation>Droite</translation>
+    </message>
+    <message>
+        <source>Automatically Hide and Show the Dock</source>
+        <translation>Masquer et afficher automatiquement le Dock</translation>
+    </message>
+    <message>
+        <source>Dock Position on Screen</source>
+        <translation>Position du Dock à l’écran</translation>
+    </message>
+    <message>
+        <source>Dock Settings…</source>
+        <translation>Réglages du Dock…</translation>
     </message>
 </context>
 <context>
@@ -14097,10 +14390,6 @@
         <translation>Barre des menus</translation>
     </message>
     <message>
-        <source>menu bar clock date time seconds 24-hour hide status items battery percentage sound calm focus now playing background transparent</source>
-        <translation>barre des menus horloge date heure secondes 24 heures masquer éléments d’état batterie pourcentage son calme concentration en cours de lecture arrière-plan transparent</translation>
-    </message>
-    <message>
         <source>search results history calculator conversions documents commands clipboard copy paste</source>
         <translation>recherche résultats historique calculatrice conversions documents commandes presse-papiers copier coller</translation>
     </message>
@@ -14163,6 +14452,10 @@
     <message>
         <source>dark light theme transparency material motion icons tint terminal</source>
         <translation>sombre clair thème transparence matière animation apparence icônes teinte terminal développement</translation>
+    </message>
+    <message>
+        <source>menu bar clock date time seconds 24-hour hide status items battery percentage sound calm focus now playing system stats processor memory agent usage limits world clock cities background transparent</source>
+        <translation>barre des menus horloge date heure secondes 24 heures masquer éléments d’état batterie pourcentage son calme concentration en cours de lecture statistiques système processeur mémoire usage des agents ia limites horloge mondiale villes arrière-plan transparent</translation>
     </message>
     <message>
         <source>the feed calm do not disturb previews banners</source>
@@ -15349,6 +15642,22 @@
         <source>MMM d</source>
         <translation>d MMM</translation>
     </message>
+    <message>
+        <source>System Stats, processor %1%, memory %2%</source>
+        <translation>Statistiques système, processeur %1&#xa0;%, mémoire %2&#xa0;%</translation>
+    </message>
+    <message>
+        <source>System Stats</source>
+        <translation>Statistiques système</translation>
+    </message>
+    <message>
+        <source>Agent Usage</source>
+        <translation>Usage des agents</translation>
+    </message>
+    <message>
+        <source>Agent Usage, a limit is nearly reached</source>
+        <translation>Usage des agents, une limite est presque atteinte</translation>
+    </message>
 </context>
 <context>
     <name>MenuBarPage</name>
@@ -15383,6 +15692,14 @@
     <message>
         <source>Never</source>
         <translation>Jamais</translation>
+    </message>
+    <message>
+        <source>The limits of your AI coding subscriptions, from Omarchy’s agents. Each service is asked for them while this is on.</source>
+        <translation>Les limites de vos abonnements de programmation par IA, d’après les agents d’Omarchy. Chaque service est interrogé tant que cette option est activée.</translation>
+    </message>
+    <message>
+        <source>The processor’s load as a small graph. A click shows memory, network, disks and the busiest processes.</source>
+        <translation>La charge du processeur en petit graphique. Un clic montre la mémoire, le réseau, les disques et les processus les plus actifs.</translation>
     </message>
     <message>
         <source>World Clock</source>
@@ -15483,6 +15800,14 @@
     <message>
         <source>Automatically hide and show, and the background, apply to the menu bar of every display that has no setting of its own.</source>
         <translation>Le masquage automatique et l’arrière-plan s’appliquent à la barre des menus de tous les écrans qui n’ont pas de réglage propre.</translation>
+    </message>
+    <message>
+        <source>System Stats</source>
+        <translation>Statistiques système</translation>
+    </message>
+    <message>
+        <source>Agent Usage</source>
+        <translation>Usage des agents</translation>
     </message>
 </context>
 <context>
@@ -15617,6 +15942,14 @@
     <message>
         <source>Mouse</source>
         <translation>Souris</translation>
+    </message>
+    <message>
+        <source>Middle-click paste</source>
+        <translation>Coller avec le bouton du milieu</translation>
+    </message>
+    <message>
+        <source>The middle button pastes the text you last selected</source>
+        <translation>Le bouton du milieu colle le dernier texte sélectionné</translation>
     </message>
 </context>
 <context>
@@ -24298,6 +24631,180 @@
     <message>
         <source>Are you sure you want to quit all apps and log out?</source>
         <translation>Voulez-vous vraiment quitter toutes les apps et fermer la session&#xa0;?</translation>
+    </message>
+</context>
+<context>
+    <name>SystemStatsPopover</name>
+    <message>
+        <source>%1%</source>
+        <translation>%1&#xa0;%</translation>
+    </message>
+    <message>
+        <source>%1 MB</source>
+        <translation>%1&#xa0;Mo</translation>
+    </message>
+    <message>
+        <source>%1 GB</source>
+        <translation>%1&#xa0;Go</translation>
+    </message>
+    <message>
+        <source>%1 TB</source>
+        <translation>%1&#xa0;To</translation>
+    </message>
+    <message>
+        <source>%1 B</source>
+        <translation>%1&#xa0;o</translation>
+    </message>
+    <message>
+        <source>%1/s</source>
+        <translation>%1/s</translation>
+    </message>
+    <message numerus="yes">
+        <source>Up %n day(s), %1 h</source>
+        <translation>
+            <numerusform>Allumé depuis %n&#xa0;jour, %1&#xa0;h</numerusform>
+            <numerusform>Allumé depuis %n&#xa0;jours, %1&#xa0;h</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Up %1 h %2 min</source>
+        <translation>Allumé depuis %1&#xa0;h %2&#xa0;min</translation>
+    </message>
+    <message>
+        <source>System Stats</source>
+        <translation>Statistiques système</translation>
+    </message>
+    <message>
+        <source>%1 · %2</source>
+        <translation>%1 · %2</translation>
+    </message>
+    <message>
+        <source>–</source>
+        <translation>–</translation>
+    </message>
+    <message>
+        <source>%1, %2, %3</source>
+        <translation>%1, %2, %3</translation>
+    </message>
+    <message>
+        <source>%1, %2</source>
+        <translation>%1, %2</translation>
+    </message>
+    <message>
+        <source>Processor</source>
+        <translation>Processeur</translation>
+    </message>
+    <message>
+        <source>…</source>
+        <translation>…</translation>
+    </message>
+    <message>
+        <source>User %1</source>
+        <translation>Utilisateur %1</translation>
+    </message>
+    <message>
+        <source>System %1</source>
+        <translation>Système %1</translation>
+    </message>
+    <message>
+        <source>Load %1</source>
+        <translation>Charge %1</translation>
+    </message>
+    <message>
+        <source>Graphics</source>
+        <translation>Graphismes</translation>
+    </message>
+    <message>
+        <source>Memory %1 of %2</source>
+        <translation>Mémoire %1 sur %2</translation>
+    </message>
+    <message>
+        <source>%1 °C</source>
+        <translation>%1&#xa0;°C</translation>
+    </message>
+    <message>
+        <source>%1 W</source>
+        <translation>%1&#xa0;W</translation>
+    </message>
+    <message>
+        <source>Memory</source>
+        <translation>Mémoire</translation>
+    </message>
+    <message>
+        <source>%1 of %2 used</source>
+        <translation>%1 utilisés sur %2</translation>
+    </message>
+    <message>
+        <source>Cached %1</source>
+        <translation>En cache %1</translation>
+    </message>
+    <message>
+        <source>Swap %1</source>
+        <translation>Swap %1</translation>
+    </message>
+    <message>
+        <source>Network</source>
+        <translation>Réseau</translation>
+    </message>
+    <message>
+        <source>In %1 · Out %2</source>
+        <translation>Reçu %1 · Envoyé %2</translation>
+    </message>
+    <message>
+        <source>Disks</source>
+        <translation>Disques</translation>
+    </message>
+    <message>
+        <source>Read %1 · Write %2</source>
+        <translation>Lecture %1 · Écriture %2</translation>
+    </message>
+    <message>
+        <source>Processes</source>
+        <translation>Processus</translation>
+    </message>
+    <message>
+        <source>CPU</source>
+        <translation>CPU</translation>
+    </message>
+    <message>
+        <source>GPU</source>
+        <translation>GPU</translation>
+    </message>
+    <message>
+        <source>RAM</source>
+        <translation>RAM</translation>
+    </message>
+    <message>
+        <source>%1, processor %2, graphics %3, memory %4</source>
+        <translation>%1, processeur %2, carte graphique %3, mémoire %4</translation>
+    </message>
+    <message>
+        <source>%1, processor %2, memory %3</source>
+        <translation>%1, processeur %2, mémoire %3</translation>
+    </message>
+    <message>
+        <source>Sorted descending</source>
+        <translation>Tri décroissant</translation>
+    </message>
+    <message>
+        <source>%1 kB</source>
+        <translation>%1&#xa0;ko</translation>
+    </message>
+    <message>
+        <source>%1 used, %2 free on %3</source>
+        <translation>%1 utilisés, %2 libres sur %3</translation>
+    </message>
+    <message>
+        <source>Sorted ascending</source>
+        <translation>Tri croissant</translation>
+    </message>
+    <message>
+        <source>Measuring…</source>
+        <translation>Mesure en cours…</translation>
+    </message>
+    <message>
+        <source>Open Activity</source>
+        <translation>Ouvrir Activité</translation>
     </message>
 </context>
 <context>

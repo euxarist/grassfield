@@ -538,12 +538,15 @@ Window {
             }
         }
 
-        // The middle button pastes the primary selection on Linux: plain text too.
+        // The middle button pastes the primary selection on Linux: plain text too. With Settings › Mouse › Middle-click paste off the
+        // press stops here, and the text under it does not paste it either.
         MouseArea {
             anchors.fill: flick
             enabled: memo.editable
             acceptedButtons: Qt.MiddleButton
             onClicked: mouse => {
+                if (!memo.backend.middleClickPaste)
+                    return;
                 const p = textEdit.positionAt(mouse.x + flick.contentX, mouse.y + flick.contentY);
                 textEdit.select(p, p);
                 memo.pastePlain(memo.backend.clipboardText(true));

@@ -1780,7 +1780,7 @@ of 2026-12-09, 5.8: the toolbar recomposed, owner decision Q-35).
     the platform's window list (`Compositor.windowsOn`), the most recently focused one in Hyprland's focus order (`focusHistoryID`, re-read when the toolbar opens; Hyprland raises the window it focuses, and its order covers XWayland windows, which have no foreign-toplevel handle for the shell's own recency), a full-screen window hiding those
     activated before it, clipped to the display. A click captures that window; a click where no window is does nothing; Esc
     closes. Every display's surface takes the pointer in this mode (input only; the bar stays on the toolbar's display, the keyboard
-    follows the pointer's display: a layer with Exclusive keyboard keeps the pointer on its own display in the compositor). Grassfield's cursor theme has no camera pointer, so the arrow shows. Return and Capture take the window under the
+    follows the pointer's display: a layer with Exclusive keyboard keeps the pointer on its own display in the compositor). The pointer over a display is the camera of Grassfield's cursor theme, drawn by the plugin (docs/specs/capture-suite.md C2b; the crosshair without it); the bar keeps the arrow. Return and Capture take the window under the
     pointer, else the helper's crosshair (the fallback).
   - Capture and Record Entire Screen: a click on any display captures or records that display (every display's surface takes
     the pointer, the keyboard following the pointer's display as in Capture Selected Window); the Capture button still captures every display, Record the toolbar's display.
@@ -1947,8 +1947,7 @@ The capture toolbar and recording (ADR-0045 OC-1) differ from macOS 27 here:
   same picture: the crosshair's boxes hold the title bar too. A window gone meanwhile falls back to its box as it is on screen. "On top" is the most
   recently focused window in Hyprland's focus order, not its stacking order (the shell's window list has no stacking): a
   window raised without being focused, or a pinned one, may lose to another. A window's geometry is the window data the shell last read (read again
-  when the toolbar opens and when the mode is chosen): a window that moved meanwhile is tinted where it was. There is no camera
-  pointer (none in Grassfield's cursor theme): the arrow shows.
+  when the toolbar opens and when the mode is chosen): a window that moved meanwhile is tinted where it was.
 - In the Entire Screen modes nothing marks the display under the pointer before the click.
 - Destination has no Mail or Messages.
 - Destination Viewer keeps the file in the Screenshots folder (Preview cannot save a document); macOS keeps it unsaved in Preview.

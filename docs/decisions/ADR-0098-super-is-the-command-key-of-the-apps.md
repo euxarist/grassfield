@@ -1,6 +1,6 @@
 # ADR-0098: Super is the command key of the applications, the Desktops leave Ctrl
 
-Number: ADR-0078 until 26 December 2026 (the notes of 1.0.0-rc15 use that number)
+Number: ADR-0078 until 26 December 2026 (the notes of 1.0.0-rc15 used that number; ADR-0078 is now the sprout from the Dock tile)
 
 Status: Accepted (owner, 2026-12-24: the recommendations Q-B and Q-C of the audit of 24 December, accepted as a whole) ·
 Date: 2026-12-24 · Decider: owner, design by the UI engineer · Amends: ADR-0002 (Keyboard) · Related: ADR-0024 (shortcut

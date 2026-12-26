@@ -7,6 +7,7 @@
 #include "AppmenuServer.hpp"
 #include "CapturePrivacy.hpp"
 #include "ClientChrome.hpp"
+#include "CapturePointer.hpp"
 #include "CursorRefresh.hpp"
 #include "DragIcon.hpp"
 #include "DesktopFocus.hpp"
@@ -20,6 +21,7 @@
 #include "Overview.hpp"
 #include "OverviewFocus.hpp"
 #include "Plugin.hpp"
+#include "Sprout.hpp"
 #include "Stages.hpp"
 #include "Tiling.hpp"
 #include "Titlebar.hpp"
@@ -311,6 +313,7 @@ namespace {
         step("minimizer", [] { gf::minimizer::stop(); }); // before the Lua entry points go: animations complete, snapshots dropped
         step("overview", [] { gf::overviewer::stop(); });   // every window back to normal rendering, transformers detached
         step("stages", [] { gf::stager::stop(); });          // strip windows shown normally, input unblocked, transformers detached
+        step("sprout", [] { gf::sprouter::stop(); });        // growing windows shown normally, transformers detached
         step("overview focus", [] { gf::overviewFocus::stop(); }); // a waiting request ends "unavailable"; watches and timer removed
         step("toplevel drag", [] { gf::toplevelDrag::stop(); });   // before tiling: its preview goes; logger, listeners and global removed
         step("tiling", [] { gf::tiler::stop(); });                 // records forgotten, its callback removed, "unavailable" posted
@@ -318,6 +321,7 @@ namespace {
         step("drag picture", [] { gf::dragIcon::stop(); });         // surface listeners removed (their callbacks are in this library)
         step("layer pointer", [] { gf::layerPointer::stop(); });   // layer listener and event-loop callback removed
         step("monitors reapply", [] { gf::monitorReapply::stop(); }); // a reapply still scheduled dropped (its callback is in this library)
+        step("capture pointer", [] { gf::capturePointer::stop(); }); // the camera pointer gone, the layer listener removed
         step("monitor presented", [] { gf::monitorPresented::stop(); }); // per-monitor present, DPMS and mode listeners removed
         step("sticky keys", [] { gf::stickyKeys::stop(); }); // key listener and event-loop callback removed
         step("appmenu", [] { gf::appmenuServer::stop(); }); // no wl_resource may point into this library after dlclose
@@ -523,6 +527,12 @@ APICALL EXPORT PLUGIN_DESCRIPTION_INFO PLUGIN_INIT(HANDLE handle) {
         gf::guarded("monitors reapply start", [&] { monitorReapplyOk = gf::monitorReapply::start(); });
         if (!monitorReapplyOk)
             gf::guarded("monitors reapply rollback", [] { gf::monitorReapply::stop(); });
+        // Optional (docs/specs/capture-suite.md C2b): without it the window pick shows the crosshair. Before registerAll: the
+        // verb registers only when this is ready.
+        bool capturePointerOk = false;
+        gf::guarded("capture pointer start", [&] { capturePointerOk = gf::capturePointer::start(); });
+        if (!capturePointerOk)
+            gf::guarded("capture pointer rollback", [] { gf::capturePointer::stop(); });
         // Optional feature (audit 2026-11-30, 2.1): without it monitor-presented is not advertised and the security process's
         // display check cannot tell a display listed on but black. Before registerAll: the command registers only when this is
         // ready.
@@ -537,6 +547,13 @@ APICALL EXPORT PLUGIN_DESCRIPTION_INFO PLUGIN_INIT(HANDLE handle) {
             if (!gf::stickyKeys::start())
                 gf::log(Log::WARN, "sticky keys listener failed to register; the bar shows no held key");
         });
+        // Optional feature: without it a window launched from the Dock fades in at its size (Hyprland's windowsIn).
+        bool sproutOk = false;
+        gf::guarded("sprout start", [&] { sproutOk = gf::sprouter::start(); });
+        if (!sproutOk) {
+            gf::guarded("sprout rollback", [] { gf::sprouter::stop(); });
+            gf::log(Log::WARN, "sprout listeners failed to register; sprout not advertised");
+        }
         if (!gf::ipc::registerAll())
             gf::log(Log::WARN, "some IPC entry points failed to register");
         // ADR-0036 D78: window-tiling is known now; client-chrome windows' own maximize becomes the plugin's Zoom (Fill).

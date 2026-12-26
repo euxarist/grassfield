@@ -1,5 +1,15 @@
 #pragma once
 
+// Local compatibility: Hyprland after 0.57 turned its logger and its cursor override controller into accessors
+// (compat/post057/GfPost057.hpp). GF_CURSOR_OVERRIDE needs pointer/cursor/CursorShapeOverrideController.hpp.
+#ifdef GF_HYPRLAND_POST057
+#define GF_HYPR_LOGGER (::Log::logger())
+#define GF_CURSOR_OVERRIDE (::Pointer::Cursor::overrideController())
+#else
+#define GF_HYPR_LOGGER (::Log::logger)
+#define GF_CURSOR_OVERRIDE (::Pointer::Cursor::overrideController)
+#endif
+
 // Shared plugin state and safety helpers (R13: no exception may escape into Hyprland).
 
 #include "HyprCompat.hpp"
@@ -75,6 +85,8 @@ namespace gf {
         bool                               luaListFilesRegistered      = false;
         bool                               luaSettleRegistered         = false;
         bool                               luaMonitorsReapplyRegistered = false;
+        bool                               luaCapturePointerRegistered  = false;
+        bool                               luaSproutRegistered          = false;
 
         // Settings pushed by the shell (hl.plugin.grassfield.config).
         gfc::DoubleClickAction doubleClickAction = gfc::DoubleClickAction::Zoom;
@@ -133,7 +145,7 @@ namespace gf {
         if (quiet::inKeyPath())
             return;
         try {
-            Log::logger->log(level, std::string{"[grassfield] "} + std::format(fmt, std::forward<Args>(args)...));
+            GF_HYPR_LOGGER->log(level, std::string{"[grassfield] "} + std::format(fmt, std::forward<Args>(args)...));
         } catch (...) { // NOLINT(bugprone-empty-catch): nothing to report to, and nothing may escape
             // logging must never throw into Hyprland
         }
@@ -153,7 +165,7 @@ namespace gf {
             std::string line = std::string{"[grassfield] "} + std::format(fmt, std::forward<Args>(args)...);
             if (*held > 0)
                 line += std::format(" ({} similar line(s) held back)", *held);
-            Log::logger->log(level, line);
+            GF_HYPR_LOGGER->log(level, line);
         } catch (...) { // NOLINT(bugprone-empty-catch): nothing to report to, and nothing may escape
             // logging must never throw into Hyprland
         }

@@ -46,16 +46,42 @@ Fixed: the menu bar no longer drops the date before other items; the single Dock
 widgets keep their place when the display changes; the zoom follows the keyboard; Settings opens with half as much to read; the apps of GTK 4 start
 several times faster on a slow computer; French says one word for one thing, in every app. 470 findings in all.
 
+Requests that were open when the audits ended:
+
+- The mark of Grassfield is new: “Horizon”, two hills above a line, in the menu bar, About, Software Update and the boot screen (#98).
+- Fixed: on Qt 6.11 the administrator password sheet and the other secret sheets load. Their Details disclosure set two screen-reader
+  properties that Qt added in 6.12, which stopped the whole sheet, so every authorization was refused there (#129).
+- Memos: the first memo of a new computer opens tall enough for its picture and its words together (#104).
+- The menu bar has one margin, 12 px, at both ends (#119).
+- Emoji & Characters also inserts in foot and Chromium when the clipboard helper cannot run: the emoji is pasted with Ctrl+V, never with
+  Shift+Insert (#114).
+- In the Overview and in Plateaus a window keeps its corners under its title bar, and a translucent window no longer shows a darker strip
+  there (#109).
+- A secondary click on the line that separates the Dock's tiles opens the Dock's own menu: hide it automatically, choose its edge, open
+  its settings on that display (#95).
+- In Apps, an app's menu also shows its program in Files, and the Menu key or Shift+F10 opens it on a search's first answer too (#100).
+- Picking a window to capture shows a camera of Grassfield's own as the pointer, in the person's pointer colours and size; the toolbar keeps
+  the arrow, and a display to capture shows the crosshair (#110).
+- Settings › Mouse has Middle-click paste, on by default. Off, the middle button no longer pastes the last selected text in any app (#115).
+- **A window launched from the Dock grows out of its tile**, with the compositor plugin; any other new window fades in at its size, and
+  under Reduce Motion every one does (decision Q-54, ADR-0078, #132).
+- **System Stats, an option of the menu bar** (Settings › Menu Bar, off at first): the processor's load as a small graph with its figure. A click
+  shows the processor, an NVIDIA graphics card, the memory, the network and the disks, each with its graph, then the busiest processes, sorted
+  by the column you choose, and a button to Activity. Nothing is read while it is off (ADR-0106, #125).
+- **Agent Usage, an option of the menu bar** (Settings › Menu Bar, off at first): the limits, the balance and the spend of your AI coding
+  subscriptions, from Omarchy's agents. The gauge gets an exclamation when a limit is nearly out; a click lists the subscriptions, each with
+  a button that opens its agent. Each service is asked for its limits only while the item is on, never while the session is locked (ADR-0106, #116).
+
 Security and privacy (three rounds of an independent review; every point of high, medium and low severity is repaired): SECURITY.md and
 docs/specs/security.md say what holds now.
 
-Thank you to euxarist, whose requests are in this version: #101, #111, #112, #113, #117, #118, #120 to #124, #126 to #128, #130, #131, #133 and #134.
+Thank you to euxarist, whose requests are in this version: #95, #100, #101 and #110 to #134.
 
 ## 1.0.0-rc15 (release candidate, 2026-12-25)
 
 The usage audit of 24 December (docs/testing/ui-audit-2026-12-24.md, owner decisions Q-60 to Q-65). What changes under your hands first:
 
-- **Changed keys** (ADR-0078). Super with a letter is the command of the app in front, for every letter: Super+S saves, Super+N, T, F, P,
+- **Changed keys** (ADR-0098). Super with a letter is the command of the app in front, for every letter: Super+S saves, Super+N, T, F, P,
   O and R do what the app's own menu says. Super+Q quits the app. Ctrl+← and Ctrl+→ move by word again and Ctrl+1 to 9 go to the apps:
   desktops are on **Super+Alt+← and →** and **Super+Ctrl+1 to 9** (Settings › Keyboard › Change Desktop with Ctrl gives the former keys
   back). Alt+Tab goes by last use; tiling is on Super+Ctrl+G, the Feed on Super+Ctrl+H.

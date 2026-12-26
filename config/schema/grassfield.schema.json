@@ -925,6 +925,11 @@
           "description": "Show the Now Playing item in the menu bar while a media player has a session (playing, or paused with a track loaded). Default true.",
           "default": true
         },
+        "showAgentUsage": {
+          "type": "boolean",
+          "description": "Show the Agent Usage item in the menu bar: the AI coding subscriptions' limits and token summary read from Omarchy's agent-usage records; a click opens its popover. Optional (it gives way when the bar is crowded) and hidden while no records exist. While it is on, Omarchy's updater asks each service for its limits (never while the session is locked or without an agent). Default false.",
+          "default": false
+        },
         "showSearch": {
           "type": "boolean",
           "description": "Show the Search item (magnifier) in the menu bar. Default true.",
@@ -965,6 +970,11 @@
         "showScreenCapture": {
           "type": "boolean",
           "description": "Show the Screen Capture item in the menu bar: a click, or Return or Space from the keyboard, opens the capture toolbar as Shift-Super-5 does; Esc or the toolbar's Close button dismisses it. Optional (it gives way when the bar is crowded). Default false.",
+          "default": false
+        },
+        "showSystemStats": {
+          "type": "boolean",
+          "description": "Show the System Stats item in the menu bar: the processor's recent load as a small graph with its figure; a click opens its popover (processor, graphics, memory, network, disks and the busiest processes). Optional (it gives way when the bar is crowded). Nothing is read while it is off. Default false.",
           "default": false
         },
         "showWorldClock": {

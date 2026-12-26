@@ -249,7 +249,8 @@ it for its own motion blur and only ever touches its `CMotionBlurTransformer` en
   whole frame damage instead of its own bounding box).
 - The plugin's `transform()` draws the received buffer into a second pooled work buffer, scaled and moved so that the
   window's surface box lands on its layout rect (the minimize snapshot math, `core textureBox`), and returns it. The
-  decorations (titlebar, border, shadow) scale with the window.
+  decorations (titlebar, border, shadow) scale with the window. The whole titlebar, background included: on 0.57 the
+  clip boxes of its clipped elements follow the pass into the transform's canvas (compositor.md HV3, GF-RQ-300).
 - The client is never resized nor configured: `hyprctl clients` at/size identical before, during and after (check
   "sizes"). Its buffers are sampled every frame: a terminal printing the time every 200 ms changes inside its layout
   rect between two frames while an idle one does not (check "live": 2233 px vs 0 px). Frame callbacks keep flowing
@@ -389,6 +390,7 @@ Code: `compositor/src/core/Overview.*` (payload parser and validation, interpola
    - `on:true` again while open (a window opened or closed, a window dragged to a Desktop) retargets: listed windows
      animate from where they are drawn, windows left out go back to their place at once.
    - Use the same `durationMs` and curve for the shell's own label and chrome animation.
+   - **Follow mode** (the three-finger swipe down from an open overview): `{"on":true,"durationMs":0,"curve":[…],"progress":p}` with `p` in [0, 1] draws each transformed window at once between its real place (0) and its layout rect (1), eased by the curve, so the real windows follow the fingers; `windows` may be omitted, or sent to update the layout rects. No animation and no event. The next `on:false` (commit) or `on:true` without `progress` (gone back) retargets smoothly from where the windows are drawn.
 4. **Close.** `{"on":false,"durationMs":350}` (curve optional), before or together with the focus action. The plugin
    also closes on its own when a window chosen by the user takes the keyboard from the chrome (v1 releases the grab,
    then activates the clicked window), when the keyboard leaves the chrome, when the chrome goes away (at once), on a workspace

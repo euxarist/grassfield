@@ -122,8 +122,9 @@ Grassfield source headers name `omacom/omarchy`, branch quattro; both are record
 | `shell/security/lock/Lock.qml` | `shell/plugins/lock/Service.qml` | PamContext wiring, WlSessionLock secure state, stranded-lock signal |
 | `shell/security/idle/Idle.qml` | `shell/plugins/services/idle/Service.qml` | IdleMonitor with respectInhibitors |
 | `shell/security/polkit/AuthAgent.qml` | `shell/plugins/polkit/PolkitAgent.qml` | PolkitAgent/AuthFlow wiring |
+| `shell/services/AgentUsageLogic.js` | `shell/plugins/agents/` | The rules of the agents panel: accounts split into rows, model-scoped windows, the alarm's thresholds, the refresh rhythm, the table of the agents' commands |
 
-These three files are security modules; their headers say "Copyright (c) David Heinemeier Hansson, MIT License", as
+The first three files are security modules; their headers say "Copyright (c) David Heinemeier Hansson, MIT License", as
 upstream's LICENSE at tag v4.0.4 (basecamp/omarchy@c668141e9c42b13c80c9ca4ea108e11708c5e8a5, the installed version;
 identical at v4.0.6). The installed omarchy package carries no licence file; the text below is upstream's LICENSE,
 verbatim (also shipped as `omarchy-MIT.txt`; `scripts/dev/check-licenses.sh` compares the text from the copyright line on with
@@ -178,7 +179,9 @@ Provenance per file: `branding/LICENSES.md` (shipped as `BRANDING.md`). The symb
 No Apple asset is used. Licence of Grassfield-made art (symbolic icons, cursors, wallpaper): CC-BY-SA-4.0, decided by the
 owner on 2026-10-27 (an earlier text attributed this to decision D-9, which concerned the icon pack). The Grassfield
 logo is excluded: all rights reserved, the owner's mark. It is two files: `branding/icons/symbolic/grassfield-logo-full.svg`
-(the full mark) and `branding/icons/symbolic/grassfield-logo.svg` (its 16-24 px optical version).
+(the full mark) and `branding/icons/symbolic/grassfield-logo.svg` (its 16-24 px optical version), and the hills alone that
+`GrassfieldMark` draws above its horizon line: `ui/Grassfield/Ui/mark/grassfield-mark-hills.svg` and
+`ui/Grassfield/Ui/mark/grassfield-mark-hills-optical.svg`.
 
 AI assistance: parts of the artwork and of the code were produced with AI assistance under the owner's direction, and
 are published by the owner under the licences stated in this file and in `branding/LICENSES.md`.
