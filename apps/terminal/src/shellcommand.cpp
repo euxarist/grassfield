@@ -32,8 +32,8 @@ struct Setup {
 };
 
 // bash reads ENV at start only in POSIX mode; the script leaves that mode and reads the usual files itself. What the person
-// asked of bash is handed to it in GHOSTTY_BASH_INJECT and GHOSTTY_BASH_RCFILE. A bash that runs one command (-c) or that was
-// asked for POSIX mode is left alone.
+// asked of bash is handed to it in GHOSTTY_BASH_INJECT and GHOSTTY_BASH_RCFILE. A bash that runs one command (-c) or a script, or
+// that was asked for POSIX mode, is left alone.
 Setup bashSetup(const ShellRequest &r, const QList<QByteArray> &args)
 {
     Setup s;
@@ -46,8 +46,10 @@ Setup bashSetup(const ShellRequest &r, const QList<QByteArray> &args)
         const QByteArray &a = args.at(i);
         if (a == "--posix")
             return {};
-        if (a == "-" || a == "--") { // the rest are not options
-            s.arguments += args.mid(i);
+        if (a == "-" || a == "--") { // the rest are not options: a script and its arguments
+            if (i + 1 < args.size())
+                return {};
+            s.arguments << a;
             break;
         }
         if (a == "--norc" || a == "--noprofile") {
@@ -57,8 +59,14 @@ Setup bashSetup(const ShellRequest &r, const QList<QByteArray> &args)
                 rcfile = args.at(++i);
         } else if (a.size() > 1 && a.at(0) == '-' && a.at(1) != '-' && a.contains('c')) {
             return {};
-        } else {
+        } else if (a.startsWith("--")) {
             s.arguments << a;
+        } else if (a.startsWith('-') || a.startsWith('+')) { // each o and O of a cluster takes a value: -o vi, -O extglob
+            s.arguments << a;
+            for (qsizetype values = a.count('o') + a.count('O'); values > 0 && i + 1 < args.size(); --values)
+                s.arguments << args.at(++i);
+        } else { // a script runs as its author wrote it
+            return {};
         }
     }
     s.set << qMakePair(QByteArray("GHOSTTY_BASH_INJECT"), inject);
@@ -186,7 +194,10 @@ ShellCommand prepareShell(const ShellRequest &r)
     setEnvironmentValue(c.environment, "GHOSTTY_RESOURCES_DIR", r.integration);
     // A remote computer gets a TERM it knows; sudo keeps the terminfo entry. The cursor stays the person's choice (terminal.json)
     // and the pane's name is this app's work: a prompt that names the window keeps doing so, and nothing else pretends to.
-    setEnvironmentValue(c.environment, "GHOSTTY_SHELL_FEATURES", "ssh-env,sudo");
+    const bool ssh = !r.helpers.isEmpty() && r.readable(r.helpers + "/ghostty");
+    if (ssh) // the scripts run "$GHOSTTY_BIN_DIR/ghostty" in the place of ssh
+        setEnvironmentValue(c.environment, "GHOSTTY_BIN_DIR", r.helpers);
+    setEnvironmentValue(c.environment, "GHOSTTY_SHELL_FEATURES", ssh ? "ssh-env,sudo" : "sudo");
     c.integrated = true;
     return c;
 }

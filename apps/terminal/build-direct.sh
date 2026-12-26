@@ -76,7 +76,7 @@ case ${1:-} in
     ;;
   "" | --install-paths)
     if [[ ${1:-} != "--install-paths" ]]; then
-      defs+=("-DGRASSFIELD_TERMINAL_QML_DIR=\"$here/qml\"")
+      defs+=("-DGRASSFIELD_TERMINAL_QML_DIR=\"$here/qml\"" "-DGRASSFIELD_TERMINAL_HELPERS_DIR=\"$here/helpers\"")
     fi
     compile "$out/terminal-obj" "${core[@]}" "$here/src/main.cpp"
     g++ "${cxxflags[@]}" "${objs[@]}" "${libs[@]}" -pthread -o "$out/grassfield-terminal"

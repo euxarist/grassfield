@@ -281,6 +281,29 @@ TEST(View, KeysReachTheProgram)
     EXPECT_TRUE(waitFor([&] { return pane.text() == "Hi^[[A\u6F22"; })) << pane.text();
 }
 
+TEST(View, APasswordIsNotForTheInputMethod)
+{
+    Pane pane({"sh", "-c", "printf 'Password: '; stty -echo; read p; stty echo; echo; echo done $p; exec sleep 100"});
+    const auto hints = [&] { return pane.view.inputMethodQuery(Qt::ImHints).toInt() & (Qt::ImhHiddenText | Qt::ImhSensitiveData); };
+    const auto compose = [&](const QString &text, const QString &commit = {}) {
+        QInputMethodEvent e(text, {});
+        e.setCommitString(commit);
+        QCoreApplication::sendEvent(&pane.view, &e);
+    };
+    ASSERT_TRUE(waitFor([&] { return hints() == (Qt::ImhHiddenText | Qt::ImhSensitiveData); }));
+    pane.frame();
+    const QImage before = pane.grab();
+    compose(QStringLiteral("\u6F22\u6F22\u6F22"));
+    EXPECT_EQ(differences(before, pane.grab(), 8), 0) << "what is being composed is not drawn";
+    compose({}, QStringLiteral("abc"));
+    pane.key(Qt::Key_Return, {}, QStringLiteral("\r"));
+    EXPECT_TRUE(waitFor([&] { return pane.text().contains("done abc"); })) << pane.text();
+    EXPECT_TRUE(waitFor([&] { return hints() == 0; }));
+    const QImage after = pane.grab();
+    compose(QStringLiteral("\u6F22\u6F22\u6F22"));
+    EXPECT_GT(differences(after, pane.grab(), 8), 0) << "elsewhere it is";
+}
+
 TEST(View, TypingEndsTheSelectionAndGoesDown)
 {
     Pane pane({"cat"});

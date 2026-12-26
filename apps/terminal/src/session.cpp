@@ -348,12 +348,11 @@ void Session::setCallbacks()
     }));
     const size_t clipboardMax = size_t(kClipboardMax);
     set(GHOSTTY_TERMINAL_OPT_CLIPBOARD_WRITE_MAX_BYTES, &clipboardMax);
-    // Images: in the sequence, or in a temporary file made for it. No other path may be read, and no shared memory: it is told by a name
-    // that may be another program's, and reading it removes it (ADR-0102 section 7).
+    // Images: in the sequence only. No file is opened for a program, temporary ones included (the engine would wait for it, and every
+    // window with it), and no shared memory: it is told by a name that may be another program's, and reading it removes it (ADR-0102
+    // section 7).
     set(GHOSTTY_TERMINAL_OPT_KITTY_IMAGE_STORAGE_LIMIT, &kImagesMax);
-    const QByteArray temporary = QFile::encodeName(QDir::tempPath());
-    const GhosttyString temporaryPath = borrowed(temporary);
-    set(GHOSTTY_TERMINAL_OPT_KITTY_IMAGE_MEDIUM_TEMP_FILE, &temporaryPath);
+    set(GHOSTTY_TERMINAL_OPT_KITTY_IMAGE_MEDIUM_TEMP_FILE, nullptr);
     const bool no = false;
     set(GHOSTTY_TERMINAL_OPT_KITTY_IMAGE_MEDIUM_SHARED_MEM, &no);
     set(GHOSTTY_TERMINAL_OPT_KITTY_IMAGE_MEDIUM_FILE, &no);
@@ -379,6 +378,7 @@ void Session::start()
     r.environment = m_request.environment;
     r.version = GRASSFIELD_VERSION;
     r.integration = m_request.integration;
+    r.helpers = m_request.helpers;
     r.ownTerminfo = ownTerminfo;
     r.readable = [](const QByteArray &path) { return ::access(path.constData(), R_OK) == 0; };
     const ShellCommand command = prepareShell(r);
@@ -662,6 +662,11 @@ void Session::ended(const PtyEnd &end)
         });
     else
         emit finished(exitCode());
+}
+
+bool Session::hidesTyping() const
+{
+    return m_running && readsHiddenLine(m_process.master);
 }
 
 QString Session::frontProgram() const
