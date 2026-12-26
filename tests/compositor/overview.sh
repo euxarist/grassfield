@@ -352,12 +352,16 @@ start_fixture "$layout"
 check "fixture surfaces mapped on $out" $? "$run/fixture.log"
 o0=$(ov_count '"state":"opening"'); p0=$(ov_count '"state":"open"')
 open_json=$(jq -c '.durationMs = 2000' <<<"$layout") # as slow as the plugin takes it, so a frame mid-animation can be captured
+# Captures one after the other from before the request until the overview is open: one alone comes too late without a graphics card.
+rm -f "$run"/during-open-*.ppm "$run/opened"
+(for i in $(seq 1 40); do [[ -e $run/opened ]] && break; WAYLAND_DISPLAY=$sock grim -t ppm -o "$out" "$run/during-open-$i.ppm" 2>>"$log"; done) &
+shots_pid=$!
 overview "$open_json"
-wait_ov '"state":"opening"' "$o0" 5000
-sleep 0.2
-shot during-open
 wait_ov '"state":"open"' "$p0" 10000
-check "events: opening then open" $? "$(ov_events | tail -n 2 | sed 's/^[0-9]* //' | tr '\n' ' ')"
+opened=$?
+touch "$run/opened"
+wait "$shots_pid"
+check "events: opening then open" "$opened" "$(ov_events | tail -n 2 | sed 's/^[0-9]* //' | tr '\n' ' ')"
 ov_events | grep -q '"state":"opening","windows":6' ; check "opening reports 6 windows" $?
 sleep 0.3
 shot open
@@ -377,11 +381,15 @@ for i in "${!addrs[@]}"; do
 done
 ((grey_open == 6 && grey_before <= 3))
 check "each window drawn at its layout rect" $? "terminal grey at $grey_open/6 rect centres open, $grey_before/6 before"
-magick compare -metric AE -fuzz 3% "$run/during-open.png" "$run/before.png" null: 2>"$run/cmp1.txt"
-magick compare -metric AE -fuzz 3% "$run/during-open.png" "$run/open.png" null: 2>"$run/cmp2.txt"
-d1=$(sed -n 's/^\([0-9.e+]*\).*/\1/p' "$run/cmp1.txt"); d2=$(sed -n 's/^\([0-9.e+]*\).*/\1/p' "$run/cmp2.txt")
-awk -v a="${d1:-0}" -v b="${d2:-0}" 'BEGIN { exit !(a > 20000 && b > 20000) }'
-check "a frame mid-animation differs from before and from open" $? "$d1 / $d2 px"
+mid=1 seen=""
+for f in "$run"/during-open-*.ppm; do
+  d1=$(magick compare -metric AE -fuzz 3% "$f" "$run/before.png" null: 2>&1 | sed -n 's/^\([0-9.e+]*\).*/\1/p')
+  d2=$(magick compare -metric AE -fuzz 3% "$f" "$run/open.png" null: 2>&1 | sed -n 's/^\([0-9.e+]*\).*/\1/p')
+  seen+=" $d1/$d2"
+  awk -v a="${d1:-0}" -v b="${d2:-0}" 'BEGIN { exit !(a > 20000 && b > 20000) }' && { mid=0; magick "$f" "$run/during-open.png"; break; }
+done
+rm -f "$run"/during-open-*.ppm
+check "a frame mid-animation differs from before and from open" "$mid" "captures, px from before/from open:$seen"
 
 # 3. live: the ticker's rect changes between two frames; an idle window's does not.
 geom() { jq -r --arg a "$1" --argjson mx "$mon_x" --argjson my "$mon_y" '.windows[] | select(.address == $a) | "\(.w)x\(.h)+\(.x - $mx)+\(.y - $my)"' <<<"$layout"; }
@@ -470,7 +478,7 @@ close_now
 stop_fixture
 
 # 5c. a window going full screen while open: its workspace leaves the overview (event reason fullscreen); a workspace
-# showing a full-screen window is not overviewed (no-windows).
+# showing a full-screen window is not overviewed: the request is refused with the same reason, before anything opens.
 fs() { nestctl dispatch "hl.dsp.window.fullscreen({ mode = \"fullscreen\", window = \"address:$1\" })" >>"$log" 2>&1; }
 start_fixture "$layout" >/dev/null
 open_now "$layout"
@@ -481,10 +489,11 @@ fs_event=$(ov_events | grep '"reason":"fullscreen"' | tail -n 1 | sed 's/^[0-9]*
 (($(ov_count '"reason":"fullscreen"') > f0)) && [[ $fs_event == *'"windows":0'* ]]
 check "a window going full screen while open: its workspace leaves the overview (reason fullscreen, 0 windows left)" $? "$fs_event; last: $(last_ov)"
 close_now
-n0=$(ov_count '"reason":"no-windows"')
+refused='"state":"closed","windows":0,"reason":"fullscreen"'
+n0=$(ov_count "$refused"); o1=$(ov_count '"state":"opening"')
 overview "$(jq -c '.durationMs = 0' <<<"$layout")"
-wait_ov '"reason":"no-windows"' "$n0" 5000
-check "a workspace showing a full-screen window is not overviewed (no-windows)" $? "$(last_ov)"
+wait_ov "$refused" "$n0" 5000 && (($(ov_count '"state":"opening"') == o1))
+check "a workspace showing a full-screen window is not overviewed (refused: fullscreen)" $? "$(last_ov)"
 fs "${addrs[0]}" # back to floating
 sleep 0.8
 close_now
