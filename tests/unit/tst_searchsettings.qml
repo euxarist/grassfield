@@ -18,9 +18,11 @@ TestCase {
             bluetoothTurnOn: "Activer Bluetooth", bluetoothTurnOff: "Désactiver Bluetooth", bluetoothWords: ["bluetooth"],
             airplaneTurnOn: "Activer le mode avion", airplaneTurnOff: "Désactiver le mode avion", airplaneWords: ["mode avion"],
             calmTurnOn: "Activer Calme", calmTurnOff: "Désactiver Calme", calmHour: "Calme pendant 1 heure", calmTomorrow: "Calme jusqu’à demain",
-            nightLightTurnOn: "Activer", nightLightTurnOff: "Désactiver", nightLightWords: []};
+            nightLightTurnOn: "Activer", nightLightTurnOff: "Désactiver", nightLightWords: [],
+            awakeName: "rester éveillé", awakeWords: [], awakeTurnOn: "Activer Rester éveillé", awakeTurnOff: "Désactiver Rester éveillé",
+            awakeHalfHour: "Rester éveillé 30 minutes", awakeHour: "Rester éveillé 1 heure", awakeTwoHours: "Rester éveillé 2 heures"};
         const state = {wifi: {available: true, on: wifiOn}, bluetooth: {available: true, on: true}, airplane: {available: true, on: false},
-            calm: {available: true, on: false, until: 0, untilText: ""}, nightLight: {available: false, on: false}};
+            calm: {available: true, on: false, until: 0, untilText: ""}, nightLight: {available: false, on: false}, awake: {on: wifiOn, until: 0, untilText: ""}};
         return Commands.build([Builtin.toggleCommands(words, state, {}, () => false)]);
     }
 
@@ -32,6 +34,8 @@ TestCase {
         compare(Commands.find(on, "set.bluetooth").cuts, true);
         compare(Commands.find(on, "set.airplane").cuts, true);
         compare(Commands.find(on, "set.calm").cuts, false);
+        compare(Commands.find(on, "set.awake").cuts, true);
+        compare(Commands.find(off, "set.awake").cuts, false);
     }
 
     // The verbs of what the toggle would do now find it, in both languages.
