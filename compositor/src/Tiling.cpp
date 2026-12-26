@@ -53,13 +53,6 @@
 #include <utility>
 #include <vector>
 
-// Local compatibility: Hyprland after 0.57 turned the cursor override controller into an accessor.
-#ifdef GF_HYPRLAND_POST057
-#define GF_CURSOR_OVERRIDE (Pointer::Cursor::overrideController())
-#else
-#define GF_CURSOR_OVERRIDE (Pointer::Cursor::overrideController)
-#endif
-
 namespace gf::tiler {
 
     namespace {

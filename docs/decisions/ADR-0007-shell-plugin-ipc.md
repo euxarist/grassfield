@@ -315,7 +315,7 @@ feature decorations minimize config appmenu overview desktop-focus desktop-focus
 feature cursor-refresh overview-focus minimize-effect window-tiling layer-pointer appearance client-chrome frame-times
 feature keyboard-focus tiling-arrange tiling-layouts tile-hover tiling-groups tiling-shared-edge tiling-split tiling-split-rows
 feature tiling-split-titles zoom-fill toplevel-drag monitor-reapply monitor-presented capsule
-verb hello minimize restore config appmenu overview stages cursor_refresh overview_focus tile arrange tile_popover move_to group_front split unsplit window_size keyboard_holder file_identity read_file list_files settle monitors_reapply typing
+verb hello minimize restore config appmenu overview stages cursor_refresh overview_focus tile arrange tile_popover move_to group_front split unsplit window_size keyboard_holder file_identity read_file list_files settle monitors_reapply typing capture_pointer
 ```
 
 ## Evidence
@@ -417,3 +417,11 @@ docs/specs/compositor.md FR4 to FR4c.
 Event `{"type":"titlebar-menu","address":"<hex>","x":N,"y":N}`: the other button was pressed on the titlebar of that window, at that place of
 the compositor's layout (whole pixels); the shell opens the window's Window menu there (docs/specs/compositor.md FR4d). Coalesced: one
 menu at a time, the latest press wins. No feature: an older plugin never sends it and the press does nothing, an older shell ignores it.
+
+## Amendment 2026-12-13: the capture pointer (additive)
+A verb for the capture toolbar's window pick (pull request #110: the pick showed the plain arrow, so nothing said that a click takes a picture):
+`hl.plugin.grassfield.capture_pointer(on)` shows the camera of Grassfield's cursor theme (`grassfield-camera`) while `on` is
+true and a toolbar surface (layer `grassfield-capture`) is mapped, through Hyprland's shape override at its lowest group;
+`false`, or the close of a toolbar surface, gives the pointer back. A client cannot ask for it itself: a Wayland pointer shape
+comes from a fixed list. No feature, event or reply: the shell sends it guarded, and without the plugin the pick keeps the
+crosshair. Contract: docs/specs/compositor.md FR65, docs/specs/capture-suite.md C2b.

@@ -1,10 +1,13 @@
 #pragma once
 
-// Local compatibility: Hyprland after 0.57 turned its logger into an accessor (compat/post057/GfPost057.hpp).
+// Local compatibility: Hyprland after 0.57 turned its logger and its cursor override controller into accessors
+// (compat/post057/GfPost057.hpp). GF_CURSOR_OVERRIDE needs pointer/cursor/CursorShapeOverrideController.hpp.
 #ifdef GF_HYPRLAND_POST057
 #define GF_HYPR_LOGGER (::Log::logger())
+#define GF_CURSOR_OVERRIDE (::Pointer::Cursor::overrideController())
 #else
 #define GF_HYPR_LOGGER (::Log::logger)
+#define GF_CURSOR_OVERRIDE (::Pointer::Cursor::overrideController)
 #endif
 
 // Shared plugin state and safety helpers (R13: no exception may escape into Hyprland).
@@ -82,6 +85,7 @@ namespace gf {
         bool                               luaListFilesRegistered      = false;
         bool                               luaSettleRegistered         = false;
         bool                               luaMonitorsReapplyRegistered = false;
+        bool                               luaCapturePointerRegistered  = false;
 
         // Settings pushed by the shell (hl.plugin.grassfield.config).
         gfc::DoubleClickAction doubleClickAction = gfc::DoubleClickAction::Zoom;
