@@ -208,7 +208,7 @@ TestCase {
     function test_onItListsTheDevicesAndAsksThemToShowThemselves() {
         const t = make("on open", [device(phone, "Pixel", {pairing: "paired", battery: 64}), device(desk, "bureau")]);
         verify(says(t.page, "Pixel"));
-        verify(says(t.page, "Battery 64 %"));
+        verify(says(t.page, "Battery 64%"));
         verify(says(t.page, "bureau"));
         verify(says(t.page, "“desk”"));
         compare(t.backend.ops, [{op: "connect.refresh"}]);
@@ -535,7 +535,7 @@ TestCase {
         const t = make("on open", [device(phone, "Pixel", {pairing: "paired", battery: 64, charging: true, allowed: {notifications: true, files: false}})]);
         const sheet = createTemporaryObject(deviceComp, testCase, {page: t.page});
         sheet.openFor(phone);
-        verify(says(sheet, "64 %, charging"));
+        verify(says(sheet, "64%, charging"));
         verify(says(sheet, "Send files and links here"));
         verify(!says(sheet, "Change this computer’s volume"), "only what the device can use");
         t.page.allow(phone, "files", true);

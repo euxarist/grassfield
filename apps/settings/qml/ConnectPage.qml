@@ -174,7 +174,7 @@ SettingsPage {
     function statusOf(d: var): string {
         if (!d.reachable)
             return d.lastSeen > 0 ? qsTr("Not Connected – last seen %1").arg(root.when(d.lastSeen)) : qsTr("Not Connected");
-        return d.battery >= 0 ? qsTr("Connected – Battery %1 %").arg(d.battery) : qsTr("Connected");
+        return d.battery >= 0 ? qsTr("Connected – Battery %1%").arg(d.battery) : qsTr("Connected");
     }
 
     // What stands under the switch: what turning it on does before it is done, how this computer is found after.

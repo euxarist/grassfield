@@ -83,7 +83,7 @@ Sheet {
                 SettingsRow {
                     visible: root.device !== null && root.device.reachable && root.device.battery >= 0
                     title: qsTr("Battery")
-                    valueText: !visible ? "" : root.device.charging ? qsTr("%1 %, charging").arg(root.device.battery) : qsTr("%1 %").arg(root.device.battery)
+                    valueText: !visible ? "" : root.device.charging ? qsTr("%1%, charging").arg(root.device.battery) : qsTr("%1%").arg(root.device.battery)
                 }
             }
 

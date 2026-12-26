@@ -134,7 +134,7 @@ namespace gf::connect {
                 m_low.remove(device.id);
             } else if (!m_low.contains(device.id)) {
                 m_low.insert(device.id);
-                m_notices.say(tr("“%1” is low on battery").arg(device.name), tr("%1 % left.").arg(device.battery));
+                m_notices.say(tr("“%1” is low on battery").arg(device.name), tr("%1% left.").arg(device.battery));
             }
         }
     }

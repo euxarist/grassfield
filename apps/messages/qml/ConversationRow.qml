@@ -18,6 +18,7 @@ SidebarRow {
     Accessible.description: root.row.text
     Accessible.selectable: true
     Accessible.selected: root.selected
+    Accessible.focused: root.keyboardFocus
     Accessible.onPressAction: root.clicked()
 
     Rectangle {

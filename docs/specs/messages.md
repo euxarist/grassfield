@@ -45,7 +45,7 @@ Edit. A screen reader hears a conversation as its people, its time and “unread
 - `qml/Composer.qml`: the field, `Grassfield.Ui`'s `TextArea` (`docs/specs/ui.md`), and its button.
 - `src/rowmodel`: the two lists, updated row by row.
 - `src/messagesinstance.h`: one window per user, `org.grassfield.Messages`.
-- The settings a window follows are read by Screenshot's reader (`apps/screenshot/src/appearance`).
+- The settings a window follows are read by Screenshot's reader (`apps/screenshot/src/appearance.h`).
 
 ## Security
 

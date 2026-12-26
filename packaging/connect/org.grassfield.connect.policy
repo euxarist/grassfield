@@ -26,9 +26,9 @@
     <annotate key="org.freedesktop.policykit.exec.argv1">on</annotate>
   </action>
   <action id="org.grassfield.connect.turn-off">
-    <description>Close Connect's ports in the firewall</description>
+    <description>Close Connect’s ports in the firewall</description>
     <description xml:lang="fr">Fermer les ports de Connect dans le pare-feu</description>
-    <message>Authentication is required to close Connect's ports in the firewall</message>
+    <message>Authentication is required to close Connect’s ports in the firewall</message>
     <message xml:lang="fr">Une authentification est nécessaire pour fermer les ports de Connect dans le pare-feu</message>
     <defaults>
       <allow_any>no</allow_any>
