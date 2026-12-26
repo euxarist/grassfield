@@ -175,6 +175,7 @@ FocusScope {
                     Accessible.role: Accessible.ListItem
                     Accessible.name: lineItem.modelData.providerName
                     Accessible.selected: lineItem.index === root.current
+                    Accessible.focused: root.keyNav && root.activeFocus && lineItem.index === root.current
 
                     // The row the arrows reached, as a tint behind it (keyboard only; the pointer has the play button).
                     Rectangle {
