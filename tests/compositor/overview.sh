@@ -117,7 +117,8 @@ ov_events() { grep -a 'grassfield>>{"v":"gfc/1","type":"overview"' "$events" 2>/
 ov_count() { ov_events | grep -c "$1"; }
 # Waits until more than <before> overview events match <regex> (at most <ms>).
 wait_ov() { # <regex> <before> <ms>
-  local deadline=$(($(date +%s%3N) + $3))
+  # At least 10 s: it ends with the event, and a computer without a graphics card draws a frame a second at times.
+  local deadline=$(($(date +%s%3N) + ($3 < 10000 ? 10000 : $3)))
   while (($(ov_count "$1") <= $2)); do
     (($(date +%s%3N) > deadline)) && return 1
     sleep 0.02
@@ -482,8 +483,7 @@ check "a window going full screen while open: its workspace leaves the overview 
 close_now
 n0=$(ov_count '"reason":"no-windows"')
 overview "$(jq -c '.durationMs = 0' <<<"$layout")"
-sleep 0.4
-(($(ov_count '"reason":"no-windows"') > n0))
+wait_ov '"reason":"no-windows"' "$n0" 5000
 check "a workspace showing a full-screen window is not overviewed (no-windows)" $? "$(last_ov)"
 fs "${addrs[0]}" # back to floating
 sleep 0.8
