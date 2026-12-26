@@ -20,7 +20,9 @@
     "colorFilterStrength": 1,
     "onScreenKeyboard": false,
     "visualAlert": false,
-    "screenReader": false
+    "screenReader": false,
+    "showClicks": false,
+    "findPointer": true
   },
   "dock": {
     "pinned": [
@@ -55,10 +57,18 @@
     "tilingEdges": true,
     "tilingMenuBar": true,
     "tilingOptionDrag": true,
+    "tilingShiftDrag": true,
+    "tilingStrip": true,
     "tilingMargins": true,
     "tilingLayouts": true,
     "tilingSuggestions": true,
     "tilingGroups": true,
+    "layouts": [],
+    "activeLayouts": {
+      "displays": [],
+      "desktops": []
+    },
+    "sets": [],
     "stages": false,
     "rebuildExtension": false
   },
@@ -185,8 +195,11 @@
     "showThumbnail": true,
     "thumbnailSeconds": 5,
     "thumbnailSide": "right",
+    "freeze": false,
+    "colorFormat": "hex",
     "hideDesktopIcons": false,
-    "recordCalm": false
+    "recordCalm": false,
+    "showClicks": false
   },
   "search": {
     "showApps": true,

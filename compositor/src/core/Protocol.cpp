@@ -130,7 +130,8 @@ namespace gf::gfc {
     std::vector<std::string_view> features(bool minimize, bool config, bool appmenu, bool overview, bool desktopFocus, bool stagesAvailable, bool stagesEnabled,
                                            bool cursorRefresh, bool overviewFocus, bool minimizeEffect, bool windowTiling, bool layerPointer, bool appearance,
                                            bool clientChrome, bool frameTimes, bool keyboardFocus, bool tilingArrange, bool tileHover, bool tilingGroups,
-                                           bool sharedEdge, bool split, bool toplevelDrag, bool monitorReapply, bool monitorPresented, bool capsule, bool sprout) {
+                                           bool sharedEdge, bool split, bool toplevelDrag, bool monitorReapply, bool monitorPresented, bool capsule,
+                                           bool customLayouts, bool dragLayouts, bool keepOnTop, bool pointerReports, bool sprout) {
         std::vector<std::string_view> out{kFeatureDecorations};
         if (minimize)
             out.push_back(kFeatureMinimize);
@@ -192,6 +193,17 @@ namespace gf::gfc {
             out.push_back(kFeatureMonitorPresented);
         if (capsule)
             out.push_back(kFeatureCapsule);
+        if (windowTiling && tilingArrange && customLayouts) {
+            out.push_back(kFeatureTilingCustomLayouts);
+            if (dragLayouts)
+                out.push_back(kFeatureTilingDragLayouts);
+        }
+        if (keepOnTop)
+            out.push_back(kFeatureKeepOnTop);
+        if (pointerReports) {
+            out.push_back(kFeaturePointerClicks);
+            out.push_back(kFeaturePointerShake);
+        }
         if (sprout)
             out.push_back(kFeatureSprout);
         return out;
@@ -203,6 +215,20 @@ namespace gf::gfc {
         out += R"(,"monitor":")";
         out += jsonEscape(monitor.substr(0, 64)); // a monitor name is at most 64 characters (core/MonitorReapply.hpp)
         out += std::format(R"(","dpms":{}}})", dpms);
+        return out;
+    }
+
+    std::string pointerClickJson(int x, int y) {
+        std::string out;
+        appendHeader(out, "pointer-click");
+        out += std::format(R"(,"x":{},"y":{}}})", x, y);
+        return out;
+    }
+
+    std::string pointerShakeJson(int x, int y) {
+        std::string out;
+        appendHeader(out, "pointer-shake");
+        out += std::format(R"(,"x":{},"y":{}}})", x, y);
         return out;
     }
 

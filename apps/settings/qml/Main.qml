@@ -30,6 +30,9 @@ Window {
     property string gfChromeRole: "settings"
     // False when the shell says the compositor plugin is absent: the minimize light is greyed (ADR-0015 Q4b).
     property bool canMinimize: true
+    // The plugin says where the clicks are and when the pointer is shaken (Accessibility > Display).
+    property bool canShowClicks: false
+    property bool canFindPointer: false
     // The title of the shown section (the toolbar's title, once the pane's heading has scrolled away; headingInView).
     readonly property string sectionTitle: {
         if (root.notificationApp !== "")
@@ -123,7 +126,10 @@ Window {
 
     function readCapabilities(): void {
         const file = root.backend.readText(root.backend.capabilitiesFile);
-        root.canMinimize = WindowActions.minimizeAvailable(file.exists && file.ok ? file.text : "");
+        const text = file.exists && file.ok ? file.text : "";
+        root.canMinimize = WindowActions.minimizeAvailable(text);
+        root.canShowClicks = WindowActions.featureAvailable(text, "pointer-clicks");
+        root.canFindPointer = WindowActions.featureAvailable(text, "pointer-shake");
     }
 
     // The window goes away, closed (Ctrl+W, its close light: src/main.cpp only hides it, and the app lives on while About This
@@ -274,7 +280,8 @@ Window {
                 arrangeRequested: monitors => {
                     displayArrange.made().mainName = root.pageMade("DisplaysPage.qml")?.mainName ?? "";
                     displayArrange.made().openFor(monitors);
-                }
+                },
+                inputChangeRequested: (output, display, code, input) => inputChange.made().openFor(output, display, code, input)
             }};
         case "appearance":
             return {file: "AppearancePage.qml", given: all};
@@ -286,7 +293,8 @@ Window {
         case "accessibility-zoom":
             return {file: "AccessibilityZoomPage.qml", given: {store: cfg}};
         case "accessibility-display":
-            return {file: "AccessibilityDisplayPage.qml", given: {store: cfg}};
+            return {file: "AccessibilityDisplayPage.qml", given: {store: cfg},
+                follow: {canShowClicks: () => root.canShowClicks, canFindPointer: () => root.canFindPointer}};
         case "accessibility-screen-reader":
             return {file: "AccessibilityScreenReaderPage.qml", given: all};
         case "accessibility-motion":
@@ -373,7 +381,7 @@ Window {
         case "keyboard":
             return {file: "KeyboardPage.qml", given: settings, on: {
                 shortcutsRequested: (binds, signs) => keyboardShortcuts.made().openWith(binds, signs),
-                sourcesRequested: (sources, layouts) => inputSources.made().openWith(sources, layouts),
+                sourcesRequested: (sources, layouts, nextKeys) => inputSources.made().openWith(sources, layouts, nextKeys),
                 setupRequested: setup => terminalSetup.made().openFor(setup)
             }};
         case "general":
@@ -1520,6 +1528,13 @@ Window {
             })
     }
 
+    // The question before a display changes its input (ADR-0079).
+    LazySheet {
+        id: inputChange
+        file: "InputChangeSheet.qml"
+        on: ({change: (output, code) => root.pageMade("DisplaysPage.qml")?.changeInput(output, code)})
+    }
+
     // Privacy & Security > Disk Encryption > Change Password… through UDisks2 (ADR-0045 OC-8).
     LazySheet {
         id: diskPassword
@@ -1745,6 +1760,7 @@ Window {
     LazySheet {
         id: shortcutChange
         file: "ShortcutChangeSheet.qml"
+        given: ({backend: root.backend})
         on: ({chosen: raw => {
                 const failure = keyboardShortcuts.sheet.change(shortcutChange.sheet.entry, raw);
                 if (failure !== "")
@@ -2001,7 +2017,7 @@ Window {
 
     // Every sheet of the window, made or not.
     readonly property list<LazySheet> sheets: [batteryInfo, wifiPassword, joinNetwork, networkDetails, forgetNetwork, networkAddress, proxySheet, vpnAccount, vpnRename, vpnRemove, bluetoothDevice, forgetDevice,
-        displayKeep, displayArrange, printerSheet, removePrinter, addPrinter, keyboardShortcuts, shortcutChange, inputSources, layoutPicker,
+        displayKeep, displayArrange, inputChange, printerSheet, removePrinter, addPrinter, keyboardShortcuts, shortcutChange, inputSources, layoutPicker,
         volumesSheet, emptyTrash, licencesSheet, appPicker, timeSheet, clockSheet, deleteSearchHistory, clearClipboardHistory, screenSaverSheet,
         lockMessageSheet, batteryOptionsSheet, powerOptionsSheet, screenCornersSheet, updateSheet, logOutSheet, restartSheet, finishSheet,
         shareNetwork, diskPassword, fingerprintEnroll, deleteFingerprint, terminalSetup, accountSheet, addAccount, accountPassword,

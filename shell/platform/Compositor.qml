@@ -10,6 +10,7 @@ import qs.lib
 import qs.platform.shortcuts
 import qs.services // layering-exception: GF-087
 import "LayerWait.js" as LayerWait
+import "HyprReplies.js" as HyprReplies
 import "Minimized.js" as Minimized
 import "QuickLook.js" as QuickLook
 import "ShowDesktop.js" as ShowDesktop
@@ -18,6 +19,9 @@ import "SpaceGeometry.js" as SpaceGeometry
 import "showdesktop"
 import "StagesFront.js" as StagesFront
 import "WindowTiling.js" as WindowTiling
+import "../lib/DesktopNames.js" as DesktopNames
+import "../lib/WindowLayouts.js" as WindowLayouts
+
 
 // Compositor state and actions for the shell (master-prompt 5.2: the only place, together
 // with Capabilities, that talks to the compositor). Event-driven; never polls hyprctl.
@@ -874,6 +878,7 @@ Singleton {
     onChromeAppearanceChanged: pushPluginConfig()
     onControlsSideChanged: pushPluginConfig()
     onAccentColorsChanged: pushPluginConfig()
+    onOwnLayoutsChanged: pushLayouts()
     onStagesFlagChanged: pushStagesFlag()
     onStagesAvailableChanged: pushStagesFlag()
 
@@ -915,6 +920,45 @@ Singleton {
         }
         root.tilingSent = sent;
         root.tilingSendCount++;
+        root.pushLayouts();
+        // Which windows are kept on top: a shell that starts, or a plugin that says its capabilities again, tells it anew.
+        if (root.canKeepOnTop)
+            dispatchRequest(Minimized.keepCall("", "state"));
+    }
+
+    // The person's own layouts (docs/specs/tiling.md TL36): the plugin takes the whole set, ids and zones only, after each of its
+    // capabilities events and after each change; the same set again changes nothing there. An older plugin (without the feature)
+    // gets none, and the shell then shows the built-in layouts only (services/Layouts).
+    readonly property bool canCustomLayouts: Capabilities.has("tiling-custom-layouts")
+    readonly property string ownLayouts: WindowLayouts.payload(Settings.windowLayouts)
+
+    // Only from a settings file that was read and says something: before the first read, and while the file is missing, empty or
+    // malformed, the set is empty, which would free every window tiled in a layout of the person's own. A turn after the file is
+    // good again: the store says so before it takes the values.
+    readonly property bool layoutsKnown: Settings.validRead && !Settings.emptyFile
+    onLayoutsKnownChanged: Qt.callLater(root.pushLayouts)
+    // The last set sent (tests/shell/layout_strip_service.d reads it).
+    property string layoutsSent: ""
+
+    function pushLayouts(): void {
+        if (!root.canCustomLayouts || !root.layoutsKnown || !dispatchRequest(Minimized.layoutsCall(root.ownLayouts)))
+            return;
+        root.layoutsSent = root.ownLayouts;
+        console.info("grassfield: compositor layouts:", Settings.windowLayouts.length);
+    }
+
+    // The layouts during a drag (docs/specs/tiling.md TL39, TL40): the plugin takes the active layout of the desktop each display
+    // shows (services/Layouts keeps it: after each push of the switches, tilingSendCount, and after each change), asks for the
+    // Layout Strip with its event, and takes the boxes of the one the shell drew.
+    readonly property bool canDragLayouts: Capabilities.has("tiling-drag-layouts")
+    signal layoutStrip(var strip)
+
+    function sendActiveLayouts(json: string): bool {
+        return root.canDragLayouts && dispatchRequest(Minimized.activeLayoutsCall(json));
+    }
+
+    function publishLayoutStrip(json: string): bool {
+        return root.canDragLayouts && dispatchRequest(Minimized.layoutStripCall(json));
     }
 
     // Window > Move & Resize and the tiling keys: the plugin places the window (FR49). Refused while locked (the
@@ -976,6 +1020,20 @@ Singleton {
         return sent;
     }
 
+    // A window of a set opened again (services/WindowSets) into zone `zone` of `layout`, beside `withAddress` ("" for the first of
+    // that layout): one tile group, as the picks of the suggestions, and no suggestion follows.
+    function putInZone(toplevel: var, layout: string, zone: int, withAddress: string): bool {
+        return root.canLayouts && dispatchRequest(Minimized.zoneCall(addressOf(toplevel), layout, zone, withAddress));
+    }
+
+    // Gives a floating window the frame `box` ({x, y, w, h}, whole px, layout coordinates).
+    function setFrame(toplevel: var, box: var): bool {
+        const top = hyprlandToplevel(toplevel);
+        const data = top ? top.lastIpcObject : null;
+        const requests = data && data.floating === true ? Minimized.frameRequests(top.address, box) : [];
+        return requests.length > 0 && requests.every(r => dispatchRequest(r));
+    }
+
     // A pick of the suggestions (TL28): the window `address` into zone `zone` of the layout of the window `withAddress`.
     function pickSuggestion(address: string, layout: string, zone: int, withAddress: string): bool {
         if (!root.canLayouts)
@@ -984,6 +1042,27 @@ Singleton {
         if (sent)
             root.askSuggestion(Minimized.normalizeAddress(withAddress));
         return sent;
+    }
+
+    // ---- Keep on Top (docs/specs/window-tools.md § 1) ----
+
+    // The windows the plugin keeps above the others, as it last said (the event `kept`): their addresses, normalized. The plugin
+    // holds the set; a window leaves it when it closes.
+    readonly property bool canKeepOnTop: Capabilities.has("keep-on-top")
+    property var keptAddresses: []
+    onCanKeepOnTopChanged: {
+        if (!root.canKeepOnTop)
+            root.keptAddresses = [];
+    }
+
+    function isKept(toplevel: var): bool {
+        return root.keptAddresses.length > 0 && root.keptAddresses.indexOf(Minimized.normalizeAddress(addressOf(toplevel))) >= 0;
+    }
+
+    function keepOnTop(toplevel: var, on: bool): bool {
+        if (SessionState.refuses("windows keep"))
+            return false;
+        return root.canKeepOnTop && dispatchRequest(Minimized.keepCall(addressOf(toplevel), on ? "on" : "off"));
     }
 
     // ---- the Full Screen tile (docs/specs/tiling.md TL33; ADR-0036 D40-D47) ----
@@ -1701,6 +1780,11 @@ Singleton {
     // windows only carry geometry after a refresh). Overview sets it while open.
     property bool refreshOnEvents: false
 
+    // A desktop (a workspace of id > 0) was made or removed by Hyprland (`createworkspacev2`, `destroyworkspacev2`): the active layout of
+    // that id goes (services/Layouts.qml).
+    signal desktopAdded(int id)
+    signal desktopRemoved(int id)
+
     Timer {
         id: refreshTimer
         interval: 60
@@ -1721,6 +1805,12 @@ Singleton {
                 const menu = WindowTiling.parseTitlebarMenu(event.data);
                 if (menu)
                     root.titlebarMenu(menu);
+                const strip = WindowTiling.parseLayoutStrip(event.data);
+                if (strip)
+                    root.layoutStrip(strip);
+                const kept = WindowTiling.parseKept(event.data);
+                if (kept)
+                    root.keptAddresses = kept;
                 const notice = WindowTiling.parseNotice(event.data);
                 if (notice)
                     root.tilingNotice(notice);
@@ -1775,6 +1865,15 @@ Singleton {
                 root.hiddenFrom.delete(closed);
                 if (closed !== "")
                     root.windowClosed(closed);
+            }
+            if (event.name === "createworkspacev2" || event.name === "destroyworkspacev2") {
+                const desktop = DesktopNames.eventId(event.data);
+                if (desktop > 0) {
+                    if (event.name === "createworkspacev2")
+                        root.desktopAdded(desktop);
+                    else
+                        root.desktopRemoved(desktop);
+                }
             }
             switch (event.name) {
             case "openwindow":
@@ -1961,6 +2060,19 @@ Singleton {
             }
         }
         return root.splitShown(screenName);
+    }
+
+    // Whether the window is hidden from captures (the window rule no_screen_share: capture_privacy.lua, protected classes), asked of
+    // Hyprland: `then(hidden)` runs once, false when Hyprland did not say. A live miniature is refused for such a window.
+    function askHiddenFromCaptures(toplevel: var, then: var): void {
+        const address = Minimized.normalizeAddress(addressOf(toplevel));
+        const query = address !== "" ? hyprQuery.createObject(root, {line: "getprop address:0x" + address + " no_screen_share", path: Hyprland.requestSocketPath || ""}) : null;
+        if (query)
+            query.answered.connect(reply => then(HyprReplies.isYes(reply)));
+    }
+    Component {
+        id: hyprQuery
+        HyprQuery {}
     }
 
     // Windows on the output's currently shown workspace.

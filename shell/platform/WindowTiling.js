@@ -38,13 +38,56 @@ function parseHover(data) {
         fit: {zones: fitNames(msg.unfitZones), places: fitNames(msg.unfitPlaces)}};
 }
 
+// The plugin's `kept` event (docs/specs/window-tools.md § 1): the addresses (hex, no 0x) of the windows kept on top, the first kept
+// first. null for another event or a malformed one.
+function parseKept(data) {
+    let msg = null;
+    try {
+        msg = JSON.parse(data);
+    } catch (e) {
+        return null;
+    }
+    if (!msg || msg.v !== "gfc/1" || msg.type !== "kept" || !Array.isArray(msg.windows))
+        return null;
+    const out = [];
+    for (const address of msg.windows) {
+        const hex = typeof address === "string" ? /^(?:0x)?([0-9a-fA-F]{1,16})$/.exec(address) : null;
+        if (!hex)
+            return null;
+        out.push(hex[1].toLowerCase());
+    }
+    return out;
+}
+
+// The Layout Strip as the plugin asks for it during a drag (its `layout-strip` event, TL40): {open: true, address, output, layout,
+// zone, fit} while it is down (`layout` and `zone` the zone under the pointer that takes the window, "" and -1 for none; `fit` as
+// parseHover's, without places), {open: false} once it goes; null for anything else.
+function parseLayoutStrip(data) {
+    let msg = null;
+    try {
+        msg = JSON.parse(data);
+    } catch (e) {
+        return null;
+    }
+    if (!msg || msg.v !== "gfc/1" || msg.type !== "layout-strip")
+        return null;
+    if (msg.state === "closed")
+        return {open: false};
+    const hex = typeof msg.address === "string" ? /^(?:0x)?([0-9a-fA-F]{1,16})$/.exec(msg.address) : null;
+    if (msg.state !== "open" || !hex || typeof msg.output !== "string" || msg.output === "")
+        return null;
+    const zone = typeof msg.layout === "string" && msg.layout !== "" && Number.isInteger(msg.zone) && msg.zone >= 0 ? msg.zone : -1;
+    return {open: true, address: hex[1].toLowerCase(), output: msg.output, layout: zone < 0 ? "" : msg.layout, zone: zone, fit: {zones: fitNames(msg.unfitZones), places: []}};
+}
+
 // ---- what a window fits (ADR-0036 D69) ----
 
-// At most this many names in a list, each at most kMaxFitName characters (the plugin lists 26 zones and 13 places at most).
-var kMaxFitNames = 64;
+// At most this many names in a list, each at most kMaxFitName characters (the plugin lists 26 zones and 13 places at most, and up to
+// 128 zones of the person's own layouts, TL36).
+var kMaxFitNames = 192;
 var kMaxFitName = 24;
 
-// The names of a list of the plugin (a zone "x,y,w,h" in twelfths, a place "top-left"): the strings of at most kMaxFitName
+// The names of a list of the plugin (a zone "x,y,w,h" in twelfths, with one decimal off them, a place "top-left"): the strings of at most kMaxFitName
 // characters, at most kMaxFitNames of them; [] for a missing or malformed list.
 function fitNames(list) {
     return (Array.isArray(list) ? list : []).filter(n => typeof n === "string" && n.length > 0 && n.length <= kMaxFitName).slice(0, kMaxFitNames);
@@ -141,6 +184,13 @@ function panelAddress(parents, address) {
 function fitOf(unfitZones, address) {
     const a = hexAddress(address);
     return a !== "" && unfitZones && unfitZones[a] ? unfitZones[a] : noFit();
+}
+
+// What two answers say of the same window together: what either lists as not fitting (the tile-hover event, which leaves the
+// zones of the person's own layouts out: it is bounded; and the state reply, which has them and comes a moment later; TL36).
+function bothFits(a, b) {
+    const union = key => (a && a[key] || []).concat((b && b[key] || []).filter(n => (a && a[key] || []).indexOf(n) < 0));
+    return {zones: union("zones"), places: union("places")};
 }
 
 // What a click on the green light does while its tiling popover is open (ADR-0036 D64: the overlay takes that click, the
@@ -544,6 +594,33 @@ function parseFilled(text) {
             const address = w && w.state === "tiled" && w.place === "fill" ? hexAddress(w.address) : "";
             if (address !== "")
                 out.push(address);
+        }
+    }
+    return out;
+}
+
+// gfc1-reply: grassfield-tiling
+// The tiles of the reply, by address (lower-case hex without 0x): {place} or {layout, zone}, for the windows that are tiled in
+// one place or one zone (services/WindowSets keeps them, docs/specs/window-tools.md § 3). null when the reply is malformed.
+function parseTiles(text) {
+    let msg = null;
+    try {
+        msg = JSON.parse(text);
+    } catch (e) {
+        return null;
+    }
+    if (!msg || msg.v !== "gfc/1" || msg.type !== "tiling" || !Array.isArray(msg.outputs))
+        return null;
+    const out = {};
+    for (const o of msg.outputs) {
+        for (const w of (o && Array.isArray(o.windows) ? o.windows : [])) {
+            const address = w && w.state === "tiled" ? hexAddress(w.address) : "";
+            if (address === "" || (typeof w.sides === "string" && w.sides !== ""))
+                continue;
+            if (typeof w.place === "string" && w.place !== "")
+                out[address] = {place: w.place};
+            else if (typeof w.layout === "string" && w.layout !== "" && Number.isInteger(w.zone) && w.zone >= 0 && !(Array.isArray(w.zones) && w.zones.length > 1))
+                out[address] = {layout: w.layout, zone: w.zone};
         }
     }
     return out;

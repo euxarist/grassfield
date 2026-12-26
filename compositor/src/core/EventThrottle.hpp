@@ -36,9 +36,13 @@ namespace gf::events {
         Tiling,          // id 0 (a change notice: the latest generation wins)
         TileHover,       // id 0 (one zoom light hovered at a time: the latest state wins)
         TitlebarReveal,  // id: a hash of the output's name (revealed / away: two values of one state per output)
+        LayoutStrip,     // id 0 (one drag at a time: the latest state wins, each event says it whole)
+        Kept,            // id 0 (the whole set of the windows kept on top: the latest state wins)
         MonitorReapplied, // id: a hash of the monitor's name (one event per monitor reapplied)
         KeysHeld,        // id 0 (what holds now: the latest state wins)
         TitlebarMenu,    // id 0 (one menu at a time: the latest press wins)
+        PointerClick,    // id: the click's number modulo core/PointerClicks.hpp kKeys (each click matters: none replaces another)
+        PointerShake,    // id 0 (one shake at a time: the latest place wins)
     };
 
     struct Key {

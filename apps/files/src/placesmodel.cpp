@@ -972,10 +972,12 @@ void PlacesModel::eject(int row)
         return;
     connect(
         access, &Solid::StorageAccess::teardownDone, this,
-        [this, udi](Solid::ErrorType error, const QVariant &errorData, const QString &) {
+        [this, udi, name = m_places[row].name, volume = m_places[row].url](Solid::ErrorType error, const QVariant &errorData, const QString &) {
             setBusy(udi, false);
             if (error != Solid::NoError) {
-                emit this->error(OperationError::ejectFailure(Solid::Device(udi).displayName(), error == Solid::DeviceBusy || errorData.toString().contains(QLatin1String("busy"))), errorData.toString());
+                const QString said = errorData.toString();
+                const bool busy = error == Solid::DeviceBusy || said.contains(QLatin1String("busy"));
+                emit ejectFailed(OperationError::ejectFailure(Solid::Device(udi).displayName(), busy), said, volume, busy);
                 return;
             }
             // Optical media also leave the drive.

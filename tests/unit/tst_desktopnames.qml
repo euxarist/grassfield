@@ -146,12 +146,24 @@ TestCase {
             compare(Minimized.keptDesktopsCall(odd), "", String(odd));
     }
 
+    // Hyprland's createworkspacev2 / destroyworkspacev2 data: "ID,NAME"; only a desktop's id counts.
+    function test_eventId() {
+        compare(DesktopNames.eventId("3,3"), 3);
+        compare(DesktopNames.eventId("12,Mail"), 12);
+        compare(DesktopNames.eventId("-98,special:minimized"), 0);
+        compare(DesktopNames.eventId("-1337,name:x"), 0);
+        compare(DesktopNames.eventId(""), 0);
+        compare(DesktopNames.eventId(undefined), 0);
+        compare(DesktopNames.eventId("x,1"), 0);
+    }
+
     // Every surface names a desktop through the Desktops service, and its name stays with the desktop.
     function test_theSurfacesUseTheNames() {
         const desktops = source("../../shell/services/Desktops.qml");
         verify(desktops.indexOf('property: "keptDesktops"') >= 0 && desktops.indexOf("Object.keys(root.names).map(Number)") >= 0, "Hyprland keeps the named desktops");
         const compositor = source("../../shell/platform/Compositor.qml");
         verify(compositor.indexOf("onKeptDesktopsCallChanged: pushKeptDesktops()") >= 0 && compositor.indexOf("            root.pushKeptDesktops();") >= 0, "pushed on a change and after a reload");
+        verify(compositor.indexOf("root.desktopAdded(desktop)") >= 0 && compositor.indexOf("root.desktopRemoved(desktop)") >= 0, "the active layouts hear of the others");
         verify(source("../../shell/overview/OverviewWindow.qml").indexOf("Desktops.labelOf(desk)") >= 0, "the Overview");
         verify(source("../../shell/menubar/MenuBar.qml").indexOf("Desktops.shownLabelOn(") >= 0, "the menu bar");
         verify(source("../../shell/menubar/AppMenus.qml").indexOf("label: Desktops.labelOf(s)") >= 0, "Move to Desktop");

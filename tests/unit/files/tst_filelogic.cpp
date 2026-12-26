@@ -480,6 +480,8 @@ TEST(TrashSound, EmptyTrashAsksTheShellForTheEmptiedSoundOnlyOnSuccess)
     EXPECT_TRUE(useAsWallpaperCall(ipc, QString()).isEmpty());
     EXPECT_TRUE(useAsWallpaperCall({}, QStringLiteral("/home/a/x.jpg")).isEmpty());
     EXPECT_TRUE(trashEmptiedCall({}, true).isEmpty());
+    // Used By…'s Stop an App: the shell's own panel, on the output in use (an empty name).
+    EXPECT_EQ(stopAnAppCall(ipc), QStringList({QStringLiteral("qs")}) + ipc + QStringList({QStringLiteral("menubar"), QStringLiteral("panel"), QStringLiteral("forcequit"), QString()}));
 }
 
 TEST(UnicodeNames, DisplayNameWritesOutBidiControlsAndBreaks)

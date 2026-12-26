@@ -128,6 +128,8 @@ signals:
     void mounted(const QUrl &url);
     // `detail`: what udisks2 or Solid said (Show Details).
     void error(const QString &message, const QString &detail = QString());
+    // The volume mounted at `volume` could not be ejected (`message`, `detail` as error()); `busy`: something holds it open.
+    void ejectFailed(const QString &message, const QString &detail, const QUrl &volume, bool busy);
 
 private slots:
     // udisks2's ObjectManager and Properties signals: a disk came, went, mounted or unmounted (event driven, no polling).

@@ -73,7 +73,7 @@ TestCase {
         // The magnification is retired (R-4.2.1): named in the schema, no setting. Quiet's keys are retired by Q-42, each renamed
         // into Calm's (movedTo): a file that holds only the former name loads into the new key (SettingsContract.MOVED).
         // The capture's and the search's were read by nothing (audit 2, A2b-05).
-        compare(retired.sort(), ["capture.format", "capture.fps", "capture.freeze", "capture.historyRetention", "capture.recordDnd", "capture.standardResolution",
+        compare(retired.sort(), ["capture.format", "capture.fps", "capture.historyRetention", "capture.recordDnd", "capture.standardResolution",
                                  "capture.systemAudio", "dock.magnification", "dock.magnificationEnabled", "menubar.showFocus", "notifications.dnd",
                                  "search.localModel", "search.showMenuItems", "search.showSystemState"]);
         for (const path of retired)
@@ -86,6 +86,12 @@ TestCase {
         delete leaves["dock.recent"];
         // The named desktops belong to the shell (ADR-0070).
         delete leaves["desktops.names"];
+        // The window layouts too (ADR-0079): the Layout Editor and the layout menu write them.
+        delete leaves["windows.layouts"];
+        delete leaves["windows.activeLayouts.displays"];
+        delete leaves["windows.activeLayouts.desktops"];
+        // And the sets of Mise en place (ADR-0079).
+        delete leaves["windows.sets"];
         compare(Object.keys(Store.RULES).sort(), Object.keys(leaves).sort());
         compare(Object.keys(Store.DEFAULTS).sort(), Object.keys(leaves).sort());
         for (const path in leaves) {
@@ -575,7 +581,7 @@ TestCase {
         verify(rows.some(r => r.title === "Next Desktop" && r.keys.indexOf("Super+Alt+Right") >= 0));
         verify(rows.every(r => r.keys.every(k => k.indexOf("XF86") < 0)));
         compare(rows.filter(r => r.title === "Quit the app").length, 1);
-        compare(Bindings.rows(list, "DESKTOP next", t => t, k => k).map(r => r.title), ["Next Desktop", "Move the window to the next Desktop"]);
+        compare(Bindings.rows(list, "DESKTOP next", t => t, k => k).map(r => r.title), ["Next Desktop", "Move the window to the next Desktop", "Use the next layout on this desktop"]);
         compare(Bindings.rows(list, "enregistrer", t => t === "Save" ? "Enregistrer" : t, k => k).length, 1);
         compare(Bindings.rows(list, "fermer fenetre", t => t === "Close window" ? "Fermer la fenêtre" : t, k => k).length, 1);
         compare(Bindings.rows(list, "zzz", t => t, k => k).length, 0);

@@ -99,7 +99,9 @@ TestCase {
     // the panels run their own exit, the bar's keyboard mode (nothing drawn) goes at once.
     function test_whatFadesOut() {
         for (const k of ["system", "app", "appfile", "appwindow", "appbridge", "tray", "volume", "network", "battery", "screenshare",
-                "input", "dock", "dockstack", "tiling", "tilingSuggest", "forcequit", "confirm", "appabout", "notice", "sharePicker", "shortcuts", "power"])
+                "stayawake", "input", "dock", "dockstack", "tiling", "tilingSuggest", "forcequit", "confirm", "appabout", "notice", "sharePicker", "windowsets",
+                "windowsetsave", "shortcuts", "power"])
+
             verify(PopupKinds.fadesOut(k), k + " fades out");
         for (const k of PopupKinds.panels)
             verify(!PopupKinds.fadesOut(k), k + ": its own exit");
@@ -114,7 +116,8 @@ TestCase {
     // their source in the Overlay; the panels run their own entrance, the dialogs an alert's, the bar's keyboard mode draws nothing.
     function test_whatSprouts() {
         for (const k of ["system", "app", "appfile", "appwindow", "appbridge", "tray", "volume", "network", "battery", "screenshare",
-                "input", "dock", "dockstack", "tiling", "tilingSuggest", "nowplaying", "agentusage", "systemstats", "worldclock"])
+                "stayawake", "input", "dock", "dockstack", "tiling", "tilingSuggest", "nowplaying", "agentusage", "systemstats", "worldclock"])
+
             verify(PopupKinds.sprouts(k), k + " sprouts");
         for (const k of ["controlcenter", "ongoing", "emoji"].concat(PopupKinds.dialogs, ["barnav", "", "about"]))
             verify(!PopupKinds.sprouts(k), k + ": not the Overlay's sprout");

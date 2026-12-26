@@ -126,6 +126,38 @@ Security (an independent review of these changes, no critical or high finding; i
 - A laptop undocked with its lid closed always asks for the lock, even while Hyprland does not answer; the lid of Apple Silicon, Chromebook
   and Snapdragon laptops asks for it too.
 
+- New: your own window layouts (ADR-0079, lot 8). The Layout Editor draws zones on the display itself, up to eight in a layout:
+  split a zone, merge two, move a divider, all from the pointer or the keyboard. It opens from the layout menu of a window's
+  zoom button, the Window menu, Search and Settings › Windows. Your layouts come first wherever layouts are offered. Each desktop has
+  an active layout: Super+Ctrl+O arranges its windows in it, Super+Ctrl+P goes to the next one. While you drag a window, hold Shift to
+  see that layout's zones and drop the window in one, or in two neighbours at once; or rest it under the menu bar to bring down a
+  strip of layouts and drop it in any of their zones. Both can be turned off in Settings › Windows. When a display comes back, on the
+  same port or another one, its desktops return to it and their tiled windows take their places again.
+
+- New: everyday tools, built in (ADR-0079, lot 9). Quick Settings has Stay Awake: the displays stay on and the session does not lock
+  by itself for 30 minutes, 1 hour, 2 hours or until you turn it off; the menu bar shows it while it is on, and it ends on a lock
+  or at a low battery warning. In Search's Clipboard view, Paste As pastes a copied text on one line, in upper or lower case, as
+  Markdown or as indented JSON. Settings › Displays sets the contrast and the input source of an external display that answers for them.
+  In Files, Used By, in Show Card, names the apps that hold an item open. Screen Capture can freeze the screen first, with a magnifier to choose to the pixel;
+  Pick Colour copies the colour under the pointer, and Ruler measures what is on the screen.
+
+- New: window tools (ADR-0079, lot 10). Keep on Top, in the Window menu and the menu of a window's zoom button, keeps a window above
+  the others of its desktop, but never above a full-screen one. Live Miniature, in the same menus, is a small floating picture of a
+  window, or of a part of it, that follows it: drag it anywhere, change its size with the wheel, click it to bring the window forward. Up
+  to three at once; none for a window hidden from captures, and none while the session is locked. Mise en place saves the apps on
+  your desktops with the place of each window, under a name, and opens them again from Search or the Overview: the windows already
+  open go back to their places, the missing apps start. It keeps no title, document or address, and opens nothing at login.
+
+- New: tools to present and to teach (ADR-0079, lot 11). Shake the pointer, or press Super+Alt+0, and a ring closes on it. Show Clicks
+  opens a ring at each click, in a recording or all the time. Both are in Settings › Accessibility › Display. Draw on Screen, from the
+  capture toolbar or Search, puts a pen, an arrow, a rectangle and a highlighter over the screen, live or frozen; Esc erases it all, and
+  nothing is saved unless you capture the screen.
+
+- New: your own keyboard (ADR-0079, lot 12). In Settings › Keyboard, press the keys you want for a shortcut: the sheet hears them itself.
+  The captures' keys can be changed too, and Lock Screen, Stop an App and the end of a recording always keep their own. Swap Caps Lock with Ctrl or Esc, and
+  Alt with Super; the pane names your Compose key and shows how to type é, œ or ñ with it. The list of Super+/
+  shows the shortcuts of the app in front beside Grassfield's.
+
 - Fixed: Ctrl-Super-X starts and stops dictation again. The key's command began with a shell test in brackets, which
   Hyprland reads as window rules, so the key did nothing even with Dictation on in Settings › Keyboard.
 

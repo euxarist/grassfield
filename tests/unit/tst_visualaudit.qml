@@ -157,7 +157,7 @@ TestCase {
         // The Grassfield mark is not one of them: the menu bar draws it with GrassfieldMark (ADR-0040).
         verify(!readFile(Qt.resolvedUrl("../../ui/Grassfield/Ui/icons-bar/grassfield-logo.svg")), "no heavy twin of the mark");
         const names = ["wifi-1", "wifi-2", "wifi-3", "wifi-off", "network-wired", "volume-1", "volume-2", "volume-3", "volume-mute",
-            "battery", "battery-charging", "search", "now-playing", "moon", "control-center", "record-stop", "capture-selection", "desktop", "checkmark"];
+            "battery", "battery-charging", "search", "now-playing", "moon", "control-center", "record-stop", "capture-selection", "desktop", "checkmark", "cup"];
         for (const n of names) {
             const base = readFile(Qt.resolvedUrl("../../ui/Grassfield/Ui/icons/" + n + ".svg"));
             const bar = readFile(Qt.resolvedUrl("../../ui/Grassfield/Ui/icons-bar/" + n + ".svg"));

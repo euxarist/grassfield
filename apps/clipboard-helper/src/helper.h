@@ -4,6 +4,7 @@
 
 #include "cliplogic.h"
 #include "diskstore.h"
+#include "pasteas.h"
 #include "wlclient.h"
 
 #include <QByteArray>
@@ -126,6 +127,8 @@ private:
     void leavingOver(bool gone);
     void offerKept();
     void copy(const QByteArray &id, bool plainOnly);
+    // Paste As › (pasteas.h): the clipboard holds the item's text in that form, as plain text; the history keeps the item as it is.
+    void copyAs(const QByteArray &id, ClipLogic::Form form);
     void ownSelectionConfirmed();
     void send(const QByteArray &mime, int fd);
     void preview(const QByteArray &id);

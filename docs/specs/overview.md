@@ -12,13 +12,13 @@ reason for any value.
   bidirectional formatting character, at most `overview.desktopNameMax` 40 characters, at most 64 names). One label everywhere,
   `services/Desktops.qml` `labelOf`: the name, else "Desktop N" by position on its display, else for a Split View desktop its
   apps ("%1 and %2", one app's name alone, else Full Screen; not renamable). A name follows its desktop's id when others are
-  added, removed or reordered; it goes when Hyprland removes the desktop (`destroyworkspacev2`) or makes a new one of that id
-  (`createworkspacev2`), both reported by `Compositor.desktopRemoved` / `desktopAdded`. Shell restarts and reloads keep the
-  names of the desktops that exist; a display's first desktops, made before the shell starts, keep theirs across sessions.
+  added, removed or reordered; it stays until the person takes it away, and Hyprland keeps the desktop meanwhile, empty or not, from
+  one session to the next (`Compositor.keptDesktops`; ADR-0070, amendment of 24 December). `Compositor.desktopRemoved` and `desktopAdded`
+  (`destroyworkspacev2`, `createworkspacev2`) tell the active layouts that a desktop without a name went (`tiling.md` TL38).
 - **The row** (`OverviewWindow.qml`, keyed by desktop: `ScriptModel` on the workspace id, "plus" for the add button, so a
   desktop that comes or goes adds or removes its own tile and an open name field survives a refresh): a full-width band of
   Highland Mist, class `overlay` (lot 4), the miniatures centred with their names under them (Inter 13; the current desktop's
-  in `typography.titleWeight`, a cue besides the line), the add button at the right edge. The **current desktop wears the
+  in `typography.titleWeight`, a cue besides the line), the add button at the right edge and the button of Mise en place beside it (`arrange`; `docs/specs/window-tools.md` WT22). The **current desktop wears the
   horizon line**: `window.activeLineHeight` (2) of `colors.accentLine` along the miniature's top edge, clipped by its corners,
   never animated (R-4.1.8's line). The **selection ring** (the keyboard's place, a drop target, the chosen window, a focused
   minimized tile, the name field's border) is Grassfield.Ui's `SelectionRing` (docs/design-system.md section 12.13; the drop

@@ -8,7 +8,9 @@ in two, then five (ADR-0036 D40, D40 amended, D63, D70): 6a merged (PR #48: the 
 #56: the separator's reset and the swap), 6c merged (PR #70: full screen's reveal, Dock and zoom button; windows gathered
 after an unplug), 6d merged (PR #78: the Split View rows, the Overview's drop rule), 6e merged (PR #99: the titles hidden
 and revealed at the top, the revealed bar's drag). ADR-0036's plan is done (D77): the parity matrix's Later rows stay
-recorded for their modules. After the plan, ADR-0036 D78 (owner report on rc1-16) made Zoom Fill: TL35. Below, "Today"
+recorded for their modules. After the plan, ADR-0036 D78 (owner report on rc1-16) made Zoom Fill: TL35. **Built, not yet run on a real compositor:**
+TL36 to TL41 (ADR-0079, owner decisions Q-73 and Q-74 of 2026-12-25): the person's own layouts and the layouts during a drag,
+which reopen TL31 and row W30; each says what is left to check. Below, "Today"
 is the state before step 1. A requirement
 marked (T<n>) follows the owner decision T<n> (ADR-0036), answered on 2026-10-27
 (the recommended option each time). Rows M01-M56 and
@@ -62,10 +64,12 @@ spec extends them and takes precedence where it is more precise.
 Purpose: place windows in tiles, layouts and groups with macOS 27's look and gestures and the Windows 11 features the
 owner takes, through the compositor plugin, with nothing lost without it (C2).
 
-Non-goals: Hyprland's tiled layouts (dwindle, SUPER+CTRL+G) as part of Grassfield's tiles; a custom zone editor; layout
+Non-goals: Hyprland's tiled layouts (dwindle, SUPER+CTRL+G) as part of Grassfield's tiles; overlapping zones and a layout across
+several displays (ADR-0079; the custom zone editor left this list with Q-74: TL37); layout
+
 suggestions from app usage history (W05); browser tabs as suggestions (W13); tips (W06); Mission Control on a drag through
 the top (M04, Overview) and a Desktop change on a held edge (M05, Desktops); restoring windows when an output comes back
-(M55, W17; gate R3); tiling dialogs and sheets (M32); per-window xdg TILED states.
+(M55, W17; gate R3): taken since, TL41; tiling dialogs and sheets (M32); per-window xdg TILED states.
 
 ## Terms
 - **Work area**: an output's box minus its reserved area (the menu bar's and the Dock's exclusive zones, none when they
@@ -208,7 +212,9 @@ the top (M04, Overview) and a Desktop change on a held edge (M05, Desktops); res
   each tiled window into the same zone of the output it landed on and keeps its group. A floating window is brought inside the output it landed on
   (`broughtInside`; Hyprland's translation left it under the menu bar or past an edge when that output is smaller), and goes back to
   where it was when its output is connected again, unless the person moved it meanwhile (audit of 2026-12-25, A3-17). The active window stays
-  in sight: the Desktop it is on is shown (config/hypr/grassfield/stacking.lua, A3-16). Output added: nothing else moves.
+  in sight: the Desktop it is on is shown (config/hypr/grassfield/stacking.lua, A3-16). Output added: a display that returns
+  gets its Desktops and their tiles back (TL41, lot 8d); nothing else moves.
+
 - **TL12** Full screen and zoom: Suspended in TL10; on leaving, Hyprland restores the floating box and the plugin
   re-applies `box` if it differs.
 - **TL13** Stages (ADR-0013): tiled windows are floating and belong to stages; a stage swap changes no geometry; a drop
@@ -496,14 +502,108 @@ the top (M04, Overview) and a Desktop change on a held edge (M05, Desktops); res
   followed; a drag some did not follow fails), which fails without the loop's or the plugin's records, without the
   baseline, when the scenario never ran and when the animation holds no frame; the share on time is information. Nested pass of 3d56d60: the plugin's work at most 0.71 ms in a frame, 5.45/s per resized window
   against Hyprland's own 5.5/s: met; Windows' placeholders are dropped.
-- **TL31** Layout bar at the top of the screen during a drag (T1b): not built; the menu bar keeps its macOS role (fill,
-  TL21). Kept here so a later change of mind starts from the design: the plugin would hit-test zones the shell publishes
-  (as the Stages strip does) and post the hovered zone.
+- **TL31** Layout bar at the top of the screen during a drag (T1b): refused by the owner on 2026-10-27, **taken on 2026-12-25**
+  (Q-74, ADR-0079) as the Layout Strip, built as TL40. The design kept here is the one TL40 follows: the plugin hit-tests
+  zones the shell publishes (as the Stages strip does) and posts the hovered zone.
+
+### Custom layouts and layouts during a drag (lot 8; ADR-0079 section 2)
+Each requirement says what is built. The payloads and the token values are fixed by the change that builds it.
+- **TL36** The person's layouts (8a). Beside the built-in catalogue (TL5), at most 16 layouts of 1 to 8 zones, in 1/120 of the work
+  area, that tile it: no overlap, no hole. The shell keeps them (`windows.layouts`, names included) and sends the whole set, without
+  the names, by the verb `layouts(json)`. The plugin validates it strictly (count, bounds, ids `user-<n>`, tiling rule) and on any
+  error keeps the previous set. A changed layout places its windows again (as TL2's margins change); a removed layout or zone leaves
+  its windows where they are, Free. `arrange`, the suggestions, the groups and the shared edge work on 8 zones. Feature
+  `tiling-custom-layouts`; without it the built-in layouts only.
+  As built (8a): core `Zone` counts 1/120 (`kZoneGrid`), the catalogue's tokens stay in twelfths (`zone12`), and a zone's name stays
+  in twelfths with one decimal when it is off them, so an older shell and a newer plugin still understand each other. Core
+  `parseLayouts` (at most `kMaxLayoutsBytes` 4096), `tilesArea`, `layoutChange` (None, Relay, Free) and `unfitUserZones`; glue
+  `tiler::layoutsRequest`. No zone under `tiling.minZoneSpan` (12: a tenth, so that eight columns stay possible). Every window tiled
+  in a layout that changed is placed again, not only those whose zone moved: the zones of a layout share their edges. The shell
+  reads `windows.layouts` with `shell/lib/WindowLayouts.js` (the same rules; a bad entry reads as absent) and sends the set after
+  each `capabilities` event and each change (`Compositor.pushLayouts`), only from a settings file that was read and says something
+  (`Settings.validRead`, not `emptyFile`): the empty set of the time before, or of a missing or malformed file, would free every window
+  tiled in one. The zones of these layouts a window does not fit are in the
+  state reply only, never in the `tile-hover` event (bounded): the shell reads the reply when a surface shows them.
+- **TL37** The Layout Editor (8b). A full-screen surface of the shell on the display it edits, opened from the layout menu, Settings ›
+  Windows and Search. Split a zone, merge two neighbours whose union is a rectangle, move a divider (it stops on halves, thirds and
+  quarters, never under the minimum size); undo, duplicate, rename, remove, reset. Whole keyboard path, a name and a size for each
+  zone and divider. Written on Save only. Refused while locked (TL34).
+  As built (8b): `shell/layouts/`. `LayoutEditor.qml` is the editor itself (no compositor, no settings: `tst_layouteditor.qml`);
+  every move is a function of `shell/lib/WindowLayouts.js`, and a zone is drawn where the plugin places a window (`frameOf`, the
+  same arithmetic). `LayoutEditorHost.qml` opens and closes it; `LayoutEditorWindow.qml`, built only while it is open, holds two
+  surfaces: the **ground** (`grassfield-layouts-ground`, Top layer, the display's wallpaper over the windows, under the menu bar and
+  the Dock by a layer rule, over everything while a full-screen window hides them) and the **editor** (`grassfield-layouts`, Overlay, no
+  exclusive zone: the compositor gives it the work area). No window moves. Keys: Tab and Shift+Tab go through the zones and
+  dividers, C and R split into columns and rows, the arrows move a divider by `tiling.editorStep` (1 with Shift), Delete merges, Ctrl+Z
+  undoes, Return saves, Esc cancels and asks first when something changed. A display with no layout of the person's starts from
+  a copy of its active one. The lock, a full-attention surface or the display going away closes it; its changes wait and the next
+  opening goes on with them, unless the stored layouts changed meanwhile. It does not open under a security sheet. Entry points:
+  the layout menu and the Window menu (Edit Layouts…), Search, Settings › Windows (IPC `layouts edit`).
+  `tests/shell/layout_editor_service.sh` runs the host offscreen. Not verified yet on a compositor: the layer order, the blur, the work area.
+- **TL38** The active layout (8b). One per desktop: the desktop's own (by workspace id, gone with the desktop unless it has a name and so stays, ADR-0070),
+  else its display's (by `DisplayRole.identity`, ADR-0044), else the first of the output class. `windows.activeLayouts`. Changed from
+  the layout menu, Search and keys checked against `bindings.lua`, `forwarding.lua` and Omarchy's.
+  As built (8b): the service `shell/services/Layouts.qml` (the person's layouts before the class's, the active one, the next one);
+  the built-in catalogue is `shell/lib/layouts/LayoutCatalogue.qml`. Without the plugin the person's layouts are passed over and the
+  choices of them stay kept; a layout removed in the editor takes its choices with it (`Layouts.save`). The layout menu and the Window menu have Active Layout › (the
+  layouts, the active one checked; Arrange Windows; Next Layout; Use on All Desktops of This Display, which also drops the own choices
+  of that display's desktops) then Edit Layouts…. Super+Ctrl+O arranges the windows in the active layout, Super+Ctrl+P and
+  Super+Ctrl+Shift+P make the next and the previous one active, by key position (free in `bindings.lua`, `forwarding.lua` and
+  `system.lua`; Omarchy's own bindings are not loaded in the session, `docs/specs/compat.md`); the OSD's card names the layout now
+  active (`docs/specs/osd.md` O11). A layout that no longer exists is no choice.
+- **TL39** Shift during a move (8c). Shift held during any move that tiles (TL16) shows the active layout's zones on the display under the
+  pointer, at once; the release places the window in the lit zone. Near a boundary both zones light up when their union is a
+  rectangle, and the window takes both. Alt keeps TL18; with both held, Shift wins. A switch in Settings, on.
+  As built (8c): core `DragLayouts.hpp` `zonesAt`: the zone under the pointer, with those on the other side of the boundaries within
+  `tiling.zoneSpanBand` of it when their union is a rectangle (up to four at a crossing), else with the nearest one that makes one. The
+  shell sends the active layout of the desktop each display shows (`active_layouts`, ADR-0007). The window's decoration draws the
+  zones (`Titlebar.cpp` `drawZones`): the preview's plates with their numbers, the target one plate in the drop ring; zones the window
+  does not fit take no ring and the release only moves it. A window holding several zones is recorded with all of them
+  (`Placement::zones`), so a margins change, a changed layout and the suggestions count them; it shares no edge (TL30: its sides
+  belong to no single zone). It joins the group of the windows already tiled in that layout there (not one in an inactive stage),
+  unless one of them holds one of its zones: that one then stays under it, apart (TL29). No suggestion follows: the zones were all in view. While Shift is
+  held the edges, the menu bar's fill and the Layout Strip wait.
+- **TL40** The Layout Strip (8c, was TL31). A dragged window resting near the top of the screen for `tiling.previewDelay` brings down, under
+  the menu bar, a strip of Mist with the layouts in miniature; each zone is a target, the desktop shows the preview of the one under
+  the pointer, and the release places the window and opens the suggestions (TL28). The menu bar keeps filling the screen at once
+  (TL17, TL21). The strip goes when the pointer leaves it, on Esc, on the lock, and at the end of the drag. A switch in Settings, on.
+  As built (8c): the plugin decides when it comes and what is under the pointer (core `CStripDwell`, `stripZoneAt`), the shell
+  draws it (`shell/layouts/LayoutStripHost.qml`, layer `grassfield-layout-strip`, no input and no keyboard) and tells the plugin where its
+  miniatures are (`layout_strip`); before that answer it has no zone. The shell awaits the suggestions of the dragged window while the
+  strip is open, since after a quick release the notice of the placement comes before the strip's last event. "Near the top" is `tiling.stripBand` under the menu bar, away from the
+  edges' and corners' own places, which keep winning. The strip shows as many layouts as the display holds in one row, the
+  person's first, the active one always among them; a zone the window does not fit is greyed and takes nothing. Never for a
+  window that cannot be tiled, over a special workspace, nor with Alt or Shift held. Esc sends it back up and the drag goes on; it comes
+  down again once the pointer has left the band. That Esc and its release reach no one else: the only key the plugin takes.
+  `tests/shell/layout_strip_service.sh` runs the host offscreen. Not verified yet on a compositor: the zones drawn under a drag, the
+  strip's timing against a real pointer, its blur, Esc.
+- **TL41** A display that returns (8d, amends TL11). The record keeps the identity of the display that went away and the zone held there;
+  when it returns, a window still where the removal put it takes that zone again. A window moved, tiled, resized or closed since is
+  left alone.
+  As built (8d): read first in Hyprland 0.56.2 (the binary's `CMonitor::onDisconnect` and `onConnect`, and `CWorkspace::m_lastMonitor`):
+  it writes the output's connector name on each of its workspaces, and gives them back to the next output of that name, their
+  floating windows moved by the offset between the two outputs. So the Desktop is what returns, with every window still on it,
+  and the plugin does the two things Hyprland does not. (1) A Desktop that changes output keeps its tiles: each tiled window on it is
+  placed in its zone there (`onWorkspaceToMonitor`; before, the offset made them Free). A window tiled elsewhere since keeps the tile
+  it has now, one made Free stays Free, one on another Desktop stays there. (2) The same display on another connector (a dock) gets its
+  Desktops too: the plugin remembers what left (core `Display`, `displayIdentity`: the rule of `DisplayRole.js`), finds it again by
+  identity (`returnsAs`; never between two displays of one identity) and moves its Desktops back (`giveBack`), showing the one it
+  showed. Nothing is placed on an output just connected before its menu bar is up (or 3 s without a shell): its work area is not
+  known before. Its output is the one its Desktop is on, never the one under the window (the raw offset can leave a window on a
+  neighbour). When the only display goes away, a Desktop has none: its tiles wait as they are, and its other windows are gathered
+  (D67) only once it has one again. `tiling.sh` case `return` (the same connector, on a headless output). Not verified yet: a real display unplugged and
+  plugged again, another connector, the only display unplugged, the lock in between.
+- **Tests.** `TilingTest.cpp` (validation, 8 zones at every scale of TL3, spans, records on a changed or removed layout, a display that
+  returns), `ParserFuzzTest.cpp` (the `layouts` verb), a unit suite for the editor's split and merge, `tests/compositor/tiling.sh` (drag
+  with Shift, the strip, unplug and replug, unload with the strip shown), `lock_surfaces.sh`, the soak. The shared edge's gate (ADR-0036
+  D34 final) is measured with 8 windows.
 
 ### Settings (step 5)
 - **TL32** Desktop & Dock > Windows, in this order: "Drag windows to left or right edge of screen to tile"
   (`windows.tilingEdges`, on), "Drag windows to menu bar to fill screen" (`windows.tilingMenuBar`, on), "Hold Alt key
-  while dragging windows to tile" (`windows.tilingOptionDrag`, on), "Tiled windows have margins" (`windows.tilingMargins`,
+  while dragging windows to tile" (`windows.tilingOptionDrag`, on), "Hold Shift key while dragging windows to show the layout's zones"
+  (`windows.tilingShiftDrag`, on, TL39), "Show layouts when dragging windows to top of screen" (`windows.tilingStrip`, on, TL40; both
+  since lot 8 and pushed with `tiling-drag-layouts`), "Tiled windows have margins" (`windows.tilingMargins`,
   on), then the switches of the features taken with the T3 names: "Show layouts when hovering over the zoom button" (the
   capsule's zoom; "the green button" before lot 6) (`windows.tilingLayouts`, on), "Suggest windows to fill the rest of a layout" (`windows.tilingSuggestions`, on), "Bring
   tile groups forward together" (`windows.tilingGroups`, on). "Window title bar double-click action" gains Fill (the default
@@ -788,12 +888,13 @@ the top (M04, Overview) and a Desktop change on a held edge (M05, Desktops); res
   system gives them.
 
 ## Refusals (with the reason; rows of the parity matrix)
-- W05 layout suggestions from usage history, W13 browser tabs, W06 tips, W29 Start-menu pairs, W30 custom zone editor:
-  outside both references' core or Windows-only integrations.
+- W05 layout suggestions from usage history, W13 browser tabs, W06 tips, W29 Start-menu pairs: outside both references' core or
+  Windows-only integrations. (W30, the custom zone editor, was in this row until Q-74: TL37.)
 - W22 stretch to full height, W24 minimize others: covered by macOS gestures (⌥-double-click, Hide Others).
 - M32 tiling dialogs and panels: they belong to their window (Hyprland centres them on it).
 - M41 a Quick Settings tiling control: not verified on Apple's pages.
-- T1b layout bar at the top of the screen: refused by the owner (the menu bar keeps its macOS role).
+- T1b layout bar at the top of the screen: refused on 2026-10-27, taken on 2026-12-25 (Q-74: TL40).
+- Overlapping zones, one layout across several displays, a new window opened by itself in its last zone (ADR-0079 section 7).
 
 ## Known limitations (honest, user-visible gaps vs macOS)
 - Third-party apps that draw their own title bar (Chromium, GTK header bars, Electron) get no popover on their own zoom
@@ -807,6 +908,7 @@ the top (M04, Overview) and a Desktop change on a held edge (M05, Desktops); res
   per-window change.
 - X11 windows: their minimum comes from size hints and Hyprland's commit clamp does not apply to them.
 - No per-move animation curve: every tile move uses the `windowsMove` animation.
+- Windows return to an output that comes back only with their desktops and tiles (TL41); one moved to another desktop meanwhile stays there.
 - At output scales whose 1/120 step has no common grid of at most 4 logical pixels (1.2, 1.6, 1.8, 1.125…), two
   neighbouring tiles may show a one-device-pixel seam or overlap (TL3).
 - Tiles do not follow a later change of the work area (the Dock resized, moved or auto-hidden, the menu bar hidden, the

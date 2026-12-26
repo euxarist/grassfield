@@ -189,6 +189,8 @@ QStringList trashEmptiedCall(const QStringList &shellIpc, bool succeeded);
 // The call that makes a picture the wallpaper ("Use as Wallpaper"; shell/desktop/Wallpaper.qml `wallpaper use`), from the same
 // `shellIpc`; empty without a path or without a shell.
 QStringList useAsWallpaperCall(const QStringList &shellIpc, const QString &path);
+// The command that opens the shell's Stop an App, on the output in use (`shellIpc` as above, not empty).
+QStringList stopAnAppCall(const QStringList &shellIpc);
 // Whether GNOME file managers' clipboard list (x-special/gnome-copied-files: "cut" or "copy" on its first line, then the URLs)
 // says the items were cut (decision F-18: a cut made in Nautilus pastes as a move in Files, and fades meanwhile).
 bool gnomeCopiedFilesCut(const QByteArray &list);

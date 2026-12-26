@@ -10,6 +10,7 @@
 #include "CapturePointer.hpp"
 #include "CursorRefresh.hpp"
 #include "DragIcon.hpp"
+#include "KeepOnTop.hpp"
 #include "DesktopFocus.hpp"
 #include "FrameProbe.hpp"
 #include "Ipc.hpp"
@@ -22,6 +23,7 @@
 #include "OverviewFocus.hpp"
 #include "Plugin.hpp"
 #include "Sprout.hpp"
+#include "PresentationPointer.hpp"
 #include "Stages.hpp"
 #include "Tiling.hpp"
 #include "Titlebar.hpp"
@@ -140,6 +142,8 @@ namespace {
             // press was the plugin's, so Hyprland counts no held button).
             if (!gf::tiler::edgeOwnsPointer())
                 CGrassfieldTitlebar::onGlobalMouseMove();
+            // Whether the pointer is being shaken, for the shell's Find Pointer (only while it asked: core/PointerShake.hpp).
+            gf::guarded("presentation motion", [] { gf::presentation::beforePointerMotion(); });
         }));
         // The zoom light's hover starts over across the session lock (tiling.md TL22, D24; integrator nested rerun of 25e757c).
         if (g_pSessionLockManager) {
@@ -170,6 +174,8 @@ namespace {
             // (a button was held, no pointer device, or the press came in the same event loop pass): a press is delivered
             // at the right place, a release schedules the refresh after Hyprland handled it (FR51).
             gf::guarded("layer pointer press", [&] { gf::layerPointer::beforePointerButton(e.state == WL_POINTER_BUTTON_STATE_PRESSED); });
+            // Where a press happened, for the shell's Show Clicks (only while it asked: core/PointerClicks.hpp).
+            gf::guarded("presentation press", [&] { gf::presentation::beforePointerButton(e.state == WL_POINTER_BUTTON_STATE_PRESSED); });
             gf::guarded("stages pointer guard", [&] { gf::stager::beforePointerButton(e.state == WL_POINTER_BUTTON_STATE_PRESSED); });
             // A press after an overview focus request wins over the target the shell named (recorded only).
             gf::guarded("overview focus press", [&] { gf::overviewFocus::beforePointerButton(e.state == WL_POINTER_BUTTON_STATE_PRESSED); });
@@ -217,11 +223,14 @@ namespace {
             if (stage == RENDER_POST_WINDOWS && ctx)
                 CGrassfieldTitlebar::drawRevealed();
         }));
-        // Keys are observed, never cancelled: Alt changes the zoom glyph of the hovered lights (ADR-0015 P6) and the place of a
-        // drag (tiling.md TL17, TL18).
+        // Keys are observed: Alt changes the zoom glyph of the hovered lights (ADR-0015 P6) and the place of a drag, Shift shows the
+        // zones (tiling.md TL17, TL18, TL39). One is cancelled: the Esc that sends the Layout Strip back up during a drag (TL40).
         l.push_back(ev.input.keyboard.key.listen([](IKeyboard::SKeyEvent e, Event::SCallbackInfo& info) {
             gf::keyPath("titlebar key", [](const IKeyboard::SKeyEvent& /*e*/, Event::SCallbackInfo& /*info*/) { CGrassfieldTitlebar::onKey(); }, e, info);
-            gf::keyPath("tiling key", [](const IKeyboard::SKeyEvent& /*e*/, Event::SCallbackInfo& /*info*/) { gf::tiler::onKey(); }, e, info);
+            gf::keyPath("tiling key", [](const IKeyboard::SKeyEvent& key, Event::SCallbackInfo& callback) {
+                if (gf::tiler::onKey(key.keycode, key.state == WL_KEYBOARD_KEY_STATE_PRESSED))
+                    callback.cancelled = true;
+            }, e, info);
         }));
     }
 
@@ -317,9 +326,11 @@ namespace {
         step("overview focus", [] { gf::overviewFocus::stop(); }); // a waiting request ends "unavailable"; watches and timer removed
         step("toplevel drag", [] { gf::toplevelDrag::stop(); });   // before tiling: its preview goes; logger, listeners and global removed
         step("tiling", [] { gf::tiler::stop(); });                 // records forgotten, its callback removed, "unavailable" posted
+        step("keep on top", [] { gf::keepOnTop::stop(); });       // no order kept any more; frame listener and callback removed
         step("cursor refresh", [] { gf::cursorRefresh::stop(); }); // trailing-refresh timer removed (its callback is in this library)
         step("drag picture", [] { gf::dragIcon::stop(); });         // surface listeners removed (their callbacks are in this library)
         step("layer pointer", [] { gf::layerPointer::stop(); });   // layer listener and event-loop callback removed
+        step("presentation pointer", [] { gf::presentation::stop(); }); // every report off
         step("monitors reapply", [] { gf::monitorReapply::stop(); }); // a reapply still scheduled dropped (its callback is in this library)
         step("capture pointer", [] { gf::capturePointer::stop(); }); // the camera pointer gone, the layer listener removed
         step("monitor presented", [] { gf::monitorPresented::stop(); }); // per-monitor present, DPMS and mode listeners removed
@@ -469,6 +480,13 @@ APICALL EXPORT PLUGIN_DESCRIPTION_INFO PLUGIN_INIT(HANDLE handle) {
             gf::log(Log::WARN, "overview focus listeners failed to register; overview-focus not advertised");
         }
         // Optional feature: without it the shell sends no refresh and a new pointer size shows at the next shape change.
+        bool keepOnTopOk = false;
+        gf::guarded("keep on top start", [&] { keepOnTopOk = gf::keepOnTop::start(); });
+        if (!keepOnTopOk) {
+            gf::guarded("keep on top rollback", [] { gf::keepOnTop::stop(); });
+            gf::log(Log::WARN, "no frame events for Keep on Top; keep-on-top not advertised");
+        }
+
         bool cursorRefreshOk = false;
         gf::guarded("cursor refresh start", [&] { cursorRefreshOk = gf::cursorRefresh::start(); });
         if (!cursorRefreshOk) {

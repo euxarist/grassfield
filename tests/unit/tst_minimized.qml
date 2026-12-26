@@ -191,12 +191,28 @@ TestCase {
         compare(Minimized.configCall("accentColors", "#27723F,#FFFFFF,#27723F"), "", "lower case only");
     }
 
+    // The layouts of a drag (docs/specs/tiling.md TL38-TL40): the active layout of each display, and the Layout Strip's boxes; what
+    // could not be written by either is never interpolated.
+    function test_dragLayoutsCalls() {
+        const lua = (fn, arg) => "function() local p = hl.plugin and hl.plugin.grassfield; if p and p." + fn + " then p." + fn + "(\"" + arg.replace(/"/g, "\\\"") + "\") end end";
+        const active = JSON.stringify({outputs: [{name: "eDP-1", layout: "thirds"}, {name: "HDMI-A-1", layout: "user-3"}]});
+        compare(Minimized.activeLayoutsCall(active), lua("active_layouts", active));
+        compare(Minimized.activeLayoutsCall('{"outputs":[]}'), lua("active_layouts", '{"outputs":[]}'));
+        for (const bad of [undefined, 1, "", "{}", '{"outputs":[{"name":"a b","layout":"x"}]}', '{"outputs":[]}") os.exit() --', '{"outputs":[{"name":"\\\\","layout":""}]}', '{"outputs":["' + "a".repeat(4096) + '"]}'])
+            compare(Minimized.activeLayoutsCall(bad), "", String(bad).slice(0, 60));
+        const strip = JSON.stringify({output: "eDP-1", box: [340.5, 40, 684, 78], layouts: [{layout: "halves", box: [-12.25, 52, 90, 48]}]});
+        compare(Minimized.layoutStripCall(strip), lua("layout_strip", strip));
+        for (const bad of [undefined, "", '{"output":"","box":[1,2,3,4],"layouts":[{"layout":"x","box":[1,2,3,4]}]}', '{"output":"a","box":[1,2,3,4],"layouts":[]}',
+                '{"output":"a","box":[1,2,3,1e3],"layouts":[{}]}', strip + '") os.exit() --'])
+            compare(Minimized.layoutStripCall(bad), "", String(bad).slice(0, 60));
+    }
+
     // Settings > Desktop & Dock > Windows (docs/specs/tiling.md TL32): the tiling switches as "true" | "false", Fill as an
     // action of the title bar's double-click.
     function test_configCallTiling() {
         compare(Minimized.configCall("titlebarDoubleClick", "fill"),
                 "function() local p = hl.plugin and hl.plugin.grassfield; if p and p.config then p.config(\"titlebarDoubleClick\", \"fill\") end end");
-        for (const key of ["tilingEdges", "tilingMenuBar", "tilingOptionDrag", "tilingMargins", "tilingLayouts", "tilingSuggestions"]) {
+        for (const key of ["tilingEdges", "tilingMenuBar", "tilingOptionDrag", "tilingShiftDrag", "tilingStrip", "tilingMargins", "tilingLayouts", "tilingSuggestions"]) {
             compare(Minimized.configCall(key, "false"),
                     "function() local p = hl.plugin and hl.plugin.grassfield; if p and p.config then p.config(\"" + key + "\", \"false\") end end", key);
             verify(Minimized.configCall(key, "true") !== "", key);
@@ -211,15 +227,16 @@ TestCase {
     // What the shell pushes (integrator review of 1c08d6b, S5-S7): each switch once the plugin advertises its feature, with
     // the value of its own Settings property; Fill only with the plugin's arrangements (ADR-0036 D36).
     function test_tilingConfigPairs() {
-        const settings = {windowsTilingEdges: true, windowsTilingMenuBar: false, windowsTilingOptionDrag: false, windowsTilingMargins: true,
+        const settings = {windowsTilingEdges: true, windowsTilingMenuBar: false, windowsTilingOptionDrag: false, windowsTilingShiftDrag: true, windowsTilingStrip: false, windowsTilingMargins: true,
             windowsTilingLayouts: false, windowsTilingSuggestions: true, windowsTilingGroups: false};
         const all = () => true;
         compare(Minimized.tilingConfigPairs(settings, all), [["tilingEdges", "true"], ["tilingMenuBar", "false"], ["tilingOptionDrag", "false"],
-            ["tilingMargins", "true"], ["tilingLayouts", "false"], ["tilingSuggestions", "true"]]);
+            ["tilingShiftDrag", "true"], ["tilingStrip", "false"], ["tilingMargins", "true"], ["tilingLayouts", "false"], ["tilingSuggestions", "true"]]);
         const only = list => feature => list.indexOf(feature) >= 0;
         compare(Minimized.tilingConfigPairs(settings, only([])), []);
         compare(Minimized.tilingConfigPairs(settings, only(["window-tiling"])).map(p => p[0]), ["tilingEdges", "tilingMenuBar", "tilingOptionDrag", "tilingMargins"]);
         compare(Minimized.tilingConfigPairs(settings, only(["tile-hover"])), [["tilingLayouts", "false"]]);
+        compare(Minimized.tilingConfigPairs(settings, only(["tiling-drag-layouts"])), [["tilingShiftDrag", "true"], ["tilingStrip", "false"]]);
         compare(Minimized.tilingConfigPairs(settings, only(["tiling-layouts"])), [["tilingSuggestions", "true"]]);
         compare(Minimized.tilingConfigPairs(settings, only(["tiling-groups", "tiling-arrange", "tiling-shared-edge"])), [], "no key rides on these");
         // Each value is its own switch's: every one flipped alone changes only its pair.
@@ -230,7 +247,7 @@ TestCase {
             for (const [key, value] of pairs)
                 compare(value, (key === sw.key ? !settings[sw.setting] : settings[Minimized.tilingSwitches.find(s => s.key === key).setting]) ? "true" : "false", sw.key + " flipped: " + key);
         }
-        compare(Minimized.tilingConfigPairs({}, all).map(p => p[1]), ["false", "false", "false", "false", "false", "false"], "a missing property is off, never true");
+        compare(Minimized.tilingConfigPairs({}, all).map(p => p[1]), ["false", "false", "false", "false", "false", "false", "false", "false"], "a missing property is off, never true");
         for (const [key, value] of Minimized.tilingConfigPairs(settings, all))
             verify(Minimized.configCall(key, value) !== "", key + " is in the allowlist");
     }
@@ -446,6 +463,10 @@ TestCase {
         // plugin would refuse (and that could break out of the Lua string).
         for (const layout of ["wide-left", "thirds", "LEFT-RIGHT", "", "left-right\") end os.exit() --", null])
             compare(Minimized.arrangeCall("55ab", layout), "", String(layout));
+        // A layout of the person's (TL36): its id, nothing like it.
+        verify(Minimized.arrangeCall("55ab", "user-12").indexOf("user-12") > 0);
+        for (const layout of ["user-0", "user-", "user-12345", "user-1\") end os.exit() --"])
+            compare(Minimized.arrangeCall("55ab", layout) + Minimized.zoneCall("55ab", layout, 0), "", layout);
         for (const address of ["", "zz", "0x", "0x12345678901234567", "55ab\"", null])
             compare(Minimized.arrangeCall(address, "quarters") + Minimized.tilePopoverCall(address) + Minimized.moveToCall(address, "DP-1"), "", String(address));
         for (const output of ["", "DP 1", "DP-1\"", "DP-1\\", "é", "a".repeat(65), null, 7])
@@ -489,6 +510,15 @@ TestCase {
     }
 
     // TL27, TL28 (step 4a): a zone of the Layouts section, and a pick of the suggestions into the layout of another window.
+    function test_keepCallsAreBuiltFromValidatedPieces() {
+        const guard = "function() local p = hl.plugin and hl.plugin.grassfield; if p and p.keep then p.keep(";
+        compare(Minimized.keepCall("0x55AB", "on"), guard + "\"0x55ab\", \"on\") end end");
+        compare(Minimized.keepCall("55ab", "off"), guard + "\"0x55ab\", \"off\") end end");
+        compare(Minimized.keepCall("", "state"), guard + "\"0x0\", \"state\") end end", "the set is said again, whatever the address");
+        for (const [address, request] of [["", "on"], ["zz", "on"], ["55ab", "toggle"], ["55ab", ""], ["55ab", undefined], ["55ab\")", "on"]])
+            compare(Minimized.keepCall(address, request), "", address + " " + request);
+    }
+
     function test_zoneCallsAreBuiltFromValidatedPieces() {
         const guard = "function() local p = hl.plugin and hl.plugin.grassfield; if p and p.arrange then p.arrange(";
         compare(Minimized.zoneCall("0x55AB", "thirds", 2), guard + "\"{\\\"layout\\\":\\\"thirds\\\",\\\"windows\\\":[\\\"0x55ab\\\"],\\\"zone\\\":2}\") end end");
@@ -504,6 +534,8 @@ TestCase {
             compare(Minimized.zoneCall("55ab", layout, 0), "", String(layout));
         for (const zone of [-1, 4, 1.5, "1", null, undefined, NaN])
             compare(Minimized.zoneCall("55ab", "quarters", zone), "", String(zone));
+        verify(Minimized.zoneCall("55ab", "user-3", 7) !== "", "up to eight zones in a layout of the person's (TL36)");
+        compare(Minimized.zoneCall("55ab", "user-3", 8), "");
         for (const address of ["", "zz", "0x", "55ab\"", null])
             compare(Minimized.zoneCall(address, "quarters", 0) + Minimized.zoneCall("55ab", "quarters", 0, address === "" ? "zz" : address), "", String(address));
         compare(Minimized.zoneCall("55ab", "quarters", 0, "0x55AB"), "", "with the window itself");

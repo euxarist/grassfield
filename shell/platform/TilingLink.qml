@@ -43,6 +43,9 @@ Singleton {
     // otherwise show as an app of its own for a moment; never held longer than openerWaitMs.
     property var arriving: ({})
     readonly property int openerWaitMs: 400
+    // The windows tiled in one place or one zone (WindowTiling.parseTiles), by address; {} without one, a malformed reply or
+    // window-tiling.
+    property var tiles: ({})
     // The generation whose suggestion the fetch waits for (-1: none).
     property real wantedGen: -1
     // A suggestion asked for is on its way (from the notice of its arrangement until its reply is read or the deadline passes):
@@ -169,6 +172,7 @@ Singleton {
                 root.unfitZones = {};
                 root.parents = {};
                 root.arriving = {};
+                root.tiles = {};
             }
         }
     }
@@ -249,6 +253,9 @@ Singleton {
             if (Object.keys(root.arriving).length > 0)
                 root.arriving = ({});
         }
+        const tiles = Compositor.canTile ? WindowTiling.parseTiles(text) : null;
+        if (tiles !== null)
+            root.tiles = tiles;
         if (splits !== null)
             root.retried = false;
         if (adopted !== null) {

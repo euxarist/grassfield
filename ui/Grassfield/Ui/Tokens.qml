@@ -926,6 +926,8 @@ QtObject {
     readonly property int panelForceQuitWidth: 380
     // the width of the Keyboard Shortcuts sheet, px: an action and its longest shortcut (Super+Ctrl+Alt+Shift+Right) on one line in French, inside 1366 x 768 [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.10 Sheets, alerts, popovers; ADR-0098]
     readonly property int panelShortcutsWidth: 520
+    // the width of the Keyboard Shortcuts sheet with the shortcuts of the app in front beside the session's, px: two lists whose rows hold a French shortcut name and its keys, inside a 1366 by 768 display; narrower on a smaller one [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.10 Sheets, alerts, popovers; docs/decisions/ADR-0079-custom-layouts-and-built-in-tools.md]
+    readonly property int panelShortcutsWideWidth: 820
     // the width of the Help sheet, px: its topics beside a page of about seventy characters a line in French, inside 1280 x 720 (a 14-inch panel at 1.5) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.10 Sheets, alerts, popovers]
     readonly property int panelHelpWidth: 720
     // the column of the Help sheet's topics, px: the longest one on one line in French beside its glyph [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.10 Sheets, alerts, popovers]
@@ -2063,6 +2065,8 @@ QtObject {
     readonly property int settingsDisplayMenuBarGrab: 12
     // estimate: the shell reads the session configuration again this long after the last write of a Mouse, Trackpad or Keyboard choice (a slider writes on every step; ADR-0031 amendment) [ref: docs/audits/settings-parity-2026-10-26.md § Keyboard]
     readonly property int settingsInputReloadMs: 500
+    // Keyboard Shortcuts...: how long the field waits for the new keys before it gives up, ms, so that the session's own shortcuts are never left aside for long; no person's hold or search for a key takes more [ref: docs/cahier-des-charges.md; docs/decisions/ADR-0079-custom-layouts-and-built-in-tools.md; docs/specs/shortcuts.md § Functional requirements]
+    readonly property int settingsChordRecordMs: 10000
     // Mouse and Trackpad: the two cards at the pane's top, 142 tall (window 52-194) [ref: docs/audits/settings-parity-2026-10-26.md § Mouse and Trackpad]
     readonly property int settingsGestureCardHeight: 142
     // the device card and the gesture's picture 10 apart [ref: docs/audits/settings-parity-2026-10-26.md § Mouse and Trackpad]
@@ -2643,6 +2647,8 @@ QtObject {
     readonly property int filesConnectInset: 20
     // Files' Connect to Server window: a favourite server's row, px; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.10 Sheets, alerts, popovers; docs/specs/files.md § Functional requirements]
     readonly property int filesConnectRowHeight: 19
+    // a list inside a sheet of Files (Used By's programs): it shows this many rows before it scrolls, so that the sheet keeps its buttons on screen at 1366 x 768 [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.10 Sheets, alerts, popovers; docs/specs/files.md § Functional requirements]
+    readonly property int filesSheetListRows: 6
     // Files' Connect to Server window: the favourite servers list shows this many rows before it scrolls [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.10 Sheets, alerts, popovers; docs/specs/files.md § Functional requirements]
     readonly property int filesConnectListRows: 4
     // Files' Connect to Server window: the history pop-up button inside the address field, px: a hit target of density.minHit (R-5.4.3) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.7 Buttons and controls; docs/specs/files.md § Functional requirements]
@@ -3856,6 +3862,24 @@ QtObject {
     readonly property int captureReadoutRadius: radiusControl
     // estimate: the readout sits this far right of and below the pointer, clear of the crosshair's arms [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md; docs/specs/system-dialogs.md § Capture toolbar]
     readonly property int captureReadoutOffset: 14
+    // the loupe of the frozen screen, px: about this wide a square of device pixels, each eight times its size (17 of them at scale 1, an odd number so that one is in the middle; CaptureFrozen.js rounds it): wide enough to see an edge and what is on both sides of it, small enough to stand beside the pointer [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0066]
+    readonly property int captureLoupeSize: 136
+    // the loupe's plate round the magnified pixels, one step of the spacing scale [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0066]
+    readonly property int captureLoupeInset: spacingXs
+    // the floating role (docs/design-system.md section 6.1): the loupe's plate; the magnified square takes the nested role (radius less the inset) [ref: docs/cahier-des-charges.md; docs/design-system.md § 6.1 Roles: every other corner comes from the scale; ADR-0066]
+    readonly property int captureLoupeRadius: radiusPanel
+    // the lines between the loupe's pixels: a middle grey at 35 percent, seen on a dark picture as on a light one, never taken for a colour of the picture (no hue) [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0066]
+    readonly property string captureLoupeGrid: "#80808059"
+    // Pick Colour: the disc of the colour beside its value under the loupe, about the height of the line [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0079]
+    readonly property int captureColorChipSize: spacingMd
+    // estimate: how long Pick Colour says that the colour was copied before it closes: long enough to read one word [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0079]
+    readonly property int captureCopiedMs: 700
+    // a line of the Ruler, px: capture.borderWidth of near-white with a dark rim as wide on both sides, so it is seen on any picture [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0079]
+    readonly property int captureRulerStroke: 3
+    // the bar across each end of a Ruler line, px: where the edge it found is, without colour alone (R-8.4) [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0079]
+    readonly property int captureRulerTick: spacingMd
+    // estimate: a point of a distance is brought to an edge of the picture this near (logical px), a hand's precision; farther, it stays where it was put [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0079]
+    readonly property int captureRulerSnap: 6
     // Capture Selected Window lays the accent colour at this opacity over the window under the pointer, so the window to capture is the one that changes, with the frame round it (not colour alone, R-8.4) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.9 Sidebars and toolbars; docs/specs/system-dialogs.md § Capture toolbar]
     readonly property real captureWindowHighlightOpacity: opacityO30
     // the window and sheet's role (docs/design-system.md section 6.1): the highlight follows the window's own corner [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
@@ -3900,8 +3924,29 @@ QtObject {
     readonly property int captureHistoryFirstCleanMs: 120000
     // then every so often, ms: four times a day, so that the picture under a redaction does not outlive its capture by more than a few hours [ref: docs/cahier-des-charges.md; docs/specs/capture-suite.md § 3.3 The Screenshot app]
     readonly property int captureHistoryCleanMs: 21600000
+    // estimate: the longest Draw on Screen waits for the pictures it freezes the screen with (the helper's 1 s for the acknowledgement, its grab and the shell's reading of them): past it the screen stays live [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0079]
+    readonly property int captureFreezeWaitMs: 3000
     // estimate: a result file older than this when the shell reads it is not shown (a file left from before the shell started)
     readonly property int captureThumbnailFreshMs: 30000
+
+    // a ring over whatever the screen shows (Show Clicks, Find Pointer): a hairline of the accent's own text colour on both sides of the accent, px: the two hold 4.5:1 beside each other in both appearances, so the ring is seen whatever is under it [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0079]
+    readonly property int presentationRingRim: 1
+    // Show Clicks: the ring's diameter once open, px, and twice pointer.size when that is more: the pointer's own shape stays seen inside it [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0079]
+    readonly property int presentationClickSize: 48
+    // Show Clicks: the ring's size as it lights, a share of clickSize: it starts near the pointer and opens [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0079]
+    readonly property real presentationClickFrom: 0.4
+    // Show Clicks: the accent's width in the ring, px [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0079]
+    readonly property int presentationClickStroke: 3
+    // Show Clicks under Reduce Motion: how long the still ring stays before its short fade, about as long as the ring that opens shows [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0079]
+    readonly property int presentationClickHoldMs: 400
+    // Find Pointer: the ring's diameter as it starts to close on the pointer, px: about a quarter of the 1366 px width of the smallest screen, seen out of the corner of the eye [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0079]
+    readonly property int presentationFindFrom: 420
+    // Find Pointer: the ring's diameter once closed on the pointer, px, and twice pointer.size when that is more: it goes round the pointer, never over it [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0079]
+    readonly property int presentationFindSize: 64
+    // Find Pointer: the accent's width in the ring, px: heavier than a click's, it is looked for [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0079]
+    readonly property int presentationFindStroke: 5
+    // Find Pointer: how long the closed ring stays before it fades [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0079]
+    readonly property int presentationFindHoldMs: 500
 
     // the selected tab's indicator of GTK 3.24.52 Adwaita and GTK 4.24.1 Default (box-shadow inset 4 px): the generated GTK themes recolour it, never resize it [ref: docs/decisions/ADR-0035-system-dialogs.md D-8]
     readonly property int gtkTabIndicatorWidth: 4
@@ -4004,6 +4049,30 @@ QtObject {
     readonly property int tilingHandleLength: 120
     // own value: the shared-edge handle is at least this wide across the edge (pt; the margin between tiled windows is 8; without margins the band takes half from each window, as Hyprland's border grab does, TL30) [ref: docs/specs/tiling.md § Functional requirements]
     readonly property int tilingHandleBand: 8
+    // the least width and height of a zone of a person's own layout, in 1/120 of the work area (a tenth): eight columns stay possible (15 each) and no zone is a sliver no window fits; the Layout Editor's dividers stop at it and the plugin refuses less (R-6.14.2; ADR-0079 section 2) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.24 Layouts and zones; docs/specs/tiling.md § Functional requirements]
+    readonly property int tilingMinZoneSpan: 12
+    // the longest name a layout of the person takes, in characters, as a desktop's (overview.desktopNameMax): the Layout Editor's field stops there, a longer stored name is cut on read (R-6.14.2, R-8.5; ADR-0079 section 2) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.24 Layouts and zones; docs/specs/tiling.md § Functional requirements]
+    readonly property int tilingLayoutNameMax: 40
+    // the Layout Editor's arrow keys move a divider by this, in 1/120 of the work area (half a twelfth: five presses go from a third to a little under a half); Shift moves it by one [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.24 Layouts and zones; docs/specs/tiling.md § Functional requirements]
+    readonly property int tilingEditorStep: 5
+    // a dragged divider of the Layout Editor stops on the halves, thirds and quarters and on the other dividers within this, in 1/120 of the work area (about 32 px of a 1920 px display) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.24 Layouts and zones; docs/specs/tiling.md § Functional requirements]
+    readonly property int tilingEditorSnap: 2
+    // the Layout Editor's divider handle across its line, px: it lies in the margin between two zones (tiling.margin, 8) with a pixel of wallpaper on each side [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.24 Layouts and zones; docs/specs/tiling.md § Functional requirements]
+    readonly property int tilingDividerThickness: 6
+    // the Layout Editor's divider handle along its line, px: a short round-ended bar, never the whole edge [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.24 Layouts and zones; docs/specs/tiling.md § Functional requirements]
+    readonly property int tilingDividerLength: 40
+    // the same handle under the pointer, at the keyboard and while it moves, px: longer, so the state is told by shape and not by colour alone (R-8.4) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.24 Layouts and zones; docs/specs/tiling.md § Functional requirements]
+    readonly property int tilingDividerLengthActive: 64
+    // the Layout Editor's name field, px: a layout's name of tiling.layoutNameMax letters scrolls in it [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.24 Layouts and zones; docs/specs/tiling.md § Functional requirements]
+    readonly property int tilingEditorNameWidth: 200
+    // a drag with Shift held takes the zones on both sides of a boundary when the pointer is within this of it, px (R-6.14.3): a hand's width of aim, under half of the smallest zone of a 1366 x 768 display, so every zone keeps a middle of its own [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.24 Layouts and zones; docs/specs/tiling.md § Functional requirements; ADR-0079]
+    readonly property int tilingZoneSpanBand: 24
+    // a dragged window that rests with the pointer within this under the menu bar brings down the Layout Strip, px: a titlebar and a half, so a window laid along the top of the screen does not call it (R-6.14.4) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.24 Layouts and zones; docs/specs/tiling.md § Functional requirements; ADR-0079]
+    readonly property int tilingStripBand: 48
+    // a layout's miniature in the Layout Strip, px: larger than the layout menu's (tiling.layoutGlyphWidth), as it is aimed at with a window in hand; an eighth of it is still 12 px [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.24 Layouts and zones; docs/specs/tiling.md § Functional requirements; ADR-0079]
+    readonly property int tilingStripGlyphWidth: 96
+    // between two miniatures of the Layout Strip, and from them to its edges: the spacing scale's step for the parts of one panel [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.24 Layouts and zones; docs/specs/tiling.md § Functional requirements; ADR-0079]
+    readonly property int tilingStripGap: 12
     // Left & Right (also the halves of the Layouts section), a layout of the capsule's tiling menu and the Window menu (R-4.1.4: halves, quarters): the zones in twelfths of the work area, [x, y, w, h], the first zone for the window that asks (ADR-0036 Layout catalogue) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.3 Capsule; docs/specs/tiling.md § Functional requirements]
     readonly property var tilingLayoutLeftRight: [[0, 0, 6, 12], [6, 0, 6, 12]]
     // Right & Left, a layout of the capsule's tiling menu and the Window menu (R-4.1.4: halves, quarters): the zones in twelfths of the work area, [x, y, w, h], the first zone for the window that asks (ADR-0036 Layout catalogue) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.3 Capsule; docs/specs/tiling.md § Functional requirements]
@@ -4129,6 +4198,45 @@ QtObject {
     readonly property real statsGraphStroke: 1.5
     // the full height of a System Stats rate graph (network, disks) is at least this many bytes per second, 100 KB/s: an idle link or disk draws a flat floor instead of magnifying its background noise into peaks [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.10 Sheets, alerts, popovers; docs/specs/menubar.md]
     readonly property int statsRateFloor: 100000
+
+    // R-6.14.9, ADR-0079 section 4: live miniatures open at once, so that their captures stay in the idle and memory budgets P1 and P2 [ref: docs/cahier-des-charges.md; docs/specs/window-tools.md § 2. Live Miniature; ADR-0079]
+    readonly property int miniatureMaxOpen: 3
+    // R-6.14.9, ADR-0079 section 4: the longer side of a new live miniature, logical px: about a sixth of a 1920-wide display, enough to follow a video or a progress, beside the work and not over it [ref: docs/cahier-des-charges.md; docs/specs/window-tools.md § 2. Live Miniature; ADR-0079]
+    readonly property int miniatureSide: 320
+    // R-6.14.9, ADR-0079 section 4: the smallest longer side of a live miniature, logical px: half of a new one [ref: docs/cahier-des-charges.md; docs/specs/window-tools.md § 2. Live Miniature; ADR-0079]
+    readonly property int miniatureSideMin: 160
+    // R-6.14.9, ADR-0079 section 4: the largest longer side of a live miniature, logical px: twice a new one; past that the window itself is the better view [ref: docs/cahier-des-charges.md; docs/specs/window-tools.md § 2. Live Miniature; ADR-0079]
+    readonly property int miniatureSideMax: 640
+    // R-6.14.9, ADR-0079 section 4: what one press of Smaller or Larger, or one wheel step, adds to the longer side, logical px: ten steps from a new miniature to the largest [ref: docs/cahier-des-charges.md; docs/specs/window-tools.md § 2. Live Miniature; ADR-0079]
+    readonly property int miniatureSideStep: 32
+    // R-6.14.9, ADR-0079 section 4: the least width of a live miniature, logical px, whatever the shape of the part it shows: its buttons fit side by side [ref: docs/cahier-des-charges.md; docs/specs/window-tools.md § 2. Live Miniature; ADR-0079]
+    readonly property int miniatureWidthMin: 112
+    // R-6.14.9, ADR-0079 section 4: the least height of a live miniature, logical px, whatever the shape of the part it shows: one row of its buttons [ref: docs/cahier-des-charges.md; docs/specs/window-tools.md § 2. Live Miniature; ADR-0079]
+    readonly property int miniatureHeightMin: 40
+    // R-6.14.9, ADR-0079 section 4: the smallest part of a window a live miniature can show, logical px of the window on each side: under it nothing is told apart [ref: docs/cahier-des-charges.md; docs/specs/window-tools.md § 2. Live Miniature; ADR-0079]
+    readonly property int miniaturePartMin: 64
+    // R-6.14.9, ADR-0079 section 4: what an arrow key moves or resizes the frame of the part picker by, logical px [ref: docs/cahier-des-charges.md; docs/specs/window-tools.md § 2. Live Miniature; ADR-0079]
+    readonly property int miniaturePartStep: 16
+
+    // R-6.14.9, ADR-0079 section 4: how long a set waits for the window of an app it started, ms: a large app's cold start on a slow disk; past it the app is left aside and named in the Feed [ref: docs/cahier-des-charges.md; docs/specs/window-tools.md § 3. Mise en place; ADR-0079]
+    readonly property int windowSetAppWait: 30000
+    // R-6.14.9, ADR-0079 section 4: the time between two turns of an opening, ms: Hyprland and the plugin have answered the last one, and the eye still sees one movement [ref: docs/cahier-des-charges.md; docs/specs/window-tools.md § 3. Mise en place; ADR-0079]
+    readonly property int windowSetTurn: 150
+    // R-6.14.9, ADR-0079 section 4: the width of the two sheets (the sets, the windows to keep), px: an app's name beside its desktop's [ref: docs/cahier-des-charges.md; docs/specs/window-tools.md § 3. Mise en place; ADR-0079]
+    readonly property int windowSetWidth: 420
+    // R-6.14.9, ADR-0079 section 4: the rows a sheet's list shows before it scrolls: it stays under half of a 768 px display [ref: docs/cahier-des-charges.md; docs/specs/window-tools.md § 3. Mise en place; ADR-0079]
+    readonly property int windowSetRows: 6
+    // R-6.14.9, ADR-0079 section 4: a row of the sets, px: the set's name and its apps under it, two lines of text and their air [ref: docs/cahier-des-charges.md; docs/specs/window-tools.md § 3. Mise en place; ADR-0079]
+    readonly property int windowSetRowHeight: 44
+
+    // Stay Awake's "30 Minutes" choice lasts this long, ms [ref: docs/cahier-des-charges.md R-6.14.8; docs/specs/controlcenter.md § Stay Awake; ADR-0079 section 3]
+    readonly property int stayAwakeHalfHourMs: 1800000
+    // Stay Awake's "1 Hour" choice, ms [ref: docs/cahier-des-charges.md R-6.14.8; docs/specs/controlcenter.md § Stay Awake; ADR-0079 section 3]
+    readonly property int stayAwakeHourMs: 3600000
+    // Stay Awake's "2 Hours" choice, ms [ref: docs/cahier-des-charges.md R-6.14.8; docs/specs/controlcenter.md § Stay Awake; ADR-0079 section 3]
+    readonly property int stayAwakeTwoHoursMs: 7200000
+    // ms between two looks at Stay Awake's end, at most: the lease's own renewal period (a timer can be stretched by late frames and does not count the time asleep, so the end is looked at, not trusted to one long timer) [ref: docs/cahier-des-charges.md R-6.14.8; docs/specs/controlcenter.md § Stay Awake; ADR-0079 section 3]
+    readonly property int stayAwakeCheckMs: 60000
 
     // Activity (docs/design-system.md section 13): the default window width, px: the CPU tab's eight default columns without a scroll (ADR-0038); kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.1 Window and titlebar; docs/specs/activity.md § Window and navigation; ADR-0038]
     readonly property int activityWindowWidth: 980

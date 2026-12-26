@@ -106,7 +106,7 @@ TEST(Sprout, TheFeatureIsAdvertisedOnlyWhenReady) {
     EXPECT_EQ(gf::gfc::kFeatureSprout, "sprout");
     EXPECT_EQ(gf::gfc::kLuaSprout, "sprout");
     EXPECT_EQ(capabilitiesJson(features(false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false,
-                                        false, false, false, false, false, false, false, false, true)),
+                                        false, false, false, false, false, false, false, false, false, false, false, false, true)),
               R"({"v":"gfc/1","type":"capabilities","features":["decorations","sprout"]})");
     EXPECT_EQ(capabilitiesJson(features(true, true, true)).find("sprout"), std::string::npos);
 }

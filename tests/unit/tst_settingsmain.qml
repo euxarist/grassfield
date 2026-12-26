@@ -152,9 +152,10 @@ TestCase {
     // One is made the first time it is asked for and kept; its content, the first time it opens (Sheet.bodyComponent).
     function test_noSheetExistsBeforeItIsAskedFor() {
         const t = make(touchpad);
-        compare(t.win.sheets.length, 54, "35, the six of Users (ADR-0077), eleven of audit 2 (network, proxy, three of VPN, the Trash, licences, a shortcut, two of Fonts, the shared connection), Restore Original Settings… and the damaged file's Reset Everything…");
+        compare(t.win.sheets.length, 55, "35, the six of Users (ADR-0077), the question before a change of input (ADR-0079), eleven of audit 2 (network, proxy, three of VPN, the Trash, licences, a shortcut, two of Fonts, the shared connection), Restore Original Settings… and the damaged file's Reset Everything…");
         verify(t.win.sheets.every(s => s.sheet === null && !s.shown), "none with the window");
         verify(find(t.win.contentItem, i => i.focusBack !== undefined && i.confirmText !== undefined) === null, "none in its content");
+
         const lazy = [];
         for (const door of t.win.sheets) {
             const s = door.made();

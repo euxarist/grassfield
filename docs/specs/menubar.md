@@ -74,7 +74,8 @@ Per-screen top bar with the system menu, the application menus (T0: app, File, W
      opens the same Window menu at the pointer (`AppMenus`, the plugin's `titlebar-menu` event, `docs/specs/compositor.md` FR4d), for that
      window alone, without the list of the other windows and with Close Window at its end. An application's own Window menu stays in the bar.
    - An application that exports a Window menu of its own (LibreOffice, KDE's; found by its title in the application's language, `StatusLogic.windowMenuAt`) keeps it, and Grassfield's commands stand at its end after a line (`BridgeMenu.joined`, in the overflow menu too): never two menus of one name.
-   - Shortcut text comes from one table in `AppMenuModel.qml` that mirrors `config/hypr/grassfield/bindings.lua` (SUPER+H Hide, SUPER+M Minimize, SUPER+ALT+F Zoom, SUPER+CTRL+F Full Screen). Update both together.
+   - Shortcut text comes from one table in `AppMenuModel.qml` that mirrors `config/hypr/grassfield/bindings.lua` (SUPER+H Hide, SUPER+M Minimize, SUPER+ALT+F Zoom, SUPER+CTRL+F Full Screen). Update both together (`tst_appmenumodel.qml` compares them). A shortcut to which the person gave other keys (Settings > Keyboard, ADR-0097) shows those (`SessionConfig.menuShortcut`), and one switched off shows none.
+
    - With a popup open the keyboard focus leaves the app, so the "focused window" of an app is its most recently focused window.
    - T1/T2 (M3): when the shown app exports its menus (Qt/KDE, Chromium; `shell/platform/MenuBridge.qml`), its visible top-level menus follow the app name in its order and open as popup kind `appbridge` (`shell/menubar/BridgeMenu.qml`, routed by the overlay); the T0 File menu gives way (its desktop actions stay in the Dock menu), the T0 app menu and Window stay. Items show the app's labels (plain text), shortcuts, check marks, disabled state and submenus, and choosing one runs the app's own action. Without such a menu the T0 menus stay. Details: `docs/specs/menu-bridge.md` MB11–MB12.
    - Overflow (UI audit 2026-12-09 § 10.2; R-8.5, R-8.3): when the app's titles do not all fit between the app name and the status items that never give way, the titles that fit show in the app's order and one overflow title, « » » (accessible name "More menus", « Autres menus »), follows them; its menu (the same `appbridge` popup, payload `overflow: true`) holds each hidden title as a row whose submenu is that title's menu (`MenuBridge.js` `overflowModel`; a title whose menu the app has not filled yet is a disabled row until its items come, and opening the overflow sends about-to-show for each hidden title). The app name keeps its room first and elides only when the shell's titles and the overflow title leave it none (`StatusLogic.menusShown`). The overflow title is in the keyboard cycle in the hidden titles' place (`StatusLogic.cycleTitles`): Ctrl+F2 then Left/Right reach it, Right opens a row's submenu, so Help stays reachable. Test: `tests/unit/tst_menubaroverflow.qml` (long titles at 1366 px).
@@ -115,6 +116,11 @@ Per-screen top bar with the system menu, the application menus (T0: app, File, W
      Ctrl-Super-Esc); it opens no menu and is not in the menu cycle. Never hidden by crowding (as the screen-sharing indicator).
      Known limitation: unlike the screen-sharing indicator it is not pinned in the corner when the bar hides over a full-screen
      window; it comes back with the bar.
+   - Stay Awake (R-6.14.8, ADR-0079 section 3.4; docs/specs/controlcenter.md "Stay Awake"): while it is on, the cup, right of the
+     screen-sharing indicator, on every display's bar. Popup kind `stayawake` (`shell/overlay/StayAwakeMenu.qml`): its state ("Until
+     14:30", "Until turned off") and Turn Off. It is in the menu cycle and menu tracking, is never hidden by crowding and has no
+     setting: the session does not lock by itself meanwhile. Its menu closes if it ends meanwhile. As the recording item, it is
+     not pinned in the corner when the bar hides over a full-screen window.
    - Ongoing activities ("In Progress", ADR-0052; host: docs/specs/menu-bridge.md MB18): one item per activity an application
      published through `org.grassfield.Ongoing1`, right of the third-party items, at most `ongoing.barMax` (3, the most recently
      started). The item is the kind's heavy glyph (`clock`, `transfer`, `record`, `download`, `phone`, `activity`) and, when there
@@ -230,12 +236,29 @@ announcement, the headless test (parse-checked only).
 The status area's crowding measures the clock from its text with every digit a 0 (`ClockFormat.layoutText`; the clock draws tabular figures, so this is its width as drawn): the measured text, and so the crowding (`statusList`, the date's room, the hidden items), changes only when the date or the format does, never at the tick of a second.
 "When Space Allows" has three forms, the widest that fits (`ClockFormat.forms`): the day of the week and the date ("ven. 25 déc."), the date alone ("25 déc.": the number is what people look for), the time alone. The day of the week gives way first; then the status items that can, leftmost first, to the overflow item, which keeps them within reach; the date only when what is left still does not fit (`ClockFormat.dateFits`, A4-04). The whole date in the region's words is the clock's tooltip whenever the bar shows less than the first form, and its accessible name always. The day stands before the month or after it as in the region's long date (`ClockFormat.monthFirst`: Canada in French writes "25 décembre", though its short date begins with the year).
 
+### Keyboard Shortcuts (ADR-0097, ADR-0079 section 6, cahier des charges R-6.14.11)
+
+- **The keys** are Super+/ and Super+F1 (F1 too on the desktop and in Grassfield's own windows, `shortcuts.md` KS9); again, Esc, Done or a click outside
+  closes it. They send `menubar panel shortcuts`, a popup kind like `forcequit` (`shell/overlay/ShortcutsPanel.qml`, a sheet of
+  `Dialog.qml`), so `Popups.open` refuses it while the session is locked and the lock closes it. Search has it too (`sys.shortcuts`).
+- **The session's list** (`Grassfield.Ui` `ShortcutList`, the one of Settings and Help) is what the compositor has, with the person's own keys (`shortcuts.md` KS12).
+- **The application in front** has its own list at the left, under the titles of its menus (`MenuBridge.shortcutRows`: every visible
+  item that has a shortcut, one of a submenu named after it, "Align › Left"); the sheet is then `panel.shortcutsWideWidth` wide. An app that exports no
+  menus (menu-bridge.md, "Non-goals": Firefox, GTK 4) has no list: the sheet says "Firefox does not share its shortcuts." and stays
+  at its width; with no app in front there is no such line.
+- **Finding.** The sheet opens in its search field: the rows whose name, keys or group hold every word typed stay, in both lists, whatever the accents.
+- **It only shows.** Choosing a line does nothing: the app's own menus and the keys do. When it opens, the app is told that each of its
+  menus is about to show (`AboutToShow`, which some fill their menus on), as for the bar's overflow menu.
+
+Tests: `tests/unit/tst_shortcutlist.qml` (the rows, the search, the keyboard, the app's list), `tst_popupkinds.qml`, `tst_overlayblur.qml`,
+`tests/security/lock_surfaces.sh` (refused over the lock), `tests/shell/bindings_inprocess.sh` (the keys), `tests/visual/f2c.sh alerts`.
+
 ## Acceptance criteria
 - Screenshots of the system menu, app menu, volume menu and an app's About panel (L2; About Grassfield, About This Computer before lot 6, is Settings' window, docs/specs/settings.md). `qmllint.sh` 0 warnings (L0). `tests/unit/tst_menunav.qml`, `tst_popupmenu.qml` (L0).
 - Dev guard: Shut Down confirmation in the nested session logs `suppressed systemctl poweroff` and shows the notice (L2).
 
 ## Interfaces / contracts (versions)
-Reads `Compositor` (toplevels, focused app, pid, hide, close, exitSession), `MenuBridge` (T1/T2 menus, menu/1), `Settings`, `Appearance`, `Audio`, `Connectivity`, `Power`, `Popups`, `Media`, `TrayHost`. Test hooks (IpcHandler): `menubar open <system|app|appfile|appwindow|nowplaying|...> <output>`, `menubar panel forcequit <output>` (Popups refuses a kind its Overlay does not draw, `shell/services/PopupKinds.js`), `menubar close`, `menubar bridgeState <output>` (JSON: shown window, bridge state, left titles and open bridge menu rows in output coordinates), `menubar statusState <output>` (JSON: right edge of the application menus and the visible status buttons, name and x, w), `menubar ongoingTest <kind> <title> <value>`, `menubar ongoingTestEnd`, `menubar capsuleState <output>` (the In Progress capsule, dev session only), `controlcenter <transparency|appearance|reduceTransparency|reduceMotion>`.
+Reads `Compositor` (toplevels, focused app, pid, hide, close, exitSession), `MenuBridge` (T1/T2 menus, menu/1), `Settings`, `Appearance`, `Audio`, `Connectivity`, `Power`, `Popups`, `Media`, `TrayHost`. Test hooks (IpcHandler): `menubar open <system|app|appfile|appwindow|nowplaying|...> <output>`, `menubar panel <forcequit|shortcuts> <output>` (Popups refuses a kind its Overlay does not draw, `shell/services/PopupKinds.js`), `menubar close`, `menubar bridgeState <output>` (JSON: shown window, bridge state, left titles and open bridge menu rows in output coordinates), `menubar statusState <output>` (JSON: right edge of the application menus and the visible status buttons, name and x, w), `menubar ongoingTest <kind> <title> <value>`, `menubar ongoingTestEnd`, `menubar capsuleState <output>` (the In Progress capsule, dev session only), `controlcenter <transparency|appearance|reduceTransparency|reduceMotion>`.
 
 `windows` IPC (platform, for key bindings): `windows minimize` (focused window), `windows hide` (focused app).
 

@@ -452,7 +452,7 @@ TestCase {
         verify(read("shell/overlay/controlcenter/PlateausToggle.qml").indexOf("qsTr(\"Plateaus\")") > 0, "the Quick Settings tile");
         verify(read("apps/settings/qml/WindowsPage.qml").indexOf("title: qsTr(\"Plateaus\")") > 0, "the Settings row (Windows, split from Desktop & Dock)");
         const lua = read("config/hypr/grassfield/bindings.lua");
-        const bind = /bind\("[^"]*",\s*"([^"]*)"/g;
+        const bind = /(?:bind|keep|fixed)\("[^"]*",\s*"([^"]*)"/g;
         let b;
         while ((b = bind.exec(lua)) !== null)
             verify(!/\bStages?\b/i.test(b[1]), "a shortcut's description: " + b[1]);
