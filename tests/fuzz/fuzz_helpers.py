@@ -632,7 +632,9 @@ def update_check():
             parts = (stub.installed_text or "%s %s\n" % (name, v)).split()
             if len(parts) == 2 and parts[0] == name and m.RECORD_VERSION.match(parts[1]):
                 expected[name] = parts[1]
-        assert isinstance(out, dict) and set(out) == {"record", "packages"} and isinstance(out["record"], bool), out
+        assert isinstance(out, dict) and set(out) == {"record", "packages", "session"} and isinstance(out["record"], bool), out
+        # The start of this very session (ADR-0041): never from the mutated text, so one answer or none.
+        assert out["session"] is None or (set(out["session"]) == {"id", "startedAt"} and iso.match(out["session"]["startedAt"])), out["session"]
         packages = out["packages"]
         assert isinstance(packages, list), out
         assert [p["name"] for p in packages] == [n for n in m.TRACKED if n in expected], (packages, expected)

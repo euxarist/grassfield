@@ -79,7 +79,7 @@ ShellRoot {
                     return root.fail("the startup files the last update could not prepare are not known at load (folder " + SoftwareUpdate.helperFolder + ")");
                 for (const action of ["restart", "shutdown", "logout"]) {
                     Popups.confirm("Sure?", "", "Yes", action, {}, true, "");
-                    const warned = Popups.data.warned === true && String(Popups.data.message).indexOf("could not prepare the startup files") > 0;
+                    const warned = Popups.data.warned === true && String(Popups.data.message).indexOf("could not prepare the start-up files") > 0;
                     if (warned !== (action !== "logout"))
                         return root.fail(action + ": warned " + warned);
                 }

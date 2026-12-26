@@ -99,7 +99,7 @@ ShellRoot {
                 break;
             case 1:
                 root.check("the late reminder rings under Calm", b.length === 1 && b[0].summary === "Appeler Awa" && b[0].timeout === 0 && b[0].urgency === 2);
-                root.check("it says its hour", b.length === 1 && b[0].bodyHtml.indexOf(Countdowns.hourText(root.t0 - 600000)) >= 0);
+                root.check("it says its hour", b.length === 1 && b[0].bodyHtml.replace(/&nbsp;/g, " ").indexOf(Countdowns.hourText(root.t0 - 600000).replace(/[\u00a0\u202f]/g, " ")) >= 0);
                 root.check("its button shows", b.length === 1 && Notifications.isAlarm(b[0].key) && b[0].actionsJson.indexOf("stop") > 0);
                 root.check("its sound is asked for", Sounds.lastArgv !== null && Sounds.lastArgv[0] === "pw-play" && /grassfield-alert-/.test(Sounds.lastArgv[Sounds.lastArgv.length - 1]));
                 root.check("the timer is in the bar, the far reminder is not", root.ongoing().map(i => i.kind).join() === "timer");
