@@ -102,9 +102,6 @@ Security (an independent review of these changes, no critical or high finding; i
 - Fixed: Ctrl-Super-X starts and stops dictation again. The key's command began with a shell test in brackets, which
   Hyprland reads as window rules, so the key did nothing even with Dictation on in Settings › Keyboard.
 
-- Changed: a new window fades in at its size instead of growing from its centre past its size. Grassfield keeps the sprout
-  for windows that open from a visible source, such as their Dock tile, which the compositor does not support yet.
-
 - Fixed, changed: Chromium and Google Chrome now open with Grassfield's window controls in every profile (owner decision OD-4).
   When Chromium is closed, the Grassfield session's launcher opens the profile Chromium will use (the last one you used, not
   only the first) and sets the system (GTK) appearance and Chromium's own frame in it and in all your other profiles.
