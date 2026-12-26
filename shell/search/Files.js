@@ -81,6 +81,11 @@ function nameMatches(path, q) {
     return q.split(/\s+/).every(w => name.indexOf(w) >= 0);
 }
 
+// Whether one of these paths has the (folded) query in its name as it was typed.
+function anyNamed(paths, q) {
+    return q !== "" && paths.some(p => nameMatches(p, q));
+}
+
 // The pictures shown by their own look (the kinds the desktop shows so, IconsLogic.isImage).
 function isPicture(path) {
     return /\.(png|jpe?g|gif|webp|bmp|svg|avif)$/i.test(path);
