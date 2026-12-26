@@ -29,7 +29,7 @@ Singleton {
     readonly property bool enabled: Settings.menubarShowAgentUsage
     // An agent's command was found (looked for once, when there is no record at all).
     property bool agentFound: false
-    readonly property bool canUpdate: root.enabled && !Mode.dev && !SessionState.locked && (root.agentIds.length > 0 || root.agentFound)
+    readonly property bool canUpdate: root.enabled && root.switchesRead && !Mode.dev && !SessionState.locked && (root.agentIds.length > 0 || root.agentFound)
     // The updater ran since the item was turned on: with still nothing to show, it is not run again.
     property bool triedOnce: false
 
@@ -43,6 +43,8 @@ Singleton {
     property int dataRevision: 0
     // Omarchy's agents plugin switches off agents in shell.json: their ids are skipped and passed as --except.
     property var disabledIds: []
+    // Those switches were read, or there is no such file: until then no agent's service is asked (one switched off could be).
+    property bool switchesRead: false
     // Omarchy's drag order (order.json), ids of rows.
     property var order: []
     // An updater run is going on.
@@ -199,6 +201,7 @@ Singleton {
         }
         root.agentIds = [];
         root.agentFound = false;
+        root.switchesRead = false;
         root.triedOnce = false;
         root.pendingKind = "";
         root.pendingIds = [];
@@ -277,8 +280,20 @@ Singleton {
         watchChanges: true
         printErrors: false
         onFileChanged: omarchySettingsFile.reload()
-        onLoaded: root.disabledIds = Logic.disabledProviders(omarchySettingsFile.text())
-        onLoadFailed: root.disabledIds = []
+        // A file that cannot be read leaves the last switches in place.
+        onLoaded: {
+            const ids = Logic.disabledProviders(omarchySettingsFile.text());
+            if (ids === null)
+                return;
+            root.disabledIds = ids;
+            root.switchesRead = true;
+        }
+        onLoadFailed: error => {
+            if (!root.enabled || error !== FileViewError.FileNotFound)
+                return;
+            root.disabledIds = [];
+            root.switchesRead = true;
+        }
     }
 
     FileView {

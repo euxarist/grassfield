@@ -171,7 +171,10 @@ TestCase {
     function test_omarchyAgentSwitches() {
         const shell = JSON.stringify({bar: {layout: {right: [{id: "omarchy.clock"}, {id: "omarchy.agents", providers: {agy: {enabled: true}, claude: {enabled: false}}}]}}});
         compare(Logic.disabledProviders(shell), ["claude"]);
-        compare(Logic.disabledProviders("not json"), []);
+        compare(Logic.disabledProviders("{}"), []);
+        // A file cut short or empty says nothing of what is switched off: not "nothing is".
+        for (const cut of ["not json", "", shell.slice(0, -1)])
+            verify(Logic.disabledProviders(cut) === null, "unreadable: " + cut);
         verify(Logic.providerEnabled("agy", ["claude"]));
         verify(!Logic.providerEnabled("claude", ["claude"]));
         verify(!Logic.safeAgentId("-n"));

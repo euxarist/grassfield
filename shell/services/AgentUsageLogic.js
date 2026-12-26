@@ -237,12 +237,14 @@ function findAgentsEntry(node) {
     return null;
 }
 
+// The ids switched off in Omarchy's shell.json, or null when the text cannot be read (a file half written, a slip of the
+// hand): what the person chose is then unknown, and nobody's service is asked on a guess.
 function disabledProviders(text) {
     let parsed = null;
     try {
         parsed = JSON.parse(String(text || ""));
     } catch (e) {
-        return [];
+        return null;
     }
     const entry = findAgentsEntry(parsed);
     if (!entry)

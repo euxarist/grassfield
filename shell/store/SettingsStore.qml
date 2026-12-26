@@ -486,7 +486,7 @@ Scope {
     readonly property bool menubarShowBackground: read("menubar.showBackground")
     readonly property string menubarAutoHide: read("menubar.autoHide")
     readonly property bool menubarShowNowPlaying: read("menubar.showNowPlaying")
-    // The Agent Usage item, on by default while Omarchy's agent-usage records exist.
+    // The Agent Usage item, off by default; it reads Omarchy's agent-usage records.
     readonly property bool menubarShowAgentUsage: read("menubar.showAgentUsage")
     readonly property bool menubarShowSearch: read("menubar.showSearch")
     readonly property bool menubarShowWifi: read("menubar.showWifi")
