@@ -56,5 +56,6 @@ private:
     QElapsedTimer m_age;
     qint64 m_size = 0;
     bool m_content = false; // something else than blanks
+    bool m_kept = false;    // the last copy of an application that is gone, offered again: no new copy
     qint64 m_pid = 0;       // who wrote it, 0 unknown
 };

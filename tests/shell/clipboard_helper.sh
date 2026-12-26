@@ -658,7 +658,7 @@ waitline_nth "$tmp/ann.out" '^C$' 1 3 >/dev/null || bad "--announce: the selecti
 check "--announce: the selection found at the start is never asked about" 0 "$(count "$tmp/ann.out" '^O\|')"
 srv link "SELECT text/plain;charset=utf-8|hex:$(hex "$canary")"
 approve ann 0 x
-check "--announce: an approved text, and the process that wrote it" "P|$server_pid|text" "$(waitline "$tmp/ann.out" '^P\|' 3)"
+check "--announce: an approved text, and the process that wrote it" "P|$server_pid|text|" "$(waitline "$tmp/ann.out" '^P\|' 3)"
 srv link "SELECT text/plain|hex:$(hex refused)"
 o=$(waitline_nth "$tmp/ann.out" '^O\|' 2 3)
 hlp ann N "$(field "$o" 2)"
@@ -836,12 +836,25 @@ hlp kh R
 waitline "$tmp/kc.out" '^DEVICE$' 5 >/dev/null || bad "kept: no device"
 sleep 0.2
 
+# Beside it, the announcer of Grassfield Connect: what may be sent to a device by itself.
+mkfifo "$tmp/kcann.in"
+env -i PATH=/usr/bin:/bin "$helper" --announce --display "$tmp/kc.sock" <"$tmp/kcann.in" >"$tmp/kcann.out" 2>"$tmp/kcann.err" &
+pid_kcann=$!
+pids+=("$pid_kcann")
+exec {hlp_kcann}>"$tmp/kcann.in"
+hlp kcann R
+waitline_nth "$tmp/kcann.out" '^C$' 1 3 >/dev/null || bad "kept: the announcer did not start"
+
 start_app
 app_copies kh "$plain|hex:$(hex 'du texte') text/html|hex:$(hex '<b>du texte</b>')"
+approve kcann 0 x
+check "kept: --announce: the copy, when it is made" "P|$app|text|" "$(waitline_nth "$tmp/kcann.out" '^P\|' 1 3)"
 n=$(selections)
 end_app
 srv kc CLEAR
 offered_again "kept: the application ends, its copy is offered again" "$n" 2
+approve kcann 1 x
+check "kept: --announce: offered again, it is said to be no new copy" "P|$pid_kh|text|kept" "$(waitline_nth "$tmp/kcann.out" '^P\|' 2 3)"
 paste_is "kept: its text" kc "$plain" "du texte"
 paste_is "kept: under the plain text's other names" kc UTF8_STRING "du texte"
 paste_is "kept: its formatted text" kc text/html "<b>du texte</b>"
@@ -966,6 +979,8 @@ paste_is "kept: its text after the unlock" kc "$plain" verrou
 # An emoji's insertion over it: the process that lends the emoji ends before it gave the copy back.
 start_app
 app_copies kh "$plain|hex:$(hex 'sous un émoji')"
+approve kcann "$(($(count "$tmp/kcann.out" '^O\|') - 1))" x
+asked=$(count "$tmp/kcann.out" '^O\|')
 start_insert i7 kc 🚀
 said i7 READY 5 >/dev/null
 end_app
@@ -974,12 +989,17 @@ n=$(selections)
 kill -9 "$pid_i7"
 offered_again "kept: an insertion that breaks does not lose the copy" "$n" 2
 paste_is "kept: the copy under the emoji" kc "$plain" "sous un émoji"
+check "kept: --announce: that one is asked about, never the emoji" $((asked + 1)) "$(count "$tmp/kcann.out" '^O\|')"
 start_insert i8 kc 🚀
 said i8 READY 5 >/dev/null
 ins i8 CANCEL
 said i8 'DONE cancelled' 5 >/dev/null
 sleep 0.2
 paste_is "kept: an insertion over a copy offered again gives it back" kc "$plain" "sous un émoji"
+# Nothing says any more whose copy it was: a password manager's would be judged by the window in front now.
+check "kept: --announce: neither the emoji nor the copy given back is asked about" "$((asked + 1)) C" "$(count "$tmp/kcann.out" '^O\|') $(tail -n 1 "$tmp/kcann.out")"
+exec {hlp_kcann}>&-
+wait "$pid_kcann" 2>/dev/null
 
 # Clear History: what the person clears does not come back, and what was kept for them leaves the clipboard.
 start_app

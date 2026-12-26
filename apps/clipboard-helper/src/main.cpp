@@ -15,7 +15,8 @@
 //                                      It then serves the former copy until another one is made, also once the shell is gone.
 //   grassfield-clipboard-helper --announce --display <absolute socket>  for Grassfield Connect (announcer.h, ADR-0103 D4): says that
 //                                      something was copied; records nothing. Its lines: S, L and O as below, C (the clipboard
-//                                      changed), P <pid> <kind> (the approved copy is there, written by that process)
+//                                      changed), P <pid> <kind> <kept or empty> (the approved copy is there, written by that
+//                                      process; kept: no new copy, the last one of an application that is gone, offered again)
 //
 // The display is only ever the socket named by --display: WAYLAND_DISPLAY and WAYLAND_SOCKET are removed from the environment
 // first and never read (libwayland's own lookup takes WAYLAND_SOCKET first, whatever name it is given).

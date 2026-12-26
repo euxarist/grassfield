@@ -184,6 +184,13 @@ def main():
         say("P\x1f4242\x1ftext")
         check("then the copy, with its process", service.asked() == {"type": "copied", "pid": 4242})
         seen("now it can be sent", lambda s: s["ready"] and s["rows"][1] == ["Send Clipboard", "", True])
+        # Its application is closed and the copy is offered again (ADR-0101): it can be sent, and does not go by itself a second time.
+        say("C", "O\x1f7\x1ftext")
+        check("the clipboard empties", service.asked() == {"type": "changed"})
+        waits("the copy offered again is asked about", lambda t: "Y\x1f7" in t)
+        say("P\x1f4243\x1ftext\x1fkept")
+        seen("it can be sent too", lambda s: s["ready"])
+        check("it is not sent by itself", service.silent())
 
         # What the rows ask, and what comes of it.
         do("press", "Ring")

@@ -202,7 +202,8 @@ a second pairing.
 A copy is announced to the shell without its content, judged by the same filters as the history's (`x-kde-passwordManagerHint`, nspasteboard.org types,
 a protected application at the front, the lock), and only then does the service tell the engine "send". The engine never sends by itself
 (`autoShare=false`, `sendPassword=false`). A copy that came from a device does not go out again. While the session is locked the plugin is unloaded: nothing
-leaves and nothing arrives. What arrived is in the clipboard as any copy, and in Search's history when it is on.
+leaves and nothing arrives. What arrived is in the clipboard as any copy, and in Search's history when it is on. The copy that an emoji's insertion gives back is
+never sent, and the last copy of an application that was closed does not go out a second time by itself (`docs/specs/clipboard.md`).
 
 "Send Clipboard" in Quick Settings sends what is there now, on a click, after the same filters.
 

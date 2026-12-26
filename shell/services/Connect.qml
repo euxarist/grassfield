@@ -251,7 +251,10 @@ Singleton {
             break;
         case "P":
             root.clipboardReady = true;
-            root.send(Logic.line("copied", {pid: Number(f[1]) || 0}));
+            // The last copy of an app that was closed, offered again (ADR-0101): it was sent when it was made, and a device may have
+            // copied something else since. Send Clipboard still sends it.
+            if (f[3] !== "kept")
+                root.send(Logic.line("copied", {pid: Number(f[1]) || 0}));
             break;
         }
     }

@@ -2,10 +2,8 @@
 
 #include <algorithm>
 #include <cerrno>
-#include <cstring>
 #include <utility>
 
-#include <sys/socket.h>
 #include <unistd.h>
 
 using namespace ClipLogic;
@@ -20,7 +18,7 @@ Announcer::Announcer(QByteArray display, Output output, Quit quit, QObject *pare
     connect(&m_deadline, &QTimer::timeout, this, [this] { drop(); });
     m_settle.setSingleShot(true);
     m_settle.setInterval(kSettleMs);
-    connect(&m_settle, &QTimer::timeout, this, [this] { emitLine({"P", QByteArray::number(m_pid), kindName(m_plan.kind)}); });
+    connect(&m_settle, &QTimer::timeout, this, [this] { emitLine({"P", QByteArray::number(m_pid), kindName(m_plan.kind), m_kept ? "kept" : ""}); });
 }
 
 Announcer::~Announcer()
@@ -81,14 +79,18 @@ void Announcer::selection(WaylandClipboard::Offer *offer, bool first)
     emitLine({"C"});
     if (!offer)
         return;
+    // An emoji on its way to a window, and the copy it replaced given back (insertion.h): neither is a copy made now, and nothing says
+    // any more whether the second one came from a password manager.
+    const bool passing = offer->types.contains(QByteArray(kPassingType));
     const Plan p = plan(offer->types, offer->tooMany);
     // `first`: it may have been copied while the session was locked. Files are sent as files, never by a copy.
-    if (first || p.refusal != Refusal::None || (p.kind != Kind::Text && p.kind != Kind::Image)) {
+    if (first || passing || p.refusal != Refusal::None || (p.kind != Kind::Text && p.kind != Kind::Image)) {
         m_wl->release(offer);
         return;
     }
     m_offer = offer;
     m_plan = p;
+    m_kept = offer->types.contains(QByteArray(kKeptType));
     emitLine({"O", QByteArray::number(++m_seq), kindName(p.kind)});
     m_deadline.start(int(readWaitMs(0, false)));
 }
@@ -133,14 +135,8 @@ void Announcer::readable()
     char chunk[65536];
     const qint64 cap = m_plan.cap(m_plan.reads().value(0));
     for (;;) {
-        iovec io{chunk, sizeof chunk};
-        alignas(cmsghdr) char control[CMSG_SPACE(sizeof(ucred))];
-        msghdr message{};
-        message.msg_iov = &io;
-        message.msg_iovlen = 1;
-        message.msg_control = control;
-        message.msg_controllen = sizeof control;
-        const ssize_t n = ::recvmsg(m_fd, &message, MSG_CMSG_CLOEXEC);
+        qint64 writer = 0;
+        const ssize_t n = WaylandClipboard::readNamed(m_fd, chunk, sizeof chunk, &writer);
         if (n < 0 && errno == EINTR)
             continue;
         if (n < 0 && errno == EAGAIN) {
@@ -154,13 +150,8 @@ void Announcer::readable()
         }
         if (n == 0)
             break;
-        for (cmsghdr *c = CMSG_FIRSTHDR(&message); c && m_pid == 0; c = CMSG_NXTHDR(&message, c)) {
-            if (c->cmsg_level == SOL_SOCKET && c->cmsg_type == SCM_CREDENTIALS) {
-                ucred who{};
-                std::memcpy(&who, CMSG_DATA(c), sizeof who);
-                m_pid = who.pid;
-            }
-        }
+        if (m_pid == 0)
+            m_pid = writer;
         m_content = m_content || std::any_of(chunk, chunk + n, [](char byte) { return static_cast<unsigned char>(byte) > ' '; });
     }
     const bool content = m_content && m_size > 0;

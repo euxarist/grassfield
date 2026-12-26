@@ -142,7 +142,12 @@ With the history on, the item keeps its place and its time: a copy offered again
 `grassfield-clipboard-helper --announce` is a second, separate mode of the helper, for docs/specs/connect.md CN-7. It says that a copy was made and by which
 process, never what: it asks for no data. `shell/services/Connect.qml` runs it only while a paired device in reach may have the clipboard, whether the history is on or
 off. Each copy is judged as the history's is (PV-1, PV-2, PV-3, the same function, `Clipboard.trusted`); a refused one is told to Connect as "changed", so that nothing older is sent in its
-place. The history knows nothing of it: a copy that arrives from a device is recorded, when the history is on, as any other copy. Tests: `tests/shell/clipboard_helper.sh` section 11,
+place. The history knows nothing of it: a copy that arrives from a device is recorded, when the history is on, as any other copy.
+
+Two things that the clipboard puts back are no new copies. An emoji on its way to a window and the copy it replaced, given back (ES-7), are never announced: nothing says
+any more whether that copy came from a password manager, and the window in front is another one by then. The last copy of an application that was closed, offered again (KC-1), is announced as `kept`:
+Send Clipboard can send it, it does not go to a device by itself a second time. The announcer is a second reader of each approved copy, which ADR-0101 avoids for everyone else: it runs only while a device
+that may have the clipboard is connected. Tests: `tests/shell/clipboard_helper.sh` section 11,
 `tests/shell/connect_link.sh`.
 
 ## Privacy requirements

@@ -779,7 +779,7 @@ void Helper::offerKept()
         return;
     m_recentId.clear();
     QList<QByteArray> types = m_kept->copy.types();
-    types << kMarkerType;
+    types << kMarkerType << kKeptType;
     m_owned = Item();
     m_served = std::move(m_kept);
     if (!m_wl->setSelection(types)) {
@@ -1240,7 +1240,7 @@ void Helper::send(const QByteArray &mime, int fd)
     bool known = !it.id.isEmpty() || m_served;
     if (!known) {
     } else if (m_served) {
-        if (type == normalizeType(kMarkerType))
+        if (type == normalizeType(kMarkerType) || type == normalizeType(kKeptType))
             bytes = m_served->id;
         else
             known = m_served->copy.serve(mime, &bytes);
