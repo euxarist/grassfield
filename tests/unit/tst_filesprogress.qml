@@ -75,7 +75,7 @@ TestCase {
         fakeApp.jobs = jobs;
         const win = createTemporaryObject(windowComponent, test);
         win.show();
-        verify(waitForRendering(win.contentItem));
+        verify(waitForPolish(win));
         return win;
     }
 
@@ -118,7 +118,7 @@ TestCase {
         fakeApp.jobs = [test.job(1, "running"), test.job(2, "waiting"), test.job(3, "waiting")];
         compare(test.buttons(win, "up").length, 2, "those that wait");
         compare(test.buttons(win, "pause").map(b => b.accessibleName), ["Pause", "Start Now", "Start Now"]);
-        verify(waitForRendering(win.contentItem));
+        verify(waitForPolish(win));
         mouseClick(test.buttons(win, "up")[1]);
         compare(fakeApp.jobs.map(job => job.id), [1, 3, 2]);
         mouseClick(test.buttons(win, "pause")[2]);
