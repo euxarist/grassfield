@@ -1842,6 +1842,10 @@
         <translation>Super+H</translation>
     </message>
     <message>
+        <source>Super+Q</source>
+        <translation>Super+Q</translation>
+    </message>
+    <message>
         <source>Super+W</source>
         <translation>Super+W</translation>
     </message>

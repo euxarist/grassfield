@@ -44,6 +44,8 @@ TestCase {
         compare(items[0].text, "About Chromium");
         compare(items.find(i => i.id === "hide").text, "Hide Chromium");
         compare(items.find(i => i.id === "quit").text, "Quit Chromium");
+        compare(items.find(i => i.id === "hide").shortcut, "Super+H");
+        compare(items.find(i => i.id === "quit").shortcut, "Super+Q");
         verify(items.find(i => i.id === "showAll").enabled === false);
     }
 
