@@ -505,9 +505,35 @@ slice runs `just check-quick`, the tests it touches, `just check-inventory` for 
 
 | # | Slice | Depends on | Acceptance tests |
 |---|---|---|---|
-| M1 | Spike: walk a real DBusMenu tree through `aboutToShow` in nested (Qt app, Chromium, Firefox), measure items and time, check side effects; decide shell-side walk vs a bridge `layout` request (menu/1 additive). Report in the spec. | — | Spike report with numbers; no code merged unless trivial. |
-| M2 | Menu items provider: capped walk (depth 4, 500 items, 300 ms, 50 rows shown), path labels, shortcut, toggle state; Return activates after FocusReturn. | M1, P2 | Unit with a fake MenuBridge tree: caps, disabled items, separators skipped, labels mnemonic-stripped (`_File`); activation only for the remembered window. |
+| M1 | **Done** (2026-12-26, report below). Spike: walk a real DBusMenu tree through `aboutToShow` in nested (Qt app, Chromium, Firefox), measure items and time, check side effects; decide shell-side walk vs a bridge `layout` request (menu/1 additive). Report in the spec. | — | Spike report with numbers; no code merged unless trivial. |
+| M2 | Menu items provider: the tree `MenuBridge` holds, without a walk (M1); a title of the bar that came empty is asked once; path labels, shortcut, toggle state; Return activates after FocusReturn. | M1, P2 | Unit with a fake MenuBridge tree: caps, disabled items, separators skipped; nothing is asked of a submenu; activation only for the remembered window. |
 | M3 | Privacy and degradation: no record in usage, no log of labels; T0 apps show nothing; bridge absent shows nothing. | M2 | Unit; grep test on logs in `tests/shell/search_menu` (new). L1 nested with a Qt test app. |
+
+**M1 report (2026-12-26): what applications give, and what a walk adds.** Real applications on a private bus, each in a window of a headless compositor,
+with `grassfield-menu-bridge` owning the registrar. For each: `GetLayout(0, -1, [])` as the bridge sends it, then `AboutToShow` on every submenu until
+nothing new came, then the layout again. "Commands" are the visible items with a label that open nothing.
+
+| Application | Commands given at once | Submenus given empty | After a walk of everything | Time of the walk | What the walk did |
+|---|---|---|---|---|---|
+| Kate (a text open) | 315 (38 disabled) | 10: Open With, encodings, color themes, sessions, highlighting… | 1,356 | 708 ms | wrote KDE's cache of applications in the home folder |
+| Konsole | 125 (11) | 1: Switch Profile | 126 | 50 ms | nothing seen |
+| Okular (a PDF open) | 94 (16) | none | 94 | 37 ms | nothing seen |
+| Chromium | 43 (8) | none | 43 | 10 ms | nothing seen |
+| qBittorrent | 32 (4) | none | 32 | 41 ms | nothing seen |
+| Electron 45, its own default menu | **0** | its 4 titles | 18 | 12 ms | nothing seen |
+
+"Nothing seen": no new window, no file changed in the home folder. The time of the first `GetLayout` was 2 to 134 ms; the bridge spends it when the window takes the
+focus, before Search opens. Other work ran on the computer meanwhile, so the times are high.
+
+**Decisions**
+1. **No walk.** Search reads the tree that `MenuBridge` already holds. Five applications out of six give their commands there; what a walk adds to Kate is
+   1,041 rows of lists (encodings, languages), which nobody looks for in Search, for 0.7 s and a file written.
+2. **One exception:** a title of the menu bar that came empty is asked once, when the person types, as the menu bar asks when it opens it. An Electron
+   application gives nothing before. A submenu inside a menu is never asked.
+3. **No `layout` request in menu/1.** The bridge does not change.
+
+Not measured: a Hyprland session with the plugin (these windows had their menus read at their D-Bus address), an application whose labels are in French, and VLC, which does not
+start as root. Without a menu to read: Firefox (its preference is off by default) and GTK 4 applications.
 
 **Lane T: text** (`shell/search/Placeholders.js`, `Links.js`, `TextReplacements.js`; `apps/clipboard-helper/` for T11; `apps/settings/` pane)
 
