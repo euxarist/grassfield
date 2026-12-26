@@ -94,7 +94,7 @@ TestCase {
         fakeTab.sorted = [];
         fakeTab.menus = [];
         view.focusView();
-        verify(waitForRendering(view));
+        verify(waitForPolish(view.Window.window));
     }
 
     function header(): var {
