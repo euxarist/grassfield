@@ -74,7 +74,7 @@ Requests that were open when the audits ended:
 Security and privacy (three rounds of an independent review; every point of high, medium and low severity is repaired): SECURITY.md and
 docs/specs/security.md say what holds now.
 
-Thank you to euxarist, whose requests are in this version: #101, #111, #112, #113, #117, #118, #120 to #124, #126 to #128, #130, #131, #133 and #134.
+Thank you to euxarist, whose requests are in this version: #95, #100, #101 and #110 to #134.
 
 ## 1.0.0-rc15 (release candidate, 2026-12-25)
 
