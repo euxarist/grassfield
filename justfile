@@ -239,6 +239,10 @@ visual *args:
 contrast *args:
     tests/visual/contrast.sh {{args}}
 
+# Every scenario of the nested (or visual) layer, one line each: passed, failed, not checked, not run (hours; a graphical session that is not being used; ask). Flags: --layer nested|visual|all --limit S --slow F REGEX...
+scenarios *args:
+    scripts/dev/scenarios.sh {{args}}
+
 # Nested smoke set (about 20 s) on the running nested session of this tree; skips without one.
 smoke-nested:
     tests/shell/smoke_nested.sh
