@@ -7328,6 +7328,14 @@
             <source>Unpair…</source>
             <translation>Dissocier…</translation>
         </message>
+        <message>
+            <source>%1%, charging</source>
+            <translation>%1 %, en charge</translation>
+        </message>
+        <message>
+            <source>%1%</source>
+            <translation>%1 %</translation>
+        </message>
     </context>
 <context>
         <name>ConnectDevices</name>
@@ -7650,6 +7658,10 @@
         <message>
             <source>Add Address…</source>
             <translation>Ajouter une adresse…</translation>
+        </message>
+        <message>
+            <source>Connected – Battery %1%</source>
+            <translation>Connecté – Batterie %1 %</translation>
         </message>
     </context>
 <context>
@@ -25773,6 +25785,18 @@
             <source>Grassfield does not show them yet. For files, LocalSend sends them between a phone and this computer.</source>
             <translation>Grassfield ne les montre pas encore. Pour les fichiers, LocalSend les envoie entre un téléphone et cet ordinateur.</translation>
         </message>
+        <message>
+            <source>Phones and other computers</source>
+            <translation>Téléphones et autres ordinateurs</translation>
+        </message>
+        <message>
+            <source>Files, notifications, messages, calls and the clipboard, between your own devices.</source>
+            <translation>Fichiers, notifications, messages, appels et presse-papiers, entre vos propres appareils.</translation>
+        </message>
+        <message>
+            <source>Connect</source>
+            <translation>Connect</translation>
+        </message>
     </context>
 <context>
         <name>Sheet</name>
@@ -33534,6 +33558,10 @@
         </message>
         <message>
             <source>%1 % left.</source>
+            <translation>Il reste %1 %.</translation>
+        </message>
+        <message>
+            <source>%1% left.</source>
             <translation>Il reste %1 %.</translation>
         </message>
     </context>
