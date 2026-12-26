@@ -1,0 +1,21 @@
+[Unit]
+Description=Grassfield Backups: every hour
+Documentation=file:///usr/share/doc/grassfield/README.md
+# Owner decision Q-60, ADR-0078: started by the Grassfield session's autostart with the other units, never in another session. It
+# starts a oneshot service: nothing of the backups stays in memory between two of them.
+PartOf=graphical-session.target
+After=graphical-session.target
+Requisite=graphical-session.target
+ConditionEnvironment=GRASSFIELD_SESSION=1
+
+[Timer]
+OnCalendar=hourly
+# The hour missed while the computer was off is made up for, some minutes after the session starts, never during its start.
+Persistent=true
+RandomizedDelaySec=10min
+AccuracySec=1min
+# The name tells the In Progress host who publishes (ADR-0052 D2): app-<desktop entry>@<instance>.service.
+Unit=app-org.grassfield.Settings@backup.service
+
+[Install]
+WantedBy=graphical-session.target

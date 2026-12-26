@@ -21475,6 +21475,121 @@
     </message>
 </context>
 <context>
+    <name>grassfield::backup::Engine</name>
+    <message>
+        <source>Grassfield — Recovery sheet for the backups of “%1”</source>
+        <translation>Grassfield — Fiche de récupération des sauvegardes de «&#xa0;%1&#xa0;»</translation>
+    </message>
+    <message>
+        <source>Saved on %1</source>
+        <translation>Enregistrée le %1</translation>
+    </message>
+    <message>
+        <source>Keep this sheet away from this computer: on a USB key, on another device or on paper.</source>
+        <translation>Gardez cette fiche hors de cet ordinateur&#xa0;: sur une clé USB, sur un autre appareil ou sur papier.</translation>
+    </message>
+    <message>
+        <source>Whoever has it and the backups can read every file. Without it, and without this computer, nobody can open the backups.</source>
+        <translation>Qui possède cette fiche et les sauvegardes peut lire tous les fichiers. Sans elle, et sans cet ordinateur, personne ne peut ouvrir les sauvegardes.</translation>
+    </message>
+    <message>
+        <source>Recovery key:</source>
+        <translation>Clé de récupération&#xa0;:</translation>
+    </message>
+    <message>
+        <source>It opens the backups in:</source>
+        <translation>Elle ouvre les sauvegardes qui se trouvent ici&#xa0;:</translation>
+    </message>
+    <message>
+        <source>To get the files back with Grassfield</source>
+        <translation>Pour retrouver les fichiers avec Grassfield</translation>
+    </message>
+    <message>
+        <source>Open Settings › General › Backups, choose “Use Existing Backups…”, the place of the backups, then this sheet.</source>
+        <translation>Ouvrez Réglages › Général › Sauvegardes, choisissez «&#xa0;Utiliser des sauvegardes existantes…&#xa0;», l’emplacement des sauvegardes, puis cette fiche.</translation>
+    </message>
+    <message>
+        <source>To get them back on any other computer</source>
+        <translation>Pour les retrouver sur n’importe quel autre ordinateur</translation>
+    </message>
+    <message>
+        <source>The backups are in the format of restic, a free program (https://restic.net). With it, type:</source>
+        <translation>Les sauvegardes sont au format de restic, un programme libre (https://restic.net). Avec lui, tapez&#xa0;:</translation>
+    </message>
+    <message>
+        <source>and give the recovery key as the password. For a disk, write the folder where it appears on that computer.</source>
+        <translation>et donnez la clé de récupération comme mot de passe. Pour un disque, écrivez le dossier où il apparaît sur cet ordinateur-là.</translation>
+    </message>
+    <message>
+        <source>Restoring from a backup</source>
+        <translation>Restauration en cours</translation>
+    </message>
+    <message>
+        <source>Backing up</source>
+        <translation>Sauvegarde en cours</translation>
+    </message>
+    <message>
+        <source>Stop</source>
+        <translation>Arrêter</translation>
+    </message>
+    <message>
+        <source>No recent backup</source>
+        <translation>Aucune sauvegarde récente</translation>
+    </message>
+    <message numerus="yes">
+        <source>Your files were not backed up for %n days. Connect the backup disk.</source>
+        <translation>
+            <numerusform>Vos fichiers n’ont pas été sauvegardés depuis %n&#xa0;jour. Branchez le disque de sauvegarde.</numerusform>
+            <numerusform>Vos fichiers n’ont pas été sauvegardés depuis %n&#xa0;jours. Branchez le disque de sauvegarde.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Your files were not backed up for %n days. Settings › General › Backups says why.</source>
+        <translation>
+            <numerusform>Vos fichiers n’ont pas été sauvegardés depuis %n&#xa0;jour. Réglages › Général › Sauvegardes dit pourquoi.</numerusform>
+            <numerusform>Vos fichiers n’ont pas été sauvegardés depuis %n&#xa0;jours. Réglages › Général › Sauvegardes dit pourquoi.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Backups</source>
+        <translation>Sauvegardes</translation>
+    </message>
+    <message>
+        <source>Restored (%1)</source>
+        <comment>name of a folder, %1 a date</comment>
+        <translation>Restauré (%1)</translation>
+    </message>
+    <message>
+        <source>Replaced by a restore (%1)</source>
+        <comment>name of a folder, %1 a date</comment>
+        <translation>Remplacé par une restauration (%1)</translation>
+    </message>
+    <message>
+        <source>Restore finished</source>
+        <translation>Restauration terminée</translation>
+    </message>
+    <message>
+        <source>The files are in “%1”, in your home folder.</source>
+        <translation>Les fichiers sont dans «&#xa0;%1&#xa0;», dans votre dossier personnel.</translation>
+    </message>
+    <message>
+        <source>The files are back. The versions they replaced are in “%1”, in your home folder.</source>
+        <translation>Les fichiers sont de retour. Les versions qu’ils ont remplacées sont dans «&#xa0;%1&#xa0;», dans votre dossier personnel.</translation>
+    </message>
+    <message>
+        <source>The files are back.</source>
+        <translation>Les fichiers sont de retour.</translation>
+    </message>
+    <message>
+        <source>The restore did not finish</source>
+        <translation>La restauration n’est pas allée au bout</translation>
+    </message>
+    <message>
+        <source>Settings › General › Backups says why.</source>
+        <translation>Réglages › Général › Sauvegardes dit pourquoi.</translation>
+    </message>
+</context>
+<context>
     <name>memos::MemosApp</name>
     <message>
         <source>There&apos;s too much text to save. Shorten a memo.</source>

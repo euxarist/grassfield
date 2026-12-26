@@ -6,6 +6,12 @@ Format: one section per version, newest first.
 
 ## Unreleased
 
+- New: Backups (owner decision Q-60, ADR-0078). Grassfield saves your home folder every hour, once you have chosen where: a
+  folder, an external disk, or a server (S3 or SFTP). Backups are encrypted before they leave this computer; the key stays in
+  the Vault, and a recovery sheet, which Grassfield asks you to save first, opens them on any other computer. Kept: every hour
+  of the last day, then a week of days, five weeks and twelve months. Everything works without a connection from a folder or a
+  disk. Grassfield now depends on restic, installed with this update.
+
 - Fixed: Ctrl-Super-X starts and stops dictation again. The key's command began with a shell test in brackets, which
   Hyprland reads as window rules, so the key did nothing even with Dictation on in Settings › Keyboard.
 

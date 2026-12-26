@@ -1,0 +1,124 @@
+// The rules of grassfield-backup that need no disk, no bus and no restic (ADR-0078; docs/specs/backup.md): the key's form, the
+// destinations as they are kept in backup.json and as restic names them, what restic's output means, which versions of a file
+// differ, and the names of what a restore writes. Tested by tests/unit/backup/tst_logic.cpp.
+#pragma once
+
+#include <QByteArray>
+#include <QDateTime>
+#include <QJsonArray>
+#include <QJsonObject>
+#include <QList>
+#include <QString>
+#include <QStringList>
+
+namespace grassfield::backup {
+
+// The tag of every backup Grassfield makes: another program's backups in the same repository are never listed or removed.
+inline constexpr char kTag[] = "grassfield";
+// The folder made in the place the person picks.
+inline constexpr char kFolderName[] = "Grassfield Backups";
+// Unfinished restores: hidden, and left out of the backups.
+inline constexpr char kStagingPrefix[] = ".grassfield-restore-";
+
+// --- the key (ADR-0078 section 4) ---------------------------------------------------------------------------------------------
+
+inline constexpr int kKeyLength = 30; // characters of the 32-character alphabet: 150 bits
+// `random`: at least kKeyLength bytes from the system's random source. "" when there are fewer.
+QString makeKey(const QByteArray &random);
+// What a person typed or pasted, as makeKey writes it: case, spaces and dashes do not matter, O reads as 0, I and L as 1. ""
+// when it is not a key of this form.
+QString normalizeKey(const QString &typed);
+// The key in the text of a recovery sheet, "" when there is none.
+QString keyInSheet(const QString &text);
+
+// --- destinations -------------------------------------------------------------------------------------------------------------
+
+struct Destination {
+    QString id;   // 8 hexadecimal digits, made at set-up
+    QString kind; // folder, disk, s3, sftp
+    QString name; // what the person sees
+    // folder and disk
+    QString path;   // the repository's folder when it was set up
+    QString device; // its file system: "uuid:<uuid>", or "source:<source>" for one without (a mounted share)
+    QString inside; // the repository's folder from its file system's mount point
+    // s3
+    QString endpoint, bucket, region;
+    // sftp
+    QString host, user;
+    int port = 0;
+    QString folder; // s3 and sftp: the folder there
+
+    QString repository; // restic's own identifier, recorded at set-up
+    bool sheet = false; // its key is on a recovery sheet that was saved
+    // What happened (ms since the epoch, 0 for never)
+    qint64 lastSuccess = 0, lastAttempt = 0, lastPrune = 0, lastCheck = 0;
+    QString lastResult; // "ok", or why not (Reason below)
+    qint64 bytes = 0;   // the size of the repository
+    int backups = 0;
+    int unread = 0; // files of the last backup that could not be read
+    int damaged = 0; // 1 when the last verification found a problem
+
+    bool local() const { return kind == QLatin1String("folder") || kind == QLatin1String("disk"); }
+    // For restic -r; `where` is the folder a local one was found in now.
+    QString location(const QString &where = QString()) const;
+    // For people: the folder, or the server and the folder on it.
+    QString address() const;
+};
+
+QJsonObject toJson(const Destination &d);
+// A destination of backup.json; its id is empty when the entry is not one (it is then dropped).
+Destination destinationFrom(const QJsonObject &o);
+
+// The fields of a server the person typed, checked and completed. An empty string, or the reason: "address", "bucket", "user",
+// "folder", "port".
+QString checkServer(Destination &d);
+
+// --- restic -------------------------------------------------------------------------------------------------------------------
+
+bool isSnapshotId(const QString &id);
+// restic's dates (RFC 3339 with nanoseconds) since the epoch, 0 when it is none.
+qint64 nanoseconds(const QString &iso);
+// `path` as a pattern that matches itself only (restic's patterns are Go's filepath.Match).
+QString escapePattern(const QString &path);
+QStringList retention();
+// Why restic failed: "missing" (no repository there), "key", "busy", "full", "offline", "login", "hostkey", "readonly",
+// "stopped", or "failed".
+QString reasonFor(int exitCode, const QString &errors);
+QStringList excludesFor(const QString &home, const QStringList &destinationFolders, const QStringList &chosen);
+
+struct Snapshot {
+    QString id, host, root;
+    qint64 time = 0;
+    qint64 files = 0, bytes = 0;
+};
+// restic snapshots --json, oldest first, only Grassfield's.
+QList<Snapshot> parseSnapshots(const QByteArray &json);
+// What `source` has and `destination` misses: every snapshot newer than the destination's newest one of the same computer.
+QStringList toCopy(const QList<Snapshot> &source, const QList<Snapshot> &destination, const QString &host);
+
+// The version of one item found in one backup.
+struct Found {
+    QString destination, snapshot;
+    qint64 taken = 0; // the backup's time
+    QString type;     // file, dir, symlink
+    qint64 size = 0;
+    QString mtime; // restic's own text: nanoseconds matter to tell two versions apart
+    QString path;  // in the backup
+};
+// restic find --json for one item (`path`: exactly that one), with the times of the snapshots.
+QList<Found> parseFind(const QByteArray &json, const QString &path, const QString &destination, const QList<Snapshot> &snapshots);
+// Newest first: one entry per different version, each with every place that has it. A folder has one per backup: what is in it
+// may have changed without its own date.
+QJsonArray mergeVersions(const QList<Found> &found);
+
+// --- names --------------------------------------------------------------------------------------------------------------------
+
+// "Report (2026-12-24 14.05).pdf": the name of a version put back beside the current one; `n` from 2 on is added when the name is
+// taken.
+QString besideName(const QString &name, const QDateTime &when, bool folder, int n = 1);
+// `relative` with no "..", no empty part, and not absolute; "" stays "" (the whole home). `ok` false otherwise.
+QString cleanRelative(const QString &relative, bool *ok);
+// True when `path` is `root` or in it.
+bool isWithin(const QString &path, const QString &root);
+
+} // namespace grassfield::backup
