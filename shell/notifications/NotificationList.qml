@@ -874,8 +874,9 @@ ListView {
                 id: closeButton
                 z: 1
 
-                x: -list.panel.gutter
-                y: -list.panel.gutter
+                // A third of it out of the corner; the rest of the gutter is its keyboard ring's.
+                x: -Math.ceil(Tokens.notificationCloseSize / 3)
+                y: x
                 width: Tokens.notificationCloseSize
                 height: width
                 opacity: row.hovered || row.activeFocus || closeHover.hovered || closeButton.activeFocus ? 1 : 0
