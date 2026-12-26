@@ -135,7 +135,7 @@ text from a result, a script, a menu or a model is ever drawn as rich text (`Tex
 | B2 | Quit All Apps, Quit All Except Frontmost, Restart Frontmost App, Hide Others [R12]; Force Quit; Kill Process (UNCONFIRMED) | yes | no | Force Quit panel | **Quit All Applications…** (asks, the Log Out dialog's list), **Hide Others**, **Force Quit…** opens the existing panel. Kill Process: through Activity Monitor (not a palette list). | S | Quit asks first. | S2 |
 | B3 | Window management: halves, thirds, quarters, center, maximize, next display, custom layouts [R8] | yes | Window menu tiling | `windows tile/arrange/nextOutput` IPC | Every TL4 place, TL23 arrangement and layout, "Move to <display>", Minimize, Full Screen, for the window active when Search opened. Hidden (not offered) when the plugin lacks the feature (tiling.md degraded rules), as macOS Spotlight hides what it cannot do; an unavailable command is never listed. | S | Acts only on the remembered window address (FocusReturn), dropped if it closed. | S3 |
 | B4 | Switch Windows (with minimize, close in ⌘K) [R20] | yes | no | Overview, switcher | **Windows** provider: open windows by title and app, Return focuses (un-minimizes), Actions: Close, Minimize, Move to Space, Move to display. | S | Titles never stored. | S4 |
-| B5 | Search Menu Bar Items of the frontmost app [R20] | yes (needs Accessibility) | Help menu (⇧⌘? [A4]); its menu search UNCONFIRMED on Apple pages | none | **Menu items** group for the window Search opened over, from `MenuBridge` (walk submenus with `aboutToShow`, capped); path "Edit › Find › Find Next", shortcut, toggle state; Return activates after focus returns. Also the T0 Help menu's search later (menubar.md:80). | M | Not stored, not logged, not in usage; only T1/T2 apps; the walk is capped in items, depth and time. | M1, M2, M3 |
+| B5 | Search Menu Bar Items of the frontmost app [R20] | yes (needs Accessibility) | Help menu (⇧⌘? [A4]); its menu search UNCONFIRMED on Apple pages | none | **Menu items** group for the window Search opened over, from `MenuBridge` (what it holds, without a walk: M1 report); path "Edit › Find › Find Next", shortcut, toggle state; Return activates after focus returns. Also the T0 Help menu's search later (menubar.md:80). | M | Not stored, not logged, not in usage; only T1/T2 apps. **Done.** | M1, M2, M3 |
 | B6 | Spaces and displays commands | Previous/Next Space [R8] | Mission Control keys | stages, overview | **Go to Space n**, **Move Window to Space n**, **New Space**, **Overview**, **Display Settings**, **Mirror Displays** (when two), **Use as Main Display**: through `Displays.qml` and the stages/overview IPC. | S | — | S5 |
 | B7 | Grassfield settings toggles | Toggle Appearance, Bluetooth [R12] | Control Center | Control Center | **Wi-Fi**, **Bluetooth**, **Airplane Mode**, **Do Not Disturb** (with "for 1 hour", "until tomorrow"), **Night Light**, **Dark Mode**, **Reduce Motion**, **Reduce Transparency**, **Dock Hiding**, **Stages**, **Menu Bar Hiding**, **Microphone mute**: one row each reading its state ("Turn Wi-Fi Off"), through the Control Center functions. | M | Same functions as Control Center; no new privileges. | S6, S7 |
 | B8 | System state answers | no | partly (calculator-like inline answers) | none | Inline answers: "battery" (charge, time left, health), "wifi" (network, local IP), "ip" (local addresses only, D-net), "disk" (free space per mount), "memory", "uptime", "version" (Grassfield, Omarchy, kernel), "displays". | S | No public IP (D-net). | S8 |
@@ -506,8 +506,8 @@ slice runs `just check-quick`, the tests it touches, `just check-inventory` for 
 | # | Slice | Depends on | Acceptance tests |
 |---|---|---|---|
 | M1 | **Done** (2026-12-26, report below). Spike: walk a real DBusMenu tree through `aboutToShow` in nested (Qt app, Chromium, Firefox), measure items and time, check side effects; decide shell-side walk vs a bridge `layout` request (menu/1 additive). Report in the spec. | — | Spike report with numbers; no code merged unless trivial. |
-| M2 | Menu items provider: the tree `MenuBridge` holds, without a walk (M1); a title of the bar that came empty is asked once; path labels, shortcut, toggle state; Return activates after FocusReturn. | M1, P2 | Unit with a fake MenuBridge tree: caps, disabled items, separators skipped; nothing is asked of a submenu; activation only for the remembered window. |
-| M3 | Privacy and degradation: no record in usage, no log of labels; T0 apps show nothing; bridge absent shows nothing. | M2 | Unit; grep test on logs in `tests/shell/search_menu` (new). L1 nested with a Qt test app. |
+| M2 | **Done** (2026-12-26, "M2 and M3 as built" below). Menu items provider: the tree `MenuBridge` holds, without a walk (M1); a title of the bar that came empty is asked once; path labels, shortcut, toggle state; Return activates after FocusReturn. | M1, P2 | Unit with a fake MenuBridge tree: caps, disabled items, separators skipped; nothing is asked of a submenu; activation only for the remembered window. |
+| M3 | **Done** (2026-12-26). Privacy and degradation: no record in usage, no log of labels; T0 apps show nothing; bridge absent shows nothing. | M2 | Unit; grep test on logs in `tests/shell/search_menu` (new). L1 nested with a Qt test app. |
 
 **M1 report (2026-12-26): what applications give, and what a walk adds.** Real applications on a private bus, each in a window of a headless compositor,
 with `grassfield-menu-bridge` owning the registrar. For each: `GetLayout(0, -1, [])` as the bridge sends it, then `AboutToShow` on every submenu until
@@ -534,6 +534,29 @@ focus, before Search opens. Other work ran on the computer meanwhile, so the tim
 
 Not measured: a Hyprland session with the plugin (these windows had their menus read at their D-Bus address), an application whose labels are in French, and VLC, which does not
 start as root. Without a menu to read: Firefox (its preference is off by default) and GTK 4 applications.
+
+**M2 and M3 as built** (`shell/search/Menus.{js,qml}`). Type "word wrap" over Kate: **In Kate** lists Dynamic Word Wrap, "View › Word Wrap · On". Return chooses it.
+- **Which menus**: those of the window that was active when Search opened, and no other. Without menus to read (GTK 4, Firefox, no plugin, no bridge) nothing shows.
+- **A row** is the command's label, with its place in full, its first shortcut, and On or Off when it is a check mark (a choice among several says On when it is the
+  one in use). Hidden and disabled commands are left out. The icon is the application's.
+- **What goes with the words**: a word of the label begins with them, or all the words begin words of its place and its label ("edit find"). From two letters; five rows
+  at most, the Best Result among them. Inside a word nothing counts: "on" would bring every "Icon".
+- **Best Result** (`Menus.first`): Return must do the same thing whatever window is in front, so an application found by its name comes first, and a command or a Settings
+  page whose name begins with the words too. Else the best score: "save" over an editor is its Save, not Start Screen Saver.
+- **An application that fills a menu when it opens** (Electron): its empty titles are asked once for each opening of Search, from the second letter, 20 at most. Its
+  commands come a moment later. A submenu is never asked.
+- **Choosing**: the command is looked for again by its place and label in the menus as they are then, since an application can number them again. When it is gone or
+  disabled, Search says so and stays. Else Search closes and `MenuBridge.activate` sends the choice once the window has the keyboard back.
+- **While Search is open** the menu bar keeps the application's menus, as under a menu of its own (`MenuBridge.held`, docs/specs/menu-bridge.md MB11).
+- **Nothing is kept**: a label can name a document. It is not in the ranking's history, not in the journal, not in what Keep saves, and no model gets it. Settings › Search ›
+  Commands turns these rows off with the others.
+- **Time**: 1,356 commands (Kate with every menu filled) are read in 23 ms when they change, then 7 ms for each key. Kate gives 315.
+
+Tried with the real Search and the real bridge over Kate and an Electron application, in a headless compositor without the plugin: the window and its menus' address were given by hand.
+Not verified: a Hyprland session, where the keyboard's return to the window is measured by `docs/specs/menu-bridge.md` MB12 for the menu bar.
+
+**Tests:** `tests/unit/tst_searchmenus.qml`; `tests/shell/search_menu.sh` (the real Search and `MenuBridge` with a stand-in for the bridge: what it was told, in order, and the labels
+looked for in the log and in the shell's folders).
 
 **Lane T: text** (`shell/search/Placeholders.js`, `Links.js`, `TextReplacements.js`; `apps/clipboard-helper/` for T11; `apps/settings/` pane)
 

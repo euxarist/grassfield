@@ -17,6 +17,9 @@ Format: one section per version, newest first.
 
 - Fixed: in Search, Esc on a filter chip leaves the chips and keeps what you typed, and Esc in the clipboard's preview closes
   the preview first. It cleared the text in both cases.
+- New, Search: the menus of the application in front. Type "word wrap" or "export" over an application whose menus are in the menu bar: its
+  commands are listed with their place and shortcut, and Return chooses one. Nothing of them is kept. The menu bar also keeps the
+  application's menus while Search is open.
 - New, Search: ask about a file that was found, with a model on your computer (Ollama). Tab on a PDF, a Word or OpenDocument text or a plain
   text, then Ask About This File: type a question, see the passages that go with it, press Return. The answer comes with the passages it cites and
   their page. A file of up to 20,000 characters goes whole, and can be summarized, explained or translated. A small model can misread a table:

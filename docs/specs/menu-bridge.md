@@ -90,7 +90,8 @@ top-level menus (Left/Right).
   changes), `open` for the focused window (`open-registered` for a pid-only entry, MB17; `close` for the previous
   one) and validates every bridge line again
   (depth, count, string caps). The shown window is Hyprland's active window, or (right after a start) the
-  foreign-toplevel focus mapped to Hyprland's window list; it is kept while a shell popup holds the keyboard.
+  foreign-toplevel focus mapped to Hyprland's window list; it is kept while the shell holds the
+  keyboard (a popup, Search, Apps) or a chosen command waits for its window (`held`). Search lists the same menus (docs/specs/command-palette.md, lane M).
 - **MB12 Menu bar.** For the shown app with a T1/T2 menu: Grassfield menu, the app name (T0 app menu), the app's
   visible top-level menus in its order (disabled ones dimmed, not opened), then the T0 Window menu. The T0 File menu
   (desktop entry actions) gives way to the app's own menus; those actions stay in the Dock menu. A title opens popup

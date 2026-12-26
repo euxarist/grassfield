@@ -12038,6 +12038,30 @@
     </message>
 </context>
 <context>
+    <name>Menus</name>
+    <message>
+        <source>In %1</source>
+        <comment>the results&apos; group of an application&apos;s menu commands; %1 is its name</comment>
+        <translation>Dans %1</translation>
+    </message>
+    <message>
+        <source>Menus</source>
+        <translation>Menus</translation>
+    </message>
+    <message>
+        <source>On</source>
+        <translation>Activé</translation>
+    </message>
+    <message>
+        <source>Off</source>
+        <translation>Désactivé</translation>
+    </message>
+    <message>
+        <source>This command is no longer in the menus</source>
+        <translation>Cette commande n’est plus dans les menus</translation>
+    </message>
+</context>
+<context>
     <name>MousePage</name>
     <message>
         <source>The change could not be saved: %1.</source>
@@ -15810,6 +15834,10 @@
     <message>
         <source>Ask About This File…</source>
         <translation>Demander à propos de ce fichier…</translation>
+    </message>
+    <message>
+        <source>Choose</source>
+        <translation>Choisir</translation>
     </message>
     <message>
         <source>Return</source>

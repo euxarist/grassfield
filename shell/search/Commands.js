@@ -106,14 +106,19 @@ function fold(s) {
     const hit = folded.get(s);
     if (hit !== undefined)
         return hit;
-    // Punctuation only: ASCII, the Latin-1 marks (not the letters ª µ º nor ² ³ ¼ ½ ¾), general punctuation, CJK marks.
-    const f = Ranking.norm(s).replace(/[   ]/g, " ")
-        .replace(/[!-\/:-@\[-`{-~¡-©«-±´¶·¸»¿‐-‧‰-⁞、-〃]+/g, " ")
-        .replace(/\s+/g, " ").trim();
+    const f = folding(s);
     if (folded.size >= MAX_FOLDED)
         folded = new Map();
     folded.set(s, f);
     return f;
+}
+
+// The same without keeping it, for words that are not Grassfield's own (the menus of an application).
+function folding(s) {
+    // Punctuation only: ASCII, the Latin-1 marks (not the letters ª µ º nor ² ³ ¼ ½ ¾), general punctuation, CJK marks.
+    return Ranking.norm(s).replace(/[   ]/g, " ")
+        .replace(/[!-\/:-@\[-`{-~¡-©«-±´¶·¸»¿‐-‧‰-⁞、-〃]+/g, " ")
+        .replace(/\s+/g, " ").trim();
 }
 
 // Available entries matching the query, best first (stable for equal scores): [{cmd, score}].

@@ -20,6 +20,7 @@ import "Files.js" as Files
 import "Find.js" as Find
 import "Filters.js" as Filters
 import "KeyedRows.js" as KeyedRows
+import "Menus.js" as MenusJs
 import "Ranking.js" as Ranking
 import "Scripts.js" as ScriptsJs
 import "SettingsPages.js" as SettingsPages
@@ -396,6 +397,22 @@ Scope {
         onKeep: keeper.begin("")
     }
 
+    Menus {
+        id: menus
+        on: root.open && root.showCommands
+        window: builtins.windowAddress
+        onChanged: root.recompute()
+    }
+
+    // What is not of the field changed: the rows are made again, and the selection stays where it is.
+    function recompute(): void {
+        if (!open || clipboardView || naming || asking)
+            return;
+        fileHitsOnly = true;
+        compute();
+        fileHitsOnly = false;
+    }
+
     Kept {
         id: keeper
         store: commandStoreItem
@@ -410,11 +427,7 @@ Scope {
         target: commandStoreItem
 
         function onChanged(): void {
-            if (!root.open || root.clipboardView || root.naming || root.asking)
-                return;
-            root.fileHitsOnly = true;
-            root.compute();
-            root.fileHitsOnly = false;
+            root.recompute();
         }
     }
 
@@ -656,6 +669,7 @@ Scope {
         pages = pages.filter(p => !commandTitles.has(Ranking.norm(p.page.title)));
         const seen = {};
         otherResults = apps.length + cmds.length + pages.length > 0;
+        let inMenus = menus.rows(q);
         let docs = [];
         for (const p of showDocuments ? fileHits : []) {
             seen[p] = true;
@@ -675,13 +689,16 @@ Scope {
         if (lq !== "")
             recents = recents.filter(r => docs.every(d => d.path !== r.path));
 
-        // Best Result: best app or command, else a document. Never when an inline answer exists.
+        // Best Result: best app or command, else a command of the application's menus, else a document. Never when an inline answer exists.
         let top = copied ? mkText(text) : null;
         if (top === null && q !== "" && !calc && !unit) {
             const appScore = apps.length > 0 ? apps[0].score : 0;
             const cmdScore = cmds.length > 0 ? cmds[0].score : 0;
             const pageScore = pages.length > 0 ? pages[0].score : 0;
-            if (appScore > 0 && appScore >= cmdScore && appScore >= pageScore) {
+            if (inMenus.length > 0 && MenusJs.first(inMenus[0].score, appScore, Math.max(cmdScore, pageScore))) {
+                top = inMenus[0];
+                inMenus = inMenus.slice(1);
+            } else if (appScore > 0 && appScore >= cmdScore && appScore >= pageScore) {
                 top = mkApp(apps[0]);
                 apps = apps.slice(1);
             } else if (cmdScore > 0 && cmdScore >= pageScore) {
@@ -713,6 +730,8 @@ Scope {
             g.push({id: "commands", title: qsTr("Commands"), items: cmds.map(c => mkCommand(c.cmd))});
         if (pages.length > 0)
             g.push({id: "settings", title: qsTr("Settings"), items: pages.map(h => mkSetting(h))});
+        if (inMenus.length > 0)
+            g.push({id: "menus", title: menus.title, items: inMenus});
         if (docs.length > 0)
             g.push({id: "files", title: qsTr("Documents"), items: docs});
         // After the files it found. Without a date or a phrase, only once there is one.
@@ -1057,6 +1076,13 @@ Scope {
             hide();
             runCommand(item.command);
             return;
+        case "menu":
+            const refused = menus.choose(item);
+            if (refused === "")
+                hide();
+            else
+                say(refused, false);
+            return;
         case "setting":
             hide();
             if (SettingsPages.known(item.page))
@@ -1224,7 +1250,7 @@ Scope {
     // ---- the Actions panel (P3b) ----------------------------------------------------------
 
     // The words the actions are named with (translated here so that lupdate finds them; Actions.js orders them).
-    readonly property var actionWords: ({open: qsTr("Open"), run: qsTr("Run"), copy: qsTr("Copy"), reveal: qsTr("Show in Files"), ask: qsTr("Ask About This File…"),
+    readonly property var actionWords: ({open: qsTr("Open"), run: qsTr("Run"), choose: qsTr("Choose"), copy: qsTr("Copy"), reveal: qsTr("Show in Files"), ask: qsTr("Ask About This File…"),
         // The shortcut texts, with their key names translated like every menu shortcut (MenuShortcut draws the symbols in the Mac style).
         keyReturn: qsTr("Return"), keyCtrlReturn: qsTr("Ctrl+Return")})
 
