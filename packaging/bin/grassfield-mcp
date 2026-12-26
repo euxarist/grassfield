@@ -30,7 +30,8 @@ import sys
 import time
 
 SHELL_DIR = "/usr/share/grassfield/shell"
-ACK_SECONDS = 8.0  # a loaded machine answers `qs ipc` late (packaging/session-bin/hyprland-share-picker says what was measured)
+# A loaded machine answers `qs ipc` late (packaging/session-bin/hyprland-share-picker says what was measured).
+ACK_SECONDS = 8.0
 CONNECT_SECONDS = 2.0
 ANSWER_SECONDS = 10.0
 MAX_LINE = 65536
