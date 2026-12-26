@@ -184,8 +184,10 @@ function onEvent(state, ctx, name, data) {
         if (shows && named && s.records.length === 0 && s.verify.records.length > 0) {
             // The windows are on their way back for an activation: as they leave, Hyprland 0.57 gives the focus to the next one that is
             // still parked, which shows the workspace once more. Nobody asked for that one: the workspace is hidden again, and
-            // the activation keeps the window it names.
+            // the activation keeps the window it names, looked at afresh (on a slow computer they only leave now).
             hideByState(s, ctx, r);
+            s.activation.tries = 0;
+            r.timers.activation = "restart";
         } else if (shows) {
             const seen = s.focusSeen;
             const before = s.seq - seen.seq <= ctx.lookbackEvents ? seen.address : "";   // the timer decides whether it may be focused
@@ -230,15 +232,17 @@ function onTimer(state, ctx, id) {
         const w = a === "" ? null : ctx.windows.find(x => SD.sameAddress(x.address, a));
         if (!w)
             return r;   // nobody named, or it closed
-        const mine = s.ended.some(x => SD.sameAddress(x, a));
+        const mine = act.ours === true || s.ended.some(x => SD.sameAddress(x, a));   // the verify may have ended meanwhile
         if (w.parked !== true) {
             if (mine)
                 send(r, Minimized.focusWindowRequest(a));   // it went back with the others and keeps the focus
         } else if (mine) {
             // never ask for the focus of a window that is still parked: Hyprland would show the workspace again. Look again.
             if (act.tries < ctx.maxActivationTries) {
-                s.activation = {open: false, sealed: true, before: a, after: "", tries: act.tries + 1};
+                s.activation = {open: false, sealed: true, before: a, after: "", tries: act.tries + 1, ours: true};
                 r.timers.activation = "restart";
+            } else if (s.verify.records.length > 0) {
+                s.activation = {open: false, sealed: true, before: a, after: "", tries: act.tries, ours: true};   // left, and still the one that was asked for
             }
         } else if (ctx.currentWorkspace > 0 && !inRecords(s.records, a)) {
             // A parked window no record owns (the record file was corrupt or could not be written): the user activated it, so it
@@ -284,6 +288,8 @@ function verify(s, ctx, r) {
         r.persist = true;
     }
     s.verify = {records: [], tries: 0};
+    if (!s.activation.open && s.activation.tries >= ctx.maxActivationTries)
+        s.activation = {open: false, sealed: false, before: "", after: "", tries: 0};
     s.ended = [];   // the windows are back (or kept in a record): "sent back by us" is over, a window parked later is an orphan
 }
 

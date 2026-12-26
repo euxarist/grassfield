@@ -147,6 +147,16 @@ TestCase {
         check(fx, 2);
     }
 
+    // The windows leave twice as late: the flow has stopped looking at A by then, and still gives it the focus, once, when it is back.
+    function test_theFocusDispatcherOnASlowComputer() {
+        const fx = load("dispatcher");
+        fx.events.forEach(e => { e.t *= 2; });
+        replay(fx);
+        const wanted = focusRequests();
+        compare(wanted.length, 1, "exactly one focus request: " + JSON.stringify(wanted));
+        verify(wanted[0].indexOf("address:0x" + SD.address(fx.window)) >= 0, "for the window that was asked for (" + fx.window + "): " + wanted[0]);
+    }
+
     function test_aRealXdgActivationOrderRecordedFromHyprland() {
         const fx = load("xdgact");
         verify(fx.events.length > 3);
