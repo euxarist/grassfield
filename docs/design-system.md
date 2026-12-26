@@ -1,6 +1,6 @@
 # Grassfield design system
 
-Version 1.0 · 2026-12-01 · Status: the design reference for lots 0 to 7 of the direction change (ADR-0068).
+Version 1.0 · 2026-12-01 · Status: the design reference for lots 0 to 7 of the direction change (ADR-0068) and lots 8 to 12 (ADR-0079).
 Applies the cahier des charges v2.0 (`docs/cahier-des-charges.md`, French). Where the two disagree, the cahier wins and this file
 is fixed in the same pull request.
 
@@ -890,6 +890,71 @@ A recording's card (Capture) has the recording's first picture with a play mark 
 long, where it went. The countdown before a capture names the keys that cancel it under its number. In a list that sums what it
 leaves out (Activity's Apps), the sum is the last line, apart from the sort, in the secondary colour, without an icon.
 
+### 12.24 Layouts and zones (R-6.14.2 to R-6.14.4, ADR-0079; lot 8)
+The forms of the custom layouts. Their tokens name this section as their source.
+
+- **A zone on the desktop** (Shift held during a move, the editor): a plate of Highland Mist (panel class) with a window's corner
+  (section 6), as far from its neighbours as tiled windows are (the margins setting), so what one sees is the window's future
+  place. The zone that will take the window wears the drop ring (12.19), and its number goes from the secondary ink to the text
+  colour: a ring, never colour alone.
+- **The Layout Strip**: one plate of Mist (panel class, radius 18) hanging `spacing.sm` under the menu bar, centred, holding the
+  miniatures of the layout menu (`TileGlyph`) larger, one row, the person's layouts first. It comes down on the enter curve and leaves
+  on the exit curve; under Reduce Motion it fades in at most `motion.reducedMax`. It never touches or covers the menu bar.
+- **The Layout Editor**: the wallpaper stays visible, the windows leave. The zones are plates as above; a **divider** is a short
+  round-ended handle in the middle of the gap between two zones, longer under the pointer, with the focus ring at the keyboard
+  and both sizes beside it while it moves. It is not the horizon line, which says a progress or a wait (12.22). The actions sit
+  in one Mist panel at the bottom: the name (a field), Split, Merge, Undo, Cancel, Save. No heading in Fraunces: it is a tool.
+  The zone or divider that the actions act on wears the drop ring's colour and weight; the panel steps to the top of the work area
+  when what is chosen from the keyboard would lie under it, and moves where the pointer drags it. Mist never lies on Mist in one
+  surface: the panel, the New menu and the question stand on an opaque ground of the class's own colour, so no zone's text shows
+  through.
+- **Material opaque, Reduce Transparency, Increase Contrast**: opaque plates with the class's outline.
+- **The test** (R-0.4): the habit is to drop a window in a place; the form is plates of Mist with Grassfield's rings, never a sheet of grey
+  tiles pinned to the screen's top edge.
+
+### 12.25 Window tools (R-6.14.9, ADR-0079; lot 10)
+- **A kept window** wears nothing: Keep on Top is a checked row of the window's menus (`docs/specs/window-tools.md` § 1). No mark on the window,
+  and no line along its top (Q-44).
+- **A live miniature** is a floating card of the panel class (4.3): the window's own picture, opaque, with the panel's corner, its matt edge
+  and its shadow, as the capture thumbnail's. No frame, no title and no controls at rest: under the pointer, Close at its top left and
+  Smaller and Larger at its top right, in two capsules of Mist. It fades in and out on `motion.fast`.
+- **The part picker** is the capture frame's: the veil round the part, its white edge, one line of advice on Mist (menu class) at the
+  window's lower edge, over the frame's top when the frame reaches it.
+- **Mise en place** is two sheets of the shell (12.10): the sets, a name over its apps, and the windows to keep, a box for each with its
+  desktop at the right. In the Overview, a round button beside *Add Desktop*, with the symbol `arrange`.
+- **The test** (R-0.4): the habit is a small picture that stays in view; the form is a card without a bar, a play button or a tail to
+  grab.
+
+### 12.26 The frozen screen, the pointer's marks and the drawing (R-6.14.7, R-6.14.10, ADR-0079; lots 9 and 11)
+Behaviour: `docs/specs/capture-suite.md` 3.1, 3.4 and 3.5.
+- **The loupe** (`capture.loupe*`): a square of device pixels eight times their size, 136 wide, on a plate of the panel class with
+  the floating corner (6.1). A grid of middle grey between the pixels, the pixel looked at framed in the middle, one line of
+  digits under it. Opaque: what it magnifies is a picture in the same window, which no blur reaches.
+- **The Ruler** (`capture.ruler*`): near-white lines with a dark rim on both sides, a bar across each end. Seen on any picture, and
+  never by its colour alone.
+- **The bar of a tool** (Pick Color, Ruler, Draw on Screen): the capture toolbar's plate at the capture toolbar's place, Close first,
+  then the tools, then what belongs to the tool in hand. A colour is a disc; the one in hand has a ring round it.
+- **A mark of the pointer** is a ring of the accent between two hairlines of the accent's own text colour. **A click opens** it
+  from the pointer (`presentation.clickSize` 48); **finding closes** it on the pointer (`presentation.findFrom` 420 to
+  `findSize` 64, heavier). It never covers the pointer. Reduce Motion: a still ring at its size, then the short fade.
+- **The test** (R-0.4): the habit is a shake that finds the pointer and a mark at each click; the form is a ring that closes on
+  the pointer, which keeps its size, and not a pointer that grows.
+
+### 12.27 Shortcuts (R-6.14.11, R-6.14.12, ADR-0079, ADR-0097; lot 12)
+Behaviour: `docs/specs/shortcuts.md` and `docs/specs/settings.md` "Modifier keys and accents".
+- **Keys are words**: "Super+Ctrl+Left", in the person's language, or the symbols of an Apple keyboard where Shortcuts in menus says so.
+- **The box that records the keys** (Settings, Change…) is a field (12.8) with its focus ring; it shows the keys held, then the ones pressed. The keys to
+  hold can be ticked above it instead. The line under it says what the choice means and names who has the keys; its place is kept, so the
+  buttons do not move.
+- **Keyboard Shortcuts** is a sheet of the shell (12.10): a search field, then the list, `panel.shortcutsWidth` wide. When the app in front shares
+  its shortcuts they have a second list at the left, under the menus' own names, and the sheet is `panel.shortcutsWideWidth` wide. One
+  button, Done.
+- **The test** (R-0.4): the habit is one key that shows the shortcuts; the form is a sheet with a field that filters it, not a plate that
+  lasts as long as a key is held.
+
+---
+
+
 ## 13. Words
 
 Interface words are part of the design (cahier R-4.8.5). FR / EN:
@@ -964,6 +1029,12 @@ column are not shown any more. `tests/ci/ui_names.py` (`HOUSE`) refuses those th
 English is spelt as in Britain: colour, centre, grey, favourites, catalogue, licence, behaviour, cancelled, recognise. "Title bar" and "start-up"
 are written so. A name of a button in a sentence stands between « » (“ ” in English): « Choisissez « Annuler » ». Sentences are those a
 person would say: a verb, no noun piled on a noun, nothing a person of twelve would have to look up.
+
+**Proposed with ADR-0079, taken as retained when the owner launched the work (2026-12-25; ADR-0079, Open questions):** Éditeur de dispositions / Layout Editor;
+Bandeau de dispositions / Layout Strip; Garder au premier plan / Keep on Top; Miniature vivante / Live Miniature; Mise en place /
+Mise en Place; Rester éveillé / Stay Awake; Pipette / Pick Color; Règle / Ruler; Coller comme / Paste As; Utilisé par… / Used By…;
+Retrouver le pointeur / Find Pointer; Annoter l'écran / Draw on Screen; Raccourcis clavier / Keyboard Shortcuts (« aide-mémoire des raccourcis » in the rule R-6.14.11; the sheet has one name).
+
 
 **States and casing.** States are in sentence case. A noun phrase, or a state line among controls (a list or menu row, a
 tile), takes no full stop ("No results", "Wi-Fi is off"). Prose (a view's message, a note, a notice, a detail line, a

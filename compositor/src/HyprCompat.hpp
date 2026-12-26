@@ -40,6 +40,7 @@
 #include <hyprland/src/event/EventBus.hpp>
 #include <hyprland/src/helpers/Color.hpp>
 #include <hyprland/src/helpers/memory/Memory.hpp>
+#include <hyprland/src/managers/SeatManager.hpp>
 #include <hyprland/src/managers/input/InputManager.hpp>
 #include <hyprland/src/output/Monitor.hpp>
 #include <hyprland/src/output/MonitorResources.hpp>
@@ -57,8 +58,14 @@
 #include <hyprland/src/render/transformer/Transformer.hpp>
 #include <hyprland/src/state/WorkspaceQuery.hpp>
 #include <hyprland/src/state/WorkspaceState.hpp>
+#if __has_include(<hyprland/src/state/WorkspacePlacementController.hpp>)
+#include <hyprland/src/state/WorkspacePlacementController.hpp>
+#endif
 #include <hyprland/src/xwayland/XSurface.hpp>
 #include <hyprland/src/xwayland/XWayland.hpp>
+
+#include <linux/input-event-codes.h>
+#include <xkbcommon/xkbcommon.h>
 
 #include <algorithm>
 #include <array>
@@ -288,6 +295,16 @@ namespace gf::compat {
 #else
         return w->getPID();
 #endif
+    }
+
+    // Hyprland draws `w` over the zoomed window of its workspace (0.56: CWindow::m_allowedOverFullscreen, set by a raise and taken
+    // from every window when one is zoomed). True on a Hyprland that no longer says it: then nothing is asked again.
+    template <typename P>
+    bool allowedOverFullscreen(const P& w) {
+        if constexpr (requires { static_cast<bool>(w->m_allowedOverFullscreen); })
+            return w->m_allowedOverFullscreen;
+        else
+            return true;
     }
 
     // xdg-toplevel-tag-v1's tag.
@@ -557,6 +574,15 @@ namespace gf::compat {
 #endif
     }
 
+    // `keycode` (evdev, as Hyprland's key event carries it) is Escape on the seat's keyboard now, wherever its keymap puts it; its usual
+    // key when there is no keymap to ask.
+    inline bool isEscape(uint32_t keycode) {
+        const auto keyboard = g_pSeatManager ? g_pSeatManager->m_keyboard.lock() : nullptr;
+        if (!keyboard || !keyboard->m_xkbState)
+            return keycode == KEY_ESC;
+        return xkb_state_key_get_one_sym(keyboard->m_xkbState, keycode + 8) == XKB_KEY_Escape; // xkb keycodes: evdev's plus 8
+    }
+
     // 0.57 made the focus reasons bits and splits a click into CLICK_DOWN and CLICK_UP (both with the CLICK bit): those are
     // the 0.56 CLICK.
     inline Desktop::eFocusReason baseFocusReason(Desktop::eFocusReason reason) {
@@ -657,6 +683,43 @@ namespace gf::compat {
 #else
         return State::workspaceState()->create(id, monitor->m_id);
 #endif
+    }
+
+    // ---- the workspaces of an output that went away (docs/specs/tiling.md TL41) ----
+
+    // Hyprland 0.56 writes the output's name on each of its workspaces when it goes away and gives them back to the next output of
+    // that name (CMonitor::onDisconnect, onConnect). "" when none is written, or on a Hyprland that keeps no such name.
+    template <typename P>
+    std::string lastMonitorOf(const P& ws) {
+        if constexpr (requires { std::string{ws->m_lastMonitor}; })
+            return ws->m_lastMonitor;
+        else
+            return {};
+    }
+
+    // Moves `ws` with its windows onto `monitor` (nothing moves when it is there), as Hyprland does for a returning output, and forgets
+    // the name it waited for. False
+    // on a Hyprland whose controller has another form: the workspace stays where it is.
+    template <typename P>
+    bool giveBackWorkspace(const P& ws, const PHLMONITOR& monitor) {
+        if constexpr (requires { State::workspacePlacementController()->moveWorkspaceToMonitor(ws, monitor, true); ws->m_lastMonitor.clear(); }) {
+            if (!State::workspacePlacementController())
+                return false;
+            State::workspacePlacementController()->moveWorkspaceToMonitor(ws, monitor, true);
+            ws->m_lastMonitor.clear();
+            return true;
+        } else
+            return false;
+    }
+
+    // The workspace Hyprland shows again on an output of this name (what it showed when it went away); null when it knows none.
+    template <typename Name>
+    PHLWORKSPACE rememberedWorkspace(const Name& output) {
+        if constexpr (requires { workspaceById(*State::workspaceState()->rememberedWorkspaceForMonitor(output)); }) {
+            const auto id = State::workspaceState() ? State::workspaceState()->rememberedWorkspaceForMonitor(output) : std::nullopt;
+            return id ? workspaceById(*id) : nullptr;
+        } else
+            return nullptr;
     }
 
     // The workspace named by `selector` ("special:minimized"), created on `monitor` (not empty) when it does not exist and a

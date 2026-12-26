@@ -5,6 +5,8 @@ import Quickshell.Io
 import Grassfield.Ui
 import "CaptureLocation.js" as CaptureLocation
 import "../lib/DesktopNames.js" as DesktopNames
+import "../lib/WindowLayouts.js" as WindowLayouts
+import "../lib/WindowSets.js" as WindowSets
 
 // grassfield.json (contract version 1): schema, defaults, persistence. Not a singleton so that
 // tests can create independent instances; the shell uses it through the Settings singleton.
@@ -367,6 +369,11 @@ Scope {
     readonly property bool visualAlert: read("accessibility.visualAlert")
     // Orca reads the screen aloud (Settings > Accessibility > Screen Reader; services/ScreenReader.qml).
     readonly property bool screenReader: read("accessibility.screenReader")
+    // Show Clicks all the time (Settings > Accessibility > Display; ADR-0079 section 5), and while the screen is recorded (the capture
+    // toolbar's Options, below).
+    readonly property bool showClicks: read("accessibility.showClicks")
+    // Find Pointer by a shake (Settings > Accessibility > Display; ADR-0079 section 5).
+    readonly property bool findPointer: read("accessibility.findPointer")
     // Tile size of the Dock in px (Settings > Size); a hand-edited value is clamped to the slider range.
     readonly property int dockSize: read("dock.size")
     // Screen edge of the Dock (Settings > Position on screen).
@@ -434,10 +441,21 @@ Scope {
     readonly property bool windowsTilingEdges: read("windows.tilingEdges")
     readonly property bool windowsTilingMenuBar: read("windows.tilingMenuBar")
     readonly property bool windowsTilingOptionDrag: read("windows.tilingOptionDrag")
+    readonly property bool windowsTilingShiftDrag: read("windows.tilingShiftDrag")
+    readonly property bool windowsTilingStrip: read("windows.tilingStrip")
     readonly property bool windowsTilingMargins: read("windows.tilingMargins")
     readonly property bool windowsTilingLayouts: read("windows.tilingLayouts")
     readonly property bool windowsTilingSuggestions: read("windows.tilingSuggestions")
     readonly property bool windowsTilingGroups: read("windows.tilingGroups")
+    // The person's own window layouts (R-6.14.2; ADR-0079 section 2; docs/specs/tiling.md TL36): [{id, name, zones}], cleaned on
+    // read (WindowLayouts.fromStored). The shell owns the key: the Layout Editor writes it.
+    readonly property var windowLayouts: stable("windowLayouts", WindowLayouts.fromStored(rawValue("windows.layouts"), Tokens.tilingLayoutNameMax, Tokens.tilingMinZoneSpan))
+    // The stored choices of an active layout (TL38), as they are: services/Layouts reads them against the layouts there are.
+    readonly property var activeLayoutsDisplays: stable("activeLayoutsDisplays", rawValue("windows.activeLayouts.displays") ?? [])
+    readonly property var activeLayoutsDesktops: stable("activeLayoutsDesktops", rawValue("windows.activeLayouts.desktops") ?? [])
+    // Mise en place: the person's sets of apps with their places (R-6.14.9; ADR-0079 section 4; docs/specs/window-tools.md § 3), cleaned on
+    // read (WindowSets.fromStored). The shell owns the key: services/WindowSets writes it.
+    readonly property var windowSets: stable("windowSets", WindowSets.fromStored(rawValue("windows.sets"), Tokens.overviewDesktopNameMax))
     readonly property bool windowsStages: read("windows.stages")
     readonly property bool windowsRebuildExtension: read("windows.rebuildExtension")
     readonly property string dockMinimizeEffect: read("dock.minimizeEffect")
@@ -584,8 +602,13 @@ Scope {
     readonly property bool captureShowThumbnail: read("capture.showThumbnail")
     readonly property int captureThumbnailSeconds: read("capture.thumbnailSeconds")
     readonly property string captureThumbnailSide: read("capture.thumbnailSide")
+    readonly property bool captureFreeze: read("capture.freeze")
+    // Pick Color's form of the colour (ADR-0079 section 3.2), chosen in its bar.
+    readonly property string captureColorFormat: read("capture.colorFormat")
     readonly property bool captureHideDesktopIcons: read("capture.hideDesktopIcons")
     readonly property bool captureRecordCalm: read("capture.recordCalm")
+    readonly property bool captureShowClicks: read("capture.showClicks")
+
 
     readonly property string hotCornerTopLeft: read("hotCorners.topLeft")
     readonly property string hotCornerTopRight: read("hotCorners.topRight")
@@ -685,6 +708,11 @@ Scope {
         change("accessibility.colorFilter", value);
     }
 
+    function setShowClicks(value: bool): void {
+        change("accessibility.showClicks", value);
+
+    }
+
     function setZoomLevel(value: real): void {
         change("accessibility.zoomLevel", clampNumber(Math.round(value * 2) / 2, 1.5, 5, 2));
     }
@@ -748,6 +776,26 @@ Scope {
     // [{id, name}] in id order, cleaned again.
     function setDesktopNames(names: var): void {
         change("desktops.names", DesktopNames.toStored(names, Tokens.overviewDesktopNameMax));
+    }
+
+    // The person's window layouts (WindowLayouts, the Layout Editor's Save), cleaned again.
+    function setWindowLayouts(layouts: var): void {
+        change("windows.layouts", WindowLayouts.fromStored(layouts, Tokens.tilingLayoutNameMax, Tokens.tilingMinZoneSpan));
+    }
+
+    // The active layouts (WindowLayouts.activeFor): of the displays, {identity: layout id}, and of the desktops, {workspace id:
+    // layout id}.
+    function setActiveLayoutsDisplays(displays: var): void {
+        change("windows.activeLayouts.displays", WindowLayouts.activeDisplaysToStored(displays));
+    }
+
+    function setActiveLayoutsDesktops(desktops: var): void {
+        change("windows.activeLayouts.desktops", WindowLayouts.activeDesktopsToStored(desktops));
+    }
+
+    // The sets of Mise en place (WindowSets: added, renamed, removed), cleaned again.
+    function setWindowSets(sets: var): void {
+        change("windows.sets", WindowSets.fromStored(sets, Tokens.overviewDesktopNameMax));
     }
 
     // corner: topLeft | topRight | bottomLeft | bottomRight.

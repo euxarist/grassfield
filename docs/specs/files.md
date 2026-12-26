@@ -293,6 +293,7 @@ selection").
 | Search as you type: nothing before typing rests, one history entry refined in place, emptied back to the folder | `tests/unit/tst_filesbrowser.qml` (`test_searchAsYouType`) | L0 |
 | Go menu (FP-75..77): Go to Folder targets and matches, a file's path opening its folder with the file selected (real files under `GRASSFIELD_TEST_TMP`), Connect to Server addresses and refusals (no password kept, no file: or trash:), recent lists, place shortcuts | `tests/unit/files/tst_navlogic.cpp` (gtest, 5 tests) | L0 |
 | Rename N Items (FP-57): Replace, Add, Format (index, counter, date), checks before renaming | `tests/unit/files/tst_renamelogic.cpp` (gtest, 4 tests) | L0 |
+| Used By… (R-6.14.6): an open file, a working directory, a program, a mapped file, hard links, a deleted file, a neighbour's name, the unit's application; read and offered through FilesApp only for an item in use; the sheet, its Stop an App and its refusal; the banner's button. An eject refused by a real volume: not testable here (F5) | `tests/unit/files/tst_usedby.cpp` (gtest, 5 tests, real child processes); `tests/unit/files/tst_fileops.cpp` (UsedByIsReadAndOfferedOnlyForAnItemInUse); `tests/unit/files/tst_filelogic.cpp`; `tests/unit/tst_filesinfoapp.qml` (test_usedByTellsWhoHoldsTheItem); `tests/unit/tst_filesbrowser.qml` (test_usedByIsOfferedAfterAFailure) | L0 |
 | Compress and Expand (ADR-0029): Finder names, bsdtar argv (./names, no -P), the listing's size, a password-protected archive; real round trips with bsdtar (an @name, a folder, a link kept as a link), a hostile `../` member written nowhere outside, no temporary name left, a cancel | `tests/unit/files/tst_archive.cpp` (gtest, 5 tests, sandbox under `GRASSFIELD_TEST_TMP`; skipped without bsdtar) | L0 |
 | Sharing & Permissions (ADR-0028 option 1): privileges of a mode, a change per class (folder Read is r-x, a file keeps x, special bits kept), the recursive operators, the mode text | `tests/unit/files/tst_permissionlogic.cpp` (gtest, 4 tests) | L0 |
 | Decision F-6 and FP-51: no Cut in the item menu, Move Item Here in the folder's menu acts, Empty Trash never in a dev session | `tests/unit/tst_filesbrowser.qml` (`test_moveItemHereAndNoCut`) | L0 |
@@ -993,6 +994,24 @@ PR 2 of the Finder parity brief (matrix rows FP-37, FP-38). Reference: Finder-Ga
   by their content; the size limit), `tests/unit/files/tst_imagesize.cpp` (Dimensions: special files, a huge file, a
   header that never ends, a link swapped in after the check for the file or a folder above it, remote and FUSE mounts,
   the worker).
+
+## Used By (R-6.14.6, ADR-0079 section 3.1)
+
+**Used By….** A button at the end of Show Card, for an item on this computer; it opens a sheet (`apps/files/qml/UsedBySheet.qml`).
+
+- The sheet lists the person's own processes that hold the item open, by name, with their numbers: an open file, the working
+  directory, the root, the program itself, or a file mapped in memory; for a folder or a volume, anything inside it; for a file,
+  any of its names (hard links, a link to it). A process of an application's systemd unit carries the application's name, and the
+  program's after it when it is another one: "Foot (bash)". It is read from `/proc` on a worker thread (`UsedBy::holders`).
+- Under the list it always says that what other accounts and the system have open can't be read: their processes' links are not
+  readable, and no one could tell whether one of them holds the item.
+- **Stop an App…**, there while something holds the item, opens the shell's Stop an App (`menubar panel forcequit`, security.md); Files
+  stops nothing itself. That panel lists the apps that have a window: a process without one is closed where it was started. The
+  list is read again each time the window gets the keyboard back.
+- **Offered after a failure.** When an eject fails, or Move to Trash or Delete Immediately can't remove an item, the banner that
+  says so gets a button, Used By…, beside Show Details, and stays until it is answered. It is there when the system says the volume is in use
+  (`Solid::DeviceBusy`), or when one of the person's processes does hold the item. KIO gives no more than "could not delete", so
+  a failure over an item that no process of the person holds, and a refused permission, stay a plain banner.
 
 ## Views and selection
 PR 2 of the Finder parity brief (matrix rows FP-18, FP-19, FP-23, FP-39 to FP-43, FP-45, FP-46, FP-66). References:

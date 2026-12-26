@@ -702,6 +702,11 @@ QStringList trashEmptiedCall(const QStringList &shellIpc, bool succeeded)
     return QStringList{QStringLiteral("qs")} + shellIpc + QStringList{QStringLiteral("sounds"), QStringLiteral("trashEmptied")};
 }
 
+QStringList stopAnAppCall(const QStringList &shellIpc)
+{
+    return QStringList{QStringLiteral("qs")} + shellIpc + QStringList{QStringLiteral("menubar"), QStringLiteral("panel"), QStringLiteral("forcequit"), QString()};
+}
+
 QString foldForMatch(const QString &text)
 {
     return grassfield::apps::foldText(text);

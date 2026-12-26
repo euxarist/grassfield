@@ -21,13 +21,16 @@ TestCase {
             property var values: Object.assign({}, SettingsContract.ALL_DEFAULTS)
             property var writes: []
             readonly property string path: "/nonexistent/grassfield.json"
-            // The Backend's file reads and watches, as the Display sub-pane's pointer status uses them: no file.
+            // The Backend's file reads and watches, as the Display sub-pane's pointer status and Zoom's keys use them: no file.
             readonly property QtObject backend: QtObject {
+                readonly property string configFile: "/nonexistent/grassfield.json"
+                readonly property string bindingsFile: "/nonexistent/bindings.lua"
                 signal fileChanged(string path)
                 function readText(path: string): var {
                     return {exists: false, ok: false, text: ""};
                 }
-                function watch(path: string): void {
+                function watch(path: string): bool {
+                    return true;
                 }
             }
             function value(key: string): var {
@@ -287,6 +290,33 @@ TestCase {
         strength.moved(43);
         compare(last(t.store), {"accessibility.colorFilterStrength": 0.4});
         verify(find(t.page.contentItem, i => i.place === "color-filters"), "the search leads to the row");
+    }
+
+    // Show clicks (ADR-0079 section 5): offered only with the compositor extension, off by default.
+    function test_showClicks() {
+        compare(SettingsContract.ALL_DEFAULTS["accessibility.showClicks"], false);
+        const t = make(displayComponent);
+        const row = find(t.page.contentItem, i => i.title === "Show clicks");
+        verify(row);
+        compare(row.visible, false, "not offered without the extension");
+        t.page.canShowClicks = true;
+        compare(row.visible, true);
+        named(t.page.contentItem, "Show clicks").toggled(true);
+        compare(last(t.store), {"accessibility.showClicks": true});
+    }
+
+    // Find Pointer by a shake (ADR-0079 section 5): offered only with the compositor extension, on by default.
+    function test_findPointer() {
+        compare(SettingsContract.ALL_DEFAULTS["accessibility.findPointer"], true);
+        const t = make(displayComponent);
+        const row = find(t.page.contentItem, i => i.title === "Shake to find the pointer");
+        verify(row);
+        compare(row.visible, false);
+        t.page.canFindPointer = true;
+        compare(row.visible, true);
+        named(t.page.contentItem, "Shake to find the pointer").toggled(false);
+        compare(last(t.store), {"accessibility.findPointer": false});
+
     }
 
     // The contrast guard (ADR-0014 amendment 2026-12-10, A2 for glyphs): a pair under 3:1 is warned about in words, first in the

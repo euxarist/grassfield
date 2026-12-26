@@ -227,6 +227,19 @@ TestCase {
         function hasTrash(urls: var): bool {
             return urls.every(url => String(url).startsWith("file:"));
         }
+        // Used By… after an eject or a removal that failed (FilesApp.inUse, readUsedBy, itemName).
+        signal inUse(string message, url item)
+        signal usedByRead(url url, var holders)
+        property var usedByAsked: []
+        function readUsedBy(target: url): void {
+            fakeApp.usedByAsked = fakeApp.usedByAsked.concat([String(target)]);
+        }
+        function openStopAnApp(): string {
+            return "";
+        }
+        function itemName(target: url): string {
+            return "USB";
+        }
         // FilesApp's: a drag from another application left a window (Main.qml outsideDrags).
         signal outsideDragEnded(var window, bool dropped)
         function createFolderModel(owner: var): var {
@@ -622,6 +635,46 @@ TestCase {
         browser.width = Tokens.filesWindowWidth;
         tryVerify(() => browser.toolbarTagsShown, 1000, "wide: Tags and Action back");
         tab.setSearch("");
+    }
+
+    function findItem(root: Item, pred: var): Item {
+        if (pred(root))
+            return root;
+        for (const c of root.children) {
+            const found = test.findItem(c, pred);
+            if (found)
+                return found;
+        }
+        return null;
+    }
+
+    // Used By… is offered in the banner of an eject or a removal that failed over an item in use (R-6.14.6), until it is answered;
+    // any other failure has no such button.
+    function test_usedByIsOfferedAfterAFailure() {
+        const files = test.openFiles(false);
+        const browser = files.windows[0];
+        const offer = () => test.findItem(browser.contentItem, i => i.visible && i.Accessible.name === "Used By…");
+        fakeApp.usedByAsked = [];
+        fakeApp.operationFailed("“USB” is in use, so it couldn’t be ejected.", "udisks2 said it");
+        verify(!offer());
+        fakeApp.inUse("“USB” is in use, so it couldn’t be ejected.", "file:///run/media/me/USB");
+        compare(browser.bannerText, "“USB” is in use, so it couldn’t be ejected.");
+        compare(browser.bannerDetails, "udisks2 said it", "Show Details stays beside it");
+        const button = offer();
+        verify(button);
+        mouseClick(button);
+        compare(fakeApp.usedByAsked, ["file:///run/media/me/USB"]);
+        compare(browser.bannerText, "", "the banner was answered");
+        verify(browser.sheetUp);
+        fakeApp.usedByRead("file:///run/media/me/USB", [{pid: 41, name: "Foot (bash)"}]);
+        verify(test.findItem(browser.contentItem, i => i.visible && i.Accessible.name === "Foot (bash), Process 41"));
+        type(Qt.Key_Return, Qt.NoModifier);
+        verify(!browser.sheetUp);
+        // Another failure takes the offer away.
+        fakeApp.inUse("In use.", "file:///run/media/me/USB");
+        fakeApp.operationFailed("Something else.", "");
+        verify(!offer());
+        browser.bannerText = "";
     }
 
     // New Terminal at Folder (owner report 2026-11-22: "opening a terminal from a folder takes acrobatics through Services"): a

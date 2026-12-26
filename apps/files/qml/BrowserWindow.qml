@@ -60,6 +60,8 @@ Window {
     // compositor, whose plugin then draws no titlebar on it.
     property string gfChromeRole: "browser"
     property string bannerText: ""
+    // What the banner is about when it could be told who has it open ("" otherwise): it offers Used By….
+    property url bannerItem
     // The registrar is there: the window exports its menus to the global menu bar (GlobalMenu.qml).
     readonly property bool globalMenu: browserWin.manager.globalMenu
 
@@ -218,7 +220,7 @@ Window {
     readonly property bool childIsKey: browserWin.app.focusWindow !== null && browserWin.app.focusWindow !== undefined && browserWin.ownWindows.indexOf(browserWin.app.focusWindow) >= 0
     // A sheet of this window is up: the window under it takes no key meanwhile (Delete typed on a confirmation's button
     // trashed the selection behind the sheet; audit 2026-11 F1).
-    readonly property bool sheetUp: goSheet.shown || confirmSheet.shown || saveSheet.shown || renameSheet.shown || tagsSheet.shown || kioSheets.shownId >= 0
+    readonly property bool sheetUp: goSheet.shown || confirmSheet.shown || saveSheet.shown || renameSheet.shown || usedBySheet.shown || tagsSheet.shown || kioSheets.shownId >= 0
     // This window's Shortcuts and its global menu's keys wait (GlobalMenu.keysHere).
     readonly property bool keysHeld: browserWin.childIsKey || browserWin.sheetUp
     // A text field has the keyboard (a name being edited, the search field): the keys that act on the selection or that
@@ -316,6 +318,7 @@ Window {
     function showBanner(text: string, details: string): void {
         browserWin.bannerText = text;
         browserWin.bannerDetails = details ?? "";
+        browserWin.bannerItem = "";
         bannerTimer.restart();
     }
 
@@ -350,6 +353,12 @@ Window {
     // up when the window opens and each time it becomes active, so installing or removing LocalSend shows on the next visit.
     property bool shareShown: browserWin.app.localSendAvailable()
 
+    // Or the window under the Choose Application panel the user works in (Main.qml; review of step 5c, MINOR 1).
+    function showsErrors(): bool {
+        const last = browserWin.manager.lastActiveWindow;
+        return browserWin.active || last === browserWin || (last && last.transientParent === browserWin);
+    }
+
     Connections {
         target: browserWin.app
         // What an undo took back, in a window that shows none of the folders it changed.
@@ -366,10 +375,16 @@ Window {
                 browserWin.showNotice(message);
         }
         function onOperationFailed(message: string, details: string): void {
-            // Or the window under the Choose Application panel the user works in (Main.qml; review of step 5c, MINOR 1).
-            const last = browserWin.manager.lastActiveWindow;
-            if (browserWin.active || last === browserWin || (last && last.transientParent === browserWin))
+            if (browserWin.showsErrors())
                 browserWin.showBanner(message, details);
+        }
+        // An eject or a removal that failed over an item in use: the same banner, with a button. It stays until it is answered.
+        function onInUse(message: string, item: url): void {
+            if (!browserWin.showsErrors())
+                return;
+            browserWin.showBanner(message, browserWin.bannerText === message ? browserWin.bannerDetails : "");
+            browserWin.bannerItem = item;
+            bannerTimer.stop();
         }
     }
 
@@ -1097,7 +1112,7 @@ Window {
                 id: bannerLabel
                 textFormat: Text.PlainText
                 anchors.left: parent.left
-                anchors.right: bannerMore.visible ? bannerMore.left : bannerRetry.visible ? bannerRetry.left : bannerClose.left
+                anchors.right: bannerUsedBy.visible ? bannerUsedBy.left : bannerMore.visible ? bannerMore.left : bannerRetry.visible ? bannerRetry.left : bannerClose.left
                 anchors.verticalCenter: parent.verticalCenter
                 anchors.margins: Tokens.spacingSm
                 text: banner.text
@@ -1132,6 +1147,24 @@ Window {
                 onClicked: {
                     browserWin.app.tellDetails(browserWin.bannerText, browserWin.bannerDetails);
                     browserWin.bannerText = "";
+                }
+            }
+
+            Button {
+                id: bannerUsedBy
+                visible: String(browserWin.bannerItem) !== "" && browserWin.bannerText !== ""
+                anchors.right: bannerMore.visible ? bannerMore.left : bannerClose.left
+                anchors.verticalCenter: parent.verticalCenter
+                push: true
+                text: qsTr("Used By…")
+                // The banner's own pair, turned round.
+                fillColor: Appearance.colors.destructiveText
+                labelColor: Appearance.colors.destructive
+                focusRingColor: Appearance.colors.destructiveText
+                onClicked: {
+                    const item = browserWin.bannerItem;
+                    browserWin.bannerText = "";
+                    usedBySheet.show(item, browserWin.app.itemName(item));
                 }
             }
 
@@ -1501,6 +1534,12 @@ Window {
         }
     }
 
+    UsedBySheet {
+        id: usedBySheet
+        app: browserWin.app
+        focusBack: browserWin.tab ? browserWin.tab.view : null
+    }
+
     // Save (the scope bar): a name and Add To Sidebar (the Finder's Save sheet; its Where pop-up has one place here, the
     // saved searches folder, so it is not shown). A name in use asks once; saving it again replaces that search.
     function openSaveSearch(): void {
@@ -1548,7 +1587,7 @@ Window {
         // inside it the sheet's z only orders it among its own children.
         z: 900
         prompts: browserWin.app.prompts ?? null
-        shown: browserWin.manager.promptWindow === browserWin && !goSheet.shown && !confirmSheet.shown && !saveSheet.shown && !renameSheet.shown && !tagsSheet.shown && !menuLayer.visible
+        shown: browserWin.manager.promptWindow === browserWin && !goSheet.shown && !confirmSheet.shown && !saveSheet.shown && !renameSheet.shown && !usedBySheet.shown && !tagsSheet.shown && !menuLayer.visible
         focusBack: browserWin.tab ? browserWin.tab.view : null
     }
 

@@ -15,6 +15,8 @@ SettingsPage {
 
     // The extension was repaired, for the next login (Main.qml's Log Out sheet).
     signal logOutRequested
+    // Why the Layout Editor did not open, "" otherwise.
+    property string editorProblem: ""
 
     title: qsTr("Windows")
 
@@ -48,6 +50,8 @@ SettingsPage {
             } else if (tag === root.repairTag) {
                 root.repaired = ok ? Extension.outcomeOf(Extension.values(output)) : "failed";
                 root.readExtension();
+            } else if (tag === "windows.layouts" && (!ok || output.trim() !== "ok")) {
+                root.editorProblem = output.trim() === "unavailable" ? qsTr("The Layout Editor needs the Grassfield compositor extension.") : qsTr("The Layout Editor could not open.");
             }
         }
     }
@@ -126,6 +130,26 @@ SettingsPage {
             }
         }
 
+        // The active layout's zones under a move (docs/specs/tiling.md TL39), and the row of layouts at the top (TL40).
+        SettingsRow {
+            id: shiftDragRow
+            title: Appearance.shortcutStyle === "mac" ? qsTr("Hold ⇧ key while dragging windows to show the layout’s zones") : qsTr("Hold Shift key while dragging windows to show the layout’s zones")
+            Toggle {
+                accessibleName: shiftDragRow.title
+                checked: root.store.value("windows.tilingShiftDrag")
+                onToggled: c => root.store.set("windows.tilingShiftDrag", c)
+            }
+        }
+
+        SettingsRow {
+            title: qsTr("Show layouts when dragging windows to top of screen")
+            Toggle {
+                accessibleName: qsTr("Show layouts when dragging windows to top of screen")
+                checked: root.store.value("windows.tilingStrip")
+                onToggled: c => root.store.set("windows.tilingStrip", c)
+            }
+        }
+
         SettingsRow {
             title: qsTr("Tiled windows have margins")
             Toggle {
@@ -141,6 +165,20 @@ SettingsPage {
                 accessibleName: qsTr("Show layouts when hovering over the zoom button")
                 checked: root.store.value("windows.tilingLayouts")
                 onToggled: c => root.store.set("windows.tilingLayouts", c)
+            }
+        }
+
+        // The person's own layouts are drawn on the display itself, by the shell (docs/specs/tiling.md TL37).
+        SettingsRow {
+            title: qsTr("Window layouts")
+            subtitle: root.editorProblem !== "" ? root.editorProblem : qsTr("Draw your own zones, up to eight in a layout. They come first in the layout menu.")
+            Button {
+                text: qsTr("Edit Layouts…")
+                onClicked: {
+                    root.editorProblem = "";
+                    if (root.system !== null)
+                        root.system.backend.askShellForLayoutEditor("windows.layouts");
+                }
             }
         }
 

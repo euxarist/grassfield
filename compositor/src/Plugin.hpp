@@ -62,6 +62,10 @@ namespace gf {
         bool                               luaOverviewFocusRegistered = false;
         bool                               luaTileRegistered          = false;
         bool                               luaArrangeRegistered       = false;
+        bool                               luaLayoutsRegistered       = false;
+        bool                               luaActiveLayoutsRegistered = false;
+        bool                               luaLayoutStripRegistered   = false;
+        bool                               luaKeepRegistered          = false;
         bool                               luaTilePopoverRegistered   = false;
         bool                               luaMoveToRegistered        = false;
         bool                               luaGroupFrontRegistered    = false;

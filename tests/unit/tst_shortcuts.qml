@@ -220,6 +220,7 @@ TestCase {
             desktops: ["platform/Compositor.qml"],
             media: ["shell.qml"],
             power: ["shell.qml"],
+            layouts: ["shell.qml"],
             search: ["shell.qml", "search/Search.qml"],
             emoji: ["services/Emoji.qml"],
             apps: ["shell.qml", "apps/AppsController.qml"],
@@ -229,6 +230,7 @@ TestCase {
             menubar: ["menubar/MenuBar.qml"],
             dock: ["dock/Dock.qml"],
             zoom: ["platform/Zoom.qml"],
+            pointer: ["services/PointerMarks.qml"],
             stages: ["platform/StagesLink.qml"],
             volume: ["osd/Osd.qml"],
             brightness: ["osd/Osd.qml"],
@@ -253,7 +255,7 @@ TestCase {
 
     function test_theLockKeyStaysAProcess() {
         const text = bindingsText();
-        verify(/bind\("SUPER \+ CTRL \+ Q", "Lock screen", security\("lock", "lock"\)\)/.test(text), "the lock key uses security()");
+        verify(/^keep\("SUPER \+ CTRL \+ Q", "Lock screen", security\("lock", "lock"\)\)/m.test(text), "the lock key uses security(), and keeps its keys (R-6.14.11)");
         verify(/local function security\(target, fn\)[\s\S]*?hl\.dsp\.exec_cmd\(/.test(text), "security() runs qs ipc (and its stand-in), with the UI process dead too");
     }
 }

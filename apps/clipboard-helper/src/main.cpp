@@ -28,6 +28,7 @@
 //   R <seq> <id>...                         the items matching a search, pinned first, newest first
 //   N pin-full <id>                         the pinned items are full
 //   N pin-failed <id>                       the pinned item could not be written: it stays in the history (B-09)
+//   N not-json <id>                         Paste As Indented JSON: the item is not one JSON value (after an `A` alone)
 //   K <id>                                  the clipboard was cleared (or replaced by blank text) within a minute of that copy:
 //                                           the shell removes it (X) when its application still runs (a password manager), B-10
 //   G <pid>                                 the clipboard became empty: has that application, the last copy's, a window still?
@@ -36,7 +37,7 @@
 // window in front, 0 for none, and those that have a window) | N <seq>, G <pid> 0|1 (that application has no window, or has one),
 // H 0|1 <retention ms> 0|1 <cleared at> <pinned cleared at> (the history off or on, with its settings), T <retention ms>, D 0|1 (the
 // history store), E (expire now), CH (clear the history), CP (clear the pinned items), X <id>, PIN <id>, UNPIN <id>,
-// C <id> 0|1 (copy; 1: plain text only), Q <seq> <query>, V <id>, VD <id>, QUIT. End of stdin ends the helper, as does the
+// C <id> 0|1|<form> (copy; 1: plain text only; a form of Paste As, pasteas.h: one-line, upper, lower, markdown, json), Q <seq> <query>, V <id>, VD <id>, QUIT. End of stdin ends the helper, as does the
 // shell's end (PR_SET_PDEATHSIG) and a closed stdout, except while the helper serves the clipboard: it then keeps serving it
 // until another client takes it (Helper::keepSelection), so the clipboard survives a shell restart.
 // stdout is non-blocking: lines wait in a queue while the shell is busy (B-14), the helper never stops for it.

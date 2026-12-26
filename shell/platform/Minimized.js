@@ -6,8 +6,8 @@
 // record rebuilt after a shell restart).
 
 // Verbs of the compositor plugin (hl.plugin.grassfield.<verb>); anything else is never put in Lua.
-var pluginVerbs = ["hello", "minimize", "restore", "config", "appmenu", "overview", "cursor_refresh", "overview_focus", "tile", "stages", "arrange",
-    "tile_popover", "move_to", "group_front", "split", "unsplit"];
+var pluginVerbs = ["hello", "minimize", "restore", "config", "appmenu", "overview", "cursor_refresh", "overview_focus", "tile", "stages", "arrange", "layouts", "active_layouts",
+    "layout_strip", "tile_popover", "move_to", "group_front", "split", "unsplit", "keep"];
 
 function isPluginVerb(verb) {
     return typeof verb === "string" && pluginVerbs.indexOf(verb) >= 0;
@@ -59,14 +59,20 @@ function zoomRequest(address, canZoomFill) {
     return canZoomFill === true ? zoomCall(address) : fullscreenRequest(address, "maximized");
 }
 
+// The id of a layout of the person's (WindowLayouts.idOk, docs/specs/tiling.md TL36).
+function isUserLayout(layout) {
+    return typeof layout === "string" && /^user-[1-9][0-9]{0,3}$/.test(layout);
+}
+
 // hl.plugin.grassfield.arrange(json) (capability "tiling-arrange", docs/specs/tiling.md TL6): the window takes the first zone of
 // the layout, the next windows in stacking order on its output fill the others. The layout is one of these catalogue ids
 // (the Arrange rows and their Alt alternates, TL25, TL26); "" when anything is invalid (callers must not dispatch it).
+// A layout of the person's (id "user-<n>", TL36) is one too; the plugin refuses one it was not sent.
 var arrangeLayouts = ["left-right", "right-left", "top-bottom", "bottom-top", "quarters", "left-quarters", "right-quarters", "top-quarters", "bottom-quarters"];
 
 function arrangeCall(address, layout) {
     const hex = normalizeAddress(address);
-    if (hex === "" || typeof layout !== "string" || arrangeLayouts.indexOf(layout) < 0)
+    if (hex === "" || typeof layout !== "string" || (arrangeLayouts.indexOf(layout) < 0 && !isUserLayout(layout)))
         return "";
     // Only validated pieces: the JSON holds no quote or backslash to escape for Lua but the JSON's own quotes.
     const json = JSON.stringify({layout: layout, windows: ["0x" + hex]});
@@ -83,13 +89,49 @@ var catalogueLayouts = arrangeLayouts.concat(["wide-left", "thirds", "wide-cente
 function zoneCall(address, layout, zone, withAddress) {
     const hex = normalizeAddress(address);
     const other = withAddress === undefined || withAddress === "" ? null : normalizeAddress(withAddress);
-    if (hex === "" || other === "" || other === hex || typeof layout !== "string" || catalogueLayouts.indexOf(layout) < 0 || !Number.isInteger(zone) || zone < 0 || zone > 3)
+    if (hex === "" || other === "" || other === hex || typeof layout !== "string" || (catalogueLayouts.indexOf(layout) < 0 && !isUserLayout(layout)) || !Number.isInteger(zone) || zone < 0 || zone > (isUserLayout(layout) ? 7 : 3))
         return "";
     const request = {layout: layout, windows: ["0x" + hex], zone: zone};
     if (other !== null)
         request.with = "0x" + other;
     // Only validated pieces: the JSON holds no quote or backslash to escape for Lua but the JSON's own quotes.
     return guardedPluginCall("arrange", ["\"" + JSON.stringify(request).replace(/"/g, "\\\"") + "\""]);
+}
+
+// hl.plugin.grassfield.keep(address, request) (capability "keep-on-top"; docs/specs/window-tools.md § 1): the window stays above the
+// others ("on", "off"). `request` "state" only asks for the set again (the event `kept`), whatever the address. "" when invalid.
+function keepCall(address, request) {
+    if (request === "state")
+        return guardedPluginCall("keep", ["\"0x0\"", "\"state\""]);
+    const hex = normalizeAddress(address);
+    if (hex === "" || (request !== "on" && request !== "off"))
+        return "";
+    return guardedPluginCall("keep", ["\"0x" + hex + "\"", "\"" + request + "\""]);
+}
+
+// hl.plugin.grassfield.layouts(json) (capability "tiling-custom-layouts", TL36): the person's own layouts, the whole set
+// ({"layouts": [{id, zones}]}, WindowLayouts.payload); the plugin checks it again. "" when `json` holds anything but what such a
+// set is written with (never interpolated otherwise).
+function layoutsCall(json) {
+    if (typeof json !== "string" || json.length > 4096 || !/^\{"layouts":\[[a-z0-9"{}\[\]:,-]*\]\}$/.test(json))
+        return "";
+    return guardedPluginCall("layouts", ["\"" + json.replace(/"/g, "\\\"") + "\""]);
+}
+
+// hl.plugin.grassfield.active_layouts(json) (capability "tiling-drag-layouts", TL38, TL39): the active layout of the desktop each
+// display shows, {"outputs": [{name, layout}]}. "" when `json` holds anything but what such a set is written with.
+function activeLayoutsCall(json) {
+    if (typeof json !== "string" || json.length > 4096 || !/^\{"outputs":\[[A-Za-z0-9"{}:,._-]*\]\}$/.test(json))
+        return "";
+    return guardedPluginCall("active_layouts", ["\"" + json.replace(/"/g, "\\\"") + "\""]);
+}
+
+// hl.plugin.grassfield.layout_strip(json) (capability "tiling-drag-layouts", TL40): where the shell drew the Layout Strip,
+// {"output", "box": [x, y, w, h], "layouts": [{"layout", "box"}]} in layout coordinates; "" likewise.
+function layoutStripCall(json) {
+    if (typeof json !== "string" || json.length > 4096 || !/^\{"output":"[A-Za-z0-9._-]{1,64}","box":\[[0-9.,-]+\],"layouts":\[[a-z0-9"{}\[\]:,.-]+\]\}$/.test(json))
+        return "";
+    return guardedPluginCall("layout_strip", ["\"" + json.replace(/"/g, "\\\"") + "\""]);
 }
 
 // hl.plugin.grassfield.group_front(address) (capability "tiling-groups", TL29): the window's tile group comes forward (sent
@@ -365,6 +407,8 @@ function shadowCall(colour, active, inactive) {
 // appearance: the appearance the shell shows (feature "appearance"): the compositor-drawn titlebars follow it (audit UX-06).
 // stagesEnabled: Settings windows.stages (feature "stages-available"; ADR-0013, owner decision D-4).
 // controlsSide: Settings windows.controlsSide (feature "capsule"; cahier des charges R-4.1.5): the side of the titlebar's capsule.
+// pointerClicks: whether the plugin says where each press of a pointer button is (feature "pointer-clicks"; PointerReports.qml).
+// pointerShake: whether it says that the pointer is being shaken (feature "pointer-shake").
 // accentColors: "accent,accentText,accentLine" of the appearance shown, each "#rrggbb" (feature "capsule"): the capsule's hover
 // tint and the horizon line of the active window (R-4.1.3, R-4.1.8), which the plugin's tokens cannot know (the accent is the
 // user's). A key's rule is its list of values, or a pattern.
@@ -374,12 +418,16 @@ var pluginConfig = {
     tilingEdges: ["true", "false"],
     tilingMenuBar: ["true", "false"],
     tilingOptionDrag: ["true", "false"],
+    tilingShiftDrag: ["true", "false"],
+    tilingStrip: ["true", "false"],
     tilingMargins: ["true", "false"],
     tilingLayouts: ["true", "false"],
     tilingSuggestions: ["true", "false"],
     appearance: ["dark", "light"],
     stagesEnabled: ["true", "false"],
     controlsSide: ["left", "right"],
+    pointerClicks: ["true", "false"],
+    pointerShake: ["true", "false"],
     accentColors: /^#[0-9a-f]{6},#[0-9a-f]{6},#[0-9a-f]{6}$/
 };
 
@@ -424,6 +472,8 @@ var tilingSwitches = [
     {key: "tilingEdges", feature: "window-tiling", setting: "windowsTilingEdges"},
     {key: "tilingMenuBar", feature: "window-tiling", setting: "windowsTilingMenuBar"},
     {key: "tilingOptionDrag", feature: "window-tiling", setting: "windowsTilingOptionDrag"},
+    {key: "tilingShiftDrag", feature: "tiling-drag-layouts", setting: "windowsTilingShiftDrag"},
+    {key: "tilingStrip", feature: "tiling-drag-layouts", setting: "windowsTilingStrip"},
     {key: "tilingMargins", feature: "window-tiling", setting: "windowsTilingMargins"},
     {key: "tilingLayouts", feature: "tile-hover", setting: "windowsTilingLayouts"},
     {key: "tilingSuggestions", feature: "tiling-layouts", setting: "windowsTilingSuggestions"}
@@ -491,6 +541,16 @@ function moveRequest(address, workspace) {
     if (hex === "" || !validWorkspace(ws))
         return "";
     return "hl.dsp.window.move({ workspace = \"" + ws + "\", follow = false, window = \"address:0x" + hex + "\" })";
+}
+
+// The requests that give a window the frame {x, y, w, h} (whole px, layout coordinates): its size, then its place. [] when invalid.
+function frameRequests(address, box) {
+    const hex = normalizeAddress(address);
+    const whole = n => Number.isInteger(n) && Math.abs(n) <= 100000;
+    if (hex === "" || !box || ![box.x, box.y, box.w, box.h].every(whole) || box.w < 1 || box.h < 1)
+        return [];
+    const to = (verb, x, y) => "hl.dsp.window." + verb + "({ x = " + x + ", y = " + y + ", exact = true, window = \"address:0x" + hex + "\" })";
+    return [to("resize", box.w, box.h), to("move", box.x, box.y)];
 }
 
 // Focus of a regular workspace by id (positive integer), "" if invalid.

@@ -203,8 +203,9 @@ does not check its gate.
 | lock | lid | action | on the security instance: lid switch: `config/hypr/grassfield/system.lua` → `/usr/lib/grassfield/grassfield-lid closed` (D-4). Only ever locks; `docked` in clamshell mode |
 | lock | state | action | on the security instance: `packaging/bin/grassfield-security-status`. `unlocked` or `locked` only (ADR-0010 S3; `locking` answers `locked`), never private state; read-only. The UI reads the published state file instead ("Lock state across processes") |
 | lock | status, devReload, devPauseOwnershipCheck, devForgeUnlockedAnswer, devLockView | dev | `reload_locked.sh`, `l2_wrong_password.sh`; the pause widens the foreign-release window |
-| idle | inhibit | action | on the security instance: the UI's lease of the applications' org.freedesktop.ScreenSaver inhibitors, which the menu bridge serves to the UI (`shell/services/LockClient.js`: 150 s, renewed every 60 s while one is held, 0 ends it; the security side bounds it at 150 s, `IdleModel.inhibitLeaseMs`). Only ever keeps the idle dim and lock off for one lease, as an application's own Wayland idle inhibitor does; a manual lock, the lid and the lock before sleep are unaffected; a UI that crashed cannot keep it on |
+| idle | inhibit | action | on the security instance: the UI's lease of the applications' org.freedesktop.ScreenSaver inhibitors, which the menu bridge serves to the UI, and of Stay Awake (ADR-0079 section 3.4; docs/specs/controlcenter.md "Stay Awake") (`shell/services/LockClient.js`: 150 s, renewed every 60 s while one is held, 0 ends it; the security side bounds it at 150 s, `IdleModel.inhibitLeaseMs`). Only ever keeps the idle dim and lock off for one lease, as an application's own Wayland idle inhibitor does; a manual lock, the lid and the lock before sleep are unaffected; a UI that crashed cannot keep it on |
 | idle | playing | action | on the security instance: the UI's lease while a player plays (MPRIS, `Media.playing`; the same 150 s, renewed every 60 s, 0 ends it, the same bound). Only ever keeps the computer from going to sleep by itself for one lease: the dim, the idle lock, the display-off lock and the displays' power-off never read it |
+
 | idle | status, devSleep, devDisplayOff, devAutoSleep | dev | on the security instance: `reload_locked.sh`, `lock_privacy.sh`; `devAutoSleep` shortens the automatic sleep delay (the dev session never suspends) |
 | saver | status, devDelay, devShow | dev | the screen saver's nested checks (ADR-0032): `devDelay` arms it after a test's delay, `devShow` shows it at once (refused while locked); off in a dev session otherwise |
 | polkit | status | dev | on the security instance since ADR-0041 S3: registration state (the journal has it in a real session) |
@@ -236,17 +237,21 @@ does not check its gate.
 | switcher | next, previous, release, quit, hide | action | SUPER+TAB, SUPER+SHIFT+TAB, SUPER release, SUPER+Q, SUPER+H while the switcher is up |
 | switcher | right, left, cancel, status | dev | tests (arrows and Esc reach the switcher through its keyboard grab) |
 | capture | toggle | action | SUPER+SHIFT+5 (`config/hypr/grassfield/bindings.lua`): opens or closes the capture toolbar (ADR-0045 OC-1); refused while locked (`SessionState.refuses`); starts no capture by itself: only the toolbar's own action runs `grassfield-capture`, after the user chose it |
-| capture | open, close, status | dev | the toolbar's nested checks; `status` returns the toolbar's mode and options and the capture helper's phase, never a file name |
+| capture | open, close, status, tool | dev | the toolbar's nested checks; `tool <name>` starts Pick Color, Ruler or Draw on Screen as its button does; `status` returns the toolbar's mode and options, the capture helper's phase and whether a drawing is open, never a file name |
 | desktops | go, send | action | SUPER+CTRL+1..9 and SUPER+ALT+LEFT/RIGHT, with SHIFT for `send` (the window in front goes along): one argument, `previous`, `next` or a digit, resolved to a desktop of the display in use; refused while the session is locked |
 | windows | minimize, tile, arrange, tilePopover, nextOutput, hide, quit, cycleApp, showDesktop | action | SUPER+M, SUPER+CTRL+arrows/R/U/I/J/K/RETURN/C, SUPER+CTRL+SHIFT+arrows and SUPER+CTRL+ALT+SHIFT+arrows (`arrange`: a layout of the catalogue), SUPER+CTRL+L (`tilePopover`: the tiling popover of the focused window), SUPER+CTRL+ALT+LEFT/RIGHT (`nextOutput`: the focused window onto the next output), SUPER+H, SUPER+Q (`quit`: every window of the app in front is asked to close, as a click on its x does; nothing is killed, and an app may ask first; refused while the session is locked), SUPER+`, SUPER+F3 (Show Desktop: moves windows aside and back, never launches or reads anything); the tiling functions move only the focused window and the next ones of its output, through the plugin's validated verbs (docs/specs/tiling.md TL26) |
 | screenreader | toggle | action | SUPER+F5 (`config/hypr/grassfield/bindings.lua`); changes `accessibility.screenReader` only, which starts or stops Orca's own user service; without Orca it opens Settings on the page that installs it |
+| layouts | arrange, next, previous, edit | action | SUPER+CTRL+O (`arrange`: the windows of the desktop into its active layout), SUPER+CTRL+P and SUPER+CTRL+SHIFT+P (`next`, `previous`: which layout is active on the desktop shown), Grassfield Settings › Windows › Edit Layouts… (`edit` opens the Layout Editor; it answers `ok`, `locked` or `unavailable`); each refused while locked first; no layout, name or window is returned (docs/specs/tiling.md TL37, TL38) |
+
 | zoom | toggle, zoomIn, zoomOut | action | SUPER+ALT+8, SUPER+ALT+= and SUPER+ALT+- (`config/hypr/grassfield/bindings.lua`); change `accessibility.zoom` and `zoomLevel` only |
 | colorfilter | toggle | action | SUPER+ALT+9 (`config/hypr/grassfield/bindings.lua`); changes `accessibility.colorFilter` only |
+| pointer | find | action | SUPER+ALT+0 (`config/hypr/grassfield/bindings.lua`): asks Hyprland where the pointer is (`cursorpos`, read only) and draws a ring there; answers nothing to the caller, and does nothing while locked (`SessionState.locked`) |
 | notifications | toggleCenter | action | Super+Ctrl+H, screen corner (in process) |
+
 | notifications | calm, status | dev | `calm` (Calm, Q-42; was `dnd`) would let another process silence notices (security notices too) |
 | notifications | invoke, clearAll, dismissAll | fixtures | runs another app's action / removes history |
 | sounds | trashEmptied | action | Files' Empty Trash (`apps/files/src/filelogic.h` trashEmptiedCall) plays the trash sound from the shell, as the Dock and Search do; it only plays that one sound, under the sound settings (`SoundEffects.allowed`) |
-| menubar | open, panel | action | CTRL+F2, SUPER+ALT+ESCAPE |
+| menubar | open, panel | action | CTRL+F2, SUPER+ALT+ESCAPE, SUPER+slash and SUPER+F1 (Keyboard Shortcuts: it shows the session's shortcuts and those of the front app's menus, runs nothing, and is refused while locked like every popup); `panel forcequit` also from Files' Used By… (`apps/files/src/filelogic.h` stopAnAppCall): it opens Stop an App, where the person chooses the app and confirms |
 | menubar | close, openKind, keyboardWait, keyboardHolder, statusState, autohide, bridgeState, shown, band, ongoingTest, ongoingTestEnd, capsuleState | dev | `bridgeState` returns the focused app's menu titles; `shown` the app the bar names and its app-menu count; `band` an output's band state (shown, blurred, the wallpaper luminance range under it, its tint alpha: no content); `ongoingTest` and `ongoingTestEnd` publish and end a test activity of the In Progress capsule, `capsuleState` returns its state (ADR-0074; the visual scenario `tests/visual/scenarios/ongoing-capsule.sh`) |
 | widgets | status, addDesktop, clearDesktop | dev | `tests/visual/widgets-blur.sh`; `addDesktop`/`clearDesktop` change the saved placements |
 | controlcenter | transparency, appearance, reduceTransparency, reduceMotion | dev | persisted settings changes |
@@ -552,6 +557,9 @@ shell no longer relies on that alone:
   popup kind: Control Center, menu-bar menus, tray, Dock menus and stacks, About, Force Quit, confirm and notice sheets;
   `toggle`, `openCentered`, `confirm` and `notice` go through `open`), `Search.show`, `AppsController.show`,
   `Overview.show` (also its own `locked`), `Notifications.toggleCenter` / `openWidgetGallery`, `Dock.enterKeyboardMode`,
+  the frozen screen (`CaptureFrozen.follow`, ADR-0066 A5: it also closes for a security sheet that may hold the keyboard) and its tools
+  (`Capture.startTool`, ADR-0079 § 3.2), Draw on Screen (`CaptureDraw.begin`, ADR-0079 § 5: it too closes for such a sheet, and closing
+  erases the drawing),
   the desktop's context menu and attribution card (`IconsView.openMenu` / `openAbout`), the widget menu (an Overlay
   layer with the keyboard, `DesktopWidgets` `onMenuRequested`; review of 1d2c856), and the window commands of IPC target
   `windows` (minimize, tile, arrange, tilePopover, nextOutput, hide, quit, cycleApp). The Switcher already refused
@@ -993,6 +1001,10 @@ header, a `#!` line, the MIME type of name and content) and by the execute bit, 
   `tests/unit/files/tst_appicons.cpp` (FIFO named by hostile SVGs in 14 spellings, a PDF named .png, JPEG/GIF,
   an 8100 x 8100 PNG, a header claiming 20000 x 20000, valid PNG and SVG). Copy puts the entry's file on the clipboard; Cut, Rename, Trash, Paste into it and drops are refused
   with the permission message.
+- Used By… (docs/specs/files.md "Used By") reads `/proc` for the processes of the account that hold an item open
+  (`UsedBy::holders`): their links (`cwd`, `root`, `exe`, `fd`), `maps`, `comm` and `cgroup`. It opens none of the files, asks for no privilege,
+  shows only a program's name and its number, never what else it has open, and sends no signal: stopping goes through the
+  shell's Stop an App. Tests: `tests/unit/files/tst_usedby.cpp`.
 - The desktop already never runs `.desktop` files (`DesktopFiles.qml`, DT-11). The shell's `gio open` / `xdg-open` paths
   (Search results, Dock stacks) hand files to their MIME handler; not changed here.
 Tests: `tests/unit/files/tst_launchguard.cpp` (verdicts and plans; DT-10 on real files as amended: `t.desktop` executable
@@ -2409,7 +2421,10 @@ same directory and the modules move without moving a file), one step at a time u
 - The applications' org.freedesktop.ScreenSaver inhibitors, which the menu bridge serves to the UI, reach idle as a lease:
   `idle inhibit 150`, renewed every 60 s while one is held, `0` when none (since 2026-12-25 `idle playing` the same way while a player
   plays: the automatic sleep alone); the security side bounds it at 150 s
-  (`IdleModel.inhibitLeaseMs`), so a UI that crashed during a video keeps the idle lock off for one lease at most.
+  (`IdleModel.inhibitLeaseMs`), so a UI that crashed during a video keeps the idle lock off for one lease at most. Stay Awake
+  (lot 9, ADR-0079 section 3.4) uses the same lease and nothing else; this process does not know it. What it can and cannot do to
+  the lock: docs/specs/controlcenter.md, "Stay Awake", "For the R12 review".
+
 - Tests: `tests/security/tst_lockstate.qml` with `lockstate_mutants.sh` (29 mutants since S3), `lock_client.sh` (the real
   `LockClient` offscreen, two starts next to an existing file, the sheets' fields fresh, missing and stale, 9 mutants),
   `security_process_scan.py` (through `security_unit.sh`, 53 mutants since S3), `lock_surfaces.sh` (the unconfirmed lock paths), `lock_request_env.sh` (the lock key's

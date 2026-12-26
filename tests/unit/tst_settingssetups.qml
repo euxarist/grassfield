@@ -228,6 +228,10 @@ TestCase {
             property var launches: []
             // The rest of a page's reads (Keyboard's bindings, layouts; Privacy's applications): nothing.
             property string configFile: "/home/u/.config/grassfield/grassfield.json"
+            signal fileChanged(string path)
+            function watch(path: string): bool {
+                return true;
+            }
             property string bindingsFile: "/usr/share/grassfield/hypr/grassfield/bindings.lua"
             property var applicationDirs: []
             signal finished(string tag, bool ok, string output)
@@ -684,6 +688,10 @@ TestCase {
     function test_keyboardDictation() {
         const s = service(false, {});
         s.backend.commands = [];
+        // The key as the session's file binds it, or as the person changed it (ADR-0097).
+        s.backend.files = {
+            "/usr/share/grassfield/hypr/grassfield/bindings.lua": 'keep("SUPER + CTRL + Q", "Lock screen", f)\nbind("SUPER + CTRL + X", "Start or stop dictation", f)\n'
+        };
         const store = createTemporaryObject(storeComp, testCase);
         const page = createTemporaryObject(keyboardComp, testCase, {backend: s.backend, store: store});
         verify(!page.voxtype);

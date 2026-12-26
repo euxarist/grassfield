@@ -8,12 +8,14 @@
 #include "permissionlogic.h"
 #include "placesmodel.h"
 #include "runmode.h"
+#include "workers.h"
 
 #include <QCoreApplication>
 #include <QDeadlineTimer>
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
+#include <QProcess>
 #include <QSettings>
 #include <QStandardPaths>
 #include <QTemporaryDir>
@@ -765,8 +767,11 @@ TEST_F(FileOps, ChangeAllMakesAnyApplicationTheSessionDefaultEvenOneThatListsNoT
     const QString apps = QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation) + QStringLiteral("/applications");
     write(apps + QStringLiteral("/gf-test-webapp-docs.desktop"),
           "[Desktop Entry]\nType=Application\nName=Docs Web App\nExec=/usr/bin/env true %u\n");
-    KSycoca::self()->ensureCacheValid();
-    ASSERT_TRUE(KService::serviceByStorageId(QStringLiteral("gf-test-webapp-docs.desktop"))) << "KService sees the scratch entry";
+    // Asked until it answers: KSycoca looks at its folders at most every 1.5 s, and the test before this one may just have asked.
+    ASSERT_TRUE(waitFor([] {
+        KSycoca::self()->ensureCacheValid();
+        return bool(KService::serviceByStorageId(QStringLiteral("gf-test-webapp-docs.desktop")));
+    })) << "KService sees the scratch entry";
     FilesApp app(QList<QUrl>{});
     const QString type = QStringLiteral("application/msword");
     ASSERT_TRUE(app.setDefaultApplication(type, QStringLiteral("gf-test-webapp-docs.desktop")));
@@ -846,4 +851,43 @@ TEST_F(FileOps, AChangeInTheHomeTrashTellsTheTrashListingsAtOnceAndKeepsTellingD
     EXPECT_GE(told, 3) << "told " << told << " times during the stream";
     for (int i = 0; i < n; ++i)
         QFile::remove(files + QStringLiteral("/item-%1").arg(i));
+}
+
+// Used By… (R-6.14.6): the person's processes that hold an item, by name; offered after a failure only when one is held, or when the
+// system said so.
+TEST_F(FileOps, UsedByIsReadAndOfferedOnlyForAnItemInUse)
+{
+    write(d("volume/notes.txt"));
+    write(d("free.txt"));
+    QProcess holder;
+    holder.start(QStringLiteral("/bin/sh"), {QStringLiteral("-c"), QStringLiteral("exec 3<\"$1\"; echo ready; exec sleep 60 >/dev/null"), QStringLiteral("sh"), d("volume/notes.txt")});
+    ASSERT_TRUE(holder.waitForReadyRead(10000));
+    FilesApp app(QList<QUrl>{});
+    QVariantList holders;
+    QUrl of;
+    QObject::connect(&app, &FilesApp::usedByRead, &app, [&](const QUrl &url, const QVariantList &h) {
+        of = url;
+        holders = h;
+    });
+    app.readUsedBy(url(d("volume")));
+    ASSERT_TRUE(waitFor([&] { return of.isValid(); }));
+    EXPECT_EQ(of, url(d("volume")));
+    ASSERT_EQ(holders.size(), 1);
+    EXPECT_EQ(holders.first().toMap().value(QStringLiteral("pid")).toLongLong(), holder.processId());
+    EXPECT_FALSE(holders.first().toMap().value(QStringLiteral("name")).toString().isEmpty());
+
+    QList<QPair<QString, QUrl>> offered;
+    QObject::connect(&app, &FilesApp::inUse, &app, [&offered](const QString &message, const QUrl &item) { offered.append({message, item}); });
+    app.offerUsedBy(QStringLiteral("Not removed."), {url(d("free.txt"))}, false);
+    app.offerUsedBy(QStringLiteral("Not removed."), {url(d("free.txt")), url(d("volume"))}, false);
+    ASSERT_TRUE(waitFor([&] { return !offered.isEmpty() && Workers::running() == 0; }));
+    waitFor([] { return false; }, 100);
+    ASSERT_EQ(offered.size(), 1) << "an item no process of ours holds failed for another reason";
+    EXPECT_EQ(offered.first().second, url(d("volume"))) << "the one that is held";
+    app.offerUsedBy(QStringLiteral("In use."), {url(d("free.txt"))}, true);
+    EXPECT_EQ(offered.size(), 2) << "the system says it is in use: another account's process may hold it";
+    app.offerUsedBy(QStringLiteral("In use."), {QUrl(QStringLiteral("sftp://host/a"))}, true);
+    EXPECT_EQ(offered.size(), 2);
+    holder.kill();
+    holder.waitForFinished();
 }

@@ -102,6 +102,11 @@ Variants {
                 item: win.menuKind !== "" ? menuLoader : null
                 radius: Tokens.radiusMenu
             }
+            // Paste As ›'s submenu, in the coordinates of the menu it hangs from.
+            Region {
+                item: win.menuKind !== "" ? (menuLoader.item as PopupMenu)?.submenuItem ?? null : null
+                radius: Tokens.radiusMenu
+            }
 
             // The Actions list's glass (the filter field above it has none).
             Region {
@@ -343,6 +348,8 @@ Variants {
             const names = {
                 "paste": [qsTr("Paste"), keys.enter],
                 "pastePlain": [qsTr("Paste as Plain Text"), keys.shiftEnter],
+                "pasteAs": [qsTr("Paste As"), ""],
+
                 "copy": [qsTr("Copy"), "Ctrl+C"],
                 "pin": [qsTr("Pin"), "Ctrl+P"],
                 "unpin": [qsTr("Unpin"), "Ctrl+P"],
@@ -354,8 +361,23 @@ Variants {
                     id: id,
                     text: names[id][0],
                     shortcut: names[id][1],
-                    destructive: id === "delete"
+                    destructive: id === "delete",
+                    submenu: id === "pasteAs" ? pasteAsMenuModel(item) : undefined
                 });
+        }
+
+        function pasteAsMenuModel(item: var): var {
+            const names = {
+                "one-line": qsTr("One Line"),
+                "upper": qsTr("Upper Case"),
+                "lower": qsTr("Lower Case"),
+                "markdown": qsTr("Markdown"),
+                "json": qsTr("Indented JSON")
+            };
+            return ClipView.forms(item.clip).map(form => ({
+                        id: "pasteAs:" + form,
+                        text: names[form]
+                    }));
         }
 
         function moreMenuModel(): var {
@@ -431,6 +453,10 @@ Variants {
             const c = root.controller;
             const item = win.menuItem;
             closeMenu();
+            if (id.startsWith("pasteAs:")) {
+                c.clipPasteAs(item, id.slice("pasteAs:".length));
+                return;
+            }
             switch (id) {
             case "paste":
                 c.clipPaste(item, false);

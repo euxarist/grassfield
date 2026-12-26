@@ -1,5 +1,6 @@
 import QtQml
 import Grassfield.Ui
+import "../../lib/layouts"
 import "../../platform/WindowTiling.js" as WindowTiling
 
 // Application menu models (T0, docs/specs/menubar.md). Pure: builds menu item arrays from a
@@ -14,15 +15,51 @@ import "../../platform/WindowTiling.js" as WindowTiling
 //       canLayouts?: bool (plugin "tiling-layouts"), outputClass?: string (WindowTiling.outputClass, the popover's Layouts section),
 //       fromTitlebar?: bool (the menu of a titlebar: its window alone, Close at the end), fixedSize?: bool (the window is of fixed size, the plugin's "fixed": Zoom, Enter Full Screen and tiling greyed),
 //       fit?: {zones, places} (ADR-0036 D69, WindowTiling.fitOf / parseHover: the places, arrangements and Layouts zones the
-//       window does not fit are greyed, never hidden; absent: everything fits, the plugin still refuses)}
+//       window does not fit are greyed, never hidden; absent: everything fits, the plugin still refuses),
+//       layouts?: {own: [{id, name, zones}] (the person's, zones in twelfths), offered: [{id, name, zones}] (theirs, then the
+//       output class's), active: id, desktop: int, screenName, canEdit: bool} (services/Layouts.qml, docs/specs/tiling.md TL36-TL38)}
 // Items: {id, text, shortcut?, glyph?, enabled?, checked?, separator?, header?, alternate?, submenu?, ...payload}; AppMenus.run()
 // performs them. The tiling popover's model (tilingPopover) shares the tiling rows (docs/specs/tiling.md TL23, TL25).
 QtObject {
     id: root
 
+    // The person's own keys for the shortcuts below ({tileLeft: "Super+J"}, "" for none; AppMenus, SessionConfig); empty with Grassfield's.
+    property var own: ({})
+
+    // The action of each shortcut in config/hypr/grassfield/bindings.lua and the keys it binds.
+    readonly property var actions: ({
+        hide: ["Hide app", "SUPER + H"],
+        quit: ["Quit the application", "SUPER + Q"],
+        close: ["Close window", "SUPER + W"],
+        minimize: ["Minimize window", "SUPER + M"],
+        zoom: ["Zoom (fill the screen)", "SUPER + ALT + F"],
+        fullscreen: ["Full screen", "SUPER + CTRL + F"],
+        tileLeft: ["Tile the window to the left half", "SUPER + CTRL + LEFT"],
+        tileRight: ["Tile the window to the right half", "SUPER + CTRL + RIGHT"],
+        tileTop: ["Tile the window to the top half", "SUPER + CTRL + UP"],
+        tileBottom: ["Tile the window to the bottom half", "SUPER + CTRL + DOWN"],
+        tileTopLeft: ["Tile the window to the top-left quarter", "SUPER + CTRL + code:30"],
+        tileTopRight: ["Tile the window to the top-right quarter", "SUPER + CTRL + code:31"],
+        tileBottomLeft: ["Tile the window to the bottom-left quarter", "SUPER + CTRL + code:44"],
+        tileBottomRight: ["Tile the window to the bottom-right quarter", "SUPER + CTRL + code:45"],
+        tileFill: ["Fill the screen with the window", "SUPER + CTRL + RETURN"],
+        tileCenter: ["Center the window", "SUPER + CTRL + C"],
+        tilePrevious: ["Return the window to its previous size", "SUPER + CTRL + R"],
+        arrangeLeftRight: ["Arrange the windows left and right", "SUPER + CTRL + SHIFT + LEFT"],
+        arrangeRightLeft: ["Arrange the windows right and left", "SUPER + CTRL + SHIFT + RIGHT"],
+        arrangeTopBottom: ["Arrange the windows top and bottom", "SUPER + CTRL + SHIFT + UP"],
+        arrangeBottomTop: ["Arrange the windows bottom and top", "SUPER + CTRL + SHIFT + DOWN"],
+        arrangeLeftQuarters: ["Arrange the windows left and in quarters", "SUPER + CTRL + ALT + SHIFT + LEFT"],
+        arrangeRightQuarters: ["Arrange the windows right and in quarters", "SUPER + CTRL + ALT + SHIFT + RIGHT"],
+        arrangeTopQuarters: ["Arrange the windows top and in quarters", "SUPER + CTRL + ALT + SHIFT + UP"],
+        arrangeBottomQuarters: ["Arrange the windows bottom and in quarters", "SUPER + CTRL + ALT + SHIFT + DOWN"],
+        arrangeActive: ["Arrange the windows in the active layout", "SUPER + CTRL + code:32"],
+        nextLayout: ["Use the next layout on this desktop", "SUPER + CTRL + code:33"]
+    })
+
     // Keyboard shortcuts shown next to items. Hardcoded in one place; mirrors the bindings in
-    // config/hypr/grassfield/bindings.lua (SUPER plays Command, ADR-0002). Update both together.
-    readonly property var shortcuts: ({
+    // config/hypr/grassfield/bindings.lua (SUPER plays Command, ADR-0002). Update both together (tst_appmenumodel.qml compares them).
+    readonly property var shortcuts: Object.assign({
         hide: qsTr("Super+H"),
         quit: qsTr("Super+Q"),
         close: qsTr("Super+W"),
@@ -47,36 +84,18 @@ QtObject {
         arrangeLeftQuarters: qsTr("Super+Ctrl+Alt+Shift+Left"),
         arrangeRightQuarters: qsTr("Super+Ctrl+Alt+Shift+Right"),
         arrangeTopQuarters: qsTr("Super+Ctrl+Alt+Shift+Up"),
-        arrangeBottomQuarters: qsTr("Super+Ctrl+Alt+Shift+Down")
-    })
+        arrangeBottomQuarters: qsTr("Super+Ctrl+Alt+Shift+Down"),
+        arrangeActive: qsTr("Super+Ctrl+O"),
+        nextLayout: qsTr("Super+Ctrl+P")
+    }, root.own)
 
     // ---- Window tiling rows (docs/specs/tiling.md TL23, TL25): glyphs from the tiling.* tokens ----
 
-    // The zones of a layout of the catalogue (the tiling.layout* tokens: [x, y, w, h] in twelfths).
-    readonly property var layoutZones: ({
-            "left-right": Tokens.tilingLayoutLeftRight,
-            "right-left": Tokens.tilingLayoutRightLeft,
-            "top-bottom": Tokens.tilingLayoutTopBottom,
-            "bottom-top": Tokens.tilingLayoutBottomTop,
-            "quarters": Tokens.tilingLayoutQuarters,
-            "left-quarters": Tokens.tilingLayoutLeftQuarters,
-            "right-quarters": Tokens.tilingLayoutRightQuarters,
-            "top-quarters": Tokens.tilingLayoutTopQuarters,
-            "bottom-quarters": Tokens.tilingLayoutBottomQuarters,
-            "wide-left": Tokens.tilingLayoutWideLeft,
-            "thirds": Tokens.tilingLayoutThirds,
-            "wide-center": Tokens.tilingLayoutWideCenter,
-            "four-columns": Tokens.tilingLayoutFourColumns,
-            "stacked-thirds": Tokens.tilingLayoutStackedThirds
-        })
-
-    // The Layouts section of an output class (owner decision T1f, the tiling.class* tokens; WindowTiling.outputClass).
-    readonly property var classLayouts: ({
-            "small": Tokens.tilingClassSmall,
-            "large": Tokens.tilingClassLarge,
-            "ultrawide": Tokens.tilingClassUltraWide,
-            "portrait": Tokens.tilingClassPortrait
-        })
+    // The built-in layouts: their zones, the ones of each output class and their names (lib/LayoutCatalogue).
+    readonly property LayoutCatalogue catalogue: LayoutCatalogue {}
+    readonly property var layoutZones: root.catalogue.zones
+    readonly property var classLayouts: root.catalogue.classes
+    readonly property var layoutNames: root.catalogue.names
 
     // A place's glyph: its zone alone (the halves and quarters are zones of the catalogue; Fill the whole screen).
     function placeGlyph(place: string): var {
@@ -115,23 +134,6 @@ QtObject {
             "fill": qsTr("Fill"),
             "center": qsTr("Centre"),
             "previous": qsTr("Return to Previous Size")
-        })
-
-    readonly property var layoutNames: ({
-            "left-right": qsTr("Left & Right"),
-            "right-left": qsTr("Right & Left"),
-            "top-bottom": qsTr("Top & Bottom"),
-            "bottom-top": qsTr("Bottom & Top"),
-            "quarters": qsTr("Quarters"),
-            "left-quarters": qsTr("Left & Quarters"),
-            "right-quarters": qsTr("Right & Quarters"),
-            "top-quarters": qsTr("Top & Quarters"),
-            "bottom-quarters": qsTr("Bottom & Quarters"),
-            "wide-left": qsTr("Two Thirds & One Third"),
-            "thirds": qsTr("Thirds"),
-            "wide-center": qsTr("Quarter, Half & Quarter"),
-            "four-columns": qsTr("Four Columns"),
-            "stacked-thirds": qsTr("Stacked Thirds")
         })
 
     readonly property var placeShortcuts: ({
@@ -182,17 +184,42 @@ QtObject {
         return (outputs || []).map(o => ({id: "moveToOutput", output: o.name, text: qsTr("Move to %1").arg(root.outputLabel(o)), iconName: "display", enabled: enabled}));
     }
 
-    // The Layouts section (TL27, owner decisions T1a, T1f): the layouts of an output class, each a miniature screen whose zones
-    // the window can take; greyed when it cannot be tiled now. `fit` {zones, places} (ADR-0036 D69): the zones the window does
-    // not fit are listed in `disabledZones` (indices, greyed in the glyph and refused), and a layout none of whose zones fits is
-    // greyed whole. [{id, text, zones, disabledZones, enabled}]; [] for an unknown class.
-    function layoutsSection(outputClass: string, enabled: bool, fit: var): var {
-        const ids = root.classLayouts[outputClass] || [];
-        return ids.filter(id => root.layoutZones[id] !== undefined).map(id => {
-            const zones = root.layoutZones[id];
-            const disabledZones = zones.map((z, i) => WindowTiling.zoneFits(fit, z) ? -1 : i).filter(i => i >= 0);
-            return {id: id, text: root.layoutNames[id], zones: zones, disabledZones: disabledZones, enabled: enabled && disabledZones.length < zones.length};
+    // The Layouts section (TL27, TL36, owner decisions T1a, T1f): the person's own layouts (`own`, [{id, name, zones}]), then the
+    // built-in ones of an output class, each a miniature screen whose zones the window can take; greyed when it cannot be tiled
+    // now. `fit` {zones, places} (ADR-0036 D69): the zones the window does not fit are listed in `disabledZones` (indices, greyed in
+    // the glyph and refused), and a layout none of whose zones fits is greyed whole. [{id, text, zones, disabledZones, enabled}];
+    // no built-in one for an unknown class.
+    function layoutsSection(outputClass: string, enabled: bool, fit: var, own: var): var {
+        const builtIns = (root.classLayouts[outputClass] || []).filter(id => root.layoutZones[id] !== undefined).map(id => ({id: id, name: root.layoutNames[id], zones: root.layoutZones[id]}));
+        return (own || []).concat(builtIns).map(layout => {
+            const disabledZones = layout.zones.map((z, i) => WindowTiling.zoneFits(fit, z) ? -1 : i).filter(i => i >= 0);
+            return {id: layout.id, text: layout.name, zones: layout.zones, disabledZones: disabledZones, enabled: enabled && disabledZones.length < layout.zones.length};
         });
+    }
+
+    // The active layout of the window's desktop (TL38) and the way to the editor (TL37), for the layout menu and the Window menu:
+    // Active Layout › the layouts, the active one checked, then Arrange Windows (into it), Next Layout and Use on All Desktops of
+    // This Display; Edit Layouts…. None without `layouts` in ctx.
+    function layoutRows(layouts: var, enabled: bool, canArrange: bool): var {
+        if (!layouts || layouts.offered.length === 0)
+            return [];
+        // The active layout says itself.
+        const active = {zones: (layouts.offered.find(l => l.id === layouts.active) ?? layouts.offered[0]).zones, own: -1};
+        const submenu = layouts.offered.map(l => ({
+                    id: "activeLayout",
+                    layout: l.id,
+                    text: l.name,
+                    glyph: {zones: l.zones, own: -1},
+                    checked: l.id === layouts.active,
+                    enabled: layouts.desktop > 0
+                })).concat([
+            {separator: true},
+            {id: "arrangeActive", text: qsTr("Arrange Windows"), shortcut: root.shortcuts.arrangeActive, iconName: "arrange", enabled: enabled && canArrange},
+            {id: "nextLayout", text: qsTr("Next Layout"), shortcut: root.shortcuts.nextLayout, iconName: "convert", enabled: layouts.desktop > 0},
+            {id: "layoutForDisplay", layout: layouts.active, text: qsTr("Use on All Desktops of This Display"), iconName: "display", enabled: true}
+        ]);
+        return [{id: "activeLayoutMenu", text: qsTr("Active Layout"), glyph: active, enabled: true, submenu: submenu}]
+            .concat(layouts.canEdit ? [{id: "editLayouts", layout: layouts.active, text: qsTr("Edit Layouts…"), iconName: "pen", enabled: true}] : []);
     }
 
     // ADR-0036 D69: a place the window fits (Fill and Center always), and an arrangement whose first zone (the window's own) it
@@ -223,11 +250,12 @@ QtObject {
 
     // The layout menu of the capsule's zoom button (TL23; cahier des charges R-4.1.4: halves, quarters, full screen, floating, send
     // to a desktop): ctx {alt, tileable, canArrange, canLayouts, canSplit, splitBlocked, splittable, outputClass, fullscreen, inSplit,
-    // outputs, fit, spaces, windowSpaceId, newSpaceId} (`splittable` false: the window does not fit half of its output, TL8; `fit`
+    // outputs, fit, spaces, windowSpaceId, newSpaceId, tools} (`splittable` false: the window does not fit half of its output, TL8; `fit`
     // the places, arrangements and Layouts zones it does not fit, greyed: ADR-0036 D69).
     // {sections: [{title, items}], layouts, rows}: the glyph sections Move & Resize and Fill & Arrange (with
     // Alt: the quarters, Center, Right & Left and Right & Quarters), the Layouts section of the window's output class (with the
-    // plugin's tiling-layouts, layoutsSection), then Full Screen (fullScreenRow) and one Move to <display> row per other output;
+    // plugin's tiling-layouts, layoutsSection), then Active Layout › and Edit Layouts… (layoutRows), Full Screen (fullScreenRow) and
+    // one Move to <display> row per other output;
     // in full screen or on a Split View Desktop only the ways out (exitRows). The glyphs of a window that cannot be tiled now
     // are greyed. ctx also takes canSplitRows and splitPair (step 6d, D71).
     function tilingPopover(ctx: var): var {
@@ -248,9 +276,10 @@ QtObject {
                         arranged("quarters")
                     ]}
             ],
-            layouts: ctx.canLayouts === true ? root.layoutsSection(ctx.outputClass, can, fit) : [],
-            rows: [root.fullScreenRow(ctx.canSplit === true, can && ctx.splitBlocked !== true && ctx.splittable !== false), root.floatingRow(can)]
-                .concat(root.sendToDesktopRows(ctx)).concat(root.moveToOutputItems(ctx.outputs, can))
+            layouts: ctx.canLayouts === true ? root.layoutsSection(ctx.outputClass, can, fit, ctx.layouts ? ctx.layouts.own : []) : [],
+            rows: root.layoutRows(ctx.canLayouts === true ? ctx.layouts : null, can, ctx.canArrange === true)
+                .concat([root.fullScreenRow(ctx.canSplit === true, can && ctx.splitBlocked !== true && ctx.splittable !== false), root.floatingRow(can)])
+                .concat(root.windowToolRows(ctx.tools, true)).concat(root.sendToDesktopRows(ctx)).concat(root.moveToOutputItems(ctx.outputs, can))
         };
     }
 
@@ -263,6 +292,20 @@ QtObject {
     // Floating (R-4.1.4): the window leaves its tile and takes back the size it had before (Return to Previous Size).
     function floatingRow(enabled: bool): var {
         return Object.assign({id: "tile", place: "previous", text: qsTr("Floating"), enabled: enabled}, root.floatingSymbol);
+    }
+
+    // The window tools (cahier des charges R-6.14.9; services/WindowTools.menuOf): Keep on Top, checked while the window is kept above
+    // the others, with the plugin's keep-on-top only; Live Miniature › of the whole window or a part of it, the one that shows checked,
+    // and Close Miniature once there is one. None without `tools` in ctx.
+    function windowToolRows(tools: var, enabled: bool): var {
+        if (!tools)
+            return [];
+        const miniature = [
+            {id: "miniatureWhole", text: qsTr("Whole Window"), iconName: "capture-window", checked: tools.miniature === "whole", enabled: enabled},
+            {id: "miniaturePart", text: qsTr("Part of Window…"), iconName: "capture-selection", checked: tools.miniature === "part", enabled: enabled}
+        ].concat(tools.miniature !== "" ? [{separator: true}, {id: "miniatureClose", text: qsTr("Close Miniature"), iconName: "close-glyph", enabled: true}] : []);
+        return (tools.canKeep === true ? [{id: "keepOnTop", text: qsTr("Keep on Top"), iconName: "pin", checked: tools.kept === true, enabled: enabled}] : [])
+            .concat([{id: "miniatureMenu", text: qsTr("Live Miniature"), iconName: "eye", enabled: enabled, submenu: miniature}]);
     }
 
     // A desktop as the menus name it: its label (its own name or "Desktop N", cahier des charges § 6.4), else "Desktop N" by its
@@ -427,7 +470,7 @@ QtObject {
                     {separator: true},
                     root.tileItem("previous", canTile)
                 ])}
-        ].concat(root.moveToOutputItems(ctx.outputs, canTile), [{separator: true}]) : [];
+        ].concat(root.layoutRows(ctx.canLayouts === true ? ctx.layouts : null, canTile, ctx.canArrange === true), root.moveToOutputItems(ctx.outputs, canTile), [{separator: true}]) : [];
 
         // Full Screen (TL33): on a Split View Desktop Exit Full Screen sends the window back (Compositor.unsplit); else Enter or Exit
         // Full Screen, then with the plugin's tiling-split Full Screen Tile › Left of Screen, Right of Screen (M29), greyed with
@@ -450,8 +493,8 @@ QtObject {
             // Zoom is Fill (ADR-0036 D78): one row for it, in the words of what it does (two rows, "Zoom" and "Fill", did the same with two
             // shortcuts, A4-06; both keys still work). A filled window, or one in Hyprland's maximized mode, goes back.
             {id: "zoom", text: ctx.maximized || ctx.filled === true ? root.placeNames.previous : qsTr("Fill the Screen"), glyph: ctx.canTile === true ? root.placeGlyph("fill") : null, shortcut: root.shortcuts.zoom, enabled: canAct && ctx.inSplit !== true && (ctx.maximized || ctx.filled === true || !fixed)}
-        ].concat(tiling, fullScreen, [
-            {separator: true},
+        ].concat(tiling, fullScreen, [{separator: true}], root.windowToolRows(ctx.tools, canAct), [
+
             {id: "moveMenu", text: qsTr("Move to Desktop"), enabled: canAct, submenu: spaces},
             {separator: true},
             {id: "bringAll", text: qsTr("Bring All to Front"), enabled: ctx.windows.length > 0}

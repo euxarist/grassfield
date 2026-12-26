@@ -8,9 +8,10 @@
 #             AppsController.show, Overview.show, Notifications.toggleCenter/openWidgetGallery, Dock.enterKeyboardMode,
 #             the four window commands (IPC target "windows"), Switcher.step, the exit cover (ExitCover.cover), Emoji &
 #             Symbols (Emoji.toggle, and Emoji.place once the pointer's answer came), the capture toolbar (Capture.show,
-#             and the capture it triggered once the toolbar is gone);
+#             and the capture it triggered once the toolbar is gone), the frozen screen (CaptureFrozen.follow), Draw on Screen
+#             (CaptureDraw.begin);
 #   closing   each surface closes when the lock engages (Popups, Search, Apps, Notification Center, Overview, Dock keyboard
-#             mode, Switcher, the capture toolbar);
+#             mode, Switcher, the capture toolbar, the frozen screen, Draw on Screen);
 #   routes    every IPC action that opens a surface goes through that entry point (search toggle, apps toggle/open,
 #             overview toggle/open, notifications toggleCenter, menubar open/panel, dock keyboard), and the screen corners
 #             call those IPC actions;
@@ -175,6 +176,39 @@ expect("shell/capture/Capture.qml: the capture runs only if the session is still
        and len(re.findall(r"CaptureState\.run\(", code(capture))) == 1)
 expect("shell/capture/Capture.qml: only show() opens the toolbar (one open = true)", len(re.findall(r"\bopen\s*=\s*true\b", code(capture))) == 1
        and re.search(r"\bopen\s*=\s*true\b", code(function(capture, "show") or "")) is not None)
+# ADR-0066 A5: the frozen screen, the helper's pictures over every display. One place shows it (follow), which refuses while locked
+# first and shows nothing while a security sheet may hold the keyboard; the lock and such a sheet close it; its surfaces are
+# Exclusive only while it shows.
+frozen = read("shell/capture/CaptureFrozen.qml")
+frozen_code = code(frozen)
+follow_frozen = code(function(frozen, "follow") or "")
+first_decision("shell/capture/CaptureFrozen.qml", "follow", 'if (CaptureState.phase === "frozen" && SessionState.refuses("frozen capture"))', lines=1)
+expect("shell/capture/CaptureFrozen.qml: only follow() shows the frozen screen, and not while a security sheet may hold the keyboard",
+       len(re.findall(r"\bsession\s*=\s*(?!=|\s|null\b)", frozen_code)) == 1
+       and re.search(r"if\s*\(next\s*!==\s*null\s*&&\s*!SessionState\.securityKeyboard\)\s*\{[\s\S]*?\bsession\s*=\s*next;", follow_frozen) is not None)
+first_decision("shell/capture/Capture.qml", "startTool", R, text=capture, lines=2)
+expect("shell/capture/CaptureFrozen.qml: a tool that let the helper go still closes: only follow() may leave it open",
+       len(re.findall(r"\breleased\s*=\s*true\b", frozen_code)) == 1 and re.search(r"function close\(\)[^{]*\{\s*session\s*=\s*null;", frozen_code) is not None)
+expect("shell/capture/CaptureFrozen.qml: a security sheet closes it",
+       re.search(r"onSecurityKeyboardChanged\(\)[^{]*\{\s*if\s*\(SessionState\.securityKeyboard\)\s*root\.answer\(\"\"\);", frozen_code) is not None)
+expect("shell/capture/CaptureFrozen.qml: Exclusive only while it shows", len(re.findall(r"WlrKeyboardFocus\.Exclusive", frozen_code)) == 1
+       and re.search(r"keyboardFocus:\s*win\.shown\s*\?\s*WlrKeyboardFocus\.Exclusive\s*:\s*WlrKeyboardFocus\.None", frozen_code) is not None)
+expect("shell/capture/Capture.qml gives the frozen screen the lock state",
+       re.search(r"CaptureFrozen\s*\{\s*id:\s*frozenScreen\s*controller:\s*root\s*locked:\s*root\.locked\s*\}", code(capture)) is not None)
+# ADR-0079 section 5: Draw on Screen, the same surfaces over the live screen. One place opens it (begin), which refuses while locked
+# first and while a security sheet may hold the keyboard; the lock and such a sheet close it, and closing erases the drawing.
+draw = read("shell/capture/CaptureDraw.qml")
+draw_code = code(draw)
+first_decision("shell/capture/CaptureDraw.qml", "begin", 'if (SessionState.refuses("screen drawing"))', lines=1)
+expect("shell/capture/CaptureDraw.qml: only begin() opens it, and not while a security sheet may hold the keyboard",
+       len(re.findall(r"\bopen\s*=\s*true\b", draw_code)) == 1
+       and re.search(r"if\s*\(SessionState\.securityKeyboard\s*\|\|\s*open\)\s*return;[\s\S]*?\bopen\s*=\s*true;", code(function(draw, "begin") or "")) is not None)
+expect("shell/capture/CaptureDraw.qml: a security sheet closes it",
+       re.search(r"onSecurityKeyboardChanged\(\)[^{]*\{\s*if\s*\(SessionState\.securityKeyboard\)\s*root\.close\(\);", draw_code) is not None)
+expect("shell/capture/CaptureDraw.qml: closing hides it, lets its pictures go and erases the drawing",
+       re.search(r"open\s*=\s*false;\s*thaw\(\);\s*drawing\.clear\(\);", code(function(draw, "close") or "")) is not None)
+expect("shell/capture/CaptureDraw.qml: Exclusive only while it is open", len(re.findall(r"WlrKeyboardFocus\.Exclusive", draw_code)) == 1
+       and re.search(r"keyboardFocus:\s*root\.open\s*\?\s*WlrKeyboardFocus\.Exclusive\s*:\s*WlrKeyboardFocus\.None", draw_code) is not None)
 # Opus re-review of the ADR-0045 security fixes (MINOR): the toolbar's per-display keyboard hand-over maps a surface as
 # Exclusive, which takes the keyboard from a polkit or secret sheet open over it. While SessionState.authorizing nothing is
 # made Exclusive: the toolbar asks for the keyboard only through holdsKeyboard, which is set true in followKeyboard after the
@@ -209,6 +243,29 @@ compositor = read("shell/platform/Compositor.qml")
 windows = ipc(compositor, "windows")
 for name in ("minimize", "tile", "arrange", "tilePopover", "nextOutput", "hide", "cycleApp"):
     first_decision("shell/platform/Compositor.qml", f"windows.{name}", R) if windows is None else first_decision("shell/platform/Compositor.qml", name, R, text=windows, lines=2)
+# The Layout Editor and the active layout's keys (docs/specs/tiling.md TL37, TL38, lot 8).
+layouts = ipc(shell, "layouts")
+for name in ("arrange", "next", "previous", "edit"):
+    first_decision("shell/shell.qml", f"layouts.{name}", R) if layouts is None else first_decision("shell/shell.qml", name, R, text=layouts, lines=1)
+first_decision("shell/layouts/LayoutEditorHost.qml", "show", R, lines=1)
+editor = read("shell/layouts/LayoutEditorHost.qml")
+expect("shell.qml gives the Layout Editor the lock state", re.search(r"LayoutEditorHost\s*\{[^}]*locked:\s*SessionState\.locked\s", shell, re.S) is not None)
+expect("LayoutEditorHost.qml closes when the session locks", re.search(r"onLockedChanged:\s*\{\s*if\s*\(root\.locked\)\s*root\.hide\(\);", editor) is not None)
+expect("LayoutEditorHost.qml opens under no security sheet", re.search(r"if\s*\(SessionState\.securityKeyboard\)\s*return;", code(function(editor, "show") or "")) is not None)
+# The Layout Strip of a drag (TL40): the plugin asks for it, none comes over the lock and one in view goes.
+first_decision("shell/layouts/LayoutStripHost.qml", "show", R, lines=1)
+expect("LayoutStripHost.qml takes the strip away when the session locks", re.search(r"readonly property bool locked: SessionState\.locked\s+onLockedChanged:\s*\{\s*if\s*\(root\.locked\)\s*root\.strip = null;", read("shell/layouts/LayoutStripHost.qml")) is not None)
+# Mise en place (docs/specs/window-tools.md WT26): none opens over the lock, and the lock ends an opening.
+first_decision("shell/services/WindowSets.qml", "open", R, lines=1)
+expect("WindowSets.qml ends an opening when the session locks", re.search(r"function onLockedChanged\(\): void \{\s*if \(SessionState\.locked\) \{\s*turn\.stop\(\);\s*root\.run = null;", read("shell/services/WindowSets.qml")) is not None)
+# Live Miniature (docs/specs/window-tools.md WT15): none opens or comes forward behind the lock, the open ones show nothing and read nothing.
+for name in ("ask", "bringForward"):
+    first_decision("shell/services/Miniatures.qml", name, R, lines=1)
+first_decision("shell/miniature/PartPickerHost.qml", "show", R, lines=1)
+miniature = read("shell/miniature/MiniatureWindow.qml")
+expect("Miniatures.qml pauses while the session is locked", "readonly property bool paused: SessionState.locked" in read("shell/services/Miniatures.qml"))
+expect("MiniatureWindow.qml neither shows nor reads its window while paused", "readonly property bool wanted: !win.entry.leaving && !Miniatures.paused" in miniature and "readonly property bool reading: win.wanted && " in miniature)
+expect("PartPickerHost.qml closes when the session locks", re.search(r"readonly property bool locked: SessionState\.locked\s+onLockedChanged:\s*\{\s*if\s*\(root\.locked\)\s*root\.hide\(\);", read("shell/miniature/PartPickerHost.qml")) is not None)
 # The plugin's minimize-request event (the titlebar button and, since GF-056 P8, a tagged window's own minimize button)
 # moves nothing behind the lock either.
 first_decision("shell/platform/Compositor.qml", "minimizeByAddress", R, text=compositor, lines=2)
@@ -231,6 +288,7 @@ first_decision("shell/platform/Compositor.qml", "runPendingActivation", R, text=
 first_decision("shell/platform/Compositor.qml", "split", R, text=compositor, lines=1)
 first_decision("shell/platform/Compositor.qml", "unsplit", R, text=compositor, lines=1)
 first_decision("shell/platform/Compositor.qml", "tile", R, text=compositor, lines=1)
+first_decision("shell/platform/Compositor.qml", "keepOnTop", R, text=compositor, lines=1)
 first_decision("shell/platform/Compositor.qml", "fillAlone", R, text=compositor, lines=1)
 def calls(path, name, pattern, text=None):
     body = function(text if text is not None else read(path), name) if name else (text if text is not None else read(path))
@@ -282,6 +340,8 @@ closes("shell/desktop/IconsView.qml", r"target:\s*SessionState.*?onLockedChanged
 closes("shell/desktop/DesktopWidgets.qml", r"target:\s*SessionState.*?onLockedChanged.*?SessionState\.locked.*?scope\.closeMenu\(\)", "closes the widget menu when the session locks")
 closes("shell/services/Emoji.qml", r"target:\s*SessionState.*?onLockedChanged.*?root\.placing\s*=\s*false;.*?root\.cancelInsert\(\"locked\"\)", "stops placing the panel and drops a waiting insertion when the session locks")
 closes("shell/capture/Capture.qml", r"onLockedChanged:\s*\{\s*if\s*\(locked\)\s*hide\(\);\s*\}", "closes the toolbar when the session locks")
+closes("shell/capture/CaptureFrozen.qml", r"onLockedChanged:\s*\{\s*if\s*\(locked\)\s*close\(\);\s*\}", "closes the frozen screen when the session locks")
+closes("shell/capture/CaptureDraw.qml", r"target:\s*SessionState.*?onLockedChanged.*?SessionState\.locked\)\s*root\.close\(\)", "closes Draw on Screen when the session locks")
 
 # IPC actions route through the refusing entry points.
 def route(path, target, name, pattern):
@@ -865,7 +925,7 @@ for f in shell/shell.qml shell/services/SessionState.qml shell/services/Popups.q
   shell/menubar/MenuBar.qml shell/desktop/HotCornerActions.js shell/security/polkit/AuthAgent.qml shell/security/polkit/AuthDialogModel.qml \
   shell/desktop/IconsView.qml shell/desktop/DesktopWidgets.qml shell/platform/Displays.qml shell/platform/PanelRotation.qml shell/services/TilingHover.qml \
   shell/services/TilingSuggest.qml shell/menubar/AppMenus.qml shell/overlay/DockMenu.qml shell/overlay/ExitCover.qml \
-  shell/services/Emoji.qml shell/capture/Capture.qml shell/capture/CaptureToolbar.qml shell/services/PopupKinds.js \
+  shell/layouts/LayoutEditorHost.qml shell/layouts/LayoutStripHost.qml shell/services/WindowSets.qml shell/services/Miniatures.qml shell/miniature/MiniatureWindow.qml shell/miniature/PartPickerHost.qml shell/services/Emoji.qml shell/capture/Capture.qml shell/capture/CaptureToolbar.qml shell/capture/CaptureFrozen.qml shell/capture/CaptureDraw.qml shell/services/PopupKinds.js \
   shell/services/LockClient.qml; do
   mkdir -p "$mut/$(dirname "$f")"
   cp "$root/$f" "$mut/$f"
@@ -902,12 +962,23 @@ for case_ in 'shell/dock/Dock.qml#SessionState.refuses("dock keyboard")#false' \
   'shell/platform/Compositor.qml#SessionState.refuses("windows tilePopover")#false' \
   'shell/platform/Compositor.qml#SessionState.refuses("windows nextOutput")#false' \
   'shell/services/TilingHover.qml#SessionState.refuses("tiling popover")#false' \
+  'shell/shell.qml#SessionState.refuses("layouts edit")#false' \
+  'shell/shell.qml#SessionState.refuses("layouts next")#false' \
+  'shell/layouts/LayoutEditorHost.qml#SessionState.refuses("layouts")#false' \
+  'shell/services/Miniatures.qml#readonly property bool paused: SessionState.locked#readonly property bool paused: false' \
+  'shell/services/WindowSets.qml#SessionState.refuses("window set")#false' \
+  'shell/services/WindowSets.qml#                root.run = null;#' \
+  'shell/miniature/PartPickerHost.qml#SessionState.refuses("miniature")#false' \
+  'shell/layouts/LayoutStripHost.qml#SessionState.refuses("layout strip")#false' \
+  'shell/layouts/LayoutStripHost.qml#        if (root.locked)\n            root.strip = null;#        if (root.locked)\n            return;' \
+  'shell/layouts/LayoutEditorHost.qml#        if (root.locked)\n            root.hide();#        if (root.locked)\n            return;' \
   'shell/services/TilingSuggest.qml#SessionState.refuses("tiling suggestions")#false' \
   'shell/platform/Compositor.qml#SessionState.refuses("tile group forward")#false' \
   'shell/platform/Compositor.qml#SessionState.refuses("windows split")#false' \
   'shell/platform/Compositor.qml#SessionState.refuses("windows unsplit")#false' \
   'shell/platform/Compositor.qml#return root.tile(toplevel, "fill");#return dispatchRequest(Minimized.tileCall(address, "fill"));' \
   'shell/platform/Compositor.qml#SessionState.refuses("windows tile")#false' \
+  'shell/platform/Compositor.qml#SessionState.refuses("windows keep")#false' \
   'shell/platform/Compositor.qml#SessionState.refuses("windows fill alone")#false' \
   'shell/services/TilingSuggest.qml#readonly property var lonely: SessionState.locked ? [] : #readonly property var lonely: #' \
   'shell/platform/Compositor.qml#if (WindowTiling.membersOf(TilingLink.groups, address).length === 0)#if (false)' \
@@ -994,6 +1065,18 @@ for case_ in 'shell/dock/Dock.qml#SessionState.refuses("dock keyboard")#false' \
   'shell/security/polkit/AuthDialogModel.qml#before.isCompleted !== true)#true)' \
   'shell/security/polkit/AuthDialogModel.qml#liveReplaced().some(f => pamTalks(f))#false' \
   'shell/capture/Capture.qml#SessionState.refuses("capture")#false' \
+  'shell/capture/CaptureFrozen.qml#        if (CaptureState.phase === "frozen" && SessionState.refuses("frozen capture"))#        if (false)' \
+  'shell/capture/Capture.qml#SessionState.refuses("screen tool")#false' \
+  'shell/capture/CaptureFrozen.qml#        if (locked)\n            close();#        ;' \
+  'shell/capture/CaptureFrozen.qml#        if (next !== null && !SessionState.securityKeyboard)#        if (next !== null)' \
+  'shell/capture/CaptureFrozen.qml#            if (SessionState.securityKeyboard)\n                root.answer("");#            ;' \
+  'shell/capture/CaptureFrozen.qml#win.shown ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None#WlrKeyboardFocus.Exclusive' \
+  'shell/capture/CaptureDraw.qml#        if (SessionState.refuses("screen drawing"))\n            return;#        ;' \
+  'shell/capture/CaptureDraw.qml#SessionState.securityKeyboard || open#open' \
+  'shell/capture/CaptureDraw.qml#            if (SessionState.locked)\n                root.close();#            ;' \
+  'shell/capture/CaptureDraw.qml#            if (SessionState.securityKeyboard)\n                root.close();#            ;' \
+  'shell/capture/CaptureDraw.qml#root.open ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None#WlrKeyboardFocus.Exclusive' \
+  'shell/capture/Capture.qml#        controller: root\n        locked: root.locked#        controller: root' \
   'shell/capture/CaptureToolbar.qml#            if (win.sheetOpen) {\n                win.holdsKeyboard = false;\n                return;\n            }\n#' \
   'shell/capture/CaptureToolbar.qml#                win.holdsKeyboard = win.wantsKeyboard && !win.sheetOpen;#                win.holdsKeyboard = win.wantsKeyboard;' \
   'shell/capture/CaptureToolbar.qml#                keyHandover.stop();\n                if (win.remapping) {#                if (win.remapping) {' \

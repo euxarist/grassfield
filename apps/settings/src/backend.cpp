@@ -528,6 +528,15 @@ void Backend::askShellToCheck(const QString &tag)
           grassfield::apps::runmode::kShellIpcMs, Track::None, env);
 }
 
+void Backend::askShellForLayoutEditor(const QString &tag)
+{
+    QProcessEnvironment env;
+    const QStringList ipc = shellIpc(tag, &env);
+    if (ipc.isEmpty())
+        return;
+    start(QStringList{QStringLiteral("qs")} + ipc + QStringList{QStringLiteral("layouts"), QStringLiteral("edit")}, tag, grassfield::apps::runmode::kShellIpcMs, Track::None, env);
+}
+
 void Backend::askShellAirplane(bool on, const QString &tag)
 {
     QProcessEnvironment env;

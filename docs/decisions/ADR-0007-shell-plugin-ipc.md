@@ -295,8 +295,12 @@ event tiling: gen reason
 event tile-hover: address state x y w h tileable splittable unfitZones unfitPlaces
 event titlebar-reveal: output revealed
 event titlebar-menu: address x y
+event layout-strip: state address output layout zone unfitZones
+event kept: windows
 event monitor-reapplied: monitor dpms
 event keys-held: latched locked
+event pointer-click: x y
+event pointer-shake: x y
 event frames: clock marks monitors name presented refreshHz renders t total unit what loop beats stalls work
 event frames-recording: ms recording
 event presented: monitors
@@ -311,11 +315,14 @@ enum overview-focus.reason: gone hidden minimized not-shown no-workspace none no
 enum stages.reason: invalid disabled no-strip unknown unavailable interrupted
 enum tiling.reason: placed moved resized suspended restored forgotten relaid invalid unfit locked unavailable
 enum tile-hover.state: enter leave open
+enum layout-strip.state: open closed
 feature decorations minimize config appmenu overview desktop-focus desktop-focus-v2 stages-available stages
 feature cursor-refresh overview-focus minimize-effect window-tiling layer-pointer appearance client-chrome frame-times
 feature keyboard-focus tiling-arrange tiling-layouts tile-hover tiling-groups tiling-shared-edge tiling-split tiling-split-rows
-feature tiling-split-titles zoom-fill toplevel-drag monitor-reapply monitor-presented capsule
-verb hello minimize restore config appmenu overview stages cursor_refresh overview_focus tile arrange tile_popover move_to group_front split unsplit window_size keyboard_holder file_identity read_file list_files settle monitors_reapply typing
+feature tiling-split-titles zoom-fill toplevel-drag monitor-reapply monitor-presented capsule tiling-custom-layouts tiling-drag-layouts
+feature keep-on-top pointer-clicks pointer-shake
+verb hello minimize restore config appmenu overview stages cursor_refresh overview_focus tile arrange layouts active_layouts layout_strip tile_popover move_to group_front split unsplit keep window_size keyboard_holder file_identity read_file list_files settle monitors_reapply typing
+
 ```
 
 ## Evidence
@@ -417,3 +424,58 @@ docs/specs/compositor.md FR4 to FR4c.
 Event `{"type":"titlebar-menu","address":"<hex>","x":N,"y":N}`: the other button was pressed on the titlebar of that window, at that place of
 the compositor's layout (whole pixels); the shell opens the window's Window menu there (docs/specs/compositor.md FR4d). Coalesced: one
 menu at a time, the latest press wins. No feature: an older plugin never sends it and the press does nothing, an older shell ignores it.
+
+## Amendment 2026-12-25: the person's own layouts (additive)
+Lot 8a of ADR-0079 (docs/specs/tiling.md TL36). A verb `hl.plugin.grassfield.layouts(json)`, at most 4096 bytes:
+`{"layouts":[{"id":"user-<n>","zones":[[x,y,w,h],…]},…]}`, the whole set each time, at most 16 layouts of 1 to 8 zones in 1/120 of
+the work area. Untrusted: the plugin checks the syntax, the counts, the ids (`user-1` to `user-9999`, each once), the least
+span of a zone (`tiling.minZoneSpan`) and that the zones tile the work area (no overlap, no hole); on the first error it keeps the
+set in use and posts the `tiling` notice `reason:"invalid"`. The names the person gave never leave the shell. The same set again
+changes nothing: the shell sends it after each `capabilities` event and after each change. The windows tiled in a layout that
+changed are placed again (one `tiling` notice, as after a margins change); those of a layout or a zone that is gone stay where
+they are and leave their record (`reason:"forgotten"`). `arrange` then takes these ids as those of the catalogue, with up to 8
+windows and a `zone` up to 7. A zone off the twelfths is named with one decimal (`"1.5,0,3,12"`), and only the `hyprctl
+grassfield-tiling` reply lists the person's zones a window does not fit in its `unfitZones`: the `tile-hover` event keeps to the
+catalogue's (it is bounded to 1024 bytes). Feature `tiling-custom-layouts`, last in the list, with `tiling-arrange` when the verb
+registered. The set belongs to a load of the plugin: an unload forgets it.
+
+## Amendment 2026-12-25: the layouts during a drag (additive)
+Lot 8c of ADR-0079 (docs/specs/tiling.md TL38 to TL40). Feature `tiling-drag-layouts`, after `tiling-custom-layouts` and only with it,
+when both verbs below registered.
+- Verb `active_layouts(json)`, at most 4096 bytes: `{"outputs":[{"name":"<output>","layout":"<id>"},…]}`, the active layout of the
+  desktop each output shows, the whole set each time (at most 16 outputs, each once). The shell resolves it (the desktop's own choice,
+  else its display's, else the first of its class); an output or a layout the plugin does not know falls back to the first layout of
+  the output's class. Sent after each `capabilities` event and each change.
+- Event `layout-strip`: `{"state":"open","address","output","layout","zone","unfitZones"}` once a dragged window has rested near the
+  top of an output, then at each zone the pointer comes to on the strip (`layout` "" and `zone` -1: none that takes the window);
+  `{"state":"closed"}` when the strip goes. `unfitZones` as in `tile-hover`: the catalogue's only, the event stays under 1024 bytes.
+- Verb `layout_strip(json)`, at most 4096 bytes: where the shell drew it,
+  `{"output":"<output>","box":[x,y,w,h],"layouts":[{"layout":"<id>","box":[x,y,w,h]},…]}` in layout coordinates, each box the one a
+  miniature's zones fill. Until then the strip has no zone. The pointer stays the compositor's for the whole drag: the shell's surface
+  takes no input, and the plugin alone decides where the window goes. Untrusted as every payload: finite boxes, each miniature inside the
+  strip, each layout once and known; a payload for an output without an open strip is ignored.
+- `config` takes `tilingShiftDrag` and `tilingStrip` (`true|false`, true at load).
+- The `hyprctl grassfield-tiling` reply gives a window that holds several zones of its layout (TL39) `zones`, their indices, beside
+  `zone`, the first of them; a window in one zone has no `zones`.
+
+## Amendment 2026-12-25: Keep on Top (additive)
+Lot 10 of ADR-0079 (cahier R-6.14.9; docs/specs/compositor.md "Keep on Top"). Feature `keep-on-top`, last in the list.
+- Verb `keep(address, request)`: `on`, `off`, `toggle`, or `state`, which only says the set again (the address is not read). The address
+  is compared with the live windows; refused while the session is locked, and past 32 windows.
+- Event `kept`: `{"windows":["<address>",…]}`, the whole set, the first kept first, after each request and each kept window that closes. A
+  shell that starts, or sees a new `capabilities` event, asks for it with `state`.
+- The set belongs to a load of the plugin, and a window to the set until it closes or unmaps.
+
+## Amendment 2026-12-25: the places of the clicks and the shake (additive)
+For Show Clicks (ADR-0066 slices D1 and A11, ADR-0079 section 5). Feature `pointer-clicks` while `config` is
+registered: the shell may push `config("pointerClicks", "true" | "false")`. While it is `true`, each press of a pointer button posts
+`{"v":"gfc/1","type":"pointer-click","x":N,"y":N}`: where the pointer was, in layout coordinates, whole pixels. Nothing else is
+said (not the button, the window, a release, a motion, and never a key). Off at load, silent while the session is locked, and at most
+8 places at once, then 20 a second: what is over is dropped, so that a virtual pointer's flood leaves the event budget to the
+other events. Contract and mechanism: docs/specs/compositor.md FR64.
+
+For Find Pointer (ADR-0079 section 5): feature `pointer-shake`, always together with `pointer-clicks`, last in the list. While the shell
+pushed `config("pointerShake", "true")`, a shake of the pointer posts `{"v":"gfc/1","type":"pointer-shake","x":N,"y":N}`, where the
+pointer was when the shake was seen, at most once per 1.5 s; no path of the pointer is kept or sent. The ring then follows the pointer by
+Hyprland's own `cursorpos`, which is also how the key and Search find it without the plugin. Contract: docs/specs/compositor.md FR65.
+

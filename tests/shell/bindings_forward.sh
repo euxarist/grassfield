@@ -211,6 +211,7 @@ LUA
 cat >"$tmp/sources.lua" <<'LUA'
 -- Input sources: bindings.lua reads the layout count omarchy.lua left in package.loaded, once per parse.
 local repo, kb_layout = arg[1], arg[2]
+package.path = repo .. "/config/hypr/?.lua;" .. package.path
 local binds, locks = {}, {}
 local function proxy(path)
   return setmetatable({}, { __index = function(_, k) return proxy(path .. "." .. k) end,
@@ -372,6 +373,7 @@ check bash -c '! grep -rq "grp:ctrl_space_toggle" "$1/config"' _ "$root"
 # without it: a mapped exclusive layer holds the keys.
 cat >"$tmp/holder.lua" <<'LUA'
 local repo, holder, layer_exclusive = arg[1], arg[2], arg[3] == "1"
+package.path = repo .. "/config/hypr/?.lua;" .. package.path
 local binds, dispatched = {}, {}
 local function proxy(path)
   return setmetatable({}, { __index = function(_, k) return proxy(path .. "." .. k) end,

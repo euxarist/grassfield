@@ -25,8 +25,12 @@ TilingSuggestions 1.0 TilingSuggestions.qml
 ScreenShareMenu 1.0 ScreenShareMenu.qml
 HelpPages 1.0 HelpPages.qml
 HelpPanel 1.0 HelpPanel.qml
+StayAwakeMenu 1.0 StayAwakeMenu.qml
 InputMenu 1.0 InputMenu.qml
 SharePickerPanel 1.0 SharePickerPanel.qml
+ListWell 1.0 ListWell.qml
+WindowSetsPanel 1.0 WindowSetsPanel.qml
+WindowSetSavePanel 1.0 WindowSetSavePanel.qml
 EmojiPanel 1.0 EmojiPanel.qml
 BarNav 1.0 BarNav.qml
 ShortcutsPanel 1.0 ShortcutsPanel.qml

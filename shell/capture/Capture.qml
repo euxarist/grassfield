@@ -7,7 +7,10 @@ import qs.lib
 import qs.platform
 import qs.platform.shortcuts
 import qs.services
+import "../overview/ClientChrome.js" as ClientChrome
+import "../platform/Minimized.js" as Minimized
 import "../platform/ScreenChoice.js" as ScreenChoice
+import "../platform/WindowTiling.js" as WindowTiling
 import "CaptureModel.js" as Model
 
 // The capture toolbar (Shift-Super-5; ADR-0045 OC-1, spec docs/specs/system-dialogs.md "Capture toolbar"): owns its state (open,
@@ -52,15 +55,25 @@ Scope {
             timer: Settings.captureTimer,
             microphone: Settings.captureMicrophone,
             showPointer: Settings.captureShowPointer,
+            freeze: Settings.captureFreeze,
             showThumbnail: Settings.captureShowThumbnail,
             rememberSelection: Settings.captureRememberSelection,
             hideDesktopIcons: Settings.captureHideDesktopIcons,
-            recordCalm: Settings.captureRecordCalm
+            recordCalm: Settings.captureRecordCalm,
+            showClicks: Settings.captureShowClicks,
+            canShowClicks: PointerMarks.canShowClicks,
+            clicksAlways: Settings.showClicks
         })
     // The Entire Screen modes take a click on any display, Capture Selected Window a click on a window of any display: every
     // display's surface takes input then (the bar and the keyboard stay on the toolbar's display). The Selected Portion modes
     // draw their frame on the toolbar's display.
-    readonly property bool coversAll: open && (mode === "screen" || mode === "recordScreen" || mode === "window")
+    readonly property bool coversAll: open && !freezes && (mode === "screen" || mode === "recordScreen" || mode === "window")
+    // Options > Freeze Screen (ADR-0066 D-1, slice A5): the area or the window is chosen on the frozen screen (CaptureFrozen), once
+    // Capture was pressed, so the toolbar draws no frame and takes no window for it.
+    readonly property bool freezes: Model.freezes(mode, options)
+    // The tool the frozen screen was last asked for ("color", "ruler"; CaptureFrozen.js TOOLS): the frozen screen of a tool shows for it.
+    // "draw" while Draw on Screen waits for pictures: they are its own.
+    property string tool: ""
     // The helper's arguments waiting for the toolbar's surface to be gone (run by `launch`).
     property var pending: null
 
@@ -215,9 +228,58 @@ Scope {
     function trigger(output: string, geometry: string, window: string): void {
         if (!open || (Model.isRecord(mode) && !canRecord))
             return;
-        pending = Model.helperArgs(mode, options, mode === "recordScreen" && output === "" ? screenName : output, geometry, window);
+        pending = freezes ? Model.freezeArgs(mode, options) : Model.helperArgs(mode, options, mode === "recordScreen" && output === "" ? screenName : output, geometry, window);
+
         hide();
         launch.restart();
+    }
+
+    // Pick Color and Ruler (the toolbar's buttons, Search): the screen is frozen for them once what asked is gone, and CaptureFrozen
+    // shows it. Nothing while the helper is busy: a recording or a countdown owns its state. Draw on Screen draws over the live
+    // screen, a recording's too: it needs no helper.
+    function startTool(name: string): void {
+        if (SessionState.refuses("screen tool"))
+            return;
+        if (name === "draw") {
+            drawLoader.active = true;
+            if (drawing !== null)
+                drawing.begin();
+            hide();
+            return;
+        }
+        if (CaptureState.phase !== "idle")
+            return;
+        if (Popups.active)
+            Popups.close();
+        frozen.answer("");
+        if (drawing !== null && drawing.freezing)
+            drawing.thaw(); // these pictures are the tool's
+        tool = name;
+        pending = ["freeze"];
+        hide();
+        launch.restart();
+    }
+
+    // The windows of a display as they look, in its own coordinates, for CaptureModel.windowAt: the platform's window list of the
+    // shown Desktop and the order the windows had the focus in.
+    function windowsOn(name: string): var {
+        return Compositor.windowsOn(name, Compositor.topologyRevision).map(w => {
+            // The window as it looks: the plugin's titlebar strip lies above the window's own box (none on a window that
+            // draws its own chrome, none without the plugin): the window is tinted and captured with its title bar.
+            const away = WindowTiling.splitTitleAway(TilingLink.splits, w.address, Compositor.splitTitlesAway);
+            const band = Capabilities.pluginPresent && !w.fullscreen ? ClientChrome.band(w, Capabilities.has(ClientChrome.FEATURE), Tokens.windowTitlebarHeight, away) : 0;
+            return {
+                x: w.x,
+                address: Minimized.normalizeAddress(w.address),
+                y: w.y - band,
+                w: w.w,
+                h: w.h + band,
+                fullscreen: w.fullscreen,
+                // Hyprland's focus order, which raises what it focuses: it knows every window, where the shell's recency misses
+                // one with no foreign-toplevel handle (an XWayland game), which then lost to the window hidden behind it.
+                stamp: w.focusHistory >= 0 ? 1000000 - w.focusHistory : 0
+            };
+        });
     }
 
     // The frame a display opens with in the Selected Portion modes (its last one, else centred), and the one to keep for it.
@@ -265,6 +327,43 @@ Scope {
         }
     }
 
+    // Draw on Screen (CaptureDraw.qml): built on its first use by its file, not by its type, so that the shell loads the compiled drawing
+    // module (Grassfield.Drawing) only then, and runs without it.
+    readonly property var drawing: drawLoader.item
+    LazyLoader {
+        id: drawLoader
+        source: Qt.resolvedUrl("CaptureDraw.qml")
+    }
+
+    // The drawing freezes the screen under it: the tools' own request, through the one run (`launch`). Pictures it no longer waits for
+    // are nobody's, so CaptureFrozen cancels them.
+    Connections {
+        target: root.drawing
+
+        function onFreezeWanted(): void {
+            root.tool = "draw";
+            root.pending = ["freeze"];
+            launch.restart();
+        }
+
+        function onFreezingChanged(): void {
+            if (root.drawing.freezing || root.tool !== "draw")
+                return;
+            root.tool = "";
+            if (root.pending !== null && root.pending[0] === "freeze")
+                root.pending = null;
+        }
+    }
+
+    // Search asks for a tool (CaptureState.toolWanted), as the toolbar's button does.
+    Connections {
+        target: CaptureState
+
+        function onToolWanted(name: string): void {
+            root.startTool(name);
+        }
+    }
+
     // The helper's state is not written yet when it has just started: the desktop icons stay hidden for this long (a phase that is
     // not idle keeps them hidden after it).
     Timer {
@@ -280,6 +379,12 @@ Scope {
         // Shift-Super-5 (bindings.lua): opens the toolbar, or closes it.
         function toggle(): void {
             root.toggle();
+        }
+
+        // A tool (nested checks): "color", "ruler" or "draw".
+        function tool(name: string): void {
+            if (VisualFixtures.dev)
+                root.startTool(name);
         }
 
         function open(): void {
@@ -303,6 +408,8 @@ Scope {
                 recorder: root.recorder,
                 options: root.options,
                 phase: CaptureState.phase,
+                frozen: root.frozen.open ? (root.frozen.tooling ? root.frozen.tool : root.frozen.session.mode) : "",
+                drawing: root.drawing !== null && root.drawing.open ? (root.drawing.frozen ? "frozen" : "live") : "",
                 secondsLeft: CaptureState.secondsLeft,
                 elapsed: CaptureState.recording ? CaptureState.elapsedText : ""
             });
@@ -314,6 +421,15 @@ Scope {
     }
 
     CaptureCountdown {}
+
+    // The frozen screen and its loupe (slices A5 and A6): shown whenever the helper holds frozen frames, the toolbar's or the
+    // screenshot key's. Another full-attention surface closes it (ExclusiveSurfaces in shell.qml).
+    readonly property alias frozen: frozenScreen
+    CaptureFrozen {
+        id: frozenScreen
+        controller: root
+        locked: root.locked
+    }
 
     // The floating thumbnail (A2, A3): it steps aside for the toolbar and for the other full-attention surfaces (`attention`).
     CaptureThumbnails {

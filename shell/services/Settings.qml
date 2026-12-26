@@ -41,6 +41,8 @@ Singleton {
     readonly property bool onScreenKeyboard: store.onScreenKeyboard
     readonly property bool visualAlert: store.visualAlert
     readonly property bool screenReader: store.screenReader
+    readonly property bool showClicks: store.showClicks
+    readonly property bool findPointer: store.findPointer
     readonly property var dockPinned: store.dockPinned
     readonly property int dockSize: store.dockSize
     readonly property string dockPosition: store.dockPosition
@@ -169,6 +171,8 @@ Singleton {
     readonly property bool windowsTilingEdges: store.windowsTilingEdges
     readonly property bool windowsTilingMenuBar: store.windowsTilingMenuBar
     readonly property bool windowsTilingOptionDrag: store.windowsTilingOptionDrag
+    readonly property bool windowsTilingShiftDrag: store.windowsTilingShiftDrag
+    readonly property bool windowsTilingStrip: store.windowsTilingStrip
     readonly property bool windowsTilingMargins: store.windowsTilingMargins
     readonly property bool windowsTilingLayouts: store.windowsTilingLayouts
     readonly property bool windowsTilingSuggestions: store.windowsTilingSuggestions
@@ -211,8 +215,12 @@ Singleton {
     readonly property bool captureShowThumbnail: store.captureShowThumbnail
     readonly property int captureThumbnailSeconds: store.captureThumbnailSeconds
     readonly property string captureThumbnailSide: store.captureThumbnailSide
+    readonly property bool captureFreeze: store.captureFreeze
+    readonly property string captureColorFormat: store.captureColorFormat
     readonly property bool captureHideDesktopIcons: store.captureHideDesktopIcons
     readonly property bool captureRecordCalm: store.captureRecordCalm
+    readonly property bool captureShowClicks: store.captureShowClicks
+
 
     readonly property bool desktopShowIcons: store.desktopShowIcons
     readonly property string desktopIconSize: store.desktopIconSize
@@ -221,6 +229,10 @@ Singleton {
     readonly property bool desktopGroupKinds: store.desktopGroupKinds
     // Named desktops (cahier des charges § 6.4; ADR-0070): {workspace id: name}. Read and written through the Desktops service.
     readonly property var desktopNames: store.desktopNames
+    readonly property var windowLayouts: store.windowLayouts
+    readonly property var windowSets: store.windowSets
+    readonly property var activeLayoutsDisplays: store.activeLayoutsDisplays
+    readonly property var activeLayoutsDesktops: store.activeLayoutsDesktops
     // The remembered choices of the main display (ui/Grassfield/Ui/DisplayRole.js); services/MainDisplay.qml resolves them.
     readonly property var displaysMain: store.displaysMain
     readonly property bool menubarShowBackground: store.menubarShowBackground
@@ -333,6 +345,11 @@ Singleton {
         store.setColorFilter(value);
     }
 
+    function setShowClicks(value: bool): void {
+        store.setShowClicks(value);
+
+    }
+
     function setZoomLevel(value: real): void {
         store.setZoomLevel(value);
     }
@@ -407,6 +424,22 @@ Singleton {
 
     function setDesktopNames(names: var): void {
         store.setDesktopNames(names);
+    }
+
+    function setWindowLayouts(layouts: var): void {
+        store.setWindowLayouts(layouts);
+    }
+
+    function setWindowSets(sets: var): void {
+        store.setWindowSets(sets);
+    }
+
+    function setActiveLayoutsDisplays(displays: var): void {
+        store.setActiveLayoutsDisplays(displays);
+    }
+
+    function setActiveLayoutsDesktops(desktops: var): void {
+        store.setActiveLayoutsDesktops(desktops);
     }
 
     function setDockStackOptions(options: var): void {

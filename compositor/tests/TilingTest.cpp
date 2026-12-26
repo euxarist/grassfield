@@ -126,6 +126,8 @@ TEST(Tiling, SwitchKeys) {
     EXPECT_EQ(switchOf("tilingEdges"), Switch::Edges);
     EXPECT_EQ(switchOf("tilingMenuBar"), Switch::MenuBar);
     EXPECT_EQ(switchOf("tilingOptionDrag"), Switch::AltDrag);
+    EXPECT_EQ(switchOf("tilingShiftDrag"), Switch::ShiftDrag);
+    EXPECT_EQ(switchOf("tilingStrip"), Switch::Strip);
     EXPECT_EQ(switchOf("tilingMargins"), Switch::Margins);
     EXPECT_EQ(switchOf("tilingLayouts"), Switch::Layouts);
     EXPECT_EQ(switchOf("tilingSuggestions"), Switch::Suggestions);
@@ -286,7 +288,7 @@ TEST(TilingFit, AMinimumTakesRoomFromItsNeighbourAsFarAsItsMinimumAllows) {
     EXPECT_DOUBLE_EQ(fit[1].x + fit[1].w, 1920);
     EXPECT_DOUBLE_EQ(fit[1].w, 1500);
     // A minimum larger than the work area: the window starts at the work area's edge.
-    const std::array<Zone, 1> fill{Zone{0, 0, 12, 12}};
+    const std::array<Zone, 1> fill{zone12(0, 0, 12, 12)};
     const std::array<Rect, 1> fillFrame{zoneFrame(fill[0], a)};
     const std::array<Constraints, 1> huge{Constraints{.minW = 2500, .minH = 400}};
     const auto big = fitFrames(fill, fillFrame, huge, a);
@@ -328,14 +330,14 @@ TEST(TilingFit, ARightWindowTakesRoomFromItsLeftNeighbour) {
 TEST(TilingFit, AWindowGrowingAloneStaysInsideTheWorkArea) {
     const Area a{Rect{0, 0, 1920, 1000}, 0, Grid{0, 0, 1}};
     // The middle third alone (no neighbour placed) needs 1800: it grows to the right, then moves back inside.
-    const std::array<Zone, 1> middle{Zone{4, 0, 4, 12}};
+    const std::array<Zone, 1> middle{zone12(4, 0, 4, 12)};
     const std::array<Rect, 1> middleFrame{zoneFrame(middle[0], a)};
     const std::array<Constraints, 1> wide{Constraints{.minW = 1800}};
     const auto m = fitFrames(middle, middleFrame, wide, a);
     EXPECT_DOUBLE_EQ(m[0].x, 120);
     EXPECT_DOUBLE_EQ(m[0].x + m[0].w, 1920);
     // The right third alone with a minimum larger than the work area: aligned to its start.
-    const std::array<Zone, 1> right{Zone{8, 0, 4, 12}};
+    const std::array<Zone, 1> right{zone12(8, 0, 4, 12)};
     const std::array<Rect, 1> rightFrame{zoneFrame(right[0], a)};
     const std::array<Constraints, 1> huge{Constraints{.minW = 2000}};
     const auto r = fitFrames(right, rightFrame, huge, a);
@@ -488,8 +490,164 @@ TEST(TilingCatalogue, ClassesNameLayoutsThatTileTheWholeArea) {
             }
         }
         EXPECT_EQ(cells, kZoneGrid * kZoneGrid) << l.id << " leaves a hole";
+        EXPECT_TRUE(tilesArea(l.zones)) << l.id << ": the rule of a person's layout holds for the catalogue";
     }
     EXPECT_EQ(layoutById("nope"), nullptr);
+}
+
+// ---- the person's own layouts (TL36, ADR-0079 section 2.1) ----
+
+namespace {
+    // The set in use is the plugin's own state: each test leaves none behind.
+    struct UserLayouts : ::testing::Test {
+        void TearDown() override {
+            setUserLayouts({});
+        }
+    };
+
+    // Eight columns of an eighth (15/120), and a layout of fifths: neither is on the twelfths of the catalogue.
+    std::vector<Zone> eighths() {
+        std::vector<Zone> out;
+        out.reserve(8);
+        for (int i = 0; i < 8; ++i)
+            out.push_back(Zone{i * 15, 0, 15, kZoneGrid});
+        return out;
+    }
+    std::vector<Zone> fifths() {
+        return {Zone{0, 0, 48, 120}, Zone{48, 0, 72, 60}, Zone{48, 60, 72, 60}};
+    }
+
+    Placement zoneAt(std::string layout, int zone) {
+        return Placement{.place = std::nullopt, .layout = std::move(layout), .zone = zone};
+    }
+}
+
+TEST_F(UserLayouts, TheSetIsReadStrictly) {
+    const auto set = parseLayouts(R"({"layouts":[{"id":"user-1","zones":[[0,0,48,120],[48,0,72,60],[48,60,72,60]]},{"zones":[[0,0,120,120]],"later":{"a":1},"id":"user-20"}]})");
+    ASSERT_TRUE(set.has_value()) << set.error();
+    ASSERT_EQ(set->size(), 2U);
+    EXPECT_EQ(set->front(), (Layout{"user-1", fifths()}));
+    EXPECT_EQ(set->back(), (Layout{"user-20", {Zone{}}}));
+    const auto none = parseLayouts(R"({"layouts":[]})");
+    ASSERT_TRUE(none.has_value());
+    EXPECT_TRUE(none->empty()) << "every layout removed";
+    // One error refuses the whole set, whatever the rest is.
+    for (const char* bad : {
+             "", "[]", "{}", R"({"layouts":{}})", R"({"layouts":[]} x)", R"({"layouts":[],"layouts":[]})", R"({"layouts":[{}]})",
+             R"({"layouts":[{"id":"user-1"}]})", R"({"layouts":[{"id":"user-1","zones":[]}]})", R"({"layouts":[{"zones":[[0,0,120,120]]}]})",
+             R"({"layouts":[{"id":"quarters","zones":[[0,0,120,120]]}]})", R"({"layouts":[{"id":"user-0","zones":[[0,0,120,120]]}]})",
+             R"({"layouts":[{"id":"user-01","zones":[[0,0,120,120]]}]})", R"({"layouts":[{"id":"user-10000","zones":[[0,0,120,120]]}]})",
+             R"({"layouts":[{"id":"user-1a","zones":[[0,0,120,120]]}]})", R"({"layouts":[{"id":"user-1","id":"user-2","zones":[[0,0,120,120]]}]})",
+             R"({"layouts":[{"id":"user-1","zones":[[0,0,120,120]]},{"id":"user-1","zones":[[0,0,120,120]]}]})",
+             R"({"layouts":[{"id":"user-1","zones":[[0,0,120]]}]})", R"({"layouts":[{"id":"user-1","zones":[[0,0,120,120,0]]}]})",
+             R"({"layouts":[{"id":"user-1","zones":[[0,0,60.5,120],[60.5,0,59.5,120]]}]})", R"({"layouts":[{"id":"user-1","zones":[[-1,0,121,120]]}]})",
+             R"({"layouts":[{"id":"user-1","zones":[[0,0,1e300,120]]}]})", R"({"layouts":[{"id":"user-1","zones":[["0",0,120,120]]}]})",
+             R"({"layouts":[{"id":"user-1","zones":[[0,0,60,120]]}]})",                  // a hole
+             R"({"layouts":[{"id":"user-1","zones":[[0,0,70,120],[60,0,60,120]]}]})",    // an overlap
+             R"({"layouts":[{"id":"user-1","zones":[[0,0,11,120],[11,0,109,120]]}]})"}) // a sliver
+        EXPECT_FALSE(parseLayouts(bad).has_value()) << bad;
+    std::string nine = R"({"layouts":[{"id":"user-1","zones":[)";
+    for (int i = 0; i < 9; ++i)
+        nine += std::format("{}[{},0,12,120]", i == 0 ? "" : ",", i * 12);
+    EXPECT_FALSE(parseLayouts(nine + "]}]}").has_value()) << "nine zones";
+    const auto many = [](size_t count, std::string_view zones) {
+        std::string out = R"({"layouts":[)";
+        for (size_t i = 1; i <= count; ++i)
+            out += std::format(R"({}{{"id":"user-{}","zones":[{}]}})", i == 1 ? "" : ",", 9000 + i, zones);
+        return out + "]}";
+    };
+    EXPECT_TRUE(parseLayouts(many(kMaxUserLayouts, "[0,0,120,120]")).has_value());
+    EXPECT_FALSE(parseLayouts(many(kMaxUserLayouts + 1, "[0,0,120,120]")).has_value());
+    // 16 layouts of 8 zones, the longest set the shell can send, fit the limit of the verb.
+    std::string columns;
+    for (const auto& z : eighths())
+        columns += std::format("{}[{},{},{},{}]", columns.empty() ? "" : ",", z.x, z.y, z.w, z.h);
+    const auto full = many(kMaxUserLayouts, columns);
+    EXPECT_LT(full.size(), kMaxLayoutsBytes);
+    EXPECT_TRUE(parseLayouts(full).has_value());
+    EXPECT_FALSE(parseLayouts(std::string(kMaxLayoutsBytes + 1, ' ')).has_value());
+}
+
+TEST_F(UserLayouts, ZonesTileTheWorkArea) {
+    EXPECT_TRUE(tilesArea(eighths()));
+    EXPECT_TRUE(tilesArea(fifths()));
+    EXPECT_TRUE(tilesArea(std::array{Zone{}}));
+    EXPECT_FALSE(tilesArea({}));
+    // As large as the whole and inside it, but overlapping on one side and open on the other.
+    EXPECT_FALSE(tilesArea(std::array{Zone{0, 0, 60, 120}, Zone{30, 0, 60, 120}}));
+    EXPECT_FALSE(tilesArea(std::array{Zone{0, 0, 60, 120}, Zone{70, 0, 60, 120}})) << "past the right edge";
+    EXPECT_FALSE(tilesArea(std::array{Zone{0, 0, 120, 120}, Zone{0, 0, 120, 120}})) << "twice the same";
+}
+
+TEST_F(UserLayouts, TheyAreLayoutsOfArrangeBesideTheCatalogue) {
+    EXPECT_EQ(layoutById("user-3"), nullptr);
+    EXPECT_FALSE(parseArrange(R"({"layout":"user-3","windows":["0x1"]})").has_value()) << "not known yet";
+    setUserLayouts({Layout{"user-3", eighths()}});
+    ASSERT_NE(layoutById("user-3"), nullptr);
+    EXPECT_NE(layoutById("quarters"), nullptr) << "the catalogue stays";
+    const auto all = parseArrange(R"({"layout":"user-3","windows":["1","2","3","4","5","6","7","8"]})");
+    ASSERT_TRUE(all.has_value()) << all.error();
+    EXPECT_EQ(all->windows.size(), 8U);
+    EXPECT_FALSE(parseArrange(R"({"layout":"user-3","windows":["1","2","3","4","5","6","7","8","9"]})").has_value());
+    EXPECT_FALSE(parseArrange(R"({"layout":"quarters","windows":["1","2","3","4","5"]})").has_value()) << "the layout's own count still holds";
+    EXPECT_TRUE(parseArrange(R"({"layout":"user-3","windows":["1"],"zone":7})").has_value());
+    EXPECT_FALSE(parseArrange(R"({"layout":"user-3","windows":["1"],"zone":8})").has_value());
+    setUserLayouts({});
+    EXPECT_EQ(layoutById("user-3"), nullptr);
+}
+
+// The frames of zones off the twelfths meet exactly as the catalogue's do: no gap, no overlap, one margin between two, every
+// edge on the grid, at every step an output can have.
+TEST_F(UserLayouts, TheFramesMeetAtEveryScale) {
+    for (const auto& zones : {eighths(), fifths()}) {
+        for (const int step : {1, 2, 3, 4}) {
+            for (const double margin : {0.0, kMargin}) {
+                const Area area{.box = Rect{0, 24, 1707, 936}, .margin = margin, .grid = Grid{0, 0, step}};
+                const double gap = gridMargin(margin, step);
+                for (const auto& a : zones) {
+                    const Rect f = zoneFrame(a, area);
+                    EXPECT_DOUBLE_EQ(std::fmod(f.x, step), 0) << zoneName(a);
+                    EXPECT_DOUBLE_EQ(std::fmod(f.w, step), 0) << zoneName(a);
+                    EXPECT_GE(f.x, area.box.x);
+                    EXPECT_LE(f.x + f.w, area.box.x + area.box.w);
+                    for (const auto& b : zones) {
+                        if (b.x == a.x + a.w && b.y < a.y + a.h && a.y < b.y + b.h) {
+                            EXPECT_DOUBLE_EQ(zoneFrame(b, area).x - (f.x + f.w), gap) << zoneName(a) << " | " << zoneName(b) << " step " << step;
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+TEST_F(UserLayouts, AChangeRelaysARemovalFrees) {
+    const std::vector<Layout> before{Layout{"user-1", fifths()}, Layout{"user-2", eighths()}, Layout{"user-3", {Zone{}}}};
+    auto                      now = before;
+    now[1].zones                  = {Zone{0, 0, 60, 120}, Zone{60, 0, 60, 120}};
+    now.pop_back();
+    EXPECT_EQ(layoutChange(zoneAt("user-1", 2), before, now), LayoutChange::None) << "the same layout";
+    EXPECT_EQ(layoutChange(zoneAt("user-2", 1), before, now), LayoutChange::Relay);
+    EXPECT_EQ(layoutChange(zoneAt("user-2", 5), before, now), LayoutChange::Free) << "its zone is gone";
+    EXPECT_EQ(layoutChange(zoneAt("user-3", 0), before, now), LayoutChange::Free) << "its layout is gone";
+    EXPECT_EQ(layoutChange(zoneAt("quarters", 3), before, now), LayoutChange::None) << "the catalogue never changes";
+    EXPECT_EQ(layoutChange(at(Place::Left), before, now), LayoutChange::None);
+    EXPECT_EQ(layoutChange(Placement{.place = std::nullopt, .layout = {}, .sides = kAllSides}, before, now), LayoutChange::None);
+}
+
+// The names the shell matches its zones with, and what the state reply adds for these layouts: the event keeps to the
+// catalogue's zones (it is bounded).
+TEST_F(UserLayouts, TheirZonesAreNamedInTwelfths) {
+    EXPECT_EQ(zoneName(Zone{15, 0, 48, 120}), "1.5,0,4.8,12");
+    EXPECT_EQ(zoneName(zone12(8, 0, 4, 12)), "8,0,4,12");
+    const Area        area{.box = Rect{0, 24, 1440, 826}, .margin = 0, .grid = Grid{}};
+    const Constraints wide{.minW = 300, .minH = 200, .band = 32};
+    EXPECT_TRUE(unfitUserZones(wide, area).empty());
+    setUserLayouts({Layout{"user-1", eighths()}, Layout{"user-2", {zone12(0, 0, 6, 12), zone12(6, 0, 6, 12)}}, Layout{"user-3", fifths()}, Layout{"user-4", {Zone{}}}});
+    const auto unfit = unfitUserZones(wide, area);
+    EXPECT_EQ(unfit.size(), 8U) << "the eight columns of 180 px, and not the fifths, the halves nor the whole";
+    EXPECT_EQ(unfit.front(), "0,0,1.5,12");
+    EXPECT_EQ(unfitZones(wide, area).size(), 0U) << "nothing of them in the event";
 }
 
 TEST(TilingNames, TheThirdsArePlaces) {
@@ -499,7 +657,7 @@ TEST(TilingNames, TheThirdsArePlaces) {
         EXPECT_EQ(nameOf(p.value_or(Place::Center)), name);
         EXPECT_TRUE(zoneOf(p.value_or(Place::Center)).has_value());
     }
-    EXPECT_EQ(zoneOf(Place::RightTwoThirds), (Zone{4, 0, 8, 12}));
+    EXPECT_EQ(zoneOf(Place::RightTwoThirds), (zone12(4, 0, 8, 12)));
     EXPECT_FALSE(zoneOf(Place::Center).has_value());
 }
 
@@ -731,41 +889,47 @@ TEST(TilingAltDrag, AltWinsOverTheEdgeSettingsAndNeedsItsOwnSetting) {
     EXPECT_FALSE(dragPlace(2400, 500, kOutput, Rect{}, DragOptions{}, true).has_value()) << "no work area: the edges only";
 }
 
+namespace {
+    Placement on(Place place) {
+        return Placement{.place = place, .layout = {}};
+    }
+} // namespace
+
 TEST(TilingDwell, ThePreviewWaitsForTheDelayOnOnePlace) {
     ASSERT_GT(kPreviewDelay, 1U);
     CDwell d;
     EXPECT_FALSE(d.remaining(0).has_value()) << "no place";
-    EXPECT_FALSE(d.update(Place::Left, "A", 1000, false));
+    EXPECT_FALSE(d.update(on(Place::Left), "A", 1000, false));
     EXPECT_EQ(d.remaining(1000), kPreviewDelay);
-    EXPECT_FALSE(d.update(Place::Left, "A", 1000 + kPreviewDelay - 1, false));
+    EXPECT_FALSE(d.update(on(Place::Left), "A", 1000 + kPreviewDelay - 1, false));
     EXPECT_EQ(d.remaining(1000 + kPreviewDelay - 1), 1U);
     EXPECT_FALSE(d.shown());
-    EXPECT_TRUE(d.update(Place::Left, "A", 1000 + kPreviewDelay, false));
+    EXPECT_TRUE(d.update(on(Place::Left), "A", 1000 + kPreviewDelay, false));
     EXPECT_TRUE(d.shown());
     EXPECT_FALSE(d.remaining(1000 + kPreviewDelay).has_value()) << "shown: nothing to wait for";
-    EXPECT_TRUE(d.update(Place::Left, "A", 5000, false)) << "it stays shown while the pointer stays";
-    EXPECT_FALSE(d.update(Place::Right, "A", 5001, false)) << "another place starts over";
+    EXPECT_TRUE(d.update(on(Place::Left), "A", 5000, false)) << "it stays shown while the pointer stays";
+    EXPECT_FALSE(d.update(on(Place::Right), "A", 5001, false)) << "another place starts over";
     EXPECT_EQ(d.remaining(5001), kPreviewDelay);
-    EXPECT_FALSE(d.update(Place::Right, "B", 5002 + kPreviewDelay, false)) << "the same place on another output starts over";
+    EXPECT_FALSE(d.update(on(Place::Right), "B", 5002 + kPreviewDelay, false)) << "the same place on another output starts over";
     EXPECT_EQ(d.remaining(5002 + kPreviewDelay), kPreviewDelay);
     EXPECT_FALSE(d.update(std::nullopt, "", 9000, true)) << "no place: hidden at once, even with Alt";
     EXPECT_FALSE(d.shown());
     EXPECT_FALSE(d.remaining(9000).has_value());
-    EXPECT_FALSE(d.update(Place::Left, "A", 9001, false)) << "back on a place: the delay again";
+    EXPECT_FALSE(d.update(on(Place::Left), "A", 9001, false)) << "back on a place: the delay again";
     EXPECT_EQ(d.remaining(9010), kPreviewDelay - 9);
     EXPECT_EQ(d.remaining(9001 + 2 * kPreviewDelay), 0U) << "overdue: due now";
 }
 
 TEST(TilingDwell, AltShowsAtOnce) {
     CDwell d;
-    EXPECT_TRUE(d.update(Place::Fill, "A", 100, true));
-    EXPECT_FALSE(d.update(Place::Left, "A", 101, false));
-    EXPECT_TRUE(d.update(Place::Left, "A", 102, true)) << "Alt pressed while waiting";
-    EXPECT_TRUE(d.update(Place::Left, "A", 103, false)) << "released: still shown";
+    EXPECT_TRUE(d.update(on(Place::Fill), "A", 100, true));
+    EXPECT_FALSE(d.update(on(Place::Left), "A", 101, false));
+    EXPECT_TRUE(d.update(on(Place::Left), "A", 102, true)) << "Alt pressed while waiting";
+    EXPECT_TRUE(d.update(on(Place::Left), "A", 103, false)) << "released: still shown";
     d.reset();
     EXPECT_FALSE(d.shown());
     EXPECT_FALSE(d.remaining(104).has_value());
-    EXPECT_FALSE(d.update(Place::Left, "A", 104, false)) << "after a reset, the same place waits again";
+    EXPECT_FALSE(d.update(on(Place::Left), "A", 104, false)) << "after a reset, the same place waits again";
 }
 
 // Owner report on 1.0.0-rc6 ("the gesture up to fill the screen is very slow"): the menu bar is a target, the pointer pushed past
@@ -778,7 +942,7 @@ TEST(TilingDwell, TheMenuBarFillsAtOnceWhenNothingIsAbove) {
     EXPECT_FALSE(showsAtOnce(std::nullopt, true, false)) << "no place";
     EXPECT_TRUE(showsAtOnce(Place::Right, false, true)) << "Alt: any place at once (TL17)";
     CDwell d;
-    EXPECT_TRUE(d.update(Place::Fill, "A", 100, showsAtOnce(Place::Fill, true, false))) << "shown as the pointer reaches the menu bar";
+    EXPECT_TRUE(d.update(on(Place::Fill), "A", 100, showsAtOnce(Place::Fill, true, false))) << "shown as the pointer reaches the menu bar";
 }
 
 TEST(TilingSides, ABorderPressGripsTheSidesItIsBeyond) {
@@ -1147,6 +1311,34 @@ TEST(TilingGather, AStrayWindowComesBackCentredAtItsSize) {
     EXPECT_EQ(gatheredFrame(Rect{-2919, 40, 800.4, 500.4}, area), (Rect{1440 + 560, 32 + 274, 800, 500})) << "whole px sizes";
     EXPECT_EQ(gatheredFrame(Rect{0, 0, 0.2, 0.2}, area).w, 1) << "never smaller than 1 x 1";
     EXPECT_EQ(gatheredFrame(Rect{0, 0, 0.2, 0.2}, area).h, 1) << "never smaller than 1 x 1";
+}
+
+// TL41: a display is told by its serial whatever its connector (the rule of ui/Grassfield/Ui/DisplayRole.js), and it gets its
+// Desktops back when it returns on another one; Hyprland does so itself on the same connector.
+TEST(TilingReturn, IdentityFollowsTheShellsRule) {
+    EXPECT_EQ(displayIdentity("DP-1", "Dell", "U2720Q", "ABC"), "s:Dell|U2720Q|ABC");
+    EXPECT_EQ(displayIdentity("DP-3", "Dell", "U2720Q", "ABC"), "s:Dell|U2720Q|ABC");
+    EXPECT_EQ(displayIdentity("DP-1", "Dell", "U2720Q", ""), "m:Dell|U2720Q|DP-1");
+    EXPECT_EQ(displayIdentity("HEADLESS-2", "", "", ""), "n:HEADLESS-2");
+    EXPECT_EQ(displayIdentity("DP-1", "Dell", "", "ABC"), "n:DP-1");
+}
+
+TEST(TilingReturn, OneDisplayComesBackOnAnotherConnector) {
+    const std::vector<Display> gone{{"HDMI-A-1", "s:LG|TV|7"}, {"DP-3", "s:Dell|U2720Q|ABC"}};
+    const Display              laptop{"eDP-1", "s:BOE|Panel|1"};
+    const Display              now{"DP-5", "s:Dell|U2720Q|ABC"};
+    EXPECT_EQ(returnsAs(gone, now, std::vector<Display>{laptop, now}), std::optional<size_t>{1});
+    EXPECT_EQ(returnsAs(gone, now, {}), std::optional<size_t>{1});
+    EXPECT_EQ(returnsAs(gone, Display{"DP-3", "s:Dell|U2720Q|ABC"}, {}), std::nullopt) << "the same connector: Hyprland's own";
+    EXPECT_EQ(returnsAs(gone, Display{"DP-3", "s:Dell|Other|9"}, {}), std::nullopt) << "another display on that connector";
+    EXPECT_EQ(returnsAs({}, now, {}), std::nullopt);
+}
+
+TEST(TilingReturn, TwinsAreNeverTakenForOneAnother) {
+    const Display now{"DP-5", "s:Dell|U2720Q|0"};
+    EXPECT_EQ(returnsAs(std::vector<Display>{{"DP-3", "s:Dell|U2720Q|0"}, {"DP-4", "s:Dell|U2720Q|0"}}, now, {}), std::nullopt) << "which of the two left?";
+    EXPECT_EQ(returnsAs(std::vector<Display>{{"DP-3", "s:Dell|U2720Q|0"}}, now, std::vector<Display>{{"DP-4", "s:Dell|U2720Q|0"}, now}), std::nullopt)
+        << "its twin is connected";
 }
 
 TEST(TilingMoveTo, OutputNamesAreStrict) {
@@ -1533,7 +1725,7 @@ TEST(TilingSplit, TheHalvesFillTheOutputWithOneSeparator) {
     EXPECT_EQ(r.x - (l.x + l.w), kMargin);
     EXPECT_EQ(std::fmod(l.x + l.w - 1920, 2.0), 0.0) << "the inner edge lies on the grid";
     // Fill takes the whole output.
-    const Zone full{0, 0, 12, 12};
+    const Zone full = zone12(0, 0, 12, 12);
     EXPECT_EQ(zoneFrame(full, one), (Rect{0, 0, 1920, 1080}));
 }
 
@@ -1777,7 +1969,7 @@ TEST(TilingFitZone, EveryOfferedZoneOnceAndTheEventStaysSmall) {
     }
     for (const auto p : {Place::Left, Place::BottomRight, Place::MiddleThird, Place::RightTwoThirds})
         EXPECT_NE(std::ranges::find(zones, zoneOf(p).value_or(Zone{})), zones.end()) << nameOf(p);
-    EXPECT_EQ(zoneName(Zone{0, 6, 12, 6}), "0,6,12,6");
+    EXPECT_EQ(zoneName(zone12(0, 6, 12, 6)), "0,6,12,6");
     const Area huge{Rect{0, 0, 800, 600}, kMargin, Grid{0, 0, 1}};
     const auto all = unfitZones(Constraints{.minW = 5000, .minH = 5000}, huge);
     EXPECT_EQ(all.size(), zones.size()) << "too large for every zone";
@@ -1944,7 +2136,7 @@ TEST(TilingGrid, GapsAreEqualOnEveryGrid) {
 }
 
 TEST(TilingSplit, HalvesStillMeetTheOutputEdgesOnAFractionalGrid) {
-    const std::array<Zone, 2> zones{Zone{0, 0, 6, 12}, Zone{6, 0, 6, 12}};
+    const std::array<Zone, 2> zones{zone12(0, 0, 6, 12), zone12(6, 0, 6, 12)};
     const Area                a = splitArea(Rect{0, 0, 1440, 810}, Grid{0, 0, 3});
     const Rect                l = zoneFrame(zones[0], a);
     const Rect                r = zoneFrame(zones[1], a);

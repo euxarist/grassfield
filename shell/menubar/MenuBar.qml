@@ -54,9 +54,13 @@ Scope {
                 bar.popup(kind);
         }
 
-        // Centered panels without a bar anchor: forcequit (Popups refuses a kind its Overlay does not draw).
+        // Centered panels without a bar anchor: forcequit, shortcuts (Popups refuses a kind its Overlay does not draw). The key of Keyboard
+        // Shortcuts closes it too.
         function panel(kind: string, screen: string): void {
-            Popups.open(kind, screen, 0, 0, "center", {});
+            if (kind === "shortcuts" && Popups.kind === kind)
+                Popups.close();
+            else
+                Popups.open(kind, screen, 0, 0, "center", {});
         }
 
         // Test hook: refused outside a dev session (VisualFixtures.dev), like every read-only hook below (SEC-04).
@@ -321,7 +325,8 @@ Scope {
                 reduceTransparency: Settings.reduceTransparency,
                 reduceMotion: Settings.reduceMotion,
                 calm: Notifications.calm,
-                nightShift: NightShift.available ? (NightShift.on ? "on" : "off") : "hidden"
+                nightShift: NightShift.available ? (NightShift.on ? "on" : "off") : "hidden",
+                stayAwake: StayAwake.choice
             });
         }
     }
@@ -745,7 +750,10 @@ Scope {
                     list.push({key: "screenshare", width: statusIconWidth, optional: false});
                 if (showInputUse)
                     list.push({key: "inputuse", width: inputUseButton.implicitWidth, optional: false});
+                if (showStayAwake)
+                    list.push({key: "stayawake", width: statusIconWidth, optional: false});
                 list.push({key: "system", width: (showCalm ? calmButton.implicitWidth : 0) + (StickyKeys.holding ? heldKeysButton.implicitWidth : 0) + (showInput ? inputButton.implicitWidth : 0) + (Settings.menubarShowWifi ? networkButton.implicitWidth : 0) + (Settings.menubarShowSound ? volumeButton.implicitWidth : 0) + (showBattery ? batteryButton.implicitWidth : 0), optional: false});
+
                 if (Settings.menubarShowSearch)
                     list.push({key: "search", width: statusIconWidth, optional: true});
                 list.push({key: "core", width: ccButton.implicitWidth + clockPadding + missedWidth + clockWidth, optional: false});
@@ -939,17 +947,25 @@ Scope {
                     Qt.callLater(Popups.close);
             }
 
+            // Stay Awake ended (its time, a lock, a low battery): its open menu would turn nothing off.
+            readonly property bool showStayAwake: StayAwake.on
+            onShowStayAwakeChanged: {
+                if (!showStayAwake && isOpen("stayawake"))
+                    Qt.callLater(Popups.close);
+            }
+
             function isOpen(kind: string): bool {
                 return Popups.kind === kind && Popups.screenName === (win.screen ? win.screen.name : "");
             }
 
             // Menu tracking: while one of this bar's menus is open, moving onto another title or status item opens
             // its menu without a click. The clock (the Feed) and Calm's indicator are not menus.
-            readonly property var trackedKinds: ["system", "app", "appfile", "appwindow", "appbridge", "network", "volume", "battery", "controlcenter", "tray", "ongoing", "nowplaying", "worldclock", "screenshare", "inputuse", "statusmore", "input"]
+            readonly property var trackedKinds: ["system", "app", "appfile", "appwindow", "appbridge", "network", "volume", "battery", "controlcenter", "tray", "ongoing", "nowplaying", "worldclock", "screenshare", "inputuse", "stayawake", "statusmore", "input"]
             // A popup of this bar's kinds is open on this output. Menus follow the pointer across the bar (tracking);
             // panels stay open until a click outside, Esc or a click on another item (StatusLogic.hoverTracks).
             readonly property bool barPopup: Popups.active && Popups.screenName === win.outputName && trackedKinds.indexOf(Popups.kind) >= 0
             readonly property bool tracking: win.barPopup && Logic.hoverTracks(Popups.kind)
+
 
             function hoverSwitch(kind: string): void {
                 if (win.tracking && Popups.kind !== kind)
@@ -1128,7 +1144,8 @@ Scope {
             function openFirstStatus(): void {
                 const all = win.navEntries();
                 for (let i = 0; i < all.length; i++) {
-                    if (["input", "network", "volume", "battery", "controlcenter", "nowplaying", "worldclock", "screenshare", "inputuse", "statusmore", "tray", "ongoing"].indexOf(all[i].kind) >= 0) {
+                    if (["input", "network", "volume", "battery", "controlcenter", "nowplaying", "worldclock", "screenshare", "inputuse", "stayawake", "statusmore", "tray", "ongoing"].indexOf(all[i].kind) >= 0) {
+
                         win.openEntry(all[i]);
                         return;
                     }
@@ -1393,6 +1410,11 @@ Scope {
                 case "inputuse":
                     if (win.showInputUse)
                         openFor("inputuse", inputUseButton, "right", {});
+                    break;
+                case "stayawake":
+                    if (win.showStayAwake)
+                        openFor("stayawake", stayAwakeButton, "right", {});
+
                     break;
                 case "input":
                     if (win.showInput)
@@ -2039,6 +2061,31 @@ Scope {
                                 heavy: true
                                 color: win.barText
                                 name: "camera"
+                            }
+                        }
+
+                        // Stay Awake (R-6.14.8, ADR-0079 section 3.4): while it is on; its menu says until when and turns it off.
+                        // Never hidden by crowding: the session does not lock by itself meanwhile.
+                        BarButton {
+                            id: stayAwakeButton
+                            menuKind: "stayawake"
+                            objectName: "menubar-stayawake"
+                            tint: win.barTint
+                            shadowed: !win.showBackground
+                            shadowColor: win.barShadow
+                            padding: Tokens.menubarStatusItemPadding
+                            visible: win.showStayAwake
+                            accessibleName: qsTr("Stay Awake, %1").arg(StayAwake.stateText)
+                            active: win.isOpen("stayawake")
+                            onActivated: win.popup("stayawake")
+                            opensMenu: true
+                            onEntered: win.hoverSwitch("stayawake")
+
+                            Icon {
+                                size: win.glyphSize
+                                heavy: true
+                                color: win.barText
+                                name: "cup"
                             }
                         }
 

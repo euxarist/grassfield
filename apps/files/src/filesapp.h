@@ -396,6 +396,15 @@ public:
     // failure part-way puts back what was done), ONE undo step; items on a server are renamed one by one through KIO.
     Q_INVOKABLE QStringList renamePreview(const QList<QUrl> &urls, const QVariantMap &options) const;
     Q_INVOKABLE QString renameItems(const QList<QUrl> &urls, const QVariantMap &options, QObject *folder);
+    // Used By… (R-6.14.6; UsedBy): the person's own processes that hold the item open, read on a worker thread; usedByRead gives
+    // them, [{pid, name}] by name. Files stops none: openStopAnApp opens the shell's Stop an App and returns why it can't ("").
+    Q_INVOKABLE void readUsedBy(const QUrl &url);
+    Q_INVOKABLE QString openStopAnApp();
+    // The name of an item, or of the volume mounted there.
+    Q_INVOKABLE QString itemName(const QUrl &url) const;
+    // An eject or a removal of `items` failed with `message`: inUse follows when an item is said to be in use (`busy`), or when one
+    // of the person's processes holds one.
+    void offerUsedBy(const QString &message, const QList<QUrl> &items, bool busy);
     // Compress and Expand (ADR-0029, ArchiveJob): local items of one folder into a zip there; an archive next to itself.
     Q_INVOKABLE bool isArchive(const QUrl &url) const;
     Q_INVOKABLE bool canExpand(const QUrl &url) const;
@@ -587,6 +596,9 @@ signals:
     void showRequested();
     // rename() did not take `name` (not allowed, already taken, the job failed): `folder`'s tab opens the field again on it.
     void renameRefused(const QUrl &url, const QString &name, QObject *folder);
+    // The failure operationFailed just told is about `item`, which is in use: the window offers Used By….
+    void inUse(const QString &message, const QUrl &item);
+    void usedByRead(const QUrl &url, const QVariantList &holders);
     // Files wrote the tags of `urls` (every listing reads them again).
     void tagsChanged(const QList<QUrl> &urls);
     void tagRevisionChanged();
@@ -792,6 +804,7 @@ private:
     void redoOther(const CustomCommand &command, bool back);
     void turnPictures(const QList<QUrl> &urls, bool clockwise, const std::function<void(const QList<QUrl> &)> &done);
     void undoOfKio(quint64 serial);
+    void offerUsedByAfter(KJob *removal, const QList<QUrl> &items);
     bool customUndoIsNext() const;
     QList<CustomCommand> m_undoCustom;
     QList<CustomCommand> m_redoCustom;

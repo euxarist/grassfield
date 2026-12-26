@@ -24,8 +24,10 @@
   - la fenêtre active porte une ligne d'horizon (retirée le 12 décembre, Q-44) ;
   - les fichiers de règles et de design sont en anglais.
 - **Décision du 9 décembre 2026 (§ 13, Q-19)** : la barre de menus reste transparente par défaut (§ 6.1).
+- **Décisions du 25 décembre 2026 (§ 13, Q-73 à Q-76)** : les dispositions personnalisées et les outils intégrés entrent dans la 1.0 (§ 6.14, lots 8 à 12 du § 12, ADR-0079).
 - **Mises à jour du 26 décembre 2026** : deux règles suivent ce qui a été décidé et livré depuis. Le niveau Opaque est à 100 % (§ 5.2, Q-62 ; il était écrit à 0,97). « Quoi de neuf » est une alerte, son titre est en Inter gras (R-5.3.2, § 6.11 ; il était écrit en Fraunces).
 - **Décisions des 24 et 26 décembre 2026 (§ 13)** : Q-61 à Q-65, Q-83 (Q-60 jusque-là) et Q-84 à Q-128, à confirmer.
+
 - **Nouvelles règles** : R-0.5 et R-0.6 (documents, langue), R-4.1.8 (fenêtre active), R-4.2.8 (attention sans saut), R-4.8.5 (lexique), § 4.9 (icônes), § 5.5 (couleurs), R-7.7 (gestes), R-8.5 et R-8.6 (textes longs, sombre complet), § 6.9 à 6.12 (écrans ajoutés).
 - **Valeurs chiffrées** : recette de la Brume, échelle typographique, mouvements, Dock et capsule. Elles sont dans `docs/design-system.md` et `design-tokens.json`.
 - **Test D1a défini précisément** (§ 11) et déjà passé par les jetons livrés : 181 couleurs, aucune à moins de ΔE 9.
@@ -335,6 +337,7 @@ Voir § 4.2. Réglages › Bureau et Dock regroupe :
 
 ### 6.3 Fenêtres
 *Conservé* : fenêtres flottantes d'abord, avec tiling discret (ADR-0036) ; aperçu de tiling ; contrôles sur toutes les fenêtres via le plugin ; mode réduit sans plugin.
+*Ajouté* : les dispositions personnalisées et les dispositions pendant le glisser (§ 6.14, R-6.14.2 à R-6.14.5).
 *Change* : la capsule (§ 4.1), l'état de la fenêtre active (R-4.1.8), le repli (§ 4.3), les ombres (`docs/design-system.md` § 7), les barres latérales bord à bord en Brume.
 
 ### 6.4 Vue d'ensemble et bureaux
@@ -381,6 +384,30 @@ Après une mise à jour, une fenêtre présente les notes signées de `grassfiel
 - Les icônes du bureau ont des libellés lisibles sur tout fond : sombres sur un fond clair, blancs sur un fond sombre, selon la luminance du fond.
 - Les widgets sont en Brume (classe panneau), en trois tailles.
 - Les widgets tiers ne sont pas dans la v1.
+
+### 6.14 Dispositions et outils intégrés (Q-73 à Q-75, ADR-0079)
+
+*Existant, conservé* : le menu de disposition de la capsule, les suggestions, les groupes de fenêtres, le bord partagé (ADR-0036) ; la Recherche, Regard, la capture de texte, le renommage par lot.
+
+**Principe**
+- **R-6.14.1** **Un outil vit là où on le cherche.** Il n'y a ni app ni page « outils », ni nouveau service en arrière-plan. Les fenêtres vont à la capsule, au menu Fenêtre et à Réglages › Fenêtres ; les fichiers à Fichiers ; les pixels à Capture ; le texte à la Recherche ; l'état de la machine aux Réglages rapides ; les touches à Réglages › Clavier. Chaque outil est aussi une commande de la Recherche. « Comme Windows » n'est pas plus une raison que « comme macOS ».
+
+**Dispositions** (lot 8)
+- **R-6.14.2** La personne crée ses dispositions dans un **éditeur** en plein écran : diviser une zone, fusionner deux zones, déplacer une séparation. Huit zones au plus. Les zones ne se recouvrent jamais et ne laissent pas de trou. Tout se fait aussi au clavier.
+- **R-6.14.3** Une disposition est **active** par écran et par bureau. Changer une disposition replace ses fenêtres ; la supprimer n'en déplace aucune.
+- **R-6.14.4** **Pendant le glisser**, deux gestes, chacun avec son réglage :
+  - Maj affiche les zones de la disposition active ; la fenêtre prend la zone éclairée ;
+  - près du haut de l'écran, un bandeau de Brume descend sous la barre de menus avec les dispositions en miniature. La barre de menus garde son rôle : y déposer la fenêtre remplit l'écran.
+- **R-6.14.5** Quand un écran est rebranché, les fenêtres qui l'avaient quitté reprennent leur zone, sauf celles que la personne a déplacées depuis.
+
+**Outils** (lots 9 à 12)
+- **R-6.14.6** **Fichiers** : renommer par motif, convertir et redimensionner des images sans toucher aux originaux, nouveau document depuis un modèle, « Utilisé par… ».
+- **R-6.14.7** **Capture** : pipette et règle, sur l'écran figé. **Recherche** : « Coller comme », sur la machine seulement. **Réglages › Moniteurs** : contraste et source d'un écran externe.
+- **R-6.14.8** **Rester éveillé**, dans les Réglages rapides : pour une durée ou jusqu'à l'arrêt, toujours visible dans la barre de menus. Il n'empêche jamais un verrouillage demandé, ni le verrouillage avant la mise en veille (revue R12).
+- **R-6.14.9** **Fenêtres** : garder au premier plan ; miniature vivante d'une fenêtre, qui montre sans recevoir les clics ; « Mise en place », un ensemble d'apps rouvert à ses places, qui ne garde ni titre, ni document, ni adresse.
+- **R-6.14.10** **Présentation** : retrouver le pointeur, montrer les clics, annoter l'écran.
+- **R-6.14.11** **Clavier** : raccourcis modifiables, touches de modification permutables, aide-mémoire des raccourcis (revue R12). Verrouiller, Arrêter une app et l'arrêt d'un enregistrement gardent toujours leur touche.
+- **R-6.14.12** **Aucun outil ne lit toutes les frappes.** Pas de remappage libre des touches, pas de menu d'accents sur une touche tenue : la touche Compose est là pour les accents.
 
 ---
 
@@ -457,7 +484,8 @@ Après une mise à jour, une fenêtre présente les notes signées de `grassfiel
 - **Pour la 1.0** :
   - le contrôle parental (décision Q-15 : après la 1.0) ;
   - les widgets tiers ;
-  - l'assistant de premier démarrage dans le shell (il relève de l'ISO).
+  - l'assistant de premier démarrage dans le shell (il relève de l'ISO) ;
+  - cinq outils sans place ici (décision Q-75) : un éditeur de registre, un éditeur du fichier hosts, un éditeur de variables d'environnement, les suggestions de paquets dans le terminal, le partage du clavier et de la souris entre ordinateurs.
 
 ---
 
@@ -499,7 +527,7 @@ Une proposition est validée si :
 
 ## 12. Plan : tout avant la 1.0 publique
 
-La 1.0 publique attend la fin du changement de direction et un test D1 réussi. Une pull request par lot, avec `just check`, `just test` et `just shot`.
+La 1.0 publique attend la fin du changement de direction, les dispositions et outils intégrés (lots 8 à 12, décision Q-73) et un test D1 réussi. Une pull request par lot, sauf découpage écrit dans l'ADR du lot, avec `just check`, `just test` et `just shot`.
 
 | Lot | Contenu | Sortie |
 |---|---|---|
@@ -510,7 +538,14 @@ La 1.0 publique attend la fin du changement de direction et un test D1 réussi. 
 | 4 | Brume sur toutes les surfaces, ombres, menus, barres latérales et barres d'outils, couleurs végétales, alias fontconfig retirés, symboles sur la grille Grassfield (`icon_strokes.py` recalculé), retrait de `glass.*` | `looknfeel.lua`, `windows.lua`, composants `Grassfield.Ui`, `fonts.conf`, `branding/icons/` |
 | 5 | Bureaux nommables et Vue d'ensemble ; Plateaux ; Recherche et panneau Apps | `shell/overview/`, `shell/stages/`, `shell/search/`, `shell/apps/` |
 | 6 | Pousse et repli selon la spec de mouvement, sons, Réglages rapides, Le Fil, lexique dans les fichiers de traduction, Quoi de neuf, écran de verrouillage (revue de sécurité) | `shell/overlay/`, `shell/notifications/`, `shell/security/lock/`, `translations/` |
-| 7 | D1a, D1b et D1c ; revue juridique ; rc10, puis 1.0 | `docs/testing/`, notes de version |
+| 7 | D1a, D1b et D1c ; revue juridique ; rc10, puis 1.0 après le lot 12 | `docs/testing/`, notes de version |
+| 8 | Dispositions (R-6.14.2 à R-6.14.5), en quatre pull requests :<br>• catalogue modifiable dans le plugin ;<br>• éditeur et disposition active ;<br>• Maj pendant le glisser et bandeau ;<br>• retour des fenêtres au rebranchement | `compositor/`, `shell/overlay/`, `apps/settings/`, `docs/specs/tiling.md` |
+| 9 | Outils du quotidien (R-6.14.6 à R-6.14.8), une pull request par surface (revue R12 pour Rester éveillé) | `apps/files/`, `shell/capture/`, `shell/search/`, `shell/overlay/`, `apps/settings/` |
+| 10 | Fenêtres (R-6.14.9) : garder au premier plan (prototype d'abord), miniature vivante, Mise en place | `compositor/`, `shell/` |
+| 11 | Présentation (R-6.14.10) | `compositor/`, `shell/capture/`, `apps/screenshot/` |
+| 12 | Clavier (R-6.14.11, R-6.14.12 ; revue R12) | `apps/settings/`, `config/hypr/`, `shell/` |
+
+D1b n'attend pas les lots 8 à 12 : ses captures (bureau, fenêtre d'app, Vue d'ensemble) ne montrent aucune de ces surfaces. Il est repassé seulement si l'un de ces lots en change une. La revue juridique D1c reçoit un complément pour le bandeau, les zones et l'éditeur.
 
 ---
 
@@ -582,10 +617,14 @@ La 1.0 publique attend la fin du changement de direction et un test D1 réussi. 
 | Q-63 | 24 déc. | Ouverture d'un fichier texte | **Un éditeur graphique par défaut** ; Neovim reste dans « Ouvrir avec », et le choix de la personne gagne toujours. |
 | Q-64 | 24 déc. | Portable sur batterie | **Veille après 15 minutes d'inactivité** ; jamais sur secteur. |
 | Q-65 | 24 déc. | Sanaga et Notes dans le Dock | **Épinglés seulement une fois au style de Grassfield** ; d'ici là, installés mais pas dans le Dock par défaut. Fait le 25 décembre dans leurs dépôts (capsule, police, icônes, menus dans la barre) : ils restent épinglés, et la rc15 ne se publie qu'avec ces versions. |
+| Q-73 | 25 déc. | Dispositions avancées et outils intégrés : avant ou après la 1.0 | **Avant la 1.0** : les lots 8 à 12 (§ 12) s'ajoutent aux conditions de la 1.0 publique (ADR-0079, qui amende la règle de sortie de l'ADR-0068). |
+| Q-74 | 25 déc. | Éditeur de zones et dispositions pendant le glisser | **Oui, rouverts et pris**. Les refus d'octobre (ADR-0036) mesuraient Grassfield à un autre système, ce que l'ADR-0068 a aboli : la barre pendant le glisser (T1b) pour garder à la barre de menus son rôle macOS, l'éditeur de zones (W30) parce qu'il n'était au cœur d'aucune des deux références (R-6.14.2 à R-6.14.4). |
+| Q-75 | 25 déc. | Outils à écarter | **Cinq écartés** : éditeur de registre, éditeur du fichier hosts, éditeur de variables d'environnement, suggestions de paquets dans le terminal, clavier et souris partagés entre ordinateurs (§ 10). |
+| Q-76 | 26 déc. | Verrouiller pendant l'enregistrement d'un raccourci | **Accepté** : tant que le champ de Réglages enregistre (dix secondes au plus, et seulement quand il a le clavier), Super+Ctrl+Q arrive au champ, qui répond « déjà pris par Verrouiller », et ne verrouille pas l'écran (R-6.14.11 ; `docs/specs/shortcuts.md`). |
 | Q-83 | 24 déc. | Super, touche de commande des apps (audit du 24 déc.) | **Oui, pour toutes les lettres** : Super+S enregistre, Super+T ouvre un onglet, Super+F cherche ; Q, W, M et H restent à la fenêtre ; Super+Ctrl est au shell (Le Fil : Super+Ctrl+H ; flottante ou en mosaïque : Super+Ctrl+G) ; Super+/ montre les raccourcis (ADR-0098). Numérotée Q-60 jusqu'au 26 décembre. |
 | Q-84 | 26 déc. | Les touches suivent leur signe | Super+-, Super+, ou Super+/ : **la touche qui écrit ce signe** sur le clavier choisi, et non sa place sur un clavier américain ; un chiffre est la touche du chiffre, avec ou sans Maj. Une touche tenue se répète après 500 ms. F1 est l'aide de l'app ; la liste des raccourcis est sur Super+/ et Super+F1 (et F1 sur le bureau). *Appliquée, à confirmer ; pour revenir : `config/hypr/grassfield/keys.lua`.* |
 | Q-85 | 26 déc. | La touche Super seule | Pressée et relâchée seule, elle **ouvre Apps**. Les autres habitudes de Windows (Super+L, Super+D, Super+E…) sont derrière un second interrupteur, éteint : elles prendraient les commandes des apps (Super+V colle). *Appliquée, à confirmer ; pour revenir : deux interrupteurs dans Réglages › Clavier.* |
-| Q-86 | 26 déc. | Des raccourcis à soi | **Changés dans Réglages** en cochant Super, Ctrl, Alt, Maj et en tapant la dernière touche ; copier, coller et les autres commandes des apps ne changent pas. Une touche déjà prise est dite avant ; l'autre action n'a alors plus de raccourci. Les touches rémanentes existent (ADR-0097). *Appliquée, à confirmer ; pour revenir : « Tout remettre », ou effacer `~/.config/grassfield/shortcuts.lua`.* |
+| Q-86 | 26 déc. | Des raccourcis à soi | **Changés dans Réglages** en pressant les touches ensemble dans la case (Q-76), ou en cochant Super, Ctrl, Alt, Maj et en tapant la dernière touche ; copier, coller et les autres commandes des apps ne changent pas. Une touche déjà prise est dite avant ; l'autre action n'a alors plus de raccourci. Verrouiller, Arrêter une app et l'arrêt d'un enregistrement gardent toujours leur touche (R-6.14.11). Les touches rémanentes existent (ADR-0097). *Appliquée, à confirmer ; pour revenir : « Tout remettre », ou effacer `~/.config/grassfield/shortcuts.lua`.* |
 | Q-87 | 26 déc. | Le bouton d'alimentation | **Il ouvre une petite fenêtre**, Mettre en veille en premier, sans compte à rebours ; écran verrouillé, il met en veille. Un appui n'éteint jamais seul. *Appliquée, à confirmer ; pour revenir : `shell/shell.qml`, `power button`.* |
 | Q-88 | 26 déc. | Redémarrer, Éteindre, Fermer la session | **L'action est le bouton par défaut** (Entrée), parce que la question agit d'elle-même à la fin de son compte à rebours ; Échap annule. C'est la seule exception à « un bouton qui détruit n'est jamais celui par défaut ». Une session dont la dernière fenêtre se ferme finit alors de se fermer seule. *Appliquée, à confirmer ; pour revenir : `cancelFirst` dans `ConfirmDialog.qml`.* |
 | Q-89 | 26 déc. | La musique et la veille | Un son ou un film qui joue **retient la veille automatique seulement** : l'écran s'éteint et la session se verrouille à leur heure, sauf si le lecteur demande davantage. *Appliquée, à confirmer ; pour revenir : `IdleModel.autoSleepArmed`.* |
@@ -628,6 +667,7 @@ La 1.0 publique attend la fin du changement de direction et un test D1 réussi. 
 | Q-126 | 26 déc. | Pavé tactile, hibernation | Éteint par sa touche, le pavé **revient seul** quand la dernière souris s'en va. « Hiberner » n'est proposé que s'il est configuré, et agit aussitôt, comme « Mettre en veille ». *Appliquée, à confirmer ; pour revenir : `Touchpad.qml`, `Power.canHibernate`.* |
 | Q-127 | 26 déc. | Le partage de connexion et le pare-feu | L'accès ouvert dans le pare-feu **reste ouvert** quand on arrête le partage ; une ligne le dit et permet de le fermer. Le mot de passe du réseau partagé se lit en clair sur sa feuille : on le lit à un invité. *Appliquée, à confirmer ; pour revenir : Réglages › Wi-Fi ; `HotspotGroup.qml`.* |
 | Q-128 | 26 déc. | Ce qu'on copie et l'app qu'on ferme | Ce qu'on a copié **reste après la fermeture de son app**, en mémoire seulement, jusqu'à la copie suivante ou la fin de la session, même historique éteint. Une copie marquée comme un mot de passe n'est jamais gardée. « Effacer l'historique » vide aussi cette copie. *Appliquée, à confirmer ; pour revenir : `wanted` dans `shell/services/Clipboard.qml` (ADR-0101).* |
+
 
 Toutes les questions de direction sont tranchées.
 

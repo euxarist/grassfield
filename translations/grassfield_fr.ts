@@ -558,6 +558,22 @@
         <source>Reset Colour</source>
         <translation>Réinitialiser la couleur</translation>
     </message>
+    <message>
+        <source>Shake to find the pointer</source>
+        <translation>Secouer pour retrouver le pointeur</translation>
+    </message>
+    <message>
+        <source>A ring closes on the pointer when you shake it.</source>
+        <translation>Un anneau se referme sur le pointeur quand vous le secouez.</translation>
+    </message>
+    <message>
+        <source>Show clicks</source>
+        <translation>Montrer les clics</translation>
+    </message>
+    <message>
+        <source>A ring opens where you press a button, on the screen and in what you share or record.</source>
+        <translation>Un anneau s’ouvre là où vous appuyez sur un bouton, à l’écran et dans ce que vous partagez ou enregistrez.</translation>
+    </message>
 </context>
 <context>
     <name>AccessibilityKeyboardPage</name>
@@ -802,6 +818,18 @@
 <context>
     <name>AccessibilityZoomPage</name>
     <message>
+        <source>Super+Alt+8</source>
+        <translation>Super+Alt+8</translation>
+    </message>
+    <message>
+        <source>Super+Alt+=</source>
+        <translation>Super+Alt+=</translation>
+    </message>
+    <message>
+        <source>Super+Alt+-</source>
+        <translation>Super+Alt+-</translation>
+    </message>
+    <message>
         <source>Zoom</source>
         <translation>Zoom</translation>
     </message>
@@ -810,8 +838,12 @@
         <translation>%1×</translation>
     </message>
     <message>
-        <source>Super + Alt + 8 turns zoom on or off, Super + Alt + = and Super + Alt + - change the level. The screen is magnified around the pointer.</source>
-        <translation>Super + Alt + 8 active ou désactive le zoom, Super + Alt + = et Super + Alt + - changent le niveau. L’écran est agrandi autour du pointeur.</translation>
+        <source>%1 turns zoom on or off, %2 and %3 change the level.</source>
+        <translation>%1 active ou désactive le zoom, %2 et %3 changent le niveau.</translation>
+    </message>
+    <message>
+        <source>The screen is magnified around the pointer.</source>
+        <translation>L’écran est agrandi autour du pointeur.</translation>
     </message>
     <message>
         <source>Magnify the screen.</source>
@@ -1942,60 +1974,8 @@
         <translation>Centrer</translation>
     </message>
     <message>
-        <source>Left &amp; Right</source>
-        <translation>Gauche et droite</translation>
-    </message>
-    <message>
-        <source>Right &amp; Left</source>
-        <translation>Droite et gauche</translation>
-    </message>
-    <message>
-        <source>Top &amp; Bottom</source>
-        <translation>Haut et bas</translation>
-    </message>
-    <message>
-        <source>Bottom &amp; Top</source>
-        <translation>Bas et haut</translation>
-    </message>
-    <message>
         <source>Quarters</source>
         <translation>Quarts</translation>
-    </message>
-    <message>
-        <source>Left &amp; Quarters</source>
-        <translation>Gauche et quarts</translation>
-    </message>
-    <message>
-        <source>Right &amp; Quarters</source>
-        <translation>Droite et quarts</translation>
-    </message>
-    <message>
-        <source>Top &amp; Quarters</source>
-        <translation>Haut et quarts</translation>
-    </message>
-    <message>
-        <source>Bottom &amp; Quarters</source>
-        <translation>Bas et quarts</translation>
-    </message>
-    <message>
-        <source>Two Thirds &amp; One Third</source>
-        <translation>Deux tiers et un tiers</translation>
-    </message>
-    <message>
-        <source>Thirds</source>
-        <translation>Tiers</translation>
-    </message>
-    <message>
-        <source>Quarter, Half &amp; Quarter</source>
-        <translation>Quart, moitié et quart</translation>
-    </message>
-    <message>
-        <source>Four Columns</source>
-        <translation>Quatre colonnes</translation>
-    </message>
-    <message>
-        <source>Stacked Thirds</source>
-        <translation>Tiers superposés</translation>
     </message>
     <message>
         <source>Built-in Display</source>
@@ -2176,6 +2156,54 @@
     <message>
         <source>%1 (minimized)</source>
         <translation>%1 (réduite)</translation>
+    </message>
+    <message>
+        <source>Arrange Windows</source>
+        <translation>Disposer les fenêtres</translation>
+    </message>
+    <message>
+        <source>Next Layout</source>
+        <translation>Disposition suivante</translation>
+    </message>
+    <message>
+        <source>Use on All Desktops of This Display</source>
+        <translation>Utiliser sur tous les bureaux de cet écran</translation>
+    </message>
+    <message>
+        <source>Active Layout</source>
+        <translation>Disposition active</translation>
+    </message>
+    <message>
+        <source>Edit Layouts…</source>
+        <translation>Modifier les dispositions…</translation>
+    </message>
+    <message>
+        <source>Whole Window</source>
+        <translation>Toute la fenêtre</translation>
+    </message>
+    <message>
+        <source>Part of Window…</source>
+        <translation>Une partie de la fenêtre…</translation>
+    </message>
+    <message>
+        <source>Close Miniature</source>
+        <translation>Fermer la miniature</translation>
+    </message>
+    <message>
+        <source>Keep on Top</source>
+        <translation>Garder au premier plan</translation>
+    </message>
+    <message>
+        <source>Live Miniature</source>
+        <translation>Miniature vivante</translation>
+    </message>
+    <message>
+        <source>Super+Ctrl+O</source>
+        <translation>Super+Ctrl+O</translation>
+    </message>
+    <message>
+        <source>Super+Ctrl+P</source>
+        <translation>Super+Ctrl+P</translation>
     </message>
 </context>
 <context>
@@ -3866,6 +3894,26 @@
         <source>Brightness down</source>
         <translation>Baisser la luminosité</translation>
     </message>
+    <message>
+        <source>Arrange the windows in the active layout</source>
+        <translation>Disposer les fenêtres dans la disposition active</translation>
+    </message>
+    <message>
+        <source>Use the next layout on this desktop</source>
+        <translation>Utiliser la disposition suivante sur ce bureau</translation>
+    </message>
+    <message>
+        <source>Use the previous layout on this desktop</source>
+        <translation>Utiliser la disposition précédente sur ce bureau</translation>
+    </message>
+    <message>
+        <source>Insert</source>
+        <translation>Inser</translation>
+    </message>
+    <message>
+        <source>Find the pointer</source>
+        <translation>Retrouver le pointeur</translation>
+    </message>
 </context>
 <context>
     <name>BluetoothDeviceRow</name>
@@ -4558,6 +4606,14 @@
         <translation>Fichiers</translation>
     </message>
     <message>
+        <source>Undone in “%1”: %2</source>
+        <translation>Annulé dans «&#xa0;%1&#xa0;»&#xa0;:&#xa0;%2</translation>
+    </message>
+    <message>
+        <source>Read-only folder</source>
+        <translation>Dossier en lecture seule</translation>
+    </message>
+    <message>
         <source>Group By</source>
         <translation>Grouper par</translation>
     </message>
@@ -4578,6 +4634,18 @@
         <translation>Action</translation>
     </message>
     <message>
+        <source>Try Again</source>
+        <translation>Réessayer</translation>
+    </message>
+    <message>
+        <source>Show Details</source>
+        <translation>Afficher les détails</translation>
+    </message>
+    <message>
+        <source>Used By…</source>
+        <translation>Utilisé par…</translation>
+    </message>
+    <message>
         <source>Dismiss</source>
         <translation>Ignorer</translation>
     </message>
@@ -4586,16 +4654,30 @@
         <translation>%1 %2&#xa0;%</translation>
     </message>
     <message>
-        <source>Loading…</source>
-        <translation>Chargement…</translation>
-    </message>
-    <message>
         <source>Searching…</source>
         <translation>Recherche…</translation>
     </message>
     <message>
+        <source>Loading…</source>
+        <translation>Chargement…</translation>
+    </message>
+    <message>
         <source>1 item</source>
         <translation>1 élément</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n items</source>
+        <translation>
+            <numerusform>%n élément</numerusform>
+            <numerusform>%n éléments</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n of %1 selected</source>
+        <translation>
+            <numerusform>%n sur %1 sélectionné</numerusform>
+            <numerusform>%n sur %1 sélectionnés</numerusform>
+        </translation>
     </message>
     <message>
         <source>%1, searching…</source>
@@ -4621,6 +4703,13 @@
         <source>Tags of “%1”</source>
         <translation>Étiquettes de «&#xa0;%1&#xa0;»</translation>
     </message>
+    <message numerus="yes">
+        <source>Tags of %n Items</source>
+        <translation>
+            <numerusform>Étiquettes de&#xa0;%n élément</numerusform>
+            <numerusform>Étiquettes de&#xa0;%n éléments</numerusform>
+        </translation>
+    </message>
     <message>
         <source>Done</source>
         <translation>Terminé</translation>
@@ -4636,43 +4725,6 @@
     <message>
         <source>Remove the tag %1</source>
         <translation>Retirer l’étiquette&#xa0;%1</translation>
-    </message>
-    <message numerus="yes">
-        <source>%n items</source>
-        <translation>
-            <numerusform>%n élément</numerusform>
-            <numerusform>%n éléments</numerusform>
-        </translation>
-    </message>
-    <message>
-        <source>Undone in “%1”: %2</source>
-        <translation>Annulé dans «&#xa0;%1&#xa0;»&#xa0;:&#xa0;%2</translation>
-    </message>
-    <message>
-        <source>Read-only folder</source>
-        <translation>Dossier en lecture seule</translation>
-    </message>
-    <message>
-        <source>Try Again</source>
-        <translation>Réessayer</translation>
-    </message>
-    <message>
-        <source>Show Details</source>
-        <translation>Afficher les détails</translation>
-    </message>
-    <message numerus="yes">
-        <source>%n of %1 selected</source>
-        <translation>
-            <numerusform>%n sur %1 sélectionné</numerusform>
-            <numerusform>%n sur %1 sélectionnés</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
-        <source>Tags of %n Items</source>
-        <translation>
-            <numerusform>Étiquettes de&#xa0;%n élément</numerusform>
-            <numerusform>Étiquettes de&#xa0;%n éléments</numerusform>
-        </translation>
     </message>
     <message numerus="yes">
         <source>Rename %n Items</source>
@@ -4891,6 +4943,14 @@
     <message>
         <source>special characters</source>
         <translation>caractères spéciaux</translation>
+    </message>
+    <message>
+        <source>Keyboard Shortcuts</source>
+        <translation>Raccourcis clavier</translation>
+    </message>
+    <message>
+        <source>shortcuts</source>
+        <translation>raccourcis</translation>
     </message>
     <message>
         <source>Volume Up</source>
@@ -5296,6 +5356,194 @@
         <source>You can’t undo this action.</source>
         <translation>Vous ne pouvez pas annuler cette action.</translation>
     </message>
+    <message>
+        <source>keys</source>
+        <translation>touches</translation>
+    </message>
+    <message>
+        <source>Capture</source>
+        <translation>Capture</translation>
+    </message>
+    <message>
+        <source>Pick Color</source>
+        <translation>Pipette</translation>
+    </message>
+    <message>
+        <source>color picker</source>
+        <translation>sélecteur de couleur</translation>
+    </message>
+    <message>
+        <source>eyedropper</source>
+        <translation>compte-gouttes</translation>
+    </message>
+    <message>
+        <source>hexadecimal</source>
+        <translation>hexadécimal</translation>
+    </message>
+    <message>
+        <source>Ruler</source>
+        <translation>Règle</translation>
+    </message>
+    <message>
+        <source>measure</source>
+        <translation>mesurer</translation>
+    </message>
+    <message>
+        <source>distance</source>
+        <translation>distance</translation>
+    </message>
+    <message>
+        <source>pixels</source>
+        <translation>pixels</translation>
+    </message>
+    <message>
+        <source>Find Pointer</source>
+        <translation>Retrouver le pointeur</translation>
+    </message>
+    <message>
+        <source>cursor</source>
+        <translation>curseur</translation>
+    </message>
+    <message>
+        <source>mouse</source>
+        <translation>souris</translation>
+    </message>
+    <message>
+        <source>Turn Show Clicks On</source>
+        <translation>Montrer les clics</translation>
+    </message>
+    <message>
+        <source>Turn Show Clicks Off</source>
+        <translation>Ne plus montrer les clics</translation>
+    </message>
+    <message>
+        <source>pointer</source>
+        <translation>pointeur</translation>
+    </message>
+    <message>
+        <source>presentation</source>
+        <translation>présentation</translation>
+    </message>
+    <message>
+        <source>Draw on Screen</source>
+        <translation>Annoter l’écran</translation>
+    </message>
+    <message>
+        <source>annotate</source>
+        <translation>annoter</translation>
+    </message>
+    <message>
+        <source>pen</source>
+        <translation>crayon</translation>
+    </message>
+    <message>
+        <source>Active Layout</source>
+        <translation>Disposition active</translation>
+    </message>
+    <message>
+        <source>Next Layout</source>
+        <translation>Disposition suivante</translation>
+    </message>
+    <message>
+        <source>Edit Layouts…</source>
+        <translation>Modifier les dispositions…</translation>
+    </message>
+    <message>
+        <source>layouts</source>
+        <translation>dispositions</translation>
+    </message>
+    <message>
+        <source>zones</source>
+        <translation>zones</translation>
+    </message>
+    <message>
+        <source>tiling</source>
+        <translation>mosaïque</translation>
+    </message>
+    <message>
+        <source>Keep Window on Top</source>
+        <translation>Garder la fenêtre au premier plan</translation>
+    </message>
+    <message>
+        <source>Stop Keeping Window on Top</source>
+        <translation>Ne plus garder la fenêtre au premier plan</translation>
+    </message>
+    <message>
+        <source>keep on top</source>
+        <translation>garder au premier plan</translation>
+    </message>
+    <message>
+        <source>above the others</source>
+        <translation>au-dessus des autres</translation>
+    </message>
+    <message>
+        <source>Open Live Miniature</source>
+        <translation>Ouvrir une miniature vivante</translation>
+    </message>
+    <message>
+        <source>Close Live Miniatures</source>
+        <translation>Fermer les miniatures vivantes</translation>
+    </message>
+    <message>
+        <source>miniature</source>
+        <translation>miniature</translation>
+    </message>
+    <message>
+        <source>floating picture</source>
+        <translation>image flottante</translation>
+    </message>
+    <message>
+        <source>Mise en Place: %1</source>
+        <translation>Mise en place&#xa0;: %1</translation>
+    </message>
+    <message>
+        <source>Save Mise en Place…</source>
+        <translation>Enregistrer une mise en place…</translation>
+    </message>
+    <message>
+        <source>Mise en Place…</source>
+        <translation>Mise en place…</translation>
+    </message>
+    <message>
+        <source>set of apps</source>
+        <translation>ensemble d’apps</translation>
+    </message>
+    <message>
+        <source>workspace</source>
+        <translation>espace de travail</translation>
+    </message>
+    <message>
+        <source>Turn Stay Awake On</source>
+        <translation>Activer Rester éveillé</translation>
+    </message>
+    <message>
+        <source>Turn Stay Awake Off</source>
+        <translation>Désactiver Rester éveillé</translation>
+    </message>
+    <message>
+        <source>Stay Awake for 30 Minutes</source>
+        <translation>Rester éveillé pendant 30 minutes</translation>
+    </message>
+    <message>
+        <source>Stay Awake for 1 Hour</source>
+        <translation>Rester éveillé pendant 1 heure</translation>
+    </message>
+    <message>
+        <source>Stay Awake for 2 Hours</source>
+        <translation>Rester éveillé pendant 2 heures</translation>
+    </message>
+    <message>
+        <source>stay awake</source>
+        <translation>rester éveillé</translation>
+    </message>
+    <message>
+        <source>keep the display on</source>
+        <translation>garder l’écran allumé</translation>
+    </message>
+    <message>
+        <source>prevent sleep</source>
+        <translation>empêcher la mise en veille</translation>
+    </message>
 </context>
 <context>
     <name>Calendar</name>
@@ -5313,6 +5561,40 @@
     <message>
         <source>Super+Ctrl+Esc</source>
         <translation>Super+Ctrl+Échap</translation>
+    </message>
+</context>
+<context>
+    <name>CaptureDraw</name>
+    <message>
+        <source>Draw on Screen</source>
+        <translation>Annoter l’écran</translation>
+    </message>
+    <message>
+        <source>Drag to draw. Esc erases the drawing and closes.</source>
+        <translation>Faites glisser pour dessiner. Échap efface le dessin et ferme.</translation>
+    </message>
+</context>
+<context>
+    <name>CaptureFrozen</name>
+    <message>
+        <source>Frozen Screen</source>
+        <translation>Écran figé</translation>
+    </message>
+    <message>
+        <source>Point at something to measure it, or drag from one point to another</source>
+        <translation>Pointez un élément pour le mesurer, ou faites glisser d’un point à un autre</translation>
+    </message>
+    <message>
+        <source>Click to copy the color under the pointer</source>
+        <translation>Cliquez pour copier la couleur sous le pointeur</translation>
+    </message>
+    <message>
+        <source>Click a window to capture it</source>
+        <translation>Cliquez sur une fenêtre pour la capturer</translation>
+    </message>
+    <message>
+        <source>Drag to capture an area, or click a window</source>
+        <translation>Faites glisser pour capturer une zone, ou cliquez sur une fenêtre</translation>
     </message>
 </context>
 <context>
@@ -5495,6 +5777,26 @@
     <message>
         <source>Capture</source>
         <translation>Capturer</translation>
+    </message>
+    <message>
+        <source>Freeze the Screen First</source>
+        <translation>Figer l’écran d’abord</translation>
+    </message>
+    <message>
+        <source>Show Clicks</source>
+        <translation>Montrer les clics</translation>
+    </message>
+    <message>
+        <source>Pick Color</source>
+        <translation>Pipette</translation>
+    </message>
+    <message>
+        <source>Ruler</source>
+        <translation>Règle</translation>
+    </message>
+    <message>
+        <source>Draw on Screen</source>
+        <translation>Annoter l’écran</translation>
     </message>
 </context>
 <context>
@@ -6940,6 +7242,50 @@
         <source>Arrange…</source>
         <translation>Disposer…</translation>
     </message>
+    <message>
+        <source>VGA %1</source>
+        <translation>VGA %1</translation>
+    </message>
+    <message>
+        <source>DVI %1</source>
+        <translation>DVI %1</translation>
+    </message>
+    <message>
+        <source>Composite %1</source>
+        <translation>Composite %1</translation>
+    </message>
+    <message>
+        <source>S-Video %1</source>
+        <translation>S-Vidéo %1</translation>
+    </message>
+    <message>
+        <source>Tuner %1</source>
+        <translation>Syntoniseur %1</translation>
+    </message>
+    <message>
+        <source>Component %1</source>
+        <translation>Composantes %1</translation>
+    </message>
+    <message>
+        <source>DisplayPort %1</source>
+        <translation>DisplayPort %1</translation>
+    </message>
+    <message>
+        <source>HDMI %1</source>
+        <translation>HDMI %1</translation>
+    </message>
+    <message>
+        <source>Input %1</source>
+        <translation>Entrée %1</translation>
+    </message>
+    <message>
+        <source>Contrast</source>
+        <translation>Contraste</translation>
+    </message>
+    <message>
+        <source>Input source</source>
+        <translation>Source d’entrée</translation>
+    </message>
 </context>
 <context>
     <name>Dock</name>
@@ -7246,6 +7592,81 @@
     <message>
         <source>The search index could not be downloaded or installed. Look at your internet connection, then try again.</source>
         <translation>L’index de recherche n’a pas pu être téléchargé ou installé. Vérifiez votre connexion à Internet, puis réessayez.</translation>
+    </message>
+</context>
+<context>
+    <name>DrawBar</name>
+    <message>
+        <source>Pen</source>
+        <translation>Crayon</translation>
+    </message>
+    <message>
+        <source>Arrow</source>
+        <translation>Flèche</translation>
+    </message>
+    <message>
+        <source>Rectangle</source>
+        <translation>Rectangle</translation>
+    </message>
+    <message>
+        <source>Highlighter</source>
+        <translation>Surligneur</translation>
+    </message>
+    <message>
+        <source>Red</source>
+        <translation>Rouge</translation>
+    </message>
+    <message>
+        <source>Orange</source>
+        <translation>Orange</translation>
+    </message>
+    <message>
+        <source>Yellow</source>
+        <translation>Jaune</translation>
+    </message>
+    <message>
+        <source>Green</source>
+        <translation>Vert</translation>
+    </message>
+    <message>
+        <source>Blue</source>
+        <translation>Bleu</translation>
+    </message>
+    <message>
+        <source>Purple</source>
+        <translation>Violet</translation>
+    </message>
+    <message>
+        <source>Graphite</source>
+        <translation>Graphite</translation>
+    </message>
+    <message>
+        <source>Draw on Screen</source>
+        <translation>Annoter l’écran</translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation>Fermer</translation>
+    </message>
+    <message>
+        <source>Erase and Close (Esc)</source>
+        <translation>Effacer et fermer (Échap)</translation>
+    </message>
+    <message>
+        <source>%1 (%2)</source>
+        <translation>%1 (%2)</translation>
+    </message>
+    <message>
+        <source>Color</source>
+        <translation>Couleur</translation>
+    </message>
+    <message>
+        <source>Undo</source>
+        <translation>Annuler</translation>
+    </message>
+    <message>
+        <source>Freeze the Screen</source>
+        <translation>Figer l’écran</translation>
     </message>
 </context>
 <context>
@@ -9289,6 +9710,10 @@
         <source>The tags of “%1” couldn’t be changed: %2</source>
         <translation>Impossible de modifier les étiquettes de «&#xa0;%1&#xa0;»&#xa0;:&#xa0;%2</translation>
     </message>
+    <message>
+        <source>%1 (%2)</source>
+        <translation>%1 (%2)</translation>
+    </message>
 </context>
 <context>
     <name>Fingerprint</name>
@@ -10259,6 +10684,52 @@
     <message>
         <source>Forget</source>
         <translation>Oublier</translation>
+    </message>
+</context>
+<context>
+    <name>FrozenTool</name>
+    <message>
+        <source>%1 × %2 px</source>
+        <translation>%1 × %2 px</translation>
+    </message>
+    <message>
+        <source>Copied</source>
+        <translation>Copiée</translation>
+    </message>
+    <message>
+        <source>%1 × %2 logical</source>
+        <translation>%1 × %2 logiques</translation>
+    </message>
+</context>
+<context>
+    <name>FrozenToolBar</name>
+    <message>
+        <source>Hex</source>
+        <translation>Hex</translation>
+    </message>
+    <message>
+        <source>RGB</source>
+        <translation>RGB</translation>
+    </message>
+    <message>
+        <source>HSL</source>
+        <translation>HSL</translation>
+    </message>
+    <message>
+        <source>OKLCH</source>
+        <translation>OKLCH</translation>
+    </message>
+    <message>
+        <source>Ruler</source>
+        <translation>Règle</translation>
+    </message>
+    <message>
+        <source>Pick Color</source>
+        <translation>Pipette</translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation>Fermer</translation>
     </message>
 </context>
 <context>
@@ -12471,6 +12942,25 @@
         <source>Tags</source>
         <translation>Étiquettes</translation>
     </message>
+    <message>
+        <source>Used By…</source>
+        <translation>Utilisé par…</translation>
+    </message>
+</context>
+<context>
+    <name>InputChangeSheet</name>
+    <message>
+        <source>The picture of this computer leaves this display. To see it again, choose this computer’s input with the display’s own buttons.</source>
+        <translation>L’image de cet ordinateur quitte cet écran. Pour la revoir, choisissez l’entrée de cet ordinateur avec les boutons de l’écran.</translation>
+    </message>
+    <message>
+        <source>Change Input</source>
+        <translation>Changer d’entrée</translation>
+    </message>
+    <message>
+        <source>Change “%1” to %2?</source>
+        <translation>Passer «&#x202f;%1&#x202f;» sur %2&#x202f;?</translation>
+    </message>
 </context>
 <context>
     <name>InputMenu</name>
@@ -12521,12 +13011,12 @@
         <translation>La méthode de saisie n’a pas pu être retirée.</translation>
     </message>
     <message>
-        <source>Drag an input source to change the order: the first one is used at login. Press Ctrl+Space to select the next input source.</source>
-        <translation>Faites glisser une méthode de saisie pour changer l’ordre&#xa0;: la première est utilisée à l’ouverture de session. Appuyez sur Ctrl+Espace pour passer à la suivante.</translation>
+        <source>Press %1 to select the next input source.</source>
+        <translation>Appuyez sur %1 pour passer à la méthode de saisie suivante.</translation>
     </message>
     <message>
-        <source>Press Ctrl+Space to select the next input source.</source>
-        <translation>Appuyez sur Ctrl+Espace pour passer à la méthode de saisie suivante.</translation>
+        <source>Drag an input source to change the order: the first one is used at login.</source>
+        <translation>Faites glisser une méthode de saisie pour changer l’ordre : la première est utilisée à l’ouverture de session.</translation>
     </message>
     <message>
         <source>Add an input source to type in another layout or another language.</source>
@@ -12911,6 +13401,10 @@
         <translation>Modifier…</translation>
     </message>
     <message>
+        <source>Ctrl+Alt+Space</source>
+        <translation>Ctrl+Alt+Espace</translation>
+    </message>
+    <message>
         <source>Show Input menu in menu bar</source>
         <translation>Afficher le menu de saisie dans la barre des menus</translation>
     </message>
@@ -12961,6 +13455,118 @@
     <message>
         <source>Remove dictation</source>
         <translation>Supprimer la dictée</translation>
+    </message>
+    <message>
+        <source>Right Alt</source>
+        <translation>Alt droit</translation>
+    </message>
+    <message>
+        <source>Left Super</source>
+        <translation>Super gauche</translation>
+    </message>
+    <message>
+        <source>Right Super</source>
+        <translation>Super droit</translation>
+    </message>
+    <message>
+        <source>Menu</source>
+        <translation>Menu</translation>
+    </message>
+    <message>
+        <source>Left Ctrl</source>
+        <translation>Ctrl gauche</translation>
+    </message>
+    <message>
+        <source>Right Ctrl</source>
+        <translation>Ctrl droit</translation>
+    </message>
+    <message>
+        <source>Caps Lock</source>
+        <translation>Verr. maj</translation>
+    </message>
+    <message>
+        <source>Shift+Caps Lock</source>
+        <translation>Maj+Verr. maj</translation>
+    </message>
+    <message>
+        <source>Pause</source>
+        <translation>Pause</translation>
+    </message>
+    <message>
+        <source>Insert</source>
+        <translation>Inser</translation>
+    </message>
+    <message>
+        <source>Print Screen</source>
+        <translation>Impr. écran</translation>
+    </message>
+    <message>
+        <source>Scroll Lock</source>
+        <translation>Arrêt défil</translation>
+    </message>
+    <message>
+        <source>AltGr+%1</source>
+        <translation>AltGr+%1</translation>
+    </message>
+    <message>
+        <source>Modifier Keys</source>
+        <translation>Touches de modification</translation>
+    </message>
+    <message>
+        <source>What is dimmed is already set by your Hyprland configuration: %1.</source>
+        <translation>Ce qui est grisé est déjà réglé par votre configuration Hyprland&#xa0;: %1.</translation>
+    </message>
+    <message>
+        <source>Caps Lock key</source>
+        <translation>Touche Verr. maj</translation>
+    </message>
+    <message>
+        <source>No Change</source>
+        <translation>Inchangée</translation>
+    </message>
+    <message>
+        <source>Swap with Left Ctrl</source>
+        <translation>Échanger avec Ctrl gauche</translation>
+    </message>
+    <message>
+        <source>Ctrl</source>
+        <translation>Ctrl</translation>
+    </message>
+    <message>
+        <source>Esc</source>
+        <translation>Échap</translation>
+    </message>
+    <message>
+        <source>Swap Alt and Super</source>
+        <translation>Échanger Alt et Super</translation>
+    </message>
+    <message>
+        <source>The left Alt and Super keys change places.</source>
+        <translation>Les touches Alt et Super de gauche échangent leurs places.</translation>
+    </message>
+    <message>
+        <source>Accents</source>
+        <translation>Accents</translation>
+    </message>
+    <message>
+        <source>To type an accented letter or a symbol, press the Compose key and release it, then type the characters one after the other.</source>
+        <translation>Pour saisir une lettre accentuée ou un symbole, appuyez sur la touche Compose et relâchez-la, puis tapez les caractères l’un après l’autre.</translation>
+    </message>
+    <message>
+        <source>Compose key</source>
+        <translation>Touche Compose</translation>
+    </message>
+    <message>
+        <source>None</source>
+        <translation>Aucune</translation>
+    </message>
+    <message>
+        <source>Your Hyprland configuration sets no Compose key.</source>
+        <translation>Votre configuration Hyprland ne définit aucune touche Compose.</translation>
+    </message>
+    <message>
+        <source>Examples</source>
+        <translation>Exemples</translation>
     </message>
 </context>
 <context>
@@ -13540,6 +14146,208 @@
     </message>
 </context>
 <context>
+    <name>LayoutCatalogue</name>
+    <message>
+        <source>Left &amp; Right</source>
+        <translation>Gauche et droite</translation>
+    </message>
+    <message>
+        <source>Right &amp; Left</source>
+        <translation>Droite et gauche</translation>
+    </message>
+    <message>
+        <source>Top &amp; Bottom</source>
+        <translation>Haut et bas</translation>
+    </message>
+    <message>
+        <source>Bottom &amp; Top</source>
+        <translation>Bas et haut</translation>
+    </message>
+    <message>
+        <source>Quarters</source>
+        <translation>Quarts</translation>
+    </message>
+    <message>
+        <source>Left &amp; Quarters</source>
+        <translation>Gauche et quarts</translation>
+    </message>
+    <message>
+        <source>Right &amp; Quarters</source>
+        <translation>Droite et quarts</translation>
+    </message>
+    <message>
+        <source>Top &amp; Quarters</source>
+        <translation>Haut et quarts</translation>
+    </message>
+    <message>
+        <source>Bottom &amp; Quarters</source>
+        <translation>Bas et quarts</translation>
+    </message>
+    <message>
+        <source>Two Thirds &amp; One Third</source>
+        <translation>Deux tiers et un tiers</translation>
+    </message>
+    <message>
+        <source>Thirds</source>
+        <translation>Tiers</translation>
+    </message>
+    <message>
+        <source>Quarter, Half &amp; Quarter</source>
+        <translation>Quart, moitié et quart</translation>
+    </message>
+    <message>
+        <source>Four Columns</source>
+        <translation>Quatre colonnes</translation>
+    </message>
+    <message>
+        <source>Stacked Thirds</source>
+        <translation>Tiers superposés</translation>
+    </message>
+</context>
+<context>
+    <name>LayoutEditor</name>
+    <message>
+        <source>Layout Editor</source>
+        <translation>Éditeur de dispositions</translation>
+    </message>
+    <message>
+        <source>My Layout</source>
+        <translation>Ma disposition</translation>
+    </message>
+    <message>
+        <source>%1 %2</source>
+        <translation>%1 %2</translation>
+    </message>
+    <message>
+        <source>Split into columns</source>
+        <translation>Zone partagée en colonnes</translation>
+    </message>
+    <message>
+        <source>Split into rows</source>
+        <translation>Zone partagée en rangées</translation>
+    </message>
+    <message>
+        <source>Merged</source>
+        <translation>Zones fusionnées</translation>
+    </message>
+    <message>
+        <source>%1%</source>
+        <translation>%1&#xa0;%</translation>
+    </message>
+    <message>
+        <source>%1 × %2 px</source>
+        <translation>%1 × %2 px</translation>
+    </message>
+    <message>
+        <source>%1 × %2</source>
+        <translation>%1 × %2</translation>
+    </message>
+    <message>
+        <source>%1 and %2</source>
+        <translation>%1 et %2</translation>
+    </message>
+    <message>
+        <source>Zone %1 of %2</source>
+        <translation>Zone %1 sur %2</translation>
+    </message>
+    <message>
+        <source>%1, %2</source>
+        <translation>%1, %2</translation>
+    </message>
+    <message>
+        <source>Divider between columns</source>
+        <translation>Séparateur entre les colonnes</translation>
+    </message>
+    <message>
+        <source>Divider between rows</source>
+        <translation>Séparateur entre les rangées</translation>
+    </message>
+    <message>
+        <source>Your layouts</source>
+        <translation>Vos dispositions</translation>
+    </message>
+    <message>
+        <source>New</source>
+        <translation>Nouvelle</translation>
+    </message>
+    <message>
+        <source>You can have %1 layouts.</source>
+        <translation>Vous pouvez avoir %1 dispositions.</translation>
+    </message>
+    <message>
+        <source>Duplicate</source>
+        <translation>Dupliquer</translation>
+    </message>
+    <message>
+        <source>Remove</source>
+        <translation>Retirer</translation>
+    </message>
+    <message>
+        <source>Layout name</source>
+        <translation>Nom de la disposition</translation>
+    </message>
+    <message>
+        <source>Split into Columns</source>
+        <translation>Partager en colonnes</translation>
+    </message>
+    <message>
+        <source>Split into Rows</source>
+        <translation>Partager en rangées</translation>
+    </message>
+    <message>
+        <source>Merge</source>
+        <translation>Fusionner</translation>
+    </message>
+    <message>
+        <source>Undo</source>
+        <translation>Défaire</translation>
+    </message>
+    <message>
+        <source>Reset</source>
+        <translation>Réinitialiser</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>Annuler</translation>
+    </message>
+    <message>
+        <source>Save</source>
+        <translation>Enregistrer</translation>
+    </message>
+    <message>
+        <source>You have no layout of your own. Choose New to make one.</source>
+        <translation>Vous n’avez aucune disposition à vous. Choisissez Nouvelle pour en créer une.</translation>
+    </message>
+    <message>
+        <source>Tab goes through zones and dividers. C splits a zone into columns, R into rows. On a divider, the arrows move it, Shift makes them finer, and Delete merges its two zones.</source>
+        <translation>Tab parcourt les zones et les séparateurs. C partage une zone en colonnes, R en rangées. Sur un séparateur, les flèches le déplacent, Maj les rend plus fines et Suppr fusionne ses deux zones.</translation>
+    </message>
+    <message>
+        <source>One Zone</source>
+        <translation>Une zone</translation>
+    </message>
+    <message>
+        <source>New layout from</source>
+        <translation>Nouvelle disposition à partir de</translation>
+    </message>
+    <message>
+        <source>Do you want to save your layouts?</source>
+        <translation>Voulez-vous enregistrer vos dispositions&#xa0;?</translation>
+    </message>
+    <message>
+        <source>If you don’t save, the changes you made are lost.</source>
+        <translation>Si vous n’enregistrez pas, vos modifications seront perdues.</translation>
+    </message>
+    <message>
+        <source>Don’t Save</source>
+        <translation>Ne pas enregistrer</translation>
+    </message>
+    <message>
+        <source>Continue Editing</source>
+        <translation>Continuer</translation>
+    </message>
+</context>
+<context>
     <name>LayoutPickerSheet</name>
     <message>
         <source>Add an Input Source</source>
@@ -13572,6 +14380,13 @@
     <message>
         <source>No layouts</source>
         <translation>Aucune disposition</translation>
+    </message>
+</context>
+<context>
+    <name>LayoutStrip</name>
+    <message>
+        <source>Window layouts</source>
+        <translation>Dispositions de fenêtres</translation>
     </message>
 </context>
 <context>
@@ -14085,14 +14900,6 @@
         <translation>Fenêtres</translation>
     </message>
     <message>
-        <source>window minimize animation fold shrink controls capsule left right titlebar title bar double-click tile tiling layouts suggestions margins plateaus window groups compositor extension rebuild</source>
-        <translation>fenêtre réduire animation repli rétrécissement commandes capsule gauche droite barre de titre double-clic mosaïque disposer dispositions suggestions marges plateaux groupes de fenêtres extension compositeur recompiler</translation>
-    </message>
-    <message>
-        <source>monitor screen resolution refresh scale arrangement brightness external display ddc</source>
-        <translation>moniteur écran résolution rafraîchissement échelle disposition luminosité écran externe ddc</translation>
-    </message>
-    <message>
         <source>Menu Bar</source>
         <translation>Barre des menus</translation>
     </message>
@@ -14123,10 +14930,6 @@
     <message>
         <source>Fingerprint &amp; Key</source>
         <translation>Empreinte et clé</translation>
-    </message>
-    <message>
-        <source>shortcuts keys bindings dictation voice typing speech model voxtype</source>
-        <translation>raccourcis touches clavier dictée dictée vocale saisie vocale modèle vocal voxtype</translation>
     </message>
     <message>
         <source>version system hardware processor memory computer name graphics serial</source>
@@ -14287,10 +15090,6 @@
     <message>
         <source>Display</source>
         <translation>Affichage</translation>
-    </message>
-    <message>
-        <source>accessibility contrast transparency text size larger pointer cursor size mouse large color colour outline fill</source>
-        <translation>accessibilité contraste transparence taille du texte plus grand pointeur curseur taille souris grand couleur contour remplissage</translation>
     </message>
     <message>
         <source>Motion</source>
@@ -15100,6 +15899,22 @@
         <source>Act on the selected processes</source>
         <translation>Agir sur les processus sélectionnés</translation>
     </message>
+    <message>
+        <source>window minimize animation fold shrink controls capsule left right titlebar title bar double-click tile tiling layouts layout editor zones suggestions margins plateaus window groups compositor extension rebuild</source>
+        <translation>fenêtre réduire animation repli rétrécissement commandes capsule gauche droite barre de titre double-clic mosaïque disposer dispositions éditeur zones suggestions marges plateaux groupes de fenêtres extension compositeur recompiler</translation>
+    </message>
+    <message>
+        <source>monitor screen resolution refresh scale arrangement brightness contrast input source external display ddc</source>
+        <translation>moniteur écran résolution rafraîchissement échelle disposition luminosité contraste source entrée écran externe ddc</translation>
+    </message>
+    <message>
+        <source>shortcuts keys bindings modifier caps lock swap accents compose dictation voice typing speech model voxtype</source>
+        <translation>raccourcis touches clavier modification verr maj verrouillage majuscules échanger accents composer dictée dictée vocale saisie vocale modèle vocal voxtype</translation>
+    </message>
+    <message>
+        <source>accessibility contrast transparency text size larger pointer cursor size mouse large color colour outline fill find shake show clicks</source>
+        <translation>accessibilité contraste transparence taille du texte plus grand pointeur curseur taille souris grand couleur contour remplissage retrouver secouer montrer clics</translation>
+    </message>
 </context>
 <context>
     <name>MediaView</name>
@@ -15349,6 +16164,10 @@
         <source>MMM d</source>
         <translation>d MMM</translation>
     </message>
+    <message>
+        <source>Stay Awake, %1</source>
+        <translation>Rester éveillé, %1</translation>
+    </message>
 </context>
 <context>
     <name>MenuBarPage</name>
@@ -15573,6 +16392,51 @@
     <message>
         <source>Context menu</source>
         <translation>Menu contextuel</translation>
+    </message>
+</context>
+<context>
+    <name>MiniatureWindow</name>
+    <message>
+        <source>Live miniature of %1</source>
+        <translation>Miniature vivante de %1</translation>
+    </message>
+    <message>
+        <source>Brings the window forward</source>
+        <translation>Ramène la fenêtre au premier plan</translation>
+    </message>
+    <message>
+        <source>Close Miniature</source>
+        <translation>Fermer la miniature</translation>
+    </message>
+    <message>
+        <source>Smaller</source>
+        <translation>Plus petite</translation>
+    </message>
+    <message>
+        <source>Larger</source>
+        <translation>Plus grande</translation>
+    </message>
+</context>
+<context>
+    <name>Miniatures</name>
+    <message numerus="yes">
+        <source>%n live miniature(s) are open</source>
+        <translation>
+            <numerusform>%n miniature vivante est ouverte</numerusform>
+            <numerusform>%n miniatures vivantes sont ouvertes</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Close one of them, then try again.</source>
+        <translation>Fermez-en une, puis réessayez.</translation>
+    </message>
+    <message>
+        <source>“%1” can’t have a live miniature</source>
+        <translation>«&#xa0;%1&#xa0;» ne peut pas avoir de miniature vivante</translation>
+    </message>
+    <message>
+        <source>This window is hidden from screen captures.</source>
+        <translation>Cette fenêtre est masquée dans les captures d’écran.</translation>
     </message>
 </context>
 <context>
@@ -16965,6 +17829,10 @@
         <source>On</source>
         <translation>Activé</translation>
     </message>
+    <message>
+        <source>Active layout %1</source>
+        <translation>Disposition active&#xa0;: %1</translation>
+    </message>
 </context>
 <context>
     <name>OverrideNote</name>
@@ -17026,6 +17894,21 @@
     <message>
         <source>%1, minimized</source>
         <translation>%1, réduite</translation>
+    </message>
+    <message>
+        <source>Mise en Place</source>
+        <translation>Mise en place</translation>
+    </message>
+</context>
+<context>
+    <name>PartPicker</name>
+    <message>
+        <source>Part of Window</source>
+        <translation>Une partie de la fenêtre</translation>
+    </message>
+    <message>
+        <source>Drag over the part to show, or move the frame with the arrow keys and press Return.</source>
+        <translation>Tracez la partie à montrer, ou déplacez le cadre avec les flèches puis appuyez sur Entrée.</translation>
     </message>
 </context>
 <context>
@@ -19042,6 +19925,10 @@
         <source>Back</source>
         <translation>Retour</translation>
     </message>
+    <message>
+        <source>Stay Awake</source>
+        <translation>Rester éveillé</translation>
+    </message>
 </context>
 <context>
     <name>RecentItems</name>
@@ -19869,6 +20756,10 @@
         <source>The item could not be pinned</source>
         <translation>L’élément n’a pas pu être épinglé</translation>
     </message>
+    <message>
+        <source>The item is not valid JSON</source>
+        <translation>L’élément n’est pas du JSON valide</translation>
+    </message>
 </context>
 <context>
     <name>SearchCapsule</name>
@@ -20207,6 +21098,30 @@
     <message>
         <source>No Results for “%1”</source>
         <translation>Aucun résultat pour «&#xa0;%1&#xa0;»</translation>
+    </message>
+    <message>
+        <source>Paste As</source>
+        <translation>Coller comme</translation>
+    </message>
+    <message>
+        <source>One Line</source>
+        <translation>Une seule ligne</translation>
+    </message>
+    <message>
+        <source>Upper Case</source>
+        <translation>Majuscules</translation>
+    </message>
+    <message>
+        <source>Lower Case</source>
+        <translation>Minuscules</translation>
+    </message>
+    <message>
+        <source>Markdown</source>
+        <translation>Markdown</translation>
+    </message>
+    <message>
+        <source>Indented JSON</source>
+        <translation>JSON indenté</translation>
     </message>
 </context>
 <context>
@@ -21142,6 +22057,10 @@
 <context>
     <name>ShortcutChangeSheet</name>
     <message>
+        <source>A shortcut can’t use this key.</source>
+        <translation>Un raccourci ne peut pas utiliser cette touche.</translation>
+    </message>
+    <message>
         <source>Hold Super, or Ctrl and Alt together: a key alone could not be typed any more, and Ctrl with a letter belongs to the apps.</source>
         <translation>Tenez Super, ou Ctrl et Alt ensemble&#xa0;: une touche seule ne pourrait plus s’écrire, et Ctrl avec une lettre appartient aux apps.</translation>
     </message>
@@ -21166,6 +22085,14 @@
         <translation>Cochez les touches à tenir, puis tapez seule la dernière touche.</translation>
     </message>
     <message>
+        <source>Press the keys together, or tick the keys to hold and type the last key alone.</source>
+        <translation>Appuyez sur les touches ensemble, ou cochez les touches à maintenir et tapez la dernière seule.</translation>
+    </message>
+    <message>
+        <source>%1 always stays; the keys you choose are added.</source>
+        <translation>%1 reste toujours ; les touches choisies s’y ajoutent.</translation>
+    </message>
+    <message>
         <source>Use This Shortcut</source>
         <translation>Utiliser ce raccourci</translation>
     </message>
@@ -21178,8 +22105,16 @@
         <translation>Remettre</translation>
     </message>
     <message>
-        <source>The last key</source>
-        <translation>La dernière touche</translation>
+        <source>Press the keys</source>
+        <translation>Appuyez sur les touches</translation>
+    </message>
+    <message>
+        <source>Click here, then press the keys</source>
+        <translation>Cliquez ici, puis appuyez sur les touches</translation>
+    </message>
+    <message>
+        <source>New shortcut</source>
+        <translation>Nouveau raccourci</translation>
     </message>
     <message>
         <source>Type a key</source>
@@ -21205,6 +22140,10 @@
         <translation>Raccourcis clavier</translation>
     </message>
     <message>
+        <source>Grassfield</source>
+        <translation>Grassfield</translation>
+    </message>
+    <message>
         <source>No shortcut</source>
         <translation>Aucun raccourci</translation>
     </message>
@@ -21226,6 +22165,10 @@
     <message>
         <source>Super with a letter is the command of the app in front: Super+S saves, Super+F finds.</source>
         <translation>Super avec une lettre commande l’app au premier plan&#xa0;: Super+S enregistre, Super+F recherche.</translation>
+    </message>
+    <message>
+        <source>%1 does not share its shortcuts.</source>
+        <translation>%1 ne communique pas ses raccourcis.</translation>
     </message>
     <message>
         <source>Done</source>
@@ -22477,6 +23420,59 @@
     <message>
         <source>Open</source>
         <translation>Ouvrir</translation>
+    </message>
+</context>
+<context>
+    <name>StayAwake</name>
+    <message>
+        <source>Off</source>
+        <translation>Désactivé</translation>
+    </message>
+    <message>
+        <source>Until %1</source>
+        <translation>Jusqu’à %1</translation>
+    </message>
+    <message>
+        <source>Until turned off</source>
+        <translation>Sans limite</translation>
+    </message>
+</context>
+<context>
+    <name>StayAwakeList</name>
+    <message>
+        <source>30 Minutes</source>
+        <translation>30 minutes</translation>
+    </message>
+    <message>
+        <source>1 Hour</source>
+        <translation>1 heure</translation>
+    </message>
+    <message>
+        <source>2 Hours</source>
+        <translation>2 heures</translation>
+    </message>
+    <message>
+        <source>Until Turned Off</source>
+        <translation>Jusqu’à l’arrêt</translation>
+    </message>
+    <message>
+        <source>The display stays on and does not lock by itself. Locking the screen or a low battery ends it.</source>
+        <translation>L’écran reste allumé et ne se verrouille pas tout seul. Le verrouillage de l’écran ou une batterie faible y met fin.</translation>
+    </message>
+    <message>
+        <source>The display stays on and does not lock by itself. Locking the screen ends it.</source>
+        <translation>L’écran reste allumé et ne se verrouille pas tout seul. Le verrouillage de l’écran y met fin.</translation>
+    </message>
+</context>
+<context>
+    <name>StayAwakeMenu</name>
+    <message>
+        <source>Stay Awake</source>
+        <translation>Rester éveillé</translation>
+    </message>
+    <message>
+        <source>Turn Off</source>
+        <translation>Désactiver</translation>
     </message>
 </context>
 <context>
@@ -24688,10 +25684,6 @@
         <source>%1, zone %2 of %3</source>
         <translation>%1, zone %2 sur %3</translation>
     </message>
-    <message>
-        <source>Full Screen</source>
-        <translation>Plein écran</translation>
-    </message>
 </context>
 <context>
     <name>TilingSuggestions</name>
@@ -25116,6 +26108,41 @@
     <message>
         <source>Apps that ask for more than before update only when you update them one by one.</source>
         <translation>Les apps qui demandent davantage qu’avant ne se mettent à jour que lorsque vous les mettez à jour une par une.</translation>
+    </message>
+</context>
+<context>
+    <name>UsedBySheet</name>
+    <message>
+        <source>Used By</source>
+        <translation>Utilisé par</translation>
+    </message>
+    <message>
+        <source>Looking for what has “%1” open…</source>
+        <translation>Recherche de ce qui utilise «&#xa0;%1&#xa0;»…</translation>
+    </message>
+    <message>
+        <source>These apps and processes of yours have “%1” open. Close it there, or stop the app.</source>
+        <translation>Ces apps et processus de votre compte utilisent «&#xa0;%1&#xa0;». Fermez-le depuis l’app concernée, ou arrêtez-la.</translation>
+    </message>
+    <message>
+        <source>None of your apps and processes has “%1” open.</source>
+        <translation>Aucune app ni aucun processus de votre compte n’utilise «&#xa0;%1&#xa0;».</translation>
+    </message>
+    <message>
+        <source>Done</source>
+        <translation>OK</translation>
+    </message>
+    <message>
+        <source>Stop an App…</source>
+        <translation>Arrêter une app…</translation>
+    </message>
+    <message>
+        <source>Process %1</source>
+        <translation>Processus %1</translation>
+    </message>
+    <message>
+        <source>What other accounts and the system have open can’t be read.</source>
+        <translation>Ce que les autres comptes et le système utilisent ne peut pas être lu.</translation>
     </message>
 </context>
 <context>
@@ -26603,6 +27630,108 @@
     </message>
 </context>
 <context>
+    <name>WindowSetSavePanel</name>
+    <message>
+        <source>Rename Mise en Place</source>
+        <translation>Renommer la mise en place</translation>
+    </message>
+    <message>
+        <source>Save Mise en Place</source>
+        <translation>Enregistrer une mise en place</translation>
+    </message>
+    <message>
+        <source>There is no room for another one: remove one first.</source>
+        <translation>Il n’y a plus de place pour une autre&#xa0;: supprimez-en une d’abord.</translation>
+    </message>
+    <message>
+        <source>Keeps the apps and the places of their windows, never a title, a document or an address.</source>
+        <translation>Garde les apps et la place de leurs fenêtres, jamais un titre, un document ni une adresse.</translation>
+    </message>
+    <message>
+        <source>There is no window to keep. Open some, then come back.</source>
+        <translation>Il n’y a aucune fenêtre à garder. Ouvrez-en, puis revenez.</translation>
+    </message>
+    <message>
+        <source>Name</source>
+        <translation>Nom</translation>
+    </message>
+    <message>
+        <source>Windows to keep</source>
+        <translation>Fenêtres à garder</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>Annuler</translation>
+    </message>
+    <message>
+        <source>Rename</source>
+        <translation>Renommer</translation>
+    </message>
+    <message>
+        <source>Save</source>
+        <translation>Enregistrer</translation>
+    </message>
+</context>
+<context>
+    <name>WindowSets</name>
+    <message>
+        <source>%1, %2</source>
+        <comment>a desktop, then its display</comment>
+        <translation>%1, %2</translation>
+    </message>
+    <message>
+        <source>Mise en Place %1</source>
+        <translation>Mise en place %1</translation>
+    </message>
+</context>
+<context>
+    <name>WindowSetsPanel</name>
+    <message>
+        <source>Mise en Place</source>
+        <translation>Mise en place</translation>
+    </message>
+    <message>
+        <source>Opens a set of apps, each window at its place.</source>
+        <translation>Ouvre un ensemble d’apps, chaque fenêtre à sa place.</translation>
+    </message>
+    <message>
+        <source>A set of apps, each window at its place. Arrange your windows, then save them.</source>
+        <translation>Un ensemble d’apps, chaque fenêtre à sa place. Disposez vos fenêtres, puis enregistrez-les.</translation>
+    </message>
+    <message>
+        <source>Remove “%1”?</source>
+        <translation>Supprimer «&#xa0;%1&#xa0;»&#xa0;?</translation>
+    </message>
+    <message>
+        <source>Its windows are not closed.</source>
+        <translation>Ses fenêtres ne sont pas fermées.</translation>
+    </message>
+    <message>
+        <source>Remove</source>
+        <translation>Retirer</translation>
+    </message>
+    <message>
+        <source>Save Windows…</source>
+        <translation>Enregistrer les fenêtres…</translation>
+    </message>
+    <message>
+        <source>Rename…</source>
+        <translation>Renommer…</translation>
+    </message>
+    <message>
+        <source>Remove…</source>
+        <translation>Supprimer…</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>Annuler</translation>
+    </message>
+    <message>
+        <source>Open</source>
+        <translation>Ouvrir</translation>
+    </message>
+</context>
+<context>
     <name>WindowsPage</name>
     <message>
         <source>Windows</source>
@@ -26791,6 +27920,38 @@
     <message>
         <source>Log Out…</source>
         <translation>Fermer la session…</translation>
+    </message>
+    <message>
+        <source>The Layout Editor needs the Grassfield compositor extension.</source>
+        <translation>L’éditeur de dispositions nécessite l’extension de compositeur Grassfield.</translation>
+    </message>
+    <message>
+        <source>The Layout Editor could not open.</source>
+        <translation>L’éditeur de dispositions n’a pas pu s’ouvrir.</translation>
+    </message>
+    <message>
+        <source>Hold ⇧ key while dragging windows to show the layout’s zones</source>
+        <translation>Maintenir la touche ⇧ enfoncée en faisant glisser les fenêtres pour afficher les zones de la disposition</translation>
+    </message>
+    <message>
+        <source>Hold Shift key while dragging windows to show the layout’s zones</source>
+        <translation>Maintenir la touche Maj enfoncée en faisant glisser les fenêtres pour afficher les zones de la disposition</translation>
+    </message>
+    <message>
+        <source>Show layouts when dragging windows to top of screen</source>
+        <translation>Afficher les dispositions en faisant glisser les fenêtres vers le haut de l’écran</translation>
+    </message>
+    <message>
+        <source>Window layouts</source>
+        <translation>Dispositions de fenêtres</translation>
+    </message>
+    <message>
+        <source>Draw your own zones, up to eight in a layout. They come first in the layout menu.</source>
+        <translation>Dessinez vos propres zones, jusqu’à huit par disposition. Elles viennent en premier dans le menu des dispositions.</translation>
+    </message>
+    <message>
+        <source>Edit Layouts…</source>
+        <translation>Modifier les dispositions…</translation>
     </message>
 </context>
 <context>
@@ -27906,6 +29067,14 @@
     <message>
         <source>this version of Hyprland</source>
         <translation>cette version d’Hyprland</translation>
+    </message>
+    <message>
+        <source>“%1” is not complete</source>
+        <translation>«&#xa0;%1&#xa0;» n’est pas complète</translation>
+    </message>
+    <message>
+        <source>No window came from: %1.</source>
+        <translation>Aucune fenêtre n’est venue de&#xa0;: %1.</translation>
     </message>
 </context>
 </TS>

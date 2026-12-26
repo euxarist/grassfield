@@ -60,32 +60,61 @@ TestCase {
         // Every key a person may choose: with Super, two held keys, or a function key.
         for (const raw of ["SUPER + K", "SUPER + code:14", "CTRL + ALT + K", "ALT + SHIFT + K", "F5", "SHIFT + F5", "SUPER + SPACE"])
             verify(OwnShortcuts.valid(raw), raw);
-        for (const raw of ["K", "SHIFT + K", "CTRL + C", "ALT + K", "SUPER", "", "SUPER + K + L", "SUPER + XF86Mail", "SUPER + mouse:272", "SUPER + K\" }"])
+        for (const raw of ["K", "SHIFT + K", "CTRL + C", "ALT + K", "CTRL + ALT + F2", "SUPER + CTRL + ALT + F2", "SUPER", "", "SUPER + K + L", "SUPER + XF86Mail", "SUPER + mouse:272", "SUPER + K\" }"])
             verify(!OwnShortcuts.valid(raw), raw);
         compare(OwnShortcuts.canonical("SHIFT + SUPER + code:30"), OwnShortcuts.canonical("SUPER + SHIFT + U"));
         compare(OwnShortcuts.canonical("SUPER + code:10"), OwnShortcuts.canonical("SUPER + 1"));
     }
 
     function test_changeAndPutBack() {
-        const lock = entry("Lock screen");
-        let changes = OwnShortcuts.change(all, [], lock, "SUPER + CTRL + F9");
-        compare(changes, [{description: "Lock screen", was: "SUPER + CTRL + Q", now: "SUPER + CTRL + F9"}]);
+        const center = entry("Show Desktop");
+        let changes = OwnShortcuts.change(all, [], center, "SUPER + CTRL + F9");
+        compare(changes, [{description: "Show Desktop", was: "SUPER + F3", now: "SUPER + CTRL + F9"}]);
         // The quarter's "SUPER + CTRL + code:45" is K: taken, however it is written.
-        compare(OwnShortcuts.holder(all, [], lock, "SUPER + CTRL + K").kind, "taken");
+        compare(OwnShortcuts.holder(all, [], center, "SUPER + CTRL + K").kind, "taken");
         const text = OwnShortcuts.serialize(changes);
         compare(OwnShortcuts.parse(text), changes);
         let now = OwnShortcuts.withChanges(all, changes);
-        compare(entry("Lock screen", now).keys, "Super + Ctrl + F9");
-        verify(entry("Lock screen", now).changed);
-        changes = OwnShortcuts.change(all, changes, lock, "");
+        compare(entry("Show Desktop", now).keys, "Super + Ctrl + F9");
+        verify(entry("Show Desktop", now).changed);
+        changes = OwnShortcuts.change(all, changes, center, "");
         now = OwnShortcuts.withChanges(all, changes);
-        compare(entry("Lock screen", now).keys, "", "switched off");
-        compare(OwnShortcuts.change(all, changes, lock, lock.raw), [], "put back is no change");
+        compare(entry("Show Desktop", now).keys, "", "switched off");
+        compare(OwnShortcuts.change(all, changes, center, center.raw), [], "put back is no change");
         // The sheet's rows: an action without keys keeps its place in Settings and leaves the shell's list.
-        const rows = OwnShortcuts.rows(now, "lock screen", t => t, k => k);
+        const rows = OwnShortcuts.rows(now, "show desktop", t => t, k => k);
         compare(rows.length, 1);
         compare(rows[0].keys, []);
-        compare(rows[0].entry.raw, "SUPER + CTRL + Q");
+        compare(rows[0].entry.raw, "SUPER + F3");
+    }
+
+    // The way out of what is on the screen is never lost (R-6.14.11): Lock, Stop an App and the end of a recording keep their keys, and the
+    // person's are added to them. tests/shell/own_shortcuts.sh has the same in the session.
+    function test_threeActionsKeepTheirKeys() {
+        const lock = entry("Lock screen");
+        const files = entry("Files");
+        verify(OwnShortcuts.keeps(lock));
+        const changes = OwnShortcuts.change(all, [], lock, "SUPER + CTRL + F9");
+        compare(changes, [{description: "Lock screen", was: "SUPER + CTRL + Q", now: "SUPER + CTRL + F9"}]);
+        const now = OwnShortcuts.withChanges(all, changes);
+        compare(OwnShortcuts.rows(now, "lock screen", t => t, k => k)[0].keys, ["Super+Ctrl+Q", "Super+Ctrl+F9"]);
+        // Neither switched off nor given away, whichever list is read and whether or not the action is in it.
+        compare(OwnShortcuts.change(all, changes, lock, ""), []);
+        compare(OwnShortcuts.change(all, changes, lock, lock.raw), []);
+        compare(OwnShortcuts.change(all, [], files, "SUPER + CTRL + Q"), []);
+        for (const [raw, action] of [["SUPER + CTRL + Q", "Lock screen"], ["SUPER + ALT + ESCAPE", "Force Quit Applications"], ["CTRL + ALT + DELETE", "Force Quit Applications"], ["SUPER + CTRL + ESCAPE", "Stop the screen recording"]]) {
+            compare(OwnShortcuts.holder([], changes, files, raw).kind, "fixed", raw);
+            compare(OwnShortcuts.holder([], changes, files, raw).description, action);
+        }
+        compare(OwnShortcuts.parse("  { \"Files\", \"XF86Explorer\", \"SUPER + CTRL + Q\" },"), []);
+        compare(entry("Lock screen", OwnShortcuts.withChanges(all, [{description: "Lock screen", was: "SUPER + CTRL + Q", now: ""}])).now, "SUPER + CTRL + Q");
+        // The added key can be given to another action: Lock has its own left.
+        compare(OwnShortcuts.change(all, changes, files, "SUPER + CTRL + F9"), [{description: "Files", was: "XF86Explorer", now: "SUPER + CTRL + F9"}]);
+        // Q on none of the keys (an Esperanto keyboard): its place there.
+        compare(OwnShortcuts.keeper("SUPER + CTRL + code:24", {"24": ["\u015d", "\u015c"], "25": ["w", "W"]}), "Lock screen");
+        compare(OwnShortcuts.keeper("SUPER + CTRL + code:24", {"24": ["a", "A"], "38": ["q", "Q"]}), "");
+        compare(OwnShortcuts.keeper("SUPER + CTRL + code:38", {"24": ["a", "A"], "38": ["q", "Q"]}), "Lock screen");
+        compare(OwnShortcuts.menuKeys(changes, "Lock screen", "SUPER + CTRL + Q"), null, "a menu shows the keys that stay");
     }
 
     function test_conflicts() {
@@ -97,7 +126,7 @@ TestCase {
         compare(entry("Files", OwnShortcuts.withChanges(all, changes)).keys, "Super + Space");
         compare(changes.length, 2);
         // Keys that stay: an application's command, the switcher, a Desktop by its number.
-        for (const [raw, kind] of [["SUPER + C", "fixed"], ["SUPER + TAB", "fixed"], ["SUPER + CTRL + code:12", "fixed"], ["SUPER + ALT + code:11", "fixed"], ["SUPER + SHIFT + code:13", "fixed"], ["SUPER + J", "app"], ["SUPER + SHIFT + E", "app"], ["SUPER + F5", ""], ["CTRL + ALT + F", ""]])
+        for (const [raw, kind] of [["SUPER + C", "fixed"], ["SUPER + TAB", "fixed"], ["SUPER + CTRL + code:12", "fixed"], ["SUPER + ALT + code:11", "fixed"], ["SUPER + SHIFT + code:13", "taken"], ["SUPER + CTRL + Q", "fixed"], ["SUPER + J", "app"], ["SUPER + SHIFT + E", "app"], ["SUPER + F5", ""], ["CTRL + ALT + F", ""]])
             compare(OwnShortcuts.holder(all, [], files, raw).kind, kind, raw);
         compare(OwnShortcuts.change(all, [], files, "SUPER + C"), [], "refused");
         // A media key stays beside the added one; without it there is no change left.
@@ -120,15 +149,15 @@ TestCase {
 
     // What the compositor answers once the changes are in force gives the same shortcuts and the same changes.
     function test_theAnswerWithTheChanges() {
-        const changes = [{description: "Lock screen", was: "SUPER + CTRL + Q", now: "SUPER + J"}, {description: "Terminal", was: "SUPER + RETURN", now: ""}, {description: "Files", was: "XF86Explorer", now: "SUPER + ALT + E"},
+        const changes = [{description: "Show Desktop", was: "SUPER + F3", now: "SUPER + J"}, {description: "Terminal", was: "SUPER + RETURN", now: ""}, {description: "Files", was: "XF86Explorer", now: "SUPER + ALT + E"},
             {description: "Tile the window to the bottom-right quarter", was: "SUPER + CTRL + code:45", now: "SUPER + CTRL + code:14"}];
-        const then = session.filter(b => b[1] !== "Terminal" && b[1] !== "Lock screen" && b[0] !== "SUPER + J" && b[0] !== "SUPER + CTRL + code:45")
-            .concat([["SUPER + J", "Lock screen"], ["SUPER + ALT + E", "Files"], ["SUPER + CTRL + code:14", "Tile the window to the bottom-right quarter"]]);
+        const then = session.filter(b => b[1] !== "Terminal" && b[1] !== "Show Desktop" && b[0] !== "SUPER + J" && b[0] !== "SUPER + CTRL + code:45")
+            .concat([["SUPER + J", "Show Desktop"], ["SUPER + ALT + E", "Files"], ["SUPER + CTRL + code:14", "Tile the window to the bottom-right quarter"]]);
         const read = OwnShortcuts.entries(reply(then), changes, null);
         const key = e => e.description + "|" + e.raw;
         compare(read.map(key).sort(), all.map(key).sort());
         const now = OwnShortcuts.withChanges(read, changes, null);
-        compare(entry("Lock screen", now).keys, "Super + J");
+        compare(entry("Show Desktop", now).keys, "Super + J");
         compare(entry("Tile the window to the bottom-right quarter", now).keys, "Super + Ctrl + 5");
         compare(entry("Terminal", now).keys, "");
         compare(OwnShortcuts.entries("", [], null), []);
@@ -158,9 +187,7 @@ TestCase {
         verify(shown(own).length > 80);
         const fixed = own.filter(r => r.entry === null && ["In the App", "Text"].indexOf(r.group) < 0).map(r => r.title);
         compare(fixed.sort(), ["Switch app", "Switch to the previous app", "Next window", "Previous window", "Move window", "Resize window", "Go to Desktop 1 to 9",
-            "Move the window to Desktop 1 to 9", "Bring plateau 1 to 4 forward",
-            // system.lua's.
-            "Screenshot of the screen", "Screenshot of a selection", "Capture text from the screen", "Stop the screen recording"].sort());
+            "Move the window to Desktop 1 to 9", "Bring plateau 1 to 4 forward"].sort());
         // An action on a sign, and one that is on another key there, are changed by the keys they have.
         const sheet = list.find(e => e.description === "Keyboard shortcuts");
         compare(sheet.raw, row.tag === "fr" ? "SUPER + SHIFT + code:60" : "SUPER + slash");
@@ -172,7 +199,7 @@ TestCase {
         compare(menu([], "Keyboard shortcuts"), null, "its own");
         compare(menu([{description: "Keyboard shortcuts", was: "SUPER + SHIFT + code:60", now: "SUPER + CTRL + F9"}], "Keyboard shortcuts"), "Super + Ctrl + F9", "changed on a French keyboard");
         compare(menu([{description: "Keyboard shortcuts", was: "SUPER + slash", now: ""}], "Keyboard shortcuts"), "", "switched off");
-        compare(OwnShortcuts.menuKeys([{description: "Files", was: "XF86Explorer", now: "SUPER + CTRL + Q"}], "Lock screen", "SUPER + CTRL + Q"), "", "given to another");
+        compare(OwnShortcuts.menuKeys([{description: "Files", was: "XF86Explorer", now: "SUPER + F3"}], "Show Desktop", "SUPER + F3"), "", "given to another");
         compare(OwnShortcuts.menuKeys([{description: "Files", was: "XF86Explorer", now: "SUPER + ALT + E"}], "Files", "SUPER + E"), null, "a key added to a media key");
     }
 
@@ -194,6 +221,19 @@ TestCase {
         compare(OwnShortcuts.pressedKey(Qt.Key_F12, 96), "F12");
         compare(OwnShortcuts.pressedKey(Qt.Key_Left, 113), "LEFT");
         compare(OwnShortcuts.pressedKey(Qt.Key_Super_L, 133), "");
+        compare(OwnShortcuts.pressedKey(Qt.Key_Print, 107), "PRINT");
+        compare(OwnShortcuts.pressedKey(Qt.Key_Escape, 9), "ESCAPE");
+        // The letter Hyprland finds there, whichever layout is in use: the US one after a French one, a Cyrillic one.
+        const signs = {"24": ["a", "A"], "14": ["(", "5"]};
+        compare(OwnShortcuts.pressedKey(Qt.Key_Q, 24, signs), "A");
+        compare(OwnShortcuts.pressedKey(0x0439, 24, signs), "A");
+        compare(OwnShortcuts.pressedKey(Qt.Key_ParenLeft, 14, signs), "code:14");
+        compare(OwnShortcuts.heldKeys(Qt.MetaModifier | Qt.ShiftModifier), ["SUPER", "SHIFT"]);
+        for (const [key, name] of [[Qt.Key_Meta, "SUPER"], [Qt.Key_Super_L, "SUPER"], [Qt.Key_Super_R, "SUPER"], [Qt.Key_Control, "CTRL"], [Qt.Key_Alt, "ALT"], [Qt.Key_Shift, "SHIFT"], [Qt.Key_AltGr, ""], [Qt.Key_CapsLock, ""]]) {
+            verify(OwnShortcuts.isModifier(key));
+            compare(OwnShortcuts.modifierOf(key), name);
+        }
+        verify(!OwnShortcuts.isModifier(Qt.Key_K));
         for (const key in OwnShortcuts.PRESSED)
             verify(Bindings.NAMES[OwnShortcuts.PRESSED[key]] !== undefined, OwnShortcuts.PRESSED[key]);
     }
@@ -204,6 +244,13 @@ TestCase {
             property string configFile: "/cfg/grassfield.json"
             property var files: ({})
             property string failure: ""
+            // Whether the compositor leaves the session's shortcuts aside when asked, and what was asked.
+            property bool agrees: false
+            property var held: []
+            function holdShortcuts(on: bool): bool {
+                held = held.concat([on]);
+                return on && agrees;
+            }
             function readText(path: string): var {
                 return files[path] !== undefined ? {ok: true, text: files[path]} : {ok: false, text: ""};
             }
@@ -232,6 +279,7 @@ TestCase {
             }
             SettingsQml.ShortcutChangeSheet {
                 id: changeSheet
+                backend: host.backend
                 // As Main.qml does for every sheet.
                 onShownChanged: if (changeSheet.shown)
                     changeSheet.focusBack = changeSheet.Window.activeFocusItem
@@ -318,6 +366,104 @@ TestCase {
         host.list.extra("back");
         compare(OwnShortcuts.parse(backend.files["/cfg/shortcuts.lua"]), []);
         compare(entry("Search", host.list.effective).keys, "Super + Space");
+    }
+
+    // The keys pressed together (R-6.14.11, R-6.14.12, Q-76): while the box records, the session's shortcuts wait, keys already taken are
+    // refused by name, and it lets go with the keyboard, after ten seconds and with the sheet.
+    function test_theBoxRecordsTheKeys() {
+        const backend = testCase.made(backendComponent, {agrees: true});
+        const host = createTemporaryObject(hostComponent, testCase, {backend: backend});
+        host.list.openWith(testCase.reply(testCase.session), null);
+        const sheet = host.change;
+        host.list.changeRequested(host.list.shortcuts, [], null, entry("Show Desktop"), "Show Desktop");
+        const box = find(sheet, i => i.objectName === "shortcutKey");
+        tryVerify(() => box.activeFocus);
+        verify(sheet.recording);
+        compare(backend.held[backend.held.length - 1], true);
+        compare(box.Accessible.description, "Press the keys");
+        verify(sheet.message.indexOf("Press the keys together") === 0);
+        // Super down: said, and nothing chosen yet; let go, nothing is left of it.
+        keyPress(Qt.Key_Meta);
+        compare(sheet.pressing, ["SUPER"]);
+        keyRelease(Qt.Key_Meta);
+        compare(sheet.pressing, []);
+        compare(sheet.key, "");
+        keyClick(Qt.Key_L, Qt.MetaModifier | Qt.ControlModifier | Qt.AltModifier);
+        compare(sheet.raw, "SUPER + CTRL + ALT + L");
+        compare(sheet.held, ["SUPER", "CTRL", "ALT"], "the ticks follow the keys");
+        // Lock keeps its keys and says so; so does the switcher; the sheet stays, with nothing to confirm.
+        keyClick(Qt.Key_Q, Qt.MetaModifier | Qt.ControlModifier);
+        verify(sheet.note.indexOf("Lock screen") > 0, sheet.note);
+        verify(!sheet.confirmEnabled);
+        keyClick(Qt.Key_Tab, Qt.MetaModifier);
+        compare(sheet.raw, "SUPER + TAB");
+        compare(sheet.holder.kind, "fixed");
+        keyClick(Qt.Key_VolumeUp);
+        compare(sheet.note, "A shortcut can’t use this key.");
+        verify(!sheet.confirmEnabled);
+        verify(sheet.recording);
+        // Return and Escape alone are the sheet's; with Super they are keys as others.
+        keyClick(Qt.Key_Return, Qt.MetaModifier);
+        verify(sheet.shown);
+        compare(sheet.holder.description, "Terminal");
+        // The keyboard elsewhere: the session has its shortcuts back at once; back in the box, it records again.
+        keyClick(Qt.Key_Tab);
+        verify(!box.activeFocus);
+        verify(!sheet.recording);
+        compare(backend.held[backend.held.length - 1], false);
+        box.forceActiveFocus();
+        verify(sheet.recording);
+        keyClick(Qt.Key_F9, Qt.MetaModifier);
+        keyClick(Qt.Key_Return);
+        verify(!sheet.shown);
+        verify(!sheet.recording);
+        compare(backend.held[backend.held.length - 1], false);
+        compare(OwnShortcuts.parse(backend.files["/cfg/shortcuts.lua"]), [{description: "Show Desktop", was: "SUPER + F3", now: "SUPER + F9"}]);
+        verify(Tokens.settingsChordRecordMs <= 10000);
+    }
+
+    // Ten seconds at most, whatever is pressed (Q-76): a key does not begin them again, a click on the box does.
+    function test_theRecordingEnds() {
+        const backend = testCase.made(backendComponent, {agrees: true});
+        const host = createTemporaryObject(hostComponent, testCase, {backend: backend});
+        host.list.openWith(testCase.reply(testCase.session), null);
+        const sheet = host.change;
+        compare(sheet.recordMs, Tokens.settingsChordRecordMs);
+        sheet.recordMs = 2000;
+        host.list.changeRequested(host.list.shortcuts, [], null, entry("Show Desktop"), "Show Desktop");
+        const box = find(sheet, i => i.objectName === "shortcutKey");
+        tryVerify(() => sheet.recording);
+        wait(1000);
+        keyClick(Qt.Key_L, Qt.MetaModifier | Qt.ControlModifier);
+        verify(sheet.recording);
+        tryVerify(() => !sheet.recording, 1500);
+        compare(backend.held[backend.held.length - 1], false);
+        compare(box.Accessible.description.indexOf("Super"), 0, "what was chosen stays");
+        verify(box.activeFocus);
+        mouseClick(box);
+        verify(sheet.recording);
+        compare(backend.held[backend.held.length - 1], true);
+    }
+
+    // The three actions that keep their keys: no Turn Off, one more shortcut, Put Back takes it away.
+    function test_aKeptActionInTheSheet() {
+        const backend = testCase.made(backendComponent, {agrees: true});
+        const host = createTemporaryObject(hostComponent, testCase, {backend: backend});
+        host.list.openWith(testCase.reply(testCase.session), null);
+        const sheet = host.change;
+        const open = () => host.list.changeRequested(host.list.shortcuts, host.list.changes, null, entry("Lock screen", host.list.effective), "Lock Screen");
+        open();
+        compare(sheet.extraButtons, []);
+        verify(sheet.message.indexOf("always stays") > 0, sheet.message);
+        keyClick(Qt.Key_F9, Qt.MetaModifier | Qt.ControlModifier);
+        keyClick(Qt.Key_Return);
+        verify(!sheet.shown);
+        compare(entry("Lock screen", host.list.effective).kept, "Super + Ctrl + Q");
+        compare(entry("Lock screen", host.list.effective).keys, "Super + Ctrl + F9");
+        open();
+        compare(sheet.extraButtons.map(b => b.id), ["back"]);
+        sheet.extra("back");
+        compare(OwnShortcuts.parse(backend.files["/cfg/shortcuts.lua"]), []);
     }
 
     // Every change makes the rows anew: the list keeps its place and the keyboard goes back to the button that was pressed, so Escape

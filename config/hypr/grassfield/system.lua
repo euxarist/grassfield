@@ -7,23 +7,30 @@
 -- and slurp in Grassfield's colours) saves where the toolbar's Save to says (by default the Screenshots folder in Pictures) under a dated name,
 -- copies to the clipboard and shows a notice with "Open in Preview". Command+Shift+5 opens the capture toolbar, a shell surface bound in bindings.lua (ADR-0045 OC-1). Bound by
 -- keycode (digits need Shift on some layouts). None of these keys runs under the session lock (no `locked` option).
+-- The person's own keys apply here as to the others (ADR-0097): bindings.lua's bind() and also(). Without that file the keys are the first ones.
 local function capture(mode)
   return hl.dsp.exec_cmd("/usr/lib/grassfield/grassfield-capture " .. mode)
 end
-hl.bind("SUPER + SHIFT + code:12", capture("screen"), { description = "Screenshot of the screen" })
-hl.bind("SUPER + SHIFT + code:13", capture("selection"), { description = "Screenshot of a selection" })
+local bound, bindings = pcall(require, "grassfield.bindings")
+local bind = bound and type(bindings) == "table" and bindings.bind
+  or function(keys, description, dispatcher) hl.bind(keys, dispatcher, { description = description }) end
+local also = bound and type(bindings) == "table" and bindings.also
+  or function(keys, _, description, dispatcher) bind(keys, description, dispatcher) end
+bind("SUPER + SHIFT + code:12", "Screenshot of the screen", capture("screen"))
+bind("SUPER + SHIFT + code:13", "Screenshot of a selection", capture("selection"))
 -- The numeric keypad's 3 and 4 do the same (<KP3> keycode 89, <KP4> keycode 83: KP_3 and KP_4 with NumLock on, KP_Next and
 -- KP_Left without; a keycode is the same in both states).
-hl.bind("SUPER + SHIFT + code:89", capture("screen"), { description = "Screenshot of the screen" })
-hl.bind("SUPER + SHIFT + code:83", capture("selection"), { description = "Screenshot of a selection" })
-hl.bind("PRINT", capture("selection"), { description = "Screenshot of a selection" })
+also("SUPER + SHIFT + code:89", "SUPER + SHIFT + code:12", "Screenshot of the screen", capture("screen"))
+also("SUPER + SHIFT + code:83", "SUPER + SHIFT + code:13", "Screenshot of a selection", capture("selection"))
+bind("PRINT", "Screenshot of a selection", capture("selection"))
 -- Command+Shift+2 reads the text in an area (Capture Text, ADR-0066 A4; a crosshair, Esc cancels): the text goes to the clipboard.
 -- Its keypad twin is <KP2> (keycode 88: KP_2 with NumLock on, KP_Down without).
-hl.bind("SUPER + SHIFT + code:11", capture("text"), { description = "Capture text from the screen" })
-hl.bind("SUPER + SHIFT + code:88", capture("text"), { description = "Capture text from the screen" })
+bind("SUPER + SHIFT + code:11", "Capture text from the screen", capture("text"))
+also("SUPER + SHIFT + code:88", "SUPER + SHIFT + code:11", "Capture text from the screen", capture("text"))
 -- Stop the screen recording (Super+Ctrl+Esc; ADR-0045 OC-1), or the countdown of a capture: the helper signals only
--- the recorder it started (its pid, start time and parent), never a process found by its name.
-hl.bind("SUPER + CTRL + ESCAPE", capture("stop"), { description = "Stop the screen recording" })
+-- the recorder it started (its pid, start time and parent), never a process found by its name. It always keeps this key, beside one the
+-- person adds (R-6.14.11; shortcuts.lua KEPT).
+bind("SUPER + CTRL + ESCAPE", "Stop the screen recording", capture("stop"))
 
 -- Lid (closing the lid with an external display keeps the computer running on that display; without one it sleeps and
 -- the screen is locked first). logind decides about suspend; the script locks, and turns the laptop panel off while the lid

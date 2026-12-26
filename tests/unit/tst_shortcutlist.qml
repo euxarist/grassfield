@@ -1,9 +1,11 @@
 import QtQuick
 import QtTest
 import Grassfield.Ui
+import "../../shell/platform/MenuBridge.js" as MenuBridge
 
 // The list of the keyboard shortcuts (ADR-0098): the shell's sheet (Super+/) and Settings > Keyboard show the session's own keys by
-// group, the field filters them, an unknown word says so.
+// group, the field filters them, an unknown word says so. In the shell's sheet the app in front has a list of its own beside it, read in
+// its menus (cahier des charges R-6.14.11, ADR-0079 section 6; shell/platform/MenuBridge.js).
 TestCase {
     id: testCase
     name: "ShortcutList"
@@ -84,5 +86,62 @@ TestCase {
         for (let i = 0; i < 60; i++)
             keyClick(Qt.Key_PageUp);
         compare(view.contentY, view.originY);
+    }
+
+    // The app in front: a list of its own under its name, and the one field over both.
+    readonly property var appRows: [{group: "File", title: "New Window", keys: ["Ctrl+N"]}, {group: "File", title: "New Folder", keys: ["Ctrl+Shift+N"]},
+        {group: "View", title: "Déplacer › À gauche", keys: ["Ctrl+1"]}]
+    readonly property var few: [{keys: "Super + Space", description: "Search"}, {keys: "Super + Ctrl + Q", description: "Lock screen"}]
+
+    function test_theAppInFront() {
+        const list = createTemporaryObject(component, testCase, {shortcuts: few, appRows: appRows, appName: "Files", width: 780});
+        verify(list.paired);
+        const app = find(list, i => i.objectName === "appShortcuts");
+        verify(app !== null);
+        const theirs = find(app, i => i instanceof ListView) as ListView;
+        const own = find(list, i => i instanceof ListView && i !== theirs) as ListView;
+        verify(theirs !== null && own !== null);
+        verify(app.mapToItem(list, 0, 0).x + app.width <= own.mapToItem(list, 0, 0).x, "side by side, the app's first");
+        compare(theirs.Accessible.name, "Files");
+        const field = find(list, i => i instanceof SearchField);
+        list.forceActiveFocus();
+        verify(field.activeFocus, "it opens in its field");
+        // Typing keeps the rows whose name, keys or group hold every word, in both lists, whatever the accents.
+        for (const [typed, l, r] of [["new", 2, 0], ["ctrl shift", 1, 0], ["deplacer", 1, 0], ["  super  ", 0, 2], ["zzz", 0, 0], ["", 3, 2]]) {
+            field.text = typed;
+            compare([theirs.count, own.count], [l, r], typed);
+        }
+        // Tab goes from the field through both lists and back.
+        const order = [];
+        for (let i = 0; i < 4 && order.length < 2; i++) {
+            keyClick(Qt.Key_Tab);
+            if (theirs.activeFocus || own.activeFocus)
+                order.push(theirs.activeFocus ? "app" : "own");
+        }
+        compare(order, ["app", "own"]);
+        list.appRows = [];
+        verify(!list.paired);
+        compare(find(list, i => i.objectName === "appShortcuts"), null, "an app that shares none has no list");
+    }
+
+    // The menus as the bridge sends them, sanitised as every line of it.
+    function test_rowsOfTheMenus() {
+        const it = (id, label, extra) => Object.assign({id: id, type: "standard", label: label}, extra);
+        const items = MenuBridge.sanitizeItems([
+            it(1, "File", {submenu: true, children: [
+                it(2, "New Window", {shortcut: [["Control", "N"]]}), {id: 3, type: "separator"}, it(4, "Rename"),
+                it(5, "Hidden", {visible: false, shortcut: [["Control", "H"]]}), it(6, "Save", {enabled: false, shortcut: [["Control", "S"], ["F2"]]}),
+                it(7, "Align", {submenu: true, children: [it(8, "Left", {shortcut: [["Alt", "Left"]]}), it(9, "Deeper", {submenu: true, children: [it(10, "Top", {shortcut: [["F5"]]})]})]})]}),
+            it(11, "Secret", {visible: false, submenu: true, children: [it(12, "Nothing", {shortcut: [["F9"]]})]}),
+            it(13, "Help", {submenu: true, children: []})
+        ], 0, {items: 100});
+        compare(MenuBridge.shortcutRows(items), [
+            {group: "File", text: "New Window", keys: "Ctrl+N"},
+            {group: "File", text: "Save", keys: "Ctrl+S"},
+            {group: "File", text: "Align › Left", keys: "Alt+Left"},
+            {group: "File", text: "Align › Deeper › Top", keys: "F5"}
+        ]);
+        compare(MenuBridge.shortcutRows([]), []);
+        compare(MenuBridge.shortcutRows(undefined), []);
     }
 }
