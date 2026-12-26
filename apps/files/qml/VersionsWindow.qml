@@ -582,6 +582,7 @@ Window {
                         Accessible.role: Accessible.ListItem
                         Accessible.name: DisplayName.text(row.modelData.name) + (row.modelData.missing ? ", " + note.text : "")
                         Accessible.selected: row.chosen
+                        Accessible.focused: row.chosen && list.activeFocus
                         Accessible.onPressAction: root.pick(row.index)
 
                         SidebarRow {
