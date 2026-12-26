@@ -184,6 +184,8 @@ container test of the helper needs a docker daemon), `owed` skipped at a real lo
 Reviewed from the signed packages 4.5.0-3 and 4.6.3-1 (`omarchy` and `omarchy-settings`, pkgs.omarchy.org/stable), file by file:
 38 of the 62 files of the 4.5.0 lock differ. `docs/upstream/omarchy-4.6.3.lock` pins the 4.6.3 ones. The greeter needs Omarchy 4.6
 (greetd), so the installer asks for 4.6 (`docs/install.md`).
+Grassfield Store's list of what Omarchy's commands reach (`packaging/store/omarchy-setups.json`) covers the stable releases from 4.6.0, the oldest the installer accepts, to 4.6.3:
+the files of 4.6.0 and 4.6.1 were compared with 4.6.3's on 2026-12-26, and 4.6.2 has the same files as 4.6.3 (ADR-0080, amendment).
 
 **Ported**
 - `omarchy-migrate`: a migration that exits 75 waits for a package not there yet: it stays pending, holds back the ones after it
