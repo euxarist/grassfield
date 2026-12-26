@@ -13,6 +13,7 @@
 
 #include "Theme.hpp"
 
+#include <cstddef>
 #include <cstdint>
 #include <optional>
 #include <span>
@@ -212,6 +213,10 @@ namespace gf::gfc {
     // line take (core/TitlebarLayout.hpp parseAccentColors). Feature "capsule".
     inline constexpr std::string_view kConfigControlsSide  = "controlsSide";
     inline constexpr std::string_view kConfigAccentColors  = "accentColors";
+    // The longest value config() takes, the three colours of kConfigAccentColors ("#rrggbb,#rrggbb,#rrggbb"): src/Ipc.cpp reads the
+    // value into a buffer of this size. It read 15 characters until 26 December 2026, so the person's accent was refused and
+    // the capsule kept the tokens' default one (nested tests/compositor/chrome.sh).
+    inline constexpr size_t kMaxConfigValueBytes = 23;
 
     // true for "right", false for "left"; nullopt unless key is kConfigControlsSide and value is exactly one of them.
     std::optional<bool> parseControlsRight(std::string_view key, std::string_view value);
