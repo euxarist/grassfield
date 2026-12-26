@@ -89,9 +89,10 @@ Scope {
             const c = root.controller;
             if (c.selected < 0 || c.selected >= c.items.length)
                 return;
-            const cell = grid.itemAtIndex(c.selected);
+            grid.positionViewAtIndex(c.selected, GridView.Contain);
+            const cell = grid.itemAtIndex(c.selected) as AppsCell;
             if (cell)
-                win.openMenu(c.items[c.selected].id, cell, cell.width / 2, cell.height / 2);
+                win.openMenu(c.items[c.selected].id, cell, cell.width / 2, cell.iconTop + cell.iconSize);
         }
 
         Region {
@@ -293,7 +294,7 @@ Scope {
                 event.accepted = true;
                 const shift = (event.modifiers & Qt.ShiftModifier) !== 0;
                 // The selected item's menu, and its place in the person's order (A13).
-                if (c.zone === "grid" && (event.key === Qt.Key_Menu || event.key === Qt.Key_F10 && shift)) {
+                if (Model.opensMenuByKey({key: event.key, shift: shift, zone: c.zone, editing: c.editing, selected: c.selected, count: c.items.length, menuKey: Qt.Key_Menu, f10Key: Qt.Key_F10})) {
                     win.openSelectedMenu();
                     return;
                 }

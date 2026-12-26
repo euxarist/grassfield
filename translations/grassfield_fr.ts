@@ -2770,6 +2770,22 @@
             <source>Type to filter applications</source>
             <translation>Saisissez pour filtrer les applications</translation>
         </message>
+        <message>
+            <source>Open</source>
+            <translation>Ouvrir</translation>
+        </message>
+        <message>
+            <source>Keep in Dock</source>
+            <translation>Garder dans le Dock</translation>
+        </message>
+        <message>
+            <source>Show in Files</source>
+            <translation>Afficher dans Fichiers</translation>
+        </message>
+        <message>
+            <source>Remove Apps…</source>
+            <translation>Retirer des apps…</translation>
+        </message>
     </context>
 <context>
         <name>ArchiveJob</name>

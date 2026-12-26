@@ -435,6 +435,8 @@ Scope {
         // The Files tile is the Dock's own: it is always there.
         if (item.id !== "org.grassfield.Files")
             rows.push(Apps.inDock(item.id) ? {id: "outOfDock", text: qsTr("Remove from Dock")} : {id: "keepInDock", text: qsTr("Keep in Dock")});
+        // The program of its desktop entry, selected in its folder (the Dock menu's row).
+        rows.push({id: "reveal", text: qsTr("Show in Files"), enabled: programOf(item) !== ""});
         rows.push({separator: true}, ...placeMenu(item.id),
             {id: "into", text: qsTr("Move to Folder"), submenu: folders.concat(folders.length > 0 ? [{separator: true}] : [], [{id: "newFolder", text: qsTr("New Folder…")}])});
         if (inside)
@@ -442,6 +444,11 @@ Scope {
         const can = removableItem(item);
         rows.push({separator: true}, {id: "uninstall", text: qsTr("Uninstall…"), enabled: can, detail: can || !removableKnown ? "" : UninstallLogic.reason(removableMap, item.id)});
         return rows;
+    }
+
+    function programOf(item: var): string {
+        const argv = item.rec?.entry?.command;
+        return argv && argv.length > 0 ? String(argv[0]) : "";
     }
 
     function folderMenu(item: var): var {
@@ -473,6 +480,10 @@ Scope {
         case "keepInDock":
         case "outOfDock":
             Apps.keepInDock(item.id, id === "keepInDock");
+            return;
+        case "reveal":
+            hide();
+            Apps.revealExecutable(programOf(item));
             return;
         case "first":
             if (arranged.indexOf(key) >= 0)

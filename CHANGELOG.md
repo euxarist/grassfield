@@ -58,6 +58,7 @@ Requests that were open when the audits ended:
   there (#109).
 - A secondary click on the line that separates the Dock's tiles opens the Dock's own menu: hide it automatically, choose its edge, open
   its settings on that display (#95).
+- In Apps, an app's menu also shows its program in Files, and the Menu key or Shift+F10 opens it on a search's first answer too (#100).
 
 Security and privacy (three rounds of an independent review; every point of high, medium and low severity is repaired): SECURITY.md and
 docs/specs/security.md say what holds now.

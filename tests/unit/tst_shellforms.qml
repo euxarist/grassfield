@@ -171,6 +171,10 @@ TestCase {
         verify(/case Qt\.Key_Alt:\s*if \(c\.editing\)\s*c\.stopEditing\(\);\s*else\s*c\.startEditing\(\);/.test(win));
         verify(/case Qt\.Key_Escape:\s*if \(c\.editing\) \{\s*c\.stopEditing\(\);/.test(win));
         verify(!/macOS|Launchpad/.test(raw("shell/apps/AppsCell.qml")), "no copied form named or justified");
+        // The menu from the keyboard (apps.md A14; audit 10.6): the window's keys ask Model.opensMenuByKey with the Menu and F10 codes
+        // before anything else, and open the selected item's menu under its icon.
+        verify(/if \(Model\.opensMenuByKey\(\{[^}]*menuKey: Qt\.Key_Menu, f10Key: Qt\.Key_F10\}\)\) \{\s*win\.openSelectedMenu\(\);/.test(win), "the Menu key and Shift+F10");
+        verify(/function openSelectedMenu\(\): void \{[\s\S]{0,400}win\.openMenu\(c\.items\[c\.selected\]\.id, cell, cell\.width \/ 2, cell\.iconTop \+ cell\.iconSize\);/.test(win), "under the selected icon");
     }
 
     // ---- Search's field (UI audit 5.7: an 85-tall field above the panel, its query at 22) ----

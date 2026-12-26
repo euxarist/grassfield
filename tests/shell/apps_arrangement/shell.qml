@@ -42,7 +42,7 @@ ShellRoot {
 
     function run(): void {
         // Five apps of our own instead of the machine's.
-        const recs = ["a", "b", "c", "d", "e"].map(n => ({id: "app." + n, name: n.toUpperCase(), genericName: "", comment: "What " + n + " does", keywords: [], icon: "", entry: null, category: n === "e" ? "games" : "utilities"}));
+        const recs = ["a", "b", "c", "d", "e"].map(n => ({id: "app." + n, name: n.toUpperCase(), genericName: "", comment: "What " + n + " does", keywords: [], icon: "", entry: n === "a" ? {command: ["app-a"]} : null, category: n === "e" ? "games" : "utilities"}));
         const cache = {};
         for (const r of recs)
             cache[r.id] = {key: "app:" + r.id, id: r.id, name: r.name, detail: r.comment, rec: r, folder: false, apps: []};
@@ -111,6 +111,7 @@ ShellRoot {
         // The rest of the menu.
         const before = Settings.dockPinned;
         check("the Dock", has("app.a", "keepInDock") || has("app.a", "outOfDock"));
+        check("its program, in Files, when its entry names one", has("app.a", "reveal") && !has("app.b", "reveal"));
         c.openMenu("app.a");
         check("uninstall waits for the Store", c.menuModel.find(r => r.id === "uninstall").enabled === false);
         c.removableMap = {"app.a": {app: "pkg:a", name: "A", block: ""}, "app.b": {app: "pkg:b", name: "B", block: "system"}};
