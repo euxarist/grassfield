@@ -15,7 +15,9 @@ Sheet {
     title: qsTr("Rename %n Items", "", root.batch ? root.batch.count : 0)
     confirmText: qsTr("Rename")
     panelWidth: Tokens.filesRenameSheetWidth
-    confirmEnabled: root.batch !== null && root.batch.ready && root.batch.changes > 0 && root.batch.problem === ""
+    // Numbers alone are no names: Return on the sheet as it opens renames nothing.
+    readonly property bool unnamed: mode.value === "2" && (format.value === "0" || format.value === "1") && custom.text.trim() === ""
+    confirmEnabled: root.batch !== null && root.batch.ready && root.batch.changes > 0 && root.batch.problem === "" && !root.unnamed
     confirmHandler: () => root.app.renameTo(root.batch.urls, root.batch.names, root.folder)
     onShownChanged: {
         if (!root.shown)
@@ -24,7 +26,8 @@ Sheet {
 
     function start(urls: var, folder: var): void {
         root.folder = folder;
-        mode.value = "0";
+        // A name and a number the first time, then the kind used last.
+        mode.value = root.app.renameMode();
         find.text = "";
         replaceWith.text = "";
         expression.checked = false;
@@ -36,7 +39,12 @@ Sheet {
         root.batch = root.app.renameBatch(urls, folder);
         names.positionViewAtBeginning();
         root.open();
-        find.forceActiveFocus();
+        root.focusField();
+    }
+
+    // What the chosen kind asks first.
+    function focusField(): void {
+        (mode.value === "0" ? find : mode.value === "1" ? add : mode.value === "2" ? custom : letters).forceActiveFocus();
     }
 
     Binding {
@@ -78,7 +86,11 @@ Sheet {
             accessibleName: qsTr("Rename")
             model: [{id: "0", text: qsTr("Replace Text")}, {id: "1", text: qsTr("Add Text")}, {id: "2", text: qsTr("Format")}, {id: "3", text: qsTr("Change Case")}]
             value: "0"
-            onPicked: id => mode.value = id
+            onPicked: id => {
+                mode.value = id;
+                root.app.keepRenameMode(id);
+                root.focusField();
+            }
         }
 
         // Replace Text
@@ -157,8 +169,8 @@ Sheet {
                 id: custom
                 anchors.verticalCenter: parent.verticalCenter
                 width: Tokens.filesCriteriaValueWidth
-                placeholderText: qsTr("Custom Format")
-                accessibleName: qsTr("Custom Format")
+                placeholderText: qsTr("New Name")
+                accessibleName: qsTr("New Name")
             }
             TextField {
                 id: first
@@ -293,6 +305,8 @@ Sheet {
                 const b = root.batch;
                 if (!b)
                     return "";
+                if (root.unnamed)
+                    return qsTr("Type the name the items share: Village gives Village 1, Village 2…");
                 if (b.problem !== "")
                     return b.problem;
                 if (!b.ready)
@@ -301,7 +315,7 @@ Sheet {
                     return qsTr("No name changes.");
                 const said = [b.changes === 1 ? qsTr("1 name changes.") : qsTr("%n names change.", "", b.changes)];
                 if (b.extensions > 0)
-                    said.push(b.extensions === 1 ? qsTr("1 extension changes: its file may open with another application.") : qsTr("%n extensions change: these files may open with another application.", "", b.extensions));
+                    said.push(b.extensions === 1 ? qsTr("1 extension changes: its file may open with another app.") : qsTr("%n extensions change: these files may open with another app.", "", b.extensions));
                 if (root.byTaken && b.modified > 0)
                     said.push(b.modified === 1 ? qsTr("1 item doesn’t say when it was taken: it gets the date of its last change.") : qsTr("%n items don’t say when they were taken: they get the date of their last change.", "", b.modified));
                 return said.join(" ");

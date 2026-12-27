@@ -6,12 +6,15 @@
 //   down KEY | up KEY   press / release
 //   tap KEY             press + release (40 ms apart)
 //   sleep MS            wait
+//   mark PATH           make PATH once the compositor has had the keys so far
+//   until PATH          wait until PATH is there (2 minutes at most): a modifier held for as long as something else takes
 // Modifier state is tracked with xkbcommon and sent after every key, so SUPER+TAB is `down Super_L tap Tab up Super_L`.
 // Every key still held when the commands end (or on error) is released, so the tool never leaves a key stuck.
 #define _GNU_SOURCE
 #include "virtual-keyboard-unstable-v1-client-protocol.h"
 
 #include <errno.h>
+#include <fcntl.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -139,6 +142,17 @@ int main(int argc, char** argv) {
         const char* cmd = argv[i];
         if (strcmp(cmd, "sleep") == 0 && i + 1 < argc) {
             sleep_ms(atol(argv[++i]));
+        } else if (strcmp(cmd, "mark") == 0 && i + 1 < argc) {
+            wl_display_roundtrip(display); // the compositor has the keys so far
+            const int mark = open(argv[++i], O_WRONLY | O_CREAT | O_CLOEXEC, 0600);
+            if (mark < 0)
+                rc = 1;
+            else
+                close(mark);
+        } else if (strcmp(cmd, "until") == 0 && i + 1 < argc) {
+            const char* path = argv[++i];
+            for (int waited = 0; access(path, F_OK) != 0 && waited < 120000; waited += 20)
+                sleep_ms(20);
         } else if ((strcmp(cmd, "down") == 0 || strcmp(cmd, "up") == 0 || strcmp(cmd, "tap") == 0) && i + 1 < argc) {
             const char*    key  = argv[++i];
             xkb_keysym_t   sym  = xkb_keysym_from_name(key, XKB_KEYSYM_CASE_INSENSITIVE);

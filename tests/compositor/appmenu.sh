@@ -174,7 +174,7 @@ PY
       WAYLAND_DISPLAY=$sock HYPRLAND_INSTANCE_SIGNATURE=$sig GF_APPMENU_ADDRESS=${address#0x} QT_QPA_PLATFORM=wayland \
         timeout 15 qs -p "$root/tests/compositor/appmenu-reemit" --no-color >"$out/reemit.log" 2>&1
     fi
-    echo "quit-at=${EPOCHREALTIME/./}" >>"$out/result.env"
+    echo "quit-at=${EPOCHREALTIME//[.,]/}" >>"$out/result.env"
     [[ -n $quit_id ]] && click "$quit_id"
     for _ in $(seq 1 50); do kill -0 "$app_pid" 2>/dev/null || break; sleep 0.1; done
     kill -0 "$app_pid" 2>/dev/null && echo "app-still-running-after-quit=1" >>"$out/result.env"
@@ -275,7 +275,7 @@ cleanup() {
 }
 trap cleanup EXIT
 
-stamp_events() { local l; while IFS= read -r l; do printf '%s %s\n' "${EPOCHREALTIME/./}" "$l"; done; }
+stamp_events() { local l; while IFS= read -r l; do printf '%s %s\n' "${EPOCHREALTIME//[.,]/}" "$l"; done; }
 socat -u UNIX-CONNECT:"${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/hypr/$sig/.socket2.sock" STDOUT 2>>"$run/socat.err" </dev/null > >(stamp_events >"$events") &
 socat_pid=$!
 sleep 0.3
@@ -287,13 +287,13 @@ say "appmenu run $run (nested $sig, plugin features: $(query grassfield | jq -c 
 for v in "${variants[@]}"; do
   out=$run/$v
   mkdir -p "$out"
-  t0=${EPOCHREALTIME/./}
+  t0=${EPOCHREALTIME//[.,]/}
   GF_OUTER_BUS=${DBUS_SESSION_BUS_ADDRESS:-} GF_OUTER_SIG=${HYPRLAND_INSTANCE_SIGNATURE:-} GF_OUTER_WL=${WAYLAND_DISPLAY:-} \
     WAYLAND_DISPLAY=$sock HYPRLAND_INSTANCE_SIGNATURE=$sig \
     timeout 90 dbus-run-session --config-file="$private_bus_config" -- "$self" --inner "$v" "$out" >"$out/inner.log" 2>&1
   rc=$?
   sleep 0.5
-  t1=${EPOCHREALTIME/./}
+  t1=${EPOCHREALTIME//[.,]/}
   address="" service="" path="" quit_at=""
   # shellcheck disable=SC1091
   [[ -f $out/result.env ]] && { address=$(sed -n 's/^address=//p' "$out/result.env"); service=$(sed -n 's/^service=//p' "$out/result.env"); path=$(sed -n 's/^path=//p' "$out/result.env"); quit_at=$(sed -n 's/^quit-at=//p' "$out/result.env"); }

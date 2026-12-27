@@ -24,6 +24,7 @@ Singleton {
     readonly property real transparency: store.transparency
     readonly property string materialProfile: store.materialProfile
     readonly property string mistLevel: store.mistLevel
+    readonly property bool materialLowered: store.materialLowered
     readonly property bool reduceTransparency: store.reduceTransparency
     readonly property bool reduceMotion: store.reduceMotion
     readonly property bool increaseContrast: store.increaseContrast
@@ -31,7 +32,15 @@ Singleton {
     readonly property string density: store.density
     readonly property bool zoomOn: store.zoomOn
     readonly property real zoomLevel: store.zoomLevel
+    readonly property bool colorFilterOn: store.colorFilterOn
+    readonly property string colorFilterKind: store.colorFilterKind
+    readonly property real colorFilterStrength: store.colorFilterStrength
+    readonly property bool autoRotate: store.autoRotate
+    readonly property bool rotationLocked: store.rotationLocked
+    readonly property bool reopenApps: store.reopenApps
+    readonly property bool onScreenKeyboard: store.onScreenKeyboard
     readonly property bool visualAlert: store.visualAlert
+    readonly property bool screenReader: store.screenReader
     readonly property var dockPinned: store.dockPinned
     readonly property int dockSize: store.dockSize
     readonly property string dockPosition: store.dockPosition
@@ -96,6 +105,7 @@ Singleton {
     readonly property string soundEffectsOutput: store.soundEffectsOutput
     readonly property bool soundUiEffects: store.soundUiEffects
     readonly property bool soundVolumeFeedback: store.soundVolumeFeedback
+    readonly property bool soundAbove100: store.soundAbove100
     readonly property bool soundNotifications: store.soundNotifications
     readonly property var dockRecent: store.dockRecent
     readonly property var dockFolders: store.dockFolders
@@ -116,6 +126,7 @@ Singleton {
     readonly property bool terminalMatchAppearance: store.terminalMatchAppearance
     readonly property string terminalLightTheme: store.terminalLightTheme
     readonly property string terminalDarkTheme: store.terminalDarkTheme
+    readonly property string terminalTheme: store.terminalTheme
     readonly property string keyboardShortcutStyle: store.keyboardShortcutStyle
     readonly property bool keyboardShowInputMenu: store.keyboardShowInputMenu
     // Dictation (ADR-0045 OC-5): config/hypr/grassfield/bindings.lua reads the file itself; the shell mirrors it like every key.
@@ -136,6 +147,8 @@ Singleton {
     readonly property int pointerSize: store.pointerSize
     readonly property string pointerOutlineColor: store.pointerOutlineColor
     readonly property string pointerFillColor: store.pointerFillColor
+    readonly property int doubleClickMs: store.doubleClickMs
+    readonly property bool openWithOneClick: store.openWithOneClick
 
     // Wallpaper settings (ADR-0016), complete and valid; see ui/Grassfield/Ui/WallpaperConfig.js.
     readonly property var wallpaper: store.wallpaper
@@ -171,6 +184,7 @@ Singleton {
     readonly property bool lockShowMessage: store.lockShowMessage
     readonly property string lockMessage: store.lockMessage
     readonly property bool energyPreventSleep: store.energyPreventSleep
+    readonly property int energyBatterySleepMinutes: store.energyBatterySleepMinutes
     readonly property bool searchShowApps: store.searchShowApps
     readonly property bool searchShowDocuments: store.searchShowDocuments
     readonly property bool searchShowRecents: store.searchShowRecents
@@ -179,13 +193,8 @@ Singleton {
     readonly property bool searchShowSettings: store.searchShowSettings
     readonly property bool searchShowCommands: store.searchShowCommands
     readonly property real searchHistoryResetAt: store.searchHistoryResetAt
-    readonly property bool searchShowMenuItems: store.searchShowMenuItems
-    readonly property bool searchShowSystemState: store.searchShowSystemState
     readonly property bool searchShowScripts: store.searchShowScripts
     readonly property var searchScriptFolders: store.searchScriptFolders
-    readonly property bool searchLocalModelEnabled: store.searchLocalModelEnabled
-    readonly property string searchLocalModelModel: store.searchLocalModelModel
-    readonly property bool searchLocalModelKeepConversations: store.searchLocalModelKeepConversations
     readonly property int screenSaverIdleMinutes: store.screenSaverIdleMinutes
     readonly property string screenSaverKind: store.screenSaverKind
     readonly property string screenSaverFolder: store.screenSaverFolder
@@ -193,6 +202,7 @@ Singleton {
     readonly property string captureMode: store.captureMode
     // Save to: the Screenshots folder (Videos for a recording) unless another place was chosen (SettingsStore.captureLocation).
     readonly property string captureLocation: store.captureLocation
+    readonly property string captureFolder: store.captureFolder
     readonly property string captureTimer: store.captureTimer
     readonly property string captureMicrophone: store.captureMicrophone
     readonly property bool captureShowPointer: store.captureShowPointer
@@ -201,16 +211,14 @@ Singleton {
     readonly property bool captureShowThumbnail: store.captureShowThumbnail
     readonly property int captureThumbnailSeconds: store.captureThumbnailSeconds
     readonly property string captureThumbnailSide: store.captureThumbnailSide
-    readonly property bool captureFreeze: store.captureFreeze
     readonly property bool captureHideDesktopIcons: store.captureHideDesktopIcons
-    readonly property bool captureSystemAudio: store.captureSystemAudio
     readonly property bool captureRecordCalm: store.captureRecordCalm
-    readonly property string captureHistoryRetention: store.captureHistoryRetention
-    readonly property string captureFormat: store.captureFormat
-    readonly property bool captureStandardResolution: store.captureStandardResolution
-    readonly property int captureFps: store.captureFps
 
     readonly property bool desktopShowIcons: store.desktopShowIcons
+    readonly property string desktopIconSize: store.desktopIconSize
+    readonly property string desktopSortBy: store.desktopSortBy
+    readonly property bool desktopShowVolumes: store.desktopShowVolumes
+    readonly property bool desktopGroupKinds: store.desktopGroupKinds
     // Named desktops (cahier des charges § 6.4; ADR-0070): {workspace id: name}. Read and written through the Desktops service.
     readonly property var desktopNames: store.desktopNames
     // The remembered choices of the main display (ui/Grassfield/Ui/DisplayRole.js); services/MainDisplay.qml resolves them.
@@ -225,6 +233,8 @@ Singleton {
     readonly property bool menubarShowBatteryPercentage: store.menubarShowBatteryPercentage
     readonly property bool menubarShowCalm: store.menubarShowCalm
     readonly property bool menubarShowScreenCapture: store.menubarShowScreenCapture
+    readonly property bool menubarShowWorldClock: store.menubarShowWorldClock
+    readonly property var menubarWorldClockZones: store.menubarWorldClockZones
     readonly property bool menubarShowDesktop: store.menubarShowDesktop
     readonly property string menubarClockDate: store.menubarClockDate
     readonly property bool menubarClockShowAmPm: store.menubarClockShowAmPm
@@ -255,6 +265,18 @@ Singleton {
         store.setDesktopShowIcons(value);
     }
 
+    function setDesktopIconSize(value: string): void {
+        store.setDesktopIconSize(value);
+    }
+
+    function setDesktopSortBy(value: string): void {
+        store.setDesktopSortBy(value);
+    }
+
+    function setDesktopGroupKinds(value: bool): void {
+        store.setDesktopGroupKinds(value);
+    }
+
     function setMenubarShowBackground(value: bool): void {
         store.setMenubarShowBackground(value);
     }
@@ -279,12 +301,36 @@ Singleton {
         store.setReduceMotion(value);
     }
 
+    function applyDrawing(changes: var): void {
+        store.applyDrawing(changes);
+    }
+
+    function setWallpaperPicture(path: string, screen: var): void {
+        store.setWallpaperPicture(path, screen);
+    }
+
+    function setScreenReader(value: bool): void {
+        store.setScreenReader(value);
+    }
+
     function setIncreaseContrast(value: bool): void {
         store.setIncreaseContrast(value);
     }
 
     function setZoom(value: bool): void {
         store.setZoom(value);
+    }
+
+    function setOnScreenKeyboard(value: bool): void {
+        store.setOnScreenKeyboard(value);
+    }
+
+    function setRotationLocked(value: bool): void {
+        store.setRotationLocked(value);
+    }
+
+    function setColorFilter(value: bool): void {
+        store.setColorFilter(value);
     }
 
     function setZoomLevel(value: real): void {
@@ -341,6 +387,14 @@ Singleton {
 
     function setDockPinned(list: var): void {
         store.setDockPinned(list);
+    }
+
+    function setMenubarShowWorldClock(on: bool): void {
+        store.setMenubarShowWorldClock(on);
+    }
+
+    function setMenubarWorldClockZones(list: var): void {
+        store.setMenubarWorldClockZones(list);
     }
 
     function setDockRecent(list: var): void {
@@ -401,5 +455,6 @@ Singleton {
     SettingsStore {
         id: store
         configDir: root.configDir
+        keepDir: Mode.stateDir
     }
 }

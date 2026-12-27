@@ -13,6 +13,7 @@
 #include <QStorageInfo>
 #include <QThread>
 
+#include <dirent.h>
 #include <fcntl.h>
 #include <functional>
 #include <sys/file.h>
@@ -172,6 +173,8 @@ private:
     QString m_folder;
     std::function<void()> m_beforeRemoval;
     int m_pending = 0;
+    // Files quits by itself only once the child is reaped and the staging item gone (its last window may close right after Stop).
+    QEventLoopLocker m_running;
 };
 } // namespace
 
@@ -264,6 +267,20 @@ int ArchiveJob::sweepStaleStaging(const QString &registry)
     return removed;
 }
 
+// What the folder really holds: QDir leaves out an item whose name is no text (the bytes of another code page).
+int ArchiveJob::entriesIn(const QString &path)
+{
+    int n = 0;
+    if (DIR *dir = ::opendir(QFile::encodeName(path).constData())) {
+        while (const dirent *entry = ::readdir(dir)) {
+            if (qstrcmp(entry->d_name, ".") != 0 && qstrcmp(entry->d_name, "..") != 0)
+                ++n;
+        }
+        ::closedir(dir);
+    }
+    return n;
+}
+
 bool ArchiveJob::setTemp(const QString &path)
 {
     // Never a staging name that a killed Files would leave unswept: not recorded (the registry can't be written, or already
@@ -343,8 +360,10 @@ void ArchiveJob::run(const QStringList &args)
     connect(m_process, &QProcess::readyReadStandardOutput, this, [this] {
         // The listing is counted as it comes, never kept; nothing else bsdtar prints on its output is of use.
         const QByteArray chunk = m_process->readAllStandardOutput();
-        if (m_listing)
+        if (m_listing) {
             m_tally.feed(chunk);
+            m_names850.feed(chunk);
+        }
     });
     connect(m_process, &QProcess::readyReadStandardError, this, [this] {
         // Only the start matters (the failure's reason), and the end while it runs (its question).
@@ -354,6 +373,11 @@ void ArchiveJob::run(const QStringList &args)
             m_errors += said;
         if (m_done || m_asked || m_process->state() != QProcess::Running || !ArchiveLogic::asksPassword(m_end))
             return;
+        // A list that is protected too can't be read: nobody is asked, and bsdtar would ask for ever.
+        if (m_listing) {
+            fail(failureText(QString()));
+            return;
+        }
         // The question is not a reason of a failure.
         if (ArchiveLogic::asksPassword(m_errors))
             m_errors.chop(ArchiveLogic::kPasswordQuestion.size());
@@ -377,6 +401,7 @@ void ArchiveJob::run(const QStringList &args)
         if (m_listing) {
             m_tally.feed(rest);
             m_tally.finish();
+            m_names850.feed(rest);
         }
         if (status != QProcess::NormalExit || code != 0) {
             fail(failureText(m_kind == Kind::Compress ? tr("“%1” couldn’t be created.").arg(FileLogic::displayName(subject()))
@@ -408,19 +433,36 @@ void ArchiveJob::givePassword(const QString &password)
     m_process->write(line);
 }
 
+QString ArchiveJob::said() const
+{
+    return QString::fromLocal8Bit(m_errors).trimmed().left(2000);
+}
+
 QString ArchiveJob::failureText(const QString &fallback) const
 {
     const QString errors = QString::fromLocal8Bit(m_errors).trimmed();
-    const ArchiveLogic::Failure failure = m_kind == Kind::Expand ? ArchiveLogic::failureOf(errors) : ArchiveLogic::Failure::Other;
-    if (failure == ArchiveLogic::Failure::Encrypted)
-        return tr("“%1” is protected by a password in a way Files can’t undo.").arg(FileLogic::displayName(subject()));
+    if (!errors.isEmpty())
+        qWarning().noquote() << "grassfield-files: bsdtar:" << errors.left(2000);
+    const ArchiveLogic::Failure failure = ArchiveLogic::failureOf(errors);
+    const QString name = FileLogic::displayName(subject());
+    switch (failure) {
+    case ArchiveLogic::Failure::NoSpace:
+        return m_kind == Kind::Compress ? tr("There isn’t enough space on the disk to create “%1”.").arg(name) : tr("There isn’t enough space on the disk to expand “%1”.").arg(name);
+    case ArchiveLogic::Failure::Refused:
+        return fallback + QLatin1Char(' ') + tr("You don’t have permission to write in this folder, or to read one of the items.");
+    default:
+        break;
+    }
+    if (m_kind == Kind::Compress)
+        return fallback;
+    if (failure == ArchiveLogic::Failure::Encrypted || (m_listing && failure == ArchiveLogic::Failure::Password))
+        return tr("“%1” is protected by a password in a way Files can’t undo.").arg(name);
     // A wrong password can pass for the right one until its content is read.
     if (m_given > 0 || failure == ArchiveLogic::Failure::Password)
-        return tr("“%1” couldn’t be expanded: this may not be its password, or the archive is damaged.").arg(FileLogic::displayName(subject()));
+        return tr("“%1” couldn’t be expanded: this may not be its password, or the archive is damaged.").arg(name);
     if (failure == ArchiveLogic::Failure::Damaged)
-        return tr("“%1” couldn’t be expanded: the archive is damaged, or isn’t one.").arg(FileLogic::displayName(subject()));
-    const QString first = errors.section(QLatin1Char('\n'), 0, 0).left(200);
-    return first.isEmpty() ? fallback : fallback + QLatin1Char(' ') + first;
+        return tr("“%1” is damaged or incomplete, or isn’t an archive. If you downloaded it, download it again.").arg(name);
+    return fallback;
 }
 
 void ArchiveJob::listed()
@@ -440,7 +482,7 @@ void ArchiveJob::listed()
         return;
     }
     m_poll.start();
-    run(ArchiveLogic::expandArgs(m_archive, m_temp));
+    run(ArchiveLogic::expandArgs(m_archive, m_temp, m_names850.old && m_archive.endsWith(QLatin1String(".zip"), Qt::CaseInsensitive)));
 }
 
 void ArchiveJob::extracted()
@@ -488,10 +530,12 @@ void ArchiveJob::extracted()
 void ArchiveJob::finishExpand(const QStringList &top)
 {
     const auto exists = [this](const QString &name) { return QFileInfo::exists(m_folder + QLatin1Char('/') + name) || QFileInfo(m_folder + QLatin1Char('/') + name).isSymLink(); };
-    const QString name = ArchiveLogic::expandName(QFileInfo(m_archive).fileName(), top, exists);
+    // Items whose names are no text (an old archive's) are missing from `top`: the folder then holds more than it says, and all of it is kept.
+    const bool one = top.size() == 1 && entriesIn(m_temp) == 1;
+    const QString name = ArchiveLogic::expandName(QFileInfo(m_archive).fileName(), one ? top : top + QStringList{QString()}, exists);
     const QString target = m_folder + QLatin1Char('/') + name;
     bool ok;
-    if (top.size() == 1) {
+    if (one) {
         ok = QDir().rename(m_temp + QLatin1Char('/') + top.first(), target);
         if (ok)
             QDir().rmdir(m_temp);

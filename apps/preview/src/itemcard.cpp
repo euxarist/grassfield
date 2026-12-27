@@ -65,11 +65,11 @@ QStringList iconNamesOfType(const QString &mimeType)
     return type.isValid() ? QStringList{type.iconName(), type.genericIconName(), QStringLiteral("text-x-generic")} : QStringList{QStringLiteral("text-x-generic")};
 }
 
-QStringList iconNames(const QString &path)
+QStringList iconNames(const QString &path, bool byName)
 {
     const QFileInfo info(path);
     if (!info.isDir())
-        return iconNamesOfType(QMimeDatabase().mimeTypeForFile(path, QMimeDatabase::MatchDefault).name());
+        return iconNamesOfType(QMimeDatabase().mimeTypeForFile(path, byName ? QMimeDatabase::MatchExtension : QMimeDatabase::MatchDefault).name());
     static const QList<QPair<QStandardPaths::StandardLocation, QString>> roles = {
         {QStandardPaths::DesktopLocation, QStringLiteral("user-desktop")},      {QStandardPaths::DocumentsLocation, QStringLiteral("folder-documents")},
         {QStandardPaths::DownloadLocation, QStringLiteral("folder-download")},  {QStandardPaths::MusicLocation, QStringLiteral("folder-music")},

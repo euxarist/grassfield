@@ -31,8 +31,8 @@ for appearance in dark light; do
   vs_ipc controlcenter appearance "$appearance" >/dev/null
   vs_ipc menubar open system "$VS_OUTPUT" >/dev/null
   vs_sleep 0.6
-  # About, Settings..., Recent Items: the third row.
-  keys -k Down -k Down -k Down -k Right
+  # About, Settings..., Help, Keyboard Shortcuts, Recents: the fifth row.
+  keys -k Down -k Down -k Down -k Down -k Down -k Right
   vs_sleep 0.8
   VS_NOPARK=1 vs_capture "recent-items-$appearance"
   vs_ipc menubar close >/dev/null
@@ -41,7 +41,7 @@ done
 
 vs_ipc menubar open system "$VS_OUTPUT" >/dev/null
 vs_sleep 0.6
-keys -k Down -k Down -k Down -k Right
+keys -k Down -k Down -k Down -k Down -k Down -k Right
 vs_sleep 0.6
 keys -k End -k Return
 vs_sleep 1
