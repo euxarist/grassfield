@@ -1,9 +1,8 @@
 # Activity Monitor spec · apps-engineer (app), shell-engineer (projection, IPC, Dock tile) · owner brief 2026-10-28
-Decision record: `docs/decisions/ADR-0038-activity-monitor.md` (owner questions AQ1 to AQ7, decisions AD1 to AD31). Parity
-row by row: `docs/audits/activity-2026-10-28/parity.md`. Evidence of the kernel facts: `docs/audits/activity-2026-10-28/`
-(probes A0 to A10). The app is "Activity" / « Activité » (the Grassfield lexicon, cahier des charges R-4.8.5 and
+Decision record: `docs/decisions/ADR-0038-activity-monitor.md` (owner questions AQ1 to AQ7, decisions AD1 to AD31). The row-by-row
+comparison and the evidence of the kernel facts (probes A0 to A10) are private notes; what they led to is in the ADR. The app is "Activity" / « Activité » (the Grassfield lexicon, cahier des charges R-4.8.5 and
 `docs/design-system.md` section 13, lot 6 of ADR-0068; "Activity Monitor" / « Moniteur d'activité » before, owner AQ1); this
-spec says "the app". Its quit sheet's Force Quit button is **Stop** (« Arrêter »), and "This app can't stop itself."; the
+spec says "the app". Its quit sheet's Force Quit button is **Stop** (« Arrêter »), and "This app can’t stop itself."; the
 Keyboard page shows the bindings file's "Activity Monitor" as "Activity". Internal names, kept (R-4.8.3): `apps/activity`,
 `grassfield-activity`, `org.grassfield.Activity`, `forceQuit()` and the sheet's `force` button id.
 
@@ -13,10 +12,9 @@ labelled, AQ3 the Energy Impact index, AQ4 other owners' processes shown read-on
 Ctrl+Shift+Esc. Revised after the integrator's opus review of e3882de (ADR-0038 "Review history"); the changed requirements
 say "review of e3882de". Step 0 is merged (pull request #37). Step 1, the sampler without a window (AM20 to AM49's data,
 AM79's fixture roots as test options; AM-P2 measured), is built in its own pull request: its results are in
-`docs/audits/activity-2026-10-28/step1.md`, and the places it changed say "step 1"; those the integrator's opus review of
+the ADR, and the places it changed say "step 1"; those the integrator's opus review of
 949fc98 changed say "review of 949fc98", and those of its re-review "review of f68789c". Steps 2a to 2c are merged (pull
-requests #47, #53 and #63); step 2d, Inspect, is built in its own pull request (`docs/audits/activity-2026-10-28/step2d.md`;
-ADR-0038 AD45 to AD47), and the places it changed say "step 2d". The UI audit of 2026-12-09 (section 3, T7: five windows of
+requests #47, #53 and #63); step 2d, Inspect, is built in its own pull request (ADR-0038 AD45 to AD47), and the places it changed say "step 2d". The UI audit of 2026-12-09 (section 3, T7: five windows of
 their own covered the summary; 5.13: the summary's layout copied; owner decision Q-35, the audit's directions; Q-24 keeps
 their content in the 1.0) folded CPU Usage, CPU History, GPU History, Performance and App History into the main window as
 views, and gave the summary Grassfield's own layout; the places it changed say "UI audit 2026-12-09".
@@ -86,7 +84,7 @@ items (Settings does it); a background collector; any network access.
   focus. Step 2d: the Info button sits between Stop and the action menu. Since the UI audit of 2026-12-09 (8.2) the three
   are one `ToolbarGroup` with its dividers, the title is 15/600 with a Callout subtitle, and the segmented control and the
   search field are as tall as the group (26; docs/design-system.md section 12.9). UI audit 2026-12-09 (T7): the window has
-  three views, chosen in a `ToolbarGroup` of radio buttons at the head of the trailing controls (Processes `list`,
+  three views (four choices since AM80), chosen in a `ToolbarGroup` of radio buttons at the head of the trailing controls (Processes `list`,
   Performance `chart-line`, a new symbol of the shared set, App History `clock`; the selected view its pill), by the View menu's checked items and by
   Ctrl+1 to Ctrl+6. The subtitle names the view (the table's view for Processes, "Performance", "App History"). The Stop,
   Info and action group, the five tabs and the search field belong to the table: shown with Processes only. Owner report
@@ -138,6 +136,9 @@ items (Settings does it); a background collector; any network access.
 - **AM8** While the window is hidden or minimized no per-process sample is taken (AM-P3). Back on screen, the next sample
   comes at once; rates restart from it (no rate is drawn from a gap): its rate columns show "—", and the sample after it
   comes one second later rather than a whole interval (ADR-0038 AD35).
+  Away is judged after 3 s (`ShownWatch::kAwayMs`, `apps/shownwatch.h`; audit of 2026-12-26, A5-56): a window that changes size
+  or desktop is unexposed for an instant, and each change of view emptied the graphs. Choosing a view never asks the window to
+  show itself again, so its size stays the person's.
 - **AM9** View > Update Frequency: Very Often (1 sec), Often (2 sec), Normally (5 sec), default Normally; the choice is
   remembered and applies to every window of the app.
 
@@ -149,7 +150,7 @@ items (Settings does it); a background collector; any network access.
   Memory, Energy by Energy Impact, Disk by Bytes Written, Network by Sent Bytes, each descending.
 - **AM11** Selection: one or several rows (Shift, Ctrl). The selection follows its processes (row identity) across samples
   and sorts; a process that ends leaves the selection. The scroll position never jumps on a refresh.
-- **AM12** Views (View menu, one checked; the subtitle names it): All Processes (default); All Processes, Hierarchically
+- **AM12** Views (View menu, one checked; the subtitle names it): Apps (AM80, the default since 2026-12-24); All Processes; All Processes, Hierarchically
   (AM13); My Processes (own); System Processes (system accounts and the Kernel row); Other User Processes (other owners
   that are not system accounts); Active Processes (CPU share above 0 in the last sample); Inactive Processes (the others);
   GPU Processes (with a GPU client); Windowed Processes (owning a window per the projection); Selected Processes (the rows
@@ -159,7 +160,7 @@ items (Settings does it); a background collector; any network access.
   reused pid) is not its parent, and a row no root leads to is a root; each level is sorted by the sort column; the
   search keeps a row that matches and every row above it; the triangle, or Right and Left, open and close a row; a row is
   indented `activity.treeIndent` per level; every row starts expanded.
-- **AM14** Search: a live filter (no Return needed), case-insensitive, matching the process name, the app name, the user's
+- **AM14** Search: a live filter (no Return needed), without case or accents ("editeur" finds "Éditeur de texte"), matching the process name, the app name, the user's
   name, the command (own processes only, AD25) or a PID that starts with the digits typed. Ctrl+F focuses the field, Esc clears it. In a grouped view a
   group stays when one of its processes matches.
 - **AM15** Columns: View > Columns lists the current tab's optional columns, checked when shown; the header's context menu
@@ -308,7 +309,7 @@ items (Settings does it); a background collector; any network access.
   of two GPUs is under both, selected and copied once; a GPU without a process the search keeps is not listed. This view
   and GPU Processes read the GPU clients on every tab.
 
-### Quit, Force Quit, signals (step 2c, built: ADR-0038 AD42 to AD44, `docs/audits/activity-2026-10-28/step2c.md`; Quit of windowed processes through the shell at step 3)
+### Quit, Force Quit, signals (step 2c, built: ADR-0038 AD42 to AD44; Quit of windowed processes through the shell at step 3)
 - **AM50** Actions (Quit, Force Quit, Send Signal, Efficiency Mode) apply to own processes only: with another owner's row
   or the Kernel row in the selection they are disabled, the tooltip saying "You can only quit your own processes." (no
   administrator path, AQ4). Otherwise the Stop button, View > Quit Process (Ctrl+Alt+Q) and the row's context menu open the
@@ -327,11 +328,14 @@ items (Settings does it); a background collector; any network access.
 - **AM52** Quit: a process owning windows (projection) → IPC `activity quit <pid>` to the shell (AM61); `ok`, the process
   gone or its windows gone from the projection → nothing more (the app may ask to save); `no-windows` → `SIGTERM` through
   AM51's descriptor; `refused`, none of these within 10 s (`qs` starting included; ADR-0038 AD49 as amended), or no
-  projection for a process of an app unit → the sheet stays with "The process couldn't be quit safely." and only Cancel
-  and Force Quit. A process without windows → `SIGTERM` through AM51's descriptor. A command run in a terminal (a controlling
+  projection for a process of an app unit → the sheet stays with "The process couldn’t be quit safely." and only Cancel
+  and Force Quit. A process without windows → `SIGTERM` through AM51's descriptor; one that is still there 5 s later
+  (`ProcessActions::kStillThereMs`) is said: "“%1” did not quit. Stop it?", Cancel and Stop (audit of 2026-12-26, A5-57: Quit did
+  nothing and said nothing; a command run in a terminal too). A command run in a terminal (a controlling
   terminal, and a parent in the same app unit: not the process that started the unit) → `SIGTERM` (ADR-0038 AD43, the
   integrator's decision on the review of 1153365).
-- **AM53** Force Quit → `SIGKILL` through AM51's descriptor. ESRCH (it ended) is silent; any other error shows "The process couldn't
+- **AM53** Force Quit (the button "Stop", drawn as a destructive choice) → `SIGKILL` through AM51's descriptor. The quit sheet says
+  what it does before it is chosen (audit of 2026-12-24, T7): "Stop ends it at once: work that isn't saved is lost." ESRCH (it ended) is silent; any other error shows "The process couldn't
   be quit." with the reason in the journal.
 - **AM54** Session processes (AD22): the user's processes in units of `session.slice` or `session-graphical.slice`, in uwsm's
   `wayland-session-bindpid@*.service` (whatever its slice), in the login session's `session-<n>.scope` under
@@ -340,12 +344,27 @@ items (Settings does it); a background collector; any network access.
   of it." (for a signal: "Sending a signal to “%1” may end your session or stop part of it."), buttons Cancel (the default)
   and Continue (destructive). The app refuses to signal itself from the table (its own row's Quit closes its window
   instead). Step 2c: the warning comes when the action is chosen, before the quit sheet or Send Signal's sheet (AD44).
+- **AM80** Apps (audit of 2026-12-24, U14: the window opened on `qs`, `sh` and `(sd-pam)`): the view the window opens on. One row
+  per app: its icon and its name (AM17), the values of its helpers added to its own (shared memory: the largest, the pages
+  being the same). An app is a process that owns a window (the projection, AM60), or, with no window, an app unit whose desktop
+  entry is known (an app in the background); without the shell's projection only the second is known. A process belongs to the
+  nearest window owner among itself and its ancestors, else to its unit's app, so an app started from a terminal is not the
+  terminal's; what belongs to no app is not listed by name: the last line, **Other programs**, holds the sum of it (audit of 2026-12-26, A13-07: the five apps
+  shown used 3 % while the processor stood at 60 %, and nothing said where the rest was). It is apart from the apps whatever the sort, in
+  the secondary text colour, without an icon; it cannot be quit: a click, Space or Enter shows the processes, and the search leaves it out.
+  Two window owners of one app in one unit are one row. The row is the app's
+  own process: Quit, Force Quit, Inspect and Copy act on it, the quit sheet names the app ("Are you sure you want to quit
+  “Firefox”?"), the button and the menu say "Quit App". The search keeps an app when its name or one of its processes matches.
+  None open: "No app is open". The processes are one click away: Apps (`apps`) and Processes (`list`) are the first two choices
+  of the toolbar's view group, the same table; Processes comes back to the last view that lists processes. The choice is
+  remembered under `processView` (AM74); a file written before has `view`, whose "all" was the default and not a choice: it opens
+  on Apps, any other view is kept.
 - **AM55** View > Send Signal to Process… (one row): a sheet with a pop-up of Hangup (SIGHUP), Interrupt (SIGINT), Quit
   (SIGQUIT), Abort (SIGABRT), Kill (SIGKILL), Alarm (SIGALRM), Terminate (SIGTERM), User Defined 1 (SIGUSR1), User Defined 2
   (SIGUSR2), Stop (SIGSTOP), Continue (SIGCONT); Cancel and Send; the descriptor path of AM51. For a session process AM54's
   second sheet comes before the signal, and Stop is not in the pop-up at all: a stopped compositor or shell freezes the
   screen and the lock before sleep (review of e3882de). Stop is not offered for the app itself either. Step 2c: the sheet
-  "Choose a signal to send to “%1” (PID %2).", Terminate chosen first; an error shows "The signal couldn't be sent.".
+  "Choose a signal to send to “%1” (PID %2).", Terminate chosen first; an error shows "The signal couldn’t be sent.".
 - **AM56** Dev guard (ADR-0019): in a dev session AM52 to AM55 and AM68 act only on a process a dev root names or one of
   its descendants; any other is refused with one "dev guard" journal line and the sheet says "Development session: only the
   nested session's processes can be quit." A root is a pid record of `scripts/dev/pidfile.sh` (the pid in a file, its
@@ -353,7 +372,7 @@ items (Settings does it); a background collector; any network access.
   ':'); none named, every action is refused. Step 2c (AD42): the nested compositor is not a root, since an app it or the
   nested shell starts is detached and so descends from neither (a test fixture names its own record).
 
-### Inspect (step 2d, built: ADR-0038 AD45 to AD47, `docs/audits/activity-2026-10-28/step2d.md`)
+### Inspect (step 2d, built: ADR-0038 AD45 to AD47)
 - **AM57** The Info button, a row's double-click, View > Inspect Process and the action and context menus (Ctrl+I; one row,
   not the Kernel row): a window "<name> (<pid>)" per process (a second request brings it forward), refreshed at the update
   frequency while it is on screen (AM8's rule: a read at once when it comes back, then one a second later, which gives its
@@ -383,7 +402,7 @@ items (Settings does it); a background collector; any network access.
 - **AM59** Buttons: Quit (AM50's sheet for this process alone, with AM51 to AM56's rules: the session warning, AD43, the dev
   guard). No Sample button. Environment variables are never read.
 
-### The shell (step 3, built in the pull request of steps 2d to 5: ADR-0038 AD48 to AD52, `docs/audits/activity-2026-10-28/step3-5.md`)
+### The shell (step 3, built in the pull request of steps 2d to 5: ADR-0038 AD48 to AD52)
 - **AM60** Projection: while a toplevel with app id `org.grassfield.Activity` exists on its display, the shell writes
   `windows.json` in the runtime folder (folder 0700, file 0600, written to a temporary name then renamed):
   `{"v":1,"writer":{"pid":N,"start":N},"windows":[{"pid":N,"app":"<app id>","idleInhibit":bool}…],"notResponding":[N…]}`,
@@ -414,15 +433,15 @@ items (Settings does it); a background collector; any network access.
   KiB. The Dock reads only its own display's runtime folder (a nested session's file never reaches the real Dock, review of
   e3882de), only for the `org.grassfield.Activity` tile while it is running; it rejects a file over 2 KiB, a `v` other than
   1, an unknown kind, a value out of range or a stale writer, and draws the graph over the tile with tokens
-  (`dock.tileGraph*`), the running dot and badge unchanged. The app removes the file when the icon is chosen and when it
+  (`dock.tileGraph*`), the horizon line and the counter unchanged. The app removes the file when the icon is chosen and when it
   quits. Step 3 (AD50): a live writer is one that owns one of the app's windows now; the graph is drawn on a dark plate
   with the dark palette's graph colours; off screen with a graph chosen, the app reads the system's files alone.
-- **AM63** End Task (owner, AQ5; AD27): Settings > Desktop & Dock gains the switch "Show End Task in Dock menus" (fr
-  « Afficher Fin de tâche dans les menus du Dock »), key `dock.endTask` in `grassfield.json` (boolean, default false; schema
+- **AM63** Stop in the Dock's menu ("End Task" before the lexicon; owner, AQ5; AD27): Settings > Desktop & Dock gains the switch "Show “Stop” in Dock menus" (fr
+  « Afficher « Arrêter » dans les menus du Dock »), key `dock.endTask` in `grassfield.json` (boolean, default false; schema
   and settings contract). While it is on, the Dock menu of a running app (not the Files tile, a folder or the Trash) shows
-  "End Task" (fr « Fin de tâche ») right after Quit (or after Force Quit when the app does not respond); it runs the menu's
-  existing Option + Force Quit: the confirmation "Force quit “%1”?", then `Power.run("forcequit")` on every process of the
-  app. With Option held, the menu shows Force Quit as today and no End Task (the two would do the same). The Force Quit panel
+  "Stop" (fr « Arrêter ») right after Quit; it runs the menu's
+  existing Option + Force Quit: the confirmation "Stop “%1”?" (lexicon R-4.8.5), then `Power.run("forcequit")` on every process of the
+  app. With Option held, and for an app that does not respond, the menu has Stop in Quit's place and no second one. The Force Quit panel
   is unchanged. Step 3 (AD51): `Launch.quitRows`; the switch is the Dock group's last.
 - **AM64** Ctrl+Shift+Esc (owner, AQ6; AD28): `bind("CTRL + SHIFT + ESCAPE", "Activity Monitor", launch("activity"))` in
   `config/hypr/grassfield/bindings.lua`; `packaging/bin/grassfield-launch-key` gains the kind `activity`
@@ -430,7 +449,7 @@ items (Settings does it); a background collector; any network access.
   a running app comes to the front (AM1). The shortcut is listed with the others in Settings' keyboard shortcuts. Step 3
   (AD52): built, off on the lock screen as the other launch keys.
 
-### From Windows 11 (step 4, built in the pull request of steps 2d to 5: ADR-0038 AD53 to AD56, `docs/audits/activity-2026-10-28/step3-5.md`)
+### From Windows 11 (step 4, built in the pull request of steps 2d to 5: ADR-0038 AD53 to AD56)
 - **AM65** Processes, by Type (AD26): groups with a count in their header, in this order: Apps, Background Processes,
   Session Processes (each for own processes), System Processes (system accounts and the Kernel row), Other Users (only
   when such a process runs). An own process is a Session process per AM54; else it is in Apps when its unit is under
@@ -473,7 +492,7 @@ items (Settings does it); a background collector; any network access.
   Mode" for every process of that unit while the unit's `cpu.weight` (read from its cgroup) is the low value, so a change
   made elsewhere shows too. Unavailable items are disabled, as macOS's menu items are, with no reason shown
   (no menu here shows a tooltip; decided under the owner's rule, ADR-0038 AD54); choosing the item when the unit no longer
-  applies says why in a sheet ("This process isn't running as an app.", "This process is part of your session."). Side effect (ADR-0038 g): the first weight set makes systemd enable
+  applies says why in a sheet ("This process isn’t running as an app.", "This process is part of your session."). Side effect (ADR-0038 g): the first weight set makes systemd enable
   the `cpu` controller in `app.slice` and `app-graphical.slice`, so contended apps then share the processor app by app;
   step 4 records whether systemd turns it off again when no weight is set.
 - **AM69** Window > Login Items… opens Settings on General > Login Items (`grassfield-settings --section=login` through the
@@ -532,6 +551,7 @@ items (Settings does it); a background collector; any network access.
 | Ctrl+C, Ctrl+A | Copy, Select All |
 | Ctrl+1 to Ctrl+6 | the views: Processes, CPU Usage (Performance on CPU with its bars), CPU History (CPU's logical processors), GPU History (the first GPU), Performance, App History |
 | Ctrl+K | Clear CPU History |
+| Menu, Shift+F10 | the selected row's menu, under the row (audit of 2026-12-26, A8-29) |
 | Ctrl+W, Ctrl+Q | close the window (an Inspect window when it has the keyboard, step 2d), quit the app |
 | Up, Down, Home, End, Page Up, Page Down, Shift+arrows | move and extend the selection |
 | Left, Right | collapse and expand a tree row or group |
@@ -551,10 +571,10 @@ Mac keyboard, text on a PC).
   label ("Memory pressure: normal, high, critical").
 
 ## i18n (en and fr)
-Every visible string through `qsTr()`; fr complete (I1). French follows macOS's: tabs « Processeur », « Mémoire »,
-« Énergie », « Disque », « Réseau »; « Quitter », « Forcer à quitter », « Pression de la mémoire », « Mémoire physique »,
+Every visible string through `qsTr()`; fr complete (I1). The words are the lexicon's (R-4.8.5; docs/design-system.md section 13): tabs « Processeur », « Mémoire »,
+« Énergie », « Disque », « Réseau »; « Quitter », « Arrêter », « Pression de la mémoire », « Mémoire physique »,
 « Mémoire utilisée », « Mémoire de l'app », « Mémoire résidente » (Wired), « Compressée », « Fichiers en cache », « Swap
-utilisé »; « (ne répond pas) » as the Force Quit panel. Sizes and times in the locale's format.
+utilisé »; « (ne répond pas) » as the panel « Arrêter une app ». Sizes and times in the locale's format.
 
 ## Refusals (what is refused, and what the user sees)
 | Case | What the user sees |
@@ -564,10 +584,10 @@ utilisé »; « (ne répond pas) » as the Force Quit panel. Sizes and times in 
 | Quit of a windowed process without the shell | AM52's message; Force Quit offered |
 | A session process | AM54's second sheet before Quit, Force Quit or any signal; no Stop in Send Signal (AM55) |
 | Efficiency Mode outside an app unit or for a session process | the item disabled, AM68's reasons |
-| The app's own row | Quit closes its window; Force Quit and signals refused ("This app can't force quit itself.") |
+| The app's own row | Quit closes its window; Stop and signals refused ("This app can’t stop itself.") |
 | Dev session, a process outside the nested session | AM56's message |
-| Open Files and Ports of another owner's process (step 2d) | "The open files of another user's process can't be read."; the Quit button disabled with AM50's tooltip |
-| Open Files and Ports of an own process that is not dumpable | "The open files of this process can't be read." |
+| Open Files and Ports of another owner's process (step 2d) | "The open files of another user’s process can’t be read."; the Quit button disabled with AM50's tooltip |
+| Open Files and Ports of an own process that is not dumpable | "The open files of this process can’t be read." |
 
 ## Acceptance criteria (each mapped to a test; level)
 | ID | Criterion | Test | Level |
@@ -587,6 +607,7 @@ utilisé »; « (ne répond pas) » as the Force Quit panel. Sizes and times in 
 | A-W2 | Quit sheet → `SIGTERM` for a windowless fixture, Force Quit → `SIGKILL`, ESRCH silent; Send Signal to a fixture classified as a session process shows the second sheet and offers no Stop; the dev guard refuses a process outside its roots | `tests/apps/activity_actions.sh` (the window-qml cases `ActivityActions.*` on the real /proc; step 2c) and `tests/unit/tst_activitymain.qml` (the sheets on a fake backend) | L1 |
 | A-S11 | AM57's and AM58's reads: the parsers (stat's policy after a name with parentheses, `smaps_rollup`, `btime`, the socket tables, the unit), every tab of an own process on a fixture tree, another owner's (no io, unit, command line, links or descriptors), % CPU between two reads, `smaps_rollup` at most every 5 s, a younger parent, a process ended or replaced; a real child's pipe, TCP listener and local socket through its descriptor | `tests/unit/activity/tst_inspect.cpp` (step 2d) | L0 |
 | A-S12 | AM65's groups (kinds in order with their counts, an app unit's header with its name and icon, a window owner outside a unit, the Kernel row with the System Processes, collapsed headers kept, the search); a unit's number for its processes; AM70's Status column in its order | `tests/unit/activity/window/tst_processtable.cpp`, `tst_sampler.cpp` (step 4) | L0 |
+| A-S21 | AM80: the apps and their helpers (a window owner, its children, its unit's others, an app started from a terminal, a window outside any unit, an app in the background, a command that is no app), the sums, the row's process for the actions, the search, the view the window opens on and the older file's | `tests/unit/activity/window/tst_processtable.cpp` (AppsFoldsTheHelpersIntoTheirApp), `window/tst_activityapp.cpp` (TheWindowOpensOnApps), `qml/tst_window.cpp` (TheWindowOpensOnTheApps), `tests/unit/tst_activitymain.qml` | L0 |
 | A-S13 | AM68: available for an own app unit only, the reasons, nothing without the user manager (AM76); the unit read again when chosen; idle on, 1 on an older systemd, unset off; a failure said; the sampler's `cpu.idle` and `cpu.weight` reads, once per unit, a change made elsewhere followed | `tests/unit/activity/window/tst_efficiency.cpp`, `tst_sampler.cpp`, `tests/unit/tst_activitymain.qml` (step 4) | L0 |
 | A-S20 | AM77: `tests/unit/activity/tst_sampler.cpp` (TotalsKeepTheCountersOfDevicesThatWent, ASocketCountsForTheProcessThatHoldsIt, TheSpeedIsReadOnlyWhenAsked), `window/tst_apphistory.cpp` (TheJournalIsReadOnTheWorker), `window/tst_performance.cpp`, `window/tst_processtable.cpp` (OnlyTheRowsThatChangedAreAnnounced) | L0 |
 | A-S14 | AM67: the journal's records of the launches only, summed per app with the live units, the period, the caption, the sort, "not available" when journalctl fails | `tests/unit/activity/window/tst_apphistory.cpp`, `tests/unit/tst_activitymain.qml` (step 4) | L0 |
@@ -595,7 +616,7 @@ utilisé »; « (ne répond pas) » as the Force Quit panel. Sizes and times in 
 | A-N1 | nested: a SIGSTOP'd foot shows "(Not Responding)" (the ANR stand-in path of ADR-0035), Quit through the shell closes a foot window, the Dock tile graph draws and goes at quit | `tests/apps/activity_nested.sh` (the files and IPC side, written at step 5, run by the integrator) + `just shot activity` (the drawing) | L1 |
 | A-N2 | dev guard: an action on a process outside the nested session is refused | the refusal through the window: A-W2's dev-guard case (`tests/apps/activity_actions.sh`); `activity_nested.sh` checks the nested app runs as a dev session | L1 |
 | A-I1 | `ipc_inventory.sh` lists `activity quit` and finds its caller: its real-session caller scan (today `config/hypr/grassfield/`, `packaging/bin/`, `packaging/shims/`, `packaging/session-bin/` and the screen corners, `ipc_inventory.sh:850`) is extended to the apps' sources that build `shellIpcArgs()` calls (review of e3882de) | `tests/security/ipc_inventory.sh` | L0 |
-| A-D1 | End Task: absent while `dock.endTask` is off, after Quit when on, absent with Option held and on the Files tile, folders and the Trash; the same confirmation and pids as Option + Force Quit | `tests/unit/tst_docklaunch.qml` (with `Launch.js`) and a new `tests/unit/tst_dockmenu.qml` for the menu model | L0 |
+| A-D1 | Stop: absent while `dock.endTask` is off, after Quit when on, once only with Option held and for a hung app, absent on the Files tile, folders and the Trash; the same confirmation and pids as Option + Force Quit | `tests/unit/tst_docklaunch.qml` (with `Launch.js`) for the menu model too | L0 |
 | A-K1 | `grassfield-launch-key activity` starts the desktop id through uwsm, nothing in a nested dev session; the binding exists once | `tests/shell/launch_keys.sh`, `tests/shell/session_input.sh` | L0 |
 | A-P | AM-P1 to AM-P4, per tab | `tests/apps/activity_cost.sh` | L1 (and L2 on the owner's machine) |
 | A-E | Efficiency Mode on a test scope (`systemd-run --user --scope --slice=app-graphical.slice --unit=app-grassfield-activitytest-<8 hex>.scope`, named as uwsm names a launch) sets and reverts the weight; prints the `cpu` controller's state before, during and after | `tests/apps/activity_efficiency.sh` with the case `EfficiencyLive.*` (L2: the owner's user manager; skipped outside it) | L2 |
@@ -701,7 +722,7 @@ at step 5 (L2), with its own number of processes, threads and descriptors noted 
 - Network per process is TCP only and starts when the app opens (AQ2); UDP, including QUIC video, is only in the totals.
 - Energy Impact is Grassfield's own estimate (AQ3); no 12 hr Power, App Nap or Graphics Card.
 - No Sample Process, Spindump or System Diagnostics.
-- An Inspect window lists at most 10 000 descriptors (the rest counted); its Recent hangs shows "—" until step 3.
+- An Inspect window lists at most 10 000 descriptors (the rest counted).
 - Wake Ups count voluntary context switches, not package wake-ups from idle, and each process's value is refreshed every
   fifth sample (AM23).
 - GPU figures need a driver that reports `drm-engine-*`; another user's GPU use is not seen.

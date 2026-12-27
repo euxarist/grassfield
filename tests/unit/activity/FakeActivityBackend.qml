@@ -30,6 +30,7 @@ QtObject {
     property string view: "all"
     readonly property string viewTitle: backend.views.find(v => v.key === backend.view)?.title ?? ""
     readonly property var views: [
+        {key: "apps", title: "Apps"},
         {key: "all", title: "All Processes"},
         {key: "mine", title: "My Processes"},
         {key: "system", title: "System Processes"}
@@ -37,7 +38,7 @@ QtObject {
     property string search: ""
     property int interval: 5
     property string dockIcon: "icon"
-    readonly property var dockIcons: [{key: "icon", title: "Show Application Icon"}, {key: "network", title: "Show Network Usage"},
+    readonly property var dockIcons: [{key: "icon", title: "Show App Icon"}, {key: "network", title: "Show Network Usage"},
         {key: "disk", title: "Show Disk Activity"}, {key: "cpu-usage", title: "Show CPU Usage"}, {key: "cpu-history", title: "Show CPU History"}]
     property int savedWidth: 0
     property int savedHeight: 0
@@ -119,6 +120,13 @@ QtObject {
 
         signal closeWindowRequested
         signal quitFinished(var result)
+        // AM52: what was asked to quit is still there.
+        signal stillThere
+        property var stillThereResult: ({ok: true, count: 1, name: "foot", pid: 2001})
+        function prepareStillThere(): var {
+            backend.record("prepareStillThere");
+            return this.stillThereResult;
+        }
 
         function prepare(action: string): var {
             backend.record("prepare:" + action);
@@ -298,6 +306,7 @@ QtObject {
                 property var sheet: ({ok: true, count: 1, name: "foot", pid: 2001, session: "", self: false, signals: backend.signalList})
                 signal closeWindowRequested
                 signal quitFinished(var result)
+                signal stillThere
                 function prepare(action: string): var {
                     backend.record("inspect-prepare:" + action);
                     return this.sheet;
@@ -330,6 +339,7 @@ QtObject {
         rows.selectedCount = 0;
         rows.currentRow = -1;
         rows.clicks = [];
+        rows.others = [];
         rows.click = (r, modifiers) => {
             rows.clicks.push(r + ":" + modifiers);
             rows.currentRow = r;

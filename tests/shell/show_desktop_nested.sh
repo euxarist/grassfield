@@ -12,7 +12,8 @@
 #   3 Space switch: show, then S2: A, B, C back on S1, the active Space stays S2, the focus is D (never an old window);
 #   4 new window: show, then a new foot E opens: A, B, C back, the focus is E;
 #   5 activation (the switcher's next/release goes through Compositor.activate, as a Dock click does): show, switcher
-#     next + release: every window back, the focus is the window of the other app (C), on its Space;
+#     next + release: every window back, the focus is the most recent app's window (E); show, next twice + release: the window
+#     of the other app (C) has it, on its Space;
 #   6 three presses in a row (0.45 s, 0.25 s): the verify of the second ending must not send the third's windows back;
 #   7 the focus dispatcher on a parked window (hl.dsp.focus: Hyprland shows the parking workspace, THEN focuses): everything
 #     comes back, no special workspace stays shown over a screen, the activated window has the focus;
@@ -68,11 +69,18 @@ focus_space() { nest dispatch "hl.dsp.focus({ workspace = \"$1\" })" >/dev/null 
 pids=()
 NEWPID=""
 open_foot() { # <app id> [output]: opens a foot with the pointer on the output; sets NEWPID to the window that has the focus
+  local before n
   [[ -n ${2:-} ]] && warp "$2"
+  before=$(hq clients | jq -c '[.[].address]')
   WAYLAND_DISPLAY=$sock setsid "$root/scripts/dev/isolated.sh" foot --app-id "$1" >/dev/null 2>&1 </dev/null &
   pids+=($!)
-  sleep 1.8
-  NEWPID=$(active_pid)
+  # The new window has the focus once it is mapped (15 s at most).
+  for n in $(seq 1 75); do
+    NEWPID=$(hq activewindow | jq -r --argjson b "$before" --arg c "$1" 'select(.class == $c and (.address as $a | $b | index($a) | not)) | .pid')
+    [[ -n $NEWPID ]] && return 0
+    sleep 0.2
+  done
+  NEWPID=null
 }
 close_test_windows() {
   local p pid
@@ -167,11 +175,25 @@ on_space "5: A was parked first" "$a" special:desktop
 # The switcher orders its requests by hold id and ignores one it has already seen: a fresh id (the clock) per run, so that a
 # second run against the same shell is not taken for a stale hold.
 hold=$(date +%s)
+# With the desktop shown nothing has the focus, so one Tab is the most recent app (docs/specs/switcher.md): gf-sd-main, whose most
+# recent window is E. Two are the other one, gf-sd-other, whose only window is C.
+nothing_focused() { [[ $(active_pid) == null ]]; }
+wait_for nothing_focused && pass "5: nothing has the focus while the desktop is shown" || fail "5: window $(active_pid) has the focus while the desktop is shown"
+ipc switcher next "$hold"
+sleep 0.5
+ipc switcher release "$hold"
+all_home "5, one Tab"
+focus_is "5: one Tab brings the most recent app back in front (E)" "$e"
+show_desktop
+on_space "5: A was parked again" "$a" special:desktop
+wait_for nothing_focused
+hold=$((hold + 1))
+ipc switcher next "$hold"
+sleep 0.3
 ipc switcher next "$hold"
 sleep 0.5
 ipc switcher release "$hold"
 all_home "5"
-# The front app is gf-sd-main (E); the switcher's next app is gf-sd-other, whose only window is C: C must have the focus.
 focus_is "5: the switcher's choice (C, the other app) has the focus, not the old window E" "$c"
 space_is "5: the Space is C's Space" "$S1"
 
@@ -201,11 +223,34 @@ focus_is "7: the window that was activated (A) has the focus" "$a"
 # CWindow::activate (misc.focus_on_activate): the focus moves to X first and shows the parking workspace as a consequence, the
 # opposite order of step 7.
 "$root/tests/tools/xdgact/xdgact.sh" --build >/dev/null 2>&1 || { echo "show_desktop: could not build tests/tools/xdgact"; exit 2; }
+# A click in the window in front (X): its next request carries the serial of an input it received, without which Hyprland 0.57 only marks
+# it urgent; a serial serves once.
+click_in_front() {
+  local at n before
+  before=$(grep -c '^clicked' "$xdgact_log" 2>/dev/null)
+  for n in 1 2 3 4 5; do
+    at=$(hq activewindow | jq -r --argjson m "$(hq monitors | jq -c '.[] | select(.name == "GF-REF") | [.x, .y]')" \
+      '"\(.at[0] - $m[0] + (.size[0] / 2 | floor)) \(.at[1] - $m[1] + (.size[1] / 2 | floor))"')
+    # shellcheck disable=SC2086 # two numbers
+    "$root/scripts/dev/pointer.sh" output GF-REF abs $at sleep 200 click sleep 300 >/dev/null 2>&1
+    (($(grep -c '^clicked' "$xdgact_log") > before)) && return
+  done
+  fail "8: the window that activates itself got no click"
+}
+xdgact_log=$dev/show-desktop-xdgact.log
 open_xdgact() {
-  setsid "$root/scripts/dev/isolated.sh" "$root/tests/tools/xdgact/xdgact.sh" gf-sd-act >/dev/null 2>&1 </dev/null &
+  local n
+  NEWPID=null
+  setsid "$root/scripts/dev/isolated.sh" "$root/tests/tools/xdgact/xdgact.sh" gf-sd-act >"$xdgact_log" 2>&1 </dev/null &
   pids+=($!)
-  sleep 1.8
-  NEWPID=$(active_pid)
+  # The new window has the focus once it is mapped (15 s at most).
+  for n in $(seq 1 75); do
+    NEWPID=$(hq activewindow | jq -r 'select(.class == "gf-sd-act") | .pid')
+    [[ -n $NEWPID ]] && break
+    sleep 0.2
+  done
+  [[ -n $NEWPID ]] || { NEWPID=null; return; }
+  click_in_front
 }
 # On a Space of its own, X first and a foot window after it: Hyprland gives the focus to the last window parked, and the
 # activation of the focused window is a no-op, so X must not be the last one.
@@ -226,6 +271,7 @@ nothing_parked "8: nothing left on special:desktop"
 wait_for no_special && pass "8: the parking workspace is not shown over a screen" || fail "8: a special workspace is still shown"
 focus_is "8: the window that activated itself (X) has the focus" "$x"
 space_is "8: the Space is X's Space" "$S3"
+click_in_front # for O
 focus_space "$S1"
 
 # O a parked window that no record owns (the record file was corrupt or could not be written): an app activating it brings it back
