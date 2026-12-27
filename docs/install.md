@@ -26,7 +26,7 @@ curl -fsSLO https://packages.grassfield.site/install/grassfield-install.sh
 curl -fsSLO https://packages.grassfield.site/install/grassfield-install.sh.sha256
 sha256sum -c grassfield-install.sh.sha256 && bash grassfield-install.sh
 ```
-Checksum: `SHA256: 5d327ec763473de6f8a965f5faa370fff17927f6288580d860b75a7d50817114` (`grassfield-install.sh`), also published next to the script as `grassfield-install.sh.sha256` and on the Download page of the site.
+Checksum: `SHA256: 0b89749394774350cd6be49eabc36e58f47766adad4a3ac515a25267e3917f7a` (`grassfield-install.sh`), also published next to the script as `grassfield-install.sh.sha256` and on the Download page of the site.
 
 **What each form protects against, and what it does not**
 - *The one line* runs whatever the host serves at that moment. You rely on the TLS connection to the host and on the host
@@ -175,7 +175,7 @@ curl -fsSLO https://packages.grassfield.site/install/grassfield-install.sh
 curl -fsSLO https://packages.grassfield.site/install/grassfield-install.sh.sha256
 sha256sum -c grassfield-install.sh.sha256 && bash grassfield-install.sh
 ```
-Somme de contrôle : `SHA256: 5d327ec763473de6f8a965f5faa370fff17927f6288580d860b75a7d50817114` (`grassfield-install.sh`), aussi publiée à côté du script (`grassfield-install.sh.sha256`) et sur la page Télécharger du site.
+Somme de contrôle : `SHA256: 0b89749394774350cd6be49eabc36e58f47766adad4a3ac515a25267e3917f7a` (`grassfield-install.sh`), aussi publiée à côté du script (`grassfield-install.sh.sha256`) et sur la page Télécharger du site.
 
 **Ce que chaque forme protège, et ce qu'elle ne protège pas**
 - *La ligne unique* exécute ce que l'hôte sert à cet instant. Vous vous appuyez sur la connexion TLS vers l'hôte et sur l'hôte
