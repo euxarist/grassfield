@@ -56,7 +56,7 @@ BWRAP = "/usr/bin/bwrap"
 # started with does not choose the program.
 PLACES = ("/usr/bin", "/usr/local/bin", "~/.local/bin", "~/.npm-global/bin")
 # Where a version manager keeps what stands for a program: it starts the manager, which reads the person's settings to find the program, and the box has
-# neither. Only looked at, to say so instead of "not installed". Nothing in them is ever run.
+# neither. Only looked at, to say so instead of "not installed". Nothing in them is ever run, and neither is a link that ends in them.
 SHIMS = ("~/.local/share/mise/shims", "~/.asdf/shims")
 MANAGERS = ("mise", "asdf")
 # An organization's settings, which apply whatever the options. One that names another server makes the row's "Sent to" false.
@@ -98,11 +98,13 @@ def home():
 
 def program(name):
     """The person's own program: the first of PLACES that holds one only root or the person can write."""
-    shim = any(os.path.lexists(os.path.join(place.replace("~", home(), 1), name)) for place in SHIMS)
+    shims = [os.path.realpath(place.replace("~", home(), 1)) for place in SHIMS]
+    shim = any(os.path.lexists(os.path.join(place, name)) for place in shims)
     for place in PLACES:
         path = os.path.join(place.replace("~", home(), 1), name)
-        # A link to the manager is one of its shims, wherever it is.
-        if os.path.basename(os.path.realpath(path)) in MANAGERS:
+        # A link to the manager is one of its shims, wherever it is; so is a link to a shim, which can be a script of the agent's name.
+        real = os.path.realpath(path)
+        if os.path.basename(real) in MANAGERS or os.path.dirname(real) in shims:
             shim = True
             continue
         try:

@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import Quickshell
 import qs.search
+import qs.services
 
 // A question to a service on the REAL Search and the real grassfield-ask, whose agent and unit are stand-ins (tests/shell/search_ask_service.sh runs it
 // and reads what the agent got). Prints "search-ask-service: PASS" or the failures.
@@ -51,6 +52,12 @@ ShellRoot {
                 root.until = null;
             }
         }
+    }
+
+    Component {
+        id: later
+
+        AskService {}
     }
 
     Search {
@@ -141,11 +148,18 @@ ShellRoot {
             check("Settings hears it", told().state === "old");
             search.claude.state = "ready";
             check("even when it says again that it can be asked", !search.claude.ready && told().state === "old");
+            // Search goes some seconds after its last use: the next one knows it too.
+            const next = later.createObject(root, {service: search.claude.service, enabled: true});
+            next.state = "ready";
+            let end = "";
+            next.ask("zqx", {piece: () => {}, end: why => end = why});
+            check("nor by a Search built after this one: " + end, !next.ready && next.summary().state === "old" && end === "old");
+            next.destroy();
             search.localModel.found = {state: "present", models: ["m:1b"], readers: [], sizes: {"m:1b": 1}};
             search.setQuery("zqx here");
             check("a model of this computer still answers, and no other: " + search.items.map(i => i.key), root.rows.length === 1 && root.rows[0].key === "ask");
             search.localModel.found = {state: "absent", models: [], readers: [], sizes: {}};
-            search.claude.unbounded = false;
+            AskStopped.ids = [];
             search.setQuery("zqx again");
             check("(there again for the rest)", root.rows.length === 1);
             const row = root.rows[0];
