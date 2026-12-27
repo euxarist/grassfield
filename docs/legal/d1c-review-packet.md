@@ -76,8 +76,8 @@ audit of 24 December, decisions Q-61 to Q-65 and Q-83, R12 reviewed; Sanaga and 
 published), and rc16 (the audit of 25 December, decisions Q-84 to Q-127; the Files, Terminal, Connect, Backups and layouts work; Search's Ask and the
 two rows above; the mark "Horizon", decision Q-141, whose trademark search is still open). The release
 candidates go to the beta channel unannounced (owner decision, 2026-12-08); this review still gates the public 1.0 and any
-announcement. Their notes are the `1.0.0-rc10` to `1.0.0-rc15` sections of `CHANGELOG.md`;
-`docs/release/1.0.0-rc15-notes.md` lists the steps. Owner decision Q-20 (2026-12-10) keeps the MacTahoe icon theme as the
+announcement. Their notes are the `1.0.0-rc10` to `1.0.0-rc16` sections of `CHANGELOG.md`;
+`docs/release/1.0.0-rc16-notes.md` lists the steps. Owner decision Q-20 (2026-12-10) keeps the MacTahoe icon theme as the
 default layer for third-party apps and carries its risk to this review: `grassfield-icons` composes it as ADR-0017's
 amendment of 2026-10-23 describes (the Apple-logo files replaced, `packaging/arch/icons-apple-logos.txt`), and
 `docs/legal/licenses-audit.md` lists its licence. Owner decision Q-55 (2026-12-12) adds the empty-state illustrations, small
