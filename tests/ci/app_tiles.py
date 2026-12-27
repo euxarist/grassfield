@@ -6,7 +6,8 @@
 branding/icons/apps/org.grassfield.{Files,Settings,Preview}.svg: one rounded-square tile, a ground made of the brand palette's colours
 only (ui/tokens/tokens.json color.brand), one light from the top, two planes of Mist, and a white glyph that holds 3:1 on the ground,
 under the light and over both planes. No Grassfield app takes a drawing of the pack instead (packaging/arch/icons-aliases.txt).
-And no artwork of branding/ keeps a colour that palette v2 retired (decision Q-16): the icons and the brand board show the palette of the tokens."""
+And no artwork of branding/ keeps a colour that palette v2 retired (decision Q-16): the icons and the brand board show the palette of the tokens.
+No drawing of branding/ hides a part with a clip, a mask or a filter: Qt applies none, and the part shows in the Dock."""
 import json
 import re
 import sys
@@ -18,6 +19,8 @@ SVG = "{http://www.w3.org/2000/svg}"
 APPS = ("Files", "Settings", "Preview")
 # The greens and the ink before palette v2 (cahier des charges Q-16, R-5.5.1).
 RETIRED = re.compile("#(?:26763F|195E3F|4FB36B|101915)", re.I)
+# What Qt's SVG renderer (SVG Tiny 1.2) leaves out.
+UNDRAWN = re.compile("<(?:clipPath|mask|filter)|clip-path=")
 
 
 def rgb(colour):
@@ -46,7 +49,7 @@ def check(name, palette):
     light = [float(stop.get("stop-opacity", "1")) for stop in gradients.get("light", [])]
     if len(light) != 2 or light[1] != 0 or not 0 < light[0] <= 0.2:
         problems.append("%s: not one light from the top (%s)" % (name, light))
-    planes = [g for g in root.iter(SVG + "g") if g.get("clip-path") == "url(#tile)"]
+    planes = [g for g in root.iter(SVG + "g") if g.get("id") == "mist"]
     alpha = float(planes[0].get("fill-opacity", "1")) if len(planes) == 1 else 0
     if len(planes) != 1 or len(planes[0].findall(SVG + "path")) != 2 or planes[0].get("fill") != "#FFFFFF":
         problems.append("%s: not two planes of Mist" % name)
@@ -71,6 +74,10 @@ def main():
         if path.suffix in (".svg", ".html", ".md"):
             problems += ["%s keeps %s, a colour palette v2 retired" % (path.relative_to(ROOT), c)
                          for c in sorted(set(RETIRED.findall(path.read_text(encoding="utf-8"))))]
+    # Qt draws the icons of the Dock and applies none of these: what they hide would show.
+    for path in sorted((ROOT / "branding").rglob("*.svg")):
+        problems += ["%s uses %s, which Qt does not apply: end the shape itself" % (path.relative_to(ROOT), c)
+                     for c in sorted(set(UNDRAWN.findall(path.read_text(encoding="utf-8"))))]
     for p in problems:
         print("app_tiles: " + p)
     print("app_tiles: %s" % ("%d problem(s)" % len(problems) if problems else "Files, Settings and the Viewer have their own tiles"))
