@@ -47,10 +47,21 @@ TestCase {
         SignalSpy {}
     }
 
+    // Main.qml: a browser window is there, so the questions and the errors are its own.
+    QtObject {
+        id: fakeManager
+        property var promptWindow: null
+        property var failures: []
+        function failureSeen(): void {
+            fakeManager.failures = fakeManager.failures.slice(1);
+        }
+    }
+
     Component {
         id: windowComponent
         ProgressWindow {
             app: fakeApp
+            manager: fakeManager
         }
     }
 
