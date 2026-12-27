@@ -9,3 +9,4 @@ Minuteurs, volume par app, filtres de couleur : chacun là où on le cherche.
 Une autre personne peut ouvrir sa session depuis l’écran verrouillé ; la vôtre reste verrouillée.
 Le Store s’ouvre sur ses catégories ; dans un terminal, grassland installe des logiciels.
 Sanaga, Notes et la Visionneuse font plus.
+Une page de Réglages dit ce que Grassfield envoie et garde.

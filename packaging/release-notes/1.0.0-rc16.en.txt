@@ -9,3 +9,4 @@ Timers, the volume of each app, colour filters: each where you look for it.
 Another person can open their session from the lock screen; yours stays locked.
 The Store opens on its categories; in a terminal, grassland installs software.
 Sanaga, Notes and the Viewer do more.
+A page of Settings says what Grassfield sends and keeps.
