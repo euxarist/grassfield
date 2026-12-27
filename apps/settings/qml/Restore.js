@@ -34,6 +34,7 @@ var PANES = {
     language: ["region.formats", "region.firstDayOfWeek", "preview.textInImages"],
     displays: ["displays.autoRotate", "displays.rotationLocked"],
     login: ["session.reopenApps"],
+    privacy: ["privacy.onlineArtwork"],
     "privacy-agents": ["agents.enabled"],
     "accessibility-display": ["accessibility.increaseContrast", "accessibility.reduceTransparency", "accessibility.textSize", "accessibility.colorFilter",
                               "accessibility.colorFilterKind", "accessibility.colorFilterStrength", "pointer.size", "pointer.outlineColor",

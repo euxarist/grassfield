@@ -38,6 +38,7 @@ Design system shared by the shell and (later) native apps: tokens, the Highland 
 | `menubar.showBackground` | bool | false | Menu bar (transparent unless true) |
 | `menubar.autoHide` | enum `always` \| `desktop` \| `fullscreen` \| `never` | fullscreen | Automatically hide and show the menu bar (macOS: Always, On Desktop Only, In Full Screen Only, Never) |
 | `menubar.showNowPlaying` | bool | true | Now Playing item in the menu bar while a player has a session |
+| `privacy.onlineArtwork` | bool | true | Now Playing's cover fetched from the https address a player names (`ThemeIcons.artSource`; Settings > Privacy & Security, `docs/specs/privacy.md` PV4) |
 | `menubar.showSearch` | bool | true | Search item in the menu bar |
 | `menubar.showWifi` / `showSound` / `showBattery` / `showBatteryPercentage` / `showCalm` | bool | true | Menu bar items (Settings > Menu Bar); Calm (`showCalm`, `showFocus` before Q-42, read from it when absent) only while Calm is on |
 | `menubar.showScreenCapture` | bool | false | The Screen Capture item in the menu bar (Settings > Menu Bar): opens the capture toolbar on its display, as Shift-Super-5 |

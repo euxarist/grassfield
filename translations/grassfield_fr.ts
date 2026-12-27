@@ -217,6 +217,10 @@
         <translation>Disque de démarrage</translation>
     </message>
     <message>
+        <source>Omarchy, Arch Linux, Hyprland, Quickshell, Qt, KDE and the other names shown in Grassfield belong to their owners. Grassfield is an independent project, affiliated with none of them.</source>
+        <translation>Omarchy, Arch Linux, Hyprland, Quickshell, Qt, KDE et les autres noms affichés dans Grassfield appartiennent à leurs propriétaires. Grassfield est un projet indépendant, sans lien avec aucun d’eux.</translation>
+    </message>
+    <message>
         <source>About this computer</source>
         <translation>Cet ordinateur</translation>
     </message>
@@ -18983,8 +18987,8 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Licences</translation>
     </message>
     <message>
-        <source>Grassfield’s code is free: anyone may use it, study it, change it and share it (MIT licence). Grassfield also uses the work of others: the Inter and Fraunces typefaces (Open Font License), app icons by Vince Liuice and others (GPL 3), photographs whose authors are named in Wallpaper, and parts of Omarchy (MIT).</source>
-        <translation>Le code de Grassfield est libre&#xa0;: chacun peut l’utiliser, l’étudier, le modifier et le partager (licence MIT). Grassfield utilise aussi le travail d’autres personnes&#xa0;: les polices Inter et Fraunces (Open Font License), des icônes d’apps de Vince Liuice et d’autres (GPL 3), des photographies dont les auteurs sont nommés dans Fond d’écran, et des parties d’Omarchy (MIT).</translation>
+        <source>Grassfield’s code is free: anyone may use it, study it, change it and share it (MIT licence). Grassfield also uses the work of others: the Inter and Fraunces typefaces (Open Font License), app icons by Vince Liuice and others (GPL 3), photographs whose authors are named in Wallpaper, and parts of Omarchy (MIT). Much of the code and of the drawings was made with an AI assistant, Claude, under its author’s direction.</source>
+        <translation>Le code de Grassfield est libre&#xa0;: chacun peut l’utiliser, l’étudier, le modifier et le partager (licence MIT). Grassfield utilise aussi le travail d’autres personnes&#xa0;: les polices Inter et Fraunces (Open Font License), des icônes d’apps de Vince Liuice et d’autres (GPL 3), des photographies dont les auteurs sont nommés dans Fond d’écran, et des parties d’Omarchy (MIT). Une grande partie du code et des dessins a été faite avec un assistant d’IA, Claude, sous la direction de l’auteur du projet.</translation>
     </message>
     <message>
         <source>Done</source>
@@ -19005,10 +19009,6 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     <message>
         <source>Pictures</source>
         <translation>Images</translation>
-    </message>
-    <message>
-        <source>This file is not installed on this computer.</source>
-        <translation>Ce fichier n’est pas installé sur cet ordinateur.</translation>
     </message>
 </context>
 <context>
@@ -23458,6 +23458,13 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     </message>
 </context>
 <context>
+    <name>PlainTextBox</name>
+    <message>
+        <source>This file is not installed on this computer.</source>
+        <translation>Ce fichier n’est pas installé sur cet ordinateur.</translation>
+    </message>
+</context>
+<context>
     <name>Plateaus</name>
     <message>
         <source>Plateau</source>
@@ -24697,6 +24704,25 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     </message>
 </context>
 <context>
+    <name>PrivacyNoticeSheet</name>
+    <message>
+        <source>What Grassfield Sends and Keeps</source>
+        <translation>Ce que Grassfield envoie et garde</translation>
+    </message>
+    <message>
+        <source>Every service Grassfield contacts, what it is told, and what stays on this computer.</source>
+        <translation>Chaque service que Grassfield contacte, ce qu’il reçoit, et ce qui reste sur cet ordinateur.</translation>
+    </message>
+    <message>
+        <source>Done</source>
+        <translation>Terminé</translation>
+    </message>
+    <message>
+        <source>Privacy notice</source>
+        <translation>Politique de confidentialité</translation>
+    </message>
+</context>
+<context>
     <name>PrivacyPage</name>
     <message>
         <source>Privacy &amp; Security</source>
@@ -24705,6 +24731,26 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     <message>
         <source>1 app</source>
         <translation>1 app</translation>
+    </message>
+    <message>
+        <source>Grassfield</source>
+        <translation>Grassfield</translation>
+    </message>
+    <message>
+        <source>Album covers from the Internet</source>
+        <translation>Pochettes d’album depuis Internet</translation>
+    </message>
+    <message>
+        <source>Now Playing gets the cover from the site the player names. Off, only covers on this computer show.</source>
+        <translation>En cours de lecture prend la pochette sur le site que le lecteur indique. Désactivé, seules les pochettes présentes sur cet ordinateur s’affichent.</translation>
+    </message>
+    <message>
+        <source>What Grassfield Sends and Keeps</source>
+        <translation>Ce que Grassfield envoie et garde</translation>
+    </message>
+    <message>
+        <source>Grassfield has no account, no advertising and no usage statistics.</source>
+        <translation>Grassfield n’a ni compte, ni publicité, ni statistiques d’usage.</translation>
     </message>
     <message>
         <source>Security</source>

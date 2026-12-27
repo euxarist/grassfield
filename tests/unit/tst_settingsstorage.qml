@@ -18,6 +18,7 @@ TestCase {
         QtObject {
             property bool devSession: false
             property string homeDir: "/home/u"
+            property string entryLanguage: "en_US"
             property var userFolders: ({documents: "/home/u/Documents", downloads: "/home/u/Téléchargements", trash: "/home/u/.local/share/Trash"})
             property var disk: ({root: "/", name: "", device: "/dev/vda2", type: "btrfs", total: 31590000000, available: 21550000000, isRoot: true, readOnly: false})
             property var queries: []
@@ -68,6 +69,11 @@ TestCase {
     Component {
         id: licencesComp
         SettingsQml.LicencesSheet {}
+    }
+
+    Component {
+        id: noticeComp
+        SettingsQml.PrivacyNoticeSheet {}
     }
 
     Component {
@@ -190,7 +196,7 @@ TestCase {
             "/usr/share/licenses/grassfield-desktop/THIRD_PARTY.md": "# Third-party components"}});
         const sheet = createTemporaryObject(licencesComp, testCase, {backend: backend, width: 600, height: 800});
         sheet.open();
-        const words = all(sheet, i => i.objectName === "licenceText")[0];
+        const words = all(sheet, i => i.objectName === "plainText")[0];
         compare(words.text, "MIT License");
         sheet.file = "THIRD_PARTY.md";
         compare(words.text, "# Third-party components");
@@ -198,5 +204,16 @@ TestCase {
         compare(words.text, "This file is not installed on this computer.");
         words.selectAll();
         verify(words.selectedText !== "", "it can be copied");
+    }
+
+    // Q-153: the privacy notice, in the session's language, from the file the package installs.
+    function test_privacyNotice() {
+        const files = {"/usr/share/doc/grassfield/PRIVACY.md": "# Privacy\n\nWhat it sends.", "/usr/share/doc/grassfield/PRIVACY.fr.md": "# Confidentialité\n\nCe qu'il envoie."};
+        for (const [language, first] of [["en_US", "What it sends."], ["fr_CM", "Ce qu'il envoie."], ["de_DE", "What it sends."]]) {
+            const backend = createTemporaryObject(fakeBackend, testCase, {files: files, entryLanguage: language});
+            const sheet = createTemporaryObject(noticeComp, testCase, {backend: backend, width: 600, height: 800});
+            sheet.open();
+            compare(all(sheet, i => i.objectName === "plainText")[0].text, first, language);
+        }
     }
 }

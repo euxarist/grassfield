@@ -661,7 +661,7 @@ sampler's order (the integrator's second decision of that day): its summed plan,
 is below what any reader of those files pays. Since step 2b Disk's margin is 1.15 (the integrator's decision after #47's
 merge) and a run started at a load average of 2 or more does not count. The reference machine's figures come from the integrator's run
 at idle (load under 2) before step 2a's merge. Before that decision the limits were A10's step-0 plan, worse of two runs
-plus about 30 %, on the reference machine (i5-10400H, 8 threads, kernel 7.2.5, the owner's live session, outside any
+plus about 30 %, on the reference machine (an Intel laptop, 8 threads, kernel 7.2.5, the owner's live session, outside any
 sandbox; pull request #40, the integrator's comment of 18:59 UTC of 2026-10-28): CPU 17, Memory 25, Energy 40, Disk 17 and
 Network 45 ms, from A10's step-0 plan of 13.0, 19.1, 30.8, 13.3 and 34.6 ms. Step 1 changed the reads on purpose (AD32,
 AD33, the owners' turns), so that plan no longer measured the product. Step 0's first limits came from the cloud machine

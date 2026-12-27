@@ -48,19 +48,22 @@ function pushNewest(entries, entry, now, maxAgeMs) {
 // `opts` (GF-113, all optional): maxAgeMs, how long entries stay on disk (absent: 7 days); keep: false writes no
 // entry at all; textKept(appName) returning false drops the title, the body and the action labels of that app's entries
 // (previews are Never for it: the text is never shown, so it is not kept at rest either; app name, icon and time stay).
+// A phone's notification (`origin`) never leaves its text on disk, whatever the previews say: it is somebody's message, and this
+// computer is not where it lives (cahier des charges section 13, Q-153). The Feed shows it until the session ends.
 function serialize(entries, now, opts) {
     const o = opts || {};
-    const textKept = typeof o.textKept === "function" ? o.textKept : () => true;
+    const allowed = typeof o.textKept === "function" ? o.textKept : () => true;
+    const textKept = e => !e.origin && allowed(e.appName);
     const stored = (o.keep === false ? [] : prune(entries.filter(shouldPersist), now, o.maxAgeMs)).map(e => ({
         key: e.key,
         appName: e.appName,
         appIcon: e.appIcon,
         desktop: desktopId(e.desktop),
-        summary: textKept(e.appName) ? e.summary : "",
-        body: textKept(e.appName) ? e.body : "",
+        summary: textKept(e) ? e.summary : "",
+        body: textKept(e) ? e.body : "",
         time: e.time,
         urgency: e.urgency,
-        actions: textKept(e.appName) ? (e.actions || []).map(a => a.text) : [],
+        actions: textKept(e) ? (e.actions || []).map(a => a.text) : [],
         origin: e.origin || undefined
     }));
     return JSON.stringify({version: FORMAT_VERSION, notifications: stored}, null, 1) + "\n";
@@ -107,25 +110,34 @@ function parse(text, now, maxAgeMs) {
     for (const raw of data.notifications) {
         if (!raw || typeof raw.time !== "number")
             continue;
+        // The text of a phone's notification, in a file an earlier version wrote: not read back (serialize).
+        const origin = originOf({"x-kde-origin-name": raw.origin});
+        const words = value => origin === "" ? str(value) : "";
         entries.push({
             key: str(raw.key) !== "" ? str(raw.key) : "restored-" + entries.length,
             nid: -1,
             appName: str(raw.appName),
             appIcon: keptAppIcon(str(raw.appIcon)),
             desktop: desktopId(raw.desktop),
-            summary: str(raw.summary),
-            body: str(raw.body),
+            summary: words(raw.summary),
+            body: words(raw.body),
             time: raw.time,
             urgency: raw.urgency === 0 || raw.urgency === 2 ? raw.urgency : 1,
             transient: false,
             resident: false,
-            actions: Array.isArray(raw.actions) ? raw.actions.filter(a => typeof a === "string").map(a => ({id: "", text: a})) : [],
+            actions: origin === "" && Array.isArray(raw.actions) ? raw.actions.filter(a => typeof a === "string").map(a => ({id: "", text: a})) : [],
             restored: true,
-            origin: originOf({"x-kde-origin-name": raw.origin}),
+            origin: origin,
             replyTo: ""
         });
     }
     return prune(entries, now, maxAgeMs);
+}
+
+// Whether an entry came back from the file without its words (a phone's notification of an earlier session): the Feed says the
+// app and a generic line in their place.
+function wordless(entry) {
+    return entry.restored === true && str(entry.origin) !== "" && str(entry.summary) === "" && str(entry.body) === "";
 }
 
 // A desktop entry id as a sender names it (the hint desktop-entry), without its suffix: a plain file name, never a path; ""

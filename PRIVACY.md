@@ -1,0 +1,67 @@
+# Privacy
+
+What Grassfield sends, to whom, and what it keeps on your computer. Last changed on 27 December 2026, for version 1.0.0.
+
+Grassfield has no account, no advertising, no usage statistics and no crash reports sent by themselves. It is free software: what is
+written here can be checked in its source code.
+
+Grassfield is published by Chapdel KAMGA. A question or a request about your data: contact@grassfield.site.
+
+Whenever a program asks a server for something, that server sees your IP address. This is true of every line below that names a site.
+
+## Sent without your asking
+
+These are on when Grassfield is installed. Each can be turned off, except where it is said.
+
+- **Updates.** Grassfield asks packages.grassfield.site which versions exist, every six hours and when you open the page. The address
+  it asks for names your update channel and the type of your processor. During a staged release it also names one group out of twenty,
+  drawn at random on your computer, which says when an update reaches you; that group cannot be turned off apart from the check. The
+  lists of Arch Linux and Omarchy are asked for from the servers your system already uses. Off: Settings > General > Updates.
+- **Album covers.** When a media player names a cover by a web address, Grassfield gets it from that site. Off: Settings > Privacy &
+  Security > Album covers from the Internet.
+- **The Store.** When you open it, it gets its list of apps from packages.grassfield.site and from your system's servers. An app's page gets
+  its screenshots from the address the app gives, often another site. Off for the screenshots: the Store's settings.
+
+packages.grassfield.site is served by Cloudflare, which may keep technical connection logs under its own rules. The program that answers
+there keeps no log of its own.
+
+## Sent only if you turn it on, or when you ask
+
+- **Weather and World Clock**: the place, or your IP address when you gave no place, to wttr.in.
+- **Picture of the day**: Wikimedia Commons or NASA see which picture is asked for.
+- **Search the web**: the words you typed, to your browser's search engine, or to DuckDuckGo when it names none.
+- **Ask, with Claude or Codex**: the words you typed, to Anthropic or OpenAI, through the program of that company installed on your computer
+  and your own account there. That program adds facts about your system and a number that identifies your installation. Grassfield keeps
+  neither the question nor the answer. Their own privacy rules apply. Ask with Ollama stays on your computer.
+- **Agent Usage**: every fifteen minutes, Omarchy's own program asks each AI service you use what is left of your subscription. To do so it
+  reads the sign-ins and keys these services' tools keep on your computer, and sends each to its own service.
+- **Agents**: what an agent you connect reads of your session goes to the company that runs its model.
+- **Flathub**: the names of the apps you look at or have installed from there. **The AUR**: the words you search for, and the names of the
+  packages you installed from outside the repositories.
+- **Backups**: your files, encrypted, to the place you chose.
+- **Reply in WhatsApp Web or Messenger**: opens that site; the address for WhatsApp holds your contact's phone number.
+- **Firmware updates and network checks**: the services your system uses for them (fwupd's servers, ping.archlinux.org).
+- **The install script**: packages.grassfield.site and keys.openpgp.org, for the signing key.
+
+## Kept on your computer
+
+Nothing in this list is sent to Grassfield. These files belong to your user account; Grassfield does not encrypt them itself.
+
+- **Notifications**: the last 200, for seven days at most, with their text. The text of notifications that come from your phone is never
+  written: only the app, the phone's name and the time. Settings > Notifications sets a day, or nothing at all.
+- **Clipboard history**: off at first. When you turn it on it stays in memory, unless you choose to keep it on the disk. What you pin is always
+  on the disk, until you remove it. Copies that a password manager marks as secret are never recorded.
+- **Memos**: their text, until you delete them.
+- **Search**: the results you chose, to put them first. Settings > Search deletes them.
+- **Your phone** (Grassfield Connect, off at first): your contacts, while messages are allowed. Connect opens ports to the private networks you
+  are on, and shows your computer's name to devices nearby.
+- **Diagnostic report**: written only when you ask, in Downloads. Names, addresses and secrets are removed from it as far as a program can
+  find them: read it before you share it.
+
+## Your choices
+
+You can turn off each service in Settings, and delete each kept item there or with its file. Grassfield holds no file about you: the one trace
+it can leave with the project is a line in the connection logs of the server of the packages. Write to contact@grassfield.site to ask
+about it, or to have a message you sent us deleted.
+
+When this page changes, its date changes, and the change is in the public history of the project.

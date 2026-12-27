@@ -257,12 +257,13 @@ Singleton {
     }
 
     // Media art (Media.artShown): a local file: URL as fileSource, an https URL fetched and re-encoded (ArtUrl.remoteUrl),
-    // anything else "". While the session is locked nothing is fetched: only art already made shows.
+    // anything else "". While the session is locked nothing is fetched: only art already made shows. With "Album covers from the
+    // Internet" off (privacy.onlineArtwork, Settings > Privacy & Security) an https cover is neither fetched nor shown.
     function artSource(url: string): string {
         const path = ArtUrl.localPath(url);
         if (path !== "")
             return fileSource(path);
-        const remote = ArtUrl.remoteUrl(url);
+        const remote = Settings.privacyOnlineArtwork ? ArtUrl.remoteUrl(url) : "";
         if (remote === "" || (SessionState.locked && entryOf("url:" + remote) === undefined))
             return "";
         return copyOf("url", remote);

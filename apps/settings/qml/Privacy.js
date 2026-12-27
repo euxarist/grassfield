@@ -196,3 +196,32 @@ function actTag(key) {
 function entryFile(app) {
     return validApp(app) ? app + ".desktop" : "";
 }
+
+// The privacy notice (PRIVACY.md, PrivacyNoticeSheet) as a text to read: the lines a paragraph or an item was cut into are joined, so that
+// the sheet breaks them where it needs to; the marks of a title and of bold go, a "•" stands for an item's dash. Its first title is left
+// out: the sheet has one.
+function readable(markdown) {
+    const blocks = [];
+    let joins = false;
+    for (const raw of String(markdown || "").split("\n")) {
+        const line = raw.trim();
+        const title = /^#+ /.test(line);
+        const item = /^- /.test(line);
+        if (line === "") {
+            joins = false;
+            continue;
+        }
+        if (joins && !title && !item)
+            blocks[blocks.length - 1].text += " " + line;
+        else
+            blocks.push({first: /^# /.test(line), item: item, text: line.replace(/^#+ /, "").replace(/^- /, "• ")});
+        joins = !title;
+    }
+    let out = "";
+    let before = null;
+    for (const b of blocks.filter(b => !b.first)) {
+        out += (before === null ? "" : b.item && before.item ? "\n" : "\n\n") + b.text.replace(/\*\*/g, "").replace(/`/g, "");
+        before = b;
+    }
+    return out;
+}

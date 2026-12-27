@@ -23,3 +23,8 @@ Option 2 with limits:
 ## Consequences
 - The shell writes one small file; documented in the notifications spec and privacy notes.
 - Revisit if a portal-level notification store becomes standard.
+
+## Amendment 2026-12-27: a phone's notifications (owner decision Q-153, ADR-0109)
+A notification that comes from a phone through Grassfield Connect (ADR-0103) is somebody's message. Its title, its text and its action labels are never
+written to the file; the app, the phone's name and the time are. The Feed shows the words until the session ends (`docs/specs/privacy.md`,
+PV5).

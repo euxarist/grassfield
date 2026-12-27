@@ -1,0 +1,73 @@
+# Confidentialité
+
+Ce que Grassfield envoie, à qui, et ce qu'il garde sur votre ordinateur. Dernière modification le 27 décembre 2026, pour la version 1.0.0.
+
+Grassfield n'a ni compte, ni publicité, ni statistiques d'usage, et n'envoie aucun rapport de plantage de lui-même. C'est un logiciel libre :
+ce qui est écrit ici se vérifie dans son code source.
+
+Grassfield est publié par Chapdel KAMGA. Pour une question ou une demande sur vos données : contact@grassfield.site.
+
+Quand un programme demande quelque chose à un serveur, ce serveur voit votre adresse IP. C'est vrai de chaque ligne ci-dessous qui nomme
+un site.
+
+## Envoyé sans que vous le demandiez
+
+Ces services sont actifs à l'installation. Chacun peut être désactivé, sauf mention contraire.
+
+- **Mises à jour.** Grassfield demande à packages.grassfield.site quelles versions existent, toutes les six heures et quand vous ouvrez la
+  page. L'adresse demandée nomme votre canal de mise à jour et le type de votre processeur. Pendant une sortie progressive, elle nomme aussi
+  un groupe sur vingt, tiré au hasard sur votre ordinateur, qui dit quand une mise à jour vous parvient ; ce groupe ne se désactive pas
+  séparément de la recherche. Les listes d'Arch Linux et d'Omarchy sont demandées aux serveurs que votre système utilise déjà. Pour
+  désactiver : Réglages > Général > Mises à jour.
+- **Pochettes d'album.** Quand un lecteur désigne une pochette par une adresse web, Grassfield la prend sur ce site. Pour désactiver :
+  Réglages > Confidentialité et sécurité > Pochettes d'album depuis Internet.
+- **Le Store.** À l'ouverture, il prend sa liste d'apps sur packages.grassfield.site et sur les serveurs de votre système. La fiche d'une app
+  prend ses captures à l'adresse que l'app indique, souvent un autre site. Pour désactiver les captures : les réglages du Store.
+
+packages.grassfield.site est servi par Cloudflare, qui peut garder des journaux techniques de connexion selon ses propres règles. Le
+programme qui y répond ne tient aucun journal.
+
+## Envoyé seulement si vous l'activez, ou quand vous le demandez
+
+- **Météo et horloge mondiale** : le lieu, ou votre adresse IP si vous n'avez pas donné de lieu, à wttr.in.
+- **Image du jour** : Wikimedia Commons ou la NASA voient quelle image est demandée.
+- **Rechercher sur le web** : les mots tapés, au moteur de recherche de votre navigateur, ou à DuckDuckGo s'il n'en indique aucun.
+- **Demander, avec Claude ou Codex** : les mots tapés, à Anthropic ou à OpenAI, par le programme de cette société installé sur votre
+  ordinateur et avec votre propre compte. Ce programme ajoute des informations sur votre système et un numéro qui identifie votre
+  installation. Grassfield ne garde ni la question ni la réponse. Leurs propres règles de confidentialité s'appliquent. Demander avec
+  Ollama reste sur votre ordinateur.
+- **Usage des agents** : toutes les quinze minutes, un programme d'Omarchy demande à chaque service d'IA que vous utilisez ce qui reste de
+  votre abonnement. Pour cela, il lit les identifiants et les clés que les outils de ces services gardent sur votre ordinateur, et envoie
+  chacun à son propre service.
+- **Agents** : ce qu'un agent que vous connectez lit de votre session part chez la société qui fait tourner son modèle.
+- **Flathub** : les noms des apps que vous consultez ou que vous en avez installées. **L'AUR** : les mots cherchés, et les noms des paquets
+  installés hors des dépôts.
+- **Sauvegardes** : vos fichiers, chiffrés, vers l'emplacement que vous avez choisi.
+- **Répondre dans WhatsApp Web ou Messenger** : ouvre ce site ; l'adresse de WhatsApp contient le numéro de téléphone de votre contact.
+- **Micrologiciels et vérification du réseau** : les services que votre système utilise pour cela (les serveurs de fwupd,
+  ping.archlinux.org).
+- **Le script d'installation** : packages.grassfield.site et keys.openpgp.org, pour la clé de signature.
+
+## Gardé sur votre ordinateur
+
+Rien de cette liste n'est envoyé à Grassfield. Ces fichiers appartiennent à votre compte ; Grassfield ne les chiffre pas lui-même.
+
+- **Notifications** : les 200 dernières, sept jours au plus, avec leur texte. Le texte des notifications venues de votre téléphone n'est
+  jamais écrit : seulement l'app, le nom du téléphone et l'heure. Réglages > Notifications permet un jour, ou rien du tout.
+- **Historique du presse-papiers** : éteint d'origine. Une fois activé, il reste en mémoire, sauf si vous choisissez de le garder sur le
+  disque. Ce que vous épinglez est toujours sur le disque, jusqu'à ce que vous l'enleviez. Les copies qu'un gestionnaire de mots de passe
+  marque comme secrètes ne sont jamais enregistrées.
+- **Mémos** : leur texte, jusqu'à ce que vous les supprimiez.
+- **Recherche** : les résultats que vous avez choisis, pour les proposer en premier. Réglages > Recherche les efface.
+- **Votre téléphone** (Grassfield Connect, éteint d'origine) : vos contacts, tant que les messages sont autorisés. Connect ouvre des ports aux
+  réseaux privés où vous êtes, et montre le nom de votre ordinateur aux appareils proches.
+- **Rapport de diagnostic** : écrit seulement à votre demande, dans Téléchargements. Les noms, les adresses et les secrets en sont retirés
+  autant qu'un programme peut les trouver : lisez-le avant de le partager.
+
+## Vos choix
+
+Chaque service se désactive dans Réglages, et chaque élément gardé s'efface là ou avec son fichier. Grassfield ne tient aucun fichier sur vous :
+la seule trace qui peut rester chez le projet est une ligne dans les journaux de connexion du serveur des paquets. Écrivez à
+contact@grassfield.site pour toute question à ce sujet, ou pour faire effacer un message que vous nous avez envoyé.
+
+Quand cette page change, sa date change, et la modification figure dans l'historique public du projet.
