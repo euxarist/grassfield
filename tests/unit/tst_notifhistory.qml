@@ -246,7 +246,7 @@ TestCase {
         xhr.open("GET", Qt.resolvedUrl("../../shell/notifications/Notifications.qml"), false);
         xhr.send();
         verify(/if \(isNew\)\s*announce\(entry, timeout, n\);\s*else if \(timeout !== null\)\s*showBanner\(entry, timeout\);/.test(xhr.responseText), "a replacement is not announced");
-        verify(/if \(timeout === null\)\s*return;\s*showBanner\(entry, timeout\);[\s\S]{0,400}History\.bannerSound\(true, entry\.urgency, n\.hints\)\)\s*Sounds\.playNotice\("notification", calm && !recordingCalm && NotificationPrefs\.allowedIn\(Settings\.calmAllowedApps, entry\.appName\)\)/.test(xhr.responseText),
+        verify(/if \(timeout === null\) \{\s*miss\(entry\.key\);\s*return;\s*\}\s*showBanner\(entry, timeout\);[\s\S]{0,400}History\.bannerSound\(true, entry\.urgency, n\.hints\)\)\s*Sounds\.playNotice\("notification", calm && !recordingCalm && NotificationPrefs\.allowedIn\(Settings\.calmAllowedApps, entry\.appName\)\)/.test(xhr.responseText),
                "the sound with the banner; through Calm only for one of its allowed apps (Q-42)");
         verify(/extraHints: \["suppress-sound",/.test(xhr.responseText));
     }

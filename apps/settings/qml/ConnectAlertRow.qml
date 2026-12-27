@@ -9,12 +9,12 @@ SettingsRow {
     required property string address
     required property string name
     required property bool allowed
-    required property string place // Connect.ALERT_STATES
+    required property string where // Connect.ALERT_STATES
 
     signal turned(bool on)
 
     title: qsTr("Notifications of “%1”").arg(root.name)
-    subtitle: !root.allowed ? "" : root.place === "live" ? qsTr("Connected") : root.place === "waiting" ? qsTr("Connected – nothing received yet") : qsTr("Not Connected")
+    subtitle: !root.allowed ? "" : root.where === "live" ? qsTr("Connected") : root.where === "waiting" ? qsTr("Connected – nothing received yet") : qsTr("Not Connected")
     symbol: "phone"
 
     Toggle {
