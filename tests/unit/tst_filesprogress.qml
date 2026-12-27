@@ -42,13 +42,6 @@ TestCase {
         }
     }
 
-    // Main.qml's part: no question and no failure here (tst_filesbrowser has them).
-    QtObject {
-        id: fakeManager
-        property var promptWindow: null
-        property var failures: []
-    }
-
     Component {
         id: spyComponent
         SignalSpy {}
