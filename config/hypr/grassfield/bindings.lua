@@ -671,8 +671,10 @@ if gestures.gesture_apps then
 end
 
 -- The commands of Search the person gave keys to (shortcuts.lua, ADR-0097). A command is named by its id, which has only letters, digits, dots and dashes.
+-- Lock Screen is asked of the security process, as the lock key is: it locks whatever state the shell is in.
 for _, command in ipairs(own and own.commands or {}) do
-  hl.bind(command.keys, keys_of.first(command.keys, shell("search", "run " .. command.id)), { description = command.action })
+  local request = command.id == "sys.lock" and security("lock", "lock") or shell("search", "run " .. command.id)
+  hl.bind(command.keys, keys_of.first(command.keys, request), { description = command.action })
 end
 
 -- The module's value (require("grassfield.bindings")): what forwarding.lua leaves alone and shows, what system.lua binds with, and

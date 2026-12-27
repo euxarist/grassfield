@@ -38,12 +38,19 @@ Sheet {
         }
     }
 
-    // `binds`: the compositor's answer (`hyprctl binds -j`), "" when it gave none. `command`: a command of Search (OwnShortcuts.commandAction),
-    // "" for none: the list shows it, and the box that takes its keys opens at once.
-    function openWith(binds: string, signs: var, command: string): void {
+    // The person's changes as the file has them now. False when there is a file that cannot be read.
+    function read(): bool {
         const own = root.backend.readText(root.path);
-        root.signs = signs;
         root.changes = own.ok ? OwnShortcuts.parse(own.text) : [];
+        return own.ok || !own.exists;
+    }
+
+    // `binds`: the compositor's answer (`hyprctl binds -j`), "" when it gave none. `asked`: a command of Search (OwnShortcuts.commandAction, made
+    // again here, as any program can ask), "" for none: the list shows it, and the box that takes its keys opens at once.
+    function openWith(binds: string, signs: var, asked: string): void {
+        const command = OwnShortcuts.commandAction(Bindings.commandOf(asked), Bindings.uiName(asked));
+        root.signs = signs;
+        root.read();
         const known = OwnShortcuts.entries(binds, root.changes, signs);
         root.shortcuts = command !== "" ? OwnShortcuts.withCommand(known, command) : known;
         const entry = command !== "" ? root.effective.find(e => OwnShortcuts.sameAction(e.description, command)) : undefined;
@@ -64,8 +71,11 @@ Sheet {
         return "";
     }
 
-    // ShortcutChangeSheet's answer: the keys as the file writes them, "" for none.
+    // ShortcutChangeSheet's answer: the keys as the file writes them, "" for none. The file is read again first: the shell writes it too, when a
+    // command of Search has another name or is gone.
     function change(entry: var, raw: string): string {
+        if (!root.read())
+            return qsTr("The change could not be saved: %1.").arg(qsTr("the file of your shortcuts could not be read"));
         return root.write(OwnShortcuts.change(root.shortcuts, root.changes, entry, raw, root.signs));
     }
 

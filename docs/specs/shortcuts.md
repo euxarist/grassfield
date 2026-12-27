@@ -78,8 +78,10 @@ applications, Super with Ctrl is the shell's) and the owner's decisions Q-83 and
 19. **KS19 The commands of Search** (ADR-0097, amendment of 2026-12-27) have the keys the person gives them, and none of Grassfield's. Their line is
     `{ "search:<id> <name>", "", "<keys>" }`: the id tells the command, the name is what the lists show, in a group of their own and never
     translated. Search leads to the box that takes the keys (Tab on a command, Keyboard Shortcut…); the rules KS15 to KS18 are the same. Turn Off, Put All Back,
-    and deleting a kept command remove the line; for a kept command renamed or deleted, the shell writes the file (`SessionConfig.renameCommand`). What the
-    key does: `command-palette.md`, section 3.10.
+    and deleting a kept command, a Mise en Place or a layout remove the line; for one of these renamed or deleted, the shell changes its line and no other
+    (`SessionConfig.renameCommands`). The shell and Settings each read the file again just before they write, and write nothing when it cannot be read. The
+    box says which command its keys will run, by its id (for a kept command, that it is one), and starts with no key ticked: any program can open it, with a name of its choice. What the key does:
+    `command-palette.md`, section 3.10.
 
 ## Interfaces
 - `config/hypr/grassfield/keys.lua`: the choice (KS1 to KS7), used by `bindings.lua` and `forwarding.lua`. `keysigns.lua` is generated from

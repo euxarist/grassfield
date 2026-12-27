@@ -34,6 +34,8 @@ Sheet {
     property alias recordMs: limit.interval
     // The action always keeps its own keys: the ones chosen are added.
     readonly property bool keepsKeys: root.entry !== null && !/^XF86/.test(root.entry.raw) && OwnShortcuts.keeps(root.entry, root.signs)
+    // The command of Search it is for (its id), "" for another action.
+    readonly property string command: root.entry !== null ? Bindings.commandOf(root.entry.description) : ""
     // The keys chosen, as the file writes them.
     readonly property string raw: root.key !== "" ? OwnShortcuts.join(root.held, root.key) : ""
     readonly property bool allowed: root.raw !== "" && OwnShortcuts.valid(root.raw)
@@ -76,6 +78,8 @@ Sheet {
     title: root.actionTitle
     message: (root.listens ? qsTr("Press the keys together, or tick the keys to hold and type the last key alone.") : qsTr("Tick the keys to hold, then type the last key alone."))
         + (root.keepsKeys ? " " + qsTr("%1 always stays; the keys you choose are added.").arg(root.keysText(root.entry.raw)) : "")
+        // Its name is what the program that asked gave; its id is what the keys will run. A kept command's is a number.
+        + (root.command === "" ? "" : " " + (root.command.startsWith("kept.") ? qsTr("The keys will run a command you kept.") : qsTr("The keys will run the Search command “%1”.").arg(root.command)))
     confirmText: qsTr("Use This Shortcut")
     confirmEnabled: root.allowed && root.holder.kind !== "fixed" && root.raw !== (root.current?.now ?? "")
     extraButtons: ((root.current?.now ?? "") !== "" && !root.keepsKeys ? [{id: "off", text: qsTr("Turn Off")}] : []).concat(root.current?.changed === true && root.entry.raw !== "" ? [{id: "back", text: qsTr("Put Back")}] : [])
@@ -87,7 +91,8 @@ Sheet {
         root.entry = entry;
         root.actionTitle = title;
         const now = OwnShortcuts.split(root.current?.now ?? "");
-        root.held = now !== null ? now.held : ["SUPER"];
+        // This sheet can open by itself for a command: a letter typed in another window at that moment is not a shortcut.
+        root.held = now !== null ? now.held : root.command !== "" ? [] : ["SUPER"];
         root.key = "";
         root.unusable = false;
         root.pressing = [];

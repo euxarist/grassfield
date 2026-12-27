@@ -20734,6 +20734,10 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <source>The change could not be saved: %1.</source>
         <translation>La modification n’a pas pu être enregistrée&#xa0;:&#xa0;%1.</translation>
     </message>
+    <message>
+        <source>the file of your shortcuts could not be read</source>
+        <translation>le fichier de vos raccourcis n’a pas pu être lu</translation>
+    </message>
 </context>
 <context>
     <name>KioSheets</name>
@@ -31647,6 +31651,14 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     <message>
         <source>Tick the keys to hold, then type the last key alone.</source>
         <translation>Cochez les touches à tenir, puis tapez seule la dernière touche.</translation>
+    </message>
+    <message>
+        <source>The keys will run the Search command “%1”.</source>
+        <translation>Les touches lanceront la commande de la Recherche «&#xa0;%1&#xa0;».</translation>
+    </message>
+    <message>
+        <source>The keys will run a command you kept.</source>
+        <translation>Les touches lanceront une commande que vous avez gardée.</translation>
     </message>
     <message>
         <source>Use This Shortcut</source>

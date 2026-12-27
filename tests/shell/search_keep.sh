@@ -56,20 +56,18 @@ cat >"$tmp/keys/config/commands.json" <<'J'
   {"id": "kept.c", "name": "Gone app", "steps": [{"action": "appearance", "value": "dark"}, {"action": "open", "value": "org.test.Gone"}]}]}
 J
 cat >"$tmp/keys/config/shortcuts.lua" <<'L'
+-- a word of the person's own
 return {
   { "Files", "XF86Explorer", "SUPER + ALT + E" },
   { "search:kept.a Work mode", "", "SUPER + CTRL + W" },
   { "search:kept.c Gone app", "", "SUPER + F6" },
   { "search:sys.keep Keep as a Command…", "", "SUPER + F7" },
   { "search:text.summarize Summarize", "", "SUPER + F8" },
-  { "search:windowset.set-1 Mise en Place: Work", "", "SUPER + F9" },
-  { "search:win.arrange.user-1 Arrange Windows: Office", "", "SUPER + F10" },
+  { "search:sys.lock Lock Screen", "", "SUPER + CTRL + L" },
+  { "search:sys.restart Restart…", "", "SUPER + F9" },
+  { "search:script.open-folder Open Scripts Folder", "", "SUPER + F10" },
 }
 L
-cat >"$tmp/keys/config/grassfield.json" <<'J'
-{"version": 1, "windows": {"sets": [{"id": "set-1", "name": "Work", "windows": [{"app": "org.test.Paper", "display": "d", "desktop": 1, "frame": [0, 0, 500, 500]}]}],
- "layouts": [{"id": "user-1", "name": "Office", "zones": [[0, 0, 40, 120], [40, 0, 80, 120]]}]}}
-J
 cat >"$tmp/read/config/commands.json" <<'J'
 {"v": 1, "kept": [
   {"id": "kept.a", "name": "Gone app", "steps": [{"action": "appearance", "value": "dark"}, {"action": "open", "value": "org.test.Gone"}]},
@@ -101,8 +99,9 @@ else
 fi
 ended read "a file written by hand is read, and a command that lacks something runs nothing"
 ended keys "a command runs by the keys the person gave it, which follow its name and go with it"
-if [[ $(grep -c '^  { ' "$tmp/keys/config/shortcuts.lua") == 4 ]] && ! grep -q "kept\.a" "$tmp/keys/config/shortcuts.lua"; then
-  echo "PASS: search_keep: the line of the deleted command is gone, the others are there"
+if [[ $(grep -c '^  { ' "$tmp/keys/config/shortcuts.lua") == 8 ]] && ! grep -q "kept\.a" "$tmp/keys/config/shortcuts.lua" &&
+  grep -q '^  { "Mail", ' "$tmp/keys/config/shortcuts.lua" && grep -q '^-- a word of' "$tmp/keys/config/shortcuts.lua"; then
+  echo "PASS: search_keep: the line of the deleted command is gone; the others are there, with the one written just before and the person's comment"
 else
   echo "FAIL: search_keep: the shortcuts: $(cat "$tmp/keys/config/shortcuts.lua")"
   fail=1

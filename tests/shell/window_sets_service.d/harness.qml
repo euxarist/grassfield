@@ -1,8 +1,10 @@
 pragma ComponentBehavior: Bound
 import QtQuick
 import Quickshell
+import Quickshell.Io
 import Grassfield.Ui
 import qs.overlay
+import qs.platform
 import qs.services
 
 // TestDesk is the harness's own singleton, staged into the services (services/TestDesk.qml); qmllint reads the shipped module.
@@ -15,7 +17,7 @@ import qs.services
 //   d  opened with an app to start: its dialog is no window of the set, its window goes to its place; an app that brings nothing and
 //      one that is gone are named
 //   e  a display that is not there, a desktop that is not there; the lock ends an opening
-//   f  the sheet that lists them: open, rename, remove
+//   f  the sheet that lists them: open, rename, remove; the keys of its command in Search follow
 //   g  a tile that waits for its desktop, given up when the person takes the window elsewhere
 // Prints "window-sets-service: PASS" or FAIL and the first failure.
 ShellRoot {
@@ -24,6 +26,14 @@ ShellRoot {
     property string failure: ""
     property int step: 0
     property string left: ""
+
+    // The person's shortcuts, as Settings writes them.
+    FileView {
+        id: keys
+        path: SessionConfig.shortcutsPath
+        printErrors: false
+        blockWrites: true
+    }
 
     function check(cond: bool, what: string): void {
         console.info("window-sets-service: " + (cond ? "ok " : "BAD ") + what);
@@ -218,6 +228,7 @@ ShellRoot {
             case 7: {
                 const panel = sheet.item as WindowSetsPanel;
                 root.check(root.find(panel, c => c.objectName === "windowSetRow", []).length === 2, "f: a row for each set");
+                keys.setText("  { \"search:windowset.set-1 One\", \"\", \"SUPER + F5\" },\n  { \"search:windowset.set-2 Two\", \"\", \"SUPER + F6\" },\n");
                 panel.rename();
                 root.check(Popups.kind === "windowsetsave" && Popups.data.id === "set-1", "f: Rename opens its sheet");
                 root.wait(200);
@@ -229,6 +240,7 @@ ShellRoot {
                 root.find(panel, c => c.objectName === "windowSetName", [])[0].text = "Uno";
                 panel.commit();
                 root.check(WindowSets.sets.map(s => s.name).join() === "Uno,Two" && Popups.kind === "", "f: renamed");
+                root.check(SessionConfig.commandName("windowset.set-1") === "Mise en Place: Uno" && SessionConfig.commandName("windowset.set-2") === "Two", "f: the keys of its command have its new name");
                 Popups.openCentered("windowsets", {}, "OFF-1");
                 root.wait(200);
                 return;
@@ -238,6 +250,7 @@ ShellRoot {
                 root.check(Popups.kind === "confirm" && Popups.data.action === "removewindowset" && WindowSets.sets.length === 2, "f: Remove asks first");
                 Power.run(Popups.data.action, Popups.data.args);
                 root.check(WindowSets.sets.map(s => s.id).join() === "set-2" && Popups.kind === "windowsets", "f: removed, back to the list");
+                root.check(SessionConfig.commandName("windowset.set-1") === "" && SessionConfig.commandName("windowset.set-2") === "Two", "f: its keys went with it: the next one of its id has none");
                 root.wait(200);
                 return;
             }

@@ -187,10 +187,12 @@ Singleton {
     function save(layouts: var): void {
         const gone = Settings.windowLayouts.map(l => l.id).filter(id => !layouts.some(l => l.id === id));
         Settings.setWindowLayouts(layouts);
+        const names = {};
         for (const id of gone)
-            SessionConfig.renameCommand("win.arrange." + id, "");
+            names["win.arrange." + id] = "";
         for (const l of layouts)
-            SessionConfig.renameCommand("win.arrange." + l.id, qsTranslate("BuiltinCommands", "Arrange Windows: %1").arg(l.name));
+            names["win.arrange." + l.id] = qsTranslate("BuiltinCommands", "Arrange Windows: %1").arg(l.name);
+        SessionConfig.renameCommands(names);
         if (gone.length === 0)
             return;
         const read = known => WindowLayouts.activeFromStored(Settings.activeLayoutsDisplays, Settings.activeLayoutsDesktops, id => typeof id === "string" && known(id));
