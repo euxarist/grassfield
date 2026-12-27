@@ -1749,12 +1749,36 @@
         <translation>Dossier ou disque</translation>
     </message>
     <message>
+        <source>Shared Folder</source>
+        <translation>Dossier partagé</translation>
+    </message>
+    <message>
+        <source>Nextcloud or WebDAV</source>
+        <translation>Nextcloud ou WebDAV</translation>
+    </message>
+    <message>
         <source>Online Storage</source>
         <translation>Stockage en ligne</translation>
     </message>
     <message>
         <source>Server</source>
         <translation>Serveur</translation>
+    </message>
+    <message>
+        <source>Cloud</source>
+        <translation>Cloud</translation>
+    </message>
+    <message>
+        <source>Install rclone…</source>
+        <translation>Installer rclone…</translation>
+    </message>
+    <message>
+        <source>No cloud is set up yet</source>
+        <translation>Aucun cloud n’est encore configuré</translation>
+    </message>
+    <message>
+        <source>Type “rclone config” in a terminal to connect Google Drive, OneDrive or another one, then open this sheet again.</source>
+        <translation>Tapez «&#xa0;rclone config&#xa0;» dans un terminal pour connecter Google Drive, OneDrive ou un autre cloud, puis rouvrez cette feuille.</translation>
     </message>
     <message>
         <source>No folder chosen</source>
@@ -1771,6 +1795,10 @@
     <message>
         <source>A folder “Grassfield Backups” is made there. Nothing else on the disk changes.</source>
         <translation>Un dossier «&#xa0;Grassfield Backups&#xa0;» y est créé. Rien d’autre ne change sur le disque.</translation>
+    </message>
+    <message>
+        <source>Address (smb://server/folder)</source>
+        <translation>Adresse (smb://serveur/dossier)</translation>
     </message>
     <message>
         <source>Address (https://…)</source>
@@ -1809,12 +1837,28 @@
         <translation>Nom d’utilisateur</translation>
     </message>
     <message>
+        <source>Password</source>
+        <translation>Mot de passe</translation>
+    </message>
+    <message>
         <source>Folder (optional)</source>
         <translation>Dossier (facultatif)</translation>
     </message>
     <message>
         <source>Any storage that speaks S3: your provider gives these. The keys are kept in the Vault.</source>
         <translation>Tout stockage compatible S3&#xa0;: votre fournisseur donne ces informations. Les clés sont gardées dans le Coffre.</translation>
+    </message>
+    <message>
+        <source>A folder that a Windows computer or a network drive shares. The password is kept in the Vault.</source>
+        <translation>Un dossier partagé par un ordinateur Windows ou un disque réseau. Le mot de passe est gardé dans le Coffre.</translation>
+    </message>
+    <message>
+        <source>Nextcloud shows this address in the settings of its files. If your account asks for a code too, make an app password there. The password is kept in the Vault.</source>
+        <translation>Nextcloud affiche cette adresse dans les paramètres de ses fichiers. Si votre compte demande aussi un code, créez-y un mot de passe réservé à cette app. Le mot de passe est gardé dans le Coffre.</translation>
+    </message>
+    <message>
+        <source>The clouds set up in rclone on this computer. rclone keeps their accounts itself.</source>
+        <translation>Les clouds configurés dans rclone sur cet ordinateur. rclone garde lui-même leurs comptes.</translation>
     </message>
     <message>
         <source>This computer must already connect to this server with an SSH key, without a password.</source>
@@ -3237,6 +3281,18 @@
         <translation>Serveur</translation>
     </message>
     <message>
+        <source>Shared folder</source>
+        <translation>Dossier partagé</translation>
+    </message>
+    <message>
+        <source>Online files</source>
+        <translation>Fichiers en ligne</translation>
+    </message>
+    <message>
+        <source>Cloud</source>
+        <translation>Cloud</translation>
+    </message>
+    <message>
         <source>Folder on this computer</source>
         <translation>Dossier de cet ordinateur</translation>
     </message>
@@ -3425,6 +3481,26 @@
         <translation>Ce dossier n’est pas valide.</translation>
     </message>
     <message>
+        <source>The server shares no folder of this name. The address is like smb://server/folder.</source>
+        <translation>Le serveur ne partage aucun dossier de ce nom. L’adresse est de la forme smb://serveur/dossier.</translation>
+    </message>
+    <message>
+        <source>The certificate of this server can’t be trusted: nothing was sent to it.</source>
+        <translation>Le certificat de ce serveur n’est pas fiable&#xa0;: rien ne lui a été envoyé.</translation>
+    </message>
+    <message>
+        <source>This place needs rclone, a free program that isn’t installed.</source>
+        <translation>Cet emplacement a besoin de rclone, un logiciel libre qui n’est pas installé.</translation>
+    </message>
+    <message>
+        <source>The settings of rclone are locked with a password: backups can’t use them.</source>
+        <translation>La configuration de rclone est verrouillée par un mot de passe&#xa0;: les sauvegardes ne peuvent pas s’en servir.</translation>
+    </message>
+    <message>
+        <source>This cloud isn’t in the settings of rclone any more.</source>
+        <translation>Ce cloud n’est plus dans la configuration de rclone.</translation>
+    </message>
+    <message>
         <source>Something went wrong. Try again in a moment.</source>
         <translation>Un problème est survenu. Réessayez dans un instant.</translation>
     </message>
@@ -3446,8 +3522,8 @@
         <translation>hier, %1</translation>
     </message>
     <message>
-        <source>This address isn’t encrypted: someone on the way could see and change what is sent. Use https://, or accept it below.</source>
-        <translation>Cette adresse n’est pas chiffrée&#xa0;: quelqu’un sur le trajet pourrait voir et modifier ce qui est envoyé. Utilisez https://, ou acceptez-le ci-dessous.</translation>
+        <source>This address isn’t encrypted: someone on the way could see and change what is sent. Use https:// if you can.</source>
+        <translation>Cette adresse n’est pas chiffrée&#xa0;: quelqu’un sur le trajet pourrait voir et modifier ce qui est envoyé. Utilisez https:// si vous le pouvez.</translation>
     </message>
     <message>
         <source>The backups are there: the sheet would be lost with them. Choose another disk or folder.</source>
@@ -3591,6 +3667,26 @@
     <message>
         <source>Pause for a Day</source>
         <translation>Suspendre un jour</translation>
+    </message>
+    <message>
+        <source>Keep</source>
+        <translation>Conserver</translation>
+    </message>
+    <message>
+        <source>Back to one year, the older backups go at the next one.</source>
+        <translation>Si vous revenez à un an, les sauvegardes plus anciennes partent à la prochaine.</translation>
+    </message>
+    <message>
+        <source>Every backup of the last day, then one a day, a week and a month.</source>
+        <translation>Toutes les sauvegardes du dernier jour, puis une par jour, par semaine et par mois.</translation>
+    </message>
+    <message>
+        <source>One year</source>
+        <translation>Un an</translation>
+    </message>
+    <message>
+        <source>Everything, until the space runs out</source>
+        <translation>Tout, tant qu’il reste de la place</translation>
     </message>
     <message>
         <source>Recovery sheet</source>
@@ -25449,6 +25545,14 @@
         <translation>Omarchy installe Squeekboard, un clavier libre pour l’écran, dans une fenêtre du Terminal où il demande votre mot de passe. Activez-le ensuite ici.</translation>
     </message>
     <message>
+        <source>Install rclone</source>
+        <translation>Installer rclone</translation>
+    </message>
+    <message>
+        <source>Shared folders, WebDAV servers and clouds need one more piece of software, rclone. Omarchy installs it in a Terminal window and asks for your password there. Then add the place here.</source>
+        <translation>Les dossiers partagés, les serveurs WebDAV et les clouds demandent un logiciel de plus, rclone. Omarchy l’installe dans une fenêtre du Terminal et y demande votre mot de passe. Ajoutez ensuite l’emplacement ici.</translation>
+    </message>
+    <message>
         <source>Update the Firmware</source>
         <translation>Mettre à jour les micrologiciels</translation>
     </message>
@@ -26146,6 +26250,10 @@
     <message>
         <source>The server refused the connection.</source>
         <translation>Le serveur a refusé la connexion.</translation>
+    </message>
+    <message>
+        <source>The certificate of the server can’t be trusted.</source>
+        <translation>Le certificat du serveur n’est pas fiable.</translation>
     </message>
     <message>
         <source>The Vault didn’t give the key of the backups. Unlock it and try again.</source>
@@ -28802,8 +28910,20 @@
         <translation>Les sauvegardes sont au format de restic, un programme libre (https://restic.net). Avec lui, tapez&#xa0;:</translation>
     </message>
     <message>
+        <source>path of the folder</source>
+        <translation>chemin du dossier</translation>
+    </message>
+    <message>
         <source>and give the recovery key as the password. For a disk, write the folder where it appears on that computer.</source>
         <translation>et donnez la clé de récupération comme mot de passe. Pour un disque, écrivez le dossier où il apparaît sur cet ordinateur-là.</translation>
+    </message>
+    <message>
+        <source>Déjà Dup, another free program, can open them too: choose to restore from a previous backup, then give it the folder of the backups and the recovery key.</source>
+        <translation>Déjà Dup, un autre programme libre, peut aussi les ouvrir&#xa0;: choisissez d’y restaurer une sauvegarde précédente, puis donnez-lui le dossier des sauvegardes et la clé de récupération.</translation>
+    </message>
+    <message>
+        <source>For a shared folder or a cloud, open its folder on that computer, or copy it to a disk first, and write where it is.</source>
+        <translation>Pour un dossier partagé ou un cloud, ouvrez son dossier sur cet ordinateur, ou copiez-le d’abord sur un disque, et écrivez où il se trouve.</translation>
     </message>
     <message>
         <source>Restoring from a backup</source>
