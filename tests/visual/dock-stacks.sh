@@ -199,10 +199,12 @@ if want fit; then
   [[ -n $fit && $fit -lt $now ]]; check "24 apps: the tiles shrink below the setting ($fit < $now)" $?
   w=$("$VS_ROOT/scripts/nestctl" monitors -j | jq -r '[.[] | select(.name == "'"$VS_OUTPUT"'") | .width][0]')
   n=$(vs_ipc dock tiles | jq 'length')
-  seps=$(vs_ipc dock tiles | jq '[.[] | select(. == "separator")] | length')
-  # the shelf as the Dock lays it out: icons, separators (spacing x 2 + 1 px), the gaps between all tiles, padding at both ends
-  shelf=$(( (n - seps) * fit + seps * 9 + (n - 1) * 4 + 20 ))
-  [[ $shelf -le $w ]]; check "the shelf fits the output ($shelf <= $w px, $n tiles)" $?
+  # The horizon line under the tiles is as long as the shelf: read in the capture, both ends inside the output.
+  "$VS_ROOT/scripts/dev/shot.sh" dock-fit-line "$VS_OUTPUT" >/dev/null
+  read -r x0 x1 < <(magick "$VS_DEV/shots/dock-fit-line.png" -gravity South -crop "${w}x40+0+0" +repage -colorspace Gray -depth 8 txt:- | awk -F'[,:() ]+' '
+    /^[0-9]+,[0-9]+:/ { if ($3 > 200) { n[$2]++; if (!($2 in a) || $1 < a[$2]) a[$2] = $1; if ($1 > b[$2]) b[$2] = $1 } }
+    END { for (y in n) if (n[y] > m) { m = n[y]; r = y } print a[r] + 0, b[r] + 0 }')
+  [[ $x0 -gt 0 && $x1 -gt $((w / 2)) && $x1 -lt $((w - 1)) ]]; check "the shelf fits the output (from $x0 to $x1 of $w px, $n tiles)" $?
   VS_SETTLE=1 vs_capture dock-fit >/dev/null
   cp "$VS_SHOTS/dock-fit.en.png" "$out/fit.png" 2>/dev/null
   vs_kill_clients

@@ -58,8 +58,9 @@ plain_client() { vs_spawn foot --app-id "$1" sh -c "exec sleep 100000"; }
 shell_mark() { wc -l < "$VS_DEV/shell.log"; }
 log_since() { tail -n +"$(( $1 + 1 ))" "$VS_DEV/shell.log" | grep "dock-attention:"; }
 lifts() { grep -c "dock-attention: veil" <<<"$1"; }
-# Number of separate pulses in the veil lines: a pulse starts when the veil's opacity rises from 0.
-hops() { awk '/dock-attention: veil/ {v = $NF; if (v > 0 && prev == 0) n++; prev = v} END {print n + 0}' <<<"$1"; }
+# Number of separate pulses in the veil lines ("veil <ms since the request> <opacity>"): a pulse starts when the veil's opacity rises
+# from 0. Each display has its own Dock and writes the same pulse: a start within half a second of the last one is the same.
+hops() { awk '/dock-attention: veil/ {v = $NF; t = $(NF - 1); if (v > 0 && prev == 0 && (n == 0 || t - at > 500)) { n++; at = t } prev = v} END {print n + 0}' <<<"$1"; }
 peak() { awk '/dock-attention: veil/ {if ($NF > m) m = $NF} END {print m + 0}' <<<"$1"; }
 
 vs_session en
