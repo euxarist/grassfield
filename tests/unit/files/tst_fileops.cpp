@@ -6,6 +6,7 @@
 #include "kioprompts.h"
 #include "applicationslogic.h"
 #include "filelogic.h"
+#include "operationerror.h"
 #include "permissionlogic.h"
 #include "placesmodel.h"
 #include "runmode.h"
@@ -32,7 +33,11 @@
 #include <QWindow>
 
 #include <KApplicationTrader>
+#include <KIO/AskUserActionInterface>
+#include <KIO/CopyJob>
 #include <KIO/FileUndoManager>
+#include <KIO/Global>
+#include <KIO/JobUiDelegateExtension>
 #include <KService>
 #include <KSycoca>
 
@@ -1474,4 +1479,77 @@ TEST_F(FileOps, UsedByIsReadAndOfferedOnlyForAnItemInUse)
     EXPECT_EQ(offered.size(), 2);
     holder.kill();
     holder.waitForFinished();
+}
+
+// What another application shows in its folder: a file and a folder of one place are two selected items of one window (ADR-0082).
+TEST_F(FileOps, AFileAndAFolderShownInOnePlaceShareTheirWindow)
+{
+    write(d("letter.txt"));
+    ASSERT_TRUE(QDir().mkpath(d("photos")));
+    const QList<QUrl> items{url(d("photos")), url(d("letter.txt"))};
+    FilesApp app(items);
+    app.setSelectInitial(true);
+    for (const QVariantList &windows : {app.startWindows(), app.windowsFor(items, true)}) {
+        ASSERT_EQ(windows.size(), 1);
+        EXPECT_EQ(windows.first().toMap().value(QStringLiteral("select")).value<QList<QUrl>>(), items);
+    }
+}
+
+// Files' own jobs say what went wrong in their words; what an application's launcher says is never shown as Files' own message.
+TEST_F(FileOps, AnApplicationThatCannotStartIsSaidInFilesWords)
+{
+    const QString applications = QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation) + QStringLiteral("/applications");
+    ASSERT_TRUE(QDir().mkpath(applications));
+    const QString entry = applications + QStringLiteral("/org.example.GrassfieldAbsent.desktop");
+    write(entry, "[Desktop Entry]\nType=Application\nName=Absent\nExec=/opt/\xe2\x80\xae" "gnp.exe %f\n");
+    ASSERT_TRUE(waitFor([] {
+        KSycoca::self()->ensureCacheValid();
+        return bool(KService::serviceByStorageId(QStringLiteral("org.example.GrassfieldAbsent.desktop")));
+    }));
+    write(d("letter.txt"));
+    FilesApp app(QList<QUrl>{});
+    Told told(app);
+    app.openWith(QStringLiteral("org.example.GrassfieldAbsent.desktop"), {url(d("letter.txt"))});
+    ASSERT_TRUE(waitFor([&told] { return !told.messages.isEmpty(); }));
+    EXPECT_FALSE(told.messages.first().contains(QChar(0x202E))) << told.messages.first().toStdString();
+    EXPECT_FALSE(told.messages.first().contains(QStringLiteral("/opt/"))) << told.messages.first().toStdString();
+    QFile::remove(entry);
+}
+
+// A volume pulled out during a copy: once it is back, what the copy left half written goes; the item it was made from never does, even when
+// both are on that volume and KIO named the original.
+TEST_F(FileOps, AVolumeThatIsBackLosesTheUnfinishedCopyAndNeverTheOriginal)
+{
+    const auto pulledOut = [this](const QString &named, int error, bool skipAll) {
+        FilesApp app(QList<QUrl>{});
+        KIO::CopyJob *job = KIO::copy(url(d("vol/from/notes.txt")), url(d("vol/to")), KIO::HideProgressInfo);
+        job->setUiDelegate(KioDialogs::createDelegate(KJobUiDelegate::AutoHandlingDisabled));
+        OperationError::Place place;
+        place.root = d("vol");
+        place.device = QStringLiteral("/dev/grassfield-pulled-out");
+        place.name = QStringLiteral("Stick");
+        KioDialogs::prompts()->setPlaces(job, place, place);
+        if (skipAll)
+            job->setProperty("grassfieldSkipAll", 4); // "Skip for all", answered before
+        // (tst_kiodialogs' main has prompts of its own; in grassfield-files they are the application's)
+        QObject::connect(KioDialogs::prompts(), &KioPrompts::halfWritten, qobject_cast<KioPrompts *>(app.prompts()), &KioPrompts::halfWritten);
+        auto *ask = KIO::delegateExtension<KIO::AskUserActionInterface *>(job);
+        ASSERT_NE(ask, nullptr);
+        ask->askUserSkip(job, KIO::SkipDialog_MultipleItems, KIO::buildErrorString(error, named));
+        ASSERT_TRUE(QMetaObject::invokeMethod(app.places(), "mountsChanged", Q_ARG(QStringList, QStringList{d("vol")})));
+        job->kill();
+        waitFor([] { return false; }, 100);
+    };
+    for (const bool skipAll : {false, true}) {
+        SCOPED_TRACE(skipAll ? "skip for all" : "asked");
+        ASSERT_TRUE(QDir().mkpath(d("vol/from")) && QDir().mkpath(d("vol/to")));
+        write(d("vol/from/notes.txt"), "the only copy");
+        pulledOut(d("vol/from/notes.txt"), KIO::ERR_CANNOT_READ, skipAll);
+        EXPECT_EQ(read(d("vol/from/notes.txt")), "the only copy");
+
+        write(d("vol/to/notes.txt"), "the on");
+        pulledOut(d("vol/to/notes.txt"), KIO::ERR_CANNOT_WRITE, skipAll);
+        EXPECT_FALSE(present(d("vol/to/notes.txt")));
+        EXPECT_EQ(read(d("vol/from/notes.txt")), "the only copy");
+    }
 }

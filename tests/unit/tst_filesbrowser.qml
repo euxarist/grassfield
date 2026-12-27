@@ -1443,6 +1443,23 @@ TestCase {
         fakeApp.jobs = [];
     }
 
+    // A report that comes while another transfer asks something waits for the answer, then shows, even when nothing runs any more.
+    function test_aReportThatCameDuringAQuestionShowsAfterTheAnswer() {
+        const files = test.openFiles(false);
+        const job = id => ({id: id, title: "Copying " + id, detail: "", percent: 10, transfer: true, state: "running"});
+        const shown = () => files.progressWindow !== null && files.progressWindow.visible;
+        fakeApp.jobs = [job(4), job(5)];
+        fakePrompts.current = ({id: 77, kind: "skip", text: "?"});
+        verify(files.promptWindow !== null, "the question is on screen");
+        fakeApp.reports = [{id: 4, title: "1 item wasn’t copied", detail: "", left: 1, items: [{name: "a.txt", url: Qt.url("file:///from/a.txt"), reason: ""}]}];
+        fakeApp.jobs = [job(5)];
+        verify(!shown(), "not over the question");
+        fakePrompts.current = ({});
+        fakeApp.jobs = [];
+        tryVerify(shown, 3000, "the report shows after the answer");
+        fakeApp.reports = [];
+    }
+
     // A copy that left items where they were: its window opens for it, stays when the copies are over, and shows an item in its folder.
     function test_theReportOpensItsWindow() {
         const files = test.openFiles(false);

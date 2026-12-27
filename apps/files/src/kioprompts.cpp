@@ -547,7 +547,12 @@ void GrassfieldAskUserAction::askUserSkip(KJob *job, KIO::SkipDialog_Options opt
     }
     qInfo().noquote() << "grassfield-files: an operation asks:" << said;
     const bool gone = places.to.gone();
-    const QString half = gone && what.subject.startsWith(places.to.root + QLatin1Char('/')) ? what.subject : QString();
+    // Only what the copy writes: on one volume KIO may name the person's own file, which is never to be removed.
+    const QUrl about = QUrl::fromLocalFile(what.subject);
+    const QList<QUrl> given = copy ? copy->srcUrls() : QList<QUrl>();
+    const bool written = copy && gone && what.subject.startsWith(places.to.root + QLatin1Char('/')) && (copy->destUrl() == about || copy->destUrl().isParentOf(about))
+        && std::none_of(given.cbegin(), given.cend(), [&about](const QUrl &url) { return url.adjusted(QUrl::StripTrailingSlash) == about || url.isParentOf(about); });
+    const QString half = written ? what.subject : QString();
     const QDateTime stopped = QDateTime::currentDateTime();
     if (!half.isEmpty() && m_prompts)
         Q_EMIT m_prompts->halfWritten(half, places.since, stopped);

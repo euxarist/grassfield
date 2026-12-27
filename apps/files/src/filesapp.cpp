@@ -4695,7 +4695,7 @@ QString FilesApp::failureSentence(KJob *job, const OperationError::Place &to, co
 {
     qWarning().noquote() << "grassfield-files: an operation failed:" << job->error() << KioPromptLogic::plainText(job->errorString());
     // A job of Files' own (PictureJob) says what went wrong itself.
-    if (job->error() == KJob::UserDefinedError)
+    if (job->error() == KJob::UserDefinedError && (qobject_cast<PictureJob *>(job) || qobject_cast<FolderSync *>(job)))
         return job->errorText();
     OperationError::Facts facts = OperationError::factsOf(job, to, from, amounts);
     facts.moving = moving;
@@ -6271,7 +6271,7 @@ QVariantList FilesApp::windowsList(const QList<QUrl> &urls, bool select, bool op
     // With --open anything that is no folder is an item of its folder, where its sheet or its message shows.
     for (const QUrl &url : urls) {
         const QFileInfo item(url.toLocalFile());
-        ((open ? !(url.isLocalFile() && item.isDir()) : url.isLocalFile() && item.isFile()) ? files : places) << url;
+        ((open ? !(url.isLocalFile() && item.isDir()) : !select && url.isLocalFile() && item.isFile()) ? files : places) << url;
     }
     QVariantList out;
     for (const NavLogic::StartWindow &window : NavLogic::startWindows(places, select) + NavLogic::startWindows(files, true)) {

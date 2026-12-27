@@ -143,6 +143,8 @@ QtObject {
             root.promptWindow = null;
             if (root.jobsRunning && !(root.progressWindow && root.progressWindow.visible))
                 root.progressDelay.restart();
+            if (root.reports > 0)
+                root.showProgress();
             Qt.callLater(root.endProgress);
             return;
         }
