@@ -212,6 +212,12 @@ Scope {
             if (SessionState.locked)
                 root.leaveKeyboardMode();
         }
+
+        // A security sheet that may hold the keyboard comes: the Plateaus give it back.
+        function onSecurityKeyboardChanged(): void {
+            if (SessionState.securityKeyboard)
+                root.leaveKeyboardMode();
+        }
     }
 
     Component.onCompleted: schedule()

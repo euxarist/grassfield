@@ -71,6 +71,16 @@ Scope {
             requestCloseForOther();
     }
 
+    // A security sheet that may hold the keyboard comes: the Overview gives it back.
+    Connections {
+        target: SessionState
+
+        function onSecurityKeyboardChanged(): void {
+            if (SessionState.securityKeyboard)
+                root.requestCloseForOther();
+        }
+    }
+
     // Selection, one for all outputs (OverviewWindow reads it): a window address ("" none) and, with the keyboard in the
     // Spaces bar of the output `spaceScreen`, the tile index (-1 while the windows have it).
     property string selected: ""

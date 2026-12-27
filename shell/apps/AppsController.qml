@@ -733,6 +733,12 @@ Scope {
             if (SessionState.locked && root.open)
                 root.hide();
         }
+
+        // A security sheet that may hold the keyboard comes: Apps gives it back.
+        function onSecurityKeyboardChanged(): void {
+            if (SessionState.securityKeyboard && root.open)
+                root.hide();
+        }
     }
 
     AppsWindow {

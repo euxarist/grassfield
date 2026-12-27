@@ -90,7 +90,14 @@ ShellRoot {
         SessionState.securityKeyboard = false;
         apps.show();
         check("control: apps opens unlocked", apps.open);
-        apps.hide();
+        SessionState.securityKeyboard = true;
+        check("a security sheet that may hold the keyboard closes apps", !apps.open);
+        SessionState.securityKeyboard = false;
+        Notifications.toggleCenter("");
+        const centerOpened = Notifications.centerOpen;
+        SessionState.securityKeyboard = true;
+        check("a security sheet that may hold the keyboard closes Notification Center", centerOpened && !Notifications.centerOpen);
+        SessionState.securityKeyboard = false;
         // The tiling popover's own guard, unlocked (integrator re-review of c92ccb2): never over Search, Apps, the polkit sheet or
         // the Dock's keyboard mode, and another window's popover closes before a new one opens while the same window's stays.
         // TilingHover.show says why it did not open (the harness has no plugin). Before the Overview, whose keyboard release is
