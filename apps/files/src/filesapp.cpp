@@ -453,7 +453,7 @@ FilesApp::FilesApp(const QList<QUrl> &initialUrls, QObject *parent)
     m_progressTimer.setInterval(kProgressDelayMs);
     connect(&m_progressTimer, &QTimer::timeout, this, &FilesApp::publishJobs);
     // The jobs in the menu bar (ADR-0052): Stop there stops the job as the Copy window's button does.
-    connect(KioDialogs::installed(), &KioPrompts::skipped, this, &FilesApp::leftBehind);
+    connect(KioDialogs::prompts(), &KioPrompts::skipped, this, &FilesApp::leftBehind);
     m_transfers.setOneAtATime(m_settings.value(QStringLiteral("transfers/oneAtATime"), false).toBool());
     m_ongoing = new grassfield::apps::OngoingPublisher(this);
     connect(m_ongoing, &grassfield::apps::OngoingPublisher::actionInvoked, this, [this](const QString &id, const QString &action) {
@@ -5187,7 +5187,7 @@ void FilesApp::rename(const QUrl &url, const QString &newName, QObject *folder, 
         if (job->error()) {
             endStyleMoves(pending);
             const bool stopped = job->error() == KIO::ERR_USER_CANCELED;
-            if (!tell(stopped ? QString() : OperationError::sentence(job->error(), OperationError::factsOf(job, OperationError::placeOf(url)))) && !stopped) {
+            if (!tell(stopped ? QString() : OperationError::sentence(job->error(), OperationError::factsOf(job, OperationError::placeOf(url), {}))) && !stopped) {
                 reportFailure(job, OperationError::placeOf(url), {}, true);
                 emit renameRefused(url, newName, target);
             }
