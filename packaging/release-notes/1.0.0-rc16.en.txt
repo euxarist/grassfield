@@ -7,4 +7,5 @@ Connect, off at first, links your phone or another computer over your network.
 Shortcuts and window layouts are yours to change, and a Help is in the menu.
 Timers, the volume of each app, colour filters: each where you look for it.
 Another person can open their session from the lock screen; yours stays locked.
-The Store opens on its categories; Sanaga, Notes and the Viewer do more.
+The Store opens on its categories; in a terminal, grassland installs software.
+Sanaga, Notes and the Viewer do more.
