@@ -15,6 +15,8 @@ namespace ArchiveLogic
 
 // Whether Files expands a file of this name (zip, tar, tar.gz/tgz, tar.bz2/tbz2, tar.xz/txz, tar.zst/tzst, 7z).
 bool isArchive(const QString &name);
+// Whether Expand takes it: an archive, or a comic or a disc that is one too (.cbz, .cbr, .cb7, .iso).
+bool canExpand(const QString &name);
 // The name without its archive extension ("photos.tar.gz" -> "photos"); the name itself when it has none.
 QString stripArchiveExtension(const QString &name);
 
@@ -40,7 +42,19 @@ QString expandName(const QString &archiveName, const QStringList &topLevel, cons
 // download marks onto every extracted file, so a program from a downloaded archive still asks before it runs); never -P
 // (bsdtar then refuses absolute members and ".." components). List: the verbose listing, for the size budget.
 QStringList compressArgs(const QString &archivePath, const QString &folder, const QStringList &names, const QString &format = QStringLiteral("zip"), bool password = false);
-QStringList expandArgs(const QString &archivePath, const QString &intoFolder);
+QStringList expandArgs(const QString &archivePath, const QString &intoFolder, bool oldNames = false);
+// Whether bsdtar's listing (fed as it comes) shows names that are not UTF-8: a .zip made by Windows writes its accents in code page 850, and
+// unpacked as they are the files could neither be opened nor deleted. `oldNames` then has them read as such.
+struct NameCheck {
+    void feed(const QByteArray &chunk);
+    bool old = false;
+
+private:
+    void line(const QByteArray &text);
+    QByteArray m_partial;
+};
+// One file of an archive made in several ("film.part2.rar", "film.7z.001"): bsdtar can't put them together.
+bool isPart(const QString &name);
 QStringList listArgs(const QString &archivePath);
 
 // The members' total size from `bsdtar -tvf`'s listing (its fifth column), or nothing when a line can't be read.
@@ -71,9 +85,9 @@ private:
 // Whether bsdtar waits for a password: what it wrote ends with its question, which no line of its own does.
 inline constexpr QByteArrayView kPasswordQuestion = "Enter passphrase:";
 bool asksPassword(const QByteArray &stderrText);
-// What a failed bsdtar said, for the user: a cipher it can't read (a 7z or a rar with a password), a password that isn't the one, a damaged
-// archive, else the tool's own first line.
-enum class Failure { Other = 0, Encrypted, Password, Damaged };
+// What a failed bsdtar said, by kind: a cipher it can't read (a 7z or a rar with a password), a password that isn't the one, a damaged archive, a
+// full disk, a folder that can't be written. Each has its sentence (ArchiveJob); the tool's own line goes to the journal and to Show Details.
+enum class Failure { Other = 0, Encrypted, Password, Damaged, NoSpace, Refused };
 Failure failureOf(const QString &stderrText);
 
 } // namespace ArchiveLogic

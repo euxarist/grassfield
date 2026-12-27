@@ -139,8 +139,10 @@ Item {
         {label: qsTr("Kind:"), value: root.info.kind},
         {label: qsTr("Size:"), value: root.info.isDir ? root.folderSize : qsTr("%1 (%2 bytes)").arg(root.info.sizeText).arg(root.info.bytes)},
         ...root.facts.map(fact => ({label: qsTr("%1:").arg(fact.label), value: DisplayName.text(fact.value)})),
-        {label: qsTr("Where:"), value: DisplayName.text(root.info.where)},
-        {label: qsTr("Created:"), value: root.info.created},
+        {label: root.info.deleted !== undefined ? qsTr("Was in:") : qsTr("Where:"), value: DisplayName.text(root.info.where)},
+        {label: qsTr("Name on disk:"), value: DisplayName.text(root.info.diskName ?? "")},
+        {label: qsTr("Deleted:"), value: root.info.deleted},
+        {label: qsTr("Created:"), value: root.info.created === "--" ? "" : root.info.created},
         {label: qsTr("Modified:"), value: root.info.modified},
         {label: qsTr("Opened:"), value: root.info.accessed},
         {label: qsTr("Git:"), value: root.info.git},
@@ -148,6 +150,12 @@ Item {
         {header: qsTr("Sharing & Permissions")},
         {label: qsTr("You can:"), value: root.info.writable ? qsTr("Read & Write") : root.info.readable ? qsTr("Read only") : qsTr("No Access")}
     ]
+
+    // Open with stands before Sharing & Permissions and its rows, which end with the owner's, the group's and everyone's.
+    readonly property int sharingAt: root.rows.findIndex(row => row.header !== undefined)
+    readonly property var firstRows: root.rows.slice(0, root.sharingAt).map(row => root.info.isDir !== true && root.info.size < 1000 && row.label === qsTr("Size:")
+                                                                               ? {label: row.label, value: root.info.sizeText} : row) // once: "47 bytes (47 bytes)"
+    readonly property var sharingRows: root.rows.slice(root.sharingAt)
 
     // Open with (FP-65): the applications of the item's type, the default first chosen; Change All… makes the chosen one
     // the default for every document of the type (mimeapps.list). Files only, not folders or applications.
@@ -299,7 +307,8 @@ Item {
             }
 
             Repeater {
-                model: root.rows
+                id: lines
+                model: root.firstRows
 
                 delegate: CardRow {
                     required property var modelData
@@ -339,7 +348,7 @@ Item {
                     wrapMode: Text.Wrap
                     lineHeightMode: Text.FixedHeight
                     lineHeight: Tokens.typographyCaptionLineHeight
-                    text: qsTr("Use this application to open all documents like this one.")
+                    text: qsTr("Use this app to open all documents like this one.")
                     color: Appearance.windowSecondary
                     font.family: Appearance.fontFamily
                     font.pixelSize: Tokens.typographyCaptionSize
@@ -350,6 +359,11 @@ Item {
                     enabled: root.chosenApp !== "" && root.chosenApp !== root.defaultApp
                     onClicked: changeAllSheet.open()
                 }
+            }
+
+            Repeater {
+                model: root.sharingRows
+                delegate: lines.delegate
             }
 
             // Sharing & Permissions (Finder): Name and Privilege, one row each for the owner, the group and everyone.
@@ -430,7 +444,7 @@ Item {
         confirmText: qsTr("Continue")
         confirmHandler: () => {
             if (!root.app.setDefaultApplication(root.mimeType, root.chosenApp))
-                return qsTr("The default application couldn’t be changed.");
+                return qsTr("The default app couldn’t be changed.");
             root.defaultApp = root.app.defaultApplication(root.mimeType);
             return "";
         }
@@ -439,7 +453,7 @@ Item {
     Sheet {
         id: applySheet
         title: qsTr("Apply these permissions to the items in “%1”?").arg(DisplayName.text(root.info.name))
-        message: qsTr("The privileges of the owner, the group and everyone are given to everything in the folder. Folders, and files some class can already run, can be opened or run by those who can read them. Items that belong to someone else stay as they are.")
+        message: qsTr("Everything in the folder gets the same permissions. What belongs to someone else stays as it is.")
         confirmText: qsTr("OK")
         confirmHandler: () => {
             root.app.applyToEnclosed(root.info.url);

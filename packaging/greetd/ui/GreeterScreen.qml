@@ -1,4 +1,5 @@
 pragma ComponentBehavior: Bound
+pragma Translator: "GreeterScreen" // docs/specs/i18n.md
 import QtQuick
 import QtQuick.Effects
 import Quickshell
@@ -12,13 +13,13 @@ import "Login.js" as Logic
 // (PasswordField with the lock's settings), the line under it with the Caps Lock hint (LockMessage) and the wrong-password cue
 // (ShakeCue). Only the primary output carries the account and the field (one keyboard focus, one field); the others show the
 // artwork, the Mist and the clock. At the foot: the keyboard layout (by name), Change User (with several accounts), Restart and
-// Shut Down.
+// Shut Down, or, while somebody's session is open on this computer, a line that says why they are not there (ADR-0096).
 // Several person accounts (owner decision Q-31, ADR-0071 A-14): the account column starts as the account picker
 // (AccountPicker.qml, the same pieces: the initials over the name), on the launcher's default account; Return chooses, and the
 // column becomes that account's face and field. Escape on the empty field, or Change User, goes back to the picker.
 // A greeter, not a theme: it runs as the `greeter` user, which has no home and no settings, so it draws the dark palette (the lock
 // face's, whatever the appearance) in the Reduce Motion form (a fade, no shake), reads no wallpaper and no account picture
-// (Grassfield.Ui's artwork and the initials), and runs no process of its own: its parent's three fixed commands (shell.qml) are
+// (Grassfield.Ui's artwork and the initials), and runs no process of its own: its parent's fixed commands (shell.qml) are
 // asked for through signals.
 //
 // The typed password: PasswordField holds it (Grassfield.Ui, the lock's own field and discipline: on Return, submit() copies the
@@ -39,6 +40,11 @@ PanelWindow {
     property int layoutIndex: 0
     // XKB's names of the layouts (Logic.xkbNames), {} until read.
     property var layoutNames: ({})
+    // The same in the screen's language, index for index (Logic.layoutTitles); [] without a translation.
+    property var layoutTitles: []
+    readonly property string layoutName: root.layoutTitles[root.layoutIndex] || Logic.layoutLabel(root.layoutEntries[root.layoutIndex], root.layoutNames)
+    // Whether Restart and Shut Down are offered: "yes", "no" (somebody's session is open), "" (not known yet: neither).
+    property string power: ""
     signal cycleLayout
     signal restart
     signal shutDown
@@ -119,6 +125,18 @@ PanelWindow {
             picker.focusCurrent();
         else
             field.forceActiveFocus();
+    }
+
+    // The two buttons go when somebody's session opens: a press already asked for is forgotten, and the keyboard, if it was on one of
+    // them, goes back to the form.
+    onPowerChanged: {
+        root.disarmPower();
+        if (root.primary && root.power !== "yes")
+            Qt.callLater(root.keepKeyboard);
+    }
+    function keepKeyboard(): void {
+        if (!root.formItem.activeFocus && !detailsButton.activeFocus && !layoutButton.activeFocus && !changeUserButton.activeFocus)
+            root.focusForm();
     }
 
     // Restart and Shut Down ask twice (ADR-0071): neither is armed any more.
@@ -362,7 +380,10 @@ PanelWindow {
             // placeholder ("Signing in…"), said once, as the lock says "Checking…".
             LockMessage {
                 anchors.horizontalCenter: parent.horizontalCenter
-                message: root.login.message
+                // A refused password typed with another layout than the computer's own: the keys may be why, and the button that
+                // changed them is easily forgotten at the foot of the screen.
+                message: root.login.message === root.login.wrongPassword && root.layoutIndex > 0
+                    ? root.login.message + " " + qsTr("The keyboard is set to %1.").arg(root.layoutName) : root.login.message
                 capsLock: field.capsLock
                 wrapWidth: Tokens.lockMessageMaxWidth
                 textColor: root.colors.text
@@ -415,13 +436,26 @@ PanelWindow {
             FootButton {
                 id: layoutButton
                 visible: root.layoutEntries.length > 1
-                text: Logic.layoutLabel(root.layoutEntries[root.layoutIndex], root.layoutNames)
-                Accessible.name: qsTr("Keyboard layout: %1. Press to switch.").arg(layoutButton.text)
+                // It says what it changes: a bare "French" read as the language, and a click then changed the keys of the password.
+                text: qsTr("Keyboard: %1").arg(root.layoutName)
+                leftPadding: Tokens.controlPushPadding + Tokens.lockFootGlyphSize + Tokens.spacingXs
+                rightPadding: Tokens.controlPushPadding
+                implicitWidth: PixelGrid.snapUp(implicitContentWidth + leftPadding + rightPadding, pixelRatio)
+                Accessible.name: qsTr("Keyboard layout: %1. Press to switch.").arg(root.layoutName)
                 KeyNavigation.tab: changeUserButton.visible ? changeUserButton : restartButton
                 KeyNavigation.backtab: root.beforeFoot
                 onClicked: {
                     root.disarmPower();
                     root.cycleLayout();
+                }
+
+                Icon {
+                    x: Tokens.controlPushPadding
+                    anchors.verticalCenter: parent.verticalCenter
+                    size: Tokens.lockFootGlyphSize
+                    name: "keyboard"
+                    color: root.colors.text
+                    Accessible.ignored: true
                 }
             }
 
@@ -443,6 +477,7 @@ PanelWindow {
 
             PowerButton {
                 id: restartButton
+                visible: root.power === "yes"
                 restText: qsTr("Restart")
                 armedText: qsTr("Restart now?")
                 restName: qsTr("Restart the computer")
@@ -454,6 +489,7 @@ PanelWindow {
 
             PowerButton {
                 id: shutDownButton
+                visible: root.power === "yes"
                 restText: qsTr("Shut Down")
                 armedText: qsTr("Shut down now?")
                 restName: qsTr("Shut down the computer")
@@ -461,6 +497,21 @@ PanelWindow {
                 KeyNavigation.tab: root.formItem
                 KeyNavigation.backtab: restartButton
                 onConfirmed: root.shutDown()
+            }
+
+            // Why they are not there. It does not say whose session it is.
+            Text {
+                objectName: "greeterPowerNote"
+                visible: root.power === "no"
+                height: Tokens.controlButtonHeight
+                verticalAlignment: Text.AlignVCenter
+                textFormat: Text.PlainText
+                text: qsTr("A session is open: the computer cannot be shut down from here.")
+                color: root.colors.text
+                font.family: Appearance.fontFamily
+                font.pixelSize: Tokens.lockMessageSize
+                Accessible.role: Accessible.StaticText
+                Accessible.name: text
             }
         }
     }

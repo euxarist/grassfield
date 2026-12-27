@@ -669,14 +669,16 @@ class ContrastTokens(unittest.TestCase):
                      "readonly property real feather: Tokens.lockScrimFeather / Math.max(1, height)",
                      "readonly property bool banded: lowerEdge - upperEdge > 2 * feather",
                      "position: scrim.banded ? scrim.upperEdge : 0\n                color: scrim.near",
-                     "position: scrim.banded ? scrim.upperEdge + scrim.feather : 0\n                color: scrim.banded ? scrim.far : scrim.near",
-                     "position: scrim.banded ? scrim.lowerEdge - scrim.feather : 1\n                color: scrim.banded ? scrim.far : scrim.near",
+                     # Between the edges the Mist only thins, down to the far plane half way: no text line lies there.
+                     "readonly property real reach: (lowerEdge - upperEdge) / 2",
+                     "position: scrim.banded ? scrim.upperEdge + scrim.reach : 0\n                color: scrim.banded ? scrim.far : scrim.near",
+                     "scrim.nearAlpha + (scrim.farAlpha - scrim.nearAlpha) * t * t * (3 - 2 * t)",
                      "position: scrim.banded ? scrim.lowerEdge : 1\n                color: scrim.near"):
             self.assertIn(line, mist_file)
         for line in ("readonly property var colors: Appearance.darkColors",
                      # The banded Mist (ADR-0068 lot 6 over ADR-0040 step 4a's bands; LockMist, above): the near plane from the
                      # top to the bottom of the date and clock and from the top of the account column down; the far plane only
-                     # between them, on the far side of each feather; all on the near plane without room for it. The dark Mist's
+                     # half way between them, each ramp on the clear side of its edge; all on the near plane without room for it. The dark Mist's
                      # tint, the lock class's dark density at the level, Opaque at t = 0 and Increase Contrast's boost.
                      "fillColor: Appearance.withAlpha(root.colors.fill, Tokens.lockAvatarFillOpacity)",
                      "textColor: root.colors.text",
@@ -698,8 +700,9 @@ class ContrastTokens(unittest.TestCase):
                      "ringShown: root.focusRing && input.activeFocus"):
             self.assertIn(line, field)
         # Every text item on the Mist and the disc uses the primary text colour: the date and clock (LockClock), the user's
-        # message, the initials (AccountPicture), the name, the error and notice lines (LockMessage).
-        self.assertEqual(view.count("color: root.colors.text\n"), 2)
+        # message, the initials (AccountPicture), the name, the error and notice lines (LockMessage); the layout's mark in the field and
+        # Change User have roles of their own.
+        self.assertEqual(view.count("color: root.colors.text\n"), 4)
         self.assertEqual(view.count("textColor: root.colors.text\n"), 5)
         with open(os.path.join(ROOT, "ui", "Grassfield", "Ui", "LockClock.qml")) as f:
             self.assertEqual(f.read().count("color: root.textColor\n"), 2)
@@ -710,9 +713,10 @@ class ContrastTokens(unittest.TestCase):
         with open(os.path.join(ROOT, "ui", "Grassfield", "Ui", "LockMessage.qml")) as f:
             line_file = f.read()
         self.assertIn("color: root.textColor\n", line_file)
-        # The far plane is lighter than the near one (test_lock_mist_band_holds_the_floor), and only the two middle stops use it.
-        self.assertEqual(len(re.findall(r"scrim\.far\b", mist_file)), 2)
-        self.assertEqual(mist_file.count("GradientStop {"), 6)
+        # The far plane is lighter than the near one (test_lock_mist_band_holds_the_floor), and only the middle stop uses it: near at both ends of
+        # each text band (4), three eased steps on each side of the middle (6).
+        self.assertEqual(len(re.findall(r"scrim\.far\b", mist_file)), 1)
+        self.assertEqual(mist_file.count("GradientStop {"), 11)
         self.assertNotIn("GradientStop {", view)
         # The grain lies in the Mist (a child of it: it fades with it), only at the Mist levels without Increase Contrast.
         mist = mist_file[mist_file.index("id: scrim"):]
@@ -1574,26 +1578,55 @@ class WindowSurfacePairs(unittest.TestCase):
             self.assertIn(self.tok.color("colors", ap, "sidebarFill"), got)
             self.assertEqual(len(got), 6)
 
-    def test_quick_settings_slider_fill_against_its_track(self):
-        # WCAG 1.4.11: the white fill against the track, and the empty track against the module (1.5:1), every wallpaper colour and
-        # transparency. Light: the shadow colour darkens the module; dark: the fill colour lightens it (a shadow on a dark module is invisible).
+    def surfaces(self, ap):
+        """What a control can lie on: an app window, its groups and its sidebar, and every Highland Mist class with text at every
+        level, slider value and wallpaper colour, bare and under a tile's or a row's fill."""
+        out = [self.tok.color("colors", ap, n) for n in ("windowBackground", "groupFill", "sidebarFill")]
+        role = {"fg": "colors.text", "backdrop": "material"}
+        for t in TRANSPARENCIES:
+            for wp in WALLPAPER_COLORS:
+                out += backdrops(self.tok, role, ap, t, wp)
+        return out
+
+    def test_off_edges(self):
+        # A2, 3:1 for a mark that carries a state: the edge of what is off (a switch's track and, in light, its knob; an empty check
+        # box or radio button) against the surface around it. The fills alone are 1.25:1 (switch) and 1.4:1 (box) in light. Increase
+        # Contrast's value is stronger still, above the outlines it gives the other controls.
+        edge = self.tok.data["control"]["offEdgeOpacity"]
+        self.assertGreater(edge["increaseContrast"], self.tok.data["material"]["borderOpacity"]["increaseContrast"])
         for ap in APPEARANCES:
-            fill = self.tok.color("colors", ap, "knob")
-            if ap == "light":
-                tc, op = self.tok.color("colors", ap, "shadow"), self.tok.path("quicksettings.sliderTrackOpacity")
-            else:
-                tc, op = self.tok.color("colors", ap, "fill"), self.tok.path("quicksettings.sliderTrackOpacityDark")
-            worst = groove = None
+            ink = self.tok.color("colors", ap, "materialBorder")
+            worst = min(wcag(over(ink, edge["value"], g), g) for g in self.surfaces(ap))
+            self.assertGreaterEqual(worst, 3.0, "the edge of a control that is off, %s: %.2f:1" % (ap, worst))
+        # Light, the off knob (white) against its own edge over the track, on the window and its groups: its side is the state.
+        ink = self.tok.color("colors", "light", "materialBorder")
+        for name in ("windowBackground", "groupFill"):
+            track = over(self.tok.color("colors", "light", "fill"), self.tok.path("control.toggleOffTrackOpacity"), self.tok.color("colors", "light", name))
+            r = wcag(over(ink, edge["value"], track), self.tok.color("colors", "light", "knob"))
+            self.assertGreaterEqual(r, 3.0, "the off knob's edge, %s: %.2f:1" % (name, r))
+
+    def test_a_disabled_menu_row_is_dimmed_whole(self):
+        # The shortcut of a command that is not available reads as unavailable: weaker than an active row's (docs/specs/ui.md).
+        for ap in APPEARANCES:
+            ground = self.tok.color("colors", ap, "materialTint")
+            dim = over(self.tok.color("colors", ap, "text"), self.tok.path("material.disabledOpacity"), ground)
+            self.assertLess(wcag(dim, ground), wcag(self.tok.color("colors", ap, "textSecondary"), ground) / 1.5)
+
+    def test_quick_settings_level_against_its_tile(self):
+        # WCAG 1.4.11: the level (the horizon line's colour, else the text's: Accent.focusRing at control.focusRingMinContrast)
+        # against the tile, every wallpaper colour and transparency; the rest of the range is the thin line at horizon.trackOpacity,
+        # always fainter than the level, so the eye takes the level for the value in both appearances.
+        for ap in APPEARANCES:
+            tint = self.tok.color("colors", ap, "materialTint")
+            line = self.tok.color("colors", ap, "accentLine")
+            if wcag(line, tint) < self.tok.path("control.focusRingMinContrast"):
+                line = self.tok.color("colors", ap, "text")
             for t in TRANSPARENCIES:
                 for wp in WALLPAPER_COLORS:
-                    module = over(self.tok.color("colors", ap, "materialTint"), self.tok.tint_alpha(t), wp)
-                    track = over(tc, op, module)
-                    r = wcag(fill, track)
-                    worst = r if worst is None else min(worst, r)
-                    g = wcag(track, module)
-                    groove = g if groove is None else min(groove, g)
-            self.assertGreaterEqual(worst, 3.0, "slider fill against the track, %s appearance: %.2f:1" % (ap, worst))
-            self.assertGreaterEqual(groove, 1.5, "slider track against the module, %s appearance: %.2f:1" % (ap, groove))
+                    tile = over(tint, self.tok.tint_alpha(t), wp)
+                    r = wcag(line, tile)
+                    self.assertGreaterEqual(r, 3.0, "the level on its tile, %s t=%s wp=%s: %.2f:1" % (ap, t, wp, r))
+                    self.assertGreater(r, 2 * wcag(over(line, self.tok.path("horizon.trackOpacity"), tile), tile), "the level is the strong part, %s" % ap)
 
 
 if __name__ == "__main__":

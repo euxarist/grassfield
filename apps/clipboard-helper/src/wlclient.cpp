@@ -104,6 +104,10 @@ int WaylandClipboard::connectSocket(const QByteArray &path, QString *error)
 
 bool WaylandClipboard::start(int fd, QString *error)
 {
+    ucred peer {};
+    socklen_t length = sizeof peer;
+    if (::getsockopt(fd, SOL_SOCKET, SO_PEERCRED, &peer, &length) == 0)
+        m_compositor = peer.pid;
     m_display = wl_display_connect_to_fd(fd);
     if (!m_display) {
         *error = QStringLiteral("wl_display_connect_to_fd failed");
@@ -281,13 +285,20 @@ void WaylandClipboard::deviceFinished(void *data, ext_data_control_device_v1 *)
     });
 }
 
-int WaylandClipboard::receive(Offer *offer, const QByteArray &mime)
+int WaylandClipboard::receive(Offer *offer, const QByteArray &mime, bool named)
 {
     if (!offer || m_failed)
         return -1;
     int fds[2];
-    if (::pipe2(fds, O_CLOEXEC) != 0)
+    if (named) {
+        if (::socketpair(AF_UNIX, SOCK_STREAM | SOCK_CLOEXEC, 0, fds) != 0)
+            return -1;
+        const int on = 1;
+        ::setsockopt(fds[0], SOL_SOCKET, SO_PASSCRED, &on, sizeof on);
+        ::shutdown(fds[0], SHUT_WR); // one way, as a pipe
+    } else if (::pipe2(fds, O_CLOEXEC) != 0) {
         return -1;
+    }
     // Only our end is non-blocking: the source app gets a blocking write end, as every app expects (a non-blocking one made a
     // writer give up on a full pipe, and the copy looked complete at 64 KiB).
     ::fcntl(fds[0], F_SETFL, ::fcntl(fds[0], F_GETFL) | O_NONBLOCK);
@@ -295,6 +306,27 @@ int WaylandClipboard::receive(Offer *offer, const QByteArray &mime)
     flush();
     ::close(fds[1]);
     return fds[0];
+}
+
+ssize_t WaylandClipboard::readNamed(int fd, char *buffer, size_t size, qint64 *writer)
+{
+    iovec data {buffer, size};
+    alignas(cmsghdr) char control[CMSG_SPACE(sizeof(ucred))];
+    msghdr message {};
+    message.msg_iov = &data;
+    message.msg_iovlen = 1;
+    message.msg_control = control;
+    message.msg_controllen = sizeof control;
+    const ssize_t n = ::recvmsg(fd, &message, MSG_CMSG_CLOEXEC);
+    *writer = 0;
+    for (cmsghdr *c = n > 0 ? CMSG_FIRSTHDR(&message) : nullptr; c; c = CMSG_NXTHDR(&message, c)) {
+        if (c->cmsg_level != SOL_SOCKET || c->cmsg_type != SCM_CREDENTIALS)
+            continue;
+        ucred who {};
+        std::memcpy(&who, CMSG_DATA(c), sizeof who);
+        *writer = who.pid;
+    }
+    return n;
 }
 
 void WaylandClipboard::release(Offer *offer)
@@ -320,6 +352,15 @@ bool WaylandClipboard::setSelection(const QList<QByteArray> &types)
     m_source = source;
     flush();
     return true;
+}
+
+void WaylandClipboard::dropSelection()
+{
+    if (!m_source)
+        return;
+    ext_data_control_source_v1_destroy(m_source); // the compositor empties the clipboard of a source that ends
+    m_source = nullptr;
+    flush();
 }
 
 void WaylandClipboard::sourceSend(void *data, ext_data_control_source_v1 *source, const char *mime, int32_t fd)

@@ -69,7 +69,10 @@ done
 
 work=$dev/lock-privacy
 mkdir -p "$work"
-marker=$work/marker.png
+# Where the shell may read a notification's picture (shell/services/image-copy.py ROOTS: the home folder, /tmp...): the checkout may be elsewhere.
+marks=/tmp/gf-lock-privacy-$UID
+mkdir -p -m 700 "$marks" && [[ -O $marks && ! -L $marks ]] || { echo "lock_privacy: $marks is not ours" >&2; exit 2; }
+marker=$marks/marker.png
 fixture=$work/fixture # key=value lines written by setup: probe, protected (window addresses), proven=1 (self-check)
 out=GF-REF            # the output the fixture windows open on, and the one the region checks cut from
 win_w=560 win_h=360   # fixture window size (logical px)
@@ -682,7 +685,8 @@ step_cleanup() {
   for id in gf-privacy-probe gf-privacy-twin Bitwarden; do
     dev_stop "$dev/privacy-$id.pid" "privacy $id foot" >/dev/null || true
   done
-  rm -f "$fixture"
+  rm -f "$fixture" "$marker"
+  rmdir "$marks" 2>/dev/null
   echo "captures kept in $work; the nested session stays locked (scripts/dev/nested-down.sh)"
 }
 

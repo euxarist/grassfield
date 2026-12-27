@@ -68,7 +68,7 @@ Item {
         anchors.right: parent.right
         anchors.verticalCenter: parent.verticalCenter
         enabled: root.editable
-        accessibleName: qsTr("Privilege of %1").arg(DisplayName.text(root.name))
+        accessibleName: qsTr("Permission of %1").arg(DisplayName.text(root.name))
         model: root.choices
         value: String(root.access)
         onPicked: id => {

@@ -6,7 +6,8 @@
 # were made and what to do when this test fails after a Hyprland update; without it the recordings go to a temporary directory)
 #
 #   dispatcher.json: windows A, B (gf-sd-main) and C (gf-sd-other) on one Space, C focused, Show Desktop on, then the focus dispatcher
-#                    (hl.dsp.focus) on the parked A;
+#                    (hl.dsp.focus) on the parked A (recorded from Hyprland 0.57.2, which names C first, then A, and shows the workspace
+#                    once more while the windows go back; dispatcher-0.56.json is the order of 0.56.2, kept: the flow takes both);
 #   xdgact.json:     the same plus a window X (tests/tools/xdgact) that, while parked, activates itself with an xdg_activation_v1
 #                    token (SIGUSR1): a real client request.
 # Each file: {scenario, focusBefore, window, windows: [{address, workspace, x, y, class}], events: [{t, name, data}]} where t is
@@ -41,14 +42,30 @@ cleanup() {
 }
 trap cleanup EXIT
 open_foot() {
+  local count
+  count=$(windows)
   WAYLAND_DISPLAY=$sock setsid "$root/scripts/dev/isolated.sh" foot --app-id "$1" >/dev/null 2>&1 </dev/null &
   pids+=($!)
-  sleep 1.8
+  more_than "$count"
 }
+# The test's windows, and a wait until there is one more (15 s at most).
+windows() { hq clients | jq '[.[] | select(.class | startswith("gf-sd-"))] | length'; }
+more_than() { local n; for n in $(seq 1 75); do (($(windows) > $1)) && { sleep 0.5; return 0; }; sleep 0.2; done; return 1; }
 open_xdgact() {
-  setsid "$root/scripts/dev/isolated.sh" "$root/tests/tools/xdgact/xdgact.sh" gf-sd-act >/dev/null 2>&1 </dev/null &
+  local count at n
+  count=$(windows)
+  setsid "$root/scripts/dev/isolated.sh" "$root/tests/tools/xdgact/xdgact.sh" gf-sd-act >"$tmp/xdgact.log" 2>&1 </dev/null &
   pids+=($!)
-  sleep 1.8
+  more_than "$count"
+  # A click in it: its request carries the serial of an input it received, without which Hyprland 0.57 only marks it urgent.
+  for n in 1 2 3 4 5; do
+    at=$(hq clients | jq -r --argjson m "$(hq monitors | jq -c '.[] | select(.name == "GF-REF") | [.x, .y]')" \
+      '[.[] | select(.class == "gf-sd-act")][0] | "\(.at[0] - $m[0] + (.size[0] / 2 | floor)) \(.at[1] - $m[1] + (.size[1] / 2 | floor))"')
+    # shellcheck disable=SC2086 # two numbers
+    "$root/scripts/dev/pointer.sh" output GF-REF abs $at sleep 200 click sleep 300 >/dev/null 2>&1
+    grep -q '^clicked' "$tmp/xdgact.log" && return
+  done
+  echo "record: the window that activates itself got no click"
 }
 addr_of() { hq clients | jq -r --arg c "$1" '[.[] | select(.class == $c)][0].address'; }
 record() { # <scenario> <trigger: dispatcher|xdgact>
@@ -66,7 +83,16 @@ record() { # <scenario> <trigger: dispatcher|xdgact>
   focus_before=$(hq activewindow | jq -r '.address')
   windows=$(hq clients | jq -c '[.[] | select(.class | startswith("gf-sd-")) | {address, workspace: .workspace.id, x: .at[0], y: .at[1], class}]')
   ipc windows showDesktop
-  sleep 1.5
+  # Show Desktop is done: every window is parked, none has the focus, and nothing moves for a second (15 s at most). A
+  # recording begun before held the end of Show Desktop itself.
+  local n last="" now quiet=0
+  for n in $(seq 1 75); do
+    now=$(hq clients | jq -c '[.[] | select(.class | startswith("gf-sd-")) | [.address, .workspace.name]]')$(hq activewindow | jq -r '.address // ""')
+    if [[ $now == "$last" && $now == *] ]] && jq -e 'all(.[1] == "special:desktop")' <<<"${now%]*}]" >/dev/null 2>&1; then quiet=$((quiet + 1)); else quiet=0; fi
+    ((quiet >= 5)) && break
+    last=$now
+    sleep 0.2
+  done
   if [[ $trigger == xdgact && $(hq activewindow | jq -r '.class') == gf-sd-act ]]; then echo "record: the window that activates itself is the focused one: nothing to record"; exit 2; fi
   python3 -I "$root/tests/tools/hypr-events.py" "$sig" 3 "activewindow,activewindowv2,activespecial,activespecialv2,workspace,workspacev2,focusedmon,focusedmonv2,openwindow,closewindow,movewindowv2,urgent" >"$tmp/events.jsonl" &
   local lp=$!
@@ -93,17 +119,21 @@ record() { # <scenario> <trigger: dispatcher|xdgact>
 }
 
 fails=0
-# order <file> <first event> <second event>: the first event name comes before the second in the recording
-order() {
-  local a b
-  a=$(jq -r --arg n "$2" '[.events[].name] | index($n) // 9999' "$out/$1.json")
-  b=$(jq -r --arg n "$3" '[.events[].name] | index($n) // 9999' "$out/$1.json")
-  if ((a < b)); then echo "PASS: $1: $2 comes before $3"; else echo "FAIL: $1: $2 does not come before $3 (Hyprland changed the order the Show Desktop flow assumes)"; fails=$((fails + 1)); fi
+# named <file> before|after: the activewindowv2 that names the window that was asked for comes before, or after, the workspace is shown
+named() {
+  if jq -e --arg order "$2" '(.window | ltrimstr("0x")) as $w | ([.events[] | .name == "activewindowv2" and .data == $w] | index(true)) as $window
+      | ([.events[] | .name == "activespecial" and (.data | startswith("special:desktop,"))] | index(true)) as $shown
+      | $window != null and $shown != null and (if $order == "before" then $window < $shown else $window > $shown end)' "$out/$1.json" >/dev/null; then
+    echo "PASS: $1: the window that was asked for is named $2 the workspace is shown"
+  else
+    echo "FAIL: $1: the window that was asked for is not named $2 the workspace is shown (Hyprland changed the order the Show Desktop flow assumes)"
+    fails=$((fails + 1))
+  fi
 }
 record dispatcher dispatcher
 record xdgact xdgact
-order dispatcher activespecial activewindowv2
-order xdgact activewindowv2 activespecial
+named dispatcher after
+named xdgact before
 [[ $out == "$tmp" ]] || echo "record: wrote $out"
 echo "show_desktop_record: $fails failure(s)"
 exit $((fails > 0))

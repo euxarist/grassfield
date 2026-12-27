@@ -158,7 +158,7 @@ struct Window {
     QQuickWindow *win = nullptr;
 
     // `realProc`: the machine's /proc as the app reads it (A-W2), else the fixture tree.
-    explicit Window(bool realProc = false)
+    explicit Window(bool realProc = false, bool allProcesses = true)
     {
         f.process(100, "alpha", kMe, 300, 1, nul({"alpha"}), "/");
         f.process(101, "beta", kMe, 200, 1, nul({"beta"}), "/");
@@ -177,6 +177,9 @@ struct Window {
         if (realProc)
             o = defaultOptions();
         backend = std::make_unique<ActivityApp>(o, statePath());
+        // These tests read the table of processes; the window opens on Apps (AM80, TheWindowOpensOnTheApps).
+        if (allProcesses)
+            backend->setView(QStringLiteral("all"));
         engine = std::make_unique<QQmlApplicationEngine>();
         engine->addImportPath(QStringLiteral(ACTIVITY_ROOT "/ui"));
         engine->addImageProvider(QStringLiteral("icon"), new IconProvider);
@@ -198,6 +201,38 @@ struct Window {
         return spy.wait(5000);
     }
 };
+
+// AM80 (audit of 2026-12-24, U14): the window opens on the apps, not on a list of processes; with none open it says so. The
+// processes are one click away, in the toolbar.
+TEST(ActivityWindow, TheWindowOpensOnTheApps)
+{
+    Window w(false, false);
+    ASSERT_NE(w.win, nullptr);
+    EXPECT_EQ(w.backend->view(), "apps");
+    ASSERT_TRUE(becomes([&] { return w.backend->processSamples() > 1; }, true, 15000));
+    EXPECT_EQ(rows(w.win), 0) << "the fixture's processes own no window and are in no app's unit";
+    QQuickItem *empty = named(w.win, "noResults");
+    ASSERT_NE(empty, nullptr);
+    EXPECT_TRUE(empty->isVisible());
+    EXPECT_EQ(empty->property("text").toString(), "No app is open");
+    // The toolbar's buttons are a Repeater's: children of the group on screen, not in the object tree.
+    const std::function<QQuickItem *(QQuickItem *)> button = [&](QQuickItem *item) -> QQuickItem * {
+        if (!item || item->objectName() == QLatin1String("view-processes"))
+            return item;
+        for (QQuickItem *child : item->childItems()) {
+            if (QQuickItem *found = button(child))
+                return found;
+        }
+        return nullptr;
+    };
+    QQuickItem *processes = button(w.win->contentItem());
+    ASSERT_NE(processes, nullptr);
+    ASSERT_TRUE(QMetaObject::invokeMethod(processes, "clicked"));
+    EXPECT_EQ(w.backend->view(), "all");
+    EXPECT_TRUE(becomes([&] { return rows(w.win); }, 3, 5000));
+    EXPECT_FALSE(empty->isVisible());
+}
+
 
 } // namespace
 
@@ -360,9 +395,16 @@ TEST(ActivityWindow, HiddenItSamplesNothingAndItKeepsItsSize)
     ASSERT_TRUE(QTest::qWaitForWindowExposed(w.win));
     ASSERT_TRUE(QTest::qWaitFor([&] { return w.backend->processSamples() > before; }, 3000));
 
-    // AD35: suspended by the compositor (minimized, on a Desktop not shown), visible but not exposed: no sample.
+    // A late frame reads as "not exposed" for a moment (an overloaded computer): the window is still looked at, so the samples
+    // go on and no rate is forgotten (audit of 2026-12-26, A5-56).
     suspend(w.win, true);
-    QTest::qWait(100);
+    const int late = w.backend->processSamples();
+    ASSERT_TRUE(QTest::qWaitFor([&] { return w.backend->processSamples() > late; }, 2500));
+    suspend(w.win, false);
+
+    // AD35: suspended by the compositor (minimized, on a Desktop not shown), visible but not exposed: no sample once that lasts.
+    suspend(w.win, true);
+    QTest::qWait(kAwayMs + 300);
     const int suspended = w.backend->processSamples();
     QTest::qWait(2500);
     EXPECT_EQ(w.backend->processSamples(), suspended);
@@ -689,7 +731,7 @@ TEST(ActivityActions, TheDevGuardRefusesAProcessOutsideItsRoots)
     ASSERT_TRUE(becomes([&] { return sheet->isVisible(); }, true));
     QTest::keyClick(w.win, Qt::Key_Return);
     EXPECT_TRUE(sheet->isVisible());
-    EXPECT_EQ(sheet->property("errorText").toString(), "Development session: only the nested session's processes can be quit.");
+    EXPECT_EQ(sheet->property("errorText").toString(), "Development session: only the nested session’s processes can be quit.");
     EXPECT_EQ(ending(c, 0), -1);
     QTest::keyClick(w.win, Qt::Key_Escape);
     EXPECT_FALSE(sheet->isVisible());
@@ -799,7 +841,7 @@ TEST(ActivityInspect, AnotherOwnersProcessAndTheMainWindowsClose)
     EXPECT_EQ(rowValue(ins->statisticsRows(), QStringLiteral("Command:")), dash());
     EXPECT_EQ(rowValue(ins->statisticsRows(), QStringLiteral("Working Folder:")), dash());
     ins->setTab(QStringLiteral("files"));
-    EXPECT_EQ(ins->filesNote(), QStringLiteral("The open files of another user's process can't be read."));
+    EXPECT_EQ(ins->filesNote(), QStringLiteral("The open files of another user’s process can’t be read."));
     EXPECT_FALSE(named(iw, "inspectQuit")->isEnabled());
 
     w.win->close();
