@@ -63,7 +63,8 @@ check_tree() { # <root>
         LicenseRef-Grassfield-logo) f=grassfield-logo.txt ;;
         *) continue ;;
       esac
-      text_of "$t/packaging/arch/PKGBUILD" "$spec" | grep -qF -- "$f" || { echo "PKGBUILD: $spec does not install $f"; n=$((n + 1)); }
+      # Read whole, then searched: `text_of | grep -q` failed at random (grep leaves at the first match, awk gets SIGPIPE, pipefail).
+      [[ $(text_of "$t/packaging/arch/PKGBUILD" "$spec") == *"$f"* ]] || { echo "PKGBUILD: $spec does not install $f"; n=$((n + 1)); }
     done
   done
   for f in "$t"/packaging/licenses/*; do
