@@ -152,7 +152,7 @@ dynamically linked to, unmodified LGPL libraries of the system, which anyone can
 
 ### Written after reading another project's source
 
-No text of these projects is in the tree, apart from what is named here.
+What was taken from each is said here.
 - **KDE KIO** (`src/kpasswdserver/kpasswdserver.cpp`, `src/core/kpasswdserverclient.cpp`, v6.31.0; the first is GPL-2.0-only by its SPDX line).
   `bridges/prompter/src/KioServer.cpp`, `KioServer.h`, `KioAuth.cpp` and `KioAuth.h` answer the same D-Bus interface, so that KIO's programs find
   the password service they expect. They were written for Grassfield (GDBus, its own cache and memory) with the behaviour of KIO's file as the
