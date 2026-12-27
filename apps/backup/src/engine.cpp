@@ -1401,6 +1401,9 @@ int Engine::run(bool scheduled)
                             room = roomWithout(repository, Goes::AllButNewest);
                             had = roomWithout(repository, Goes::WhatNoBackupHolds);
                         }
+                        // Given up in vain only when the count proved wrong: when the rounds ran out before the counted room was there, the
+                        // next run goes on.
+                        gave = gave && need >= 0 && !isWorthIt();
                     }
                     if (reason == QLatin1String("full")) {
                         makeRoom(repository, state->keep); // too large for the disk: its remains do not stay on it

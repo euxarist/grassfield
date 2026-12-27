@@ -330,6 +330,10 @@ if [[ -n ${GRASSFIELD_TEST_SMALL:-} ]]; then
   part 10 | dd of="$home/vm.img" bs=1M seek=100 conv=notrunc 2>/dev/null
   gb run 2>>"$c/said"
   ok "the holes of a virtual machine's disk do not: the old ones make the room ($(count) are left)" test "$(json '.destinations[-1].lastResult') $(($(count) >= 2))" = "ok 1"
+  # Nearly all of many backups hold what must go: one run does not get there, the next one does.
+  history rounds 24 2 22
+  part 420 >"$home/new"
+  is "a run that did not get to the room leaves the rest to the next one" "$(twice)" "full 4, ok 4"
   # A disk that says it has room and refuses all the same: whatever is wrong with the count, that must stay cheap.
   refusing=$t/refusing-restic
   {

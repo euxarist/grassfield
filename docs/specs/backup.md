@@ -92,8 +92,9 @@ Backing up
   newest one alone: a file that is back in the home, and that only older ones hold, would have to be sent again. The newest one holds a file
   when it has one of that size and date, or when a part of it changed. The need is never less than what the backup that did not fit had room
   for, and is counted again after each removal. A count that cannot be had: nothing goes. When the room that was counted is there and the
-  backup still does not fit, nothing more goes; and a place that gave up backups in vain gives up no more (`gaveUp` in `backup.json`) before
-  a backup works there or the person changes what is saved or kept. A file that a killed backup was writing goes a day later.
+  backup still does not fit, nothing more goes; and a place that gave up backups for a count that proved
+  wrong gives up no more (`gaveUp` in `backup.json`) before a backup works there or the person changes what is saved or kept. A run removes a
+  quarter eight times at most, and the next one goes on. A file that a killed backup was writing goes a day later.
 - BK12. A place of this computer is tidied once a day, a server once a week. Each is verified once a month: all of its lists, and 5 %
   of the data of a folder or a disk. All three wait while a lock of the last 30 minutes is there: another computer is at work.
   An older lock is taken away, and then they wait 10 minutes at least, which puts them in a later run: only a clock said that it was old, and

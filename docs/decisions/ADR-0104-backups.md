@@ -158,8 +158,9 @@ The second size is an estimate. It is too high for files that compress well, tha
 said to be full, and nothing is lost. It is too low for two different files of one size and one date, and for a file that is as it was long
 ago but for a part. So it is made again after each quarter, and a wrong one has a firm limit, whatever its reason:
 - When the room it asked for is there and the new backup still does not fit, nothing more goes.
-- A place that gave up backups and still had no room for the new one gives up no more, until a backup works there or the person changes what
-  is saved or kept.
+- A place that gave up backups for a count that proved wrong gives up no more, until a backup works there or the person changes what
+  is saved or kept. A run that stopped before the counted room was there (it removes a quarter eight times at most) leaves the rest to the
+  next one.
 
 A run waits, without an error, when the battery is under 25 % and not charging, or for the servers when the connection is
 metered. "Back Up Now" does not wait.
