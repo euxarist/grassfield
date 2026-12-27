@@ -426,6 +426,44 @@ TEST(Restic, TheRoomThatOldBackupsLeave)
     EXPECT_FALSE(fits(0, -1));
 }
 
+TEST(Restic, WhatABackupAddsBesideTheNewest)
+{
+    const QHash<QString, qint64> home{{"/h/new", 2000}, {"/h/twin", 2000}, {"/h/back", 45000}, {"/h/moved", 7000}, {"/h/touched", 800}, {"/h/disk.img", 90000}, {"/h/grown.log", 5100}, {"/h/back.part", 3000}, {"/h/again", 45000}};
+    const auto sizeOf = [&home](const QString &path) { return home.value(path); };
+    const auto line = [](const char *action, const char *item, int sent) {
+        return QByteArray("{\"message_type\":\"verbose_status\",\"action\":\"") + action + "\",\"item\":\"" + item + "\",\"data_size\":" + QByteArray::number(sent) + "}";
+    };
+    const QByteArray end = "{\"message_type\":\"summary\",\"data_added\":4000,\"data_added_packed\":3500}";
+    const auto file = [](const char *path, int size) { return QByteArray("{\"name\":\"x\",\"type\":\"file\",\"path\":\"") + path + "\",\"size\":" + QByteArray::number(size) + "}"; };
+    Addition none;
+    EXPECT_EQ(none.bytes(), -1);
+    none.tried(line("unchanged", "/h/back", 0), sizeOf);
+    none.tried(line("new", "/h/", 0), sizeOf);
+    none.tried(line("new", "/h/a link", 0), sizeOf);
+    none.tried("not json", sizeOf);
+    none.tried(end, sizeOf);
+    EXPECT_FALSE(none.isInDoubt());
+    EXPECT_EQ(none.bytes(), 3500);
+
+    Addition a;
+    a.tried(line("new", "/h/new", 1200), sizeOf); // the two were read together: each sent a part of the same content
+    a.tried(line("new", "/h/twin", 800), sizeOf);
+    a.tried(line("modified", "/h/touched", 0), sizeOf);
+    a.tried(line("new", "/h/moved", 0), sizeOf);
+    a.tried(line("modified", "/h/disk.img", 500), sizeOf);
+    a.tried(line("modified", "/h/grown.log", 100), sizeOf);
+    a.tried(end, sizeOf);
+    EXPECT_TRUE(a.isInDoubt());
+    for (const QByteArray &one : {file("/h/touched", 800), file("/h/old place/moved", 7000), file("/h/disk.img", 90000), file("/h/grown.log", 5000), QByteArray("{\"type\":\"dir\",\"path\":\"/h\"}"), QByteArray("{}")})
+        a.listed(one);
+    EXPECT_EQ(a.bytes(), 3500) << "all in the newest backup, or sent now";
+
+    a.tried(line("new", "/h/back", 0), sizeOf);
+    a.tried(line("new", "/h/again", 0), sizeOf);
+    a.tried(line("new", "/h/back.part", 1000), sizeOf);
+    EXPECT_EQ(a.bytes(), 3500 + 45000 + 2000) << "what only older ones hold, once; and the rest of what they hold a part of";
+}
+
 TEST(Restic, Dates)
 {
     EXPECT_EQ(nanoseconds(QStringLiteral("1970-01-01T00:00:01.000000002Z")), 1000000002);

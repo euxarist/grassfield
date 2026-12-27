@@ -309,6 +309,15 @@ for place in smb web; do
   state 'del(.destinations[0].unlocked, .destinations[0].barred)' # ten minutes have gone
   gb run --scheduled
   is "ten minutes later, the backups work again" "$(json '.destinations[0] | "\(.lastResult) \(.backups)"')" "ok 2"
+  # An empty one, left by an upload that ended too soon: restic passes it, so it stays, and nothing is taken away from the others for it.
+  if [[ $place == smb ]]; then : >"$on/$(printf %064d 3)"; else curl -sf --noproxy '*' --cacert "$t/ca.pem" -u "ada:$password" -T /dev/null "https://127.0.0.1:$dav_port/locks/locks/$(printf %064d 3)"; fi
+  state '.destinations[0].lastPrune = 1'
+  gb run --scheduled
+  is "an empty lock, seen for the first time: the backup is made, nothing is removed" "$(json '.destinations[0] | "\(.lastResult) \(.lastPrune)"') $(held)" "ok 1 1"
+  state 'del(.destinations[0].undatedSince)'
+  : >"$t/arguments"
+  gb run --scheduled
+  is "half an hour later the place is tidied, and the lock stays" "$(json '.destinations[0] | "\(.lastResult) \(.lastPrune > 1)"') $(held) $(grep -c -- --remove-all "$t/arguments")" "ok true 1 0"
 done
 
 if [[ -n ${GRASSFIELD_TEST_SMALL:-} ]]; then

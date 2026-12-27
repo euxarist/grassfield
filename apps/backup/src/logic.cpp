@@ -617,6 +617,48 @@ qint64 prunedBytes(const QByteArray &out)
     return -1;
 }
 
+void Addition::tried(const QByteArray &line, const std::function<qint64(const QString &)> &sizeOf)
+{
+    if (line.contains("\"action\":\"unchanged\"")) // nearly all of them
+        return;
+    const QJsonObject o = QJsonDocument::fromJson(line).object();
+    const QString type = o.value(QLatin1String("message_type")).toString();
+    if (type == QLatin1String("summary")) {
+        m_added = qint64(o.value(QLatin1String("data_added_packed")).toDouble(-1));
+        return;
+    }
+    const QString action = o.value(QLatin1String("action")).toString(), item = o.value(QLatin1String("item")).toString();
+    if (type != QLatin1String("verbose_status") || (action != QLatin1String("new") && action != QLatin1String("modified")) || item.endsWith(QLatin1Char('/')))
+        return;
+    const qint64 size = sizeOf(item), sent = qint64(o.value(QLatin1String("data_size")).toDouble());
+    if (size <= 0)
+        return;
+    m_sizes[size].sent += sent;
+    if (sent > 0 && sent < size)
+        m_changed.insert(item, size);
+}
+
+void Addition::listed(const QByteArray &line)
+{
+    if (!line.contains("\"type\":\"file\""))
+        return;
+    const QJsonObject o = QJsonDocument::fromJson(line).object();
+    if (const auto same = m_sizes.find(qint64(o.value(QLatin1String("size")).toDouble())); same != m_sizes.end())
+        same->there = true;
+    if (const auto changed = m_changed.constFind(o.value(QLatin1String("path")).toString()); changed != m_changed.constEnd())
+        m_sizes[*changed].there = true;
+}
+
+qint64 Addition::bytes() const
+{
+    if (m_added < 0)
+        return -1;
+    qint64 out = m_added;
+    for (auto it = m_sizes.constBegin(); it != m_sizes.constEnd(); ++it)
+        out += it->there ? 0 : std::max<qint64>(0, it.key() - it->sent);
+    return out;
+}
+
 bool fits(qint64 needed, qint64 room)
 {
     return needed >= 0 && room >= 0 && needed + needed / 50 + 1024 * 1024 <= room;
