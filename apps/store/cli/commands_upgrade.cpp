@@ -242,7 +242,7 @@ int followRunner(const Invocation &in)
     if (result == QLatin1String("stalled"))
         return failed(Grassland::tr("The update stopped making progress. %1").arg(unchanged));
     if (result == QLatin1String("bootimage"))
-        return failed(Grassland::tr("Do not restart this computer yet: the updates are installed, but the startup files could not be prepared. Open Settings › Updates and choose Try Again."));
+        return failed(Grassland::tr("Do not restart this computer yet: the updates are installed, but the start-up files could not be prepared. Open Settings › Updates and choose Try Again."));
     if (result == QLatin1String("failed-partial"))
         return failed(Grassland::tr("The update stopped before its end. Type grassland upgrade again to finish it.")
                       + (end.snapshot ? QLatin1Char(' ') + Grassland::tr("The snapshot saved before it can be chosen when the computer starts.") : QString()));
@@ -495,7 +495,7 @@ Pending pendingRestart()
     const QDir marks(env::inFixture(QStringLiteral("/omarchy-state"), QDir::homePath() + QStringLiteral("/.local/state/omarchy")));
     const RunState last = runState();
     const bool ended = last.run.phase == QLatin1String("done") && last.run.result == QLatin1String("done");
-    // U48: the startup files are not ready: a restart is not what to say.
+    // U48: the start-up files are not ready: a restart is not what to say.
     if (last.run.phase == QLatin1String("done") && last.run.result == QLatin1String("bootimage"))
         return p;
     utsname names = {};

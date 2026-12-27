@@ -364,7 +364,7 @@ int runPermissions(const Invocation &in)
             }
             out().line(Grassland::tr("%1 is not isolated: like every package of the system, it can read and change what you can.").arg(f.title));
             if (app)
-                out().line(Grassland::tr("Flathub has an isolated copy. To see what it could reach: grassland permissions %1").arg(app->id));
+                out().line(Grassland::tr("Flathub has an isolated copy. To see what it could reach: %1").arg(QStringLiteral("grassland permissions ") + app->id));
             continue;
         }
         const auto facts = store::flatpakFacts(sys().flatpak(), app->installed ? app->id : app->ref, app->installed);
@@ -727,7 +727,7 @@ int runWebapp(const Invocation &in)
         out().error(Grassland::tr("Omarchy’s command ended without making the app."));
         return exits::Failed;
     }
-    out().line(Grassland::tr("%1 is an app now: it is in the launcher with the others. To remove it: grassland remove “%1”").arg(name));
+    out().line(Grassland::tr("%1 is an app now: it is in the launcher with the others. To remove it: grassland remove %2").arg(name, name.contains(QLatin1Char(' ')) ? QLatin1Char('"') + name + QLatin1Char('"') : name));
     return exits::Done;
 }
 

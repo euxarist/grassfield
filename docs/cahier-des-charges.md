@@ -473,7 +473,7 @@ Après une mise à jour, une fenêtre présente les notes signées de `grassfiel
 - **Pour la 1.0** :
   - le contrôle parental (décision Q-15 : après la 1.0) ;
   - les widgets tiers ;
-  - la commande `grassland` (§ 6.17 ; proposée pour la 1.1, Q-146) ;
+  - la commande `grassland` (§ 6.17 ; pour la 1.1, Q-146) ;
   - l'assistant de premier démarrage dans le shell (il relève de l'ISO).
 
 ---
@@ -646,9 +646,9 @@ La 1.0 publique attend la fin du changement de direction et un test D1 réussi. 
 | Q-127 | 26 déc. | Le partage de connexion et le pare-feu | L'accès ouvert dans le pare-feu **reste ouvert** quand on arrête le partage ; une ligne le dit et permet de le fermer. Le mot de passe du réseau partagé se lit en clair sur sa feuille : on le lit à un invité. *Appliquée, à confirmer ; pour revenir : Réglages › Wi-Fi ; `HotspotGroup.qml`.* |
 | Q-128 | 26 déc. | Ce qu'on copie et l'app qu'on ferme | Ce qu'on a copié **reste après la fermeture de son app**, en mémoire seulement, jusqu'à la copie suivante ou la fin de la session, même historique éteint. Une copie marquée comme un mot de passe n'est jamais gardée. « Effacer l'historique » vide aussi cette copie. *Appliquée, à confirmer ; pour revenir : `wanted` dans `shell/services/Clipboard.qml` (ADR-0101).* |
 | Q-143 | 27 déc. | Une commande pour les logiciels | **`grassland`**, qui fonctionne comme `dnf` : elle montre les versions des différentes sources avec leurs détails, et la personne choisit. pacman n'est plus tapé (ADR-0107). |
-| Q-144 | 27 déc. | Ce que `grassland` installe | **Tous les paquets**, pas seulement les apps. *Proposé, à confirmer : par un programme root séparé, lancé par `sudo`, qui garde les protections du Store (revue R12).* |
+| Q-144 | 27 déc. | Ce que `grassland` installe | **Tous les paquets**, pas seulement les apps. Par un programme root séparé, lancé par `sudo`, qui garde les protections du Store (revue R12). *Confirmé par le propriétaire le 27 décembre.* |
 | Q-145 | 27 déc. | Au-delà de `dnf` | **Tous les ajouts proposés** : diagnostic, exporter et importer, « pourquoi ce paquet », changer de source, aide pour une commande absente, traduction d'office, apps web, autorisations, redémarrage nécessaire, canal, failles connues, sortie JSON. |
-| Q-146 | 27 déc. | Sources et sortie de `grassland` | *Proposé, à confirmer :* Arch recommandé ; Flathub éteint et proposé une fois ; AUR éteint et jamais recommandé ; sortie en **1.1**, sans retarder la 1.0. |
+| Q-146 | 27 déc. | Sources et sortie de `grassland` | Arch recommandé ; Flathub éteint et proposé une fois ; AUR éteint et jamais recommandé ; sortie en **1.1**, sans retarder la 1.0. *Confirmé par le propriétaire le 27 décembre.* |
 
 Toutes les questions de direction sont tranchées.
 

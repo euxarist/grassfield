@@ -318,7 +318,7 @@ void showRepositories(const Repositories &r)
         out().table(table);
         if (!needed.isEmpty()) {
             needed.sort();
-            out().line(Grassland::tr("With what they need (%1):").arg(needed.size()));
+            out().line(Grassland::tr("Also installed, because they are needed (%1):").arg(needed.size()));
             out().names(needed);
         }
         out().line(Grassland::tr("To download: %1. On the disk: %2.").arg(sizeText(r.plan.downloadSize), sizeText(r.plan.installedSize)));

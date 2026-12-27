@@ -6,6 +6,7 @@
 # tests/integration/grassland.sh, in a container.
 #   tests/shell/grassland_helper.sh [HELPER]
 set -uo pipefail
+umask 022 # the helper refuses a folder others may write in, whatever the umask this test is started with
 root=$(git -C "$(dirname "$0")" rev-parse --show-toplevel)
 helper=${1:-$root/packaging/store/grassland-helper}
 sibling=$root/packaging/store/grassfield-store-helper

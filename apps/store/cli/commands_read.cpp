@@ -443,7 +443,7 @@ int runInfo(const Invocation &in)
             if (c.kind == Candidate::Kind::Setup)
                 fact(Grassland::tr("Packages"), c.packages.join(QLatin1Char(' ')));
             if (c.kind == Candidate::Kind::Flathub) {
-                fact(Grassland::tr("Isolation"), Grassland::tr("isolated from the rest of the computer; what it can reach: grassland permissions %1").arg(c.id));
+                fact(Grassland::tr("Isolation"), Grassland::tr("isolated from the rest of the computer; what it can reach: %1").arg(QStringLiteral("grassland permissions ") + c.id));
                 fact(Grassland::tr("Developer"), c.verified ? Grassland::tr("verified by Flathub") : Grassland::tr("not verified by Flathub"));
             }
             if (c.votes >= 0)

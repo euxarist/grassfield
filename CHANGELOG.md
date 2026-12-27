@@ -4,6 +4,18 @@ All notable changes of Grassfield Desktop. The version of every package, library
 file at the repository root (`scripts/dev/check-version.sh`, part of `just check`, keeps the consumers equal to it).
 Format: one section per version, newest first.
 
+## Unreleased
+
+For the 1.1 (cahier des charges, Q-146). Software from the terminal, with the habits of Fedora's `dnf`:
+
+- `grassland install firefox` shows the version, the size and the source of each copy, recommends one and lets you choose; it installs every package of
+  Arch's and Omarchy's repositories, the apps of Flathub, and the AUR's packages once you turn the AUR on.
+- `upgrade`, `remove`, `search`, `info`, `list`, `provides`, `history` and `history undo`: every command of `dnf` answers here, or says what to type instead.
+  `httpd`, `golang` and 260 other names of Fedora lead to the right package.
+- Beyond `dnf`: `why` a package is here, `doctor` for what is wrong, `audit` for the known flaws, `switch` an app from one source to another, `permissions`,
+  `webapp`, `channel`, `export` and `import` of your software, `--json` for programs.
+- In the terminal of a Grassfield session, a command that is not there says how to install it, and `dnf` shows the same command with `grassland`.
+
 ## 1.0.0-rc16 (release candidate, 2026-12-26)
 
 The second, complete audit of 25 December (docs/testing/ui-audit-2026-12-25.md: 514 findings, and the state of each). The choices it took are in

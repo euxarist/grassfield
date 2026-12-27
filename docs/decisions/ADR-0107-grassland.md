@@ -1,13 +1,12 @@
 # ADR-0107: `grassland`, software from the terminal with the habits of `dnf`
 
-Status: Proposed · Date: 2026-12-27 · Decider: owner for the points of "Owner decisions" below; the rest is proposed, to be confirmed
-(cahier des charges, section 13, Q-143 to Q-146) · Related: cahier des charges § 6.17; ADR-0037 (the Store: sources, plan checks, its root
+Status: Accepted · Date: 2026-12-27 · Decider: owner, the whole plan, on 2026-12-27 (cahier des charges, section 13, Q-143 to Q-146) · Related: cahier des charges § 6.17; ADR-0037 (the Store: sources, plan checks, its root
 helper), ADR-0033 (updates), ADR-0046 (what may be removed), ADR-0049 (what a Flatpak can reach), ADR-0080 (update, then install),
 ADR-0019 (run mode), R12 · Amends: ADR-0037 SD1, for the terminal only (point 4) · Behaviour: `docs/specs/grassland.md` ·
 Number: 0107 (0102 to 0106 are used by open pull requests on 2026-12-27)
 
 **Security-sensitive (R12).** Steps 2, 4, 5 and 7 add or drive programs that run as root. Each needs the dedicated security review before it
-merges. This change is documents only.
+merges.
 
 ## Context
 
@@ -81,9 +80,11 @@ Grassfield computer; Omarchy's repository could not be reached.
    - `webapp` gives Omarchy's command an icon file every time: without one, that command can ask a third party's icon service for the site's address.
 9. **In the terminal, `dnf` answers.** In a Grassfield session a small stand-in for `dnf` shows the same command with `grassland` and offers to run it. It comes last: a real `dnf`
    (Arch has the package) is run instead when installed. The help for a missing command does nothing outside a Grassfield session: Omarchy's stays as it is.
-10. **After the 1.0** (proposed: 1.1). The work can start before; it does not hold the 1.0.
+10. **After the 1.0**: in the 1.1. The work can start before; it does not hold the 1.0.
 
-## Steps, one pull request each
+## Steps
+
+Planned as one pull request each. The owner then asked for all of them in one go: they are one commit each, on one branch.
 
 | Step | What | Done when | R12 |
 |---|---|---|---|
@@ -118,7 +119,12 @@ Each step brings its English and French texts, its part of the spec and its test
 - Open work this meets: ADR-0102 (the Store by its categories, pull request 238) changes the Store's sources that step 1 moves, so it goes first; the snapshots of
   ADR-0105 (pull request 237), once merged, are where `history undo` sends for an update.
 
+## Checked while it was built (2026-12-27)
+
+In an Arch container with the real pacman, `sudo` and the installed root program (`tests/integration/grassland.sh`): install, remove, `mark`, `autoremove`, `swap`, a wrong password, Ctrl+C during a
+download, a lock left by a cut installation, the help for a missing command in bash, fish and zsh, completion in the three, the `dnf` stand-in, and the table of names against Arch's repositories (260 names, 23 groups, 1,163 commands).
+
 ## Not verified
 
-`omarchy update` over SSH; Omarchy's own repository in the table of sources; a Flatpak installed from a session without a display; zsh's missing-command help; the data
-`arch-audit` reads (its site could not be reached); whether another product named "Grassland" matters, for the legal review (D1c).
+`omarchy update` over SSH; Omarchy's own repository in the table of sources; a Flatpak installed from a session without a display; a real update by
+`grassfield-update-run`; the AUR's site and a real build by yay (tried with a stand-in under the Store's real script); the data `arch-audit` reads (its site could not be reached; its format was read from a local copy); whether another product named "Grassland" matters, for the legal review (D1c).

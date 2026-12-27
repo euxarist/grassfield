@@ -150,6 +150,7 @@ if(GTest_FOUND)
         ../../tests/unit/grassland/tst_files.cpp
         ../../tests/unit/grassland/tst_habits.cpp
         ../../tests/unit/grassland/tst_names.cpp
+        ../../tests/unit/grassland/tst_outputs.cpp
         ../../tests/unit/grassland/tst_packages.cpp
         ../../tests/unit/grassland/tst_permissions.cpp
         ../../tests/unit/grassland/tst_sources.cpp

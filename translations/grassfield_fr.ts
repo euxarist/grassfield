@@ -11281,6 +11281,2505 @@
     </message>
 </context>
 <context>
+    <name>Grassland</name>
+    <message>
+        <source>“%1” is not a command of grassland or dnf.</source>
+        <translation>«&#xa0;%1&#xa0;» n’est pas une commande de grassland ni de dnf.</translation>
+    </message>
+    <message>
+        <source>Did you mean: %1?</source>
+        <translation>Vouliez-vous dire&#xa0;: %1&#xa0;?</translation>
+    </message>
+    <message>
+        <source>%1 is not an option here. See: grassland help %2</source>
+        <translation>%1 n’est pas une option ici. Voir&#xa0;: grassland help %2</translation>
+    </message>
+    <message>
+        <source>%1 needs a value: %1=…</source>
+        <translation>%1 attend une valeur&#xa0;: %1=…</translation>
+    </message>
+    <message>
+        <source>%1 needs a name. For example: %2</source>
+        <translation>%1 attend un nom. Par exemple&#xa0;: %2</translation>
+    </message>
+    <message>
+        <source>%1 takes auto, always or never, not “%2”.</source>
+        <translation>%1 accepte auto, always ou never, pas «&#xa0;%2&#xa0;».</translation>
+    </message>
+    <message>
+        <source>-y and --assumeno say the opposite of each other.</source>
+        <translation>-y et --assumeno disent le contraire l’un de l’autre.</translation>
+    </message>
+    <message>
+        <source>%1 has no use here: Arch keeps one version of each package, the newest, and the whole system moves together.</source>
+        <translation>%1 ne sert à rien ici&#xa0;: Arch garde une seule version de chaque paquet, la plus récente, et tout le système avance ensemble.</translation>
+    </message>
+    <message>
+        <source>%1 does not exist here: a package whose signature is not good is never installed.</source>
+        <translation>%1 n’existe pas ici&#xa0;: un paquet dont la signature n’est pas bonne n’est jamais installé.</translation>
+    </message>
+    <message>
+        <source>%1 has no use here. Sources are turned on once: grassland repo enable flathub. To choose one: --from-repo=flathub</source>
+        <translation>%1 ne sert à rien ici. Une source s’active une fois pour toutes&#xa0;: grassland repo enable flathub. Pour en choisir une&#xa0;: --from-repo=flathub</translation>
+    </message>
+    <message>
+        <source>%1 has no use here: security updates come with all the others. To see the known flaws: grassland audit</source>
+        <translation>%1 ne sert à rien ici&#xa0;: les mises à jour de sécurité arrivent avec toutes les autres. Pour voir les failles connues&#xa0;: grassland audit</translation>
+    </message>
+    <message>
+        <source>%1 has no use here: updates are installed while you work, after a snapshot of the system.</source>
+        <translation>%1 ne sert à rien ici&#xa0;: les mises à jour s’installent pendant que vous travaillez, après un instantané du système.</translation>
+    </message>
+    <message>
+        <source>%1 has no use here: grassland download puts the package in the folder you are in.</source>
+        <translation>%1 ne sert à rien ici&#xa0;: grassland download met le paquet dans le dossier où vous êtes.</translation>
+    </message>
+    <message>
+        <source>%1 is an option of dnf that has no use here.</source>
+        <translation>%1 est une option de dnf qui ne sert à rien ici.</translation>
+    </message>
+    <message>
+        <source>The lists of packages are refreshed together with the system: a newer list than the system would lead to a partial update, which breaks Arch.</source>
+        <translation>Les listes de paquets sont actualisées en même temps que le système&#xa0;: une liste plus récente que le système mènerait à une mise à jour partielle, qui casse Arch.</translation>
+    </message>
+    <message>
+        <source>Copr belongs to Fedora. The nearest here is the AUR, where anyone may publish: it is off until you turn it on, and each installation asks.</source>
+        <translation>Copr appartient à Fedora. Le plus proche ici est l’AUR, où n’importe qui peut publier&#xa0;: il est désactivé tant que vous ne l’activez pas, et chaque installation demande votre accord.</translation>
+    </message>
+    <message>
+        <source>Repositories other than Arch’s, Omarchy’s, Flathub and the AUR are not added here: they would go around every check.</source>
+        <translation>Aucun autre dépôt que ceux d’Arch, d’Omarchy, Flathub et l’AUR ne s’ajoute ici&#xa0;: il échapperait à toutes les vérifications.</translation>
+    </message>
+    <message>
+        <source>Holding one package back while the rest moves on breaks Arch sooner or later. After an update that went wrong, start the computer from a snapshot.</source>
+        <translation>Retenir un paquet pendant que le reste avance finit par casser Arch. Après une mise à jour qui s’est mal passée, démarrez l’ordinateur sur un instantané.</translation>
+    </message>
+    <message>
+        <source>There are no modules here. When several versions of a language exist, each one is a package of its own: jdk21-openjdk, jdk25-openjdk.</source>
+        <translation>Il n’y a pas de modules ici. Quand un langage existe en plusieurs versions, chacune est un paquet&#xa0;: jdk21-openjdk, jdk25-openjdk.</translation>
+    </message>
+    <message>
+        <source>Installing and removing in one go is not offered: each has its own plan to read.</source>
+        <translation>Installer et supprimer en une seule fois n’est pas proposé&#xa0;: chacun a son propre plan à lire.</translation>
+    </message>
+    <message>
+        <source>Arch keeps one version of each package, and all of them move together. To go back after an update, start the computer from the snapshot made before it.</source>
+        <translation>Arch garde une seule version de chaque paquet, et tous avancent ensemble. Pour revenir en arrière après une mise à jour, démarrez l’ordinateur sur l’instantané pris avant elle.</translation>
+    </message>
+    <message>
+        <source>There is no next version of the system to go to: it moves on a little with each update, while you work.</source>
+        <translation>Il n’y a pas de prochaine version du système&#xa0;: il avance un peu à chaque mise à jour, pendant que vous travaillez.</translation>
+    </message>
+    <message>
+        <source>This tool is for people who make Fedora’s packages. To build software here: grassland install @development-tools</source>
+        <translation>Cet outil est fait pour les personnes qui créent les paquets de Fedora. Pour construire un logiciel ici&#xa0;: grassland install @development-tools</translation>
+    </message>
+    <message>
+        <source>Install software, from the source you choose</source>
+        <translation>Installer un logiciel, depuis la source de votre choix</translation>
+    </message>
+    <message>
+        <source>Remove software and what only it needed</source>
+        <translation>Supprimer un logiciel et ce dont lui seul avait besoin</translation>
+    </message>
+    <message>
+        <source>Update the system and every app</source>
+        <translation>Mettre à jour le système et toutes les apps</translation>
+    </message>
+    <message>
+        <source>List the updates, without installing them</source>
+        <translation>Lister les mises à jour, sans les installer</translation>
+    </message>
+    <message>
+        <source>Search by name and description</source>
+        <translation>Chercher par nom et par description</translation>
+    </message>
+    <message>
+        <source>Show the details, source by source</source>
+        <translation>Afficher les détails, source par source</translation>
+    </message>
+    <message>
+        <source>List what is installed or available</source>
+        <translation>Lister ce qui est installé ou disponible</translation>
+    </message>
+    <message>
+        <source>Find which package holds a file or a command</source>
+        <translation>Trouver quel paquet contient un fichier ou une commande</translation>
+    </message>
+    <message>
+        <source>Install a package again, to repair its files</source>
+        <translation>Réinstaller un paquet, pour réparer ses fichiers</translation>
+    </message>
+    <message>
+        <source>Remove what nothing needs any more</source>
+        <translation>Supprimer ce dont plus rien n’a besoin</translation>
+    </message>
+    <message>
+        <source>Say that a package is yours, or only a dependency</source>
+        <translation>Dire qu’un paquet est à vous, ou seulement une dépendance</translation>
+    </message>
+    <message>
+        <source>Free the space of downloaded packages</source>
+        <translation>Libérer la place des paquets téléchargés</translation>
+    </message>
+    <message>
+        <source>List the sources, turn Flathub or the AUR on or off</source>
+        <translation>Lister les sources, activer ou désactiver Flathub ou l’AUR</translation>
+    </message>
+    <message>
+        <source>List, describe and install groups of packages</source>
+        <translation>Lister, décrire et installer des groupes de paquets</translation>
+    </message>
+    <message>
+        <source>Show what was installed and removed, and undo it</source>
+        <translation>Afficher ce qui a été installé et supprimé, et l’annuler</translation>
+    </message>
+    <message>
+        <source>Say whether to restart or log out</source>
+        <translation>Dire s’il faut redémarrer ou fermer la session</translation>
+    </message>
+    <message>
+        <source>List the packages that no other needs</source>
+        <translation>Lister les paquets dont aucun autre n’a besoin</translation>
+    </message>
+    <message>
+        <source>Ask about files and dependencies</source>
+        <translation>Interroger les fichiers et les dépendances</translation>
+    </message>
+    <message>
+        <source>Replace one package by another</source>
+        <translation>Remplacer un paquet par un autre</translation>
+    </message>
+    <message>
+        <source>Download a package into this folder</source>
+        <translation>Télécharger un paquet dans ce dossier</translation>
+    </message>
+    <message>
+        <source>Show what is new in an app</source>
+        <translation>Afficher les nouveautés d’une app</translation>
+    </message>
+    <message>
+        <source>Say why a package is on this computer</source>
+        <translation>Dire pourquoi un paquet est sur cet ordinateur</translation>
+    </message>
+    <message>
+        <source>Find what is wrong with the software, and repair it</source>
+        <translation>Trouver ce qui ne va pas dans les logiciels, et le réparer</translation>
+    </message>
+    <message>
+        <source>List the known security flaws of the installed packages</source>
+        <translation>Lister les failles de sécurité connues des paquets installés</translation>
+    </message>
+    <message>
+        <source>Move an app from one source to another</source>
+        <translation>Faire passer une app d’une source à une autre</translation>
+    </message>
+    <message>
+        <source>Show what an app can reach</source>
+        <translation>Afficher à quoi une app a accès</translation>
+    </message>
+    <message>
+        <source>Make an app of a website</source>
+        <translation>Faire une app d’un site web</translation>
+    </message>
+    <message>
+        <source>Show or change Grassfield’s channel, stable or beta</source>
+        <translation>Afficher ou changer le canal de Grassfield, stable ou beta</translation>
+    </message>
+    <message>
+        <source>Write the list of your software to a file</source>
+        <translation>Écrire la liste de vos logiciels dans un fichier</translation>
+    </message>
+    <message>
+        <source>Install the software of such a list</source>
+        <translation>Installer les logiciels d’une telle liste</translation>
+    </message>
+    <message>
+        <source>Explain a command, with examples</source>
+        <translation>Expliquer une commande, avec des exemples</translation>
+    </message>
+    <message>
+        <source>&lt;name&gt;</source>
+        <translation>&lt;nom&gt;</translation>
+    </message>
+    <message>
+        <source>&lt;source&gt;</source>
+        <translation>&lt;source&gt;</translation>
+    </message>
+    <message>
+        <source>&lt;group&gt;</source>
+        <translation>&lt;groupe&gt;</translation>
+    </message>
+    <message>
+        <source>&lt;number&gt;</source>
+        <translation>&lt;numéro&gt;</translation>
+    </message>
+    <message>
+        <source>&lt;app&gt;</source>
+        <translation>&lt;app&gt;</translation>
+    </message>
+    <message>
+        <source>&lt;old&gt;</source>
+        <translation>&lt;ancien&gt;</translation>
+    </message>
+    <message>
+        <source>&lt;new&gt;</source>
+        <translation>&lt;nouveau&gt;</translation>
+    </message>
+    <message>
+        <source>&lt;address&gt;</source>
+        <translation>&lt;adresse&gt;</translation>
+    </message>
+    <message>
+        <source>&lt;file&gt;</source>
+        <translation>&lt;fichier&gt;</translation>
+    </message>
+    <message>
+        <source>&lt;word&gt;</source>
+        <translation>&lt;mot&gt;</translation>
+    </message>
+    <message>
+        <source>&lt;command&gt;</source>
+        <translation>&lt;commande&gt;</translation>
+    </message>
+    <message>
+        <source>&lt;file or command&gt;</source>
+        <translation>&lt;fichier ou commande&gt;</translation>
+    </message>
+    <message>
+        <source>do not add the app’s translation and dictionary</source>
+        <translation>ne pas ajouter la traduction et le dictionnaire de l’app</translation>
+    </message>
+    <message>
+        <source>download, and install nothing</source>
+        <translation>télécharger, sans rien installer</translation>
+    </message>
+    <message>
+        <source>-r too: only whether the computer has to restart</source>
+        <translation>-r aussi&#xa0;: seulement s’il faut redémarrer l’ordinateur</translation>
+    </message>
+    <message>
+        <source>show every result</source>
+        <translation>afficher tous les résultats</translation>
+    </message>
+    <message>
+        <source>only what is installed</source>
+        <translation>seulement ce qui est installé</translation>
+    </message>
+    <message>
+        <source>only what is not installed</source>
+        <translation>seulement ce qui n’est pas installé</translation>
+    </message>
+    <message>
+        <source>only what has an update</source>
+        <translation>seulement ce qui a une mise à jour</translation>
+    </message>
+    <message>
+        <source>only what nothing needs any more</source>
+        <translation>seulement ce dont plus rien n’a besoin</translation>
+    </message>
+    <message>
+        <source>only what no repository has</source>
+        <translation>seulement ce qui n’est dans aucun dépôt</translation>
+    </message>
+    <message>
+        <source>the source to move to: arch or flathub</source>
+        <translation>la source d’arrivée&#xa0;: arch ou flathub</translation>
+    </message>
+    <message>
+        <source>the app’s name</source>
+        <translation>le nom de l’app</translation>
+    </message>
+    <message>
+        <source>a picture on this computer, for its icon</source>
+        <translation>une image de cet ordinateur, pour son icône</translation>
+    </message>
+    <message>
+        <source>the files of a package (-l)</source>
+        <translation>les fichiers d’un paquet (-l)</translation>
+    </message>
+    <message>
+        <source>what a package needs</source>
+        <translation>ce dont un paquet a besoin</translation>
+    </message>
+    <message>
+        <source>what needs a package</source>
+        <translation>ce qui a besoin d’un paquet</translation>
+    </message>
+    <message>
+        <source>what a package provides</source>
+        <translation>ce qu’un paquet fournit</translation>
+    </message>
+    <message>
+        <source>which package provides it</source>
+        <translation>quel paquet le fournit</translation>
+    </message>
+    <message>
+        <source>--json is for the commands that read. To see a plan and change nothing: --assumeno</source>
+        <translation>--json est réservé aux commandes qui lisent. Pour voir un plan sans rien changer&#xa0;: --assumeno</translation>
+    </message>
+    <message>
+        <source>%1 does not know “%2”. See: grassland help %1</source>
+        <translation>%1 ne connaît pas «&#xa0;%2&#xa0;». Voir&#xa0;: grassland help %1</translation>
+    </message>
+    <message>
+        <source>Grassfield has not read Omarchy’s command for this (%1): it is not run.</source>
+        <translation>Grassfield n’a pas lu la commande d’Omarchy prévue pour cela (%1)&#xa0;: elle n’est pas lancée.</translation>
+    </message>
+    <message>
+        <source>Omarchy’s own command changed since Grassfield read it (%1): it is not run. An update of Grassfield will bring it back.</source>
+        <translation>La commande d’Omarchy a changé depuis que Grassfield l’a lue (%1)&#xa0;: elle n’est pas lancée. Une mise à jour de Grassfield la rétablira.</translation>
+    </message>
+    <message>
+        <source>dev: not applied</source>
+        <translation>dev&#xa0;: non appliqué</translation>
+    </message>
+    <message>
+        <source>A part of Grassfield is missing: %1. To put it back: grassland reinstall grassfield-store</source>
+        <translation>Il manque une partie de Grassfield&#xa0;: %1. Pour la remettre&#xa0;: grassland reinstall grassfield-store</translation>
+    </message>
+    <message>
+        <source>%1 could not be written: nothing was changed.</source>
+        <translation>%1 n’a pas pu être écrit&#xa0;: rien n’a été modifié.</translation>
+    </message>
+    <message>
+        <source>Nobody maintains %1: nobody repairs it, and anyone may take it over.</source>
+        <translation>Personne ne s’occupe de %1&#xa0;: personne ne le répare, et n’importe qui peut le reprendre.</translation>
+    </message>
+    <message>
+        <source>%1 changed hands: %2 created it, %3 maintains it now.</source>
+        <translation>%1 a changé de mains&#xa0;: %2 l’a créé, %3 s’en occupe maintenant.</translation>
+    </message>
+    <message>
+        <source>%1 changed on %2: others have had little time to look at it.</source>
+        <translation>%1 a changé le %2&#xa0;: les autres ont eu peu de temps pour le regarder.</translation>
+    </message>
+    <message>
+        <source>%1 was reported out of date on %2.</source>
+        <translation>%1 a été signalé comme périmé le %2.</translation>
+    </message>
+    <message>
+        <source>It could not be read. It is on this page: %1</source>
+        <translation>Il n’a pas pu être lu. Il est sur cette page&#xa0;: %1</translation>
+    </message>
+    <message>
+        <source>Anyone may publish on the AUR, and nobody checks it for you. What builds this runs with your account, then your password installs it.</source>
+        <translation>N’importe qui peut publier sur l’AUR, et personne ne vérifie pour vous. Ce qui le construit s’exécute avec votre compte, puis votre mot de passe l’installe.</translation>
+    </message>
+    <message>
+        <source>Read the build script first?</source>
+        <translation>Lire d’abord le script de construction&#xa0;?</translation>
+    </message>
+    <message>
+        <source>The AUR is off, so this is not installed: %1. To turn it on: grassland repo enable aur</source>
+        <translation>L’AUR est désactivé, donc ceci n’est pas installé&#xa0;: %1. Pour l’activer&#xa0;: grassland repo enable aur</translation>
+    </message>
+    <message>
+        <source>Reading the AUR</source>
+        <translation>Lecture de l’AUR</translation>
+    </message>
+    <message>
+        <source>The AUR did not answer. Try again later.</source>
+        <translation>L’AUR n’a pas répondu. Réessayez plus tard.</translation>
+    </message>
+    <message>
+        <source>A repository has %1: grassland install %1</source>
+        <translation>Un dépôt propose %1&#xa0;: grassland install %1</translation>
+    </message>
+    <message>
+        <source>%1: %2</source>
+        <translation>%1&#xa0;: %2</translation>
+    </message>
+    <message>
+        <source>Version</source>
+        <translation>Version</translation>
+    </message>
+    <message>
+        <source>Maintainer</source>
+        <translation>Mainteneur</translation>
+    </message>
+    <message>
+        <source>nobody</source>
+        <translation>personne</translation>
+    </message>
+    <message>
+        <source>%1, who created it</source>
+        <translation>%1, qui l’a créé</translation>
+    </message>
+    <message>
+        <source>Last change</source>
+        <translation>Dernière modification</translation>
+    </message>
+    <message>
+        <source>On the AUR since</source>
+        <translation>Sur l’AUR depuis</translation>
+    </message>
+    <message>
+        <source>Votes</source>
+        <translation>Votes</translation>
+    </message>
+    <message>
+        <source>Homepage</source>
+        <translation>Site web</translation>
+    </message>
+    <message>
+        <source>Built here</source>
+        <translation>Construit ici</translation>
+    </message>
+    <message>
+        <source>From Arch</source>
+        <translation>Depuis Arch</translation>
+    </message>
+    <message>
+        <source>%1 (to download: %2)</source>
+        <translation>%1 (à télécharger&#xa0;: %2)</translation>
+    </message>
+    <message>
+        <source>One of the things it needs could not be read: it may bring more than this.</source>
+        <translation>L’une des choses dont il a besoin n’a pas pu être lue&#xa0;: il peut en apporter plus que cela.</translation>
+    </message>
+    <message>
+        <source>Build and install it?</source>
+        <translation>Le construire et l’installer&#xa0;?</translation>
+    </message>
+    <message>
+        <source>The build ended without installing %1. What it said is above.</source>
+        <translation>La construction s’est terminée sans installer %1. Ses messages sont plus haut.</translation>
+    </message>
+    <message>
+        <source>Installed: %1, from the AUR</source>
+        <translation>Installé&#xa0;: %1, depuis l’AUR</translation>
+    </message>
+    <message>
+        <source>Reading the plan</source>
+        <translation>Lecture du plan</translation>
+    </message>
+    <message>
+        <source>Omarchy’s own setup, %1</source>
+        <translation>L’installation prévue par Omarchy, %1</translation>
+    </message>
+    <message>
+        <source>Packages</source>
+        <translation>Paquets</translation>
+    </message>
+    <message>
+        <source>To download</source>
+        <translation>À télécharger</translation>
+    </message>
+    <message>
+        <source>Run it?</source>
+        <translation>La lancer&#xa0;?</translation>
+    </message>
+    <message>
+        <source>The setup ended without installing %1. What it said is above.</source>
+        <translation>L’installation s’est terminée sans installer %1. Ses messages sont plus haut.</translation>
+    </message>
+    <message>
+        <source>Installed: %1</source>
+        <translation>Installé&#xa0;: %1</translation>
+    </message>
+    <message>
+        <source>The AUR is already on.</source>
+        <translation>L’AUR est déjà activé.</translation>
+    </message>
+    <message>
+        <source>The AUR holds recipes that people wrote for software Arch does not have. Anyone may publish one, and neither Arch, Omarchy nor Grassfield checks them. A recipe is built on this computer with your account, so a bad one can read and change your files.</source>
+        <translation>L’AUR contient des recettes écrites par des gens pour les logiciels qu’Arch n’a pas. N’importe qui peut en publier une, et ni Arch, ni Omarchy, ni Grassfield ne les vérifient. Une recette est construite sur cet ordinateur avec votre compte&#xa0;: si elle est mauvaise, elle peut lire et modifier vos fichiers.</translation>
+    </message>
+    <message>
+        <source>Turned on, its packages show in the results. Each one is explained and asked for on its own, and never recommended.</source>
+        <translation>Une fois l’AUR activé, ses paquets apparaissent dans les résultats. Chacun est expliqué et demandé séparément, et n’est jamais recommandé.</translation>
+    </message>
+    <message>
+        <source>Turn the AUR on?</source>
+        <translation>Activer l’AUR&#xa0;?</translation>
+    </message>
+    <message>
+        <source>The AUR is on. To turn it off: grassland repo disable aur</source>
+        <translation>L’AUR est activé. Pour le désactiver&#xa0;: grassland repo disable aur</translation>
+    </message>
+    <message>
+        <source>The AUR is already off.</source>
+        <translation>L’AUR est déjà désactivé.</translation>
+    </message>
+    <message>
+        <source>The AUR is off.</source>
+        <translation>L’AUR est désactivé.</translation>
+    </message>
+    <message>
+        <source>These stay installed, and are not updated any more (%1): %2. To remove one: grassland remove &lt;name&gt;</source>
+        <translation>Ces paquets restent installés, et ne sont plus mis à jour (%1)&#xa0;: %2. Pour en supprimer un&#xa0;: grassland remove &lt;nom&gt;</translation>
+    </message>
+    <message>
+        <source>Omarchy’s command that updates the AUR’s packages is not on this computer.</source>
+        <translation>La commande d’Omarchy qui met à jour les paquets de l’AUR n’est pas sur cet ordinateur.</translation>
+    </message>
+    <message>
+        <source>From the AUR, updated together (%1)</source>
+        <translation>Depuis l’AUR, mis à jour ensemble (%1)</translation>
+    </message>
+    <message>
+        <source>Build and update them?</source>
+        <translation>Les construire et les mettre à jour&#xa0;?</translation>
+    </message>
+    <message>
+        <source>Not everything from the AUR was updated. What was said is above.</source>
+        <translation>Tout n’a pas été mis à jour depuis l’AUR. L’explication est plus haut.</translation>
+    </message>
+    <message>
+        <source>The AUR’s packages are updated.</source>
+        <translation>Les paquets de l’AUR sont à jour.</translation>
+    </message>
+    <message>
+        <source>%1 and %2 more</source>
+        <translation>%1 et %2 de plus</translation>
+    </message>
+    <message>
+        <source>Reading the system</source>
+        <translation>Lecture du système</translation>
+    </message>
+    <message>
+        <source>Settings › Updates, Try Again</source>
+        <translation>Réglages › Mises à jour, Réessayer</translation>
+    </message>
+    <message>
+        <source>Do not restart this computer: the last update could not prepare the start-up files.</source>
+        <translation>Ne redémarrez pas cet ordinateur&#xa0;: la dernière mise à jour n’a pas pu préparer les fichiers de démarrage.</translation>
+    </message>
+    <message>
+        <source>Another installation or an update runs now: what it changes may look like a fault.</source>
+        <translation>Une autre installation ou une mise à jour est en cours&#xa0;: ce qu’elle modifie peut ressembler à un défaut.</translation>
+    </message>
+    <message>
+        <source>An installation was cut and left pacman’s lock: nothing can be installed or removed.</source>
+        <translation>Une installation a été coupée et a laissé le verrou de pacman&#xa0;: rien ne peut être installé ni supprimé.</translation>
+    </message>
+    <message>
+        <source>remove the lock, once it is sure that nothing holds it</source>
+        <translation>retirer le verrou, une fois certain que rien ne le tient</translation>
+    </message>
+    <message>
+        <source>Remove the lock?</source>
+        <translation>Retirer le verrou&#xa0;?</translation>
+    </message>
+    <message>
+        <source>The lock is gone, and pacman’s records are whole.</source>
+        <translation>Le verrou est retiré, et les registres de pacman sont entiers.</translation>
+    </message>
+    <message>
+        <source>The last update did not finish (packages waiting: %1).</source>
+        <translation>La dernière mise à jour ne s’est pas terminée (paquets en attente&#xa0;: %1).</translation>
+    </message>
+    <message>
+        <source>Finish it now?</source>
+        <translation>La terminer maintenant&#xa0;?</translation>
+    </message>
+    <message>
+        <source>pacman’s records are damaged.</source>
+        <translation>Les registres de pacman sont abîmés.</translation>
+    </message>
+    <message>
+        <source>Packages miss something they need: %1.</source>
+        <translation>Il manque à des paquets une chose dont ils ont besoin&#xa0;: %1.</translation>
+    </message>
+    <message>
+        <source>Update the system now?</source>
+        <translation>Mettre à jour le système maintenant&#xa0;?</translation>
+    </message>
+    <message>
+        <source>Grassfield’s source is missing from pacman’s settings, or is there twice.</source>
+        <translation>La source de Grassfield manque dans les réglages de pacman, ou y est deux fois.</translation>
+    </message>
+    <message>
+        <source>Repair it now?</source>
+        <translation>La réparer maintenant&#xa0;?</translation>
+    </message>
+    <message>
+        <source>Looking for missing files</source>
+        <translation>Recherche des fichiers manquants</translation>
+    </message>
+    <message>
+        <source>Files are missing from installed packages (%1): %2.</source>
+        <translation>Des fichiers manquent dans des paquets installés (%1)&#xa0;: %2.</translation>
+    </message>
+    <message>
+        <source>&lt;names&gt;</source>
+        <translation>&lt;noms&gt;</translation>
+    </message>
+    <message>
+        <source>Reinstall them now?</source>
+        <translation>Les réinstaller maintenant&#xa0;?</translation>
+    </message>
+    <message>
+        <source>install them again from where they came</source>
+        <translation>les réinstaller depuis leur source d’origine</translation>
+    </message>
+    <message>
+        <source>%1 are free: an update needs 10 GB.</source>
+        <translation>%1 libres&#xa0;: une mise à jour demande 10&#xa0;Go.</translation>
+    </message>
+    <message>
+        <source>The largest you chose: %1.</source>
+        <translation>Les plus gros que vous avez choisis&#xa0;: %1.</translation>
+    </message>
+    <message>
+        <source>Clean the downloaded packages now?</source>
+        <translation>Supprimer les paquets téléchargés maintenant&#xa0;?</translation>
+    </message>
+    <message>
+        <source>Apps of Flathub miss the part they run on: %1.</source>
+        <translation>Il manque à des apps de Flathub la partie sur laquelle elles tournent&#xa0;: %1.</translation>
+    </message>
+    <message>
+        <source>Flatpak cannot read its apps.</source>
+        <translation>Flatpak ne peut pas lire ses apps.</translation>
+    </message>
+    <message>
+        <source>Repair Flatpak’s apps now?</source>
+        <translation>Réparer les apps de Flatpak maintenant&#xa0;?</translation>
+    </message>
+    <message>
+        <source>Repairing Flatpak’s apps</source>
+        <translation>Réparation des apps de Flatpak</translation>
+    </message>
+    <message>
+        <source>Flatpak’s apps are repaired.</source>
+        <translation>Les apps de Flatpak sont réparées.</translation>
+    </message>
+    <message>
+        <source>Still without the part it runs on: %1. To install it again: grassland remove, then grassland install</source>
+        <translation>Toujours sans la partie sur laquelle elle tourne&#xa0;: %1. Pour la réinstaller&#xa0;: grassland remove, puis grassland install</translation>
+    </message>
+    <message>
+        <source>Asking the sources</source>
+        <translation>Consultation des sources</translation>
+    </message>
+    <message>
+        <source>No server answers for: %1.</source>
+        <translation>Aucun serveur ne répond pour&#xa0;: %1.</translation>
+    </message>
+    <message>
+        <source>The first is %1.</source>
+        <translation>Le premier est %1.</translation>
+    </message>
+    <message>
+        <source>try again later, or Settings › Updates, Update Without Grassfield</source>
+        <translation>réessayer plus tard, ou Réglages › Mises à jour, Mettre à jour sans Grassfield</translation>
+    </message>
+    <message>
+        <source>check the network, then try again</source>
+        <translation>vérifier le réseau, puis réessayer</translation>
+    </message>
+    <message>
+        <source>This computer is offline: the sources were not asked.</source>
+        <translation>Cet ordinateur est hors ligne&#xa0;: les sources n’ont pas été consultées.</translation>
+    </message>
+    <message>
+        <source>From no source of this system, so updated by none (%1): %2. That is right for packages of the AUR.</source>
+        <translation>D’aucune source de ce système, donc mis à jour par personne (%1)&#xa0;: %2. C’est normal pour les paquets de l’AUR.</translation>
+    </message>
+    <message>
+        <source>Restart your computer to finish updating.</source>
+        <translation>Redémarrez votre ordinateur pour terminer la mise à jour.</translation>
+    </message>
+    <message>
+        <source>Log out and back in to finish updating.</source>
+        <translation>Fermez la session puis rouvrez-la pour terminer la mise à jour.</translation>
+    </message>
+    <message>
+        <source>No fault found.</source>
+        <translation>Aucun défaut trouvé.</translation>
+    </message>
+    <message>
+        <source>Remedy: %1</source>
+        <translation>Remède&#xa0;: %1</translation>
+    </message>
+    <message>
+        <source>Faults left: %1. For help, grassfield-report writes a file that you can read before you share it.</source>
+        <translation>Défauts restants&#xa0;: %1. Pour demander de l’aide, grassfield-report écrit un fichier que vous pouvez lire avant de le partager.</translation>
+    </message>
+    <message>
+        <source>arch-audit is not installed. To install it: grassland install arch-audit</source>
+        <translation>arch-audit n’est pas installé. Pour l’installer&#xa0;: grassland install arch-audit</translation>
+    </message>
+    <message>
+        <source>arch-audit compares your packages with the security flaws that Arch publishes. It is not installed.</source>
+        <translation>arch-audit compare vos paquets aux failles de sécurité qu’Arch publie. Il n’est pas installé.</translation>
+    </message>
+    <message>
+        <source>Reading Arch’s list of flaws</source>
+        <translation>Lecture de la liste des failles d’Arch</translation>
+    </message>
+    <message>
+        <source>Arch’s list of flaws could not be read. Check that this computer is online, then try again.</source>
+        <translation>La liste des failles d’Arch n’a pas pu être lue. Vérifiez que cet ordinateur est en ligne, puis réessayez.</translation>
+    </message>
+    <message>
+        <source>critical</source>
+        <translation>critique</translation>
+    </message>
+    <message>
+        <source>high</source>
+        <translation>élevée</translation>
+    </message>
+    <message>
+        <source>medium</source>
+        <translation>moyenne</translation>
+    </message>
+    <message>
+        <source>low</source>
+        <translation>faible</translation>
+    </message>
+    <message>
+        <source>not known</source>
+        <translation>inconnue</translation>
+    </message>
+    <message>
+        <source>No known flaw in your packages.</source>
+        <translation>Aucune faille connue dans vos paquets.</translation>
+    </message>
+    <message>
+        <source>Package</source>
+        <translation>Paquet</translation>
+    </message>
+    <message>
+        <source>Severity</source>
+        <translation>Gravité</translation>
+    </message>
+    <message>
+        <source>Repaired by an update</source>
+        <translation>Réparée par une mise à jour</translation>
+    </message>
+    <message>
+        <source>Flaw</source>
+        <translation>Faille</translation>
+    </message>
+    <message>
+        <source>not yet</source>
+        <translation>pas encore</translation>
+    </message>
+    <message>
+        <source>yes, %1</source>
+        <translation>oui, %1</translation>
+    </message>
+    <message>
+        <source>An update repairs some of them (%1): grassland upgrade</source>
+        <translation>Une mise à jour en répare certaines (%1)&#xa0;: grassland upgrade</translation>
+    </message>
+    <message>
+        <source>No update repairs them yet: Arch is told, and an update will bring the repair.</source>
+        <translation>Aucune mise à jour ne les répare encore&#xa0;: Arch est au courant, et une mise à jour apportera la réparation.</translation>
+    </message>
+    <message>
+        <source>This covers Arch’s packages, not the apps of Flathub nor the AUR.</source>
+        <translation>Cela couvre les paquets d’Arch, pas les apps de Flathub ni l’AUR.</translation>
+    </message>
+    <message>
+        <source>%1, and %2 with it</source>
+        <translation>%1, et %2 avec</translation>
+    </message>
+    <message>
+        <source>installed: %1</source>
+        <translation>installé&#xa0;: %1</translation>
+    </message>
+    <message>
+        <source>removed: %1</source>
+        <translation>supprimé&#xa0;: %1</translation>
+    </message>
+    <message>
+        <source>updated: %1</source>
+        <translation>mis à jour&#xa0;: %1</translation>
+    </message>
+    <message>
+        <source>brought back: %1</source>
+        <translation>remis&#xa0;: %1</translation>
+    </message>
+    <message>
+        <source>reinstalled: %1</source>
+        <translation>réinstallé&#xa0;: %1</translation>
+    </message>
+    <message>
+        <source>Change %1 was an update. On Arch, packages are never brought back one by one: what goes with them would break.</source>
+        <translation>Le changement %1 était une mise à jour. Sur Arch, on ne remet jamais les paquets un par un&#xa0;: ce qui va avec ne marcherait plus.</translation>
+    </message>
+    <message>
+        <source>To go back whole, restart and choose, in the list of the start-up menu, the snapshot saved before %1.</source>
+        <translation>Pour revenir en arrière en entier, redémarrez et choisissez, dans la liste du menu de démarrage, l’instantané enregistré avant le %1.</translation>
+    </message>
+    <message>
+        <source>grassland does not have “history %1”. To take one change back: grassland history undo &lt;number&gt;. To go back whole, the computer’s start-up menu lists the snapshots.</source>
+        <translation>grassland n’a pas de «&#xa0;history %1&#xa0;». Pour annuler un changement&#xa0;: grassland history undo &lt;numéro&gt;. Pour revenir en arrière en entier, le menu de démarrage de l’ordinateur liste les instantanés.</translation>
+    </message>
+    <message>
+        <source>There is nothing to take back: change %1 is undone already.</source>
+        <translation>Il n’y a rien à annuler&#xa0;: le changement %1 l’est déjà.</translation>
+    </message>
+    <message>
+        <source>Taking back change %1, of %2.</source>
+        <translation>Annulation du changement %1, du %2.</translation>
+    </message>
+    <message>
+        <source>What comes back has today’s version, and its settings only if they stayed on the disk.</source>
+        <translation>Ce qui revient a la version d’aujourd’hui, et ses réglages seulement s’ils sont restés sur le disque.</translation>
+    </message>
+    <message>
+        <source>Nothing yet.</source>
+        <translation>Rien pour l’instant.</translation>
+    </message>
+    <message>
+        <source>Number</source>
+        <translation>Numéro</translation>
+    </message>
+    <message>
+        <source>Day</source>
+        <translation>Jour</translation>
+    </message>
+    <message>
+        <source>What</source>
+        <translation>Quoi</translation>
+    </message>
+    <message>
+        <source>Older changes: %1. To see them: grassland history --all</source>
+        <translation>Changements plus anciens&#xa0;: %1. Pour les voir&#xa0;: grassland history --all</translation>
+    </message>
+    <message>
+        <source>From Flathub, as Flatpak wrote it</source>
+        <translation>Depuis Flathub, d’après le journal de Flatpak</translation>
+    </message>
+    <message>
+        <source>App</source>
+        <translation>App</translation>
+    </message>
+    <message>
+        <source>history %1 takes a number of grassland history, or “last”.</source>
+        <translation>history %1 attend un numéro de grassland history, ou «&#xa0;last&#xa0;».</translation>
+    </message>
+    <message>
+        <source>There is no change number %1. To list them: grassland history</source>
+        <translation>Il n’y a pas de changement numéro %1. Pour les lister&#xa0;: grassland history</translation>
+    </message>
+    <message>
+        <source>Installed</source>
+        <translation>Installé</translation>
+    </message>
+    <message>
+        <source>Removed</source>
+        <translation>Supprimé</translation>
+    </message>
+    <message>
+        <source>Updated</source>
+        <translation>Mis à jour</translation>
+    </message>
+    <message>
+        <source>Brought back</source>
+        <translation>Remis</translation>
+    </message>
+    <message>
+        <source>Reinstalled</source>
+        <translation>Réinstallé</translation>
+    </message>
+    <message>
+        <source>%1 of %2</source>
+        <translation>%1 du %2</translation>
+    </message>
+    <message>
+        <source>Stopped: nothing was changed.</source>
+        <translation>Arrêté&#xa0;: rien n’a été modifié.</translation>
+    </message>
+    <message>
+        <source>Flatpak could not finish.</source>
+        <translation>Flatpak n’a pas pu terminer.</translation>
+    </message>
+    <message>
+        <source>Omarchy’s command for web apps is not on this computer.</source>
+        <translation>La commande d’Omarchy pour les apps web n’est pas sur cet ordinateur.</translation>
+    </message>
+    <message>
+        <source>Omarchy’s command could not finish: %1</source>
+        <translation>La commande d’Omarchy n’a pas pu terminer&#xa0;: %1</translation>
+    </message>
+    <message>
+        <source>Reading Flathub</source>
+        <translation>Lecture de Flathub</translation>
+    </message>
+    <message>
+        <source>This computer is offline: nothing can be installed now.</source>
+        <translation>Cet ordinateur est hors ligne&#xa0;: rien ne peut être installé maintenant.</translation>
+    </message>
+    <message>
+        <source>Flathub’s answer could not be read: %1</source>
+        <translation>La réponse de Flathub n’a pas pu être lue&#xa0;: %1</translation>
+    </message>
+    <message>
+        <source>To install</source>
+        <translation>À installer</translation>
+    </message>
+    <message>
+        <source>Source</source>
+        <translation>Source</translation>
+    </message>
+    <message>
+        <source>Download</source>
+        <translation>Téléchargement</translation>
+    </message>
+    <message>
+        <source>With what it needs (%1):</source>
+        <translation>Avec ce dont il a besoin (%1)&#xa0;:</translation>
+    </message>
+    <message>
+        <source>It is isolated: only its own window and its own files.</source>
+        <translation>Elle est isolée&#xa0;: seulement sa propre fenêtre et ses propres fichiers.</translation>
+    </message>
+    <message>
+        <source>It is isolated, and can reach:</source>
+        <translation>Elle est isolée, et a accès à ceci&#xa0;:</translation>
+    </message>
+    <message>
+        <source>Take care: %1</source>
+        <translation>Attention&#xa0;: %1</translation>
+    </message>
+    <message>
+        <source>Installing %1</source>
+        <translation>Installation de %1</translation>
+    </message>
+    <message>
+        <source>Installed: %1 %2</source>
+        <translation>Installé&#xa0;: %1 %2</translation>
+    </message>
+    <message>
+        <source>It is the first app of Flathub here: it appears with the others after your next login. To open it now: flatpak run %1</source>
+        <translation>C’est la première app de Flathub ici&#xa0;: elle apparaîtra avec les autres après votre prochaine connexion. Pour l’ouvrir maintenant&#xa0;: flatpak run %1</translation>
+    </message>
+    <message>
+        <source>Removing %1</source>
+        <translation>Suppression de %1</translation>
+    </message>
+    <message>
+        <source>Removing what it alone needed</source>
+        <translation>Suppression de ce dont elle seule avait besoin</translation>
+    </message>
+    <message>
+        <source>Removed: %1</source>
+        <translation>Supprimé&#xa0;: %1</translation>
+    </message>
+    <message>
+        <source>The parts nothing needs any more could not be removed: they only take some room.</source>
+        <translation>Les parties dont plus rien n’a besoin n’ont pas pu être supprimées&#xa0;: elles prennent seulement un peu de place.</translation>
+    </message>
+    <message>
+        <source>%1 is always on.</source>
+        <translation>%1 est toujours activé.</translation>
+    </message>
+    <message>
+        <source>%1 cannot be turned off: the system comes from there.</source>
+        <translation>%1 ne peut pas être désactivé&#xa0;: le système vient de là.</translation>
+    </message>
+    <message>
+        <source>There is no source called “%1”. To list them: grassland repo list</source>
+        <translation>Il n’y a pas de source appelée «&#xa0;%1&#xa0;». Pour les lister&#xa0;: grassland repo list</translation>
+    </message>
+    <message>
+        <source>Flathub is on.</source>
+        <translation>Flathub est activé.</translation>
+    </message>
+    <message>
+        <source>This computer is offline: Flathub cannot be added now.</source>
+        <translation>Cet ordinateur est hors ligne&#xa0;: Flathub ne peut pas être ajouté maintenant.</translation>
+    </message>
+    <message>
+        <source>Flathub’s apps need Flatpak, which is not on this computer.</source>
+        <translation>Les apps de Flathub ont besoin de Flatpak, qui n’est pas sur cet ordinateur.</translation>
+    </message>
+    <message>
+        <source>Continue?</source>
+        <translation>Continuer&#xa0;?</translation>
+    </message>
+    <message>
+        <source>Reading Flathub’s list</source>
+        <translation>Lecture de la liste de Flathub</translation>
+    </message>
+    <message>
+        <source>Flathub could not be added: %1</source>
+        <translation>Flathub n’a pas pu être ajouté&#xa0;: %1</translation>
+    </message>
+    <message>
+        <source>The setting could not be written: %1</source>
+        <translation>Le réglage n’a pas pu être écrit&#xa0;: %1</translation>
+    </message>
+    <message>
+        <source>Flathub is on, here and in the Store. Its apps are isolated, and install without a password.</source>
+        <translation>Flathub est activé, ici et dans le Store. Ses apps sont isolées, et s’installent sans mot de passe.</translation>
+    </message>
+    <message>
+        <source>Its list could not be read yet: %1</source>
+        <translation>Sa liste n’a pas encore pu être lue&#xa0;: %1</translation>
+    </message>
+    <message>
+        <source>Flathub is off.</source>
+        <translation>Flathub est désactivé.</translation>
+    </message>
+    <message>
+        <source>Flathub is off, here and in the Store.</source>
+        <translation>Flathub est désactivé, ici et dans le Store.</translation>
+    </message>
+    <message>
+        <source>Apps from it that stay, still open, and are not updated any more: %1. To remove one: grassland remove</source>
+        <translation>Ses apps qui restent s’ouvrent toujours, et ne sont plus mises à jour&#xa0;: %1. Pour en supprimer une&#xa0;: grassland remove</translation>
+    </message>
+    <message>
+        <source>Flathub offers more apps, isolated from the rest of the computer, many of them published by who makes them. It is off.</source>
+        <translation>Flathub propose plus d’apps, isolées du reste de l’ordinateur, dont beaucoup sont publiées par leurs auteurs. Il est désactivé.</translation>
+    </message>
+    <message>
+        <source>Turn it on?</source>
+        <translation>L’activer&#xa0;?</translation>
+    </message>
+    <message>
+        <source>It stays off, and is not offered again. To turn it on later: grassland repo enable flathub</source>
+        <translation>Il reste désactivé, et ne sera plus proposé. Pour l’activer plus tard&#xa0;: grassland repo enable flathub</translation>
+    </message>
+    <message>
+        <source>%1 is not isolated: like every package of the system, it can read and change what you can.</source>
+        <translation>%1 n’est pas isolé&#xa0;: comme tout paquet du système, il peut lire et modifier ce que vous pouvez lire et modifier.</translation>
+    </message>
+    <message>
+        <source>Flathub has an isolated copy. To see what it could reach: %1</source>
+        <translation>Flathub en a une copie isolée. Pour voir à quoi elle aurait accès&#xa0;: %1</translation>
+    </message>
+    <message>
+        <source>%1 is an app now: it is in the launcher with the others. To remove it: grassland remove %2</source>
+        <translation>%1 est maintenant une app&#xa0;: elle est dans le lanceur avec les autres. Pour la supprimer&#xa0;: grassland remove %2</translation>
+    </message>
+    <message>
+        <source>What %1 can reach could not be read.</source>
+        <translation>Ce à quoi %1 a accès n’a pas pu être lu.</translation>
+    </message>
+    <message>
+        <source>Its own files are in %1.</source>
+        <translation>Ses propres fichiers sont dans %1.</translation>
+    </message>
+    <message>
+        <source>switch takes one app and where to move it. For example: %1</source>
+        <translation>switch attend une app et sa destination. Par exemple&#xa0;: %1</translation>
+    </message>
+    <message>
+        <source>%1 is not in the source “%2”.</source>
+        <translation>%1 n’est pas dans la source «&#xa0;%2&#xa0;».</translation>
+    </message>
+    <message>
+        <source>%1 already comes from %2.</source>
+        <translation>%1 vient déjà de %2.</translation>
+    </message>
+    <message>
+        <source>%1 is not installed. To install it from there: %2</source>
+        <translation>%1 n’est pas installé. Pour l’installer depuis cette source&#xa0;: %2</translation>
+    </message>
+    <message>
+        <source>%1 needs the copy from %2: it cannot leave. To have both: %3</source>
+        <translation>%1 a besoin de la copie de %2&#xa0;: elle ne peut pas partir. Pour avoir les deux&#xa0;: %3</translation>
+    </message>
+    <message>
+        <source>%1 moves from %2 (%3) to %4 (%5).</source>
+        <translation>%1 passe de %2 (%3) à %4 (%5).</translation>
+    </message>
+    <message>
+        <source>The copy from %1 is there already.</source>
+        <translation>La copie de %1 est déjà là.</translation>
+    </message>
+    <message>
+        <source>The new copy starts afresh: settings, history and bookmarks stay with the former one. The former one keeps its files in %1; the new one makes its own in %2. Neither is deleted.</source>
+        <translation>La nouvelle copie repart de zéro&#xa0;: réglages, historique et favoris restent avec l’ancienne. L’ancienne garde ses fichiers dans %1&#xa0;; la nouvelle crée les siens dans %2. Rien n’est effacé.</translation>
+    </message>
+    <message>
+        <source>The former copy stays: nothing was removed.</source>
+        <translation>L’ancienne copie reste&#xa0;: rien n’a été supprimé.</translation>
+    </message>
+    <message>
+        <source>Both copies are there now. To remove the former: grassland remove %1</source>
+        <translation>Les deux copies sont là maintenant. Pour supprimer l’ancienne&#xa0;: grassland remove %1</translation>
+    </message>
+    <message>
+        <source>The former copy was your default browser. Make this one the default?</source>
+        <translation>L’ancienne copie était votre navigateur par défaut. Choisir celle-ci à la place&#xa0;?</translation>
+    </message>
+    <message>
+        <source>The default browser could not be set: choose it in Settings.</source>
+        <translation>Le navigateur par défaut n’a pas pu être changé&#xa0;: choisissez-le dans Réglages.</translation>
+    </message>
+    <message>
+        <source>The default browser is to be chosen in Settings: the former one is gone.</source>
+        <translation>Le navigateur par défaut est à choisir dans Réglages&#xa0;: l’ancien n’est plus là.</translation>
+    </message>
+    <message>
+        <source>%1 is still there.</source>
+        <translation>%1 est toujours là.</translation>
+    </message>
+    <message>
+        <source>webapp takes one address. For example: %1</source>
+        <translation>webapp attend une adresse. Par exemple&#xa0;: %1</translation>
+    </message>
+    <message>
+        <source>Only addresses in https become apps: what goes over http can be read and changed on the way.</source>
+        <translation>Seules les adresses en https deviennent des apps&#xa0;: ce qui passe par http peut être lu et modifié en chemin.</translation>
+    </message>
+    <message>
+        <source>“%1” is not the address of a website.</source>
+        <translation>«&#xa0;%1&#xa0;» n’est pas l’adresse d’un site web.</translation>
+    </message>
+    <message>
+        <source>%1 is already an app here.</source>
+        <translation>%1 est déjà une app ici.</translation>
+    </message>
+    <message>
+        <source>This computer is offline: the site cannot be read.</source>
+        <translation>Cet ordinateur est hors ligne&#xa0;: le site ne peut pas être lu.</translation>
+    </message>
+    <message>
+        <source>Reading %1</source>
+        <translation>Lecture de %1</translation>
+    </message>
+    <message>
+        <source>a plain one, the site has none of use</source>
+        <translation>une icône simple, le site n’en a pas d’utilisable</translation>
+    </message>
+    <message>
+        <source>%1 is not a picture that can be an icon: PNG, JPEG or WebP, 48 pixels wide at least.</source>
+        <translation>%1 n’est pas une image qui peut servir d’icône&#xa0;: PNG, JPEG ou WebP, 48 pixels de large au moins.</translation>
+    </message>
+    <message>
+        <source>the site’s own</source>
+        <translation>celle du site</translation>
+    </message>
+    <message>
+        <source>%1 did not answer as a website does: %2</source>
+        <translation>%1 n’a pas répondu comme un site web&#xa0;: %2</translation>
+    </message>
+    <message>
+        <source>“%1” cannot be an app’s name: 64 characters at most, no “/”, and not a dot first.</source>
+        <translation>«&#xa0;%1&#xa0;» ne peut pas être le nom d’une app&#xa0;: 64 caractères au plus, pas de «&#xa0;/&#xa0;», et pas de point au début.</translation>
+    </message>
+    <message>
+        <source>An app is already called %1. To give another name: --name=…</source>
+        <translation>Une app s’appelle déjà %1. Pour donner un autre nom&#xa0;: --name=…</translation>
+    </message>
+    <message>
+        <source>Name</source>
+        <translation>Nom</translation>
+    </message>
+    <message>
+        <source>Address</source>
+        <translation>Adresse</translation>
+    </message>
+    <message>
+        <source>Icon</source>
+        <translation>Icône</translation>
+    </message>
+    <message>
+        <source>Make it an app?</source>
+        <translation>En faire une app&#xa0;?</translation>
+    </message>
+    <message>
+        <source>Omarchy’s command ended without making the app.</source>
+        <translation>La commande d’Omarchy s’est terminée sans créer l’app.</translation>
+    </message>
+    <message>
+        <source>export takes one file, or none to write the list here.</source>
+        <translation>export attend un fichier, ou rien pour écrire la liste ici.</translation>
+    </message>
+    <message>
+        <source>The software chosen on a computer, one a line: its source, then its name.</source>
+        <translation>Les logiciels choisis sur un ordinateur, un par ligne&#xa0;: la source, puis le nom.</translation>
+    </message>
+    <message>
+        <source>A line taken away is left out. To install the rest: grassland import &lt;file&gt;</source>
+        <translation>Une ligne retirée n’est pas installée. Pour installer le reste&#xa0;: grassland import &lt;fichier&gt;</translation>
+    </message>
+    <message>
+        <source>%1 is already there. Give another name.</source>
+        <translation>%1 existe déjà. Donnez un autre nom.</translation>
+    </message>
+    <message>
+        <source>%1 could not be written: %2</source>
+        <translation>%1 n’a pas pu être écrit&#xa0;: %2</translation>
+    </message>
+    <message>
+        <source>Written in %1 (apps and packages: %2).</source>
+        <translation>Écrit dans %1 (apps et paquets&#xa0;: %2).</translation>
+    </message>
+    <message>
+        <source>The web apps in it show the sites you use: read it before you share it.</source>
+        <translation>Les apps web de la liste montrent les sites que vous utilisez&#xa0;: relisez-la avant de la partager.</translation>
+    </message>
+    <message>
+        <source>%1 could not be read: %2</source>
+        <translation>%1 n’a pas pu être lu&#xa0;: %2</translation>
+    </message>
+    <message>
+        <source>it is too long for a list</source>
+        <translation>il est trop long pour une liste</translation>
+    </message>
+    <message>
+        <source>Line %1 is not a source and a name: %2</source>
+        <translation>La ligne %1 n’est pas une source et un nom&#xa0;: %2</translation>
+    </message>
+    <message>
+        <source>Already here (%1): %2</source>
+        <translation>Déjà ici (%1)&#xa0;: %2</translation>
+    </message>
+    <message>
+        <source>In no source any more (%1): %2</source>
+        <translation>Plus dans aucune source (%1)&#xa0;: %2</translation>
+    </message>
+    <message>
+        <source>From Flathub, which is off (%1): %2</source>
+        <translation>Depuis Flathub, qui est désactivé (%1)&#xa0;: %2</translation>
+    </message>
+    <message>
+        <source>Turn Flathub on?</source>
+        <translation>Activer Flathub&#xa0;?</translation>
+    </message>
+    <message>
+        <source>Flathub has no %1 any more.</source>
+        <translation>Flathub n’a plus %1.</translation>
+    </message>
+    <message>
+        <source>Everything in this list is here.</source>
+        <translation>Tout ce que contient cette liste est ici.</translation>
+    </message>
+    <message>
+        <source>Nothing was installed.</source>
+        <translation>Rien n’a été installé.</translation>
+    </message>
+    <message>
+        <source>%1: command not found</source>
+        <translation>%1&#xa0;: commande introuvable</translation>
+    </message>
+    <message>
+        <source>%1 is not installed. To install it: grassland install %2</source>
+        <translation>%1 n’est pas installé. Pour l’installer&#xa0;: grassland install %2</translation>
+    </message>
+    <message>
+        <source>dnf is Fedora’s. On Grassfield, the same is typed: %1</source>
+        <translation>dnf appartient à Fedora. Sur Grassfield, la même chose s’écrit&#xa0;: %1</translation>
+    </message>
+    <message>
+        <source>To type:</source>
+        <translation>À taper&#xa0;:</translation>
+    </message>
+    <message>
+        <source>For example:</source>
+        <translation>Par exemple&#xa0;:</translation>
+    </message>
+    <message>
+        <source>grassland installs, updates and removes software, like dnf on Fedora. It shows where each thing comes from and lets you choose.</source>
+        <translation>grassland installe, met à jour et supprime les logiciels, comme dnf sur Fedora. Il montre d’où vient chaque chose et vous laisse choisir.</translation>
+    </message>
+    <message>
+        <source>command</source>
+        <translation>commande</translation>
+    </message>
+    <message>
+        <source>names</source>
+        <translation>noms</translation>
+    </message>
+    <message>
+        <source>As in dnf</source>
+        <translation>Comme dans dnf</translation>
+    </message>
+    <message>
+        <source>Only here</source>
+        <translation>Seulement ici</translation>
+    </message>
+    <message>
+        <source>Options</source>
+        <translation>Options</translation>
+    </message>
+    <message>
+        <source>answer yes to “Continue?” and take the recommended source</source>
+        <translation>répondre oui à «&#xa0;Continuer&#xa0;?&#xa0;» et prendre la source recommandée</translation>
+    </message>
+    <message>
+        <source>show what would be done, and do nothing</source>
+        <translation>montrer ce qui serait fait, sans rien faire</translation>
+    </message>
+    <message>
+        <source>the source: arch, omarchy, flathub, aur, setup</source>
+        <translation>la source&#xa0;: arch, omarchy, flathub, aur, setup</translation>
+    </message>
+    <message>
+        <source>the answer for a program (the commands that only read)</source>
+        <translation>la réponse pour un programme (commandes qui lisent seulement)</translation>
+    </message>
+    <message>
+        <source>say less</source>
+        <translation>en dire moins</translation>
+    </message>
+    <message>
+        <source>More on one command: grassland help install</source>
+        <translation>Pour en savoir plus sur une commande&#xa0;: grassland help install</translation>
+    </message>
+    <message>
+        <source>zsh reads the help for missing commands from your own file. Add this line to ~/.zshrc, then open a new terminal:</source>
+        <translation>zsh lit l’aide pour les commandes introuvables dans votre propre fichier. Ajoutez cette ligne à ~/.zshrc, puis ouvrez un nouveau terminal&#xa0;:</translation>
+    </message>
+    <message>
+        <source>Also: %1</source>
+        <translation>Aussi&#xa0;: %1</translation>
+    </message>
+    <message>
+        <source>installed</source>
+        <translation>installé</translation>
+    </message>
+    <message>
+        <source>recommended</source>
+        <translation>recommandé</translation>
+    </message>
+    <message>
+        <source>isolated</source>
+        <translation>isolé</translation>
+    </message>
+    <message>
+        <source>verified</source>
+        <translation>vérifié</translation>
+    </message>
+    <message>
+        <source>published by anyone, built here</source>
+        <translation>publié par n’importe qui, construit ici</translation>
+    </message>
+    <message>
+        <source>Omarchy’s own way, with its settings</source>
+        <translation>la façon d’Omarchy, avec ses réglages</translation>
+    </message>
+    <message>
+        <source>There is no group called “%1”. To list them: grassland group list</source>
+        <translation>Il n’y a pas de groupe appelé «&#xa0;%1&#xa0;». Pour les lister&#xa0;: grassland group list</translation>
+    </message>
+    <message>
+        <source>Description</source>
+        <translation>Description</translation>
+    </message>
+    <message>
+        <source>Which one</source>
+        <translation>Lequel</translation>
+    </message>
+    <message>
+        <source>Nothing was changed. Type the one you want, for example: grassland install %1</source>
+        <translation>Rien n’a été modifié. Tapez celui que vous voulez, par exemple&#xa0;: grassland install %1</translation>
+    </message>
+    <message>
+        <source>-y does not choose an app found by its title. Type its own name: grassland install %1</source>
+        <translation>-y ne choisit pas une app trouvée par son titre. Tapez son vrai nom&#xa0;: grassland install %1</translation>
+    </message>
+    <message>
+        <source>%1 is already installed: %2, from %3.</source>
+        <translation>%1 est déjà installé&#xa0;: %2, depuis %3.</translation>
+    </message>
+    <message>
+        <source>%1 has it too (%2). To move there: grassland switch %3 --to %4</source>
+        <translation>%1 le propose aussi (%2). Pour y passer&#xa0;: grassland switch %3 --to %4</translation>
+    </message>
+    <message>
+        <source>Nothing was changed. To choose the source in the command: %1</source>
+        <translation>Rien n’a été modifié. Pour choisir la source dans la commande&#xa0;: %1</translation>
+    </message>
+    <message>
+        <source>Nothing was changed.</source>
+        <translation>Rien n’a été modifié.</translation>
+    </message>
+    <message>
+        <source>Only a person answers this question, in a terminal. Nothing was changed.</source>
+        <translation>Seule une personne répond à cette question, dans un terminal. Rien n’a été modifié.</translation>
+    </message>
+    <message>
+        <source>Only a person answers this question, in a terminal: %1</source>
+        <translation>Seule une personne répond à cette question, dans un terminal&#xa0;: %1</translation>
+    </message>
+    <message>
+        <source>Nobody can answer here, so nothing was changed. To agree beforehand, add -y.</source>
+        <translation>Personne ne peut répondre ici, donc rien n’a été modifié. Pour donner votre accord d’avance, ajoutez -y.</translation>
+    </message>
+    <message>
+        <source>Another installation or an update runs. Try again when it has finished.</source>
+        <translation>Une autre installation ou une mise à jour est en cours. Réessayez quand elle sera finie.</translation>
+    </message>
+    <message>
+        <source>The last update did not finish (packages waiting: %1). Finish it first: grassland upgrade</source>
+        <translation>La dernière mise à jour ne s’est pas terminée (paquets en attente&#xa0;: %1). Terminez-la d’abord&#xa0;: grassland upgrade</translation>
+    </message>
+    <message>
+        <source>%1 and %2 cannot both be installed. To replace the one you have: grassland swap %3 %4</source>
+        <translation>%1 et %2 ne peuvent pas être installés ensemble. Pour remplacer celui que vous avez&#xa0;: grassland swap %3 %4</translation>
+    </message>
+    <message>
+        <source>This needs a newer %1 than yours. On Arch the whole system moves together: update it first with grassland upgrade</source>
+        <translation>Il faut pour cela un %1 plus récent que le vôtre. Sur Arch, tout le système avance ensemble&#xa0;: mettez-le d’abord à jour avec grassland upgrade</translation>
+    </message>
+    <message>
+        <source>The system is older than its sources, which no longer have these versions. Update it first: grassland upgrade</source>
+        <translation>Le système est plus ancien que ses sources, qui n’ont plus ces versions. Mettez-le d’abord à jour&#xa0;: grassland upgrade</translation>
+    </message>
+    <message>
+        <source>There is not enough room: %1 needed, %2 free. To make some: grassland clean</source>
+        <translation>Il n’y a pas assez de place&#xa0;: %1 nécessaires, %2 libres. Pour en faire&#xa0;: grassland clean</translation>
+    </message>
+    <message>
+        <source>A repository has this package: it is installed from there, not from the AUR.</source>
+        <translation>Un dépôt propose ce paquet&#xa0;: il s’installe depuis ce dépôt, pas depuis l’AUR.</translation>
+    </message>
+    <message>
+        <source>The AUR does not have this package, or not all it needs.</source>
+        <translation>L’AUR n’a pas ce paquet, ou pas tout ce dont il a besoin.</translation>
+    </message>
+    <message>
+        <source>The plan could not be read: %1</source>
+        <translation>Le plan n’a pas pu être lu&#xa0;: %1</translation>
+    </message>
+    <message>
+        <source>%1 is part of the system: without it, this computer would not start or would not work.</source>
+        <translation>%1 fait partie du système&#xa0;: sans lui, cet ordinateur ne démarrerait pas ou ne marcherait pas.</translation>
+    </message>
+    <message>
+        <source>%1 is part of Omarchy, which installs it on every computer and brings it back with an update.</source>
+        <translation>%1 fait partie d’Omarchy, qui l’installe sur chaque ordinateur et le remet à la mise à jour suivante.</translation>
+    </message>
+    <message>
+        <source>%1 is part of Grassfield.</source>
+        <translation>%1 fait partie de Grassfield.</translation>
+    </message>
+    <message>
+        <source>Also installed, because they are needed (%1):</source>
+        <translation>Installés aussi, parce qu’ils sont nécessaires (%1)&#xa0;:</translation>
+    </message>
+    <message>
+        <source>To download: %1. On the disk: %2.</source>
+        <translation>À télécharger&#xa0;: %1. Sur le disque&#xa0;: %2.</translation>
+    </message>
+    <message>
+        <source>Already here for another package, and now yours: %1</source>
+        <translation>Déjà ici pour un autre paquet, et maintenant à vous&#xa0;: %1</translation>
+    </message>
+    <message>
+        <source>Downloaded, and nothing was installed. The files wait for: grassland install %1</source>
+        <translation>Téléchargé, et rien n’a été installé. Les fichiers attendent&#xa0;: grassland install %1</translation>
+    </message>
+    <message>
+        <source>Not installed: %1. To see what is wrong: grassland doctor</source>
+        <translation>Pas installé&#xa0;: %1. Pour voir ce qui ne va pas&#xa0;: grassland doctor</translation>
+    </message>
+    <message>
+        <source>It is not removed.</source>
+        <translation>Il n’est pas supprimé.</translation>
+    </message>
+    <message>
+        <source>%1 needs %2, and is itself part of the system: nothing was changed.</source>
+        <translation>%1 a besoin de %2, et fait lui-même partie du système&#xa0;: rien n’a été modifié.</translation>
+    </message>
+    <message>
+        <source>This would also remove %1. Nothing was changed.</source>
+        <translation>Cela supprimerait aussi %1. Rien n’a été modifié.</translation>
+    </message>
+    <message>
+        <source>To keep that one, whatever else is removed: grassland mark user %1</source>
+        <translation>Pour garder celui-là, quoi que vous supprimiez d’autre&#xa0;: grassland mark user %1</translation>
+    </message>
+    <message>
+        <source>To remove</source>
+        <translation>À supprimer</translation>
+    </message>
+    <message>
+        <source>Size</source>
+        <translation>Taille</translation>
+    </message>
+    <message>
+        <source>Also removed, because they need it (%1):</source>
+        <translation>Supprimés aussi, parce qu’ils en ont besoin (%1)&#xa0;:</translation>
+    </message>
+    <message>
+        <source>Also removed, because nothing else needs them (%1):</source>
+        <translation>Supprimés aussi, parce que rien d’autre n’en a besoin (%1)&#xa0;:</translation>
+    </message>
+    <message>
+        <source>Space freed: %1.</source>
+        <translation>Place libérée&#xa0;: %1.</translation>
+    </message>
+    <message>
+        <source>This is too much to remove at once (packages: %1). Nothing was changed.</source>
+        <translation>C’est trop de suppressions en une fois (paquets&#xa0;: %1). Rien n’a été modifié.</translation>
+    </message>
+    <message>
+        <source>Settings you had changed are kept in: %1</source>
+        <translation>Les réglages que vous aviez modifiés sont gardés dans&#xa0;: %1</translation>
+    </message>
+    <message>
+        <source>%1 could be many packages. To list them: %2</source>
+        <translation>%1 peut désigner beaucoup de paquets. Pour les lister&#xa0;: %2</translation>
+    </message>
+    <message>
+        <source>--downloadonly works for the packages of the repositories only. Nothing was changed.</source>
+        <translation>--downloadonly ne marche que pour les paquets des dépôts. Rien n’a été modifié.</translation>
+    </message>
+    <message>
+        <source>Nothing installed matches.</source>
+        <translation>Rien d’installé ne correspond.</translation>
+    </message>
+    <message>
+        <source>%1 is not installed. Nothing was changed.</source>
+        <translation>%1 n’est pas installé. Rien n’a été modifié.</translation>
+    </message>
+    <message>
+        <source>%1 is installed twice:</source>
+        <translation>%1 est installé deux fois&#xa0;:</translation>
+    </message>
+    <message>
+        <source>Nothing was changed. To choose in the command: grassland remove %1</source>
+        <translation>Rien n’a été modifié. Pour choisir dans la commande&#xa0;: grassland remove %1</translation>
+    </message>
+    <message>
+        <source>To remove: %1 (%2), from Flathub. What you made with it stays in %3</source>
+        <translation>À supprimer&#xa0;: %1 (%2), depuis Flathub. Ce que vous avez fait avec reste dans %3</translation>
+    </message>
+    <message>
+        <source>To remove: %1, a web app. Your account on its site does not change.</source>
+        <translation>À supprimer&#xa0;: %1, une app web. Votre compte sur son site ne change pas.</translation>
+    </message>
+    <message>
+        <source>Nothing to remove: every package is needed.</source>
+        <translation>Rien à supprimer&#xa0;: tous les paquets servent.</translation>
+    </message>
+    <message>
+        <source>Nothing needs these packages any more. To keep one: grassland mark user %1</source>
+        <translation>Plus rien n’a besoin de ces paquets. Pour en garder un&#xa0;: grassland mark user %1</translation>
+    </message>
+    <message>
+        <source>%1 is an app of Flathub: this is for the packages of the repositories.</source>
+        <translation>%1 est une app de Flathub&#xa0;: ceci est pour les paquets des dépôts.</translation>
+    </message>
+    <message>
+        <source>%1 is not installed.</source>
+        <translation>%1 n’est pas installé.</translation>
+    </message>
+    <message>
+        <source>To install again</source>
+        <translation>À réinstaller</translation>
+    </message>
+    <message>
+        <source>%1 comes from no repository: it cannot be installed again from here.</source>
+        <translation>%1 ne vient d’aucun dépôt&#xa0;: il ne peut pas être réinstallé d’ici.</translation>
+    </message>
+    <message>
+        <source>Your %1 is %2 and the repositories have %3. An update repairs it at the same time: grassland upgrade</source>
+        <translation>Votre %1 est en version %2 et les dépôts ont la %3. Une mise à jour le répare en même temps&#xa0;: grassland upgrade</translation>
+    </message>
+    <message>
+        <source>This computer is offline: it works only if the packages were kept after their first download.</source>
+        <translation>Cet ordinateur est hors ligne&#xa0;: cela ne marche que si les paquets ont été gardés après leur premier téléchargement.</translation>
+    </message>
+    <message>
+        <source>Their files are put back as they were. Your own files and settings do not change.</source>
+        <translation>Leurs fichiers sont remis comme ils étaient. Vos propres fichiers et réglages ne changent pas.</translation>
+    </message>
+    <message>
+        <source>Installed again: %1</source>
+        <translation>Réinstallé&#xa0;: %1</translation>
+    </message>
+    <message>
+        <source>mark takes “user” or “dependency”, then the packages. For example: %1</source>
+        <translation>mark attend «&#xa0;user&#xa0;» ou «&#xa0;dependency&#xa0;», puis les paquets. Par exemple&#xa0;: %1</translation>
+    </message>
+    <message>
+        <source>It stays as it is.</source>
+        <translation>Il reste comme il est.</translation>
+    </message>
+    <message>
+        <source>It is so already.</source>
+        <translation>Il l’est déjà.</translation>
+    </message>
+    <message>
+        <source>Yours now, and never removed by autoremove: %1</source>
+        <translation>À vous maintenant, et jamais supprimé par autoremove&#xa0;: %1</translation>
+    </message>
+    <message>
+        <source>Only a dependency now, removed by autoremove when nothing needs it: %1</source>
+        <translation>Seulement une dépendance maintenant, supprimée par autoremove quand rien n’en a besoin&#xa0;: %1</translation>
+    </message>
+    <message>
+        <source>There is nothing to clean there: the lists of packages are the system’s own, and are refreshed with it.</source>
+        <translation>Il n’y a rien à nettoyer là&#xa0;: les listes de paquets sont celles du système, et sont actualisées avec lui.</translation>
+    </message>
+    <message>
+        <source>clean takes “packages” (when nothing is said) or “all”, not “%1”.</source>
+        <translation>clean attend «&#xa0;packages&#xa0;» (si rien n’est dit) ou «&#xa0;all&#xa0;», pas «&#xa0;%1&#xa0;».</translation>
+    </message>
+    <message>
+        <source>Nothing to clean: no downloaded package is kept.</source>
+        <translation>Rien à nettoyer&#xa0;: aucun paquet téléchargé n’est gardé.</translation>
+    </message>
+    <message>
+        <source>%1 of downloaded packages are kept. They are also what a repair reads when this computer is offline.</source>
+        <translation>%1 de paquets téléchargés sont gardés. Une réparation les lit aussi quand cet ordinateur est hors ligne.</translation>
+    </message>
+    <message>
+        <source>Remove them all?</source>
+        <translation>Les supprimer tous&#xa0;?</translation>
+    </message>
+    <message>
+        <source>%1 are kept: the installed versions. To remove them too: grassland clean all</source>
+        <translation>%1 sont gardés&#xa0;: les versions installées. Pour les supprimer aussi&#xa0;: grassland clean all</translation>
+    </message>
+    <message>
+        <source>swap takes two names: the one that goes, then the one that comes. For example: %1</source>
+        <translation>swap attend deux noms&#xa0;: celui qui part, puis celui qui arrive. Par exemple&#xa0;: %1</translation>
+    </message>
+    <message>
+        <source>%1 is already installed. To remove the other: grassland remove %2</source>
+        <translation>%1 est déjà installé. Pour supprimer l’autre&#xa0;: grassland remove %2</translation>
+    </message>
+    <message>
+        <source>%1 and %2 cannot both be installed: nothing was changed. To remove that one too: grassland remove %2</source>
+        <translation>%1 et %2 ne peuvent pas être installés ensemble&#xa0;: rien n’a été modifié. Pour supprimer celui-là aussi&#xa0;: grassland remove %2</translation>
+    </message>
+    <message>
+        <source>%1 took the place of %2.</source>
+        <translation>%1 a pris la place de %2.</translation>
+    </message>
+    <message>
+        <source>This computer is offline.</source>
+        <translation>Cet ordinateur est hors ligne.</translation>
+    </message>
+    <message>
+        <source>%1 is in no repository of packages: there is no file to download.</source>
+        <translation>%1 n’est dans aucun dépôt de paquets&#xa0;: il n’y a pas de fichier à télécharger.</translation>
+    </message>
+    <message>
+        <source>%1 is already in this folder.</source>
+        <translation>%1 est déjà dans ce dossier.</translation>
+    </message>
+    <message>
+        <source>This folder cannot be written to.</source>
+        <translation>Impossible d’écrire dans ce dossier.</translation>
+    </message>
+    <message>
+        <source>Downloading %1</source>
+        <translation>Téléchargement de %1</translation>
+    </message>
+    <message>
+        <source>%1 could not be downloaded.</source>
+        <translation>%1 n’a pas pu être téléchargé.</translation>
+    </message>
+    <message>
+        <source>The signature of %1 is not good: the file is not kept. %2</source>
+        <translation>La signature de %1 n’est pas bonne&#xa0;: le fichier n’est pas gardé. %2</translation>
+    </message>
+    <message>
+        <source>%1, its signature checked.</source>
+        <translation>%1, signature vérifiée.</translation>
+    </message>
+    <message>
+        <source>Flathub is off. To look there too: grassland repo enable flathub</source>
+        <translation>Flathub est désactivé. Pour y chercher aussi&#xa0;: grassland repo enable flathub</translation>
+    </message>
+    <message>
+        <source>Flathub cannot be read: Flatpak is not installed. To repair this: grassland repo enable flathub</source>
+        <translation>Flathub ne peut pas être lu&#xa0;: Flatpak n’est pas installé. Pour réparer&#xa0;: grassland repo enable flathub</translation>
+    </message>
+    <message>
+        <source>%1 is a file or an address. grassland installs from its sources only: what they hold is checked, and it is updated with the rest.</source>
+        <translation>%1 est un fichier ou une adresse. grassland n’installe que depuis ses sources&#xa0;: ce qu’elles contiennent est vérifié, et mis à jour avec le reste.</translation>
+    </message>
+    <message>
+        <source>To look for it there: grassland search %1</source>
+        <translation>Pour le chercher dans les sources&#xa0;: grassland search %1</translation>
+    </message>
+    <message>
+        <source>%1 is off: nothing is looked for there. To turn it on: grassland repo enable %2</source>
+        <translation>%1 est désactivé&#xa0;: rien n’y est cherché. Pour l’activer&#xa0;: grassland repo enable %2</translation>
+    </message>
+    <message>
+        <source>Nothing here is called “%1”.</source>
+        <translation>Rien ici ne s’appelle «&#xa0;%1&#xa0;».</translation>
+    </message>
+    <message>
+        <source>The nearest names: %1</source>
+        <translation>Les noms les plus proches&#xa0;: %1</translation>
+    </message>
+    <message>
+        <source>The lists of packages are not on this computer yet. To fetch them: grassland upgrade</source>
+        <translation>Les listes de paquets ne sont pas encore sur cet ordinateur. Pour les récupérer&#xa0;: grassland upgrade</translation>
+    </message>
+    <message>
+        <source>Results not shown: %1. To see them all: grassland search --all %2</source>
+        <translation>Résultats non affichés&#xa0;: %1. Pour les voir tous&#xa0;: grassland search --all %2</translation>
+    </message>
+    <message>
+        <source>For the details of one: grassland info %1</source>
+        <translation>Pour les détails de l’un d’eux&#xa0;: grassland info %1</translation>
+    </message>
+    <message>
+        <source>%1 (recommended)</source>
+        <translation>%1 (recommandé)</translation>
+    </message>
+    <message>
+        <source>Repository</source>
+        <translation>Dépôt</translation>
+    </message>
+    <message>
+        <source>Installed size</source>
+        <translation>Taille installée</translation>
+    </message>
+    <message>
+        <source>Published</source>
+        <translation>Publié</translation>
+    </message>
+    <message>
+        <source>License</source>
+        <translation>Licence</translation>
+    </message>
+    <message>
+        <source>Website</source>
+        <translation>Site web</translation>
+    </message>
+    <message>
+        <source>Isolation</source>
+        <translation>Isolation</translation>
+    </message>
+    <message>
+        <source>isolated from the rest of the computer; what it can reach: %1</source>
+        <translation>isolée du reste de l’ordinateur&#xa0;; ce à quoi elle a accès&#xa0;: %1</translation>
+    </message>
+    <message>
+        <source>Developer</source>
+        <translation>Développeur</translation>
+    </message>
+    <message>
+        <source>verified by Flathub</source>
+        <translation>vérifié par Flathub</translation>
+    </message>
+    <message>
+        <source>not verified by Flathub</source>
+        <translation>non vérifié par Flathub</translation>
+    </message>
+    <message>
+        <source>%1, asked for by name</source>
+        <translation>%1, demandé par son nom</translation>
+    </message>
+    <message>
+        <source>%1, because another package needs it</source>
+        <translation>%1, parce qu’un autre paquet en a besoin</translation>
+    </message>
+    <message>
+        <source>Your version</source>
+        <translation>Votre version</translation>
+    </message>
+    <message>
+        <source>yes</source>
+        <translation>oui</translation>
+    </message>
+    <message>
+        <source>no</source>
+        <translation>non</translation>
+    </message>
+    <message>
+        <source>Nothing to list.</source>
+        <translation>Rien à lister.</translation>
+    </message>
+    <message>
+        <source>Nothing matches %1.</source>
+        <translation>Rien ne correspond à %1.</translation>
+    </message>
+    <message>
+        <source>Installed: %1. What can be added: grassland list --available</source>
+        <translation>Installés&#xa0;: %1. Ce qui peut être ajouté&#xa0;: grassland list --available</translation>
+    </message>
+    <message>
+        <source>Downloading the lists of files (%1)</source>
+        <translation>Téléchargement des listes de fichiers (%1)</translation>
+    </message>
+    <message>
+        <source>To answer, grassland needs Arch’s lists of files (about 55 MB, kept on this computer). Download them?</source>
+        <translation>Pour répondre, grassland a besoin des listes de fichiers d’Arch (environ 55&#xa0;Mo, gardés sur cet ordinateur). Les télécharger&#xa0;?</translation>
+    </message>
+    <message>
+        <source>The lists could not be downloaded: %1</source>
+        <translation>Les listes n’ont pas pu être téléchargées&#xa0;: %1</translation>
+    </message>
+    <message>
+        <source>%1 is not in an installed package. To look in the others, grassland needs Arch’s lists of files (about 55 MB): grassland provides -y %1</source>
+        <translation>%1 n’est pas dans un paquet installé. Pour chercher dans les autres, grassland a besoin des listes de fichiers d’Arch (environ 55&#xa0;Mo)&#xa0;: grassland provides -y %1</translation>
+    </message>
+    <message>
+        <source>Without them, only installed files can be found.</source>
+        <translation>Sans elles, seuls les fichiers installés peuvent être trouvés.</translation>
+    </message>
+    <message>
+        <source>File</source>
+        <translation>Fichier</translation>
+    </message>
+    <message>
+        <source>%1 is provided by: %2</source>
+        <translation>%1 est fourni par&#xa0;: %2</translation>
+    </message>
+    <message>
+        <source>No package of the repositories holds %1.</source>
+        <translation>Aucun paquet des dépôts ne contient %1.</translation>
+    </message>
+    <message>
+        <source>%1 is an app of Flathub. You asked for it: nothing else installs one.</source>
+        <translation>%1 est une app de Flathub. Vous l’avez demandée&#xa0;: rien d’autre n’en installe.</translation>
+    </message>
+    <message>
+        <source>%1 was asked for by name.</source>
+        <translation>%1 a été demandé par son nom.</translation>
+    </message>
+    <message>
+        <source>Nothing needs %1 any more. To remove what nothing needs: grassland autoremove</source>
+        <translation>Plus rien n’a besoin de %1. Pour supprimer ce dont plus rien n’a besoin&#xa0;: grassland autoremove</translation>
+    </message>
+    <message>
+        <source>%1 is here because it adds something to: %2</source>
+        <translation>%1 est ici parce qu’il ajoute quelque chose à&#xa0;: %2</translation>
+    </message>
+    <message>
+        <source>%1 is here because other packages need it.</source>
+        <translation>%1 est ici parce que d’autres paquets en ont besoin.</translation>
+    </message>
+    <message>
+        <source>and %1 more</source>
+        <translation>et %1 de plus</translation>
+    </message>
+    <message>
+        <source>Needed by</source>
+        <translation>Nécessaire à</translation>
+    </message>
+    <message>
+        <source>The way to it</source>
+        <translation>Chemin</translation>
+    </message>
+    <message>
+        <source>Removing it</source>
+        <translation>Le supprimer</translation>
+    </message>
+    <message>
+        <source>not offered: the system needs it</source>
+        <translation>pas proposé&#xa0;: le système en a besoin</translation>
+    </message>
+    <message>
+        <source>Leaves with it</source>
+        <translation>Part avec lui</translation>
+    </message>
+    <message>
+        <source>nothing else</source>
+        <translation>rien d’autre</translation>
+    </message>
+    <message>
+        <source>%1 is not installed, and its list of files is not on this computer. To fetch the lists: grassland provides %1</source>
+        <translation>%1 n’est pas installé, et sa liste de fichiers n’est pas sur cet ordinateur. Pour récupérer les listes&#xa0;: grassland provides %1</translation>
+    </message>
+    <message>
+        <source>%1 says nothing here about what is new. Its website: %2</source>
+        <translation>%1 ne dit rien ici de ses nouveautés. Son site web&#xa0;: %2</translation>
+    </message>
+    <message>
+        <source>%1, %2</source>
+        <translation>%1, %2</translation>
+    </message>
+    <message>
+        <source>on</source>
+        <translation>activé</translation>
+    </message>
+    <message>
+        <source>off</source>
+        <translation>désactivé</translation>
+    </message>
+    <message>
+        <source>the system and most software (%1)</source>
+        <translation>le système et la plupart des logiciels (%1)</translation>
+    </message>
+    <message>
+        <source>Omarchy and the software it adds</source>
+        <translation>Omarchy et les logiciels qu’il ajoute</translation>
+    </message>
+    <message>
+        <source>this desktop</source>
+        <translation>ce bureau</translation>
+    </message>
+    <message>
+        <source>added on this computer</source>
+        <translation>ajouté sur cet ordinateur</translation>
+    </message>
+    <message>
+        <source>not ready</source>
+        <translation>pas prêt</translation>
+    </message>
+    <message>
+        <source>apps isolated from the computer, for you alone</source>
+        <translation>des apps isolées de l’ordinateur, pour vous uniquement</translation>
+    </message>
+    <message>
+        <source>recipes anyone may publish, built here</source>
+        <translation>des recettes que n’importe qui peut publier, construites ici</translation>
+    </message>
+    <message>
+        <source>State</source>
+        <translation>État</translation>
+    </message>
+    <message>
+        <source>What it holds</source>
+        <translation>Ce qu’elle contient</translation>
+    </message>
+    <message>
+        <source>To turn one on: grassland repo enable flathub</source>
+        <translation>Pour en activer une&#xa0;: grassland repo enable flathub</translation>
+    </message>
+    <message>
+        <source>Apps</source>
+        <translation>Apps</translation>
+    </message>
+    <message>
+        <source>Group</source>
+        <translation>Groupe</translation>
+    </message>
+    <message>
+        <source>What it is for</source>
+        <translation>À quoi il sert</translation>
+    </message>
+    <message>
+        <source>an update runs now</source>
+        <translation>une mise à jour est en cours</translation>
+    </message>
+    <message>
+        <source>another check runs now</source>
+        <translation>une autre vérification est en cours</translation>
+    </message>
+    <message>
+        <source>Grassfield’s repository needs a repair: grassland doctor</source>
+        <translation>Le dépôt de Grassfield a besoin d’une réparation&#xa0;: grassland doctor</translation>
+    </message>
+    <message>
+        <source>the package pacman-contrib is not installed</source>
+        <translation>le paquet pacman-contrib n’est pas installé</translation>
+    </message>
+    <message>
+        <source>Available</source>
+        <translation>Disponible</translation>
+    </message>
+    <message>
+        <source>This computer is offline: the updates cannot be looked for.</source>
+        <translation>Cet ordinateur est hors ligne&#xa0;: les mises à jour ne peuvent pas être cherchées.</translation>
+    </message>
+    <message>
+        <source>Looking for updates</source>
+        <translation>Recherche des mises à jour</translation>
+    </message>
+    <message>
+        <source>Updates: %1. To install them: grassland upgrade</source>
+        <translation>Mises à jour&#xa0;: %1. Pour les installer&#xa0;: grassland upgrade</translation>
+    </message>
+    <message>
+        <source>Everything is up to date.</source>
+        <translation>Tout est à jour.</translation>
+    </message>
+    <message>
+        <source>The system’s updates could not be read: %1</source>
+        <translation>Les mises à jour du système n’ont pas pu être lues&#xa0;: %1</translation>
+    </message>
+    <message>
+        <source>Waiting for your password, in the window that opened</source>
+        <translation>En attente de votre mot de passe, dans la fenêtre qui s’est ouverte</translation>
+    </message>
+    <message>
+        <source>Omarchy’s last steps</source>
+        <translation>Dernières étapes d’Omarchy</translation>
+    </message>
+    <message>
+        <source>Stopping, or finishing when packages already change</source>
+        <translation>Arrêt, ou fin de l’opération si des paquets changent déjà</translation>
+    </message>
+    <message>
+        <source>Saving a snapshot of the system</source>
+        <translation>Enregistrement d’un instantané du système</translation>
+    </message>
+    <message>
+        <source>Updating the keys that check packages</source>
+        <translation>Mise à jour des clés qui vérifient les paquets</translation>
+    </message>
+    <message>
+        <source>Downloading</source>
+        <translation>Téléchargement</translation>
+    </message>
+    <message>
+        <source>Installing</source>
+        <translation>Installation</translation>
+    </message>
+    <message>
+        <source>Finishing</source>
+        <translation>Fin de l’opération</translation>
+    </message>
+    <message>
+        <source>Getting ready</source>
+        <translation>Préparation</translation>
+    </message>
+    <message>
+        <source>Omarchy’s signing key has to be added first, and a person confirms it.</source>
+        <translation>La clé de signature d’Omarchy doit d’abord être ajoutée, et une personne la confirme.</translation>
+    </message>
+    <message>
+        <source>A package conflicts with one that is installed, and you choose what to do.</source>
+        <translation>Un paquet est en conflit avec un autre déjà installé, et c’est à vous de choisir.</translation>
+    </message>
+    <message>
+        <source>One of Omarchy’s steps in this update asks questions.</source>
+        <translation>L’une des étapes d’Omarchy dans cette mise à jour pose des questions.</translation>
+    </message>
+    <message>
+        <source>This update has a step that needs a terminal.</source>
+        <translation>Cette mise à jour a une étape qui a besoin d’un terminal.</translation>
+    </message>
+    <message>
+        <source>Only Grassfield’s own server could not be reached.</source>
+        <translation>Seul le serveur de Grassfield n’a pas pu être joint.</translation>
+    </message>
+    <message>
+        <source>The servers could not be reached. Check that this computer is online.</source>
+        <translation>Les serveurs n’ont pas pu être joints. Vérifiez que cet ordinateur est en ligne.</translation>
+    </message>
+    <message>
+        <source>Some updates need packages the servers do not have yet. It usually sorts itself out within a day.</source>
+        <translation>Certaines mises à jour ont besoin de paquets que les serveurs n’ont pas encore. Cela s’arrange en général en une journée.</translation>
+    </message>
+    <message>
+        <source>A package could not be verified, so nothing of it was installed. Try again later.</source>
+        <translation>Un paquet n’a pas pu être vérifié, donc rien n’en a été installé. Réessayez plus tard.</translation>
+    </message>
+    <message>
+        <source>There is not enough free space. To make some: grassland clean</source>
+        <translation>Il n’y a pas assez de place libre. Pour en faire&#xa0;: grassland clean</translation>
+    </message>
+    <message>
+        <source>It was stopped before it changed anything.</source>
+        <translation>Elle a été arrêtée avant de modifier quoi que ce soit.</translation>
+    </message>
+    <message>
+        <source>Its messages are in Settings › Updates, Show Details.</source>
+        <translation>Ses messages sont dans Réglages › Mises à jour, Afficher les détails.</translation>
+    </message>
+    <message>
+        <source>Omarchy’s update is not on this computer: nothing was changed.</source>
+        <translation>La mise à jour d’Omarchy n’est pas sur cet ordinateur&#xa0;: rien n’a été modifié.</translation>
+    </message>
+    <message>
+        <source>Omarchy’s update did not go to its end. To see where things are: grassland doctor</source>
+        <translation>La mise à jour d’Omarchy n’est pas allée au bout. Pour voir où en sont les choses&#xa0;: grassland doctor</translation>
+    </message>
+    <message>
+        <source>Omarchy’s update does it here.</source>
+        <translation>La mise à jour d’Omarchy s’en charge ici.</translation>
+    </message>
+    <message>
+        <source>Start it?</source>
+        <translation>La lancer&#xa0;?</translation>
+    </message>
+    <message>
+        <source>The update could not start. Nothing was changed.</source>
+        <translation>La mise à jour n’a pas pu démarrer. Rien n’a été modifié.</translation>
+    </message>
+    <message>
+        <source>The update goes on without this command. To follow it: Settings › Updates</source>
+        <translation>La mise à jour continue sans cette commande. Pour la suivre&#xa0;: Réglages › Mises à jour</translation>
+    </message>
+    <message>
+        <source>The updates were not installed.</source>
+        <translation>Les mises à jour n’ont pas été installées.</translation>
+    </message>
+    <message>
+        <source>The updates are installed. Some of Omarchy’s last steps ask questions.</source>
+        <translation>Les mises à jour sont installées. Certaines des dernières étapes d’Omarchy posent des questions.</translation>
+    </message>
+    <message>
+        <source>Do them here now?</source>
+        <translation>Les faire ici maintenant&#xa0;?</translation>
+    </message>
+    <message>
+        <source>To do them later: Settings › Updates, Finish in Terminal…</source>
+        <translation>Pour les faire plus tard&#xa0;: Réglages › Mises à jour, Terminer dans le terminal…</translation>
+    </message>
+    <message>
+        <source>The system is updated.</source>
+        <translation>Le système a été mis à jour.</translation>
+    </message>
+    <message>
+        <source>The system is up to date.</source>
+        <translation>Le système est à jour.</translation>
+    </message>
+    <message>
+        <source>An earlier update stopped before its end.</source>
+        <translation>Une mise à jour précédente s’est arrêtée avant la fin.</translation>
+    </message>
+    <message>
+        <source>The update was cancelled. %1</source>
+        <translation>La mise à jour a été annulée. %1</translation>
+    </message>
+    <message>
+        <source>Another update runs. Try again when it has finished.</source>
+        <translation>Une autre mise à jour est en cours. Réessayez quand elle sera finie.</translation>
+    </message>
+    <message>
+        <source>This computer needs 10 GB of free space to update. Nothing was changed. To make some: grassland clean</source>
+        <translation>Cet ordinateur a besoin de 10&#xa0;Go libres pour se mettre à jour. Rien n’a été modifié. Pour faire de la place&#xa0;: grassland clean</translation>
+    </message>
+    <message>
+        <source>Connect this computer to power to update. Nothing was changed.</source>
+        <translation>Branchez cet ordinateur sur le secteur pour le mettre à jour. Rien n’a été modifié.</translation>
+    </message>
+    <message>
+        <source>This update needs a newer version of Grassfield, which is not there yet. Grassfield tells you when it is ready. Nothing was changed.</source>
+        <translation>Cette mise à jour nécessite une version plus récente de Grassfield, qui n’est pas encore disponible. Grassfield vous le dira quand elle sera prête. Rien n’a été modifié.</translation>
+    </message>
+    <message>
+        <source>Updating this computer was not allowed. Nothing was changed.</source>
+        <translation>La mise à jour de cet ordinateur n’a pas été autorisée. Rien n’a été modifié.</translation>
+    </message>
+    <message>
+        <source>Nobody answered the password request. Nothing was changed.</source>
+        <translation>Personne n’a répondu à la demande de mot de passe. Rien n’a été modifié.</translation>
+    </message>
+    <message>
+        <source>The update stopped making progress. %1</source>
+        <translation>La mise à jour n’avançait plus. %1</translation>
+    </message>
+    <message>
+        <source>Do not restart this computer yet: the updates are installed, but the start-up files could not be prepared. Open Settings › Updates and choose Try Again.</source>
+        <translation>Ne redémarrez pas encore cet ordinateur&#xa0;: les mises à jour sont installées, mais les fichiers de démarrage n’ont pas pu être préparés. Ouvrez Réglages › Mises à jour et choisissez Réessayer.</translation>
+    </message>
+    <message>
+        <source>The update stopped before its end. Type grassland upgrade again to finish it.</source>
+        <translation>La mise à jour s’est arrêtée avant la fin. Tapez de nouveau grassland upgrade pour la terminer.</translation>
+    </message>
+    <message>
+        <source>The snapshot saved before it can be chosen when the computer starts.</source>
+        <translation>L’instantané enregistré avant elle peut être choisi au démarrage de l’ordinateur.</translation>
+    </message>
+    <message>
+        <source>The update could not be installed. %1</source>
+        <translation>La mise à jour n’a pas pu être installée. %1</translation>
+    </message>
+    <message>
+        <source>Flathub’s updates could not be read.</source>
+        <translation>Les mises à jour de Flathub n’ont pas pu être lues.</translation>
+    </message>
+    <message>
+        <source>What it may reach could not be compared with the version you have.</source>
+        <translation>Ce à quoi elle aurait accès n’a pas pu être comparé à la version que vous avez.</translation>
+    </message>
+    <message>
+        <source>Flathub’s apps are up to date.</source>
+        <translation>Les apps de Flathub sont à jour.</translation>
+    </message>
+    <message>
+        <source>Already up to date: %1</source>
+        <translation>Déjà à jour&#xa0;: %1</translation>
+    </message>
+    <message>
+        <source>From Flathub: the parts its apps share.</source>
+        <translation>Depuis Flathub&#xa0;: les parties que ses apps partagent.</translation>
+    </message>
+    <message>
+        <source>From Flathub (%1): %2</source>
+        <translation>Depuis Flathub (%1)&#xa0;: %2</translation>
+    </message>
+    <message>
+        <source>The new version of %1 asks for more:</source>
+        <translation>La nouvelle version de %1 demande plus d’accès&#xa0;:</translation>
+    </message>
+    <message>
+        <source>Update it all the same?</source>
+        <translation>La mettre à jour quand même&#xa0;?</translation>
+    </message>
+    <message>
+        <source>the parts its apps share</source>
+        <translation>les parties que ses apps partagent</translation>
+    </message>
+    <message>
+        <source>Updating %1</source>
+        <translation>Mise à jour de %1</translation>
+    </message>
+    <message>
+        <source>Updated from Flathub before that: %1</source>
+        <translation>Mis à jour depuis Flathub avant cela&#xa0;: %1</translation>
+    </message>
+    <message>
+        <source>Flathub’s apps are updated.</source>
+        <translation>Les apps de Flathub ont été mises à jour.</translation>
+    </message>
+    <message>
+        <source>This computer is offline: nothing can be updated now.</source>
+        <translation>Cet ordinateur est hors ligne&#xa0;: rien ne peut être mis à jour maintenant.</translation>
+    </message>
+    <message>
+        <source>The updates could not be listed: %1</source>
+        <translation>Les mises à jour n’ont pas pu être listées&#xa0;: %1</translation>
+    </message>
+    <message>
+        <source>To update (%1):</source>
+        <translation>À mettre à jour (%1)&#xa0;:</translation>
+    </message>
+    <message>
+        <source>The last update did not finish: this one finishes it.</source>
+        <translation>La dernière mise à jour ne s’est pas terminée&#xa0;: celle-ci la termine.</translation>
+    </message>
+    <message>
+        <source>On Arch the whole system is updated together: --exclude is for Flathub’s apps only.</source>
+        <translation>Sur Arch, tout le système est mis à jour ensemble&#xa0;: --exclude est réservé aux apps de Flathub.</translation>
+    </message>
+    <message>
+        <source>%1 is not installed. To install it: grassland install %1</source>
+        <translation>%1 n’est pas installé. Pour l’installer&#xa0;: grassland install %1</translation>
+    </message>
+    <message>
+        <source>On Arch the whole system is updated together: %1 alone would break what goes with it.</source>
+        <translation>Sur Arch, tout le système est mis à jour ensemble&#xa0;: %1 tout seul casserait ce qui va avec.</translation>
+    </message>
+    <message>
+        <source>Update the whole system?</source>
+        <translation>Mettre à jour tout le système&#xa0;?</translation>
+    </message>
+    <message>
+        <source>The AUR is off, so this is not updated: %1. To turn it on: grassland repo enable aur</source>
+        <translation>L’AUR est désactivé, donc ceci n’est pas mis à jour&#xa0;: %1. Pour l’activer&#xa0;: grassland repo enable aur</translation>
+    </message>
+    <message>
+        <source>Both can follow: the update, then %1. Your password is asked for twice, once for each.</source>
+        <translation>Les deux peuvent s’enchaîner&#xa0;: la mise à jour, puis %1. Votre mot de passe est demandé deux fois, une fois pour chacune.</translation>
+    </message>
+    <message>
+        <source>Update, then install?</source>
+        <translation>Mettre à jour, puis installer&#xa0;?</translation>
+    </message>
+    <message>
+        <source>%1 was not installed.</source>
+        <translation>%1 n’a pas été installé.</translation>
+    </message>
+    <message>
+        <source>The kernel was updated: the one that runs (%1) is no longer installed.</source>
+        <translation>Le noyau a été mis à jour&#xa0;: celui qui tourne (%1) n’est plus installé.</translation>
+    </message>
+    <message>
+        <source>Omarchy asks for a restart after its update.</source>
+        <translation>Omarchy demande de redémarrer après sa mise à jour.</translation>
+    </message>
+    <message>
+        <source>Omarchy asks for a restart: %1.</source>
+        <translation>Omarchy demande de redémarrer&#xa0;: %1.</translation>
+    </message>
+    <message>
+        <source>The last update replaced parts the running system uses.</source>
+        <translation>La dernière mise à jour a remplacé des parties que le système utilise en ce moment.</translation>
+    </message>
+    <message>
+        <source>Grassfield, or a part it runs on, was updated while this session runs.</source>
+        <translation>Grassfield, ou une partie sur laquelle il tourne, a été mis à jour pendant cette session.</translation>
+    </message>
+    <message>
+        <source>Nothing to do: no update waits for a restart.</source>
+        <translation>Rien à faire&#xa0;: aucune mise à jour n’attend un redémarrage.</translation>
+    </message>
+    <message>
+        <source>Grassfield’s updates are not set up on this computer.</source>
+        <translation>Les mises à jour de Grassfield ne sont pas configurées sur cet ordinateur.</translation>
+    </message>
+    <message>
+        <source>stable: Grassfield’s finished versions.</source>
+        <translation>stable&#xa0;: les versions terminées de Grassfield.</translation>
+    </message>
+    <message>
+        <source>beta: Grassfield’s next versions, before they are finished.</source>
+        <translation>beta&#xa0;: les prochaines versions de Grassfield, avant qu’elles soient terminées.</translation>
+    </message>
+    <message>
+        <source>off: Grassfield is not updated. To turn its updates on: grassland channel stable</source>
+        <translation>off&#xa0;: Grassfield n’est pas mis à jour. Pour activer ses mises à jour&#xa0;: grassland channel stable</translation>
+    </message>
+    <message>
+        <source>Grassfield’s source needs a repair. To repair it: grassland channel repair</source>
+        <translation>La source de Grassfield a besoin d’une réparation. Pour la réparer&#xa0;: grassland channel repair</translation>
+    </message>
+    <message>
+        <source>%1: Grassfield’s source was changed by hand.</source>
+        <translation>%1&#xa0;: la source de Grassfield a été modifiée à la main.</translation>
+    </message>
+    <message>
+        <source>channel takes one word: stable, beta, repair or off.</source>
+        <translation>channel attend un mot&#xa0;: stable, beta, repair ou off.</translation>
+    </message>
+    <message>
+        <source>Grassfield’s channel is %1 already.</source>
+        <translation>Le canal de Grassfield est déjà %1.</translation>
+    </message>
+    <message>
+        <source>The beta gives Grassfield’s next versions early, with faults still in them.</source>
+        <translation>Le canal beta donne les prochaines versions de Grassfield en avance, avec encore des défauts.</translation>
+    </message>
+    <message>
+        <source>The stable channel gives Grassfield’s finished versions. A newer one you already have stays.</source>
+        <translation>Le canal stable donne les versions terminées de Grassfield. Si vous avez déjà une version plus récente, elle reste.</translation>
+    </message>
+    <message>
+        <source>Grassfield will not be updated any more; the rest of the system will.</source>
+        <translation>Grassfield ne sera plus mis à jour&#xa0;; le reste du système, si.</translation>
+    </message>
+    <message>
+        <source>Grassfield’s source is written again in pacman’s settings.</source>
+        <translation>La source de Grassfield est réécrite dans les réglages de pacman.</translation>
+    </message>
+    <message>
+        <source>The channel was not changed.</source>
+        <translation>Le canal n’a pas été changé.</translation>
+    </message>
+    <message>
+        <source>Grassfield’s updates are off.</source>
+        <translation>Les mises à jour de Grassfield sont désactivées.</translation>
+    </message>
+    <message>
+        <source>Done. To install what this channel has: grassland upgrade</source>
+        <translation>C’est fait. Pour installer ce que contient ce canal&#xa0;: grassland upgrade</translation>
+    </message>
+    <message>
+        <source>grassland does not run as the administrator: apps and settings belong to you. Type it without sudo: it asks for your password when it needs it.</source>
+        <translation>grassland ne s’exécute pas en administrateur&#xa0;: les apps et les réglages sont à vous. Tapez-le sans sudo&#xa0;: il demande votre mot de passe quand il en a besoin.</translation>
+    </message>
+    <message>
+        <source>Omarchy’s update lock could not be opened: %1 (%2). Nothing was changed.</source>
+        <translation>Le verrou des mises à jour d’Omarchy n’a pas pu être ouvert&#xa0;: %1 (%2). Rien n’a été modifié.</translation>
+    </message>
+    <message>
+        <source>An update still runs. Nothing was changed: try again when it has finished.</source>
+        <translation>Une mise à jour est toujours en cours. Rien n’a été modifié&#xa0;: réessayez quand elle sera finie.</translation>
+    </message>
+    <message>
+        <source>Another installation still runs, or one was cut and left its lock. Nothing was changed. To know which: grassland doctor</source>
+        <translation>Une autre installation est toujours en cours, ou l’une d’elles a été coupée et a laissé son verrou. Rien n’a été modifié. Pour savoir laquelle&#xa0;: grassland doctor</translation>
+    </message>
+    <message>
+        <source>An update runs. Waiting for its end, one minute at most.</source>
+        <translation>Une mise à jour est en cours. Attente de sa fin, une minute au plus.</translation>
+    </message>
+    <message>
+        <source>Another installation runs. Waiting for its end, one minute at most.</source>
+        <translation>Une autre installation est en cours. Attente de sa fin, une minute au plus.</translation>
+    </message>
+    <message>
+        <source>Too late to stop: finishing</source>
+        <translation>Trop tard pour arrêter&#xa0;: l’opération se termine</translation>
+    </message>
+    <message>
+        <source>Removing</source>
+        <translation>Suppression</translation>
+    </message>
+    <message>
+        <source>Working</source>
+        <translation>Opération en cours</translation>
+    </message>
+    <message>
+        <source>Checking</source>
+        <translation>Vérification</translation>
+    </message>
+    <message>
+        <source>sudo could not be started: nothing was changed.</source>
+        <translation>sudo n’a pas pu être lancé&#xa0;: rien n’a été modifié.</translation>
+    </message>
+    <message>
+        <source>Not authorized: nothing was changed.</source>
+        <translation>Non autorisé&#xa0;: rien n’a été modifié.</translation>
+    </message>
+    <message>
+        <source>Another installation runs, or one was cut and left its lock. Nothing was changed. To know which: grassland doctor</source>
+        <translation>Une autre installation est en cours, ou l’une d’elles a été coupée et a laissé son verrou. Rien n’a été modifié. Pour savoir laquelle&#xa0;: grassland doctor</translation>
+    </message>
+    <message>
+        <source>The last update did not finish. Nothing was changed: finish it first with grassland upgrade</source>
+        <translation>La dernière mise à jour ne s’est pas terminée. Rien n’a été modifié&#xa0;: terminez-la d’abord avec grassland upgrade</translation>
+    </message>
+    <message>
+        <source>Refused, and nothing was changed: %1</source>
+        <translation>Refusé, et rien n’a été modifié&#xa0;: %1</translation>
+    </message>
+    <message>
+        <source>pacman could not finish. What was done stays; to see where things are: grassland doctor</source>
+        <translation>pacman n’a pas pu terminer. Ce qui a été fait reste&#xa0;; pour voir où en sont les choses&#xa0;: grassland doctor</translation>
+    </message>
+    <message>
+        <source>It did not work, and nothing was changed.</source>
+        <translation>Cela n’a pas marché, et rien n’a été modifié.</translation>
+    </message>
+    <message>
+        <source>Every message: %1</source>
+        <translation>Tous les messages&#xa0;: %1</translation>
+    </message>
+    <message>
+        <source>Omarchy setup</source>
+        <translation>Installation d’Omarchy</translation>
+    </message>
+    <message>
+        <source>not free software</source>
+        <translation>logiciel non libre</translation>
+    </message>
+    <message>
+        <source>On Arch, %1 is one of several packages.</source>
+        <translation>Sur Arch, %1 correspond à plusieurs paquets.</translation>
+    </message>
+    <message>
+        <source>%1 is called %2 on Arch.</source>
+        <translation>%1 s’appelle %2 sur Arch.</translation>
+    </message>
+    <message>
+        <source>Several packages provide %1.</source>
+        <translation>Plusieurs paquets fournissent %1.</translation>
+    </message>
+    <message>
+        <source>%1 is provided by the package %2.</source>
+        <translation>%1 est fourni par le paquet %2.</translation>
+    </message>
+    <message>
+        <source>Several apps are called %1.</source>
+        <translation>Plusieurs apps s’appellent %1.</translation>
+    </message>
+    <message>
+        <source>%1 is the app %2.</source>
+        <translation>%1 est l’app %2.</translation>
+    </message>
+    <message>
+        <source>%1 is the package %2.</source>
+        <translation>%1 est le paquet %2.</translation>
+    </message>
+    <message>
+        <source>%1 cannot be read as settings: it is left as it is.</source>
+        <translation>%1 ne peut pas être lu comme un fichier de réglages&#xa0;: il est laissé tel quel.</translation>
+    </message>
+    <message>
+        <source>[Y/n]</source>
+        <translation>[O/n]</translation>
+    </message>
+    <message>
+        <source>[y/N]</source>
+        <translation>[o/N]</translation>
+    </message>
+    <message>
+        <source>%1 %2: </source>
+        <translation>%1 %2&#xa0;: </translation>
+    </message>
+    <message>
+        <source>%1 [%2]: </source>
+        <translation>%1 [%2]&#xa0;: </translation>
+    </message>
+    <message>
+        <source>%1: </source>
+        <translation>%1&#xa0;: </translation>
+    </message>
+    <message>
+        <source>%1%</source>
+        <translation>%1&#xa0;%</translation>
+    </message>
+</context>
+<context>
     <name>GreeterScreen</name>
     <message>
         <source>Account: %1</source>

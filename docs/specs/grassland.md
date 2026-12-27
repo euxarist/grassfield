@@ -1,6 +1,6 @@
-# `grassland` spec (plan) · apps-engineer, platform-engineer, security-engineer · ADR-0107 (Proposed)
+# `grassland` spec · apps-engineer, platform-engineer, security-engineer · ADR-0107 (Accepted)
 
-Status: steps 1 to 7 are built (the number in brackets is the ADR's step); step 8 is the trial. Reasons, measures and steps: `docs/decisions/ADR-0107-grassland.md`. Rules: cahier des charges § 6.17. The sources, the plan
+Status: built for the 1.1, steps 1 to 7 (the number in brackets is the ADR's step). The trial of step 8 and the security review (R12) of steps 2, 4, 5 and 7 are still to be done. Reasons, measures and steps: `docs/decisions/ADR-0107-grassland.md`. Rules: cahier des charges § 6.17. The sources, the plan
 checks and the installs are the Store's (`docs/specs/store.md`); the system's update is the one of `docs/specs/updates.md`.
 
 ## Purpose and non-goals
@@ -33,14 +33,20 @@ Non-goals: any third-party repository; `.rpm` and `.deb` files; a full-screen in
 - **GL14.** [1] Recommended: the source already installed, else Arch's repositories and Omarchy's, else Flathub. Never the AUR. Omarchy's setups are listed when the catalogue has one, and never recommended here [7].
 - **GL15.** [2] The plan follows the choice: what is added, with sizes and totals, then "Continue? [y/N]". For a Flatpak, what it can reach comes first [3].
 
-Example (measured on 2026-12-27; the words are a draft):
+Example, on the fixture of the tests (there Flathub's size is not known; on a computer it is asked of Flathub):
 
 ```
 $ grassland install firefox
- Source       Version    Download
- 1  Arch      162.0.2    88 MiB     recommended
- 2  Flathub   162.0.2    126 MiB    isolated, verified
-Source [1]:
+Firefox: Fast, Private & Safe Web Browser
+   Source   Version    Download
+1  Arch     162.0.2-1   92.8 MB  recommended
+2  Flathub  162.0.2              isolated, verified
+Source [1]: 1
+To install  Version    Source  Download
+firefox     162.0.2-1  Arch     92.8 MB
+Also installed, because they are needed (1):
+  dbus
+To download: 94.9 MB. On the disk: 331.5 MB.
 Continue? [y/N]:
 ```
 
@@ -91,7 +97,7 @@ Continue? [y/N]:
   | Packages that miss something they need | `grassland upgrade` |
   | Files missing from an installed package | `reinstall`, or `upgrade` when the repositories have moved on. A file this person may not look at is not missing |
   | A Flatpak without its runtime, a damaged installation | `flatpak repair --user` |
-  | The last update could not prepare the startup files | first of all: do not restart; Settings › Updates |
+  | The last update could not prepare the start-up files | first of all: do not restart; Settings › Updates |
   | Packages from no repository | listed, not counted as a fault; removes nothing by itself |
   | Something else | `grassfield-report`, which the person reads before sharing |
 
@@ -102,7 +108,7 @@ Continue? [y/N]:
 
 ## Fedora's habits
 
-- **GL38.** [6] The table of names is data of the package (planned), one Fedora name to one Arch name or several with a question, each checked against Arch's repositories. Rules: `<name>-devel` is `<name>` (the headers are in it), `python3-<name>` is
+- **GL38.** [6] The table of names is data of the package (`packaging/store/fedora-names.json`, checked by `scripts/dev/fedora-names.py`), one Fedora name to one Arch name or several with a question, each checked against Arch's repositories. Rules: `<name>-devel` is `<name>` (the headers are in it), `python3-<name>` is
   `python-<name>`, `kernel-devel` is the headers of the kernel in use, a group `@name` is the package or packages the table gives (`@development-tools`: `base-devel`). The answer says it: "httpd is called apache on Arch."
 - **GL39.** [6] `export [file]` writes a text the person can read, one line for each thing, "source name" (on the terminal without a file; never over a file that is there): the packages they chose with their source, the Flatpaks, the web apps. No version, nothing of Omarchy's or Grassfield's own, no user name or path; it says that web apps show the sites one uses.
   `import` shows what is there already, what is new and what no longer exists, then installs source by source. Each AUR package is asked for on its own; a source is never turned on in silence, not even by `-y`. A line that is no source and name
@@ -170,15 +176,17 @@ Grassfield's own: `why`, `doctor`, `audit`, `switch`, `permissions`, `webapp`, `
 | The root program: arguments, refusals, the list never removed, a cut terminal | `tests/shell/grassland_helper.sh` on the whole script, and `tests/integration/grassland.sh`, an Arch container with the real pacman and `sudo` | 2, 5 |
 | Flatpak, `switch`, web apps, updates, `doctor`, the AUR, setups | the fixture's flatpak, runner, AUR and Omarchy, one fault at a time; a person's answers through a pseudo-terminal | 3 to 7 |
 | Partial upgrades | a system whose lists are newer than its packages: every command refuses | 2, 4 |
-| French, 80 columns, no colour, no terminal, `--json` | the outputs compared with files kept in the repository | each |
+| French, no colour, no terminal, `--json` | the outputs compared with the files of `tests/unit/grassland/kept/`; `GRASSLAND_KEEP=1` writes them again | each |
+| 80 columns, in French | the same commands in a terminal of that width: no line is longer | each |
 
 **The trial** [8], five people who use Fedora, no help, no documentation: install Firefox from the source of their choice; install `httpd`; find which package gives the command `convert`; update the computer; remove an app; say why a package is there; undo an install; move an app from Arch
-to Flathub. Passed when four of the five do all eight, and nobody has typed `pacman`.
+to Flathub. Passed when four of the five do all eight, and nobody has typed `pacman`. How it is run: `docs/testing/grassland-trial.md`.
 
 ## Known limits
 
 - One package of a repository cannot be updated alone, and a former version cannot be installed alone: it is how Arch works.
 - An Omarchy setup is removed in the Store, which runs Omarchy's own removal; `remove` takes its packages only.
+- A package that no repository of the system has is labelled AUR in the lists: pacman does not record where it came from, and it may have been built by hand.
 - Data does not follow an app from one source to another.
 - The lists of the repositories are as old as the last system update: a very recent package appears after `upgrade`.
 - `sudo dnf …` does not reach the stand-in: `sudo` looks for commands in its own folders. It answers "command not found".

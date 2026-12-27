@@ -174,7 +174,7 @@ QList<Fault> faults(const Invocation &in, QStringList *notes)
     // The gravest first: a computer that may not start again.
     const store::UpdateRun last = store::parseUpdateRun(readFile(env::updateRunFile(), 64 * 1024));
     if (last.phase == QLatin1String("done") && last.result == QLatin1String("bootimage"))
-        list.append({QStringLiteral("startup-files"), Grassland::tr("Do not restart this computer: the last update could not prepare the startup files."), Grassland::tr("Settings › Updates, Try Again"), {}, {}});
+        list.append({QStringLiteral("startup-files"), Grassland::tr("Do not restart this computer: the last update could not prepare the start-up files."), Grassland::tr("Settings › Updates, Try Again"), {}, {}});
 
     const bool runs = pacmanRuns() || store::lockHeld(env::updateLock());
     if (QFileInfo::exists(env::dbLock())) {
@@ -566,7 +566,7 @@ int undo(const Invocation &in, const Change &c)
 {
     if (!c.upgraded.isEmpty() || !c.downgraded.isEmpty()) {
         out().error(Grassland::tr("Change %1 was an update. On Arch, packages are never brought back one by one: what goes with them would break.").arg(c.number));
-        out().line(Grassland::tr("To go back whole, restart and choose, in the list of the startup menu, the snapshot saved before %1.").arg(dayOf(c.at)));
+        out().line(Grassland::tr("To go back whole, restart and choose, in the list of the start-up menu, the snapshot saved before %1.").arg(dayOf(c.at)));
         return exits::Failed;
     }
     QStringList back, away;
@@ -655,7 +655,7 @@ int runHistory(const Invocation &in)
     }
     static const QStringList words{QStringLiteral("info"), QStringLiteral("undo")};
     if (what == QLatin1String("redo") || what == QLatin1String("rollback") || what == QLatin1String("store")) {
-        out().error(Grassland::tr("grassland does not have “history %1”. To take one change back: grassland history undo <number>. To go back whole, the computer’s startup menu lists the snapshots.").arg(what));
+        out().error(Grassland::tr("grassland does not have “history %1”. To take one change back: grassland history undo <number>. To go back whole, the computer’s start-up menu lists the snapshots.").arg(what));
         return exits::Usage;
     }
     if (!words.contains(what)) {

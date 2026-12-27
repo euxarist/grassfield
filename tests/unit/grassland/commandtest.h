@@ -45,6 +45,8 @@ protected:
         ::testing::internal::CaptureStderr();
         if (m_person >= 0)
             ::dup2(m_person, 2);
+        if (m_screen >= 0)
+            ::dup2(m_screen, 1);
         Terminal::get().setup(QStringLiteral("never"), false);
         const Invocation in = parseArguments(QString::fromUtf8(line).split(QLatin1Char(' '), Qt::SkipEmptyParts));
         const int code = in.problem == Invocation::Problem::None ? run(in) : 99;
@@ -90,6 +92,8 @@ protected:
     }
     bool here(const char *name) const { return grassfield::land::System::get().packages().installedPackage(QString::fromLatin1(name)) != nullptr; }
     QString said, wrong, asked;
+
+    int m_screen = -1; // a terminal's side for what is said, when a test wants its width
 
 private:
     int m_input = -1;

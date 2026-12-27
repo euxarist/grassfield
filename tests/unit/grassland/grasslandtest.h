@@ -7,6 +7,7 @@
 #include <QCoreApplication>
 #include <QDir>
 #include <QFile>
+#include <QLocale>
 #include <QProcess>
 #include <QTemporaryDir>
 
@@ -23,6 +24,7 @@ protected:
             static char *argv[] = {name, nullptr};
             static QCoreApplication app(argc, argv);
         }
+        QLocale::setDefault(QLocale(QStringLiteral("en_US"))); // sizes and dates, whatever the language of who runs the tests
         ASSERT_TRUE(home.isValid());
         fixture = home.filePath(QStringLiteral("fixture"));
         ASSERT_EQ(QProcess::execute(QStringLiteral("/bin/sh"), {QStringLiteral(GRASSLAND_FIXTURES "/make.sh"), fixture}), 0);

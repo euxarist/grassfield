@@ -15,7 +15,7 @@ TEST_F(Change, InstallsWhatWasAskedFor)
     EXPECT_EQ(go("install -y firefox"), exits::Done) << qPrintable(said + wrong);
     EXPECT_EQ(asked, QStringLiteral("install firefox"));
     EXPECT_TRUE(here("firefox") && here("dbus"));
-    EXPECT_TRUE(said.contains(QStringLiteral("With what they need (1):"))) << qPrintable(said);
+    EXPECT_TRUE(said.contains(QStringLiteral("Also installed, because they are needed (1):"))) << qPrintable(said);
     EXPECT_TRUE(said.contains(QStringLiteral("Installed: firefox 162.0.2-1")));
     // Again: nothing to do, and that is no failure.
     EXPECT_EQ(go("install -y firefox"), exits::Done);

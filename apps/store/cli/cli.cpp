@@ -284,7 +284,7 @@ QString problemText(const Invocation &in)
     case P::MissingName:
         return Grassland::tr("%1 needs a name. For example: %2").arg(in.about, examplesOf(in.about).value(0));
     case P::BadColor:
-        return Grassland::tr("--color takes auto, always or never, not “%1”.").arg(in.about);
+        return Grassland::tr("%1 takes auto, always or never, not “%2”.").arg(QStringLiteral("--color"), in.about);
     case P::BothAnswers:
         return Grassland::tr("-y and --assumeno say the opposite of each other.");
     }
@@ -472,7 +472,16 @@ QString usageOf(const QString &c)
         {QStringLiteral("help"), QStringLiteral("help [<command>]")}};
     const Command *command = findCommand(c);
     const QString rest = usages.value(c, command && command->names > 0 ? c + QStringLiteral(" <name>…") : command && command->options.size() ? c + QStringLiteral(" [<name>…]") : c);
-    return QStringLiteral("grassland ") + rest;
+    // What the person puts in its place, in their language.
+    const std::pair<QLatin1String, QString> places[] = {
+        {QLatin1String("<name>"), Grassland::tr("<name>")}, {QLatin1String("<source>"), Grassland::tr("<source>")}, {QLatin1String("<group>"), Grassland::tr("<group>")},
+        {QLatin1String("<number>"), Grassland::tr("<number>")}, {QLatin1String("<app>"), Grassland::tr("<app>")}, {QLatin1String("<old>"), Grassland::tr("<old>")},
+        {QLatin1String("<new>"), Grassland::tr("<new>")}, {QLatin1String("<address>"), Grassland::tr("<address>")}, {QLatin1String("<file>"), Grassland::tr("<file>")},
+        {QLatin1String("<word>"), Grassland::tr("<word>")}, {QLatin1String("<command>"), Grassland::tr("<command>")}, {QLatin1String("<file or command>"), Grassland::tr("<file or command>")}};
+    QString text = QStringLiteral("grassland ") + rest;
+    for (const auto &[place, word] : places)
+        text.replace(place, word);
+    return text;
 }
 
 QString optionText(const QString &option)
