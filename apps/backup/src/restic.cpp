@@ -353,6 +353,8 @@ Restic::Result Restic::run(const Repository &repository, const QStringList &argu
         result.reason = reasonFor(result.code, QString::fromUtf8(itemErrors));
     if (late && result.reason == QLatin1String("failed"))
         result.reason = QStringLiteral("offline");
+    if (!result.ok())
+        result.said = errors;
     if (!result.ok() && result.reason != QLatin1String("stopped")) {
         // The journal gets restic's last line (it holds paths and addresses, never a key).
         const QByteArray last = errors.trimmed().split('\n').last().left(400);

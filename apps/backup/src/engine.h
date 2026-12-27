@@ -11,6 +11,7 @@
 #include <QSet>
 
 #include <memory>
+#include <optional>
 
 namespace grassfield::apps {
 class OngoingPublisher;
@@ -59,8 +60,13 @@ private:
     QString backUp(const Repository &repository, const State &state, int *unread, QString *made);
     // What `destination` misses of `source`, with `made` in any case.
     QString copyFrom(const Repository &source, const Repository &destination, const QString &made);
+    // The identifiers of the locks there; none: they could not be listed.
+    std::optional<QStringList> locksOf(const Repository &repository);
     // Removes the locks that programs left behind: only when none is of the last half hour, whoever wrote it. False: one is, or it failed.
     bool clearOldLocks(const Repository &repository, bool *removed);
+    // These locks, whose age nothing says, were already there half an hour ago: a program at work has written another in place of its own since.
+    // The first time, it is written down that they are there.
+    bool wereThereBefore(const QString &destination, const QStringList &locks);
     // Nothing else is at work there, so that things may be removed. Never when a lock was taken away less than ten minutes ago, now included:
     // only a clock says that a lock is old, and it may be wrong. A program at work has then written its lock again.
     bool isAlone(const Repository &repository);
@@ -69,7 +75,9 @@ private:
     bool makeRoom(const Repository &repository, const QString &keep);
     // What the backup that did not fit adds, -1 when it is not known; `from`, `made`: as copyFrom's, or none.
     qint64 needs(const Repository &repository, const State &state, const Repository *from, const QString &made);
-    bool dropOldest(const Repository &repository, qint64 needed);
+    // How much could go there if every backup of this account but its newest went, as restic counts it. -1 when that is not known.
+    qint64 roomAtMost(const Repository &repository);
+    bool dropOldest(const Repository &repository);
     bool prune(const Repository &repository);
     void tidy(const Repository &repository, const QString &keep, Destination *result, qint64 now);
     QList<Snapshot> snapshotsOf(const Repository &repository, QString *reason);

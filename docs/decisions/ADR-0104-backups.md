@@ -103,6 +103,10 @@ Seven kinds, one or several at once (the last three go through rclone, section 8
   what a clock says, and this computer's may be wrong: a lock that was taken away stops every removal and verification for 10 minutes, counted
   by the time since the computer started, which nobody sets. A program at work has written its lock again by then. When it was an exclusive
   lock (another program was removing things), a new backup waits too: it could count on data that is just going.
+  A lock dated more than an hour ahead, or damaged, or empty, has no date: its file's counts, and on a server it is old when the same one
+  is there half an hour after it was first seen, since a program at work writes a new one, of another name, every five minutes. A lock that
+  could not be read for another reason is never judged. `restic unlock` leaves damaged ones on a server: `--remove-all` follows only when a
+  second look finds nothing there but the locks already judged, and a new backup then waits the 10 minutes in any case.
 - An S3 or WebDAV server without encryption (`http://`) is refused until the person accepts it, for that address. SSH is given neither agent nor port
   forwarding.
 - A share that the system has mounted also works as a `folder`.
@@ -137,7 +141,9 @@ room. Each destination is verified once a month.
 The person may choose to keep **everything, until the space runs out** (Déjà Dup's choice, taken from it). Nothing is then removed
 as long as there is room. When a place is full, its oldest quarter of this computer's backups goes, and so on until the new one fits.
 The newest backup never goes, nor another computer's. What the new backup needs is measured first (restic's dry run, or what the
-missing copies added): when removing everything would not be enough, nothing is removed and the place is said to be full.
+missing copies added), and so is what the removal would free: by restic's own count, a removal on trial, since the size of the old backups
+says more than they free (restic keeps together what it wrote together). When that would not be enough, or cannot be counted, nothing is
+removed and the place is said to be full.
 
 A run waits, without an error, when the battery is under 25 % and not charging, or for the servers when the connection is
 metered. "Back Up Now" does not wait.

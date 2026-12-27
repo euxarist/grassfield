@@ -41,7 +41,10 @@ answers() { for _ in $(seq 100); do (exec 3<>"/dev/tcp/127.0.0.1/$1") 2>/dev/nul
 
 # Every argument that restic and rclone get is written down: no secret may be in it.
 for tool in restic rclone; do
-  printf '#!/bin/bash\nprintf "%%s\\n" "$@" >>%q\nexec %q "$@"\n' "$t/arguments" "${!tool}" >"$t/$tool"
+  printf '#!/bin/bash\nprintf "%%s\\n" "$@" >>%q\n' "$t/arguments" >"$t/$tool"
+  # What $t/late does comes right after a plain "unlock".
+  [[ $tool == rclone ]] || printf 'if [[ -e %q && " $* " == *" unlock "* && " $* " != *" --remove-all "* ]]; then %q "$@"; r=$?; bash %q; exit "$r"; fi\n' "$t/late" "$restic" "$t/late" >>"$t/$tool"
+  printf 'exec %q "$@"\n' "${!tool}" >>"$t/$tool"
   chmod 700 "$t/$tool"
 done
 
@@ -265,6 +268,49 @@ gb run-restore
 new=$(json .lastRestore.folder)
 is "everything is back" "$(cat "$new/Documents/report.txt") $(readlink "$new/Documents/link") $(stat -c %s "$new/Documents/picture")" "one report.txt 3145728"
 
+# restic's plain "unlock" leaves a lock that it cannot read, and its other way takes all of them.
+state() { jq "$1" "$home/.local/state/grassfield/backup.json" >"$c/x" && cat "$c/x" >"$home/.local/state/grassfield/backup.json"; }
+for place in smb web; do
+  echo "a damaged lock on a server ($place)"
+  computer "lock-$place"
+  mkdir -p "$home/Documents"
+  echo one >"$home/Documents/report.txt"
+  is "it is set up" "$(reason "$($place "" "$password" locks)")" ok
+  gb sheet "$c/sheet.txt" >/dev/null
+  gb run --scheduled
+  is "and works" "$(json '.destinations[0].lastResult')" ok
+  on=$t/share/locks/locks
+  [[ $place == smb ]] || on=$t/dav/locks/locks
+  leave() { # name: a lock that a server lost a part of (through the server: rclone's own remembers what a folder holds)
+    head -c 180 /dev/urandom >"$c/damaged"
+    if [[ $place == smb ]]; then cp "$c/damaged" "$on/$1"; else curl -sf --noproxy '*' --cacert "$t/ca.pem" -u "ada:$password" -T "$c/damaged" "https://127.0.0.1:$dav_port/locks/locks/$1"; fi
+  }
+  held() { find "$on" -type f | wc -l; }
+  leave "$(printf %064d 1)"
+  is "it is left there" "$(held)" 1
+  gb run --scheduled
+  is "seen for the first time, it stays" "$(json '.destinations[0].lastResult') $(held)" "busy 1"
+  state 'del(.destinations[0].undatedSince)' # half an hour has gone
+  # Another computer starts between the look at the locks and their removal.
+  : >"$t/arguments"
+  leave_late=$(declare -f leave)
+  printf 'place=%q on=%q c=%q t=%q password=%q dav_port=%q\n%s\nleave %064d\n' "$place" "$on" "$c" "$t" "$password" "$dav_port" "$leave_late" 2 >"$t/late"
+  gb run --scheduled
+  mv "$t/late" "$t/was-late"
+  is "one that was made since: neither goes" "$(held) $(grep -c -- --remove-all "$t/arguments")" "2 0"
+  state 'del(.destinations[0].unlocked, .destinations[0].barred)'
+  gb run --scheduled
+  is "the two are seen together for the first time" "$(json '.destinations[0].lastResult') $(held)" "busy 2"
+  state 'del(.destinations[0].undatedSince)'
+  gb run --scheduled
+  is "half an hour later both go" "$(json '.destinations[0].lastResult') $(held)" "busy 0"
+  gb run --scheduled
+  is "no backup just after" "$(json '.destinations[0].lastResult')" busy
+  state 'del(.destinations[0].unlocked, .destinations[0].barred)' # ten minutes have gone
+  gb run --scheduled
+  is "ten minutes later, the backups work again" "$(json '.destinations[0] | "\(.lastResult) \(.backups)"')" "ok 2"
+done
+
 if [[ -n ${GRASSFIELD_TEST_SMALL:-} ]]; then
   for place in smb webdav; do
     echo "a place without room ($place)"
@@ -317,6 +363,53 @@ if [[ -n ${GRASSFIELD_TEST_SMALL:-} ]]; then
   head -c $((size * 2))K /dev/urandom >"$home/Documents/photo"
   gb run --scheduled
   is "a file larger than the disk: full, and no backup is given up for it" "$(json '.destinations[0].lastResult') $(gb snapshots "$id" | jq '.snapshots | length')" "full $left"
+  rm -rf "${GRASSFIELD_TEST_SMALL:?}/disk"
+
+  # A file that would fit on the disk, but not beside what the newest backup holds. The size of the older ones says they make the room; they
+  # do not, since restic keeps what it wrote together for as long as a backup needs a part of it.
+  echo "a history that cannot make the room"
+  computer kept
+  mkdir -p "$home/Documents" "$GRASSFIELD_TEST_SMALL/disk"
+  gb setup <<<"{\"kind\":\"folder\",\"path\":\"$GRASSFIELD_TEST_SMALL/disk\",\"name\":\"Small\"}" >/dev/null
+  gb sheet "$c/sheet.txt" >/dev/null
+  gb set <<<'{"keep":"all"}' >/dev/null
+  id=$(json '.destinations[0].id')
+  for i in $(seq 30); do head -c $((size / 100))K /dev/urandom >"$home/Documents/$i"; done
+  gb run --scheduled
+  for i in $(seq 1 2 30); do head -c $((size / 100))K /dev/urandom >"$home/Documents/$i"; done
+  gb run --scheduled
+  for i in 1 2 3 4; do
+    echo "$i" >"$home/Documents/number"
+    gb run --scheduled
+  done
+  is "six backups" "$(json '.destinations[0] | "\(.lastResult) \(.backups)"')" "ok 6"
+  head -c $((size * 62 / 100))K /dev/urandom >"$home/Documents/film"
+  results=
+  for i in 1 2; do
+    gb run --scheduled
+    results+="$(json '.destinations[0].lastResult') $(gb snapshots "$id" | jq '.snapshots | length') "
+  done
+  is "full, and none of them is given up for nothing" "$results" "full 6 full 6 "
+  : >"$home/Documents/film"
+  gb run --scheduled
+  is "without it the backups go on" "$(json '.destinations[0] | "\(.lastResult) \(.backups)"')" "ok 7"
+  rm -rf "${GRASSFIELD_TEST_SMALL:?}/disk"
+
+  echo "everything, until the space runs out on a server"
+  computer far
+  mkdir -p "$home/Documents"
+  is "it is set up" "$(reason "$(smb "smb://127.0.0.1:$smb_port/small/share")")" ok
+  gb sheet "$c/sheet.txt" >/dev/null
+  gb set <<<'{"keep":"all"}' >/dev/null
+  results=
+  for i in 1 2 3 4; do
+    head -c $((size * 3 / 10))K /dev/urandom >"$home/Documents/photo"
+    gb run --scheduled
+    results+=$(json '.destinations[0].lastResult')' '
+  done
+  left=$(gb snapshots "$(json '.destinations[0].id')" | jq '.snapshots | length')
+  is "four backups of three tenths of it each all work" "$results" "ok ok ok ok "
+  ok "the oldest made room for the last ($left are left)" test "$left" -ge 1 -a "$left" -lt 4
   rm -rf "${GRASSFIELD_TEST_SMALL:?}"/{share,dav,disk}
 else
   echo "  SKIP a place without room: GRASSFIELD_TEST_SMALL is not a small file system"

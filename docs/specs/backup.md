@@ -87,11 +87,15 @@ Backing up
   Stop ends a run within 20 seconds, the server there or not.
 - BK11. A full place is tidied (the remains of a failed backup, what is no longer kept) and tried once more. No kept backup is ever
   removed to make room, unless everything is kept: then this account's oldest go first, a quarter at a time, never the newest, and none at
-  all when that could not be enough. A file that a killed backup was writing goes a day later.
+  all when that could not be enough. What it could free is restic's own count (a removal on trial), not the size of the backups; a disk's
+  free space is added, and for a server what the failed backup had sent stands for it. A count that cannot be had: nothing goes. A file
+  that a killed backup was writing goes a day later.
 - BK12. A place of this computer is tidied once a day, a server once a week. Each is verified once a month: all of its lists, and 5 %
   of the data of a folder or a disk. All three wait while a lock of the last 30 minutes is there: another computer is at work.
   An older lock is taken away, and then they wait 10 minutes at least, which puts them in a later run: only a clock said that it was old, and
   a program at work writes its lock again within 5. After the lock of a program that was removing things, the backup waits as long (`busy`).
+  A date more than an hour ahead says nothing, nor does a damaged or empty lock: the date of the lock's file decides, and without one
+  (a server), the same lock seen again 30 minutes later. Such a lock never stops a place for good. One that cannot be read stays.
 - BK13. After 10 seconds the backup shows in In Progress with Stop. A stop leaves what is saved valid and no lock.
 - BK14. No backup in a place for 7 days: one notification that names it, not another before a backup works there again.
 
@@ -138,9 +142,10 @@ System snapshots (ADR-0105)
 - `tests/integration/backup.sh`: the program with the real restic on a scratch home: about 70 checks (set-up, copies, conditions, failures,
   versions, restores, another computer).
 - `tests/integration/backup_safety.sh`: what must never be lost, with the real restic: a restore killed after each rename, stopped or without room,
-  names that are not text, damaged items; the locks and the backups of another computer; a wrong clock; what restic and ssh are given.
+  names that are not text, damaged items; the locks (old, damaged, empty, dated in the future) and the backups of another computer; a wrong
+  clock; what restic and ssh are given.
 - `tests/integration/backup_places.sh`: the same program with a real Samba, a real WebDAV server (rclone's) and a cloud of rclone's own
-  settings: the refusals, backups, copies, versions, a full restore elsewhere, a server gone, a place without room, what is kept, and the
+  settings: the refusals, backups, copies, versions, a full restore elsewhere, a server gone, a damaged lock, a place without room, what is kept, and the
   passwords looked for in every argument and file. SKIP without rclone or Samba, which the CI does not install.
 - `tests/unit/tst_settingsbackups.qml`: the Settings pane and its sheets over a fake program; `tests/unit/settings/`: the exact verbs, the
   request on the standard input, a dev session that changes nothing.
@@ -165,6 +170,8 @@ By hand on 2026-12-26, in a container, with restic 0.20.0:
 session, In Progress, sleep during a backup, and everything of the system snapshots on a real Omarchy.
 
 ## Known limits
+- Old backups can free less than their size: restic writes about 16 MB together, and these stay for as long as one backup needs a part of
+  them. Nothing here writes them again (`--max-repack-size 0`): a full place has no room for that.
 - A share that needs Kerberos, or that has no password at all, has to be mounted by the system: it then works as a folder.
 - Google Drive and OneDrive ask for `rclone config` in a terminal first: a sign-in button needs an application registered in the owner's
   name (ADR-0104 section 8).

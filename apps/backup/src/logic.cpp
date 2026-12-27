@@ -212,6 +212,10 @@ QJsonObject toJson(const Destination &d)
     count("unlocked", d.unlocked);
     if (d.barred)
         o.insert(QStringLiteral("barred"), true);
+    if (!d.undated.isEmpty()) {
+        o.insert(QStringLiteral("undated"), QJsonArray::fromStringList(d.undated));
+        count("undatedSince", d.undatedSince);
+    }
     return o;
 }
 
@@ -248,6 +252,12 @@ Destination destinationFrom(const QJsonObject &o)
     d.warned = number(o, "warned");
     d.unlocked = number(o, "unlocked");
     d.barred = o.value(QLatin1String("barred")).toBool();
+    const QJsonArray undated = o.value(QLatin1String("undated")).toArray();
+    for (const QJsonValue &v : undated) {
+        if (isSnapshotId(v.toString())) // the same form
+            d.undated << v.toString();
+    }
+    d.undatedSince = number(o, "undatedSince");
     const bool valid = (d.local() && d.path.startsWith(QLatin1Char('/')) && !d.device.isEmpty())
         || ((d.kind == QLatin1String("s3") || d.kind == QLatin1String("sftp") || d.throughRclone()) && checkServer(d).isEmpty());
     const QString id = text(o, "id");
@@ -484,7 +494,8 @@ QString reasonFor(int exitCode, const QString &errors)
     };
     if (exitCode == 10)
         return QStringLiteral("missing");
-    if (exitCode == 11)
+    // A damaged lock holds the place as another program's does.
+    if (exitCode == 11 || says({"invalid lock file", "unable to create lock in backend: ciphertext verification failed"}))
         return QStringLiteral("busy");
     if (exitCode == 12)
         return QStringLiteral("key");
@@ -595,6 +606,22 @@ QStringList oldest(const QList<Snapshot> &snapshots, const QString &owner)
     return out.mid(0, std::clamp<qsizetype>(out.size() / 4, 1, 1000)); // an argument each: a thousand at a time
 }
 
+qint64 prunedBytes(const QByteArray &out)
+{
+    for (const QByteArray &line : out.split('\n')) {
+        const QJsonObject o = QJsonDocument::fromJson(line).object();
+        const QJsonObject bytes = o.value(QLatin1String("bytes")).toObject();
+        if (o.value(QLatin1String("message_type")) == QLatin1String("summary") && bytes.contains(QLatin1String("remove_total"))) // "unreferenced", what a failed backup left, is in it
+            return qint64(bytes.value(QLatin1String("remove_total")).toDouble());
+    }
+    return -1;
+}
+
+bool fits(qint64 needed, qint64 room)
+{
+    return needed >= 0 && room >= 0 && needed + needed / 50 + 1024 * 1024 <= room;
+}
+
 QStringList toCopy(const QList<Snapshot> &source, const QList<Snapshot> &destination, const QString &owner, const QString &made, qint64 now)
 {
     qint64 newest = 0;
@@ -629,9 +656,24 @@ bool isExclusiveLock(const QByteArray &json)
     return lock.isEmpty() || lock.value(QLatin1String("exclusive")).toBool();
 }
 
-bool lockHadTime(qint64 then, qint64 uptime)
+bool isDamagedLock(const QByteArray &errors)
 {
-    return then <= 0 || (uptime >= then ? uptime - then : uptime) >= 10 * 60 * 1000;
+    return errors.contains(">): invalid data returned") || errors.contains("invalid data in lock file") || errors.contains("ciphertext verification failed");
+}
+
+qint64 lockAge(const QList<qint64> &times, qint64 now)
+{
+    qint64 out = 0;
+    for (const qint64 time : times) {
+        if (time <= now + 60 * 60 * 1000)
+            out = std::max(out, time);
+    }
+    return out;
+}
+
+bool lockHadTime(qint64 then, qint64 uptime, qint64 wait)
+{
+    return then <= 0 || (uptime >= then ? uptime - then : uptime) >= wait;
 }
 
 QList<Found> parseFind(const QByteArray &json, const QString &path, const QString &destination, const QList<Snapshot> &snapshots)

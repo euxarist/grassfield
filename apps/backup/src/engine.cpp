@@ -63,11 +63,17 @@ constexpr int kMostNames = 100;             // of what did not come back, in bac
 const QStringList kRetryLock{QStringLiteral("--retry-lock"), QStringLiteral("5m")};
 
 // Of the backups of `owner` only. In one group: a computer that got another name, or a home that moved, is still the same one.
+QStringList forgetOf(const QString &owner)
+{
+    return {QStringLiteral("forget"), QStringLiteral("--tag"), QLatin1String(kTag) + QLatin1Char(',') + QLatin1String(kOwnerTag) + owner, QStringLiteral("--group-by"), QString()};
+}
+
 QStringList forgetArguments(const QString &owner)
 {
-    return QStringList{QStringLiteral("forget"), QStringLiteral("--tag"), QLatin1String(kTag) + QLatin1Char(',') + QLatin1String(kOwnerTag) + owner, QStringLiteral("--group-by"), QString()}
-        + kRetryLock + retention();
+    return forgetOf(owner) + kRetryLock + retention();
 }
+
+const QStringList kNoRepack{QStringLiteral("--max-repack-size"), QStringLiteral("0")};
 
 qint64 nowMs()
 {
@@ -962,6 +968,19 @@ QString Engine::copyFrom(const Repository &source, const Repository &destination
     return m_restic.run(destination, QStringList{QStringLiteral("copy")} + kRetryLock + missing, 0, {}, &source).reason;
 }
 
+std::optional<QStringList> Engine::locksOf(const Repository &repository)
+{
+    const Restic::Result r = m_restic.run(repository, {QStringLiteral("list"), QStringLiteral("locks"), QStringLiteral("--no-lock")}, kReadMs);
+    if (!r.ok())
+        return std::nullopt;
+    QStringList out;
+    for (const QByteArray &line : r.out.split('\n')) {
+        if (const QString id = QString::fromLatin1(line.trimmed()); isSnapshotId(id)) // the same form
+            out << id;
+    }
+    return out;
+}
+
 bool Engine::clearOldLocks(const Repository &repository, bool *removed)
 {
     const QString folder = repository.destination.local() ? repository.where + QStringLiteral("/locks/") : QString();
@@ -969,43 +988,77 @@ bool Engine::clearOldLocks(const Repository &repository, bool *removed)
         return true;
     // Not restic's own rule: it also takes for abandoned the lock of a program that it cannot see, which may run under another account, or
     // on another computer of the same name.
-    const Restic::Result r = m_restic.run(repository, {QStringLiteral("list"), QStringLiteral("locks"), QStringLiteral("--no-lock")}, kReadMs);
-    if (!r.ok())
+    const std::optional<QStringList> locks = locksOf(repository);
+    if (!locks)
         return false;
-    QStringList locks;
+    if (locks->isEmpty())
+        return true;
+    QStringList undated;
     bool barred = false;
     const qint64 now = nowMs();
-    for (const QByteArray &line : r.out.split('\n')) {
-        const QString id = QString::fromLatin1(line.trimmed());
-        if (!isSnapshotId(id)) // the same form
-            continue;
+    for (const QString &id : *locks) {
         const Restic::Result lock = m_restic.run(repository, {QStringLiteral("cat"), QStringLiteral("lock"), id, QStringLiteral("--no-lock")}, kReadMs);
-        qint64 since = lockTime(lock.out);
-        if (!folder.isEmpty()) // the clock of the other computer may be wrong
-            since = std::max(since, QFileInfo(folder + id).lastModified().toMSecsSinceEpoch());
-        if (!lock.ok() || since == 0 || now - since < kOldLock)
+        if (!lock.ok() && !isDamagedLock(lock.said)) // not read: nothing is known of it
             return false;
-        locks << id;
+        QList<qint64> times{lock.ok() ? lockTime(lock.out) : 0};
+        if (!folder.isEmpty()) // the clock of the other computer may be wrong
+            times << QFileInfo(folder + id).lastModified().toMSecsSinceEpoch();
+        const qint64 since = lockAge(times, now);
+        if (since == 0)
+            undated << id;
+        else if (now - since < kOldLock)
+            return false;
         barred = barred || isExclusiveLock(lock.out);
     }
-    *removed = !locks.isEmpty();
-    if (locks.isEmpty())
-        return true;
-    // Written down first: what comes after counts on it.
-    const qint64 up = uptimeMs();
-    bool known = false;
-    if (!updateState([&](State &s) {
+    if (!undated.isEmpty() && !wereThereBefore(repository.destination.id, undated))
+        return false;
+    *removed = true;
+    const auto note = [&] {
+        const qint64 up = uptimeMs();
+        bool known = false;
+        return updateState([&](State &s) {
             if (Destination *d = s.find(repository.destination.id)) {
                 d->unlocked = up;
                 d->barred = d->barred || barred;
                 known = true;
             }
-        }) || !known)
+        }) && known;
+    };
+    // Written down first: what comes after counts on it. And again once they are gone: a server takes its time.
+    if (!note())
         return false;
-    if (folder.isEmpty())
-        return m_restic.run(repository, {QStringLiteral("unlock")}).ok();
-    // These, and not one that was made since.
-    return std::all_of(locks.begin(), locks.end(), [&folder](const QString &id) { return QFile::remove(folder + id); });
+    bool gone = false;
+    if (!folder.isEmpty()) { // these, and not one that was made since
+        gone = std::all_of(locks->begin(), locks->end(), [&folder](const QString &id) { return QFile::remove(folder + id); });
+    } else if (m_restic.run(repository, {QStringLiteral("unlock")}).ok()) {
+        // restic leaves the ones it cannot read, and those of another computer dated in the future; its only other way takes them all. So only
+        // when nothing is there but what was judged above, and what comes next waits as after the lock of a program that removes things.
+        const std::optional<QStringList> left = locksOf(repository);
+        gone = left && left->isEmpty();
+        if (left && !gone && std::all_of(left->begin(), left->end(), [&locks](const QString &id) { return locks->contains(id); })) {
+            barred = true;
+            gone = m_restic.run(repository, {QStringLiteral("unlock"), QStringLiteral("--remove-all")}).ok();
+        }
+    }
+    return note() && gone;
+}
+
+bool Engine::wereThereBefore(const QString &destination, const QStringList &locks)
+{
+    std::optional<State> state = readState();
+    const Destination *known = state ? state->find(destination) : nullptr;
+    if (!known)
+        return false;
+    const qint64 up = uptimeMs();
+    if (std::all_of(locks.begin(), locks.end(), [known](const QString &id) { return known->undated.contains(id); }))
+        return lockHadTime(known->undatedSince, up, kOldLock);
+    updateState([&](State &s) {
+        if (Destination *d = s.find(destination)) {
+            d->undated = locks;
+            d->undatedSince = up;
+        }
+    });
+    return false;
 }
 
 bool Engine::lockIsLongGone(const QString &destination)
@@ -1070,13 +1123,21 @@ qint64 Engine::needs(const Repository &repository, const State &state, const Rep
     return r.ok() ? bytes : -1;
 }
 
-// "Everything, until the space runs out": it ran out, and the oldest go first. Only as long as that can be enough: a file larger than the
-// whole place must not cost the backups that are there.
-bool Engine::dropOldest(const Repository &repository, qint64 needed)
+qint64 Engine::roomAtMost(const Repository &repository)
 {
-    const qint64 room = repository.destination.local() ? places::freeBytes(repository.where) + places::folderBytes(repository.where) : repository.destination.bytes;
-    if (needed < 0 || needed >= room)
-        return false;
+    // restic's own count, and not the size of the backups: a file of the repository that holds something of a backup that stays is not
+    // written again without it (kNoRepack), so all of it stays.
+    const Restic::Result r = m_restic.run(repository, forgetOf(m_owner) + QStringList{QStringLiteral("--keep-last"), QStringLiteral("1"), QStringLiteral("--prune")} + kNoRepack
+                                              + QStringList{QStringLiteral("--dry-run"), QStringLiteral("--no-lock"), QStringLiteral("--json")});
+    const qint64 freed = r.ok() ? prunedBytes(r.out) : -1;
+    if (freed < 0)
+        return -1;
+    // What a server has left is not known. What the backup that did not fit wrote there is counted in the rest, and says about as much.
+    return freed + (repository.destination.local() ? places::freeBytes(repository.where) : 0);
+}
+
+bool Engine::dropOldest(const Repository &repository)
+{
     if (!isAlone(repository)) // as makeRoom
         return false;
     QString reason;
@@ -1100,7 +1161,7 @@ bool Engine::prune(const Repository &repository)
                 QFile::remove(files.filePath());
         }
     }
-    return m_restic.run(repository, QStringList{QStringLiteral("prune")} + kRetryLock + QStringList{QStringLiteral("--max-repack-size"), QStringLiteral("0")}).ok();
+    return m_restic.run(repository, QStringList{QStringLiteral("prune")} + kRetryLock + kNoRepack).ok();
 }
 
 void Engine::tidy(const Repository &repository, const QString &keep, Destination *result, qint64 now)
@@ -1243,9 +1304,16 @@ int Engine::run(bool scheduled)
                 if (reason == QLatin1String("full") && makeRoom(repository, state->keep)) {
                     reason = once();
                     if (reason == QLatin1String("full") && state->keep == QLatin1String(kKeepAll)) {
-                        const qint64 needed = needs(repository, *state, copy ? &*primary : nullptr, inPrimary);
-                        for (int round = 0; round < kRoomRounds && reason == QLatin1String("full") && dropOldest(repository, needed); ++round)
+                        // "Everything, until the space runs out": it ran out, and the oldest go first. Only as long as that can be enough: a
+                        // file larger than the room they leave must not cost the backups that are there. The room is measured with what this
+                        // try left there, the need without it: a part of it may be in restic's lists already, and goes with the oldest.
+                        qint64 room = roomAtMost(repository);
+                        const qint64 needed = room >= 0 && makeRoom(repository, state->keep) ? needs(repository, *state, copy ? &*primary : nullptr, inPrimary) : -1;
+                        for (int round = 0; round < kRoomRounds && reason == QLatin1String("full") && fits(needed, room) && dropOldest(repository); ++round) {
                             reason = once();
+                            if (reason == QLatin1String("full"))
+                                room = roomAtMost(repository);
+                        }
                     }
                     if (reason == QLatin1String("full"))
                         makeRoom(repository, state->keep); // too large for the disk: its remains do not stay on it
@@ -1301,6 +1369,8 @@ int Engine::run(bool scheduled)
                 kept->sheet = was.sheet;
                 kept->unlocked = was.unlocked;
                 kept->barred = was.barred;
+                kept->undated = was.undated;
+                kept->undatedSince = was.undatedSince;
             }
         });
     }

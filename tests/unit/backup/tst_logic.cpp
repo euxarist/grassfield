@@ -261,6 +261,9 @@ TEST(Restic, Reasons)
 {
     EXPECT_EQ(reasonFor(10, {}), QStringLiteral("missing"));
     EXPECT_EQ(reasonFor(11, {}), QStringLiteral("busy"));
+    EXPECT_EQ(reasonFor(1, QStringLiteral("Fatal: invalid lock file: LoadRaw(<lock/eaf16bc079>): invalid data returned")), QStringLiteral("busy"));
+    EXPECT_EQ(reasonFor(1, QStringLiteral("unable to create lock in backend: ciphertext verification failed")), QStringLiteral("busy"));
+    EXPECT_EQ(reasonFor(1, QStringLiteral("ciphertext verification failed")), QStringLiteral("failed")) << "the data, not a lock";
     EXPECT_EQ(reasonFor(12, {}), QStringLiteral("key"));
     EXPECT_EQ(reasonFor(130, {}), QStringLiteral("stopped"));
     EXPECT_EQ(reasonFor(1, QStringLiteral("write /mnt/x: no space left on device")), QStringLiteral("full"));
@@ -329,6 +332,22 @@ TEST(Restic, Locks)
     EXPECT_EQ(lockTime("{}"), 0);
 }
 
+TEST(Restic, LocksWhoseAgeNothingSays)
+{
+    constexpr qint64 hour = 60 * 60 * 1000, now = 1798102800000;
+    EXPECT_EQ(lockAge({now - 3 * hour, now - 2 * hour}, now), now - 2 * hour) << "the latest";
+    EXPECT_EQ(lockAge({now + hour / 2}, now), now + hour / 2) << "two clocks are never the same";
+    EXPECT_EQ(lockAge({now + 2 * hour, now - 2 * hour}, now), now - 2 * hour) << "a date of 2031 says nothing, the file's does";
+    EXPECT_EQ(lockAge({now + 2 * hour, now + 3 * hour}, now), 0);
+    EXPECT_EQ(lockAge({0}, now), 0);
+    EXPECT_TRUE(isDamagedLock("LoadRaw(<lock/eaf16bc079>): invalid data returned\n"));
+    EXPECT_TRUE(isDamagedLock("invalid data in lock file, too short\n"));
+    EXPECT_TRUE(isDamagedLock("ciphertext verification failed\n"));
+    EXPECT_FALSE(isDamagedLock("Load(<lock/eaf16bc079>, 0, 0) failed: open /mnt/x/locks/eaf1: permission denied\n"));
+    EXPECT_FALSE(isDamagedLock("open /mnt/invalid data/locks/eaf1: input/output error\n"));
+    EXPECT_FALSE(isDamagedLock("dial tcp 127.0.0.1:445: connect: connection refused\n"));
+}
+
 TEST(Restic, SnapshotsAndCopies)
 {
     // Two computers of the same name in one place, and another program's backup.
@@ -390,6 +409,21 @@ TEST(Restic, TheOldestGoFirst)
     EXPECT_EQ(oldest(all.mid(6), QStringLiteral("one")), QStringList{QStringLiteral("6")});
     EXPECT_TRUE(oldest(all.mid(8), QStringLiteral("one")).isEmpty()); // the only one stays
     EXPECT_TRUE(oldest({}, QStringLiteral("one")).isEmpty());
+}
+
+TEST(Restic, TheRoomThatOldBackupsLeave)
+{
+    // restic 0.20: forget --prune --dry-run --json, after the list of what goes.
+    EXPECT_EQ(prunedBytes("[{\"tags\":null}]\n{\"message_type\":\"summary\",\"blobs\":{\"remove_total\":5},\"bytes\":{\"used\":3000858,\"unused\":6001567,\"unreferenced\":18000000,\"total\":27002425,\"remove\":6001567,\"remove_total\":24001567}}\n"), 24001567) << "24002121 bytes went when it was done";
+    EXPECT_EQ(prunedBytes("{\"message_type\":\"summary\",\"bytes\":{\"remove_total\":0}}"), 0);
+    EXPECT_EQ(prunedBytes("{\"message_type\":\"summary\",\"bytes\":{}}"), -1) << "another version that says it otherwise";
+    EXPECT_EQ(prunedBytes("[]"), -1);
+    EXPECT_EQ(prunedBytes({}), -1);
+    constexpr qint64 mb = 1024 * 1024;
+    EXPECT_TRUE(fits(100 * mb, 103 * mb));
+    EXPECT_FALSE(fits(100 * mb, 102 * mb)) << "nothing is left for its lists";
+    EXPECT_FALSE(fits(-1, 100 * mb));
+    EXPECT_FALSE(fits(0, -1));
 }
 
 TEST(Restic, Dates)
@@ -490,9 +524,21 @@ TEST(Backup, ALockThatWasTakenAway)
     EXPECT_TRUE(isExclusiveLock("{\"time\":\"2026-12-26T10:00:00Z\",\"exclusive\":true}"));
     EXPECT_FALSE(isExclusiveLock("{\"time\":\"2026-12-26T10:00:00Z\",\"exclusive\":false}"));
     EXPECT_TRUE(isExclusiveLock("nothing"));
+    EXPECT_FALSE(lockHadTime(100 * minute, 129 * minute, 30 * minute));
+    EXPECT_TRUE(lockHadTime(100 * minute, 130 * minute, 30 * minute));
     Destination d;
     d.unlocked = 7;
     d.barred = true;
+    d.undated = {QString(64, QLatin1Char('a'))};
+    d.undatedSince = 9;
+    d.id = QStringLiteral("0a1b2c3d");
+    d.kind = QStringLiteral("folder");
+    d.path = QStringLiteral("/mnt/x");
+    QJsonObject o = toJson(d);
+    EXPECT_EQ(destinationFrom(o).undated, d.undated);
+    EXPECT_EQ(destinationFrom(o).undatedSince, 9);
+    o.insert(QLatin1String("undated"), QJsonArray{QStringLiteral("--remove-all"), 3});
+    EXPECT_TRUE(destinationFrom(o).undated.isEmpty());
     EXPECT_TRUE(toJson(d).value(QLatin1String("barred")).toBool());
     EXPECT_EQ(toJson(d).value(QLatin1String("unlocked")).toInt(), 7);
 }

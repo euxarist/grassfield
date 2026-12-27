@@ -73,6 +73,9 @@ struct Destination {
     // When a lock was taken away there (uptime()), 0 when that is long ago; `barred`: it was the lock of a program that removes things.
     qint64 unlocked = 0;
     bool barred = false;
+    // The locks whose age nothing says (damaged, or dated in the future), and when they were first seen (uptime()).
+    QStringList undated;
+    qint64 undatedSince = 0;
 
     bool local() const { return kind == QLatin1String("folder") || kind == QLatin1String("disk"); }
     // Reached through rclone (ADR-0104 section 8).
@@ -144,6 +147,10 @@ struct Snapshot {
 QList<Snapshot> parseSnapshots(const QByteArray &json);
 // Everything is kept and the space ran out: the oldest quarter of the backups of `owner`, at least one, never its newest.
 QStringList oldest(const QList<Snapshot> &snapshots, const QString &owner);
+// restic forget --prune --dry-run --json: the bytes that would go, -1 when it does not say.
+qint64 prunedBytes(const QByteArray &out);
+// Whether a backup that adds `needed` can go in `room`, with its lists and what the file system takes for itself. -1, not known: it cannot.
+bool fits(qint64 needed, qint64 room);
 // What `source` has and `destination` misses, of `owner`: `made`, the backup just made, and every one newer than the destination's
 // newest. A date in the future (a clock that was wrong) says nothing of what is new.
 QStringList toCopy(const QList<Snapshot> &source, const QList<Snapshot> &destination, const QString &owner, const QString &made, qint64 now);
@@ -153,9 +160,13 @@ bool hasBackup(const QList<Snapshot> &destination, const QList<Snapshot> &source
 qint64 lockTime(const QByteArray &json);
 // restic cat lock: of a program that removes things, or one that cannot be read.
 bool isExclusiveLock(const QByteArray &json);
-// Whether a program at work has had the time to write again the lock that was taken away at `then` (it does so every five minutes; twice
+// restic cat lock, when it failed: the lock was read and is damaged or empty. Not what a place says that does not answer, or refuses.
+bool isDamagedLock(const QByteArray &errors);
+// The latest of the times a lock gives, 0 when none can be true: one more than an hour ahead was written by a clock that was wrong.
+qint64 lockAge(const QList<qint64> &times, qint64 now);
+// Whether a program at work has had the time to write its lock again since `then` (it does so every five minutes, under another name; twice
 // that). Both are the time since the computer started, which nobody sets; after a restart only the time since then is sure.
-bool lockHadTime(qint64 then, qint64 uptime);
+bool lockHadTime(qint64 then, qint64 uptime, qint64 wait = 10 * 60 * 1000);
 
 // The version of one item found in one backup.
 struct Found {

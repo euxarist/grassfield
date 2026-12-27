@@ -32,6 +32,7 @@ public:
         int code = -1;
         QByteArray out; // empty when the lines were handed out
         QString reason; // "" when it worked (reasonFor)
+        QByteArray said; // its last words on stderr when it failed
         int errors = 0; // the errors restic reported on single files
         QStringList items; // these files, as restic names them (the first ones: kMostItems)
         bool ok() const { return reason.isEmpty(); }

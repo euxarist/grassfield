@@ -255,7 +255,8 @@ echo "the other computers of a place"
 quick=$t/quick-restic # nobody waits five minutes for a lock here
 {
   printf '#!/bin/bash\na=()\nfor x in "$@"; do [[ $x == 5m ]] && x=1s; a+=("$x"); done\n'
-  printf 'if [[ -e %q ]] && [[ " $* " == *" cat lock "* ]]; then %q "${a[@]}" | sed -E "s/(\\"time\\": *\\")[^\\"]*/\\12026-01-01T00:00:00Z/"; exit; fi\n' "$t/old-lock" "$real"
+  # The date of the locks: the one in $t/old-lock, and of a year ago when it is empty.
+  printf 'if [[ -e %q ]] && [[ " $* " == *" cat lock "* ]]; then d=$(<%q); set -o pipefail; %q "${a[@]}" | sed -E "s/(\\"time\\": *\\")[^\\"]*/\\1${d:-2026-01-01T00:00:00Z}/"; exit; fi\n' "$t/old-lock" "$t/old-lock" "$real"
   printf 'exec %q "${a[@]}"\n' "$real"
 } >"$quick"
 chmod 700 "$quick"
@@ -295,10 +296,13 @@ restic=$quick gb run 2>>"$c/said"
 is "ten minutes later, what no backup holds" "$(locks) $(find "$place/Grassfield Backups/data" -type f -size +1M | wc -l)" "0 0"
 # The lock of a program that removes things, taken for old: a backup made now could count on what it is removing.
 own backup --tag other "$t/other"
-RESTIC_PASSWORD=$key "$real" -q -r "$place/Grassfield Backups" --limit-download 2000 check --read-data >/dev/null 2>&1 &
-for _ in $(seq 400); do (($(locks) == 1)) && break; sleep 0.05; done
-kill -KILL $!
-wait $! 2>/dev/null
+removing() { # the lock of one that removes and was killed
+  RESTIC_PASSWORD=$key "$real" -q -r "$place/Grassfield Backups" --limit-download 2000 check --read-data >/dev/null 2>&1 &
+  for _ in $(seq 400); do (($(locks) == 1)) && break; sleep 0.05; done
+  kill -KILL $!
+  wait $! 2>/dev/null
+}
+removing
 touch -d '2 hours ago' "$place/Grassfield Backups/locks"/*
 restic=$quick gb run 2>>"$c/said"
 is "the lock of one that removes: no backup in the same run" "$(json '.destinations[0].lastResult') $(locks)" "busy 0"
@@ -307,7 +311,54 @@ is "nor just after" "$(json '.destinations[0].lastResult')" busy
 later
 restic=$quick gb run 2>>"$c/said"
 is "but ten minutes later" "$(json '.destinations[0].lastResult')" ok
+# A lock that nobody writes again, and that says no true date: it goes too, half an hour later, and the place serves again.
+run() { restic=$quick gb run 2>>"$c/said"; json '.destinations[0].lastResult'; }
+age() { touch -d "$1" "$place/Grassfield Backups/locks"/*; }
+echo 2031-01-01T00:00:00Z >"$t/old-lock"
+removing
+is "a lock dated in 2031, written just now: it stays" "$(run) $(locks)" "busy 1"
+age '2 hours ago'
+is "half an hour later it goes, and nothing else in the same run" "$(run) $(locks)" "busy 0"
+later
+is "ten minutes later, the backup" "$(run)" ok
+removing
+age 2031-01-01
+is "its file dated in 2031 too: it stays the first time it is seen" "$(run) $(locks)" "busy 1"
+is "nor does it go just after" "$(run) $(locks)" "busy 1"
+seen() { jq 'del(.destinations[0].undatedSince)' "$home/.local/state/grassfield/backup.json" >"$c/x" && cat "$c/x" >"$home/.local/state/grassfield/backup.json"; }
+seen # half an hour has gone
+is "still the same half an hour later: it goes" "$(run) $(locks)" "busy 0"
+later
+is "and the backup comes back" "$(run)" ok
 rm "$t/old-lock"
+damaged() { # a lock that a disk or a server lost a part of
+  random 180 >"$c/damaged"
+  mv "$c/damaged" "$place/Grassfield Backups/locks/$1"
+}
+name=$(random 8 | sha256sum | cut -c1-64)
+damaged "$name"
+is "a damaged lock of this half hour stays" "$(run) $(locks)" "busy 1"
+age '2 hours ago'
+is "a damaged lock that is old goes" "$(run) $(locks)" "busy 0"
+later
+is "and does not stop the backups for ever" "$(run)" ok
+damaged x
+mv "$place/Grassfield Backups/locks"/{x,"$(sha256sum <"$place/Grassfield Backups/locks/x" | cut -c1-64)"}
+age '2 hours ago'
+is "nor one that is not of this place's key" "$(run) $(locks)" "busy 0"
+later
+: >"$place/Grassfield Backups/locks/$name"
+age '2 hours ago'
+is "an empty one, which restic does not mind, goes too" "$(run) $(locks)" "ok 0"
+later
+is "and the place is tidied again" "$(run) $(json '.destinations[0].lastPrune > 0')" "ok true"
+# What cannot be read is not damaged.
+damaged "$name"
+age '2 hours ago'
+chmod 000 "$place/Grassfield Backups/locks/$name"
+run >/dev/null
+is "a lock that this account may not read stays" "$(locks)" 1
+mv "$place/Grassfield Backups/locks/$name" "$c/damaged"
 # Two computers of one name: what one no longer keeps is its own.
 owner=$(json .owner)
 for m in 05 15 25 35; do # one hour: its last one is kept, and the first of all
