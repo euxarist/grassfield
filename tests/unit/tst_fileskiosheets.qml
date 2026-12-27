@@ -123,27 +123,36 @@ TestCase {
 
     function test_conflictTexts(): void {
         let s = KioSheetsLogic.sheet(test.conflict({}));
-        compare(s.title, "An item named “Report.pdf” already exists in this location.");
-        compare(s.message, "Do you want to replace it with the one you’re copying?");
-        compare(s.confirmText, "Replace");
+        // The folder is named: of a pasted folder the question may be about one far below it.
+        compare(s.title, "“Documents” already has an item named “Report.pdf”.");
+        compare(KioSheetsLogic.sheet(test.conflict({folder: ""})).title, "An item named “Report.pdf” already exists in this location.");
+        // What becomes of the replaced one: gone where nothing can keep it, else in the Trash.
+        compare(s.message, "Do you want to keep both, or replace it with the one you’re copying? The replaced item can’t be recovered.");
+        compare(KioSheetsLogic.sheet(test.conflict({kept: true})).message, "Do you want to keep both, or replace it with the one you’re copying? The replaced item goes to the Trash.");
+        compare([s.confirmText, s.confirmId], ["Keep Both", "keepBoth"]);
         compare(s.cancelText, "Stop");
-        compare(s.extras.map(e => e.id), ["keepBoth"]);
+        compare(s.extras, [{id: "replace", text: "Replace", destructive: true}]);
         compare(s.applyToAll, false);
 
-        // Finder names the older or newer item.
+        // Both items, with what tells them apart, and which one is newer.
         s = KioSheetsLogic.sheet(test.conflict({
             mode: "move",
             srcModified: new Date(2026, 9, 2),
-            destModified: new Date(2026, 9, 1)
+            destModified: new Date(2026, 9, 1),
+            srcWhen: "2 Oct at 10:00",
+            destWhen: "1 Oct at 10:00",
+            srcSizeText: "47 bytes",
+            destSizeText: "Zero bytes"
         }));
-        compare(s.title, "An older item named “Report.pdf” already exists in this location.");
-        compare(s.message, "Do you want to replace it with the newer one you’re moving?");
+        compare(s.message, "Do you want to keep both, or replace it with the one you’re moving? The replaced item can’t be recovered.");
+        compare(s.versions.map(v => [v.label, v.detail]), [["Already there", "1 Oct at 10:00 – Zero bytes"], ["The one you’re moving (newer)", "2 Oct at 10:00 – 47 bytes"]]);
         s = KioSheetsLogic.sheet(test.conflict({
             srcModified: new Date(2026, 9, 1),
-            destModified: new Date(2026, 9, 2)
+            destModified: new Date(2026, 9, 2),
+            destWhen: "2 Oct at 10:00"
         }));
-        compare(s.title, "A newer item named “Report.pdf” already exists in this location.");
-        compare(s.message, "Do you want to replace it with the older one you’re copying?");
+        compare(s.versions.map(v => v.label), ["Already there (newer)", "The one you’re copying"]);
+        compare(KioSheetsLogic.sheet(test.conflict({})).versions, []);
 
         // Several items: Skip and Apply to All; a folder onto a folder merges.
         s = KioSheetsLogic.sheet(test.conflict({
@@ -152,7 +161,8 @@ TestCase {
             merge: true,
             name: "Photos"
         }));
-        compare(s.title, "A folder named “Photos” already exists in this location.");
+        compare(s.title, "“Documents” already has a folder named “Photos”.");
+        compare(s.versions, []);
         compare(s.confirmText, "Merge");
         compare(s.extras.map(e => e.id), ["keepBoth", "skip"]);
         compare(s.applyToAll, true);
@@ -163,6 +173,47 @@ TestCase {
         }));
         compare(s.confirmId, "keepBoth");
         compare(s.extras, []);
+    }
+
+    // Files' own questions about the Trash and Undo: the safe button is the default where the other one deletes.
+    function test_trashAndUndo(): void {
+        let s = KioSheetsLogic.sheet({id: 1, kind: "folderGone", name: "note.txt", count: 1, folder: "Ancien", inside: "Documents"});
+        compare(s.title, "The folder “Ancien” isn’t there any more.");
+        compare([s.confirmId, s.cancelId, s.returnCancels], ["make", "cancel", false]);
+        s = KioSheetsLogic.sheet({id: 1, kind: "inTrash", name: "lettre.txt", count: 1, folder: ""});
+        compare(s.title, "“lettre.txt” is in the Trash.");
+        compare([s.confirmText, s.confirmId], ["Put Back and Open", "open"]);
+        verify(KioSheetsLogic.sheet({id: 1, kind: "inTrash", name: "a.txt", count: 1, folder: "Photos"}).message.indexOf("“Photos”") > 0);
+        s = KioSheetsLogic.sheet({id: 1, kind: "undoLoses", name: "lettre.txt", count: 1});
+        compare([s.confirmId, s.destructive, s.returnCancels], ["undo", true, true]);
+    }
+
+    // Replace is reached with the keyboard: Tab goes round the buttons of the question, Space presses the one with the ring.
+    function test_replaceWithTheKeyboard(): void {
+        const sheets = test.make();
+        const sheet = test.sheetOf(sheets);
+        fakePrompts.current = test.conflict({id: 31, kept: true});
+        test.shown(sheet);
+        let pressed = false;
+        for (let i = 0; i < 6 && !pressed; ++i) {
+            keyClick(Qt.Key_Tab);
+            const item = sheet.Window.activeFocusItem;
+            if (item && item.text === "Replace") {
+                keyClick(Qt.Key_Space);
+                pressed = true;
+            }
+        }
+        verify(pressed, "Tab never reached Replace");
+        tryVerify(() => fakePrompts.replies.length === 1, 2000);
+        compare(fakePrompts.replies[0].button, "replace");
+    }
+
+    // What KIO said is behind Show Details, never the message.
+    function test_detailsOfAFailure(): void {
+        const s = KioSheetsLogic.sheet({id: 1, kind: "skip", text: "“CLE” was taken out, so the copy stopped.", details: "Could not write to file /run/media/awa/CLE/film.bin.", retry: true, rename: false, skip: false, applyToAll: false});
+        compare(s.message, "“CLE” was taken out, so the copy stopped.");
+        compare(s.extras, [{id: "details", text: "Show Details"}]);
+        compare(KioSheetsLogic.sheet({id: 1, kind: "notice", title: "a", text: "b", details: "c"}).extras.length, 1);
     }
 
     function test_otherKinds(): void {
@@ -311,7 +362,7 @@ TestCase {
             applyToAll: true
         });
         test.shown(sheet);
-        compare(sheet.title, "An item named “Report.pdf” already exists in this location.");
+        compare(sheet.title, "“Documents” already has an item named “Report.pdf”.");
         test.click(sheet, "Keep Both");
         compare(fakePrompts.replies.length, 1);
         compare(fakePrompts.replies[0].id, 7);
@@ -319,7 +370,7 @@ TestCase {
         compare(fakePrompts.replies[0].applyToAll, false);
         verify(!sheet.visible);
 
-        // Apply to All, then Return: Replace for all.
+        // Apply to All, then Return: both kept for all.
         fakePrompts.current = test.conflict({
             id: 8,
             skip: true,
@@ -328,7 +379,7 @@ TestCase {
         test.shown(sheet);
         test.click(sheet, "Apply to All");
         keyClick(Qt.Key_Return);
-        compare(fakePrompts.replies[1].button, "replace");
+        compare(fakePrompts.replies[1].button, "keepBoth");
         compare(fakePrompts.replies[1].applyToAll, true);
 
         // A new question starts with Apply to All off; Esc stops.
@@ -361,7 +412,7 @@ TestCase {
         }));
         compare(s.title, "Part of “Report.pdf” is already in this location.");
         compare([s.confirmText, s.confirmId, s.cancelId], ["Resume", "resume", "stop"]);
-        compare(s.extras, [{id: "replace", text: "Start Over"}]);
+        compare(s.extras, [{id: "replace", text: "Start Over", destructive: true}]);
 
         const sheets = test.make();
         const sheet = test.sheetOf(sheets);
@@ -395,14 +446,26 @@ TestCase {
         compare(fakePrompts.replies[0].applyToAll, true);
     }
 
-    // Owner decision Q18 (ADR-0035): in the copy/move conflict sheet Return replaces, as the Finder (the written exception
-    // to common rule 3); Replace is drawn as the default button, Stop is not. Merge and Resume are the defaults of theirs.
-    function test_conflictReturnReplaces(): void {
+    // Return never loses an item (ADR-0035 Q18 as amended on 2026-12-24): Keep Both is the default, else Skip; Replace is one
+    // click away, drawn as the destructive choice. Where only Replace and Stop are possible, Return stops. Merge (the items
+    // inside are asked about one by one) and Resume are the defaults of theirs.
+    function test_conflictReturnLosesNothing(): void {
         const s = KioSheetsLogic.sheet(test.conflict({}));
-        compare([s.confirmId, s.returnCancels, s.destructive], ["replace", false, false]);
+        compare([s.confirmId, s.returnCancels, s.destructive], ["keepBoth", false, false]);
+        const skip = KioSheetsLogic.sheet(test.conflict({
+            keepBoth: false,
+            skip: true
+        }));
+        compare([skip.confirmId, skip.returnCancels, skip.destructive], ["skip", false, false]);
+        compare(skip.extras.map(e => e.id), ["replace"]);
+        const only = KioSheetsLogic.sheet(test.conflict({
+            keepBoth: false
+        }));
+        compare([only.confirmId, only.returnCancels, only.destructive], ["replace", true, true]);
+        compare(only.extras, []);
         compare(KioSheetsLogic.sheet(test.conflict({
             merge: true
-        })).confirmId, "replace");
+        })).confirmText, "Merge");
         compare(KioSheetsLogic.sheet(test.conflict({
             resume: true,
             keepBoth: false
@@ -416,17 +479,33 @@ TestCase {
             applyToAll: true
         });
         test.shown(sheet);
-        verify(test.find(sheet, "Replace").primary, "Replace is the default button");
+        verify(test.find(sheet, "Keep Both").primary, "Keep Both is the default button");
         verify(!test.find(sheet, "Stop").primary, "Stop is not");
+        const replace = test.find(sheet, "Replace");
+        verify(!replace.primary && replace.destructive, "Replace is a destructive choice, not the default");
+        verify(!test.find(sheet, "Skip").destructive, "Skip loses nothing");
         keyClick(Qt.Key_Return);
-        compare(fakePrompts.replies[0].button, "replace");
+        compare(fakePrompts.replies[0].button, "keepBoth");
         compare(fakePrompts.replies[0].applyToAll, false);
         fakePrompts.current = test.conflict({
             id: 132
         });
         test.shown(sheet);
         keyClick(Qt.Key_Enter);
-        compare(fakePrompts.replies[1].button, "replace", "Enter too");
+        compare(fakePrompts.replies[1].button, "keepBoth", "Enter too");
+        fakePrompts.current = test.conflict({
+            id: 133
+        });
+        test.shown(sheet);
+        test.click(sheet, "Replace");
+        compare(fakePrompts.replies[2].button, "replace");
+        fakePrompts.current = test.conflict({
+            id: 134,
+            keepBoth: false
+        });
+        test.shown(sheet);
+        keyClick(Qt.Key_Return);
+        compare(fakePrompts.replies[3].button, "stop", "only Replace and Stop: Return stops");
     }
 
     // A deletion: Delete answers "delete"; Return cancels (a destructive button is never the default, common rule 3).
@@ -460,8 +539,8 @@ TestCase {
             kind: "noApplication",
             name: "a.gfnone"
         });
-        compare(s.title, "There is no application set to open the document “a.gfnone”.");
-        compare(s.confirmText, "Choose Application…");
+        compare(s.title, "There is no app set to open the document “a.gfnone”.");
+        compare(s.confirmText, "Choose an App…");
         compare([s.confirmId, s.cancelId], ["choose", "cancel"]);
         compare([s.destructive, s.returnCancels, s.showCancel], [false, false, true]);
         const sheets = test.make();
@@ -489,7 +568,7 @@ TestCase {
         compare(fakePrompts.replies[2].button, "cancel");
         // With Grassfield Store there (step 4): Search the Store, Finder's App Store button, answers "store".
         const withStore = KioSheetsLogic.sheet({id: 67, kind: "noApplication", name: "a.gfnone", store: true});
-        compare(withStore.message, "Search Grassfield Store for an app that opens it, or choose an application on this computer.");
+        compare(withStore.message, "Search Grassfield Store for an app that opens it, or choose an app on this computer.");
         compare(withStore.extras, [{id: "store", text: "Search the Store"}]);
         compare(withStore.confirmId, "choose", "Choose Application… stays the default");
         compare(s.extras, [], "without the Store, no such button");
@@ -568,8 +647,8 @@ TestCase {
         const request = test.conflict({});
         delete request.merge;
         const s = KioSheetsLogic.sheet(request);
-        compare(s.title, "An item named “Report.pdf” already exists in this location.");
-        compare(s.confirmText, "Replace");
+        compare(s.title, "“Documents” already has an item named “Report.pdf”.");
+        compare(s.confirmText, "Keep Both");
     }
 
     // Two jobs' conflicts, one after the other: a double click on Replace answers the first one only; the second shows and
@@ -593,7 +672,7 @@ TestCase {
         compare(fakePrompts.replies[0].id, 81);
         tryVerify(() => sheet.visible, 1000);
         verify(sheet.holdInput, "the second question holds its input");
-        compare(sheet.title, "An item named “Other.pdf” already exists in this location.");
+        compare(sheet.title, "“Documents” already has an item named “Other.pdf”.");
         keyClick(Qt.Key_Return);
         compare(fakePrompts.replies.length, 1, "Return right after it changed does not answer it");
         // Still held halfway through the double-click interval.
@@ -632,7 +711,7 @@ TestCase {
         });
         test.shown(sheet);
         verify(waitForPolish(sheet.Window.window, 1000));
-        for (const label of ["Stop", "Keep Both"]) {
+        for (const label of ["Stop", "Replace"]) {
             const button = test.find(sheet, label);
             verify(button !== null, label);
             mousePress(button);
@@ -642,7 +721,7 @@ TestCase {
         }
         compare(fakePrompts.replies, [], "no click");
         keyClick(Qt.Key_Return);
-        compare(fakePrompts.replies[0].button, "replace");
+        compare(fakePrompts.replies[0].button, "keepBoth");
     }
 
     // Return is the default button's in every new question, also after the user tabbed to another button in the last one
@@ -667,7 +746,7 @@ TestCase {
         });
         test.shown(sheet);
         keyClick(Qt.Key_Return);
-        compare(fakePrompts.replies[1].button, "replace", "Return is Replace's, not the button tabbed to last time");
+        compare(fakePrompts.replies[1].button, "keepBoth", "Return is Keep Both's, not the button tabbed to last time");
     }
 
     // A long worker message: the sheet stays within its window, the buttons on screen, the text scrolls.

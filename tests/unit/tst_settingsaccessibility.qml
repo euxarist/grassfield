@@ -2,6 +2,7 @@ import QtQuick
 import QtTest
 import Grassfield.Ui
 import "../../apps/settings/qml" as SettingsQml
+import "../../apps/settings/qml/Keyboard.js" as Keyboard
 
 // Settings > Accessibility (cahier des charges § 11; docs/audits/settings-parity-2026-10-26.md § Accessibility): a hub whose
 // compact rows open Zoom, Display, Motion, Alerts and Keyboard, and those sub-panes writing their keys. The store is a fake; the
@@ -134,14 +135,84 @@ TestCase {
         const opened = [];
         hub.open.connect(id => opened.push(id));
         // Navigation rows of the one anatomy (SettingsRow): a monochrome symbol, the name, a chevron; one line, settings.rowHeight.
-        const rows = ["Zoom", "Display", "Motion", "Alerts", "Keyboard"].map(t => find(hub.contentItem, i => i.title === t && i.navigation === true));
+        const rows = ["Screen Reader", "Zoom", "Display", "Motion", "Alerts", "Keyboard"].map(t => find(hub.contentItem, i => i.title === t && i.navigation === true));
         rows.forEach((r, i) => verify(r, "row " + i));
         compare(rows[0].height, Tokens.settingsRowHeight);
         compare(rows[1].height, Tokens.settingsRowHeight + 1);
         compare(rows[1].mapToItem(hub.contentItem, 0, 0).y - rows[0].mapToItem(hub.contentItem, 0, 0).y, Tokens.settingsRowHeight);
         rows.forEach((r, i) => verify(r.symbol !== "", "row " + i + " has its symbol"));
+        compare(rows[5].symbol, "keyboard", "a keyboard, never a door key (audit 2, A2b-13)");
         rows.forEach(r => r.clicked());
-        compare(opened, ["accessibility-zoom", "accessibility-display", "accessibility-motion", "accessibility-alerts", "accessibility-keyboard"]);
+        compare(opened, ["accessibility-screen-reader", "accessibility-zoom", "accessibility-display", "accessibility-motion", "accessibility-alerts", "accessibility-keyboard"]);
+    }
+
+    // An object that lives as long as the test case (a page reads it until it is gone).
+    function made(component: Component, properties: var): var {
+        return component.createObject(testCase, properties);
+    }
+
+    // Accessibility > Keyboard leads to what helps typing; what the compositor cannot do is one line, not a switch.
+    function test_keyboardPageLeadsSomewhere() {
+        const page = createTemporaryObject(keyboardComponent, testCase, {backend: testCase.made(keyboardBackend, {}), store: createTemporaryObject(storeComponent, testCase)});
+        const opened = [];
+        page.open.connect(id => opened.push(id));
+        for (const t of ["Key repeat and delay", "Zoom from the keyboard"])
+            find(page.contentItem, i => i.title === t && i.navigation === true).clicked();
+        compare(opened, ["keyboard", "accessibility-zoom"]);
+        verify(find(page.contentItem, i => i.title === "Slow Keys" && i.navigation === false));
+    }
+
+    // A8-18 (ADR-0097): Sticky Keys is a switch where its xkb option is installed; it writes keyboard.lua and keeps what the Keyboard
+    // pane chose there.
+    function test_stickyKeys() {
+        const bare = createTemporaryObject(keyboardComponent, testCase, {backend: testCase.made(keyboardBackend, {}), store: createTemporaryObject(storeComponent, testCase)});
+        verify(!find(bare.contentItem, i => i.title === "Sticky Keys").visible, "no switch that would do nothing");
+        const files = {"/usr/share/xkeyboard-config.d/grassfield/compat/grassfield": "x", "/cfg/keyboard.lua": Keyboard.serialize({rate: 25})};
+        const backend = testCase.made(keyboardBackend, {files: files});
+        const page = createTemporaryObject(keyboardComponent, testCase, {backend: backend, store: createTemporaryObject(storeComponent, testCase)});
+        const toggle = find(page.contentItem, i => i.objectName === "stickyKeys");
+        verify(toggle.visible && !toggle.checked);
+        // The Keyboard pane wrote the file since.
+        backend.files["/cfg/keyboard.lua"] = Keyboard.serialize({rate: 5});
+        toggle.toggled(true);
+        verify(toggle.checked);
+        compare(Keyboard.parse(backend.files["/cfg/keyboard.lua"]), {rate: 5, stickyKeys: true});
+        backend.failure = "disk full";
+        toggle.toggled(false);
+        verify(toggle.checked, "not saved: as it was");
+        verify(page.writeError !== "");
+        backend.failure = "";
+        toggle.toggled(false);
+        compare(Keyboard.parse(backend.files["/cfg/keyboard.lua"]), {rate: 5});
+    }
+
+    Component {
+        id: keyboardBackend
+        QtObject {
+            property string configFile: "/cfg/grassfield.json"
+            property var files: ({})
+            property string failure: ""
+            property var commands: []
+            function hasCommand(name: string): bool {
+                return commands.indexOf(name) >= 0;
+            }
+            function readText(path: string): var {
+                return files[path] !== undefined ? {ok: true, text: files[path]} : {ok: false, text: ""};
+            }
+            function writeText(path: string, text: string): string {
+                if (failure === "")
+                    files[path] = text;
+                return failure;
+            }
+        }
+    }
+
+    Component {
+        id: keyboardComponent
+        SettingsQml.AccessibilityKeyboardPage {
+            width: 508
+            height: 900
+        }
     }
 
     function test_zoom() {
@@ -170,12 +241,52 @@ TestCase {
         compare(last(t.store), {"accessibility.reduceTransparency": true});
         const size = named(t.page.contentItem, "Text size");
         compare(size.value, "1");
+        // A pop-up, whose value is never cut, not segments that share the row (audit 2, A2b-12).
+        verify(size.inline === true, "a pop-up");
         size.picked("1.2");
         compare(last(t.store), {"accessibility.textSize": 1.2});
         // The pointer stays with the display.
         verify(named(t.page.contentItem, "Pointer size"));
         verify(named(t.page.contentItem, "Pointer outline colour"));
         verify(named(t.page.contentItem, "Pointer fill colour"));
+    }
+
+    // The keyboard on the screen (audit 2, A11-41): installed first, then a switch.
+    function test_onScreenKeyboard() {
+        const store = createTemporaryObject(storeComponent, testCase);
+        const backend = createTemporaryObject(keyboardBackend, testCase);
+        const page = createTemporaryObject(keyboardComponent, testCase, {backend: backend, store: store});
+        const asked = [];
+        page.setupRequested.connect(id => asked.push(id));
+        const toggle = find(page.contentItem, i => i.objectName === "onScreenKeyboard");
+        verify(!toggle.visible, "no switch that would do nothing");
+        find(page.contentItem, i => i.text === "Install…" && i.visible).clicked();
+        compare(asked, ["osk-setup"]);
+        page.hasScreenKeyboard = true;
+        verify(toggle.visible);
+        toggle.toggled(true);
+        compare(last(store), {"accessibility.onScreenKeyboard": true});
+    }
+
+    // Colour filters (audit 2, A11-41): the switch, the filter and its strength; the two choices rest while the filter is off.
+    function test_colorFilters() {
+        const t = make(displayComponent);
+        const kind = named(t.page.contentItem, "Filter");
+        const strength = named(t.page.contentItem, "Strength of the filter");
+        compare(kind.enabled, false);
+        compare(strength.enabled, false);
+        named(t.page.contentItem, "Colour filter").toggled(true);
+        compare(last(t.store), {"accessibility.colorFilter": true});
+        compare(kind.enabled, true);
+        compare(strength.enabled, true);
+        compare(kind.model.map(m => m.id).sort(), ["blue-yellow", "green-red", "greyscale", "red-green"]);
+        verify(kind.model.every(m => SettingsContract.validate("accessibility.colorFilterKind", m.id) === ""), "every one is a value of the contract");
+        kind.picked("blue-yellow");
+        compare(last(t.store), {"accessibility.colorFilterKind": "blue-yellow"});
+        compare(strength.value, 100);
+        strength.moved(43);
+        compare(last(t.store), {"accessibility.colorFilterStrength": 0.4});
+        verify(find(t.page.contentItem, i => i.place === "color-filters"), "the search leads to the row");
     }
 
     // The contrast guard (ADR-0014 amendment 2026-12-10, A2 for glyphs): a pair under 3:1 is warned about in words, first in the

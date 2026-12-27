@@ -525,8 +525,8 @@ the locked dconf key, devenv.sh) is unchanged.
   listed file or a link to it is still in the output. The Finder face is treated as an Apple logo (it is Apple's mark for
   its file manager), so the file manager icon falls through to Pebble.
 - **System apps from the pack (owner 2026-10-23: "même les applis système doivent venir du pack").**
-  `packaging/arch/icons-aliases.txt` maps Grassfield's own app ids (`org.grassfield.Files`, `.Settings`, `.Preview`; the
-  Dock's Apps tile until ADR-0040 IQ-B5 C gave it, the Store and Activity Monitor Grassfield's own icons in hicolor) and
+  `packaging/arch/icons-aliases.txt` mapped Grassfield's own app ids (`org.grassfield.Files`, `.Settings`, `.Preview`, until
+  2026-12-25: R-4.9.1 and Q-12 give every Grassfield app its own drawing, in hicolor; ADR-0040's amendment of that date) and maps
   the session's system tools whose icon names the pack lacks (Image
   Viewer, Disks, Disk Usage, Omarchy's calculator, writer, video trimmer, snapshot restore, Discord web app) to pack
   drawings; the composer writes them as links in our own `scalable/apps` (searched first) and fails on a target without
@@ -542,3 +542,11 @@ the locked dconf key, devenv.sh) is unchanged.
   legal-review list before any public release, together with Pebble's missing licence file. A pin change needs a new
   sweep of the changed files. The system plate (ADR-0014) must not draw a second plate around icons that already have
   the rounded-square shape: checked visually when the pack lands.
+
+## Amendment 2026-12-24 (audit of that date): one family of folders, two file managers
+- `folder-public` (the name KDE's `.directory` file gives the Public folder), `folder-image` and `folder-images` came from MacTahoe
+  among Pebble's folders. `icons-compose.py` serves them with Pebble's `folder-publicshare` and `folder-pictures`
+  (`PB_FOLDER_SAME`), at every size. Other MacTahoe-only folder names (games, network, scripts) keep their drawing.
+- `org.gnome.Nautilus` resolved to the pack's `file-manager`, the drawing Grassfield Files wears. Layer 0 (ours) now holds a
+  drawing of its own for it.
+- Checks: `tests/shell/icons_compose.sh` (fixture), `tests/shell/icons_real_pins.sh` (the pinned packs).
