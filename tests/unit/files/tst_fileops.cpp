@@ -399,7 +399,8 @@ TEST_F(FileOps, UndoFollowsTheOrderOfTheCommandsWhoeverRecordedThem)
     // A single rename (a KIO job, recorded by KIO), then a batch (Files' own command), then a link (Make Link).
     app.rename(url(d("one.txt")), QStringLiteral("uno.txt"), nullptr);
     ASSERT_TRUE(waitFor([&] { return present(d("uno.txt")); }));
-    ASSERT_TRUE(waitFor([&] { return KIO::FileUndoManager::self()->isUndoAvailable(); }));
+    // Recorded, this one: KIO's history is the process's, and what the tests before left there can be undone at once.
+    ASSERT_TRUE(waitFor([&] { return app.undoText().contains(QLatin1String("uno.txt")); }));
     QVariantMap add;
     add.insert(QStringLiteral("mode"), 1);
     add.insert(QStringLiteral("addText"), QStringLiteral("-x"));
