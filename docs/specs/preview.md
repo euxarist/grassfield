@@ -276,7 +276,7 @@ single instance.
     open the item itself. A window made for a card takes the size of the first content that comes.
 17. P17 Full screen and the contact sheet, with or without Files. **Full screen**: F, F11 or the header's button. The header and the
     pointer leave after `preview.fullScreenIdleMs` without a move and come back at the first one, or with a key that shows something in
-    the header; the header slides (Reduce Motion: a fade, `motion.reducedFade`) and stays while the sheet shows or a control in it has
+    the header; the header slides (Reduce Motion: a fade, `motion.reducedMax`) and stays while the sheet shows or a control in it has
     the keyboard. **Contact sheet** (`qml/ContactSheet.qml`): G, Ctrl+Return or the header's button. Every item of the list, a picture and
     a name, on the item shown; the window takes at least `preview.sheetWidth` × `preview.sheetHeight`. The arrows, Home, End, Page Up and
     Page Down move, Return or a click shows the item, and Files' selection follows. A picture is decoded by the thumbnail decoder (P9);
