@@ -533,7 +533,7 @@ TestCase {
         const share = sheet(t.win, "cells");
         share.code = {size: 29, rows: []};
         share.open();
-        const place = sheet(t.win, "clearSecrets");
+        const place = sheet(t.win, "folderPath");
         place.openFor(true);
         place.form.secretKeyField.text = "server secret";
         place.form.keyField.text = "recovery key";
