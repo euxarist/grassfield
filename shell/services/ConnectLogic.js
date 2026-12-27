@@ -50,7 +50,7 @@ function isAppId(id) {
     return typeof id === "string" && /^[A-Za-z0-9_][A-Za-z0-9_.@+-]{0,127}$/.test(id);
 }
 
-// What another computer has open: {name, items: [{app, name, title, kind, size, standing}]}; null when one item is not understood
+// What another computer has open: {name, items: [{app, name, title, kind, host, size, standing}]}; null when one item is not understood
 // (the others are known by their number).
 function sessionDesktops(value) {
     if (!Array.isArray(value) || value.length > limits.desktops)
@@ -67,6 +67,8 @@ function sessionDesktops(value) {
                 name: Bridge.plainText(item.name, limits.name),
                 title: Bridge.plainText(item.title, limits.title),
                 kind: item.kind,
+                // Where a page is: letters, digits, dots and hyphens (or an address in brackets), as the service makes it.
+                host: item.kind === "url" && typeof item.host === "string" && /^[A-Za-z0-9.:_[\]-]{1,253}$/.test(item.host) ? item.host : "",
                 size: Number.isInteger(item.size) && item.size > 0 ? item.size : 0,
                 standing: item.standing
             });

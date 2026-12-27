@@ -11,6 +11,8 @@
 #include <QRegularExpression>
 #include <QSaveFile>
 
+#include <algorithm>
+
 namespace gf::connect {
 
     namespace {
@@ -27,15 +29,18 @@ namespace gf::connect {
             return;
         const QJsonObject granted = root.value(QStringLiteral("granted")).toObject();
         for (auto it = granted.begin(); it != granted.end(); ++it) {
-            const Permission* known = nullptr;
-            QStringList       list;
+            QStringList list;
             for (const QJsonValue& value : it.value().toArray()) {
-                known = permission(value.toString());
+                const Permission* known = permission(value.toString());
                 if (known && known->kept && !list.contains(known->id))
                     list.append(known->id);
             }
-            if (isDeviceId(it.key()) && !list.isEmpty())
+            if (isDeviceId(it.key()) && it.value().isArray())
                 m_now.granted.insert(it.key(), list);
+        }
+        for (const QJsonValue& value : root.value(QStringLiteral("unconfirmed")).toArray()) {
+            if (isDeviceId(value.toString()) && !m_now.unconfirmed.contains(value.toString()) && m_now.unconfirmed.size() < kMaxPhones)
+                m_now.unconfirmed.append(value.toString());
         }
         static const QRegularExpression address(QRegularExpression::anchoredPattern(QStringLiteral("([0-9A-F]{2}:){5}[0-9A-F]{2}")));
         for (const auto& [key, list] : {std::pair(QStringLiteral("withoutCalls"), &m_now.withoutCalls), std::pair(QStringLiteral("alerts"), &m_now.alerts), std::pair(QStringLiteral("texts"), &m_now.texts)}) {
@@ -52,8 +57,6 @@ namespace gf::connect {
         list.removeAll(permission);
         if (on)
             list.append(permission);
-        if (list.isEmpty())
-            next.granted.remove(device);
         return save(next);
     }
 
@@ -86,6 +89,44 @@ namespace gf::connect {
     bool Grants::forget(const QString& device) {
         Said next = m_now;
         next.granted.remove(device);
+        next.unconfirmed.removeAll(device);
+        return save(next);
+    }
+
+    bool Grants::begin(const QString& device) {
+        Said next = m_now;
+        next.granted.remove(device);
+        next.unconfirmed.removeAll(device);
+        QStringList& list = next.granted[device];
+        for (const Permission& p : permissions()) {
+            if (p.kept && p.atPairing)
+                list.append(p.id);
+        }
+        return save(next);
+    }
+
+    bool Grants::expect(const QString& device) {
+        Said next = m_now;
+        next.granted.remove(device);
+        put(next.unconfirmed, device, true);
+        return save(next);
+    }
+
+    bool Grants::waitOnlyFor(const QStringList& paired) {
+        Said next = m_now;
+        return next.unconfirmed.removeIf([&paired](const QString& device) { return !paired.contains(device); }) == 0 || save(next);
+    }
+
+    bool Grants::adopt(const QString& device, const PluginStates& recorded) {
+        if (m_now.granted.contains(device) || unconfirmed(device))
+            return true;
+        Said         next = m_now;
+        QStringList& list = next.granted[device];
+        for (const Permission& p : permissions()) {
+            // What is off at pairing is never on because of the engine's own file: it opens nearly everything by itself.
+            if (p.kept && p.atPairing && std::all_of(p.plugins.cbegin(), p.plugins.cend(), [&recorded](const QString& plugin) { return recorded.value(plugin, true); }))
+                list.append(p.id);
+        }
         return save(next);
     }
 
@@ -101,6 +142,7 @@ namespace gf::connect {
             return false;
         file.write(QJsonDocument(QJsonObject{{QStringLiteral("version"), 1},
                                              {QStringLiteral("granted"), devices},
+                                             {QStringLiteral("unconfirmed"), QJsonArray::fromStringList(next.unconfirmed)},
                                              {QStringLiteral("withoutCalls"), QJsonArray::fromStringList(next.withoutCalls)},
                                              {QStringLiteral("alerts"), QJsonArray::fromStringList(next.alerts)},
                                              {QStringLiteral("texts"), QJsonArray::fromStringList(next.texts)}})

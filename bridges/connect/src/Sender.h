@@ -39,6 +39,7 @@ namespace gf::connect {
             QStringList folders; // still to pack
             QString     into;
             QProcess*   tar = nullptr;
+            bool        held = false; // all packed, and the session is locked
         };
         void pack(const QString& key);
         void drop(const QString& key);

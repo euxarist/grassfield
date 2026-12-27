@@ -26,7 +26,7 @@ KEY = "0123456789abcdef"
 ITEMS = [
     {"name": "Work", "items": [
         {"app": "org.grassfield.Preview", "name": "Preview", "title": "report.pdf", "kind": "file", "size": 2_400_000, "standing": "copy"},
-        {"app": "org.example.Web", "name": "Web", "title": "Grassfield", "kind": "url", "size": 0, "standing": "here"},
+        {"app": "org.example.Web", "name": "Web", "title": "Grassfield", "kind": "url", "host": "grassfield.org", "size": 0, "standing": "here"},
         {"app": "com.nowhere.Paint", "name": "Paint", "title": "", "kind": "app", "size": 0, "standing": "here"}]},
     {"name": "", "items": [
         {"app": "org.grassfield.Files", "name": "Files", "title": "Budget", "kind": "folder", "size": 0, "standing": "absent"},
@@ -135,6 +135,14 @@ def main():
         do("continue", OTHER, "Budget")
         check("not on a device that is no computer of ours", service.silent())
 
+        # Locked, nothing is told.
+        do("lock", True)
+        service.asked()
+        service.send(type="windows", id=KEY)
+        check("a locked session says nothing of what is open", service.silent())
+        do("lock", False)
+        service.asked()
+
         # A computer that does not share its session says how to.
         do("start", LAPTOP)
         ask = service.asked()
@@ -158,7 +166,7 @@ def main():
         service.send(type="answer", seq=ask["seq"], error="")
         got = seen("the list", lambda s: s["phase"] == "listed" and len(s["rows"]) == 7)
         check("by desktop, with what becomes of each", got["rows"] == [
-            ["Work"], ["report.pdf", "Preview · Copied here, 2.4 MB", True, True], ["Grassfield", "Web", True, True], ["Paint", "Not installed on this computer", False, False],
+            ["Work"], ["report.pdf", "Preview · Copied here, 2.4 MB", True, True], ["Grassfield", "grassfield.org · Web", True, True], ["Paint", "Not installed on this computer", False, False],
             ["Desktop 2"], ["Budget", "Files · This folder isn’t on this computer", False, False], ["Web", "", True, True]], got["rows"])
         got = seen("its two buttons", lambda s: [b[0] for b in s["buttons"]] == ["Cancel", "Open"])
         check("side by side", got["buttons"][0][1] == 0 and got["buttons"][1][1] > 30, got["buttons"])

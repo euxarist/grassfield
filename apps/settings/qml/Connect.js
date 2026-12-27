@@ -11,7 +11,8 @@ const THERE = ["messages", "browse", "input"];
 const PERMISSIONS = ["notifications", "calls", "files", "clipboard", "session", "media", "volume", "mirror", "control"].concat(THERE);
 // Where a device whose pointer is this computer's stands.
 const EDGES = ["left", "right", "above", "below"];
-const PAIRINGS = ["none", "asked", "asking", "paired"];
+// "confirming": asked from here and accepted there; it may do nothing until the person says that the codes match.
+const PAIRINGS = ["none", "asked", "asking", "paired", "confirming"];
 const KINDS = ["phone", "tablet", "laptop", "desktop", "tv"];
 const WAYS = ["open", "closed", "none", "other", "missing"];
 // The longest list the pane draws (the service shows fewer).
@@ -134,9 +135,14 @@ function paired(devices) {
     return devices.filter(d => d.pairing === "paired").sort((a, b) => Number(b.reachable) - Number(a.reachable) || byName(a, b)).map(row);
 }
 
+// The person has to compare the codes and answer.
+function waits(device) {
+    return device.pairing === "asking" || device.pairing === "confirming";
+}
+
 function nearby(devices) {
     return devices.filter(d => d.pairing !== "paired" && (d.reachable || d.pairing !== "none"))
-        .sort((a, b) => Number(b.pairing === "asking") - Number(a.pairing === "asking") || byName(a, b)).map(row);
+        .sort((a, b) => Number(waits(b)) - Number(waits(a)) || byName(a, b)).map(row);
 }
 
 // A phone or a tablet, for the guide that adds one (CN-24): a computer or a television nearby is not what it waits for.
@@ -144,9 +150,9 @@ function handheld(kind) {
     return kind === "phone" || kind === "tablet";
 }
 
-// The first device that asks to pair and was not shown yet (`offered`: ids), "" for none.
+// The first device that waits for an answer and was not shown yet (`offered`: ids), "" for none.
 function asking(devices, offered) {
-    const d = devices.find(x => x.pairing === "asking" && offered.indexOf(x.id) < 0);
+    const d = devices.find(x => waits(x) && offered.indexOf(x.id) < 0);
     return d ? d.id : "";
 }
 
@@ -157,7 +163,7 @@ function justPaired(devices, before) {
 
 // The devices with a question pending, from either side.
 function pending(devices) {
-    return devices.filter(d => d.pairing === "asked" || d.pairing === "asking").map(d => d.id);
+    return devices.filter(d => d.pairing === "asked" || waits(d)).map(d => d.id);
 }
 
 // What a paired device has not: said in its sheet (R-6.16.6). Nothing while it is not known yet.

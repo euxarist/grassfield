@@ -5,7 +5,7 @@
 #      copy it holds back, a password, never does), and nothing comes or goes while the session is locked
 #   2  a phone's notification, under its own app's name; answered here, the answer reaches the phone; gone there, gone here
 #   3  files and a folder from Files' D-Bus call: they arrive whole, the folder as an archive; the transfer shows in the menu bar's
-#      activities, and its Stop stops it; nothing leaves once files are switched off
+#      activities, and its Stop stops it; nothing leaves while the session is locked, nor once files are switched off
 #
 # A Python program stands for the shell on its socket (connect/1). Where it runs: tests/integration/connect_engine.d/setup.sh.
 set -uo pipefail
@@ -15,31 +15,11 @@ clipboard=1
 # shellcheck source=tests/integration/connect_engine.d/setup.sh
 source "$root/tests/integration/connect_engine.d/setup.sh"
 
-export GRASSFIELD_CONNECT_SOCKET=$XDG_RUNTIME_DIR/grassfield/connect.sock
-mkdir -p "$XDG_RUNTIME_DIR/grassfield"
 start_connect || { echo "FAIL $name: the service does not start"; cat "$tmp/connect.log"; exit 1; }
 start_engine || { echo "FAIL $name: the engine does not start"; tail "$tmp/engine.log"; exit 1; }
 self=$(engine "$K" org.kde.kdeconnect.daemon.selfId | tr -d "(',)")
 
-# The shell: writes what it is told to $tmp/shell, says each line of descriptor 6.
-mkfifo "$tmp/shell.say"
-python3 -I - "$GRASSFIELD_CONNECT_SOCKET" "$tmp/shell" "$tmp/shell.say" <<'X' &
-import socket, sys, threading
-link = socket.socket(socket.AF_UNIX)
-link.connect(sys.argv[1])
-def hear():
-    with open(sys.argv[2], "a", buffering=1) as out, link.makefile() as lines:
-        for line in lines:
-            out.write(line)
-threading.Thread(target=hear, daemon=True).start()
-with open(sys.argv[3]) as say:
-    for line in say:
-        link.sendall(line.encode())
-X
-pids+=($!)
-touch "$tmp/shell"
-exec 6>"$tmp/shell.say"
-echo '{"type":"hello","v":"connect/1"}' >&6
+start_shell 1
 echo '{"type":"lock","locked":false}' >&6
 told() { jq -es "[.[] | select($1)] | length > 0" "$tmp/shell"; }
 heard() { grep -q -- "$1" "$tmp/phone.log"; }
@@ -52,6 +32,8 @@ echo pair >&7
 until_ok phone_is .pairing asking
 connect AnswerPairing "$phone" true >/dev/null
 until_ok phone_is .pairing paired
+files_open() { loads "$open_unlocked"; }
+until_ok files_open
 check "the shell knows the device and what can be asked of it" "Test phone|true|ring,files,browse" "$(until_ok told '.type == "state" and (.devices[0].can | length) == 3'; jq -rs 'map(select(.type == "state" and .devices != [])) | last | .devices[0] | "\(.name)|\(.reachable)|\(.can | join(","))"' "$tmp/shell")"
 
 # 1
@@ -94,6 +76,7 @@ until_ok loaded_clipboard
 echo 'send kdeconnect.clipboard {"content": "after the lock"}' >&7
 until_ok holds "after the lock"
 check "it goes on after the lock" "after the lock" "$(pasted)"
+check "the engine never sends the clipboard by itself, not even when it connects" no "$(heard '^<< kdeconnect.clipboard.connect' && echo yes || echo no)"
 
 # 2
 echo notify >&7
@@ -137,6 +120,12 @@ until_ok told '.type == "ongoing-end"'
 until_ok bash -c "[[ \$(grep -c '^received a b.bin' '$tmp/phone.log') == 2 ]]"
 check "Stop stops it" yes "$([[ $(stat -c %s "$tmp/phone/received/a b.bin") -lt 128000000 ]] && echo yes || echo no)"
 check "a relative path is refused" 1 "$(connect SendFiles "$phone" "['a b.bin']" | grep -c Error.Invalid)"
+: >"$tmp/shell"
+echo '{"type":"lock","locked":true}' >&6
+until_ok loads "$open_at_pairing"
+check "nothing leaves while the session is locked" 1 "$(connect SendFiles "$phone" "['$HOME/a b.bin']" | grep -c 'Connect1.Error')"
+echo '{"type":"lock","locked":false}' >&6
+until_ok bash -c "gdbus call --session --dest org.kde.kdeconnect --object-path $K/devices/$phone --method org.kde.kdeconnect.device.loadedPlugins | grep -q kdeconnect_share"
 connect SetPermission "$phone" files false >/dev/null
 check "nothing leaves once files are switched off" 1 "$(connect SendFiles "$phone" "['$HOME/a b.bin']" | grep -c 'Connect1.Error')"
 

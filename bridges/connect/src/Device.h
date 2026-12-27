@@ -16,6 +16,7 @@ namespace gf::connect {
         Asked,       // this computer asked
         AskedByPeer, // the device asked
         Paired,
+        Confirming,  // Grassfield's own: asked from here and accepted there, everything closed until the person says that the codes match
     };
 
     struct Device {

@@ -15,9 +15,9 @@ the names that other systems give to such features stay out (`tests/ci/ui_names.
 | CN-1 | **Off by default.** Off: no process, no socket, no open port. Settings › Connect says what it does and what turning it on changes, beside one switch. `grassfield-connect-set` is the same switch as a command | C1 built |
 | CN-2 | Turning it on installs what is missing and opens the firewall to private networks, with one administrator password for both; a step that fails says so and can be tried again. Turning it off stops the service and closes the firewall, without a password; the paired devices are kept | C1 built |
 | CN-3 | **Devices nearby** appear by themselves, with their name and the symbol of their kind (phone, tablet, laptop, desktop, television). None found: "Search Again", what to install on the device, and "Add Address…" for a network that keeps its devices apart, such as a VPN | C1 built |
-| CN-4 | **Pairing**, asked from either side: a sheet with the device's name and the same 8-character code as on the other screen; Pair or Don't Pair, and Return never pairs; it closes when the device takes its question back or after its 30 s. The policy of ADR-0103 D3 is written before the answer is sent. The answer is only in that sheet, so never while the session is locked | C1 built |
+| CN-4 | **Pairing**, asked from either side: a sheet with the device's name and the same 8-character code as on the other screen; Pair or Don't Pair, and Return never pairs; it closes when the device takes its question back or after its 30 s. **Both people compare**: asked from here, the other device accepts first, then the person answers here, and until then the device may do nothing. The policy of ADR-0103 D3 is written before the answer is sent. One notice at a time, and three devices that wait at most: one more is refused. The answer is only in that sheet, so never while the session is locked | C1 built |
 | CN-5 | **A device's sheet**: connected or last seen, battery, Make It Ring, its permissions, Unpair… (asked first). What a device can't do is not offered as a switch: one line names it, "Its app does not offer: …" (R-6.16.6) | C1, C2 built |
-| CN-6 | Received files go to Downloads, never over an existing file; a notification offers Open and Show in Folder. A program, a script or a web page has no Open | C1 built |
+| CN-6 | Received files go to Downloads, never over an existing file; a notification offers Open and Show in Folder. A program, a script or a web page has no Open. Only while this computer is unlocked | C1 built |
 | CN-7 | **Clipboard**: a copy that passes ADR-0034's filters reaches the other devices, and theirs reaches this one. Never a secret, a protected app's copy, or anything while locked. Off for a device: neither way. **Off until the person says otherwise**: the pane asks once, right after a pairing ("Share the clipboard with “Pixel”?", Share or Not Now) | C2 built |
 | CN-8 | **Quick Settings**: a Connect tile once a device is paired (its name and battery, or "2 devices"); its detail lists them with Ring, Send Clipboard, Send Files…, Open Its Messages and Open Its Files, each only where the device allows it, and "Connect Settings…" last | C2, C6 built |
 | CN-9 | **Files**: Share › the paired devices that are reachable, then LocalSend. A folder is sent as a zip archive. (Dropping items on a device in Quick Settings was planned and is not built: the panel closes at the first press outside it, so it cannot be open during a drag) | C2 built |
@@ -31,7 +31,7 @@ the names that other systems give to such features stay out (`tests/ci/ui_names.
 | CN-16 | **An iPhone's notifications, without an app**, over Bluetooth: under their app's name with "on <phone>", up to two buttons under the phone's own words; what it does not let an app answer has no reply field (its messages do: CN-22). Gone there, gone here; closed here, it stays there. Off until the person adds the phone with "Add iPhone…" | C5 built |
 | CN-18 | **A phone's files in Files**: a place of the sidebar for each phone that lets its files be read, opened by a click as a volume is, then one for each other storage of it (a card), and Eject. Nothing is mounted before that click. They are read and written over the network; the phone's app says which folders it shows | C6 built |
 | CN-19 | **Messages**: the SMS of an Android phone, read and answered in an app of their own (`docs/specs/messages.md`), with the names of the phone's contacts. Off until the person says so. The phone keeps the messages: a message sent is confirmed when the phone gives it back; one read here stays unread there, since the protocol has no word for it | C6 built |
-| CN-20 | **One mouse and one keyboard.** Between two Grassfield computers: the pointer pushed past the edge of the screen where the other one stands goes there, with the keyboard, and comes back by the edge at which it arrived, or with Super+Shift+Esc. A phone's app moves the pointer and types here, as a trackpad and a keyboard. Two switches, both off: what a device may do here, and what this mouse does there. Never while this computer is locked | C6 built |
+| CN-20 | **One mouse and one keyboard.** Between two Grassfield computers: the pointer pushed past the edge of the screen where the other one stands goes there, with the keyboard, and comes back by the edge at which it arrived, or with Super+Shift+Esc. A phone's app moves the pointer and types here, as a trackpad and a keyboard. Two switches, both off: what a device may do here, and what this mouse does there. Never while this computer is locked or asks for a password | C6 built |
 | CN-21 | **An iPhone's messages**, SMS and iMessage, in Messages, over Bluetooth and without an app: read, answered, begun, with the names of its contacts. A switch of its own in Settings › Connect, off; the iPhone's owner allows it there too, and what to do on it is said until it is done. **Said, not hidden** (R-6.16.6): a group is read but not answered from here, and what the iPhone does not give (pictures, a group's other people, older messages) stays on it | C7 built |
 | CN-22 | **An iPhone's message is answered in its notification** (R-6.16.7), when it is certain who wrote it: the notification has a name and words only, so the message is looked for among the iPhone's own. Found, one person: a field. A group, two that could be it, or none: no field | C7 built |
 | CN-23 | **WhatsApp and Messenger on an iPhone**: the iPhone gives no way to write in their place, so their notification has no field but a button, "Reply in WhatsApp Web" or "Reply in Messenger", which opens the maker's own page; WhatsApp's on the conversation itself when the contacts name one number for that person, with its country | C7 built |
@@ -66,8 +66,8 @@ Ports: UDP 1716 and TCP 1716 to 1764, from 10/8, 172.16/12, 192.168/16, 169.254/
 ### `org.grassfield.Connect1`
 
 `/org/grassfield/Connect1`, described in `bridges/connect/dbus/org.grassfield.Connect1.xml` (a test compares it with the object). `State` answers one
-JSON document, version 1: `engine`, `name`, `addresses` and `devices`, each with `id`, `name`, `kind`, `pairing` (`none`, `asked`, `asking`, `paired`),
-`reachable`, `code`, `failure` (`refused`, `timeout`), `battery`, `charging`, `lastSeen`, `canRing`, `usable` and `allowed`. `Changed` says to read it
+JSON document, version 1: `engine`, `name`, `addresses` and `devices`, each with `id`, `name`, `kind`, `pairing` (`none`, `asked`, `asking`, `paired`,
+or `confirming`: asked from here, accepted there, waiting for `AnswerPairing`), `reachable`, `code`, `failure` (`refused`, `timeout`), `battery`, `charging`, `lastSeen`, `canRing`, `usable` and `allowed`. `Changed` says to read it
 again, at most every 100 ms. The other methods act: `Refresh`, `RequestPairing`, `AnswerPairing`, `Unpair`, `SetPermission`, `Ring`, `AddAddress`,
 `RemoveAddress`; an error is `.Error.Unknown`, `.Invalid` or `.Failed`.
 
@@ -96,7 +96,7 @@ while the service listens: the shell watches that file and never polls.
 | From the shell | |
 |---|---|
 | `hello` (`v`: `connect/1`) | first |
-| `lock` (`locked`) | the session was locked or unlocked. Until it says "unlocked", and as soon as the shell leaves, the session counts as locked |
+| `lock` (`locked`, `authorizing`) | the session was locked or unlocked, or a password is asked for (`authorizing`, false when it is not said). Until it says "unlocked", and as soon as the shell leaves, the session counts as locked |
 | `changed` | the clipboard changed and may not leave: what was waiting is dropped |
 | `copied` (`pid`) | a copy that passed ADR-0034's filters: it goes to the devices that may have it, unless the engine itself made it |
 | `ring`, `send-clipboard`, `choose-files` (`seq`, `device`) | answered by `answer` (`seq`, `error`: empty, or a sentence for the person). `choose-files` opens the desktop's file chooser (the portal) |
@@ -110,7 +110,7 @@ while the service listens: the shell watches that file and never polls.
 |---|---|
 | `state` | the paired devices: `id`, `name`, `kind`, `reachable`, `battery` (−1 unknown), `charging`, `can` (`ring`, `clipboard`, `files`, `session`, `messages`, `browse`) |
 | `windows` (`id`) | another computer that may ask, asks what is open here |
-| `session` (`device`, `id`, `desktops`: `name`, `items`: `app`, `name`, `title`, `kind`, `size`, `standing`) | what is open there. `kind`: `app`, `file`, `folder`, `url`. `standing`: `here`, `copy` (the document comes to Downloads), `absent` |
+| `session` (`device`, `id`, `desktops`: `name`, `items`: `app`, `name`, `title`, `kind`, `host`, `size`, `standing`) | what is open there. `kind`: `app`, `file`, `folder`, `url` (`host`: where that page is). `standing`: `here`, `copy` (the document comes to Downloads), `absent` |
 | `open` (`device`, `id`, `item`, `kind`, `app`, `path`, `url`, `page`, `safe`) | something to open now, that the person chose; `id` is empty and `item` −1 for an offer |
 | `ongoing`, `ongoing-end` | an activity in the words of `org.grassfield.Ongoing1` (ADR-0052), twice a second at most. A call adds `phase` (`ringing`, `dialing`, `active`, `held`), `here` (its sound is on this computer) and `phone` (its Bluetooth address), and a change of these leaves at once |
 
@@ -125,7 +125,7 @@ while the service listens: the shell watches that file and never polls.
 | | **This device may** | |
 | `notifications` | Show its notifications here | on |
 | `calls` | Say who is calling (its name or its number) | on |
-| `files` | Send files and links here (links open in the browser, text goes to the clipboard) | on |
+| `files` | Send files and links here (links open in the browser, text goes to the clipboard), and receive ours, while this computer is unlocked | on |
 | `media` | Control what is playing, both ways | on |
 | `clipboard` | Share the clipboard, both ways | asked in a sheet right after the pairing, off without an answer |
 | `session` | Ask what is open here (another Grassfield computer only) | off |
@@ -137,8 +137,15 @@ Battery and Make It Ring need none. The calls of a phone connected in Bluetooth 
 nor have its app): they have their own switch, below. Every other plugin of the engine is closed, without a switch (`bridges/connect/src/Policy.cpp`). A device
 paired again starts from this table.
 
-`clipboard`, `session`, `control` and `input` are kept in `~/.config/grassfield/connect.json` (0600), not only in the engine's files: the engine's plugin is loaded while
-the session is unlocked **and** the permission is on, so its own file says "closed" at each lock.
+`files`, `clipboard`, `session`, `control` and `input` are kept in `~/.config/grassfield/connect.json` (0600), not only in the engine's files: the engine's plugin is loaded while
+the session is unlocked **and** the permission is on, so its own file says "closed" at each lock, and again when the service starts and stops. `control` and `input` also close while a password is asked for
+(`SessionState.authorizing`). A device that KDE Connect paired by itself starts with `files` as its own file has it, and with the others off.
+
+At the lock the engine drops the plugin of `files` with what it was receiving or sending: a transfer under way stops there, and has to be sent again after the unlock. A folder that was still being packed
+leaves after the unlock.
+
+`unconfirmed`, in the same file, lists the devices asked from here that have no answer yet. The code is in memory only: when the service starts again before the answer there is nothing left to compare, and it unpairs the
+device.
 
 The sheet shows the switches in these two groups, and only those the device can use. The edge starts on the right, or on the next one that no other device has.
 
@@ -247,7 +254,8 @@ says an address over MPRIS. A browser says nothing more than that: its page does
 is copied before that click; the same document in the same place there (path from the home folder, size, time) opens without a copy. When it cannot be done, a notice says why.
 
 **Resume Its Session…** (CN-15), in Connect's detail of Quick Settings: a panel with what is open there by desktop, a check box for each thing, all that opens ticked. A line under each says what becomes of
-it: "Copied here, 2.4 MB", "This folder isn’t on this computer", "Not installed on this computer" (these two cannot be ticked). Up and Down move, Space ticks, Return opens, Esc closes. A window of an app that
+it: "Copied here, 2.4 MB", "This folder isn’t on this computer", "Not installed on this computer" (these two cannot be ticked); a page of the web says where it is ("example.org · Web Browser"), whatever its title. An app without a
+document is told by its name alone, without its window's title. Up and Down move, Space ticks, Return opens, Esc closes. A window of an app that
 has no name to give (no desktop entry could be found by it) is not told. Refused there, the panel says where to allow it. **That computer must be on and awake, with its session unlocked**: it is asked at that moment, and nothing of its session is kept anywhere else.
 
 **Each thing goes to its desktop**: a named desktop to the one of that name here, or to a new one of that name; what is on a desktop without a name to the desktop shown, then to new ones. The window is looked for
@@ -347,8 +355,12 @@ refuses; it writes it to its journal and does not say so on the bus.
   (`connectbus.cpp`, `Connect.js`), shown as plain text, with no markup and no link. At most 32 devices that are not paired are listed.
 - The list of the engine's plugins is pinned by a test: a new one is written closed, and the test fails until someone reviews it.
 - The root helper takes `on` or `off` and nothing else, from an active local session; its package, ports and networks are constants.
-- A sender's request to open its file is refused; a link it sends does open in the browser, by the engine, while files and links are allowed.
-- **A shell that is not there is a locked session**: no copy leaves or arrives until the shell says "unlocked".
+- A sender's request to open its file is refused; a link it sends does open in the browser, by the engine, while files and links are allowed and the session is unlocked.
+- A notice about a received file is shown only for a regular file that has just been written in the folder where the engine puts them (Downloads, or `incoming_path` of KDE Connect's own settings), read by its real path.
+- **A shell that is not there is a locked session**: no copy, no file and no link leaves or arrives, and nothing is told of what is open here, until the shell says "unlocked".
+- **While a password is asked for** (polkit, the secrets, the screen that locks) no device moves the pointer or types here, and this mouse and keyboard stay here: the shell says it beside the lock.
+- A device asked from here gets nothing before the person has said here that the two codes match: every plugin is written closed first, and "Don't Pair" unpairs it.
+- What is open only at an unlocked session is written closed in the engine's files when the service stops, since KDE Connect can be started without it. Removing the package closes the firewall too (`pre_remove`).
 - The socket is 0600 in a 0700 folder; each line is checked whole, and the 33rd bad one ends the connection. The transfer server answers the engine's bus
   name only.
 - A path to send is absolute, exists, and is a file or a folder, not a socket or a device; packing runs `bsdtar` without a shell, on paths that cannot read as options, in the
@@ -394,7 +406,7 @@ refuses; it writes it to its journal and does not say so on the bus.
   `tests/shell/clipboard_helper.sh` (section 11): the announce mode; `tests/shell/notif_reply`, `tests/unit/tst_connect.qml`, `tst_notifhistory.qml`.
 - `tests/unit/files/tst_connectdevices.cpp`, `tests/unit/tst_filesshare.qml`, `tst_filesbrowser.qml`: Files.
 - `tests/unit/tst_connectapp.qml`: the three QR codes read back to their addresses, the card that draws them, the pictures; `tst_connectpage.qml`: the guide's steps, stores and phones; `tst_sheetbuttons.qml`: the keyboard in a sheet.
-- `tests/integration/connect_carry.sh`: the real engine and a pretend phone; the clipboard, the answer, files both ways, Stop, the lock.
+- `tests/integration/connect_carry.sh`: the real engine and a pretend phone; the clipboard, the answer, files sent, Stop, the lock.
 - `tests/integration/connect_calls.sh`: the installed PipeWire and WirePlumber, and a pretend phone that speaks the Hands-Free Profile
   (`tests/fixtures/fake-bluez-phone.py`): ringing, answering, the keypad, a second call, hanging up, declining, answering on the phone, the switch. No radio, so no sound.
 - `tests/unit/connect/tst_alerts.cpp`: the bytes, then a pretend BlueZ and phone on a private bus: adding, silence, buttons, leaving and coming back, a mute phone, forty at once.
@@ -408,7 +420,7 @@ refuses; it writes it to its journal and does not say so on the bus.
 - `tests/integration/connect_phone.sh`: the real engine and a pretend phone with messages, contacts and files; the mount's command, the permission that closes, what is left on the disk.
 - `tests/integration/connect_input.sh`: the real engine, a compositor without a screen and a pretend capture portal: a phone that moves the pointer and types, in two layouts; the pointer that leaves and comes back; the lock.
 - `tests/unit/messages/`, `tests/unit/tst_messages.qml`: the app.
-- `tests/integration/connect_engine.sh`: the real engine and a pretend phone, on a private bus and network, a file and a page of the web that it sends; SKIPs without KDE Connect.
+- `tests/integration/connect_engine.sh`: the real engine and a pretend phone, on a private bus and network, a file and a page of the web that it sends, the lock, a pairing from either side; SKIPs without KDE Connect.
 - `tests/shell/connect_set.sh`: the command and the helper with stand-ins; `tests/integration/connect_helper.sh` (bare command): the real ufw, polkit,
   pkexec and pacman in a throwaway container.
 - `tests/shell/connect_class.sh`: `grassfield-connect-class` against a pretend kernel: every adapter, one that is off, what it remembers and puts back, one that refuses, a damaged memory, a link in its place.

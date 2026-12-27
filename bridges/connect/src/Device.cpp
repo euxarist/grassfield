@@ -52,7 +52,7 @@ namespace gf::connect {
     }
 
     QJsonObject toJson(const Device& device, const QStringList& impossible) {
-        static const QStringList pairing{QStringLiteral("none"), QStringLiteral("asked"), QStringLiteral("asking"), QStringLiteral("paired")};
+        static const QStringList pairing{QStringLiteral("none"), QStringLiteral("asked"), QStringLiteral("asking"), QStringLiteral("paired"), QStringLiteral("confirming")};
         QJsonObject              allowedNow;
         for (const Permission& p : permissions())
             allowedNow.insert(p.id, p.kept ? device.granted.contains(p.id) : allowed(device.plugins, p));

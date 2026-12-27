@@ -122,6 +122,9 @@ Singleton {
         target: Connect
 
         function onWindowsAsked(id: string): void {
+            // Nothing is told while locked: the service does not ask then either.
+            if (SessionState.locked)
+                return;
             const desktops = [];
             for (const screen of Screens.names)
                 Compositor.desktopsOn(screen, Compositor.topologyRevision).forEach(d => desktops.push({id: d.id, name: Desktops.named(d) ? Desktops.labelOf(d) : ""}));

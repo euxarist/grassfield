@@ -3,7 +3,8 @@
 # (ADR-0103 lot C6, CN-20):
 #
 #   1  the other one moves the pointer and types here: nothing before the person allows it; then a window gets the motion, the clicks, the
-#      wheel, the characters whatever the layout, the shortcuts; nothing while the session is locked, nothing from another application
+#      wheel, the characters whatever the layout, the shortcuts; nothing while the session is locked or a password is asked for, nothing from
+#      another application
 #   2  this one's pointer leaves by an edge: nothing is asked of the compositor before the person allows it; the edge is theirs; the pointer
 #      comes back when the other computer says so, which KDE Connect alone does not manage with Hyprland's portal
 #
@@ -36,8 +37,7 @@ pids+=($!)
 until_ok owned org.freedesktop.portal.Desktop || { echo "SKIP $name: xdg-desktop-portal does not start here"; exit 0; }
 
 # The shell, which says whether the session is locked: each line of descriptor 6.
-export GRASSFIELD_CONNECT_SOCKET=$XDG_RUNTIME_DIR/grassfield/connect.sock XKB_DEFAULT_LAYOUT=fr
-mkdir -p "$XDG_RUNTIME_DIR/grassfield"
+export XKB_DEFAULT_LAYOUT=fr
 start_connect 8>&- || { echo "FAIL $name: the service does not start"; cat "$tmp/connect.log"; exit 1; }
 start_engine 8>&- || { echo "FAIL $name: the engine does not start"; tail "$tmp/engine.log"; exit 1; }
 # shellcheck disable=SC2034 # start_phone reads it
@@ -144,6 +144,13 @@ until_ok plugin mousepad
 drive '{"key":"after"}'
 until_ok gets TEXT "TEXT after"
 check "again once it is unlocked" "TEXT after" "$(got TEXT)"
+echo '{"type":"lock","locked":false,"authorizing":true}' >&6
+until_ok bash -c "! gdbus call --session --dest org.kde.kdeconnect --object-path $K/devices/$phone --method org.kde.kdeconnect.device.loadedPlugins | grep -q kdeconnect_mousepad"
+drive '{"key":"a password"}'
+sleep 0.5
+check "nothing while a password is asked for" "TEXT after" "$(got TEXT)"
+echo '{"type":"lock","locked":false,"authorizing":false}' >&6
+until_ok plugin mousepad
 check "switched off" "()" "$(connect SetPermission "$phone" control false)"
 drive '{"key":"never"}'
 sleep 0.5

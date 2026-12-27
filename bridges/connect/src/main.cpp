@@ -118,13 +118,13 @@ int main(int argc, char** argv) {
 
     const QString      plugins = dev ? qEnvironmentVariable("GRASSFIELD_CONNECT_PLUGIN_DIR") : QString();
     const EngineConfig config(QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation),
-                              plugins.isEmpty() ? QLibraryInfo::path(QLibraryInfo::PluginsPath) + QStringLiteral("/kdeconnect") : plugins);
+                              plugins.isEmpty() ? QLibraryInfo::path(QLibraryInfo::PluginsPath) + QStringLiteral("/kdeconnect") : plugins,
+                              QStandardPaths::writableLocation(QStandardPaths::DownloadLocation));
 
     // Before anything else, and before the engine runs: a device paired earlier, here or with KDE Connect itself, gets the policy.
-    for (const QString& id : config.pairedDevices()) {
-        if (!config.applyPolicy(id))
-            return stop(2, QStringLiteral("cannot write the permissions of a paired device: the engine is not started"));
-    }
+    Grants grants(QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation));
+    if (!Engine::settle(config, grants))
+        return stop(2, QStringLiteral("cannot write the permissions of a paired device: the engine is not started"));
 
     // A program started from a notification runs in a unit of its own: this service's limits are not its limits.
     Notices notices(bus, [dev](const QStringList& argv) {
@@ -132,7 +132,6 @@ int main(int argc, char** argv) {
             return log(QStringLiteral("development run: not started: %1").arg(argv.first()));
         QProcess::startDetached(QStringLiteral("systemd-run"), QStringList{QStringLiteral("--user"), QStringLiteral("--collect"), QStringLiteral("--quiet"), QStringLiteral("--")} + argv);
     });
-    Grants     grants(QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation));
     Engine     engine(bus, config, grants);
     Activities activities;
     Transfers  transfers(bus, engine, activities);
@@ -214,5 +213,9 @@ int main(int argc, char** argv) {
     bluetooth.start();
     tellReady();
     log(QStringLiteral("%1, %2").arg(QLatin1String(GRASSFIELD_VERSION), dev ? QStringLiteral("development, private bus") : QStringLiteral("session")));
-    return QCoreApplication::exec();
+    const int code = QCoreApplication::exec();
+    // The engine can start without this service (KDE Connect's own menu entry): what is open at an unlocked session only is closed in its files.
+    if (!Engine::settle(config, grants))
+        log(QStringLiteral("the permissions of a paired device could not be written when stopping"));
+    return code;
 }

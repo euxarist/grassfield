@@ -38,11 +38,11 @@ Sheet {
 
     function lineOf(permission: string): string {
         return permission === "calls" ? qsTr("The name or the number of who is calling comes here. To answer here, connect the phone in Bluetooth.")
-            : permission === "files" ? qsTr("Files go to Downloads, links open in the browser, text goes to the clipboard.")
+            : permission === "files" ? qsTr("Files go to Downloads, links open in the browser, text goes to the clipboard. Only while this computer is unlocked.")
             : permission === "clipboard" ? (root.handheld ? qsTr("What you copy here can be pasted there, except passwords. What you copy there is sent from its KDE Connect app.")
                                                           : qsTr("What you copy on one can be pasted on the other, except passwords."))
             : permission === "session" ? qsTr("To resume this session there: the names of your desktops, apps and documents, and the documents that are chosen. Only while this computer is unlocked.")
-            : permission === "control" ? qsTr("As if it were this computer’s own mouse and keyboard. Only while this computer is unlocked.")
+            : permission === "control" ? qsTr("As if it were this computer’s own mouse and keyboard. Only while this computer is unlocked, and never while it asks for a password.")
             : permission === "messages" ? qsTr("In the Messages app. The names of its contacts are kept here while this is on.")
             : permission === "browse" ? qsTr("In the sidebar of Files. Its app says which folders it shows.")
             : permission === "input" ? qsTr("Push the pointer past the edge of the screen to go there. That computer must allow it in its own Settings.")

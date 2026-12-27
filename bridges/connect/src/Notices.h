@@ -39,6 +39,7 @@ namespace gf::connect {
 
         Notices(const QDBusConnection& bus, Launch launch, QObject* parent = nullptr);
 
+        // One at a time: the others that ask wait in the list that a click opens, and the next one is told once this one has its answer.
         void pairingAsked(const QString& id, const QString& deviceName);
         void pairingEnded(const QString& id);
         // Files that arrive together make one notification: it is sent once none came for kTogetherMs.
@@ -81,7 +82,13 @@ namespace gf::connect {
         QDBusConnection                                              m_bus;
         Launch                                                       m_launch;
         QHash<uint, std::function<void(const QString& action)>>      m_clicks;
-        QHash<QString, uint>                                         m_pairing; // device -> its notification
+        struct Asking {
+            QString id, deviceName;
+        };
+        void tellPairing();
+
+        QList<Asking>                                                m_asking; // the devices that ask, the one told first
+        uint                                                         m_pairing = 0; // its notification, 0 before the server has it or once closed
         QHash<QString, uint>                                         m_offers; // key -> its notification
         QHash<QString, Arrivals>                                     m_arrivals;
     };

@@ -19,10 +19,12 @@ namespace gf::connect {
         bool        atPairing;
         QStringList plugins;
         // Its choice is in Grassfield's own file (Grants.h). Its plugins, when it has any, are open only while the session is unlocked:
-        // they are written closed whenever the engine starts.
+        // they are written closed whenever the engine starts, and when this service stops.
         bool        kept = false;
         // A plugin the device must have for this to mean anything, when that is not one of `plugins`.
         QString     needs = {};
+        // It acts with a pointer or a keyboard: closed too while a password is asked for (SessionState.authorizing).
+        bool        drives = false;
     };
 
     // In the order the pane shows them: notifications, calls, messages, files, browse, clipboard, session, media, volume, mirror, control, input.
@@ -42,6 +44,8 @@ namespace gf::connect {
     // The state to write for every plugin of `installed` and every one named above: a permission keeps what was recorded and
     // takes its value at pairing otherwise; everything else is closed, a plugin nobody reviewed included.
     PluginStates policyFor(const PluginStates& recorded, const QStringList& installed);
+    // The same plugins, all closed: a device whose code nobody has confirmed here.
+    PluginStates closedPolicy(const QStringList& installed);
 
     // On when all of a permission's plugins are.
     bool allowed(const PluginStates& states, const Permission& permission);

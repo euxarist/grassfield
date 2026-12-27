@@ -163,7 +163,7 @@ def main():
         service.start()
         check("it says hello", service.asked() == {"type": "hello", "v": "connect/1"})
         lock = service.asked()
-        check("then whether the session is locked", lock == {"type": "lock", "locked": False}, lock)
+        check("then whether the session is locked", lock == {"type": "lock", "locked": False, "authorizing": False}, lock)
         got = seen("Messages is listed while Connect is on", lambda s: s["messages"])
         check("and Connect, which is a page of Settings, is not", got["others"] == ["org.grassfield.Preview"], got)
         service.state(device(PHONE, "Pixel 9", can=["ring", "files"]), device(LAPTOP, "Old\u202e laptop", "laptop", False, 50), {"id": "../x", "name": "no"})
@@ -230,7 +230,7 @@ def main():
 
         # The lock.
         do("lock", True)
-        check("the lock is told", service.asked() == {"type": "lock", "locked": True})
+        check("the lock is told", service.asked() == {"type": "lock", "locked": True, "authorizing": False})
         waits("to the helper too", lambda t: "P" in t)
         say("O\x1f2\x1ftext")
         waits("a copy while locked is not read", lambda t: "N\x1f2" in t)
@@ -238,7 +238,14 @@ def main():
         seen("the compositor's own lock", lambda s: s["locked"])
         say("L\x1f0")
         do("lock", False)
-        check("and the unlock", service.asked() == {"type": "lock", "locked": False})
+        check("and the unlock", service.asked() == {"type": "lock", "locked": False, "authorizing": False})
+        # A password is asked for: the service is told, and the helper goes on.
+        heard = len(told())
+        do("authorizing", True)
+        check("a password is asked for", service.asked() == {"type": "lock", "locked": False, "authorizing": True})
+        do("authorizing", False)
+        check("and no longer", service.asked() == {"type": "lock", "locked": False, "authorizing": False})
+        check("the helper is told nothing of it", len(told()) == heard, told()[heard:])
         do("press", "Send Files…")
         ask = service.asked()
         check("Send Files opens the chooser", ask and ask["type"] == "choose-files" and ask["device"] == PHONE, ask)

@@ -4,7 +4,8 @@
 #   1  the two know each other by a plugin without code that the engine lists and never loads
 #   2  Continue on: a document that an app here shows is offered there, and sent when it is asked for; nothing else can be asked for
 #   3  what the other one offers shows as a notice; a click fetches the document and tells the shell to open it: no program starts by itself
-#   4  the session here: refused while its switch is off; allowed, the other one gets what the shell and the apps say, and no path
+#   4  the session here: refused while its switch is off; allowed, the other one gets what the shell and the apps say, and no path; nothing
+#      while it is locked
 #   5  the session there: its list reaches the shell, and what is chosen comes
 #
 # Two Python programs stand for the shell on its socket (connect/1) and for an app that says what it shows (apps/shownwindows.h).
@@ -16,31 +17,11 @@ name=connect_session
 source "$root/tests/integration/connect_engine.d/setup.sh"
 [[ -e $tmp/lib/plugins/kdeconnect/grassfield_connect.so ]] || { echo "FAIL $name: the engine's plugin is not built"; exit 1; }
 
-export GRASSFIELD_CONNECT_SOCKET=$XDG_RUNTIME_DIR/grassfield/connect.sock
-mkdir -p "$XDG_RUNTIME_DIR/grassfield"
 start_connect || { echo "FAIL $name: the service does not start"; cat "$tmp/connect.log"; exit 1; }
 start_engine || { echo "FAIL $name: the engine does not start"; tail "$tmp/engine.log"; exit 1; }
 self=$(engine "$K" org.kde.kdeconnect.daemon.selfId | tr -d "(',)")
 
-# The shell: writes what it is told to $tmp/shell, says each line of descriptor 6.
-mkfifo "$tmp/shell.say"
-python3 -I - "$GRASSFIELD_CONNECT_SOCKET" "$tmp/shell" "$tmp/shell.say" <<'P' &
-import socket, sys, threading
-link = socket.socket(socket.AF_UNIX)
-link.connect(sys.argv[1])
-def hear():
-    with open(sys.argv[2], "a", buffering=1) as out, link.makefile() as lines:
-        for line in lines:
-            out.write(line)
-threading.Thread(target=hear, daemon=True).start()
-with open(sys.argv[3]) as say:
-    for line in say:
-        link.sendall(line.encode())
-P
-pids+=($!)
-touch "$tmp/shell"
-exec 6>"$tmp/shell.say"
-echo '{"type":"hello","v":"connect/1"}' >&6
+start_shell 1
 echo '{"type":"lock","locked":false}' >&6
 
 # The app: its process shows a document at its page 7.
@@ -67,6 +48,7 @@ echo pair >&7
 until_ok phone_is .pairing asking
 connect AnswerPairing "$phone" true >/dev/null
 until_ok phone_is .pairing paired
+until_ok loads "$open_unlocked"
 
 # What the shell was told: the last line that $1 selects. What the other computer was told: the same.
 shell() { jq -rs "map(select($1)) | last | $2" "$tmp/shell"; }
@@ -130,14 +112,23 @@ until_ok told '.type == "windows" and .id == "00000000000000b2"'
 # One window is of an app without a proper name (a program of the person's own): nothing there could open it.
 echo "{\"type\":\"windows\",\"id\":\"00000000000000b2\",\"desktops\":[{\"name\":\"Work\",\"windows\":[{\"app\":\"my program!\",\"name\":\"\",\"title\":\"strange\",\"pid\":1,\"url\":\"\"},$window,{\"app\":\"org.example.Editor\",\"name\":\"Editor\",\"title\":\"draft\",\"pid\":1,\"url\":\"\"}]}]}" >&6
 until_ok said '.type == "session"'
-check "what the shell and the apps say reaches it" "Work: file report.pdf 7, app draft" \
-  "$(there '.type == "session"' '.desktops[0] | "\(.name): \(.items[0].kind) \(.items[0].file) \(.items[0].page), \(.items[1].kind) \(.items[1].title)"')"
+check "what the shell and the apps say reaches it" "Work: file report.pdf 7, app Editor" \
+  "$(there '.type == "session"' '.desktops[0] | "\(.name): \(.items[0].kind) \(.items[0].file) \(.items[0].page), \(.items[1].kind) \(.items[1].name)\(.items[1].title)"')"
 check "but a window that nothing could open there" false "$(said '.type == "session" and (tostring | contains("strange"))')"
 echo 'say {"type":"fetch","id":"00000000000000b2","item":0}' >&7
 received_again() { [[ $(grep -c '^received report.pdf 11' "$tmp/phone.log") == 2 ]]; }
 until_ok received_again
 check "and each number is still that of its document" 2 "$(grep -c '^received report.pdf 11' "$tmp/phone.log")"
 check "without a path of the disk" 0 "$(sed -n 's/^said //p' "$tmp/phone.log" | grep -c "$HOME")"
+: >"$tmp/shell"
+echo '{"type":"lock","locked":true}' >&6
+until_ok loads "$open_at_pairing"
+echo 'say {"type":"ask","id":"00000000000000b3"}' >&7
+echo 'say {"type":"fetch","id":"00000000000000b2","item":0}' >&7
+sleep 1
+check "nothing is told while the session is locked" "false false 2" "$(told '.type == "windows"') $(said '.id == "00000000000000b3"') $(grep -c '^received report.pdf 11' "$tmp/phone.log")"
+echo '{"type":"lock","locked":false}' >&6
+until_ok loads "$open_unlocked"
 connect SetPermission "$phone" session false >/dev/null
 echo 'say {"type":"fetch","id":"00000000000000b2","item":0}' >&7
 until_ok said '.type == "no" and .id == "00000000000000b2"'

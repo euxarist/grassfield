@@ -13,6 +13,12 @@ namespace gf::connect {
         : QObject(parent), m_engine(engine), m_notices(notices), m_activities(activities), m_transfers(transfers), m_cache(cacheHome + QStringLiteral("/outgoing")) {
         QDir(m_cache).removeRecursively();
         connect(&m_transfers, &Transfers::sent, this, &Sender::clean);
+        connect(&m_engine, &Engine::changed, this, [this] {
+            for (const QString& key : m_packing.keys()) {
+                if (m_packing.value(key).held)
+                    pack(key);
+            }
+        });
     }
 
     Sender::~Sender() {
@@ -70,7 +76,12 @@ namespace gf::connect {
     void Sender::pack(const QString& key) {
         Packing& packing = m_packing[key];
         if (packing.folders.isEmpty()) {
-            const QString     device = packing.device, name = m_engine.device(device) ? m_engine.device(device)->name : QString();
+            const Device* target = m_engine.device(packing.device);
+            // Packed while the session was locked: it leaves after the unlock.
+            packing.held = target && target->reachable && target->granted.contains(QStringLiteral("files")) && !m_engine.open(packing.device, QStringLiteral("files"));
+            if (packing.held)
+                return;
+            const QString     device = packing.device, name = target ? target->name : QString();
             const QStringList files  = packing.ready;
             const QString     folder = packing.into;
             m_made.append({folder, QDeadlineTimer::current().deadline()});

@@ -12,17 +12,20 @@ SettingsRow {
     required property string kind
     required property string pairing
 
+    // The person has to compare the codes and answer.
+    readonly property bool waits: root.pairing === "asking" || root.pairing === "confirming"
+
     signal pairRequested
 
     title: root.name
-    subtitle: root.pairing === "asking" ? qsTr("Wants to pair with this computer") : root.pairing === "asked" ? qsTr("Waiting for its answer") : ""
+    subtitle: root.pairing === "asking" ? qsTr("Wants to pair with this computer") : root.pairing === "confirming" ? qsTr("Waiting for you to compare the codes") : root.pairing === "asked" ? qsTr("Waiting for its answer") : ""
     symbol: Connect.glyph(root.kind)
 
     Button {
         push: true
-        primary: root.pairing === "asking"
-        text: root.pairing === "asking" ? qsTr("Answer…") : qsTr("Pair…")
-        Accessible.name: root.pairing === "asking" ? qsTr("Answer %1").arg(root.name) : qsTr("Pair with %1").arg(root.name)
+        primary: root.waits
+        text: root.waits ? qsTr("Answer…") : qsTr("Pair…")
+        Accessible.name: root.waits ? qsTr("Answer %1").arg(root.name) : qsTr("Pair with %1").arg(root.name)
         onClicked: root.pairRequested()
     }
 }
