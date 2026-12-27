@@ -1,0 +1,460 @@
+#!/usr/bin/env bash
+# What grassfield-backup never loses (ADR-0104 sections 3, 5 and 6; docs/specs/backup.md, "Tests"), against the real restic on scratch
+# homes: what a restore in place leaves alone, a restore that is stopped, killed or without room, names that are not text, items that cannot
+# be read; the locks and the backups of the other computers of a place; a clock that was wrong, a place that is damaged; the current version
+# of a file when the older one cannot come; the recovery sheet; what restic and ssh are given.
+# Nothing real is touched: a development process with its own HOME and a test Vault (ADR-0019). SKIP without restic. The part on a full disk
+# also runs on a real one when GRASSFIELD_TEST_SMALL is a folder on a file system of 30 to 80 MB.
+set -uo pipefail
+root=$(git -C "$(dirname "$0")" rev-parse --show-toplevel)
+cd "$root" || exit 1
+real=$(command -v restic) || { echo "SKIP backup_safety: restic is not installed"; exit 0; }
+command -v jq >/dev/null || { echo "SKIP backup_safety: jq is not installed"; exit 0; }
+command -v gcc >/dev/null || { echo "SKIP backup_safety: gcc is not installed"; exit 0; }
+[[ -n ${GRASSFIELD_BACKUP_BIN:-} ]] || apps/backup/build-direct.sh >/dev/null || { echo "FAIL backup_safety: build"; exit 1; }
+bin=${GRASSFIELD_BACKUP_BIN:-$root/.dev/build/grassfield-backup}
+restic=$real
+
+t=$(mktemp -d)
+top=$t
+trap 'chmod -R u+rwx "$top" 2>/dev/null; rm -rf "$top"' EXIT
+# shellcheck source=tests/integration/backup-lib.sh
+. tests/integration/backup-lib.sh
+gcc -shared -fPIC -o "$t/renames.so" tests/integration/backup_renames.c -ldl || { echo "FAIL backup_safety: backup_renames.c"; exit 1; }
+
+# A place for the present computer: its backups in $place/Grassfield Backups. Sets id and key.
+place() {
+  place=$t/$1
+  mkdir -p "$place"
+  id=$(gb setup <<<"$(jq -nc --arg p "$place" --arg n "$1" --arg k "${2:-}" '{kind:"folder",path:$p,name:$n} + if $k == "" then {} else {key:$k} end')" | jq -r .id)
+  key=$(key "$id")
+  gb sheet "$c/sheet.txt" >/dev/null # not on the disk of the place
+}
+own() { RESTIC_PASSWORD=$key "$real" -q -r "$place/Grassfield Backups" "$@"; }
+newest() { gb snapshots "$id" | jq -r '.snapshots[0].id'; }
+back() { want "$id" "$snapshot" "$1" "${2:-[]}" >/dev/null; gb run-restore 2>>"$c/said"; }
+last() { json ".lastRestore.$1"; }
+missed() { json '.lastRestore.missedNames // [] | sort | join(",")'; }
+random() { head -c "$1" /dev/urandom; }
+sum() { sha256sum <"$1" | cut -c1-16; }
+
+echo "what a restore in place leaves alone"
+computer a
+mkdir -p "$home"/{.local/share/keyrings,.config,Documents/Sub,Music} "$t/big"
+echo old >"$home/.local/share/keyrings/login.keyring"
+echo old >"$home/.local/share/other"
+echo old >"$home/.config/settings"
+echo old >"$home/Documents/Sub/f"
+echo old >"$home/Music/song"
+place usb-a
+gb run
+snapshot=$(newest)
+# Folders of the backup that are links to folders now, and a file where a folder was.
+mv "$home/.local/share" "$t/big/share" && ln -s "$t/big/share" "$home/.local/share"
+mv "$home/.local/state" "$t/big/state" && ln -s "$t/big/state" "$home/.local/state"
+mv "$home/Music" "$t/big/Music" && ln -s "$t/big/Music" "$home/Music"
+echo now >"$home/.local/share/keyrings/login.keyring"
+echo now >"$home/Music/song"
+back place
+is "a link to a folder stays, with the Vault behind it" "$(readlink "$home/.local/share") $(cat "$home/.local/share/keyrings/login.keyring")" "$t/big/share now"
+is "the settings of the backups stay" "$(readlink "$home/.local/state") $(gb state | jq '.destinations | length')" "$t/big/state 1"
+is "a folder moved to another disk stays there" "$(readlink "$home/Music") $(cat "$home/Music/song")" "$t/big/Music now"
+is "and all that is said" "$(last reason) $(missed)" " .local/share,.local/state,Music"
+rm -r "$home/Documents" && echo "my only copy" >"$home/Documents"
+back place '["Documents/Sub"]'
+is "a chosen folder whose own folder is a file now: the file stays" "$(cat "$home/Documents") $(missed)" "my only copy Documents"
+rm "$home/Documents" && mkdir -p "$t/big/Documents/Sub" && echo now >"$t/big/Documents/Sub/f" && ln -s "$t/big/Documents" "$home/Documents"
+back place '["Documents/Sub"]'
+is "a chosen folder behind a link: what is there stays" "$(readlink "$home/Documents") $(cat "$home/Documents/Sub/f") $(missed)" "$t/big/Documents now Documents"
+
+computer b
+mkdir -p "$home/.local" "$t/once" "$home/team"
+ln -s "$t/once" "$home/.local/share"
+echo old >"$home/team/f"
+chmod 755 "$home" "$home/team"
+place usb-b
+gb run
+snapshot=$(newest)
+rm "$home/.local/share" && mkdir -p "$home/.local/share/keyrings" && echo now >"$home/.local/share/keyrings/login.keyring"
+chmod 700 "$home" "$home/team"
+echo changed >"$home/team/f"
+back place
+is "a link of the backup never takes the place of the folder of the Vault" "$(cat "$home/.local/share/keyrings/login.keyring") $(missed)" "now .local/share"
+is "the folders of today keep their rights" "$(cat "$home/team/f") $(mode "$home") $(mode "$home/team")" "old 700 700"
+back new
+is "a new folder is private" "$(mode "$(last folder)")" 700
+is "nothing replaces the Vault from Files either" "$(gb put <<<"$(jq -nc --arg d "$id" --arg s "$snapshot" --arg p "$home/.local/share" '{destination:$d,snapshot:$s,path:$p,target:$p,taken:1,mode:"replace"}')" | jq -r .reason)" kept
+
+# Thousands of items to bring back: restic is asked for their folders, and what else these hold stays as it is today.
+computer many
+mkdir -p "$home"/{Pictures,Work/2026/client/report}
+(cd "$home/Pictures" && seq 5100 | xargs touch)
+for one in Work/2026/client/report/f Work/2026/notes Work/diary top; do echo old >"$home/$one"; done
+place usb-many
+gb run
+snapshot=$(newest)
+rm "$home/Pictures"/*
+for one in Work/2026/client/report/f Work/2026/notes Work/diary top; do echo "today, longer" >"$home/$one"; done
+back place '["Pictures","Work/2026/client/report"]'
+is "what was chosen is back" "$(find "$home/Pictures" -type f | wc -l) $(cat "$home/Work/2026/client/report/f") $(last replaced)" "5100 old 1"
+is "and nothing that was not" "$(cat "$home/Work/2026/notes" "$home/Work/diary" "$home/top" | sort | uniq -c | xargs)" "3 today, longer"
+
+echo "a program that ran as its owner"
+computer suid
+mkdir -p "$home/team"
+echo x >"$home/program"
+echo x >"$home/team/program"
+chmod 4755 "$home/program"
+chmod 2755 "$home/team/program"
+chmod 2775 "$home/team"
+place usb-suid
+gb run
+snapshot=$(newest)
+rm "$home/program" "$home/team/program"
+rmdir "$home/team"
+back place
+is "comes back as a file like any other; a folder keeps its group" "$(mode "$home/program") $(mode "$home/team/program") $(mode "$home/team")" "755 755 2775"
+back new
+new=$(last folder)
+is "in a new folder too" "$(mode "$new/program") $(mode "$new/team/program") $(mode "$new/team")" "755 755 2775"
+chmod 4755 "$home/program"
+file=$(gb put <<<"$(jq -nc --arg d "$id" --arg s "$snapshot" --arg p "$home/program" '{destination:$d,snapshot:$s,path:$p,target:$p,taken:1798329912349,mode:"beside"}')" | jq -r .path)
+is "and beside the current one" "$(mode "$file") $(mode "$home/program")" "755 4755"
+
+echo "names that are not text"
+computer c
+name=$'caf\xe9.txt' folder=$'d\xe9p'
+mkdir -p "$home/D" "$home/$folder"
+echo old >"$home/D/$name"
+echo old >"$home/$folder/plain"
+place usb-c
+gb run
+snapshot=$(newest)
+echo "changed, longer" >"$home/D/$name"
+rm -r "${home:?}/$folder" && echo "a file now" >"$home/$folder"
+back place
+is "they come back" "$(last reason)$(cat "$home/D/$name") $(cat "$home/$folder/plain")" "old old"
+is "and what they replace is aside" "$(cat "$(last folder)/D/$name") $(cat "$(last folder)/$folder")" "changed, longer a file now"
+
+echo "a restore that ends in the middle"
+slow=$t/slow-restic
+printf '#!/bin/bash\ncase " $* " in *" --dry-run "*) ;; *" restore "*) exec %q --limit-download 3000 "$@" ;; esac\nexec %q "$@"\n' "$real" "$real" >"$slow"
+chmod 700 "$slow"
+computer d
+mkdir -p "$home/D"
+random 20M >"$home/D/film"
+echo old >"$home/D/note"
+echo old >"$home/D/gone"
+cp "$home/D/film" "$t/film.old"
+cp "$home/D/note" "$t/note.old"
+place usb-d
+gb run
+snapshot=$(newest)
+random 22M >"$home/D/film"
+cp "$home/D/film" "$t/film.now"
+echo today >"$home/D/note"
+cp "$home/D/note" "$t/note.now"
+rm "$home/D/gone"
+for signal in TERM KILL; do
+  want "$id" "$snapshot" place '[]' >/dev/null
+  restic=$slow gb run-restore 2>>"$c/said" &
+  for _ in $(seq 400); do grep -qs '"phase":"restore"' "$c/run/grassfield/backup-progress.json" && break; sleep 0.05; done
+  sleep 1
+  kill -"$signal" "$(jq -r .pid "$c/run/grassfield/backup-progress.json")"
+  wait $! 2>/dev/null
+  is "$signal while it reads: nothing of the home changed" "$(cmp "$home/D/film" "$t/film.now" 2>&1)$(cat "$home/D/note")$(ls "$home/D" | wc -l)" today2
+  rm -f "$c/run/grassfield/backup-progress.json"
+done
+is "it is known that it was interrupted" "$(last reason)" interrupted
+is "and said once, by the next hourly run" "$(gb run --scheduled 2>&1 | grep -c '^notification: The restore was interrupted') $(gb run --scheduled 2>&1 | grep -c interrupted)" "1 0"
+first_id=$id
+for n in 1 2 3 4 5; do
+  for kind in "" plain; do
+    computer "d$n$kind"
+    mkdir -p "$home/D" && cp "$t/film.now" "$home/D/film" && echo today >"$home/D/note"
+    place usb-d "$key"
+    want "$id" "$snapshot" place '["D"]' >/dev/null
+    preload=$t/renames.so renames="$kind kill=$n" gb run-restore 2>>"$c/said"
+    wrong=""
+    for f in film note; do
+      if [[ -e $home/D/$f ]]; then
+        s=$(sum "$home/D/$f") n1=$(sum "$t/$f.now") o1=$(sum "$t/$f.old")
+        if [[ $s == "$o1" ]]; then [[ $(sum "$(last folder)/D/$f") == "$n1" ]] || wrong+=" $f: today's is lost"
+        elif [[ $s != "$n1" ]]; then wrong+=" $f: neither one"; fi
+      else wrong+=" $f: gone"; fi
+    done
+    [[ ! -e $home/D/gone || $(cat "$home/D/gone") == old ]] || wrong+=" gone: half"
+    is "killed after move $n${kind:+ (no exchange)}: each file is whole, today's or the older one" "$wrong" ""
+    [[ -z $kind ]] || continue
+    is "  and the folder is written down" "$(last reason) $(basename "$(last folder)" | cut -c1-21)" "interrupted Replaced by a restore"
+  done
+done
+computer d
+id=$first_id
+no_room=$t/full-restic
+printf '#!/bin/bash\ncase " $* " in *" --dry-run "*) ;; *" restore "*) while (($# > 1)); do [[ $1 == --target ]] && head -c 1M /dev/zero >"$2/half"; shift; done\n  echo "Fatal: write: no space left on device" >&2; exit 1 ;; esac\nexec %q "$@"\n' "$real" >"$no_room"
+chmod 700 "$no_room"
+want "$id" "$snapshot" place '[]' >/dev/null
+restic=$no_room gb run-restore 2>>"$c/said"
+is "no room: nothing changed, and which disk is full" "$(last reason) $(cat "$home/D/note") $(last folder)$(ls -A "$home" | grep -c grassfield-restore)" "homefull today 1"
+if [[ -n ${GRASSFIELD_TEST_SMALL:-} ]]; then
+  (
+    t=$GRASSFIELD_TEST_SMALL
+    computer full
+    t=$top
+    mkdir -p "$home/D"
+    random 15M >"$home/D/film"
+    place usb-full
+    gb run
+    snapshot=$(newest)
+    random 16M >"$home/D/film"
+    was=$(sum "$home/D/film")
+    rm -rf "$home/.cache"
+    head -c 200M /dev/zero >"$GRASSFIELD_TEST_SMALL/fill" 2>/dev/null
+    truncate -s -5M "$GRASSFIELD_TEST_SMALL/fill"
+    back place
+    is "a home that is really full: nothing changed" "$(last reason) $(sum "$home/D/film")$(last folder)" "homefull $was"
+    rm -rf "$GRASSFIELD_TEST_SMALL"/*
+    exit "$fails"
+  ) || fails=$((fails + 1))
+else
+  echo "  SKIP a home that is really full: GRASSFIELD_TEST_SMALL is not set"
+fi
+touch -d '2 days ago' "$home"/.grassfield-restore-*
+gb run --scheduled 2>>"$c/said"
+is "what an interrupted restore left goes a day later" "$(find "$home" -name '.grassfield-restore-*' | wc -l) $(json '.unfinished | length')" "0 0"
+
+echo "items that cannot be read"
+computer e
+mkdir -p "$home/D"
+random 6M >"$home/D/film"
+echo old >"$home/D/note"
+place usb-e
+gb run
+snapshot=$(newest)
+pack=$(find "$place/Grassfield Backups/data" -type f -size +5M)
+cp "$pack" "$t/pack"
+chmod 600 "$pack"
+printf garbage | dd of="$pack" bs=1 seek=$(($(stat -c %s "$pack") / 2)) conv=notrunc status=none
+echo today >"$home/D/film"
+echo today >"$home/D/note"
+back place
+is "in place: the others come back, it stays as it is and is named" "$(last reason)$(cat "$home/D/note") $(head -c 40 "$home/D/film" | tr -cd a-z) $(missed)" "old today D/film"
+back new
+is "in a new folder: the same" "$(last reason)$(ls "$(last folder)/D") $(missed)" "note D/film"
+mkdir -p "$t/usb-e2"
+id2=$(gb setup <<<"{\"kind\":\"folder\",\"path\":\"$t/usb-e2\",\"name\":\"Second\"}" | jq -r .id)
+gb run 2>>"$c/said"
+is "a damaged place is not copied from: the other one is backed up to" "$(json '[.destinations[] | .lastResult] | join(" ")') $(gb snapshots "$id2" | jq '.snapshots | length')" "ok ok 1"
+is "and it is known to be damaged" "$(json '[.destinations[] | .damaged // 0] | join(" ")')" "1 0"
+cat "$t/pack" >"$pack"
+gb run 2>>"$c/said"
+is "read whole again at the next run" "$(json '.destinations[0].damaged // 0')" 0
+
+echo "the other computers of a place"
+quick=$t/quick-restic # nobody waits five minutes for a lock here
+{
+  printf '#!/bin/bash\na=()\nfor x in "$@"; do [[ $x == 5m ]] && x=1s; a+=("$x"); done\n'
+  # The date of the locks: the one in $t/old-lock, and of a year ago when it is empty.
+  printf 'if [[ -e %q ]] && [[ " $* " == *" cat lock "* ]]; then d=$(<%q); set -o pipefail; %q "${a[@]}" | sed -E "s/(\\"time\\": *\\")[^\\"]*/\\1${d:-2026-01-01T00:00:00Z}/"; exit; fi\n' "$t/old-lock" "$t/old-lock" "$real"
+  printf 'exec %q "${a[@]}"\n' "$real"
+} >"$quick"
+chmod 700 "$quick"
+computer f
+echo f >"$home/f"
+place usb-f
+gb run
+due() { jq '.destinations[0].lastPrune = 0' "$home/.local/state/grassfield/backup.json" >"$c/x" && cat "$c/x" >"$home/.local/state/grassfield/backup.json"; }
+mkdir "$t/other" && random 60M >"$t/other/large"
+# Another computer of the same name is at work: here its process cannot be seen (it has ended), its lock says it is not old.
+RESTIC_PASSWORD=$key "$real" -q -r "$place/Grassfield Backups" --limit-upload 8000 backup "$t/other" &
+written() { find "$place/Grassfield Backups/data" -type f -size +1M ! -name '*-tmp-*' | wc -l; }
+for _ in $(seq 400); do (($(written) >= 1)) && break; sleep 0.05; done
+kill -KILL $!
+wait $! 2>/dev/null
+locks() { find "$place/Grassfield Backups/locks" -type f | wc -l; }
+packs=$(written)
+due
+restic=$quick gb run 2>>"$c/said"
+is "a lock of this half hour stays, and what was written with it" "$(json '.destinations[0].lastResult') $(locks) $((packs > 0 && $(written) == packs))" "ok 1 1"
+touch "$t/old-lock"
+due
+restic=$quick gb run 2>>"$c/said"
+is "its date alone is not enough: the clock of the other computer may be wrong" "$(locks)" 1
+touch -d '2 hours ago' "$place/Grassfield Backups/locks"/*
+find "$place/Grassfield Backups/data" -name '*-tmp-*' -exec touch -d '2 days ago' {} + # what it was writing when it was killed
+due
+# The clock that says so may be wrong too, this one: a program at work writes its lock again within five minutes, and until then loses nothing.
+restic=$quick gb run 2>>"$c/said"
+is "an old one goes, and nothing else in the same run" "$(json '.destinations[0].lastResult') $(locks) $(($(written) == packs))" "ok 0 1"
+due
+restic=$quick gb run 2>>"$c/said"
+is "nor in one that comes just after" "$(json '.destinations[0].lastResult') $(($(written) == packs))" "ok 1"
+later() { jq 'del(.destinations[0].unlocked, .destinations[0].barred) | .destinations[0].lastPrune = 0' "$home/.local/state/grassfield/backup.json" >"$c/x" && cat "$c/x" >"$home/.local/state/grassfield/backup.json"; }
+later # ten minutes have gone (tst_logic.cpp: how they are counted)
+restic=$quick gb run 2>>"$c/said"
+is "ten minutes later, what no backup holds" "$(locks) $(find "$place/Grassfield Backups/data" -type f -size +1M | wc -l)" "0 0"
+# The lock of a program that removes things, taken for old: a backup made now could count on what it is removing.
+own backup --tag other "$t/other"
+removing() { # the lock of one that removes and was killed
+  RESTIC_PASSWORD=$key "$real" -q -r "$place/Grassfield Backups" --limit-download 2000 check --read-data >/dev/null 2>&1 &
+  for _ in $(seq 400); do (($(locks) == 1)) && break; sleep 0.05; done
+  kill -KILL $!
+  wait $! 2>/dev/null
+}
+removing
+touch -d '2 hours ago' "$place/Grassfield Backups/locks"/*
+restic=$quick gb run 2>>"$c/said"
+is "the lock of one that removes: no backup in the same run" "$(json '.destinations[0].lastResult') $(locks)" "busy 0"
+restic=$quick gb run 2>>"$c/said"
+is "nor just after" "$(json '.destinations[0].lastResult')" busy
+later
+restic=$quick gb run 2>>"$c/said"
+is "but ten minutes later" "$(json '.destinations[0].lastResult')" ok
+# A lock that nobody writes again, and that says no true date: it goes too, half an hour later, and the place serves again.
+run() { restic=$quick gb run 2>>"$c/said"; json '.destinations[0].lastResult'; }
+age() { touch -d "$1" "$place/Grassfield Backups/locks"/*; }
+echo 2031-01-01T00:00:00Z >"$t/old-lock"
+removing
+is "a lock dated in 2031, written just now: it stays" "$(run) $(locks)" "busy 1"
+age '2 hours ago'
+is "half an hour later it goes, and nothing else in the same run" "$(run) $(locks)" "busy 0"
+later
+is "ten minutes later, the backup" "$(run)" ok
+removing
+age 2031-01-01
+is "its file dated in 2031 too: it stays the first time it is seen" "$(run) $(locks)" "busy 1"
+is "nor does it go just after" "$(run) $(locks)" "busy 1"
+seen() { jq 'del(.destinations[0].undatedSince)' "$home/.local/state/grassfield/backup.json" >"$c/x" && cat "$c/x" >"$home/.local/state/grassfield/backup.json"; }
+seen # half an hour has gone
+is "still the same half an hour later: it goes" "$(run) $(locks)" "busy 0"
+later
+is "and the backup comes back" "$(run)" ok
+rm "$t/old-lock"
+damaged() { # a lock that a disk or a server lost a part of
+  random 180 >"$c/damaged"
+  mv "$c/damaged" "$place/Grassfield Backups/locks/$1"
+}
+name=$(random 8 | sha256sum | cut -c1-64)
+damaged "$name"
+is "a damaged lock of this half hour stays" "$(run) $(locks)" "busy 1"
+age '2 hours ago'
+is "a damaged lock that is old goes" "$(run) $(locks)" "busy 0"
+later
+is "and does not stop the backups for ever" "$(run)" ok
+damaged x
+mv "$place/Grassfield Backups/locks"/{x,"$(sha256sum <"$place/Grassfield Backups/locks/x" | cut -c1-64)"}
+age '2 hours ago'
+is "nor one that is not of this place's key" "$(run) $(locks)" "busy 0"
+later
+: >"$place/Grassfield Backups/locks/$name"
+age '2 hours ago'
+is "an empty one, which restic does not mind, goes too" "$(run) $(locks)" "ok 0"
+later
+is "and the place is tidied again" "$(run) $(json '.destinations[0].lastPrune > 0')" "ok true"
+# What cannot be read is not damaged.
+damaged "$name"
+age '2 hours ago'
+chmod 000 "$place/Grassfield Backups/locks/$name"
+run >/dev/null
+is "a lock that this account may not read stays" "$(locks)" 1
+mv "$place/Grassfield Backups/locks/$name" "$c/damaged"
+# Two computers of one name: what one no longer keeps is its own.
+owner=$(json .owner)
+for m in 05 15 25 35; do # one hour: its last one is kept, and the first of all
+  for whose in "$owner" fedcba9876543210; do
+    echo "$whose $m" >"$home/f"
+    own backup --tag "grassfield,grassfield-$whose" --time "$(date -d '3 days ago' +%F) 09:$m:00" "$home" 2>/dev/null
+  done
+done
+gb run
+is "a tidying only takes the backups of its own computer" "$(gb snapshots "$id" | jq -c '[.snapshots[] | select(.time < now * 1000 - 86400000) | .own] | group_by(.) | map(length)')" "[4,2]"
+
+# A home that was copied to a second computer, with its state and its Vault: two computers from then on.
+for m in 05 15 25; do
+  own backup --tag "grassfield,grassfield-$owner" --time "$(date -d '4 days ago' +%F) 09:$m:00" "$home" 2>/dev/null
+done
+theirs() { own snapshots --json --tag "grassfield-$owner" | jq length; }
+count=$(theirs)
+cp -a "$t/f" "$t/copied"
+rm "$t/copied/machine-id"
+computer copied
+is "in a copied home, the backups are the other computer's" "$(gb snapshots "$id" | jq -c '[.snapshots[].own] | unique')" "[false]"
+echo copied >"$home/f"
+gb run
+is "it makes its own, and removes none of the other's" "$([[ $(json .owner) != "$owner" ]] && echo new) $(theirs) $(gb snapshots "$id" | jq '[.snapshots[] | select(.own)] | length')" "new $count 1"
+gb run
+is "and stays itself after that" "$(gb snapshots "$id" | jq '[.snapshots[] | select(.own)] | length')" 2
+
+echo "a clock that was wrong"
+computer g
+echo one >"$home/f"
+place usb-g
+gb run
+id2=$(mkdir -p "$t/usb-g2" && gb setup <<<"{\"kind\":\"folder\",\"path\":\"$t/usb-g2\",\"name\":\"Second\"}" | jq -r .id)
+own backup --tag "grassfield,grassfield-$(json '.owner // "0123456789abcdef"')" --time "2031-01-01 00:00:00" "$home"
+echo two >"$home/f"
+gb run
+is "a backup dated years ahead does not stop the copies" "$(gb snapshots "$id2" | jq '.snapshots | length')" 2
+nothing=$t/nothing-restic
+printf '#!/bin/bash\ncase " $* " in *" copy "* | *" backup "*) [[ $* == *usb-g2* ]] && exit 0 ;; esac\nexec %q "$@"\n' "$real" >"$nothing"
+chmod 700 "$nothing"
+was=$(json '.destinations[1].lastSuccess')
+sleep 1
+restic=$nothing gb run 2>>"$c/said"
+is "a copy that is not there is not a success" "$(json '.destinations[1] | "\(.lastResult) \(.lastSuccess)"')" "failed $was"
+# Each place says for itself that it is late.
+jq --argjson late "$(date -d '9 days ago' +%s)000" '.destinations[1].lastSuccess = $late' "$home/.local/state/grassfield/backup.json" >"$c/x" && cat "$c/x" >"$home/.local/state/grassfield/backup.json"
+is "a place that is late is named, once" "$(restic=$nothing gb run 2>&1 | grep -c '^notification: No recent backup in “Second”') $(restic=$nothing gb run 2>&1 | grep -c '^notification')" "1 0"
+
+echo "the version of a file"
+computer h
+mkdir -p "$home/D/in" "$home/.local/share"
+echo old >"$home/D/f"
+place usb-h
+gb run
+snapshot=$(newest)
+echo current >"$home/D/f"
+put() { gb put <<<"$(jq -nc --arg d "$id" --arg s "$snapshot" --arg p "$1" --arg t "$2" --arg m "$3" '{destination:$d,snapshot:$s,path:$p,target:$t,taken:1798329912349,mode:$m}')"; }
+trash() { find "$home/.local/share/Trash" -type f 2>/dev/null | wc -l; }
+is "the older one cannot take its place: the current one is back, and not in the Trash" \
+  "$(preload=$t/renames.so renames=refuse put "$home/D/f" "$home/D/f" replace | jq -r .reason) $(cat "$home/D/f") $(trash)" "readonly current 0"
+is "a file system that knows no flag" "$(preload=$t/renames.so renames=plain put "$home/D/f" "$home/D/f" replace | jq -r .trashed) $(cat "$home/D/f") $(trash)" "true old 2"
+is "“..” and “.” are not a file" "$(put "$home/D/.." "$home/D/f" replace | jq -r .reason) $(put "$home/D/f" "$home/D/in/../f" beside | jq -r .reason) $(gb fetch "$id" "$snapshot" "$home/D/." | jq -r .reason) $(gb list "$id" "$snapshot" "$home/D/.." | jq -r .reason)" \
+  "request request request request"
+is "and nothing moved" "$(cat "$home/D/f") $(ls -A "$home/D" | wc -l)" "old 2"
+gb fetch "$id" "$snapshot" "$home/D/f" >/dev/null
+gb run
+is "what was only looked at stays a day" "$(find "$home/.cache/grassfield/backup-preview" -type f | wc -l)" 1
+touch -d '2 days ago' "$home/.cache/grassfield/backup-preview"/*
+gb run
+is "and goes by itself" "$(find "$home/.cache/grassfield/backup-preview" -type f | wc -l)" 0
+
+echo "the recovery sheet"
+is "not with the backups" "$(gb sheet "$place/sheet.txt" | jq -r .reason) $(gb sheet "$place/Grassfield Backups/sheet.txt" | jq -r .reason)" "onplace onplace"
+ln -s "$place" "$home/link"
+is "nor through a link" "$(gb sheet "$home/link/sheet.txt" | jq -r .reason)" onplace
+is "nothing was written there" "$(find "$place" -name 'sheet*' | wc -l)" 0
+is "elsewhere it is saved" "$(gb sheet "$t/elsewhere.txt" | jq -r .ok)" true
+
+echo "what restic and ssh are given"
+spy=$t/spy-restic
+printf '#!/bin/bash\n{ printf "%%s\\n" "$@"; echo "core $(ulimit -c)"; } >>%q\nexec %q "$@"\n' "$t/given" "$real" >"$spy"
+chmod 700 "$spy"
+mkdir -p "$home/Private folder"
+gb set <<<"{\"excludes\":[\"$home/Private folder\"]}" >/dev/null
+(ulimit -c unlimited 2>/dev/null; restic=$spy gb run)
+ok "no core file, wherever it is started" bash -c "grep -q '^core 0$' '$t/given' && ! grep '^core' '$t/given' | grep -qv '^core 0$'"
+ok "the folders left out are not in its arguments" bash -c "! grep -qF 'Private folder' '$t/given'"
+is "and they are left out" "$(own ls --recursive latest "$home" | grep -c 'Private folder')" 0
+mkdir "$t/path"
+printf '#!/bin/bash\nprintf "%%s\\n" "$*" >%q\nexit 255\n' "$t/ssh" >"$t/path/ssh"
+chmod 700 "$t/path/ssh"
+PATH=$t/path:$PATH gb setup <<<'{"kind":"sftp","host":"nas.example","user":"ada"}' >/dev/null 2>&1
+ok "ssh forwards nothing" grep -qE 'ForwardAgent=no .*ClearAllForwardings=yes' "$t/ssh"
+is "a server without encryption has to be accepted" "$(gb setup <<<'{"kind":"s3","endpoint":"http://127.0.0.1:9","bucket":"files","accessKey":"a","secretKey":"b"}' 2>/dev/null | jq -r .reason)" plain
+ok "then it is tried" test "$(gb setup <<<'{"kind":"s3","endpoint":"http://127.0.0.1:9","bucket":"files","accessKey":"a","secretKey":"b","plain":true}' 2>/dev/null | jq -r .reason)" != plain
+
+echo
+if ((fails)); then echo "FAIL backup_safety: $fails failed"; exit 1; fi
+echo "PASS backup_safety"

@@ -35,6 +35,8 @@ hl.on("hyprland.start", function()
   --   notifications, the pending-migrations notice, removable media (udiskie; a stick already there is mounted then). Each skips itself
   --   where it does not apply (no battery);
   -- - grassfield-server-documents.service (ADR-0093): the documents of servers an earlier session could not send back; not started without;
+  -- - grassfield-backup.timer (owner decision Q-129, ADR-0104): the hourly backup of the home folder, which does nothing until backups are
+  --   set up in Settings;
   -- - grassfield-pacman-watch.path (ADR-0041 step 2b, U31): watches pacman's local database and asks the shell for a check once a
   --   transaction's burst settled: a package installed from a terminal is seen without waiting for the next scheduled check;
   -- - grassfield-shell-watchdog.timer (ADR-0041 step 6a, SQ-5 A): starts one long-lived probe that reads the beats the shell and the
@@ -42,7 +44,7 @@ hl.on("hyprland.start", function()
   -- - grassfield-login-language (its .path, and the service once at each login): tells AccountsService the language this person chose,
   --   which the login screen reads: it runs before anyone has logged in, as another user.
   local later = "grassfield-crash-watch.service grassfield-battery-watch.service grassfield-migrate-notify.service grassfield-automount.service grassfield-server-documents.service"
-    .. " grassfield-pacman-watch.path grassfield-shell-watchdog.timer grassfield-login-language.path grassfield-login-language.service"
+    .. " grassfield-pacman-watch.path grassfield-backup.timer grassfield-shell-watchdog.timer grassfield-login-language.path grassfield-login-language.service"
   hl.exec_cmd("{ " .. import_env .. "; }; if pgrep -u \"$(id -u)\" -x ksecretd >/dev/null; then systemctl --user start grassfield-secrets-handover.service; fi; "
     .. "systemctl --user start --no-block " .. units .. "; sleep 5; systemctl --user start --no-block " .. later)
 

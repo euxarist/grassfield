@@ -88,6 +88,9 @@ class Backend : public QObject
     // "Create Diagnostic Report…".
     Q_PROPERTY(bool reportTool READ reportTool CONSTANT)
     Q_PROPERTY(bool fingerprintSetup READ fingerprintSetup CONSTANT)
+    Q_PROPERTY(bool backupTool READ backupTool CONSTANT)
+    Q_PROPERTY(bool snapshotTool READ snapshotTool CONSTANT)
+    Q_PROPERTY(int runningSnapshot READ runningSnapshot CONSTANT)
     // The actions that may wait for a password and still run, tag -> what (polkit actions of busAct, omarchy-language of act:
     // one per tag, busjobs.h InFlight). A page shows its waiting state from it, also when it is opened again while the dialog
     // is up.
@@ -204,6 +207,27 @@ public:
     // session without GRASSFIELD_SHELL_DIR, a refusal) is finished(tag, false, ...). runUpdateChecker runs the checker itself
     // (no shell, U10): finished(tag, ok, its one JSON line); in a dev session GRASSFIELD_UPDATE_FIXTURE is the answer,
     // GRASSFIELD_UPDATE_CHECK_CMD the checker, and its cache lies under the dev state (ADR-0033 "Dev sessions").
+    // General > Backups (ADR-0104): runs a verb of grassfield-backup (systemguard.h isBackupCall) and emits finished(tag, ok, its JSON
+    // answer). `request`, when not empty, goes to its standard input: it may hold a key, and is neither logged nor kept. A verb that
+    // changes something is a pending action of its tag. A dev session reads `state` only (GRASSFIELD_BACKUP_FIXTURE: a canned one).
+    // False when nothing was started.
+    Q_INVOKABLE bool backup(const QString &verb, const QStringList &args, const QVariantMap &request, const QString &tag);
+    // The program and restic are installed.
+    bool backupTool() const;
+    // For the unit tests: another program in the place of the installed one. Not reachable from QML.
+    void setBackupTool(const QString &program) { m_backupTool = program; }
+    static QString backupFixture();
+    // Backups > System Snapshots… (ADR-0105): runs a verb of the root helper (systemguard.h snapshotCommand), which asks for an
+    // administrator's password, and emits finished(tag, ok, its JSON answer; {"reason":"cancelled"} or "denied" when polkit refused).
+    // A pending action of its tag. In a dev session nothing runs: `list` answers GRASSFIELD_SNAPSHOT_FIXTURE when it is set.
+    Q_INVOKABLE bool snapshots(const QString &verb, int number, const QString &tag);
+    // The helper, pkexec and snapper are installed, and snapper has a configuration of the system.
+    bool snapshotTool() const;
+    // For the unit tests: a program in the place of pkexec. Not reachable from QML.
+    void setElevator(const QString &program) { m_elevator = program; }
+    // The snapshot this computer runs from, 0 for none.
+    int runningSnapshot() const;
+    static QString snapshotFixture();
     Q_INVOKABLE void askShellToCheck(const QString &tag);
     // The models of this computer that Search can ask (docs/specs/command-palette.md section 3.8): `call search localModels`,
     // the same way; finished(tag, true, its JSON).
@@ -420,6 +444,11 @@ private:
     // How the running shell is called (runmode.h shellIpcArgs), and the environment for it; empty when this session has none, which
     // is then said for `tag`.
     QStringList shellIpc(const QString &tag, QProcessEnvironment *env);
+    QString m_backupTool;
+    QString m_elevator;
+    // Runs a program whose answer is JSON whatever its exit status (backup, snapshots): `input` to its standard input, then
+    // finished(tag, ok, answer). `pending`: tag is a pending action until then.
+    void askProgram(const QString &program, const QStringList &args, const QByteArray &input, const QString &verb, const QString &tag, bool pending, int timeoutMs);
     bool wallpaperAllowed(const QStringList &argv) const;
     void onPath(const QString &path);
     // What a process ends when it finishes: nothing, its query (m_queries) or its action (m_actions).

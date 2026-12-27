@@ -65,6 +65,13 @@ SettingsPage {
             symbol: "drive"
             onClicked: root.open("storage")
         }
+        // Owner decision Q-129 (ADR-0104).
+        SettingsRow {
+            navigation: true
+            title: qsTr("Backups")
+            symbol: "drive-external"
+            onClicked: root.open("backups")
+        }
     }
 
     // Date & Time, Language & Region, Login Items, Default Apps and Sharing together: the computer's settings for its person.

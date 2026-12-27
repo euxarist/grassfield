@@ -646,6 +646,64 @@ int actionTimeoutMs(const QStringList &argv, int requested)
     return asksForPassword(argv) ? std::max(requested, kPromptMs) : requested;
 }
 
+bool isBackupCall(const QString &verb, const QStringList &args, bool withRequest)
+{
+    if (verb == QLatin1String("setup") || verb == QLatin1String("set") || verb == QLatin1String("restore"))
+        return args.isEmpty() && withRequest;
+    if (withRequest)
+        return false;
+    if (verb == QLatin1String("state") || verb == QLatin1String("now") || verb == QLatin1String("stop") || verb == QLatin1String("clouds"))
+        return args.isEmpty();
+    if (args.size() != 1)
+        return false;
+    if (verb == QLatin1String("snapshots") || verb == QLatin1String("remove")) {
+        static const QRegularExpression id(QRegularExpression::anchoredPattern(QStringLiteral("[0-9a-f]{8}")));
+        return id.match(args.first()).hasMatch();
+    }
+    if (verb != QLatin1String("sheet"))
+        return false;
+    const QString &file = args.first();
+    if (!file.startsWith(QLatin1Char('/')) || file.size() > 4096 || QDir::cleanPath(file) != file || file == QLatin1String("/"))
+        return false;
+    for (const QChar c : file) {
+        if (c.category() == QChar::Other_Control)
+            return false;
+    }
+    return true;
+}
+
+bool isBackupQuery(const QString &verb)
+{
+    return verb == QLatin1String("state");
+}
+
+int backupTimeoutMs(const QString &verb)
+{
+    constexpr int kPromptMs = 130000;
+    if (verb == QLatin1String("setup"))
+        return 2 * kPromptMs;
+    if (verb == QLatin1String("snapshots") || verb == QLatin1String("sheet") || verb == QLatin1String("remove"))
+        return kPromptMs;
+    return 20000;
+}
+
+QStringList snapshotCommand(const QString &verb, int number)
+{
+    const QStringList helper{QStringLiteral("/usr/bin/pkexec"), QStringLiteral("/usr/lib/grassfield/grassfield-snapshot-helper"), verb};
+    if (verb == QLatin1String("list") || verb == QLatin1String("create") || verb == QLatin1String("cancel"))
+        return number == 0 ? helper : QStringList();
+    if (verb == QLatin1String("boot") && number >= 1 && number <= 999999999)
+        return helper + QStringList{QString::number(number)};
+    return {};
+}
+
+int runningSnapshotOf(const QString &cmdline)
+{
+    static const QRegularExpression root(QStringLiteral("(?:^|\\s)rootflags=(?:[^\\s,]*,)*subvol=[^\\s,]*/\\.snapshots/([1-9][0-9]{0,8})/snapshot(?:[\\s,]|$)"));
+    const QRegularExpressionMatch m = root.match(cmdline);
+    return m.hasMatch() ? m.captured(1).toInt() : 0;
+}
+
 bool isRevealInFiles(const QStringList &argv, const QString &home)
 {
     const bool selects = argv.size() == 4 && argv.at(1) == QLatin1String("--select");
@@ -684,9 +742,9 @@ bool isLaunch(const QStringList &argv)
     // Accessibility > Screen Reader > Orca Settings…: Orca's own preferences window.
     if (argv == QStringList{QStringLiteral("orca"), QStringLiteral("--setup")})
         return true;
-    // The apps Settings leads to where Grassfield has none of its own (General.js HELPER_APPS: backup, scan, mail and calendars, another
-    // computer's screen): opened without an argument, or their page in the Store.
-    static const QList<QPair<QString, QString>> helpers{{QStringLiteral("deja-dup"), QStringLiteral("org.gnome.DejaDup")}, {QStringLiteral("simple-scan"), QStringLiteral("org.gnome.SimpleScan")},
+    // The apps Settings leads to where Grassfield has none of its own (General.js HELPER_APPS: scan, mail and calendars, another computer's
+    // screen): opened without an argument, or their page in the Store.
+    static const QList<QPair<QString, QString>> helpers{{QStringLiteral("simple-scan"), QStringLiteral("org.gnome.SimpleScan")},
                                                         {QStringLiteral("thunderbird"), QStringLiteral("net.thunderbird.Thunderbird")}, {QStringLiteral("remmina"), QStringLiteral("org.remmina.Remmina")}};
     if (std::any_of(helpers.cbegin(), helpers.cend(), [&](const QPair<QString, QString> &app) {
             return argv == QStringList{app.first} || argv == QStringList{QStringLiteral("grassfield-store"), QStringLiteral("--page=app:") + app.second};
@@ -718,13 +776,14 @@ bool isLaunch(const QStringList &argv)
                                         QStringLiteral("omarchy-pkg-add cmake gcc make pkgconf hyprwayland-scanner lua wayland-protocols"), // i18n-ignore: a command
                                         // VPN: what an OpenVPN file needs (NetworkManager's plug-in, which brings openvpn).
                                         QStringLiteral("omarchy-pkg-add networkmanager-openvpn"), // i18n-ignore: a command
-                                        // Updates > Firmware, System Snapshots: Omarchy's own commands, which ask for the password.
+                                        // Updates > Firmware, and the restore of the system from a snapshot (ADR-0105): Omarchy's own commands,
+                                        // which ask for the password.
                                         QStringLiteral("omarchy-update-firmware"),
-                                        QStringLiteral("omarchy-snapshot create"), // i18n-ignore: a command
-                                        QStringLiteral("omarchy-snapshot list"), // i18n-ignore: a command
                                         QStringLiteral("omarchy-snapshot restore"), // i18n-ignore: a command
                                         // Accessibility > Keyboard > On-screen keyboard.
                                         QStringLiteral("omarchy-pkg-add squeekboard"), // i18n-ignore: a command
+                                        // Backups > Add a Place…: what reaches a shared folder, a WebDAV server or a cloud (ADR-0104).
+                                        QStringLiteral("omarchy-pkg-add rclone"), // i18n-ignore: a command
                                         // Displays > Turn the picture with the computer: what reads the sensor.
                                         QStringLiteral("omarchy-pkg-add iio-sensor-proxy"), // i18n-ignore: a command
                                         // Sharing > Share the Connection: what gives the devices their addresses and names.

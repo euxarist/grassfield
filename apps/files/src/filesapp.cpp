@@ -32,6 +32,7 @@
 #include "fskind.h"
 #include "imagerotate.h"
 #include "documentindex.h"
+#include "itemversions.h"
 #include "kioprompts.h"
 #include "placesmodel.h"
 #include "recents.h"
@@ -316,6 +317,7 @@ FilesApp::FilesApp(const QList<QUrl> &initialUrls, QObject *parent)
                                     }))
     , m_documentIndex(new DocumentIndex(this))
     , m_places(new PlacesModel(this))
+    , m_versions(new ItemVersions(this))
     , m_settings(QStringLiteral("Grassfield"), QStringLiteral("Files"))
     , m_folderViews(grassfield::apps::runmode::stateDir() + QStringLiteral("/files-views.json"))
     , m_windowsStore(grassfield::apps::runmode::stateDir() + QStringLiteral("/files-windows.json"))
@@ -648,6 +650,11 @@ QObject *FilesApp::documentIndex() const
 QObject *FilesApp::applicationChooser() const
 {
     return m_prompts->applications();
+}
+
+QObject *FilesApp::versions() const
+{
+    return m_versions;
 }
 
 QString FilesApp::homePath() const

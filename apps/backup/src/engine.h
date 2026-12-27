@@ -1,0 +1,124 @@
+// What grassfield-backup does (ADR-0104; docs/specs/backup.md): one method per verb. Every answer is a JSON object with `ok` and, when it is
+// false, `reason`, a word that Settings and Files turn into a sentence.
+#pragma once
+
+#include "restic.h"
+#include "state.h"
+
+#include <QElapsedTimer>
+#include <QJsonObject>
+#include <QObject>
+#include <QSet>
+
+#include <memory>
+#include <optional>
+
+namespace grassfield::apps {
+class OngoingPublisher;
+}
+
+namespace grassfield::backup {
+
+class Engine : public QObject
+{
+    Q_OBJECT
+public:
+    explicit Engine(QObject *parent = nullptr);
+    ~Engine() override;
+
+    // Settings
+    QJsonObject state();
+    QJsonObject setup(const QJsonObject &request);
+    QJsonObject remove(const QString &destination);
+    QJsonObject sheet(const QString &file);
+    QJsonObject set(const QJsonObject &request);
+    QJsonObject now();
+    QJsonObject stop();
+    QJsonObject snapshots(const QString &destination);
+    QJsonObject clouds();
+    QJsonObject restore(const QJsonObject &request);
+    // Files
+    QJsonObject versions(const QString &path);
+    QJsonObject list(const QString &destination, const QString &snapshot, const QString &path);
+    QJsonObject fetch(const QString &destination, const QString &snapshot, const QString &path);
+    QJsonObject put(const QJsonObject &request);
+    // The two units
+    int run(bool scheduled);
+    int runRestore();
+
+    void cancel();
+
+private:
+    enum class Ask { Never, MayAsk };
+    // The destination ready to use, or the reason it is not.
+    bool open(const Destination &d, Ask ask, Repository *repository, QString *reason);
+    // Its repository answers with the key and is the one that was set up.
+    QString verify(const Repository &repository, int limitMs);
+    // `left`: the lines of what is left out, for Restic::patternsPath().
+    QStringList backupArguments(const State &state, QByteArray *left) const;
+    // `made`: the identifier of the backup.
+    QString backUp(const Repository &repository, const State &state, int *unread, QString *made);
+    // What `destination` misses of `source`, with `made` in any case.
+    QString copyFrom(const Repository &source, const Repository &destination, const QString &made);
+    // The identifiers of the locks there; none: they could not be listed.
+    std::optional<QStringList> locksOf(const Repository &repository);
+    // Removes the locks that programs left behind: only when none is of the last half hour, whoever wrote it. False: one is, or it failed.
+    bool clearOldLocks(const Repository &repository, bool *removed);
+    // These locks, whose age nothing says, were already there half an hour ago: a program at work has written another in place of its own since.
+    // The first time, it is written down that they are there.
+    bool wereThereBefore(const QString &destination, const QStringList &locks);
+    // Nothing else is at work there, so that things may be removed. Never when a lock was taken away less than ten minutes ago, now included:
+    // only a clock says that a lock is old, and it may be wrong. A program at work has then written its lock again.
+    bool isAlone(const Repository &repository);
+    // Whether the lock that was taken away there, if one was, is that long ago.
+    bool lockIsLongGone(const QString &destination);
+    bool makeRoom(const Repository &repository, const QString &keep);
+    // What the backup that did not fit adds, -1 when it is not known; `from`, `made`: as copyFrom's, or none.
+    qint64 needs(const Repository &repository, const State &state, const Repository *from, const QString &made);
+    // How much could go there if every backup of this account but its newest went, as restic counts it. -1 when that is not known.
+    qint64 roomAtMost(const Repository &repository);
+    bool dropOldest(const Repository &repository);
+    bool prune(const Repository &repository);
+    void tidy(const Repository &repository, const QString &keep, Destination *result, qint64 now);
+    QList<Snapshot> snapshotsOf(const Repository &repository, QString *reason);
+    // What a restore did.
+    struct Restored {
+        QString reason;
+        QString folder;     // the new folder, or that of the replaced files
+        int replaced = 0;
+        QStringList missed; // what did not come back
+    };
+    Restored restoreInNewFolder(const Repository &repository, const Snapshot &snapshot, const QStringList &items);
+    Restored restoreInPlace(const Repository &repository, const Snapshot &snapshot, const QStringList &items);
+    // Into an empty hidden folder. An item that cannot be read whole is not left there: it is in `missed`.
+    QString restoreInto(const Repository &repository, const Snapshot &snapshot, const QString &target, const QByteArray &patterns, QStringList *missed);
+    // Which of these items are in `folder` now with the same contents as in the backup.
+    QSet<QString> unchangedIn(const QString &folder, const Repository &repository, const Snapshot &snapshot, const QStringList &items, QString *reason);
+    void recordRestore(const QString &mode, const Restored &restored);
+    // A hidden folder in `folder`, known to backup.json until it is dropped; "" when it cannot be made.
+    QString makeStaging(const QString &folder);
+    void dropStaging(const QString &staging);
+    // What a program that was ended left behind, and what was looked at yesterday.
+    void cleanUp(const State &state);
+    void cleanPreviews();
+    // What a restore never replaces, relative to the home: the Vault, the settings of the backups, and the backups themselves.
+    QStringList guarded(const State &state) const;
+    // One item of a backup into a new folder beside `target`'s place; "" when it failed.
+    QString stage(const Repository &repository, const QString &snapshot, const QString &path, const QString &folder, QString *reason);
+    void progress(const QString &phase, const QString &name, double fraction);
+    void progressLine(const QByteArray &line, const QString &phase, const QString &name);
+    void endProgress(bool finished);
+    void warnWhenLate();
+    void notify(const QString &title, const QString &body);
+    QString sheetText(const QList<QPair<Destination, QString>> &keys) const;
+
+    QString m_home;
+    QString m_host;
+    QString m_owner; // State::owner
+    Restic m_restic;
+    std::unique_ptr<apps::OngoingPublisher> m_ongoing;
+    QElapsedTimer m_began, m_lastWrite;
+    QString m_operation;
+};
+
+} // namespace grassfield::backup

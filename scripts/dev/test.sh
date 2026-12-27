@@ -273,7 +273,7 @@ done
 # the palette, the Terminal and Connect, not measured yet): about 25 minutes a shard. To rebalance, move a suite to another number here
 # (every suite should be listed; one that is not goes to its position K mod N) and keep the sums even.
 declare -A gtest_shard4=(
-  [tests/unit/files]=0 [tests/unit/preview]=0 [tests/unit/secrets-handover]=0 [tests/unit/portal-settings]=0 [tests/unit/memos]=0
+  [tests/unit/files]=0 [tests/unit/preview]=0 [tests/unit/secrets-handover]=0 [tests/unit/backup]=0 [tests/unit/portal-settings]=0 [tests/unit/memos]=0
   [tests/unit/store]=1 [tests/unit/menu-bridge]=1 [tests/unit/timezones]=1 [tests/unit/drawing]=1
   [tests/unit/terminal]=1 [tests/unit/connect]=1
   [tests/unit/activity]=2 [tests/unit/prompter]=2 [tests/unit/stack-helper]=2 [tests/unit/messages]=2
@@ -345,6 +345,10 @@ gtest_suite tests/unit/clipboard-helper "apps/clipboard-helper/build-direct.sh -
 # then again with ASan and UBSan. The process against fake peers on a private bus is tests/integration/secrets_handover.sh.
 gtest_suite tests/unit/secrets-handover "apps/secrets-handover/build-direct.sh --tests >/dev/null && apps/secrets-handover/build-direct.sh --tests --asan" \
   ".dev/build/secrets-handover-unit-tests --gtest_brief=1" ".dev/build/secrets-handover-unit-tests-asan --gtest_brief=1"
+# grassfield-backup (ADR-0104) logic: the key, the destinations, restic's words and lists, a file's versions, the names of what is put back:
+# built here, then again with ASan and UBSan. The program against the real restic is tests/integration/backup.sh.
+gtest_suite tests/unit/backup "apps/backup/build-direct.sh --tests >/dev/null && apps/backup/build-direct.sh --tests --asan" \
+  ".dev/build/backup-unit-tests --gtest_brief=1" ".dev/build/backup-unit-tests-asan --gtest_brief=1"
 # grassfield-portal-settings (ADR-0035 D-8): the values it publishes, the namespace filter, the backend on a scratch settings
 # file (changes, atomic replace, the auto schedule, the announcement at start): built here, then again with ASan and UBSan. With the real portal frontend
 # on a private bus: tests/integration/portal_settings.sh.

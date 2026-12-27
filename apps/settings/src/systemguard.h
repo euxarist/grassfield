@@ -70,6 +70,25 @@ bool namesWallpaperTool(const QString &program);
 // changes and adding or removing a printer are D-Bus calls (Backend::busAct).
 bool isActionProgram(const QString &program);
 
+// General > Backups (ADR-0104): the verbs of /usr/lib/grassfield/grassfield-backup that Settings runs, with exactly their arguments:
+//   state | now | stop            nothing
+//   snapshots <id> | remove <id>  a place's identifier, 8 hexadecimal digits
+//   sheet <file>                  a clean absolute path
+//   setup | set | restore         nothing: the request is JSON on the standard input (`withRequest`), so no key is in a list of processes
+// Files' verbs (versions, list, fetch, put) and the units' (run, run-restore) are refused.
+bool isBackupCall(const QString &verb, const QStringList &args, bool withRequest);
+// `state` alone changes nothing and asks nothing: the one verb of a dev session.
+bool isBackupQuery(const QString &verb);
+// How long Settings waits for the answer: a server's set-up, or a person who unlocks the Vault.
+int backupTimeoutMs(const QString &verb);
+
+// General > Backups > System Snapshots… (ADR-0105; R12): the whole command line of a verb of the root helper, through pkexec and the
+// polkit actions org.grassfield.snapshots.*: `list`, `create` and `cancel` take no number (0), `boot` a snapshot's, 1 to 999999999.
+// Empty for anything else.
+QStringList snapshotCommand(const QString &verb, int number);
+// The snapshot the running system started from, read from /proc/cmdline (`rootflags=…subvol=…/.snapshots/N/snapshot`); 0 for none.
+int runningSnapshotOf(const QString &cmdline);
+
 // Settings > Sound's alert preview (ADR-0047 B-4), exactly ui/Grassfield/Ui/SoundEffects.js previewArgv's form:
 //   pw-play --media-role Notification --volume <0.000-1.000> [--target <PipeWire node name>] --
 //       /usr/share/sounds/grassfield/stereo/grassfield-alert-<one of the six ids>.wav
@@ -165,7 +184,8 @@ bool isRevealInFiles(const QStringList &argv, const QString &home);
 //                                                                       fingerprint --terminal|--disable, omarchy-security-
 //                                                                       fido2, omarchy-security-fido2 --disable, omarchy-
 //                                                                       security-sshd (4.6), omarchy-pkg-add networkmanager-
-//                                                                       openvpn (VPN), sudo ufw enable (Network > Firewall)
+//                                                                       openvpn (VPN), sudo ufw enable (Network > Firewall),
+//                                                                       omarchy-snapshot restore (ADR-0105)
 //   omarchy-voxtype-model                                               Keyboard > Dictation > Language Model… (it opens Omarchy's
 //                                                                       floating terminal itself)
 //   grassfield-store --page=translations                                Language & Region > Install… (the apps' translations):

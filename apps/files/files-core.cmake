@@ -77,6 +77,7 @@ add_library(grassfield-files-core STATIC
     ${GF_FILES_SRC}/gitlogic.cpp ${GF_FILES_SRC}/gitlogic.h ${GF_FILES_SRC}/gitwatch.cpp ${GF_FILES_SRC}/gitwatch.h
     ${CMAKE_CURRENT_LIST_DIR}/../confine.cpp ${CMAKE_CURRENT_LIST_DIR}/../confine.h
     ${GF_FILES_SRC}/usedby.cpp ${GF_FILES_SRC}/usedby.h
+    ${GF_FILES_SRC}/itemversions.cpp ${GF_FILES_SRC}/itemversions.h
     ${GF_FILES_SRC}/recents.cpp ${GF_FILES_SRC}/recents.h
     ${GF_FILES_SRC}/kioprompts.cpp ${GF_FILES_SRC}/kioprompts.h
     ${GF_FILES_SRC}/applicationchooser.cpp ${GF_FILES_SRC}/applicationchooser.h

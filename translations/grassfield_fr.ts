@@ -1821,6 +1821,201 @@
     </message>
 </context>
 <context>
+    <name>AddBackupPlaceSheet</name>
+    <message>
+        <source>Use existing backups</source>
+        <translation>Utiliser des sauvegardes existantes</translation>
+    </message>
+    <message>
+        <source>Add a place for the backups</source>
+        <translation>Ajouter un emplacement de sauvegarde</translation>
+    </message>
+    <message>
+        <source>Choose where they are, then give their recovery key or their recovery sheet.</source>
+        <translation>Choisissez où elles se trouvent, puis donnez leur clé ou leur fiche de récupération.</translation>
+    </message>
+    <message>
+        <source>The first backup copies everything and can take hours. The next ones only add what changed.</source>
+        <translation>La première sauvegarde copie tout et peut durer des heures. Les suivantes n’ajoutent que ce qui a changé.</translation>
+    </message>
+    <message>
+        <source>Use These Backups</source>
+        <translation>Utiliser ces sauvegardes</translation>
+    </message>
+    <message>
+        <source>Add Place</source>
+        <translation>Ajouter l’emplacement</translation>
+    </message>
+    <message>
+        <source>Not applied in a dev session.</source>
+        <translation>Non appliqué dans une session de développement.</translation>
+    </message>
+    <message>
+        <source>The place cannot be added now.</source>
+        <translation>L’emplacement ne peut pas être ajouté pour le moment.</translation>
+    </message>
+    <message>
+        <source>Choose the folder or the disk of the backups</source>
+        <translation>Choisir le dossier ou le disque des sauvegardes</translation>
+    </message>
+    <message>
+        <source>Choose a folder or a disk</source>
+        <translation>Choisir un dossier ou un disque</translation>
+    </message>
+    <message>
+        <source>Choose the recovery sheet</source>
+        <translation>Choisir la fiche de récupération</translation>
+    </message>
+    <message>
+        <source>Texts (%1)</source>
+        <translation>Textes (%1)</translation>
+    </message>
+    <message>
+        <source>All files (%1)</source>
+        <translation>Tous les fichiers (%1)</translation>
+    </message>
+    <message>
+        <source>Kind of place</source>
+        <translation>Type d’emplacement</translation>
+    </message>
+    <message>
+        <source>Folder or Disk</source>
+        <translation>Dossier ou disque</translation>
+    </message>
+    <message>
+        <source>Shared Folder</source>
+        <translation>Dossier partagé</translation>
+    </message>
+    <message>
+        <source>Nextcloud or WebDAV</source>
+        <translation>Nextcloud ou WebDAV</translation>
+    </message>
+    <message>
+        <source>Online Storage</source>
+        <translation>Stockage en ligne</translation>
+    </message>
+    <message>
+        <source>Server</source>
+        <translation>Serveur</translation>
+    </message>
+    <message>
+        <source>Cloud</source>
+        <translation>Cloud</translation>
+    </message>
+    <message>
+        <source>Install rclone…</source>
+        <translation>Installer rclone…</translation>
+    </message>
+    <message>
+        <source>No cloud is set up yet</source>
+        <translation>Aucun cloud n’est encore configuré</translation>
+    </message>
+    <message>
+        <source>Type “rclone config” in a terminal to connect Google Drive, OneDrive or another one, then open this sheet again.</source>
+        <translation>Tapez «&#xa0;rclone config&#xa0;» dans un terminal pour connecter Google Drive, OneDrive ou un autre cloud, puis rouvrez cette feuille.</translation>
+    </message>
+    <message>
+        <source>No folder chosen</source>
+        <translation>Aucun dossier choisi</translation>
+    </message>
+    <message>
+        <source>Choose Folder…</source>
+        <translation>Choisir le dossier…</translation>
+    </message>
+    <message>
+        <source>Choose the folder “Grassfield Backups”, or the one that holds it.</source>
+        <translation>Choisissez le dossier «&#xa0;Grassfield Backups&#xa0;», ou celui qui le contient.</translation>
+    </message>
+    <message>
+        <source>A folder “Grassfield Backups” is made there. Nothing else on the disk changes.</source>
+        <translation>Un dossier «&#xa0;Grassfield Backups&#xa0;» y est créé. Rien d’autre ne change sur le disque.</translation>
+    </message>
+    <message>
+        <source>Address (smb://server/folder)</source>
+        <translation>Adresse (smb://serveur/dossier)</translation>
+    </message>
+    <message>
+        <source>Address (https://…)</source>
+        <translation>Adresse (https://…)</translation>
+    </message>
+    <message>
+        <source>Connect without encryption</source>
+        <translation>Se connecter sans chiffrement</translation>
+    </message>
+    <message>
+        <source>Bucket</source>
+        <translation>Compartiment (bucket)</translation>
+    </message>
+    <message>
+        <source>Region (optional)</source>
+        <translation>Région (facultatif)</translation>
+    </message>
+    <message>
+        <source>Access key</source>
+        <translation>Clé d’accès</translation>
+    </message>
+    <message>
+        <source>Secret key</source>
+        <translation>Clé secrète</translation>
+    </message>
+    <message>
+        <source>Server name or address</source>
+        <translation>Nom ou adresse du serveur</translation>
+    </message>
+    <message>
+        <source>Port (22)</source>
+        <translation>Port (22)</translation>
+    </message>
+    <message>
+        <source>User name</source>
+        <translation>Nom d’utilisateur</translation>
+    </message>
+    <message>
+        <source>Password</source>
+        <translation>Mot de passe</translation>
+    </message>
+    <message>
+        <source>Folder (optional)</source>
+        <translation>Dossier (facultatif)</translation>
+    </message>
+    <message>
+        <source>Any storage that speaks S3: your provider gives these. The keys are kept in the Vault.</source>
+        <translation>Tout stockage compatible S3&#xa0;: votre fournisseur donne ces informations. Les clés sont gardées dans le Coffre.</translation>
+    </message>
+    <message>
+        <source>A folder that a Windows computer or a network drive shares. The password is kept in the Vault.</source>
+        <translation>Un dossier partagé par un ordinateur Windows ou un disque réseau. Le mot de passe est gardé dans le Coffre.</translation>
+    </message>
+    <message>
+        <source>Nextcloud shows this address in the settings of its files. If your account asks for a code too, make an app password there. The password is kept in the Vault.</source>
+        <translation>Nextcloud affiche cette adresse dans les paramètres de ses fichiers. Si votre compte demande aussi un code, créez-y un mot de passe réservé à cette app. Le mot de passe est gardé dans le Coffre.</translation>
+    </message>
+    <message>
+        <source>The clouds set up in rclone on this computer. rclone keeps their accounts itself.</source>
+        <translation>Les clouds configurés dans rclone sur cet ordinateur. rclone garde lui-même leurs comptes.</translation>
+    </message>
+    <message>
+        <source>This computer must already connect to this server with an SSH key, without a password.</source>
+        <translation>Cet ordinateur doit déjà se connecter à ce serveur avec une clé SSH, sans mot de passe.</translation>
+    </message>
+    <message>
+        <source>Name in the list (optional)</source>
+        <translation>Nom dans la liste (facultatif)</translation>
+    </message>
+    <message>
+        <source>Recovery key</source>
+        <translation>Clé de récupération</translation>
+    </message>
+    <message>
+        <source>Or the recovery sheet</source>
+        <translation>Ou la fiche de récupération</translation>
+    </message>
+    <message>
+        <source>Choose Sheet…</source>
+        <translation>Choisir la fiche…</translation>
+    </message>
+</context>
+<context>
     <name>AddPrinterSheet</name>
     <message>
         <source>Add Printer</source>
@@ -3073,10 +3268,6 @@
         <translation>Garder dans le Dock</translation>
     </message>
     <message>
-        <source>Show in Files</source>
-        <translation>Afficher dans Fichiers</translation>
-    </message>
-    <message>
         <source>Move to Folder</source>
         <translation>Mettre dans un dossier</translation>
     </message>
@@ -3099,6 +3290,10 @@
     <message>
         <source>Take All Apps Out</source>
         <translation>Sortir toutes les apps</translation>
+    </message>
+    <message>
+        <source>Show in Files</source>
+        <translation>Afficher dans Fichiers</translation>
     </message>
 </context>
 <context>
@@ -3508,6 +3703,681 @@
     <message>
         <source>Incorrect password. Try again.</source>
         <translation>Mot de passe incorrect. Réessayez.</translation>
+    </message>
+</context>
+<context>
+    <name>BackupExclusionsSheet</name>
+    <message>
+        <source>Folders left out of the backups</source>
+        <translation>Dossiers exclus des sauvegardes</translation>
+    </message>
+    <message>
+        <source>Caches, the Trash and the backups themselves are always left out.</source>
+        <translation>Les caches, la Corbeille et les sauvegardes elles-mêmes sont toujours exclus.</translation>
+    </message>
+    <message>
+        <source>Done</source>
+        <translation>Terminé</translation>
+    </message>
+    <message>
+        <source>Not applied in a dev session.</source>
+        <translation>Non appliqué dans une session de développement.</translation>
+    </message>
+    <message>
+        <source>The list cannot be changed now.</source>
+        <translation>La liste ne peut pas être modifiée pour le moment.</translation>
+    </message>
+    <message>
+        <source>Choose a folder to leave out</source>
+        <translation>Choisir un dossier à exclure</translation>
+    </message>
+    <message>
+        <source>No folder</source>
+        <translation>Aucun dossier</translation>
+    </message>
+    <message>
+        <source>Remove</source>
+        <translation>Retirer</translation>
+    </message>
+    <message>
+        <source>Remove %1 from the list</source>
+        <translation>Retirer %1 de la liste</translation>
+    </message>
+    <message>
+        <source>Add a Folder…</source>
+        <translation>Ajouter un dossier…</translation>
+    </message>
+</context>
+<context>
+    <name>BackupPlaceSheet</name>
+    <message>
+        <source>Done</source>
+        <translation>Terminé</translation>
+    </message>
+    <message>
+        <source>Backups kept</source>
+        <translation>Sauvegardes conservées</translation>
+    </message>
+    <message>
+        <source>Space used</source>
+        <translation>Espace utilisé</translation>
+    </message>
+    <message>
+        <source>Space left</source>
+        <translation>Espace restant</translation>
+    </message>
+    <message>
+        <source>The last check found damaged data in this place. Add another place now, then remove this one.</source>
+        <translation>La dernière vérification a trouvé des données abîmées à cet emplacement. Ajoutez un autre emplacement maintenant, puis retirez celui-ci.</translation>
+    </message>
+    <message>
+        <source>One file could not be read and is not in the last backup.</source>
+        <translation>Un fichier n’a pas pu être lu et manque dans la dernière sauvegarde.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n files could not be read and are not in the last backup.</source>
+        <translation>
+            <numerusform>%n&#xa0;fichier n’a pas pu être lu et manque dans la dernière sauvegarde.</numerusform>
+            <numerusform>%n&#xa0;fichiers n’ont pas pu être lus et manquent dans la dernière sauvegarde.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>This place is on the same disk as your files: it would be lost with them.</source>
+        <translation>Cet emplacement est sur le même disque que vos fichiers&#xa0;: il serait perdu avec eux.</translation>
+    </message>
+    <message>
+        <source>Remove…</source>
+        <translation>Retirer…</translation>
+    </message>
+</context>
+<context>
+    <name>BackupRestoreSheet</name>
+    <message>
+        <source>Restore your home folder</source>
+        <translation>Restaurer votre dossier personnel</translation>
+    </message>
+    <message>
+        <source>Choose a backup, then where its files go.</source>
+        <translation>Choisissez une sauvegarde, puis où vont ses fichiers.</translation>
+    </message>
+    <message>
+        <source>No place can be read now. Connect the backup disk, then try again.</source>
+        <translation>Aucun emplacement n’est lisible pour le moment. Branchez le disque de sauvegarde, puis réessayez.</translation>
+    </message>
+    <message>
+        <source>Restore</source>
+        <translation>Restaurer</translation>
+    </message>
+    <message>
+        <source>Not applied in a dev session.</source>
+        <translation>Non appliqué dans une session de développement.</translation>
+    </message>
+    <message>
+        <source>The restore cannot start now.</source>
+        <translation>La restauration ne peut pas commencer pour le moment.</translation>
+    </message>
+    <message>
+        <source>Not read in a dev session.</source>
+        <translation>Non lu dans une session de développement.</translation>
+    </message>
+    <message>
+        <source>The backups cannot be read now.</source>
+        <translation>Les sauvegardes ne peuvent pas être lues pour le moment.</translation>
+    </message>
+    <message>
+        <source>There is no backup in this place yet.</source>
+        <translation>Il n’y a pas encore de sauvegarde à cet emplacement.</translation>
+    </message>
+    <message>
+        <source>Place</source>
+        <translation>Emplacement</translation>
+    </message>
+    <message>
+        <source>Backup</source>
+        <translation>Sauvegarde</translation>
+    </message>
+    <message>
+        <source>%1, from “%2”</source>
+        <comment>a date, another computer</comment>
+        <translation>%1, de «&#xa0;%2&#xa0;»</translation>
+    </message>
+    <message>
+        <source>In a new folder</source>
+        <translation>Dans un nouveau dossier</translation>
+    </message>
+    <message>
+        <source>Your current files do not change. You take what you need from the new folder.</source>
+        <translation>Vos fichiers actuels ne changent pas. Vous prenez ce qu’il vous faut dans le nouveau dossier.</translation>
+    </message>
+    <message>
+        <source>In their own places</source>
+        <translation>À leur place</translation>
+    </message>
+    <message>
+        <source>Missing files come back. A file that differs is set aside in a folder before the older one takes its place. New files stay.</source>
+        <translation>Les fichiers manquants reviennent. Un fichier différent est mis de côté dans un dossier avant que l’ancien ne reprenne sa place. Les nouveaux fichiers restent.</translation>
+    </message>
+</context>
+<context>
+    <name>BackupWords</name>
+    <message>
+        <source>%1, %2</source>
+        <comment>a date, a time</comment>
+        <translation>%1, %2</translation>
+    </message>
+    <message>
+        <source>Disk</source>
+        <translation>Disque</translation>
+    </message>
+    <message>
+        <source>Online storage</source>
+        <translation>Stockage en ligne</translation>
+    </message>
+    <message>
+        <source>Server</source>
+        <translation>Serveur</translation>
+    </message>
+    <message>
+        <source>Shared folder</source>
+        <translation>Dossier partagé</translation>
+    </message>
+    <message>
+        <source>Online files</source>
+        <translation>Fichiers en ligne</translation>
+    </message>
+    <message>
+        <source>Cloud</source>
+        <translation>Cloud</translation>
+    </message>
+    <message>
+        <source>Folder on this computer</source>
+        <translation>Dossier de cet ordinateur</translation>
+    </message>
+    <message>
+        <source>No backup yet</source>
+        <translation>Aucune sauvegarde pour l’instant</translation>
+    </message>
+    <message>
+        <source>Last backup: %1</source>
+        <translation>Dernière sauvegarde&#xa0;: %1</translation>
+    </message>
+    <message>
+        <source>Not connected</source>
+        <translation>Non branché</translation>
+    </message>
+    <message>
+        <source>The backups are no longer there</source>
+        <translation>Les sauvegardes n’y sont plus</translation>
+    </message>
+    <message>
+        <source>The last backup was stopped</source>
+        <translation>La dernière sauvegarde a été arrêtée</translation>
+    </message>
+    <message>
+        <source>Cannot be reached</source>
+        <translation>Injoignable</translation>
+    </message>
+    <message>
+        <source>Full</source>
+        <translation>Plein</translation>
+    </message>
+    <message>
+        <source>This computer’s disk is full</source>
+        <translation>Le disque de cet ordinateur est plein</translation>
+    </message>
+    <message>
+        <source>Waiting for a connection that isn’t metered</source>
+        <translation>En attente d’une connexion non limitée</translation>
+    </message>
+    <message>
+        <source>The last backup did not work</source>
+        <translation>La dernière sauvegarde n’a pas fonctionné</translation>
+    </message>
+    <message>
+        <source>Made in Settings</source>
+        <translation>Créé dans Réglages</translation>
+    </message>
+    <message>
+        <source>Omarchy %1</source>
+        <translation>Omarchy %1</translation>
+    </message>
+    <message>
+        <source>Only an administrator can use the system’s snapshots.</source>
+        <translation>Seul un administrateur peut utiliser les instantanés du système.</translation>
+    </message>
+    <message>
+        <source>Omarchy makes no snapshots on this computer.</source>
+        <translation>Omarchy ne crée pas d’instantanés sur cet ordinateur.</translation>
+    </message>
+    <message>
+        <source>This computer cannot start from this snapshot any more.</source>
+        <translation>Cet ordinateur ne peut plus démarrer sur cet instantané.</translation>
+    </message>
+    <message>
+        <source>This computer cannot start from a snapshot chosen here.</source>
+        <translation>Cet ordinateur ne peut pas démarrer sur un instantané choisi ici.</translation>
+    </message>
+    <message>
+        <source>Omarchy will restore the system at the next start. Restart first.</source>
+        <translation>Omarchy va restaurer le système au prochain démarrage. Redémarrez d’abord.</translation>
+    </message>
+    <message>
+        <source>The system’s snapshots cannot be used now. Try again in a moment.</source>
+        <translation>Les instantanés du système sont inutilisables pour le moment. Réessayez dans un instant.</translation>
+    </message>
+    <message>
+        <source>The disk isn’t connected. Connect it and try again.</source>
+        <translation>Le disque n’est pas branché. Branchez-le et réessayez.</translation>
+    </message>
+    <message>
+        <source>The backups are no longer where they were. Remove this place, or put its folder back.</source>
+        <translation>Les sauvegardes ne sont plus là où elles étaient. Retirez cet emplacement, ou remettez son dossier.</translation>
+    </message>
+    <message>
+        <source>There are other backups in this place now. Remove it, then add it again.</source>
+        <translation>Il y a maintenant d’autres sauvegardes à cet emplacement. Retirez-le, puis ajoutez-le de nouveau.</translation>
+    </message>
+    <message>
+        <source>There are no backups in this place.</source>
+        <translation>Il n’y a pas de sauvegarde à cet emplacement.</translation>
+    </message>
+    <message>
+        <source>This place already has backups. Enter their recovery key, or choose their recovery sheet.</source>
+        <translation>Cet emplacement contient déjà des sauvegardes. Saisissez leur clé de récupération, ou choisissez leur fiche.</translation>
+    </message>
+    <message>
+        <source>The recovery key doesn’t open these backups.</source>
+        <translation>Cette clé de récupération n’ouvre pas ces sauvegardes.</translation>
+    </message>
+    <message>
+        <source>This file isn’t a recovery sheet.</source>
+        <translation>Ce fichier n’est pas une fiche de récupération.</translation>
+    </message>
+    <message>
+        <source>The Vault didn’t give the key of the backups. Unlock it and try again.</source>
+        <translation>Le Coffre n’a pas donné la clé des sauvegardes. Déverrouillez-le et réessayez.</translation>
+    </message>
+    <message>
+        <source>The server doesn’t answer. Check the address and your connection.</source>
+        <translation>Le serveur ne répond pas. Vérifiez l’adresse et votre connexion.</translation>
+    </message>
+    <message>
+        <source>The server refused the connection. Check the name and the keys.</source>
+        <translation>Le serveur a refusé la connexion. Vérifiez le nom et les clés.</translation>
+    </message>
+    <message>
+        <source>This computer doesn’t know this server yet, or the server has changed. Connect to it once from a terminal, then try again.</source>
+        <translation>Cet ordinateur ne connaît pas encore ce serveur, ou le serveur a changé. Connectez-vous-y une fois depuis un terminal, puis réessayez.</translation>
+    </message>
+    <message>
+        <source>The connection is metered: online backups wait for another one.</source>
+        <translation>La connexion est limitée&#xa0;: les sauvegardes en ligne en attendent une autre.</translation>
+    </message>
+    <message>
+        <source>The battery is low: the backup waits for the power adapter.</source>
+        <translation>La batterie est faible&#xa0;: la sauvegarde attend l’adaptateur secteur.</translation>
+    </message>
+    <message>
+        <source>There is no space left in this place.</source>
+        <translation>Il n’y a plus de place à cet emplacement.</translation>
+    </message>
+    <message>
+        <source>There isn’t enough space left on this computer’s disk. Free some, then try again.</source>
+        <translation>Il ne reste pas assez de place sur le disque de cet ordinateur. Libérez-en, puis réessayez.</translation>
+    </message>
+    <message>
+        <source>This place cannot be written to.</source>
+        <translation>Il est impossible d’écrire à cet emplacement.</translation>
+    </message>
+    <message>
+        <source>Another computer or program is using these backups. Try again in a moment.</source>
+        <translation>Un autre ordinateur ou programme utilise ces sauvegardes. Réessayez dans un instant.</translation>
+    </message>
+    <message>
+        <source>The folder “Grassfield Backups” is already there, with something else in it.</source>
+        <translation>Le dossier «&#xa0;Grassfield Backups&#xa0;» existe déjà et contient autre chose.</translation>
+    </message>
+    <message>
+        <source>This place is already in the list.</source>
+        <translation>Cet emplacement est déjà dans la liste.</translation>
+    </message>
+    <message>
+        <source>Choose a folder inside your home folder.</source>
+        <translation>Choisissez un dossier de votre dossier personnel.</translation>
+    </message>
+    <message>
+        <source>It was stopped.</source>
+        <translation>Elle a été arrêtée.</translation>
+    </message>
+    <message>
+        <source>A program that backups need isn’t installed.</source>
+        <translation>Un programme nécessaire aux sauvegardes n’est pas installé.</translation>
+    </message>
+    <message>
+        <source>The settings of the backups cannot be read.</source>
+        <translation>Les réglages des sauvegardes sont illisibles.</translation>
+    </message>
+    <message>
+        <source>This address isn’t valid.</source>
+        <translation>Cette adresse n’est pas valide.</translation>
+    </message>
+    <message>
+        <source>This storage name isn’t valid.</source>
+        <translation>Ce nom de stockage n’est pas valide.</translation>
+    </message>
+    <message>
+        <source>This user name isn’t valid.</source>
+        <translation>Ce nom d’utilisateur n’est pas valide.</translation>
+    </message>
+    <message>
+        <source>This port isn’t valid.</source>
+        <translation>Ce port n’est pas valide.</translation>
+    </message>
+    <message>
+        <source>This folder isn’t valid.</source>
+        <translation>Ce dossier n’est pas valide.</translation>
+    </message>
+    <message>
+        <source>The server shares no folder of this name. The address is like smb://server/folder.</source>
+        <translation>Le serveur ne partage aucun dossier de ce nom. L’adresse est de la forme smb://serveur/dossier.</translation>
+    </message>
+    <message>
+        <source>The certificate of this server can’t be trusted: nothing was sent to it.</source>
+        <translation>Le certificat de ce serveur n’est pas fiable&#xa0;: rien ne lui a été envoyé.</translation>
+    </message>
+    <message>
+        <source>This place needs rclone, a free program that isn’t installed.</source>
+        <translation>Cet emplacement a besoin de rclone, un logiciel libre qui n’est pas installé.</translation>
+    </message>
+    <message>
+        <source>The settings of rclone are locked with a password: backups can’t use them.</source>
+        <translation>La configuration de rclone est verrouillée par un mot de passe&#xa0;: les sauvegardes ne peuvent pas s’en servir.</translation>
+    </message>
+    <message>
+        <source>This cloud isn’t in the settings of rclone any more.</source>
+        <translation>Ce cloud n’est plus dans la configuration de rclone.</translation>
+    </message>
+    <message>
+        <source>Something went wrong. Try again in a moment.</source>
+        <translation>Un problème est survenu. Réessayez dans un instant.</translation>
+    </message>
+    <message>
+        <source>%1%</source>
+        <comment>progress</comment>
+        <translation>%1&#xa0;%</translation>
+    </message>
+    <message>
+        <source>Copying to “%1”</source>
+        <translation>Copie vers «&#xa0;%1&#xa0;»</translation>
+    </message>
+    <message>
+        <source>today, %1</source>
+        <translation>aujourd’hui, %1</translation>
+    </message>
+    <message>
+        <source>yesterday, %1</source>
+        <translation>hier, %1</translation>
+    </message>
+    <message>
+        <source>This address isn’t encrypted: someone on the way could see and change what is sent. Use https:// if you can.</source>
+        <translation>Cette adresse n’est pas chiffrée&#xa0;: quelqu’un sur le trajet pourrait voir et modifier ce qui est envoyé. Utilisez https:// si vous le pouvez.</translation>
+    </message>
+    <message>
+        <source>The backups are there: the sheet would be lost with them. Choose another disk or folder.</source>
+        <translation>Les sauvegardes s’y trouvent&#xa0;: la fiche serait perdue avec elles. Choisissez un autre disque ou dossier.</translation>
+    </message>
+    <message>
+        <source>The computer or the program stopped before the end.</source>
+        <translation>L’ordinateur ou le programme s’est arrêté avant la fin.</translation>
+    </message>
+    <message>
+        <source>The files are in “%1”, in your home folder.</source>
+        <translation>Les fichiers sont dans «&#xa0;%1&#xa0;», dans votre dossier personnel.</translation>
+    </message>
+    <message>
+        <source>The versions that were replaced are in “%1”, in your home folder.</source>
+        <translation>Les versions remplacées sont dans «&#xa0;%1&#xa0;», dans votre dossier personnel.</translation>
+    </message>
+    <message>
+        <source>Last restore: %1</source>
+        <translation>Dernière restauration&#xa0;: %1</translation>
+    </message>
+    <message>
+        <source>The last restore did not finish. %1</source>
+        <translation>La dernière restauration n’est pas allée au bout. %1</translation>
+    </message>
+    <message>
+        <source>Copying</source>
+        <translation>Copie</translation>
+    </message>
+    <message>
+        <source>Removing old backups</source>
+        <translation>Suppression des anciennes sauvegardes</translation>
+    </message>
+    <message>
+        <source>Checking the backups</source>
+        <translation>Vérification des sauvegardes</translation>
+    </message>
+    <message>
+        <source>Preparing</source>
+        <translation>Préparation</translation>
+    </message>
+    <message>
+        <source>In progress</source>
+        <translation>En cours</translation>
+    </message>
+</context>
+<context>
+    <name>BackupsPage</name>
+    <message>
+        <source>Backups</source>
+        <translation>Sauvegardes</translation>
+    </message>
+    <message>
+        <source>Your home folder is saved every hour, in the places you choose. The backups are encrypted: only this computer and your recovery sheet open them.</source>
+        <translation>Votre dossier personnel est sauvegardé toutes les heures, aux emplacements que vous choisissez. Les sauvegardes sont chiffrées&#xa0;: seuls cet ordinateur et votre fiche de récupération les ouvrent.</translation>
+    </message>
+    <message>
+        <source>Automatic backups start once the recovery sheet is saved.</source>
+        <translation>Les sauvegardes automatiques commencent une fois la fiche de récupération enregistrée.</translation>
+    </message>
+    <message>
+        <source>Automatic backups are off.</source>
+        <translation>Les sauvegardes automatiques sont désactivées.</translation>
+    </message>
+    <message>
+        <source>Paused until: %1</source>
+        <translation>En pause jusqu’à&#xa0;: %1</translation>
+    </message>
+    <message>
+        <source>Next backup: %1</source>
+        <translation>Prochaine sauvegarde&#xa0;: %1</translation>
+    </message>
+    <message>
+        <source>Backups aren’t available</source>
+        <translation>Sauvegardes indisponibles</translation>
+    </message>
+    <message>
+        <source>No backups yet</source>
+        <translation>Aucune sauvegarde pour l’instant</translation>
+    </message>
+    <message>
+        <source>Choose where to keep them: an external disk, a server or a folder. A deleted file, an older version or everything can then come back.</source>
+        <translation>Choisissez où les garder&#xa0;: un disque externe, un serveur ou un dossier. Un fichier supprimé, une version plus ancienne ou l’ensemble pourra alors revenir.</translation>
+    </message>
+    <message>
+        <source>Choose a Place…</source>
+        <translation>Choisir un emplacement…</translation>
+    </message>
+    <message>
+        <source>Backups from another computer</source>
+        <translation>Sauvegardes d’un autre ordinateur</translation>
+    </message>
+    <message>
+        <source>Use Existing Backups…</source>
+        <translation>Utiliser des sauvegardes existantes…</translation>
+    </message>
+    <message>
+        <source>Backing up</source>
+        <translation>Sauvegarde en cours</translation>
+    </message>
+    <message>
+        <source>Restoring</source>
+        <translation>Restauration en cours</translation>
+    </message>
+    <message>
+        <source>No backup yet</source>
+        <translation>Aucune sauvegarde pour l’instant</translation>
+    </message>
+    <message>
+        <source>Last backup: %1</source>
+        <translation>Dernière sauvegarde&#xa0;: %1</translation>
+    </message>
+    <message>
+        <source>Stop</source>
+        <translation>Arrêter</translation>
+    </message>
+    <message>
+        <source>Back Up Now</source>
+        <translation>Sauvegarder maintenant</translation>
+    </message>
+    <message>
+        <source>Progress</source>
+        <translation>Avancement</translation>
+    </message>
+    <message>
+        <source>Back up automatically</source>
+        <translation>Sauvegarder automatiquement</translation>
+    </message>
+    <message>
+        <source>Every hour, except on a low battery</source>
+        <translation>Toutes les heures, sauf si la batterie est faible</translation>
+    </message>
+    <message>
+        <source>Pause automatic backups</source>
+        <translation>Suspendre les sauvegardes automatiques</translation>
+    </message>
+    <message>
+        <source>Resume</source>
+        <translation>Reprendre</translation>
+    </message>
+    <message>
+        <source>Pause for a Day</source>
+        <translation>Suspendre un jour</translation>
+    </message>
+    <message>
+        <source>Keep</source>
+        <translation>Conserver</translation>
+    </message>
+    <message>
+        <source>Back to one year, the older backups go at the next one.</source>
+        <translation>Si vous revenez à un an, les sauvegardes plus anciennes partent à la prochaine.</translation>
+    </message>
+    <message>
+        <source>Every backup of the last day, then one a day, a week and a month.</source>
+        <translation>Toutes les sauvegardes du dernier jour, puis une par jour, par semaine et par mois.</translation>
+    </message>
+    <message>
+        <source>One year</source>
+        <translation>Un an</translation>
+    </message>
+    <message>
+        <source>Everything, until the space runs out</source>
+        <translation>Tout, tant qu’il reste de la place</translation>
+    </message>
+    <message>
+        <source>Recovery sheet</source>
+        <translation>Fiche de récupération</translation>
+    </message>
+    <message>
+        <source>Saved. Without it and without this computer, nobody can open the backups.</source>
+        <translation>Enregistrée. Sans elle et sans cet ordinateur, personne ne peut ouvrir les sauvegardes.</translation>
+    </message>
+    <message>
+        <source>Not saved yet. Without it, the loss of this computer is the loss of the backups.</source>
+        <translation>Pas encore enregistrée. Sans elle, perdre cet ordinateur, c’est perdre les sauvegardes.</translation>
+    </message>
+    <message>
+        <source>Save Again…</source>
+        <translation>Enregistrer de nouveau…</translation>
+    </message>
+    <message>
+        <source>Save…</source>
+        <translation>Enregistrer…</translation>
+    </message>
+    <message>
+        <source>Places</source>
+        <translation>Emplacements</translation>
+    </message>
+    <message>
+        <source>The backups are on the same disk as your files: they bring a file back, but would be lost with the disk. Add another place.</source>
+        <translation>Les sauvegardes sont sur le même disque que vos fichiers&#xa0;: elles rendent un fichier, mais seraient perdues avec le disque. Ajoutez un autre emplacement.</translation>
+    </message>
+    <message>
+        <source>The first folder or disk that is connected gets each backup. The other places get a copy when they can be reached.</source>
+        <translation>Le premier dossier ou disque branché reçoit chaque sauvegarde. Les autres emplacements en reçoivent une copie dès qu’ils sont joignables.</translation>
+    </message>
+    <message>
+        <source>Add a Place…</source>
+        <translation>Ajouter un emplacement…</translation>
+    </message>
+    <message>
+        <source>For one file or one folder, use Files: Previous Versions… in its menu.</source>
+        <translation>Pour un fichier ou un dossier, passez par Fichiers&#xa0;: Versions précédentes… dans son menu.</translation>
+    </message>
+    <message>
+        <source>Folders left out</source>
+        <translation>Dossiers exclus</translation>
+    </message>
+    <message>
+        <source>None</source>
+        <translation>Aucun</translation>
+    </message>
+    <message>
+        <source>Restore…</source>
+        <translation>Restaurer…</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n items did not come back</source>
+        <translation>
+            <numerusform>%n élément n’est pas revenu</numerusform>
+            <numerusform>%n éléments ne sont pas revenus</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>They could not be read from the backup, or something else is in their place now. What is there was left as it is.</source>
+        <translation>Ils n’ont pas pu être lus dans la sauvegarde, ou autre chose est à leur place maintenant. Ce qui s’y trouve n’a pas été touché.</translation>
+    </message>
+    <message numerus="yes">
+        <source>and %n more</source>
+        <translation>
+            <numerusform>et %n autre</numerusform>
+            <numerusform>et %n autres</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Hide</source>
+        <translation>Masquer</translation>
+    </message>
+    <message>
+        <source>Show</source>
+        <translation>Afficher</translation>
+    </message>
+    <message>
+        <source>Hide the items that did not come back</source>
+        <translation>Masquer les éléments qui ne sont pas revenus</translation>
+    </message>
+    <message>
+        <source>Show the items that did not come back</source>
+        <translation>Afficher les éléments qui ne sont pas revenus</translation>
+    </message>
+    <message>
+        <source>Snapshots keep the system as it was before an update, on this same disk. They hold none of your files and are not a backup.</source>
+        <translation>Les instantanés gardent le système tel qu’il était avant une mise à jour, sur ce même disque. Ils ne contiennent aucun de vos fichiers et ne sont pas une sauvegarde.</translation>
+    </message>
+    <message>
+        <source>System Snapshots…</source>
+        <translation>Instantanés du système…</translation>
     </message>
 </context>
 <context>
@@ -5178,6 +6048,10 @@
     <message>
         <source>Keep Folders on Top</source>
         <translation>Garder les dossiers en haut</translation>
+    </message>
+    <message>
+        <source>Previous Versions…</source>
+        <translation>Versions précédentes…</translation>
     </message>
     <message>
         <source>Send to “%1”</source>
@@ -14146,6 +15020,10 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <source>The session that opens when you log in.</source>
         <translation>La session qui s’ouvrira la prochaine fois.</translation>
     </message>
+    <message>
+        <source>Backups</source>
+        <translation>Sauvegardes</translation>
+    </message>
 </context>
 <context>
     <name>GestureHeader</name>
@@ -15081,6 +15959,10 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     <message>
         <source>Flip Vertical</source>
         <translation>Retourner verticalement</translation>
+    </message>
+    <message>
+        <source>Previous Versions…</source>
+        <translation>Versions précédentes…</translation>
     </message>
     <message>
         <source>Panes</source>
@@ -18704,10 +19586,6 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>sombre clair thème transparence matière animation apparence icônes teinte terminal développement</translation>
     </message>
     <message>
-        <source>menu bar clock date time seconds 24-hour hide status items battery percentage sound calm focus now playing system stats processor memory agent usage limits world clock cities background transparent</source>
-        <translation>barre des menus horloge date heure secondes 24 heures masquer éléments d’état batterie pourcentage son calme concentration en cours de lecture statistiques système processeur mémoire usage des agents ia limites horloge mondiale villes arrière-plan transparent</translation>
-    </message>
-    <message>
         <source>the feed calm do not disturb previews banners</source>
         <translation>le fil calme ne pas déranger aperçus bannières</translation>
     </message>
@@ -18990,14 +19868,6 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     <message>
         <source>pen tablet drawing stylus pressure</source>
         <translation>tablette graphique dessin stylet pression</translation>
-    </message>
-    <message>
-        <source>Backup</source>
-        <translation>Sauvegarde</translation>
-    </message>
-    <message>
-        <source>backup copy documents save elsewhere restore file</source>
-        <translation>sauvegarde copier documents enregistrer ailleurs retrouver fichier</translation>
     </message>
     <message>
         <source>Reopen My Apps</source>
@@ -19636,6 +20506,18 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Agir sur les processus sélectionnés</translation>
     </message>
     <message>
+        <source>Backups</source>
+        <translation>Sauvegardes</translation>
+    </message>
+    <message>
+        <source>backups backup restore copy save recovery external disk server cloud system snapshots rollback time previous versions lost deleted files history</source>
+        <translation>sauvegardes sauvegarde sauvegarder restaurer copie récupération disque externe serveur nuage instantanés système revenir en arrière temps versions précédentes fichiers perdus supprimés historique</translation>
+    </message>
+    <message>
+        <source>menu bar clock date time seconds 24-hour hide status items battery percentage sound calm focus now playing system stats processor memory agent usage limits world clock cities background transparent</source>
+        <translation>barre des menus horloge date heure secondes 24 heures masquer éléments d’état batterie pourcentage son calme concentration en cours de lecture statistiques système processeur mémoire usage des agents ia limites horloge mondiale villes arrière-plan transparent</translation>
+    </message>
+    <message>
         <source>window minimize animation fold shrink controls capsule left right titlebar title bar double-click tile tiling layouts layout editor zones suggestions margins plateaus window groups compositor extension rebuild</source>
         <translation>fenêtre réduire animation repli rétrécissement commandes capsule gauche droite barre de titre double-clic mosaïque disposer dispositions éditeur zones suggestions marges plateaux groupes de fenêtres extension compositeur recompiler</translation>
     </message>
@@ -20129,14 +21011,6 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Jamais</translation>
     </message>
     <message>
-        <source>The limits of your AI coding subscriptions, from Omarchy’s agents. Each service is asked for them while this is on.</source>
-        <translation>Les limites de vos abonnements de programmation par IA, d’après les agents d’Omarchy. Chaque service est interrogé tant que cette option est activée.</translation>
-    </message>
-    <message>
-        <source>The processor’s load as a small graph. A click shows memory, network, disks and the busiest processes.</source>
-        <translation>La charge du processeur en petit graphique. Un clic montre la mémoire, le réseau, les disques et les processus les plus actifs.</translation>
-    </message>
-    <message>
         <source>World Clock</source>
         <translation>Horloge mondiale</translation>
     </message>
@@ -20235,6 +21109,14 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     <message>
         <source>Automatically hide and show, and the background, apply to the menu bar of every display that has no setting of its own.</source>
         <translation>Le masquage automatique et l’arrière-plan s’appliquent à la barre des menus de tous les écrans qui n’ont pas de réglage propre.</translation>
+    </message>
+    <message>
+        <source>The limits of your AI coding subscriptions, from Omarchy’s agents. Each service is asked for them while this is on.</source>
+        <translation>Les limites de vos abonnements de programmation par IA, d’après les agents d’Omarchy. Chaque service est interrogé tant que cette option est activée.</translation>
+    </message>
+    <message>
+        <source>The processor’s load as a small graph. A click shows memory, network, disks and the busiest processes.</source>
+        <translation>La charge du processeur en petit graphique. Un clic montre la mémoire, le réseau, les disques et les processus les plus actifs.</translation>
     </message>
     <message>
         <source>System Stats</source>
@@ -24524,6 +25406,53 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     </message>
 </context>
 <context>
+    <name>RecoverySheet</name>
+    <message>
+        <source>Now move the recovery sheet</source>
+        <translation>Déplacez maintenant la fiche de récupération</translation>
+    </message>
+    <message>
+        <source>Save the recovery sheet</source>
+        <translation>Enregistrer la fiche de récupération</translation>
+    </message>
+    <message>
+        <source>It is in “%1”, on the same disk as your files: it would be lost with them. Copy it to a USB key or another device, or print it, then delete it here.</source>
+        <translation>Elle est dans «&#xa0;%1&#xa0;», sur le même disque que vos fichiers&#xa0;: elle serait perdue avec eux. Copiez-la sur une clé USB ou un autre appareil, ou imprimez-la, puis supprimez-la ici.</translation>
+    </message>
+    <message>
+        <source>It holds the key of your backups. If this computer is lost or broken, it is the only way to open them. Keep it on a USB key, on another device or on paper, and show it to nobody: whoever has it and the backups can read your files.</source>
+        <translation>Elle contient la clé de vos sauvegardes. Si cet ordinateur est perdu ou en panne, c’est le seul moyen de les ouvrir. Elle se garde sur une clé USB, sur un autre appareil ou sur papier, et ne se montre à personne&#xa0;: qui la possède avec les sauvegardes peut lire vos fichiers.</translation>
+    </message>
+    <message>
+        <source>Done</source>
+        <translation>Terminé</translation>
+    </message>
+    <message>
+        <source>Choose Where…</source>
+        <translation>Choisir où…</translation>
+    </message>
+    <message>
+        <source>Later</source>
+        <translation>Plus tard</translation>
+    </message>
+    <message>
+        <source>Grassfield recovery sheet</source>
+        <translation>Fiche de récupération Grassfield</translation>
+    </message>
+    <message>
+        <source>Texts (%1)</source>
+        <translation>Textes (%1)</translation>
+    </message>
+    <message>
+        <source>Not applied in a dev session.</source>
+        <translation>Non appliqué dans une session de développement.</translation>
+    </message>
+    <message>
+        <source>The recovery sheet cannot be saved now.</source>
+        <translation>La fiche de récupération ne peut pas être enregistrée pour le moment.</translation>
+    </message>
+</context>
+<context>
     <name>RefusalWindow</name>
     <message>
         <source>Memos</source>
@@ -24622,6 +25551,25 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     <message>
         <source>Every file of this account is erased. This cannot be undone.</source>
         <translation>Tous les fichiers de ce compte sont effacés. Cette action est irréversible.</translation>
+    </message>
+</context>
+<context>
+    <name>RemoveBackupPlaceSheet</name>
+    <message>
+        <source>Stop using “%1”?</source>
+        <translation>Ne plus utiliser «&#xa0;%1&#xa0;»&#xa0;?</translation>
+    </message>
+    <message>
+        <source>The backups that are there stay, and your recovery sheet still opens them.</source>
+        <translation>Les sauvegardes qui s’y trouvent restent, et votre fiche de récupération les ouvre toujours.</translation>
+    </message>
+    <message>
+        <source>The backups that are there stay, but nobody will be able to open them again: their recovery sheet was never saved.</source>
+        <translation>Les sauvegardes qui s’y trouvent restent, mais personne ne pourra plus les ouvrir&#xa0;: leur fiche de récupération n’a jamais été enregistrée.</translation>
+    </message>
+    <message>
+        <source>Remove</source>
+        <translation>Retirer</translation>
     </message>
 </context>
 <context>
@@ -28244,48 +29192,122 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Instantanés du système</translation>
     </message>
     <message>
-        <source>Saved snapshots</source>
-        <translation>Instantanés enregistrés</translation>
+        <source>A picture of the system and its apps is saved before each update; the last five are kept. Your documents are not in it.</source>
+        <translation>Une image du système et de ses apps est gardée avant chaque mise à jour&#xa0;; les cinq dernières restent. Vos documents n’y sont pas.</translation>
     </message>
     <message>
-        <source>A picture of the system and its apps, saved before each update; the last five are kept. Your documents are not in it.</source>
-        <translation>Une image du système et de ses apps, enregistrée avant chaque mise à jour&#xa0;; les cinq dernières sont gardées. Vos documents n’y sont pas.</translation>
+        <source>System Snapshots…</source>
+        <translation>Instantanés du système…</translation>
     </message>
     <message>
         <source>This computer saves no snapshots: its start-up disk was not prepared for them when Omarchy was installed.</source>
         <translation>Cet ordinateur n’enregistre pas d’instantanés&#xa0;: son disque de démarrage n’a pas été préparé pour cela à l’installation d’Omarchy.</translation>
     </message>
     <message>
-        <source>Show…</source>
-        <translation>Voir…</translation>
-    </message>
-    <message>
-        <source>Show the snapshots</source>
-        <translation>Voir les instantanés</translation>
-    </message>
-    <message>
-        <source>Make One…</source>
-        <translation>En faire un…</translation>
-    </message>
-    <message>
-        <source>Make a snapshot now</source>
-        <translation>Faire un instantané maintenant</translation>
-    </message>
-    <message>
         <source>Go back after a bad update</source>
         <translation>Revenir en arrière après une mauvaise mise à jour</translation>
     </message>
+</context>
+<context>
+    <name>SnapshotNote</name>
     <message>
-        <source>Restart, and choose a snapshot in the start-up menu. When everything works again, come back here to keep it for good.</source>
-        <translation>Redémarrez et choisissez un instantané dans le menu de démarrage. Quand tout remarche, revenez ici pour le garder pour de bon.</translation>
+        <source>This computer runs from a snapshot</source>
+        <translation>Cet ordinateur a démarré sur un instantané</translation>
     </message>
     <message>
-        <source>Restore…</source>
-        <translation>Restaurer…</translation>
+        <source>Changes to the system are not kept; your home folder is as usual. Restart to go back to the current system, or keep this one.</source>
+        <translation>Les modifications du système ne sont pas gardées&#xa0;; votre dossier personnel est comme d’habitude. Redémarrez pour revenir au système actuel, ou gardez celui-ci.</translation>
     </message>
     <message>
-        <source>Restore a snapshot</source>
-        <translation>Restaurer un instantané</translation>
+        <source>Restore This System…</source>
+        <translation>Restaurer ce système…</translation>
+    </message>
+</context>
+<context>
+    <name>SnapshotsSheet</name>
+    <message>
+        <source>System Snapshots</source>
+        <translation>Instantanés du système</translation>
+    </message>
+    <message>
+        <source>Omarchy keeps the system as it was before the last updates. Your files are not in it: they stay as they are when the system goes back.</source>
+        <translation>Omarchy garde le système tel qu’il était avant les dernières mises à jour. Vos fichiers n’en font pas partie&#xa0;: ils restent tels quels quand le système revient en arrière.</translation>
+    </message>
+    <message>
+        <source>Done</source>
+        <translation>Terminé</translation>
+    </message>
+    <message>
+        <source>Not applied in a dev session.</source>
+        <translation>Non appliqué dans une session de développement.</translation>
+    </message>
+    <message>
+        <source>New snapshot</source>
+        <translation>Nouvel instantané</translation>
+    </message>
+    <message>
+        <source>Making it. This can take a minute.</source>
+        <translation>Création en cours. Cela peut prendre une minute.</translation>
+    </message>
+    <message>
+        <source>Only the most recent ones are kept: the oldest leaves.</source>
+        <translation>Seuls les plus récents sont gardés&#xa0;: le plus ancien s’en va.</translation>
+    </message>
+    <message>
+        <source>Create…</source>
+        <translation>Créer…</translation>
+    </message>
+    <message>
+        <source>Snapshots kept</source>
+        <translation>Instantanés gardés</translation>
+    </message>
+    <message>
+        <source>An administrator’s password is needed to see them.</source>
+        <translation>Le mot de passe d’un administrateur est nécessaire pour les voir.</translation>
+    </message>
+    <message>
+        <source>Show…</source>
+        <translation>Afficher…</translation>
+    </message>
+    <message>
+        <source>To start from one, restart the computer and choose it in the start-up menu.</source>
+        <translation>Pour démarrer sur l’un d’eux, redémarrez l’ordinateur et choisissez-le dans le menu de démarrage.</translation>
+    </message>
+    <message>
+        <source>This computer cannot start from a snapshot.</source>
+        <translation>Cet ordinateur ne peut pas démarrer sur un instantané.</translation>
+    </message>
+    <message>
+        <source>No snapshot yet</source>
+        <translation>Aucun instantané pour le moment</translation>
+    </message>
+    <message>
+        <source>Snapshot %1</source>
+        <translation>Instantané %1</translation>
+    </message>
+    <message>
+        <source>Running now</source>
+        <translation>En cours d’utilisation</translation>
+    </message>
+    <message>
+        <source>Used by the next start</source>
+        <translation>Utilisé au prochain démarrage</translation>
+    </message>
+    <message>
+        <source>Cancel…</source>
+        <translation>Annuler…</translation>
+    </message>
+    <message>
+        <source>The next start uses the current system again</source>
+        <translation>Le prochain démarrage utilise de nouveau le système actuel</translation>
+    </message>
+    <message>
+        <source>Start From It…</source>
+        <translation>Démarrer…</translation>
+    </message>
+    <message>
+        <source>Start from the snapshot: %1</source>
+        <translation>Démarrer sur l’instantané&#xa0;: %1</translation>
     </message>
 </context>
 <context>
@@ -29366,6 +30388,29 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     </message>
 </context>
 <context>
+    <name>StartSnapshotSheet</name>
+    <message>
+        <source>Restart from this snapshot?</source>
+        <translation>Redémarrer sur cet instantané&#xa0;?</translation>
+    </message>
+    <message>
+        <source>The computer restarts with the system as it was: %1. Your files stay as they are now. Changes to the system are not kept, and the start after that one uses the current system again.</source>
+        <translation>L’ordinateur redémarre avec le système tel qu’il était&#xa0;: %1. Vos fichiers restent comme maintenant. Les modifications du système ne sont pas gardées, et le démarrage suivant reprend le système actuel.</translation>
+    </message>
+    <message>
+        <source>snapshot %1</source>
+        <translation>instantané %1</translation>
+    </message>
+    <message>
+        <source>Restart</source>
+        <translation>Redémarrer</translation>
+    </message>
+    <message>
+        <source>Not applied in a dev session.</source>
+        <translation>Non appliqué dans une session de développement.</translation>
+    </message>
+</context>
+<context>
     <name>StateMessage</name>
     <message>
         <source>Hide Details</source>
@@ -29544,22 +30589,6 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     <message>
         <source>Empty the Trash…</source>
         <translation>Vider la corbeille…</translation>
-    </message>
-    <message>
-        <source>Backup</source>
-        <translation>Sauvegarde</translation>
-    </message>
-    <message>
-        <source>A copy of your documents</source>
-        <translation>Une copie de vos documents</translation>
-    </message>
-    <message>
-        <source>Déjà Dup keeps it: open it to see when the last copy was made, or to get a file back.</source>
-        <translation>Déjà Dup la garde&#xa0;: ouvrez-la pour voir la date de la dernière copie, ou pour retrouver un fichier.</translation>
-    </message>
-    <message>
-        <source>Nothing copies your documents elsewhere by itself: system snapshots keep the system only. Déjà Dup, a free app, can do it each day or each week, onto a disk you plug in or another computer.</source>
-        <translation>Rien ne copie vos documents ailleurs tout seul&#xa0;: les instantanés ne gardent que le système. Déjà Dup, une app gratuite, peut le faire chaque jour ou chaque semaine, sur un disque que vous branchez ou un autre ordinateur.</translation>
     </message>
 </context>
 <context>
@@ -31722,6 +32751,14 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Omarchy installe Squeekboard, un clavier libre pour l’écran, dans une fenêtre du Terminal où il demande votre mot de passe. Activez-le ensuite ici.</translation>
     </message>
     <message>
+        <source>Install rclone</source>
+        <translation>Installer rclone</translation>
+    </message>
+    <message>
+        <source>Shared folders, WebDAV servers and clouds need one more piece of software, rclone. Omarchy installs it in a Terminal window and asks for your password there. Then add the place here.</source>
+        <translation>Les dossiers partagés, les serveurs WebDAV et les clouds demandent un logiciel de plus, rclone. Omarchy l’installe dans une fenêtre du Terminal et y demande votre mot de passe. Ajoutez ensuite l’emplacement ici.</translation>
+    </message>
+    <message>
         <source>Update the Firmware</source>
         <translation>Mettre à jour les micrologiciels</translation>
     </message>
@@ -31730,28 +32767,8 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Omarchy cherche les mises à jour proposées par les fabricants des pièces de cet ordinateur et demande avant de les installer, dans une fenêtre du Terminal. Laissez l’ordinateur branché et ne l’éteignez pas pendant ce temps. Certaines mises à jour finissent par un redémarrage.</translation>
     </message>
     <message>
-        <source>Make a Snapshot</source>
-        <translation>Faire un instantané</translation>
-    </message>
-    <message>
-        <source>Omarchy saves a picture of the system and its apps as they are now, in a Terminal window, and asks for your password there. The oldest one goes when there are more than five.</source>
-        <translation>Omarchy enregistre une image du système et de ses apps tels qu’ils sont maintenant, dans une fenêtre du Terminal où il demande votre mot de passe. Au-delà de cinq, la plus ancienne disparaît.</translation>
-    </message>
-    <message>
-        <source>Show the Snapshots</source>
-        <translation>Voir les instantanés</translation>
-    </message>
-    <message>
-        <source>Only an administrator may read the snapshots, so a Terminal window opens, asks for your password and lists them with their dates.</source>
-        <translation>Seul un administrateur peut lire les instantanés&#xa0;: une fenêtre du Terminal s’ouvre, demande votre mot de passe et les liste avec leurs dates.</translation>
-    </message>
-    <message>
-        <source>Restore a Snapshot</source>
-        <translation>Restaurer un instantané</translation>
-    </message>
-    <message>
-        <source>The system and its apps go back to the snapshot you started from, and what was installed or updated since is lost. Your documents stay. It runs in a Terminal window, which asks for your password.</source>
-        <translation>Le système et ses apps reviennent à l’instantané choisi au démarrage&#xa0;: ce qui a été installé ou mis à jour depuis est perdu. Vos documents restent. Cela se fait dans une fenêtre du Terminal, qui demande votre mot de passe.</translation>
+        <source>Omarchy puts the system and its apps back for good to the snapshot this computer runs from; what was installed or updated since is lost. Your documents do not change. It runs in a Terminal window, which asks before it starts, and for your password.</source>
+        <translation>Omarchy remet pour de bon le système et ses apps dans l’état de l’instantané sur lequel cet ordinateur a démarré&#xa0;; ce qui a été installé ou mis à jour depuis est perdu. Vos documents ne changent pas. Cela se passe dans une fenêtre du Terminal, qui demande confirmation avant de commencer, puis votre mot de passe.</translation>
     </message>
     <message>
         <source>Turn the Firewall On</source>
@@ -31768,6 +32785,10 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     <message>
         <source>Open Terminal</source>
         <translation>Ouvrir le Terminal</translation>
+    </message>
+    <message>
+        <source>Restore This System</source>
+        <translation>Restaurer ce système</translation>
     </message>
 </context>
 <context>
@@ -32785,6 +33806,240 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     <message>
         <source>Grassfield does not connect to your Google, Microsoft or Nextcloud account itself. Thunderbird, a free app, has their mail and their calendars.</source>
         <translation>Grassfield ne se connecte pas lui-même à votre compte Google, Microsoft ou Nextcloud. Thunderbird, une app gratuite, a leur courrier et leurs calendriers.</translation>
+    </message>
+</context>
+<context>
+    <name>VersionsWindow</name>
+    <message>
+        <source>Previous Versions of “%1”</source>
+        <translation>Versions précédentes de «&#xa0;%1&#xa0;»</translation>
+    </message>
+    <message>
+        <source>today, %1</source>
+        <translation>aujourd’hui, %1</translation>
+    </message>
+    <message>
+        <source>yesterday, %1</source>
+        <translation>hier, %1</translation>
+    </message>
+    <message>
+        <source>%1, %2</source>
+        <comment>a date, a time</comment>
+        <translation>%1, %2</translation>
+    </message>
+    <message>
+        <source>Its disk isn’t connected.</source>
+        <translation>Son disque n’est pas branché.</translation>
+    </message>
+    <message>
+        <source>The backups are no longer there.</source>
+        <translation>Les sauvegardes n’y sont plus.</translation>
+    </message>
+    <message>
+        <source>There are other backups there now.</source>
+        <translation>Il y a maintenant d’autres sauvegardes à cet endroit.</translation>
+    </message>
+    <message>
+        <source>The server doesn’t answer.</source>
+        <translation>Le serveur ne répond pas.</translation>
+    </message>
+    <message>
+        <source>The server refused the connection.</source>
+        <translation>Le serveur a refusé la connexion.</translation>
+    </message>
+    <message>
+        <source>The certificate of the server can’t be trusted.</source>
+        <translation>Le certificat du serveur n’est pas fiable.</translation>
+    </message>
+    <message>
+        <source>The Vault didn’t give the key of the backups. Unlock it and try again.</source>
+        <translation>Le Coffre n’a pas donné la clé des sauvegardes. Déverrouillez-le et réessayez.</translation>
+    </message>
+    <message>
+        <source>Another computer or program is using these backups. Try again in a moment.</source>
+        <translation>Un autre ordinateur ou programme utilise ces sauvegardes. Réessayez dans un instant.</translation>
+    </message>
+    <message>
+        <source>There isn’t enough space on this disk.</source>
+        <translation>Il n’y a pas assez de place sur ce disque.</translation>
+    </message>
+    <message>
+        <source>This folder can’t be written to.</source>
+        <translation>Il est impossible d’écrire dans ce dossier.</translation>
+    </message>
+    <message>
+        <source>There isn’t enough space on this computer’s disk.</source>
+        <translation>Il n’y a pas assez de place sur le disque de cet ordinateur.</translation>
+    </message>
+    <message>
+        <source>The Vault or the settings of the backups are in this folder, so it can only come back beside the current one.</source>
+        <translation>Le Coffre ou les réglages des sauvegardes sont dans ce dossier. Il ne peut donc revenir qu’à côté de l’actuel.</translation>
+    </message>
+    <message>
+        <source>The current version can’t go to the Trash, so nothing was replaced.</source>
+        <translation>La version actuelle ne peut pas aller à la Corbeille&#xa0;: rien n’a été remplacé.</translation>
+    </message>
+    <message>
+        <source>This item isn’t in your home folder, so the backups don’t have it.</source>
+        <translation>Cet élément n’est pas dans votre dossier personnel&#xa0;: les sauvegardes ne l’ont pas.</translation>
+    </message>
+    <message>
+        <source>A program that backups need isn’t installed.</source>
+        <translation>Un programme nécessaire aux sauvegardes n’est pas installé.</translation>
+    </message>
+    <message>
+        <source>The settings of the backups cannot be read.</source>
+        <translation>Les réglages des sauvegardes sont illisibles.</translation>
+    </message>
+    <message>
+        <source>Something went wrong. Try again in a moment.</source>
+        <translation>Un problème est survenu. Réessayez dans un instant.</translation>
+    </message>
+    <message>
+        <source>“%1” is back. The version it replaces is in the Trash.</source>
+        <translation>«&#xa0;%1&#xa0;» est de retour. La version remplacée est dans la Corbeille.</translation>
+    </message>
+    <message>
+        <source>“%1” is back.</source>
+        <translation>«&#xa0;%1&#xa0;» est de retour.</translation>
+    </message>
+    <message>
+        <source>The version is beside the current one: “%1”.</source>
+        <translation>La version est à côté de l’actuelle&#xa0;: «&#xa0;%1&#xa0;».</translation>
+    </message>
+    <message>
+        <source>Looking in the backups…</source>
+        <translation>Recherche dans les sauvegardes…</translation>
+    </message>
+    <message>
+        <source>The versions can’t be shown</source>
+        <translation>Les versions ne peuvent pas être affichées</translation>
+    </message>
+    <message>
+        <source>No previous version</source>
+        <translation>Aucune version précédente</translation>
+    </message>
+    <message>
+        <source>“%1” can’t be read now. %2</source>
+        <translation>«&#xa0;%1&#xa0;» n’est pas lisible pour le moment. %2</translation>
+    </message>
+    <message>
+        <source>The backups don’t have this item yet, or it is in a folder they leave out.</source>
+        <translation>Les sauvegardes n’ont pas encore cet élément, ou il est dans un dossier exclu.</translation>
+    </message>
+    <message>
+        <source>Try Again</source>
+        <translation>Réessayer</translation>
+    </message>
+    <message>
+        <source>The folder as it was at that time</source>
+        <translation>Le dossier tel qu’il était à ce moment-là</translation>
+    </message>
+    <message>
+        <source>Last changed: %1 · %2</source>
+        <comment>a date, a size</comment>
+        <translation>Dernière modification&#xa0;: %1 · %2</translation>
+    </message>
+    <message>
+        <source>The same as the current version</source>
+        <translation>Identique à la version actuelle</translation>
+    </message>
+    <message>
+        <source>Preview of “%1”</source>
+        <translation>Aperçu de «&#xa0;%1&#xa0;»</translation>
+    </message>
+    <message>
+        <source>Reading this version</source>
+        <translation>Lecture de cette version</translation>
+    </message>
+    <message>
+        <source>Back to the Enclosing Folder</source>
+        <translation>Revenir au dossier parent</translation>
+    </message>
+    <message>
+        <source>Reading this folder…</source>
+        <translation>Lecture du dossier…</translation>
+    </message>
+    <message>
+        <source>Nothing here at that time</source>
+        <translation>Rien ici à ce moment-là</translation>
+    </message>
+    <message>
+        <source>Items of the folder</source>
+        <translation>Éléments du dossier</translation>
+    </message>
+    <message>
+        <source>No longer there</source>
+        <translation>N’est plus là</translation>
+    </message>
+    <message>
+        <source>Older Version</source>
+        <translation>Version plus ancienne</translation>
+    </message>
+    <message>
+        <source>Version</source>
+        <translation>Version</translation>
+    </message>
+    <message>
+        <source>Newer Version</source>
+        <translation>Version plus récente</translation>
+    </message>
+    <message>
+        <source>%1 of %2</source>
+        <translation>%1 sur %2</translation>
+    </message>
+    <message>
+        <source>Kept in: %1</source>
+        <translation>Gardée dans&#xa0;: %1</translation>
+    </message>
+    <message>
+        <source>From “%1”</source>
+        <comment>another computer</comment>
+        <translation>De «&#xa0;%1&#xa0;»</translation>
+    </message>
+    <message>
+        <source>The versions in “%1” aren’t shown. %2</source>
+        <translation>Les versions de «&#xa0;%1&#xa0;» ne sont pas affichées. %2</translation>
+    </message>
+    <message>
+        <source>Restoring “%1”…</source>
+        <translation>Restauration de «&#xa0;%1&#xa0;»…</translation>
+    </message>
+    <message>
+        <source>Choose what to restore. For the whole folder, use Settings, General, Backups.</source>
+        <translation>Choisissez quoi restaurer. Pour le dossier entier, passez par Réglages, Général, Sauvegardes.</translation>
+    </message>
+    <message>
+        <source>There is nothing to restore: this version is the current one.</source>
+        <translation>Il n’y a rien à restaurer&#xa0;: cette version est l’actuelle.</translation>
+    </message>
+    <message>
+        <source>“%1” is no longer there: it comes back to its place.</source>
+        <translation>«&#xa0;%1&#xa0;» n’est plus là&#xa0;: il revient à sa place.</translation>
+    </message>
+    <message>
+        <source>“%1”: Replace moves the current version to the Trash first.</source>
+        <translation>«&#xa0;%1&#xa0;»&#xa0;: Remplacer met d’abord la version actuelle à la Corbeille.</translation>
+    </message>
+    <message>
+        <source>Show</source>
+        <translation>Afficher</translation>
+    </message>
+    <message>
+        <source>Glance</source>
+        <translation>Regard</translation>
+    </message>
+    <message>
+        <source>Replace</source>
+        <translation>Remplacer</translation>
+    </message>
+    <message>
+        <source>Restore</source>
+        <translation>Restaurer</translation>
+    </message>
+    <message>
+        <source>Restore Beside</source>
+        <translation>Restaurer à côté</translation>
     </message>
 </context>
 <context>
@@ -35940,6 +37195,174 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     <message>
         <source>Stop</source>
         <translation>Arrêter</translation>
+    </message>
+</context>
+<context>
+    <name>grassfield::backup::Engine</name>
+    <message>
+        <source>Grassfield — Recovery sheet for the backups of “%1”</source>
+        <translation>Grassfield — Fiche de récupération des sauvegardes de «&#xa0;%1&#xa0;»</translation>
+    </message>
+    <message>
+        <source>Saved on %1</source>
+        <translation>Enregistrée le %1</translation>
+    </message>
+    <message>
+        <source>Keep this sheet away from this computer: on a USB key, on another device or on paper.</source>
+        <translation>Gardez cette fiche hors de cet ordinateur&#xa0;: sur une clé USB, sur un autre appareil ou sur papier.</translation>
+    </message>
+    <message>
+        <source>Whoever has it and the backups can read every file. Without it, and without this computer, nobody can open the backups.</source>
+        <translation>Qui possède cette fiche et les sauvegardes peut lire tous les fichiers. Sans elle, et sans cet ordinateur, personne ne peut ouvrir les sauvegardes.</translation>
+    </message>
+    <message>
+        <source>Recovery key:</source>
+        <translation>Clé de récupération&#xa0;:</translation>
+    </message>
+    <message>
+        <source>It opens the backups in:</source>
+        <translation>Elle ouvre les sauvegardes qui se trouvent ici&#xa0;:</translation>
+    </message>
+    <message>
+        <source>To get the files back with Grassfield</source>
+        <translation>Pour retrouver les fichiers avec Grassfield</translation>
+    </message>
+    <message>
+        <source>Open Settings › General › Backups, choose “Use Existing Backups…”, the place of the backups, then this sheet.</source>
+        <translation>Ouvrez Réglages › Général › Sauvegardes, choisissez «&#xa0;Utiliser des sauvegardes existantes…&#xa0;», l’emplacement des sauvegardes, puis cette fiche.</translation>
+    </message>
+    <message>
+        <source>To get them back on any other computer</source>
+        <translation>Pour les retrouver sur n’importe quel autre ordinateur</translation>
+    </message>
+    <message>
+        <source>The backups are in the format of restic, a free program (https://restic.net). With it, type:</source>
+        <translation>Les sauvegardes sont au format de restic, un programme libre (https://restic.net). Avec lui, tapez&#xa0;:</translation>
+    </message>
+    <message>
+        <source>path of the folder</source>
+        <translation>chemin du dossier</translation>
+    </message>
+    <message>
+        <source>and give the recovery key as the password. For a disk, write the folder where it appears on that computer.</source>
+        <translation>et donnez la clé de récupération comme mot de passe. Pour un disque, écrivez le dossier où il apparaît sur cet ordinateur-là.</translation>
+    </message>
+    <message>
+        <source>Déjà Dup, another free program, can open them too: choose to restore from a previous backup, then give it the folder of the backups and the recovery key.</source>
+        <translation>Déjà Dup, un autre programme libre, peut aussi les ouvrir&#xa0;: choisissez d’y restaurer une sauvegarde précédente, puis donnez-lui le dossier des sauvegardes et la clé de récupération.</translation>
+    </message>
+    <message>
+        <source>For a shared folder or a cloud, open its folder on that computer, or copy it to a disk first, and write where it is.</source>
+        <translation>Pour un dossier partagé ou un cloud, ouvrez son dossier sur cet ordinateur, ou copiez-le d’abord sur un disque, et écrivez où il se trouve.</translation>
+    </message>
+    <message>
+        <source>Restoring from a backup</source>
+        <translation>Restauration en cours</translation>
+    </message>
+    <message>
+        <source>Backing up</source>
+        <translation>Sauvegarde en cours</translation>
+    </message>
+    <message>
+        <source>Stop</source>
+        <translation>Arrêter</translation>
+    </message>
+    <message>
+        <source>No recent backup</source>
+        <translation>Aucune sauvegarde récente</translation>
+    </message>
+    <message numerus="yes">
+        <source>Your files were not backed up for %n days. Connect the backup disk.</source>
+        <translation>
+            <numerusform>Vos fichiers n’ont pas été sauvegardés depuis %n&#xa0;jour. Branchez le disque de sauvegarde.</numerusform>
+            <numerusform>Vos fichiers n’ont pas été sauvegardés depuis %n&#xa0;jours. Branchez le disque de sauvegarde.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Your files were not backed up for %n days. Settings › General › Backups says why.</source>
+        <translation>
+            <numerusform>Vos fichiers n’ont pas été sauvegardés depuis %n&#xa0;jour. Réglages › Général › Sauvegardes dit pourquoi.</numerusform>
+            <numerusform>Vos fichiers n’ont pas été sauvegardés depuis %n&#xa0;jours. Réglages › Général › Sauvegardes dit pourquoi.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>No recent backup in “%1”</source>
+        <translation>Pas de sauvegarde récente dans «&#xa0;%1&#xa0;»</translation>
+    </message>
+    <message numerus="yes">
+        <source>This disk was not connected for %n days.</source>
+        <translation>
+            <numerusform>Ce disque n’a pas été connecté depuis %n&#xa0;jour.</numerusform>
+            <numerusform>Ce disque n’a pas été connecté depuis %n&#xa0;jours.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Nothing was saved there for %n days. Settings › General › Backups says why.</source>
+        <translation>
+            <numerusform>Rien n’y a été enregistré depuis %n&#xa0;jour. Réglages › Général › Sauvegardes dit pourquoi.</numerusform>
+            <numerusform>Rien n’y a été enregistré depuis %n&#xa0;jours. Réglages › Général › Sauvegardes dit pourquoi.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Backups</source>
+        <translation>Sauvegardes</translation>
+    </message>
+    <message>
+        <source>The restore was interrupted</source>
+        <translation>La restauration a été interrompue</translation>
+    </message>
+    <message>
+        <source>Your files did not change.</source>
+        <translation>Vos fichiers n’ont pas changé.</translation>
+    </message>
+    <message>
+        <source>Some files are back. The versions they replaced are in “%1”, in your home folder.</source>
+        <translation>Une partie des fichiers est revenue. Les versions qu’ils ont remplacées sont dans «&#xa0;%1&#xa0;», dans votre dossier personnel.</translation>
+    </message>
+    <message>
+        <source>Some files may be back. None was replaced.</source>
+        <translation>Une partie des fichiers est peut-être revenue. Aucun n’a été remplacé.</translation>
+    </message>
+    <message>
+        <source>Restored (%1)</source>
+        <comment>name of a folder, %1 a date</comment>
+        <translation>Restauré (%1)</translation>
+    </message>
+    <message>
+        <source>Replaced by a restore (%1)</source>
+        <comment>name of a folder, %1 a date</comment>
+        <translation>Remplacé par une restauration (%1)</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n items did not come back: Settings › General › Backups says which ones.</source>
+        <translation>
+            <numerusform>%n élément n’est pas revenu&#xa0;: Réglages › Général › Sauvegardes dit lequel.</numerusform>
+            <numerusform>%n éléments ne sont pas revenus&#xa0;: Réglages › Général › Sauvegardes dit lesquels.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Restore finished</source>
+        <translation>Restauration terminée</translation>
+    </message>
+    <message>
+        <source>Your files did not change. Settings › General › Backups says why.</source>
+        <translation>Vos fichiers n’ont pas changé. Réglages › Général › Sauvegardes dit pourquoi.</translation>
+    </message>
+    <message>
+        <source>The files are in “%1”, in your home folder.</source>
+        <translation>Les fichiers sont dans «&#xa0;%1&#xa0;», dans votre dossier personnel.</translation>
+    </message>
+    <message>
+        <source>The files are back. The versions they replaced are in “%1”, in your home folder.</source>
+        <translation>Les fichiers sont de retour. Les versions qu’ils ont remplacées sont dans «&#xa0;%1&#xa0;», dans votre dossier personnel.</translation>
+    </message>
+    <message>
+        <source>The files are back.</source>
+        <translation>Les fichiers sont de retour.</translation>
+    </message>
+    <message>
+        <source>The restore did not finish</source>
+        <translation>La restauration n’est pas allée au bout</translation>
     </message>
 </context>
 <context>

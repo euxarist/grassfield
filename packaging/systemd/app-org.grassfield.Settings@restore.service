@@ -1,0 +1,33 @@
+# A restore asked for in Settings (owner decision Q-129): it goes on when the Settings window closes.
+# A plain unit with this exact name, not a template: launchers make transient app-org.grassfield.Settings@<id>.service units, and a
+# template of that name would stop them. The name gives its progress to Settings in the menu bar (ADR-0052 D2, ADR-0104 section 2).
+[Unit]
+Description=Grassfield Backups: restore
+Documentation=file:///usr/share/doc/grassfield/README.md
+PartOf=graphical-session.target
+After=graphical-session.target
+Requisite=graphical-session.target
+ConditionEnvironment=GRASSFIELD_SESSION=1
+
+[Service]
+Type=oneshot
+ExecStart=/usr/lib/grassfield/grassfield-backup run-restore
+# Behind everything the person does (gate P1).
+Slice=background.slice
+Nice=10
+IOSchedulingClass=idle
+# As long as it takes. A stop reaches grassfield-backup alone, which has restic end as if interrupted: what is saved stays valid.
+TimeoutStartSec=infinity
+KillMode=mixed
+TimeoutStopSec=30
+UMask=0077
+# The backups' key passes through its memory: never in a core file, nor in the journal through Qt's D-Bus messages.
+LimitCORE=0
+UnsetEnvironment=QDBUS_DEBUG
+# Hardening without namespaces: it reads the whole home, writes where the person chose, and runs ssh for a server. Without
+# RestrictSUIDSGID, unlike the backup: a folder of a group (its set-group-ID bit) comes back as it was.
+NoNewPrivileges=yes
+RestrictNamespaces=yes
+RestrictRealtime=yes
+LockPersonality=yes
+SystemCallArchitectures=native

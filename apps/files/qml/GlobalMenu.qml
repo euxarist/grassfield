@@ -122,6 +122,14 @@ Platform.MenuBar {
         return !!f && f.selectedCount === 1 && String(bar.app.linkTarget(f.selectedUrls()[0])) !== "";
     }
 
+    // Previous Versions… (BrowserTab.versionsTarget), read again on every selection and on every folder shown.
+    readonly property bool versionsEnabled: {
+        const f = bar.folder;
+        void (f ? f.selectedCount : 0);
+        void (f ? f.url : "");
+        return bar.tab !== null && bar.tab.versionsTarget !== undefined && bar.tab.versionsTarget(f) !== null;
+    }
+
     // View > Sort By and Group By (their check marks follow the shown folder's arrangement; tst_filesglobalmenu reads them).
     readonly property var sortMenu: sortByMenu
     readonly property var groupMenu: groupByMenu
@@ -305,6 +313,12 @@ Platform.MenuBar {
             shortcut: "Ctrl+I"
             enabled: bar.selectionKeysHere && bar.tab !== null
             onTriggered: bar.tab.getInfo()
+        }
+        // Of the item selected, else of the folder shown; dimmed while no backup is set up (Settings > General > Backups).
+        Platform.MenuItem {
+            text: qsTr("Previous Versions…")
+            enabled: bar.keysHere && bar.versionsEnabled
+            onTriggered: bar.tab.showVersions()
         }
         Platform.MenuItem {
             text: qsTr("Tags…")

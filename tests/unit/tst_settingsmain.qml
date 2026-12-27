@@ -157,7 +157,7 @@ TestCase {
     // One is made the first time it is asked for and kept; its content, the first time it opens (Sheet.bodyComponent).
     function test_noSheetExistsBeforeItIsAskedFor() {
         const t = make(touchpad);
-        compare(t.win.sheets.length, 62, "35, the six of Users (ADR-0077), the seven of Connect (ADR-0103), the question before a change of input (ADR-0079), eleven of audit 2 (network, proxy, three of VPN, the Trash, licences, a shortcut, two of Fonts, the shared connection), Restore Original Settings… and the damaged file's Reset Everything…");
+        compare(t.win.sheets.length, 70, "35, the six of Users (ADR-0077), the seven of Connect (ADR-0103), the question before a change of input (ADR-0079), eleven of audit 2 (network, proxy, three of VPN, the Trash, licences, a shortcut, two of Fonts, the shared connection), Restore Original Settings…, the damaged file's Reset Everything…, the six of Backups (ADR-0104) and the two of its snapshots (ADR-0105)");
         verify(t.win.sheets.every(s => s.sheet === null && !s.shown), "none with the window");
         verify(find(t.win.contentItem, i => i.focusBack !== undefined && i.confirmText !== undefined) === null, "none in its content");
 
@@ -176,7 +176,7 @@ TestCase {
             if (s.bodyComponent !== null)
                 lazy.push(s);
         }
-        compare(lazy.length, 40, "every sheet with content of its own builds it lazily (Users adds four, Connect four; the network, the proxy, a VPN’s sign-in, the licences and a shortcut five; Fonts two, the shared connection one)");
+        compare(lazy.length, 45, "every sheet with content of its own builds it lazily (Users adds four, Connect four; the network, the proxy, a VPN’s sign-in, the licences and a shortcut five; Fonts two, the shared connection one, Backups five)");
         for (const s of lazy) {
             s.open();
             const made = s.bodyItem;
@@ -594,6 +594,10 @@ TestCase {
         const share = sheet(t.win, "net", x => x.code !== undefined);
         share.code = {size: 29, rows: []};
         share.open();
+        const place = sheet(t.win, "folderPath");
+        place.openFor(true);
+        place.form.secretKeyField.text = "server secret";
+        place.form.keyField.text = "recovery key";
         const before = t.backend.stops;
         t.win.close();
         verify(!t.win.visible);
@@ -603,6 +607,8 @@ TestCase {
         compare(fields.map(f => f.text), ["", "", ""], "the disk password's fields are empty");
         verify(!disk.shown);
         compare(share.code, null, "the Wi-Fi code is dropped");
+        compare([place.form.secretKeyField.text, place.form.keyField.text], ["", ""], "the keys of the backups are emptied");
+        verify(!place.shown);
         // Shown again: nothing comes back.
         t.win.show();
         disk.openSheet();

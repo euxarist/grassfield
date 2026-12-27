@@ -2443,6 +2443,12 @@ QtObject {
     readonly property int filesCustomizeHexWidth: 140
     // Files' Customize Folder window: the per-user storage note stays this long before the window closes, ms: long enough to read one sentence [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.1 Window and titlebar; docs/specs/files.md § Folder colours and Customize Folder]
     readonly property int filesCustomizeNoteMs: 1800
+    // Files' Previous Versions window: its width, px: the picture or a folder's list, the line of the dates with its two arrows, and three buttons with French labels (R-8.5) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.22 Horizon line; docs/specs/files.md § Previous versions; ADR-0104]
+    readonly property int filesVersionsWindowWidth: 560
+    // Files' Previous Versions window: its height, px: it fits a 768-high screen with the bar and the Dock (R-8.5) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.22 Horizon line; docs/specs/files.md § Previous versions; ADR-0104]
+    readonly property int filesVersionsWindowHeight: 560
+    // Files' Previous Versions window: the dates shown at once on the horizon line; the line follows the date shown past it, so it never outgrows the window [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.22 Horizon line; docs/specs/files.md § Previous versions; ADR-0104]
+    readonly property int filesVersionsDashes: 21
     // Files: type to select: a pause this long starts a new search, ms; the one type-ahead delay of the menus and lists (keyboard access, R-8.3) [ref: docs/cahier-des-charges.md; docs/design-system.md § 11. Accessibility; docs/specs/files.md § Views and selection]
     readonly property int filesTypeaheadResetMs: controlTypeAheadResetMs
     // Files: an error banner in the window the person last worked in stays this long, ms: long enough to read a sentence (a failure that needs an answer is an alert instead, docs/design-system.md section 12.20) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.20 States; docs/specs/files.md § File operations]

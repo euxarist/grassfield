@@ -34,7 +34,7 @@ Finding and doing:
   the web when it finds nothing. Apps can be put in your own order and in folders.
 - Timers and reminders, in words (“timer 10 min”, “remind me at 3 pm to call Awa”); the volume of each app; the world clock (off); hibernate;
   the trackpad off and on.
-- Settings: snapshots, firmware, fonts, sharing the connection, colour filters, screen rotation, backup, proxy, manual addresses, a VPN from a
+- Settings: snapshots, firmware, fonts, sharing the connection, colour filters, screen rotation, proxy, manual addresses, a VPN from a
   file, Japanese, Chinese and Korean input, the screen reader, permissions taken back, Restore Original Settings on each page.
 - The desktop shows memory sticks, groups files by kind, and starts an app from its launcher after a question. Pictures and text can be pasted as files.
 - The Viewer crops, resizes, converts, turns, copies, prints and asks a PDF's password. Capture takes a window without what covers it, copies the annotated
@@ -154,6 +154,24 @@ Your own window layouts, everyday tools and tools to present (ADR-0079):
   The captures' keys can be changed too, and Lock Screen, Stop an App and the end of a recording always keep their own. Swap Caps Lock with Ctrl or Esc, and
   Alt with Super; the pane names your Compose key and shows how to type é, œ or ñ with it. The list of Super+/
   shows the shortcuts of the app in front beside Grassfield's.
+
+A backup of your files:
+
+- Backups (owner decision Q-129, ADR-0104). Grassfield saves your home folder every hour, once you have chosen where: a
+  folder, an external disk, a folder shared by Windows or a network drive, Nextcloud or another WebDAV server, a cloud you have
+  set up in rclone, or a server (S3 or SFTP). Backups are encrypted before they leave this computer; the key stays in
+  the Vault, and a recovery sheet, which Grassfield asks you to save first, opens them on any other computer. Kept: every hour
+  of the last day, then a week of days, five weeks and twelve months, or everything until the space runs out. Everything works without a connection from a folder or a
+  disk. Grassfield now depends on restic, installed with this update; shared folders, WebDAV and clouds also need rclone, which
+  Settings offers to install. Set them up in Settings › General › Backups, which also
+  restores the whole home folder, in a new folder or in place.
+- System Snapshots… in Settings › General › Updates, and in Backups (owner decision Q-130, ADR-0105). The snapshots Omarchy keeps of the system,
+  with an administrator's password: see them, make one, and restart from one where the computer starts with systemd-boot (with
+  Limine, choose it in the start-up menu). While the computer runs from a snapshot, both pages say so and open Omarchy's own
+  restore. Snapshots hold none of your files and are not a backup.
+- Previous Versions… in Files, on a file, a folder or the folder shown. The dates of the backups are dashes on the horizon
+  line; the version comes back beside the current one, or in its place with the current one in the Trash first. A file deleted
+  from a folder is found in that folder's previous versions.
 
 Files and Glance, after their audit (docs/testing/files-audit-2026-12-25.md, ADR-0082 to ADR-0092):
 

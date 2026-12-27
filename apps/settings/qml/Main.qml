@@ -161,6 +161,10 @@ Window {
         if (accountPassword.shown)
             accountPassword.sheet.cancel();
         accountPassword.sheet?.clearFields();
+        // Backups (ADR-0104): a server's secret key and the recovery key typed in Add a Place… and Use Existing Backups….
+        if (addBackupPlace.shown)
+            addBackupPlace.sheet.cancel();
+        addBackupPlace.sheet?.clearSecrets();
     }
 
     onClosing: root.endPrivateSheets()
@@ -412,12 +416,23 @@ Window {
                 infoRequested: topic => updateSheet.made().openFor(topic),
                 paneRequested: id => root.select(id),
                 setupRequested: setup => terminalSetup.made().openFor(setup),
+                snapshotsRequested: () => snapshotsSheet.made().openSheet(),
                 endSessionRequested: action => (action === "restart" ? restartSheet : logOutSheet).made().open()
             }};
         case "storage":
             return {file: "StoragePage.qml", given: machine, on: {
                 allVolumesRequested: () => volumesSheet.made().open(),
                 emptyTrashRequested: () => emptyTrash.made().open()
+            }};
+        case "backups":
+            return {file: "BackupsPage.qml", given: machine, on: {
+                addRequested: connect => addBackupPlace.made().openFor(connect),
+                placeRequested: id => backupPlace.made().openFor(id),
+                sheetRequested: () => recoverySheet.made().openSheet(),
+                exclusionsRequested: () => backupExclusions.made().openSheet(),
+                restoreRequested: () => backupRestore.made().openSheet(),
+                snapshotsRequested: () => snapshotsSheet.made().openSheet(),
+                setupRequested: setup => terminalSetup.made().openFor(setup)
             }};
         case "datetime":
             return {file: "DateTimePage.qml", given: all, on: {setRequested: wall => timeSheet.made().openAt(wall)}};
@@ -2055,6 +2070,71 @@ Window {
         given: ({store: cfg, backend: root.backend})
     }
 
+    // General > Backups (ADR-0104). What the pane last read goes to the sheets.
+    function backupsState(): var {
+        return root.pageMade("BackupsPage.qml")?.backups ?? null;
+    }
+
+    LazySheet {
+        id: addBackupPlace
+        file: "AddBackupPlaceSheet.qml"
+        given: ({system: sys})
+        follow: ({hasRclone: () => root.backupsState()?.rclone ?? false})
+        // The first place makes the key: its recovery sheet comes next, before any automatic backup (ADR-0104 section 4).
+        on: ({added: sheetSaved => {
+                if (!sheetSaved)
+                    recoverySheet.made().openSheet();
+            }, setupRequested: setup => terminalSetup.made().openFor(setup)})
+    }
+
+    LazySheet {
+        id: recoverySheet
+        file: "RecoverySheet.qml"
+        given: ({system: sys})
+    }
+
+    LazySheet {
+        id: backupPlace
+        file: "BackupPlaceSheet.qml"
+        follow: ({backups: () => root.backupsState()})
+        on: ({removeRequested: place => removeBackupPlace.made().openFor(place)})
+    }
+
+    LazySheet {
+        id: removeBackupPlace
+        file: "RemoveBackupPlaceSheet.qml"
+        given: ({system: sys})
+    }
+
+    LazySheet {
+        id: backupExclusions
+        file: "BackupExclusionsSheet.qml"
+        given: ({system: sys})
+        follow: ({backups: () => root.backupsState()})
+    }
+
+    LazySheet {
+        id: backupRestore
+        file: "BackupRestoreSheet.qml"
+        given: ({system: sys})
+        follow: ({backups: () => root.backupsState()})
+    }
+
+    // The system's snapshots (ADR-0105): the list, then the restart into one, which ends the session as Restart… does.
+    LazySheet {
+        id: snapshotsSheet
+        file: "SnapshotsSheet.qml"
+        given: ({system: sys})
+        on: ({startRequested: item => startSnapshot.made().openFor(item)})
+    }
+
+    LazySheet {
+        id: startSnapshot
+        file: "StartSnapshotSheet.qml"
+        given: ({system: sys})
+        on: ({armed: () => updateState.endSession("restart")})
+    }
+
     // A pane's Restore Original Settings…: asked first, and undone from the same place.
     LazySheet {
         id: restoreSheet
@@ -2102,5 +2182,6 @@ Window {
         volumesSheet, emptyTrash, licencesSheet, appPicker, timeSheet, clockSheet, deleteSearchHistory, clearClipboardHistory, screenSaverSheet,
         lockMessageSheet, batteryOptionsSheet, powerOptionsSheet, screenCornersSheet, updateSheet, logOutSheet, restartSheet, finishSheet,
         shareNetwork, diskPassword, fingerprintEnroll, deleteFingerprint, terminalSetup, accountSheet, addAccount, accountPassword,
-        removeAccount, renameAccount, revokeAdmin, restoreSheet, resetSheet, installFont, allFonts, hotspotSheet]
+        removeAccount, renameAccount, revokeAdmin, restoreSheet, resetSheet, installFont, allFonts, hotspotSheet,
+        addBackupPlace, recoverySheet, backupPlace, removeBackupPlace, backupExclusions, backupRestore, snapshotsSheet, startSnapshot]
 }

@@ -24,6 +24,8 @@ TestCase {
             property var pendingActions: ({})
             readonly property bool devSession: false
             property var acts: []
+            property bool snapshotTool: false
+            property int runningSnapshot: 0
             signal finished(string tag, bool ok, string output)
             signal failed(string tag, string reason)
             signal failureDetail(string tag, string detail)
@@ -52,6 +54,12 @@ TestCase {
     Component {
         id: snapshotComponent
         SettingsQml.SnapshotGroup {
+            width: 508
+        }
+    }
+    Component {
+        id: noteComponent
+        SettingsQml.SnapshotNote {
             width: 508
         }
     }
@@ -120,18 +128,33 @@ TestCase {
         verify(!createTemporaryObject(firmwareComponent, testCase, {backend: backend, system: system}).visible);
     }
 
+    // One sheet holds the snapshots, Updates' group and Backups' row lead to it (ADR-0105); the note of a computer that runs from one.
     function test_snapshots() {
-        const backend = createTemporaryObject(backendComponent, testCase, {commands: ["omarchy-snapshot", "snapper"]});
+        const backend = createTemporaryObject(backendComponent, testCase, {snapshotTool: true});
         const group = createTemporaryObject(snapshotComponent, testCase, {backend: backend, configured: true});
-        const asked = [];
-        group.setupRequested.connect(id => asked.push(id));
-        for (const text of ["Show…", "Make One…", "Restore…"])
-            button(group, text).clicked();
-        compare(asked, ["snapshot-list", "snapshot-create", "snapshot-restore"]);
+        let asked = 0;
+        group.snapshotsRequested.connect(() => asked++);
+        button(group, "System Snapshots…").clicked();
+        compare(asked, 1);
         // A disk that cannot: one sentence, no button that would do nothing.
         group.configured = false;
-        for (const text of ["Show…", "Make One…", "Restore…"])
-            verify(button(group, text) === null, text);
+        verify(button(group, "System Snapshots…") === null);
         verify(row(group, "snapshots").subtitle.indexOf("saves no snapshots") > 0);
+        // An installation without the helper that reads them: no button either.
+        backend.snapshotTool = false;
+        group.configured = true;
+        verify(button(group, "System Snapshots…") === null);
+    }
+
+    function test_runningFromASnapshot() {
+        const backend = createTemporaryObject(backendComponent, testCase, {});
+        const note = createTemporaryObject(noteComponent, testCase, {backend: backend});
+        verify(!note.visible);
+        backend.runningSnapshot = 12;
+        verify(note.visible);
+        const asked = [];
+        note.setupRequested.connect(id => asked.push(id));
+        button(note, "Restore This System…").clicked();
+        compare(asked, ["snapshot-restore"]);
     }
 }

@@ -8,6 +8,8 @@
 #include <QElapsedTimer>
 #include <QDir>
 #include <QFile>
+#include <QJsonDocument>
+#include <QJsonObject>
 #include <QFileInfo>
 #include <QMap>
 #include <QTemporaryDir>
@@ -1379,4 +1381,128 @@ TEST(BackendInstalledSize, TheInstalledSizeLinesAreAddedUp)
               qint64(std::llround(1.5 * 1073741824 + 512 * 1024 + 10)));
     EXPECT_EQ(Backend::installedBytes(""), 0);
     EXPECT_EQ(Backend::installedBytes("Installed Size  : 3 parsecs\nInstalled Sizes : 4 KiB\nInstalled Size  : -1 KiB\n"), 0);
+}
+
+// General > Backups (ADR-0104): the request goes to the program's standard input, never to its arguments; its JSON answer comes back
+// whatever the exit status; one change at a time per tag.
+TEST_F(BackendTest, ABackupRequestGoesThroughTheStandardInput)
+{
+    QFile f(scratch(QStringLiteral("backup-tool")));
+    ASSERT_TRUE(f.open(QIODevice::WriteOnly));
+    f.write("#!/bin/sh\necho \"$*\" >> '" + QFile::encodeName(scratch(QStringLiteral("backup.args"))) + "'\n/usr/bin/cat > '" + QFile::encodeName(scratch(QStringLiteral("backup.stdin")))
+            + "'\necho '{\"ok\":false,\"reason\":\"full\"}'\nexit 1\n");
+    f.close();
+    ASSERT_TRUE(f.setPermissions(QFileDevice::ReadOwner | QFileDevice::WriteOwner | QFileDevice::ExeOwner));
+    const auto read = [this](const char *name) {
+        QFile file(scratch(QLatin1String(name)));
+        return file.open(QIODevice::ReadOnly) ? file.readAll() : QByteArray();
+    };
+    Backend backend;
+    backend.setBackupTool(f.fileName());
+    QStringList answers;
+    QObject::connect(&backend, &Backend::finished, &backend, [&](const QString &tag, bool ok, const QString &out) { answers << tag + (ok ? QStringLiteral("+") : QStringLiteral("-")) + out.trimmed(); });
+    const QString tag = QStringLiteral("backup.setup.act");
+    const QVariantMap request{{QStringLiteral("kind"), QStringLiteral("s3")}, {QStringLiteral("secretKey"), QStringLiteral("hush")}};
+    ASSERT_TRUE(backend.backup(QStringLiteral("setup"), {}, request, tag));
+    EXPECT_TRUE(backend.pendingActions().contains(tag));
+    EXPECT_FALSE(backend.backup(QStringLiteral("setup"), {}, request, tag)) << "one at a time";
+    ASSERT_TRUE(spinUntil([&] { return !answers.isEmpty(); }));
+    EXPECT_EQ(answers, QStringList{tag + QStringLiteral("-{\"ok\":false,\"reason\":\"full\"}")});
+    EXPECT_TRUE(backend.pendingActions().isEmpty());
+    EXPECT_EQ(read("backup.args"), "setup\n");
+    EXPECT_EQ(QJsonDocument::fromJson(read("backup.stdin")).object().value(QStringLiteral("secretKey")).toString(), QStringLiteral("hush"));
+
+    // Refused before anything starts.
+    EXPECT_FALSE(backend.backup(QStringLiteral("run"), {}, {}, tag));
+    EXPECT_FALSE(backend.backup(QStringLiteral("set"), {}, {}, tag));
+    // A program that is not there answers too: the pane never waits for good.
+    backend.setBackupTool(scratch(QStringLiteral("gone")));
+    answers.clear();
+    ASSERT_TRUE(backend.backup(QStringLiteral("state"), {}, {}, QStringLiteral("backup.state")));
+    ASSERT_TRUE(spinUntil([&] { return !answers.isEmpty(); }));
+    EXPECT_EQ(answers.first(), QStringLiteral("backup.state-{\"ok\":false,\"reason\":\"program\"}"));
+}
+
+// A dev session reads the state (a canned one) and changes nothing.
+// ADR-0105: the root helper's command line, its answer whatever the exit status, and pkexec's two refusals.
+TEST_F(BackendTest, ASnapshotVerbGoesThroughPkexecAndItsRefusalsAreNamed)
+{
+    QFile f(scratch(QStringLiteral("elevator")));
+    ASSERT_TRUE(f.open(QIODevice::WriteOnly));
+    f.write("#!/bin/sh\necho \"$*\" >> '" + QFile::encodeName(scratch(QStringLiteral("elevator.args")))
+            + "'\ncase $2 in list) echo '{\"ok\":true}' ;; create) echo '{\"ok\":false,\"reason\":\"snapper\"}'; exit 1 ;; boot) exit $((124 + $3)) ;; esac\n");
+    f.close();
+    ASSERT_TRUE(f.setPermissions(QFileDevice::ReadOwner | QFileDevice::WriteOwner | QFileDevice::ExeOwner));
+    Backend backend;
+    backend.setElevator(f.fileName());
+    QStringList answers;
+    QObject::connect(&backend, &Backend::finished, &backend, [&](const QString &, bool ok, const QString &out) { answers << (ok ? QStringLiteral("+") : QStringLiteral("-")) + out.trimmed(); });
+    const QString tag = QStringLiteral("snapshots.act");
+    const auto ask = [&](const QString &verb, int number) {
+        answers.clear();
+        return backend.snapshots(verb, number, tag) && spinUntil([&] { return !answers.isEmpty(); }) ? answers.first() : QString();
+    };
+    ASSERT_TRUE(backend.snapshots(QStringLiteral("list"), 0, tag));
+    EXPECT_TRUE(backend.pendingActions().contains(tag));
+    EXPECT_FALSE(backend.snapshots(QStringLiteral("list"), 0, tag)) << "one at a time";
+    ASSERT_TRUE(spinUntil([&] { return !answers.isEmpty(); }));
+    EXPECT_EQ(answers, QStringList{QStringLiteral("+{\"ok\":true}")});
+    EXPECT_TRUE(backend.pendingActions().isEmpty());
+    EXPECT_EQ(ask(QStringLiteral("create"), 0), QStringLiteral("-{\"ok\":false,\"reason\":\"snapper\"}"));
+    EXPECT_EQ(ask(QStringLiteral("boot"), 2), QStringLiteral("-{\"ok\":false,\"reason\":\"cancelled\"}"));
+    EXPECT_EQ(ask(QStringLiteral("boot"), 3), QStringLiteral("-{\"ok\":false,\"reason\":\"denied\"}"));
+    EXPECT_FALSE(backend.snapshots(QStringLiteral("restore"), 1, tag));
+    EXPECT_FALSE(backend.snapshots(QStringLiteral("boot"), 0, tag));
+    QFile args(scratch(QStringLiteral("elevator.args")));
+    ASSERT_TRUE(args.open(QIODevice::ReadOnly));
+    const QByteArray helper("/usr/lib/grassfield/grassfield-snapshot-helper ");
+    EXPECT_EQ(args.readAll(), helper + "list\n" + helper + "create\n" + helper + "boot 2\n" + helper + "boot 3\n");
+    backend.setElevator(scratch(QStringLiteral("gone")));
+    EXPECT_EQ(ask(QStringLiteral("list"), 0), QStringLiteral("-{\"ok\":false,\"reason\":\"program\"}"));
+}
+
+TEST_F(BackendTest, ADevSessionRunsNoSnapshotVerb)
+{
+    EnvGuard env({"GRASSFIELD_DEV", "GRASSFIELD_SESSION", "GRASSFIELD_SNAPSHOT_FIXTURE"});
+    qputenv("GRASSFIELD_DEV", "1");
+    qunsetenv("GRASSFIELD_SESSION");
+    qunsetenv("GRASSFIELD_SNAPSHOT_FIXTURE");
+    Backend backend;
+    backend.setElevator(QStringLiteral("/bin/false"));
+    for (const QString &verb : {QStringLiteral("list"), QStringLiteral("create")})
+        EXPECT_FALSE(backend.snapshots(verb, 0, QStringLiteral("snapshots.act")));
+    QFile f(scratch(QStringLiteral("snapshots.json")));
+    ASSERT_TRUE(f.open(QIODevice::WriteOnly));
+    f.write("{\"ok\":true}");
+    f.close();
+    qputenv("GRASSFIELD_SNAPSHOT_FIXTURE", QFile::encodeName(f.fileName()));
+    QStringList answers;
+    QObject::connect(&backend, &Backend::finished, &backend, [&](const QString &, bool, const QString &out) { answers << out; });
+    EXPECT_TRUE(backend.snapshotTool());
+    EXPECT_FALSE(backend.snapshots(QStringLiteral("boot"), 2, QStringLiteral("snapshots.act")));
+    ASSERT_TRUE(backend.snapshots(QStringLiteral("list"), 0, QStringLiteral("snapshots.act")));
+    ASSERT_TRUE(spinUntil([&] { return !answers.isEmpty(); }));
+    EXPECT_EQ(answers, QStringList{QStringLiteral("{\"ok\":true}")});
+}
+
+TEST_F(BackendTest, ADevSessionChangesNoBackup)
+{
+    EnvGuard env({"GRASSFIELD_DEV", "GRASSFIELD_SESSION", "GRASSFIELD_BACKUP_FIXTURE"});
+    qputenv("GRASSFIELD_DEV", "1");
+    qunsetenv("GRASSFIELD_SESSION");
+    QFile f(scratch(QStringLiteral("state.json")));
+    ASSERT_TRUE(f.open(QIODevice::WriteOnly));
+    f.write("{\"ok\":true}");
+    f.close();
+    qputenv("GRASSFIELD_BACKUP_FIXTURE", QFile::encodeName(f.fileName()));
+    Backend backend;
+    backend.setBackupTool(scratch(QStringLiteral("gone")));
+    EXPECT_TRUE(backend.backupTool());
+    QStringList answers;
+    QObject::connect(&backend, &Backend::finished, &backend, [&](const QString &, bool, const QString &out) { answers << out; });
+    EXPECT_FALSE(backend.backup(QStringLiteral("now"), {}, {}, QStringLiteral("backup.act")));
+    EXPECT_FALSE(backend.backup(QStringLiteral("setup"), {}, {{QStringLiteral("kind"), QStringLiteral("folder")}}, QStringLiteral("backup.act")));
+    ASSERT_TRUE(backend.backup(QStringLiteral("state"), {}, {}, QStringLiteral("backup.state")));
+    ASSERT_TRUE(spinUntil([&] { return !answers.isEmpty(); }));
+    EXPECT_EQ(answers, QStringList{QStringLiteral("{\"ok\":true}")});
 }

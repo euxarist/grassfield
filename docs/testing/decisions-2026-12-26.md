@@ -29,7 +29,7 @@ Dites « oui », ou dites lesquels changer : chacun se défait seul. Le détail 
 19. Le lecteur d'écran s'installe à la demande, depuis Réglages. (Q-115)
 20. « Mettre à jour sans Grassfield », quand notre serveur ne répond pas. (Q-108)
 21. Plusieurs apps du Store à la suite : un seul mot de passe. (Q-107)
-22. La sauvegarde est confiée à Déjà Dup, installée à la demande. (Q-117)
+22. La sauvegarde : **répondu le 26 décembre, « On prend le meilleur de chacun »**. Le panneau « Sauvegardes » de Grassfield prend la place de Déjà Dup, et ce que Déjà Dup fait mieux s'y ajoute. (Q-129, Q-117)
 23. « Rétablir les réglages d'origine » ne vide ni le Dock, ni l'historique du presse-papiers. (Q-120)
 24. L'essai avec des personnes (D1b) montre le mode sombre, celui du premier démarrage. (`docs/testing/d1-protocol.md`)
 25. Quatorze décisions d'architecture, livrées sans être acceptées, le sont. (Q-122)
