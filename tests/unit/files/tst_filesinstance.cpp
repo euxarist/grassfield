@@ -173,6 +173,7 @@ TEST(FilesInstance, AStartTakesTheNameOrHandsOverAndLeaves)
     const QList<QUrl> two{QUrl::fromLocalFile(QStringLiteral("/home/u/a b%.txt")), QUrl(QStringLiteral("trash:/"))};
     EXPECT_EQ(claimOrHandOver(second, &b, two, kSelect, QStringLiteral("token-2")), FilesLaunch::Leave);
     EXPECT_EQ(claimOrHandOver(second, &b, {}, kWindows, QString()), FilesLaunch::Leave);
+    EXPECT_EQ(claimOrHandOver(second, &b, two, kWindows, QString(), FilesInstance::kAnswerMs, false), FilesLaunch::Alone) << "an archive to expand: not over the bus";
     EXPECT_EQ(requests.list(), (QStringList{QStringLiteral("select [file:///home/u/a%20b%25.txt trash:/] token-2"), QStringLiteral("windows [] ")}));
 
     // It stops: the next start takes the name.

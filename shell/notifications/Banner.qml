@@ -52,6 +52,15 @@ Item {
     Component.onCompleted: {
         slide = 0;
         entrance = 1;
+        Qt.callLater(root.speak);
+    }
+    // Said when it arrives (R-8.2; A8-03): a banner is born on screen, so its role alone tells a screen reader nothing, and it is gone
+    // five seconds later. Once per notification, in the words the card shows (what the person hides from previews stays hidden).
+    readonly property bool speechReady: Notifications.speechReady
+    onSpeechReadyChanged: root.speak()
+    function speak(): void {
+        if (!root.leaving && Notifications.takeSpeech(root.key))
+            root.Accessible.announce(Notifications.spokenOf([content.sender, content.summary !== "" ? content.summary : root.appName, content.body]), Accessible.Assertive);
     }
 
     enabled: !leaving
@@ -106,12 +115,14 @@ Item {
             width: parent.width - 2 * Tokens.spacingMd
             summary: Notifications.summaryFor(root.summary, root.appName)
             appName: root.appName
-            urgency: root.urgency
+            // A timer that rings is no trouble: its title keeps the text's colour.
+            urgency: Notifications.isAlarm(root.key) ? 1 : root.urgency
             actionsJson: Notifications.actionsFor(root.actionsJson, root.appName)
-            live: root.nid >= 0
+            live: root.nid >= 0 || Notifications.isAlarm(root.key)
             body: Notifications.bodyFor(root.bodyHtml, root.appName)
             timeText: Notifications.timeFor(root.time)
-            iconSource: Notifications.appIconSource(root.shownImage, Notifications.appIconFor(root.appIcon, root.appName))
+            iconSource: Notifications.appIconSource(root.shownImage, Notifications.appIconFor(root.appIcon, root.appName)) || Notifications.senderIcon(root.key)
+            sender: Notifications.senderName(root.key, root.appName)
             imageSource: Notifications.thumbnailSource(root.shownImage)
             onActionTriggered: actionId => Notifications.invokeAction(root.key, actionId)
         }

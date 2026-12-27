@@ -7,7 +7,8 @@
 #   status-switch     with the volume menu open, moving onto the network item opens the network menu
 #   click-closes      a click on the open title closes its menu
 #   keyboard-right    with the app menu open, Right moves to the next title's menu (no submenu on the current row)
-#   keyboard-walk     keyboard only (no pointer): Right walks the titles and the status menus and wraps, Left wraps back
+#   keyboard-walk     keyboard only (no pointer): Right opens each title's menu, then the ring takes the items that have none
+#                     (popup kind barnav, docs/specs/menubar.md 2a); Left from the first menu puts the ring on the clock
 #   keyboard-status   `menubar open status` (Ctrl+F8) opens the first status menu
 #   no-hover-idle    hovering a title with no menu open draws nothing (no hover highlight in the bar)
 #   fullscreen-reveal with foot full screen the bar is hidden, and the pointer at the top edge reveals it over the window
@@ -28,9 +29,7 @@ title_x() { # kind -> centre x of that left title on GF-REF
   vs_ipc menubar bridgeState "$VS_OUTPUT" | jq -r --arg k "$1" '.bar[] | select(.kind == $k) | (.x + .w / 2 | floor)' | head -n 1
 }
 foot_state() { "$VS_ROOT/scripts/nestctl" clients -j | jq -r '.[] | select(.title == "mbm-foot") | .workspace.name'; }
-px_diff() { # a b crop -> differing pixels (fuzz 6 %)
-  { magick compare -fuzz 6% -metric AE <(magick "$1" -crop "$3" +repage png:-) <(magick "$2" -crop "$3" +repage png:-) null: 2>&1 || true; } | awk '{print int($1)}'
-}
+px_diff() { vs_crop_diff "$1" "$2" "$3"; } # a b crop -> differing pixels (fuzz 6 %)
 reset_menus() { vs_ipc menubar close >/dev/null; vs_sleep 0.4; }
 
 vs_session >/dev/null
@@ -92,8 +91,9 @@ key_until() { # key from-kind -> waits for the kind to change; echoes the new ki
 k=$(key_until Right app)
 check "keyboard-right: Right in the app menu moves to the next title (got '${k:-none}', overlay keyboard wait '$(vs_ipc menubar keyboardWait | tr -d '"')')" test "$k" != "app@$VS_OUTPUT" -a -n "$k"
 
-# keyboard-walk: with no pointer at all (as Ctrl+F2 opens it), Right visits every title and every status menu in bar
-# order and wraps; Left goes back. The status items are the ones the audit found unreachable (A11Y-02).
+# keyboard-walk: with no pointer at all (as Ctrl+F2 opens it), Right opens every title's menu in bar order; the named desktop, next,
+# opens none: the menu closes and the keyboard ring goes to it (barnav), and moves on from there without opening anything. The whole
+# cycle, ring included, is tests/shell/menubar_keyboard.sh.
 reset_menus
 vs_ipc menubar open system "$VS_OUTPUT" >/dev/null
 vs_sleep 0.8
@@ -104,12 +104,15 @@ for _ in $(seq 1 14); do
   [[ -n $nk ]] || break
   cur=${nk%@*}
   seen+=" $cur"
-  [[ $cur == system ]] && break
+  [[ $cur == barnav ]] && break
 done
-check "keyboard-walk: Right from the Grassfield menu reaches the Window menu and the status menus and wraps back ($seen)" \
-  bash -c '[[ " $1 " == *" app "* && " $1 " == *" appwindow "* && " $1 " == *" network "* && " $1 " == *" volume "* && " $1 " == *" controlcenter "* && "$1" == *system ]]' _ "$seen"
+check "keyboard-walk: Right from the Grassfield menu opens the titles' menus up to Window, then the ring goes on ($seen)" \
+  bash -c '[[ " $1 " == *" app "* && "$1" == *" appwindow barnav" ]]' _ "$seen"
+reset_menus
+vs_ipc menubar open system "$VS_OUTPUT" >/dev/null
+vs_sleep 0.8
 k=$(key_until Left system)
-check "keyboard-walk: Left from the Grassfield menu wraps to the last status menu (got '${k:-none}')" test "$k" = "controlcenter@$VS_OUTPUT"
+check "keyboard-walk: Left from the Grassfield menu wraps to the clock, with the ring (got '${k:-none}')" test "$k" = "barnav@$VS_OUTPUT"
 # keyboard-focus-walk (R7-FUN-08 / GF-002): the real binding (Ctrl+F2) with the foot window focused, then the whole walk by
 # key, each step asserting WHICH surface has the keyboard (the popup's Overlay window, never the foot window): Right across
 # the titles and the status menus, Left back, Down in the open menu, Escape back to the window that had the keys.
@@ -154,23 +157,17 @@ for _ in $(seq 1 14); do
   cur=${nk%@*}
   seen+=" $cur"
   [[ $(holder) == overlay ]] || { lost="after Right to '$cur': holder '$(holder)'"; break; }
-  [[ $cur == system ]] && break
+  [[ $cur == barnav ]] && break
 done
-check "focus-walk: Right x$(wc -w <<<"$seen") visits app menus and the status area and wraps, the popup keeps the keyboard at every step ($seen${lost:+; LOST $lost})" \
-  bash -c '[[ -z $2 && " $1 " == *" app "* && " $1 " == *" network "* && " $1 " == *" controlcenter "* && "$1" == *system ]]' _ "$seen" "$lost"
-back=""
-cur=system
-lost=""
-for _ in $(seq 1 14); do
-  nk=$(step_key Left "$cur")
-  if [[ $nk == lost@* ]]; then lost="Left after '$back': ${nk#lost@}"; break; fi
-  [[ -n $nk ]] || { lost="Left after '$back': popup closed"; break; }
-  cur=${nk%@*}
-  back+=" $cur"
-  [[ $cur == app ]] && break
-done
-check "focus-walk: Left walks back to the app menu with the popup holding the keyboard ($back${lost:+; LOST $lost})" \
-  bash -c '[[ -z $2 && "$1" == *app ]]' _ "$back" "$lost"
+check "focus-walk: Right x$(wc -w <<<"$seen") opens the titles' menus, then the ring goes on, the overlay keeps the keyboard at every step ($seen${lost:+; LOST $lost})" \
+  bash -c '[[ -z $2 && " $1 " == *" app "* && "$1" == *" appwindow barnav" ]]' _ "$seen" "$lost"
+# In the ring's mode Left moves the ring only; Down opens the menu of the item it is on: the title just left.
+"$VS_ROOT/scripts/dev/keys.sh" -k Left >/dev/null
+vs_sleep 0.6
+check "focus-walk: Left moves the ring back and opens nothing (kind '$(kind)', holder '$(holder)')" bash -c '[[ $1 == "$2" && $3 == overlay ]]' _ "$(kind)" "barnav@$VS_OUTPUT" "$(holder)"
+"$VS_ROOT/scripts/dev/keys.sh" -k Down >/dev/null
+for _ in $(seq 1 10); do is_kind appwindow && break; vs_sleep 0.4; done
+check "focus-walk: Down opens the menu of the title under the ring (got '$(kind)')" is_kind appwindow
 before=$(kind)
 "$VS_ROOT/scripts/dev/keys.sh" -k Down >/dev/null
 vs_sleep 0.6

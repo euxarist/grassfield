@@ -306,7 +306,9 @@ namespace gf::ipc {
             });
         }
 
-        void configNoThrow(const SLuaString<64>& key, const SLuaString<16>& value) noexcept {
+        using SConfigValue = SLuaString<gfc::kMaxConfigValueBytes + 1>;
+
+        void configNoThrow(const SLuaString<64>& key, const SConfigValue& value) noexcept {
             guarded("hl.plugin.grassfield.config", [&] {
                 if (key.ok && value.ok && key.view() == gf::stages::kConfigStagesEnabled) {
                     const auto on = gf::stages::parseStagesEnabled(key.view(), value.view());
@@ -586,7 +588,7 @@ namespace gf::ipc {
         // hl.plugin.grassfield.config(key, value): allowlisted settings only.
         int luaConfig(lua_State* L) {
             const auto key   = readString<64>(L, 1);
-            const auto value = readString<16>(L, 2);
+            const auto value = readString<gfc::kMaxConfigValueBytes + 1>(L, 2);
             configNoThrow(key, value);
             return pushNoOpDispatcher(L);
         }
@@ -645,7 +647,9 @@ namespace gf::ipc {
                 };
                 const auto owner = surfaces::ownerOf(surfaces::keyboardFocus());
                 if (owner.layer) {
-                    put("layer");
+                    // With the layer's namespace: the desktop and Search want another meaning of one chord (Super+Backspace).
+                    put("layer:");
+                    put(std::string_view{owner.layer->m_namespace}.substr(0, gfc::kMaxHolderClass));
                 } else if (owner.window) {
                     put("window:");
                     put(std::string_view{gf::compat::appClass(owner.window)}.substr(0, gfc::kMaxHolderClass));
@@ -658,6 +662,14 @@ namespace gf::ipc {
                 size = 4;
             }
             lua_pushlstring(L, out.data(), size);
+            return 1;
+        }
+
+        // hl.plugin.grassfield.typing(): read only.
+        int luaTyping(lua_State* L) {
+            bool typing = false;
+            guarded("hl.plugin.grassfield.typing", [&] { typing = state().typing.active(monotonicMs()); });
+            lua_pushboolean(L, typing ? 1 : 0);
             return 1;
         }
 
@@ -1000,6 +1012,7 @@ namespace gf::ipc {
         s.luaUnsplitRegistered       = tiler::ready() && addLua(gfc::kLuaUnsplit, luaUnsplit);
         s.luaWindowSizeRegistered    = addLua(gfc::kLuaWindowSize, luaWindowSize); // without it bindings.lua uses Hyprland's own
         s.luaKeyboardHolderRegistered = addLua(gfc::kLuaKeyboardHolder, luaKeyboardHolder); // without it forwarding.lua guesses from the layers
+        s.luaTypingRegistered         = addLua(gfc::kLuaTyping, luaTyping); // without it every request takes the front, as before
         // Without them the config's Lua forks a shell as before (the first parse of a login always does: no plugin yet).
         s.luaFileIdentityRegistered = addLua(gfc::kLuaFileIdentity, luaFileIdentity);
         s.luaReadFileRegistered     = addLua(gfc::kLuaReadFile, luaReadFile);
@@ -1068,6 +1081,7 @@ namespace gf::ipc {
         removeLua(s.luaUnsplitRegistered, gfc::kLuaUnsplit);
         removeLua(s.luaWindowSizeRegistered, gfc::kLuaWindowSize);
         removeLua(s.luaKeyboardHolderRegistered, gfc::kLuaKeyboardHolder);
+        removeLua(s.luaTypingRegistered, gfc::kLuaTyping);
         removeLua(s.luaFileIdentityRegistered, gfc::kLuaFileIdentity);
         removeLua(s.luaReadFileRegistered, gfc::kLuaReadFile);
         removeLua(s.luaListFilesRegistered, gfc::kLuaListFiles);

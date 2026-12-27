@@ -54,9 +54,10 @@ Singleton {
         return null;
     }
 
-    readonly property string iconName: {
-        if (wiredConnected)
-            return "network-wired";
+    // The network's glyph (the menu bar's item): the cable's while it carries the connection, else the Wi-Fi's.
+    readonly property string iconName: wiredConnected ? "network-wired" : wifiIconName
+    // The Wi-Fi's own glyph (its tile): the state of the radio alone, whatever the cable does (A4-21).
+    readonly property string wifiIconName: {
         if (!wifiEnabled || wifiDevice === null)
             return "wifi-off";
         if (wifiConnected === null)
@@ -65,7 +66,52 @@ Singleton {
         return s < 0.34 ? "wifi-1" : (s < 0.67 ? "wifi-2" : "wifi-3");
     }
 
+    // The network has a page of its own between this computer and the internet (a café, a hotel, a station): NetworkManager's
+    // check got that page instead of its answer. Said in the menu, in Quick Settings and, once per network joined, by a notification
+    // whose click opens the page.
+    readonly property bool signInNeeded: !fixture && available && Networking.connectivity === NetworkConnectivity.Portal
+    readonly property string networkName: wifiConnected && !wiredConnected ? wifiConnected.name : ""
+    // The page itself is not known: the network answers any plain http address with it. This one is the address Arch's
+    // NetworkManager asks for its check (its 20-connectivity.conf), so opening it asks nobody new. Settings opens the same.
+    readonly property string signInPage: "http://ping.archlinux.org/nm-check.txt"
+    function openSignIn(): void {
+        if (!guarded("network sign-in page"))
+            Apps.openDetached(["xdg-open", root.signInPage]);
+    }
+
+    // The check answers Portal for a moment on some networks while they come up: said once it holds.
+    Timer {
+        interval: Tokens.quicksettingsSignInSettleMs
+        running: root.signInNeeded
+        onTriggered: {
+            if (root.guarded("sign-in notification"))
+                return;
+            const title = root.networkName !== "" ? qsTr("“%1” needs you to sign in").arg(root.networkName) : qsTr("This network needs you to sign in");
+            signInNotice.command = Model.signInNotice(title, qsTr("You have no internet until then. Click to open the network’s page."), qsTr("Open"));
+            signInNotice.running = true;
+        }
+    }
+
+    // The notification, as any app sends one (libnotify, the session helpers' own): it waits in the Feed, and says which of its
+    // actions was taken. Signed in, or gone to another network, it goes.
+    Process {
+        id: signInNotice
+        stdout: StdioCollector {
+            onStreamFinished: {
+                if (root.signInNeeded && text.trim() === "default")
+                    root.openSignIn();
+            }
+        }
+    }
+    // SIGINT: notify-send closes what it sent, then ends.
+    onSignInNeededChanged: {
+        if (!root.signInNeeded && signInNotice.running)
+            signInNotice.signal(2);
+    }
+
     readonly property string description: {
+        if (signInNeeded)
+            return qsTr("Sign-in needed");
         if (wiredConnected)
             return qsTr("Wired connection");
         if (!wifiEnabled)
@@ -137,20 +183,19 @@ Singleton {
         setWifiEnabled(on);
     }
 
-    // row: an entry of `networks`. Returns the action (see Model.networkAction); "password" is left to the UI.
+    // row: an entry of `networks`. Returns the action (see Model.networkAction); "details", "password" and "signin" are left to
+    // the UI.
     function activate(row: var): string {
         const action = Model.networkAction(row);
-        if (action === "disconnect") {
-            if (!guarded("wifi disconnect"))
-                row.net.disconnect();
-        } else if (action === "connect") {
-            if (!guarded("wifi connect"))
-                row.net.connect();
-        } else if (action === "editor") {
-            if (!guarded("nm-connection-editor"))
-                Apps.openDetached(["nm-connection-editor"]);
-        }
+        if (action === "connect" && !guarded("wifi connect"))
+            row.net.connect();
         return action;
+    }
+
+    // The Disconnect button of the network in use.
+    function disconnect(row: var): void {
+        if (!guarded("wifi disconnect"))
+            row.net.disconnect();
     }
 
     // Airplane mode (REQ-QS-CC3): an rfkill soft block of Wi-Fi, Bluetooth and cellular (Rfkill.qml; no root, /dev/rfkill is
@@ -227,6 +272,20 @@ Singleton {
     // the reason itself (rfkill's) goes to the journal (UI audit 2026-12-09, section 10.6).
     readonly property string airplaneNote: Rfkill.probed && !Rfkill.usable ? qsTr("Airplane Mode turns Wi-Fi and Bluetooth off one at a time on this computer.") : ""
     signal airplaneFallback(string why)
+
+    // Settings › Network › Airplane Mode (apps/settings, Backend::askShellAirplane) and Quick Settings' tile are one switch.
+    IpcHandler {
+        target: "network"
+
+        function airplane(state: string): string {
+            if (state !== "on" && state !== "off")
+                return "invalid";
+            if (!root.airplaneAvailable)
+                return "unavailable";
+            root.setAirplane(state === "on");
+            return "ok";
+        }
+    }
 
     function setAirplane(on: bool): void {
         if (guarded("airplane mode " + (on ? "on" : "off") + (rfkillMode ? " (rfkill)" : "")))

@@ -2,6 +2,8 @@
 // look while a shell menu or the Control Center holds the keyboard, and only another window taking the focus makes it inactive.
 // Here because this binary is the apps' offscreen QML suite with Qt's private window-system API, which is how a test takes the
 // focus away as the compositor does when a shell layer takes the keyboard. The shell's side: tests/unit/tst_keywindowfile.qml.
+#include "inputcolors.h"
+#include "inputsecrets.h"
 #include "keywindow.h"
 
 #include <QDir>
@@ -183,6 +185,64 @@ TEST(KeyWindow, OnlyGrassfieldsRuntimeFolderIsWatched)
         qunsetenv("XDG_RUNTIME_DIR");
     else
         qputenv("XDG_RUNTIME_DIR", oldRuntime);
+}
+
+// ui/i18n/inputcolors.h, shared the same way (audit A12-04): the text an input method holds back is painted with the palette's highlight,
+// which takes the colours a field gives its selection when it takes the focus, and nothing else of the palette.
+TEST(InputColors, TheWaitingTextWearsTheFieldsSelection)
+{
+    const QColor window = QGuiApplication::palette().color(QPalette::Window);
+    QQmlApplicationEngine engine;
+    engine.addImportPath(QStringLiteral(ACTIVITY_ROOT "/ui"));
+    GrassfieldInput::followColors(&engine);
+    engine.loadData("import QtQuick\nimport Grassfield.Ui\nWindow { width: 100; height: 100; visible: true\n"
+                    "property color back: Appearance.highlight\nproperty color ink: Appearance.highlightText\nTextInput { focus: true } }");
+    ASSERT_FALSE(engine.rootObjects().isEmpty());
+    auto *root = qobject_cast<QWindow *>(engine.rootObjects().constFirst());
+    ASSERT_TRUE(root);
+    QWindowSystemInterface::handleFocusWindowChanged(root, Qt::ActiveWindowFocusReason);
+    QWindowSystemInterface::flushWindowSystemEvents();
+    spin(100);
+    ASSERT_TRUE(QGuiApplication::focusObject());
+    EXPECT_EQ(QGuiApplication::palette().color(QPalette::Active, QPalette::Highlight), root->property("back").value<QColor>());
+    EXPECT_EQ(QGuiApplication::palette().color(QPalette::Active, QPalette::HighlightedText), root->property("ink").value<QColor>());
+    EXPECT_EQ(QGuiApplication::palette().color(QPalette::Window), window);
+}
+
+// ui/i18n/inputsecrets.h: a key that Qt holds in its queue and a text the input method gives right after it reach a password field in
+// that order. A field that closes itself on a key (its host takes it away) loses the text that followed, not the program.
+TEST(InputSecrets, TheLettersOfAPasswordKeepTheirOrder)
+{
+    GrassfieldInput::keepSecrets();
+    QQmlApplicationEngine engine;
+    engine.loadData("import QtQuick\nWindow { id: w; width: 100; height: 100; visible: true\n"
+                    "property string typed: loader.item ? loader.item.text : \"gone\"\n"
+                    "Loader { id: loader; focus: true; sourceComponent: TextInput { focus: true; echoMode: TextInput.Password; onAccepted: loader.active = false } } }");
+    ASSERT_FALSE(engine.rootObjects().isEmpty());
+    auto *root = qobject_cast<QWindow *>(engine.rootObjects().constFirst());
+    ASSERT_TRUE(root);
+    QWindowSystemInterface::handleFocusWindowChanged(root, Qt::ActiveWindowFocusReason);
+    QWindowSystemInterface::flushWindowSystemEvents();
+    spin(100);
+    ASSERT_TRUE(QGuiApplication::focusObject());
+    const auto key = [root](int code, const QString &text) {
+        QWindowSystemInterface::handleKeyEvent(root, QEvent::KeyPress, code, Qt::NoModifier, text);
+        QWindowSystemInterface::handleKeyEvent(root, QEvent::KeyRelease, code, Qt::NoModifier, text);
+    };
+    const auto commit = [](const QString &text) {
+        QInputMethodEvent event;
+        event.setCommitString(text);
+        QCoreApplication::sendEvent(QGuiApplication::focusObject(), &event);
+    };
+    key(Qt::Key_M, QStringLiteral("m"));
+    commit(QStringLiteral("ê"));
+    key(Qt::Key_T, QStringLiteral("t"));
+    commit(QStringLiteral("é"));
+    EXPECT_EQ(root->property("typed").toString(), QStringLiteral("mêté"));
+
+    key(Qt::Key_Return, QStringLiteral("\r"));
+    commit(QStringLiteral("ï"));
+    EXPECT_EQ(root->property("typed").toString(), QStringLiteral("gone"));
 }
 
 } // namespace

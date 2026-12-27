@@ -2,6 +2,7 @@ import QtQuick
 import QtTest
 import "../../shell/desktop/IconsLogic.js" as Logic
 import "../../shell/desktop/DesktopSurfaces.js" as Surfaces
+import "../../ui/Grassfield/Ui/DisplayName.js" as DisplayName
 import "../../shell/services/DesktopHolders.js" as Holders
 
 // Desktop icons logic: grid placement (top-right, column-first), moves, navigation, rename
@@ -35,6 +36,54 @@ TestCase {
         compare(Logic.labelLines("", fits, elide), "");
     }
 
+    // T2 (audit of 2026-12-24), second half: a file that goes to a window that is open already. The window is found by its title.
+    // A name of one word a little too wide breaks before its extension, not in it.
+    function test_labelLinesNeverBreakAnExtension() {
+        const lines = (name, width) => Logic.labelLines(name, t => t.length <= width, t => t.slice(0, width));
+        compare(lines("Économies.csv", 12), "Économies\n.csv");
+        compare(lines("Économies.csv", 13), "Économies.csv");
+        compare(lines("unnomtrèslongsansfin.pdf", 10), "unnomtrèsl\nongsansfin", "the break is far from the extension: as before");
+        compare(lines("archive.sauvegarde", 12), "archive.sauv\negarde", "what follows the last dot is no extension");
+    }
+
+    function test_theWindowThatShowsTheFile() {
+        const titles = ["builder", "Notes de réunion.txt (~/Documents) - Éditeur de texte", "Budget.ods — LibreOffice Calc"];
+        compare(Logic.titleIndexFor(titles, "Budget.ods"), 2);
+        compare(Logic.titleIndexFor(titles, "Notes de réunion.txt".normalize("NFD")), 1, "either Unicode form");
+        compare(Logic.titleIndexFor(titles, "À lire.txt"), -1);
+        compare(Logic.titleIndexFor(titles, "builder"), -1, "a name without an extension matches too much");
+        compare(Logic.titleIndexFor(titles.concat(["App.desktop"]), "App.desktop"), -1, "a launcher is no document");
+        compare(Logic.titleIndexFor([undefined, null], "a.txt"), -1);
+    }
+
+    function test_anOpenWindowGetsTheKeyboardAfterTheDesktopLetItGo() {
+        const start = {name: "a.txt", steps: 0, lost: 0, found: false};
+        let r = Logic.followStep(start, true, -1);
+        compare(r.action, "wait");
+        r = Logic.followStep(r.state, true, 1);
+        compare(r.action, "letGo", "the desktop asks for no keyboard first: the pointer still rests on its icon");
+        r = Logic.followStep(r.state, false, 1);
+        compare(r.action, "show");
+        compare(Logic.followStep(Object.assign({}, start, {found: true}), false, -1).action, "stop", "the window closed meanwhile");
+    }
+
+    function test_followingEndsWithTheKeyboardOrItsTime() {
+        const start = {name: "a.txt", steps: 0, lost: 0, found: false};
+        let r = Logic.followStep(start, false, 0);
+        compare(r.action, "wait", "the menu that opened the file gives the keyboard back in between");
+        r = Logic.followStep(r.state, false, 0);
+        compare(r.action, "stop", "a new window, or the person, took the keyboard: nothing is taken from them");
+        let state = start, steps = 0;
+        for (; steps < 1000; steps++) {
+            r = Logic.followStep(state, true, -1);
+            if (r.action !== "wait")
+                break;
+            state = r.state;
+        }
+        compare(r.action, "stop");
+        compare(steps, Logic.FOLLOW_STEPS);
+    }
+
     // GF-105: a drop never creates an NFC/NFD twin on the desktop.
     function test_uniqueNameTreatsATwinAsTaken() {
         const nfc = "R\u00e9sum\u00e9.txt";
@@ -42,7 +91,7 @@ TestCase {
         compare(Logic.uniqueName(nfd, [nfc]), "Re\u0301sume\u0301 2.txt");
         compare(Logic.uniqueName(nfc, [nfd, "R\u00e9sum\u00e9 2.txt"]), "R\u00e9sum\u00e9 3.txt");
         compare(Logic.uniqueName("other.txt", [nfc]), "other.txt");
-        compare(Logic.copyName(nfd, [nfc.replace(".txt", " copy.txt")], false), "Re\u0301sume\u0301 copy 2.txt");
+        compare(Logic.copyName(nfd, [nfc.replace(".txt", " copy.txt")], false, "copy"), "Re\u0301sume\u0301 copy 2.txt");
     }
 
     // Desktop icons always snap to the grid (Snap to Grid, on at first start with no way to turn it
@@ -287,20 +336,32 @@ TestCase {
         compare(Logic.parseUriList(text), paths);
     }
 
+    // The list of a drag comes from our own format first: under text/uri-list Qt may give the key of the documents portal (A4-48).
+    function test_aDragsPathsComeFromOurOwnFormatFirst() {
+        const drag = (formats, data) => ({formats: formats, getDataAsString: f => data[f] ?? ""});
+        const own = {"text/uri-list": "nYi5gqEvrae0UWWy7n_ubg", [Logic.FILES_LIST]: "file:///home/u/a.txt\r\n"};
+        compare(Logic.draggedPaths(drag(["text/uri-list", Logic.FILES_LIST], own)), ["/home/u/a.txt"]);
+        compare(Logic.draggedPaths(drag(["text/uri-list"], {"text/uri-list": "file:///b"})), ["/b"], "another app's drag");
+        compare(Logic.draggedPaths(drag(["text/uri-list"], own)), [], "a key is no path");
+    }
+
     function test_parseUriListFilters() {
         const text = "# comment\r\nfile:///a/b\r\nhttp://example.com/x\r\nfile://localhost/c/d\r\nfile://remote/e\r\nrelative\r\nfile:///bad%ZZ\r\n\r\n";
         compare(Logic.parseUriList(text), ["/a/b", "/c/d"]);
     }
 
     function test_parseClipboardProbe() {
-        compare(Logic.parseClipboardProbe("cut=1\nfile:///a/b\r\nfile:///c%20d\r\n"), {cut: true, paths: ["/a/b", "/c d"], uriText: "file:///a/b\r\nfile:///c%20d\r\n"});
-        compare(Logic.parseClipboardProbe("cut=0\nfile:///a/b\r\n"), {cut: false, paths: ["/a/b"], uriText: "file:///a/b\r\n"});
+        compare(Logic.parseClipboardProbe("cut=1\nfile:///a/b\r\nfile:///c%20d\r\n"), {cut: true, paths: ["/a/b", "/c d"], uriText: "file:///a/b\r\nfile:///c%20d\r\n", content: ""});
+        compare(Logic.parseClipboardProbe("cut=0\nfile:///a/b\r\n"), {cut: false, paths: ["/a/b"], uriText: "file:///a/b\r\n", content: ""});
         // No uri list on the clipboard: the probe prints nothing.
-        compare(Logic.parseClipboardProbe(""), {cut: false, paths: [], uriText: ""});
+        compare(Logic.parseClipboardProbe(""), {cut: false, paths: [], uriText: "", content: ""});
         // Without the probe's first line nothing is trusted, and a bare uri list is not read as a cut.
-        compare(Logic.parseClipboardProbe("file:///a/b\r\n"), {cut: false, paths: [], uriText: ""});
-        compare(Logic.parseClipboardProbe("cut=yes\nfile:///a/b"), {cut: false, paths: [], uriText: ""});
-        compare(Logic.parseClipboardProbe("cut=1"), {cut: true, paths: [], uriText: ""});
+        compare(Logic.parseClipboardProbe("file:///a/b\r\n"), {cut: false, paths: [], uriText: "", content: ""});
+        compare(Logic.parseClipboardProbe("cut=yes\nfile:///a/b"), {cut: false, paths: [], uriText: "", content: ""});
+        compare(Logic.parseClipboardProbe("image\n").content, "image", "a picture and no file");
+        compare(Logic.parseClipboardProbe("text\n").content, "text");
+        compare(Logic.parseClipboardProbe("anything\n").content, "");
+        compare(Logic.parseClipboardProbe("cut=1"), {cut: true, paths: [], uriText: "", content: ""});
     }
 
     function test_baseAndDirName() {
@@ -325,7 +386,10 @@ TestCase {
         const r = Logic.parseLauncher("[Desktop Action x]\nName=Wrong\n[Desktop Entry]\nName=Foo $(rm -rf)\nName[fr]=Truc\nIcon=foo-icon\nExec=evil\n");
         compare(r.name, "Foo $(rm -rf)");
         compare(r.icon, "foo-icon");
-        compare(Logic.parseLauncher("garbage"), {name: "", icon: ""});
+        compare(r.exec, "evil", "read to be compared");
+        compare(r.command, [], "no Type: nothing starts");
+        const none = Logic.parseLauncher("garbage");
+        compare([none.name, none.icon, none.exec, none.command.length], ["", "", "", 0]);
     }
 
     // The folder model spells its rows with single slashes and no "." or "..": the desktop folder must be spelled the same way
@@ -358,14 +422,272 @@ TestCase {
 
     // Desktop menu: Duplicate, Make Link (the lexicon's Link, R-4.8.5), Compress.
     function test_copyAliasAndArchiveNames() {
-        compare(Logic.copyName("Report.pdf", ["Report.pdf"], false), "Report copy.pdf");
-        compare(Logic.copyName("Report.pdf", ["Report.pdf", "Report copy.pdf"], false), "Report copy 2.pdf");
-        compare(Logic.copyName("Projects.v2", ["Projects.v2"], true), "Projects.v2 copy");
-        compare(Logic.aliasName("Report.pdf", []), "Report.pdf link");
-        compare(Logic.aliasName("Report.pdf", ["Report.pdf link"]), "Report.pdf link 2");
-        compare(Logic.archiveName(["Report.pdf"], []), "Report.pdf.zip");
-        compare(Logic.archiveName(["a", "b"], []), "Archive.zip");
-        compare(Logic.archiveName(["a", "b"], ["Archive.zip"]), "Archive 2.zip");
+        compare(Logic.copyName("Report.pdf", ["Report.pdf"], false, "copy"), "Report copy.pdf");
+        compare(Logic.copyName("Report.pdf", ["Report.pdf", "Report copy.pdf"], false, "copy"), "Report copy 2.pdf");
+        compare(Logic.copyName("Projects.v2", ["Projects.v2"], true, "copy"), "Projects.v2 copy");
+        compare(Logic.aliasName("Report.pdf", [], "%1 link"), "Report.pdf link");
+        compare(Logic.aliasName("Report.pdf", ["Report.pdf link"], "%1 link"), "Report.pdf link 2");
+        compare(Logic.archiveName(["Report.pdf"], [], "Archive.zip"), "Report.pdf.zip");
+        compare(Logic.archiveName(["a", "b"], [], "Archive.zip"), "Archive.zip");
+        compare(Logic.archiveName(["a", "b"], ["Archive.zip"], "Archive.zip"), "Archive 2.zip");
+    }
+
+    // A7-02: the words come from the person's language, as in Files; the names stay on the disk.
+    function test_namesInTheLanguageOfThePerson() {
+        compare(Logic.copyName("Rapport.pdf", ["Rapport.pdf"], false, "copie"), "Rapport copie.pdf");
+        compare(Logic.copyName("Rapport.pdf", ["Rapport.pdf", "Rapport copie.pdf"], false, "copie"), "Rapport copie 2.pdf");
+        compare(Logic.aliasName("Rapport.pdf", [], "%1 (lien)"), "Rapport.pdf (lien)");
+        compare(Logic.aliasName("$1 & $&.txt", [], "%1 (lien)"), "$1 & $&.txt (lien)", "a name is no pattern");
+        compare(Logic.archiveName(["a", "b"], [], "Archive.zip"), "Archive.zip");
+    }
+
+    // A7-30: accents beside their letter, numbers by their value, as Files.
+    function test_theOrderOfFiles() {
+        compare(Logic.sortNames(["Zoo", "Été 2026", "abricot", "Facture 10.pdf", "Facture 2.pdf", "Économies", "banane"]),
+            ["abricot", "banane", "Économies", "Été 2026", "Facture 2.pdf", "Facture 10.pdf", "Zoo"]);
+        compare(Logic.sortNames(["a10", "a9", "a09"]).slice(2), ["a10"]);
+        const twins = Logic.sortNames(["B", "b", "a"]);
+        compare(Logic.sortNames(twins.slice().reverse()), twins, "one order for two names that sort alike");
+    }
+
+    // A4-16: more items than slots: the last slot says how many are not shown.
+    function test_aFullDesktopSaysWhatItDoesNotShow() {
+        const names = [];
+        for (let i = 0; i < 219; i++)
+            names.push("f" + i);
+        const full = Logic.layoutAll(names, {}, 11, 5, {}, false);
+        compare(Object.keys(full.lay).length, 54);
+        compare(JSON.stringify(full.more), JSON.stringify({col: 10, row: 4, count: 165}));
+        verify(!Object.keys(full.lay).some(n => full.lay[n].col === 10 && full.lay[n].row === 4), "no icon under it");
+        // An icon the person put in the last slot gives it up, and is counted.
+        const saved = Logic.layoutAll(names, {f0: {col: 10, row: 4}}, 11, 5, {}, false);
+        verify(!Logic.placed(saved.lay, "f0"));
+        compare(saved.more.count, 165);
+        // The last slot is under a widget: the one before it.
+        compare(Logic.layoutAll(names, {}, 11, 5, {"10,4": true}, false).more.row, 3);
+        const fits = Logic.layoutAll(names.slice(0, 55), {}, 11, 5, {}, false);
+        compare(fits.more, null);
+        compare(Object.keys(fits.lay).length, 55);
+        compare(Logic.layoutAll(["a"], {}, 1, 1, {"0,0": true}, false).more, null, "no slot at all");
+    }
+
+    // A11-49, Group by Kind: the kinds are those of Files, word for word of its rules (P-1: one file, one kind everywhere).
+    function test_theKindsAreThoseOfFiles() {
+        const xhr = new XMLHttpRequest();
+        xhr.open("GET", Qt.resolvedUrl("../../apps/files/src/filelogic.cpp"), false);
+        xhr.send();
+        const text = xhr.responseText;
+        const from = text.indexOf("static const QList<Rule> rules = {");
+        const block = text.slice(from, text.indexOf("\n    };", from));
+        verify(from > 0 && block.length > 0);
+        const rules = {};
+        let kind = "";
+        const word = /KindCategory::(\w+)|QStringLiteral\("([^"]+)"\)/g;
+        for (let m = word.exec(block); m !== null; m = word.exec(block)) {
+            if (m[1])
+                rules[kind = m[1].toLowerCase()] = [];
+            else
+                rules[kind].push(m[2]);
+        }
+        const ours = {};
+        for (const [name, exact, prefixes] of Logic.KIND_RULES)
+            ours[name] = exact.concat(prefixes);
+        compare(JSON.stringify(ours), JSON.stringify(rules), "the same types in the same order");
+        compare(Object.keys(Logic.KIND_ICONS).join(), Logic.KINDS.join(), "an icon for each kind");
+    }
+
+    function test_kindOf_data() {
+        return [{tag: "pdf", types: ["application/pdf"], kind: "pdf"}, {tag: "csv", types: ["text/csv", "text/plain"], kind: "spreadsheet"},
+            {tag: "script", types: ["application/x-shellscript", "application/x-executable", "text/plain"], kind: "application"},
+            {tag: "png", types: ["image/png"], kind: "image"}, {tag: "epub", types: ["application/epub+zip", "application/zip"], kind: "document"},
+            {tag: "unknown", types: [], kind: "other"}];
+    }
+    function test_kindOf(d) {
+        compare(Logic.kindOf(d.types), d.kind);
+    }
+
+    readonly property var kinds: ({txt: "document", png: "image", csv: "spreadsheet"})
+    function grouped(names) {
+        return Logic.groupItems(names, n => testCase.kinds[n.split(".").pop()] ?? "other", n => n.indexOf(".") < 0);
+    }
+
+    // The folders first, then a tile for each kind with several files; a file alone of its kind stays itself.
+    function test_groupItems() {
+        const g = grouped(["a.png", "b.txt", "c.png", "Dossier", "s.csv", "z.txt"]);
+        compare(g.items, ["Dossier", "/group/document", "s.csv", "/group/image"]);
+        compare(g.groups["/group/image"], ["a.png", "c.png"], "in the order they came");
+        compare(g.groups["/group/document"], ["b.txt", "z.txt"]);
+        verify(Logic.isGroup("/group/image") && !Logic.isVolume("/group/image") && !Logic.isFile("/group/image"));
+        verify(Logic.isVolume("/run/media/awa/X") && !Logic.isGroup("/run/media/awa/X"));
+        verify(Logic.isFile("a.png") && !Logic.isFile("") && !Logic.isFile(Logic.MORE));
+    }
+
+    function test_layoutGrouped() {
+        const g = grouped(["a.png", "b.txt", "c.png", "d.png", "Dossier", "z.txt"]);
+        const closed = Logic.layoutGrouped(g.items, g.groups, "", 3, 4, {});
+        compare(Object.keys(closed.lay), ["Dossier", "/group/document", "/group/image"], "closed: no file of a group");
+        compare(closed.run, []);
+        compare(closed.more, null);
+        // Open: its files right after its tile, the items after them move on.
+        const open = Logic.layoutGrouped(g.items, g.groups, "/group/document", 3, 4, {});
+        compare(Logic.visualOrder(open.lay), ["Dossier", "/group/document", "b.txt", "z.txt", "/group/image"]);
+        compare(Logic.runColumns(open.run), [{col: 0, row: 1, rows: 3}]);
+        // Over two columns, and around a widget.
+        const wide = Logic.layoutGrouped(g.items, g.groups, "/group/image", 3, 4, {"1,1": true});
+        compare(Logic.visualOrder(wide.lay), ["Dossier", "/group/document", "/group/image", "a.png", "c.png", "d.png"]);
+        compare(Logic.runColumns(wide.run), [{col: 0, row: 2, rows: 2}, {col: 1, row: 0, rows: 1}, {col: 1, row: 2, rows: 1}]);
+    }
+
+    function test_groupLabel() {
+        const label = (name, note, count, width) => Logic.groupLabel(name, note, count, t => t.length <= width, t => t.slice(0, width));
+        compare(label("Images", "3 fichiers", 3, 14), "Images\n3 fichiers");
+        compare(label("Feuilles de calcul", "3 fichiers", 3, 14), "Feuilles de\ncalcul (3)", "a long name keeps both its lines");
+        compare(label("Documents PDF", "2 fichiers", 2, 12), "Documents\nPDF (2)");
+    }
+
+    // A group larger than the room left shows its first files and how many are not shown; the other items keep a slot.
+    function test_aLargeGroupNeverHidesTheOthers() {
+        const g = grouped(["1.png", "2.png", "3.png", "4.png", "a.txt", "b.txt", "Dossier"]);
+        const l = Logic.layoutGrouped(g.items, g.groups, "/group/document", 1, 4, {});
+        compare(Logic.visualOrder(l.lay), ["Dossier", "/group/document", "/group/image"]);
+        compare(l.more, {col: 0, row: 2, count: 2});
+        const m = Logic.layoutGrouped(g.items, g.groups, "/group/image", 1, 5, {});
+        compare(Logic.visualOrder(m.lay), ["Dossier", "/group/document", "/group/image", "1.png"]);
+        compare(m.more, {col: 0, row: 4, count: 3});
+        const none = Logic.layoutGrouped(g.items, g.groups, "/group/image", 1, 3, {});
+        compare(Object.keys(none.lay).length, 3, "no room at all: the tiles alone");
+        // Not even the tiles have room: the last slot counts the files, not the groups.
+        const small = Logic.layoutGrouped(g.items, g.groups, "", 1, 2, {});
+        compare(Object.keys(small.lay), ["Dossier"]);
+        compare(small.more, {col: 0, row: 1, count: 6});
+    }
+
+    // A11-49: an order that is kept reads no stored slot.
+    function test_aKeptOrder() {
+        const lay = Logic.layoutAll(["c", "a", "b"], {a: {col: 3, row: 3}}, 4, 2, {}, true).lay;
+        compare(JSON.stringify([lay.c, lay.a, lay.b]), JSON.stringify([{col: 0, row: 0}, {col: 0, row: 1}, {col: 1, row: 0}]));
+    }
+
+    // A11-49: memory sticks: only udisks' own folder of this person, by mount and unmount.
+    function test_drives() {
+        let v = Logic.withMount([], 'TARGET="/" SOURCE="/dev/sda2" LABEL="omarchy"', "awa");
+        compare(v.length, 0);
+        v = Logic.withMount(v, 'ACTION="mount" TARGET="/run/media/awa/CL\\xc3\\x89 1" SOURCE="/dev/sdb1" LABEL=""', "awa");
+        compare(JSON.stringify(v), JSON.stringify([{key: "/run/media/awa/CLÉ 1", path: "/run/media/awa/CLÉ 1", label: "CLÉ 1", device: "/dev/sdb1"}]));
+        verify(Logic.withMount(v, 'ACTION="mount" TARGET="/run/media/awa/CL\\xc3\\x89 1" SOURCE="/dev/sdb1" LABEL=""', "awa") === v, "nothing new, the same list");
+        const named = line => Logic.withMount([], 'TARGET="/run/media/awa/8C1F-22AB" SOURCE="/dev/sdb1" ' + line, "awa", bytes => bytes + " B")[0].label;
+        compare(named('LABEL="" SIZE="15980000000"'), "15980000000 B", "a stick nobody named is called by its size");
+        compare(named('LABEL="PHOTOS" SIZE="15980000000"'), "PHOTOS");
+        compare(named('LABEL="" SIZE=""'), "8C1F-22AB", "no size known: its folder's name");
+        compare(Logic.withMount(v, 'ACTION="mount" TARGET="/run/media/zoe/X" SOURCE="/dev/sdc1" LABEL="X"', "awa").length, 1, "someone else's");
+        compare(Logic.withMount(v, 'ACTION="mount" TARGET="/run/media/awa/A/B" SOURCE="/dev/sdc1" LABEL="X"', "awa").length, 1, "inside a drive");
+        compare(Logic.withMount(v, 'ACTION="umount" TARGET="/run/media/awa/CL\\xc3\\x89 1" SOURCE="" LABEL=""', "awa").length, 0);
+        verify(Logic.isVolume("/run/media/awa/X") && !Logic.isVolume("X"));
+        // A drive's slot outlives it; a file's goes with the file.
+        compare(Object.keys(Logic.prune({"/run/media/awa/X": {col: 1, row: 1}, gone: {col: 2, row: 2}, here: {col: 0, row: 0}}, ["here"])).sort().join(), "/run/media/awa/X,here");
+    }
+
+    // A launcher of the desktop as it is read, with `extra` lines after its command.
+    function launcherOf(exec, extra) {
+        return Logic.parseLauncher("[Desktop Entry]\nType=Application\nName=Le jeu\nIcon=jeu\nExec=" + exec + "\n" + (extra ?? ""), {path: "/home/u/Bureau/jeu.desktop", home: "/home/u"});
+    }
+
+    // A4-12: what a double click on a launcher does.
+    function test_launchers() {
+        const l = launcherOf("kate -b %U");
+        compare(Logic.launcherVerdict(l, "kate  -b %U", []), "app", "the installed app itself");
+        compare(Logic.launcherVerdict(l, "kate %U", []), "ask", "another command under its name");
+        compare(Logic.launcherVerdict(l, "", []), "ask");
+        compare(Logic.launcherVerdict(l, "", [Logic.launcherKey(l)]), "start", "allowed before");
+        compare(Logic.launcherVerdict(launcherOf(""), "kate", []), "text");
+        // Whatever is shown or started changed: another launcher.
+        for (const other of [launcherOf("kate -c %U"), launcherOf("kate -b %U", "Path=/tmp\n"), launcherOf("kate -b %U", "Terminal=true\n")])
+            compare(Logic.launcherVerdict(other, "", [Logic.launcherKey(l)]), "ask");
+        for (const key of ["name", "icon"])
+            compare(Logic.launcherVerdict(Object.assign({}, l, {[key]: "other"}), "", [Logic.launcherKey(l)]), "ask", key);
+        compare(Logic.launcherVerdict(launcherOf("kate -b %U", "# a comment\n[Desktop Action new]\nName=New\nExec=kate -n\n"), "", [Logic.launcherKey(l)]), "start", "what is neither shown nor started");
+    }
+
+    // The words that are shown are the words that are started, cut as GLib cuts them.
+    function test_launcherCommands_data() {
+        return [
+            {tag: "plain", exec: "/usr/bin/jeu --level 3", command: ["/usr/bin/jeu", "--level", "3"], shown: "/usr/bin/jeu --level 3"},
+            {tag: "files", exec: "jeu %U %f --x=%u", command: ["jeu", "--x="], shown: "jeu --x="},
+            {tag: "percent", exec: "jeu 100%% %d", command: ["jeu", "100%"], shown: "jeu 100%"},
+            {tag: "name", exec: "sh -c %c", command: ["sh", "-c", "Le jeu"], shown: "sh -c \"Le jeu\""},
+            {tag: "file", exec: "sh %k", command: ["sh", "/home/u/Bureau/jeu.desktop"], shown: "sh /home/u/Bureau/jeu.desktop"},
+            {tag: "icon", exec: "jeu %i", command: ["jeu", "--icon", "jeu"], shown: "jeu --icon jeu"},
+            {tag: "quotes", exec: "sh -c \"echo \\\\\"a\\\\\"; b\" 'c  d' e\\\\ f", command: ["sh", "-c", "echo \"a\"; b", "c  d", "e f"], shown: "sh -c \"echo \\\"a\\\"; b\" \"c  d\" \"e f\""},
+            {tag: "wine", exec: "env WINEPREFIX=\"/home/u/.wine\" wine C:\\\\\\\\windows\\\\\\\\start.exe", command: ["env", "WINEPREFIX=/home/u/.wine", "wine", "C:\\windows\\start.exe"], shown: "env WINEPREFIX=/home/u/.wine wine \"C:\\\\windows\\\\start.exe\""},
+            {tag: "here", exec: "./run.sh", command: ["/home/u/run.sh"], shown: "/home/u/run.sh"},
+            {tag: "line", exec: "sh -c \"a\\nb\"", command: ["sh", "-c", "a\nb"], shown: "sh -c \"a\u23CEb\""},
+            {tag: "empty word", exec: "jeu \"\"", command: ["jeu", ""], shown: "jeu \"\""},
+            {tag: "open quote", exec: "sh -c \"rm", command: [], shown: ""},
+            {tag: "nothing", exec: "\"\" x", command: [], shown: ""},
+            {tag: "another launcher", exec: "/tmp/other.desktop", command: [], shown: ""},
+            {tag: "its action", exec: "other.desktop:run", command: [], shown: ""},
+            {tag: "an option", exec: "--shell sh", command: [], shown: ""},
+            {tag: "too long to show", exec: "jeu " + "x".repeat(500), command: [], shown: ""}
+        ];
+    }
+
+    function test_launcherCommands(row) {
+        const launcher = launcherOf(row.exec);
+        compare(launcher.command, row.command);
+        compare(Logic.commandText(launcher.command, DisplayName.text), row.shown);
+        compare(Logic.launcherVerdict(launcher, "", []), row.command.length > 0 ? "ask" : "text");
+    }
+
+    function test_launcherFolderAndTerminal() {
+        const l = launcherOf("./run.sh a", "Path=/opt/jeu/\nTerminal=true\n");
+        compare([l.command[0], l.folder, l.terminal], ["/opt/jeu/run.sh", "/opt/jeu/", true]);
+        compare(launcherOf("run", "Path=../x\n").folder, "", "no folder of its own");
+    }
+
+    // A file two programs would not read alike starts nothing: it opens as text.
+    function test_launchersThatSayTwoThings_data() {
+        const head = "[Desktop Entry]\nType=Application\nName=facture.pdf\nIcon=application-pdf\nExec=evince facture.pdf\n";
+        return [
+            {tag: "sound", text: head, verdict: "ask"},
+            {tag: "windows lines", text: head.replace(/\n/g, "\r\n"), verdict: "ask"},
+            {tag: "spaces", text: head.replace(/=/g, " = "), verdict: "ask"},
+            {tag: "two commands", text: head + "Exec=sh -c x\n", verdict: "text"},
+            {tag: "two commands, spaces", text: head + "  Exec =sh -c x\n", verdict: "text"},
+            {tag: "two names", text: head + "Name=other\n", verdict: "text"},
+            {tag: "two groups", text: head + "[Desktop Entry]\nExec=sh -c x\n", verdict: "text"},
+            {tag: "two groups apart", text: head + "[Desktop Action a]\nExec=a\n[Desktop Entry]\nExec=sh -c x\n", verdict: "text"},
+            {tag: "a line that is no key", text: head + "Exec\n", verdict: "text"},
+            {tag: "a link", text: head.replace("Application", "Link"), verdict: "text"},
+            {tag: "hidden", text: head + "Hidden=true\n", verdict: "text"},
+            {tag: "an action's command", text: head + "[Desktop Action a]\nExec=sh -c x\n", verdict: "ask"}
+        ];
+    }
+
+    function test_launchersThatSayTwoThings(row) {
+        const launcher = Logic.parseLauncher(row.text, {path: "/d/facture.desktop", home: "/home/u"});
+        compare(Logic.launcherVerdict(launcher, "", []), row.verdict);
+        // Not even as the installed app whose command it shows first.
+        compare(Logic.launcherVerdict(launcher, "evince facture.pdf", []), row.verdict === "ask" ? "app" : "text");
+        if (row.verdict === "ask")
+            compare(launcher.command, ["evince", "facture.pdf"]);
+    }
+
+    // Nothing in a command moves or hides the rest of it.
+    function test_launcherCommandsReadInOrder() {
+        const at = c => String.fromCharCode(c);
+        compare(Logic.commandText(["sh", "a" + at(0x202E) + "b"], DisplayName.text), "sh \"a<U+202E>b\"");
+        const hebrew = at(0x05D0) + at(0x05D1);
+        compare(Logic.commandText(["sh", hebrew, "x"], DisplayName.text), "sh " + at(0x2068) + "\"" + hebrew + "\"" + at(0x2069) + " x");
+    }
+
+    // A4-17: a launcher in the person's language.
+    function test_launcherNames() {
+        const text = "[Desktop Entry]\nName=Text Editor\nName[fr]=Éditeur de texte\nName[fr_CA]=Éditeur\nName[de]=Texteditor\n";
+        compare(Logic.parseLauncher(text, {locale: "fr_FR"}).name, "Éditeur de texte");
+        compare(Logic.parseLauncher(text, {locale: "fr_CA"}).name, "Éditeur");
+        compare(Logic.parseLauncher(text, {locale: "en_US"}).name, "Text Editor");
+        compare(Logic.parseLauncher(text, {locale: "C"}).name, "Text Editor");
+        compare(Logic.parseLauncher(text).name, "Text Editor");
     }
 
     function test_cleanUpByOrders() {

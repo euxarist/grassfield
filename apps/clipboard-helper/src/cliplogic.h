@@ -44,9 +44,16 @@ constexpr qint64 kDefaultRetentionMs = 8LL * 3600 * 1000;
 constexpr qint64 kReadFirstByteMs = 10 * 1000;
 // A copy whose source clears the clipboard within this long may have been a password (B-10): the shell is told (K line).
 constexpr qint64 kClearedSoonMs = 60 * 1000;
+// The clipboard became empty: the application of the last copy may be on its way out. It is asked about after kLeavingAskMs (its
+// windows are gone by then, if it leaves) and has kLeavingMs in all to end; one that stays emptied the clipboard itself.
+constexpr int kLeavingAskMs = 150;
+constexpr int kLeavingMs = 10 * 1000;
 
 // The type the helper adds to what it serves, holding the item id: its own selection is known by it.
 extern const char kMarkerType[];
+// The type of what an insertion lends to the clipboard and of what it gives back (insertion.h): neither is a new copy, so the history
+// passes over them.
+extern const char kPassingType[];
 
 enum class Kind { None, Text, Image, Files };
 // Why an offer is not read. Secret: a password-manager or nspasteboard.org hint (the data is never requested).
@@ -65,6 +72,8 @@ struct Plan {
     QByteArray rtfType;
     QByteArray imageType;
     QByteArray filesType;
+    // files: what tells a cut from a copy (the lists GNOME's and KDE's file managers read), for the copy kept (keep) only.
+    QList<QByteArray> cutTypes;
     // The types to request, in order.
     QList<QByteArray> reads() const;
     // The most bytes a read of `type` may bring (more: see ReadResult::OverCap).
@@ -122,6 +131,22 @@ struct Built {
     Item item;
 };
 Built build(const Plan &plan, const QHash<QByteArray, ReadResult> &results);
+
+// The last copy as it can be offered again once its application has gone (kept.h): what was read, byte for byte, under the types the
+// source offered (a cut stays a cut), and the plain text under all its names. `ok` false: nothing worth offering was read (the one
+// type that makes the copy is missing, or the text is blank).
+struct Kept {
+    bool ok = false;
+    QList<Part> parts;
+    bool hasPlain = false;
+    QString plain;
+
+    QList<QByteArray> types() const;
+    // The bytes for `mime`; false when it is not one of types().
+    bool serve(const QByteArray &mime, QByteArray *out) const;
+    qint64 size() const;
+};
+Kept keep(const Plan &plan, const QHash<QByteArray, ReadResult> &results);
 
 // Text helpers (exposed for tests).
 bool decodePlain(const QByteArray &type, const QByteArray &data, QString *out);

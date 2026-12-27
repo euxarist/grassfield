@@ -42,6 +42,20 @@ gate_cpu_pct() { # <ticks delta> <elapsed seconds> <clock ticks per second>
 # True when <a> <= <b> (decimal numbers).
 gate_le() { awk -v a="$1" -v b="$2" 'BEGIN { exit !(a <= b) }'; }
 
+# The owner's real Grassfield session: appends its processes to pids[] and labels[] (declared by the caller; read only, nothing is
+# signalled). The shell is started by path since GF-115 (`qs -n -c grassfield` matches nothing any more), and the security process
+# counts with it (ADR-0041 S2): the units' MainPID, else the exact command lines; then the menu bridge. <gate name>: for its messages.
+gate_real_session() {
+  local rec p
+  for rec in grassfield-shell:/usr/share/grassfield/shell grassfield-security:/usr/share/grassfield/shell/security.qml; do
+    p=$(systemctl --user show -p MainPID --value "${rec%%:*}.service" 2>/dev/null)
+    [[ $p =~ ^[1-9][0-9]*$ ]] || p=$(gate_find "^/usr/bin/qs -n -p ${rec#*:}\$" | head -n 1)
+    if [[ $p =~ ^[1-9][0-9]*$ ]]; then pids+=("$p"); labels+=("${rec%%:*} (real session)"); else echo "$1: no ${rec%%:*} found in this user's processes" >&2; fi
+  done
+  while read -r p; do [[ -n $p ]] && { pids+=("$p"); labels+=("grassfield-menu-bridge (real session)"); }; done < <(pgrep -u "$(id -u)" -x grassfield-menu-bridge 2>/dev/null)
+  [[ " ${labels[*]:-} " == *"grassfield-shell (real session)"* && " ${labels[*]} " == *"grassfield-security (real session)"* ]] ||
+    { echo "$1: the shell and the security process are both needed (ADR-0041 S2; run as a bare command, in the session): INCONCLUSIVE" >&2; return 1; }
+}
 # Prints "<pid> <label>" for every live pid of a name, read-only (pgrep). Never signals anything.
 gate_find() { # <pgrep -f pattern>
   command -v pgrep >/dev/null || return 1

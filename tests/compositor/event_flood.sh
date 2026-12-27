@@ -84,7 +84,7 @@ cleanup() {
 trap cleanup EXIT
 
 # Read-only socket2 subscription, every line stamped (microseconds).
-stamp() { local l; while IFS= read -r l; do printf '%s %s\n' "${EPOCHREALTIME/./}" "$l"; done; }
+stamp() { local l; while IFS= read -r l; do printf '%s %s\n' "${EPOCHREALTIME//[.,]/}" "$l"; done; }
 socat -u UNIX-CONNECT:"${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/hypr/$sig/.socket2.sock" STDOUT 2>>"$run/socat.err" </dev/null > >(stamp >"$events") &
 socat_pid=$!
 sleep 0.3
@@ -146,14 +146,14 @@ for n in "${counts[@]}"; do
   for _ in $(seq 1 50); do grep -q 'ok window mapped' "$out" 2>/dev/null && break; sleep 0.1; done
   # The window has no registration before the burst (its focus event carries empty strings): every event with a
   # registration from here on comes from the burst.
-  tm=${EPOCHREALTIME/./}
+  tm=${EPOCHREALTIME//[.,]/}
   addr=$(wait_address "$app" 20)
   for _ in $(seq 1 100); do grep -q 'set_address requests sent' "$out" 2>/dev/null && break; sleep 0.1; done
-  t0=${EPOCHREALTIME/./}
+  t0=${EPOCHREALTIME//[.,]/}
   wait "$app"
   rc=$?
   sleep 0.4 # trailing posts are due 100 ms after the last one
-  t1=${EPOCHREALTIME/./}
+  t1=${EPOCHREALTIME//[.,]/}
   sed 's/^appmenu-client: /    /' "$out" | tee -a "$summary"
   [[ $rc == 0 ]] && grep -q 'appmenu-client: PASS' "$out"
   check "client kept its connection" $? "exit $rc"
@@ -184,10 +184,10 @@ target=$!
 pids+=("$target")
 taddr=$(wait_address "$target" 50)
 sleep 0.5
-t0=${EPOCHREALTIME/./}
+t0=${EPOCHREALTIME//[.,]/}
 reply=$(nestctl dispatch "function() local p = hl.plugin and hl.plugin.grassfield; if p and p.hello and p.appmenu then for i = 1, 1000 do p.hello(); p.appmenu(\"0x$taddr\") end end end" 2>&1)
 sleep 0.5
-t1=${EPOCHREALTIME/./}
+t1=${EPOCHREALTIME//[.,]/}
 say "  dispatch reply: $(head -c 120 <<<"$reply")"
 caps=$(awk -v a="$t0" -v b="$t1" '$1 >= a && $1 <= b' "$events" | grep -a -c '"type":"capabilities"')
 menus=$(appmenu_events "$t0" "$t1" "$taddr" | grep -a -c .)

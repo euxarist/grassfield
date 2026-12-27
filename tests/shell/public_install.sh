@@ -19,8 +19,10 @@ fails=0
 pass() { echo "  ok   $1"; }
 fail() { echo "  FAIL $1"; fails=$((fails + 1)); }
 expect() { if [[ $2 == "$3" ]]; then pass "$1"; else fail "$1: got '$2', want '$3'"; fi; }
-has() { if grep -Fq -- "$2" "$3"; then pass "$1"; else fail "$1: '$2' not in $3"; fi; }
-hasnt() { if grep -Fq -- "$2" "$3"; then fail "$1: '$2' found in $3"; else pass "$1"; fi; }
+# The script's French has no-break spaces; the texts expected here are written with plain ones.
+plain() { sed 's/\xc2\xa0/ /g' "$1"; }
+has() { if grep -Fq -- "$2" < <(plain "$3"); then pass "$1"; else fail "$1: '$2' not in $3"; fi; }
+hasnt() { if grep -Fq -- "$2" < <(plain "$3"); then fail "$1: '$2' found in $3"; else pass "$1"; fi; }
 
 FPR=0123456789ABCDEF0123456789ABCDEF01234567
 BASE=https://packages.example.test
@@ -85,7 +87,10 @@ mk_sudo() {
   stub sudo <<'EOF'
 #!/bin/bash
 echo "sudo $*" >>"$GF_STUB/calls"
-[[ ${1:-} == -v ]] && exit 0
+[[ ${1:-} == -v ]] && exit "$(cat "$GF_STUB/sudo_v" 2>/dev/null || echo 0)"
+# `sudo -n -l pacman`: may this account run pacman (not_admin: it may not)
+[[ $* == '-n -l pacman' ]] && { [[ ! -f $GF_STUB/not_admin ]]; exit; }
+[[ ${1:-} == -n ]] && shift
 exec "$@"
 EOF
 }
@@ -237,10 +242,23 @@ mk_channel_set() {
   stub grassfield-channel-set <<'EOF'
 #!/bin/bash
 echo "grassfield-channel-set $*" >>"$GF_STUB/calls"
+# old_channel_set: a Grassfield from before --sudo
+if [[ ${1:-} == --sudo ]]; then [[ -f $GF_STUB/old_channel_set ]] && exit 2; shift; fi
 [[ $1 == off ]] && "$GF_STUB/offlogic"
 exit 0
 EOF
 }
+# Omarchy's tool that keeps the computer awake during its update.
+stub omarchy-update-stay-awake <<'EOF'
+#!/bin/bash
+echo "omarchy-update-stay-awake $*" >>"$GF_STUB/calls"
+EOF
+stub snapper <<'EOF'
+#!/bin/bash
+echo config,subvolume
+cat "$GF_STUB/snapper_configs" 2>/dev/null
+exit 0
+EOF
 mk_channel_set
 stub grassfield-login <<'EOF'
 #!/bin/bash
@@ -313,7 +331,7 @@ stub systemctl <<'EOF'
 echo "systemctl $*" >>"$GF_STUB/calls"
 EOF
 
-# A stock machine: Omarchy 4.0.6, [omarchy] first, quickshell from [omarchy], Omarchy's boot theme, and Omarchy's greetd login
+# A stock machine: Omarchy 4.6.3, [omarchy] first, quickshell from [omarchy], Omarchy's boot theme, and Omarchy's greetd login
 # (display-manager.service is greetd's, with Omarchy's configuration: autologin): the only login Grassfield runs on (Q-30).
 fresh() {
   rm -rf "${S:?}" "${R:?}" "${W:?}/home"
@@ -335,7 +353,7 @@ Include = /etc/pacman.d/mirrorlist
 Include = /etc/pacman.d/mirrorlist
 EOF
   printf 'ID=arch\nNAME="Arch Linux"\n' >"$R/etc/os-release"
-  echo 4.0.6-1 >"$S/omarchy"
+  echo 4.6.3-1 >"$S/omarchy"
   echo 0.3.2.r7-1 >"$S/quickshell"
   echo omarchy >"$S/qs_repo"
   echo omarchy >"$S/plymouth"
@@ -367,7 +385,7 @@ run() {
   rc=$(<"$W/rc")
 }
 # The root commands, with the temporary key file and the run's timestamp made stable.
-sudo_calls() { grep '^sudo ' "$S/calls" | sed -e 's#[^ ]*/key\.asc#KEY#' -e 's#\.grassfield-install-bak\.[0-9]\{8\}-[0-9]\{6\}#.grassfield-install-bak.STAMP#'; }
+sudo_calls() { grep '^sudo ' "$S/calls" | grep -vx -e 'sudo -n -l pacman' -e 'sudo -n snapper --csvout list-configs' | sed -e 's#[^ ]*/key\.asc#KEY#' -e 's#\.grassfield-install-bak\.[0-9]\{8\}-[0-9]\{6\}#.grassfield-install-bak.STAMP#'; }
 conf_unchanged() { cmp -s "$R/etc/pacman.conf" "$W/pacman.conf.orig"; }
 LOGDIR=$W/home/.local/state/grassfield
 PKGS4='grassfield-desktop grassfield-compositor grassfield-store grassfield-login-themes'
@@ -414,7 +432,7 @@ preflight_case() { # <name> <expected text> (state already arranged)
 }
 fresh; echo 0 >"$S/uid"; preflight_case 'root' 'running as root'
 [[ ! -e $W/home/.local ]] && pass 'root: no log was opened' || fail 'root: the log folder was created'
-fresh; echo 4.0.5-1 >"$S/omarchy"; preflight_case 'old Omarchy' 'older than 4.0.6'
+fresh; echo 4.0.5-1 >"$S/omarchy"; preflight_case 'old Omarchy' 'older than 4.6.0'
 fresh; rm "$S/omarchy"; echo 4.0.0.r7608.g14abc07-1 >"$S/omarchy-dev"; run '' --dry-run
 expect 'Omarchy dev build at the tested floor passes preflight' "$rc" 0
 has 'Omarchy dev build is identified by package name' 'Omarchy development build 4.0.0.r7608.g14abc07-1' "$W/out"
@@ -427,10 +445,14 @@ has 'French: old Omarchy dev build gives a fix' 'version de développement 4.0.0
 # Real pacman answers `pacman -Q omarchy` through omarchy-dev's provides: the dev build must still be judged by its own floor.
 fresh; echo 4.0.0.r7608.g14abc07-1 >"$S/omarchy"; echo 4.0.0.r7608.g14abc07-1 >"$S/omarchy-dev"; run '' --dry-run
 expect 'Omarchy dev build answered for omarchy too: judged by the dev floor' "$rc" 0
-hasnt 'Omarchy dev build answered for omarchy too: not refused by the release floor' 'older than 4.0.6' "$W/out"
+hasnt 'Omarchy dev build answered for omarchy too: not refused by the release floor' 'older than 4.6.0' "$W/out"
 fresh; echo 4.0.0.r7500.g1234567-1 >"$S/omarchy"; echo 4.0.0.r7500.g1234567-1 >"$S/omarchy-dev"; preflight_case 'Omarchy dev build below its floor, answered for omarchy too' 'older than the oldest one Grassfield was tested on (4.0.0.r7608)'
-hasnt 'Omarchy dev build below its floor, answered for omarchy too: not refused by the release floor' 'older than 4.0.6' "$W/out"
+hasnt 'Omarchy dev build below its floor, answered for omarchy too: not refused by the release floor' 'older than 4.6.0' "$W/out"
 fresh; rm "$S/omarchy"; preflight_case 'no Omarchy' 'Omarchy is not installed'
+fresh; echo 4.5.0-3 >"$S/omarchy"; run '' --dry-run
+has 'Omarchy 4.5: told that 4.6 is needed and what brings it' "Omarchy 4.5.0-3: Grassfield needs 4.6.0 or newer, which Omarchy's own update brings" "$W/out"
+fresh; echo 4.5.0-3 >"$S/omarchy"; TLANG=fr_FR.UTF-8 run '' --dry-run
+has 'Omarchy 4.5, in French' 'Grassfield a besoin de la version 4.6.0 ou plus récente' "$W/out"
 fresh
 cat >"$R/etc/pacman.conf" <<'EOF'
 [options]
@@ -505,7 +527,7 @@ cp "$R/etc/pacman.conf" "$W/pacman.conf.orig"
 preflight_case 'a [grassfield] section with its own SigLevel' 'holds more than its Include'
 # Several problems are all reported at once.
 fresh; echo 4.0.5-1 >"$S/omarchy"; touch "$S/netdown"; run '' --yes
-has 'two problems: the first is reported' 'older than 4.0.6' "$W/out"
+has 'two problems: the first is reported' 'older than 4.6.0' "$W/out"
 has 'two problems: the second is reported' 'cannot reach' "$W/out"
 has 'the count of problems is said' '2 problem(s)' "$W/out"
 
@@ -527,7 +549,7 @@ fresh; TLANG=fr_FR.UTF-8 run '' --dry-run
 has 'French locale: French plan' 'Plan : ce qui va changer' "$W/out"
 # UI audit 2026-12-09, 10.5: the French is written with its accents, the typographic apostrophe and "vous".
 has 'French locale: accents and the typographic apostrophe' '== Vérifications (rien n’est modifié) ==' "$W/out"
-has 'French locale: vous' 'Annuler : relancez ce script avec --uninstall.' "$W/out"
+has 'French locale: vous' 'Votre mot de passe est demandé une seule fois' "$W/out"
 hasnt 'French locale: no tu (relance)' 'relance ce script' "$W/out"
 hasnt 'French locale: no unaccented words left' ' ecran ' "$W/out"
 fresh; run '' --uninstall --dry-run
@@ -562,7 +584,7 @@ fresh; greetd_root; printf '[terminal]\nvt = 1\n[default_session]\ncommand = "tu
 expect 'greetd, a configuration Omarchy did not write: not a blocker (dry-run exits 0)' "$rc" 0
 has 'greetd, a configuration Omarchy did not write: said, with Omarchy'"'"'s own command' 'with a configuration Omarchy did not write' "$W/out"
 # SDDM, nothing waiting: refused before anything (the machine keeps its login screen); the fix is Omarchy's own way to greetd.
-fresh; sddm_root; preflight_case 'SDDM, Omarchy before 4.6' 'login manager: sddm, not greetd'
+fresh; sddm_root; echo 4.5.0-3 >"$S/omarchy"; preflight_case 'SDDM, Omarchy before 4.6' 'login manager: sddm, not greetd'
 has 'SDDM, Omarchy before 4.6: the fix is Omarchy'"'"'s update to 4.6' 'update Omarchy to 4.6 or newer with its own update' "$W/out"
 hasnt 'SDDM: no root command, no SDDM file written' 'sddm.conf.d' "$S/calls"
 fresh; sddm_root; echo 4.6.0-1 >"$S/omarchy"; preflight_case 'SDDM, Omarchy 4.6' 'login manager: sddm, not greetd'
@@ -644,11 +666,11 @@ expect 'the boot images were rebuilt by Omarchy'"'"'s command (new)' "$(cat "$R/
 [[ ! -e $R/var/lib/grassfield ]] && pass 'no boot image copy folder is ever made' || fail 'a boot image copy folder exists'
 has 'the temporary keyring agents are stopped' 'gpgconf --kill all GNUPGHOME=' "$S/calls"
 expect 'the update lock is taken again after the hand-over' \
-  "$(awk '/^grassfield-channel-set stable/ { on = 1; next } /^plymouth-set-default-theme grassfield/ { on = 0 } on && /^flock -n 8/ { n++ } END { print n + 0 }' "$S/calls")" 1
+  "$(awk '/^grassfield-channel-set --sudo stable/ { on = 1; next } /^plymouth-set-default-theme grassfield/ { on = 0 } on && /^flock -n 8/ { n++ } END { print n + 0 }' "$S/calls")" 1
 expect 'the update lock is taken twice in all' "$(grep -c '^flock -n 8' "$S/calls")" 2
 expect 'the user commands, in order' "$(grep -E '^(omarchy-snapshot|grassfield-)' "$S/calls")" \
   "omarchy-snapshot create
-grassfield-channel-set stable
+grassfield-channel-set --sudo stable
 grassfield-login set grassfield"
 has 'the key came from the keyserver over hkps into a temporary keyring' '--keyserver hkps://keys.openpgp.org --recv-keys' "$S/calls"
 hasnt 'no key file was downloaded' ' -o /' "$S/calls"
@@ -712,7 +734,7 @@ fresh; run '' --yes --channel beta --session omarchy --no-snapshot
 expect 'beta + omarchy session exits 0' "$rc" 0
 has 'beta file' "$BASE/beta/\$arch" "$R/etc/pacman.d/grassfield.conf"
 has 'themes package installed by default' 'grassfield-store grassfield-login-themes' "$S/calls"
-has 'channel hand-over is beta' 'grassfield-channel-set beta' "$S/calls"
+has 'channel hand-over is beta' 'grassfield-channel-set --sudo beta' "$S/calls"
 has 'session omarchy' 'grassfield-login set omarchy' "$S/calls"
 hasnt 'no snapshot with --no-snapshot' 'omarchy-snapshot' "$S/calls"
 has 'end message for the omarchy session' 'still starts Omarchy' "$W/out"
@@ -779,15 +801,83 @@ hasnt 'that case never says the boot theme is active' 'boot theme active' "$W/ou
 expect 'that case ran one rebuild only' "$(grep -c '^limine-mkinitcpio' "$S/calls")" 1
 
 # ---- 9. snapshot ---------------------------------------------------------------------------------------------------
-fresh; echo 1 >"$S/snap_rc"; run '' --yes
+fresh; echo 1 >"$S/snap_rc"; echo root,/ >"$S/snapper_configs"; run '' --yes
 expect 'a failing snapshot stops' "$rc" 1
 has 'snapshot failure says why' 'snapshot failed' "$W/out"
+# A1-24: the advice works for what most people pasted; here the script is a file, and the command says so.
+has 'snapshot failure: the whole command to run instead' "go on without one with: bash $SCRIPT --no-snapshot" "$W/out"
 conf_unchanged && pass 'snapshot failure: pacman.conf untouched' || fail 'snapshot failure: pacman.conf changed'
 hasnt 'snapshot failure: no key step' 'pacman-key' "$S/calls"
 fresh; echo 127 >"$S/snap_rc"; run '' --yes
 expect 'no snapper: goes on' "$rc" 0
+fresh; echo 1 >"$S/snap_rc"; run '' --yes
+expect 'snapper without a configuration: goes on, as Omarchy' "$rc" 0
+has 'snapper without a configuration: said' 'this computer has no snapshots set up' "$W/out"
+fresh; echo 1 >"$S/snap_rc"; echo root,/ >"$S/snapper_configs"; run $'y\ny\n'
+expect 'a failing snapshot, "go on without one?" answered yes: goes on' "$rc" 0
+fresh; echo 1 >"$S/snap_rc"; echo root,/ >"$S/snapper_configs"; run $'y\n\n'
+expect 'a failing snapshot, "go on without one?" answered Return: stops' "$rc" 1
 fresh; echo 1 >"$S/snap_rc"; run '' --yes --no-snapshot
 expect '--no-snapshot goes on after a snapshot problem' "$rc" 0
+
+# ---- 9b. asked once, at the start (L-02, L-03, A1-24) ------------------------------------------------------------------
+fresh; run $'y\n'
+expect 'a short plan and one yes: installs' "$rc" 0
+hasnt 'the plan is short: no command, no path' 'pacman-key' <(sed '/What will change/,/Go ahead/!d' "$W/out")
+hasnt 'the plan is short: no fingerprint' "$FPR" <(sed '/What will change/,/Go ahead/!d' "$W/out")
+has 'the plan says what does not change' 'What does not change: your files' "$W/out"
+has 'the plan says how to go back, with the whole command' "To go back: bash $SCRIPT --uninstall" "$W/out"
+has 'the details are in the log' 'Plan: what will change, step by step' "$LOGDIR/install.log"
+hasnt 'the details are not on the screen' 'step by step' "$W/out"
+expect 'the password is asked once, before any change' "$(grep -c '^sudo -v' "$S/calls")" 1
+has 'pacman asks nothing in the middle' 'pacman -S --needed --noconfirm grassfield-desktop' "$S/calls"
+expect 'awake from the password to the end' "$(grep -n '^omarchy-update-stay-awake\|^sudo -v\|^omarchy-snapshot' "$S/calls" | cut -d: -f2- | tr '\n' '|')" \
+  'sudo -v|omarchy-update-stay-awake start|omarchy-snapshot create|omarchy-update-stay-awake stop|'
+fresh; run $'d\ny\n'
+expect '"d" shows the details, then asks again' "$rc:$(grep -c 'Go ahead?' "$W/out")" 0:2
+has '"d": the details on the screen' 'step by step' "$W/out"
+fresh; run $'d\nn\n'
+expect '"d" then no: nothing' "$rc" 1
+[[ -z $(sudo_calls) ]] && pass '"d" then no: no sudo' || fail '"d" then no: sudo ran'
+fresh; touch "$S/not_admin"; run '' --yes
+expect 'not an administrator: stops' "$rc" 1
+has 'not an administrator: said so' "it is not an administrator's" "$W/out"
+hasnt 'not an administrator: nothing tried' 'omarchy-snapshot' "$S/calls"
+fresh; echo 1 >"$S/sudo_v"; run '' --yes
+expect 'sudo refuses the account: stops' "$rc" 1
+has 'sudo refuses the account: said so' "it is not an administrator's" "$W/out"
+fresh; touch "$S/old_channel_set"; run '' --yes
+expect 'a Grassfield from before --sudo: the old way' "$rc" 0
+has 'a Grassfield from before --sudo: the second password is announced' 'a window now asks for your password once more' "$W/out"
+has 'a Grassfield from before --sudo: the channel is set' 'grassfield-channel-set stable' "$S/calls"
+# A11-23: the data to read text in a picture, in the session's language (English comes with Omarchy).
+fresh; TLANG=de_DE.UTF-8 run '' --yes
+has 'German session: German text recognition' 'grassfield-login-themes tesseract-data-deu' "$S/calls"
+hasnt 'no LibreOffice: no language pack of its' 'libreoffice' <(grep '^pacman -S ' "$S/calls")
+fresh; echo libreoffice-fresh >>"$S/installed"; TLANG=fr_FR.UTF-8 run '' --yes
+has 'LibreOffice in a French session: its French pack' 'tesseract-data-fra libreoffice-fresh-fr' "$S/calls"
+fresh; echo libreoffice-fresh >>"$S/installed"; TLANG=pt_BR.UTF-8 run '' --yes
+has 'LibreOffice in Brazil: its own pack' 'tesseract-data-por libreoffice-fresh-pt-br' "$S/calls"
+fresh; echo libreoffice-fresh >>"$S/installed"; run '' --yes
+hasnt 'LibreOffice in English: nothing to add' 'libreoffice-fresh-' "$S/calls"
+fresh; TLANG=fr_FR.UTF-8 run $'o\n'
+expect 'French: "o" is yes' "$rc" 0
+has 'French session: French text recognition' 'grassfield-login-themes tesseract-data-fra' "$S/calls"
+fresh; run '' --yes
+hasnt 'English session: nothing more to add' 'tesseract' "$S/calls"
+fresh; TLANG=fr_FR.UTF-8 run $'o\n'
+# A7-10: correct French, and no line that starts with a punctuation mark.
+has 'French: the question' 'Continuer ? [o/N, d : détails]' "$W/out"
+has 'French: the step' '--> Instantané (Omarchy)' "$W/out"
+expect 'French: a no-break space before : ; ? !' "$(grep -cE '[[:alpha:])»] [:;?!]' "$W/out")" 0
+fresh; TLANG=fr_FR.UTF-8 run '' --dry-run
+expect 'French, the whole plan: a no-break space before : ; ? !' "$(grep -cE '[[:alpha:])»] [:;?!]' "$W/out")" 0
+for word in ' a chaque ' copiee relancee corrigee '(ignore' reglee 'Correctif' '[y/N]' "Limine's" 'Snapshot'; do
+  hasnt "French: no '$word'" "$word" "$W/out"
+done
+fresh; TLANG=fr_FR.UTF-8 run '' --help
+has 'French: --help' 'installer Grassfield sur Omarchy' "$W/out"
+for word in copiee restauree relancee corrigee '(ignore' reglee ' a chaque '; do hasnt "the script: no '$word'" "$word" "$TPL"; done
 
 # ---- 10. the key: primary fingerprint, never a subkey, on both paths --------------------------------------------------
 fresh; touch "$S/keyserver_down"; run '' --yes
@@ -906,7 +996,7 @@ ls "$R"/etc/pacman.conf.grassfield-install-bak.* >/dev/null 2>&1 && fail 'uninst
 expect 'uninstall: the existing Turn Off, then the session' \
   "$(grep -E '^(omarchy-snapshot|grassfield-)' "$S/calls")" \
   "omarchy-snapshot create
-grassfield-channel-set off
+grassfield-channel-set --sudo off
 grassfield-login set omarchy"
 expect 'uninstall: root commands in order (themes before the packages)' "$(sudo_calls)" \
   "sudo -v
@@ -1071,7 +1161,7 @@ SAVED=$SCRIPT
 SCRIPT=$W/render/pre/grassfield-install.sh
 fresh; run '' --yes
 expect 'prerelease: the default install exits 0' "$rc" 0
-has 'prerelease: the default channel is beta' 'grassfield-channel-set beta' "$S/calls"
+has 'prerelease: the default channel is beta' 'grassfield-channel-set --sudo beta' "$S/calls"
 has 'prerelease: the repository points at beta' "Server = $BASE/beta/" "$R/etc/pacman.d/grassfield.conf"
 fresh; run '' --yes --channel stable
 expect 'prerelease: --channel stable exits 2' "$rc" 2

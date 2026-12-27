@@ -131,7 +131,8 @@ signals:
     void mountsChanged(const QStringList &points);
     void favoritesChanged();
     void mounted(const QUrl &url);
-    void error(const QString &message);
+    // `detail`: what udisks2 or Solid said (Show Details).
+    void error(const QString &message, const QString &detail = QString());
 
 private slots:
     // udisks2's ObjectManager and Properties signals: a disk came, went, mounted or unmounted (event driven, no polling).
@@ -183,7 +184,6 @@ private:
     void mountUdisks(const QString &path);
     void unlockUdisks(const QString &path, const QString &name);
     void unmountUdisks(const QString &path, const QString &name);
-    static QString inUseText(const QString &name);
     QList<Place> devicePlaces();
 
     QList<Place> m_places;
