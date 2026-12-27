@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Offscreen tests (L0): QML TestCase files under tests/unit/, tests/shell, tests/security, gtest suites, compositor unit tests.
 #
-#   scripts/dev/test.sh [--layer data|logic|headless|nested|visual[,...]] [--skip-gtest | --gtest-shard I/N]
+#   scripts/dev/test.sh [--layer data|logic|headless|nested|visual[,...]] [--share I/N] [--skip-gtest | --gtest-shard I/N]
 #
 # The layer of every test is in tests/inventory.json (docs/testing/README.md). Without --layer the run is what it always
 # was: data, logic and headless, plus the tests/shell scripts of the nested layer (they SKIP themselves without a nested
@@ -14,6 +14,9 @@
 # only the suites of shard I of N and fails when it ran none, or when every suite it ran was skipped. With N = 4 the suites go to
 # the shards by their measured wall time (gtest_shard4 below); any other N, or a suite not in the table, falls back to the
 # suite's position K in this file, K mod N. The N shards together are the suites of `--layer logic` (ci.yml's matrix).
+# `--share I/N` (with --layer) runs one in N of the programs of those layers, in turn: the QML files under tests/unit are one
+# program, those under tests/security another, and each folder with a shell.qml and each script is one. The N shares together
+# are the whole layer; the gtest suites are not shared this way.
 set -euo pipefail
 root=$(git -C "$(dirname "$0")" rev-parse --show-toplevel)
 cd "$root"
@@ -31,6 +34,8 @@ skip_gtest=0
 shard_mode=0
 shard_i=0
 shard_n=1
+share_i=0
+share_n=1
 while (($#)); do
   case $1 in
     --skip-gtest)
@@ -51,6 +56,19 @@ while (($#)); do
       shard_n=${BASH_REMATCH[2]}
       shard_mode=1
       explicit=1
+      ;;
+    --share | --share=*)
+      if [[ $1 == --share ]]; then
+        share=${2:-}
+        shift 2 || shift
+      else
+        share=${1#--share=}
+        shift
+      fi
+      [[ $share =~ ^([0-9]+)/([1-9][0-9]*)$ ]] && ((BASH_REMATCH[1] < BASH_REMATCH[2])) \
+        || { echo "test.sh: --share needs I/N with 0 <= I < N" >&2; exit 2; }
+      share_i=${BASH_REMATCH[1]}
+      share_n=${BASH_REMATCH[2]}
       ;;
     --layer)
       [[ -n ${2:-} ]] || { echo "test.sh: --layer needs a value" >&2; exit 2; }
@@ -78,6 +96,7 @@ done
 ((explicit)) || requested=(data logic headless nested)
 if ((skip_gtest && shard_mode)); then echo "test.sh: --skip-gtest and --gtest-shard exclude each other" >&2; exit 2; fi
 if ((shard_mode)) && ((${#requested[@]})); then echo "test.sh: --gtest-shard runs no layer: it does not go with --layer" >&2; exit 2; fi
+if ((share_n > 1)) && ((shard_mode || !${#requested[@]} || !explicit)); then echo "test.sh: --share divides the layers named with --layer" >&2; exit 2; fi
 declare -A selected=()
 for l in "${requested[@]}"; do
   [[ " ${layers_all[*]} " == *" $l "* ]] || { echo "test.sh: unknown layer '$l' (${layers_all[*]})" >&2; exit 2; }
@@ -121,6 +140,10 @@ while IFS=$'\t' read -r p l r; do
   [[ $r == bare ]] && manual[$l]=$((${manual[$l]:-0} + 1))
 done < <(python3 -I tests/ci/inventory.py --map)
 
+# Whether the next program of the chosen layers is this share's (--share): each takes its turn, whatever it is.
+share_turn=0
+my_turn() { local k=$share_turn; share_turn=$((share_turn + 1)); ((k % share_n == share_i)); }
+
 # One record per check: layer, id, pass|fail|skip (tests/ci/inventory.py --results reads it).
 results="$GRASSFIELD_TEST_TMP/results.tsv"
 : >"$results"
@@ -140,7 +163,7 @@ record_run() {
 }
 
 # --- headless: QML TestCase files under tests/unit -------------------------------------------------------------
-if want headless && compgen -G "tests/unit/tst_*.qml" >/dev/null; then
+if want headless && compgen -G "tests/unit/tst_*.qml" >/dev/null && my_turn; then
   rc=0
   unit_out=$(QML_XHR_ALLOW_FILE_READ=1 QT_QPA_PLATFORM=offscreen /usr/lib/qt6/bin/qmltestrunner -import ui -input tests/unit 2>&1) || rc=1
   echo "$unit_out"
@@ -164,7 +187,7 @@ if want headless && compgen -G "tests/unit/tst_*.qml" >/dev/null; then
 fi
 # Security module logic (lock state machine and controller, polkit dialog model, idle timings).
 # `import qs.<dir>` resolves through a temporary import root holding a `qs` -> shell symlink.
-if want headless && compgen -G "tests/security/tst_*.qml" >/dev/null; then
+if want headless && compgen -G "tests/security/tst_*.qml" >/dev/null && my_turn; then
   qs_root=$(mktemp -d)
   ln -s "$root/shell" "$qs_root/qs"
   rc=0
@@ -185,6 +208,7 @@ for dir in tests/shell/*/ tests/security/*/; do
   [[ -f ${dir}shell.qml ]] || continue
   layer=$(layer_of "${dir}shell.qml") || { status=1; continue; }
   want "$layer" || continue
+  my_turn || continue
   # Private runtime/cache dirs: works inside the Claude Code sandbox (no writes to /run/user or ~/.cache).
   mkdir -p -m 700 "$GRASSFIELD_TEST_TMP/runtime" "$GRASSFIELD_TEST_TMP/cache"
   # A test that loads the real notification singleton carries a `dev-session` marker file: it runs as a dev session
@@ -229,7 +253,7 @@ for dir in tests/shell/*/ tests/security/*/; do
   fi
   if grep -q "PASS" <<<"$out"; then record "$layer" "${dir}shell.qml" pass; elif grep -q SKIP <<<"$out"; then record "$layer" "${dir}shell.qml" skip; else status=1; record "$layer" "${dir}shell.qml" fail; fi
 done
-# The CMake build of ui/i18n (packaging/arch/PKGBUILD) installs a loadable plugin: i18n_live runs against it.
+# The CMake build of ui/i18n (packaging/arch/PKGBUILD) installs a loadable plugin: i18n_live runs against it (in every share).
 if want headless; then
   if command -v cmake >/dev/null && command -v ninja >/dev/null; then
     if scripts/dev/i18n-cmake-check.sh; then record headless scripts/dev/i18n-cmake-check.sh pass
@@ -247,6 +271,7 @@ for script in tests/shell/*.sh tests/security/*.sh tests/integration/*.sh tests/
   [[ $script == tests/security/* || $script == tests/integration/* ]] && [[ ${inv_runner[$script]:-} != test.sh ]] && continue
   layer=$(layer_of "$script") || { status=1; continue; }
   want "$layer" || continue
+  my_turn || continue
   script_out=$(bash "$script" 2>&1) && script_rc=0 || script_rc=$?
   [[ -n $script_out ]] && echo "$script_out"
   collect_skips "$script_out"

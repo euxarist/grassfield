@@ -55,7 +55,15 @@ try:
     # the logic layer) in shards 0..N-1 of the same N, and the one part that runs no tests is the checks.
     parts = job["strategy"]["matrix"]["include"]
     args = [p.get("args", "") for p in parts]
-    layers = [l for a in args if "--layer" in a for l in a.split("--layer ", 1)[1].split()[0].split(",")]
+    layers = [l for a in args if "--layer" in a and "--share" not in a for l in a.split("--layer ", 1)[1].split()[0].split(",")]
+    # A layer divided by --share I/N counts once when its shares are exactly 0..N-1 of one N.
+    shares = {}
+    for a in args:
+        if "--share" in a:
+            shares.setdefault(a.split("--layer ", 1)[1].split()[0], []).append(tuple(map(int, a.split("--share ", 1)[1].split()[0].split("/"))))
+    for names, got in shares.items():
+        if sorted(got) == [(i, got[0][1]) for i in range(got[0][1])]:
+            layers += names.split(",")
     shards = [tuple(map(int, a.split("--gtest-shard ", 1)[1].split()[0].split("/"))) for a in args if "--gtest-shard" in a]
     expect("yaml: matrix: the checks part has no test arguments", [p["part"] for p in parts if not p.get("args")] == ["checks"])
     # The layers a CI container can run: data, logic, headless. The nested layer needs a compositor session (its scripts all SKIP
