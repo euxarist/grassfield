@@ -1,0 +1,148 @@
+#!/usr/bin/env python3
+"""The plans and the changes of the fixture's pacman (make.sh), on sync.txt and local.txt:
+  transaction plan-install NAME…   what -S --needed --print writes, "%n %v %r %s %l"; plan-download: -Sw. As
+                                   the real one, neither says that an installed package is in the way
+  transaction plan-remove NAME…    what -Rs --print writes, "%n %v"; the dependents' message and 1 when something needs them
+  transaction apply VERB OP NAME…  what the root program does, with its files in run/grassfield-store and pacman.log
+"""
+import os, re, sys
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent.parent
+
+
+def records(name):
+    found = {}
+    for block in (HERE / name).read_text().split("\n\n"):
+        fields, last = {}, None
+        for line in block.splitlines():
+            m = re.match(r"(\S.*?)\s*: (.*)", line)
+            if m:
+                last = m[1]
+                fields[last] = m[2]
+        if "Name" in fields:
+            found[fields["Name"]] = (fields, block.strip("\n"))
+    return found
+
+
+def words(fields, key):
+    return [re.split(r"[<>=]", w)[0] for w in fields.get(key, "None").split() if w != "None"]
+
+
+def closure(names, sync, local, conflicts=True):
+    order, todo = [], list(names)
+    while todo:
+        n = todo.pop(0)
+        if n in local or n in order:
+            continue
+        if n not in sync:
+            sys.exit("error: target not found: " + n if n in names else "error: failed to prepare transaction (could not satisfy dependencies)")
+        order.append(n)
+        todo += words(sync[n][0], "Depends On")
+    for n in order if conflicts else []:
+        for c in words(sync[n][0], "Conflicts With"):
+            if c in local:
+                print(":: %s-%s and %s-%s are in conflict" % (n, sync[n][0]["Version"], c, local[c][0]["Version"]))
+                sys.exit(":: %s-%s and %s-%s are in conflict\nerror: unresolvable package conflicts detected" % (n, sync[n][0]["Version"], c, local[c][0]["Version"]))
+    return order
+
+
+def with_unneeded(names, local):
+    gone = list(names)
+    for n in names:
+        for other, (f, _) in local.items():
+            if n in words(f, "Depends On") and other not in gone:
+                print(":: removing %s breaks dependency '%s' required by %s" % (n, n, other))
+                sys.exit("error: failed to prepare transaction (could not satisfy dependencies)")
+    grew = True
+    while grew:
+        grew = False
+        for n in list(gone):
+            for d in words(local[n][0], "Depends On"):
+                f = local.get(d)
+                if f and d not in gone and "dependency" in f[0]["Install Reason"] and not any(d in words(o[0], "Depends On") for k, o in local.items() if k not in gone):
+                    gone.append(d)
+                    grew = True
+    return gone
+
+
+def write(local):
+    for n, (f, b) in list(local.items()):
+        needing = [o for o, (g, _) in local.items() if n in words(g, "Depends On")]
+        line = "Required By     : " + ("  ".join(needing) or "None")
+        local[n] = (f, re.sub(r"(?m)^Required By .*$", line, b) if "Required By" in b else b + "\n" + line)
+    (HERE / "local.txt").write_text("\n\n".join(b for _, b in local.values()) + "\n")
+
+
+def add(local, record, explicit):
+    fields, block = record
+    lines = [l for l in block.splitlines() if not l.startswith(("Repository", "Download Size"))]
+    lines.append("Install Date    : Sun Dec 27 08:00:00 2026")
+    lines.append("Install Reason  : " + ("Explicitly installed" if explicit else "Installed as a dependency for another package"))
+    local[fields["Name"]] = (dict(fields, **{"Install Reason": lines[-1][18:]}), "\n".join(lines))
+
+
+def reason(local, name, explicit):
+    text = "Explicitly installed" if explicit else "Installed as a dependency for another package"
+    f, b = local[name]
+    local[name] = (dict(f, **{"Install Reason": text}), re.sub(r"(?m)^Install Reason .*$", "Install Reason  : " + text, b))
+
+
+def apply(verb, op, names):
+    sync, local = records("sync.txt"), records("local.txt")
+    base = HERE / "run/grassfield-store" / op
+    # A code to end with, written by a test: "5 it is not possible".
+    wanted = HERE / "helper-fails"
+    logged = []
+    if wanted.exists():
+        code, _, why = wanted.read_text().strip().partition(" ")
+        base.with_suffix(".log").write_text("grassland-helper: %s\ngrassland-helper: %s\n" % (verb, why))
+        base.with_suffix(".exit").write_text(code + "\n")
+        return int(code)
+    if verb in ("install", "swap"):
+        if verb == "swap":
+            logged += ["removed " + names[0]]
+            local.pop(names[0])
+            names = names[1:]
+        for n in closure(names, sync, local):
+            add(local, sync[n], n in names)
+            logged.append("installed " + n)
+        for n in names:
+            reason(local, n, True)
+    elif verb == "remove":
+        for n in with_unneeded(names, local):
+            local.pop(n)
+            logged.append("removed " + n)
+    elif verb == "unlock":
+        (HERE / "db.lck").unlink(missing_ok=True)
+    elif verb in ("mark-user", "mark-dependency"):
+        for n in names:
+            reason(local, n, verb == "mark-user")
+    write(local)
+    base.with_suffix(".changing").touch()
+    with open(HERE / "pacman.log", "a") as log:
+        log.writelines("[2026-12-27T08:00:00+0000] [ALPM] %s (1-1)\n" % l for l in logged)
+    with open(HERE / "asked.txt", "a") as asked:
+        asked.write(" ".join([verb] + names) + "\n")
+    base.with_suffix(".log").write_text("grassland-helper: done\n")
+    base.with_suffix(".exit").write_text("0\n")
+    return 0
+
+
+what, rest = sys.argv[1], sys.argv[2:]
+if what in ("plan-install", "plan-download"):
+    sync = records("sync.txt")
+    for n in closure(rest, sync, records("local.txt"), False):
+        f = sync[n][0]
+        block = sync[n][1]
+        size = float(re.search(r"(?m)^Download Size\s*: ([\d.]+) MiB", block)[1])
+        print(n, f["Version"], f.get("Repository", "extra"), int(size * 1048576), "file://%s/mirror/%s-%s-any.pkg.tar.zst" % (HERE, n, f["Version"]))
+elif what == "plan-remove":
+    local = records("local.txt")
+    for n in rest:
+        if n not in local:
+            sys.exit("error: target not found: " + n)
+    for n in with_unneeded(rest, local):
+        print(n, local[n][0]["Version"])
+else:
+    sys.exit(apply(rest[0], rest[1], rest[2:]))

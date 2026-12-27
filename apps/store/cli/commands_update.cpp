@@ -1,4 +1,6 @@
-// The updates (docs/specs/grassland.md GL27 to GL32): the system's as Software Update reads and installs them, Flathub's apps, the AUR's.
+// What there is to update (docs/specs/grassland.md, "Every command of dnf": check-upgrade): the system's as Updates reads them, Flathub's apps, the
+// AUR's. They are installed by commands_upgrade.cpp.
+#include "change.h"
 #include "commands.h"
 
 #include "aur.h"
@@ -26,10 +28,6 @@ System &sys()
     return System::get();
 }
 
-struct Update {
-    QString name, installed, available, source;
-};
-
 QString program(const QString &fixture, const QString &system)
 {
     const QString path = env::inFixture(fixture, system);
@@ -45,8 +43,8 @@ store::ChildOptions asPerson(int ms)
     return options;
 }
 
-// The system's updates, by Grassfield's own checker or, without Grassfield's desktop, by checkupdates (pacman-contrib): both read a
-// fresh copy of the lists, never the system's. "" or why they could not be read.
+} // namespace
+
 QString systemUpdates(QList<Update> &updates)
 {
     if (const QString checker = program(QStringLiteral("/bin/grassfield-update-check"), QStringLiteral("/usr/lib/grassfield/grassfield-update-check")); !checker.isEmpty()) {
@@ -93,7 +91,30 @@ QString systemUpdates(QList<Update> &updates)
     return {};
 }
 
-} // namespace
+QList<Update> aurUpdates()
+{
+    QList<Update> updates;
+    QStringList foreign;
+    for (const Package &p : sys().packages().installed()) {
+        if (!sys().packages().inRepositories(p.name) && store::protection(p.name, sys().deny()) == store::Protection::None)
+            foreign.append(p.name);
+    }
+    for (const store::AurPackage &p : store::aurInfo(store::aurConfig(env::cacheDir()), foreign).packages) {
+        const Package *own = sys().packages().installedPackage(p.name);
+        const store::ChildResult r = store::runChild(QStringLiteral("/usr/bin/vercmp"), {p.version, own ? own->version : QString()});
+        if (own && r.ok() && r.out.trimmed() == "1")
+            updates.append({p.name, own->version, p.version, QStringLiteral("aur")});
+    }
+    return updates;
+}
+
+void showUpdates(const QList<Update> &updates)
+{
+    Table table({{Grassland::tr("Name")}, {Grassland::tr("Installed")}, {Grassland::tr("Available")}, {Grassland::tr("Source")}});
+    for (const Update &u : updates)
+        table.add({u.name, u.installed, u.available, sourceName(u.source)});
+    out().table(table);
+}
 
 int runCheckUpgrade(const Invocation &in)
 {
@@ -113,19 +134,8 @@ int runCheckUpgrade(const Invocation &in)
             }
         }
     }
-    if (sys().aurOn()) {
-        QStringList foreign;
-        for (const Package &p : sys().packages().installed()) {
-            if (!sys().packages().inRepositories(p.name) && store::protection(p.name, sys().deny()) == store::Protection::None)
-                foreign.append(p.name);
-        }
-        for (const store::AurPackage &p : store::aurInfo(store::aurConfig(env::cacheDir()), foreign).packages) {
-            const Package *own = sys().packages().installedPackage(p.name);
-            const store::ChildResult r = store::runChild(QStringLiteral("/usr/bin/vercmp"), {p.version, own ? own->version : QString()});
-            if (own && r.ok() && r.out.trimmed() == "1")
-                updates.append({p.name, own->version, p.version, QStringLiteral("aur")});
-        }
-    }
+    if (sys().aurOn())
+        updates += aurUpdates();
     out().endProgress();
     updates.removeIf([&in](const Update &u) { return in.exclude.contains(u.name) || (!in.names.isEmpty() && !in.names.contains(u.name)); });
     if (in.json) {
@@ -135,12 +145,9 @@ int runCheckUpgrade(const Invocation &in)
         printJson(QStringLiteral("check-upgrade"), {{QStringLiteral("results"), results}, {QStringLiteral("complete"), problem.isEmpty()}});
     } else {
         if (!updates.isEmpty()) {
-            Table table({{Grassland::tr("Name")}, {Grassland::tr("Installed")}, {Grassland::tr("Available")}, {Grassland::tr("Source")}});
-            for (const Update &u : std::as_const(updates))
-                table.add({u.name, u.installed, u.available, sourceName(u.source)});
-            out().table(table);
+            showUpdates(updates);
             out().line();
-            out().note(Grassland::tr("%n update(s). To install them: grassland upgrade", nullptr, int(updates.size())));
+            out().note(Grassland::tr("Updates: %1. To install them: grassland upgrade").arg(updates.size()));
         } else if (problem.isEmpty()) {
             out().line(Grassland::tr("Everything is up to date."));
         }

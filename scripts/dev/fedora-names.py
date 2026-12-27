@@ -19,12 +19,14 @@ TABLE = Path(__file__).resolve().parents[2] / "packaging/store/fedora-names.json
 # named as its package needs no line; a library's helpers and a suite's hundred tools are not worth one.
 COMMANDS_OF = """
 7zip android-tools apache aria2 arp-scan aws-cli-v2 bat bind binutils bluez-utils btrfs-progs cdrtools clang colordiff
-containerd cpupower cronie cups curl ddrescue debootstrap diffutils dmidecode dnsmasq docker docker-buildx docker-compose dosfstools
+containerd cpupower cronie cups curl ddrescue debootstrap diffutils dmidecode dnsmasq dosfstools
+docker docker-buildx docker-compose
+podman
 e2fsprogs exfatprogs expect fd ffmpeg file findutils firewalld fuse2 gcc gdb ghostscript git git-delta git-lfs github-cli glab gnupg
 go gptfdisk graphicsmagick graphviz helix httpie hugo hyperfine imagemagick inetutils inotify-tools iperf3 iproute2 iptables
 iputils iw jdk-openjdk jq kitty kubectl less libnotify libva-utils libvirt lm_sensors lshw lsof lua lynx man-db mariadb-clients
 mediainfo mesa-utils moreutils mpv mtr mupdf-tools neovim net-tools nfs-utils nmap nodejs npm ntfs-3g openbsd-netcat openssh openssl
-pandoc-cli parallel parted pavucontrol perl perl-image-exiftool php plocate pnpm podman poppler postgresql procps-ng psmisc python
+pandoc-cli parallel parted pavucontrol perl perl-image-exiftool php plocate pnpm poppler postgresql procps-ng psmisc python
 python-pip python-pipx qpdf qemu-img ripgrep rsync ruby rust rustup samba screen shellcheck smartmontools smbclient socat sqlite squashfs-tools
 strace subversion sysstat tcpdump texlive-basic texlive-latex tigervnc tk tldr tmux traceroute transmission-cli tree-sitter-cli unzip usbutils uv
 v4l-utils valgrind valkey vim virt-install virt-viewer vlc vulkan-tools w3m wget whois wireguard-tools wireless_tools wireshark-cli wl-clipboard

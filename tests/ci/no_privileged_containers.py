@@ -76,6 +76,23 @@ ALLOW = {
     ("tests/shell/container_wrapper.sh", "cat >\"$W/bin/docker\" <<'EOF'"),
     ("tests/shell/container_wrapper.sh", 'chmod +x "$W/bin/docker"'),
     ("tests/shell/update_migrate_refusal.sh", "cat >\"$W/bin/docker\" <<'EOF'"),
+    # names of packages in the table of Fedora's names (grassland, ADR-0107) and in the list it is made from: data, nothing is run
+    ("packaging/store/fedora-names.json", '"docker-ce": "docker",'),
+    ("packaging/store/fedora-names.json", '"docker-ce-cli": "docker",'),
+    ("packaging/store/fedora-names.json", '"docker-buildx-plugin": "docker-buildx",'),
+    ("packaging/store/fedora-names.json", '"docker-compose-plugin": "docker-compose",'),
+    ("packaging/store/fedora-names.json", '"docker-compose-switch": "docker-compose",'),
+    ("packaging/store/fedora-names.json", '"docker-cli": "docker",'),
+    ("packaging/store/fedora-names.json", '"moby-engine": "docker",'),
+    ("packaging/store/fedora-names.json", '"packages": ["podman", "buildah", "skopeo"]'),
+    ("packaging/store/fedora-names.json", '"ctr": "containerd",'),
+    ("packaging/store/fedora-names.json", '"docker-init": "docker",'),
+    ("packaging/store/fedora-names.json", '"docker-proxy": "docker",'),
+    ("packaging/store/fedora-names.json", '"dockerd": "docker",'),
+    ("packaging/store/fedora-names.json", '"podman-remote": "podman",'),
+    ("packaging/store/fedora-names.json", '"podmansh": "podman",'),
+    ("scripts/dev/fedora-names.py", "docker docker-buildx docker-compose"),
+    ("scripts/dev/fedora-names.py", "podman"),
 }
 # Test files that exercise the wrapper itself (stub docker, no container) may name its arrays and its systemd start.
 WRAPPER_TESTS = ("tests/shell/container_wrapper.sh",)

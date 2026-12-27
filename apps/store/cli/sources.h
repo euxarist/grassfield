@@ -45,6 +45,12 @@ struct Found {
     bool asked() const { return names.size() > 1; }
     bool found() const { return !candidates.isEmpty(); }
 };
+inline Found unsought(const QString &typed) // a file or an address: explained, not looked for
+{
+    Found f;
+    f.typed = typed;
+    return f;
+}
 // `facts`: Flathub is asked for the version and the size (a second or two); else its app data's version alone.
 struct Look {
     bool facts = false;

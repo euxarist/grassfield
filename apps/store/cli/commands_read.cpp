@@ -376,7 +376,7 @@ int runSearch(const Invocation &in)
     out().table(table);
     if (!all && hits.size() > kShown) {
         out().line();
-        out().note(Grassland::tr("%n more result(s). To see them all: grassland search --all %1", nullptr, int(hits.size()) - kShown).arg(clean(query)));
+        out().note(Grassland::tr("Results not shown: %1. To see them all: grassland search --all %2").arg(int(hits.size()) - kShown).arg(clean(query)));
     }
     if (const QString off = sourcesOff(); !off.isEmpty() && in.source.isEmpty()) {
         out().line();
@@ -391,7 +391,7 @@ int runInfo(const Invocation &in)
     QJsonArray results;
     bool first = true;
     for (const QString &typed : in.names) {
-        const Found f = isFileOrAddress(typed) ? Found{typed} : look(typed, {true, in.source});
+        const Found f = isFileOrAddress(typed) ? unsought(typed) : look(typed, {true, in.source});
         if (!f.asked() && !f.found()) {
             if (!in.json || !f.near.isEmpty() || true)
                 sayNotFound(f, in.source);
@@ -555,7 +555,7 @@ int runList(const Invocation &in)
     out().table(table);
     if (in.names.isEmpty() && in.options.isEmpty() && out().outIsTerminal()) {
         out().line();
-        out().note(Grassland::tr("%n package(s) installed. What can be added: grassland list --available", nullptr, int(rows.size())));
+        out().note(Grassland::tr("Installed: %1. What can be added: grassland list --available").arg(rows.size()));
     }
     return exits::Done;
 }
@@ -823,7 +823,7 @@ int runWhy(const Invocation &in)
             constexpr int kShown = 12;
             QString text = needed.mid(0, kShown).join(QStringLiteral(", "));
             if (needed.size() > kShown)
-                text += QLatin1Char(' ') + Grassland::tr("and %n more", nullptr, int(needed.size()) - kShown);
+                text += QLatin1Char(' ') + Grassland::tr("and %1 more").arg(needed.size() - kShown);
             fact(Grassland::tr("Needed by"), text);
         }
         if (way.size() > 1)

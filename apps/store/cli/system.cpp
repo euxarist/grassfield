@@ -1,5 +1,8 @@
 #include "system.h"
 
+#include "settingsfile.h"
+#include "words.h"
+
 #include "appstreamsource.h"
 #include "catalogstore.h"
 #include "channel.h"
@@ -173,28 +176,23 @@ bool System::aurOn()
     return sourceOn(settings(), QStringLiteral("aur"));
 }
 
+bool System::flathubDecided()
+{
+    return settings().value(QStringLiteral("store")).toObject().value(QStringLiteral("sources")).toObject().value(QStringLiteral("flathub")).isBool();
+}
+
 QString System::setSource(const QString &name, bool on)
 {
-    // SD20: a file that is not a JSON object is never written over.
     const QFileInfo info(configFile());
-    QJsonObject top;
-    if (info.exists()) {
-        const QByteArray text = readFile(info.filePath(), kConfigMax);
-        const QJsonDocument doc = QJsonDocument::fromJson(text);
-        if (!info.isFile() || !doc.isObject())
-            return info.filePath();
-        top = doc.object();
-    }
-    QJsonObject shop = top.value(QStringLiteral("store")).toObject();
-    QJsonObject sources = shop.value(QStringLiteral("sources")).toObject();
-    sources.insert(name, on);
-    shop.insert(QStringLiteral("sources"), sources);
-    top.insert(QStringLiteral("store"), shop);
+    const QByteArray text = info.exists() ? readFile(info.filePath(), kConfigMax) : QByteArray();
+    const std::optional<QByteArray> bytes = info.exists() && (!info.isFile() || (info.size() > 0 && text.isEmpty()))
+        ? std::nullopt : withSwitch(text, {QStringLiteral("store"), QStringLiteral("sources"), name}, on);
+    if (!bytes)
+        return Grassland::tr("%1 cannot be read as settings: it is left as it is.").arg(info.filePath());
     if (!QDir().mkpath(info.absolutePath()))
         return info.absolutePath();
     QSaveFile f(info.exists() ? info.canonicalFilePath() : info.filePath());
-    const QByteArray bytes = QJsonDocument(top).toJson(QJsonDocument::Indented);
-    if (!f.open(QIODevice::WriteOnly) || f.write(bytes) != bytes.size() || !f.commit())
+    if (!f.open(QIODevice::WriteOnly) || f.write(*bytes) != bytes->size() || !f.commit())
         return f.errorString();
     m_settings.reset();
     m_flathubReady.reset();

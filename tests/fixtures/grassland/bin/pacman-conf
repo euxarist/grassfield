@@ -1,6 +1,8 @@
 #!/bin/sh
+here=$(cd "$(dirname "$0")/.." && pwd)
 case "$*" in
   --repo-list) printf 'core\nextra\nomarchy\n' ;;
   HoldPkg) printf 'pacman\nglibc\n' ;;
-  "--repo "*" Server") echo "https://mirror.invalid/$2/os/x86_64" ;;
+  "--repo core Server") [ -e "$here/core-is-silent" ] && echo "file://$here/nowhere" || echo "file://$here/mirror" ;;
+  "--repo "*" Server") [ -e "$here/servers-answer" ] && echo "file://$here/mirror" || echo "https://mirror.invalid/$2/os/x86_64" ;;
 esac

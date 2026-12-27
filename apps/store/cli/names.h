@@ -1,7 +1,7 @@
 // The names a person from Fedora types (docs/specs/grassland.md GL11, GL38): /usr/share/grassfield/store/fedora-names.json
 // (packaging/store/fedora-names.json) gives Arch's name for Fedora's, the members of its groups, and the package of a command; rules
 // cover the families of names (<name>-devel, python3-<name>...). Pure: who asks says which names Arch has. Every name of the table
-// is checked against Arch's repositories by tests/ci/fedora_names.py.
+// is checked against Arch's repositories by scripts/dev/fedora-names.py --check.
 #pragma once
 
 #include <QHash>

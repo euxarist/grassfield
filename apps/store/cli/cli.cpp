@@ -25,8 +25,8 @@ const QList<Command> &commands()
         {"clean", {}, K::Dnf, {}, -1},
         {"repo", {QStringLiteral("repolist"), QStringLiteral("repoinfo")}, K::Dnf, {}, -1},
         {"group", {QStringLiteral("grp"), QStringLiteral("environment")}, K::Dnf, {}, -1},
-        {"history", {}, K::Dnf, {}, -1},
-        {"needs-restarting", {}, K::Dnf, {}, -1},
+        {"history", {}, K::Dnf, {QStringLiteral("all")}, -1},
+        {"needs-restarting", {}, K::Dnf, {QStringLiteral("reboothint")}, -1},
         {"leaves", {}, K::Dnf, {}, -1},
         {"repoquery", {QStringLiteral("rq")}, K::Dnf,
          {QStringLiteral("list"), QStringLiteral("requires"), QStringLiteral("whatrequires"), QStringLiteral("provides"), QStringLiteral("whatprovides"), QStringLiteral("installed")}, -1},
@@ -179,7 +179,8 @@ Invocation parseArguments(const QStringList &arguments)
         } else {
             static const QList<std::pair<QChar, QString>> letters{
                 {QLatin1Char('y'), QStringLiteral("assumeyes")}, {QLatin1Char('q'), QStringLiteral("quiet")}, {QLatin1Char('h'), QStringLiteral("help")},
-                {QLatin1Char('C'), QStringLiteral("cacheonly")}, {QLatin1Char('x'), QStringLiteral("exclude")}, {QLatin1Char('l'), QStringLiteral("list")}};
+                {QLatin1Char('C'), QStringLiteral("cacheonly")}, {QLatin1Char('x'), QStringLiteral("exclude")}, {QLatin1Char('l'), QStringLiteral("list")},
+                {QLatin1Char('r'), QStringLiteral("reboothint")}};
             name.clear();
             for (const auto &[letter, whole] : letters) {
                 if (a.at(1) == letter)
@@ -479,6 +480,8 @@ QString optionText(const QString &option)
         return Grassland::tr("do not add the app’s translation and dictionary");
     if (is(option, "downloadonly"))
         return Grassland::tr("download, and install nothing");
+    if (is(option, "reboothint"))
+        return Grassland::tr("-r too: only whether the computer has to restart");
     if (is(option, "all"))
         return Grassland::tr("show every result");
     if (is(option, "installed"))

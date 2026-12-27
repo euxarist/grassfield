@@ -1,0 +1,5 @@
+#!/bin/sh
+# Omarchy's commands (GRASSFIELD_STORE_INSTALLER): the first word is the command; what was asked is written down.
+here=$(cd "$(dirname "$0")/.." && pwd)
+echo "$*" >>"$here/asked.txt"
+[ ! -e "$here/omarchy-fails" ]

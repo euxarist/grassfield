@@ -1,7 +1,7 @@
 # `grassland` spec (plan) · apps-engineer, platform-engineer, security-engineer · ADR-0107 (Proposed)
 
-Status: plan only. Nothing here is built. Reasons, measures and steps: `docs/decisions/ADR-0107-grassland.md`. Rules: cahier des charges § 6.17. The sources, the plan
-checks and the installs are the Store's (`docs/specs/store.md`); the system's update is the one of `docs/specs/updates.md`. The number in brackets is the ADR's step.
+Status: steps 1 to 5 are built (the number in brackets is the ADR's step); steps 6 to 8 are the plan. Reasons, measures and steps: `docs/decisions/ADR-0107-grassland.md`. Rules: cahier des charges § 6.17. The sources, the plan
+checks and the installs are the Store's (`docs/specs/store.md`); the system's update is the one of `docs/specs/updates.md`.
 
 ## Purpose and non-goals
 
@@ -15,7 +15,7 @@ Non-goals: any third-party repository; `.rpm` and `.deb` files; a full-screen in
   `--version`. An option of `dnf` with no meaning here is named and refused, never ignored in silence.
 - **GL2.** [1] Texts are English in the source and complete in French, in the person's language. A question takes `y`, `yes`, `o` and `oui` in both. The capital letter is the default: No whenever something changes.
 - **GL3.** [1] Without a terminal to answer in, a question is a no: nothing changes, exit 1. `-y` answers yes to "Continue?" and takes the recommended source. It never answers for the AUR, for a name found by
-  likeness, or for a Flatpak that asks for more access: those stop, exit 1, and say which command to type.
+  likeness, for a Flatpak that asks for more access, nor for an update of the whole system that was not asked for (GL29, GL30): those stop, exit 1, and say which command to type.
 - **GL4.** [1] No information by colour alone; `NO_COLOR` and a pipe give plain text. Third-party text loses its control and bidirectional characters. A table fits 80 columns, in French too.
 - **GL5.** [2] Progress is one line that fills, the horizon line, always with a number. In a pipe it is one line of text per stage.
 - **GL6.** [1] Exit codes: 0 done; 1 refused, failed or answered no, or something found that needs the person (`doctor`, `needs-restarting`); 2 a command that is not understood; 100 `check-upgrade` when there are updates (as `dnf` documents it); 130 stopped by Ctrl+C before anything changed.
@@ -47,13 +47,16 @@ Continue? [y/N]:
 ## Arch's packages
 
 - **GL16.** [2] The checks run as the person first, then again as root: no update left unfinished, pacman's lock and Omarchy's update lock free, a plan that changes no installed package, files the mirror still has, enough room.
-- **GL17.** [2] `/usr/lib/grassfield/grassland-helper <verb> <operation id> [names]`, started by `sudo` (planned; R12). Verbs: `install`, `remove`, `reinstall`, `mark`, `autoremove`, `clean`, `unlock` [5]. It accepts exact names of the
-  configured repositories, never a file, an address, a pattern or an option. It takes the same lock as `grassfield-store-helper`, so the two never run together.
+  When packages are in each other's way, pacman says it only once it is root; the command reads it in the lists before any download, and gives `swap`.
+- **GL17.** [2] `/usr/lib/grassfield/grassland-helper <verb> <operation id> [names]`, started by `sudo` (R12). Verbs: `install`, `download`, `reinstall`, `remove`, `swap`, `mark-user`, `mark-dependency`, `clean`, `clean-all`, `unlock` [5]. It accepts exact names of the
+  configured repositories, never a file, an address, a pattern or an option. It takes the same lock as `grassfield-store-helper`, so the two never run together, and Omarchy's update lock. Its files are the Store's:
+  `/run/grassfield-store/<op>.log`, `.changing` once pacman changes packages, `.exit` with the code.
 - **GL18.** [2] An app comes with its translation and its dictionary, by the Store's rule (ADR-0037, amendment of 25 December 2026). `--no-translation` leaves them out.
 - **GL19.** [2] `remove` lists what goes: the package, what nothing else needs, and, as `dnf` does, what needs it. Each name is checked against the packages never removed, and given to the root program by name: never a blind cascade.
   The system's, Omarchy's and Grassfield's packages are refused with the reason, as in the Store.
 - **GL20.** [2] A package already there as a dependency and asked for by name becomes the person's own, so `autoremove` keeps it.
 - **GL21.** [2] Ctrl+C stops a download, and nothing has changed. Once pacman changes packages, the command says that it goes on to the end; closing the terminal does not stop it.
+- **GL21b.** [2] `swap <old> <new>` removes and installs in one change of pacman's, and refuses when the newcomer is in the way of a third package. `download` brings the package's file, and its signature, checked by pacman, to this folder and changes nothing installed.
 
 ## Flathub and web apps
 
@@ -62,16 +65,16 @@ Continue? [y/N]:
 - **GL24.** [3] An update that lets an app reach more is asked for on its own. `permissions <app>` lists what an app can reach in ADR-0049's words, for a Flatpak; for any other package it says that it is not isolated.
 - **GL25.** [3] `switch <app> --to <source>` installs the new copy, checks it, then removes the former. It says before that settings, history and bookmarks stay with the former copy, gives both places, and deletes neither. A failure keeps the former copy. The
   default browser follows only after a yes.
-- **GL26.** [3] `webapp <address>` accepts https only, shows the name and icon it will use, and calls `omarchy-webapp-install` with an icon file every time: the site's own, else Grassfield's generic one. `remove` takes a web app's name too.
+- **GL26.** [3] `webapp <address>` accepts https only, shows the name and icon it will use, and calls `omarchy-webapp-install` with an icon file every time: the site's own, else Grassfield's generic one (`/usr/share/grassfield/store/web-app.png`). The name offered is the part of the page's title that the address holds, else its shortest part. `remove` takes a web app's name too.
 
 ## Updates
 
 - **GL27.** [4] `upgrade`: the system, then Flathub's apps, then the AUR's when it is on. `update` and `up` are the same command.
-- **GL28.** [4] In a Grassfield session it starts `/usr/lib/grassfield/grassfield-update-run` and follows its state; the password sheet is the desktop's. When that run needs a terminal, and everywhere else, it asks, then runs `omarchy update` here.
+- **GL28.** [4] In a Grassfield session it starts `/usr/lib/grassfield/grassfield-update-run` and follows its state; the password sheet is the desktop's. When that run needs a terminal, and everywhere else, it asks, then runs `omarchy-update` here. The first Ctrl+C asks the run to stop, which it does only before pacman changes packages; the second leaves it running and says so.
 - **GL29.** [4] `upgrade <names>`: Flatpaks are updated alone. For a package of a repository it says that Arch updates the whole system together, and offers that.
 - **GL30.** [4] An install the system is too old for offers "Update, then install" (ADR-0080), and says that two passwords will be asked for.
-- **GL31.** [4] `needs-restarting` says "restart", "log out" or "nothing to do", with the reason, from the marks Updates reads (U14). Exit 1 when something is needed.
-- **GL32.** [4] `channel` prints Grassfield's channel; `channel stable` and `channel beta` call `grassfield-channel-set`, with `--sudo` outside the session.
+- **GL31.** [4] `needs-restarting` says "restart", "log out" or "nothing to do", with the reason, from the marks Updates reads (U14) and from the kernel in use, whose modules an update takes away. Exit 1 when something is needed. `-r`: only whether to restart, as `dnf`.
+- **GL32.** [4] `channel` prints Grassfield's channel; `channel stable`, `channel beta`, `channel off` and `channel repair` ask, then call `grassfield-channel-set`, with `--sudo` outside the session.
 
 ## Care
 
@@ -82,17 +85,19 @@ Continue? [y/N]:
   |---|---|
   | An update that did not finish | `grassland upgrade` |
   | pacman's lock, held by no process | `unlock`: the root program checks again that no process holds it, removes it, then checks pacman's database. The Store still never removes it |
-  | Grassfield's repository missing, doubled or unreachable | `grassfield-channel-set repair`, or updating without it (U47) |
-  | A mirror that does not answer | says which; tries again |
+  | Grassfield's repository missing or doubled | `grassland channel repair` |
+  | No server of a source answers (the first three are asked) | says which source; for Grassfield's own, updating without it (U47) |
   | Less room than an update needs | `clean`, `autoremove`, the largest packages |
-  | Files missing from an installed package | `reinstall` |
+  | Packages that miss something they need | `grassland upgrade` |
+  | Files missing from an installed package | `reinstall`, or `upgrade` when the repositories have moved on. A file this person may not look at is not missing |
   | A Flatpak without its runtime, a damaged installation | `flatpak repair --user` |
-  | Packages from no repository, or gone from the AUR | lists them; removes nothing by itself |
+  | The last update could not prepare the startup files | first of all: do not restart; Settings › Updates |
+  | Packages from no repository | listed, not counted as a fault; removes nothing by itself |
   | Something else | `grassfield-report`, which the person reads before sharing |
 
-- **GL35.** [5] `audit` runs `arch-audit` when installed and gives, per package: the flaw's number, how serious it is, and whether an update repairs it. Not installed: offers to install it. It says that it covers Arch's packages, not Flathub's or the AUR's.
+- **GL35.** [5] `audit` runs `arch-audit` when installed and gives, per package: the flaw's number, how serious it is, and whether an update repairs it. Not installed: offers to install it. The gravest first; `audit <names>` for some packages only. It says that it covers Arch's packages, not Flathub's or the AUR's.
 - **GL36.** [5] `history` reads pacman's log and Flatpak's history: number, day, what, how many. `history info N` lists the names. `history undo N` takes back an install or a removal through the ordinary plan, with today's versions, and says so. For an update it
-  sends to the system's snapshots: packages are never brought back one by one.
+  sends to the system's snapshots: packages are never brought back one by one. A change is a transaction of pacman's that changed something; its number counts from the start of the log.
 - **GL37.** [2] `clean` removes downloaded packages that are not installed any more. `clean all` empties the cache, after a question that says it is also what a repair reads.
 
 ## Fedora's habits
@@ -157,10 +162,10 @@ Grassfield's own: `why`, `doctor`, `audit`, `switch`, `permissions`, `webapp`, `
 |---|---|---|
 | Names, matching, ranking, plans, refusals | unit tests on the Store's fixtures | 1, 2, 6 |
 | Every line of the table above answers, exit code included | a fixture of the names of `dnf --help`; no name may give "unknown command" | 1, then 6 |
-| The root program: arguments, refusals, the list never removed, a cut terminal | a shell test on the whole script and an Arch container with the real pacman and `sudo`, as `tests/integration/store_helper.sh` | 2, 5 |
-| Flatpak, `switch`, web apps | the container of `tests/integration/store_flatpak.sh` | 3 |
-| Partial upgrades | a container whose lists are newer than its system: every command refuses | 4 |
-| `doctor` | one container made faulty per line of its table | 5 |
+| Whole commands: words, exit codes, what is asked of the root program | the command in the test's process, on `tests/fixtures/grassland/` | 2 to 5 |
+| The root program: arguments, refusals, the list never removed, a cut terminal | `tests/shell/grassland_helper.sh` on the whole script, and `tests/integration/grassland.sh`, an Arch container with the real pacman and `sudo` | 2, 5 |
+| Flatpak, `switch`, web apps, updates, `doctor` | the fixture's flatpak, runner and Omarchy, one fault at a time | 3 to 5 |
+| Partial upgrades | a system whose lists are newer than its packages: every command refuses | 2, 4 |
 | French, 80 columns, no colour, no terminal, `--json` | the outputs compared with files kept in the repository | each |
 
 **The trial** [8], five people who use Fedora, no help, no documentation: install Firefox from the source of their choice; install `httpd`; find which package gives the command `convert`; update the computer; remove an app; say why a package is there; undo an install; move an app from Arch

@@ -27,6 +27,23 @@ int runRepoInfo(const Invocation &in);
 int runGroupList(const Invocation &in);
 int runGroupInfo(const Invocation &in);
 int runCheckUpgrade(const Invocation &in);
+// Those that change something (commands_install.cpp, commands_flathub.cpp).
+int runInstall(const Invocation &in);
+int runRemove(const Invocation &in);
+int runAutoremove(const Invocation &in);
+int runReinstall(const Invocation &in);
+int runMark(const Invocation &in);
+int runClean(const Invocation &in);
+int runSwap(const Invocation &in);
+int runDownload(const Invocation &in);
+int runGroupInstall(const Invocation &in);
+int runRepoSwitch(const Invocation &in, bool on);
+int runSwitch(const Invocation &in);
+int runPermissions(const Invocation &in);
+int runWebapp(const Invocation &in);
+int runUpgrade(const Invocation &in);
+int runNeedsRestarting(const Invocation &in);
+int runChannel(const Invocation &in);
 // The words about the commands themselves (commands_help.cpp).
 int runHelp(const Invocation &in);
 int runExplained(const Invocation &in);

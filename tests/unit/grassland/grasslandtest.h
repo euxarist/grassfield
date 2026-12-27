@@ -34,9 +34,10 @@ protected:
         qputenv("GRASSFIELD_STORE_DATA", GRASSFIELD_ROOT "/packaging/store");
         for (const char *name : {"XDG_CACHE_HOME", "XDG_CONFIG_HOME", "XDG_STATE_HOME", "XDG_DATA_HOME", "XDG_RUNTIME_DIR"})
             qputenv(name, home.filePath(QString::fromLatin1(name).toLower()).toUtf8());
+        QDir().mkpath(home.filePath(QStringLiteral("xdg_runtime_dir")));
         qunsetenv("GRASSFIELD_CONFIG_HOME");
         qunsetenv("GRASSFIELD_STATE_HOME");
-        settings("{}");
+        settings("{\"version\":1}");
     }
     void settings(const QByteArray &json)
     {
@@ -48,7 +49,7 @@ protected:
         f.close();
         grassfield::land::System::reset();
     }
-    void flathub() { settings(R"({"store":{"sources":{"flathub":true}},"dock":{"size":48}})"); }
+    void flathub() { settings(R"({"version":1,"store":{"sources":{"flathub":true}},"dock":{"size":48}})"); }
     QTemporaryDir home;
     QString fixture;
 };

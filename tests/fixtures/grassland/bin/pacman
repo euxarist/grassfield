@@ -14,8 +14,17 @@ bad=0
 case "$1" in
   -Si) shift; [ "${1:-}" = -- ] && shift; if [ $# -eq 0 ]; then cat "$here/sync.txt"; else records "$here/sync.txt" "$@"; fi ;;
   -Qi) shift; [ "${1:-}" = -- ] && shift; if [ $# -eq 0 ]; then cat "$here/local.txt"; else records "$here/local.txt" "$@"; fi ;;
+  -S | -Sw | -Rs) # with --print: a plan; the changes are the fixture's sudo's
+    case "$*" in *" --print "*) ;; *) echo "fixture pacman: $*" >&2; exit 1 ;; esac
+    case $1 in -S) plan=install ;; -Sw) plan=download ;; *) plan=remove ;; esac
+    while [ "$1" != -- ]; do shift; done
+    shift
+    exec "$here/bin/transaction" "plan-$plan" "$@" ;;
   -Qq) sed -n 's/^Name            : //p' "$here/local.txt" ;;
-  -Qu | -Qk*) ;;
+  # What a test makes wrong: packages of an update that did not finish, files that are gone, a need that is not met.
+  -Qu) [ ! -f "$here/outdated.txt" ] || cat "$here/outdated.txt" ;;
+  -Qk) [ ! -f "$here/missing.txt" ] || { cat "$here/missing.txt" >&2; exit 1; } ;;
+  -Dk) [ ! -f "$here/broken.txt" ] || { cat "$here/broken.txt" >&2; exit 1; } ;;
   -Qoq)
     case "$3" in
       /usr/bin/rg) echo ripgrep ;;

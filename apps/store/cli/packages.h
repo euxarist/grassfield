@@ -23,6 +23,9 @@ struct Package {
     QDateTime installDate() const;
     bool explicitly = false; // installed because it was asked for, not because another package needs it
 };
+// Whether the two cannot both be installed, by their "Conflicts With" and what they provide. A conflict with some versions only
+// ("foo<2") is left to pacman, which compares them.
+bool inConflict(const Package &a, const Package &b);
 
 // Every record, in the order pacman gives them; one without a valid name is left out.
 QList<Package> parsePackages(const QByteArray &out);

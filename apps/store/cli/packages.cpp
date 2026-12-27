@@ -49,6 +49,18 @@ QString plainText(const QString &text)
 
 } // namespace
 
+bool inConflict(const Package &a, const Package &b)
+{
+    if (a.name == b.name)
+        return false;
+    const auto against = [](const Package &one, const Package &other) {
+        return std::any_of(one.conflicts.cbegin(), one.conflicts.cend(), [&other](const QString &c) {
+            return c == other.name || std::any_of(other.provides.cbegin(), other.provides.cend(), [&c](const QString &p) { return bareName(p) == c; });
+        });
+    };
+    return against(a, b) || against(b, a);
+}
+
 QString bareName(const QString &dependency)
 {
     qsizetype end = 0;

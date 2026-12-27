@@ -39,6 +39,7 @@ public:
     // The settings of the sources (grassfield.json, store.sources.*), both off until turned on (SD20).
     bool flathubOn();
     bool aurOn();
+    bool flathubDecided(); // the person turned it on or off already
     // Written with the other keys of the file kept as they are; "" or why it could not be.
     QString setSource(const QString &name, bool on);
     // Flathub is really there: flatpak installed, the source on and the remote in the person's installation.

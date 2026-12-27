@@ -219,6 +219,25 @@ Groups          : None
 Provides        : mysql=11.4.9  mariadb-server
 Depends On      : None
 Optional Deps   : None
+Conflicts With  : mariadb
+Replaces        : None
+Download Size   : 2.00 MiB
+Installed Size  : 8.00 MiB
+Packager        : Someone <someone@example.org>
+Build Date      : Mon Dec 21 13:03:45 2026
+Validated By    : Signature
+
+Repository      : extra
+Name            : dbus
+Version         : 1.16.2-1
+Description     : Freedesktop.org message bus system
+Architecture    : x86_64
+URL             : https://example.org/
+Licenses        : MIT
+Groups          : None
+Provides        : None
+Depends On      : None
+Optional Deps   : None
 Conflicts With  : None
 Replaces        : None
 Download Size   : 2.00 MiB
