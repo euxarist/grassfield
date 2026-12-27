@@ -1,6 +1,7 @@
 pragma ComponentBehavior: Bound
 import QtQuick
 import Grassfield.Ui
+import "Dictation.js" as Dictation
 import "InputOverride.js" as InputOverride
 
 import "Keyboard.js" as Keyboard
@@ -33,6 +34,35 @@ SettingsPage {
     // Omarchy's voxtype is installed (looked for on PATH, nothing runs), again whenever Settings is active again.
     property bool voxtype: root.backend.hasCommand("voxtype")
 
+    // Dictation in the session's language (Dictation.js): its code and name, "" in English; what Voxtype's file has, read again with `voxtype`; and
+    // what stands in the way.
+    readonly property string spoken: Dictation.spoken(root.backend.entryLanguage || Qt.uiLanguage || Qt.locale().name)
+    readonly property string spokenName: root.spoken !== "" ? Qt.locale(root.spoken).nativeLanguageName || root.spoken : ""
+    property var speech: null
+    readonly property string speechMissing: root.voxtype ? Dictation.missing(root.speech, root.spoken) : ""
+    property bool speechFailed: false
+
+    function readSpeech(): void {
+        if (root.spoken === "")
+            return;
+        // Voxtype's order: the person's file, then the system's, then its own defaults (an empty text).
+        const own = root.backend.readText(root.backend.xdgConfigDir + "/voxtype/config.toml");
+        root.speech = Dictation.read(own.exists ? own.text : root.backend.readText("/etc/voxtype/config.toml").text);
+    }
+
+    // Voxtype's command writes its file; then Voxtype starts again, which reads it. What the page says next is what the file says.
+    function dictateInSpoken(): void {
+        root.speechFailed = false;
+        root.backend.act("dictation language", Dictation.languageArgv(root.spoken), "dictation.language", 15000);
+    }
+
+    function speechAnswered(ok: bool): void {
+        root.readSpeech();
+        root.speechFailed = !ok || root.speechMissing === "language";
+        if (!root.speechFailed)
+            root.backend.act("restart dictation", Dictation.RESTART, "dictation.restart", 15000);
+    }
+
 
     readonly property string path: root.backend.configFile.replace(/[^/]*$/, "keyboard.lua")
     property var choices: ({})
@@ -56,6 +86,10 @@ SettingsPage {
                 root.shortcutsRequested(ok ? output : "", root.signs());
             else if (tag === "keyboard.xkb")
                 root.optionsRead(ok ? Keyboard.parseOptions(output) : null);
+            else if (tag === "dictation.language")
+                root.speechAnswered(ok);
+            else if (tag === "dictation.restart")
+                root.speechFailed = !ok;
         }
     }
 
@@ -156,6 +190,7 @@ SettingsPage {
 
     Component.onCompleted: {
         root.reload();
+        root.readSpeech();
         root.askOptions();
     }
 
@@ -402,10 +437,13 @@ SettingsPage {
     SettingsGroup {
         caption: qsTr("Dictation")
         captionDetail: qsTr("Use dictation wherever you can type text. To start and stop dictating, use the shortcut. Speech is recognised on this computer.")
+        footnote: root.speechFailed ? qsTr("Dictation could not be set to %1. Log out and in again, or choose the language in Voxtype.", "%1: a language's own name").arg(root.spokenName) : ""
 
         SettingsRow {
             title: qsTr("Dictation")
-            subtitle: root.voxtype ? "" : qsTr("Dictation needs Voxtype, which Omarchy installs with its speech model.")
+            subtitle: root.voxtype ? "" : root.spoken === "" ? qsTr("Dictation needs Voxtype, which Omarchy installs with its speech model.")
+                : qsTr("Dictation needs Voxtype. Omarchy installs it with a speech model that understands English only: for %1, choose another one here afterwards.",
+                    "%1: a language's own name").arg(root.spokenName)
 
             Row {
                 spacing: Tokens.settingsAccessoryGap
@@ -439,11 +477,26 @@ SettingsPage {
         SettingsRow {
             visible: root.voxtype
             title: qsTr("Speech model")
+            subtitle: root.speechMissing === "model" ? qsTr("The one in use understands English only. For %1, choose one whose name does not end in “.en”.",
+                "%1: a language's own name").arg(root.spokenName) : ""
 
             Button {
                 push: true
                 text: qsTr("Speech Model…")
                 onClicked: root.setupRequested("dictation-model")
+            }
+        }
+
+        // The second step, once the model understands it.
+        SettingsRow {
+            visible: root.speechMissing === "language"
+            title: qsTr("Language")
+            subtitle: qsTr("Voxtype still takes what you say for another language.")
+
+            Button {
+                push: true
+                text: qsTr("Dictate in %1", "%1: a language's own name").arg(root.spokenName)
+                onClicked: root.dictateInSpoken()
             }
         }
 
@@ -462,6 +515,7 @@ SettingsPage {
     ActiveAgain {
         onReturned: {
             root.voxtype = root.backend.hasCommand("voxtype");
+            root.readSpeech();
             root.askOptions();
         }
     }

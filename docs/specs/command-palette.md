@@ -261,8 +261,8 @@ the field and in the Actions while Voxtype says that it is transcribing or strea
 next Return works as usual. `shell/search/Dictation.qml` reads that in Voxtype's own state file (`$XDG_RUNTIME_DIR/voxtype/state`,
 its default and Omarchy's), only while Search is open, and changes nothing in the tool or its settings. Known limits: another
 dictation tool, or a Voxtype whose `state_file` is moved or disabled, is not recognized, and its Return acts like the person's.
-Omarchy's default Voxtype model (`base.en`) hears English only: for French, choose another model in Settings › Keyboard › Dictation
-and set `language` in Voxtype's file.
+Omarchy's default Voxtype model (`base.en`) hears English only: in a session in another language, Settings › Keyboard › Dictation says so and
+leads to a model and a language that fit (`docs/specs/settings.md`).
 
 ### 3.3 Actions panel
 - A glass list of the `menu` class (the PopupMenu used by the clipboard row menu, SearchPanel.qml:1165) anchored to the

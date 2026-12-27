@@ -336,6 +336,7 @@
  {"path": "tests/unit/tst_configerrors.qml", "layer": "headless"},
  {"path": "tests/unit/tst_settingsdisplays.qml", "layer": "headless"},
  {"path": "tests/unit/tst_settingsextension.qml", "layer": "headless"},
+ {"path": "tests/unit/tst_settingsdictation.qml", "layer": "headless"},
  {"path": "tests/unit/tst_settingskeyboard.qml", "layer": "headless"},
  {"path": "tests/unit/tst_settingspower.qml", "layer": "headless"},
  {"path": "tests/unit/tst_settingsprinters.qml", "layer": "headless"},
