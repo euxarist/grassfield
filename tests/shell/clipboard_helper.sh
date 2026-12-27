@@ -1023,6 +1023,7 @@ paste_is "kept: an insertion over a copy offered again gives it back" kc "$plain
 # Nothing says any more whose copy it was: a password manager's would be judged by the window in front now.
 check "kept: --announce: neither the emoji nor the copy given back is asked about" "$((asked + 1)) C" "$(count "$tmp/kcann.out" '^O\|') $(tail -n 1 "$tmp/kcann.out")"
 exec {hlp_kcann}>&-
+kill "$pid_kcann" # i8, which offers the copy given back, was started with this end of its pipe open too
 wait "$pid_kcann" 2>/dev/null
 
 # Clear History: what the person clears does not come back, and what was kept for them leaves the clipboard.
