@@ -26948,6 +26948,11 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>La réponse a été interrompue</translation>
     </message>
     <message>
+        <source>%1 is here only through mise or asdf now, so nothing was sent</source>
+        <comment>%1: a program&apos;s name</comment>
+        <translation>%1 n’est plus là que par mise ou asdf&#xa0;: rien n’a été envoyé</translation>
+    </message>
+    <message>
         <source>Paste</source>
         <translation>Coller</translation>
     </message>
@@ -27277,6 +27282,11 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <source>%1 isn’t installed on this computer. The row appears in Search once it is, and signed in.</source>
         <comment>%1: a program&apos;s name</comment>
         <translation>%1 n’est pas installé sur cet ordinateur. La ligne apparaîtra dans la Recherche dès qu’il le sera et que vous y serez connecté.</translation>
+    </message>
+    <message>
+        <source>%1 was installed with mise or asdf, and Search can’t start it that way. Installed with its maker’s installer or as a package, it can be asked.</source>
+        <comment>%1: a program&apos;s name</comment>
+        <translation>%1 a été installé avec mise ou asdf, et la Recherche ne peut pas le lancer ainsi. Installez-le avec le programme d’installation de son éditeur ou comme paquet pour pouvoir l’interroger.</translation>
     </message>
     <message>
         <source>%1 is signed out. The row appears in Search once you sign in to it.</source>

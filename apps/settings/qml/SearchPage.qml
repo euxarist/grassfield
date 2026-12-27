@@ -79,6 +79,8 @@ SettingsPage {
         const words = {
             ready: now.account !== "" ? qsTr("Signed in as %1", "%1: an account, as Claude Code says it").arg(now.account) : qsTr("Signed in"),
             absent: qsTr("%1 isn’t installed on this computer. The row appears in Search once it is, and signed in.", "%1: a program's name").arg(service.agent),
+            shim: qsTr("%1 was installed with mise or asdf, and Search can’t start it that way. Installed with its maker’s installer or as a package, it can be asked.",
+                "%1: a program's name").arg(service.agent),
             "signed-out": qsTr("%1 is signed out. The row appears in Search once you sign in to it.", "%1: a program's name").arg(service.agent),
             old: qsTr("This version of %1 can’t be limited to a question, so Search doesn’t use it.", "%1: a program's name").arg(service.agent),
             elsewhere: qsTr("%1 is set up to send elsewhere than to %2, so Search doesn’t use it.", "%1: a program's name; %2: a company's").arg(service.agent).arg(service.to),
@@ -308,13 +310,15 @@ SettingsPage {
                 required property var modelData
                 readonly property var service: modelData.service
                 readonly property bool on: root.serviceOn(service.id)
+                // Search can't start it as it is installed: the row says why, and what to do, instead of offering a switch that would do nothing.
+                readonly property bool unusable: !on && root.told[service.id]?.state === "shim"
 
                 visible: modelData.account ? on && subtitle !== "" : root.serviceShown(service.id)
                 title: modelData.account ? qsTr("%1 account", "%1: a service's name, for example Claude").arg(service.name) : service.name
-                subtitle: modelData.account ? root.serviceWords(service) : service.says
+                subtitle: modelData.account || unusable ? root.serviceWords(service) : service.says
 
                 Toggle {
-                    visible: !serviceRow.modelData.account
+                    visible: !serviceRow.modelData.account && !serviceRow.unusable
                     accessibleName: qsTr("Ask %1 from Search", "%1: a service's name, for example Claude").arg(serviceRow.service.name)
                     checked: serviceRow.on
                     onToggled: c => root.store.set("search.askServices." + serviceRow.service.id, c)

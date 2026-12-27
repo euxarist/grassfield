@@ -10,10 +10,10 @@ const SERVICES = [
     {id: "codex", name: "Codex", to: "OpenAI", agent: "Codex"}
 ];
 
-const STATES = ["found", "ready", "absent", "signed-out", "old", "elsewhere", "error"];
-const ENDS = ["done", "stopped", "unbounded", "absent", "signed-out", "old", "elsewhere", "error", "account", "limit", "network", "timeout", "long", "failed"];
+const STATES = ["found", "ready", "absent", "shim", "signed-out", "old", "elsewhere", "error"];
+const ENDS = ["done", "stopped", "unbounded", "absent", "shim", "signed-out", "old", "elsewhere", "error", "account", "limit", "network", "timeout", "long", "failed"];
 // The ends after which the row's state is no longer known: it is asked again.
-const DOUBTS = ["absent", "signed-out", "old", "elsewhere", "error", "account"];
+const DOUBTS = ["absent", "shim", "signed-out", "old", "elsewhere", "error", "account"];
 
 // How long an answer about the agent is used again: it is asked once more by the helper before each question.
 const READY_MS = 60 * 60 * 1000;

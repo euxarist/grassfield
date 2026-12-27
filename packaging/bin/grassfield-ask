@@ -8,7 +8,7 @@
 #   grassfield-ask AGENT               reads the question on stdin (UTF-8, at most 256 KiB), prints events on stdout
 #
 # AGENT: "claude" (Claude Code) or "codex" (Codex).
-# "state": "found" (--find only); "ready"; "absent" (not installed); "signed-out"; "old" (an option this helper needs is missing);
+# "state": "found" (--find only); "ready"; "absent" (not installed); "shim" (only through a version manager, not run); "signed-out"; "old" (an option this helper needs is missing);
 #   "elsewhere" (it is set up to send to another service than its own); "error". "account": who the agent says it is signed in as, "" when it does not.
 # The events, one JSON object a line: {"t": "<words of the answer>"}, then one {"end": why}, exit status 0 for "done", 1 for anything else:
 #   "done"; "stopped" (this helper was asked to end); one of the states above but "found" and "ready", nothing was sent then; "unbounded" (the agent
@@ -55,6 +55,10 @@ BWRAP = "/usr/bin/bwrap"
 # Where a person's agent is installed: by a package, by its own installer, by npm. Looked for here and not on PATH, so that what the shell was
 # started with does not choose the program.
 PLACES = ("/usr/bin", "/usr/local/bin", "~/.local/bin", "~/.npm-global/bin")
+# Where a version manager keeps what stands for a program: it starts the manager, which reads the person's settings to find the program, and the box has
+# neither. Only looked at, to say so instead of "not installed". Nothing in them is ever run.
+SHIMS = ("~/.local/share/mise/shims", "~/.asdf/shims")
+MANAGERS = ("mise", "asdf")
 # An organization's settings, which apply whatever the options. One that names another server makes the row's "Sent to" false.
 MANAGED = {"claude": "/etc/claude-code", "codex": "/etc/codex"}
 # The home folder in the box: it does not hold the person's name.
@@ -94,15 +98,20 @@ def home():
 
 def program(name):
     """The person's own program: the first of PLACES that holds one only root or the person can write."""
+    shim = any(os.path.lexists(os.path.join(place.replace("~", home(), 1), name)) for place in SHIMS)
     for place in PLACES:
         path = os.path.join(place.replace("~", home(), 1), name)
+        # A link to the manager is one of its shims, wherever it is.
+        if os.path.basename(os.path.realpath(path)) in MANAGERS:
+            shim = True
+            continue
         try:
             st = os.stat(path)
         except OSError:
             continue
         if stat.S_ISREG(st.st_mode) and os.access(path, os.X_OK) and st.st_uid in (0, os.getuid()) and not st.st_mode & 0o022:
             return path
-    raise Refused("absent")
+    raise Refused("shim" if shim else "absent")
 
 
 class ClaudeCode:

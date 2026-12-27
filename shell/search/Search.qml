@@ -1682,6 +1682,7 @@ Scope {
             stopped: qsTr("Stopped"),
             long: qsTr("The answer is too long: this is its start"),
             absent: qsTr("%1 isn’t installed on this computer any more", "%1: a program's name").arg(service.agent),
+            shim: qsTr("%1 is here only through mise or asdf now, so nothing was sent", "%1: a program's name").arg(service.agent),
             "signed-out": qsTr("%1 is signed out: sign in to it, then try again", "%1: a program's name").arg(service.agent),
             old: qsTr("This version of %1 can’t be limited to a question, so nothing was sent", "%1: a program's name").arg(service.agent),
             unbounded: qsTr("%1 could not be limited to a question, so it was stopped", "%1: a program's name").arg(service.agent),

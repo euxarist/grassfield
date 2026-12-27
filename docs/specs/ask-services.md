@@ -20,6 +20,7 @@ processes), `Search.qml` (`mkAsk`, `askModel`, `serviceEndText`), `apps/settings
 - **The answer** comes as it is written (Claude Code) or whole (Codex, which gives nothing before the end), with Stop, then Copy, Paste and Try Again, as in section 3.8. Try Again goes to the same service.
 - **A refusal is said, and nothing goes elsewhere**: signed out, set up for another server, a version that cannot be limited, the account refused,
   its limit reached, no network, three minutes passed. The service's own words are not shown.
+- **Installed with mise or asdf only**, a service keeps its row in Settings, without a switch, with why and what to do: its maker's installer or a package.
 - **Settings** says who receives the question, what the agent adds by itself, and which account it is signed in with, in the agent's words (Codex says
   only whether it is ChatGPT or an API key). The page
   no longer says that what is typed never leaves the computer: it stays there unless the person sends it to a service they turned on.
@@ -40,6 +41,8 @@ the agent how it is; `AGENT` alone reads a question on its standard input and pr
 
 - **Which program:** `claude` or `codex` in one of a few fixed places (a package's, its installer's, npm's), never by PATH, and only a file that nobody but
   root or the person can write. It is run as it is. A shim of a version manager (mise, asdf) is not one: it does not work without the person's settings.
+  When nothing else is there, the state is `shim` and not `absent`: a shim in `~/.local/share/mise/shims` or `~/.asdf/shims`, or a link to the manager in one of the places. It
+  is only looked at, never run. A manager whose folder was moved (`MISE_DATA_DIR`, `ASDF_DATA_DIR`) is not recognized: the agent is then "not installed".
 - **How it is run:** a transient user unit (`systemd-run --user`), at most 180 s, 1 GB and 64 tasks (Claude Code took 124 MB and 11).
 - **In a box where the person's files are not** (bubblewrap, which `grassfield-desktop` depends on already; `box` in the program). It holds `/usr`, `/etc`
   and `/opt`, read-only; the agent's own program, read-only (one file, or the `node_modules` folder that holds its packages, never the folder that one is
