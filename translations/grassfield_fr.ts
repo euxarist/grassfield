@@ -7885,6 +7885,10 @@
         <translation>Connecté</translation>
     </message>
     <message>
+        <source>%1%</source>
+        <translation>%1&#xa0;%</translation>
+    </message>
+    <message>
         <source>Ring</source>
         <translation>Faire sonner</translation>
     </message>
