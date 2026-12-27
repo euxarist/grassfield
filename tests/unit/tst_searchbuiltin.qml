@@ -2,6 +2,7 @@ import QtQuick
 import QtTest
 import "../../shell/search/Commands.js" as Commands
 import "../../shell/search/BuiltinCommands.js" as Builtin
+import "../../shell/search/Steps.js" as Steps
 
 // The built-in commands of Search (ADR-0067 slices S1, S3, S6): each id reaches the function the UI already calls, titles
 // follow the state, a command is offered only when its service is, and nothing runs while the session is locked.
@@ -26,7 +27,6 @@ TestCase {
             appearanceDark: "Dark", appearanceLight: "Light", darkAppearance: "Dark Appearance", darkWords: ["dark"], lightAppearance: "Light Appearance", lightWords: ["light"],
             autoAppearance: "Automatic Appearance", autoWords: ["theme"], undo: "Undo", undoAll: "Undo All", undoWords: ["undo"], keep: "Keep as a Command…", keepWords: ["keep"], openFmt: "Open %1", settingsFmt: "Open Settings: %1", volumeSetFmt: "Set Volume to %1%", tileNamedFmt: "Move %1: %2", minimizeNamedFmt: "Minimize %1", saver: "Start Screen Saver", saverWords: ["screensaver"], trashEmpty: "Empty Trash", trashEmptyWords: [], trashOpen: "Open Trash", trashOpenWords: [],
             showDesktop: "Show Desktop", showDesktopWords: [], emoji: "Emoji & Characters", emojiWords: ["emoji"], shortcuts: "Keyboard Shortcuts", shortcutsWords: ["shortcut sheet"], volumeUp: "Volume Up", volumeUpWords: [], volumeDown: "Volume Down", volumeDownWords: [],
-
             mute: "Mute", unmute: "Unmute", muteWords: [], stateMuted: "Muted", stateNotMuted: "Sound on", play: "Play", pause: "Pause", playWords: [],
             statePlaying: "Playing", statePaused: "Paused", nextTrack: "Next Track", nextTrackWords: [], previousTrack: "Previous Track", previousTrackWords: [],
             subtitleCapture: "Capture", pickColor: "Pick Colour", pickColorWords: ["color picker"], ruler: "Ruler", rulerWords: ["measure"], draw: "Draw on Screen", drawWords: ["annotate"],
@@ -34,7 +34,7 @@ TestCase {
             tileWord: "window", tileFmt: "Move Window: %1", arrangeFmt: "Arrange Windows: %1", places: places, layouts: layouts,
             activeLayout: "Active Layout", nextLayout: "Next Layout", editLayouts: "Edit Layouts…", layoutWords: ["zones"],
             nextDisplay: "Move Window to Next Display", previousDisplay: "Move Window to Previous Display", displayWords: ["monitor"],
-            minimize: "Minimize Window", minimizeWords: [], keepOn: "Keep Window on Top", keepOff: "Stop Keeping Window on Top", keepWords: [], miniature: "Open Live Miniature", closeMiniatures: "Close Live Miniatures", miniatureWords: [], setFmt: "Mise en Place: %1", saveSet: "Save Mise en Place…", manageSets: "Mise en Place…", setWords: ["workspace"], enterFullscreen: "Enter Full Screen", exitFullscreen: "Exit Full Screen", fullscreenWords: [],
+            minimize: "Minimize Window", minimizeWords: [], keepOn: "Keep Window on Top", keepOff: "Stop Keeping Window on Top", keepOnWords: ["above the others"], miniature: "Open Live Miniature", closeMiniatures: "Close Live Miniatures", miniatureWords: [], setFmt: "Mise en Place: %1", saveSet: "Save Mise en Place…", manageSets: "Mise en Place…", setWords: ["workspace"], enterFullscreen: "Enter Full Screen", exitFullscreen: "Exit Full Screen", fullscreenWords: [],
             stateOn: "On", stateOff: "Off", stateOnUntil: "On until %1", wifiTurnOn: "Turn Wi-Fi On", wifiTurnOff: "Turn Wi-Fi Off", wifiWords: ["wifi"],
             bluetoothTurnOn: "Turn Bluetooth On", bluetoothTurnOff: "Turn Bluetooth Off", bluetoothWords: [],
             airplaneTurnOn: "Turn Airplane Mode On", airplaneTurnOff: "Turn Airplane Mode Off", airplaneWords: [],
@@ -60,7 +60,7 @@ TestCase {
     }
 
     function winAct() {
-        return {tile: rec("tile"), arrange: rec("arrange"), nextOutput: rec("nextOutput"), minimize: rec("minimize"), keep: rec("keep"), miniature: () => calls.push("miniature"), fullscreen: rec("fullscreen")};
+        return {tile: rec("tile"), arrange: rec("arrange"), arrangeOwn: rec("arrangeOwn"), nextOutput: rec("nextOutput"), minimize: rec("minimize"), keep: rec("keep"), miniature: () => calls.push("miniature"), fullscreen: rec("fullscreen")};
     }
 
     function togState(extra) {
@@ -357,13 +357,39 @@ TestCase {
         calls = [];
         for (const id of ["win.arrange.user-1", "win.arrange.active", "layout.next", "layout.edit"])
             verify(runId(r, id), id);
-        compare(calls, ["arrange:user-1", "arrangeActive", "next", "edit"]);
+        compare(calls, ["arrangeOwn:user-1", "arrangeActive", "next", "edit"]);
         verify(Commands.match(r, "desk").some(h => h.cmd.id === "win.arrange.user-1"));
         verify(Commands.match(r, "edit layouts").some(h => h.cmd.id === "layout.edit"));
         const none = reg(Builtin.layoutCommands(texts, {canArrange: true, canEditLayouts: false}, {nextLayout: () => {}, editLayouts: () => calls.push("edit")}, refuses));
         calls = [];
         verify(!runId(none, "layout.edit"));
         compare(calls, []);
+    }
+
+    // What a row sets through the closed list is in it (Steps.js): a value it does not have would do nothing, without a word.
+    function test_whatRowsSetIsInTheClosedList() {
+        const asked = [];
+        const set = (action, value) => asked.push({action: action, value: value});
+        const onWindow = (action, value) => asked.push({action: action, value: value, window: "a1"});
+        const system = Object.assign(sysAct(), {set: set});
+        const windows = Object.assign(winAct(), {tile: v => onWindow("place", v), arrange: v => onWindow("arrange", v), minimize: () => onWindow("minimize", "on"),
+            arrangeActive: () => {}});
+        const toggles = Object.assign({wifi: () => {}, bluetooth: () => {}, airplane: () => {}, awake: () => {}, awakeFor: () => {}}, {set: set});
+        const rows = Builtin.systemCommands(words(), sysState({appearance: ""}), system, refuses)
+            .concat(Builtin.systemCommands(words(), sysState({appearance: "", dark: false, muted: true, playing: true}), system, refuses))
+            .concat(Builtin.windowCommands(words(), ctx({ownLayouts: [{id: "user-1", name: "Desk"}]}), windows, refuses))
+            .concat(Builtin.toggleCommands(words(), togState(), toggles, refuses));
+        for (const row of rows)
+            row.run([], "test");
+        verify(asked.length > 30, "" + asked.length);
+        compare(asked.filter(s => !Steps.valid(s)), []);
+    }
+
+    // The rows that keep a command and keep a window on top have words of their own.
+    function test_theTwoRowsThatKeep() {
+        const r = reg(Builtin.systemCommands(words(), sysState({last: ["Dark Appearance"]}), sysAct(), refuses).concat(Builtin.windowCommands(words(), ctx(), winAct(), refuses)));
+        compare(Commands.find(r, "sys.keep").keywords, ["keep"]);
+        compare(Commands.find(r, "win.keep").keywords, ["above the others"]);
     }
 
     function test_windowCommandsUnavailableWithoutFeatures() {

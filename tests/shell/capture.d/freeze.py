@@ -550,6 +550,14 @@ for answer in (("--cancel",), ("--geometry", GOOD)):
         break
 else:
     check(True, "freeze: kind tool, a frame per display, no picture, copy or notice whatever the answer, the frames removed")
+proc = start(("freeze",))
+if frozen_state(proc):
+    proc.send_signal(signal.SIGINT)
+    rc = finish(proc)
+    said = proc.stderr.read()
+    check((rc, said, os.path.lexists(frozen), state().get("phase")) == (0, b"", False, "idle"), "freeze: stopped, it ends in peace, the frames removed [%r %r]" % (rc, said[-200:]))
+else:
+    check(False, "freeze: stopped, it ends in peace")
 for args in (["freeze", "--save", "desktop"], ["freeze", "--pointer"], ["freeze", "freeze"]):
     r = subprocess.run([fast] + args, env=ENV, capture_output=True, timeout=30)
     if r.returncode != 2:

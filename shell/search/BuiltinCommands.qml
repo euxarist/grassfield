@@ -14,7 +14,6 @@ import "../platform/Minimized.js" as Minimized
 // The built-in commands of Search beyond its five system ones (ADR-0067; docs/specs/command-palette.md slices S1, S3, S6):
 // Toggle Appearance, Trash, Show Desktop, Emoji & Characters, Keyboard Shortcuts, volume and media; window commands for the window that was
 // active when Search opened; the Wi-Fi, Bluetooth, Airplane Mode, Calm, Night Light and Stay Awake toggles. This file owns the qsTr calls and the services;
-
 // BuiltinCommands.js decides (titles that follow the state, availability, the guard under the lock). Every command calls the
 // function Control Center, the menu bar, the Window menu or the keys already call: no new privilege, no compositor request of
 // its own. `entries` is a provider for Commands.build; it is rebuilt when a state it reads changes.
@@ -142,7 +141,6 @@ Scope {
             showDesktop: qsTr("Show Desktop"), showDesktopWords: [qsTr("desktop"), qsTr("hide all windows")],
             emoji: qsTr("Emoji & Characters"), emojiWords: [qsTr("emoji"), qsTr("smiley"), qsTr("symbol"), qsTr("special characters")],
             shortcuts: qsTr("Keyboard Shortcuts"), shortcutsWords: [qsTr("shortcuts"), qsTr("keys")],
-
             volumeUp: qsTr("Volume Up"), volumeUpWords: [qsTr("louder"), qsTr("sound")],
             volumeDown: qsTr("Volume Down"), volumeDownWords: [qsTr("quieter"), qsTr("sound")],
             volumeSetFmt: qsTr("Set Volume to %1%"),
@@ -174,7 +172,7 @@ Scope {
             openFmt: qsTr("Open %1", "an app's name"), settingsFmt: qsTr("Open Settings: %1", "a Settings page's name"), keep: qsTr("Keep as a Command…"), keepWords: [qsTr("keep"), qsTr("new command")],
             tileNamedFmt: qsTr("Move %1: %2", "an app's name, then a place on the screen"), minimizeNamedFmt: qsTr("Minimize %1", "an app's name"),
             minimize: qsTr("Minimize Window"), minimizeWords: [qsTr("minimize"), qsTr("hide")],
-            keepOn: qsTr("Keep Window on Top"), keepOff: qsTr("Stop Keeping Window on Top"), keepWords: [qsTr("keep on top"), qsTr("above the others")],
+            keepOn: qsTr("Keep Window on Top"), keepOff: qsTr("Stop Keeping Window on Top"), keepOnWords: [qsTr("keep on top"), qsTr("above the others")],
             miniature: qsTr("Open Live Miniature"), closeMiniatures: qsTr("Close Live Miniatures"), miniatureWords: [qsTr("miniature"), qsTr("floating picture")],
             setFmt: qsTr("Mise en Place: %1"), saveSet: qsTr("Save Mise en Place…"), manageSets: qsTr("Mise en Place…"), setWords: [qsTr("set of apps"), qsTr("workspace")],
             enterFullscreen: qsTr("Enter Full Screen"), exitFullscreen: qsTr("Exit Full Screen"), fullscreenWords: [qsTr("full screen"), qsTr("fullscreen")],
@@ -254,6 +252,8 @@ Scope {
         const actWindow = {
             tile: place => root.setWindow("place", place, {window: root.windowAddress}),
             arrange: layout => root.setWindow("arrange", layout, {window: root.windowAddress}),
+            // A layout of the person's own is not in the closed list.
+            arrangeOwn: layout => root.withWindow(w => Compositor.arrange(w, layout)),
             arrangeActive: () => root.withWindow(w => Layouts.arrangeActive(w)),
             nextOutput: direction => root.withWindow(w => Compositor.moveToNextOutput(w, direction)),
             minimize: () => root.setWindow("minimize", "on", {window: root.windowAddress}),
