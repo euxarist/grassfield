@@ -9,7 +9,7 @@ checks the Chromium profile (GF-RQ-100) and the Omarchy 4.6.1 drift. New finding
 - **Evidence.** `.claude/integrator/evidence/release-quality/live-rc14/` in the main checkout (not committed): `logs/` (raw
   samples, gate outputs, journal extracts) and `tools/` (`sample.py`, the read-only sampler; `summarise.py`).
 - **What was done to the session.** Nothing. Reads only: `/proc`, `/sys`, `hyprctl -j monitors|clients|activeworkspace`, the
-  user and system journals, `systemctl --user show`, `coredumpctl list`, `pacman -Q`, `busctl --user list`, and the owner's
+  user and system journals, `systemctl --user show`, `coredumpctl list`, `pacman -Q`, `busctl --user list`, and the
   Chromium `Preferences` and `Local State` through `jq` (named keys only). Process reads ran outside the Claude sandbox (its PID
   namespace hides the session). No unit, process, compositor setting or D-Bus method was touched.
 - **Status words.** As in `05`: **measured**, **NOT TESTED** (with the reason), **prior claim**.
@@ -20,7 +20,7 @@ checks the Chromium profile (GF-RQ-100) and the Omarchy 4.6.1 drift. New finding
 
 | Item | Value (read 2026-12-14) |
 |---|---|
-| Machine | as in `05` § 1: Dell laptop, i5-10400H, Intel UHD (CometLake-H GT2, `i915`), 30 GiB, AC power, no battery exposed |
+| Machine | as in `05` § 1: an Intel laptop with 4 cores / 8 threads, UHD 630 (`i915`), 30 GiB, AC power, no battery exposed |
 | Panel | eDP-1 1920 × 1080 at 60.056 Hz, scale 1.25, **dpms on at every P1 sample** (`hyprctl -j monitors`, read every 15 s, 84 samples). The session idle-locked itself at 01:44:24 (the owner away) and turned the panel off at 01:44:54; the locked P2 run (§ 3) is the only number taken with the panel off |
 | Grassfield | **`grassfield-desktop` and `grassfield-compositor` 1.0.0rc14-1** (`/usr/share/grassfield/VERSION` 1.0.0-rc14), installed 2026-12-14 00:52 (`/var/log/pacman.log`) |
 | Omarchy | `omarchy` and `omarchy-settings` **4.6.1-1** (from 4.6.0-1, same transaction) |
@@ -31,7 +31,7 @@ checks the Chromium profile (GF-RQ-100) and the Omarchy 4.6.1 drift. New finding
 | Login | uwsm start 01:20:15.6; the shell and security units started 01:20:21 (pids 1424 and 1406), Hyprland pid 1249 |
 | Session at sampling | 3 to 25 minutes old; one output; windows: `foot` (the owner's terminal running Claude), the owner's Settings window (pid 12833, opened about 01:26), and from 01:32 a nested Hyprland window of another agent (pid 17316, class `aquamarine`) |
 | Other load | another agent compiled C++ (`cc1plus`, up to 8 jobs) from about 01:32 to 01:40 and ran its nested session and development Settings windows (`grassfield-settings` pids 20709, 22190, 25198, 26733, in a `foot` scope with its own bus); some of its windows mapped on the live compositor and made window events every minute from 01:35 to 01:40. Load average 0.5 to 12.1 |
-| Input | read from `/proc/interrupts` per sample: the touchpad (`DELL09C3:00`, i2c-hid on IRQ 17), the keyboard (i8042, IRQ 1), PS/2 aux (IRQ 12), USB (xhci, IRQ 128). The keyboard and USB were silent the whole time; the touchpad was used in bursts until 01:30:47 and never after (the journal shows the owner changing the accent colour at 01:28) |
+| Input | read from `/proc/interrupts` per sample: the touchpad (i2c-hid, IRQ 17), the keyboard (i8042, IRQ 1), PS/2 aux (IRQ 12), USB (xhci, IRQ 128). The keyboard and USB were silent the whole time; the touchpad was used in bursts until 01:30:47 and never after (the journal shows the owner changing the accent colour at 01:28) |
 
 Every number below carries the label **live, rc14, display on**, plus **in use** or **input-quiet** (the 15 s intervals with no
 input interrupt) and the load. No window of this stage was a quiet machine: the conditions P1 asks for ("10 min idle", nothing
@@ -238,15 +238,14 @@ Reading:
   another agent's development runs in a `foot` scope with its own bus (`_SYSTEMD_USER_UNIT` `app-Grassfield-foot-….scope`);
   the live bus has the portal (`busctl --user list`: `org.freedesktop.portal.Desktop` pid 1471). Not counted.
 
-## 6. GF-RQ-100: the owner's Chromium profiles, read-only
+## 6. GF-RQ-100: existing Chromium profiles, read-only
 
 Read with `jq` (named keys only) at 01:25, Chromium not running (no `SingletonLock`, no `chromium` process):
 
 | Item | Value |
 |---|---|
-| `~/.config/chromium/Local State` | `profile.last_used` names a second profile, not `Default`; two profiles in `profiles_order` |
-| `Default/Preferences` | `browser.custom_chrome_frame` **false**; no `system_theme`; the default theme |
-| the last-used profile's `Preferences` | `browser.custom_chrome_frame` **false**; no `system_theme`; a user colour theme (`extensions.theme.id` `user_color_theme_id`) |
+| The profiles | more than one; the last used is not `Default` |
+| `browser.custom_chrome_frame` | **false** in each; no `system_theme`; one has a colour theme of its own |
 | Chromium | `Chromium 159.0.8154.58 Omarchy`; `~/.config/chromium-flags.conf`: Wayland Ozone, Omarchy's extensions, no profile flag |
 | The installed stand-in | `/usr/lib/grassfield/session-bin/chromium` is identical to the tree's `packaging/session-bin/chromium` (`diff -q`) |
 | The session's `PATH` (from `/proc/1424/environ` and `/proc/1249/environ`) | `/usr/lib/grassfield/omarchy-shims:/usr/lib/grassfield/session-bin:…`: a `chromium` started by the Dock, the launcher or `chromium.desktop` (`Exec=chromium %U`) goes through the stand-in |
@@ -259,12 +258,12 @@ Answers:
 - **What the stand-in intends** (`packaging/session-bin/chromium:7-31`): a new profile gets `system_theme` 1 and the frame on; an
   existing profile gets only `custom_chrome_frame` true, while the browser is not running; its appearance is never written.
 - **New:** the stand-in edits the profile named by `--profile-directory`, else **`Default`** (`:55-70`). Chromium opens
-  `Local State`'s `profile.last_used` when no profile is named, here a second profile. At the owner's next start from the
+  `Local State`'s `profile.last_used` when no profile is named, here a second profile. At the next start from the
   stand-in would turn the frame on in `Default`, which is not the profile in use, and leave the last-used profile
-  that opens, with the system title bar (GF-RQ-402). Expected result for this owner (from the code and P9c, NOT TESTED on
+  that opens, with the system title bar (GF-RQ-402). Expected result there (from the code and P9c, NOT TESTED on
   screen: no app may be launched in this stage): the plugin's capsule strip above Chromium's tab strip, one set of controls in
   Grassfield's form; not Q-43's capsule in the tab strip, and not the Classic controls GF-RQ-100 describes for `Default`.
-- The profile the owner uses has a **user colour theme**, not the default theme. GF-RQ-100's option (a), "set
+- A profile may have a **user colour theme**, not the default theme. GF-RQ-100's option (a), "set
   `system_theme` 1 when the theme is the default", would not apply to it: the decision GF-RQ-100 asks for must say what happens
   to a profile with a chosen colour.
 

@@ -346,8 +346,8 @@ prior evidence.
     the GTK theme's capsule, `windows.lua:53-59`) goes only into a new profile (`:70-84`).
   - Chromium picks the GTK appearance by itself only on GNOME-like desktops (`packaging/session-bin/chromium:12-13`); elsewhere a
     profile is "Classic".
-  - The owner's real profile, read-only (`jq` of two keys of `~/.config/chromium/Default/Preferences`): `custom_chrome_frame
-    false`, `extensions.theme.system_theme` absent, theme id `""`, created by Chromium 152: exactly the profile Q-43 rewrites.
+  - An existing profile, read-only (two keys of its `Preferences`): `custom_chrome_frame false`, `extensions.theme.system_theme` absent, no theme:
+    exactly the profile Q-43 rewrites.
   - Prior evidence, the rc13 verify run of 2026-12-11 (`tests/compositor/chromium_frame.sh`, a profile holding only
     `{"browser":{"custom_chrome_frame":true}}`): `toolkit/prior/full-chromium-own-frame-session-1.png`, crop committed as
     `docs/release-quality/shots/prior-rc13-chromium-own-frame-classic-profile.png`. One set of controls, on the left, but

@@ -10,13 +10,15 @@ import "Setups.js" as Setups
 // camera, screenshots at any time, the wallpaper, running in the background, and the screens chosen once for screen sharing and
 // remote desktop. A category no app can ask for on this system is not shown (audit 2, A2b-33). The store answers only the requests
 // made to the portals: the footnote says whom it does not limit (apps that are not sandboxed). Then Disk Encryption
-// (ADR-0045 OC-8, below). Not built: app categories, Full Disk Access and the rest of
+// (ADR-0045 OC-8, below), and what Grassfield itself sends and keeps (docs/specs/privacy.md, Q-153): the album covers' switch and the
+// privacy notice (PrivacyNoticeSheet). Not built: app categories, Full Disk Access and the rest of
 // the security section.
 SettingsPage {
     id: root
 
     required property var backend
     required property var system
+    required property var store
     // Whether agents may read this session (AgentsPage).
     property bool agentsOn: false
 
@@ -25,6 +27,8 @@ SettingsPage {
     // Disk Encryption's Change Password…: Main.qml opens DiskPasswordSheet, or the terminal sheet (TerminalSetupSheet).
     signal diskPasswordRequested
     signal setupRequested(string id)
+    // What Grassfield Sends and Keeps: Main.qml opens PrivacyNoticeSheet.
+    signal noticeRequested
 
     title: qsTr("Privacy & Security")
     // What the pane holds, under its heading (the one pane header form; UI audit of 2026-12-09, 5.10).
@@ -89,6 +93,35 @@ SettingsPage {
                 symbol: category.modelData.glyph
                 onClicked: root.open(category.modelData.section)
             }
+        }
+    }
+
+    // What Grassfield itself does: the one request it makes without being asked for it that no other pane turns off (Software Update's
+    // checks and the online pictures have theirs), and the whole notice.
+    SettingsGroup {
+        caption: qsTr("Grassfield")
+
+        SettingsRow {
+            title: qsTr("Album covers from the Internet")
+            subtitle: qsTr("Now Playing gets the cover from the site the player names. Off, only covers on this computer show.")
+            symbol: "now-playing"
+
+            Toggle {
+                objectName: "onlineArtworkSwitch"
+                accessibleName: qsTr("Album covers from the Internet")
+                enabled: !root.store.blocked
+                checked: root.store.value("privacy.onlineArtwork") === true
+                onToggled: c => root.store.set("privacy.onlineArtwork", c)
+            }
+        }
+
+        SettingsRow {
+            objectName: "noticeRow"
+            navigation: true
+            title: qsTr("What Grassfield Sends and Keeps")
+            subtitle: qsTr("Grassfield has no account, no advertising and no usage statistics.")
+            symbol: "lock"
+            onClicked: root.noticeRequested()
         }
     }
 

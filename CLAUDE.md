@@ -32,7 +32,9 @@ Grassfield's own.
 
 ## 3. Never
 
-- An Apple asset, font, symbol, sound, wallpaper, icon or artwork, traced or copied; SF Pro, SF Symbols or a clone.
+- An Apple asset, font, symbol, sound, wallpaper, icon or artwork, traced or copied; SF Pro, SF Symbols or a clone. One exception, by
+  owner decision (Q-154, ADR-0109): the third-party icon theme `grassfield-icons` ships as its authors made it (ADR-0017). It is no
+  precedent for anything drawn here.
 - An Apple product name for something of Grassfield's, in a visible string or in a new identifier (`tests/ci/ui_names.py`).
   Someone else's device or service keeps its real name in a sentence about it (iPhone, WhatsApp; R-4.8.6). Use the words of
   `docs/design-system.md` section 13 (Regard, Afficher la fiche, Le Fil, Silence, Plateaux…).
@@ -61,6 +63,8 @@ Grassfield's own.
 - **Strings**: `qsTr()` / `tr()`, English source, French complete (`just i18n-update`). Check layouts with French (+30 %)
   and at 1366 × 768.
 - **Specs move with the code.** A behaviour change updates `docs/specs/<module>.md` in the same pull request.
+- **Privacy moves with the code.** What sends or keeps something new updates `PRIVACY.md` and `PRIVACY.fr.md` in the same pull request
+  (`docs/specs/privacy.md`).
 
 ## 5. How work is done
 
@@ -87,7 +91,7 @@ Grassfield's own.
 |---|---|---|
 | D1a | every chromatic token ΔE ≥ 9; identity ≥ 20; no source citing macOS | `test_contrast_tokens.py`, provenance test (lot 1) |
 | D1b | 7 of 8 people say "not a Mac" in 3 s; 6 of 8 recognise Grassfield in 5 s | protocol in `docs/testing/`, first run at the end of lot 3 |
-| D1c | legal review on the new direction | before any public release |
+| D1c | legal review on the new direction | closed by the owner on 2026-12-27 without a lawyer (Q-155, ADR-0109) |
 | A2 | 4.5:1 text, 3:1 glyphs and rings | `just check-contrast` |
 | P1, P2, P3, P5 | idle CPU, memory, frames on time ≥ 95 %, usable in ≤ 2 s | `just gate-*` (`docs/testing/gates.md`) |
 | C1, Q1, Q3 | soak, zero lint warnings, coverage ≥ 70 % | `docs/testing/gates.md` |

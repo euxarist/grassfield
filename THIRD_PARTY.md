@@ -1,28 +1,38 @@
 # Third-party components
 
 Facts taken from local files (installed headers, `pacman -Qi`, `/usr/share/licenses`, headers of files in this
-repository), as of 2026-10-18. No legal conclusion is stated. Items marked **needs legal review** are open
-questions for counsel; details and evidence are in `docs/legal/licenses-audit.md`.
+repository), first gathered on 2026-10-18, gone through again on 2026-12-27. This file says what comes from where and under which licence; it
+states no legal conclusion. The owner closed the project's legal review on 2026-12-27 without a lawyer's opinion
+(`docs/decisions/ADR-0109-legal-position.md`). The evidence is in `docs/legal/licenses-audit.md`.
 
 Grassfield's own code is MIT (root `LICENSE`, ADR-0005 accepted by the owner 2026-10-18). Package licence fields
 (`packaging/arch/PKGBUILD`, checked by `scripts/dev/check-licenses.sh`):
 
 | Package | `license=` | Why |
 |---|---|---|
-| `grassfield-desktop` | `MIT`, `CC-BY-SA-4.0`, `Unicode-3.0`, `BSD-3-Clause`, `LicenseRef-Grassfield-logo-all-rights-reserved` | own code; own art (symbolic icons, cursor templates, `BRANDING.md`), the Grassfield logo excepted: all rights reserved, the owner's mark, installed in the same package (owner decision 2026-10-27); the Unicode-derived grapheme tables (section 5a); the clipboard helper's code generated from `hyprland-lock-notify-v1.xml` (section 2a) |
+| `grassfield-desktop` | `MIT`, `CC-BY-SA-4.0`, `Unicode-3.0`, `BSD-3-Clause`, `OFL-1.1`, `LicenseRef-Grassfield-logo` | own code; own art (symbolic icons, cursor templates, app icons, `BRANDING.md`); the Unicode-derived grapheme tables (section 5a); the clipboard helper's code generated from `hyprland-lock-notify-v1.xml` (section 2a) and the texts of Hyprland's own dialog (section 1); the Fraunces typeface (section 4); the Grassfield logo, the owner's mark, which anyone may redistribute unmodified with Grassfield (`TRADEMARKS.md`, owner decision Q-156) |
 | `grassfield-compositor` | `MIT`, `LGPL-2.1-or-later`, `BSD-3-Clause` | own code; server code generated from the KDE appmenu protocol XML; server code generated from wayland-protocols' xdg-toplevel-drag XML (MIT, section 1); Hyprland headers compiled in |
-| `grassfield-icons` | `MIT`, `GPL-3.0-only` | own glyphs; the third-party icon pack (risk accepted by the owner, decision D-9, 2026-10-23; the composed pack accepted for publication at the owner's risk, amendment of 2026-10-27) |
+| `grassfield-store` | `MIT`, `CC-BY-SA-4.0` | own code; its own icon |
+| `grassfield-icons` | `MIT`, `CC-BY-SA-4.0`, `GPL-3.0-only` | own glyphs; the icon drawn here for GNOME Files; the third-party icon pack (section 5) |
+| `grassfield-wallpapers` | `CC0-1.0`, `CC-BY-2.0`, `CC-BY-3.0`, `CC-BY-4.0`, `LicenseRef-public-domain` | sixteen photographs, each under its own licence (section 5c) |
+| `grassfield-login-themes` | `MIT`, `CC-BY-SA-4.0`, `LicenseRef-Grassfield-logo` | the boot theme's description; its images; the logo |
+| `grassfield-hold`, `grassfield-unhold` | `MIT` | nothing but their dependencies |
 
 Licence texts shipped with the packages (`/usr/share/licenses/<package>/`):
 
 | File | Package | Content |
 |---|---|---|
-| `THIRD_PARTY.md` | both | this file |
-| `hyprland-BSD-3-Clause.txt` | grassfield-compositor | Hyprland BSD-3-Clause text, copied from `/usr/share/licenses/hyprland/LICENSE` |
+| `THIRD_PARTY.md` | grassfield-desktop, -compositor, -store, -icons, -wallpapers | this file |
+| `hyprland-BSD-3-Clause.txt` | grassfield-compositor, grassfield-desktop | Hyprland BSD-3-Clause text, copied from `/usr/share/licenses/hyprland/LICENSE` |
 | `appmenu-LGPL-2.1-or-later.txt` | grassfield-compositor | notice of the KDE appmenu protocol and the LGPL-2.1-or-later text |
 | `compositor-protocols-notices.txt` | grassfield-compositor | the `<copyright>` block of `xdg-toplevel-drag-v1.xml` (MIT), whose generated server code is in `grassfield-compositor.so` (section 1) |
-| `BRANDING.md` | grassfield-desktop | `branding/LICENSES.md`, provenance of icons and wallpaper |
-| `omarchy-MIT.txt` | grassfield-desktop | Omarchy's LICENSE, verbatim (v4.0.4: "Copyright (c) David Heinemeier Hansson"), for Omarchy-derived QML |
+| `BRANDING.md` | grassfield-desktop, -store, -icons, -login-themes | `branding/LICENSES.md`, provenance of icons and wallpaper |
+| `CC-BY-SA-4.0.txt` | grassfield-desktop, -store, -icons, -login-themes | the licence of Grassfield's own art |
+| `CC0-1.0.txt`, `CC-BY-2.0.txt`, `CC-BY-3.0.txt`, `CC-BY-4.0.txt` | grassfield-wallpapers | the licences of the photographs (section 5c) |
+| `OFL-1.1.txt` | grassfield-desktop | the licence of Fraunces (`ui/Grassfield/Ui/fonts/OFL.txt`, section 4) |
+| `grassfield-logo.txt` | grassfield-desktop, -login-themes | the licence of the logo's files (`LicenseRef-Grassfield-logo`) |
+| `TRADEMARKS.md` | grassfield-desktop | the use of the name and the logo; the names of others |
+| `omarchy-MIT.txt` | grassfield-desktop | Omarchy's LICENSE, verbatim (v4.0.4: "Copyright (c) David Heinemeier Hansson"), and the files adapted from it (section 3) |
 | `unicode-license-v3.txt` | grassfield-desktop | Unicode License v3 notice for the derived grapheme tables and the emoji words (section 5a) |
 | `clipboard-protocols-notices.txt` | grassfield-desktop | the `<copyright>` blocks of `ext-data-control-v1.xml` (MIT) and `hyprland-lock-notify-v1.xml` (BSD-3-Clause), whose generated code is in `grassfield-clipboard-helper` (section 2a) |
 | `connect-protocols-notices.txt` | grassfield-desktop | the `<copyright>` blocks of `virtual-keyboard-unstable-v1.xml`, `wlr-virtual-pointer-unstable-v1.xml` and `xdg-output-unstable-v1.xml` (all MIT), whose generated client code is in `grassfield-connect-input` (section 2b) |
@@ -39,8 +49,11 @@ Licence texts shipped with the packages (`/usr/share/licenses/<package>/`):
   libraries are linked by the plugin.
 - hyprwayland-scanner 0.4.6: BSD-3-Clause, build tool that generated the appmenu server code.
 - The plugin is loaded into Hyprland's process and compiled from its C++ headers.
-  **Needs legal review:** whether the BSD-3 notice must accompany the binary plugin (it is shipped as a precaution),
-  and the licence status of scanner-generated code.
+  The BSD-3 notice ships with the binary plugin.
+- `compositor/compat/post057/hyprland/src/state/WorkspaceState.hpp`: eleven lines of Hyprland (a shim it dropped after 0.57), restored as
+  they were; the same licence and notice.
+- `packaging/session-bin/hyprland-dialog` (grassfield-desktop) holds the English and French words of Hyprland's own "not responding" dialog
+  (`src/i18n/Engine.cpp`), to recognise it; the same licence, its notice in the desktop package.
 
 ### KDE appmenu protocol and generated code
 
@@ -50,8 +63,8 @@ Licence texts shipped with the packages (`/usr/share/licenses/<package>/`):
   compiled into `grassfield-compositor.so`.
 - The same protocol ships with Qt (`/usr/share/qt6/wayland/protocols/appmenu/qt_attribution.json`: LGPL-2.1-or-later,
   "Copyright 2017 David Edmundson"). Hyprland's `kde-server-decoration.hpp` carries LGPL-2.1-or-later in the same way.
-- Notice and licence text shipped: `appmenu-LGPL-2.1-or-later.txt`.
-  **Needs legal review:** obligations for the MIT plugin that compiles code generated from this XML.
+- Notice and licence text shipped: `appmenu-LGPL-2.1-or-later.txt`. The package lists `LGPL-2.1-or-later`; its whole source, this XML
+  included, is public.
 
 ### xdg-toplevel-drag protocol and generated code
 
@@ -67,7 +80,7 @@ Licence texts shipped with the packages (`/usr/share/licenses/<package>/`):
 
 The menu bridge calls `com.canonical.dbusmenu` and implements `com.canonical.AppMenu.Registrar` from interface names
 and method signatures (`bridges/menu-bridge/src/DBusObjects.cpp`). No upstream XML file is in the repository and no
-upstream licence text was available locally. **Needs legal review.**
+upstream licence text was available locally.
 
 ### Other libraries linked by the plugin (dynamic, unmodified, not shipped by Grassfield)
 
@@ -81,16 +94,13 @@ cairo, libxkbcommon, libinput, wayland, libxcb, pixman, libdrm, libglvnd, libstd
 | Quickshell 0.3.1 | host that runs the QML shell; `Grassfield.I18n` plugin loads into it | LGPL-3.0-only (`/usr/share/licenses/quickshell/LICENSE`) |
 | Qt 6.11.2 (base, declarative, wayland, svg, imageformats, tools) | linked and loaded | headers: "LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only" |
 | QtPdf, QtPdfQuick (package qt6-webengine) | Preview; `grassfield-portal` (the print preview, the text of a PDF for Search) | as Qt; Chromium/PDFium notices in `/usr/share/licenses/qt6-webengine/LICENSE.chromium` |
-| QtMultimedia + FFmpeg backend | Preview, and the shell for video wallpapers (ADR-0016 W7) | as Qt; ffmpeg 9.0.1 is GPL-3.0-only per pacman. **Needs legal review** (docs/legal/licenses-audit.md, gap G9: now also loaded into the shell process). |
+| QtMultimedia + FFmpeg backend | Preview, and the shell for video wallpapers (ADR-0016 W7) | as Qt; ffmpeg 9.0.1 is GPL-3.0-only per pacman. Qt loads it as a plug-in of its own, from the system's package; Grassfield neither links nor ships it, and its own code is MIT, which GPL-3.0 accepts. |
 | kimageformats and libheif (packages of those names) | Qt's image plugins loaded by Files, Preview and the wallpaper helper: HEIF (read with libheif), AVIF, JPEG XL, RAW | LGPL-2.0-only, LGPL-3.0-only (kimageformats) and LGPL-3.0-or-later (libheif) per pacman |
-| ffmpegthumbnailer | run by KIO's thumbnail worker for the videos of Files | GPL-2.0-or-later per pacman; a separate program |
-| udiskie | run by `grassfield-automount.service`: mounts removable media through udisks2 | MIT per pacman; a separate program |
 | kio-fuse | started by KIO: gives an application a real path for a file of a server | GPL-3.0-or-later per pacman; a separate program |
 | fuse2 | not used by Grassfield's own code: what the runtime of most AppImages mounts itself with | GPL-2.0-only, LGPL-2.1-only per pacman |
-| ffmpeg and ffprobe programs | `grassfield-wallpaper` transcodes and probes video wallpapers (argument vector, a separate process, plain-file protocol whitelist; ADR-0016) | GPL-3.0-only per pacman (ffmpeg 9.0.1). The programs are run, not linked. **Needs legal review.** |
+| ffmpeg and ffprobe programs | `grassfield-wallpaper` transcodes and probes video wallpapers (argument vector, a separate process, plain-file protocol whitelist; ADR-0016) | GPL-3.0-only per pacman (ffmpeg 9.0.1). The programs are run, not linked. |
 | curl | `grassfield-wallpaper fetch` downloads the online pictures of the day (argument vector, https only) | curl licence (MIT-style); run, not linked |
 | KF6 KIO, Solid, CoreAddons, Service 6.29.0 | linked by `grassfield-files` and `grassfield-portal` (the Files library) | headers: LGPL-2.0-or-later (`kio/job.h`, `kio/renamedialog.h`); "LGPL-2.0-only OR LGPL-3.0-only OR LicenseRef-KDE-Accepted-LGPL" (`kio/openurljob.h`); "LGPL-2.1-only OR LGPL-3.0-only OR LicenseRef-KDE-Accepted-LGPL" (`solid/device.h`) |
-| kimageformats 6.33.0 (package kimageformats) | Qt image plugins loaded by Files, Preview and the wallpaper helper: HEIF, AVIF, JPEG XL | LGPL-2.0-only, LGPL-3.0-only per pacman |
 | ffmpegthumbnailer 2.4.2 (package ffmpegthumbnailer) | run by KIO's thumbnail worker for the videos of Files | GPL-2.0-or-later per pacman; a separate program |
 | udiskie 2.8.2 (package udiskie) | run by `grassfield-automount.service`: mounts removable media through udisks2 | MIT per pacman; a separate program |
 | KF6 Archive (package karchive) | linked by `grassfield-portal`: the text of a .docx or an .odt for Search (ADR-0094 D-13), in a confined process; already installed as a dependency of KIO | header: LGPL-2.0-or-later (`kzip.h`) |
@@ -114,8 +124,48 @@ cairo, libxkbcommon, libinput, wayland, libxcb, pixman, libdrm, libglvnd, libstd
 | extra-cmake-modules (build) | CMake modules | pacman "LGPL"; module headers BSD-3-Clause/BSD-2-Clause |
 | uwsm | session launcher | MIT |
 
-Grassfield patches none of these. **Needs legal review:** obligations for MIT code and plugins running inside or
-linked to LGPL hosts, and for the GPL-3.0 ffmpeg loaded by Preview and, through QtMultimedia, by the shell (video wallpapers).
+Also installed or offered by the packages, and only run, called over D-Bus or read as data (licence per pacman's field):
+
+| Components | Licence |
+|---|---|
+| bubblewrap, networkmanager, polkit, systemd-libs, xdg-desktop-portal, libnotify, orca, fwupd | LGPL-2.1-or-later or LGPL-2.0-or-later (networkmanager also GPL-2.0-or-later) |
+| wireplumber, pipewire, grim, slurp, libei, brightnessctl | MIT (pipewire also LGPL-2.1-or-later) |
+| kio-extras, kded, xdg-desktop-portal-gtk | LGPL-2.0-or-later; LGPL-2.0-only and LGPL-3.0-only for kded |
+| bluez-utils, inotify-tools | GPL-2.0-only |
+| pacman-contrib, sshfs, gnome-keyring, plocate, localsearch, dnsmasq, papers, plymouth | GPL-2.0-or-later |
+| wl-clipboard, fakeroot, squeekboard; iio-sensor-proxy, greetd, gpu-screen-recorder | GPL-3.0-or-later; GPL-3.0-only for the last three |
+| usbmuxd | "GPL2 GPL3" |
+| libcups, tesseract and its language data | Apache-2.0 (libcups with an exception) |
+| hyprsunset, hyprcursor | BSD-3-Clause |
+| librsvg, zbar | LGPL-2.1-or-later |
+| python | PSF-2.0 |
+| gnupg (the Store) | GPL-3.0-or-later and others |
+| zlib (the Store) | Zlib |
+| archlinux-appstream-data (the Store) | "GPL" |
+| libreoffice-fresh | MPL-2.0, LGPL-3.0-or-later |
+| gcc, make, pkgconf (to build the extension again) | GPL-3.0-or-later with the GCC exception; "GPL3"; ISC |
+
+The packages Grassfield publishes beside these, Sanaga and Grassfield Notes, are MIT and carry the notices of the libraries built into them.
+
+Grassfield patches none of these and copies nothing from them, with the exceptions this file names. Its own code is MIT and runs in, or is
+dynamically linked to, unmodified LGPL libraries of the system, which anyone can replace.
+
+### Written after reading another project's source
+
+What was taken from each is said here.
+- **KDE KIO** (`src/kpasswdserver/kpasswdserver.cpp`, `src/core/kpasswdserverclient.cpp`, v6.31.0; the first is GPL-2.0-only by its SPDX line).
+  `bridges/prompter/src/KioServer.cpp`, `KioServer.h`, `KioAuth.cpp` and `KioAuth.h` answer the same D-Bus interface, so that KIO's programs find
+  the password service they expect. They were written for Grassfield (GDBus, its own cache and memory) with the behaviour of KIO's file as the
+  reference, and their comments give its line numbers. The interface's description comes from KIO's
+  `src/core/org.kde.KPasswdServer.xml`, which carries no licence line. `apps/files/src/kioprompts.h` overrides methods declared in KIO's headers
+  (LGPL-2.0-or-later).
+- **Qt's RectangularShadow** (`qquickrectangularshadow.cpp` and its shader; the licences of Qt above): `ui/Grassfield/Ui/shaders/shadow.frag` and
+  `Material.qml` use its formula and its constants, for a shadow of the same shape cut out under the surface.
+- **BlueZ, KDE Connect, Ghostty**: their documents and sources were read for formats and orders of fields (`bridges/connect`,
+  `bridges/prompter`, `apps/terminal`); the comments name them.
+- **Project Luma** (Apache-2.0 or MPL-2.0 according to the part): ideas of Memos, the Store, the diagnostic report and Search, named in
+  the files' comments and in ADR-0044 and ADR-0047 to ADR-0053; no code copied.
+- **Raycast's script commands**: the names of their metadata lines are read, so that a person's scripts work here.
 
 ## 2a. Protocol definitions vendored for the clipboard helper (grassfield-desktop, ADR-0034)
 
@@ -146,12 +196,23 @@ Grassfield source headers name `omacom/omarchy`, branch quattro; both are record
 
 | Grassfield file | Adapted from | What |
 |---|---|---|
-| `shell/security/lock/Lock.qml` | `shell/plugins/lock/Service.qml` | PamContext wiring, WlSessionLock secure state, stranded-lock signal |
+| `shell/security/lock/Lock.qml` | `shell/plugins/lock/Service.qml` (4.0.4 to 4.5.0) | PamContext wiring, WlSessionLock secure state, stranded-lock signal |
+| `shell/security/LockMachine.js` | `shell/plugins/lock/FingerprintModel.js` (4.5.0) | the pace of the fingerprint attempts |
 | `shell/security/idle/Idle.qml` | `shell/plugins/services/idle/Service.qml` | IdleMonitor with respectInhibitors |
+| `shell/security/idle/IdleModel.js` | `bin/omarchy-system-sleep-lock` | `derive_budget_ms`: how long a sleep may wait for the lock |
 | `shell/security/polkit/AuthAgent.qml` | `shell/plugins/polkit/PolkitAgent.qml` | PolkitAgent/AuthFlow wiring |
-| `shell/services/AgentUsageLogic.js` | `shell/plugins/agents/` | The rules of the agents panel: accounts split into rows, model-scoped windows, the alarm's thresholds, the refresh rhythm, the table of the agents' commands |
+| `shell/services/AgentUsage.qml`, `shell/services/AgentUsageLogic.js` | `shell/plugins/agents/` | the listing of the records; the rules of the agents panel: accounts split into rows, model-scoped windows, the alarm's thresholds, the refresh rhythm, the table of the agents' commands |
+| `shell/widgets/Weather.js`, `shell/widgets/WeatherSampler.qml` | `bin/omarchy-weather-location`, `shell/plugins/panels/weather/` | the saved place, the request, the choice of units |
+| `config/hypr/grassfield/apps.lua` | nine files of `default/hypr/apps/` | the window rules it cites one by one |
+| `config/hypr/grassfield/omarchy.lua`, `config/hypr/grassfield/input.lua` | `default/hypr/input.lua` | the reading of `vconsole.conf`, the keyboard's defaults, the list of layouts without Latin letters |
+| `apps/settings/qml/Fingerprint.js` | the fingerprint setup | the order in which fingers are proposed |
+| `shell/notifications/Sanitizer.js` | the notifications' text | the table of character names |
+| `apps/preview/src/previewlogic.cpp`, `packaging/bin/grassfield-capture` | `bin/omarchy-capture-text`, `bin/omarchy-capture-qr`, `bin/omarchy-capture-screenrecording` | the arguments given to tesseract, zbarimg and gpu-screen-recorder |
 
-The first three files are security modules; their headers say "Copyright (c) David Heinemeier Hansson, MIT License", as
+Other files follow the behaviour of an Omarchy command without its text: `docs/upstream/omarchy.lock` pins each such command and names the
+Grassfield file that depends on it.
+
+The lock, idle and polkit files are security modules; their headers say "Copyright (c) David Heinemeier Hansson, MIT License", as
 upstream's LICENSE at tag v4.0.4 (basecamp/omarchy@c668141e9c42b13c80c9ca4ea108e11708c5e8a5, the installed version;
 identical at v4.0.6). The installed omarchy package carries no licence file; the text below is upstream's LICENSE,
 verbatim (also shipped as `omarchy-MIT.txt`; `scripts/dev/check-licenses.sh` compares the text from the copyright line on with
@@ -181,8 +242,8 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ```
 
 Run-time use without copying: `config/hypr/grassfield/omarchy.lua` requires Omarchy's Lua modules from
-`/usr/share/omarchy`; the lock uses the PAM service `omarchy-lock-password`. Trademark use of "Omarchy" in the UI:
-**needs legal review**.
+`/usr/share/omarchy`; the lock uses the PAM service `omarchy-lock-password`. The name "Omarchy" in the interface only names that system
+(`TRADEMARKS.md`).
 
 ## 4. Fonts
 
@@ -194,24 +255,25 @@ Inter and Inter Display, for the generic names (`sans-serif`, `system-ui` and th
 of ADR-0068 (cahier des charges R-4.6.2) it aliases no Apple font name, and no Apple font is used, shipped or required.
 
 Fraunces (variable: opsz 9–144, wght 100–900, SOFT, WONK; ADR-0069): SIL OFL 1.1, "Copyright 2018 The Fraunces Project
-Authors (https://github.com/undercasetype/Fraunces)", no Reserved Font Name. Shipped unmodified in the Grassfield.Ui module as
+Authors (https://github.com/undercasetype/Fraunces)", no Reserved Font Name (the font file's own name table says 2020). Shipped unmodified in the Grassfield.Ui module as
 `ui/Grassfield/Ui/fonts/Fraunces-VF.ttf` (the google/fonts file `ofl/fraunces/Fraunces[SOFT,WONK,opsz,wght].ttf` at commit
 d6d38578, sha256 177ff6c0f14e5550a3c624247cd1189611d4eb65d000b14944c63d967958abbb, renamed only), with its licence beside it
 (`ui/Grassfield/Ui/fonts/OFL.txt`); installed with the module under `/usr/lib/qt6/qml/Grassfield/Ui/fonts/`. Headings only.
 
 ## 5. Icons and wallpaper
 
-Provenance per file: `branding/LICENSES.md` (shipped as `BRANDING.md`). The symbolic icons are Grassfield's own (`ls branding/icons/symbolic/*.svg | wc -l` prints 127 (125 symbolic icons and the two logo files))
-(CC-BY-SA-4.0); the procedural wallpaper is QML code in `shell/desktop/WallpaperArt.qml`.
+Provenance per file: `branding/LICENSES.md` (shipped as `BRANDING.md`). The symbolic icons are Grassfield's own (`ls branding/icons/symbolic/*.svg | wc -l` prints 164 (162 symbolic icons and the two logo files))
+(CC-BY-SA-4.0); the procedural wallpaper is QML code in `ui/Grassfield/Ui/GrassfieldArtwork.qml`.
 No Apple asset is used. Licence of Grassfield-made art (symbolic icons, cursors, wallpaper): CC-BY-SA-4.0, decided by the
 owner on 2026-10-27 (an earlier text attributed this to decision D-9, which concerned the icon pack). The Grassfield
-logo is excluded: all rights reserved, the owner's mark. It is two files: `branding/icons/symbolic/grassfield-logo-full.svg`
+logo is excluded: it is the owner's mark, which anyone may redistribute unmodified with Grassfield (`packaging/licenses/grassfield-logo.txt`,
+`TRADEMARKS.md`). It is two files: `branding/icons/symbolic/grassfield-logo-full.svg`
 (the full mark) and `branding/icons/symbolic/grassfield-logo.svg` (its 16-24 px optical version), and the hills alone that
 `GrassfieldMark` draws above its horizon line: `ui/Grassfield/Ui/mark/grassfield-mark-hills.svg` and
 `ui/Grassfield/Ui/mark/grassfield-mark-hills-optical.svg`.
 
-AI assistance: parts of the artwork and of the code were produced with AI assistance under the owner's direction, and
-are published by the owner under the licences stated in this file and in `branding/LICENSES.md`.
+AI assistance: much of the code and most of the drawings were made with an AI assistant, Claude, under the owner's direction, and are
+published by the owner under the licences stated in this file and in `branding/LICENSES.md`.
 
 Cursors (ADR-0014): the `grassfield-cursors` theme (hyprcursor SVG theme plus XCursor fallback, installed under
 `/usr/share/icons/grassfield-cursors`) is generated at package build time from Grassfield's own templates in
@@ -231,8 +293,10 @@ Grassfield's own glyphs (`branding/icons/theme`, MIT); it inherits `breeze,Adwai
 icon name wins: Grassfield's own app icons, MacTahoe, Pebble, Grassfield's device glyphs. Pebble supplies the folders and the
 store icon; the files and names listed in `packaging/arch/icons-apple-logos.txt` (the Apple logo, alone or inside a larger
 drawing, and the Finder face) are removed, and the composer refuses an output that draws or embeds a fingerprinted Apple
-mark (`packaging/arch/icons-apple-signatures.txt`) or holds a copy of a listed file. Look-alikes of Apple's app icons
-(Calendar, Clock, Maps, Music, Notes, Photos, Safari, ...) are NOT removed: owner decision 2026-10-23, risk accepted. The
+mark (`packaging/arch/icons-apple-signatures.txt`) or holds a copy of a listed file. MacTahoe describes itself as a "MacOS Tahoe like icon
+theme": its drawings for calendars, clocks, maps, music, photographs, browsers and other kinds of app resemble Apple's icons for the same
+kinds, and they are part of the theme (owner decision Q-154). They come from the theme as its author
+publishes it. The
 session selects the theme with `QT_QPA_SYSTEM_ICON_THEME` (uwsm `env-grassfield`) and, for GTK, a locked dconf database that
 holds only `icon-theme='grassfield-icons'`. Grassfield's own apps and some system tools are mapped to pack drawings by
 `packaging/arch/icons-aliases.txt` (links inside the theme). Dev sessions compose the same theme with `scripts/dev/icons.sh` (`just icons`).
@@ -246,16 +310,14 @@ pack with the pinned upstream sources. The same notice is in `/usr/share/license
   text) is present; the README states no licence and no file carries an "or later" notice: GPL-3.0-only. COPYING and AUTHORS
   ship in `/usr/share/licenses/grassfield-icons/`. Only the base variant, default colour; no upstream script runs.
 - Pebble icon theme, `https://github.com/a-shewale/Pebble-Icon-Theme` at commit
-  `185da58c2f4caf3c2a038aa0869fd2772acc0933`, only its main `Pebble/` variant. **Pebble: no licence file at the pin; its
-  README states GPL-3.0 (and links a LICENSE file that does not exist); owner accepted the risk 2026-10-23 and kept it on 2026-10-27.** It credits
+  `185da58c2f4caf3c2a038aa0869fd2772acc0933`, only its main `Pebble/` variant. It holds no licence file at the pin; its
+  README states GPL-3.0 (and links a LICENSE file that does not exist). It credits
   MacTahoe, Hatter (`https://github.com/Mibea/Hatter`, the base of its folders and structure; its licence was not verified
   here) and Adwaita (pacman licence field CC-BY-SA-3.0 OR LGPL-3.0-only) as its sources. The credit note ships as `/usr/share/licenses/grassfield-icons/PEBBLE`, the
   two sources and commits as `SOURCE`.
-- The composed package declares `license=(MIT GPL-3.0-only)`: MIT for Grassfield's own glyphs, GPL-3.0 for the third-party art.
-  **needs legal review:** Apple trademark artwork that the by-eye sweep and the fingerprints may have missed in either
-  theme (rasters are checked only against known fingerprints), the Apple look-alike app icons kept by owner decision, the
-  missing Pebble licence and the licences of the art Pebble took from Hatter and Adwaita, and the aggregation with the
-  MIT packages. The theme's `index.theme` and the UI name neither theme.
+- The composed package declares `license=(MIT CC-BY-SA-4.0 GPL-3.0-only)`: MIT for Grassfield's own glyphs, CC-BY-SA-4.0 for the icon drawn
+  here for GNOME Files, GPL-3.0 for the third-party art. It is a package of its own, data that no program of Grassfield contains.
+  The theme's `index.theme` and the UI name neither theme.
 
 Runtime theme dependencies (installed by pacman, read by Qt and GTK as data; nothing of them is vendored, copied or
 modified by Grassfield):
@@ -265,14 +327,29 @@ modified by Grassfield):
   CC-BY-SA-3.0 OR LGPL-3.0-only;
 - hicolor (`hicolor-icon-theme`): the freedesktop fallback.
 Their licence texts ship with their packages. The WhiteSur icon theme was evaluated and dropped on 2026-10-21 (ADR-0017
-amendment): nothing of it is installed, fetched, filtered or referenced at runtime. **needs legal review:** the
-aggregation of these data packages with the MIT packages of this project, as for any dependency.
+amendment): nothing of it is installed, fetched, filtered or referenced at runtime.
+
+## 5a. Unicode character data (derived tables)
+
+`ui/Grassfield/Ui/GraphemeData.js` (shipped with the shell) and `apps/files/src/graphemedata.inc` (compiled into
+Files) are generated by `scripts/dev/gen-glyph-tables.sh` from the Unicode properties (Grapheme_Cluster_Break,
+Extended_Pictographic, Indic_Conjunct_Break, Emoji, general category) of the installed ICU (ICU 78.3, Unicode 17.0),
+read at generation time only: no product code links ICU. `scripts/dev/glyph-icu-compare.sh` (development, not shipped)
+links it to check the rule.
+`shell/services/emoji-words-fr.json` and `shell/services/emoji-tones.json` (shipped with the shell: the French names and words of the emoji,
+and the emoji that exist in skin tones) are generated by `scripts/dev/gen-emoji-words.py` from the annotations of Unicode's CLDR 49.1.0
+(npm packages `cldr-annotations-full` and `cldr-annotations-derived-full`, `license` Unicode-3.0, "Copyright © 2001–2026 Unicode, Inc.";
+the script checks the archives' SHA-512); they are read at generation time only.
+The data is under the Unicode License v3 as shipped with ICU, "Copyright © 2016-2025 Unicode, Inc."
+(`/usr/share/licenses/icu/LICENSE`); the licence asks that the copyright and permission notice accompany copies of the
+Data Files or appear in associated documentation.
+The notice ships as `unicode-license-v3.txt` in the grassfield-desktop package (`license=` lists `Unicode-3.0`).
 
 ## 5b. Online pictures of the day (fetched at run time, opt-in, never shipped)
 
 Settings > Wallpaper > Online (ADR-0016 step 2) lets the user turn on one of two daily pictures. Grassfield ships none of
 them; `grassfield-wallpaper fetch` downloads one picture a day to the user's cache (curl, https only, fixed host
-allow-list) and shows it with its credit. **Needs legal review** (ADR-0016, REQ-ADR0016-29).
+allow-list) and shows it with its credit (ADR-0016).
 
 | Source | Hosts | Terms as Grassfield applies them | Shown with the picture |
 |---|---|---|---|
@@ -280,8 +357,7 @@ allow-list) and shows it with its credit. **Needs legal review** (ADR-0016, REQ-
 | NASA Astronomy Picture of the Day (`api.nasa.gov/planetary/apod`, shared `DEMO_KEY`) | `api.nasa.gov`, `apod.nasa.gov` | NASA material is generally not copyrighted in the US, but many APOD pictures belong to third parties: the entry's `copyright` field is shown with the picture (owner decision 2026-10-20); a picture is accepted only under `apod.nasa.gov/apod/image/`, which excludes the NASA logo; a video entry is never downloaded; no NASA insignia or logo is used, "NASA" is only the name of the source | Title, credit and copyright holder (or "Public domain (NASA)" when there is none), link to the APOD page |
 
 The names "Wikimedia", "Wikimedia Commons", "NASA" and "APOD" appear in the interface only to name these sources (no
-logo). Resizing and re-encoding the picture for local display is the only processing; whether that needs anything beyond
-the attribution above is a question for counsel.
+logo). Resizing and re-encoding the picture for local display is the only processing.
 
 ## 5c. Wallpaper photographs (grassfield-wallpapers, shipped)
 
@@ -289,8 +365,7 @@ Sixteen photographs from Wikimedia Commons (ADR-0040 step 2c; the owner's call o
 `/usr/share/grassfield/wallpapers/photos/` and shown in Settings > Wallpaper > Photographs with their author, source and
 licence. The list is `packaging/arch/wallpaper-photos.json`; the build downloads each original from
 `upload.wikimedia.org`, checks its SHA-1 and changes it as follows: Resized to at most 5120 pixels wide, re-encoded as JPEG (quality 90), metadata removed (packaging/arch/PKGBUILD, apps/wallpaper-tool grassfield-wallpaper-shrink). Each photograph keeps its own
-licence; none of them is under Grassfield's licences. Details and the owner's decisions are in the maintainers' private legal review
-E40.
+licence; none of them is under Grassfield's licences. The choice was the owner's (ADR-0040).
 
 | Photograph | Source (Commons file page) | Credit | Licence |
 |---|---|---|---|
@@ -311,31 +386,13 @@ E40.
 | Silver Grass / Eulalies | [Waving grass under mountains (Unsplash).jpg](https://commons.wikimedia.org/wiki/File:Waving_grass_under_mountains_(Unsplash).jpg) | Thomas Rohlfs / Unsplash, CC0, via Wikimedia Commons | [CC0](https://creativecommons.org/publicdomain/zero/1.0/) |
 | Starlit Hill / Colline étoilée | [Milky Way over Cronan Ranch (52321033535).jpg](https://commons.wikimedia.org/wiki/File:Milky_Way_over_Cronan_Ranch_(52321033535).jpg) | Bureau of Land Management California, public domain, via Wikimedia Commons | [Public domain](https://commons.wikimedia.org/wiki/Template:PD-USGov-BLM) |
 
-## 5a. Unicode character data (derived tables)
-
-`ui/Grassfield/Ui/GraphemeData.js` (shipped with the shell) and `apps/files/src/graphemedata.inc` (compiled into
-Files) are generated by `scripts/dev/gen-glyph-tables.sh` from the Unicode properties (Grapheme_Cluster_Break,
-Extended_Pictographic, Indic_Conjunct_Break, Emoji, general category) of the installed ICU (ICU 78.3, Unicode 17.0),
-read at generation time only: no product code links ICU. `scripts/dev/glyph-icu-compare.sh` (development, not shipped)
-links it to check the rule.
-`shell/services/emoji-words-fr.json` and `shell/services/emoji-tones.json` (shipped with the shell: the French names and words of the emoji,
-and the emoji that exist in skin tones) are generated by `scripts/dev/gen-emoji-words.py` from the annotations of Unicode's CLDR 49.1.0
-(npm packages `cldr-annotations-full` and `cldr-annotations-derived-full`, `license` Unicode-3.0, "Copyright © 2001–2026 Unicode, Inc.";
-the script checks the archives' SHA-512); they are read at generation time only.
-The data is under the Unicode License v3 as shipped with ICU, "Copyright © 2016-2025 Unicode, Inc."
-(`/usr/share/licenses/icu/LICENSE`); the licence asks that the copyright and permission notice accompany copies of the
-Data Files or appear in associated documentation.
-The notice ships as `unicode-license-v3.txt` in the grassfield-desktop package (`license=` lists `Unicode-3.0`).
-**Needs legal review:** whether tables generated from ICU's character properties count as a copy of the Data Files
-(the notice is shipped in any case).
-
 ## 6. Test and build only (not shipped)
 
 - googletest 1.18.0: BSD-3-Clause, "Copyright 2008, Google Inc." (`/usr/share/licenses/gtest`). Used by unit tests
   built in `check()`; no test binary is installed.
 - `tests/tools/vpointer/wlr-virtual-pointer-unstable-v1.xml`: reconstructed from the generated Hyprland header
   `/usr/include/hyprland/protocols/wlr-virtual-pointer-unstable-v1.hpp`, which carries MIT, "Copyright © 2019 Josef
-  Gajdusek". Test tool, not packaged; the file itself has no notice yet (audit gap G11).
+  Gajdusek"; the file carries that notice. Test tool, not packaged.
 - `tests/tools/vkbd/virtual-keyboard-unstable-v1.xml`: the `zwp_virtual_keyboard_v1` protocol
   (wlroots / Purism), reduced to its requests and arguments, MIT: "Copyright © 2008-2011 Kristian Høgsberg, © 2010-2013
   Intel Corporation, © 2012-2013 Collabora, Ltd., © 2018 Purism SPC". The file carries the full notice verbatim (as
@@ -344,4 +401,5 @@ The notice ships as `unicode-license-v3.txt` in the grassfield-desktop package (
 - `tests/tools/presentprobe/wlr-layer-shell-unstable-v1.xml`: the `zwlr_layer_shell_v1` protocol (wlroots), verbatim
   (version 5, as Quickshell v0.3.1 ships it in src/wayland/wlr_layershell/), HPND-style licence: "Copyright © 2017 Drew
   DeVault"; the file carries the full notice. Test tooling (`tests/tools/presentprobe/`, gate P3), not packaged.
+- `CODE_OF_CONDUCT.md` is adapted from the Contributor Covenant 2.1 (CC-BY-4.0), as its last section says.
 - Lua 5.5.1 headers (MIT) at build time; CMake, Ninja, Qt tools (build tools).

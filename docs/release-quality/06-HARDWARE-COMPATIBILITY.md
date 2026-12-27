@@ -16,8 +16,8 @@ Findings: GF-RQ-204 and GF-RQ-207 in `07-FINDINGS-REGISTER.md`.
 
 | Item | Value |
 |---|---|
-| Machine | Dell laptop (`lspci`: "Dell Device 09c3"), Intel i5-10400H, 4 cores / 8 threads, 30 GiB |
-| GPU | Intel UHD Graphics, CometLake-H GT2, kernel driver `i915`, Mesa 26.3.1; Hyprland reports explicit sync supported |
+| Machine | a laptop, Intel processor with 4 cores / 8 threads, 30 GiB |
+| GPU | Intel UHD 630, kernel driver `i915`, Mesa 26.3.1; Hyprland reports explicit sync supported |
 | Panel | eDP-1, 1920 × 1080 at 60.056 Hz, scale 1.25 |
 | Power | no battery exposed to the OS (`/sys/class/power_supply`: AC and two USB-C sources) |
 | Stack | kernel 7.3.6-15-omarchy, Omarchy 4.6.0-1 (greetd), Hyprland 0.57.2-12, Qt 6.12.1, Quickshell 0.3.2.r7-15 |

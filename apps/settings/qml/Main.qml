@@ -353,10 +353,11 @@ Window {
             return {file: "LockPage.qml", given: {store: cfg}, follow: {hasBattery: () => root.hasBattery},
                 on: {messageRequested: () => lockMessageSheet.made().open()}};
         case "privacy":
-            return {file: "PrivacyPage.qml", given: machine, follow: {agentsOn: () => cfg.value("agents.enabled") === true}, on: {
+            return {file: "PrivacyPage.qml", given: {backend: root.backend, system: sys, store: cfg}, follow: {agentsOn: () => cfg.value("agents.enabled") === true}, on: {
                 open: pane => root.select(pane),
                 diskPasswordRequested: () => diskPassword.made().openSheet(),
-                setupRequested: setup => terminalSetup.made().openFor(setup)
+                setupRequested: setup => terminalSetup.made().openFor(setup),
+                noticeRequested: () => privacyNotice.made().open()
             }};
         // A category of Privacy & Security: the section names its key in the permission state (Privacy.js).
         case "privacy-location":
@@ -1980,6 +1981,13 @@ Window {
         given: ({backend: root.backend})
     }
 
+    // Privacy & Security > What Grassfield Sends and Keeps.
+    LazySheet {
+        id: privacyNotice
+        file: "PrivacyNoticeSheet.qml"
+        given: ({backend: root.backend})
+    }
+
     // Login Items > +: a sheet over the whole window; the page writes the choice.
     LazySheet {
         id: appPicker
@@ -2190,7 +2198,7 @@ Window {
     readonly property list<LazySheet> sheets: [batteryInfo, wifiPassword, joinNetwork, networkDetails, forgetNetwork, networkAddress, proxySheet, vpnAccount, vpnRename, vpnRemove, bluetoothDevice, forgetDevice,
         connectDevice, connectApp, connectPair, unpairDevice, connectClipboard, connectPhone, connectAddress,
         displayKeep, displayArrange, inputChange, printerSheet, removePrinter, addPrinter, keyboardShortcuts, shortcutChange, inputSources, layoutPicker,
-        volumesSheet, emptyTrash, licencesSheet, appPicker, timeSheet, clockSheet, deleteSearchHistory, clearClipboardHistory, screenSaverSheet,
+        volumesSheet, emptyTrash, licencesSheet, privacyNotice, appPicker, timeSheet, clockSheet, deleteSearchHistory, clearClipboardHistory, screenSaverSheet,
         lockMessageSheet, batteryOptionsSheet, powerOptionsSheet, screenCornersSheet, updateSheet, logOutSheet, restartSheet, finishSheet,
         shareNetwork, diskPassword, fingerprintEnroll, deleteFingerprint, terminalSetup, accountSheet, addAccount, accountPassword,
         removeAccount, renameAccount, revokeAdmin, restoreSheet, resetSheet, installFont, allFonts, hotspotSheet,

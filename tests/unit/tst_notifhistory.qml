@@ -49,6 +49,22 @@ TestCase {
         compare(JSON.parse(History.serialize(list, now)).notifications[0].body, "secret");
     }
 
+    // Q-153: a phone's notification leaves no word of its text on disk, whatever its app's previews say, and an earlier version's file
+    // that holds some gives none back.
+    function test_aPhonesTextIsNeverKept() {
+        const phone = entry("p", "WhatsApp", now - 1000, {body: "see you at 8", origin: "Pixel 9", actions: [{id: "inline-reply", text: "Reply to Ama"}]});
+        const text = History.serialize([phone, entry("m", "Mail", now - 2000, {body: "hello", origin: ""})], now, {textKept: () => true});
+        verify(text.indexOf("see you at 8") < 0 && text.indexOf("sp") < 0 && text.indexOf("Ama") < 0);
+        const back = History.parse(text, now);
+        compare([back[0].appName, back[0].origin, back[0].summary, back[0].body, back[0].actions], ["WhatsApp", "Pixel 9", "", "", []]);
+        compare([back[1].summary, back[1].body], ["sm", "hello"], "this computer's own keep theirs");
+        verify(History.wordless(back[0]) && !History.wordless(back[1]) && !History.wordless(phone));
+        const older = JSON.stringify({version: 1, notifications: [{key: "o", appName: "SMS", summary: "Ama", body: "the code is 1234", time: now - 5,
+                    origin: "Pixel 9", actions: ["Reply"]}]});
+        const read = History.inspect(older, now).entries[0];
+        compare([read.summary, read.body, read.actions, read.origin], ["", "", [], "Pixel 9"]);
+    }
+
     // Review: a damaged file is moved aside, a file of a newer version is never rewritten, and neither is read as "no history".
     function test_inspectTellsEmptyCorruptAndFutureApart() {
         compare(History.inspect("", now).status, "empty");

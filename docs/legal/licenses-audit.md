@@ -5,6 +5,23 @@ Prepared 2026-10-18 from the repository at commit 53b6c10 and the packages insta
 (master-prompt §14, ADR-0005). The review of the visual identity is a private note; what goes to the counsel is
 `docs/legal/d1c-review-packet.md`.
 
+> **Update 2026-12-27.** The tree was gone through again for ADR-0109. This page keeps the audit of 2026-10-18 as it was written; what follows is
+> the present state, and `THIRD_PARTY.md` is the current list. The owner closed the review without a lawyer: the marks "needs legal review" below are
+> questions that were not put to counsel.
+>
+> | Gap (section 5) | State |
+> |---|---|
+> | G1, G2, G3, G5, G10 | done: `LICENSE`, `THIRD_PARTY.md`, the notices of each package, every file adapted from Omarchy, the licences in Settings › About |
+> | G4 | done: each package lists the licences of what it holds and ships the texts nobody else brings; `scripts/dev/check-licenses.sh` checks both |
+> | G6 | not done: no header per file. The root `LICENSE` covers the code; a file that holds somebody else's work says so in its first lines |
+> | G7, G8 | closed: ADR-0005 corrected; libnotify is an optional dependency (`notify-send` in the session's helpers) |
+> | G9 | kept: ffmpeg is the system's package, loaded by Qt's own plug-in or run as a program |
+> | G11 | done: the test's protocol file carries its MIT notice |
+> | G12 | kept by the owner (Q-154) |
+>
+> Row 17: 162 symbolic icons and the two files of the logo. Row 18: the drawing is `ui/Grassfield/Ui/GrassfieldArtwork.qml`. Section 4.9: one font file
+> is in the repository since ADR-0069, Fraunces, with its licence. The logo may be redistributed unmodified (Q-156).
+
 Tags: **VERIFIED** (checked in this session, source cited), **ASSUMPTION** (memory or project docs, unchecked),
 **needs legal review** (question for counsel; the note states the question only).
 

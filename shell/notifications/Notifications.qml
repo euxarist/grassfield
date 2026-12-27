@@ -185,7 +185,7 @@ Singleton {
     }
 
     // Previews off (ADR-0004): the app name as the title and a generic "Notification" line, never the sender's title or
-    // body (a mail subject or a contact name is as private as the text). The history file keeps the real text (0600).
+    // body (a mail subject or a contact name is as private as the text). The history file (0600) holds none of it for an app set to Never.
     function summaryFor(summary: string, appName: string): string {
         return NotificationPrefs.display(previewShown(appName), summary, "", appName, qsTr("Notification")).title;
     }
@@ -916,14 +916,15 @@ Singleton {
 
     // Model row for an entry (no `body`: only the sanitized text goes to the UI).
     function rowOf(e: var): var {
+        const wordless = History.wordless(e);
         return {
             key: e.key,
             nid: e.nid,
             appName: e.appName,
             appIcon: e.appIcon,
             image: e.image ? e.image : "",
-            summary: e.summary,
-            bodyHtml: e.bodyHtml,
+            summary: wordless ? e.appName : e.summary,
+            bodyHtml: wordless ? qsTr("Notification") : e.bodyHtml,
             time: e.time,
             urgency: e.urgency,
             actionsJson: JSON.stringify(e.actions || []),

@@ -193,6 +193,7 @@ ShellRoot {
             "sound.volumeFeedback": "soundVolumeFeedback",
             "sound.above100": "soundAbove100",
             "sound.notifications": "soundNotifications",
+            "privacy.onlineArtwork": "privacyOnlineArtwork",
             "wallpaper.source": "wallpaper.source",
             "wallpaper.path": "wallpaper.path",
             "wallpaper.color": "wallpaper.color",

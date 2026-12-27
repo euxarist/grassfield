@@ -4,6 +4,9 @@ Gate D1c of the cahier des charges (§ 11) is a legal review of the new directio
 (docs/testing/d1-protocol.md, "D1c: legal review"). This file gathers what the reviewer needs. It draws no legal
 conclusion: the review does.
 
+**Closed on 2026-12-27.** The owner closed D1c without a lawyer's opinion, after a preparatory review made with an AI assistant (ADR-0109; cahier des
+charges, Q-152 to Q-160). What follows is kept for the day a reviewer is consulted. What that review added is in "Points added on 2026-12-27".
+
 ## What the reviewer receives
 1. **The rules**: `docs/cahier-des-charges.md` (French, v2.0: § 1 identity, § 4 components, § 5 design language, § 11
    success criteria, § 13 owner decisions, annex A old rule → new rule), ADR-0068 (the direction change and what it
@@ -65,6 +68,22 @@ conclusion: the review does.
   only: the reviewer needs their full text.
 - **The names of other companies' products** in Settings and on the row ("Claude", "Codex", "Ollama", "Sent to Anthropic"):
   Anthropic does not allow "Claude Code" as a product or feature name; the feature is called Ask.
+
+## Points added on 2026-12-27
+- **The icon theme** (`grassfield-icons`, Q-154): MacTahoe's drawings resemble Apple's icons for the same kinds of app; Pebble has no licence file at
+  its pin. Kept as published.
+- **The names** (Q-156): no official register was searched. Seen on the web: "Grassfeld", a personal finance app of a company in Rotterdam;
+  "Sanaga Technology", a software services company in Texas; `grassland`, a package of the npm registry that installs no command.
+- **The password service for KIO** (Q-158): `bridges/prompter/src/KioServer.cpp` and `KioAuth.cpp` were written with KIO's `kpasswdserver.cpp`
+  (GPL-2.0-only) as the reference (`THIRD_PARTY.md`, section 2). The question is whether they are a work derived from it.
+- **Agent Usage** (Q-157): Grassfield starts Omarchy's updater, which reads the sign-ins of the AI tools on the computer and asks each service for the
+  limits of its plan, some through addresses that the services do not document. Off by default. `PRIVACY.md` says it; the line under its
+  switch does not.
+- **The pictures of NASA** (Q-157): asked for with the shared demonstration key, which NASA describes as a way to try its services; many of these
+  pictures belong to their authors and are shown with their credit.
+- **Claude and Codex, the terms read again**: Anthropic's page also lets a product run the unmodified Claude Code when it accepts the
+  Commercial Terms and each person signs in with their own credentials. No page of OpenAI was found on `codex exec` started by another
+  program. A letter to each company asks for a written answer.
 
 ## Status
 The release candidate is 1.0.0-rc16: rc10 (lots 0 to 7, PR #56, with the independent R12 security review), rc11

@@ -4,6 +4,18 @@ All notable changes of Grassfield Desktop. The version of every package, library
 file at the repository root (`scripts/dev/check-version.sh`, part of `just check`, keeps the consumers equal to it).
 Format: one section per version, newest first.
 
+## Unreleased
+
+Your data and your rights (ADR-0109):
+
+- What Grassfield sends, to whom, and what it keeps on your computer is written in one page, in English and French: `PRIVACY.md`, and Settings › Privacy &
+  Security › What Grassfield Sends and Keeps.
+- Album covers from the Internet can be turned off, on the same page of Settings.
+- The words of a notification that comes from your phone are no longer written to the disk: after the next login the Feed shows the app and the
+  phone only. What an earlier version had written is taken out at the first login.
+- The logo may be redistributed, unmodified, with Grassfield (`TRADEMARKS.md`). Each package now carries the text of every licence it needs, and
+  `THIRD_PARTY.md` names every file adapted from Omarchy.
+
 ## 1.0.0-rc16 (release candidate, 2026-12-27)
 
 The second, complete audit of 25 December (docs/testing/ui-audit-2026-12-25.md: 514 findings, and the state of each). The choices it took are in

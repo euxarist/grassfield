@@ -3,9 +3,12 @@
 #   - packaging/licenses/omarchy-MIT.txt does not carry Omarchy's LICENSE verbatim: the text from its copyright line to the
 #     end must hash to the pinned SHA-256 of basecamp/omarchy v4.0.4's LICENSE and name "David Heinemeier Hansson"
 #   - a package_*() function of packaging/arch/PKGBUILD lacks a licence it ships: grassfield-desktop MIT + CC-BY-SA-4.0 +
-#     Unicode-3.0 + BSD-3-Clause (the clipboard helper's generated protocol code), grassfield-compositor MIT + LGPL-2.1-or-later + BSD-3-Clause, grassfield-icons MIT + GPL-3.0-only,
+#     Unicode-3.0 + BSD-3-Clause (the clipboard helper's generated protocol code) + OFL-1.1 (Fraunces) + LicenseRef-Grassfield-logo,
+#     grassfield-compositor MIT + LGPL-2.1-or-later + BSD-3-Clause, grassfield-icons MIT + CC-BY-SA-4.0 + GPL-3.0-only,
+#     grassfield-store MIT + CC-BY-SA-4.0, grassfield-hold and grassfield-unhold MIT,
 #     grassfield-wallpapers CC0-1.0 + CC-BY-2.0 + CC-BY-3.0 + CC-BY-4.0 + LicenseRef-public-domain (ADR-0040 step 2c)
-#     grassfield-login-themes MIT + CC-BY-SA-4.0 + LicenseRef-Grassfield-logo-all-rights-reserved (ADR-0042)
+#     grassfield-login-themes MIT + CC-BY-SA-4.0 + LicenseRef-Grassfield-logo (ADR-0042)
+#   - a package that lists CC-BY-SA-4.0, a CC BY or CC0 licence, OFL-1.1 or the logo's does not install that text
 #   - a file of packaging/licenses/ is not installed by the PKGBUILD or not named in THIRD_PARTY.md
 #   - the notices that must ship are missing (LICENSE, THIRD_PARTY.md, Unicode License v3, the appmenu LGPL text)
 #   - THIRD_PARTY.md still says the project licence is unsettled or the Omarchy holder is "the Omarchy authors"
@@ -24,6 +27,12 @@ licenses_of() { # <PKGBUILD> <package>: the license= array of package_<package>(
     infn && /^}/ { infn = 0 }
     infn && /^ *license=\(/ { gsub(/^ *license=\(|\).*$/, ""); print; exit }' "$1"
 }
+text_of() { # <PKGBUILD> <package>: the body of package_<package>(), comments left out
+  awk -v fn="package_$2" '
+    $0 ~ "^" fn "\\(\\)" { infn = 1; next }
+    infn && /^}/ { exit }
+    infn && !/^ *#/' "$1"
+}
 need() { # <PKGBUILD> <package> <licence...>: prints the missing ones
   local have w
   have=" $(licenses_of "$1" "$2") "
@@ -40,10 +49,22 @@ check_tree() { # <root>
   else
     echo "packaging/licenses/omarchy-MIT.txt: missing"; n=$((n + 1))
   fi
-  for spec in "grassfield-desktop:MIT CC-BY-SA-4.0 Unicode-3.0 BSD-3-Clause" "grassfield-compositor:MIT LGPL-2.1-or-later BSD-3-Clause" "grassfield-icons:MIT GPL-3.0-only" "grassfield-wallpapers:CC0-1.0 CC-BY-2.0 CC-BY-3.0 CC-BY-4.0 LicenseRef-public-domain" "grassfield-login-themes:MIT CC-BY-SA-4.0 LicenseRef-Grassfield-logo-all-rights-reserved"; do
+  for spec in "grassfield-desktop:MIT CC-BY-SA-4.0 Unicode-3.0 BSD-3-Clause OFL-1.1 LicenseRef-Grassfield-logo" "grassfield-compositor:MIT LGPL-2.1-or-later BSD-3-Clause" "grassfield-icons:MIT CC-BY-SA-4.0 GPL-3.0-only" "grassfield-store:MIT CC-BY-SA-4.0" "grassfield-hold:MIT" "grassfield-unhold:MIT" "grassfield-wallpapers:CC0-1.0 CC-BY-2.0 CC-BY-3.0 CC-BY-4.0 LicenseRef-public-domain" "grassfield-login-themes:MIT CC-BY-SA-4.0 LicenseRef-Grassfield-logo"; do
     # shellcheck disable=SC2086
     missing=$(need "$t/packaging/arch/PKGBUILD" "${spec%%:*}" ${spec#*:} | paste -sd' ' -)
     [[ -z $missing ]] || { echo "PKGBUILD: ${spec%%:*} license= lacks: $missing"; n=$((n + 1)); }
+  done
+  # The licences no other package brings with the work they cover: their text goes with each package that lists one.
+  for spec in $(grep -oE '^package_[a-z-]+' "$t/packaging/arch/PKGBUILD" | sed 's/^package_//'); do
+    for f in $(licenses_of "$t/packaging/arch/PKGBUILD" "$spec"); do
+      case $f in
+        CC*) f=$f.txt ;;
+        OFL-1.1) f=OFL-1.1.txt ;;
+        LicenseRef-Grassfield-logo) f=grassfield-logo.txt ;;
+        *) continue ;;
+      esac
+      text_of "$t/packaging/arch/PKGBUILD" "$spec" | grep -qF -- "$f" || { echo "PKGBUILD: $spec does not install $f"; n=$((n + 1)); }
+    done
   done
   for f in "$t"/packaging/licenses/*; do
     [[ -f $f ]] || continue

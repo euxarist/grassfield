@@ -1,9 +1,23 @@
-Notice for code adapted from Omarchy (https://github.com/basecamp/omarchy, MIT License). Files:
-shell/security/lock/Lock.qml, shell/security/idle/Idle.qml, shell/security/polkit/AuthAgent.qml.
+Notice for code adapted from Omarchy (https://github.com/basecamp/omarchy, MIT License).
+
+Files of Grassfield that copy or adapt Omarchy's code or data:
+  shell/security/lock/Lock.qml, shell/security/LockMachine.js (fingerprint pacing)
+  shell/security/idle/Idle.qml, shell/security/idle/IdleModel.js (the time a sleep may wait)
+  shell/security/polkit/AuthAgent.qml
+  shell/services/AgentUsage.qml, shell/services/AgentUsageLogic.js
+  shell/widgets/Weather.js, shell/widgets/WeatherSampler.qml
+  config/hypr/grassfield/apps.lua (window rules)
+  config/hypr/grassfield/omarchy.lua, config/hypr/grassfield/input.lua (keyboard defaults)
+  apps/settings/qml/Fingerprint.js (the order of the fingers)
+  shell/notifications/Sanitizer.js (the table of character names)
+  apps/preview/src/previewlogic.cpp, packaging/bin/grassfield-capture
+  (the arguments given to text recognition, code reading and the screen recorder)
+
+THIRD_PARTY.md, section 3, says what comes from where, and lists the files that
+only follow the behaviour of Omarchy's commands.
 
 The licence below is upstream's LICENSE file, verbatim, at tag v4.0.4
-(basecamp/omarchy@c668141e9c42b13c80c9ca4ea108e11708c5e8a5, the installed Omarchy version; identical at v4.0.6,
-basecamp/omarchy@237f1b4071a0bff2296c6d740ba2b9fd695ebfa0). The installed omarchy package carries no licence file.
+(the same text at v4.0.6, v4.5.0 and v4.6.3).
 
 Copyright (c) David Heinemeier Hansson
 

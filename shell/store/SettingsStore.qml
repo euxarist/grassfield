@@ -130,6 +130,7 @@ Scope {
         property int keyboard: 0
         property int region: 0
         property int preview: 0
+        property int privacy: 0
         property int icons: 0
         property int pointer: 0
         property int capture: 0
@@ -144,7 +145,7 @@ Scope {
         property int other: 0
     }
     readonly property var sectionNames: ["version", "appearance", "density", "material", "accessibility", "dock", "windows", "notifications",
-        "calm", "lock", "energy", "hotCorners", "desktop", "desktops", "displays", "menubar", "accent", "terminal", "keyboard", "region", "preview", "icons",
+        "calm", "lock", "energy", "hotCorners", "desktop", "desktops", "displays", "menubar", "accent", "terminal", "keyboard", "region", "preview", "privacy", "icons",
         "pointer", "capture", "search", "screensaver", "session", "sound", "store", "updates", "wallpaper", "agents"]
 
     // The revision a dotted key's readers depend on: its top-level section's, or `other`.
@@ -404,6 +405,8 @@ Scope {
     readonly property bool clipboardKeepOnDisk: read("search.clipboard.keepOnDisk")
     readonly property real clipboardClearedAt: read("search.clipboard.clearedAt")
     readonly property real clipboardPinnedClearedAt: read("search.clipboard.pinnedClearedAt")
+    // Album covers a player names by an https address (Now Playing): fetched from that site, or never (Q-153). On by default.
+    readonly property bool privacyOnlineArtwork: read("privacy.onlineArtwork")
     // Software Update's automatic checks (ADR-0033 d.5): on by default; opening the pane checks whatever this says.
     readonly property bool updatesAutomaticCheck: read("updates.automaticCheck")
     // Apps the person cannot see get less CPU and I/O (ADR-0048, Settings > Battery > Options…): on by default.
