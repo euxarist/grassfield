@@ -6,7 +6,7 @@
 #   C  the contract desktop entries (sanaga.desktop: text/html, xhtml, http, https; grassfield-notes.desktop: text/markdown,
 #      text/x-markdown) name their binary and never a launcher that resolves the default browser again (omarchy-launch-browser,
 #      xdg-open, omarchy-browser: the fork storm of 2026-10-30)
-# C reads the entries of the PINNED commits (sanaga c3a8124, grassfield-notes 19cdd0b), vendored byte for byte in
+# C reads the entries of the PINNED commits (sanaga b0c90f0, grassfield-notes eeb95be), vendored byte for byte in
 # tests/fixtures/bundled-apps/ and named by the pin: never the HEAD of a sibling checkout, which moves. A re-pin replaces the file
 # and the name. When GRASSFIELD_SANAGA_GIT / GRASSFIELD_NOTES_GIT name a clone of the sibling repository, the vendored file is
 # also compared with `git show <pin>:packaging/<file>` there (run it bare, from a clone that has the pin).
@@ -66,8 +66,8 @@ verify_pin() { # vendored file, clone dir, pin, path in the repository
     bad "C the vendored $(basename "$vendored") differs from $path at $pin in $clone (or the clone lacks the pin)"
   fi
 }
-check_entry "$fixtures/sanaga-c3a8124.desktop.pinned" sanaga.desktop "text/html application/xhtml+xml x-scheme-handler/http x-scheme-handler/https"
-check_entry "$fixtures/grassfield-notes-19cdd0b.desktop.pinned" grassfield-notes.desktop "text/markdown text/x-markdown"
-verify_pin "$fixtures/sanaga-c3a8124.desktop.pinned" "${GRASSFIELD_SANAGA_GIT:-}" c3a8124 packaging/sanaga.desktop
-verify_pin "$fixtures/grassfield-notes-19cdd0b.desktop.pinned" "${GRASSFIELD_NOTES_GIT:-}" 19cdd0b packaging/grassfield-notes.desktop
+check_entry "$fixtures/sanaga-b0c90f0.desktop.pinned" sanaga.desktop "text/html application/xhtml+xml x-scheme-handler/http x-scheme-handler/https"
+check_entry "$fixtures/grassfield-notes-eeb95be.desktop.pinned" grassfield-notes.desktop "text/markdown text/x-markdown"
+verify_pin "$fixtures/sanaga-b0c90f0.desktop.pinned" "${GRASSFIELD_SANAGA_GIT:-}" b0c90f0 packaging/sanaga.desktop
+verify_pin "$fixtures/grassfield-notes-eeb95be.desktop.pinned" "${GRASSFIELD_NOTES_GIT:-}" eeb95be packaging/grassfield-notes.desktop
 exit "$fail"
