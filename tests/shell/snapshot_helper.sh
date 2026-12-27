@@ -70,7 +70,7 @@ snapper_was() { :; }
 export -f snapper_was
 FOO=1 BASH_ENV=$tmp/evil ENV=$tmp/evil SNAPPER=1 helper list
 expect "list works" "$rc" 0
-expect "only what the helper and bash set themselves" "$(cut -d= -f1 "$tmp/env" | sort | paste -sd' ')" "LC_ALL PWD SHLVL _"
+expect "only what the helper and bash set themselves" "$(cut -d= -f1 "$tmp/env" | LC_ALL=C sort | paste -sd' ')" "LC_ALL PWD SHLVL _"
 [[ -e $tmp/pwned ]] && fail "BASH_ENV was read" || pass "BASH_ENV was not read"
 unset -f snapper_was
 
