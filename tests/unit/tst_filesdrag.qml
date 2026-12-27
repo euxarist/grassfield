@@ -19,8 +19,8 @@ TestCase {
         property int refreshed: 0
         signal dragMoved(window: var, x: real, y: real)
         signal dragGone(window: var)
-        function uriList(urls: var): string {
-            return urls.join("\r\n");
+        function dragData(urls: var): var {
+            return {"text/uri-list": urls.join("\r\n")};
         }
         function refreshDrag(window: var): void {
             fakeApp.refreshed++;

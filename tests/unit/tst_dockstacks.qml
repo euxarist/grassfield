@@ -246,6 +246,18 @@ TestCase {
         compare(Stacks.baseName("/home/u/Downloads/"), "Downloads");
     }
 
+    // One folder, one name (A5-41): the tile, its tooltip, its menu and its stack say what Files says.
+    function test_theOwnFoldersHaveTheNameFilesShows() {
+        const words = {"Downloads": "Téléchargements"};
+        const shown = path => Stacks.ownFolderName(path, "/home/u", words);
+        compare(shown("/home/u/Downloads"), "Téléchargements");
+        compare(shown("/home/u/Downloads/"), "Téléchargements");
+        compare(shown("/home/u/work/Downloads"), "");
+        compare(shown("/srv/Downloads"), "");
+        compare(shown("/home/u/constructor"), "");
+        compare(DockModel.folderItems(["/home/u/Downloads", "/home/u/work"], shown).map(i => i.name), ["Téléchargements", "work"]);
+    }
+
     function test_folderTilesSitBetweenTheSeparatorAndTheTrash() {
         const folders = DockModel.folderItems(["/home/u/Downloads", "/srv/docs"]);
         compare(folders[0].kind, "folder");
@@ -335,16 +347,19 @@ TestCase {
         compare(Stacks.dropFolder("/", ["/"], "/home/u", "/home/u"), "", "never the root");
     }
 
-    // The copies: cp -a --no-clobber, one argument vector a file, as the desktop's import (DesktopFiles.importInto).
-    function test_copyArgvs() {
-        compare(Stacks.copyArgvs("/home/u/Downloads", ["/tmp/a.txt", "/tmp/b dir/"]), [
-            ["cp", "-a", "--no-clobber", "--no-target-directory", "--", "/tmp/a.txt", "/home/u/Downloads/a.txt"],
-            ["cp", "-a", "--no-clobber", "--no-target-directory", "--", "/tmp/b dir", "/home/u/Downloads/b dir"]]);
-        compare(Stacks.copyArgvs("/home/u/Downloads", ["relative.txt", "/tmp/../etc/passwd", "/tmp/./x", 5, null]), [], "only clean absolute paths");
-        compare(Stacks.copyArgvs("/home/u/Downloads", ["/home/u/Downloads"]), [], "not the folder itself");
-        compare(Stacks.copyArgvs("/home/u/Downloads", ["/home/u"]), [], "not a folder that holds it");
-        compare(Stacks.copyArgvs("/home/u/Downloads", ["/home/u/Downloads/a.txt"]), [], "not a file already in it");
-        compare(Stacks.copyArgvs("/home/u/Downloads", ["-rf"]), [], "an option is never a path");
+    // The copies: what copy-into.py is given (tests/shell/dock_copy_into.sh runs it), and what it says back.
+    function test_copySources() {
+        compare(Stacks.copySources("/home/u/Downloads", ["/tmp/a.txt", "/tmp/b dir/"]), ["/tmp/a.txt", "/tmp/b dir"]);
+        compare(Stacks.copySources("/home/u/Downloads", ["relative.txt", "/tmp/../etc/passwd", "/tmp/./x", 5, null]), [], "only clean absolute paths");
+        compare(Stacks.copySources("/home/u/Downloads", ["/home/u/Downloads"]), [], "not the folder itself");
+        compare(Stacks.copySources("/home/u/Downloads", ["/home/u"]), [], "not a folder that holds it");
+        compare(Stacks.copySources("/home/u/Downloads", ["/home/u/Downloads/a.txt"]), [], "not a file already in it");
+        compare(Stacks.copySources("/home/u/Downloads", ["-rf"]), [], "an option is never a path");
+        compare(Stacks.copyLine('{"progress": 0.42}'), {progress: 0.42});
+        compare(Stacks.copyLine('{"progress": 7}'), {progress: 1});
+        compare(Stacks.copyLine('{"done": ["a"], "failed": ["b", 3], "why": "No space left"}'), {failed: ["b"], why: "No space left"});
+        for (const bad of ["", "cp: x", "null", "[]", '{"progress": "x"}', '{"done": []}'])
+            compare(Stacks.copyLine(bad), null, bad);
     }
 
     // The folder tile's drop area copies, shows the drop ring or the refusal mark, and opens the stack after drop.springDelay.
@@ -354,7 +369,8 @@ TestCase {
         xhr.send();
         const src = xhr.responseText;
         verify(src.indexOf("tile.isFolder ? folderDropComponent") >= 0, "the folder tile has a drop area");
-        verify(src.indexOf("Stacks.copyArgvs(target, Icons.parseUriList(drop.getDataAsString(\"text/uri-list\")))") >= 0, "the drop copies");
+        verify(src.indexOf("const dropped = Icons.draggedPaths(drop);") >= 0 && src.indexOf("folderCopies.copy(target, dropped)") >= 0, "the drop copies");
+        verify(src.indexOf("execDetached(argv)") < 0, "nothing is copied without an answer (S1-03)");
         verify(src.indexOf("Stacks.dropHome(Apps.devSession, Apps.appsHome") >= 0, "with the isolated home in a development session");
         verify(src.indexOf("interval: Tokens.dropSpringDelay") >= 0, "the spring delay");
         verify(src.indexOf("win.openStack(tile.index)") >= 0, "the stack opens under a resting drag");

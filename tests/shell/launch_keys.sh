@@ -21,7 +21,8 @@ end
 hl = setmetatable({ bind = function(keys, d, opts) binds[keys] = { d = d, opts = opts or {} } end },
   { __index = function() return function() end end })
 hl.dsp = proxy("dsp")
-dofile(repo .. "/config/hypr/grassfield/bindings.lua")
+package.path = repo .. "/config/hypr/?.lua;" .. package.path
+require("grassfield.bindings")
 for _, k in ipairs({ "XF86Calculator", "XF86Mail", "XF86WWW", "XF86HomePage", "XF86Search", "XF86Explorer", "XF86MyComputer",
                      "XF86Tools", "XF86AudioMedia", "CTRL + SHIFT + ESCAPE" }) do
   local b = binds[k]
@@ -77,6 +78,8 @@ desc="calculator: Omarchy's omacalc wins when installed"
 check test "$(resolve calculator)" = omacalc.desktop
 desc="files and settings resolve to the Grassfield apps"
 check test "$(resolve files)" = org.grassfield.Files.desktop -a "$(resolve settings)" = org.grassfield.Settings.desktop
+desc="displays (Super+P as on Windows) opens Settings at Displays"
+check test "$(resolve displays)" = "org.grassfield.Settings.desktop displays"
 desc="activity (Ctrl+Shift+Esc, AM64) resolves to Activity Monitor"
 check test "$(resolve activity)" = org.grassfield.Activity.desktop
 # ADR-0055 D-6: the session's own list (XDG_CURRENT_DESKTOP names Grassfield) is read before mimeapps.list, so the web key follows a
@@ -106,6 +109,20 @@ if command -v xdg-mime >/dev/null; then
 else
   echo "SKIP: xdg-mime missing (default handler resolution)"
 fi
+# The key itself: the shell is asked first (an app that is open comes forward), and the app is started here only without its answer.
+mkdir -p "$tmp/keybin"
+printf '#!/bin/sh\necho "qs $*" >>"%s/key.log"\n[ -n "${FAKE_SHELL:-}" ] || exit 1\necho "$FAKE_SHELL"\n' "$tmp" >"$tmp/keybin/qs"
+printf '#!/bin/sh\necho "uwsm $*" >>"%s/key.log"\n' "$tmp" >"$tmp/keybin/uwsm"
+chmod +x "$tmp/keybin/qs" "$tmp/keybin/uwsm"
+press() { : >"$tmp/key.log"; env -i PATH="$tmp/keybin:$PATH" FAKE_SHELL="$1" QS_MANIFEST=stray HOME="$tmp/home" XDG_CONFIG_HOME="$tmp/cfg" XDG_DATA_HOME="$tmp/none" XDG_DATA_DIRS="$tmp/share" \
+  sh "$root/packaging/bin/grassfield-launch-key" files; tr '\n' '|' <"$tmp/key.log"; }
+asked="qs ipc -p /usr/share/grassfield/shell call launcher open org.grassfield.Files.desktop|"
+desc="a second press brings the open app forward: the shell answers, nothing else is started"
+check test "$(press activated)" = "$asked"
+desc="an app that is not open is started by the shell, once"
+check test "$(press launched)" = "$asked"
+desc="without the shell, or for an entry it does not know, the key still opens the app"
+check test "$(press "")" = "${asked}uwsm app -- org.grassfield.Files.desktop|" -a "$(press unknown)" = "${asked}uwsm app -- org.grassfield.Files.desktop|"
 desc="an unknown target is a usage error"
 status=0; resolve bogus >/dev/null 2>&1 || status=$?
 check test "$status" = 2

@@ -10,6 +10,7 @@
 #include <QList>
 #include <QMimeData>
 #include <QDeadlineTimer>
+#include <QElapsedTimer>
 #include <QObject>
 #include <QPointF>
 #include <QDateTime>
@@ -31,6 +32,10 @@
 #include "savedsearches.h"
 #include "archivejob.h"
 #include "batchops.h"
+#include "operationerror.h"
+#include "sleepblock.h"
+#include "desktopnotice.h"
+#include "undobook.h"
 #include "tagstore.h"
 #include "factsreader.h"
 #include "picturejob.h"
@@ -58,6 +63,7 @@ class OngoingPublisher;
 }
 class PlacesModel;
 class KioPrompts;
+class DocumentIndex;
 
 // Application services for the QML windows. Every file operation is a KIO job (copy, move, trash,
 // restore, mkdir, rename, delete, empty trash, paste), recorded in KIO::FileUndoManager where KIO
@@ -69,6 +75,8 @@ class FilesApp : public QObject
     Q_PROPERTY(QObject *places READ places CONSTANT)
     // KIO's questions (conflicts, skips, certificates…), shown as sheets by the browser window (ADR-0035 D-12 a).
     Q_PROPERTY(QObject *prompts READ prompts CONSTANT)
+    // The index that searches inside documents, which Files offers to install (DocumentIndex).
+    Q_PROPERTY(QObject *documentIndex READ documentIndex CONSTANT)
     // Files' Choose Application panels (Open With > Other…, KIO's question when a type has no application; ADR-0035 D-5,
     // step 5c): qml/Main.qml makes each one.
     Q_PROPERTY(QObject *applicationChooser READ applicationChooser CONSTANT)
@@ -83,6 +91,8 @@ class FilesApp : public QObject
     Q_PROPERTY(bool dark READ dark NOTIFY appearanceChanged)
     Q_PROPERTY(bool devSession READ devSession CONSTANT)
     Q_PROPERTY(bool reduceMotion READ reduceMotion NOTIFY appearanceChanged)
+    // Settings > Mouse > Open with one click (pointer.openWithOneClick): a plain click opens the item.
+    Q_PROPERTY(bool openWithOneClick READ openWithOneClick NOTIFY appearanceChanged)
     // accessibility.increaseContrast and accessibility.textSize (1 to 1.3), as the Store reads them (ADR-0039 step 23).
     Q_PROPERTY(bool increaseContrast READ increaseContrast NOTIFY appearanceChanged)
     Q_PROPERTY(qreal textScale READ textScale NOTIFY appearanceChanged)
@@ -109,6 +119,8 @@ class FilesApp : public QObject
     Q_PROPERTY(QString redoText READ redoText NOTIFY undoChanged)
     Q_PROPERTY(bool canPaste READ canPaste NOTIFY clipboardChanged)
     Q_PROPERTY(int clipboardCount READ clipboardCount NOTIFY clipboardChanged)
+    // What else the clipboard holds that Paste makes a file of, as on the desktop: "image", "text", or "" (items count first).
+    Q_PROPERTY(QString clipboardContent READ clipboardContent NOTIFY clipboardChanged)
     // The clipboard still holds the items Files cut, not pasted yet (decision F-18); another file manager's cut fades its items
     // (cut role) but is not Files' to cancel.
     Q_PROPERTY(bool cutPending READ cutPending NOTIFY clipboardChanged)
@@ -180,6 +192,7 @@ class FilesApp : public QObject
     Q_PROPERTY(QStringList hiddenTags READ hiddenTags NOTIFY hiddenTagsChanged)
 
 public:
+    UndoBook *undoBook() const { return m_book; }
     explicit FilesApp(const QList<QUrl> &initialUrls, QObject *parent = nullptr);
     // Writes the view settings still pending (the only wait for another process's lock, bounded), and waits for the
     // pictures being turned.
@@ -187,11 +200,12 @@ public:
 
     QObject *places() const;
     QObject *prompts() const;
+    QObject *documentIndex() const;
     QObject *applicationChooser() const;
     QString homePath() const;
     QList<QUrl> initialUrls() const { return m_initialUrls; }
     QVariantList startWindows() const;
-    // The windows `urls` ask for, as startWindows: a folder each, or with `select` the folder of each item.
+    // The windows `urls` ask for, as startWindows, with nothing to expand: a folder each, or with `select` the folder of each item.
     Q_INVOKABLE QVariantList windowsFor(const QList<QUrl> &urls, bool select) const;
     // --select: the initial locations are items to show in their folder. Before the QML is loaded.
     void setSelectInitial(bool select) { m_selectInitial = select; }
@@ -201,7 +215,10 @@ public:
     bool opensWithoutWindow() const;
     // Opens them, folders excepted (their window is the answer). Nothing without --open.
     void openInitialLocations();
+    // --select, --folders: nothing of the initial locations is opened, no archive is expanded (ADR-0082). Before the QML is loaded.
+    void setShowOnly(bool only) { m_showOnly = only; }
     bool dark() const { return m_dark; }
+    bool openWithOneClick() const { return m_openWithOneClick; }
     // A dev session (runmode.h): never offers anything that touches the owner's real trash (ADR-0011).
     bool devSession() const { return grassfield::apps::runmode::dev(); }
     bool reduceMotion() const { return m_reduceMotion; }
@@ -224,6 +241,7 @@ public:
     QString redoText() const;
     bool canPaste() const;
     int clipboardCount() const;
+    QString clipboardContent() const;
     // A cut Files wrote (its own mark and the same items) is still on the clipboard.
     bool cutPending() const;
     QString activity() const { return m_activity; }
@@ -328,6 +346,9 @@ public:
 
     // Keeps the size of a browser window for the next one (bounded; nothing is written for an unchanged size).
     Q_INVOKABLE void rememberWindowSize(int width, int height);
+    // Rename N Items opens on the kind of renaming used last ("0" Replace Text, "1" Add Text, "2" Format: the first time).
+    Q_INVOKABLE QString renameMode() const;
+    Q_INVOKABLE void keepRenameMode(const QString &mode);
     // Per-folder view settings (FolderViews, docs/specs/files.md F-3): {mode, sortKey, sortDescending} with only the
     // fields set for `url`; an empty map when the folder uses the defaults.
     Q_INVOKABLE QVariantMap folderView(const QUrl &url) const;
@@ -370,9 +391,18 @@ public:
     Q_INVOKABLE int baseNameLength(const QString &name, bool isDir) const;
     Q_INVOKABLE bool defaultDescending(int sortKey) const;
     Q_INVOKABLE QString uriList(const QList<QUrl> &urls) const;
+    // What a drag of `urls` carries: text/uri-list for every app, and the same list under a name of our own, which Files, the desktop and
+    // the Dock read first: between two programs Qt asks the documents portal for the first one and, when the portal answers late,
+    // hands over its key in place of the list (A4-48).
+    Q_INVOKABLE QVariantMap dragData(const QList<QUrl> &urls) const;
+    // The items of the drop being delivered: read from the drag itself (readDrop), else `urls`, what Qt read, without what is no
+    // address.
+    Q_INVOKABLE QList<QUrl> droppedUrls(const QList<QUrl> &urls) const;
     // URL comparisons for QML: QML's url-to-string conversion is not canonical (a QUrl may print
     // percent-encoded or not depending on where it came from), so equality is decided on parsed QUrls.
     Q_INVOKABLE bool sameUrl(const QUrl &a, const QUrl &b) const;
+    // `url` is `folder` or something in it, however each is written (QML gives an address encoded or not: "CLE%20AWA").
+    Q_INVOKABLE bool isInside(const QUrl &url, const QUrl &folder) const;
     // The address Files lists a location under (NavLogic::canonicalUrl: trash:/// is trash:/).
     Q_INVOKABLE QUrl canonicalUrl(const QUrl &url) const;
     Q_INVOKABLE bool isDirectChild(const QUrl &parent, const QUrl &child) const;
@@ -442,6 +472,10 @@ public:
     // Copy or Move to the Other Folder (docs/specs/files.md, "Two folders"): `urls` into `destination`, the clipboard left alone.
     Q_INVOKABLE void transfer(const QList<QUrl> &urls, const QUrl &destination, QObject *folder, bool move);
     Q_INVOKABLE void trash(const QList<QUrl> &urls);
+    // A sheet with what the system said of a failure (the banner's Show Details).
+    Q_INVOKABLE void tellDetails(const QString &message, const QString &details);
+    // Whether Move to Trash can take `urls`: a server and a phone have no Trash, only Delete.
+    Q_INVOKABLE bool hasTrash(const QList<QUrl> &urls) const;
     Q_INVOKABLE void restore(const QList<QUrl> &urls);
     // Delete Immediately: any item (the UI confirms first).
     Q_INVOKABLE void deletePermanently(const QList<QUrl> &urls);
@@ -496,9 +530,12 @@ public:
     QString renameItems(const QList<QUrl> &urls, const QVariantMap &options, QObject *folder);
     // Compress and Expand (ADR-0029, ArchiveJob): local items of one folder into a zip there; an archive next to itself.
     Q_INVOKABLE bool isArchive(const QUrl &url) const;
+    Q_INVOKABLE bool canExpand(const QUrl &url) const;
     Q_INVOKABLE void compress(const QList<QUrl> &urls, QObject *folder);
+    // "Use as Wallpaper": for one picture on this computer.
+    Q_INVOKABLE bool isPicture(const QUrl &url) const;
+    Q_INVOKABLE void useAsWallpaper(const QUrl &url) const;
     Q_INVOKABLE void expand(const QUrl &archive, QObject *folder);
-    Q_INVOKABLE void cancelArchives();
     // Get Info's Sharing & Permissions (ADR-0028 option 1: the user's own items, no privilege). permissionsOf gives
     // {valid, mode, modeText, owner, group, isDir, editable, reason, groups (the user's groups), access: [owner, group,
     // others] (PermissionLogic::Access)}. A symbolic link, an item off the local disks or under /proc, /sys or /dev, and an
@@ -702,15 +739,24 @@ signals:
     void folderViewChanged();
     void templatesChanged();
     void windowSizeChanged();
+    // rememberWindowSize() found that this size is one the person gave (a window of that size remembers it: WindowsMemory.qml).
+    void windowSizeOwned(int width, int height);
     void focusWindowChanged();
     void activityChanged();
     // An item has another name or another place, through Files or another application of KIO's (the cards follow it).
     // All those of one command at once: in "1 becomes 2, 2 becomes 3", a card on the first must not be taken along by the second.
     void itemsMoved(const QList<QUrl> &from, const QList<QUrl> &to);
-    void operationFailed(const QString &message);
+    // `detail`: what the tool or the system said, for Show Details (OperationError; never the message itself).
+    void operationFailed(const QString &message, const QString &detail = QString());
     // Something done that nobody asked for this minute: a word in the status bar.
     void noticed(const QString &message);
     void oldTrashCounted(int count);
+    // An undo has ended: what it took back, in words, and the folders it changed (a window that shows none of them says it).
+    void undone(const QString &what, const QList<QUrl> &folders);
+    // The person pressed Files' notification: the window that has something to say comes back.
+    void showRequested();
+    // rename() did not take `name` (not allowed, already taken, the job failed): `folder`'s tab opens the field again on it.
+    void renameRefused(const QUrl &url, const QString &name, QObject *folder);
     // Files wrote the tags or the comment of `urls` (every listing reads them again).
     void tagsChanged(const QList<QUrl> &urls);
     void tagRevisionChanged();
@@ -774,6 +820,27 @@ private:
     // `verb` ("Copying"), `sources` and `destination` (the folder they go to) name the job in the Copy window: "Copying 12
     // items to “Docs”". A job tracked without them is named by KIO's own descriptions.
     void track(KJob *job, const QString &activity, const QString &verb = QString(), const QList<QUrl> &sources = {}, const QUrl &destination = QUrl());
+    // Why `job` failed, in the words of OperationError; KIO's go to the journal.
+    QString failureSentence(KJob *job, const OperationError::Place &to = {}, const OperationError::Place &from = {}, bool moving = false, const OperationError::Amounts &amounts = {}) const;
+    // Says it, with KIO's words behind the banner's Show Details.
+    void reportFailure(KJob *job, const OperationError::Place &to = {}, const OperationError::Place &from = {}, bool moving = false, const OperationError::Amounts &amounts = {});
+    // Opens documents of a server through working copies (serverdocuments.h); `storageId`: the application, "" for the default one.
+    void openFromServer(const QUrl &url, const QString &storageId);
+    void openCopy(const QString &path, const QUrl &url, const QString &storageId);
+    void openFromTrash(const QList<QUrl> &urls);
+    void keepServerDocuments();
+    // The sleep lock, held while an operation runs that waits for nobody (S2-23).
+    void holdSleep();
+    SleepBlock m_sleep;
+    DesktopNotice *const m_notice = new DesktopNotice(this);
+    // A question or a failure while no window of Files has the keyboard: a notification that brings the window back.
+    void noticeElsewhere(const QString &key, const QString &title, const QString &text);
+    // Where the items of the Trash came from (trash:/ address of a top-level item → original path).
+    void originalsOf(const QList<QUrl> &trashed, const std::function<void(const QHash<QUrl, QString> &)> &then);
+    // Put Back, each item to its place: a folder that is gone is made again once the person agrees, a taken name brings the usual
+    // question. `then` gets the places of the items that are back.
+    void restoreItems(const QList<QUrl> &trashed, const std::function<void(const QList<QUrl> &)> &then);
+    void restoreTo(const QList<QPair<QUrl, QString>> &items, const std::function<void(const QList<QUrl> &)> &then);
     // The progress window's rows (FP-68): what each tracked job did so far.
     struct JobProgress {
         quint64 id = 0;
@@ -788,20 +855,29 @@ private:
         qulonglong total = 0;
         qulonglong speed = 0;
         int percent = -1;
-        // For the report at the end: the items done, those left where they were (the first kReportItems of them) and how many.
+        // For the report at the end: the items left where they were (the first kReportItems of them) and how many.
         bool move = false;
-        int done = 0;
         int left = 0;
         QVariantList leftItems;
+        // A Compress or an Expand (ArchiveJob): bsdtar tells no amounts, so its row has a title and a sweeping bar.
+        bool archive = false;
+        // How many files it goes through, and is through with; how long it has run, without the time it stood still.
+        int files = 0;
+        int filesDone = 0;
+        int written = 0; // files the copy has said are there (KIO tells filesDone a moment late)
+        QElapsedTimer clock;
+        qint64 waited = 0;
+        qint64 stillSince = -1;
+        bool asks = false; // for an answer (KioPrompts)
     };
+    static QString titleOf(const JobProgress &progress);
+    // By job: KIO's (KJob) and the archives' (ArchiveJob).
+    QHash<QObject *, JobProgress> m_progress;
     static constexpr int kReportItems = 1000;
-    QHash<KJob *, JobProgress> m_progress;
     QVariantList m_reports;
     // The tracked job `job` works for: itself, or the paste it is the copy of. nullptr when it is none's.
     KJob *trackedJob(KJob *job) const;
-    // Counts what `copy` does for `tracked`.
-    void countDone(KJob *tracked, KIO::CopyJob *copy);
-    void leftBehind(KJob *job, const QUrl &source, const QString &reason);
+    void leftBehind(KJob *job, const QUrl &source, const QString &name, const QString &reason);
     quint64 m_nextJobId = 1;
     // The copies and moves among them, and their order.
     TransferQueue m_transfers;
@@ -859,11 +935,21 @@ private:
     int keptWidth(const QString &key) const;
     void keepWidth(const QString &key, int width);
 
+    QVariantList windowsList(const QList<QUrl> &urls, bool select, bool open, bool expand) const;
     QList<QUrl> m_initialUrls;
     bool m_selectInitial = false;
     bool m_openInitial = false;
+    bool m_showOnly = false;
+    bool m_openWithOneClick = false;
     // Before m_places: Grassfield's KIO delegate is in place before the first job (the Trash listing) starts.
+    void keepWindowSize(int width, int height);
+    void readDrop(const QMimeData *data);
+    // The items of the drop being delivered (readDrop), empty when Qt's own reading is to be trusted.
+    QList<QUrl> m_dropped;
+    // The clipboard's picture or text as a new file of `destination`, its name ready to be typed over.
+    void pasteContent(const QUrl &destination, QObject *folder);
     KioPrompts *m_prompts = nullptr;
+    DocumentIndex *m_documentIndex = nullptr;
     PlacesModel *m_places = nullptr;
     SavedSearches *m_savedSearches = nullptr;
     quint64 m_completionGeneration = 0;
@@ -898,35 +984,36 @@ private:
         quint64 serial = 0;
         QString text;
         BatchOps::Steps steps;
-        // Pictures turned a quarter: the way back is the other quarter, done on their own thread and not as steps.
-        QStringList turned = {};
+        // Items a command made that nothing but it made (duplicates, an archive, an expanded folder): the way back is the Trash, the way
+        // forward brings them out of it. `inTrash` holds their addresses there once undone.
+        QList<QUrl> products = {};
+        QList<QUrl> inTrash = {};
+        // Pictures turned a quarter: the way back is the other quarter.
+        QList<QUrl> turned = {};
         bool clockwise = false;
-        // Pictures made from `pictures` (PictureJob): the way back removes `made`, the way forward makes them again.
-        QStringList pictures = {};
-        PictureCopy::Order order = {};
-        QList<PictureJob::Made> made = {};
     };
     void recordCustom(const QString &text, const BatchOps::Steps &steps);
-    void recordCustom(CustomCommand command);
-    // Turns the pictures on m_rotations' thread, then tells `done` which of them were. Undo and Redo wait meanwhile: what they
-    // would take next is not known yet, or is about a picture that is being written.
-    void turn(const QStringList &paths, bool clockwise, const std::function<void(const QStringList &)> &done);
-    // What an undo or a redo did on a thread is written in its command, wherever that is now: `amend` returns whether anything is left of
-    // it. What could not be done leaves it (the person was told), so that it never stands in the way of the commands before it.
-    void amendCustom(quint64 serial, const std::function<bool(CustomCommand &)> &amend);
-    void keepTurned(quint64 serial, const QStringList &paths);
-    // `then`: what follows once the command is recorded, with the files made.
-    void recordPictures(const QList<QUrl> &urls, const PictureCopy::Order &order, const QString &text, QObject *folder, const std::function<void(const QList<PictureJob::Made> &)> &then = {});
-    void makePictures(const QStringList &pictures, const PictureCopy::Order &order, QObject *folder, const std::function<void(const QList<PictureJob::Made> &)> &done);
-    // Removes the files a command made, but those changed since and those whose original is gone (said in the banner).
-    void unmake(const QList<PictureJob::Made> &made, const std::function<void()> &done);
+    // Makes them and records them; `then`: what follows, with the files made.
+    void recordPictures(const QList<QUrl> &urls, const PictureCopy::Order &order, QObject *folder, const std::function<void(const QList<QUrl> &)> &then = {});
+    // Pictures are being written: Undo and Redo wait, as what they would take next is not known yet.
     int m_turning = 0;
     // The tags and comments `steps` wrote are read again everywhere.
     void attributesWritten(const BatchOps::Steps &steps);
+    void recordCustom(CustomCommand command);
+    // The way back (`back`) or forward of a command that is not made of steps; it is moved from one history to the other when done.
+    void redoOther(const CustomCommand &command, bool back);
+    void turnPictures(const QList<QUrl> &urls, bool clockwise, const std::function<void(const QList<QUrl> &)> &done);
+    void undoOfKio(quint64 serial);
     bool customUndoIsNext() const;
     QList<CustomCommand> m_undoCustom;
     QList<CustomCommand> m_redoCustom;
     QList<bool> m_redoKinds;
+    UndoBook *const m_book = new UndoBook(this);
+    QList<quint64> m_undone; // KIO's undone commands, by number, the newest last
+    quint64 m_undoing = 0; // the command KIO is taking back
+    bool m_undoFailed = false;
+    bool m_busyOther = false; // redoOther runs
+    QHash<QString, QPair<QDateTime, QDateTime>> m_halves; // unfinished copies on volumes that were pulled out
     // The names given to copies (Duplicate) and new files whose jobs have not ended yet: taken for the next one.
     QSet<QUrl> m_namesOnTheirWay;
     QList<QPointer<KJob>> m_jobs;

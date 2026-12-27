@@ -9,6 +9,7 @@
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QMap>
+#include <QTemporaryDir>
 #include <QTemporaryFile>
 
 #include <algorithm>
@@ -367,6 +368,146 @@ TEST(SystemBusWifi, ASecuredNetworkIsJoinedWithItsPassphraseAndKeptOnlyOnceUp)
     EXPECT_EQ(qvariant_cast<ConnectionSettings>(sae->args[0])["802-11-wireless-security"]["key-mgmt"].toString(), QStringLiteral("sae"));
 }
 
+// A network that hides its name, and one that asks for an account (802.1X; usage audit U8): the settings NetworkManager gets,
+// how the server is checked before the password goes, and what is refused before the bus.
+TEST(SystemBusGeneral, TheLoginScreenGetsTheKeyboardAndNothingElseChanges)
+{
+    FakeBus bus;
+    bus.handler = [](const Call &c) {
+        if (c.member == QLatin1String("Get"))
+            return ok({variant(c.args.value(1).toString() == QLatin1String("X11Model") ? QStringLiteral("pc105") : QStringLiteral("compose:caps"))});
+        return ok();
+    };
+    const QVariantMap op{{"op", "keyboard.login"}, {"layout", "us,fr"}, {"variant", ",bepo"}};
+    EXPECT_EQ(runAction(bus, op), QString());
+    const Call c = bus.calls.last();
+    EXPECT_EQ(c.member, QStringLiteral("SetX11Keyboard"));
+    EXPECT_EQ(c.args, (QVariantList{QStringLiteral("us,fr"), QStringLiteral("pc105"), QStringLiteral(",bepo"), QStringLiteral("compose:caps"), false, true}))
+        << "the console's keymap is not converted; the polkit dialog may ask";
+    EXPECT_EQ(c.timeoutMs, 120000);
+    EXPECT_TRUE(privilegedAction(op));
+    // Without the service's answer nothing is written over what is there.
+    FakeBus silent;
+    silent.handler = [](const Call &) { return err(QStringLiteral("org.freedesktop.DBus.Error.ServiceUnknown: gone")); };
+    EXPECT_EQ(runAction(silent, op), QStringLiteral("the service is not running"));
+    EXPECT_EQ(silent.calls.last().member, QStringLiteral("Get"));
+    for (const auto &[layout, variant] : {std::pair{"", ""}, std::pair{"us,", ","}, std::pair{"us", ","}, std::pair{"us,fr", ""}, std::pair{"US", ""},
+                                          std::pair{"us\n", ""}, std::pair{"us", "a b"}, std::pair{"a,b,c,d,e", ",,,,"}, std::pair{"us\" }", ""}})
+        EXPECT_FALSE(validAction({{"op", "keyboard.login"}, {"layout", layout}, {"variant", variant}})) << layout << "|" << variant;
+    EXPECT_FALSE(validAction({{"op", "keyboard.login"}, {"layout", "us"}, {"variant", ""}, {"options", "x"}}));
+}
+
+TEST(SystemBusWifi, AHiddenOrAnAccountNetworkIsJoinedWithItsForm)
+{
+    const auto joined = [](NmFixture &f) {
+        f.bus.handler = [&f](const Call &c) {
+            if (c.member == QLatin1String("Get") && c.path == QLatin1String("/active/1") && c.args.value(1).toString() == QLatin1String("State"))
+                return ok({variant(u32(2))});
+            return f.answer(c);
+        };
+    };
+    const auto added = [](NmFixture &f) { return lastOf(f.bus, QStringLiteral("AddAndActivateConnection")); };
+    const auto path = [](const Call &c) { return qvariant_cast<QDBusObjectPath>(c.args.value(2)).path(); };
+    // Hidden, with a password: marked hidden, no access point named (NetworkManager asks for it by name).
+    QVariantMap hidden{{"op", "wifi.joinOther"}, {"hex", "53656372657473"}, {"hidden", true}, {"security", "personal"}, {"psk", "correct horse"}};
+    NmFixture f;
+    joined(f);
+    EXPECT_EQ(runAction(f.bus, hidden), QString());
+    ConnectionSettings s = qvariant_cast<ConnectionSettings>(added(f).args[0]);
+    EXPECT_EQ(s["802-11-wireless"]["ssid"].toByteArray(), QByteArray("Secrets"));
+    EXPECT_TRUE(s["802-11-wireless"]["hidden"].toBool());
+    EXPECT_EQ(s["802-11-wireless-security"]["key-mgmt"].toString(), QStringLiteral("wpa-psk"));
+    EXPECT_EQ(s["802-11-wireless-security"]["psk"].toString(), QStringLiteral("correct horse"));
+    EXPECT_FALSE(s.contains(QStringLiteral("802-1x")));
+    EXPECT_EQ(path(added(f)), QStringLiteral("/"));
+    // Hidden and open.
+    NmFixture o;
+    joined(o);
+    EXPECT_EQ(runAction(o.bus, {{"op", "wifi.joinOther"}, {"hex", "53656372657473"}, {"hidden", true}, {"security", "none"}}), QString());
+    EXPECT_FALSE(qvariant_cast<ConnectionSettings>(added(o).args[0]).contains(QStringLiteral("802-11-wireless-security")));
+
+    // An account, the server checked by its name against this computer's certificates.
+    const QVariantMap account{{"op", "wifi.joinOther"}, {"hex", "486F6D65"}, {"hidden", false}, {"security", "enterprise"}, {"method", "peap-mschapv2"},
+                              {"identity", "ada@example.org"}, {"anonymous", "anonymous@example.org"}, {"password", "s3cret"}, {"check", "system"},
+                              {"domain", "radius.example.org"}, {"certificate", ""}};
+    NmFixture e;
+    e.apProps[QStringLiteral("/ap/2")][QStringLiteral("RsnFlags")] = u32(0x288); // the weaker "Home" is the one with accounts
+    joined(e);
+    EXPECT_EQ(runAction(e.bus, account), QString());
+    s = qvariant_cast<ConnectionSettings>(added(e).args[0]);
+    EXPECT_FALSE(s["802-11-wireless"].contains(QStringLiteral("hidden")));
+    EXPECT_EQ(s["802-11-wireless-security"]["key-mgmt"].toString(), QStringLiteral("wpa-eap"));
+    EXPECT_EQ(s["802-1x"]["eap"].toStringList(), QStringList{QStringLiteral("peap")});
+    EXPECT_EQ(s["802-1x"]["phase2-auth"].toString(), QStringLiteral("mschapv2"));
+    EXPECT_EQ(s["802-1x"]["identity"].toString(), QStringLiteral("ada@example.org"));
+    EXPECT_EQ(s["802-1x"]["anonymous-identity"].toString(), QStringLiteral("anonymous@example.org"));
+    EXPECT_EQ(s["802-1x"]["password"].toString(), QStringLiteral("s3cret"));
+    EXPECT_TRUE(s["802-1x"]["system-ca-certs"].toBool());
+    EXPECT_EQ(s["802-1x"]["domain-suffix-match"].toString(), QStringLiteral("radius.example.org"));
+    EXPECT_FALSE(s["802-1x"].contains(QStringLiteral("ca-cert")));
+    EXPECT_EQ(path(added(e)), QStringLiteral("/ap/2"));
+    // A certificate file, in NetworkManager's "path" form; one that is not there joins nothing.
+    QTemporaryDir dir;
+    const QString pem = dir.filePath(QStringLiteral("ca é.pem"));
+    QFile file(pem);
+    ASSERT_TRUE(file.open(QIODevice::WriteOnly));
+    file.close();
+    QVariantMap withFile = account;
+    withFile[QStringLiteral("check")] = QStringLiteral("file");
+    withFile[QStringLiteral("domain")] = QString();
+    withFile[QStringLiteral("method")] = QStringLiteral("ttls-pap");
+    withFile[QStringLiteral("anonymous")] = QString();
+    withFile[QStringLiteral("certificate")] = pem;
+    EXPECT_EQ(runAction(e.bus, withFile), QString());
+    s = qvariant_cast<ConnectionSettings>(added(e).args[0]);
+    EXPECT_EQ(s["802-1x"]["ca-cert"].toByteArray(), QByteArray("file://") + pem.toUtf8() + '\0');
+    EXPECT_EQ(s["802-1x"]["eap"].toStringList(), QStringList{QStringLiteral("ttls")});
+    EXPECT_EQ(s["802-1x"]["phase2-auth"].toString(), QStringLiteral("pap"));
+    EXPECT_FALSE(s["802-1x"].contains(QStringLiteral("system-ca-certs")));
+    EXPECT_FALSE(s["802-1x"].contains(QStringLiteral("domain-suffix-match")));
+    EXPECT_FALSE(s["802-1x"].contains(QStringLiteral("anonymous-identity")));
+    withFile[QStringLiteral("certificate")] = dir.filePath(QStringLiteral("gone.pem"));
+    EXPECT_EQ(runAction(e.bus, withFile), QStringLiteral("the certificate file cannot be read"));
+    // The network clicked uses another security, or is gone.
+    NmFixture p;
+    EXPECT_EQ(runAction(p.bus, account), QStringLiteral("that network uses another kind of security"));
+    QVariantMap gone = account;
+    gone[QStringLiteral("hex")] = QStringLiteral("4E6F7065");
+    EXPECT_EQ(runAction(p.bus, gone), QStringLiteral("that network is no longer in range"));
+
+    EXPECT_TRUE(privilegedAction(hidden));
+    EXPECT_TRUE(followsActivation(hidden));
+    // Never without a check of the server that the person did not choose, never a field that is not of its security.
+    const auto with = [](QVariantMap op, const char *key, const QVariant &value) {
+        op[QLatin1String(key)] = value;
+        return op;
+    };
+    QVariantMap unchecked = with(with(account, "check", "none"), "domain", "");
+    EXPECT_TRUE(validAction(unchecked));
+    for (const QVariantMap &bad : {with(account, "domain", ""), with(account, "check", "maybe"), with(account, "check", "none"), with(account, "check", "file"),
+                                   with(account, "domain", "radius..example"), with(account, "domain", "a b"), with(account, "method", "tls"),
+                                   with(account, "identity", ""), with(account, "identity", "a\nb"), with(account, "password", ""), with(account, "extra", 1),
+                                   with(account, "certificate", "/etc/passwd"), with(hidden, "psk", "short"), with(hidden, "hidden", "yes"),
+                                   with(hidden, "hex", ""), with(hidden, "security", "wep"), with(hidden, "identity", "x")})
+        EXPECT_FALSE(validAction(bad)) << qPrintable(QJsonDocument(QJsonObject::fromVariantMap(bad)).toJson(QJsonDocument::Compact));
+}
+
+// The network answers with its sign-in page (a captive portal): the state says so; without an answer, or with the internet, not.
+TEST(SystemBusWifi, TheStateSaysASignInIsNeeded)
+{
+    for (const uint connectivity : {0u, 1u, 2u, 3u, 4u}) {
+        NmFixture f;
+        f.bus.handler = [&f, connectivity](const Call &c) {
+            if (c.member == QLatin1String("Get") && c.args.value(1).toString() == QLatin1String("Connectivity"))
+                return ok({variant(u32(connectivity))});
+            return f.answer(c);
+        };
+        EXPECT_EQ(wifiState(f.bus).json.value(QStringLiteral("signIn")).toBool(), connectivity == 2) << connectivity;
+    }
+    NmFixture silent;
+    EXPECT_FALSE(wifiState(silent.bus).json.value(QStringLiteral("signIn")).toBool());
+}
+
 TEST(SystemBusWifi, AFailedJoinDeletesItsNewProfileAndSaysSo)
 {
     // The connection went down (a wrong password), or went away: the new profile is deleted.
@@ -426,7 +567,7 @@ TEST(SystemBusWifi, AJoinWhoseStateCannotBeReadIsNoFailure)
     // Never readable until the deadline: the profile stays (it may still come up), and the answer says what is known.
     auto unknown = reads({});
     EXPECT_EQ(awaitJoin(*unknown, QStringLiteral("/conn/new"), QStringLiteral("/active/1"), 30, 1),
-              QStringLiteral("the network's state could not be read: it may still be joining"));
+              QStringLiteral("the network’s state could not be read: it may still be joining"));
     EXPECT_FALSE(unknown->members().contains(QStringLiteral("Connection.Delete")));
     EXPECT_GE(unknown->calls.size(), 2);
 
@@ -503,6 +644,267 @@ TEST(SystemBusWifi, AJoinWaitsWhileTheSessionAsksForThePassword)
     };
     EXPECT_EQ(awaitActivation(g.bus, join, 30, 1, 60), QStringLiteral("the network could not be joined"));
     EXPECT_EQ(g.bus.calls.last().member, QStringLiteral("Delete"));
+}
+
+// A2a-01, A2a-07: NetworkManager's device leaves "failed" for "disconnected" (reason "none") within a tenth of a second, so its
+// StateReason read afterwards says nothing. The reason is the one its StateChanged signal gave.
+TEST(SystemBusWifi, TheReasonOfAFailedJoinIsTheOneTheDeviceSaidWhenItFailed)
+{
+    const auto change = [](uint now, uint before, uint reason) { return QVariantList{u32(now), u32(before), u32(reason)}; };
+    const auto failing = [](NmFixture &f) {
+        f.bus.handler = [&f](const Call &c) {
+            if (c.member == QLatin1String("ActivateConnection"))
+                return ok({path(QStringLiteral("/active/9"))});
+            if (c.member == QLatin1String("Get") && c.args.value(1).toString() == QLatin1String("State") && c.path.startsWith(QLatin1String("/active/")))
+                return ok({variant(u32(4))});
+            if (c.member == QLatin1String("Get") && c.args.value(1).toString() == QLatin1String("StateReason"))
+                return ok({variant(QVariantList{u32(30), u32(0)})});
+            if (c.member == QLatin1String("Delete"))
+                return ok();
+            return f.answer(c);
+        };
+    };
+    const QVariantMap known{{"op", "wifi.connectKnown"}, {"uuid", "0f1e2d3c-4b5a-6978-8796-a5b4c3d2e1f0"}};
+    {
+        NmFixture f;
+        failing(f);
+        f.bus.scripted = {change(60, 50, 8), change(120, 60, 7), change(30, 120, 0)};
+        EXPECT_EQ(runAction(f.bus, known), QStringLiteral("the password was not accepted"));
+        bool followed = false;
+        for (const Call &c : f.bus.calls)
+            followed = followed || (c.path == QLatin1String("/dev/wlan0") && c.member == QLatin1String("listen:StateChanged"));
+        EXPECT_TRUE(followed);
+    }
+    {
+        // Refused, then ended for a reason that says nothing: still the password.
+        NmFixture f;
+        failing(f);
+        f.bus.scripted = {change(60, 50, 8), change(120, 60, 1)};
+        EXPECT_EQ(runAction(f.bus, known), QStringLiteral("the password was not accepted"));
+    }
+    {
+        // The first need-auth of every secured join (reason "none": NetworkManager collects what it has) is no refusal.
+        NmFixture f;
+        failing(f);
+        f.bus.scripted = {change(60, 50, 0), change(120, 50, 53), change(30, 120, 0)};
+        EXPECT_EQ(runAction(f.bus, known), QStringLiteral("that network is no longer in range"));
+    }
+    const QVariantMap hidden{{"op", "wifi.joinOther"}, {"hex", "4361636865747465"}, {"hidden", true}, {"security", "personal"}, {"psk", "invisible1"}};
+    {
+        // A hidden network whose name is misspelt.
+        NmFixture f;
+        failing(f);
+        f.bus.scripted = {change(120, 50, 53), change(30, 120, 0)};
+        EXPECT_EQ(runAction(f.bus, hidden), QStringLiteral("no network of that name was found nearby"));
+        EXPECT_EQ(f.bus.calls.last().member, QStringLiteral("Delete"));
+    }
+    {
+        // An account refused, or a server that cannot be verified: the join ends at once, its new profile goes (and with it the
+        // session's password sheet), and the reason says both.
+        NmFixture f;
+        f.bus.handler = [&f](const Call &c) {
+            if (c.member == QLatin1String("Get") && c.args.value(1).toString() == QLatin1String("State"))
+                return ok({variant(u32(c.path.startsWith(QLatin1String("/active/")) ? 1 : 60))});
+            if (c.member == QLatin1String("Delete"))
+                return ok();
+            return f.answer(c);
+        };
+        f.bus.scripted = {change(60, 50, 0), change(50, 60, 0), change(60, 50, 8)};
+        const QVariantMap office{{"op", "wifi.joinOther"}, {"hex", "4F6666696365"}, {"hidden", true}, {"security", "enterprise"}, {"method", "peap-mschapv2"}, {"identity", "alice"},
+                                 {"anonymous", ""}, {"password", "pw"}, {"check", "system"}, {"domain", "radius.example"}, {"certificate", ""}};
+        EXPECT_EQ(runAction(f.bus, office), QStringLiteral("the network’s server could not be verified, or it refused the account"));
+        EXPECT_EQ(f.bus.calls.last().member, QStringLiteral("Delete"));
+        EXPECT_LT(f.bus.calls.size(), 20) << "it did not wait for the password sheet";
+    }
+}
+
+// A2a-10: an address of one's own and name servers, written into the connection and tried at once; settings that do not come up are
+// taken back; an internet that no longer answers is said, not decided.
+TEST(SystemBusNetwork, AFixedAddressIsWrittenTriedAndTakenBack)
+{
+    const QString uuid = QStringLiteral("0f1e2d3c-4b5a-6978-8796-a5b4c3d2e1f0");
+    struct Net {
+        FakeBus bus;
+        QList<ConnectionSettings> written;
+        QList<uint> states;    // the active connection's, one per reading, then up
+        uint online = 4;       // Connectivity before
+        uint after = 4;        // CheckConnectivity
+        QString method6 = QStringLiteral("auto");
+        explicit Net(const QString &uuid)
+        {
+            bus.handler = [this, uuid](const Call &c) {
+                const QString what = c.args.value(1).toString();
+                if (c.member == QLatin1String("ListConnections"))
+                    return ok({paths({QStringLiteral("/conn/1")})});
+                if (c.member == QLatin1String("GetSettings")) {
+                    ConnectionSettings s;
+                    s[QStringLiteral("connection")] = {{"type", QStringLiteral("802-3-ethernet")}, {"uuid", uuid}, {"id", QStringLiteral("Wired")}};
+                    s[QStringLiteral("ipv4")] = {{"method", QStringLiteral("auto")}, {"dns-search", QStringList{QStringLiteral("lan")}}, {"addresses", QVariantList()}};
+                    s[QStringLiteral("ipv6")] = {{"method", method6}};
+                    return ok({QVariant::fromValue(s)});
+                }
+                if (c.member == QLatin1String("Update")) {
+                    written.append(qvariant_cast<ConnectionSettings>(c.args.value(0)));
+                    return ok();
+                }
+                if (what == QLatin1String("ActiveConnections"))
+                    return ok({variant(paths({QStringLiteral("/active/1")}))});
+                if (what == QLatin1String("Connectivity"))
+                    return ok({variant(u32(online))});
+                if (what == QLatin1String("State"))
+                    return ok({variant(u32(c.path == QLatin1String("/active/1") ? (states.isEmpty() ? 2 : states.takeFirst()) : 70))});
+                if (what == QLatin1String("StateReason"))
+                    return ok({variant(QVariantList{u32(120), u32(17)})});
+                if (c.member == QLatin1String("GetAll"))
+                    return ok({QVariant::fromValue(QVariantMap{{"Uuid", uuid}, {"Devices", paths({QStringLiteral("/dev/eth0")})}})});
+                if (c.member == QLatin1String("ActivateConnection"))
+                    return ok({path(QStringLiteral("/active/1"))});
+                if (c.member == QLatin1String("CheckConnectivity"))
+                    return ok({u32(after)});
+                return err(QStringLiteral("org.freedesktop.DBus.Error.UnknownMethod: ") + c.member);
+            };
+        }
+    };
+    const QVariantMap fixed{{"op", "net.configure"}, {"uuid", uuid}, {"manual", true}, {"address", "192.168.1.40"}, {"prefix", 24}, {"router", "192.168.1.1"},
+                            {"dns", QVariantList{"9.9.9.9", "2620:fe::fe"}}};
+    {
+        Net n(uuid);
+        QString output;
+        EXPECT_EQ(configureNetwork(n.bus, fixed, &output, 1), QString());
+        EXPECT_EQ(output, QString());
+        ASSERT_EQ(n.written.size(), 1);
+        const QVariantMap v4 = n.written.first().value(QStringLiteral("ipv4"));
+        EXPECT_EQ(v4.value(QStringLiteral("method")).toString(), QStringLiteral("manual"));
+        const auto addresses = qvariant_cast<QList<QVariantMap>>(v4.value(QStringLiteral("address-data")));
+        ASSERT_EQ(addresses.size(), 1);
+        EXPECT_EQ(addresses.first().value(QStringLiteral("address")).toString(), QStringLiteral("192.168.1.40"));
+        EXPECT_EQ(addresses.first().value(QStringLiteral("prefix")).toUInt(), 24u);
+        EXPECT_EQ(v4.value(QStringLiteral("gateway")).toString(), QStringLiteral("192.168.1.1"));
+        EXPECT_EQ(v4.value(QStringLiteral("dns-data")).toStringList(), QStringList{QStringLiteral("9.9.9.9")});
+        EXPECT_TRUE(v4.value(QStringLiteral("ignore-auto-dns")).toBool());
+        EXPECT_FALSE(v4.contains(QStringLiteral("addresses"))) << "the old form would win or contradict";
+        EXPECT_TRUE(v4.contains(QStringLiteral("dns-search"))) << "what the sheet does not ask stays";
+        EXPECT_EQ(n.written.first().value(QStringLiteral("ipv6")).value(QStringLiteral("dns-data")).toStringList(), QStringList{QStringLiteral("2620:fe::fe")});
+        EXPECT_TRUE(n.bus.members().contains(QStringLiteral("NetworkManager.ActivateConnection")));
+    }
+    {
+        // Back to the network's own: nothing of the fixed address stays.
+        Net n(uuid);
+        EXPECT_EQ(configureNetwork(n.bus, {{"op", "net.configure"}, {"uuid", uuid}, {"manual", false}, {"address", ""}, {"prefix", 0}, {"router", ""}, {"dns", QVariantList()}}, nullptr, 1), QString());
+        const QVariantMap v4 = n.written.value(0).value(QStringLiteral("ipv4"));
+        EXPECT_EQ(v4.value(QStringLiteral("method")).toString(), QStringLiteral("auto"));
+        for (const char *key : {"address-data", "gateway", "dns-data", "ignore-auto-dns"})
+            EXPECT_FALSE(v4.contains(QLatin1String(key))) << key;
+    }
+    {
+        // It does not come up: the settings it had are written back and tried, and the reason says so.
+        Net n(uuid);
+        n.states = {4, 2};
+        QString output;
+        EXPECT_EQ(configureNetwork(n.bus, fixed, &output, 1), QStringLiteral("the network gave this computer no address. The settings from before are back"));
+        ASSERT_EQ(n.written.size(), 2);
+        EXPECT_EQ(n.written.last().value(QStringLiteral("ipv4")).value(QStringLiteral("method")).toString(), QStringLiteral("auto"));
+    }
+    {
+        // Up, but the internet no longer answers: said to the page. Where it did not answer before, nothing is asked.
+        Net n(uuid);
+        n.after = 3;
+        QString output;
+        EXPECT_EQ(configureNetwork(n.bus, fixed, &output, 1), QString());
+        EXPECT_EQ(output, QStringLiteral("offline"));
+        Net lab(uuid);
+        lab.online = 1;
+        lab.after = 1;
+        output.clear();
+        EXPECT_EQ(configureNetwork(lab.bus, fixed, &output, 1), QString());
+        EXPECT_EQ(output, QString());
+    }
+    {
+        Net n(uuid);
+        n.method6 = QStringLiteral("disabled");
+        EXPECT_FALSE(configureNetwork(n.bus, fixed, nullptr, 1).isEmpty());
+        EXPECT_TRUE(n.written.isEmpty());
+    }
+    const auto with = [&fixed](const char *key, const QVariant &v) {
+        QVariantMap m = fixed;
+        m.insert(QLatin1String(key), v);
+        return m;
+    };
+    EXPECT_TRUE(validAction(fixed));
+    EXPECT_TRUE(validAction(with("router", QString())));
+    for (const QVariantMap &bad : {with("address", "192.168.1.400"), with("address", "192.168.1"), with("address", "2620:fe::fe"), with("prefix", 0), with("prefix", 33),
+                                   with("router", "home"), with("dns", QVariantList{"one.one.one.one"}), with("uuid", "x"), with("manual", "yes"), with("extra", 1),
+                                   with("dns", QVariantList{"1.1.1.1", "1.1.1.1", "1.1.1.1", "1.1.1.1", "1.1.1.1"})})
+        EXPECT_FALSE(validAction(bad));
+    EXPECT_FALSE(validAction(with("manual", false))) << "an automatic address is empty";
+    EXPECT_TRUE(privilegedAction(fixed));
+    EXPECT_TRUE(followsActivation(fixed));
+}
+
+// A2a-09: a VPN's menu: its name (and no start of its own right after an import), its name and password, its removal; never a
+// profile of another kind.
+TEST(SystemBusNetwork, AVpnIsRenamedSignedInAndRemoved)
+{
+    const QString office = QStringLiteral("1a2b3c4d-5e6f-4a1b-9c2d-3e4f5a6b7c8d");
+    const QString wired = QStringLiteral("11111111-2222-3333-4444-555555555555");
+    FakeBus bus;
+    QList<ConnectionSettings> written;
+    bool up = false;
+    bus.handler = [&](const Call &c) {
+        if (c.member == QLatin1String("ListConnections"))
+            return ok({paths({QStringLiteral("/conn/vpn"), QStringLiteral("/conn/wired")})});
+        if (c.member == QLatin1String("GetSettings")) {
+            ConnectionSettings s;
+            const bool vpn = c.path == QLatin1String("/conn/vpn");
+            s[QStringLiteral("connection")] = {{"type", vpn ? QStringLiteral("vpn") : QStringLiteral("802-3-ethernet")}, {"uuid", vpn ? office : wired}, {"id", QStringLiteral("office")}};
+            if (vpn)
+                s[QStringLiteral("vpn")] = {{"data", QVariant::fromValue(QMap<QString, QString>{{"connection-type", "password-tls"}, {"remote", "vpn.example.org"}, {"password-flags", "1"}})}};
+            return ok({QVariant::fromValue(s)});
+        }
+        if (c.member == QLatin1String("Update")) {
+            written.append(qvariant_cast<ConnectionSettings>(c.args.value(0)));
+            return ok();
+        }
+        if (c.member == QLatin1String("Delete"))
+            return ok();
+        if (c.member == QLatin1String("Get") && c.args.value(1).toString() == QLatin1String("ActiveConnections"))
+            return ok({variant(paths(up ? QStringList{QStringLiteral("/active/vpn")} : QStringList()))});
+        if (c.member == QLatin1String("GetAll") && c.path == QLatin1String("/active/vpn"))
+            return ok({QVariant::fromValue(QVariantMap{{"Uuid", office}, {"State", u32(2)}})});
+        if (c.member == QLatin1String("DeactivateConnection") && qvariant_cast<QDBusObjectPath>(c.args.value(0)).path() == QLatin1String("/active/vpn")) {
+            up = false;
+            return ok();
+        }
+        return err(QStringLiteral("org.freedesktop.DBus.Error.UnknownMethod: ") + c.member);
+    };
+    EXPECT_EQ(runAction(bus, {{"op", "vpn.rename"}, {"uuid", office}, {"name", " Bureau de Douala "}, {"imported", true}}), QString());
+    EXPECT_EQ(written.last().value(QStringLiteral("connection")).value(QStringLiteral("id")).toString(), QStringLiteral("Bureau de Douala"));
+    EXPECT_EQ(written.last().value(QStringLiteral("connection")).value(QStringLiteral("autoconnect")), QVariant(false));
+    // NetworkManager starts what nmcli imported at once: it is put off, for the person to switch on.
+    up = true;
+    EXPECT_EQ(runAction(bus, {{"op", "vpn.rename"}, {"uuid", office}, {"name", "Bureau"}, {"imported", true}}), QString());
+    EXPECT_FALSE(up);
+    // A name changed later leaves a VPN that is on as it is.
+    up = true;
+    EXPECT_EQ(runAction(bus, {{"op", "vpn.rename"}, {"uuid", office}, {"name", "Bureau"}, {"imported", false}}), QString());
+    EXPECT_FALSE(written.last().value(QStringLiteral("connection")).contains(QStringLiteral("autoconnect")));
+    EXPECT_TRUE(up);
+    EXPECT_EQ(runAction(bus, {{"op", "vpn.account"}, {"uuid", office}, {"user", "awa"}, {"password", "s3cret"}}), QString());
+    const QVariantMap vpn = written.last().value(QStringLiteral("vpn"));
+    const auto data = qvariant_cast<QMap<QString, QString>>(vpn.value(QStringLiteral("data")));
+    EXPECT_EQ(data.value(QStringLiteral("username")), QStringLiteral("awa"));
+    EXPECT_EQ(data.value(QStringLiteral("password-flags")), QStringLiteral("0"));
+    EXPECT_EQ(data.value(QStringLiteral("remote")), QStringLiteral("vpn.example.org"));
+    EXPECT_EQ((qvariant_cast<QMap<QString, QString>>(vpn.value(QStringLiteral("secrets"))).value(QStringLiteral("password"))), QStringLiteral("s3cret"));
+    EXPECT_EQ(runAction(bus, {{"op", "vpn.remove"}, {"uuid", office}}), QString());
+    EXPECT_EQ(bus.calls.last().member, QStringLiteral("Delete"));
+    EXPECT_EQ(bus.calls.last().path, QStringLiteral("/conn/vpn"));
+    EXPECT_EQ(runAction(bus, {{"op", "vpn.remove"}, {"uuid", wired}}), QStringLiteral("that VPN is no longer saved"));
+    for (const Call &c : bus.calls)
+        EXPECT_FALSE(c.member == QLatin1String("Delete") && c.path == QLatin1String("/conn/wired"));
+    for (const QVariantMap &bad : {QVariantMap{{"op", "vpn.rename"}, {"uuid", office}, {"name", "  "}, {"imported", false}}, QVariantMap{{"op", "vpn.remove"}, {"uuid", "x"}},
+                                   QVariantMap{{"op", "vpn.account"}, {"uuid", office}, {"user", ""}, {"password", "x"}}})
+        EXPECT_FALSE(validAction(bad));
 }
 
 // SP-06: a known or open network and a VPN are followed until they are up or failed, with NetworkManager's reason; a failed
@@ -1163,12 +1565,15 @@ TEST(SystemBusGeneral, OnlyTheUsersOwnServicesAreListedAndSwitched)
     EXPECT_EQ(units, (QStringList{"sync.service", "backup.service", "mine.service"})); // not a package's, not a sub-folder's
     f.bus.calls.clear();
     EXPECT_EQ(runAction(f.bus, {{"op", "user.enable"}, {"unit", "backup.service"}, {"on", true}}, kOwn), QString());
-    EXPECT_EQ(f.bus.members(), (QStringList{"Manager.ListUnitFilesByPatterns", "Manager.EnableUnitFiles", "Manager.Reload"}));
+    EXPECT_EQ(f.bus.members(), (QStringList{"Manager.ListUnitFilesByPatterns", "Manager.EnableUnitFiles", "Manager.Reload", "Manager.StartUnit"}));
     EXPECT_EQ(f.bus.calls[1].args, (QVariantList{QStringList{"backup.service"}, false, false}));
+    EXPECT_EQ(f.bus.calls[3].args, (QVariantList{"backup.service", "replace"})); // and it runs now
     f.bus.calls.clear();
     EXPECT_EQ(runAction(f.bus, {{"op", "user.enable"}, {"unit", "sync.service"}, {"on", false}}, kOwn), QString());
     EXPECT_EQ(f.bus.calls[1].member, QStringLiteral("DisableUnitFiles"));
     EXPECT_EQ(f.bus.calls[1].args, (QVariantList{QStringList{"sync.service"}, false}));
+    EXPECT_EQ(f.bus.calls.last().member, QStringLiteral("StopUnit"));
+    EXPECT_EQ(f.bus.calls.last().args, (QVariantList{"sync.service", "replace"}));
     // A unit a package ships is never switched, nor one that is not there.
     f.bus.calls.clear();
     EXPECT_FALSE(runAction(f.bus, {{"op", "user.enable"}, {"unit", "pipewire.service"}, {"on", false}}, kOwn).isEmpty());
@@ -1356,6 +1761,175 @@ TEST(SystemBusNetwork, BadValuesNeverReachTheBusAndADevSessionOnlyReads)
     EXPECT_TRUE(runAction(dev, {{"op", "vpn.connect"}, {"uuid", "bbbbbbbb-0000-0000-0000-000000000002"}, {"on", true}}).contains(QStringLiteral("dev guard")));
     for (const QString &m : f.bus.members())
         EXPECT_FALSE(m.endsWith(QLatin1String(".Delete")) || m.endsWith(QLatin1String("ActivateConnection"))) << qPrintable(m);
+}
+
+namespace
+{
+// A NetworkManager with a card that can be an access point, joined to "Home" (the way to the internet), and, once made, the shared
+// connection's own profile.
+struct HotspotFixture {
+    FakeBus bus;
+    bool made = true;
+    bool on = false;
+    uint caps = 0x40;
+    ConnectionSettings written;
+    HotspotFixture()
+    {
+        bus.handler = [this](const Call &c) -> BusReply {
+            const QString m = c.member, target = c.args.value(0).toString(), name = c.args.value(1).toString();
+            if (m == QLatin1String("GetDevices"))
+                return ok({paths({QStringLiteral("/dev/wlan0")})});
+            if (m == QLatin1String("GetAll") && target.endsWith(QLatin1String(".Device")))
+                return ok({QVariant::fromValue(QVariantMap{{"DeviceType", u32(2)}, {"Interface", QStringLiteral("wlan0")}, {"IpInterface", QStringLiteral("wlan0")}, {"State", u32(100)}})});
+            if (m == QLatin1String("GetAll") && target.endsWith(QLatin1String("Connection.Active"))) {
+                if (c.path == QLatin1String("/active/home"))
+                    return ok({QVariant::fromValue(QVariantMap{{"Id", QStringLiteral("Home")}, {"Uuid", QStringLiteral("0f1e2d3c-4b5a-6978-8796-a5b4c3d2e1f0")}, {"State", u32(2)},
+                                                               {"Type", QStringLiteral("802-11-wireless")}, {"Devices", paths({QStringLiteral("/dev/wlan0")})}})});
+                return ok({QVariant::fromValue(QVariantMap{{"Id", QStringLiteral("Awa")}, {"Uuid", QStringLiteral("cccccccc-0000-0000-0000-000000000003")}, {"State", u32(2)}})});
+            }
+            if (m == QLatin1String("Get") && name == QLatin1String("WirelessCapabilities"))
+                return ok({variant(u32(caps))});
+            if (m == QLatin1String("Get") && name == QLatin1String("PrimaryConnection"))
+                return ok({variant(path(on ? QStringLiteral("/") : QStringLiteral("/active/home")))});
+            if (m == QLatin1String("Get") && name == QLatin1String("ActiveConnections"))
+                return ok({variant(paths({on ? QStringLiteral("/active/spot") : QStringLiteral("/active/home")}))});
+            if (m == QLatin1String("Get") && name == QLatin1String("State"))
+                return ok({variant(u32(2))});
+            if (m == QLatin1String("ListConnections"))
+                return ok({paths(made ? QStringList{QStringLiteral("/conn/home"), QStringLiteral("/conn/spot")} : QStringList{QStringLiteral("/conn/home")})});
+            if (m == QLatin1String("GetSettings")) {
+                ConnectionSettings s;
+                const bool spot = c.path == QLatin1String("/conn/spot");
+                s[QStringLiteral("connection")] = {{"type", QStringLiteral("802-11-wireless")}, {"id", spot ? QStringLiteral("Awa") : QStringLiteral("Home")},
+                                                   {"uuid", spot ? QStringLiteral("cccccccc-0000-0000-0000-000000000003") : QStringLiteral("0f1e2d3c-4b5a-6978-8796-a5b4c3d2e1f0")}};
+                s[QStringLiteral("802-11-wireless")] = {{"ssid", spot ? QByteArray("Awa") : QByteArray("Home")}, {"mode", spot ? QStringLiteral("ap") : QStringLiteral("infrastructure")}};
+                if (spot)
+                    s[QStringLiteral("802-11-wireless")].insert(QStringLiteral("band"), QStringLiteral("a"));
+                return ok({QVariant::fromValue(s)});
+            }
+            if (m == QLatin1String("GetSecrets")) {
+                ConnectionSettings s;
+                s[QStringLiteral("802-11-wireless-security")] = {{"psk", QStringLiteral("abcd-efgh-jkmn")}};
+                return ok({QVariant::fromValue(s)});
+            }
+            if (m == QLatin1String("AddConnection") || m == QLatin1String("Update")) {
+                written = c.args.value(0).value<ConnectionSettings>();
+                return m == QLatin1String("AddConnection") ? ok({path(QStringLiteral("/conn/spot"))}) : ok();
+            }
+            if (m == QLatin1String("ActivateConnection"))
+                return ok({path(QStringLiteral("/active/spot"))});
+            if (m == QLatin1String("DeactivateConnection"))
+                return ok();
+            return err(QStringLiteral("org.freedesktop.DBus.Error.UnknownMethod: ") + m);
+        };
+    }
+    Call last(const char *member) const
+    {
+        for (qsizetype i = bus.calls.size() - 1; i >= 0; --i) {
+            if (bus.calls.at(i).member == QLatin1String(member))
+                return bus.calls.at(i);
+        }
+        return {};
+    }
+};
+const QVariantMap kShare{{"op", "hotspot.set"}, {"hex", "41776120706172746167C3A9"}, {"psk", "abcd-efgh-jkmn"}, {"on", true}};
+} // namespace
+
+// Sharing > Share the Connection (audit 2, A11-41).
+TEST(SystemBusHotspot, StateSaysTheCardTheProfileAndWhereTheInternetComesFrom)
+{
+    HotspotFixture f;
+    QJsonObject j = hotspotState(f.bus).json;
+    EXPECT_TRUE(j.value("available").toBool());
+    EXPECT_EQ(j.value("interface").toString(), QStringLiteral("wlan0"));
+    EXPECT_EQ(j.value("ssid").toString(), QStringLiteral("Awa"));
+    EXPECT_EQ(j.value("state").toString(), QStringLiteral("disconnected"));
+    EXPECT_EQ(j.value("source").toObject().value("name").toString(), QStringLiteral("Home"));
+    EXPECT_EQ(j.value("source").toObject().value("interface").toString(), QStringLiteral("wlan0")) << "what a firewall's rule names";
+    EXPECT_TRUE(j.value("sameCard").toBool()) << "the one card is the one that reaches the internet";
+    f.on = true;
+    j = hotspotState(f.bus).json;
+    EXPECT_EQ(j.value("state").toString(), QStringLiteral("connected"));
+    EXPECT_EQ(j.value("source").toObject().value("name").toString(), QString());
+    // No profile yet; a card that cannot.
+    f.made = false;
+    f.caps = 0x3f;
+    j = hotspotState(f.bus).json;
+    EXPECT_FALSE(j.value("available").toBool());
+    EXPECT_EQ(j.value("uuid").toString(), QString());
+    EXPECT_FALSE(hotspotSecret(f.bus).ok);
+    f.made = true;
+    EXPECT_EQ(hotspotSecret(f.bus).json.value("password").toString(), QStringLiteral("abcd-efgh-jkmn"));
+    // The secret is no read of a development session.
+    GuardedCaller dev(f.bus, true);
+    EXPECT_FALSE(hotspotSecret(dev).ok);
+    EXPECT_TRUE(hotspotState(dev).ok);
+}
+
+TEST(SystemBusHotspot, IsMadeForThisAccountThenChangedAndSwitched)
+{
+    HotspotFixture f;
+    f.made = false;
+    EXPECT_EQ(runAction(f.bus, kShare), QString());
+    EXPECT_EQ(f.written.value("connection").value("id").toString(), QString::fromUtf8("Awa partagé"));
+    EXPECT_FALSE(f.written.value("connection").value("autoconnect").toBool()) << "it never starts by itself";
+    ASSERT_EQ(f.written.value("connection").value("permissions").toStringList().size(), 1);
+    EXPECT_TRUE(f.written.value("connection").value("permissions").toStringList().first().startsWith(QLatin1String("user:")));
+    EXPECT_EQ(f.written.value("802-11-wireless").value("mode").toString(), QStringLiteral("ap"));
+    EXPECT_EQ(f.written.value("ipv4").value("method").toString(), QStringLiteral("shared"));
+    EXPECT_EQ(f.last("ActivateConnection").args.value(0).value<QDBusObjectPath>().path(), QStringLiteral("/conn/spot"));
+    // Changed: written over the one there is, what its owner set besides kept; not put on when it was off.
+    f.made = true;
+    f.bus.calls.clear();
+    QVariantMap change = kShare;
+    change.insert(QStringLiteral("on"), false);
+    EXPECT_EQ(runAction(f.bus, change), QString());
+    EXPECT_EQ(f.last("Update").path, QStringLiteral("/conn/spot"));
+    EXPECT_EQ(f.written.value("802-11-wireless").value("band").toString(), QStringLiteral("a"));
+    EXPECT_EQ(f.written.value("802-11-wireless").value("ssid").toByteArray(), QByteArray("Awa partag\xC3\xA9"));
+    EXPECT_FALSE(f.bus.members().contains(QStringLiteral("NetworkManager.ActivateConnection")));
+    // On and off alone.
+    EXPECT_EQ(runAction(f.bus, {{"op", "hotspot.on"}, {"on", true}}), QString());
+    EXPECT_TRUE(f.bus.members().contains(QStringLiteral("NetworkManager.ActivateConnection")));
+    f.on = true;
+    EXPECT_EQ(runAction(f.bus, {{"op", "hotspot.on"}, {"on", false}}), QString());
+    EXPECT_EQ(f.last("DeactivateConnection").args.value(0).value<QDBusObjectPath>().path(), QStringLiteral("/active/spot"));
+    f.caps = 0;
+    EXPECT_FALSE(runAction(f.bus, {{"op", "hotspot.on"}, {"on", true}}).isEmpty());
+}
+
+TEST(SystemBusHotspot, RefusesWhatIsNotANameOrAPassword)
+{
+    EXPECT_TRUE(validAction(kShare));
+    EXPECT_TRUE(privilegedAction(kShare));
+    EXPECT_TRUE(followsActivation(kShare));
+    EXPECT_FALSE(followsActivation({{"op", "hotspot.on"}, {"on", false}}));
+    for (const char *psk : {"", "seven77", "mot de passé"}) {
+        QVariantMap op = kShare;
+        op.insert(QStringLiteral("psk"), QString::fromUtf8(psk));
+        EXPECT_FALSE(validAction(op)) << psk;
+    }
+    QVariantMap op = kShare;
+    op.insert(QStringLiteral("hex"), QString(66, QLatin1Char('A')));
+    EXPECT_FALSE(validAction(op)) << "33 bytes";
+    EXPECT_FALSE(validAction({{"op", "hotspot.on"}, {"on", "yes"}}));
+    EXPECT_FALSE(validAction({{"op", "hotspot.remove"}}));
+}
+
+// The Wi-Fi pane while the card shares: this computer is joined to nothing, and its own access point is no network to join.
+TEST(SystemBusHotspot, TheWifiPaneDoesNotTakeItForANetwork)
+{
+    NmFixture f;
+    const auto answer = f.bus.handler;
+    f.bus.handler = [answer](const Call &c) {
+        if (c.member == QLatin1String("Get") && c.args.value(1).toString() == QLatin1String("Mode"))
+            return ok({variant(u32(3))});
+        return answer(c);
+    };
+    const QJsonObject j = wifiState(f.bus).json;
+    EXPECT_FALSE(j.value("device").toObject().value("connected").toBool());
+    for (const QJsonValue &ap : j.value("aps").toArray())
+        EXPECT_FALSE(ap.toObject().value("active").toBool());
 }
 
 namespace
@@ -1610,6 +2184,9 @@ struct PrivacyFixture {
                 if (table == QLatin1String("devices") && id == QLatin1String("camera"))
                     return ok({QVariant::fromValue(PermissionTable{{"org.example.Meet", {"yes"}}, {"org.example.Photo", {"no"}}, {"org.example.Ask", {"ask"}}}),
                                variant(QVariant())});
+                // Screenshots at any time: an app allowed, and one the portal could not name.
+                if (table == QLatin1String("screenshot") && id == QLatin1String("screenshot"))
+                    return ok({QVariant::fromValue(PermissionTable{{"org.example.Essay", {"yes"}}, {"", {"yes"}}, {"../evil", {"yes"}}}), variant(QVariant())});
                 if (table == QLatin1String("screencast") && id == QLatin1String("00000000-1111-2222-3333-444444444444"))
                     return ok({QVariant::fromValue(PermissionTable{{"org.example.Meet", {"yes"}}}), variant(QVariant())});
                 if (table == QLatin1String("screencast") && id == QLatin1String("_0000_fake_0000_0000_"))
@@ -1655,6 +2232,10 @@ TEST(SystemBusPrivacy, TheStoreIsReadAsThePortalsReadIt)
     // Camera: only "yes" allows; "ask" asks every time.
     const auto camera = appsOf(r.json.value("camera").toArray());
     EXPECT_EQ(camera, (QList<QPair<QString, bool>>{{"org.example.Ask", false}, {"org.example.Meet", true}, {"org.example.Photo", false}}));
+    // Screenshots: every grant the portal goes by is listed, an unnamed app's too (audit 2, A10-13).
+    const auto screenshots = appsOf(r.json.value("screenshot").toArray());
+    EXPECT_EQ(screenshots, (QList<QPair<QString, bool>>{{"", true}, {"org.example.Essay", true}}));
+    EXPECT_TRUE(r.json.value("wallpaper").toArray().isEmpty());
     // No background table yet: empty, not an error.
     EXPECT_TRUE(r.json.value("background").toArray().isEmpty());
     // Saved selections: one per app and token, a legacy UUID and a current token (one beginning with _, as one in 32 does); a
@@ -1751,7 +2332,10 @@ TEST(SystemBusPrivacy, ASwitchSetsExactlyThatAppsGrant)
     EXPECT_EQ(runAction(f.bus, {{"op", "privacy.allow"}, {"category", "location"}, {"app", "org.example.Weather"}, {"on", true}}), QString());
     EXPECT_EQ(runAction(f.bus, {{"op", "privacy.allow"}, {"category", "camera"}, {"app", "org.example.Meet"}, {"on", false}}), QString());
     EXPECT_EQ(runAction(f.bus, {{"op", "privacy.allow"}, {"category", "background"}, {"app", "org.example.Sync"}, {"on", true}}), QString());
-    ASSERT_EQ(f.bus.calls.size(), 4);
+    EXPECT_EQ(runAction(f.bus, {{"op", "privacy.allow"}, {"category", "screenshot"}, {"app", "org.example.Essay"}, {"on", false}}), QString());
+    EXPECT_EQ(runAction(f.bus, {{"op", "privacy.allow"}, {"category", "screenshot"}, {"app", ""}, {"on", false}}), QString());
+    EXPECT_EQ(runAction(f.bus, {{"op", "privacy.allow"}, {"category", "wallpaper"}, {"app", "org.example.Essay"}, {"on", false}}), QString());
+    ASSERT_EQ(f.bus.calls.size(), 7);
     for (const Call &c : f.bus.calls) {
         EXPECT_EQ(c.service, kStore);
         EXPECT_EQ(c.member, QStringLiteral("SetPermission"));
@@ -1761,6 +2345,9 @@ TEST(SystemBusPrivacy, ASwitchSetsExactlyThatAppsGrant)
     EXPECT_EQ(f.bus.calls[1].args, (QVariantList{"location", true, "location", "org.example.Weather", QStringList{"EXACT", "0"}}));
     EXPECT_EQ(f.bus.calls[2].args, (QVariantList{"devices", true, "camera", "org.example.Meet", QStringList{"no"}}));
     EXPECT_EQ(f.bus.calls[3].args, (QVariantList{"background", true, "background", "org.example.Sync", QStringList{"yes"}}));
+    EXPECT_EQ(f.bus.calls[4].args, (QVariantList{"screenshot", true, "screenshot", "org.example.Essay", QStringList{"no"}}));
+    EXPECT_EQ(f.bus.calls[5].args, (QVariantList{"screenshot", true, "screenshot", "", QStringList{"no"}}));
+    EXPECT_EQ(f.bus.calls[6].args, (QVariantList{"wallpaper", true, "wallpaper", "org.example.Essay", QStringList{"no"}}));
     // Forgetting a saved selection deletes that entry only; one already gone is fine.
     f.bus.calls.clear();
     EXPECT_EQ(runAction(f.bus, {{"op", "privacy.forget"}, {"kind", "screencast"}, {"token", "00000000-1111-2222-3333-444444444444"}}), QString());
@@ -1783,7 +2370,8 @@ TEST(SystemBusPrivacy, BadValuesNeverReachTheStore)
     PrivacyFixture f;
     const QList<QVariantMap> bad{
         {{"op", "privacy.allow"}, {"category", "microphone"}, {"app", "org.example.Meet"}, {"on", true}},
-        {{"op", "privacy.allow"}, {"category", "camera"}, {"app", ""}, {"on", true}},
+        {{"op", "privacy.allow"}, {"category", "location"}, {"app", ""}, {"on", true}},
+        {{"op", "privacy.allow"}, {"category", "background"}, {"app", ""}, {"on", true}},
         {{"op", "privacy.allow"}, {"category", "camera"}, {"app", "../x"}, {"on", true}},
         {{"op", "privacy.allow"}, {"category", "camera"}, {"app", "org.example.Meet\n"}, {"on", true}},
         {{"op", "privacy.allow"}, {"category", "camera"}, {"app", "org.example.Meet"}, {"on", "true"}},
@@ -1948,10 +2536,10 @@ TEST(SystemBusSharing, OnBeforeOmarchysSetupIsRefusedOffIsNot)
 {
     SharingFixture f;
     const QString missing = QStringLiteral("/nonexistent/gf-test/10-omarchy-hardening.conf");
-    EXPECT_EQ(runAction(f.bus, {{"op", "ssh.enable"}, {"on", true}}, {}, missing), QStringLiteral("Omarchy's SSH setup has not run"));
+    EXPECT_EQ(runAction(f.bus, {{"op", "ssh.enable"}, {"on", true}}, {}, missing), QStringLiteral("Omarchy’s SSH setup has not run"));
     EXPECT_TRUE(f.bus.calls.isEmpty());
     // A folder in its place is no setup either; the default is Omarchy's own path.
-    EXPECT_EQ(runAction(f.bus, {{"op", "ssh.enable"}, {"on", true}}, {}, QStringLiteral("/")), QStringLiteral("Omarchy's SSH setup has not run"));
+    EXPECT_EQ(runAction(f.bus, {{"op", "ssh.enable"}, {"on", true}}, {}, QStringLiteral("/")), QStringLiteral("Omarchy’s SSH setup has not run"));
     EXPECT_TRUE(f.bus.calls.isEmpty());
     EXPECT_EQ(runAction(f.bus, {{"op", "ssh.enable"}, {"on", false}}, {}, missing), QString());
     EXPECT_EQ(f.bus.members(), (QStringList{QStringLiteral("Manager.StopUnit"), QStringLiteral("Manager.DisableUnitFiles")}));

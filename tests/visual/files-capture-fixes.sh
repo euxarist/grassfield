@@ -113,7 +113,7 @@ fl_check_wait "Cancel closes the panel" 10 bash -c "[[ \$(\"$VS_ROOT/scripts/nes
 # 2. Go > Applications (Ctrl+Shift+A) in this window keeps the menus...
 fl_focus_class "$class" >/dev/null
 fl_appkey ctrl+shift a
-fl_check_wait "Go > Applications: the window shows the Applications location" 15 fl_title_has "$class" 'Applications'
+fl_check_wait "Go > Applications: the window shows the apps (the place is called Apps)" 15 fl_title_has "$class" '^Apps'
 vs_sleep 3
 fl_check_wait "the menu bar keeps the same menus in Applications ($(menus); in a folder: $folder_menus)" 20 menus_are "$folder_menus"
 fl_shot 2-applications-menubar >/dev/null
