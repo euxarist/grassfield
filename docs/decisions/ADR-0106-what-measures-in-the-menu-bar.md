@@ -27,7 +27,8 @@ default, and ran Omarchy's updater, which asks each service for the limits, ever
 6. **Agent Usage asks the services only for who has an agent, and never behind the lock.** Omarchy's updater runs while the item is on, the session is
    unlocked, and there is a record or, looked for once, an agent's command. With nothing to show after one run, it is not run again. The switch's
    line in Settings says that each service is asked. Omarchy keeps the agents, their accounts and the records: Grassfield is a view of them.
-7. **Its glyph is a gauge**, not a sparkle: the interface uses no sparkle for AI. `gauge` and `gauge-alert` are drawn on the grid (R-4.9.2).
+7. **Its glyph is a gauge**, not a sparkle: the interface uses no sparkle for AI. `gauge` and `gauge-alert` are drawn on the grid (R-4.9.2):
+   an open dial and its needle, with no line under it, so that it never reads as the Grassfield mark at the other end of the bar.
 
 ## Consequences
 
