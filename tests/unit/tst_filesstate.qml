@@ -31,7 +31,9 @@ TestCase {
         property string error: ""
         property bool isFileSearch: false
         property bool searchBlank: false
-        property bool searchContentsUnavailable: false
+        property bool searchUnanswered: false
+        property bool searchNeedsIndex: false
+        property string searchLack: ""
         property int reloaded: 0
         function reload(): void {
             fakeModel.reloaded++;
@@ -55,7 +57,9 @@ TestCase {
         fakeIndex.turnedOn = 0;
         fakeModel.isFileSearch = false;
         fakeModel.searchBlank = false;
-        fakeModel.searchContentsUnavailable = false;
+        fakeModel.searchUnanswered = false;
+        fakeModel.searchNeedsIndex = false;
+        fakeModel.searchLack = "";
         fakeModel.reloaded = 0;
     }
 
@@ -70,12 +74,18 @@ TestCase {
         compare(state.text, "What are you looking for?");
         compare(state.detail, "Type a word, or choose a rule above.");
         compare(state.actionText, "");
+        // Answered, but not from everywhere: what it lacks is under No results.
+        fakeModel.searchBlank = false;
+        fakeModel.searchLack = "The search stopped before the end.";
+        compare(state.text, "No results");
+        compare(state.detail, fakeModel.searchLack);
     }
 
     function test_theIndexIsOfferedWhereItIsMissing(): void {
         const state = createTemporaryObject(stateComponent, test);
         fakeModel.isFileSearch = true;
-        fakeModel.searchContentsUnavailable = true;
+        fakeModel.searchUnanswered = true;
+        fakeModel.searchNeedsIndex = true;
         compare(state.actionText, "Turn On Document Search…");
         state.actionTriggered();
         compare(fakeIndex.turnedOn, 1);
@@ -90,7 +100,8 @@ TestCase {
         fakeIndex.reading = true;
         fakeIndex.changed();
         compare(fakeModel.reloaded, 1, "the same search again");
-        fakeModel.searchContentsUnavailable = false;
+        fakeModel.searchUnanswered = false;
+        fakeModel.searchNeedsIndex = false;
         compare(state.text, "No results");
         compare(state.detail, "Your documents are being read for the first time. Search again in a few minutes.");
     }

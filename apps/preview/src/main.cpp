@@ -5,7 +5,10 @@
 #include <QLibraryInfo>
 #include <QQuickWindow>
 #include <QGuiApplication>
+#include <QIcon>
 #include <QImageReader>
+#include <QJsonDocument>
+#include <QJsonObject>
 #include <QQmlApplicationEngine>
 #include <QTextStream>
 #include <QUrl>
@@ -17,10 +20,14 @@
 #include "inputcolors.h"
 #include "inputsecrets.h"
 #include "keywindow.h"
+#include "shownwindows.h"
 #include "windowchrome.h"
 #include "previewapp.h"
+#include "glanceinput.h"
 #include "previewlogic.h"
 #include "textrender.h"
+
+namespace wire = grassfield::apps::glancewire;
 
 #ifndef GRASSFIELD_PREVIEW_QML_DIR
 #define GRASSFIELD_PREVIEW_QML_DIR "/usr/share/grassfield/preview/qml"
@@ -58,6 +65,9 @@ int main(int argc, char *argv[])
     grassfield::apps::reserveFirstShortcutId(app);
     // ADR-0015: windows that draw their own chrome (QML property gfChromeRole) are tagged for the compositor plugin.
     new grassfield::apps::ChromeTagger(&app);
+    // The session's icon theme (a card's icons), and where it names none or lacks an icon, the one KDE's libraries give Files: Breeze,
+    // which the package depends on.
+    QIcon::setFallbackThemeName(QStringLiteral("breeze"));
     grassfield::i18n::installForApplication(); // English source; fr via grassfield_fr.qm
     app.setApplicationName(QStringLiteral("grassfield-preview"));
     app.setApplicationVersion(QStringLiteral(GRASSFIELD_VERSION));
@@ -71,6 +81,16 @@ int main(int argc, char *argv[])
     parser.addOption(glanceOption);
     const QCommandLineOption startOption(QStringLiteral("start"), QObject::tr("Show file number <n> of the given files first (0 is the first)."), QStringLiteral("n"));
     parser.addOption(startOption);
+    const QCommandLineOption pageOption(QStringLiteral("page"), QObject::tr("Open the document at page <n> (1 is the first)."), QStringLiteral("n"));
+    parser.addOption(pageOption);
+    // What Files adds (ADR-0084): the items to show come on the standard input, the one shown goes to the standard output.
+    QCommandLineOption followOption(QStringLiteral("follow"));
+    followOption.setFlags(QCommandLineOption::HiddenFromHelp);
+    parser.addOption(followOption);
+    // The first item, when it is not on this computer: what Files knows of it (glancewire::Away).
+    QCommandLineOption awayOption(QStringLiteral("away"), {}, QStringLiteral("item"));
+    awayOption.setFlags(QCommandLineOption::HiddenFromHelp);
+    parser.addOption(awayOption);
     parser.addPositionalArgument(QStringLiteral("files"), QObject::tr("Local files or file: URLs."), QStringLiteral("[files...]"));
     parser.process(app);
 
@@ -78,7 +98,14 @@ int main(int argc, char *argv[])
     // Wayland app_id: matches org.grassfield.Preview.desktop; Glance has its own (window rule).
     app.setDesktopFileName(glance ? QStringLiteral("org.grassfield.Preview.Glance") : QStringLiteral("org.grassfield.Preview"));
 
-    const preview::Arguments args = preview::resolveArguments(parser.positionalArguments(), QDir::currentPath());
+    preview::Arguments args = preview::resolveArguments(parser.positionalArguments(), QDir::currentPath(), glance);
+    QList<wire::Away> away;
+    if (glance && parser.isSet(followOption) && args.paths.isEmpty())
+        away = wire::awayOf({QJsonDocument::fromJson(parser.value(awayOption).toUtf8()).object()});
+    if (!away.isEmpty()) {
+        away.first().path.clear();
+        args.paths << away.constFirst().key;
+    }
     QTextStream err(stderr);
     for (const QString &message : args.errors)
         err << "grassfield-preview: " << message << Qt::endl;
@@ -86,14 +113,14 @@ int main(int argc, char *argv[])
     // The backend outlives the engine (declared first, destroyed last): bindings that run while the engine tears the
     // windows down still see it (no TypeError on close).
     // One file opened: the other files of its folder can be browsed (previous/next), in the order Grassfield Files shows
-    // them, like the arrow keys of a file manager. The viewer browses images; a Glance every kind it can show.
+    // them, like the arrow keys of a file manager. The viewer browses images; a Glance every item (R-6.13.5).
     // The opened file is shown at once; the folder is listed in a worker thread and the arrows and "n of N" follow.
-    const bool browsing = args.paths.size() == 1 && (glance ? preview::classify(args.paths.constFirst()) != preview::Kind::Unsupported
-                                                             : preview::classify(args.paths.constFirst()) == preview::Kind::Image);
+    const bool browsing = args.paths.size() == 1 && (glance || preview::classify(args.paths.constFirst()) == preview::Kind::Image);
     // --start <n> only applies to the files named on the command line.
-    PreviewApp backend(args.paths, args.errors, glance, browsing ? 0 : qMax(0, parser.value(startOption).toInt()), browsing);
+    PreviewApp backend(args.paths, args.errors, glance, browsing ? 0 : qMax(0, parser.value(startOption).toInt()), browsing, nullptr, away);
     backend.setRefusal(args.refusal, args.refused);
-    const preview::BrowseKinds browseKinds = glance ? preview::BrowseKinds::Previewable : preview::BrowseKinds::ImagesOnly;
+    backend.setStartPage(qMax(0, parser.value(pageOption).toInt()));
+    const preview::BrowseKinds browseKinds = glance ? preview::BrowseKinds::Everything : preview::BrowseKinds::ImagesOnly;
 
     QQmlApplicationEngine engine;
     // ADR-0039 step 17: the window keeps its key look while a shell menu or the Control Center holds the keyboard (keywindow.h).
@@ -101,6 +128,10 @@ int main(int argc, char *argv[])
     GrassfieldInput::keepSecrets();
     GrassfieldInput::followColors(&engine);
     engine.setUiLanguage(grassfield::i18n::uiLocale().name()); // the words' language; the default locale follows the region
+    // The document of the window, for whoever goes on with it on another computer (docs/specs/connect.md CN-14, CN-15). A Glance is a look,
+    // not a document that is open.
+    if (!glance)
+        (new grassfield::apps::ShownWindows(&engine))->serve(QDBusConnection::sessionBus());
     // Installed Grassfield.Ui lives in the system QML directory; QML_IMPORT_PATH adds the repo in dev.
     engine.addImportPath(QStringLiteral("/usr/lib/qt6/qml"));
     // addImportPath puts a path before the ones searched so far, so the system directory above would shadow the tree's own
@@ -110,6 +141,7 @@ int main(int argc, char *argv[])
     for (auto it = devPaths.crbegin(); it != devPaths.crend(); ++it)
         engine.addImportPath(*it);
     engine.addImageProvider(QStringLiteral("preview"), new PreviewImageProvider(&backend));
+    engine.addImageProvider(QStringLiteral("typeicon"), new TypeIconProvider);
 
     QString qmlDir = qEnvironmentVariable("GRASSFIELD_PREVIEW_QML");
     if (qmlDir.isEmpty())
@@ -131,23 +163,59 @@ int main(int argc, char *argv[])
         grassfield::apps::followGlobalMenu(engine.rootObjects().constFirst(), "globalMenu");
     // The folder is listed after the first frame: the opened file never waits for it (the listing shares the MIME
     // database lock with the GUI thread, so it must not compete with the first render).
-    if (browsing) {
+    std::unique_ptr<GlanceInput> input;
+    if (glance && parser.isSet(followOption)) {
+        input = std::make_unique<GlanceInput>(0, 1);
+        // Checked again, as the command line is.
+        const auto checked = [](const QString &path) { return preview::resolveArguments({path}, QDir::currentPath(), true).paths.value(0); };
+        const auto know = [&backend, checked](QList<wire::Away> items) {
+            for (wire::Away &item : items)
+                item.path = item.path.isEmpty() ? QString() : checked(item.path);
+            backend.setAway(items);
+        };
+        QObject::connect(input.get(), &GlanceInput::away, &backend, know);
+        QObject::connect(input.get(), &GlanceInput::items, &backend, [&backend, checked, know](const wire::Items &items) {
+            know(items.away);
+            QStringList paths;
+            for (const QString &one : items.paths) {
+                const QString path = wire::isKey(one) ? one : checked(one);
+                if (!path.isEmpty() && !paths.contains(path))
+                    paths.append(path);
+            }
+            backend.setItems(paths, items.look, items.around);
+        });
+        QObject::connect(input.get(), &GlanceInput::closed, &backend, [&backend, browsing, browseKinds, first = args.paths.value(0)](bool heard) {
+            if (heard)
+                QCoreApplication::quit(); // its window of Files closed, or asked it to
+            else if (browsing && !wire::isKey(first))
+                backend.startBrowse(browseKinds);
+        });
+        QObject::connect(&backend, &PreviewApp::asks, input.get(), &GlanceInput::report);
+        QObject::connect(&backend, &PreviewApp::looked, input.get(), [&input](const QString &path) { input->report(path); });
+    }
+    const auto listItems = [&backend, &input, browsing, browseKinds] {
+        if (input)
+            input->start();
+        else if (browsing)
+            backend.startBrowse(browseKinds);
+    };
+    if (browsing || input) {
         auto *window = qobject_cast<QQuickWindow *>(engine.rootObjects().constFirst());
         if (window) {
             auto started = std::make_shared<bool>(false);
             // Once: the connection goes with the first frame, or every later frame would post a call that returns at once.
             auto connection = std::make_shared<QMetaObject::Connection>();
-            *connection = QObject::connect(window, &QQuickWindow::frameSwapped, &backend, [&backend, browseKinds, started, connection, &t0] {
+            *connection = QObject::connect(window, &QQuickWindow::frameSwapped, &backend, [&backend, listItems, started, connection, &t0] {
                 if (*started)
                     return;
                 *started = true;
                 if (qEnvironmentVariableIsSet("GRASSFIELD_PREVIEW_TIMING"))
                     fprintf(stderr, "TIMING first-frame %lld ms\n", static_cast<long long>(t0.elapsed()));
-                backend.startBrowse(browseKinds);
+                listItems();
                 QObject::disconnect(*connection);
             });
         } else {
-            backend.startBrowse(browseKinds);
+            listItems();
         }
         if (qEnvironmentVariableIsSet("GRASSFIELD_PREVIEW_TIMING"))
             QObject::connect(&backend, &PreviewApp::listingChanged, &backend, [&t0, &backend] {

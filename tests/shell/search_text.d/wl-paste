@@ -1,0 +1,15 @@
+#!/bin/sh
+# A stand-in for wl-paste over the files of $GF_CLIP (tests/shell/search_text.sh): `types`, one per line, and `text`. What it is asked is
+# kept in `asked`. With a text in `next`, a password manager copies it before the text is asked for.
+echo "$*" >>"$GF_CLIP/asked"
+[ -s "$GF_CLIP/types" ] || exit 1
+case $1 in
+  --list-types) cat "$GF_CLIP/types" ;;
+  *)
+    if [ -s "$GF_CLIP/next" ]; then
+      mv "$GF_CLIP/next" "$GF_CLIP/text"
+      printf 'text/plain;charset=utf-8\nx-kde-passwordManagerHint\n' >"$GF_CLIP/types"
+    fi
+    cat "$GF_CLIP/text"
+    ;;
+esac

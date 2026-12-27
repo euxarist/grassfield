@@ -2,7 +2,7 @@
 # prints (its lines are the owner's feedback that the login screen reaches Grassfield), and Software Update's two steps
 # (ADR-0033 b.8, h.3), which run grassfield-channel-scriptlet, a root program over grassfield-channel.sh (opus security
 # review): pre_remove takes the [grassfield] section and the Grassfield keys away, post_upgrade migrates a configuration
-# that still names a previous host.
+# that still names a previous host. pre_remove also closes the ports that Connect opened in ufw (ADR-0103 D5), with its own helper.
 
 # One line in the language of whoever runs pacman (sudo and pkexec keep it): <English> <French>.
 say() {
@@ -76,4 +76,9 @@ pre_remove() {
   # file is gone would stop every pacman command, and a locally signed key is trusted for every repository.
   /usr/lib/grassfield/grassfield-channel-scriptlet remove ||
     say "Software Update's [grassfield] configuration was not fully removed (see above): delete the [grassfield] lines at the end of /etc/pacman.conf, then /etc/pacman.d/grassfield.conf" "la configuration [grassfield] des mises à jour n’a pas été entièrement retirée (voir plus haut) : supprimez les lignes [grassfield] à la fin de /etc/pacman.conf, puis /etc/pacman.d/grassfield.conf"
+  # Connect may have been on: its rules leave ufw with it (the helper takes out only those it added, and does nothing without any).
+  if [ -x /usr/lib/grassfield/grassfield-connect-helper ]; then
+    /usr/lib/grassfield/grassfield-connect-helper off >/dev/null 2>&1 ||
+      say "the firewall rules of Connect were not all removed: sudo ufw status numbered shows them (grassfield-connect), sudo ufw delete takes one out" "les règles de pare-feu de Connect n’ont pas toutes été retirées : sudo ufw status numbered les montre (grassfield-connect), sudo ufw delete en retire une"
+  fi
 }

@@ -2255,6 +2255,8 @@ TEST(SystemBusPrivacy, TheStoreIsReadAsThePortalsReadIt)
     EXPECT_EQ(r.json.value("portals").toObject(), (QJsonObject{{"background", true}, {"remoteDesktop", false}}));
     EXPECT_FALSE(isReadOnlyCall(QStringLiteral("org.freedesktop.portal.Desktop"), QStringLiteral("org.freedesktop.DBus.Properties"), QStringLiteral("Get"),
                                 {QStringLiteral("org.freedesktop.portal.Camera"), QStringLiteral("version")}));
+    EXPECT_FALSE(isReadOnlyCall(QStringLiteral("org.freedesktop.portal.Desktop"), QStringLiteral("org.freedesktop.DBus.Properties"), QStringLiteral("Get"),
+                                {QStringLiteral("org.freedesktop.portal.Background"), QStringLiteral("AvailableDeviceTypes")}));
     EXPECT_FALSE(isReadOnlyCall(QStringLiteral("org.freedesktop.portal.Desktop"), QStringLiteral("org.freedesktop.DBus.Properties"), QStringLiteral("Set"),
                                 {QStringLiteral("org.freedesktop.portal.Background"), QStringLiteral("version"), 3u}));
     EXPECT_FALSE(isReadOnlyCall(QStringLiteral("org.freedesktop.portal.Desktop"), QStringLiteral("org.freedesktop.DBus.Properties"), QStringLiteral("GetAll"),
@@ -2296,6 +2298,23 @@ TEST(SystemBusPrivacy, PortalsNotKnownAreLeftOut)
         };
         EXPECT_EQ(privacyState(f.bus).json.value("portals").toObject(), (QJsonObject{{"background", false}, {"remoteDesktop", false}})) << name;
     }
+}
+
+// Connect's RemoteDesktop backend is named in every session and runs only while another device may move the pointer (ADR-0103, lot C6):
+// with Connect off the portal has no device to give, and Remote Desktop stays out of Privacy & Security.
+TEST(SystemBusPrivacy, ARemoteDesktopPortalWithoutADeviceIsMissing)
+{
+    PrivacyFixture f;
+    const auto store = f.bus.handler;
+    uint types = 0;
+    f.bus.handler = [&](const Call &c) -> BusReply {
+        if (c.service == QLatin1String("org.freedesktop.portal.Desktop") && c.args.value(0).toString() == QLatin1String("org.freedesktop.portal.RemoteDesktop"))
+            return c.args.value(1).toString() == QLatin1String("AvailableDeviceTypes") ? ok({variant(types)}) : ok({variant(2u)});
+        return store(c);
+    };
+    EXPECT_EQ(privacyState(f.bus).json.value("portals").toObject(), (QJsonObject{{"background", true}, {"remoteDesktop", false}}));
+    types = 3; // a keyboard and a pointer
+    EXPECT_EQ(privacyState(f.bus).json.value("portals").toObject(), (QJsonObject{{"background", true}, {"remoteDesktop", true}}));
 }
 
 // The portal not running: it is never asked (asking would start it), and the portals are not known.

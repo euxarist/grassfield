@@ -17,12 +17,15 @@ import Quickshell
 import Quickshell.Io
 import Grassfield.I18n
 import Grassfield.Ui
+import qs.agent
 import qs.capture
 import qs.desktop
 import qs.dock
+import qs.layouts
 import qs.lib
 import qs.apps
 import qs.menubar
+import qs.miniature
 import qs.notifications
 import qs.osd
 import qs.overview
@@ -90,19 +93,20 @@ ShellRoot {
         property: "lockConfirmed"
         value: LockClient.lockConfirmed
     }
-    // The compositor's own lock signal (hyprland-lock-notify-v1, read by the clipboard helper while it runs): one more input
+    // The compositor's own lock signal (hyprland-lock-notify-v1, read by the clipboard helpers while one runs): one more input
     // of LockClient.locked, so a push the UI missed never reads unlocked once the compositor holds a lock.
     Binding {
         target: LockClient
         property: "compositorLocked"
-        value: Clipboard.helperLocked
+        value: Clipboard.helperLocked || Connect.helperLocked
     }
-    // Applications' org.freedesktop.ScreenSaver inhibitors (GF-016, served by the menu bridge to this process): leased to the
-    // security process's idle module (`idle inhibit`), renewed while they last.
+    // Applications' org.freedesktop.ScreenSaver inhibitors (GF-016, served by the menu bridge to this process) and Stay Awake
+    // (ADR-0079 section 3.4): leased to the security process's idle module (`idle inhibit`), renewed while they last.
+    readonly property bool idleInhibited: MenuBridge.screenSaverInhibited || StayAwake.on
     Binding {
         target: LockClient
         property: "busInhibited"
-        value: MenuBridge.screenSaverInhibited
+        value: root.idleInhibited
     }
     // A player that plays keeps the computer from going to sleep by itself (`idle playing`), nothing else.
     Binding {
@@ -141,6 +145,11 @@ ShellRoot {
         target: SessionState
         property: "securityKeyboard"
         value: LockClient.securityKeyboard
+    }
+    Binding {
+        target: SessionState
+        property: "sheetOpen"
+        value: LockClient.sheetKeys
     }
     // A sheet opened (published fresh): the menus and panels close, so the sheet alone takes the attention (the polkit
     // agent closed them in process before S3).
@@ -709,6 +718,15 @@ ShellRoot {
         }
     }
 
+    // Mise en place: the apps that brought no window (docs/specs/window-tools.md WT25).
+    Connections {
+        target: WindowSets
+
+        function onLeftAside(name: string, apps: string): void {
+            Notifications.postInternal(qsTr("“%1” is not complete").arg(name), qsTr("No window came from: %1.").arg(apps));
+        }
+    }
+
     Connections {
         target: GlanceApp
 
@@ -798,6 +816,12 @@ ShellRoot {
         activeAsync: Settings.visualAlert && !root.deferredHeld
         EdgeFlashWindow {}
     }
+    // The pointer's marks (Show Clicks and Find Pointer, ADR-0079 section 5; docs/specs/capture-suite.md § 3.4): built while they are asked
+    // for, and mapped only while one shows.
+    LazyLoader {
+        activeAsync: (PointerMarks.clicksOn || PointerMarks.finding) && !root.deferredHeld
+        PointerMarksWindow {}
+    }
     // Log Out, Restart and Shut Down end under one fade to the ground (ADR-0040 ID-10; grassfield-session-end asks for it).
     // Built once the desktop is there (root.desktopShown), not before (ADR-0056, R1; A11-04): nothing asks for it at login, and its
     // IPC target "session" is there within a tick of the first frame, long before a person can end the session.
@@ -825,6 +849,10 @@ ShellRoot {
         Search {
             ipcEnabled: false
             onStartScreenSaver: saver.start()
+            helpPages: guide.pages
+            HelpPages {
+                id: guide
+            }
         }
     }
     readonly property var searchSurface: searchLoader.item
@@ -842,7 +870,7 @@ ShellRoot {
     // The screen saver (ADR-0032): the applications' inhibitors keep it off; nothing in it moves while the displays are off.
     Saver {
         id: saver
-        busInhibited: MenuBridge.screenSaverInhibited
+        busInhibited: root.idleInhibited
         displaysOff: LockClient.displaysOff
     }
     // While it shows, notification banners wait (UI audit 2026-12-09, 10.3): no sender or preview on an unattended screen.
@@ -912,10 +940,62 @@ ShellRoot {
             // The session lock owns the screen and the keyboard: the toolbar closes and does not open.
             locked: SessionState.locked
             // The floating thumbnail steps aside for the other full-attention surfaces.
-            attention: (root.overviewSurface ? root.overviewSurface.open : false) || (root.appsSurface ? root.appsSurface.open : false) || (root.searchSurface ? root.searchSurface.open : false) || switcher.open
+            attention: (root.overviewSurface ? root.overviewSurface.open : false) || (root.appsSurface ? root.appsSurface.open : false) || (root.searchSurface ? root.searchSurface.open : false) || switcher.open || layoutEditor.open || partPicker.open
         }
     }
     readonly property var captureSurface: captureLoader.item
+
+    // The Layout Editor (docs/specs/tiling.md TL37): its host is this small, its surfaces are built only while it is open.
+    LayoutEditorHost {
+        id: layoutEditor
+        locked: SessionState.locked
+    }
+    // The Layout Strip of a drag (TL40): asked for by the plugin, drawn on the display the window is dragged on.
+    LayoutStripHost {}
+    // The live miniatures of windows, and the frame that chooses a part of one (docs/specs/window-tools.md § 2).
+    MiniatureHost {}
+    PartPickerHost {
+        id: partPicker
+    }
+    // The active layout's keys (TL38: bindings.lua), and the Settings app's Edit Layouts… button. The layout chosen by a key shows on
+    // the OSD's card.
+    IpcHandler {
+        target: "layouts"
+        // A key binding calls it: it answers the key in-process (platform/shortcuts, CIO-01).
+        Component.onCompleted: Shortcuts.attach(this)
+
+        function arrange(): void {
+            if (!SessionState.refuses("layouts arrange"))
+                Layouts.arrangeActive(Compositor.focusedToplevel);
+        }
+
+        function next(): void {
+            if (!SessionState.refuses("layouts next"))
+                Layouts.cycle(Compositor.activeScreenName, false);
+        }
+
+        function previous(): void {
+            if (!SessionState.refuses("layouts previous"))
+                Layouts.cycle(Compositor.activeScreenName, true);
+        }
+
+        // "ok", or why not: "locked", or "unavailable" (no compositor extension that takes the person's layouts).
+        function edit(): string {
+            if (SessionState.refuses("layouts edit"))
+                return "locked";
+            if (!Layouts.canEdit)
+                return "unavailable";
+            Layouts.edit("", "");
+            return "ok";
+        }
+    }
+    Connections {
+        target: Layouts
+
+        function onAnnounced(screenName: string, name: string): void {
+            Osd.showLayout(screenName, name);
+        }
+    }
 
     // Development only (GRASSFIELD_DEFER_HOLD=1 in a dev session, ADR-0019 table): the deferred surfaces are not built until
     // `qs ipc call deferred release`, so tests/shell/deferred_early.sh can send requests while they do not exist.
@@ -1069,6 +1149,22 @@ ShellRoot {
 
         function onOpenChanged(): void {
             if (root.captureSurface.open)
+                early.opened();
+        }
+    }
+    Connections {
+        target: layoutEditor
+
+        function onOpenChanged(): void {
+            if (layoutEditor.open)
+                early.opened();
+        }
+    }
+    Connections {
+        target: partPicker
+
+        function onOpenChanged(): void {
+            if (partPicker.open)
                 early.opened();
         }
     }
@@ -1294,15 +1390,19 @@ ShellRoot {
         }
     }
 
-    // Opening Overview, Apps, Search, the app switcher or the capture toolbar closes the others: the keyboard follows the visible
-    // top surface.
+    // Opening Overview, Apps, Search, the app switcher, the capture toolbar, the Layout Editor, the part picker or Draw on Screen closes
+    // the others: the keyboard follows the visible top surface. What captures the screen leaves the drawing: it is captured with it.
     ExclusiveSurfaces {
         surfaces: [
             {target: root.overviewSurface, close: () => root.overviewSurface.requestCloseForOther()},
             {target: root.appsSurface, close: () => root.appsSurface.hide()},
             {target: root.searchSurface, close: () => root.searchSurface.hide()},
             {target: switcher, close: () => switcher.cancel()},
-            {target: root.captureSurface, close: () => root.captureSurface.hide()}
+            {target: root.captureSurface, over: true, close: () => root.captureSurface.hide()},
+            {target: layoutEditor, close: () => layoutEditor.hide()},
+            {target: partPicker, close: () => partPicker.hide()},
+            {target: root.captureSurface ? root.captureSurface.frozen : null, over: true, close: () => root.captureSurface.frozen.answer("")},
+            {target: root.captureSurface ? root.captureSurface.drawing : null, under: true, close: () => root.captureSurface.drawing.close()}
         ]
     }
 
@@ -1317,7 +1417,8 @@ ShellRoot {
     // and writes Activity Monitor's projection while the app's window is open (ADR-0038 AM60, AM61); referencing KeyWindow
     // writes the key window's file for the apps from the start (ADR-0039 step 17); referencing Countdowns reads the timers and reminders that wait, and rings what was due; referencing Emoji registers its IPC target
     // "emoji" for Ctrl+Super+Space and reads Recently Used (ADR-0045 OC-3; Omarchy's list waits for the first opening);
+    // referencing AgentLink registers its IPC target "agent" for grassfield-mcp (ADR-0094 D-6);
     // referencing Sounds makes it listen to the compositor's bell and the power adapter from the start, and Audio starts its
     // output routing (ADR-0047).
-    Component.onCompleted: console.info("grassfield-shell: started, version", SystemInfo.grassfieldVersion, "plugin protocol", Capabilities.protocol, "lock", LockClient.state || "no state yet", "recent items", RecentItems.max, "clipboard history", Clipboard.state, "not responding", NotResponding.marks.length, "share picker", SharePicker.current === null ? "idle" : "open", "tiling popover", TilingHover.address === "" ? "closed" : "open", "tiling suggestions", TilingSuggest.shown ? "shown" : "none", "software update", SoftwareUpdate.count, "activity link", ActivityLink.folder !== "" ? "ready" : "no runtime folder", "key window", KeyWindow.path !== "" ? "written" : "no runtime folder", "terminal theme", TerminalTheme.state, "graphics card", Drawing.state, "countdowns", Countdowns.path !== "" ? "ready" : "no state folder", "emoji", Emoji.state, "sounds", Sounds.devSession ? "dev: silent" : "on", "audio routing", Audio.routingFile, "health", ShellHealth.recordPath !== "" ? "recorded" : "no runtime folder")
+    Component.onCompleted: console.info("grassfield-shell: started, version", SystemInfo.grassfieldVersion, "plugin protocol", Capabilities.protocol, "lock", LockClient.state || "no state yet", "recent items", RecentItems.max, "clipboard history", Clipboard.state, "not responding", NotResponding.marks.length, "share picker", SharePicker.current === null ? "idle" : "open", "tiling popover", TilingHover.address === "" ? "closed" : "open", "tiling suggestions", TilingSuggest.shown ? "shown" : "none", "software update", SoftwareUpdate.count, "agents", AgentLink.enabled ? "on" : "off", "activity link", ActivityLink.folder !== "" ? "ready" : "no runtime folder", "key window", KeyWindow.path !== "" ? "written" : "no runtime folder", "terminal theme", TerminalTheme.state, "graphics card", Drawing.state, "countdowns", Countdowns.path !== "" ? "ready" : "no state folder", "emoji", Emoji.state, "sounds", Sounds.devSession ? "dev: silent" : "on", "audio routing", Audio.routingFile, "health", ShellHealth.recordPath !== "" ? "recorded" : "no runtime folder")
 }

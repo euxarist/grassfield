@@ -158,6 +158,16 @@ protected:
         ASSERT_TRUE(f.setPermissions(QFileDevice::ReadOwner | QFileDevice::WriteOwner | QFileDevice::ExeOwner));
     }
 
+    // A command that answers with the locale it runs in.
+    void writeLocaleRecorder(const QString &tool)
+    {
+        QFile f(m_dir.filePath(tool));
+        ASSERT_TRUE(f.open(QIODevice::WriteOnly));
+        f.write("#!/bin/sh\nprintf '%s\\n' \"$LC_ALL\"\n");
+        f.close();
+        ASSERT_TRUE(f.setPermissions(QFileDevice::ReadOwner | QFileDevice::WriteOwner | QFileDevice::ExeOwner));
+    }
+
     QStringList recorded(const QString &tool) const
     {
         QFile f(m_dir.filePath(tool + QStringLiteral(".args")));
@@ -184,6 +194,22 @@ private:
 };
 
 // ---- queries: one answer per request ----
+
+// Keyboard Shortcuts…: main.cpp hands over the compositor's side (shortcutinhibitor.h); without it the field records all the same, and
+// is told that the session's shortcuts do not wait.
+TEST_F(BackendTest, ShortcutsWaitOnlyThroughTheHolder)
+{
+    Backend backend;
+    EXPECT_FALSE(backend.holdShortcuts(true));
+    QList<bool> asked;
+    backend.setShortcutHolder([&asked](bool on) {
+        asked.append(on);
+        return on;
+    });
+    EXPECT_TRUE(backend.holdShortcuts(true));
+    EXPECT_FALSE(backend.holdShortcuts(false));
+    EXPECT_EQ(asked, (QList<bool>{true, false}));
+}
 
 // The regression of 0a336de: WallpaperPage counts one finished per thumbnail request (thumbBusy, two at a time). A click on a
 // tile asks again for a thumbnail still in flight (it updates Recents); when that second request got no answer of its own, the
@@ -646,6 +672,69 @@ TEST_F(BackendTest, TheShellIsAskedToCheckByItsDirectory)
     const QStringList calls = recorded(QStringLiteral("qs"));
     ASSERT_EQ(calls.size(), 1);
     EXPECT_TRUE(calls.at(0).startsWith(QStringLiteral("ipc -p /usr/share/grassfield/shell call update check user|unset|"))) << calls.at(0).toStdString();
+    // In the C locale Quickshell writes a warning before the answer, on the same stream, and "ok" is not "ok" any more.
+    writeLocaleRecorder(QStringLiteral("qs"));
+    backend.askShellToCheck(tag);
+    ASSERT_TRUE(spinUntil([&] { return seen.finished.value(tag) >= 2; }));
+    EXPECT_EQ(seen.output.value(tag).trimmed(), QStringLiteral("C.UTF-8"));
+}
+
+// Settings > Search asks it for the models of this computer the same way, and gets its answer as it is.
+TEST_F(BackendTest, TheShellIsAskedForTheModels)
+{
+    EnvGuard env{"GRASSFIELD_DEV", "GRASSFIELD_SESSION", "GRASSFIELD_SHELL_DIR"};
+    writeRecorder(QStringLiteral("qs"), R"({"state":"absent","models":[]})");
+    Answers seen;
+    Backend backend;
+    seen.listen(backend);
+    const QString tag = QStringLiteral("search.models");
+    backend.askShellForModels(tag);
+    ASSERT_TRUE(spinUntil([&] { return seen.finished.value(tag) >= 1; }));
+    EXPECT_TRUE(seen.ok.value(tag));
+    EXPECT_EQ(seen.output.value(tag).trimmed(), QStringLiteral(R"({"state":"absent","models":[]})"));
+    ASSERT_EQ(recorded(QStringLiteral("qs")).size(), 1);
+    EXPECT_TRUE(recorded(QStringLiteral("qs")).at(0).startsWith(QStringLiteral("ipc -p /usr/share/grassfield/shell call search localModels|")));
+
+    qputenv("GRASSFIELD_DEV", "1");
+    qunsetenv("GRASSFIELD_SESSION");
+    qunsetenv("GRASSFIELD_SHELL_DIR");
+    backend.askShellForModels(tag);
+    ASSERT_TRUE(spinUntil([&] { return seen.finished.value(tag) >= 2; }));
+    EXPECT_FALSE(seen.ok.value(tag)) << "a dev session without a shell asks none";
+    EXPECT_EQ(recorded(QStringLiteral("qs")).size(), 1);
+}
+
+// The services Search can send a question to (docs/specs/ask-services.md section 4): asked the same way, by a function that sends none.
+TEST_F(BackendTest, TheShellIsAskedForItsServices)
+{
+    EnvGuard env{"GRASSFIELD_DEV", "GRASSFIELD_SESSION", "GRASSFIELD_SHELL_DIR"};
+    writeRecorder(QStringLiteral("qs"), "[]");
+    Answers seen;
+    Backend backend;
+    seen.listen(backend);
+    const QString tag = QStringLiteral("search.services");
+    backend.askShellForServices(tag);
+    ASSERT_TRUE(spinUntil([&] { return seen.finished.value(tag) >= 1; }));
+    EXPECT_TRUE(seen.ok.value(tag));
+    EXPECT_EQ(seen.output.value(tag).trimmed(), QStringLiteral("[]"));
+    ASSERT_EQ(recorded(QStringLiteral("qs")).size(), 1);
+    EXPECT_TRUE(recorded(QStringLiteral("qs")).at(0).startsWith(QStringLiteral("ipc -p /usr/share/grassfield/shell call search askServices|")));
+}
+
+// Windows › Edit Layouts… asks the same shell to open the Layout Editor (docs/specs/tiling.md TL37).
+TEST_F(BackendTest, TheLayoutEditorIsAskedOfTheRunningShell)
+{
+    writeRecorder(QStringLiteral("qs"), "unavailable");
+    Answers seen;
+    Backend backend;
+    seen.listen(backend);
+    const QString tag = QStringLiteral("windows.layouts");
+    backend.askShellForLayoutEditor(tag);
+    ASSERT_TRUE(spinUntil([&] { return seen.finished.value(tag) >= 1; }));
+    EXPECT_EQ(seen.output.value(tag).trimmed(), QStringLiteral("unavailable"));
+    const QStringList calls = recorded(QStringLiteral("qs"));
+    ASSERT_EQ(calls.size(), 1);
+    EXPECT_TRUE(calls.at(0).startsWith(QStringLiteral("ipc -p /usr/share/grassfield/shell call layouts edit|"))) << calls.at(0).toStdString();
 }
 
 // A dev session asks the shell GRASSFIELD_SHELL_DIR names, and no shell at all without it (never the installed one).
@@ -1179,22 +1268,37 @@ struct SystemBusDaemon {
         daemon.waitForFinished(3000);
     }
 };
+
+// One daemon, both buses, for the tests below: libdbus reads the two addresses once per process, at its first connection by bus type.
+class BackendBusTest : public BackendTest
+{
+protected:
+    static void SetUpTestSuite() { bus = std::make_unique<SystemBusDaemon>(); }
+    static void TearDownTestSuite() { bus.reset(); }
+    void SetUp() override
+    {
+        BackendTest::SetUp();
+        if (bus->address.isEmpty())
+            GTEST_SKIP() << "no dbus-daemon here";
+        qputenv("DBUS_SYSTEM_BUS_ADDRESS", bus->address.toUtf8());
+        qputenv("DBUS_SESSION_BUS_ADDRESS", bus->address.toUtf8());
+    }
+    static inline std::unique_ptr<SystemBusDaemon> bus;
+
+private:
+    EnvGuard m_env{{"DBUS_SYSTEM_BUS_ADDRESS", "DBUS_SESSION_BUS_ADDRESS"}};
+};
 } // namespace
 
 // The pages follow NetworkManager's, BlueZ's and UPower's change signals: busSignals turns true once subscribed (the pages then
 // stop polling), a change is announced at once, and a burst of changes (an access point's strength at every scan) is one more
 // announcement after the window, not one per signal. A service not followed is not announced.
-TEST_F(BackendTest, ChangeSignalsOfTheSystemServicesAreFollowedAndCoalesced)
+TEST_F(BackendBusTest, ChangeSignalsOfTheSystemServicesAreFollowedAndCoalesced)
 {
-    SystemBusDaemon bus;
-    if (bus.address.isEmpty())
-        GTEST_SKIP() << "no dbus-daemon here";
-    EnvGuard env({"DBUS_SYSTEM_BUS_ADDRESS"});
-    qputenv("DBUS_SYSTEM_BUS_ADDRESS", bus.address.toUtf8());
-    QDBusConnection nm = QDBusConnection::connectToBus(bus.address, QStringLiteral("fake-nm"));
+    QDBusConnection nm = QDBusConnection::connectToBus(bus->address, QStringLiteral("fake-nm"));
     ASSERT_TRUE(nm.isConnected());
     ASSERT_TRUE(nm.registerService(QStringLiteral("org.freedesktop.NetworkManager")));
-    QDBusConnection upower = QDBusConnection::connectToBus(bus.address, QStringLiteral("fake-upower"));
+    QDBusConnection upower = QDBusConnection::connectToBus(bus->address, QStringLiteral("fake-upower"));
     ASSERT_TRUE(upower.registerService(QStringLiteral("org.freedesktop.UPower")));
     const auto changed = [](QDBusConnection &c, const QString &path, const QString &iface) {
         QDBusMessage m = QDBusMessage::createSignal(path, QStringLiteral("org.freedesktop.DBus.Properties"), QStringLiteral("PropertiesChanged"));
@@ -1225,8 +1329,41 @@ TEST_F(BackendTest, ChangeSignalsOfTheSystemServicesAreFollowedAndCoalesced)
     QDBusConnection::disconnectFromBus(QStringLiteral("fake-upower"));
 }
 
-// Without a system bus nothing is followed: the pages keep their polls.
-TEST_F(BackendTest, WithoutASystemBusThePagesKeepPolling)
+// Connect (ADR-0103): its service's Changed on the session bus, and the service coming or going; no other name's, and none of the
+// system bus's pages is told.
+TEST_F(BackendBusTest, ConnectsServiceIsFollowedOnTheSessionBus)
+{
+    QDBusConnection service = QDBusConnection::connectToBus(bus->address, QStringLiteral("fake-connect"));
+    ASSERT_TRUE(service.isConnected());
+    {
+        Backend backend;
+        QStringList announced;
+        QObject::connect(&backend, &Backend::busChanged, [&announced](const QString &what) { announced << what; });
+        backend.followBus(QStringLiteral("connect"));
+        ASSERT_TRUE(spinUntil([&] { return backend.connectSignals(); }));
+        EXPECT_FALSE(backend.busSignals());
+        ASSERT_TRUE(service.registerService(QStringLiteral("org.example.Other")));
+        spinUntil([] { return false; }, 300);
+        EXPECT_TRUE(announced.isEmpty());
+        ASSERT_TRUE(service.registerService(QStringLiteral("org.grassfield.Connect1")));
+        ASSERT_TRUE(spinUntil([&] { return announced.size() == 1; }));
+        spinUntil([] { return false; }, 300);
+        service.send(QDBusMessage::createSignal(QStringLiteral("/org/grassfield/Connect1"), QStringLiteral("org.grassfield.Connect1"), QStringLiteral("Changed")));
+        ASSERT_TRUE(spinUntil([&] { return announced.size() == 2; }));
+        spinUntil([] { return false; }, 300);
+        ASSERT_TRUE(service.unregisterService(QStringLiteral("org.grassfield.Connect1")));
+        ASSERT_TRUE(spinUntil([&] { return announced.size() == 3; }));
+        EXPECT_EQ(announced, (QStringList{QStringLiteral("connect"), QStringLiteral("connect"), QStringLiteral("connect")}));
+    }
+    QDBusConnection::disconnectFromBus(QStringLiteral("fake-connect"));
+}
+
+// Without a system bus nothing is followed: the pages keep their polls. A suite of its own, after BackendBusTest: the address of
+// whichever connects first is the process's (above), and that daemon is gone by now.
+class BackendNoBusTest : public BackendTest
+{
+};
+TEST_F(BackendNoBusTest, WithoutASystemBusThePagesKeepPolling)
 {
     EnvGuard env({"DBUS_SYSTEM_BUS_ADDRESS"});
     qputenv("DBUS_SYSTEM_BUS_ADDRESS", "unix:path=/nonexistent/gf-no-bus");

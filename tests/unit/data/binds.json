@@ -1293,6 +1293,42 @@
 "modmask": 68,
 "submap": "",
 "key": "",
+"keycode": 32,
+"description": "Arrange the windows in the active layout"
+},
+{
+"locked": false,
+"mouse": false,
+"release": false,
+"repeat": false,
+"has_description": true,
+"modmask": 68,
+"submap": "",
+"key": "",
+"keycode": 33,
+"description": "Use the next layout on this desktop"
+},
+{
+"locked": false,
+"mouse": false,
+"release": false,
+"repeat": false,
+"has_description": true,
+"modmask": 69,
+"submap": "",
+"key": "",
+"keycode": 33,
+"description": "Use the previous layout on this desktop"
+},
+{
+"locked": false,
+"mouse": false,
+"release": false,
+"repeat": false,
+"has_description": true,
+"modmask": 68,
+"submap": "",
+"key": "",
 "keycode": 10,
 "description": "Go to Desktop 1 to 9"
 },
@@ -1571,6 +1607,18 @@
 "key": "",
 "keycode": 18,
 "description": "Turn the colour filter on or off"
+},
+{
+"locked": false,
+"mouse": false,
+"release": false,
+"repeat": false,
+"has_description": true,
+"modmask": 72,
+"submap": "",
+"key": "",
+"keycode": 19,
+"description": "Find the pointer"
 },
 {
 "locked": false,
@@ -4031,6 +4079,42 @@
 "modmask": 68,
 "submap": "",
 "key": "",
+"keycode": 32,
+"description": "Arrange the windows in the active layout"
+},
+{
+"locked": false,
+"mouse": false,
+"release": false,
+"repeat": false,
+"has_description": true,
+"modmask": 68,
+"submap": "",
+"key": "",
+"keycode": 33,
+"description": "Use the next layout on this desktop"
+},
+{
+"locked": false,
+"mouse": false,
+"release": false,
+"repeat": false,
+"has_description": true,
+"modmask": 69,
+"submap": "",
+"key": "",
+"keycode": 33,
+"description": "Use the previous layout on this desktop"
+},
+{
+"locked": false,
+"mouse": false,
+"release": false,
+"repeat": false,
+"has_description": true,
+"modmask": 68,
+"submap": "",
+"key": "",
 "keycode": 10,
 "description": "Go to Desktop 1 to 9"
 },
@@ -4309,6 +4393,18 @@
 "key": "",
 "keycode": 18,
 "description": "Turn the colour filter on or off"
+},
+{
+"locked": false,
+"mouse": false,
+"release": false,
+"repeat": false,
+"has_description": true,
+"modmask": 72,
+"submap": "",
+"key": "",
+"keycode": 19,
+"description": "Find the pointer"
 },
 {
 "locked": false,

@@ -3,22 +3,33 @@
 // Selection and Rename N Items; each command that renames or makes several things is ONE undo step, and nothing is replaced.
 // Real KIO jobs where the commands use them; part of files-kio-tests (a scratch home).
 #include "filesapp.h"
+#include "kioprompts.h"
 #include "applicationslogic.h"
 #include "filelogic.h"
 #include "permissionlogic.h"
 #include "placesmodel.h"
 #include "runmode.h"
+#include "templates.h"
+#include "workers.h"
 
 #include <QCoreApplication>
+#include <QDBusConnection>
 #include <QDeadlineTimer>
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
+#include <QProcess>
+#include <QImage>
+#include <QImageReader>
+#include <QJSEngine>
 #include <QSettings>
 #include <QStandardPaths>
+#include <QStorageInfo>
 #include <QTemporaryDir>
 #include <QThread>
+#include <QTimer>
 #include <QVariantMap>
+#include <QWindow>
 
 #include <KApplicationTrader>
 #include <KIO/FileUndoManager>
@@ -94,6 +105,12 @@ protected:
         m_kioUndoBefore = KIO::FileUndoManager::self()->isUndoAvailable();
         m_serialBefore = KIO::FileUndoManager::self()->currentCommandSerialNumber();
     }
+    // KIO has this test's own command in its history (another test's may be there already).
+    bool kioRecorded() const
+    {
+        const auto *kio = KIO::FileUndoManager::self();
+        return kio->isUndoAvailable() && kio->currentCommandSerialNumber() != m_serialBefore;
+    }
     QString d(const char *name = "") const { return m_dir.filePath(QString::fromLatin1(name)); }
     QTemporaryDir m_dir;
     bool m_kioUndoBefore = false;
@@ -141,6 +158,80 @@ TEST_F(FileOps, SetAccessChangesOnlyTheUsersOwnPlainItemsThroughThePinnedItem)
     // A server's item has no permissions to show.
     EXPECT_FALSE(app.permissionsOf(QUrl(QStringLiteral("sftp://host/file"))).value(QStringLiteral("valid")).toBool());
     EXPECT_TRUE(told.messages.isEmpty()) << told.messages.join(QLatin1Char('|')).toStdString();
+}
+
+// The card of several items (E1.6): read together, changed together, and what could not be changed is said in one message.
+TEST_F(FileOps, SeveralItemsAreReadAndChangedTogether)
+{
+    FilesApp app(QList<QUrl>{});
+    Told told(app);
+    write(d("a.txt"));
+    write(d("sub/inside.txt"));
+    ASSERT_TRUE(setMode(d("a.txt"), 0644));
+    ASSERT_TRUE(setMode(d("sub"), 0750));
+    ASSERT_TRUE(setMode(d("sub/inside.txt"), 0644));
+    QVariantMap answer;
+    int answered = -1, changed = 0;
+    QObject::connect(&app, &FilesApp::sharedRead, &app, [&](int request, const QVariantMap &result) {
+        answered = request;
+        answer = result;
+    });
+    QObject::connect(&app, &FilesApp::permissionsChanged, &app, [&changed](const QUrl &) { ++changed; });
+    const auto readAgain = [&](const QList<QUrl> &urls) {
+        const int request = app.readShared(urls);
+        return waitFor([&] { return answered == request; });
+    };
+    const auto access = [&answer] {
+        QList<int> out;
+        for (const QVariant &v : answer.value(QStringLiteral("access")).toList())
+            out << v.toInt();
+        return out;
+    };
+    const QList<QUrl> both{url(d("a.txt")), url(d("sub"))};
+
+    ASSERT_TRUE(readAgain(both));
+    EXPECT_TRUE(answer.value(QStringLiteral("local")).toBool());
+    EXPECT_TRUE(answer.value(QStringLiteral("editable")).toBool());
+    EXPECT_TRUE(answer.value(QStringLiteral("ownedByMe")).toBool());
+    EXPECT_FALSE(answer.value(QStringLiteral("owner")).toString().isEmpty());
+    EXPECT_EQ(access(), (QList<int>{3, 1, -1})) << "others: read only and no access";
+
+    app.setSharedAccess(both, 2, 1);
+    ASSERT_TRUE(waitFor([&] { return changed == 2; }));
+    EXPECT_EQ(modeOf(d("a.txt")), 0644u);
+    EXPECT_EQ(modeOf(d("sub")), 0755u) << "a folder that can be read can be entered";
+    EXPECT_EQ(modeOf(d("sub/inside.txt")), 0644u) << "what a folder holds is left alone";
+    EXPECT_TRUE(told.messages.isEmpty()) << told.messages.join(QLatin1Char('|')).toStdString();
+    ASSERT_TRUE(readAgain(both));
+    EXPECT_EQ(access(), (QList<int>{3, 1, 1}));
+
+    // With an item that is not the user's, and a link: the card can't change them, and a change asked anyway leaves both alone.
+    ASSERT_TRUE(QFile::link(d("a.txt"), d("link")));
+    const QList<QUrl> mixed{url(d("a.txt")), url(QStringLiteral("/usr/bin/env")), url(d("link"))};
+    ASSERT_TRUE(readAgain(mixed));
+    EXPECT_FALSE(answer.value(QStringLiteral("editable")).toBool());
+    EXPECT_FALSE(answer.value(QStringLiteral("reason")).toString().isEmpty());
+    EXPECT_FALSE(answer.value(QStringLiteral("tagsReason")).toString().isEmpty());
+    const unsigned env = modeOf(QStringLiteral("/usr/bin/env"));
+    changed = 0;
+    app.setSharedAccess(mixed, 1, 0);
+    ASSERT_TRUE(waitFor([&] { return changed == 3; }));
+    EXPECT_EQ(modeOf(d("a.txt")), 0604u);
+    EXPECT_EQ(modeOf(QStringLiteral("/usr/bin/env")), env);
+    ASSERT_EQ(told.messages.size(), 1) << "one message for all";
+    EXPECT_TRUE(told.messages.first().contains(QLatin1Char('2'))) << told.messages.first().toStdString();
+
+    // Not a valid row or privilege, or a group the user is not in: nothing starts.
+    changed = 0;
+    app.setSharedAccess(both, 3, 0);
+    app.setSharedAccess(both, 0, 9);
+    app.setSharedGroup(both, QStringLiteral("no-such-group"));
+    EXPECT_FALSE(waitFor([&] { return changed > 0; }, 200));
+
+    // A server's items: nothing is known of them.
+    ASSERT_TRUE(readAgain({QUrl(QStringLiteral("sftp://host/a")), url(d("a.txt"))}));
+    EXPECT_FALSE(answer.value(QStringLiteral("local")).toBool());
+    EXPECT_FALSE(answer.value(QStringLiteral("tagsReason")).toString().isEmpty());
 }
 
 TEST_F(FileOps, ApplyToEnclosedReachesEveryItemButNeverFollowsALink)
@@ -320,6 +411,29 @@ TEST_F(FileOps, NewFolderWithSelectionIsOneUndoStep)
     EXPECT_FALSE(present(d("New Folder With Items 3")));
 }
 
+// The window's Undo and Redo follow undoChanged: after one Undo both are said to be possible again (a scenario found Redo dead, and a
+// second Undo with it).
+TEST_F(FileOps, TheWindowHearsThatAnUndoIsOver)
+{
+    FilesApp app(QList<QUrl>{});
+    bool undoSaid = false;
+    bool redoSaid = false;
+    QObject::connect(&app, &FilesApp::undoChanged, &app, [&] {
+        undoSaid = app.canUndo();
+        redoSaid = app.canRedo();
+    });
+    app.newFolder(url(m_dir.path()), nullptr);
+    ASSERT_TRUE(waitFor([&] { return present(d("untitled folder")); }));
+    app.rename(url(d("untitled folder")), QStringLiteral("Projects"), nullptr);
+    ASSERT_TRUE(waitFor([&] { return present(d("Projects")) && app.undoText().contains(QLatin1String("Projects")); }));
+    app.undo();
+    ASSERT_TRUE(waitFor([&] { return present(d("untitled folder")); }));
+    EXPECT_TRUE(waitFor([&] { return redoSaid; }, 5000)) << "Redo";
+    EXPECT_TRUE(undoSaid) << "Undo again: the new folder itself";
+    app.redo();
+    EXPECT_TRUE(waitFor([&] { return present(d("Projects")); }));
+}
+
 TEST_F(FileOps, RenameNItemsIsAllOrNothingAndOneUndoStep)
 {
     FilesApp app(QList<QUrl>{});
@@ -366,6 +480,233 @@ TEST_F(FileOps, RenameNItemsIsAllOrNothingAndOneUndoStep)
     EXPECT_EQ(app.canUndo(), m_kioUndoBefore);
 }
 
+// "Photo 1, Photo 2" numbered from 2: each one takes the name the next one leaves; and two that exchange their names.
+TEST_F(FileOps, RenameNItemsCanTakeTheNamesTheyLeave)
+{
+    FilesApp app(QList<QUrl>{});
+    Told told(app);
+    for (const char *n : {"P 1.txt", "P 2.txt", "P 3.txt"})
+        write(d(n), QByteArray(n));
+    const QList<QUrl> three = {url(d("P 1.txt")), url(d("P 2.txt")), url(d("P 3.txt"))};
+    EXPECT_EQ(app.renameItems(three, {{QStringLiteral("mode"), 2}, {QStringLiteral("customFormat"), QStringLiteral("P")}, {QStringLiteral("startAt"), 2}}, nullptr), QString());
+    EXPECT_FALSE(present(d("P 1.txt")));
+    EXPECT_EQ(read(d("P 2.txt")), QByteArray("P 1.txt"));
+    EXPECT_EQ(read(d("P 4.txt")), QByteArray("P 3.txt"));
+    app.undo();
+    for (const char *n : {"P 1.txt", "P 2.txt", "P 3.txt"})
+        EXPECT_EQ(read(d(n)), QByteArray(n)) << n;
+    EXPECT_FALSE(present(d("P 4.txt")));
+
+    EXPECT_EQ(app.renameTo({three.at(0), three.at(1)}, {QStringLiteral("P 2.txt"), QStringLiteral("P 1.txt")}, nullptr), QString());
+    EXPECT_EQ(read(d("P 1.txt")), QByteArray("P 2.txt"));
+    EXPECT_EQ(read(d("P 2.txt")), QByteArray("P 1.txt"));
+    EXPECT_EQ(QDir(m_dir.path()).entryList({QStringLiteral(".grassfield-*")}, QDir::AllEntries | QDir::Hidden).size(), 0) << "nothing left of the passage";
+    app.undo();
+    EXPECT_EQ(read(d("P 1.txt")), QByteArray("P 1.txt"));
+    app.redo();
+    EXPECT_EQ(read(d("P 1.txt")), QByteArray("P 2.txt"));
+    app.undo();
+    EXPECT_EQ(app.canUndo(), m_kioUndoBefore) << "one step each";
+}
+
+// A card's Name field (docs/specs/files.md "The card's name"): the command answers whoever asked, and only them.
+TEST_F(FileOps, ARenameAnswersWhoeverAsked)
+{
+    FilesApp app(QList<QUrl>{});
+    Told told(app);
+    QJSEngine engine;
+    engine.globalObject().setProperty(QStringLiteral("out"), engine.newArray());
+    const QJSValue record = engine.evaluate(QStringLiteral("(function (sentence) { out.push(sentence); })"));
+    ASSERT_TRUE(record.isCallable());
+    const auto answers = [&] { return engine.globalObject().property(QStringLiteral("out")).toVariant().toStringList(); };
+
+    write(d("letter.txt"), "l");
+    write(d("taken.txt"), "t");
+    app.rename(url(d("letter.txt")), QStringLiteral("report.txt"), nullptr, record);
+    ASSERT_TRUE(waitFor([&] { return answers().size() == 1; }));
+    EXPECT_EQ(answers().constLast(), QString()) << "it has its name";
+    EXPECT_EQ(read(d("report.txt")), QByteArray("l"));
+    EXPECT_FALSE(present(d("letter.txt")));
+
+    // The name it has already: answered, or the field would wait for ever.
+    app.rename(url(d("report.txt")), QStringLiteral("report.txt"), nullptr, record);
+    ASSERT_EQ(answers().size(), 2);
+    EXPECT_EQ(answers().constLast(), QString());
+    app.rename(url(d("report.txt")), QStringLiteral("taken.txt"), nullptr, record);
+    ASSERT_EQ(answers().size(), 3);
+    EXPECT_TRUE(answers().constLast().contains(QStringLiteral("already taken"))) << answers().constLast().toStdString();
+    app.rename(url(d("report.txt")), QStringLiteral("a/b"), nullptr, record);
+    ASSERT_EQ(answers().size(), 4);
+    EXPECT_TRUE(answers().constLast().contains(QStringLiteral("can’t be used"))) << answers().constLast().toStdString();
+    // Gone since the card was opened: the reason is KIO's.
+    app.rename(url(d("letter.txt")), QStringLiteral("other.txt"), nullptr, record);
+    ASSERT_TRUE(waitFor([&] { return answers().size() == 5; }));
+    EXPECT_FALSE(answers().constLast().isEmpty());
+    EXPECT_TRUE(told.messages.isEmpty()) << "said once, in the card: " << told.messages.join(QLatin1Char('|')).toStdString();
+    EXPECT_EQ(read(d("report.txt")), QByteArray("l"));
+    EXPECT_EQ(read(d("taken.txt")), QByteArray("t"));
+
+    // Nobody to answer (a view): the window says it.
+    app.rename(url(d("report.txt")), QStringLiteral("taken.txt"), nullptr);
+    EXPECT_EQ(told.messages.size(), 1);
+}
+
+TEST_F(FileOps, ARenamedItemIsFollowedByWhateverShowsIt)
+{
+    if (!QDBusConnection::sessionBus().isConnected())
+        GTEST_SKIP() << "KIO says what it moves on the session bus, and there is none here";
+    FilesApp app(QList<QUrl>{});
+    QList<std::pair<QUrl, QUrl>> moves;
+    QObject::connect(&app, &FilesApp::itemsMoved, &app, [&](const QList<QUrl> &from, const QList<QUrl> &to) {
+        ASSERT_EQ(from.size(), to.size());
+        for (qsizetype i = 0; i < from.size(); ++i)
+            moves.append({from.at(i), to.at(i)});
+    });
+    write(d("one.txt"), "1");
+    write(d("a.txt"), "a");
+    write(d("b.txt"), "b");
+    // One item, by KIO; and its undo, which puts the old name back.
+    app.rename(url(d("one.txt")), QStringLiteral("uno.txt"), nullptr);
+    ASSERT_TRUE(waitFor([&] { return moves.contains({url(d("one.txt")), url(d("uno.txt"))}); }));
+    ASSERT_TRUE(waitFor([&] { return kioRecorded(); }));
+    app.undo();
+    ASSERT_TRUE(waitFor([&] { return moves.contains({url(d("uno.txt")), url(d("one.txt"))}); }));
+    // Several at once, by Files itself, which KIO knows nothing about.
+    QVariantMap add;
+    add.insert(QStringLiteral("mode"), 1);
+    add.insert(QStringLiteral("addText"), QStringLiteral("-x"));
+    ASSERT_EQ(app.renameItems({url(d("a.txt")), url(d("b.txt"))}, add, nullptr), QString());
+    EXPECT_TRUE(moves.contains({url(d("a.txt")), url(d("a-x.txt"))}));
+    EXPECT_TRUE(moves.contains({url(d("b.txt")), url(d("b-x.txt"))}));
+    app.undo();
+    EXPECT_TRUE(moves.contains({url(d("b-x.txt")), url(d("b.txt"))}));
+}
+
+TEST_F(FileOps, ACardGoesWithItsItem)
+{
+    FilesApp app(QList<QUrl>{});
+    const QVariantMap info{{QStringLiteral("url"), url(QStringLiteral("/data/work/letter.txt"))}, {QStringLiteral("name"), QStringLiteral("letter.txt")},
+                           {QStringLiteral("where"), QStringLiteral("/data/work")}, {QStringLiteral("size"), 12}};
+    QVariantMap now = app.infoAfterMove(info, {url(QStringLiteral("/data/work/letter.txt"))}, {url(QStringLiteral("/data/old/report.txt"))});
+    EXPECT_EQ(now.value(QStringLiteral("url")).toUrl(), url(QStringLiteral("/data/old/report.txt")));
+    EXPECT_EQ(now.value(QStringLiteral("name")).toString(), QStringLiteral("report.txt"));
+    EXPECT_EQ(now.value(QStringLiteral("where")).toString(), QStringLiteral("/data/old"));
+    EXPECT_EQ(now.value(QStringLiteral("size")).toInt(), 12) << "the rest of the card stays";
+    // A folder above it: the item keeps its name, and has another place. The addresses may end with a slash.
+    now = app.infoAfterMove(info, {url(QStringLiteral("/data/work/"))}, {url(QStringLiteral("/data/done"))});
+    EXPECT_EQ(now.value(QStringLiteral("url")).toUrl(), url(QStringLiteral("/data/done/letter.txt")));
+    EXPECT_EQ(now.value(QStringLiteral("name")).toString(), QStringLiteral("letter.txt"));
+    EXPECT_EQ(now.value(QStringLiteral("where")).toString(), QStringLiteral("/data/done"));
+    // Not this item: a neighbour whose name begins alike, a folder beside its own.
+    EXPECT_TRUE(app.infoAfterMove(info, {url(QStringLiteral("/data/work/letter.txt.bak"))}, {url(QStringLiteral("/data/x"))}).isEmpty());
+    EXPECT_TRUE(app.infoAfterMove(info, {url(QStringLiteral("/data/wor"))}, {url(QStringLiteral("/data/x"))}).isEmpty());
+    // Numbers shifted by one: the item takes its own new name, and is not taken along by the next.
+    now = app.infoAfterMove(info, {url(QStringLiteral("/data/work/letter.txt")), url(QStringLiteral("/data/work/2.txt"))},
+                            {url(QStringLiteral("/data/work/2.txt")), url(QStringLiteral("/data/work/3.txt"))});
+    EXPECT_EQ(now.value(QStringLiteral("name")).toString(), QStringLiteral("2.txt"));
+    // A place's title is not its name on the disk: it stays.
+    const QVariantMap home{{QStringLiteral("url"), url(QStringLiteral("/data/alex"))}, {QStringLiteral("name"), QStringLiteral("Home")}};
+    now = app.infoAfterMove(home, {url(QStringLiteral("/data/alex"))}, {url(QStringLiteral("/data/sam"))});
+    EXPECT_EQ(now.value(QStringLiteral("name")).toString(), QStringLiteral("Home"));
+    EXPECT_EQ(now.value(QStringLiteral("where")).toString(), QStringLiteral("/data"));
+}
+
+TEST_F(FileOps, WhyANameCannotBeChanged)
+{
+    FilesApp app(QList<QUrl>{});
+    write(d("shut/f.txt"));
+    EXPECT_EQ(app.renameUnavailable(url(d("shut/f.txt"))), QString());
+    // The folder decides, not the item: a read-only item has a name that can be changed.
+    ASSERT_TRUE(setMode(d("shut/f.txt"), 0444));
+    EXPECT_EQ(app.renameUnavailable(url(d("shut/f.txt"))), QString());
+    EXPECT_FALSE(app.renameUnavailable(QUrl(QStringLiteral("trash:/0-f.txt"))).isEmpty());
+    EXPECT_EQ(app.renameUnavailable(QUrl(QStringLiteral("sftp://host/f.txt"))), QString()) << "a server says it when it is asked";
+    if (::geteuid() == 0)
+        GTEST_SKIP() << "a read-only folder holds nothing back from root";
+    ASSERT_TRUE(setMode(d("shut"), 0555));
+    EXPECT_FALSE(app.renameUnavailable(url(d("shut/f.txt"))).isEmpty());
+    ASSERT_TRUE(setMode(d("shut"), 0755));
+}
+
+TEST_F(FileOps, AMeasureThatIsStoppedAnswersNothing)
+{
+    FilesApp app(QList<QUrl>{});
+    QJSEngine engine;
+    engine.globalObject().setProperty(QStringLiteral("out"), engine.newArray());
+    const QJSValue first = engine.evaluate(QStringLiteral("(function (bytes) { out.push('first ' + bytes); })"));
+    const QJSValue second = engine.evaluate(QStringLiteral("(function (bytes) { out.push('second ' + bytes); })"));
+    const auto answers = [&] { return engine.globalObject().property(QStringLiteral("out")).toVariant().toStringList(); };
+    write(d("big/one"), "12345");
+    const int walk = app.directorySize(url(d("big")), first);
+    const int other = app.directorySizes({url(d("big"))}, second);
+    EXPECT_NE(walk, other);
+    app.stopMeasuring(walk);
+    ASSERT_TRUE(waitFor([&] { return !answers().isEmpty(); }));
+    // Time for the first one to answer too, had it gone on.
+    waitFor([] { return false; }, 300);
+    EXPECT_EQ(answers(), QStringList{QStringLiteral("second 5")});
+    // One that has answered, one there never was: nothing to stop.
+    app.stopMeasuring(other);
+    app.stopMeasuring(0);
+}
+
+// A quarter turn is a command like the others (R-6.13.7): undone by the other quarter, on its own thread.
+TEST_F(FileOps, ATurnIsUndoneAndRedone)
+{
+    FilesApp app(QList<QUrl>{});
+    Told told(app);
+    QImage picture(40, 20, QImage::Format_RGB32);
+    picture.fill(Qt::blue);
+    for (int y = 0; y < 20; ++y)
+        for (int x = 0; x < 20; ++x)
+            picture.setPixelColor(x, y, Qt::red);
+    ASSERT_TRUE(picture.save(d("a.png")));
+    ASSERT_TRUE(picture.save(d("b.jpg"), "JPEG", 95));
+    write(d("notes.txt"), "n");
+    const auto size = [&](const char *name) { QImageReader reader(d(name)); reader.setAutoTransform(true); return reader.read().size(); };
+    app.rotateImages({url(d("a.png")), url(d("b.jpg"))}, true);
+    EXPECT_FALSE(app.canUndo()) << "not before the pictures are written";
+    app.undo(); // and pressed all the same, it takes back nothing else
+    ASSERT_TRUE(waitFor([&] { return app.undoText() == QLatin1String("Undo Rotation of 2 Pictures") && app.canUndo(); }));
+    EXPECT_EQ(size("a.png"), QSize(20, 40));
+    EXPECT_EQ(size("b.jpg"), QSize(20, 40));
+    const QByteArray turnedJpeg = read(d("b.jpg"));
+
+    app.undo();
+    EXPECT_FALSE(app.canUndo() || app.canRedo()) << "waits for its pictures";
+    ASSERT_TRUE(waitFor([&] { return app.canRedo(); }));
+    EXPECT_EQ(QImage(d("a.png")).convertToFormat(QImage::Format_RGB32), picture) << "every pixel as before";
+    EXPECT_EQ(size("b.jpg"), QSize(40, 20));
+    EXPECT_EQ(app.canUndo(), m_kioUndoBefore) << "one step for both";
+    EXPECT_EQ(app.redoText(), QStringLiteral("Redo Rotation of 2 Pictures"));
+    app.redo();
+    ASSERT_TRUE(waitFor([&] { return app.undoText() == QLatin1String("Undo Rotation of 2 Pictures") && app.canUndo(); }));
+    EXPECT_EQ(size("a.png"), QSize(20, 40));
+    EXPECT_EQ(read(d("b.jpg")), turnedJpeg);
+    EXPECT_FALSE(app.canRedo());
+    EXPECT_TRUE(told.messages.isEmpty()) << told.messages.join(QLatin1Char('|')).toStdString();
+
+    // One of them is gone: it is said, the other one turns back, and Redo is about that one only.
+    ASSERT_TRUE(QFile::remove(d("a.png")));
+    app.undo();
+    ASSERT_TRUE(waitFor([&] { return app.canRedo(); }));
+    EXPECT_EQ(size("b.jpg"), QSize(40, 20));
+    ASSERT_EQ(told.messages.size(), 1);
+    EXPECT_TRUE(told.messages.constFirst().contains(QStringLiteral("a.png")));
+    app.redo();
+    ASSERT_TRUE(waitFor([&] { return app.undoText() == QStringLiteral("Undo Rotation of “b.jpg”") && app.canUndo(); })) << "named after the one that is left";
+    EXPECT_EQ(told.messages.size(), 1);
+    // None left: the command goes, and does not stand before the ones made earlier.
+    ASSERT_TRUE(QFile::remove(d("b.jpg")));
+    app.undo();
+    ASSERT_TRUE(waitFor([&] { return told.messages.size() == 2; }));
+    EXPECT_EQ(app.canUndo(), m_kioUndoBefore);
+    EXPECT_FALSE(app.canRedo());
+    // Nothing to turn: no command.
+    app.rotateImages({url(d("notes.txt"))}, false);
+    EXPECT_EQ(app.canUndo(), m_kioUndoBefore);
+}
+
 TEST_F(FileOps, UndoFollowsTheOrderOfTheCommandsWhoeverRecordedThem)
 {
     FilesApp app(QList<QUrl>{});
@@ -376,7 +717,7 @@ TEST_F(FileOps, UndoFollowsTheOrderOfTheCommandsWhoeverRecordedThem)
     // A single rename (a KIO job, recorded by KIO), then a batch (Files' own command), then a link (Make Link).
     app.rename(url(d("one.txt")), QStringLiteral("uno.txt"), nullptr);
     ASSERT_TRUE(waitFor([&] { return present(d("uno.txt")); }));
-    ASSERT_TRUE(waitFor([&] { return KIO::FileUndoManager::self()->isUndoAvailable(); }));
+    ASSERT_TRUE(waitFor([&] { return kioRecorded(); }));
     QVariantMap add;
     add.insert(QStringLiteral("mode"), 1);
     add.insert(QStringLiteral("addText"), QStringLiteral("-x"));
@@ -712,6 +1053,192 @@ TEST_F(FileOps, MoveItemHereOnTheItemsOwnPlaceMovesNothing)
     EXPECT_FALSE(present(d("dir/sub/dir")));
 }
 
+// Copy and Move to the Other Folder: the items go in, the clipboard keeps what it holds, one Undo each; what is already there, or would go into
+// itself, is said and nothing runs.
+TEST_F(FileOps, ItemsGoStraightIntoTheOtherFolder)
+{
+    FilesApp app(QList<QUrl>{});
+    Told told(app);
+    write(d("a.txt"), "a");
+    write(d("b.txt"), "b");
+    QDir().mkpath(d("other"));
+    app.copyToClipboard({url(d("b.txt"))}, true);
+    app.transfer({url(d("a.txt"))}, url(d("other/")), nullptr, false);
+    ASSERT_TRUE(waitFor([&] { return read(d("other/a.txt")) == QByteArray("a") && app.jobs().isEmpty(); }));
+    EXPECT_TRUE(present(d("a.txt")));
+    EXPECT_TRUE(app.cutPending()) << "what was cut is still cut";
+    write(d("c.txt"), "c");
+    app.transfer({url(d("c.txt"))}, url(d("other")), nullptr, true);
+    ASSERT_TRUE(waitFor([&] { return read(d("other/c.txt")) == QByteArray("c") && !present(d("c.txt")) && app.jobs().isEmpty(); }));
+    EXPECT_TRUE(app.cutPending());
+    app.undo();
+    EXPECT_TRUE(waitFor([&] { return present(d("c.txt")) && !present(d("other/c.txt")); }));
+    EXPECT_TRUE(told.messages.isEmpty()) << told.messages.join(QLatin1Char('\n')).toStdString();
+
+    app.transfer({url(d("other/a.txt"))}, url(d("other")), nullptr, true);
+    app.transfer({url(d("other/a.txt"))}, url(d("other")), nullptr, false);
+    EXPECT_EQ(told.messages.size(), 2) << "already there";
+    app.transfer({url(d("other"))}, url(d("other")), nullptr, false);
+    EXPECT_EQ(told.messages.size(), 3) << "into itself";
+    EXPECT_TRUE(app.jobs().isEmpty());
+    EXPECT_EQ(read(d("other/a.txt")), QByteArray("a"));
+    app.cancelCut();
+}
+
+// Pause, Resume and One at a time on real copies (docs/specs/files.md, "Transfers"): a paused copy writes nothing, gives its turn, and ends once
+// it goes on.
+TEST_F(FileOps, APausedCopyWaitsAndGivesItsTurn)
+{
+    FilesApp app(QList<QUrl>{});
+    const bool before = app.oneTransferAtATime();
+    app.setOneTransferAtATime(true);
+    QDir().mkpath(d("first"));
+    QDir().mkpath(d("to"));
+    QDir().mkpath(d("other"));
+    for (int i = 0; i < 40; ++i)
+        write(d("first") + QStringLiteral("/%1").arg(i), QByteArray(1000, 'x'));
+    write(d("second.txt"), "2");
+    const auto states = [&app] {
+        QStringList out;
+        for (const QVariant &job : app.jobs())
+            out << job.toMap().value(QStringLiteral("state")).toString();
+        return out.join(QLatin1Char(' ')).toStdString();
+    };
+    app.transfer({url(d("first"))}, url(d("to")), nullptr, false);
+    ASSERT_TRUE(waitFor([&] { return app.jobs().size() == 1; }));
+    const int first = app.jobs().constFirst().toMap().value(QStringLiteral("id")).toInt();
+    app.pauseJob(first);
+    EXPECT_EQ(states(), "paused");
+    app.transfer({url(d("second.txt"))}, url(d("other")), nullptr, true);
+    ASSERT_TRUE(waitFor([&] { return read(d("other/second.txt")) == QByteArray("2") && app.jobs().size() == 1; })) << "the second one has the turn";
+    EXPECT_EQ(states(), "paused");
+    waitFor([] { return false; }, 300);
+    EXPECT_FALSE(present(d("to/first/39")));
+
+    app.resumeJobs();
+    ASSERT_TRUE(waitFor([&] { return app.jobs().isEmpty(); }));
+    EXPECT_EQ(QDir(d("to/first")).entryList(QDir::Files).size(), 40);
+
+    // Two that start together: the second waits, and Stop takes it out of the order.
+    app.transfer({url(d("first"))}, url(d("other")), nullptr, false);
+    app.transfer({url(d("to/first/1"))}, url(d("other")), nullptr, false);
+    ASSERT_TRUE(waitFor([&] { return app.jobs().size() == 2; }));
+    EXPECT_EQ(states(), "running waiting");
+    app.cancelJob(app.jobs().constLast().toMap().value(QStringLiteral("id")).toInt());
+    ASSERT_TRUE(waitFor([&] { return app.jobs().isEmpty(); }));
+    EXPECT_EQ(QDir(d("other/first")).entryList(QDir::Files).size(), 40);
+    waitFor([] { return false; }, 300);
+    EXPECT_FALSE(present(d("other/1"))) << "stopped before it had started";
+
+    // Stopped once it waits.
+    app.transfer({url(d("first"))}, url(d("other/first")), nullptr, false);
+    app.transfer({url(d("to/first/2"))}, url(d("other")), nullptr, false);
+    ASSERT_TRUE(waitFor([&] { return app.jobs().size() == 2; }));
+    app.pauseJob(app.jobs().constFirst().toMap().value(QStringLiteral("id")).toInt());
+    app.pauseJob(app.jobs().constLast().toMap().value(QStringLiteral("id")).toInt());
+    waitFor([] { return false; }, 300);
+    EXPECT_EQ(states(), "paused paused");
+    EXPECT_FALSE(present(d("other/2")));
+    for (int left = 2; left > 0; --left)
+        app.cancelJob(app.jobs().constFirst().toMap().value(QStringLiteral("id")).toInt());
+    waitFor([] { return false; }, 300);
+    EXPECT_TRUE(app.jobs().isEmpty());
+    EXPECT_FALSE(present(d("other/2")));
+    app.setOneTransferAtATime(before);
+}
+
+// The report of a copy that left items where they were (docs/specs/files.md, "Transfers").
+TEST_F(FileOps, WhatWasLeftIsReported)
+{
+    FilesApp app(QList<QUrl>{});
+    KioPrompts *prompts = KioDialogs::prompts();
+    ASSERT_NE(prompts, nullptr);
+    prompts->setResponder([](const QVariantMap &) { return QVariantMap{{QStringLiteral("button"), QStringLiteral("skip")}, {QStringLiteral("applyToAll"), true}}; });
+    QDir().mkpath(d("from"));
+    QDir().mkpath(d("to"));
+    QList<QUrl> sources;
+    for (const char *name : {"a.txt", "b.txt", "c.txt"}) {
+        write(d("from/") + QLatin1String(name), name);
+        sources << url(d("from/") + QLatin1String(name));
+    }
+    write(d("to/a.txt"), "old");
+    write(d("to/c.txt"), "old");
+    for (const bool move : {false, true}) {
+        app.transfer(sources, url(d("to")), nullptr, move);
+        ASSERT_TRUE(waitFor([&] { return app.reports().size() == 1 && app.jobs().isEmpty(); })) << move;
+        const QVariantMap report = app.reports().constFirst().toMap();
+        const int left = report.value(QStringLiteral("left")).toInt();
+        // The second time, "b.txt" is there too.
+        EXPECT_EQ(left, move ? 3 : 2);
+        const QVariantList items = report.value(QStringLiteral("items")).toList();
+        ASSERT_EQ(items.size(), left);
+        EXPECT_EQ(items.constFirst().toMap().value(QStringLiteral("name")).toString(), QStringLiteral("a.txt"));
+        EXPECT_EQ(items.constFirst().toMap().value(QStringLiteral("url")).toUrl(), sources.constFirst());
+        EXPECT_FALSE(items.constFirst().toMap().value(QStringLiteral("reason")).toString().isEmpty());
+        EXPECT_TRUE(report.value(QStringLiteral("detail")).toString().endsWith(move ? QLatin1String("Nothing was moved") : QLatin1String("1 item copied")))
+            << report.value(QStringLiteral("detail")).toString().toStdString();
+        app.dismissReport(report.value(QStringLiteral("id")).toInt());
+        EXPECT_TRUE(app.reports().isEmpty());
+    }
+    prompts->setResponder({});
+    EXPECT_EQ(read(d("to/a.txt")), QByteArray("old"));
+
+    // Nothing left behind: no report.
+    app.transfer({sources.at(1)}, url(d("from/..")).adjusted(QUrl::NormalizePathSegments), nullptr, false);
+    ASSERT_TRUE(waitFor([&] { return present(d("b.txt")) && app.jobs().isEmpty(); }));
+    EXPECT_TRUE(app.reports().isEmpty());
+}
+
+// New File: an empty text file or a copy of a template, under a free name, twice in a row too; one Undo moves it to the Trash with
+// what was written in it, Redo brings it back.
+TEST_F(FileOps, ANewFileIsAFreeNameAndOneUndoStep)
+{
+    const QString templates = Templates::userFolder();
+    // The scratch home of tst_kiodialogs.cpp's main(), never the person's.
+    ASSERT_EQ(templates, qEnvironmentVariable("HOME") + QStringLiteral("/Templates"));
+    write(templates + QStringLiteral("/Letter.v2.odt"), "Dear");
+    QFile::setPermissions(templates + QStringLiteral("/Letter.v2.odt"), QFile::ReadOwner);
+    FilesApp app(QList<QUrl>{});
+    Told told(app);
+    ASSERT_TRUE(waitFor([&] { return !app.templates().isEmpty(); }));
+    EXPECT_EQ(app.templates().constFirst().toMap().value(QStringLiteral("name")).toString(), QStringLiteral("Letter.v2"));
+    // On the disk of the scratch home: KIO has no Trash for a file in memory (tmpfs).
+    const QTemporaryDir made(QDir::homePath() + QStringLiteral("/new-XXXXXX"));
+    ASSERT_TRUE(made.isValid());
+    const QUrl folder = url(made.path());
+    const QString letter = made.filePath(QStringLiteral("Letter.v2.odt"));
+    const auto entries = [&] { return QDir(made.path()).entryList(QDir::Files | QDir::NoDotAndDotDot, QDir::Name); };
+    app.newFile(folder, {}, nullptr);
+    app.newFile(folder, {}, nullptr);
+    ASSERT_TRUE(waitFor([&] { return entries().size() == 2; })) << entries().join(QLatin1Char(' ')).toStdString();
+    EXPECT_EQ(entries(), QStringList({QStringLiteral("untitled 2.txt"), QStringLiteral("untitled.txt")}));
+    EXPECT_EQ(read(made.filePath(QStringLiteral("untitled.txt"))), QByteArray());
+    const quint64 before = KIO::FileUndoManager::self()->currentCommandSerialNumber();
+    app.newFile(folder, QStringLiteral("Letter.v2.odt"), nullptr);
+    ASSERT_TRUE(waitFor([&] { return KIO::FileUndoManager::self()->currentCommandSerialNumber() != before; }));
+    EXPECT_EQ(read(letter), QByteArray("Dear"));
+    EXPECT_TRUE(QFileInfo(letter).isWritable()) << "a read-only template gives a file that can be written";
+    EXPECT_TRUE(told.messages.isEmpty()) << told.messages.join(QLatin1Char('\n')).toStdString();
+    // A template that went away meanwhile: said, nothing made.
+    app.newFile(folder, QStringLiteral("Gone.odt"), nullptr);
+    EXPECT_EQ(told.messages.size(), 1);
+    EXPECT_EQ(entries().size(), 3);
+    QDir(templates).removeRecursively();
+    if (QStorageInfo(made.path()).fileSystemType() == "tmpfs")
+        GTEST_SKIP() << "no Trash in memory: set GRASSFIELD_TEST_TMP to a folder on a disk";
+    // Written in, then Undo: in the Trash, not lost.
+    write(letter, "Dear Ada");
+    app.undo();
+    ASSERT_TRUE(waitFor([&] { return entries().size() == 2 && app.canRedo(); }));
+    app.redo();
+    ASSERT_TRUE(waitFor([&] { return read(letter) == QByteArray("Dear Ada"); }));
+    // Moved out of the Trash: the next tests find it as it was.
+    const QDir trash(QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation) + QStringLiteral("/Trash/files"));
+    EXPECT_TRUE(waitFor([&] { return !app.canRedo() && trash.entryList(QDir::AllEntries | QDir::NoDotAndDotDot).isEmpty(); }))
+        << trash.entryList(QDir::AllEntries | QDir::NoDotAndDotDot).join(QLatin1Char(' ')).toStdString();
+    EXPECT_EQ(told.messages.size(), 1);
+}
+
 // Duplicate twice in a row: the second run does not take the name the first one chose while that copy is not made yet (it
 // raised a conflict sheet). Two copies, no message.
 TEST_F(FileOps, DuplicateTwiceInARowGivesTwoCopies)
@@ -724,11 +1251,42 @@ TEST_F(FileOps, DuplicateTwiceInARowGivesTwoCopies)
     const auto entries = [&] { return QDir(d("dup")).entryList(QDir::Files | QDir::NoDotAndDotDot); };
     EXPECT_TRUE(waitFor([&] { return entries().size() == 3; })) << entries().join(QLatin1Char(' ')).toStdString();
     EXPECT_TRUE(told.messages.isEmpty());
+    // To the end of both: a copy whose folder goes under it asks what to do, and keeps the next test's application running.
+    EXPECT_TRUE(waitFor([&] { return app.activity().isEmpty(); }));
 }
 
 // Share > Send with LocalSend… (ADR-0045 OC-13): FilesApp runs nothing but Omarchy's vector with existing local paths, and a
 // development session runs nothing at all (systemd-run --user would open LocalSend on the owner's real desktop; security
 // review LOW 2). The dev refusal comes before LocalSend is looked up, so the test needs no LocalSend.
+// R-6.13.7: the person copies, and closes the window. The copy goes on to its end, and only then does Files stop.
+TEST_F(FileOps, ACopyOutlivesTheLastWindowThenFilesStops)
+{
+    const QString original = m_dir.filePath(QStringLiteral("film.bin"));
+    write(original, QByteArray(48 * 1024 * 1024, 'f'));
+    FilesApp app({url(m_dir.path())});
+    Told told(app);
+    QWindow window;
+    window.show();
+    app.duplicate({url(original)}, nullptr);
+    bool copyingWhenClosed = false;
+    QTimer::singleShot(0, &window, [&] {
+        copyingWhenClosed = !app.activity().isEmpty();
+        window.close();
+    });
+    QTimer tooLong;
+    tooLong.setSingleShot(true);
+    QObject::connect(&tooLong, &QTimer::timeout, &tooLong, [] { QCoreApplication::exit(1); });
+    tooLong.start(30000);
+    EXPECT_EQ(QCoreApplication::exec(), 0); // it stops by itself
+    Workers::startAgainForTests();
+    EXPECT_TRUE(copyingWhenClosed);
+    QStringList names = QDir(m_dir.path()).entryList(QDir::Files);
+    EXPECT_EQ(names.removeAll(QStringLiteral("film.bin")), 1);
+    ASSERT_EQ(names.size(), 1) << qPrintable(names.join(QLatin1Char(' ')));
+    EXPECT_EQ(read(m_dir.filePath(names.first())), read(original));
+    EXPECT_TRUE(told.messages.isEmpty()) << qPrintable(told.messages.join(QLatin1Char('\n')));
+}
+
 TEST_F(FileOps, SendWithLocalSendRefusesOtherVectorsAndADevSession)
 {
     const QByteArray devBefore = qgetenv("GRASSFIELD_DEV");
@@ -765,8 +1323,11 @@ TEST_F(FileOps, ChangeAllMakesAnyApplicationTheSessionDefaultEvenOneThatListsNoT
     const QString apps = QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation) + QStringLiteral("/applications");
     write(apps + QStringLiteral("/gf-test-webapp-docs.desktop"),
           "[Desktop Entry]\nType=Application\nName=Docs Web App\nExec=/usr/bin/env true %u\n");
-    KSycoca::self()->ensureCacheValid();
-    ASSERT_TRUE(KService::serviceByStorageId(QStringLiteral("gf-test-webapp-docs.desktop"))) << "KService sees the scratch entry";
+    // Asked until it answers: KSycoca looks at its folders at most every 1.5 s, and the test before this one may just have asked.
+    ASSERT_TRUE(waitFor([] {
+        KSycoca::self()->ensureCacheValid();
+        return bool(KService::serviceByStorageId(QStringLiteral("gf-test-webapp-docs.desktop")));
+    })) << "KService sees the scratch entry";
     FilesApp app(QList<QUrl>{});
     const QString type = QStringLiteral("application/msword");
     ASSERT_TRUE(app.setDefaultApplication(type, QStringLiteral("gf-test-webapp-docs.desktop")));
@@ -846,4 +1407,43 @@ TEST_F(FileOps, AChangeInTheHomeTrashTellsTheTrashListingsAtOnceAndKeepsTellingD
     EXPECT_GE(told, 3) << "told " << told << " times during the stream";
     for (int i = 0; i < n; ++i)
         QFile::remove(files + QStringLiteral("/item-%1").arg(i));
+}
+
+// Used By… (R-6.14.6): the person's processes that hold an item, by name; offered after a failure only when one is held, or when the
+// system said so.
+TEST_F(FileOps, UsedByIsReadAndOfferedOnlyForAnItemInUse)
+{
+    write(d("volume/notes.txt"));
+    write(d("free.txt"));
+    QProcess holder;
+    holder.start(QStringLiteral("/bin/sh"), {QStringLiteral("-c"), QStringLiteral("exec 3<\"$1\"; echo ready; exec sleep 60 >/dev/null"), QStringLiteral("sh"), d("volume/notes.txt")});
+    ASSERT_TRUE(holder.waitForReadyRead(10000));
+    FilesApp app(QList<QUrl>{});
+    QVariantList holders;
+    QUrl of;
+    QObject::connect(&app, &FilesApp::usedByRead, &app, [&](const QUrl &url, const QVariantList &h) {
+        of = url;
+        holders = h;
+    });
+    app.readUsedBy(url(d("volume")));
+    ASSERT_TRUE(waitFor([&] { return of.isValid(); }));
+    EXPECT_EQ(of, url(d("volume")));
+    ASSERT_EQ(holders.size(), 1);
+    EXPECT_EQ(holders.first().toMap().value(QStringLiteral("pid")).toLongLong(), holder.processId());
+    EXPECT_FALSE(holders.first().toMap().value(QStringLiteral("name")).toString().isEmpty());
+
+    QList<QPair<QString, QUrl>> offered;
+    QObject::connect(&app, &FilesApp::inUse, &app, [&offered](const QString &message, const QUrl &item) { offered.append({message, item}); });
+    app.offerUsedBy(QStringLiteral("Not removed."), {url(d("free.txt"))}, false);
+    app.offerUsedBy(QStringLiteral("Not removed."), {url(d("free.txt")), url(d("volume"))}, false);
+    ASSERT_TRUE(waitFor([&] { return !offered.isEmpty() && Workers::running() == 0; }));
+    waitFor([] { return false; }, 100);
+    ASSERT_EQ(offered.size(), 1) << "an item no process of ours holds failed for another reason";
+    EXPECT_EQ(offered.first().second, url(d("volume"))) << "the one that is held";
+    app.offerUsedBy(QStringLiteral("In use."), {url(d("free.txt"))}, true);
+    EXPECT_EQ(offered.size(), 2) << "the system says it is in use: another account's process may hold it";
+    app.offerUsedBy(QStringLiteral("In use."), {QUrl(QStringLiteral("sftp://host/a"))}, true);
+    EXPECT_EQ(offered.size(), 2);
+    holder.kill();
+    holder.waitForFinished();
 }

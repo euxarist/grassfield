@@ -117,9 +117,12 @@ Grassfield has since ADR-0034. Corrected with this ADR.
   copied. Categories come from the Unicode group boundaries (the first emoji of each group); when a boundary is missing the
   panel shows one "All" group. Search matches Omarchy's English keywords and the translated category names (known limitation:
   no French keywords). Missing file: "Emoji list not available".
-- **Insert**: Omarchy's `omarchy-menu-emoji-insert <emoji>` after the panel gave the keyboard back to the window that was active
-  (it copies with `wl-copy --sensitive`, so clipboard history does not record it, then sends Shift+Insert). Known limitation:
-  the clipboard does not keep its previous content.
+- **Insert**: after the panel gave the keyboard back to the window that was active, the clipboard helper lends the glyph to the clipboard
+  for one paste and gives the former copy back (ADR-0034, amendment of 2026-12-26). Without the helper the glyph goes on the clipboard
+  with `wl-copy --type text/plain --sensitive` (so clipboard history does not record it) and stays there. Both are pasted with Ctrl+V, or
+  Ctrl+Shift+V in a terminal, through the clipboard history's paste request; wtype types the glyph when wl-copy is missing or fails.
+  Shift+Insert, which Omarchy's `omarchy-menu-emoji-insert` sends, pastes the primary selection in foot and Chromium, or nothing when
+  foot's `primary-paste` is off, so that command is not used.
 - Recently used: `~/.local/state/grassfield/emoji-recents.json`, 30 at most, written privately.
 
 ### OC-4 External display brightness (priority 1)

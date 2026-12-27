@@ -30,7 +30,8 @@ TestCase {
                     id: id,
                     button: answer.button,
                     applyToAll: answer.applyToAll,
-                    alwaysTrust: answer.alwaysTrust
+                    alwaysTrust: answer.alwaysTrust,
+                    password: answer.password
                 }]);
             const next = fakePrompts.waiting.length > 0 ? fakePrompts.waiting[0] : ({});
             fakePrompts.waiting = fakePrompts.waiting.slice(1);
@@ -90,10 +91,21 @@ TestCase {
         mouseClick(item);
     }
 
-    // The sheet is shown and takes input (KioSheets holds it for the double-click interval after a question changes).
+    // The sheet is shown and takes input (KioSheets holds it for the double-click interval after a question changes; one that lets a
+    // program run or trusts a server waits for its guard too).
     function shown(sheet: var): void {
         tryVerify(() => sheet.visible, 1000, "the sheet shows");
-        tryVerify(() => !sheet.holdInput, 2000, "the sheet takes input");
+        tryVerify(() => !sheet.holdInput && (sheet.guard === null || sheet.guard.armed), 2000, "the sheet takes input");
+    }
+
+    // The keyboard brought to the control `text` with Tab.
+    function reach(sheet: var, text: string): void {
+        verify(waitForPolish(sheet.Window.window, 1000), "the sheet is laid out");
+        const item = test.find(sheet, text);
+        verify(item !== null, text);
+        for (let i = 0; i < 8 && !item.activeFocus; i++)
+            keyClick(Qt.Key_Tab);
+        verify(item.activeFocus, "Tab reaches " + text);
     }
 
     function sheetOf(sheets: var): var {
@@ -806,6 +818,36 @@ TestCase {
         compare(fakePrompts.replies, []);
     }
 
+    // An archive under a password: the field has the keyboard, the word goes with Expand only, and the next question starts empty.
+    function test_password(): void {
+        const item = createTemporaryObject(sheetsComponent, test);
+        fakePrompts.current = {id: 40, kind: "password", name: "Voyage.zip", wrong: false};
+        const sheet = sheetOf(item.sheets);
+        tryVerify(() => sheet.shown);
+        compare(sheet.title, "“Voyage.zip” is protected by a password.");
+        verify(sheet.withField && sheet.fieldPassword);
+        verify(!sheet.confirmEnabled);
+        tryVerify(() => !sheet.holdInput);
+        fakePrompts.waiting = [{id: 41, kind: "password", name: "Voyage.zip", wrong: true}, {id: 42, kind: "notice", title: "Done", text: ""}];
+        keyClick("a");
+        keyClick("b");
+        compare(sheet.fieldText, "ab");
+        keyClick(Qt.Key_Return);
+        compare(fakePrompts.replies.length, 1);
+        compare(fakePrompts.replies[0].button, "give");
+        compare(fakePrompts.replies[0].password, "ab");
+        tryVerify(() => sheet.shown);
+        compare(sheet.fieldText, "");
+        compare(sheet.message, "The one you typed isn’t its password.");
+        tryVerify(() => !sheet.holdInput);
+        keyClick("c");
+        keyClick(Qt.Key_Escape);
+        compare(fakePrompts.replies[1].button, "cancel");
+        compare(fakePrompts.replies[1].password, undefined);
+        compare(sheet.fieldText, "");
+        verify(!sheet.withField, "the next question is another one");
+    }
+
     function test_certificate(): void {
         const sheets = test.make();
         const sheet = test.sheetOf(sheets);
@@ -876,6 +918,12 @@ TestCase {
         compare(s.title, "“install.sh” is a script downloaded from the Internet. Are you sure you want to run it in Terminal?");
         compare(s.message, "This script was downloaded from example.org.");
         compare(s.confirmText, "Run");
+        // One of the person's own actions: its file, and what it can do.
+        s = KioSheetsLogic.sheet({id: 94, kind: "openProgram", what: "action", name: "Make Smaller", file: "small.sh", downloaded: true, host: "example.org", allowRun: false, copy: false});
+        compare(s.title, "Are you sure you want to run “Make Smaller”?");
+        verify(s.message.indexOf("“small.sh”") > 0 && s.message.indexOf("Undo") > 0);
+        verify(s.message.endsWith("This script was downloaded from example.org."));
+        compare([s.confirmText, s.confirmId, s.returnCancels], ["Run", "open", true]);
         s = KioSheetsLogic.sheet({id: 95, kind: "openProgram", what: "script", name: "install.sh", downloaded: false});
         compare(s.title, "Are you sure you want to run “install.sh” in Terminal?");
         // Open With: the application that would open (and may run) it is named; Return and Esc still cancel.
@@ -916,6 +964,75 @@ TestCase {
         test.shown(sheet);
         test.click(sheet, "Open");
         compare(fakePrompts.replies[2].button, "open", "only Open runs it");
+    }
+
+    // The questions that let a program run or trust a server: what is typed for another window answers none of them but with Cancel,
+    // whenever it comes; the button that says yes waits a moment once Tab reached it.
+    function test_consentWaitsForThePerson_data(): var {
+        const program = {kind: "openProgram", what: "app", name: "Tool.AppImage", downloaded: true, host: "example.org", allowRun: true, copy: false};
+        return [
+            {tag: "a program", request: program, yes: "Open", reply: "open"},
+            {tag: "a program for Windows", request: {kind: "foreignProgram", platform: "windows", name: "setup.exe", handler: "Wine"}, yes: "Open with Wine", reply: "open"},
+            {tag: "a server's certificate", request: {kind: "certificate", host: "files.example.org", error: "", chain: []}, yes: "Continue", reply: "continue"},
+            {tag: "a worker's warning", request: {kind: "message", title: "Warning", text: "The host key changed.", warning: true, primary: "Connect Anyway", secondary: "", cancel: true},
+             yes: "Connect Anyway", reply: "primary"}
+        ];
+    }
+
+    function test_consentWaitsForThePerson(data: var): void {
+        const sheets = test.make();
+        const sheet = test.sheetOf(sheets);
+        fakePrompts.current = Object.assign({id: 140}, data.request);
+        tryVerify(() => sheet.visible, 1000);
+        verify(sheet.guard !== null && !sheet.guard.armed);
+        keyClick(Qt.Key_Tab);
+        keyClick(Qt.Key_Return);
+        compare(fakePrompts.replies, [], "nothing at once");
+        test.shown(sheet);
+        const yes = test.find(sheet, data.yes);
+        test.reach(sheet, data.yes);
+        keyClick(Qt.Key_Return);
+        compare(fakePrompts.replies, [], "nothing on the heels of Tab");
+        verify(!yes.activeFocus && !sheet.guard.armed, "the button lost the keyboard");
+        test.shown(sheet);
+        test.reach(sheet, data.yes);
+        wait(sheet.guard.armMs + 100);
+        keyClick(Qt.Key_X);
+        verify(!yes.activeFocus && !sheet.guard.armed, "nor does it keep it past a key of another window");
+        mouseClick(yes);
+        compare(fakePrompts.replies, [], "a click waits as well");
+        test.shown(sheet);
+        test.reach(sheet, data.yes);
+        wait(sheet.guard.armMs + 100);
+        keyClick(Qt.Key_Return);
+        compare(fakePrompts.replies.length, 1);
+        compare(fakePrompts.replies[0].button, data.reply, "reached, then pressed after a moment");
+    }
+
+    // Always trust is not ticked by what was typed for another window, nor left ticked by it.
+    function test_alwaysTrustWaitsForThePerson(): void {
+        const sheets = test.make();
+        const sheet = test.sheetOf(sheets);
+        const always = "Always trust “files.example.org”";
+        fakePrompts.current = {id: 141, kind: "certificate", host: "files.example.org", error: "", chain: []};
+        test.shown(sheet);
+        test.click(sheet, "Show Certificate");
+        test.reach(sheet, always);
+        const box = test.find(sheet, always);
+        keyClick(Qt.Key_Space);
+        verify(!box.checked && !sheets.alwaysTrust, "a Space on the heels of Tab");
+        test.shown(sheet);
+        test.click(sheet, always);
+        verify(box.checked && sheets.alwaysTrust, "a click");
+        keyClick(Qt.Key_X);
+        verify(!box.checked && !sheets.alwaysTrust, "a key of another window");
+    }
+
+    // Every other question keeps its own rule: no guard.
+    function test_ordinaryQuestionsHaveNoGuard(): void {
+        for (const request of [test.conflict({}), {id: 8, kind: "delete", type: "delete", count: 1, name: "a"}, {id: 9, kind: "password", name: "a.zip"},
+                               {id: 10, kind: "message", text: "Done", okOnly: true, warning: true}, {id: 11, kind: "foreignProgram", platform: "java", name: "a.jar", handler: ""}])
+            verify(KioSheetsLogic.sheet(request).consent !== true, request.kind);
     }
 
     // A Windows or Java program: explained; "Open with …" only when an application here opens it, and never the default.

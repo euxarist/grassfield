@@ -3,7 +3,8 @@
 // What a sheet says and offers for one of KIO's questions in Files (ADR-0035 D-12 a; docs/specs/system-dialogs.md
 // section 9): `request` is FilesApp.prompts.current ({id, kind, ...}, src/kioprompts.cpp). Returns the sheet's texts and
 // buttons, each button with the id the reply carries ({button: id}, KioPromptLogic maps it to KIO's answer):
-// {title, message, confirmText, confirmId, destructive, showCancel, cancelText, cancelId, returnCancels, extras: [{id, text, destructive}],
+// {title, message, confirmText, confirmId, destructive, showCancel, cancelText, cancelId, returnCancels, consent (lets a program run or trusts a server:
+// Sheet.guard), extras: [{id, text, destructive}],
 // applyToAll}. Pure: tests/unit/tst_fileskiosheets.qml.
 
 // "An older item named “X” already exists": the destination older or newer than the item moved or copied.
@@ -237,6 +238,7 @@ function message(request) {
         // A warning's action is never the default (common rule 3; KDE's own box defaults to Cancel): Return gives Cancel,
         // or the secondary action where there is no Cancel (an sftp host key that changed: "Connect Anyway" is not Return).
         returnCancels: request.warning === true && !request.okOnly && showCancel,
+        consent: request.warning === true && !request.okOnly && showCancel,
         extras: extras,
         applyToAll: false
     };
@@ -255,8 +257,27 @@ function certificate(request) {
         cancelText: qsTr("Cancel"),
         cancelId: "cancel",
         returnCancels: true,
+        consent: true,
         extras: [{id: "certificate", text: qsTr("Show Certificate")}],
         applyToAll: false
+    };
+}
+
+// An archive under a password (Files' own question, ArchiveJob): the sheet's field takes it, and the reply carries it.
+function password(request) {
+    return {
+        title: qsTr("“%1” is protected by a password.").arg(request.name),
+        message: request.wrong ? qsTr("The one you typed isn’t its password.") : "",
+        confirmText: qsTr("Expand"),
+        confirmId: "give",
+        destructive: false,
+        showCancel: true,
+        cancelText: qsTr("Cancel"),
+        cancelId: "cancel",
+        returnCancels: false,
+        extras: [],
+        applyToAll: false,
+        password: qsTr("Password")
     };
 }
 
@@ -348,6 +369,7 @@ function noApplication(request) {
 function openProgram(request) {
     const name = request.name;
     const script = request.what === "script";
+    const action = request.what === "action"; // one of the person's own (ADR-0088)
     const handler = request.handler || "";
     let title;
     if (handler !== "" && script)
@@ -356,6 +378,8 @@ function openProgram(request) {
     else if (handler !== "")
         title = request.downloaded ? qsTr("“%1” is an app downloaded from the Internet. Are you sure you want to open it with %2?").arg(name).arg(handler)
                                    : qsTr("Are you sure you want to open “%1” with %2?").arg(name).arg(handler);
+    else if (action)
+        title = qsTr("Are you sure you want to run “%1”?").arg(name);
     else if (script)
         title = request.downloaded ? qsTr("“%1” is a script downloaded from the Internet. Are you sure you want to run it in Terminal?").arg(name)
                                    : qsTr("Are you sure you want to run “%1” in Terminal?").arg(name);
@@ -363,8 +387,10 @@ function openProgram(request) {
         title = request.downloaded ? qsTr("“%1” is an app downloaded from the Internet. Are you sure you want to open it?").arg(name)
                                    : qsTr("Are you sure you want to open “%1”?").arg(name);
     const lines = [];
+    if (action)
+        lines.push(qsTr("This action is the program “%1” of your Actions folder. It is new, or has changed since it last ran. It can read and change everything you can, and Undo doesn’t take back what it does.").arg(request.file));
     if (request.downloaded && request.host)
-        lines.push(script ? qsTr("This script was downloaded from %1.").arg(request.host) : qsTr("This app was downloaded from %1.").arg(request.host));
+        lines.push(script || action ? qsTr("This script was downloaded from %1.").arg(request.host) : qsTr("This app was downloaded from %1.").arg(request.host));
     if (request.nameUntrusted)
         lines.push(qsTr("Its name contains right-to-left text, which can change the way it is shown: it may not be what its name suggests."));
     if (request.copy)
@@ -374,13 +400,14 @@ function openProgram(request) {
     return {
         title: title,
         message: lines.join(" "),
-        confirmText: handler !== "" ? qsTr("Open with %1").arg(handler) : request.copy ? qsTr("Copy and Open") : script ? qsTr("Run") : qsTr("Open"),
+        confirmText: handler !== "" ? qsTr("Open with %1").arg(handler) : request.copy ? qsTr("Copy and Open") : script || action ? qsTr("Run") : qsTr("Open"),
         confirmId: "open",
         destructive: false,
         showCancel: true,
         cancelText: qsTr("Cancel"),
         cancelId: "cancel",
         returnCancels: true,
+        consent: true,
         extras: [],
         applyToAll: false
     };
@@ -415,6 +442,7 @@ function foreignProgram(request) {
         cancelText: qsTr("Cancel"),
         cancelId: handler !== "" ? "cancel" : "ok",
         returnCancels: handler !== "",
+        consent: handler !== "",
         extras: [],
         applyToAll: false
     };
@@ -454,6 +482,8 @@ function sheet(request) {
         return message(request);
     case "certificate":
         return certificate(request);
+    case "password":
+        return password(request);
     case "notice":
         return notice(request);
     case "folderGone":

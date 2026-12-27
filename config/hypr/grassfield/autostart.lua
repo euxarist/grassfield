@@ -26,8 +26,10 @@ hl.on("hyprland.start", function()
   --   `systemctl --user start` then returns once it has let go of org.freedesktop.secrets (at most 10 s), so no app the person opens
   --   from the Dock can reach KWallet there. Without one there is nothing to wait for, and it does its work beside the others.
   -- - The Settings portal backend (ADR-0035 D-8): an app that reads the portal before it is up starts it by D-Bus activation.
+  -- - "Show in folder" from other applications (ADR-0082, owner decision Q-67): grassfield-file-manager.service owns
+  --   org.freedesktop.FileManager1 for the session, so Files answers and not Folio, an open window of which would take the name first.
   local units = "grassfield-shell.service grassfield-security.service grassfield-menu-bridge.service grassfield-prompter.service"
-    .. " grassfield-secrets-handover.service grassfield-portal-settings.service"
+    .. " grassfield-secrets-handover.service grassfield-portal-settings.service grassfield-file-manager.service"
   -- What nobody looks at as they log in comes a few seconds later, so that it takes no processor time from the menu bar and the Dock:
   -- - session services that Omarchy's own session provides through its shell or its autostart (02 §5.3): crash and low-battery
   --   notifications, the pending-migrations notice, removable media (udiskie; a stick already there is mounted then). Each skips itself

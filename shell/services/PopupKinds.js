@@ -4,9 +4,9 @@
 // caller, IPC included, can map an empty overlay that takes the keyboard (the retired "about" did, review of ce69dc6).
 // Unit-tested in tests/unit/tst_popupkinds.qml, which also holds this list to the Overlay's.
 
-const kinds = ["system", "app", "appfile", "appwindow", "appbridge", "tray", "ongoing", "nowplaying", "worldclock", "volume", "network", "battery",
-    "controlcenter", "dock", "dockstack", "forcequit", "confirm", "appabout", "notice", "tiling", "tilingSuggest", "sharePicker", "screenshare", "inputuse", "statusmore", "input",
-    "emoji", "barnav", "shortcuts", "power", "help"];
+const kinds = ["system", "app", "appfile", "appwindow", "appbridge", "tray", "ongoing", "nowplaying", "agentusage", "systemstats", "worldclock", "volume", "network", "battery",
+    "controlcenter", "dock", "dockstack", "forcequit", "confirm", "appabout", "notice", "tiling", "tilingSuggest", "sharePicker", "screenshare", "inputuse", "stayawake", "statusmore", "input",
+    "windowsets", "windowsetsave", "emoji", "barnav", "shortcuts", "power", "help", "resume", "agentRequest"];
 
 function known(kind) {
     return kinds.indexOf(kind) >= 0;
@@ -35,7 +35,7 @@ function holdsKeyboard(open, kind, loaderFailed) {
 
 // The panels of the Overlay: each leaves by its own PanelMotion (shell/platform/PanelMotion.qml; lot D), held by the Overlay
 // while its presence lasts. tests/unit/tst_popupkinds.qml holds this list to the Overlay's.
-const panels = ["controlcenter", "nowplaying", "worldclock", "ongoing", "emoji"];
+const panels = ["controlcenter", "nowplaying", "agentusage", "systemstats", "worldclock", "ongoing", "emoji"];
 
 // Whether a closed popup of `kind` leaves by the Overlay's fade of motion.fast on the standard curve (docs/design-system.md
 // section 8, "Menus: instant; 120 ms fade out"): every kind the Overlay draws but the panels (their own exit) and the bar's
@@ -46,14 +46,14 @@ function fadesOut(kind) {
 
 // The kinds drawn as a Dialog (shell/overlay/Dialog.qml): an alert or a sheet, each with its own corner. tests/unit/
 // tst_overlayblur.qml holds this list to the Overlay's components: a new kind built on Dialog that is not here fails it.
-const dialogs = ["forcequit", "confirm", "appabout", "notice", "sharePicker", "shortcuts", "power", "help"];
+const dialogs = ["forcequit", "confirm", "appabout", "notice", "sharePicker", "shortcuts", "power", "help", "windowsets", "windowsetsave", "resume", "agentRequest"];
 
 // Whether a popup of `kind` enters by the Overlay's sprout (owner decision Q-54; docs/design-system.md section 8): every kind the
 // Overlay draws but the dialogs (an alert's entrance, from motion.alertFrom), the bar's keyboard mode (`barnav`: nothing drawn)
 // and the panels with an entrance of their own (PanelMotion); Now Playing, a popover whose PanelMotion has no entrance ("none"),
 // sprouts from its bar item and leaves by its own fade. It grows from its source (Popups' payload `source`: a menu's title, a
 // status item, a Dock tile, the zoom light) or, with none, fades in (SproutPath.form).
-const sproutingPanels = ["nowplaying", "worldclock"];
+const sproutingPanels = ["nowplaying", "agentusage", "systemstats", "worldclock"];
 
 function sprouts(kind) {
     return (fadesOut(kind) && dialogs.indexOf(kind) < 0) || sproutingPanels.indexOf(kind) >= 0;
@@ -75,7 +75,7 @@ function noticeSymbol(symbol) {
 function blurCorner(kind, dialogCorner, tokens) {
     if (dialogs.indexOf(kind) >= 0 && typeof dialogCorner === "number")
         return dialogCorner;
-    if (kind === "nowplaying" || kind === "worldclock" || kind === "ongoing" || kind === "emoji" || kind === "tilingSuggest")
+    if (kind === "nowplaying" || kind === "agentusage" || kind === "systemstats" || kind === "worldclock" || kind === "ongoing" || kind === "emoji" || kind === "tilingSuggest")
         return tokens.radiusPopover;
     if (kind === "dockstack")
         return tokens.radiusPanel;
@@ -108,7 +108,7 @@ function countdownMessage(action, seconds) {
 // A press on a bar title opens its menu while the button is down; the release then runs the row under the pointer. A release
 // still on the bar (y above its bottom edge, output coordinates) never does: the menu stays open, as docs/specs/menubar.md 2c
 // says. The menu sprouts from its title (Q-54) and takes input from its first frame, so while it grows its first row can lie
-// under the title: a quick click on the Grassfield mark ran About Grassfield (owner report 2026-12-13). Unit-tested in
+// under the title: a quick click on the Grassfield mark ran About Grassfield (reported 2026-12-13, PR #96). Unit-tested in
 // tests/unit/tst_popupkinds.qml.
 function releaseRunsRow(y, barHeight) {
     return y >= barHeight;

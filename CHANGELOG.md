@@ -39,8 +39,121 @@ Finding and doing:
 - The desktop shows memory sticks, groups files by kind, and starts an app from its launcher after a question. Pictures and text can be pasted as files.
 - The Viewer crops, resizes, converts, turns, copies, prints and asks a PDF's password. Capture takes a window without what covers it, copies the annotated
   picture, and its microphone can be chosen. Sharing the screen in a browser asks once.
-- The Store: everyday French words, one password for several apps, where an installation stands, Stop while it downloads.
+- The Store: everyday French words, one password for several apps, where an installation stands, Stop while it downloads. Firefox, Steam, Heroic, the AUR
+  and Get Flatpak are accepted on every Omarchy from 4.6.0 to 4.6.3.
 - Emoji & Characters: French words, accented letters, signs and currencies; what was copied comes back.
+
+A terminal of Grassfield's own:
+
+- Terminal (owner decision Q-60, ADR-0102) opens where foot did: Super+Return, the Dock, Open Terminal Here in Files. Tabs, panes side by
+  side (Super+D, Super+Shift+D), a search field, a command palette (Super+Shift+P) and menus in the menu bar; colours that follow Light and
+  Dark; ligatures, emoji, images and links; a command's progress on its tab, on the Dock and in the menu bar, and a notification when a long one
+  ends. Super+Alt+Return shows and hides a terminal that drops from the menu bar. Its windows come back after a restart.
+- foot stays installed: choose it again in Settings › Default Apps. A terminal you had chosen stays yours, and a Dock you arranged yourself is
+  left as it is. The Omarchy session keeps its own terminal.
+- Grassfield now depends on libghostty-vt (the engine of Ghostty), ghostty-terminfo and ghostty-shell-integration, installed with this update;
+  qt6-shadertools is optional, for your own shaders.
+- In Settings › Appearance, the group that makes Omarchy's themes follow Light and Dark is now called Other Terminals and Developer Apps:
+  Grassfield's Terminal follows by itself.
+
+Grassfield Connect, off until you turn it on (owner decisions Q-131 to Q-139, ADR-0103):
+
+- Settings › Connect. Pair an Android phone, a tablet or another computer over
+  your own network, without an account or a cloud: its notifications show here, files and links come to Downloads and to the browser, each controls
+  the other's music, its battery is shown and it can be made to ring. **Off by default**, nothing of it runs: turning it on installs KDE Connect and opens the
+  firewall to private networks only, with an administrator's password; turning it off closes the firewall again. Both devices show the
+  same code before they are paired, and each device has its own permissions; what would control this computer stays closed. Files, links and the
+  clipboard pass only while the computer is unlocked.
+- A message of the phone shows under its own app's name, "on “Pixel”", and is **answered in its notification** when the app on the
+  phone takes an answer (WhatsApp, Messenger, an SMS app); dismissed here, it is dismissed there. The same field serves an application
+  of this computer that offers it.
+- The clipboard is shared both ways if you say so after pairing: never a password manager's copy, never while the session is locked.
+- Files › Share sends files and folders to a paired device; a transfer shows in the menu bar with its progress and Stop.
+- Quick Settings shows the paired devices, their battery, Make It Ring, Send Clipboard and Send Files….
+- **Calls**: a phone connected in Bluetooth, Android or iPhone, shows its calls in the menu bar with Decline and Answer. Answered here, the sound comes to
+  this computer, with Mute, a keypad and the choice of the output; answered on the phone, it stays there and can be moved here. What was playing
+  pauses. Each phone can be switched off in Settings › Connect.
+- **Between two Grassfield computers**: Continue on “Studio”, in the Window menu, offers the folder of Files, the document of the Viewer (at its page) or what plays to
+  the other computer, where one click opens it. Resume Its Session…, in Quick Settings, lists what is open there by desktop; what you choose opens
+  here, each thing on the desktop of the same name, and the documents are copied. Each computer says whether the other may ask, and that is off until you say so.
+- **The notifications of an iPhone, with no app on it**: Settings › Connect › Add iPhone… shows this computer to it over Bluetooth and says what to do there. They
+  show under their own app's name with the iPhone's own buttons. Off until you add an iPhone.
+- **The messages of an iPhone**, SMS and iMessage: read and answered in Messages, and answered in their notification. Off until you allow them here and on the iPhone; meanwhile other devices see this computer as a
+  hands-free kit, which an iPhone asks for. A group is read here and answered on the iPhone. An iPhone lets nobody else answer WhatsApp or Messenger: their notification opens WhatsApp Web, on the conversation when its
+  number is known, or Messenger's page.
+- **The files of an Android phone** in the sidebar of Files: a click opens them over your network, with its card, and Eject closes them.
+- **Messages**, a new app: the SMS of an Android phone and the messages of an iPhone, read and answered here, with the names of its contacts. The phone keeps them. Off until you allow it; it shows in Apps and
+  Search while Connect is on.
+- **One mouse and one keyboard for two Grassfield computers**: push the pointer past the edge of the screen, and it goes to the other computer with the keyboard. Super+Shift+Esc
+  brings it back. The KDE Connect app of a phone can be this computer's trackpad and keyboard. Both are off until you say so, and stop while the computer is locked.
+- **Add Phone…** shows the way in three pictures: a QR code that opens KDE Connect in Google Play, F-Droid or the App Store, then what to do on the phone, which shows there as soon as it is found. Add iPhone… has its pictures too.
+
+Search does more, on this computer and with no model (docs/specs/search.md, docs/specs/command-palette.md):
+
+- The menus of the application in front: type “word wrap” or “export”, its commands are listed with their place and shortcut, and Return chooses
+  one. Nothing of them is kept. The menu bar keeps the application's menus while Search is open.
+- A sentence finds a file: “the quote of last week”, “the lease that says ten-year warranty”, “photos from yesterday”, in English and in French.
+  A last row says how the sentence was read; Return on it opens Files with the same filters, each one to change. In Files, Contents in a search of
+  the whole home folder reads its text files too, the nearest first, 10 seconds at most.
+- A state by its name: Dark Appearance, “volume 40”, “Files left”, whatever window is in front. Undo puts back what the last command set and leaves alone
+  what you changed since; Keep as a Command… gives it a name of yours, which runs it again.
+- “Why is it slow?” measures the computer for two seconds and says what slows it down, with each measure and its limit.
+- Dictation fills the field and never runs a result: only your own Return does, even when Voxtype presses Return after each sentence.
+- Esc on a filter chip leaves the chips and keeps what you typed; Esc in the clipboard's preview closes the preview first.
+
+Ask your own model, with Ollama on this computer (without it, none of these rows shows; Settings › Search › Ask turns them off and chooses the model).
+A row says what it sends and where, it is never selected for you, and nothing leaves the computer:
+
+- Ask puts what you typed to the model and shows its answer beside the results as it is written, with Stop, Copy and Paste.
+- Say, with a model that passed our test (Qwen 3.5 4B did; Settings says whether yours does): “work mode: dark, Calm, Files on the left” becomes a list
+  of actions. You see it, Return runs it, Undo All takes it back.
+- Summarize, improve, translate or explain a copied text, shown whole first; a copied password is never read. Explain says in words why the computer
+  is slow. Ask about a part of the screen that you draw around, or about a file that was found (a PDF,
+  a Word or OpenDocument text, a plain text): the answer names its passages and their page. A small model can be wrong: check the passage under it.
+
+Ask Claude or Codex, with the Claude Code or the Codex and the account you already have. Each is off until you turn it on in Settings › Search:
+
+- A row of its own says “Sent to Anthropic, with Claude” or “Sent to OpenAI, with Codex”. It sends what you typed when you choose it, and nothing else of
+  the computer; Settings says which account is used and what the program adds by itself.
+- The program gets no tool, no file and no command of your computer. Codex answers all at once, at the end.
+
+Your own agent, such as Claude Code or Codex, can use this desktop, off until you turn it on in Settings › Privacy & Security › Agents, which gives the
+line to paste for each agent:
+
+- It reads the appearance, the volume, Calm, Night Light and whether Wi-Fi is on. What it reads goes to whoever runs its model. It never gets a network's
+  name, a window's title, a file or the screen.
+- It can also set the appearance, the sound, the media, Calm, Night Light and the place of a window, and list which apps have one: Grassfield asks you
+  first, once or until the agent ends, and In Progress then shows it with Stop.
+
+Your own window layouts, everyday tools and tools to present (ADR-0079):
+
+- New: your own window layouts (ADR-0079, lot 8). The Layout Editor draws zones on the display itself, up to eight in a layout:
+  split a zone, merge two, move a divider, all from the pointer or the keyboard. It opens from the layout menu of a window's
+  zoom button, the Window menu, Search and Settings › Windows. Your layouts come first wherever layouts are offered. Each desktop has
+  an active layout: Super+Ctrl+O arranges its windows in it, Super+Ctrl+P goes to the next one. While you drag a window, hold Shift to
+  see that layout's zones and drop the window in one, or in two neighbours at once; or rest it under the menu bar to bring down a
+  strip of layouts and drop it in any of their zones. Both can be turned off in Settings › Windows. When a display comes back, on the
+  same port or another one, its desktops return to it and their tiled windows take their places again.
+- New: everyday tools, built in (ADR-0079, lot 9). Quick Settings has Stay Awake: the displays stay on and the session does not lock
+  by itself for 30 minutes, 1 hour, 2 hours or until you turn it off; the menu bar shows it while it is on, and it ends on a lock
+  or at a low battery warning. In Search's Clipboard view, Paste As pastes a copied text on one line, in upper or lower case, as
+  Markdown or as indented JSON. Settings › Displays sets the contrast and the input source of an external display that answers for them.
+  In Files, Used By, in Show Card, names the apps that hold an item open. Screen Capture can freeze the screen first, with a magnifier to choose to the pixel;
+  Pick Colour copies the colour under the pointer, and Ruler measures what is on the screen.
+- New: window tools (ADR-0079, lot 10). Keep on Top, in the Window menu and the menu of a window's zoom button, keeps a window above
+  the others of its desktop, but never above a full-screen one. Live Miniature, in the same menus, is a small floating picture of a
+  window, or of a part of it, that follows it: drag it anywhere, change its size with the wheel, click it to bring the window forward. Up
+  to three at once; none for a window hidden from captures, and none while the session is locked. Mise en place saves the apps on
+  your desktops with the place of each window, under a name, and opens them again from Search or the Overview: the windows already
+  open go back to their places, the missing apps start. It keeps no title, document or address, and opens nothing at login.
+- New: tools to present and to teach (ADR-0079, lot 11). Shake the pointer, or press Super+Alt+0, and a ring closes on it. Show Clicks
+  opens a ring at each click, in a recording or all the time. Both are in Settings › Accessibility › Display. Draw on Screen, from the
+  capture toolbar or Search, puts a pen, an arrow, a rectangle and a highlighter over the screen, live or frozen; Esc erases it all, and
+  nothing is saved unless you capture the screen.
+- New: your own keyboard (ADR-0079, lot 12). In Settings › Keyboard, press the keys you want for a shortcut: the sheet hears them itself.
+  The captures' keys can be changed too, and Lock Screen, Stop an App and the end of a recording always keep their own. Swap Caps Lock with Ctrl or Esc, and
+  Alt with Super; the pane names your Compose key and shows how to type é, œ or ñ with it. The list of Super+/
+  shows the shortcuts of the app in front beside Grassfield's.
 
 A backup of your files:
 
@@ -60,20 +173,175 @@ A backup of your files:
   line; the version comes back beside the current one, or in its place with the current one in the Trash first. A file deleted
   from a folder is found in that folder's previous versions.
 
-Fixed: the menu bar no longer drops the date before other items; the single Dock follows the display in use; notifications lead to their window;
-widgets keep their place when the display changes; the zoom follows the keyboard; Settings opens with half as much to read; the apps of GTK 4 start
-several times faster on a slow computer; French says one word for one thing, in every app. 470 findings in all.
+Files and Glance, after their audit (docs/testing/files-audit-2026-12-25.md, ADR-0082 to ADR-0092):
+
+- New, Files: the card of an item that belongs to someone else, a file that `sudo` left in your folder for example, has Take Ownership…: after an administrator's password it is
+  yours, with everything in it if you say so.
+- Changed, Files: Apply to enclosed items no longer wakes the setuid or setgid bit of a file that its owner or its group could not run.
+- New, Files: View > Compare Folders (Shift+F3) says what differs between two folders and all they hold, on this computer or on a server: what only one of them
+  has, what is newer, what is different. Return shows an item in both, Space looks at both.
+- New, Files: the same window synchronizes the two folders: bring both up to date, or make one like the other. Each item shows what will happen to it, and you can change it. What
+  is replaced or removed goes to the Trash, and one Undo brings both folders back.
+- New, Files: View > Find Duplicates… lists the files that hold the same in a folder, whatever their names. Tick the ones that go to the Trash; one of each always stays.
+- New, Files: in a Git project, what is new, modified, ready to commit or in conflict has a sign, in every view, and the status bar says the branch and how many
+  changes there are. Files only reads the project. Files Settings > Git projects puts it out.
+- New, Files: a phone, a tablet or a player plugged in is among the locations of the sidebar, with its name. When it is locked, Files says what to do and Try Again
+  asks it once more.
+- Fixed, Files: closing the question of a server (its password) showed an empty folder, and the question came back every ten seconds. Files says that the connection was
+  cancelled, and asks again only when you do.
+- Fixed: Show Details was missing under a failure that came after the view was open.
+- Fixed, Files: the title and the path bar call the network and its shares by their names, no longer "remote:" and "smb:".
+- New, Files: pause a copy or a move and let it go on, in its window or from the menu bar. Several copies can go one at a time: Move Up and Start Now set
+  their order. The window says the speed, and View > Show Transfers brings it back when it was closed.
+- New, Files: Compress As… makes a zip, a 7z or a compressed tar, under the name you want, and a zip with a password.
+- New, Files: expanding an archive under a password asks for it. Files could only say no.
+- Fixed, Files: closing the last window while an archive was being made or expanded lost it without a word. Files ends it first.
+- New, Glance: Space shows items that are not on this computer: a server's, a phone's, those inside an archive. A copy is made for the time of the look, 64 MB at
+  most, and the card says how far it is.
+- New, Glance: Space on an archive shows what it holds: its items in their folders, their sizes, and what it weighs once expanded.
+- Fixed, Glance: a long text scrolls with the arrow and Page keys at once. It never had the keyboard.
+- New, Files: an archive can be opened as a folder, without being expanded (Open as Folder in its menu). Items are opened, copied or dragged out of it.
+  Files Settings > Archives says what opening an archive does.
+- New, Files: your own actions. A script or a program in the Actions folder (File > Quick Actions > Open Actions Folder) is listed under Quick Actions
+  for the items it takes. Files asks before it runs one for the first time, and when it has changed.
+- New, Files: renaming several items shows every new name before anything is renamed, and marks those that can't be used. It can also replace text with a
+  regular expression, in the name or the extension, change the case, and name pictures by the date they were taken. Two items can exchange their names.
+- New, Files: when a copy or a move leaves items where they were, its window stays and says how many, which ones and why. Skipping all the items whose name is
+  taken no longer skips, without a word, those that fail.
+- New, Files: two folders face to face in one window (View > Two Folders, F3). They are two tabs shown together: each keeps its view and its selection, and
+  F6 or a click goes from one to the other. A tab's menu puts any tab beside the current one, and the window comes back so at the next start.
+- New, Files: Copy to and Move to the other folder (Shift+F5, Shift+F6) when two folders are shown, and Open Beside for a folder.
+- New, Files: New File, in the menu of a folder's background and in File, makes an empty text file or a copy of one of your templates: the files of your
+  Templates folder, which the same menu opens. Undo moves the new file to the Trash.
+- New, Files: Open in New Window, beside Open in New Tab, for a folder and for a folder of the sidebar.
+- New, Files: drag the edge of the sidebar, of the preview pane or of a column to set its width; a double-click gives the usual width back, or fits a column
+  to its names. With the keyboard: Tab to the edge, then Left and Right.
+- New, Files: Quick Actions > Convert or Resize… makes JPEG, PNG or WebP copies of the selected pictures, as large or smaller, beside the originals.
+  Create PDF puts the selected pictures in one PDF, a page for each. Undo takes them back.
+- New, Files: Quick Actions > Annotate a Copy makes a copy of a picture and opens it in the editor of Capture, to crop it, draw or write on it.
+- New, Files: Undo and Redo work for a picture's rotation, one step for all the pictures turned at once.
+- Fixed, Files: a context menu could open with one of its rows selected, Move to Trash for instance, and Return did it. It was the row that lay under the
+  pointer where the menu before had been.
+- Fixed, Files: in the sidebar, the ring that shows where the keyboard is was cut on its sides, and at the top for the first place. It is whole.
+- Fixed, Files: the Menu key after Select All opens the menu of the selected items. In a folder just opened it opened the folder's menu, and
+  the selection was lost.
+- New, Files: Quick Actions in the item menu and in the File menu turn the selected pictures, with the preview pane hidden too.
+- New, Files: change a file's name in its card. A name that can't be used is refused there, with the reason.
+- New, Files: a card that shows whatever you select, beside the list (View > Show Selection Card, Ctrl+Alt+I). It turns with the arrows,
+  shows what several items have in common, and closes with its window.
+- Fixed, Files: a card goes on when its item is renamed or moved, by Files, an Undo or another application. It kept the old name, and its
+  tags and permissions no longer worked.
+- Fixed, Files: Esc on a question asked in a card answered it and closed the card too. It only answers now.
+- Fixed, Files: on a disk that can't keep a folder's colour itself, folders renamed together keep their own, also after an Undo.
+- New, Files: the card and the preview pane say what the file itself carries: the camera of a photo, its settings and the day it was taken; how
+  long a film or a song lasts, its title, artist and album; how many pages a PDF has. Films, songs and PDFs are read apart from Files, by a
+  program that sees nothing else.
+- New, Files: write a comment about a file or folder in its card. The list can show and sort by comments, and the preview pane shows them. Other
+  file managers read the same comments.
+- New, Files: Undo and Redo work for tags and comments, in one step for everything that was tagged at once.
+- New, Files: in its settings, what has been in the Trash for more than 30 days can be deleted by itself, once a day while Files is open. Off
+  until you choose it; if there is anything that old, Files says how many items and asks first.
+- New, Files: its own settings (Ctrl+, or File > Settings…). Choose what opens when Files starts and where new windows and tabs open, whether
+  the search field looks in your home folder or in the folder you see, and which places the sidebar lists.
+- Fixed, Files: the keyboard reaches the colour tags of a card, and the card scrolls to the control it reaches.
+- Fixed: Tab goes round the buttons of a question asked over a window (Delete immediately?, a password, a printer's options, in every app).
+  It went to the controls of the window behind, so a question's other answer could not be reached with the keyboard.
+- New, Files: a rename that changes a file's extension asks first, and keeps the extension unless you say otherwise. Its settings turn the
+  question off.
+- New, Files: your windows and tabs come back when you open Files again, after a logout as after closing it. "Show in folder" shows that
+  folder only; your windows wait for the next time you open Files itself.
+- Changed, Files: all its windows are one program, wherever they were opened from. A tab can go to any of them, Undo and Reopen Closed Tab
+  know them all, and Files takes less memory. "Show in folder" uses the tab that already shows the folder instead of one more window.
+- Fixed, Files: after an Undo that kept a copy changed since it was made, Files went on running without a window. It stops with its last
+  window again.
+- New, Glance: the pages of office documents (Word, Excel, PowerPoint, OpenDocument, RTF): the first 50, in a second or two, when
+  LibreOffice is installed. The document is read apart from everything: no network, no other file, bounded in time and memory, no macro.
+- New, Glance: Files and Glance follow each other. The arrows go through what the window shows, in its order, and the selection goes with
+  them; select another item in Files and Glance shows it. Space again closes it.
+- New, Glance: full screen (F or F11; the header leaves when nothing moves) and a contact sheet of every item (G). Esc goes back one
+  step, Space always closes.
+- New, Files: the icons have the size you want, from 32 to 256 pixels: Ctrl and the wheel, Ctrl++ and Ctrl+-, or the slider of the new
+  View Options (Ctrl+J). Each folder keeps its size, with its view, its order, its groups and its columns; "Use as Default" gives them
+  to every folder that has none of its own, "Follow the Default" takes them back.
+- Changed, Files: a large folder opens several times faster, in every view (50,000 files in the list: under one second in our test
+  bench, close to five before). Sorting it again takes two to five times less, and Files less memory.
+- New, Files: in the list, a folder shows what it holds without leaving the one you are in: click the chevron before it, or press Right;
+  Left closes it.
+- Fixed, Files: an item renamed keeps its highlight. It was still selected, but nothing showed it.
+- New, Files: in the list and the columns, pictures and films show their thumbnail. In the list, a folder says how many items it holds.
+- New, Files: the list view's columns are yours. Choose them with a right-click on the header (Date Created, Date Last Opened, Tags and
+  Application join the first three), drag a header to move its column, drag the edge between two to set their widths. Each folder keeps
+  its own.
+- New, Glance: it answers for every item. A folder shows how many items it holds, its size and the first of them; a document it can't
+  show has its icon, its size and a button named after the application that opens it. The arrows go through everything in the folder.
+- New, Files: an encrypted volume that is locked has its place in the sidebar, with a lock; a click asks for its password in the
+  session's own prompt, then opens it. Before, a password mistyped when the disk was plugged left nothing to try again with.
+- New, Files: every mounted volume but the system's can be unmounted (its menu in the sidebar, File > Unmount, Ctrl+E); an
+  encrypted one is locked again. A volume in use is named, with what to do, in place of udisks2's English message.
+- Fixed, Files: "Show in folder" from a browser, a mail or chat application opens Files with the file selected, in the Grassfield
+  session (it opened Folio). The file is shown, never opened; one that is no longer there is said. Folio stays installed and keeps
+  the Omarchy session. Search (Ctrl+Return) and the capture card's Show in Files select the file too.
+- New, Files: a search in a folder looks inside its text files (+, then Contents), with no search index installed. PDF and office
+  documents still need the index (`localsearch`), and Files says so.
+- Fixed, Files and Search: a file is found whatever the search index knows of it. The index and the file name database answer
+  first, then the disk completes them: a document downloaded a minute ago, or one in a folder the index skips, is there. The
+  scope of a search in Files is named "Home", which is what it searches. When a search could not see everything, the view says
+  so, even with the status bar hidden.
+- Fixed, Files: typing a name that contains a space ("Photo 7") reaches the file; the space no longer opens Glance in the
+  middle of it. Space alone still opens Glance.
+- New, Files: a selection of several items says what it weighs, in the status bar and in the preview pane ("4.2 MB", or
+  "4.2 MB without the folders": the content of a folder is not measured).
+- New, Files: a drag of several items shows how many it carries, in every view, and a listing scrolls while files are held at
+  its edge, so a drag reaches a folder that is not on screen.
+- New, Files: Show Card on several items opens one card for all of them (total size, first and last dates, the tags and
+  permissions they share, changed for all at once) in place of a window for each of the first ten. Fixed in the same card:
+  the last tag colours are no longer cut by the window's edge.
+- Changed, package: `udiskie` (removable media), `kimageformats` (HEIF, AVIF and JPEG XL pictures) and `ffmpegthumbnailer`
+  (video thumbnails) are now dependencies (owner decision Q-71). `papers` is optional: it makes the thumbnails of PDFs.
+
+Fixed: the default button of the shell's alerts (Log Out, Empty Trash, a notice) has the keyboard, so that Return presses it; Settings ›
+General › Software Update asks the running shell to check, as it was meant to; the menu bar no longer drops the date before other items; the
+single Dock follows the display in use; notifications lead to their window; widgets keep their place when the display changes; the zoom
+follows the keyboard; Settings opens with half as much to read; the apps of GTK 4 start several times faster on a slow computer; a capsule
+of In Progress at the right edge of the menu bar is drawn at a fractional scale; French says one word for one thing, in every app. 470
+findings in all.
+
+Requests that were open when the audits ended:
+
+- The mark of Grassfield is new: “Horizon”, two hills above a line, in the menu bar, About, Software Update and the boot screen (#98).
+- Fixed: on Qt 6.11 the administrator password sheet and the other secret sheets load. Their Details disclosure set two screen-reader
+  properties that Qt added in 6.12, which stopped the whole sheet, so every authorization was refused there (#129).
+- Memos: the first memo of a new computer opens tall enough for its picture and its words together (#104).
+- The menu bar has one margin, 12 px, at both ends (#119).
+- Emoji & Characters also inserts in foot and Chromium when the clipboard helper cannot run: the emoji is pasted with Ctrl+V, never with
+  Shift+Insert (#114).
+- In the Overview and in Plateaus a window keeps its corners under its title bar, and a translucent window no longer shows a darker strip
+  there (#109).
+- A secondary click on the line that separates the Dock's tiles opens the Dock's own menu: hide it automatically, choose its edge, open
+  its settings on that display (#95).
+- In Apps, an app's menu also shows its program in Files, and the Menu key or Shift+F10 opens it on a search's first answer too (#100).
+- Picking a window to capture shows a camera of Grassfield's own as the pointer, in the person's pointer colours and size; the toolbar keeps
+  the arrow, and a display to capture shows the crosshair (#110).
+- Settings › Mouse has Middle-click paste, on by default. Off, the middle button no longer pastes the last selected text in any app (#115).
+- **A window launched from the Dock grows out of its tile**, with the compositor plugin; any other new window fades in at its size, and
+  under Reduce Motion every one does (decision Q-54, ADR-0078, #132).
+- **System Stats, an option of the menu bar** (Settings › Menu Bar, off at first): the processor's load as a small graph with its figure. A click
+  shows the processor, an NVIDIA graphics card, the memory, the network and the disks, each with its graph, then the busiest processes, sorted
+  by the column you choose, and a button to Activity. Nothing is read while it is off (ADR-0106, #125).
+- **Agent Usage, an option of the menu bar** (Settings › Menu Bar, off at first): the limits, the balance and the spend of your AI coding
+  subscriptions, from Omarchy's agents. The gauge gets an exclamation when a limit is nearly out; a click lists the subscriptions, each with
+  a button that opens its agent. Each service is asked for its limits only while the item is on, never while the session is locked (ADR-0106, #116).
 
 Security and privacy (three rounds of an independent review; every point of high, medium and low severity is repaired): SECURITY.md and
 docs/specs/security.md say what holds now.
 
-Thank you to euxarist, whose requests are in this version: #101, #111, #112, #113, #117, #118, #120 to #124, #126 to #128, #130, #131, #133 and #134.
+Thank you to euxarist, whose requests are in this version: #95, #100, #101 and #110 to #134.
 
 ## 1.0.0-rc15 (release candidate, 2026-12-25)
 
-The usage audit of 24 December (docs/testing/ui-audit-2026-12-24.md, owner decisions Q-60 to Q-65). What changes under your hands first:
+The usage audit of 24 December (docs/testing/ui-audit-2026-12-24.md, owner decisions Q-61 to Q-65 and Q-83). What changes under your hands first:
 
-- **Changed keys** (ADR-0078). Super with a letter is the command of the app in front, for every letter: Super+S saves, Super+N, T, F, P,
+- **Changed keys** (ADR-0098). Super with a letter is the command of the app in front, for every letter: Super+S saves, Super+N, T, F, P,
   O and R do what the app's own menu says. Super+Q quits the app. Ctrl+← and Ctrl+→ move by word again and Ctrl+1 to 9 go to the apps:
   desktops are on **Super+Alt+← and →** and **Super+Ctrl+1 to 9** (Settings › Keyboard › Change Desktop with Ctrl gives the former keys
   back). Alt+Tab goes by last use; tiling is on Super+Ctrl+G, the Feed on Super+Ctrl+H.
@@ -116,6 +384,7 @@ Security (an independent review of these changes, no critical or high finding; i
 
 - A laptop undocked with its lid closed always asks for the lock, even while Hyprland does not answer; the lid of Apple Silicon, Chromebook
   and Snapdragon laptops asks for it too.
+
 
 - Fixed: Ctrl-Super-X starts and stops dictation again. The key's command began with a shell test in brackets, which
   Hyprland reads as window rules, so the key did nothing even with Dictation on in Settings › Keyboard.

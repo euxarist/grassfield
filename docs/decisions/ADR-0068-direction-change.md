@@ -39,7 +39,8 @@ What already holds for the new direction:
 - no Apple product name in the 4,791 translated strings;
 - Grassfield's own icons, sounds (dewdrop, meadow, reed, thistle, lantern, ember), cursors and wallpapers;
 - the brand kit (`branding/brandkit-proposal/`): the "Deux reliefs" mark, the greens, and the story of the Grassfields
-  highlands of West Cameroon;
+  highlands of West Cameroon (amended 2026-12-26, owner decision Q-141: the mark is "Horizon", ADR-0040; the greens and the
+  story do not change);
 - WhiteSur, dropped on 2026-10-21 (ADR-0017 amendment).
 
 ### The owner's brief (2026-11-30)
@@ -240,6 +241,10 @@ tested as well, and its result goes to the legal review (D1c).
 tree, as before.
 
 ### D-9. Release rule
+**Amended by ADR-0079 (2026-12-25, owner decision Q-73) and ADR-0094 (2026-12-26, owner decision Q-79):** the public 1.0 also waits
+for lots 8 to 12, the custom layouts and the built-in tools, and for lot 13, Ask, Say and Act; a slice of lot 13 that misses its
+threshold or its review is left out (Q-82). Below, read "lots 0 to 13".
+
 The public 1.0 ships only with lots 0 to 7 merged, D1a, D1b and D1c passed, and every existing gate still passing. Release
 candidates continue on the beta channel meanwhile (rc10 onward).
 

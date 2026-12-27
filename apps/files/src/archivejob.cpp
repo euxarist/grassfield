@@ -193,9 +193,16 @@ ArchiveJob::ArchiveJob(Kind kind, const QString &bsdtar, QObject *parent)
 
 ArchiveJob *ArchiveJob::compress(const QString &bsdtar, const QString &folder, const QStringList &names, QObject *parent)
 {
+    return compress(bsdtar, folder, names, parent, Making());
+}
+
+ArchiveJob *ArchiveJob::compress(const QString &bsdtar, const QString &folder, const QStringList &names, QObject *parent, const Making &making)
+{
     auto *job = new ArchiveJob(Kind::Compress, bsdtar, parent);
     job->m_folder = folder;
     job->m_names = names;
+    job->m_making = making;
+    job->m_making.format = ArchiveLogic::formatOf(making.format);
     return job;
 }
 
@@ -307,7 +314,7 @@ QString ArchiveJob::subject() const
 {
     if (m_kind == Kind::Expand)
         return QFileInfo(m_archive).fileName();
-    return m_names.size() == 1 ? m_names.first() + QStringLiteral(".zip") : QStringLiteral("Archive.zip");
+    return ArchiveLogic::compressName(m_names, [](const QString &) { return false; }, m_making.format, m_making.stem);
 }
 
 void ArchiveJob::start()
@@ -317,13 +324,18 @@ void ArchiveJob::start()
         return;
     }
     if (m_kind == Kind::Compress) {
+        // Never an archive without the password that was asked for.
+        if (!m_making.password.isEmpty() && !(ArchiveLogic::takesPassword(m_making.format) && ArchiveLogic::passwordFits(m_making.password))) {
+            fail(tr("“%1” can’t be protected by this password.").arg(FileLogic::displayName(subject())));
+            return;
+        }
         const QString temp = hiddenName(m_folder, QStringLiteral("compress"), QStringLiteral(".zip"));
         if (temp.isEmpty() || !setTemp(temp)) {
             fail(tr("“%1” can’t be created here.").arg(FileLogic::displayName(subject())));
             return;
         }
         m_poll.start();
-        run(ArchiveLogic::compressArgs(m_temp, m_folder, m_names));
+        run(ArchiveLogic::compressArgs(m_temp, m_folder, m_names, m_making.format, !m_making.password.isEmpty()));
         return;
     }
     m_listing = true;
@@ -334,11 +346,17 @@ void ArchiveJob::start()
 void ArchiveJob::run(const QStringList &args)
 {
     m_errors.clear();
+    m_asked = false;
+    m_given = 0;
     m_process = new QProcess(this);
     m_process->setProgram(m_bsdtar);
     m_process->setArguments(args);
     m_process->setWorkingDirectory(m_folder);
-    m_process->setStandardInputFile(QProcess::nullDevice());
+    // Away from any terminal Files was started from: bsdtar would ask there for a password, which nobody would see. Without one it reads it from
+    // its standard input, which is open only while there may be a password to give.
+    m_process->setUnixProcessParameters(QProcess::UnixProcessFlag::CreateNewSession);
+    if (m_listing || (m_kind == Kind::Compress && m_making.password.isEmpty()))
+        m_process->setStandardInputFile(QProcess::nullDevice());
     connect(m_process, &QProcess::readyReadStandardOutput, this, [this] {
         // The listing is counted as it comes, never kept; nothing else bsdtar prints on its output is of use.
         const QByteArray chunk = m_process->readAllStandardOutput();
@@ -348,12 +366,26 @@ void ArchiveJob::run(const QStringList &args)
         }
     });
     connect(m_process, &QProcess::readyReadStandardError, this, [this] {
-        // Only the start matters (the failure's reason).
+        // Only the start matters (the failure's reason), and the end while it runs (its question).
+        const QByteArray said = m_process->readAllStandardError();
+        m_end = (m_end + said).right(64);
         if (m_errors.size() < 64 * 1024)
-            m_errors += m_process->readAllStandardError();
-        // Asked for a password, bsdtar asks again and again on an empty answer, for ever.
-        if (!m_done && m_errors.contains("Enter passphrase"))
-            fail(failureText(QString()));
+            m_errors += said;
+        if (m_done || m_asked || m_process->state() != QProcess::Running || !ArchiveLogic::asksPassword(m_end))
+            return;
+        // The question is not a reason of a failure.
+        if (ArchiveLogic::asksPassword(m_errors))
+            m_errors.chop(ArchiveLogic::kPasswordQuestion.size());
+        m_end.clear();
+        m_asked = true;
+        if (m_listing) // it has nowhere to read an answer from, and asks again and again, for ever
+            fail(tr("“%1” is protected by a password in a way Files can’t undo.").arg(FileLogic::displayName(subject())));
+        else if (m_kind == Kind::Expand)
+            emit passwordNeeded(m_given > 0);
+        else if (m_given == 0)
+            givePassword(m_making.password);
+        else
+            fail(tr("“%1” can’t be protected by this password.").arg(FileLogic::displayName(subject())));
     });
     connect(m_process, &QProcess::errorOccurred, this, [this](QProcess::ProcessError error) {
         if (error == QProcess::FailedToStart)
@@ -390,24 +422,41 @@ QString ArchiveJob::said() const
     return QString::fromLocal8Bit(m_errors).trimmed().left(2000);
 }
 
+void ArchiveJob::givePassword(const QString &password)
+{
+    if (m_done || !m_asked || !m_process)
+        return;
+    m_asked = false;
+    ++m_given;
+    // What it can't be given as typed (too long, a line break) can't be the one: bsdtar asks again.
+    QByteArray line = ArchiveLogic::passwordFits(password) ? password.toUtf8() : QByteArray();
+    line += '\n';
+    m_making.password.clear();
+    m_process->write(line);
+}
+
 QString ArchiveJob::failureText(const QString &fallback) const
 {
     const QString errors = QString::fromLocal8Bit(m_errors).trimmed();
-    if (ArchiveLogic::failureOf(errors) == ArchiveLogic::Failure::Encrypted)
-        return tr("“%1” is protected by a password: Files can’t expand it.").arg(FileLogic::displayName(subject()));
     if (!errors.isEmpty())
         qWarning().noquote() << "grassfield-files: bsdtar:" << errors.left(2000);
-    switch (ArchiveLogic::failureOf(errors)) {
-    case ArchiveLogic::Failure::Damaged:
-        return tr("“%1” is damaged or incomplete, or isn’t an archive. If you downloaded it, download it again.").arg(FileLogic::displayName(subject()));
-    case ArchiveLogic::Failure::NoSpace:
-        return m_kind == Kind::Compress ? tr("There isn’t enough space on the disk to create “%1”.").arg(FileLogic::displayName(subject()))
-                                        : tr("There isn’t enough space on the disk to expand “%1”.").arg(FileLogic::displayName(subject()));
-    case ArchiveLogic::Failure::Refused:
+    const bool expand = m_kind == Kind::Expand;
+    const ArchiveLogic::Failure failure = ArchiveLogic::failureOf(errors);
+    if (failure == ArchiveLogic::Failure::NoSpace)
+        return expand ? tr("There isn’t enough space on the disk to expand “%1”.").arg(FileLogic::displayName(subject()))
+                      : tr("There isn’t enough space on the disk to create “%1”.").arg(FileLogic::displayName(subject()));
+    if (failure == ArchiveLogic::Failure::Refused)
         return fallback + QLatin1Char(' ') + tr("You don’t have permission to write in this folder, or to read one of the items.");
-    default:
+    if (!expand)
         return fallback;
-    }
+    if (failure == ArchiveLogic::Failure::Encrypted)
+        return tr("“%1” is protected by a password in a way Files can’t undo.").arg(FileLogic::displayName(subject()));
+    // A wrong password can pass for the right one until its content is read.
+    if (m_given > 0 || failure == ArchiveLogic::Failure::Password)
+        return tr("“%1” couldn’t be expanded: this may not be its password, or the archive is damaged.").arg(FileLogic::displayName(subject()));
+    if (failure == ArchiveLogic::Failure::Damaged)
+        return tr("“%1” is damaged or incomplete, or isn’t an archive. If you downloaded it, download it again.").arg(FileLogic::displayName(subject()));
+    return fallback;
 }
 
 void ArchiveJob::listed()
@@ -499,7 +548,7 @@ void ArchiveJob::finishExpand(const QStringList &top)
 void ArchiveJob::compressed()
 {
     m_poll.stop();
-    const QString name = ArchiveLogic::compressName(m_names, [this](const QString &n) { return QFileInfo::exists(m_folder + QLatin1Char('/') + n); });
+    const QString name = ArchiveLogic::compressName(m_names, [this](const QString &n) { return QFileInfo::exists(m_folder + QLatin1Char('/') + n); }, m_making.format, m_making.stem);
     const QString target = m_folder + QLatin1Char('/') + name;
     if (!QDir().rename(m_temp, target)) {
         fail(tr("“%1” couldn’t be created.").arg(FileLogic::displayName(name)));

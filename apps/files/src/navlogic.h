@@ -54,7 +54,7 @@ struct GoToTarget {
 };
 GoToTarget goToTarget(const QUrl &location);
 
-// The windows Files opens at its start: one a location or, with `select` (grassfield-files --select), one a folder that
+// The windows Files opens at its start: one a location or, with `select` (grassfield-files --select, ADR-0082), one a folder that
 // holds some of them, with those to select in it. Nothing is looked at on the disk: a listing says what is not there.
 struct StartWindow {
     QUrl folder;

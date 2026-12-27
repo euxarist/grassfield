@@ -56,7 +56,7 @@ at the next login: the shell sends one `hl.workspace_rule({workspace, persistent
 (`Minimized.keptDesktopsCall`, `Compositor.keptDesktops`), held in a global of the configuration's Lua state so that a name that goes
 takes its rule with it (`set_enabled(false)`), again after a reload. No monitor is given: a desktop stays on its display. "+" never
 takes the id of a named desktop. Where Hyprland refuses the call the names still last, and an empty named desktop comes back when its
-id does. The signals `desktopAdded` and `desktopRemoved` are gone.
+id does. No name listens to `desktopAdded` and `desktopRemoved` any more; the active layout of a desktop without a name does (`Layouts.qml`, ADR-0079).
 
 **Amendment (2026-12-25, audit A3-24, A3-25).** The keys follow the number shown. ADR-0098 bound Super+Ctrl+2 to Hyprland's workspace 2, which is not
 "Desktop 2" once a desktop went, nor ever on a second display. The shell resolves the key now (`WindowTiling.desktopTarget`, the IPC target `desktops`): the n-th

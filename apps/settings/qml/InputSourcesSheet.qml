@@ -18,6 +18,8 @@ Sheet {
     property var sources: []
     property var layouts: ({names: {}, all: []})
     property int selected: 0
+    // The keys that select the next source, as the menus write them (the person may have changed them), "" for none.
+    property string nextKeys: ""
 
     // SystemService and the Backend (Main.qml), null in a test without them: no login screen row.
     property var system: null
@@ -75,15 +77,21 @@ Sheet {
 
 
     title: qsTr("Input Sources")
-    message: root.sources.length > 1 ? qsTr("Drag an input source to change the order: the first one is used at login. Press Ctrl+Space to select the next input source.")
-        : root.methods.length > 0 ? qsTr("Press Ctrl+Space to select the next input source.") : qsTr("Add an input source to type in another layout or another language.")
+    message: {
+        const next = root.nextKeys !== "" ? qsTr("Press %1 to select the next input source.").arg(root.nextKeys) : "";
+        if (root.sources.length > 1)
+            return [qsTr("Drag an input source to change the order: the first one is used at login."), next].join(" ").trim();
+        return root.methods.length > 0 ? next : qsTr("Add an input source to type in another layout or another language.");
+    }
+
     confirmText: qsTr("Done")
     showCancel: false
 
     // − is off for the last Latin source (another one has to stay).
     readonly property bool canRemove: root.sources.length > 1 && root.sources.some((s, i) => i !== root.selected && Keyboard.latin(s.layout))
 
-    function openWith(list: var, layouts: var): void {
+    function openWith(list: var, layouts: var, nextKeys: string): void {
+        root.nextKeys = nextKeys;
         root.sources = Keyboard.latinFirst(list);
         root.layouts = layouts;
         root.selected = 0;

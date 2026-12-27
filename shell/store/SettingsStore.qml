@@ -5,6 +5,8 @@ import Quickshell.Io
 import Grassfield.Ui
 import "CaptureLocation.js" as CaptureLocation
 import "../lib/DesktopNames.js" as DesktopNames
+import "../lib/WindowLayouts.js" as WindowLayouts
+import "../lib/WindowSets.js" as WindowSets
 
 // grassfield.json (contract version 1): schema, defaults, persistence. Not a singleton so that
 // tests can create independent instances; the shell uses it through the Settings singleton.
@@ -138,11 +140,12 @@ Scope {
         property int store: 0
         property int updates: 0
         property int wallpaper: 0
+        property int agents: 0
         property int other: 0
     }
     readonly property var sectionNames: ["version", "appearance", "density", "material", "accessibility", "dock", "windows", "notifications",
         "calm", "lock", "energy", "hotCorners", "desktop", "desktops", "displays", "menubar", "accent", "terminal", "keyboard", "region", "preview", "icons",
-        "pointer", "capture", "search", "screensaver", "session", "sound", "store", "updates", "wallpaper"]
+        "pointer", "capture", "search", "screensaver", "session", "sound", "store", "updates", "wallpaper", "agents"]
 
     // The revision a dotted key's readers depend on: its top-level section's, or `other`.
     function sectionOf(path: string): string {
@@ -367,6 +370,11 @@ Scope {
     readonly property bool visualAlert: read("accessibility.visualAlert")
     // Orca reads the screen aloud (Settings > Accessibility > Screen Reader; services/ScreenReader.qml).
     readonly property bool screenReader: read("accessibility.screenReader")
+    // Show Clicks all the time (Settings > Accessibility > Display; ADR-0079 section 5), and while the screen is recorded (the capture
+    // toolbar's Options, below).
+    readonly property bool showClicks: read("accessibility.showClicks")
+    // Find Pointer by a shake (Settings > Accessibility > Display; ADR-0079 section 5).
+    readonly property bool findPointer: read("accessibility.findPointer")
     // Tile size of the Dock in px (Settings > Size); a hand-edited value is clamped to the slider range.
     readonly property int dockSize: read("dock.size")
     // Screen edge of the Dock (Settings > Position on screen).
@@ -410,8 +418,9 @@ Scope {
     readonly property bool soundAbove100: read("sound.above100")
     // A sound when a notification banner is posted (Q-38).
     readonly property bool soundNotifications: read("sound.notifications")
-    // The default list of the first releases (a file written by them holds it) reads as the current default: Files is the
-    // fixed first tile now and Nautilus is no default any more (same rule as DockModel.migratePinned). Any other list, a
+    // A default list of an earlier release (a file written by it holds it) reads as the current default: Files is the fixed
+    // first tile now, Nautilus is no default any more, and Grassfield's Terminal takes foot's place (ADR-0102; same rule as
+    // DockModel.migratePinned). Any other list, a
     // user's own, is returned as it is. Nothing is written back. The Dock owns this key and its recent list and stack options.
     // The object views below keep their identity while their value is the same (stable()): a change of dock.size does not tell
     // the Dock's pinned, recent and folder readers (each rebuilds every Dock) of a change.
@@ -420,7 +429,8 @@ Scope {
         const list = stringList(stored === undefined ? SettingsContract.ALL_DEFAULTS["dock.pinned"] : stored);
         const old = list.join("\n");
         return stable("dockPinned", old === "foot\nchromium\norg.gnome.Nautilus" || old === "chromium\nfoot\norg.grassfield.Settings"
-            ? ["sanaga", "grassfield-notes", "foot", "org.grassfield.Settings"] : list);
+            || old === "sanaga\ngrassfield-notes\nfoot\norg.grassfield.Settings"
+            ? ["sanaga", "grassfield-notes", "org.grassfield.Terminal", "org.grassfield.Settings"] : list);
     }
     readonly property var dockRecent: stable("dockRecent", stringList(rawValue("dock.recent")))
     readonly property var dockFolders: stable("dockFolders", read("dock.folders"))
@@ -434,10 +444,21 @@ Scope {
     readonly property bool windowsTilingEdges: read("windows.tilingEdges")
     readonly property bool windowsTilingMenuBar: read("windows.tilingMenuBar")
     readonly property bool windowsTilingOptionDrag: read("windows.tilingOptionDrag")
+    readonly property bool windowsTilingShiftDrag: read("windows.tilingShiftDrag")
+    readonly property bool windowsTilingStrip: read("windows.tilingStrip")
     readonly property bool windowsTilingMargins: read("windows.tilingMargins")
     readonly property bool windowsTilingLayouts: read("windows.tilingLayouts")
     readonly property bool windowsTilingSuggestions: read("windows.tilingSuggestions")
     readonly property bool windowsTilingGroups: read("windows.tilingGroups")
+    // The person's own window layouts (R-6.14.2; ADR-0079 section 2; docs/specs/tiling.md TL36): [{id, name, zones}], cleaned on
+    // read (WindowLayouts.fromStored). The shell owns the key: the Layout Editor writes it.
+    readonly property var windowLayouts: stable("windowLayouts", WindowLayouts.fromStored(rawValue("windows.layouts"), Tokens.tilingLayoutNameMax, Tokens.tilingMinZoneSpan))
+    // The stored choices of an active layout (TL38), as they are: services/Layouts reads them against the layouts there are.
+    readonly property var activeLayoutsDisplays: stable("activeLayoutsDisplays", rawValue("windows.activeLayouts.displays") ?? [])
+    readonly property var activeLayoutsDesktops: stable("activeLayoutsDesktops", rawValue("windows.activeLayouts.desktops") ?? [])
+    // Mise en place: the person's sets of apps with their places (R-6.14.9; ADR-0079 section 4; docs/specs/window-tools.md § 3), cleaned on
+    // read (WindowSets.fromStored). The shell owns the key: services/WindowSets writes it.
+    readonly property var windowSets: stable("windowSets", WindowSets.fromStored(rawValue("windows.sets"), Tokens.overviewDesktopNameMax))
     readonly property bool windowsStages: read("windows.stages")
     readonly property bool windowsRebuildExtension: read("windows.rebuildExtension")
     readonly property string dockMinimizeEffect: read("dock.minimizeEffect")
@@ -466,6 +487,8 @@ Scope {
     readonly property bool menubarShowBackground: read("menubar.showBackground")
     readonly property string menubarAutoHide: read("menubar.autoHide")
     readonly property bool menubarShowNowPlaying: read("menubar.showNowPlaying")
+    // The Agent Usage item, off by default; it reads Omarchy's agent-usage records.
+    readonly property bool menubarShowAgentUsage: read("menubar.showAgentUsage")
     readonly property bool menubarShowSearch: read("menubar.showSearch")
     readonly property bool menubarShowWifi: read("menubar.showWifi")
     readonly property bool menubarShowSound: read("menubar.showSound")
@@ -477,6 +500,8 @@ Scope {
     // The World Clock item, and its cities besides your own (tzdata zone names, in order).
     readonly property bool menubarShowWorldClock: read("menubar.showWorldClock")
     readonly property var menubarWorldClockZones: stable("menubarWorldClockZones", read("menubar.worldClockZones"))
+    // The System Stats item, off by default (Q-125): nothing is read while it is off.
+    readonly property bool menubarShowSystemStats: read("menubar.showSystemStats")
     // The desktop's name, leftmost in the status area (on by default; the owner may remove it).
     readonly property bool menubarShowDesktop: read("menubar.showDesktop")
     readonly property string menubarClockDate: read("menubar.clockDate")
@@ -559,6 +584,12 @@ Scope {
     // The command palette (ADR-0067 D-8): scripts in Search and the script folders the person added (Settings > Search).
     readonly property bool searchShowScripts: read("search.showScripts")
     readonly property var searchScriptFolders: stable("searchScriptFolders", read("search.scriptFolders"))
+    readonly property bool searchLocalModelEnabled: read("search.localModel.enabled")
+    readonly property string searchLocalModelModel: read("search.localModel.model")
+    readonly property bool searchAskServicesClaude: read("search.askServices.claude")
+    readonly property bool searchAskServicesCodex: read("search.askServices.codex")
+    // Act (ADR-0094 D-4): the session answers the person's own agent.
+    readonly property bool agentsEnabled: read("agents.enabled")
     // The screen saver (Settings > Wallpaper > Screen Saver, ADR-0032): its delay in minutes (0 = never), which one, and the
     // slideshow's folder ("" = the Pictures folder).
     readonly property int screenSaverIdleMinutes: read("screensaver.idleMinutes")
@@ -584,8 +615,13 @@ Scope {
     readonly property bool captureShowThumbnail: read("capture.showThumbnail")
     readonly property int captureThumbnailSeconds: read("capture.thumbnailSeconds")
     readonly property string captureThumbnailSide: read("capture.thumbnailSide")
+    readonly property bool captureFreeze: read("capture.freeze")
+    // Pick Colour's form of the colour (ADR-0079 section 3.2), chosen in its bar.
+    readonly property string captureColorFormat: read("capture.colorFormat")
     readonly property bool captureHideDesktopIcons: read("capture.hideDesktopIcons")
     readonly property bool captureRecordCalm: read("capture.recordCalm")
+    readonly property bool captureShowClicks: read("capture.showClicks")
+
 
     readonly property string hotCornerTopLeft: read("hotCorners.topLeft")
     readonly property string hotCornerTopRight: read("hotCorners.topRight")
@@ -685,6 +721,11 @@ Scope {
         change("accessibility.colorFilter", value);
     }
 
+    function setShowClicks(value: bool): void {
+        change("accessibility.showClicks", value);
+
+    }
+
     function setZoomLevel(value: real): void {
         change("accessibility.zoomLevel", clampNumber(Math.round(value * 2) / 2, 1.5, 5, 2));
     }
@@ -748,6 +789,26 @@ Scope {
     // [{id, name}] in id order, cleaned again.
     function setDesktopNames(names: var): void {
         change("desktops.names", DesktopNames.toStored(names, Tokens.overviewDesktopNameMax));
+    }
+
+    // The person's window layouts (WindowLayouts, the Layout Editor's Save), cleaned again.
+    function setWindowLayouts(layouts: var): void {
+        change("windows.layouts", WindowLayouts.fromStored(layouts, Tokens.tilingLayoutNameMax, Tokens.tilingMinZoneSpan));
+    }
+
+    // The active layouts (WindowLayouts.activeFor): of the displays, {identity: layout id}, and of the desktops, {workspace id:
+    // layout id}.
+    function setActiveLayoutsDisplays(displays: var): void {
+        change("windows.activeLayouts.displays", WindowLayouts.activeDisplaysToStored(displays));
+    }
+
+    function setActiveLayoutsDesktops(desktops: var): void {
+        change("windows.activeLayouts.desktops", WindowLayouts.activeDesktopsToStored(desktops));
+    }
+
+    // The sets of Mise en place (WindowSets: added, renamed, removed), cleaned again.
+    function setWindowSets(sets: var): void {
+        change("windows.sets", WindowSets.fromStored(sets, Tokens.overviewDesktopNameMax));
     }
 
     // corner: topLeft | topRight | bottomLeft | bottomRight.

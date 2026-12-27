@@ -28,6 +28,11 @@ Singleton {
     // True while no thumbnail card is mapped and one frame has passed since the last one went. The thumbnail layer (slice A2)
     // binds it; until then there are no cards, so it stays true. The acknowledgement waits for it.
     property bool thumbnailsHidden: true
+    // True while Draw on Screen shows nothing that a picture of the screen must not (CaptureDraw: its bar, one settle time ago): the
+    // acknowledgement waits for it too.
+    property bool drawingReady: true
+    // True while the frozen screen and its tools are off the screen, one settle time ago (CaptureFrozen): waited for too.
+    property bool frozenReady: true
     // The last `seq` acknowledged, so that one `shooting` state is acknowledged once.
     property string ackedSeq: ""
 
@@ -35,6 +40,8 @@ Singleton {
     property var state: CaptureFile.parse("")
     readonly property string phase: root.state.phase
     readonly property bool recording: root.phase === "recording"
+    // A tool was chosen in Search ("color", "ruler", "draw"): Capture starts it.
+    signal toolWanted(string name)
     // "shot" or "recording" while a capture runs ("" when the helper does not say).
     readonly property string kind: root.state.kind
     // The clock of the countdown and of the elapsed time, a tick a quarter of a second while either shows.
@@ -79,6 +86,18 @@ Singleton {
         Apps.whenScopeKnown(() => Quickshell.execDetached(Apps.scoped([root.tool].concat(args))));
     }
 
+    // Answers a frozen screen (ADR-0066 D-1): the area chosen ("X,Y WxH"), or a cancel ("").
+    function choose(token: string, geometry: string): void {
+        const args = CaptureFile.chooseArgs(token, geometry);
+        if (args.length === 0)
+            return;
+        if (root.tool === "") {
+            console.info("grassfield: capture choice not sent (dev session without GRASSFIELD_CAPTURE_HELPER)");
+            return;
+        }
+        Quickshell.execDetached([root.tool].concat(args));
+    }
+
     // Ends the recording, or the choice or countdown of a capture (the helper's `stop`, which signals only its own processes).
     function stop(): void {
         if (root.tool === "") {
@@ -114,7 +133,7 @@ Singleton {
     function acknowledge(): void {
         if (prepare.running || root.ackPath === "")
             return;
-        const seq = CaptureFile.ackNeeded(root.state, root.thumbnailsHidden, root.ackedSeq, root.iconsReady);
+        const seq = CaptureFile.ackNeeded(root.state, root.thumbnailsHidden && root.drawingReady && root.frozenReady, root.ackedSeq, root.iconsReady);
         if (seq === "")
             return;
         root.ackedSeq = seq;
@@ -123,6 +142,8 @@ Singleton {
 
     onStateChanged: root.acknowledge()
     onThumbnailsHiddenChanged: root.acknowledge()
+    onDrawingReadyChanged: root.acknowledge()
+    onFrozenReadyChanged: root.acknowledge()
 
     // The helper's result file (ADR-0066 D-1), read whole each time it is replaced: a picture or recording was saved. The floating
     // thumbnail (CaptureThumbnails) shows it. Only a result written lately counts (a file left from before the shell started is
@@ -197,7 +218,7 @@ Singleton {
         printErrors: false
         watchChanges: true
         onFileChanged: reload()
-        onLoaded: root.state = CaptureFile.parse(stateFile.text())
+        onLoaded: root.state = CaptureFile.parse(stateFile.text(), root.folder)
         onLoadFailed: root.state = CaptureFile.parse("")
     }
 

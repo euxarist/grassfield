@@ -1,5 +1,7 @@
 #include "filesapp.h"
+#include "actionjob.h"
 #include "applicationslogic.h"
+#include "archivefolder.h"
 #include "archivelogic.h"
 #include "appscope.h"
 #include "chromecaps.h"
@@ -7,6 +9,7 @@
 #include "serverdocuments.h"
 #include "serversession.h"
 #include "undobook.h"
+#include "connectdevices.h"
 #include "autoappearance.h"
 #include "clockhours.h"
 #include "controlsside.h"
@@ -15,9 +18,15 @@
 #include "filelogic.h"
 #include "ongoing.h"
 #include "launchguard.h"
+#include "localcopy.h"
 #include "navlogic.h"
+#include "gitwatch.h"
+#include "phonelogic.h"
+#include "ownershipchange.h"
 #include "permissionlogic.h"
 #include "programlaunch.h"
+#include "foldercompare.h"
+#include "folderduplicates.h"
 #include "foldermodel.h"
 #include "folderstylelogic.h"
 #include "fskind.h"
@@ -27,12 +36,15 @@
 #include "kioprompts.h"
 #include "placesmodel.h"
 #include "recents.h"
+#include "renamebatch.h"
 #include "renamelogic.h"
 #include "searchlogic.h"
+#include "sharedlogic.h"
 #include "taglogic.h"
 #include "tagstore.h"
 #include "../../../ui/i18n/translationloader.h"
 #include "windowframe.h"
+#include "usedby.h"
 #include "workers.h"
 
 #include <QBuffer>
@@ -60,11 +72,15 @@
 #include <QSet>
 #include <QStandardPaths>
 #include <QStorageInfo>
+#include <QUuid>
 #include <QThread>
 #include <QTimer>
 #include <QWindow>
 
+#include <algorithm>
+#include <cerrno>
 #include <memory>
+#include <utility>
 
 #include <dirent.h>
 #include <fcntl.h>
@@ -92,6 +108,7 @@
 #include <KIO/SimpleJob>
 #include <KIO/StatJob>
 #include <KIO/StoredTransferJob>
+#include <KProtocolManager>
 
 namespace
 {
@@ -144,6 +161,14 @@ QList<QUrl> foldersOf(const QList<QUrl> &urls)
         if (const QUrl folder = folderOf(url); !out.contains(folder))
             out.append(folder);
     }
+    return out;
+}
+
+QList<QUrl> localUrls(const QStringList &paths)
+{
+    QList<QUrl> out;
+    for (const QString &path : paths)
+        out.append(QUrl::fromLocalFile(path));
     return out;
 }
 
@@ -255,12 +280,13 @@ bool launchingBlocked()
     return true;
 }
 
-// Files handed to one Glance at most.
-constexpr int kMaxGlanceFiles = 50;
-
 // Tags listed in the sidebar's Tags section at most.
 constexpr int kMaxKnownTags = 64;
 constexpr int kMaxHiddenTags = 256;
+// The editor of Capture, for Annotate a Copy, and the longest side of the copy it is given: it reads at most 256 MB of pixels
+// (apps/screenshot/src/screenshotlogic.h, kAllocationLimitMb), a square of this side.
+const QString kPictureEditor = QStringLiteral("org.grassfield.Screenshot.desktop");
+constexpr int kPictureEditorSide = 8192;
 
 // View settings that found another Files process writing (FolderViews Busy): the first retry, the longest pause, and the
 // one bounded wait, at exit.
@@ -294,7 +320,12 @@ FilesApp::FilesApp(const QList<QUrl> &initialUrls, QObject *parent)
     , m_versions(new ItemVersions(this))
     , m_settings(QStringLiteral("Grassfield"), QStringLiteral("Files"))
     , m_folderViews(grassfield::apps::runmode::stateDir() + QStringLiteral("/files-views.json"))
+    , m_windowsStore(grassfield::apps::runmode::stateDir() + QStringLiteral("/files-windows.json"))
+    , m_templates(Templates::userFolder())
+    , m_userActions(UserActions::userFolder())
 {
+    // What can be written on the item may be something else now; before the cards ask.
+    connect(this, &FilesApp::permissionsChanged, this, [this](const QUrl &url) { m_tagCache.invalidate(url.toLocalFile()); });
     m_rotations.setMaxThreadCount(1);
     m_prompts->setUndoBook(m_book);
     // A question, or the end of one: the row that waits says so, the computer may sleep meanwhile, and someone who works
@@ -322,10 +353,31 @@ FilesApp::FilesApp(const QList<QUrl> &initialUrls, QObject *parent)
         }
     });
     connect(m_notice, &DesktopNotice::pressed, this, [this] { emit showRequested(); });
+    connect(&m_templates, &Templates::changed, this, &FilesApp::templatesChanged);
+    connect(&m_userActions, &UserActions::changed, this, &FilesApp::userActionsChanged);
+    m_userActions.refresh();
+    // A folder made by hand since: seen when the person comes back.
+    connect(qApp, &QGuiApplication::applicationStateChanged, this, [this](Qt::ApplicationState state) {
+        if (state == Qt::ApplicationActive && !m_userActions.watched())
+            m_userActions.refresh();
+    });
+    m_templates.refresh();
     // What a Files that was killed during a Compress or an Expand left in its staging names (".grassfield-expand-…", not
     // marked yet), removed off the GUI thread (second counter-review of fd5823de, m2).
     QThreadPool::globalInstance()->start([] {
         ArchiveJob::sweepStaleStaging();
+    });
+    LocalCopy::sweep();
+    // What KIO moves, for Files (an undo too) or another application, is said on the session bus.
+    auto *notify = new OrgKdeKDirNotifyInterface(QString(), QString(), QDBusConnection::sessionBus(), this);
+    connect(notify, &OrgKdeKDirNotifyInterface::FileRenamedWithLocalPath, this, [this](const QString &from, const QString &to, const QString &) {
+        emit itemsMoved({QUrl(from)}, {QUrl(to)});
+    });
+    connect(notify, &OrgKdeKDirNotifyInterface::FileRenamed, this, [this](const QString &from, const QString &to) {
+        emit itemsMoved({QUrl(from)}, {QUrl(to)});
+    });
+    connect(notify, &OrgKdeKDirNotifyInterface::FileMoved, this, [this](const QString &from, const QString &to) {
+        emit itemsMoved({QUrl(from)}, {QUrl(to)});
     });
     auto *undo = KIO::FileUndoManager::self();
     connect(undo, &KIO::FileUndoManager::undoAvailable, this, &FilesApp::undoChanged);
@@ -343,12 +395,10 @@ FilesApp::FilesApp(const QList<QUrl> &initialUrls, QObject *parent)
     // history empty, that note on top hid Files' own redo commands under it. KIO sends this once the job is over and its
     // history unlocked, after a success has put the command on its redo history.
     connect(undo, &KIO::FileUndoManager::undoJobFinished, this, [this] {
-        bool dropped = false;
         while (!m_redoKinds.isEmpty() && !m_redoKinds.last() && !KIO::FileUndoManager::self()->isRedoAvailable()) {
             m_redoKinds.removeLast();
             if (!m_undone.isEmpty())
                 m_undone.removeLast();
-            dropped = true;
         }
         // What the command had replaced comes back once its own items are gone.
         if (const quint64 serial = std::exchange(m_undoing, 0)) {
@@ -360,14 +410,43 @@ FilesApp::FilesApp(const QList<QUrl> &initialUrls, QObject *parent)
                     emit undone(m_book->wordsOf(serial), m_book->foldersOf(serial));
             });
         }
-        if (dropped)
-            emit undoChanged();
+        // Always: canUndo and canRedo were false while KIO was at it, and its own signals all came before this one. Undo and Redo
+        // stayed off in the window after one Undo.
+        emit undoChanged();
     });
     connect(QGuiApplication::clipboard(), &QClipboard::dataChanged, this, &FilesApp::readClipboardCut);
     connect(QGuiApplication::clipboard(), &QClipboard::dataChanged, this, &FilesApp::clipboardChanged);
     readClipboardCut();
     connect(qGuiApp, &QGuiApplication::focusWindowChanged, this, &FilesApp::focusWindowChanged);
     connect(m_places, &PlacesModel::error, this, [this](const QString &message, const QString &detail) { emit operationFailed(message, detail); });
+    connect(m_places, &PlacesModel::ejectFailed, this, [this](const QString &message, const QString &detail, const QUrl &volume, bool busy) {
+        emit operationFailed(message, detail);
+        offerUsedBy(message, {volume}, busy);
+    });
+    // The phones Grassfield Connect can open, once the window is up.
+    QTimer::singleShot(0, this, &FilesApp::followConnect);
+    connect(&m_facts, &FactsReader::changed, this, [this] {
+        ++m_factsRevision;
+        emit factsRevisionChanged();
+    });
+    connect(&m_glance, &GlanceLink::openChanged, this, &FilesApp::glanceOwnerChanged);
+    connect(&m_glance, &GlanceLink::openChanged, this, [this] {
+        if (!m_glance.open())
+            m_glanceCopies.clear();
+    });
+    connect(&m_glance, &GlanceLink::moved, this, &FilesApp::glanceMoved);
+    connect(&m_glance, &GlanceLink::asked, this, [this](const QUrl &url, const QString &what) {
+        if (what == QLatin1String("get"))
+            m_glanceCopies.get(url);
+        else if (what == QLatin1String("keep"))
+            m_glanceCopies.keep(url);
+        else
+            emit glanceOpens(url);
+    });
+    connect(&m_glanceCopies, &GlanceCopies::changed, &m_glance, &GlanceLink::tell);
+    connect(&m_glance, &GlanceLink::failed, this, [this](bool started) {
+        emit operationFailed(started ? tr("Glance stopped unexpectedly.") : tr("Glance could not be started."));
+    });
     m_savedSearches = new SavedSearches(QString(), this);
     connect(m_savedSearches, &SavedSearches::changed, this, &FilesApp::publishSavedSearches);
     publishSavedSearches();
@@ -376,12 +455,20 @@ FilesApp::FilesApp(const QList<QUrl> &initialUrls, QObject *parent)
     m_progressTimer.setInterval(kProgressDelayMs);
     connect(&m_progressTimer, &QTimer::timeout, this, &FilesApp::publishJobs);
     // The jobs in the menu bar (ADR-0052): Stop there stops the job as the Copy window's button does.
+    connect(KioDialogs::prompts(), &KioPrompts::skipped, this, &FilesApp::leftBehind);
+    m_transfers.setOneAtATime(m_settings.value(QStringLiteral("transfers/oneAtATime"), false).toBool());
     m_ongoing = new grassfield::apps::OngoingPublisher(this);
     connect(m_ongoing, &grassfield::apps::OngoingPublisher::actionInvoked, this, [this](const QString &id, const QString &action) {
         bool ok = false;
         const int job = id.startsWith(QLatin1String("copy-")) ? id.mid(5).toInt(&ok) : 0;
-        if (action == QLatin1String("stop") && ok)
+        if (!ok)
+            return;
+        if (action == QLatin1String("stop"))
             cancelJob(job);
+        else if (action == QLatin1String("pause"))
+            pauseJob(job);
+        else if (action == QLatin1String("resume"))
+            resumeJob(job);
     });
     qApp->installEventFilter(this);
 
@@ -545,6 +632,11 @@ QObject *FilesApp::places() const
     return m_places;
 }
 
+void FilesApp::followPhones()
+{
+    m_places->followPhones();
+}
+
 QObject *FilesApp::prompts() const
 {
     return m_prompts;
@@ -599,7 +691,7 @@ QString rollbackNote(const BatchOps::Steps &stayed)
 
 bool FilesApp::canUndo() const
 {
-    return m_undoing == 0 && !m_busyOther && (!m_undoCustom.isEmpty() || KIO::FileUndoManager::self()->isUndoAvailable());
+    return m_undoing == 0 && !m_busyOther && m_turning == 0 && (!m_undoCustom.isEmpty() || KIO::FileUndoManager::self()->isUndoAvailable());
 }
 
 QString FilesApp::undoText() const
@@ -618,7 +710,7 @@ bool FilesApp::canRedo() const
 {
     // The redo history is the undone commands of Files (m_redoKinds): a command made after an undo ends it, whatever KIO
     // still keeps on its own redo stack.
-    if (m_redoKinds.isEmpty() || m_undoing != 0 || m_busyOther)
+    if (m_redoKinds.isEmpty() || m_undoing != 0 || m_busyOther || m_turning > 0)
         return false;
     return m_redoKinds.last() ? !m_redoCustom.isEmpty() : KIO::FileUndoManager::self()->isRedoAvailable();
 }
@@ -860,6 +952,40 @@ void FilesApp::setColumnPreview(bool on)
     emit prefsChanged();
 }
 
+double FilesApp::leftFolderShare() const
+{
+    const double share = m_settings.value(QStringLiteral("view/leftFolderShare")).toDouble();
+    return share > 0 && share < 1 ? share : 0;
+}
+
+void FilesApp::setLeftFolderShare(double share)
+{
+    if (qFuzzyCompare(1 + share, 1 + leftFolderShare()))
+        return;
+    if (share > 0 && share < 1)
+        m_settings.setValue(QStringLiteral("view/leftFolderShare"), share);
+    else
+        m_settings.remove(QStringLiteral("view/leftFolderShare"));
+    emit prefsChanged();
+}
+
+int FilesApp::keptWidth(const QString &key) const
+{
+    const int width = m_settings.value(key).toInt();
+    return width > 0 && width <= FolderViews::kMaxColumnWidth ? width : 0;
+}
+
+void FilesApp::keepWidth(const QString &key, int width)
+{
+    if (width == keptWidth(key))
+        return;
+    if (width > 0)
+        m_settings.setValue(key, width);
+    else
+        m_settings.remove(key);
+    emit prefsChanged();
+}
+
 QList<QUrl> FilesApp::rotatableImages(const QList<QUrl> &urls) const
 {
     QList<QUrl> out;
@@ -880,40 +1006,200 @@ QList<QUrl> FilesApp::rotatableImages(const QList<QUrl> &urls) const
 
 void FilesApp::rotateImages(const QList<QUrl> &urls, bool clockwise)
 {
-    turnPictures(rotatableImages(urls), clockwise, [this, clockwise](const QList<QUrl> &turned) {
-        if (turned.isEmpty())
-            return;
-        CustomCommand command{0, UndoBook::words(UndoBook::Kind::Rotate, turned), {}};
-        command.turned = turned;
-        command.clockwise = clockwise;
-        recordCustom(command);
+    QStringList paths;
+    for (const QUrl &url : rotatableImages(urls))
+        paths.append(url.toLocalFile());
+    turn(paths, clockwise, [this, clockwise](const QStringList &turned) {
+        if (!turned.isEmpty())
+            recordCustom(CustomCommand{0, UndoBook::words(UndoBook::Kind::Rotate, localUrls(turned)), {}, turned, clockwise});
     });
 }
 
-void FilesApp::turnPictures(const QList<QUrl> &todo, bool clockwise, const std::function<void(const QList<QUrl> &)> &done)
+void FilesApp::turn(const QStringList &paths, bool clockwise, const std::function<void(const QStringList &)> &done)
 {
-    if (todo.isEmpty())
+    if (paths.isEmpty())
         return;
+    ++m_turning;
+    emit undoChanged();
     // A large picture or a slow disk must not stop the windows: the files are read and written on m_rotations' thread.
-    m_rotations.start([this, todo, clockwise, done] {
+    m_rotations.start([this, paths, clockwise, done] {
         const QMimeDatabase mimes;
         QStringList failures;
-        QList<QUrl> changed;
-        for (const QUrl &url : todo) {
-            const QString path = url.toLocalFile();
+        QStringList turned;
+        for (const QString &path : paths) {
             const QString error = ImageRotate::rotate(path, mimes.mimeTypeForFile(path).name().toLatin1(), clockwise);
             if (error.isEmpty())
-                changed.append(url);
+                turned.append(path);
             else
                 failures.append(tr("“%1” couldn’t be turned: %2.").arg(FileLogic::displayName(QFileInfo(path).fileName()), error));
         }
-        QMetaObject::invokeMethod(this, [this, failures, changed, done] {
+        QMetaObject::invokeMethod(this, [this, failures, turned, done] {
+            --m_turning;
             for (const QString &failure : failures)
                 emit operationFailed(failure);
             // Listings and thumbnails follow (KDirLister refreshes the items, the thumbnails are made again).
+            if (!turned.isEmpty())
+                org::kde::KDirNotify::emitFilesChanged(localUrls(turned));
+            done(turned);
+            emit undoChanged();
+        }, Qt::QueuedConnection);
+    });
+}
+
+void FilesApp::amendCustom(quint64 serial, const std::function<bool(CustomCommand &)> &amend)
+{
+    const auto is = [serial](const CustomCommand &command) { return command.serial == serial; };
+    const auto undo = std::find_if(m_undoCustom.begin(), m_undoCustom.end(), is);
+    if (undo != m_undoCustom.end()) {
+        if (!amend(*undo))
+            m_undoCustom.erase(undo);
+        return;
+    }
+    // Nothing else was undone meanwhile (canUndo): the command is the last of the redo history, unless a new one has ended it.
+    if (m_redoCustom.isEmpty() || !is(m_redoCustom.constLast()))
+        return;
+    if (!amend(m_redoCustom.last())) {
+        m_redoCustom.removeLast();
+        m_redoKinds.removeLast();
+    }
+}
+
+void FilesApp::keepTurned(quint64 serial, const QStringList &paths)
+{
+    amendCustom(serial, [&paths](CustomCommand &command) {
+        command.turned = paths;
+        // Named after those that are left.
+        command.text = UndoBook::words(UndoBook::Kind::Rotate, localUrls(paths));
+        return !paths.isEmpty();
+    });
+}
+
+QList<QUrl> FilesApp::copiablePictures(const QList<QUrl> &urls) const
+{
+    QList<QUrl> out;
+    if (urls.size() > kMaxQuickActionItems)
+        return out;
+    static const QMimeDatabase mimes;
+    for (const QUrl &url : urls) {
+        if (!url.isLocalFile())
+            continue;
+        const QFileInfo fi(url.toLocalFile());
+        if (fi.isFile() && PictureCopy::reads(mimes.mimeTypeForFile(fi).name()))
+            out.append(url);
+    }
+    return out;
+}
+
+QString FilesApp::pictureCopyName(const QUrl &url, const QString &format) const
+{
+    const QFileInfo original(url.toLocalFile());
+    const QString folder = original.absolutePath() + QLatin1Char('/');
+    return PictureCopy::copyName(original.fileName(), PictureCopy::formatNamed(format), [&folder](const QString &name) {
+        const QFileInfo fi(folder + name);
+        return fi.exists() || fi.isSymLink();
+    });
+}
+
+void FilesApp::makePictures(const QStringList &pictures, const PictureCopy::Order &order, QObject *folder, const std::function<void(const QList<PictureJob::Made> &)> &done)
+{
+    const bool pdf = order.format == PictureCopy::Format::Pdf;
+    const QString first = QFileInfo(pictures.constFirst()).fileName();
+    auto *job = new PictureJob(pictures, order, pictures.size() == 1 ? first.left(FileLogic::baseNameLength(first, false)) : tr("Pictures"), this);
+    connect(job, &KJob::result, this, [job, done, target = QPointer<QObject>(folder)] {
+        const QList<PictureJob::Made> made = job->made();
+        QSet<QString> folders;
+        QList<QUrl> urls;
+        for (const PictureJob::Made &one : made) {
+            folders.insert(QFileInfo(one.path).absolutePath());
+            urls.append(QUrl::fromLocalFile(one.path));
+        }
+        if (auto *f = asFolder(target))
+            f->expectAll(urls);
+        for (const QString &path : std::as_const(folders))
+            org::kde::KDirNotify::emitFilesAdded(QUrl::fromLocalFile(path));
+        done(made);
+    });
+    track(job, pdf ? tr("Creating a PDF…") : countText(tr("Creating a copy of 1 picture…"), tr("Creating copies of %n pictures…", "", int(pictures.size())), pictures.size()));
+    job->start();
+}
+
+void FilesApp::recordPictures(const QList<QUrl> &urls, const PictureCopy::Order &order, const QString &text, QObject *folder,
+                              const std::function<void(const QList<PictureJob::Made> &)> &then)
+{
+    QStringList pictures;
+    const QList<QUrl> found = copiablePictures(urls);
+    for (const QUrl &url : found)
+        pictures.append(url.toLocalFile());
+    if (pictures.isEmpty())
+        return;
+    makePictures(pictures, order, folder, [this, pictures, order, text, then](const QList<PictureJob::Made> &made) {
+        // What a stop, or one picture that can't be read, left made can be undone too.
+        if (made.isEmpty())
+            return;
+        recordCustom(CustomCommand{0, text, {}, {}, false, pictures, order, made});
+        if (then)
+            then(made);
+    });
+}
+
+void FilesApp::copyPictures(const QList<QUrl> &urls, const QString &format, int longest, QObject *folder)
+{
+    recordPictures(urls, {PictureCopy::formatNamed(format), std::max(0, longest)}, tr("Convert or Resize"), folder);
+}
+
+void FilesApp::createPdf(const QList<QUrl> &urls, QObject *folder)
+{
+    recordPictures(urls, {PictureCopy::Format::Pdf, 0}, tr("Create PDF"), folder);
+}
+
+bool FilesApp::canAnnotate(const QList<QUrl> &urls) const
+{
+    return urls.size() == 1 && copiablePictures(urls).size() == 1 && KService::serviceByStorageId(kPictureEditor);
+}
+
+void FilesApp::annotateCopy(const QUrl &url, QObject *folder)
+{
+    if (canAnnotate({url}))
+        recordPictures({url}, {PictureCopy::Format::Png, kPictureEditorSide}, tr("Annotate a Copy"), folder, [this](const QList<PictureJob::Made> &made) {
+            openWith(kPictureEditor, {QUrl::fromLocalFile(made.constFirst().path)});
+        });
+}
+
+void FilesApp::unmake(const QList<PictureJob::Made> &made, const std::function<void()> &done)
+{
+    ++m_turning;
+    emit undoChanged();
+    m_rotations.start([this, made, done] {
+        QStringList changed;
+        QStringList orphans;
+        QSet<QString> folders;
+        for (const PictureJob::Made &one : made) {
+            const QFileInfo file(one.path);
+            if (!file.exists())
+                continue;
+            if (!PictureJob::unchanged(one)) {
+                changed.append(file.fileName());
+            } else if (!one.original.isEmpty() && !QFileInfo::exists(one.original)) {
+                orphans.append(file.fileName());
+            } else if (::unlink(QFile::encodeName(one.path).constData()) != 0) {
+                changed.append(file.fileName());
+            } else {
+                folders.insert(file.absolutePath());
+            }
+        }
+        QMetaObject::invokeMethod(this, [this, changed, orphans, folders, done] {
+            --m_turning;
+            for (const QString &path : folders)
+                org::kde::KDirNotify::emitFilesAdded(QUrl::fromLocalFile(path));
+            // Nothing is lost by an undo (R-6.13.7): what was done to a copy since, or the only picture left.
             if (!changed.isEmpty())
-                org::kde::KDirNotify::emitFilesChanged(changed);
-            done(changed);
+                emit operationFailed(changed.size() == 1 ? tr("“%1” stays: it has changed since it was created.").arg(FileLogic::displayName(changed.constFirst()))
+                                                         : tr("%n files stay: they have changed since they were created.", "", int(changed.size())));
+            if (!orphans.isEmpty())
+                emit operationFailed(orphans.size() == 1 ? tr("“%1” stays: its original is gone.").arg(FileLogic::displayName(orphans.constFirst()))
+                                                         : tr("%n files stay: their originals are gone.", "", int(orphans.size())));
+            done();
+            emit undoChanged();
         }, Qt::QueuedConnection);
     });
 }
@@ -928,16 +1214,20 @@ int FilesApp::windowHeight() const
     return FileLogic::keptWindowSide(m_settings.value(QStringLiteral("window/height")));
 }
 
-void FilesApp::rememberWindowSize(int width, int height)
+void FilesApp::rememberWindowSize(int width, int height, const QJSValue &own)
 {
     if (!FileLogic::keepsWindowSize(width, height))
         return;
-    if (width == windowWidth() && height == windowHeight())
-        return;
+    const auto keep = [this, width, height, own] {
+        if (width != windowWidth() || height != windowHeight())
+            keepWindowSize(width, height);
+        if (QJSValue tell = own; tell.isCallable())
+            tell.call();
+    };
     // Only a size the person gave: never a zoomed, full-screen or tiled window's (WindowFrame; asked off this thread).
     const QString socket = WindowFrame::socketPath();
     if (socket.isEmpty()) {
-        keepWindowSize(width, height);
+        keep();
         return;
     }
     const auto free = std::make_shared<bool>(false);
@@ -946,9 +1236,9 @@ void FilesApp::rememberWindowSize(int width, int height)
         [socket, free, width, height, pid = QCoreApplication::applicationPid()] {
             *free = WindowFrame::isFree(WindowFrame::ask(socket, "j/clients"), WindowFrame::ask(socket, "grassfield-tiling"), pid, width, height);
         },
-        [this, free, width, height] {
+        [free, keep] {
             if (*free)
-                keepWindowSize(width, height);
+                keep();
         });
 }
 
@@ -969,16 +1259,113 @@ void FilesApp::keepWindowSize(int width, int height)
     emit windowSizeChanged();
 }
 
-QUrl FilesApp::newWindowUrl() const
+void FilesApp::saveWindows(const QVariantList &windows)
 {
-    return QUrl::fromLocalFile(homePath());
+    if (!m_windowsStore.save(windows))
+        qWarning("grassfield-files: the windows cannot be kept for the next start");
 }
 
-QVariantMap FilesApp::folderView(const QUrl &url) const
+QUrl FilesApp::newWindowUrl() const
 {
-    // Another Files process may have written the file since (one stat when nothing changed).
-    m_folderViews.refresh();
-    const FolderViews::Entry e = m_folderViews.entry(FolderViews::keyFor(url));
+    const QUrl chosen = NavLogic::sidebarUrl(QUrl(m_settings.value(QStringLiteral("windows/newWindow")).toString(), QUrl::StrictMode));
+    return chosen.isValid() && !chosen.isRelative() ? chosen : QUrl::fromLocalFile(homePath());
+}
+
+void FilesApp::setNewWindowUrl(const QUrl &url)
+{
+    const QUrl before = newWindowUrl();
+    if (url.isEmpty() || sameUrl(url, QUrl::fromLocalFile(homePath())))
+        m_settings.remove(QStringLiteral("windows/newWindow"));
+    else
+        m_settings.setValue(QStringLiteral("windows/newWindow"), url.adjusted(QUrl::RemovePassword).toString(QUrl::FullyEncoded));
+    if (newWindowUrl() != before)
+        emit prefsChanged();
+}
+
+bool FilesApp::restoresWindows() const
+{
+    return m_settings.value(QStringLiteral("windows/restore"), true).toBool();
+}
+
+void FilesApp::setRestoresWindows(bool on)
+{
+    if (on == restoresWindows())
+        return;
+    m_settings.setValue(QStringLiteral("windows/restore"), on);
+    if (!on && m_remembersWindows)
+        saveWindows({}); // nothing is kept that will not come back
+    emit prefsChanged();
+}
+
+bool FilesApp::warnsExtension() const
+{
+    return m_settings.value(QStringLiteral("rename/warnExtension"), true).toBool();
+}
+
+void FilesApp::setWarnsExtension(bool on)
+{
+    if (on == warnsExtension())
+        return;
+    m_settings.setValue(QStringLiteral("rename/warnExtension"), on);
+    emit prefsChanged();
+}
+
+bool FilesApp::showsGit() const
+{
+    return m_settings.value(QStringLiteral("git/shown"), true).toBool();
+}
+
+void FilesApp::setShowsGit(bool on)
+{
+    if (on == showsGit())
+        return;
+    m_settings.setValue(QStringLiteral("git/shown"), on);
+    emit prefsChanged();
+}
+
+bool FilesApp::hasGit() const
+{
+    static const bool there = GitWatch::available();
+    return there;
+}
+
+void FilesApp::followGit()
+{
+    m_readsGit = true;
+    emit prefsChanged();
+}
+
+bool FilesApp::archivesAsFolders() const
+{
+    return m_settings.value(QStringLiteral("archives/asFolders"), false).toBool();
+}
+
+void FilesApp::setArchivesAsFolders(bool on)
+{
+    if (on == archivesAsFolders())
+        return;
+    m_settings.setValue(QStringLiteral("archives/asFolders"), on);
+    emit prefsChanged();
+}
+
+bool FilesApp::searchesFolder() const
+{
+    return m_settings.value(QStringLiteral("search/inFolder"), false).toBool();
+}
+
+void FilesApp::setSearchesFolder(bool on)
+{
+    if (on == searchesFolder())
+        return;
+    m_settings.setValue(QStringLiteral("search/inFolder"), on);
+    emit prefsChanged();
+}
+
+namespace
+{
+// A folder's settings as QML has them: the fields that are set.
+QVariantMap viewMap(const FolderViews::Entry &e)
+{
     QVariantMap out;
     if (!e.mode.isEmpty())
         out.insert(QStringLiteral("mode"), e.mode);
@@ -988,10 +1375,16 @@ QVariantMap FilesApp::folderView(const QUrl &url) const
         out.insert(QStringLiteral("sortDescending"), e.descending == 1);
     if (e.groupBy >= 0)
         out.insert(QStringLiteral("groupBy"), e.groupBy);
+    if (e.iconSize >= 0)
+        out.insert(QStringLiteral("iconSize"), e.iconSize);
+    if (e.columnWidth >= 0)
+        out.insert(QStringLiteral("columnWidth"), e.columnWidth);
+    if (e.columns)
+        out.insert(QStringLiteral("columns"), FolderViews::columnsTo(*e.columns));
     return out;
 }
 
-void FilesApp::setFolderView(const QUrl &url, const QVariantMap &fields)
+FolderViews::Entry viewEntry(const QVariantMap &fields)
 {
     FolderViews::Entry e;
     if (fields.contains(QStringLiteral("mode")))
@@ -1002,11 +1395,70 @@ void FilesApp::setFolderView(const QUrl &url, const QVariantMap &fields)
         e.descending = fields.value(QStringLiteral("sortDescending")).toBool() ? 1 : 0;
     if (fields.contains(QStringLiteral("groupBy")))
         e.groupBy = fields.value(QStringLiteral("groupBy")).toInt();
+    if (fields.contains(QStringLiteral("iconSize")))
+        e.iconSize = fields.value(QStringLiteral("iconSize")).toInt();
+    if (fields.contains(QStringLiteral("columnWidth")))
+        e.columnWidth = fields.value(QStringLiteral("columnWidth")).toInt();
+    if (fields.contains(QStringLiteral("columns")))
+        e.columns = FolderViews::columnsFrom(fields.value(QStringLiteral("columns")).toList());
+    return e;
+}
+} // namespace
+
+QVariantMap FilesApp::folderView(const QUrl &url) const
+{
+    // Another Files process may have written the file since (one stat when nothing changed).
+    m_folderViews.refresh();
+    return viewMap(m_folderViews.entry(FolderViews::keyFor(url)));
+}
+
+void FilesApp::setFolderView(const QUrl &url, const QVariantMap &fields)
+{
     // Kept now (folderView reads it at once), written a moment later: the JSON and its fsync never land on the frame of the
     // click, and a burst of clicks (View, then Sort By) is one write. The exit flush writes what is still pending.
-    m_folderViews.keep(FolderViews::keyFor(url), e);
+    m_folderViews.keep(FolderViews::keyFor(url), viewEntry(fields));
+    writeFolderViewsSoon();
+    emit folderViewChanged();
+}
+
+void FilesApp::forgetFolderView(const QUrl &url)
+{
+    m_folderViews.forget(FolderViews::keyFor(url));
+    writeFolderViewsSoon();
+    emit folderViewChanged();
+}
+
+void FilesApp::writeFolderViewsSoon()
+{
     if (!m_folderViewsRetry.isActive() || m_folderViewsRetryMs == 0)
         m_folderViewsRetry.start(kFolderViewsWriteDelayMs);
+}
+
+// The last three have no reader but the views: they are kept as one JSON object, as the folders' own are (FolderViews).
+QVariantMap FilesApp::defaultView() const
+{
+    const QByteArray json = m_settings.value(QStringLiteral("view/defaults")).toString().toUtf8();
+    FolderViews::Entry e = FolderViews::parse(QJsonDocument::fromJson(json).object());
+    e.mode.clear();
+    e.sortKey = e.descending = -1;
+    return viewMap(e);
+}
+
+void FilesApp::setDefaultView(const QVariantMap &view)
+{
+    FolderViews::Entry e = FolderViews::merged(FolderViews::Entry(), viewEntry(view));
+    if (!e.mode.isEmpty())
+        m_settings.setValue(QStringLiteral("view/mode"), e.mode);
+    if (e.sortKey >= 0)
+        m_settings.setValue(QStringLiteral("view/sortKey"), e.sortKey);
+    if (e.descending >= 0)
+        m_settings.setValue(QStringLiteral("view/sortDescending"), e.descending == 1);
+    e.mode.clear();
+    e.sortKey = e.descending = -1;
+    QJsonObject json = FolderViews::serialize(QString(), e);
+    json.remove(QStringLiteral("url"));
+    m_settings.setValue(QStringLiteral("view/defaults"), QString::fromUtf8(QJsonDocument(json).toJson(QJsonDocument::Compact)));
+    emit prefsChanged();
 }
 
 void FilesApp::folderViewsWritten(FolderViews::WriteResult result, const QString &error)
@@ -1051,6 +1503,11 @@ QObject *FilesApp::createFolderModel(QObject *parent)
     connect(this, &FilesApp::tagsChanged, model, &FolderModel::tagsChanged);
     connect(m_places, &PlacesModel::trashChanged, model, &FolderModel::trashChanged);
     connect(m_places, &PlacesModel::mountsChanged, model, &FolderModel::mountsChanged);
+    connect(m_places, &PlacesModel::phonesChanged, model, &FolderModel::phonesChanged);
+    connect(model, &FolderModel::sentTo, m_places, &PlacesModel::phoneSentTo);
+    const auto readsGit = [this, model] { model->setReadsGit(m_readsGit && showsGit()); };
+    readsGit();
+    connect(this, &FilesApp::prefsChanged, model, readsGit);
     model->setStyleStore(&m_folderStyles);
     model->setCutUrls(m_cutUrls);
     connect(this, &FilesApp::cutUrlsChanged, model, [this, model] { model->setCutUrls(m_cutUrls); });
@@ -1073,15 +1530,30 @@ QVariantList FilesApp::pathSegments(const QUrl &url) const
     // A search: one segment, its title (the path bar shows the selected result's path instead: BrowserWindow).
     if (SearchLogic::isSearchUrl(url)) {
         const auto query = SearchLogic::fromUrl(url);
-        const QString scope = query && !query->inComputer() ? FileLogic::shownFolderName(query->folder) : tr("This Computer");
+        const QString scope = query && !query->inComputer() ? FileLogic::shownFolderName(query->folder) : tr("Home");
         out.append(QVariantMap{{QStringLiteral("label"), tr("Searching “%1”").arg(FileLogic::displayName(scope))}, {QStringLiteral("url"), url}});
+        return out;
+    }
+    // In an archive: the folders the archive is in, then its own.
+    if (const QString archive = ArchiveFolder::archiveOf(url); !archive.isEmpty()) {
+        out = pathSegments(QUrl::fromLocalFile(QFileInfo(archive).path()));
+        QString path = archive;
+        out.append(QVariantMap{{QStringLiteral("label"), QFileInfo(archive).fileName()}, {QStringLiteral("url"), ArchiveFolder::urlOf(archive)}});
+        for (const QString &name : url.path(QUrl::FullyDecoded).mid(archive.size()).split(QLatin1Char('/'), Qt::SkipEmptyParts)) {
+            path += QLatin1Char('/') + name;
+            QUrl folder = url;
+            folder.setPath(path, QUrl::DecodedMode);
+            out.append(QVariantMap{{QStringLiteral("label"), name}, {QStringLiteral("url"), folder}});
+        }
         return out;
     }
     // A tag search: the segments of its folder, then the tag.
     const bool search = TagLogic::isSearchUrl(url);
     const QUrl folder = search ? TagLogic::searchFolder(url) : url;
-    const QList<FileLogic::Segment> segments = FileLogic::pathSegments(folder, QDir::homePath(), tr("Computer"), tr("Trash"));
-    for (const FileLogic::Segment &s : segments) {
+    QList<FileLogic::Segment> segments = PhoneLogic::segments(folder);
+    if (segments.isEmpty())
+        segments = FileLogic::pathSegments(folder, QDir::homePath(), tr("Computer"), tr("Trash"), tr("Network"), tr("Shared Folders"), ConnectDevices::namedFolders());
+    for (const FileLogic::Segment &s : std::as_const(segments)) {
         QString title = OperationError::volumeTitle(s.url);
         if (title.isEmpty() && s.url.isLocalFile())
             title = ServerDocuments::folderTitle(s.url.toLocalFile());
@@ -1295,6 +1767,38 @@ QString javaRunner(const LaunchGuard::Facts &facts)
 }
 } // namespace
 
+void FilesApp::withLocalCopies(const QList<QUrl> &urls, std::function<void(const QList<QUrl> &)> then, const QList<QUrl> &done)
+{
+    const auto next = std::find_if(urls.cbegin(), urls.cend(), ArchiveFolder::isInside);
+    if (next == urls.cend()) {
+        then(done + urls);
+        return;
+    }
+    const QUrl url = *next;
+    const qsizetype at = next - urls.cbegin();
+    const QString shown = FileLogic::displayName(url.fileName());
+    const auto refuse = [this, shown] { emit operationFailed(tr("“%1” can’t be opened from here. Copy it to a folder on this computer first.").arg(FileLogic::displayName(shown))); };
+    // Its name says enough: nothing is fetched to be refused after. An archive in an archive would be expanded where the copies are.
+    if (LaunchGuard::verdict(LaunchGuard::inspect(url)) == LaunchGuard::Verdict::RefuseRemoteProgram || ArchiveLogic::isArchive(url.fileName())) {
+        refuse();
+        return;
+    }
+    auto *copy = new LocalCopy(url, this);
+    connect(copy, &KJob::result, this, [this, copy, urls, at, done, then = std::move(then), refuse] {
+        if (copy->error())
+            return; // said by track()
+        const QUrl local = QUrl::fromLocalFile(copy->path());
+        const LaunchGuard::Verdict verdict = LaunchGuard::verdict(LaunchGuard::inspect(local));
+        if (verdict != LaunchGuard::Verdict::Open && verdict != LaunchGuard::Verdict::OpenScript && verdict != LaunchGuard::Verdict::OpenWebLinkInBrowser) {
+            refuse();
+            return;
+        }
+        withLocalCopies(urls.mid(at + 1), then, done + urls.first(at) + QList<QUrl>{local});
+    });
+    track(copy, tr("Opening “%1”…").arg(FileLogic::displayName(shown)));
+    copy->start();
+}
+
 void FilesApp::open(const QList<QUrl> &urlsIn)
 {
     // A document of the Trash would be changed there, and the work go with it: it is put back first, if the person agrees.
@@ -1306,6 +1810,10 @@ void FilesApp::open(const QList<QUrl> &urlsIn)
         openFromTrash(trashed);
     if (urls.isEmpty())
         return;
+    if (std::any_of(urls.cbegin(), urls.cend(), ArchiveFolder::isInside)) {
+        withLocalCopies(urls, [this](const QList<QUrl> &copies) { open(copies); });
+        return;
+    }
     // The Gatekeeper model (ADR-0011 amendment 2026-11-08; GF-070, DT-10 as amended): LaunchGuard decides every item, by its
     // content and its execute bit, before KIO sees it and before the test switch below, so a scripted test sees the decision.
     QList<QUrl> allowed;
@@ -1991,6 +2499,10 @@ void FilesApp::openWithChecked(const QString &storageId, const QList<QUrl> &urls
         emit operationFailed(tr("The app is no longer installed."));
         return;
     }
+    if (std::any_of(urls.cbegin(), urls.cend(), ArchiveFolder::isInside)) {
+        withLocalCopies(urls, [this, storageId, consented](const QList<QUrl> &copies) { openWithChecked(storageId, copies, consented); });
+        return;
+    }
     if (launchingBlocked()) {
         emit operationFailed(tr("Opening files is disabled in this session (GRASSFIELD_FILES_NO_LAUNCH)."));
         return;
@@ -2261,15 +2773,10 @@ void FilesApp::uninstallApplication(const QString &id)
         emit operationFailed(tr("The Store could not be started."));
 }
 
-void FilesApp::glance(const QList<QUrl> &urls)
+void FilesApp::glance(const QVariantMap &selection, QObject *owner)
 {
-    // Glance shows local regular files only (it validates them again): folders and remote items are skipped.
-    QStringList paths;
-    for (const QUrl &url : urls) {
-        if (url.isLocalFile() && QFileInfo(url.toLocalFile()).isFile() && paths.size() < kMaxGlanceFiles)
-            paths << url.toLocalFile();
-    }
-    if (paths.isEmpty() || launchingBlocked())
+    const QVariantMap list = m_glanceCopies.placed(selection);
+    if (GlanceLink::itemsOf(list).look.isEmpty() || launchingBlocked())
         return;
     // GRASSFIELD_PREVIEW_CMD (dev plumbing: honoured only in a dev session, runmode.h) wins, then a grassfield-preview next
     // to this binary, then the PATH.
@@ -2278,11 +2785,37 @@ void FilesApp::glance(const QList<QUrl> &urls)
         const QString sibling = QCoreApplication::applicationDirPath() + QStringLiteral("/grassfield-preview");
         command << (QFileInfo(sibling).isExecutable() ? sibling : QStringLiteral("grassfield-preview"));
     }
-    const QString program = command.takeFirst();
     command.removeAll(QStringLiteral("--glance"));
-    const QStringList args = command + QStringList{QStringLiteral("--glance"), QStringLiteral("--")} + paths;
-    if (!grassfield::apps::startApplication(program, args))
+    if (QStandardPaths::findExecutable(command.constFirst()).isEmpty()) {
         emit operationFailed(tr("Glance could not be started: grassfield-preview was not found."));
+        return;
+    }
+    setGlanceOwner(owner);
+    m_glance.show(grassfield::apps::scopedCommand(command.constFirst(), command.mid(1) + QStringList{QStringLiteral("--glance"), QStringLiteral("--follow")}, grassfield::apps::scopedLaunch()), list);
+}
+
+void FilesApp::followGlance(const QVariantMap &list)
+{
+    if (m_glance.open())
+        m_glance.follow(m_glanceCopies.placed(list));
+}
+
+void FilesApp::closeGlance()
+{
+    m_glance.close();
+}
+
+void FilesApp::setGlanceOwner(QObject *owner)
+{
+    if (owner == m_glanceOwner)
+        return;
+    if (m_glanceOwner)
+        m_glanceOwner->disconnect(&m_glance);
+    m_glanceOwner = owner;
+    // The tab goes, its Glance with it.
+    if (owner)
+        connect(owner, &QObject::destroyed, &m_glance, &GlanceLink::close);
+    emit glanceOwnerChanged();
 }
 
 // The Applications location is read-only (Finder: the apps of /Applications cannot be renamed, moved or deleted by the
@@ -2495,6 +3028,7 @@ void FilesApp::startPaste(const QList<QUrl> &urls, bool cut, const QUrl &destina
     });
     track(job, countText(cut ? tr("Moving 1 item…") : tr("Copying 1 item…"), cut ? tr("Moving %n items…", "", int(urls.size())) : tr("Copying %n items…", "", int(urls.size())), urls.size()),
           cut ? tr("Moving") : tr("Copying"), urls, destination);
+    enqueueTransfer(job);
 }
 
 void FilesApp::trash(const QList<QUrl> &urls)
@@ -2513,6 +3047,11 @@ void FilesApp::trash(const QList<QUrl> &urls)
                        });
         return;
     }
+    startTrash(urls);
+}
+
+KJob *FilesApp::startTrash(const QList<QUrl> &urls)
+{
     KIO::CopyJob *job = KIO::trash(urls, KIO::HideProgressInfo);
     attachDelegate(job);
     KIO::FileUndoManager::self()->recordJob(KIO::FileUndoManager::Trash, urls, QUrl(QStringLiteral("trash:/")), job);
@@ -2520,6 +3059,8 @@ void FilesApp::trash(const QList<QUrl> &urls)
     // A first item trashed on a volume makes its trash folder, which nothing watched yet: the Trash place looks again.
     connect(job, &KJob::result, m_places, &PlacesModel::trashTouched);
     track(job, countText(tr("Moving 1 item to the Trash…"), tr("Moving %n items to the Trash…", "", int(urls.size())), urls.size()));
+    offerUsedByAfter(job, urls);
+    return job;
 }
 
 void FilesApp::restore(const QList<QUrl> &urls)
@@ -2665,6 +3206,60 @@ void FilesApp::deletePermanently(const QList<QUrl> &urls)
     KIO::DeleteJob *job = KIO::del(urls, KIO::HideProgressInfo);
     attachDelegate(job);
     track(job, countText(tr("Deleting 1 item…"), tr("Deleting %n items…", "", int(urls.size())), urls.size()));
+    offerUsedByAfter(job, urls);
+}
+
+bool FilesApp::removesOldTrash() const
+{
+    return m_settings.value(QStringLiteral("trash/removeOld"), false).toBool();
+}
+
+void FilesApp::setRemovesOldTrash(bool on)
+{
+    if (on == removesOldTrash() || devSession())
+        return;
+    m_settings.setValue(QStringLiteral("trash/removeOld"), on);
+    m_settings.remove(QStringLiteral("trash/lastLook"));
+    if (m_keepsTrashAge) {
+        startTrashAge();
+        if (on)
+            m_trashAge.run(); // at once: the person has just said so
+    }
+    emit prefsChanged();
+}
+
+void FilesApp::startTrashAge()
+{
+    // Never the real trash from a dev session (ADR-0011).
+    if (devSession())
+        return;
+    if (!m_keepsTrashAge) {
+        m_keepsTrashAge = true;
+        connect(&m_trashAge, &TrashAge::done, this, [this](int deleted, int kept, const QString &why) {
+            m_settings.setValue(QStringLiteral("trash/lastLook"), QDate::currentDate().toString(Qt::ISODate));
+            if (deleted > 0) {
+                emit m_places->trashChanged();
+                emit noticed(countText(tr("1 item deleted from the Trash after 30 days"), tr("%n items deleted from the Trash after 30 days", "", deleted), deleted));
+            }
+            if (kept > 0)
+                emit operationFailed(countText(tr("1 item could not be deleted from the Trash after 30 days: %1"), tr("%n items could not be deleted from the Trash after 30 days: %1", "", kept), kept).arg(why));
+        });
+    }
+    if (removesOldTrash())
+        m_trashAge.start(QDate::fromString(m_settings.value(QStringLiteral("trash/lastLook")).toString(), Qt::ISODate));
+    else
+        m_trashAge.stop();
+}
+
+void FilesApp::countOldTrash()
+{
+    if (devSession())
+        return;
+    m_trashAge.look([this](const std::optional<QList<QUrl>> &items) {
+        if (!items)
+            emit operationFailed(tr("The Trash can’t be read."));
+        emit oldTrashCounted(items ? int(items->size()) : -1);
+    });
 }
 
 namespace {
@@ -2720,6 +3315,86 @@ void FilesApp::useAsWallpaper(const QUrl &url) const
         askShell(FileLogic::useAsWallpaperCall(grassfield::apps::runmode::shellIpcArgs(), QDir::cleanPath(url.toLocalFile())));
 }
 
+void FilesApp::readUsedBy(const QUrl &url)
+{
+    if (!url.isLocalFile())
+        return;
+    auto found = std::make_shared<QList<UsedBy::Holder>>();
+    Workers::run(
+        this, [path = url.toLocalFile(), found] { *found = UsedBy::holders({path}); },
+        [this, url, found] {
+            QVariantList holders;
+            for (const UsedBy::Holder &h : std::as_const(*found)) {
+                // The application's own name, with the program's when it is another one (the shell inside a terminal).
+                const KService::Ptr service = h.appId.isEmpty() ? KService::Ptr() : KService::serviceByStorageId(h.appId);
+                const bool same = service && service->name().compare(h.process, Qt::CaseInsensitive) == 0;
+                holders << QVariantMap{{QStringLiteral("pid"), h.pid},
+                                       {QStringLiteral("name"), !service ? h.process : same ? service->name() : tr("%1 (%2)").arg(service->name(), h.process)}};
+            }
+            std::sort(holders.begin(), holders.end(), [](const QVariant &a, const QVariant &b) {
+                const QVariantMap x = a.toMap();
+                const QVariantMap y = b.toMap();
+                const int byName = QString::localeAwareCompare(x.value(QStringLiteral("name")).toString(), y.value(QStringLiteral("name")).toString());
+                return byName != 0 ? byName < 0 : x.value(QStringLiteral("pid")).toInt() < y.value(QStringLiteral("pid")).toInt();
+            });
+            emit usedByRead(url, holders);
+        });
+}
+
+QString FilesApp::openStopAnApp()
+{
+    const QStringList ipc = grassfield::apps::runmode::shellIpcArgs();
+    if (ipc.isEmpty())
+        return grassfield::apps::runmode::shellIpcRefusal();
+    askShell(FileLogic::stopAnAppCall(ipc));
+    return {};
+}
+
+QString FilesApp::itemName(const QUrl &url) const
+{
+    const int row = m_places->rowForUrl(url);
+    return row >= 0 ? m_places->index(row).data(PlacesModel::NameRole).toString() : url.fileName();
+}
+
+void FilesApp::offerUsedBy(const QString &message, const QList<QUrl> &items, bool busy)
+{
+    QStringList paths;
+    for (const QUrl &item : items) {
+        if (item.isLocalFile())
+            paths << item.toLocalFile();
+    }
+    if (paths.isEmpty())
+        return;
+    if (busy) {
+        emit inUse(message, QUrl::fromLocalFile(paths.first()));
+        return;
+    }
+    auto found = std::make_shared<QList<UsedBy::Holder>>();
+    Workers::run(
+        this, [paths, found] { *found = UsedBy::holders(paths); },
+        [this, message, paths, found] {
+            if (!found->isEmpty())
+                emit inUse(message, QUrl::fromLocalFile(paths.at(found->first().item)));
+        });
+}
+
+void FilesApp::offerUsedByAfter(KJob *removal, const QList<QUrl> &items)
+{
+    connect(removal, &KJob::result, this, [this, removal, items] {
+        // The failures an item in use can give (KIO keeps no more than that); a refused permission is not one of them.
+        switch (removal->error()) {
+        case KIO::ERR_CANNOT_DELETE:
+        case KIO::ERR_CANNOT_RMDIR:
+        case KIO::ERR_CANNOT_RENAME:
+        case KIO::ERR_CANNOT_DELETE_ORIGINAL:
+            offerUsedBy(OperationError::sentence(removal->error(), OperationError::factsOf(removal, {}, {})), items, false);
+            break;
+        default:
+            break;
+        }
+    });
+}
+
 void FilesApp::newFolder(const QUrl &directory, QObject *folder)
 {
     if (refuseApplicationItems({directory}))
@@ -2745,6 +3420,224 @@ void FilesApp::newFolder(const QUrl &directory, QObject *folder)
         if (auto *f = asFolder(target))
             f->expect(url, true);
     });
+}
+
+void FilesApp::newFile(const QUrl &directory, const QString &file, QObject *folder)
+{
+    if (refuseApplicationItems({directory}))
+        return;
+    QString original;
+    for (const Templates::Template &one : m_templates.list()) {
+        if (one.file == file)
+            original = one.path;
+    }
+    if (original.isEmpty() && !file.isEmpty()) {
+        emit operationFailed(tr("“%1” is no longer in the Templates folder.").arg(FileLogic::displayName(file)));
+        return;
+    }
+    const QString name = file.isEmpty() ? tr("untitled.txt") : file;
+    const QString extension = name.mid(FileLogic::baseNameLength(name, false));
+    const FileLogic::NameIndex names = folderIndex(directory);
+    const QUrl url = childUrl(directory, FileLogic::uniqueName(name.chopped(extension.size()), [&](const QString &n) {
+                         // A name given to a file that is not made yet is taken too (as duplicate()).
+                         return names.taken(n + extension) || m_namesOnTheirWay.contains(childUrl(directory, n + extension));
+                     }) + extension);
+    m_namesOnTheirWay.insert(url);
+    // Neither replaces a file that took the name meanwhile.
+    KIO::Job *job = file.isEmpty() ? static_cast<KIO::Job *>(KIO::storedPut(QByteArray(), url, -1, KIO::HideProgressInfo))
+                                   : static_cast<KIO::Job *>(KIO::file_copy(QUrl::fromLocalFile(original), url, -1, KIO::HideProgressInfo));
+    attachDelegate(job);
+    // Undo moves it to the Trash, with what was written in it since; Redo brings it back.
+    KIO::FileUndoManager::self()->recordJob(KIO::FileUndoManager::Put, {}, url, job);
+    connect(job, &KJob::result, this, [this, job, url, target = QPointer<QObject>(folder)] {
+        m_namesOnTheirWay.remove(url);
+        if (job->error()) {
+            if (job->error() != KIO::ERR_USER_CANCELED)
+                emit operationFailed(job->errorString());
+            return;
+        }
+        if (auto *f = asFolder(target))
+            f->expect(url, true);
+    });
+}
+
+QVariantList FilesApp::templates() const
+{
+    QVariantList out;
+    for (const Templates::Template &one : m_templates.list())
+        out.append(QVariantMap{{QStringLiteral("file"), one.file}, {QStringLiteral("name"), one.name}});
+    return out;
+}
+
+QUrl FilesApp::openTemplatesFolder()
+{
+    if (!hasTemplatesFolder())
+        return {};
+    if (!QDir().mkpath(m_templates.folder())) {
+        emit operationFailed(tr("The Templates folder can’t be created."));
+        return {};
+    }
+    m_templates.refresh();
+    return QUrl::fromLocalFile(m_templates.folder());
+}
+
+QVariantList FilesApp::userActions(const QList<QUrl> &urls, QObject *folder) const
+{
+    QVariantList out;
+    if (m_userActions.list().isEmpty() || urls.isEmpty())
+        return out;
+    // The kinds of the items, as their names say them (a menu is made at every selection: nothing is opened). Ten thousand pictures have one name
+    // for their kind: it is asked once for each ending.
+    static const QMimeDatabase database;
+    const auto *listing = asFolder(folder);
+    QHash<QString, QString> kinds;
+    QSet<QString> types;
+    for (const QUrl &url : urls) {
+        if (!url.isLocalFile() || LaunchGuard::insideStaging(url.toLocalFile()))
+            return out;
+        const KFileItem item = listing ? listing->itemAt(listing->rowForUrl(url)) : KFileItem();
+        if (item.isNull() ? QFileInfo(url.toLocalFile()).isDir() : item.isDir()) {
+            types.insert(QStringLiteral("inode/directory"));
+            continue;
+        }
+        const QString name = url.fileName();
+        const QString ending = name.contains(QLatin1Char('.')) ? name.section(QLatin1Char('.'), -2) : name;
+        auto kind = kinds.constFind(ending);
+        if (kind == kinds.cend())
+            kind = kinds.insert(ending, database.mimeTypeForFile(name, QMimeDatabase::MatchExtension).name());
+        types.insert(*kind);
+    }
+    for (const UserActions::Action &action : m_userActions.list()) {
+        if (UserActions::takes(action, types, int(urls.size())))
+            out.append(QVariantMap{{QStringLiteral("file"), action.file}, {QStringLiteral("name"), action.name}});
+    }
+    return out;
+}
+
+void FilesApp::runUserAction(const QString &file, const QList<QUrl> &urls, const QUrl &shown)
+{
+    const auto it = std::find_if(m_userActions.list().cbegin(), m_userActions.list().cend(), [&file](const UserActions::Action &one) { return one.file == file; });
+    if (it == m_userActions.list().cend()) {
+        emit operationFailed(tr("“%1” is no longer in the Actions folder.").arg(FileLogic::displayName(file)));
+        return;
+    }
+    const UserActions::Action action = *it;
+    const QString name = FileLogic::displayName(action.name);
+    if (refuseAsRoot(name))
+        return;
+    QStringList items;
+    qint64 weight = 0;
+    for (const QUrl &url : urls) {
+        if (!url.isLocalFile() || LaunchGuard::insideStaging(url.toLocalFile()))
+            return;
+        items << url.toLocalFile();
+        weight += QFile::encodeName(items.constLast()).size() + 1 + qint64(sizeof(char *));
+    }
+    if (items.isEmpty())
+        return;
+    const QString refused = tr("“%1” didn’t run.").arg(FileLogic::displayName(name));
+    if (weight > ActionJob::kMaxArguments) {
+        m_prompts->tell(refused, tr("It can’t take that many items at once. Select fewer of them, or their folder."));
+        return;
+    }
+    LaunchGuard::Facts facts;
+    switch (UserActions::look(action, m_userActions.folder(), &facts)) {
+    case UserActions::Trouble::None:
+        break;
+    case UserActions::Trouble::Gone:
+        m_prompts->tell(refused, tr("Its program is no longer in the Actions folder."));
+        m_userActions.refresh();
+        return;
+    case UserActions::Trouble::Unsafe:
+        logDecision("action refused: others can change it", LaunchGuard::verdict(facts), facts);
+        m_prompts->tell(refused, tr("Its program, or the Actions folder, belongs to someone else or can be changed by other users of this computer."));
+        return;
+    case UserActions::Trouble::Refused:
+        logDecision("action refused", LaunchGuard::verdict(facts), facts);
+        m_prompts->tell(refused, tr("Its program can’t run on this computer, or isn’t what its name says."));
+        return;
+    }
+    if (launchingBlocked()) {
+        emit operationFailed(tr("Opening files is disabled in this session (GRASSFIELD_FILES_NO_LAUNCH)."));
+        return;
+    }
+    const LaunchGuard::RunPlan plan = LaunchGuard::plan(facts);
+    if (facts.approved && facts.executable && !plan.nameUntrusted) {
+        startUserAction(name, facts.path, items, shown);
+        return;
+    }
+    // New, or changed since: the question of a program that is opened (KioSheetsLogic.openProgram), Cancel by default.
+    logDecision("asked", LaunchGuard::verdict(facts), facts);
+    const QVariantMap request{{QStringLiteral("kind"), QStringLiteral("openProgram")},
+                              {QStringLiteral("what"), QStringLiteral("action")},
+                              {QStringLiteral("name"), name},
+                              {QStringLiteral("file"), FileLogic::displayName(action.file)},
+                              {QStringLiteral("downloaded"), plan.downloaded},
+                              {QStringLiteral("host"), LaunchGuard::originHost(facts)},
+                              {QStringLiteral("allowRun"), false},
+                              {QStringLiteral("copy"), false},
+                              {QStringLiteral("nameUntrusted"), plan.nameUntrusted}};
+    m_prompts->ask(request, nullptr, [this, action, facts, name, refused, items, shown](const QVariantMap &reply) {
+        if (reply.value(QStringLiteral("button")).toString() != QLatin1String("open")) {
+            logDecision("canceled", LaunchGuard::verdict(facts), facts);
+            return;
+        }
+        // What runs is what the question was about.
+        LaunchGuard::Facts now;
+        if (UserActions::look(action, m_userActions.folder(), &now) != UserActions::Trouble::None || !sameFile(now, facts)) {
+            m_prompts->tell(refused, approvalProblem(ProgramLaunch::Approval::Changed));
+            return;
+        }
+        const ProgramLaunch::Approval approval = ProgramLaunch::approve(now.path, now.inode, now.mtimeNs, now.size, !now.executable);
+        if (approval != ProgramLaunch::Approval::Approved) {
+            m_prompts->tell(refused, approvalProblem(approval));
+            return;
+        }
+        logDecision("approved", LaunchGuard::verdict(now), now);
+        startUserAction(name, now.path, items, shown);
+    });
+}
+
+void FilesApp::startUserAction(const QString &name, const QString &program, const QStringList &items, const QUrl &shown)
+{
+    auto *job = new ActionJob(program, items, shown.isLocalFile() ? shown.toLocalFile() : QString(), this);
+    connect(job, &KJob::result, this, [this, job, name] {
+        if (job->error() != KJob::UserDefinedError)
+            return;
+        const QString said = job->lastLines();
+        m_prompts->tell(tr("“%1” didn’t finish.").arg(FileLogic::displayName(name)),
+                        said.isEmpty() ? tr("It ended with an error and wrote nothing about it.") : tr("The last thing it wrote:") + QLatin1Char('\n') + said);
+    });
+    track(job, tr("Running “%1”…").arg(FileLogic::displayName(name)));
+    m_progress[job].detail = countText(tr("With 1 item"), tr("With %n items", "", int(items.size())), items.size());
+    job->start();
+}
+
+QUrl FilesApp::openActionsFolder()
+{
+    const QString folder = m_userActions.folder();
+    if (!QFileInfo(folder).isDir()) {
+        // The person's alone, whatever their umask: what is written there runs.
+        const bool made = QDir().mkpath(QFileInfo(folder).path()) && ::mkdir(QFile::encodeName(folder).constData(), 0700) == 0;
+        if (!made) {
+            emit operationFailed(tr("The Actions folder can’t be created."));
+            return {};
+        }
+        QFile text(folder + QLatin1Char('/') + tr("Read Me") + QStringLiteral(".txt"));
+        if (text.open(QIODevice::WriteOnly | QIODevice::NewOnly))
+            text.write(tr("Each program or script in this folder is an action of Files: it is listed under Quick Actions, and gets the selected items as its "
+                          "arguments.\n\nThe first lines of a script can say its name, the kinds of items it takes and how many. Save this example here as "
+                          "“checksum.sh”:")
+                           .toUtf8()
+                       + "\n\n#!/bin/sh\n# grassfield-name: " + tr("Write a Checksum").toUtf8()
+                       + "\n# grassfield-types: image/*, application/pdf\n# grassfield-items: 1+\nfor file in \"$@\"; do\n    sha256sum \"$file\" > \"$file.sha256\"\ndone\n\n"
+                       + tr("Files asks before it runs an action for the first time, and again when the action has changed. An action can do everything you can do, "
+                            "and Undo doesn’t take back what it did.")
+                             .toUtf8()
+                       + '\n');
+    }
+    m_userActions.refresh();
+    return QUrl::fromLocalFile(folder);
 }
 
 void FilesApp::makeAlias(const QList<QUrl> &urls, QObject *folder)
@@ -2952,35 +3845,218 @@ void FilesApp::sendWithLocalSend(const QStringList &argv)
         emit operationFailed(tr("LocalSend couldn’t be started."));
 }
 
-namespace
+QVariantList FilesApp::connectDevices()
 {
-RenameLogic::Options renameOptions(const QVariantMap &map)
-{
-    RenameLogic::Options o;
-    o.mode = RenameLogic::Mode(qBound(0, map.value(QStringLiteral("mode")).toInt(), 2));
-    o.find = map.value(QStringLiteral("find")).toString();
-    o.replaceWith = map.value(QStringLiteral("replaceWith")).toString();
-    o.addText = map.value(QStringLiteral("addText")).toString();
-    o.where = RenameLogic::Where(qBound(0, map.value(QStringLiteral("where")).toInt(), 1));
-    o.format = RenameLogic::Format(qBound(0, map.value(QStringLiteral("format")).toInt(), 2));
-    o.customFormat = map.value(QStringLiteral("customFormat")).toString();
-    o.startAt = qBound(0, map.value(QStringLiteral("startAt"), 1).toInt(), 1000000000);
-    return o;
+    followConnect();
+    return m_connect->devices();
 }
-} // namespace
 
-QStringList FilesApp::renamePreview(const QList<QUrl> &urls, const QVariantMap &options) const
+void FilesApp::followConnect()
 {
-    QStringList names;
-    QList<bool> dirs;
-    for (const QUrl &url : urls) {
-        names << url.fileName();
-        dirs << (url.isLocalFile() && QFileInfo(url.toLocalFile()).isDir());
+    if (m_connect)
+        return;
+    m_connect = new ConnectDevices(QDBusConnection::sessionBus(), this);
+    connect(m_connect, &ConnectDevices::changed, this, &FilesApp::connectDevicesChanged);
+    connect(m_connect, &ConnectDevices::failed, this, [this](const QString &message) { emit operationFailed(message); });
+    // A phone's own files (CN-18): a row of the sidebar, opened and closed as a volume is.
+    const auto list = [this] {
+        QList<PlacesModel::PairedPhone> phones;
+        const QList<ConnectDevices::Phone> known = m_connect->phones();
+        for (const ConnectDevices::Phone &p : known)
+            phones.append({p.id, p.name, p.opening, p.folders});
+        m_places->setPairedPhones(phones);
+        // Asked for on the command line: opened once the service has said that it can be.
+        if (std::any_of(phones.cbegin(), phones.cend(), [this](const PlacesModel::PairedPhone &p) { return p.id == m_wantedPhone; }))
+            emit m_places->openPhone(std::exchange(m_wantedPhone, QString()));
+    };
+    connect(m_connect, &ConnectDevices::phonesChanged, this, list);
+    connect(m_connect, &ConnectDevices::opened, m_places, [this](const QString &, const QUrl &folder) { emit m_places->mounted(folder); });
+    connect(m_places, &PlacesModel::openPhone, this, [this](const QString &id) {
+        // As sendToDevice: a development session does nothing to the user's own devices.
+        if (devSession())
+            emit operationFailed(tr("Not opened: a development session doesn’t open the files of your devices."));
+        else
+            m_connect->openPhone(id);
+    });
+    connect(m_places, &PlacesModel::closePhone, m_connect, &ConnectDevices::closePhone);
+}
+
+void FilesApp::sendToDevice(const QString &id, const QStringList &paths)
+{
+    // As LocalSend's: a development session may see the user's own devices, and never sends them anything.
+    if (devSession()) {
+        emit operationFailed(tr("Not sent: a development session doesn’t send files to your devices."));
+        return;
     }
-    return RenameLogic::newNames(names, dirs, renameOptions(options), QDateTime::currentDateTime());
+    if (!paths.isEmpty() && m_connect)
+        m_connect->send(id, paths);
+}
+
+QString FilesApp::compareRefusal(const QUrl &left, const QUrl &right) const
+{
+    for (const QUrl &url : {left, right}) {
+        const bool list = url.scheme() == QLatin1String("trash") || url.scheme() == QLatin1String("remote") || ApplicationsLogic::isLocationUrl(url) || isRecents(url) || isTagSearch(url) || isFileSearch(url);
+        if (list || !KProtocolManager::supportsListing(url))
+            return tr("Only two folders can be compared.");
+    }
+    return FolderCompare::refusal(left, right);
+}
+
+QObject *FilesApp::compareFolders(const QUrl &left, const QUrl &right)
+{
+    return compareRefusal(left, right).isEmpty() ? new FolderCompare(left, right) : nullptr; // the window's: JavaScript owns it
+}
+
+void FilesApp::synchronize(QObject *comparison)
+{
+    auto *folders = qobject_cast<FolderCompare *>(comparison);
+    const QList<FolderSync::Step> steps = folders && !folders->busy() && folders->phase() == QLatin1String("done") ? folders->steps() : QList<FolderSync::Step>();
+    if (steps.isEmpty())
+        return;
+    const QVariantMap plan = folders->plan();
+    // The way back is the Trash: no Undo for what changes where there is none, not even for the copies, which others may have changed since.
+    const auto away = [&plan](const char *side) {
+        const QVariantMap change = plan.value(QLatin1String(side)).toMap();
+        return change.value(QStringLiteral("server")).toBool() && change.value(QStringLiteral("added")).toInt() + change.value(QStringLiteral("replaced")).toInt() + change.value(QStringLiteral("removed")).toInt() > 0;
+    };
+    const bool wayBack = !away("left") && !away("right");
+    auto *job = new FolderSync(steps, plan.value(QStringLiteral("bytes")).toLongLong());
+    folders->begin();
+    connect(job, &KJob::result, this, [this, job, wayBack, folders = QPointer<FolderCompare>(folders)] {
+        // Also when it was stopped, or failed half-way: what was done until then can be undone.
+        if (wayBack && !(job->made().isEmpty() && job->trashed().isEmpty())) {
+            CustomCommand command{0, tr("Synchronize"), {}};
+            command.copied = job->made();
+            command.trashed = job->trashed();
+            command.comparison = folders;
+            recordCustom(command);
+        }
+        if (folders)
+            folders->end();
+    });
+    runSync(job, tr("Synchronizing “%1” and “%2”").arg(FileLogic::displayName(folders->leftName()), FileLogic::displayName(folders->rightName())));
+}
+
+QString FilesApp::duplicatesRefusal(const QList<QUrl> &folders) const
+{
+    return FolderDuplicates::refusal(folders);
+}
+
+QObject *FilesApp::findDuplicates(const QList<QUrl> &folders)
+{
+    return duplicatesRefusal(folders).isEmpty() ? new FolderDuplicates(folders) : nullptr; // the window's: JavaScript owns it
+}
+
+void FilesApp::trashDuplicates(QObject *duplicates)
+{
+    QPointer<FolderDuplicates> found(qobject_cast<FolderDuplicates *>(duplicates));
+    if (!found || found->busy() || found->marked() == 0)
+        return;
+    found->begin();
+    // Looked at again first, on a worker: a file that changed since it was read is no longer a copy.
+    const auto urls = std::make_shared<QList<QUrl>>();
+    const auto spared = std::make_shared<int>(0);
+    Workers::run(
+        this, [urls, spared, removals = found->removals()] { *urls = FolderDuplicates::ready(removals, *spared); },
+        [this, found, urls, spared] {
+            const auto end = [found, spared] {
+                if (found)
+                    found->end(*spared);
+            };
+            if (urls->isEmpty() || refuseApplicationItems(*urls)) {
+                end();
+                return;
+            }
+            connect(startTrash(*urls), &KJob::result, this, end);
+        });
+}
+
+void FilesApp::runSync(FolderSync *job, const QString &activity)
+{
+    connect(job, &FolderSync::running, this, [this, job](KJob *step, KIO::CopyJob *copy) {
+        attachDelegate(step);
+        if (copy) {
+            markRemoteCopies(copy);
+            countDone(job, copy);
+        } else {
+            m_places->trashTouched();
+        }
+    });
+    connect(job, &KJob::result, m_places, &PlacesModel::trashTouched);
+    track(job, activity);
+    enqueueTransfer(job);
+    job->start();
+}
+
+void FilesApp::unsynchronize(const CustomCommand &command)
+{
+    // What is no longer there needs nothing; looked at on a worker: there may be thousands.
+    const auto there = std::make_shared<QList<QUrl>>();
+    ++m_turning;
+    emit undoChanged();
+    // Its window follows, unless it is busy with something else.
+    QPointer<FolderCompare> folders(qobject_cast<FolderCompare *>(command.comparison.data()));
+    if (folders && folders->busy())
+        folders.clear();
+    if (folders)
+        folders->begin();
+    Workers::run(
+        this,
+        [there, copied = command.copied] {
+            for (const QUrl &url : copied) {
+                const QFileInfo item(url.toLocalFile());
+                if (item.exists() || item.isSymLink())
+                    there->append(url);
+            }
+        },
+        [this, there, folders, trashed = command.trashed] {
+            using Step = FolderSync::Step;
+            QList<QUrl> back;
+            for (const auto &item : trashed)
+                back << item.second;
+            QList<Step> steps;
+            if (!there->isEmpty())
+                steps << Step{Step::Kind::Trash, *there};
+            if (!back.isEmpty())
+                steps << Step{Step::Kind::PutBack, back};
+            auto *job = new FolderSync(steps);
+            connect(job, &KJob::result, this, [this, folders] {
+                --m_turning;
+                if (folders)
+                    folders->end();
+                emit undoChanged();
+            });
+            runSync(job, tr("Undoing the synchronization"));
+        });
+}
+
+QObject *FilesApp::renameBatch(const QList<QUrl> &urls, QObject *folder)
+{
+    // What the listing knows of them: nothing is looked at on the disk again.
+    const auto *listing = asFolder(folder);
+    QList<RenameBatch::Item> items;
+    items.reserve(urls.size());
+    for (const QUrl &url : urls) {
+        const KFileItem item = listing ? listing->itemAt(listing->rowForUrl(url)) : KFileItem();
+        if (item.isNull())
+            items.append({url, url.isLocalFile() && QFileInfo(url.toLocalFile()).isDir(), QDateTime()});
+        else
+            items.append({url, item.isDir(), item.time(KFileItem::ModificationTime)});
+    }
+    auto *batch = new RenameBatch(items); // the sheet's: JavaScript owns it
+    batch->lookAround();
+    return batch;
 }
 
 QString FilesApp::renameItems(const QList<QUrl> &urls, const QVariantMap &options, QObject *folder)
+{
+    const std::unique_ptr<QObject> batch(renameBatch(urls, folder));
+    auto *names = static_cast<RenameBatch *>(batch.get());
+    names->setOptions(options);
+    return renameTo(urls, names->names(), folder);
+}
+
+QString FilesApp::renameTo(const QList<QUrl> &urls, const QStringList &next, QObject *folder)
 {
     if (refuseApplicationItems(urls))
         return tr("Apps can’t be renamed here.");
@@ -2990,20 +4066,9 @@ QString FilesApp::renameItems(const QList<QUrl> &urls, const QVariantMap &option
         names << url.fileName();
         folders << url.adjusted(QUrl::RemoveFilename | QUrl::StripTrailingSlash).toString();
     }
-    const QStringList next = renamePreview(urls, options);
     QString which;
-    switch (RenameLogic::check(names, next, folders, &which)) {
-    case RenameLogic::Problem::None:
-        break;
-    case RenameLogic::Problem::InvalidName:
-        return tr("The name “%1” can’t be used. Names can’t be empty, “.” or “..”, contain “/”, or be longer than 255 bytes.").arg(FileLogic::displayName(which));
-    case RenameLogic::Problem::Duplicate:
-        return tr("Two items would both be named “%1”.").arg(FileLogic::displayName(which));
-    case RenameLogic::Problem::TakenInBatch:
-        return tr("The name “%1” is taken by another item being renamed. Rename them in two steps.").arg(FileLogic::displayName(which));
-    case RenameLogic::Problem::NothingChanges:
-        return tr("No name would change.");
-    }
+    if (const RenameLogic::Problem problem = RenameLogic::check(names, next, folders, &which); problem != RenameLogic::Problem::None)
+        return RenameBatch::textOf(problem, which);
     QList<int> changed;
     bool local = true;
     for (int i = 0; i < urls.size(); ++i) {
@@ -3014,6 +4079,16 @@ QString FilesApp::renameItems(const QList<QUrl> &urls, const QVariantMap &option
     }
     if (changed.size() < 2 || !local) {
         // One item: the single rename (one KIO step). Items on a server: one KIO job each (no all-or-nothing there).
+        // They go at once: one can't wait for the name another one still has.
+        if (!local) {
+            QSet<QString> held;
+            for (int i : std::as_const(changed))
+                held.insert(folders.at(i) + QLatin1Char('/') + names.at(i));
+            for (int i : std::as_const(changed)) {
+                if (held.contains(folders.at(i) + QLatin1Char('/') + next.at(i)))
+                    return tr("The name “%1” is taken by another item being renamed. Rename them in two steps.").arg(FileLogic::displayName(next.at(i)));
+            }
+        }
         for (int i : std::as_const(changed))
             rename(urls.at(i), next.at(i), folder);
         return QString();
@@ -3021,17 +4096,30 @@ QString FilesApp::renameItems(const QList<QUrl> &urls, const QVariantMap &option
     // Every target is looked at first: a name already taken on the disk refuses the whole command.
     // One listing per folder (audit F5), and the listing decides, not a lookup of the new name: on a file system that ignores
     // case (FAT, exFAT) "Photo.JPG" finds "photo.jpg" itself, and a case-only change is a rename in place (audit F19).
-    BatchOps::Steps steps;
+    QStringList fromPaths, toPaths;
     QList<QPair<QUrl, QUrl>> pairs;
     QHash<QUrl, FileLogic::NameIndex> indexes;
+    // The names that become free: another item of the batch may take one (RenameLogic::inOrder).
+    QSet<QString> freed;
+    for (int i : std::as_const(changed))
+        freed.insert(urls.at(i).toLocalFile());
     for (int i : std::as_const(changed)) {
         const QUrl parent = urls.at(i).adjusted(QUrl::RemoveFilename | QUrl::StripTrailingSlash);
         const QUrl to = childUrl(parent, next.at(i));
-        if (indexFor(indexes, parent).taken(next.at(i), names.at(i)))
+        if (!freed.contains(to.toLocalFile()) && indexFor(indexes, parent).taken(next.at(i), names.at(i)))
             return tr("The name “%1” is already taken. Please choose a different name.").arg(FileLogic::displayName(next.at(i)));
-        steps.append({BatchOps::Step::Kind::Rename, urls.at(i).toLocalFile(), to.toLocalFile()});
+        fromPaths << urls.at(i).toLocalFile();
+        toPaths << to.toLocalFile();
         pairs.append({urls.at(i), to});
     }
+    BatchOps::Steps steps;
+    const QString own = QUuid::createUuid().toString(QUuid::Id128);
+    const auto through = [&own](const QString &path, int number) {
+        return QFileInfo(path).path() + QStringLiteral("/.grassfield-rename-%1-%2").arg(own).arg(number);
+    };
+    const auto ordered = RenameLogic::inOrder(fromPaths, toPaths, through);
+    for (const auto &pair : ordered)
+        steps.append({BatchOps::Step::Kind::Rename, pair.first, pair.second});
     // All renamed or none (a failure part-way puts back what was done), and one undo step.
     QList<QUrl> sources;
     for (const auto &pair : std::as_const(pairs))
@@ -3071,6 +4159,17 @@ bool FilesApp::isArchive(const QUrl &url) const
 bool FilesApp::canExpand(const QUrl &url) const
 {
     return url.isLocalFile() && ArchiveLogic::canExpand(url.fileName());
+}
+
+QUrl FilesApp::itemOf(const QUrl &folder) const
+{
+    const QString archive = ArchiveFolder::archiveOf(folder);
+    return !archive.isEmpty() && sameUrl(folder, ArchiveFolder::urlOf(archive)) ? QUrl::fromLocalFile(archive) : folder;
+}
+
+QUrl FilesApp::archiveFolder(const QUrl &url) const
+{
+    return isArchive(url) ? ArchiveFolder::urlOf(url.toLocalFile()) : QUrl();
 }
 
 void FilesApp::startArchiveJob(ArchiveJob *job, const QString &activity, QObject *folder)
@@ -3122,19 +4221,66 @@ void FilesApp::archiveActivityEnded()
     }
 }
 
+QString FilesApp::compressible(const QList<QUrl> &urls, QString *dir, QStringList *names)
+{
+    for (const QUrl &url : urls) {
+        if (!url.isLocalFile())
+            return tr("Only items on this computer can be compressed.");
+        const QFileInfo info(url.toLocalFile());
+        if (names->isEmpty())
+            *dir = info.absolutePath();
+        else if (info.absolutePath() != *dir)
+            return tr("Items of several folders can’t be compressed together.");
+        *names << info.fileName();
+    }
+    return names->isEmpty() ? tr("Only items on this computer can be compressed.") : QString();
+}
+
+QString FilesApp::compressName(const QList<QUrl> &urls, const QString &format) const
+{
+    QString dir;
+    QStringList names;
+    if (!compressible(urls, &dir, &names).isEmpty())
+        return {};
+    const QString name = ArchiveLogic::compressName(names, [&dir](const QString &n) { return QFileInfo::exists(dir + QLatin1Char('/') + n); }, format);
+    return name.chopped(ArchiveLogic::formatOf(format).size() + 1);
+}
+
+QString FilesApp::compressAs(const QList<QUrl> &urls, const QVariantMap &making, QObject *folder)
+{
+    QString dir;
+    QStringList names;
+    if (const QString why = compressible(urls, &dir, &names); !why.isEmpty())
+        return why;
+    ArchiveJob::Making m{ArchiveLogic::formatOf(making.value(QStringLiteral("format")).toString()), making.value(QStringLiteral("name")).toString().trimmed(),
+                         making.value(QStringLiteral("password")).toString()};
+    // "Holiday.zip" typed whole is "Holiday" in the zip format.
+    const QString extension = QLatin1Char('.') + m.format;
+    if (m.stem.size() > extension.size() && m.stem.endsWith(extension, Qt::CaseInsensitive))
+        m.stem.chop(extension.size());
+    const QString name = m.stem + extension;
+    if (m.stem.isEmpty() || !FileLogic::isValidFileName(name))
+        return tr("“%1” can’t be the name of a file.").arg(FileLogic::displayName(name));
+    if (QFileInfo::exists(dir + QLatin1Char('/') + name))
+        return tr("“%1” is already here: choose another name.").arg(FileLogic::displayName(name));
+    if (!m.password.isEmpty() && !ArchiveLogic::passwordFits(m.password))
+        return tr("This password can’t be used: it is too long, or holds a character no one can type.");
+    if (refuseApplicationItems(urls))
+        return {};
+    auto *job = ArchiveJob::compress(QStandardPaths::findExecutable(QStringLiteral("bsdtar")), dir, names, this, m);
+    startArchiveJob(job, tr("Compressing “%1”…").arg(FileLogic::displayName(job->subject())), folder);
+    return {};
+}
+
 void FilesApp::compress(const QList<QUrl> &urls, QObject *folder)
 {
     if (urls.isEmpty() || refuseApplicationItems(urls))
         return;
-    const QString dir = urls.first().isLocalFile() ? QFileInfo(urls.first().toLocalFile()).absolutePath() : QString();
+    QString dir;
     QStringList names;
-    for (const QUrl &url : urls) {
-        if (!url.isLocalFile() || QFileInfo(url.toLocalFile()).absolutePath() != dir) {
-            emit operationFailed(dir.isEmpty() || !url.isLocalFile() ? tr("Only items on this computer can be compressed.")
-                                                                    : tr("Items of several folders can’t be compressed together."));
-            return;
-        }
-        names << QFileInfo(url.toLocalFile()).fileName();
+    if (const QString why = compressible(urls, &dir, &names); !why.isEmpty()) {
+        emit operationFailed(why);
+        return;
     }
     auto *job = ArchiveJob::compress(QStandardPaths::findExecutable(QStringLiteral("bsdtar")), dir, names, this);
     startArchiveJob(job, tr("Compressing “%1”…").arg(FileLogic::displayName(job->subject())), folder);
@@ -3154,6 +4300,15 @@ void FilesApp::expand(const QUrl &archive, QObject *folder)
         return;
     }
     auto *job = ArchiveJob::expand(QStandardPaths::findExecutable(QStringLiteral("bsdtar")), archive.toLocalFile(), this);
+    connect(job, &ArchiveJob::passwordNeeded, this, [this, job](bool wrong) {
+        m_prompts->ask({{QStringLiteral("kind"), QStringLiteral("password")}, {QStringLiteral("name"), FileLogic::displayName(job->subject())}, {QStringLiteral("wrong"), wrong}}, job,
+                       [job](const QVariantMap &reply) {
+                           if (reply.value(QStringLiteral("button")).toString() == QLatin1String("give"))
+                               job->givePassword(reply.value(QStringLiteral("password")).toString());
+                           else
+                               job->cancel();
+                       });
+    });
     startArchiveJob(job, tr("Expanding “%1”…").arg(FileLogic::displayName(job->subject())), folder);
 }
 
@@ -3289,6 +4444,51 @@ bool applyEnclosed(int pathFd, const struct stat &st, const EnclosedAccess &acce
 }
 } // namespace
 
+namespace
+{
+// Why the permissions of the item can't be changed here (`st` from lstat).
+SharedLogic::Refusal refusalOf(const QString &path, const struct stat &st)
+{
+    using SharedLogic::Refusal;
+    if (S_ISLNK(st.st_mode))
+        return Refusal::Link;
+    if (systemPath(path))
+        return Refusal::System;
+    if (!S_ISDIR(st.st_mode) && !S_ISREG(st.st_mode))
+        return Refusal::Special;
+    return st.st_uid != geteuid() ? Refusal::NotOwned : Refusal::None;
+}
+
+QString refusalText(SharedLogic::Refusal refusal)
+{
+    switch (refusal) {
+    case SharedLogic::Refusal::None:
+        break;
+    case SharedLogic::Refusal::Gone:
+        return FilesApp::tr("Some of these items are no longer there.");
+    case SharedLogic::Refusal::Link:
+        return FilesApp::tr("A link keeps its own permissions: change the original item’s.");
+    case SharedLogic::Refusal::System:
+        return FilesApp::tr("System items can’t be changed here.");
+    case SharedLogic::Refusal::Special:
+        return FilesApp::tr("Only files and folders can be changed here.");
+    case SharedLogic::Refusal::NotOwned:
+        return FilesApp::tr("You can only change the permissions of items you own.");
+    }
+    return QString();
+}
+} // namespace
+
+// What the card can offer, by the item's name alone: the sheet looks at the item itself.
+static bool mayTake(const QString &path)
+{
+    if (OwnershipChange::asker().isEmpty())
+        return false;
+    const Ownership::Account me = Ownership::account();
+    const QByteArray clean = QFile::encodeName(QDir::cleanPath(path));
+    return me.uid != 0 && (Ownership::inPlace(clean, me.home) || Ownership::inPlace(clean, QFile::encodeName(QDir::homePath())));
+}
+
 QVariantMap FilesApp::permissionsOf(const QUrl &url) const
 {
     if (!url.isLocalFile())
@@ -3299,15 +4499,8 @@ QVariantMap FilesApp::permissionsOf(const QUrl &url) const
         return {{QStringLiteral("valid"), false}};
     const unsigned mode = st.st_mode & 07777;
     const bool isDir = S_ISDIR(st.st_mode);
-    QString reason;
-    if (S_ISLNK(st.st_mode))
-        reason = tr("A link keeps its own permissions: change the original item’s.");
-    else if (systemPath(path))
-        reason = tr("System items can’t be changed here.");
-    else if (!isDir && !S_ISREG(st.st_mode))
-        reason = tr("Only files and folders can be changed here.");
-    else if (st.st_uid != geteuid())
-        reason = tr("You can only change the permissions of items you own. Changing others’ items needs an administrator, which Files doesn’t offer yet.");
+    const SharedLogic::Refusal refusal = refusalOf(path, st);
+    const QString reason = refusalText(refusal);
     QVariantList access;
     for (int who = 0; who < 3; ++who)
         access << int(PermissionLogic::accessOf(mode, PermissionLogic::Who(who)));
@@ -3317,11 +4510,41 @@ QVariantMap FilesApp::permissionsOf(const QUrl &url) const
             {QStringLiteral("owner"), userName(st.st_uid)},
             {QStringLiteral("group"), groupName(st.st_gid)},
             {QStringLiteral("ownedByMe"), st.st_uid == geteuid()},
+            {QStringLiteral("readable"), QFileInfo(path).isReadable()},
+            {QStringLiteral("writable"), QFileInfo(path).isWritable()},
             {QStringLiteral("isDir"), isDir},
             {QStringLiteral("editable"), reason.isEmpty()},
             {QStringLiteral("reason"), reason},
+            {QStringLiteral("takeable"), refusal == SharedLogic::Refusal::NotOwned && mayTake(path)},
             {QStringLiteral("groups"), reason.isEmpty() ? userGroups() : QStringList()},
             {QStringLiteral("access"), access}};
+}
+
+QObject *FilesApp::takeOwnership(const QUrl &url)
+{
+    if (refuseApplicationItems({url}))
+        return nullptr;
+    auto *change = new OwnershipChange(url, this);
+    connect(change, &OwnershipChange::ended, this, [this, url, change](const QString &trouble) {
+        if (!trouble.isEmpty() && !change->heard())
+            emit operationFailed(trouble);
+        const QUrl now = change->url();
+        org::kde::KDirNotify::emitFilesChanged({now});
+        emit permissionsChanged(now);
+        if (now != url)
+            emit permissionsChanged(url);
+    });
+    return change;
+}
+
+void FilesApp::lookForOthers(const QUrl &url)
+{
+    const QString path = url.toLocalFile();
+    if (!url.isLocalFile() || !mayTake(path))
+        return;
+    auto found = std::make_shared<bool>(false);
+    Workers::run(
+        this, [found, path] { *found = Ownership::othersIn(QFile::encodeName(path), ::geteuid()); }, [this, found, url] { emit othersFound(url, *found); });
 }
 
 void FilesApp::setAccess(const QUrl &url, int who, int access)
@@ -3375,6 +4598,123 @@ void FilesApp::setGroup(const QUrl &url, const QString &groupNameText)
         emit operationFailed(tr("The group of “%1” couldn’t be changed: %2").arg(FileLogic::displayName(url.fileName()), FileLogic::reasonOf(error)));
     org::kde::KDirNotify::emitFilesChanged({url});
     emit permissionsChanged(url);
+}
+
+int FilesApp::readShared(const QList<QUrl> &urls)
+{
+    const int request = ++m_sharedRequest;
+    struct Read {
+        QList<SharedLogic::ItemAccess> access;
+        QList<QStringList> tags;
+        // The first item that can't carry tags, and why.
+        QUrl untaggable;
+        TagStore::Support support = TagStore::Support::Supported;
+    };
+    auto read = std::make_shared<Read>();
+    const bool local = !urls.isEmpty() && std::all_of(urls.cbegin(), urls.cend(), [](const QUrl &u) { return u.isLocalFile(); });
+    Workers::run(
+        this,
+        [urls, local, read] {
+            if (!local)
+                return;
+            for (const QUrl &url : urls) {
+                if (Workers::stopping())
+                    return;
+                const QString path = url.toLocalFile();
+                struct stat st{};
+                SharedLogic::ItemAccess access;
+                if (::lstat(QFile::encodeName(path).constData(), &st) != 0)
+                    access.refusal = SharedLogic::Refusal::Gone;
+                else
+                    access = {st.st_uid, st.st_gid, unsigned(st.st_mode & 07777), refusalOf(path, st)};
+                read->access.append(access);
+                const TagStore::Info tags = TagStore::probe(path);
+                read->tags.append(tags.tags);
+                if (tags.support != TagStore::Support::Supported && read->support == TagStore::Support::Supported) {
+                    read->support = tags.support;
+                    read->untaggable = url;
+                }
+            }
+        },
+        [this, urls, local, read, request] {
+            QVariantMap out{{QStringLiteral("local"), local}};
+            if (local) {
+                const SharedLogic::CommonAccess common = SharedLogic::commonAccess(read->access);
+                QVariantList access;
+                for (const auto &a : common.access)
+                    access << (a ? int(*a) : -1);
+                const QString reason = refusalText(common.refusal);
+                out[QStringLiteral("owner")] = common.owner ? userName(*common.owner) : QString();
+                out[QStringLiteral("ownedByMe")] = common.owner && *common.owner == geteuid();
+                out[QStringLiteral("group")] = common.group ? groupName(*common.group) : QString();
+                out[QStringLiteral("access")] = access;
+                out[QStringLiteral("editable")] = reason.isEmpty();
+                out[QStringLiteral("reason")] = reason;
+                out[QStringLiteral("groups")] = reason.isEmpty() ? userGroups() : QStringList();
+                QVariantList states;
+                for (int state : TagLogic::colorStates(read->tags))
+                    states << state;
+                const SharedLogic::CommonTags tags = SharedLogic::commonTags(read->tags);
+                out[QStringLiteral("tagStates")] = states;
+                out[QStringLiteral("tags")] = tags.all;
+                out[QStringLiteral("someTags")] = tags.some;
+            }
+            // Items in the Trash or on a server have their own sentence.
+            QString tagsWhy;
+            for (int i = 0; tagsWhy.isEmpty() && !local && i < urls.size(); i++)
+                tagsWhy = schemeReason(urls.at(i));
+            out[QStringLiteral("tagsReason")] = local ? tagsReason(read->untaggable, read->support) : tagsWhy;
+            emit sharedRead(request, out);
+        });
+    return request;
+}
+
+void FilesApp::changeOwned(const QList<QUrl> &urls, std::function<bool(int fd, const struct stat &st)> change)
+{
+    if (refuseApplicationItems(urls))
+        return;
+    auto failed = std::make_shared<int>(0);
+    Workers::run(
+        this,
+        [urls, change = std::move(change), failed] {
+            for (const QUrl &url : urls) {
+                if (Workers::stopping())
+                    return;
+                struct stat st{};
+                const QString path = url.toLocalFile();
+                const int fd = url.isLocalFile() && !systemPath(path) ? pinItem(path, &st) : -1;
+                if (fd < 0 || st.st_uid != geteuid() || !change(fd, st))
+                    ++*failed;
+                if (fd >= 0)
+                    ::close(fd);
+            }
+        },
+        [this, urls, failed] {
+            if (*failed > 0)
+                emit operationFailed(tr("The permissions of %n items couldn’t be changed.", "", *failed));
+            org::kde::KDirNotify::emitFilesChanged(urls);
+            for (const QUrl &url : urls)
+                emit permissionsChanged(url);
+        });
+}
+
+void FilesApp::setSharedAccess(const QList<QUrl> &urls, int who, int access)
+{
+    if (who < 0 || who > 2 || access < 0 || access > 3)
+        return;
+    changeOwned(urls, [who, access](int fd, const struct stat &st) {
+        const unsigned mode = PermissionLogic::withAccess(st.st_mode & 07777, PermissionLogic::Who(who), PermissionLogic::Access(access), S_ISDIR(st.st_mode));
+        return ::chmod(procName(fd).constData(), mode) == 0;
+    });
+}
+
+void FilesApp::setSharedGroup(const QList<QUrl> &urls, const QString &group)
+{
+    const struct group *gr = userGroups().contains(group) ? getgrnam(QFile::encodeName(group).constData()) : nullptr;
+    if (!gr)
+        return;
+    // The owner stays (-1); a user may give their items to a group they belong to.
+    changeOwned(urls, [gid = gr->gr_gid](int fd, const struct stat &) { return ::chown(procName(fd).constData(), uid_t(-1), gid) == 0; });
 }
 
 void FilesApp::applyToEnclosed(const QUrl &url)
@@ -3445,31 +4785,51 @@ void FilesApp::reportFailure(KJob *job, const OperationError::Place &to, const O
 
 void FilesApp::publishJobs()
 {
-    // The time a job waits for an answer is none of its own.
+    // The time a job stands still (for an answer, paused, before its turn) is none of its own.
     for (auto it = m_progress.begin(); it != m_progress.end(); ++it) {
-        const bool asks = m_prompts->waitsFor(it.key());
-        if (asks && it->askedAt < 0) {
-            it->askedAt = it->clock.elapsed();
-        } else if (!asks && it->askedAt >= 0) {
-            it->waited += it->clock.elapsed() - it->askedAt;
-            it->askedAt = -1;
+        it->asks = m_prompts->waitsFor(it.key());
+        const bool still = it->asks || (m_transfers.contains(it->id) && m_transfers.state(it->id) != TransferQueue::State::Running);
+        if (still && it->stoppedAt < 0) {
+            it->stoppedAt = it->clock.elapsed();
+        } else if (!still && it->stoppedAt >= 0) {
+            it->waited += it->clock.elapsed() - it->stoppedAt;
+            it->stoppedAt = -1;
         }
     }
     QHash<QString, grassfield::apps::OngoingActivity> activities;
     QVariantList list;
     QList<JobProgress> rows = m_progress.values();
-    std::sort(rows.begin(), rows.end(), [](const JobProgress &a, const JobProgress &b) { return a.id < b.id; });
-    bool runs = false;
+    // The copies and moves in their order, then what else runs, the oldest first.
+    std::sort(rows.begin(), rows.end(), [this](const JobProgress &a, const JobProgress &b) {
+        const qsizetype pa = m_transfers.place(a.id), pb = m_transfers.place(b.id);
+        if (pa >= 0 && pb >= 0)
+            return pa < pb;
+        return (pa >= 0) != (pb >= 0) ? pa >= 0 : a.id < b.id;
+    });
+    bool works = false;
     for (const JobProgress &p : std::as_const(rows)) {
         const QString title = titleOf(p);
-        const bool asks = p.askedAt >= 0;
-        runs = runs || !asks;
+        const bool transfer = m_transfers.contains(p.id);
+        const auto state = transfer ? m_transfers.state(p.id) : TransferQueue::State::Running;
+        const bool runs = state == TransferQueue::State::Running;
+        works = works || (runs && !p.asks);
         // No time that means nothing (FileLogic::averageSpeed), and none at all while the copy waits for its answer.
-        QString detail = asks ? tr("Waiting for your answer") : p.archive ? QString() : FileLogic::copyDetail(p.processed, p.total, FileLogic::averageSpeed(p.processed, p.total, p.clock.elapsed() - p.waited), p.percent);
-        if (!asks && p.files > 1 && p.total > 0)
+        QString detail = p.asks                                  ? tr("Waiting for your answer")
+                         : !p.detail.isEmpty()                   ? p.detail
+                         : p.archive                             ? QString()
+                         : runs                                  ? FileLogic::copyDetail(p.processed, p.total, FileLogic::averageSpeed(p.processed, p.total, p.clock.elapsed() - p.waited), p.percent)
+                         : state == TransferQueue::State::Paused ? FileLogic::pausedDetail(p.processed, p.total)
+                                                                 : tr("Waiting for its turn");
+        if (runs && !p.asks && p.files > 1 && p.total > 0)
             detail = tr("%1 of %n items", "", p.files).arg(QLocale().toString(std::min(p.filesDone + 1, p.files))) + QStringLiteral(" – ") + detail;
-        const int percent = FileLogic::copyPercent(p.processed, p.total, p.percent);
-        list.append(QVariantMap{{QStringLiteral("id"), int(p.id)}, {QStringLiteral("title"), title}, {QStringLiteral("detail"), detail}, {QStringLiteral("percent"), percent}});
+        // One that does not run shows no sweep: nothing goes on.
+        const int percent = runs ? FileLogic::copyPercent(p.processed, p.total, p.percent) : qMax(0, FileLogic::copyPercent(p.processed, p.total, p.percent));
+        list.append(QVariantMap{{QStringLiteral("id"), int(p.id)},
+                                {QStringLiteral("title"), title},
+                                {QStringLiteral("detail"), detail},
+                                {QStringLiteral("percent"), percent},
+                                {QStringLiteral("transfer"), transfer},
+                                {QStringLiteral("state"), runs ? QStringLiteral("running") : state == TransferQueue::State::Paused ? QStringLiteral("paused") : QStringLiteral("waiting")}});
         // The same row as an ongoing activity (ADR-0052): the bar sweeps while the job tells no amount.
         grassfield::apps::OngoingActivity a;
         a.kind = QStringLiteral("transfer");
@@ -3477,10 +4837,13 @@ void FilesApp::publishJobs()
         a.subtitle = detail;
         a.progress = percent >= 0 ? qBound(0, percent, 100) / 100.0 : -1;
         a.actions = {{QStringLiteral("stop"), tr("Stop")}};
+        if (transfer)
+            a.actions.append(runs ? grassfield::apps::OngoingButton{QStringLiteral("pause"), tr("Pause")}
+                                  : grassfield::apps::OngoingButton{QStringLiteral("resume"), state == TransferQueue::State::Paused ? tr("Resume") : tr("Start Now")});
         activities.insert(QStringLiteral("copy-%1").arg(p.id), a);
     }
-    // A long operation is not cut by the automatic sleep; one that waits for the person is no reason to stay awake (S2-23).
-    m_sleep.hold(runs);
+    // A long operation is not cut by the automatic sleep; one that waits for the person, or was paused, is no reason to stay awake (S2-23).
+    m_sleep.hold(works);
     if (m_ongoing)
         m_ongoing->sync(activities);
     if (list == m_jobList)
@@ -3506,6 +4869,69 @@ void FilesApp::cancelJob(int id)
     }
 }
 
+void FilesApp::enqueueTransfer(KJob *job)
+{
+    const auto it = m_progress.constFind(job);
+    if (it == m_progress.cend())
+        return;
+    m_transfers.add(it->id);
+    applyTransfers();
+}
+
+void FilesApp::applyTransfers()
+{
+    const auto jobs = m_progress.keys();
+    // What stops first, so that no two run together for a moment.
+    for (const bool stop : {true, false}) {
+        for (QObject *one : jobs) {
+            const quint64 id = m_progress.value(one).id;
+            auto *job = qobject_cast<KJob *>(one);
+            if (!job || !m_transfers.contains(id))
+                continue;
+            const bool runs = m_transfers.state(id) == TransferQueue::State::Running;
+            if (stop && !runs && !job->isSuspended())
+                job->suspend();
+            else if (!stop && runs && job->isSuspended())
+                job->resume();
+        }
+    }
+    publishJobs();
+}
+
+void FilesApp::pauseJob(int id)
+{
+    m_transfers.pause(quint64(id));
+    applyTransfers();
+}
+
+void FilesApp::resumeJob(int id)
+{
+    m_transfers.resume(quint64(id));
+    applyTransfers();
+}
+
+void FilesApp::moveJobUp(int id)
+{
+    m_transfers.moveUp(quint64(id));
+    applyTransfers();
+}
+
+void FilesApp::resumeJobs()
+{
+    m_transfers.resumeAll();
+    applyTransfers();
+}
+
+void FilesApp::setOneTransferAtATime(bool on)
+{
+    if (on == m_transfers.oneAtATime())
+        return;
+    m_settings.setValue(QStringLiteral("transfers/oneAtATime"), on);
+    m_transfers.setOneAtATime(on);
+    emit prefsChanged();
+    applyTransfers();
+}
+
 void FilesApp::moveHere(const QUrl &destination, QObject *folder)
 {
     if (refuseApplicationItems({destination}))
@@ -3513,19 +4939,8 @@ void FilesApp::moveHere(const QUrl &destination, QObject *folder)
     const QList<QUrl> urls = KioDialogs::pastableItems(QGuiApplication::clipboard()->mimeData());
     if (urls.isEmpty() || refuseApplicationItems(urls))
         return;
-    // The checks of a drop (drop()): nothing goes into itself, and an item already in this folder stays (KIO raised a
-    // conflict sheet for a move onto itself).
     const QUrl dest = destination.adjusted(QUrl::StripTrailingSlash);
-    QList<QUrl> sources;
-    for (const QUrl &u : urls) {
-        const QUrl clean = u.adjusted(QUrl::StripTrailingSlash);
-        if (clean == dest || clean.isParentOf(dest)) {
-            emit operationFailed(tr("“%1” can’t be moved or copied into itself.").arg(FileLogic::displayName(clean.fileName())));
-            return;
-        }
-        if (clean.adjusted(QUrl::RemoveFilename | QUrl::StripTrailingSlash) != dest)
-            sources << clean;
-    }
+    const QList<QUrl> sources = goingInto(dest, urls);
     if (sources.isEmpty())
         return;
     QPointer<QObject> target = folder;
@@ -3535,6 +4950,48 @@ void FilesApp::moveHere(const QUrl &destination, QObject *folder)
     });
 }
 
+void FilesApp::transfer(const QList<QUrl> &urls, const QUrl &destination, QObject *folder, bool move)
+{
+    if (urls.isEmpty() || refuseApplicationItems({destination}) || refuseApplicationItems(urls))
+        return;
+    const QUrl dest = destination.adjusted(QUrl::StripTrailingSlash);
+    const auto isThere = [&dest](const QUrl &u) { return u.adjusted(QUrl::StripTrailingSlash).adjusted(QUrl::RemoveFilename | QUrl::StripTrailingSlash) == dest; };
+    if (std::all_of(urls.cbegin(), urls.cend(), isThere)) {
+        emit operationFailed(urls.size() == 1 ? tr("“%1” is already in that folder.").arg(FileLogic::displayName(urls.constFirst().adjusted(QUrl::StripTrailingSlash).fileName()))
+                                              : tr("These items are already in that folder."));
+        return;
+    }
+    const QList<QUrl> sources = goingInto(dest, urls);
+    if (sources.isEmpty())
+        return;
+    QPointer<QObject> target = folder;
+    withDestination(this, dest, sources, false, [this, sources, dest, target, move](const DestinationFacts &facts) {
+        if (refuseTwin(this, facts.names, sources))
+            return;
+        if (move)
+            startMoveHere(sources, dest, target);
+        else
+            startPaste(sources, false, dest, target);
+    });
+}
+
+QList<QUrl> FilesApp::goingInto(const QUrl &dest, const QList<QUrl> &urls)
+{
+    // The checks of a drop (drop()): nothing goes into itself, and an item already in this folder stays (KIO raised a
+    // conflict sheet for a move onto itself).
+    QList<QUrl> sources;
+    for (const QUrl &u : urls) {
+        const QUrl clean = u.adjusted(QUrl::StripTrailingSlash);
+        if (clean == dest || clean.isParentOf(dest)) {
+            emit operationFailed(tr("“%1” can’t be moved or copied into itself.").arg(FileLogic::displayName(clean.fileName())));
+            return {};
+        }
+        if (clean.adjusted(QUrl::RemoveFilename | QUrl::StripTrailingSlash) != dest)
+            sources << clean;
+    }
+    return sources;
+}
+
 void FilesApp::startMoveHere(const QList<QUrl> &sources, const QUrl &dest, const QPointer<QObject> &target)
 {
     KIO::CopyJob *job = KIO::move(sources, dest, KIO::HideProgressInfo);
@@ -3542,6 +4999,7 @@ void FilesApp::startMoveHere(const QList<QUrl> &sources, const QUrl &dest, const
     KIO::FileUndoManager::self()->recordCopyJob(job);
     m_book->describe(job, UndoBook::Kind::Move, sources, foldersOf(sources) + QList<QUrl>{dest});
     track(job, countText(tr("Moving 1 item…"), tr("Moving %n items…", "", int(sources.size())), sources.size()), tr("Moving"), sources, dest);
+    enqueueTransfer(job);
     // The folders' looks follow them to where the job really put them, as after a drop.
     auto done = std::make_shared<QList<QPair<QUrl, QUrl>>>();
     connect(job, &KIO::CopyJob::copyingDone, this, [target, done](KIO::Job *, const QUrl &from, const QUrl &to, const QDateTime &, bool directory, bool renamed) {
@@ -3658,16 +5116,65 @@ void FilesApp::makeFolder(const QUrl &directory, const QString &name, const QJSV
     });
 }
 
-void FilesApp::rename(const QUrl &url, const QString &newName, QObject *folder)
+QString FilesApp::renameUnavailable(const QUrl &url) const
+{
+    if (url.scheme() == QLatin1String("trash"))
+        return tr("Items in the Trash can’t be renamed.");
+    const QUrl folder = url.adjusted(QUrl::RemoveFilename | QUrl::StripTrailingSlash);
+    return !url.isLocalFile() || QFileInfo(folder.toLocalFile()).isWritable() ? QString() : tr("Items of a read-only folder can’t be renamed.");
+}
+
+QVariantMap FilesApp::infoAfterMove(const QVariantMap &info, const QList<QUrl> &from, const QList<QUrl> &to) const
+{
+    const QUrl url = info.value(QStringLiteral("url")).toUrl();
+    QUrl now;
+    for (qsizetype i = 0; i < qMin(from.size(), to.size()); ++i) {
+        if (url.matches(from.at(i), QUrl::StripTrailingSlash)) {
+            now = to.at(i);
+            break;
+        }
+        // A folder above it; the item itself may still be named further on.
+        if (now.isEmpty() && from.at(i).isParentOf(url)) {
+            now = to.at(i);
+            const QString above = from.at(i).adjusted(QUrl::StripTrailingSlash).path();
+            now.setPath(now.adjusted(QUrl::StripTrailingSlash).path() + url.path().mid(above.size()));
+        }
+    }
+    if (now.isEmpty())
+        return {};
+    QVariantMap moved = info;
+    moved[QStringLiteral("url")] = now;
+    // A place has a title of its own ("Home"), which is not its name on the disk.
+    if (info.value(QStringLiteral("name")).toString() == url.fileName())
+        moved[QStringLiteral("name")] = now.fileName();
+    moved[QStringLiteral("where")] = FileLogic::placeOf(now);
+    return moved;
+}
+
+void FilesApp::rename(const QUrl &url, const QString &newName, QObject *folder, const QJSValue &done)
 {
     if (refuseApplicationItems({url}))
         return;
-    // Unchanged: its name on the disk, or the one it is shown under.
-    if (newName == url.fileName() || newName == FileLogic::shownFolderName(url.toLocalFile(), url.fileName()))
-        return;
-    if (!FileLogic::isValidFileName(newName)) {
-        emit operationFailed(tr("The name “%1” can’t be used. Names can’t be empty, “.” or “..”, contain “/”, or be longer than 255 bytes.").arg(FileLogic::displayName(newName)));
+    // A card says a refusal in its place (`done`); anywhere else the banner does, and the field opens again on what was typed (renameRefused).
+    const auto tell = [this, done](const QString &sentence) {
+        QJSValue answer = done;
+        if (answer.isCallable())
+            answer.call({QJSValue(sentence)});
+        return answer.isCallable();
+    };
+    const auto refuse = [this, url, newName, folder, tell](const QString &sentence) {
+        if (tell(sentence))
+            return;
+        emit operationFailed(sentence);
         emit renameRefused(url, newName, folder);
+    };
+    // Unchanged: its name on the disk, or the one it is shown under.
+    if (newName == url.fileName() || newName == FileLogic::shownFolderName(url.toLocalFile(), url.fileName())) {
+        tell(QString());
+        return;
+    }
+    if (!FileLogic::isValidFileName(newName)) {
+        refuse(tr("The name “%1” can’t be used. Names can’t be empty, “.” or “..”, contain “/”, or be longer than 255 bytes.").arg(FileLogic::displayName(newName)));
         return;
     }
     const QUrl destination = childUrl(url.adjusted(QUrl::RemoveFilename | QUrl::StripTrailingSlash), newName);
@@ -3675,8 +5182,7 @@ void FilesApp::rename(const QUrl &url, const QString &newName, QObject *folder)
     const QUrl parent = url.adjusted(QUrl::RemoveFilename | QUrl::StripTrailingSlash);
     if ((localExists(destination) && QFileInfo(destination.toLocalFile()).canonicalFilePath() != QFileInfo(url.toLocalFile()).canonicalFilePath())
         || folderIndex(parent).taken(newName, url.fileName())) {
-        emit operationFailed(tr("The name “%1” is already taken. Please choose a different name.").arg(FileLogic::displayName(newName)));
-        emit renameRefused(url, newName, folder);
+        refuse(tr("The name “%1” is already taken. Please choose a different name.").arg(FileLogic::displayName(newName)));
         return;
     }
     // KIO::moveAs (a CopyJob) rather than KIO::rename: FileUndoManager records CopyJob operations only.
@@ -3686,10 +5192,11 @@ void FilesApp::rename(const QUrl &url, const QString &newName, QObject *folder)
     m_book->describe(job, UndoBook::Kind::Rename, {destination}, {parent});
     QPointer<QObject> target = folder;
     const QStringList pending = beginStyleMoves({url});
-    connect(job, &KJob::result, this, [this, job, url, newName, destination, target, pending] {
+    connect(job, &KJob::result, this, [this, job, url, newName, destination, target, pending, tell] {
         if (job->error()) {
             endStyleMoves(pending);
-            if (job->error() != KIO::ERR_USER_CANCELED) {
+            const bool stopped = job->error() == KIO::ERR_USER_CANCELED;
+            if (!tell(stopped ? QString() : OperationError::sentence(job->error(), OperationError::factsOf(job, OperationError::placeOf(url), {}))) && !stopped) {
                 reportFailure(job, OperationError::placeOf(url), {}, true);
                 emit renameRefused(url, newName, target);
             }
@@ -3699,12 +5206,22 @@ void FilesApp::rename(const QUrl &url, const QString &newName, QObject *folder)
         endStyleMoves(pending);
         if (auto *f = asFolder(target))
             f->expect(destination, false);
+        tell(QString());
     });
+}
+
+QVariantMap FilesApp::extensionChange(const QUrl &url, const QString &newName) const
+{
+    const auto change = FileLogic::extensionChange(url.fileName(), newName);
+    if (!change || !FileLogic::isValidFileName(newName))
+        return {};
+    return {{QStringLiteral("from"), FileLogic::displayName(change->from)}, {QStringLiteral("to"), FileLogic::displayName(change->to)}, {QStringLiteral("kept"), change->kept}};
 }
 
 // Files moved or renamed a folder: its look follows (the attribute travels by itself; the per-user entry is keyed by path).
 void FilesApp::styleMoved(const QUrl &from, const QUrl &to)
 {
+    emit itemsMoved({from}, {to});
     if (!from.isLocalFile() || !to.isLocalFile() || m_folderStyles.fallbackCount() == 0)
         return;
     if (m_folderStyles.moveEntries(from.toLocalFile(), to.toLocalFile())) {
@@ -3716,6 +5233,14 @@ void FilesApp::styleMoved(const QUrl &from, const QUrl &to)
 
 void FilesApp::styleMovedAll(const QList<QPair<QUrl, QUrl>> &pairs)
 {
+    if (pairs.isEmpty())
+        return;
+    QList<QUrl> from, to;
+    for (const auto &pair : pairs) {
+        from.append(pair.first);
+        to.append(pair.second);
+    }
+    emit itemsMoved(from, to);
     if (m_folderStyles.fallbackCount() == 0)
         return;
     QList<QPair<QString, QString>> local;
@@ -3728,6 +5253,14 @@ void FilesApp::styleMovedAll(const QList<QPair<QUrl, QUrl>> &pairs)
         emit folderStyleRevisionChanged();
         emit allFolderStylesChanged();
     }
+}
+
+void FilesApp::stepsDone(const BatchOps::Steps &steps)
+{
+    QList<QPair<QUrl, QUrl>> pairs;
+    for (const auto &move : BatchOps::moves(steps))
+        pairs.append({QUrl::fromLocalFile(move.first), QUrl::fromLocalFile(move.second)});
+    styleMovedAll(pairs);
 }
 
 QStringList FilesApp::beginStyleMoves(const QList<QUrl> &sources)
@@ -3768,16 +5301,16 @@ void FilesApp::duplicate(const QList<QUrl> &urls, QObject *folder)
         // A name given to a duplicate whose job has not made its file yet is taken too: Duplicate twice in a row gave both
         // runs "name copy", and the second one a conflict sheet.
         const QString name = FileLogic::duplicateName(url.fileName(), isDir, tr("copy"), [this, &directory, &names](const QString &n) {
-            return names.taken(n) || m_duplicateNames.contains(childUrl(directory, n));
+            return names.taken(n) || m_namesOnTheirWay.contains(childUrl(directory, n));
         });
         names.add(name);
         const QUrl destination = childUrl(directory, name);
-        m_duplicateNames.insert(destination);
+        m_namesOnTheirWay.insert(destination);
         KIO::CopyJob *job = KIO::copyAs(url, destination, KIO::HideProgressInfo);
         attachDelegate(job);
         ++made->running;
         connect(job, &KJob::result, this, [this, job, destination, made, target] {
-            m_duplicateNames.remove(destination);
+            m_namesOnTheirWay.remove(destination);
             if (!job->error())
                 made->urls.append(destination);
             if (--made->running > 0 || made->urls.isEmpty())
@@ -3790,6 +5323,7 @@ void FilesApp::duplicate(const QList<QUrl> &urls, QObject *folder)
                 f->expectAll(made->urls);
         });
         track(job, tr("Duplicating “%1”…").arg(FileLogic::displayName(url.fileName())));
+        enqueueTransfer(job);
     }
 }
 
@@ -3897,6 +5431,7 @@ void FilesApp::startDrop(const QList<QUrl> &sources, const QUrl &dest, Qt::Keybo
     }
     track(job, countText(copy ? tr("Copying 1 item…") : tr("Moving 1 item…"), copy ? tr("Copying %n items…", "", int(sources.size())) : tr("Moving %n items…", "", int(sources.size())), sources.size()),
           copy ? tr("Copying") : tr("Moving"), sources, dest);
+    enqueueTransfer(job);
 }
 
 void FilesApp::undo()
@@ -3909,10 +5444,44 @@ void FilesApp::undo()
             undoOfKio(kio->currentCommandSerialNumber());
         return;
     }
-    // One of Files' own commands (Rename N Items, Make Alias, New Folder with Selection): all its steps revert, or none.
+    // One of Files' own commands (Rename N Items, Make Alias, New Folder with Selection, a tag, a comment, a rotation, copies of pictures): all its steps revert, or none.
     const CustomCommand command = m_undoCustom.last();
-    if (!command.products.isEmpty() || !command.turned.isEmpty()) {
+    if (!command.products.isEmpty()) {
         redoOther(command, true);
+        return;
+    }
+    if (!command.turned.isEmpty()) {
+        m_undoCustom.removeLast();
+        m_redoCustom.append(command);
+        m_redoKinds.append(true);
+        turn(command.turned, !command.clockwise, [this, command](const QStringList &turned) {
+            keepTurned(command.serial, turned);
+            if (!turned.isEmpty())
+                emit undone(command.text, foldersOf(localUrls(turned)));
+        });
+        return;
+    }
+    if (!command.pictures.isEmpty()) {
+        m_undoCustom.removeLast();
+        m_redoCustom.append(command);
+        m_redoKinds.append(true);
+        unmake(command.made, [this, command] {
+            amendCustom(command.serial, [](CustomCommand &back) {
+                back.made.clear();
+                return true;
+            });
+            QStringList paths;
+            for (const PictureJob::Made &one : command.made)
+                paths.append(one.path);
+            emit undone(command.text, foldersOf(localUrls(paths)));
+        });
+        return;
+    }
+    if (!command.copied.isEmpty() || !command.trashed.isEmpty()) {
+        m_undoCustom.removeLast();
+        m_redoCustom.clear();
+        m_redoKinds.clear();
+        unsynchronize(command);
         return;
     }
     BatchOps::Failure failure;
@@ -3921,11 +5490,15 @@ void FilesApp::undo()
         const int undone = int(failure.applied.size());
         if (undone > 0)
             m_undoCustom.last().steps = command.steps.mid(0, command.steps.size() - undone);
+        stepsDone(failure.applied);
+        attributesWritten(command.steps);
         emit operationFailed(tr("“%1” can’t be undone: something has changed since.").arg(FileLogic::displayName(QFileInfo(failure.path).fileName())) + QLatin1Char(' ')
                              + (undone > 0 ? tr("Part of it was undone; Undo again after fixing the items.") : tr("Nothing was changed.")));
         emit undoChanged();
         return;
     }
+    stepsDone(BatchOps::inverse(command.steps));
+    attributesWritten(command.steps);
     m_undoCustom.removeLast();
     m_redoCustom.append(command);
     m_redoKinds.append(true);
@@ -3967,7 +5540,7 @@ void FilesApp::redoOther(const CustomCommand &command, bool back)
                 m_undoCustom.removeIf([&command](const CustomCommand &c) { return c.serial == command.serial; });
                 m_redoCustom.append(*now);
                 m_redoKinds.append(true);
-                emit undone(command.text, foldersOf(command.products.isEmpty() ? command.turned : command.products));
+                emit undone(command.text, foldersOf(command.products));
             } else if (!m_redoCustom.isEmpty() && m_redoCustom.last().serial == command.serial) {
                 m_redoCustom.removeLast();
                 m_redoKinds.removeLast();
@@ -3976,14 +5549,6 @@ void FilesApp::redoOther(const CustomCommand &command, bool back)
         }
         emit undoChanged();
     };
-    if (!command.turned.isEmpty()) {
-        turnPictures(command.turned, back ? !command.clockwise : command.clockwise, [command, done](const QList<QUrl> &turned) {
-            CustomCommand now = command;
-            now.turned = turned;
-            done(turned.isEmpty() ? std::nullopt : std::optional(now));
-        });
-        return;
-    }
     if (back) {
         QList<QUrl> there;
         for (const QUrl &url : command.products) {
@@ -4053,8 +5618,31 @@ void FilesApp::redo()
         return;
     }
     const CustomCommand command = m_redoCustom.last();
-    if (!command.products.isEmpty() || !command.turned.isEmpty()) {
+    if (!command.products.isEmpty()) {
         redoOther(command, false);
+        return;
+    }
+    if (!command.turned.isEmpty()) {
+        m_redoCustom.removeLast();
+        m_redoKinds.removeLast();
+        m_undoCustom.append(command);
+        turn(command.turned, command.clockwise, [this, serial = command.serial](const QStringList &turned) { keepTurned(serial, turned); });
+        return;
+    }
+    if (!command.pictures.isEmpty()) {
+        m_redoCustom.removeLast();
+        m_redoKinds.removeLast();
+        m_undoCustom.append(command);
+        ++m_turning;
+        emit undoChanged();
+        makePictures(command.pictures, command.order, nullptr, [this, serial = command.serial](const QList<PictureJob::Made> &made) {
+            --m_turning;
+            amendCustom(serial, [&made](CustomCommand &redone) {
+                redone.made = made;
+                return !made.isEmpty();
+            });
+            emit undoChanged();
+        });
         return;
     }
     BatchOps::Failure failure;
@@ -4067,21 +5655,27 @@ void FilesApp::redo()
             m_undoCustom.append({KIO::FileUndoManager::self()->newCommandSerialNumber(), command.text, failure.applied});
             note = rollbackNote(failure.applied);
         }
+        stepsDone(failure.applied);
+        attributesWritten(command.steps);
         emit operationFailed(tr("“%1” can’t be redone: something has changed since.").arg(FileLogic::displayName(QFileInfo(failure.path).fileName())) + QLatin1Char(' ') + note);
         emit undoChanged();
         return;
     }
+    stepsDone(command.steps);
+    attributesWritten(command.steps);
     m_redoCustom.removeLast();
     m_redoKinds.removeLast();
     m_undoCustom.append(command);
     emit undoChanged();
 }
 
-void FilesApp::directorySize(const QUrl &url, const QJSValue &callback)
+int FilesApp::reportSize(KIO::DirectorySizeJob *job, const QJSValue &callback)
 {
-    KIO::DirectorySizeJob *job = KIO::directorySize(url);
+    const int request = ++m_lastMeasure;
+    m_measures.insert(request, job);
     QJSValue cb = callback;
-    connect(job, &KJob::result, this, [job, cb]() mutable {
+    connect(job, &KJob::result, this, [this, request, job, cb]() mutable {
+        m_measures.remove(request);
         if (!cb.isCallable())
             return;
         if (job->error())
@@ -4089,6 +5683,27 @@ void FilesApp::directorySize(const QUrl &url, const QJSValue &callback)
         else
             cb.call({QJSValue(double(job->totalSize())), QJSValue(double(job->totalFiles())), QJSValue(double(job->totalSubdirs()))});
     });
+    return request;
+}
+
+void FilesApp::stopMeasuring(int request)
+{
+    if (KJob *job = m_measures.take(request))
+        job->kill(KJob::Quietly);
+}
+
+int FilesApp::directorySize(const QUrl &url, const QJSValue &callback)
+{
+    return reportSize(KIO::directorySize(url), callback);
+}
+
+int FilesApp::directorySizes(const QList<QUrl> &folders, const QJSValue &callback)
+{
+    KFileItemList items;
+    // The type is known: no stat here, on the interface's thread.
+    for (const QUrl &url : folders)
+        items.append(KFileItem(url, QStringLiteral("inode/directory"), S_IFDIR));
+    return reportSize(KIO::directorySize(items), callback);
 }
 
 QStringList FilesApp::colorTagNames() const
@@ -4210,7 +5825,7 @@ void FilesApp::removeTag(const QList<QUrl> &urls, const QString &tag)
 
 void FilesApp::rewriteTags(const QList<QUrl> &urls, const QString &tag, bool on)
 {
-    QList<QUrl> changed;
+    BatchOps::Steps steps;
     QStringList failed;
     QString reason;
     QStringList written;
@@ -4242,23 +5857,100 @@ void FilesApp::rewriteTags(const QList<QUrl> &urls, const QString &tag, bool on)
             reason = error;
             continue;
         }
-        changed.append(url);
+        steps.append({BatchOps::Step::Kind::Attribute, {}, path, TagLogic::attributeName(), before, after});
         written += TagLogic::parse(after);
-        m_tagCache.invalidate(path);
     }
-    if (!changed.isEmpty()) {
+    if (!steps.isEmpty()) {
         // Tagging again is the way back to the sidebar for a tag removed from it (there is no Tags settings pane).
         if (on)
             unhideTag(tag);
         noteTags(written);
-        ++m_tagRevision;
-        emit tagRevisionChanged();
-        emit tagsChanged(changed);
+        attributesWritten(steps);
+        recordCustom((on ? tr("Add Tag “%1”") : tr("Remove Tag “%1”")).arg(TagLogic::displayName(tag)), steps);
     }
     if (failed.size() == 1)
         emit operationFailed(tr("The tags of “%1” couldn’t be changed: %2").arg(FileLogic::displayName(failed.first()), reason));
     else if (failed.size() > 1)
         emit operationFailed(tr("The tags of %n items couldn’t be changed: %1", "", int(failed.size())).arg(reason));
+}
+
+void FilesApp::attributesWritten(const BatchOps::Steps &steps)
+{
+    QList<QUrl> urls;
+    for (const BatchOps::Step &step : steps) {
+        if (step.kind != BatchOps::Step::Kind::Attribute)
+            continue;
+        m_tagCache.invalidate(step.to);
+        urls.append(QUrl::fromLocalFile(step.to));
+    }
+    if (urls.isEmpty())
+        return;
+    ++m_tagRevision;
+    emit tagRevisionChanged();
+    emit tagsChanged(urls);
+}
+
+QString FilesApp::commentOf(const QUrl &url) const
+{
+    return url.isLocalFile() ? TagStore::readComment(url.toLocalFile()) : QString();
+}
+
+QVariantList FilesApp::factsOf(const QUrl &url, const QString &stamp)
+{
+    return url.isLocalFile() && !stamp.isEmpty() ? m_facts.of(url.toLocalFile(), stamp) : QVariantList();
+}
+
+QString FilesApp::commentUnavailable(const QUrl &url) const
+{
+    if (url.scheme() == QLatin1String("trash"))
+        return tr("Items in the Trash can’t have a comment.");
+    if (!url.isLocalFile())
+        return tr("Comments are available for files on this computer only.");
+    switch (m_tagCache.info(url.toLocalFile()).support) {
+    case TagStore::Support::Supported:
+        break;
+    case TagStore::Support::Missing:
+        return tr("“%1” is no longer there.").arg(FileLogic::displayName(url.fileName()));
+    case TagStore::Support::Link:
+        return tr("Links can’t have a comment.");
+    case TagStore::Support::NotRegular:
+        return tr("Only files and folders can have a comment.");
+    case TagStore::Support::ReadOnly:
+        return tr("The comment of a read-only item can’t be changed.");
+    case TagStore::Support::NoXattr:
+        return tr("This volume can’t store comments.");
+    }
+    return QString();
+}
+
+bool FilesApp::setComment(const QUrl &url, const QString &text)
+{
+    const QString path = url.toLocalFile();
+    const auto refuse = [&](const QString &why) {
+        emit operationFailed(tr("The comment of “%1” couldn’t be changed: %2").arg(FileLogic::displayName(url.fileName()), why));
+        return false;
+    };
+    m_tagCache.invalidate(path);
+    if (const QString why = commentUnavailable(url); !why.isEmpty())
+        return refuse(why);
+    QByteArray before;
+    QString error;
+    const TagStore::ReadResult read = TagStore::readAttr(path, TagStore::kCommentAttribute, &before, &error);
+    if (read != TagStore::ReadResult::Ok && read != TagStore::ReadResult::NoData)
+        return refuse(error);
+    const QByteArray after = TagStore::commentValue(text);
+    if (after == before)
+        return true;
+    int code = 0;
+    if (!TagStore::writeAttr(path, TagStore::kCommentAttribute, after, &error, &code)) {
+        // A long value and no room for it: the file system's own limit (ext4 keeps 4 KiB, with the tags), not a full disk.
+        const bool tooLong = code == E2BIG || code == ERANGE || (code == ENOSPC && after.size() > 1024);
+        return refuse(tooLong ? tr("it is too long for this volume.") : error);
+    }
+    const BatchOps::Steps steps = {{BatchOps::Step::Kind::Attribute, {}, path, TagStore::kCommentAttribute, before, after}};
+    attributesWritten(steps);
+    recordCustom(tr("Change Comment"), steps);
+    return true;
 }
 
 QString FilesApp::folderStyleUnavailable(const QList<QUrl> &urls) const
@@ -4661,24 +6353,72 @@ QString FilesApp::completedText(const QString &text, const QUrl &base, const QSt
     return NavLogic::completedText(NavLogic::completionTarget(text, base.isLocalFile() ? base.toLocalFile() : QString(), QDir::homePath()), match);
 }
 
+namespace
+{
+QVariantList windowsList(const QList<NavLogic::StartWindow> &windows)
+{
+    QVariantList out;
+    for (const NavLogic::StartWindow &window : windows)
+        out.append(QVariantMap{{QStringLiteral("folder"), window.folder}, {QStringLiteral("select"), QVariant::fromValue(window.select)}});
+    return out;
+}
+
+bool isFile(const QUrl &url)
+{
+    return url.isLocalFile() && QFileInfo(url.toLocalFile()).isFile();
+}
+} // namespace
+
+QVariantList FilesApp::windowsFor(const QList<QUrl> &urls, bool select) const
+{
+    // A file given to Files ("Open With", a browser's downloads) is shown in its folder.
+    QList<QUrl> places, files;
+    for (const QUrl &url : urls)
+        (!select && isFile(url) ? files : places).append(url);
+    return windowsList(NavLogic::startWindows(places, select) + NavLogic::startWindows(files, true));
+}
+
 QVariantList FilesApp::startWindows() const
 {
-    // A file given to Files (a downloaded archive, "Open With"): its folder with the file selected, and an archive is expanded as a
-    // double-click on it does.
-    QList<QUrl> files;
-    QList<QUrl> places;
+    if (!m_openInitial)
+        return windowsFor(m_initialUrls, m_selectInitial);
+    // --open: a folder is its window; anything else is selected in its folder, where its sheet or its message shows.
+    QList<QUrl> folders, items;
     for (const QUrl &url : m_initialUrls)
-        (url.isLocalFile() && QFileInfo(url.toLocalFile()).isFile() ? files : places) << url;
-    QVariantList out;
-    for (const NavLogic::StartWindow &window : NavLogic::startWindows(places, m_selectInitial) + NavLogic::startWindows(files, true)) {
-        QList<QUrl> archives;
-        for (const QUrl &url : window.select) {
-            if (!m_selectInitial && files.contains(url) && isArchive(url))
-                archives << url;
-        }
-        out.append(QVariantMap{{QStringLiteral("folder"), window.folder}, {QStringLiteral("select"), QVariant::fromValue(window.select)}, {QStringLiteral("archives"), QVariant::fromValue(archives)}});
+        (!(url.isLocalFile() && QFileInfo(url.toLocalFile()).isDir()) ? items : folders).append(url);
+    return windowsList(NavLogic::startWindows(folders, false) + NavLogic::startWindows(items, true));
+}
+
+bool FilesApp::expandsWhenGiven(const QUrl &url)
+{
+    return isFile(url) && ArchiveLogic::isArchive(url.fileName());
+}
+
+bool FilesApp::opensWithoutWindow() const
+{
+    if (!m_openInitial || m_initialUrls.isEmpty())
+        return false;
+    return std::all_of(m_initialUrls.cbegin(), m_initialUrls.cend(), [this](const QUrl &url) {
+        const LaunchGuard::Facts facts = LaunchGuard::inspect(url);
+        if (!facts.regularFile || isArchive(url))
+            return false;
+        const LaunchGuard::Verdict verdict = LaunchGuard::verdict(facts);
+        if (verdict != LaunchGuard::Verdict::Open && verdict != LaunchGuard::Verdict::OpenScript)
+            return false;
+        // With no application the choice is asked, in a window.
+        return bool(KApplicationTrader::preferredService(verdict == LaunchGuard::Verdict::OpenScript ? QStringLiteral("text/plain") : facts.mimeType));
+    });
+}
+
+void FilesApp::openInitialLocations()
+{
+    QList<QUrl> items;
+    for (const QUrl &url : std::as_const(m_initialUrls)) {
+        if (m_openInitial ? !(url.isLocalFile() && QFileInfo(url.toLocalFile()).isDir()) : !m_selectInitial && expandsWhenGiven(url))
+            items << url;
     }
-    return out;
+    if (!items.isEmpty())
+        open(items);
 }
 
 QVariantMap FilesApp::goToTarget(const QString &text, const QUrl &base) const
@@ -4848,6 +6588,8 @@ bool FilesApp::eventFilter(QObject *watched, QEvent *event)
     case QEvent::DragMove: {
         const auto *e = static_cast<QDragMoveEvent *>(event);
         m_drags.insert(watched, {e->position(), e->possibleActions(), e->mimeData(), e->buttons(), e->modifiers(), e->source() != nullptr});
+        if (e->mimeData() && e->mimeData()->hasUrls())
+            emit dragMoved(watched, e->position().x(), e->position().y());
         break;
     }
     case QEvent::DragLeave:
@@ -4857,6 +6599,7 @@ bool FilesApp::eventFilter(QObject *watched, QEvent *event)
             readDrop(static_cast<QDropEvent *>(event)->mimeData());
         const bool outside = it != m_drags.cend() && !it->local;
         m_drags.remove(watched);
+        emit dragGone(watched);
         if (outside)
             emit outsideDragEnded(watched, event->type() == QEvent::Drop);
         break;
@@ -5098,6 +6841,17 @@ void FilesApp::removeFromSidebar(const QUrl &raw)
     }
 }
 
+void FilesApp::setPlaceShown(const QUrl &raw, bool shown)
+{
+    rereadShared();
+    const QUrl url = NavLogic::sidebarUrl(raw);
+    if (shown ? m_sidebarHidden.removeAll(url) == 0 : m_sidebarHidden.contains(url) || !m_places->isStandard(url) || m_sidebarHidden.size() >= NavLogic::kMaxSidebarFavorites)
+        return;
+    if (!shown)
+        m_sidebarHidden.append(url);
+    publishSidebar();
+}
+
 void FilesApp::moveInSidebar(const QUrl &url, int position)
 {
     rereadShared();
@@ -5179,10 +6933,19 @@ void FilesApp::markRemoteCopies(KJob *job)
 {
     // A copy or move from a server, a phone or the web lands with the server's permissions and no browser's mark: the copy gets
     // the source's address (without user name or password) as its download mark, so a program among them asks before it runs.
+    // Out of an archive (ADR-0089) it gets the archive's own marks, as what Expand makes does.
     auto follow = [](KIO::CopyJob *copy) {
-        QObject::connect(copy, &KIO::CopyJob::copyingDone, copy, [](KIO::Job *, const QUrl &from, const QUrl &to, const QDateTime &, bool directory, bool) {
+        const auto archives = std::make_shared<QHash<QString, LaunchGuard::DownloadMarks>>();
+        QObject::connect(copy, &KIO::CopyJob::copyingDone, copy, [archives](KIO::Job *, const QUrl &from, const QUrl &to, const QDateTime &, bool directory, bool) {
             if (directory || !to.isLocalFile())
                 return;
+            if (const QString archive = ArchiveFolder::archiveOf(from); !archive.isEmpty()) {
+                if (!archives->contains(archive))
+                    archives->insert(archive, LaunchGuard::downloadMarks(archive));
+                if (archives->value(archive).any())
+                    LaunchGuard::markFile(to.toLocalFile(), archives->value(archive));
+                return;
+            }
             const QByteArray origin = LaunchGuard::remoteOrigin(from);
             if (!origin.isEmpty())
                 LaunchGuard::markFile(to.toLocalFile(), LaunchGuard::DownloadMarks{origin, QByteArray()});
@@ -5241,15 +7004,29 @@ void FilesApp::track(KJob *job, const QString &activity, const QString &verb, co
     // started after two seconds, and its window then showed no amounts at all. A paste that is a rename, or of data, has none.
     if (auto *paste = qobject_cast<KIO::PasteJob *>(job)) {
         connect(paste, &KIO::PasteJob::copyJobStarted, this, [this, tracked = QPointer<KJob>(job)](KIO::CopyJob *copy) {
-            if (tracked && copy && m_progress.contains(tracked))
-                followAmounts(tracked, copy);
+            if (!tracked || !copy)
+                return;
+            // Stopped before it had started its copy: KIO starts it all the same, a moment later. It is held, then stopped too.
+            if (!m_progress.contains(tracked)) {
+                copy->suspend();
+                QTimer::singleShot(0, copy, [copy] { copy->kill(); });
+                return;
+            }
+            followAmounts(tracked, copy);
+            countDone(tracked, copy);
+            // Paused, or waiting for its turn, before it had started its copy.
+            if (tracked->isSuspended())
+                copy->suspend();
         });
-    } else if (!qobject_cast<KIO::CopyJob *>(job)) {
+    } else if (auto *copy = qobject_cast<KIO::CopyJob *>(job)) {
+        countDone(job, copy);
+    } else if (!qobject_cast<FolderSync *>(job)) { // it adds up its copies itself (runSync)
         forwardSubjobAmounts(job, 40);
     }
-    connect(job, &QObject::destroyed, this, [this, job] {
+    connect(job, &QObject::destroyed, this, [this, job, id = progress.id] {
         m_progress.remove(job);
-        publishJobs();
+        m_transfers.remove(id);
+        applyTransfers();
     });
     connect(job, &KJob::percentChanged, this, [this, job](KJob *, unsigned long percent) {
         if (!m_jobs.isEmpty() && m_jobs.last() == job) {
@@ -5257,8 +7034,9 @@ void FilesApp::track(KJob *job, const QString &activity, const QString &verb, co
             emit activityChanged();
         }
     });
-    connect(job, &KJob::result, this, [this, job, to, from, verb] {
-        if (job->error() && job->error() != KIO::ERR_USER_CANCELED) {
+    connect(job, &KJob::result, this, [this, job, to, from, verb, id = progress.id] {
+        // An action of the person says it in a sheet, with what it wrote (startUserAction).
+        if (job->error() && job->error() != KIO::ERR_USER_CANCELED && !qobject_cast<ActionJob *>(job)) {
             const JobProgress p = m_progress.value(job);
             reportFailure(job, to, from, verb == tr("Moving"), {p.files, p.written, qint64(p.total), qint64(p.processed)});
         }
@@ -5267,7 +7045,67 @@ void FilesApp::track(KJob *job, const QString &activity, const QString &verb, co
         m_activity = m_jobs.isEmpty() && m_archiveJobs.isEmpty() ? QString() : m_activity;
         m_activityPercent = -1;
         emit activityChanged();
-        m_progress.remove(job);
-        publishJobs();
+        const JobProgress p = m_progress.take(job);
+        // One the person stopped needs no report: they know it did not end.
+        if (p.left > 0 && !job->error()) {
+            m_reports.append(QVariantMap{{QStringLiteral("id"), int(id)},
+                                         {QStringLiteral("title"), FileLogic::reportTitle(p.left, p.move)},
+                                         {QStringLiteral("detail"), FileLogic::reportDetail(p.done, p.move, p.item, p.count, p.destination)},
+                                         {QStringLiteral("left"), p.left},
+                                         {QStringLiteral("items"), p.leftItems}});
+            emit reportsChanged();
+        }
+        m_transfers.remove(id);
+        applyTransfers();
     });
+}
+
+KJob *FilesApp::trackedJob(KJob *job) const
+{
+    for (QObject *o = job; o; o = o->parent()) {
+        if (auto *j = qobject_cast<KJob *>(o); j && m_progress.contains(j))
+            return j;
+    }
+    return nullptr;
+}
+
+void FilesApp::countDone(KJob *tracked, KIO::CopyJob *copy)
+{
+    if (const auto it = m_progress.find(tracked); it != m_progress.end())
+        it->move = copy->operationMode() == KIO::CopyJob::Move;
+    const auto count = [this, tracked] {
+        if (const auto it = m_progress.find(tracked); it != m_progress.end())
+            ++it->done;
+    };
+    // A folder counts by what it holds, unless it went in one piece (a rename).
+    connect(copy, &KIO::CopyJob::copyingDone, this, [count](KIO::Job *, const QUrl &, const QUrl &, const QDateTime &, bool directory, bool renamed) {
+        if (!directory || renamed)
+            count();
+    });
+    connect(copy, &KIO::CopyJob::copyingLinkDone, this, count);
+}
+
+void FilesApp::leftBehind(KJob *job, const QUrl &source, const QString &reason)
+{
+    const auto it = m_progress.find(trackedJob(job));
+    if (it == m_progress.end())
+        return;
+    if (++it->left > kReportItems)
+        return;
+    const QString name = source.isEmpty() ? reason : source.adjusted(QUrl::StripTrailingSlash).fileName(); // as it is: the window writes it out
+    it->leftItems.append(QVariantMap{{QStringLiteral("name"), name}, {QStringLiteral("url"), source}, {QStringLiteral("reason"), source.isEmpty() ? QString() : tr("The name was taken")}});
+}
+
+void FilesApp::dismissReport(int id)
+{
+    if (m_reports.removeIf([id](const QVariant &r) { return r.toMap().value(QStringLiteral("id")).toInt() == id; }) > 0)
+        emit reportsChanged();
+}
+
+void FilesApp::dismissReports()
+{
+    if (m_reports.isEmpty())
+        return;
+    m_reports.clear();
+    emit reportsChanged();
 }

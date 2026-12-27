@@ -2,6 +2,7 @@ import QtQuick
 import QtTest
 import "../../shell/search/Commands.js" as Commands
 import "../../shell/search/BuiltinCommands.js" as Builtin
+import "../../shell/search/Steps.js" as Steps
 
 // The built-in commands of Search (ADR-0067 slices S1, S3, S6): each id reaches the function the UI already calls, titles
 // follow the state, a command is offered only when its service is, and nothing runs while the session is locked.
@@ -23,47 +24,54 @@ TestCase {
 
     function words(extra) {
         const t = {subtitleSystem: "System command", subtitleWindow: "Window", appearance: "Toggle Appearance", appearanceWords: ["theme"],
-            appearanceDark: "Dark", appearanceLight: "Light", saver: "Start Screen Saver", saverWords: ["screensaver"], trashEmpty: "Empty Trash", trashEmptyWords: [], trashOpen: "Open Trash", trashOpenWords: [],
-            showDesktop: "Show Desktop", showDesktopWords: [], emoji: "Emoji & Characters", emojiWords: ["emoji"], volumeUp: "Volume Up", volumeUpWords: [], volumeDown: "Volume Down", volumeDownWords: [],
+            appearanceDark: "Dark", appearanceLight: "Light", darkAppearance: "Dark Appearance", darkWords: ["dark"], lightAppearance: "Light Appearance", lightWords: ["light"],
+            autoAppearance: "Automatic Appearance", autoWords: ["theme"], undo: "Undo", undoAll: "Undo All", undoWords: ["undo"], keep: "Keep as a Command…", keepWords: ["keep"], openFmt: "Open %1", settingsFmt: "Open Settings: %1", volumeSetFmt: "Set Volume to %1%", tileNamedFmt: "Move %1: %2", minimizeNamedFmt: "Minimize %1", saver: "Start Screen Saver", saverWords: ["screensaver"], trashEmpty: "Empty Trash", trashEmptyWords: [], trashOpen: "Open Trash", trashOpenWords: [],
+            showDesktop: "Show Desktop", showDesktopWords: [], emoji: "Emoji & Characters", emojiWords: ["emoji"], shortcuts: "Keyboard Shortcuts", shortcutsWords: ["shortcut sheet"], volumeUp: "Volume Up", volumeUpWords: [], volumeDown: "Volume Down", volumeDownWords: [],
             mute: "Mute", unmute: "Unmute", muteWords: [], stateMuted: "Muted", stateNotMuted: "Sound on", play: "Play", pause: "Pause", playWords: [],
             statePlaying: "Playing", statePaused: "Paused", nextTrack: "Next Track", nextTrackWords: [], previousTrack: "Previous Track", previousTrackWords: [],
+            subtitleCapture: "Capture", pickColor: "Pick Colour", pickColorWords: ["color picker"], ruler: "Ruler", rulerWords: ["measure"], draw: "Draw on Screen", drawWords: ["annotate"],
+            findPointer: "Find Pointer", findPointerWords: ["cursor"], clicksTurnOn: "Turn Show Clicks On", clicksTurnOff: "Turn Show Clicks Off", clicksWords: ["pointer"],
             tileWord: "window", tileFmt: "Move Window: %1", arrangeFmt: "Arrange Windows: %1", places: places, layouts: layouts,
+            activeLayout: "Active Layout", nextLayout: "Next Layout", editLayouts: "Edit Layouts…", layoutWords: ["zones"],
             nextDisplay: "Move Window to Next Display", previousDisplay: "Move Window to Previous Display", displayWords: ["monitor"],
-            minimize: "Minimize Window", minimizeWords: [], enterFullscreen: "Enter Full Screen", exitFullscreen: "Exit Full Screen", fullscreenWords: [],
+            minimize: "Minimize Window", minimizeWords: [], keepOn: "Keep Window on Top", keepOff: "Stop Keeping Window on Top", keepOnWords: ["above the others"], miniature: "Open Live Miniature", closeMiniatures: "Close Live Miniatures", miniatureWords: [], setFmt: "Mise en Place: %1", saveSet: "Save Mise en Place…", manageSets: "Mise en Place…", setWords: ["workspace"], enterFullscreen: "Enter Full Screen", exitFullscreen: "Exit Full Screen", fullscreenWords: [],
             stateOn: "On", stateOff: "Off", stateOnUntil: "On until %1", wifiTurnOn: "Turn Wi-Fi On", wifiTurnOff: "Turn Wi-Fi Off", wifiWords: ["wifi"],
             bluetoothTurnOn: "Turn Bluetooth On", bluetoothTurnOff: "Turn Bluetooth Off", bluetoothWords: [],
             airplaneTurnOn: "Turn Airplane Mode On", airplaneTurnOff: "Turn Airplane Mode Off", airplaneWords: [],
             calmTurnOn: "Turn Do Not Disturb On", calmTurnOff: "Turn Do Not Disturb Off", calmHour: "Do Not Disturb for 1 Hour",
             calmTomorrow: "Do Not Disturb Until Tomorrow", calmWords: ["focus"], nightLightTurnOn: "Turn Night Light On",
-            nightLightTurnOff: "Turn Night Light Off", nightLightWords: []};
+            nightLightTurnOff: "Turn Night Light Off", nightLightWords: [], awakeTurnOn: "Turn Stay Awake On",
+            awakeTurnOff: "Turn Stay Awake Off", awakeHalfHour: "Stay Awake for 30 Minutes", awakeHour: "Stay Awake for 1 Hour",
+            awakeTwoHours: "Stay Awake for 2 Hours", awakeName: "stay awake", awakeWords: ["prevent sleep"]};
         return Object.assign(t, extra || {});
     }
 
     function sysState(extra) {
-        return Object.assign({dark: true, trashEmpty: false, audioReady: true, muted: false, mediaAvailable: true, playing: false}, extra || {});
+        return Object.assign({dark: true, appearance: "dark", trashEmpty: false, audioReady: true, muted: false, mediaAvailable: true, playing: false, undo: [], last: []}, extra || {});
     }
 
     function sysAct() {
-        return {appearance: rec("appearance"), startSaver: rec("startSaver"), emptyTrash: rec("ask-empty-trash"), openTrash: rec("openTrash"), showDesktop: rec("showDesktop"), emoji: rec("emoji"),
-            volume: rec("volume"), media: rec("media")};
+        return {set: rec("set"), undo: rec("undo"), keep: rec("keep"), startSaver: rec("startSaver"), emptyTrash: rec("ask-empty-trash"), openTrash: rec("openTrash"), showDesktop: rec("showDesktop"), emoji: rec("emoji"), shortcuts: rec("shortcuts"),
+            volumeKey: rec("volume")};
     }
 
     function ctx(extra) {
-        return Object.assign({hasTarget: true, canTile: true, canArrange: true, canMoveOutput: true, canMinimize: true, fullscreen: false}, extra || {});
+        return Object.assign({hasTarget: true, canTile: true, canArrange: true, canMoveOutput: true, canMinimize: true, canKeep: true, kept: false, hasMiniature: false, fullscreen: false}, extra || {});
     }
 
     function winAct() {
-        return {tile: rec("tile"), arrange: rec("arrange"), nextOutput: rec("nextOutput"), minimize: rec("minimize"), fullscreen: rec("fullscreen")};
+        return {tile: rec("tile"), arrange: rec("arrange"), arrangeOwn: rec("arrangeOwn"), nextOutput: rec("nextOutput"), minimize: rec("minimize"), keep: rec("keep"), miniature: () => calls.push("miniature"), fullscreen: rec("fullscreen")};
     }
 
     function togState(extra) {
         const base = {wifi: {available: true, on: true}, bluetooth: {available: true, on: false}, airplane: {available: true, on: false},
-            calm: {available: true, on: false, until: 0, untilText: ""}, nightLight: {available: true, on: false}};
+            calm: {available: true, on: false, until: 0, untilText: ""}, nightLight: {available: true, on: false},
+            awake: {on: false, until: 0, untilText: ""}};
         return Object.assign(base, extra || {});
     }
 
     function togAct() {
-        return {wifi: rec("wifi"), bluetooth: rec("bluetooth"), airplane: rec("airplane"), calm: rec("calm"), calmFor: rec("calmFor"), nightLight: rec("nightLight")};
+        return {wifi: rec("wifi"), bluetooth: rec("bluetooth"), airplane: rec("airplane"), set: rec("set"), awake: rec("awake"), awakeFor: rec("awakeFor")};
     }
 
     function refuses() {
@@ -89,9 +97,9 @@ TestCase {
 
     function test_systemEachIdCallsItsFunction() {
         const r = reg(Builtin.systemCommands(words(), sysState(), sysAct(), refuses));
-        const want = {"sys.saver": "startSaver", "sys.appearance": "appearance:false", "sys.trash.empty": "ask-empty-trash", "sys.trash.open": "openTrash", "sys.desktop": "showDesktop", "sys.emoji": "emoji",
-            "sys.volume.up": "volume:up", "sys.volume.down": "volume:down", "sys.volume.mute": "volume:mute", "sys.media.toggle": "media:toggle",
-            "sys.media.next": "media:next", "sys.media.previous": "media:previous"};
+        const want = {"sys.saver": "startSaver", "sys.appearance": "set:appearance:light", "sys.appearance.light": "set:appearance:light", "sys.appearance.auto": "set:appearance:auto", "sys.trash.empty": "ask-empty-trash", "sys.trash.open": "openTrash", "sys.desktop": "showDesktop", "sys.emoji": "emoji", "sys.shortcuts": "shortcuts",
+            "sys.volume.up": "volume:up", "sys.volume.down": "volume:down", "sys.volume.mute": "set:mute:on", "sys.media.toggle": "set:media:play",
+            "sys.media.next": "set:media:next", "sys.media.previous": "set:media:previous"};
         for (const id of Object.keys(want)) {
             calls = [];
             verify(runId(r, id), id);
@@ -99,10 +107,97 @@ TestCase {
         }
     }
 
+    // The states themselves (ADR-0094 D-10): offered when they are not there already, and set, never toggled.
+    function test_appearanceStates() {
+        const at = appearance => reg(Builtin.systemCommands(words(), sysState({appearance: appearance, dark: appearance === "dark"}), sysAct(), refuses));
+        const offered = r => ["dark", "light", "auto"].filter(v => Commands.isAvailable(Commands.find(r, "sys.appearance." + v)));
+        compare(offered(at("dark")), ["light", "auto"]);
+        compare(offered(at("light")), ["dark", "auto"]);
+        compare(offered(at("auto")), ["dark", "light"], "automatic, dark now: Dark is still another state");
+        compare(Commands.match(at("light"), "dark")[0].cmd.id, "sys.appearance.dark");
+        compare(Commands.match(at("light"), "dark mode").map(h => h.cmd.id), ["sys.appearance.dark"], "one row for it, not the toggle too");
+        compare(Commands.match(at("light"), "toggle")[0].cmd.id, "sys.appearance");
+    }
+
+    function test_statesFollowWhatIsThere() {
+        const r = reg(Builtin.systemCommands(words(), sysState({muted: true, playing: true}), sysAct(), refuses));
+        runId(r, "sys.volume.mute");
+        runId(r, "sys.media.toggle");
+        compare(calls, ["set:mute:off", "set:media:pause"]);
+    }
+
+    // Undo says what it puts back, and is there only when something can be.
+    function test_keep() {
+        const at = last => Commands.find(reg(Builtin.systemCommands(words(), sysState({last: last}), sysAct(), refuses)), "sys.keep");
+        verify(!Commands.isAvailable(at([])), "nothing ran yet");
+        const e = at(["Dark Appearance", "Mute"]);
+        verify(Commands.isAvailable(e) && e.stays);
+        compare(e.subtitle, "Dark Appearance, Mute");
+        e.run([], "row");
+        compare(calls, ["keep"]);
+        verify(!Commands.find(reg(Builtin.systemCommands(words(), sysState({undo: ["Mute"]}), sysAct(), refuses)), "sys.undo").stays);
+    }
+
+    function test_titlesOfWhatOpens() {
+        compare(Builtin.stepTitle(words(), {action: "open", value: "org.x.Paper"}, "Paper"), "Open Paper");
+        compare(Builtin.stepTitle(words(), {action: "settings", value: "sound"}, "Sound"), "Open Settings: Sound");
+    }
+
+    function test_undo() {
+        const at = undo => Commands.find(reg(Builtin.systemCommands(words(), sysState({undo: undo}), sysAct(), refuses)), "sys.undo");
+        verify(!Commands.isAvailable(at([])));
+        compare([at(["Mute"]).title, at(["Mute"]).subtitle], ["Undo", "Mute"]);
+        const all = at(["Dark Appearance", "Set Volume to 40%"]);
+        verify(Commands.isAvailable(all));
+        compare([all.title, all.subtitle], ["Undo All", "Dark Appearance, Set Volume to 40%"]);
+        all.run([], "row");
+        compare(calls, ["undo"]);
+    }
+
+    function test_stepTitle_data() {
+        const is = (action, value, want, name) => ({tag: action + " " + value + " " + (name ?? ""), step: {action: action, value: value}, name: name ?? "", want: want});
+        return [
+            is("appearance", "dark", "Dark Appearance"), is("appearance", "auto", "Automatic Appearance"), is("volume", 0, "Set Volume to 0%"), is("mute", "on", "Mute"),
+            is("mute", "off", "Unmute"), is("media", "play", "Play"), is("media", "next", "Next Track"), is("calm", "hour", "Do Not Disturb for 1 Hour"),
+            is("calm", "off", "Turn Do Not Disturb Off"), is("nightlight", "on", "Turn Night Light On"), is("place", "left", "Move Window: Left"),
+            is("place", "left", "Move Files: Left", "Files"), is("place", "previous", "Return to Previous Size"), is("arrange", "left-right", "Arrange Windows: Left & Right"),
+            is("minimize", "on", "Minimize Window"), is("minimize", "on", "Minimize Files", "Files")
+        ];
+    }
+
+    function test_stepTitle(data) {
+        compare(Builtin.stepTitle(words(), data.step, data.name), data.want);
+    }
+
+    function test_windowOfTheQuery() {
+        const files = {id: "org.test.Files", name: "Files"};
+        const left = Builtin.namedWindowCommand(words(), {action: "place", value: "left", app: files}, "a1", sysAct(), refuses);
+        compare(Commands.validate(left), "");
+        compare(left.title, "Move Files: Left");
+        compare(left.window, "a1", "it comes forward");
+        const away = Builtin.namedWindowCommand(words(), {action: "minimize", value: "on", app: files}, "a1", sysAct(), refuses);
+        compare(away.title, "Minimize Files");
+        compare(away.window, "", "it goes away");
+        left.run([], "row");
+        away.run([], "row");
+        compare(calls, ["set:place:left", "set:minimize:on"]);
+    }
+
+    function test_volumeOfTheQuery() {
+        const e = Builtin.volumeCommand(words(), 40, sysAct(), refuses);
+        compare(Commands.validate(e), "");
+        compare(e.title, "Set Volume to 40%");
+        e.run([], "row");
+        compare(calls, ["set:volume:40"]);
+        locked = true;
+        e.run([], "row");
+        compare(calls.length, 1, "nothing while locked");
+    }
+
     function test_appearanceTogglesFromState() {
         const r = reg(Builtin.systemCommands(words(), sysState({dark: false}), sysAct(), refuses));
         runId(r, "sys.appearance");
-        compare(calls, ["appearance:true"]);
+        compare(calls, ["set:appearance:dark"]);
         compare(Commands.find(r, "sys.appearance").subtitle, "Light");
     }
 
@@ -134,9 +229,35 @@ TestCase {
         compare(Commands.find(r2, "sys.media.toggle").title, "Play");
     }
 
+    function test_captureToolsNeedAnIdleHelper() {
+        const r = reg(Builtin.captureCommands(words(), {idle: true}, {tool: rec("tool")}, refuses));
+        verify(runId(r, "capture.color") && runId(r, "capture.ruler"));
+        compare(calls, ["tool:color", "tool:ruler"]);
+        const busy = reg(Builtin.captureCommands(words(), {idle: false}, {tool: rec("tool")}, refuses));
+        compare(Commands.match(busy, "ruler").length, 0, "a recording runs: the screen cannot be frozen");
+        verify(runId(busy, "capture.draw"), "but it can be drawn on");
+        compare(calls, ["tool:color", "tool:ruler", "tool:draw"]);
+    }
+
+    // Show Clicks (ADR-0079 section 5): one row whose title reads its state, only with the compositor extension's capability.
+    function test_showClicks() {
+        const act = {tool: rec("tool"), showClicks: rec("showClicks"), findPointer: rec("findPointer")};
+        const row = st => Commands.find(reg(Builtin.captureCommands(words(), st, act, refuses)), "set.clicks");
+        compare(row({idle: false, canShowClicks: true, showClicks: false}).title, "Turn Show Clicks On", "a recording changes nothing to it");
+        compare(row({idle: true, canShowClicks: true, showClicks: true}).title, "Turn Show Clicks Off");
+        const without = reg(Builtin.captureCommands(words(), {idle: true, canShowClicks: false, showClicks: false}, act, refuses));
+        compare(Commands.match(without, "show clicks").length, 0);
+        verify(runId(reg(Builtin.captureCommands(words(), {idle: true, canShowClicks: true, showClicks: false}, act, refuses)), "set.clicks"));
+        compare(calls, ["showClicks:true"]);
+        // Find Pointer needs no extension: Hyprland says where the pointer is.
+        verify(runId(without, "pointer.find"));
+        compare(calls, ["showClicks:true", "findPointer"]);
+    }
+
     function test_nothingRunsWhileLocked() {
         locked = true;
         const r = reg(Builtin.systemCommands(words(), sysState(), sysAct(), refuses)
+            .concat(Builtin.captureCommands(words(), {idle: true}, {tool: rec("tool")}, refuses))
             .concat(Builtin.windowCommands(words(), ctx(), winAct(), refuses))
             .concat(Builtin.toolCommands(toolWords(), toolState(), toolAct(), refuses))
             .concat(Builtin.toggleCommands(words(), togState(), togAct(), refuses)));
@@ -225,6 +346,52 @@ TestCase {
         compare(Commands.find(r, "win.tile.previous").title, "Return to Previous Size");
     }
 
+    // The person's own layouts come with the built-in ones, then the active one; the layout commands need no window
+    // (docs/specs/tiling.md TL37, TL38).
+    function test_ownLayoutsAndTheActiveOne() {
+        const act = Object.assign({arrangeActive: () => calls.push("arrangeActive")}, winAct());
+        const texts = words();
+        const r = reg(Builtin.windowCommands(texts, ctx({ownLayouts: [{id: "user-1", name: "Desk"}]}), act, refuses)
+            .concat(Builtin.layoutCommands(texts, {canArrange: true, canEditLayouts: true}, {
+                nextLayout: () => calls.push("next"), editLayouts: () => calls.push("edit")}, refuses)));
+        calls = [];
+        for (const id of ["win.arrange.user-1", "win.arrange.active", "layout.next", "layout.edit"])
+            verify(runId(r, id), id);
+        compare(calls, ["arrangeOwn:user-1", "arrangeActive", "next", "edit"]);
+        verify(Commands.match(r, "desk").some(h => h.cmd.id === "win.arrange.user-1"));
+        verify(Commands.match(r, "edit layouts").some(h => h.cmd.id === "layout.edit"));
+        const none = reg(Builtin.layoutCommands(texts, {canArrange: true, canEditLayouts: false}, {nextLayout: () => {}, editLayouts: () => calls.push("edit")}, refuses));
+        calls = [];
+        verify(!runId(none, "layout.edit"));
+        compare(calls, []);
+    }
+
+    // What a row sets through the closed list is in it (Steps.js): a value it does not have would do nothing, without a word.
+    function test_whatRowsSetIsInTheClosedList() {
+        const asked = [];
+        const set = (action, value) => asked.push({action: action, value: value});
+        const onWindow = (action, value) => asked.push({action: action, value: value, window: "a1"});
+        const system = Object.assign(sysAct(), {set: set});
+        const windows = Object.assign(winAct(), {tile: v => onWindow("place", v), arrange: v => onWindow("arrange", v), minimize: () => onWindow("minimize", "on"),
+            arrangeActive: () => {}});
+        const toggles = Object.assign({wifi: () => {}, bluetooth: () => {}, airplane: () => {}, awake: () => {}, awakeFor: () => {}}, {set: set});
+        const rows = Builtin.systemCommands(words(), sysState({appearance: ""}), system, refuses)
+            .concat(Builtin.systemCommands(words(), sysState({appearance: "", dark: false, muted: true, playing: true}), system, refuses))
+            .concat(Builtin.windowCommands(words(), ctx({ownLayouts: [{id: "user-1", name: "Desk"}]}), windows, refuses))
+            .concat(Builtin.toggleCommands(words(), togState(), toggles, refuses));
+        for (const row of rows)
+            row.run([], "test");
+        verify(asked.length > 30, "" + asked.length);
+        compare(asked.filter(s => !Steps.valid(s)), []);
+    }
+
+    // The rows that keep a command and keep a window on top have words of their own.
+    function test_theTwoRowsThatKeep() {
+        const r = reg(Builtin.systemCommands(words(), sysState({last: ["Dark Appearance"]}), sysAct(), refuses).concat(Builtin.windowCommands(words(), ctx(), winAct(), refuses)));
+        compare(Commands.find(r, "sys.keep").keywords, ["keep"]);
+        compare(Commands.find(r, "win.keep").keywords, ["above the others"]);
+    }
+
     function test_windowCommandsUnavailableWithoutFeatures() {
         let r = reg(Builtin.windowCommands(words(), ctx({canTile: false, canArrange: false, canMoveOutput: false, canMinimize: false}), winAct(), refuses));
         verify(!runId(r, "win.tile.left"));
@@ -236,6 +403,43 @@ TestCase {
         compare(Commands.find(r, "win.fullscreen").title, "Enter Full Screen");
         r = reg(Builtin.windowCommands(words(), ctx({fullscreen: true}), winAct(), refuses));
         compare(Commands.find(r, "win.fullscreen").title, "Exit Full Screen");
+    }
+
+    function test_keepOnTopFollowsTheWindow() {
+        let r = reg(Builtin.windowCommands(words(), ctx(), winAct(), refuses));
+        calls = [];
+        verify(runId(r, "win.keep"));
+        r = reg(Builtin.windowCommands(words(), ctx({kept: true}), winAct(), refuses));
+        verify(runId(r, "win.keep"));
+        compare(calls, ["keep:true", "keep:false"]);
+        verify(!runId(reg(Builtin.windowCommands(words(), ctx({canKeep: false}), winAct(), refuses)), "win.keep"), "nothing without the plugin's keep-on-top");
+    }
+
+    function test_liveMiniaturesOpenAndClose() {
+        const acts = {nextLayout: () => {}, editLayouts: () => {}, closeMiniatures: () => calls.push("close all")};
+        const r = (has, open) => reg(Builtin.windowCommands(words(), ctx({hasMiniature: has}), winAct(), refuses)
+            .concat(Builtin.layoutCommands(words(), {canArrange: true, canEditLayouts: true, miniatures: open}, acts, refuses)));
+        calls = [];
+        verify(runId(r(false, 0), "win.miniature"));
+        verify(!runId(r(false, 0), "miniatures.close"), "none is open");
+        verify(!runId(r(true, 1), "win.miniature"), "the window has one");
+        verify(runId(r(true, 1), "miniatures.close"));
+        compare(calls, ["miniature", "close all"]);
+    }
+
+    // Mise en place (docs/specs/window-tools.md § 3): one command for each set, found by its name.
+    function test_setsOpenByTheirName() {
+        const acts = {nextLayout: () => {}, editLayouts: () => {}, closeMiniatures: () => {}, openSet: id => calls.push("open " + id), saveSet: () => calls.push("save"), manageSets: () => calls.push("sheet")};
+        const r = (sets, room) => reg(Builtin.layoutCommands(words(), {canArrange: true, canEditLayouts: true, miniatures: 0, sets: sets, canSaveSet: room}, acts, refuses));
+        const two = [{id: "set-1", name: "Morning"}, {id: "set-4", name: "Edit film"}];
+        calls = [];
+        compare(Commands.find(r(two, true), "windowset.set-4").title, "Mise en Place: Edit film");
+        verify(Commands.match(r(two, true), "morning").some(h => h.cmd.id === "windowset.set-1"));
+        for (const id of ["windowset.set-4", "windowset.save", "windowset.manage"])
+            verify(runId(r(two, true), id), id);
+        compare(calls, ["open set-4", "save", "sheet"]);
+        verify(!runId(r(two, false), "windowset.save"), "no room for another one");
+        verify(!runId(r([], true), "windowset.manage"), "none to show");
     }
 
     function test_windowCommandsDroppedWithoutTarget() {
@@ -329,9 +533,11 @@ TestCase {
 
     function test_togglesCallTheControlCenterFunctionsWithTheOppositeState() {
         const r = reg(Builtin.toggleCommands(words(), togState(), togAct(), refuses));
-        for (const id of ["set.wifi", "set.bluetooth", "set.airplane", "set.calm", "set.calm.hour", "set.calm.tomorrow", "set.nightlight"])
+        for (const id of ["set.wifi", "set.bluetooth", "set.airplane", "set.calm", "set.calm.hour", "set.calm.tomorrow", "set.nightlight", "set.awake", "set.awake.halfhour",
+                          "set.awake.hour", "set.awake.twohours"])
             runId(r, id);
-        compare(calls, ["wifi:false", "bluetooth:true", "airplane:true", "calm:true", "calmFor:hour", "calmFor:tomorrow", "nightLight:true"]);
+        compare(calls, ["wifi:false", "bluetooth:true", "airplane:true", "set:calm:on", "set:calm:hour", "set:calm:tomorrow", "set:nightlight:on", "awake:true", "awakeFor:halfHour",
+                        "awakeFor:hour", "awakeFor:twoHours"]);
     }
 
     function test_togglesNeedTheirService() {
@@ -352,8 +558,29 @@ TestCase {
         compare(Commands.find(r, "set.calm").subtitle, "On until 3:00 PM");
     }
 
+    // Stay Awake (R-6.14.8, ADR-0079 section 3.4): the toggle first, then its durations, in every language; while it is on, the one
+    // command turns it off and says until when.
+    function test_stayAwake() {
+        let r = reg(Builtin.toggleCommands(words(), togState(), togAct(), refuses));
+        const ids = ["set.awake", "set.awake.halfhour", "set.awake.hour", "set.awake.twohours"];
+        compare(Commands.match(r, "stay awake").map(h => h.cmd.id).slice(0, 4), ids);
+        compare(Commands.find(r, "set.awake").title, "Turn Stay Awake On");
+        const fr = words({awakeTurnOn: "Activer Rester éveillé", awakeTurnOff: "Désactiver Rester éveillé", awakeHalfHour: "Rester éveillé pendant 30 minutes",
+            awakeHour: "Rester éveillé pendant 1 heure", awakeTwoHours: "Rester éveillé pendant 2 heures", awakeName: "rester éveillé", awakeWords: []});
+        r = reg(Builtin.toggleCommands(fr, togState(), togAct(), refuses));
+        compare(Commands.match(r, "rester éveillé")[0].cmd.id, "set.awake");
+        r = reg(Builtin.toggleCommands(words(), togState({awake: {on: true, until: 1, untilText: "3:00 PM"}}), togAct(), refuses));
+        compare(Commands.match(r, "stay awake").map(h => h.cmd.id), ["set.awake"]);
+        compare(Commands.find(r, "set.awake").title, "Turn Stay Awake Off");
+        compare(Commands.find(r, "set.awake").subtitle, "On until 3:00 PM");
+        calls = [];
+        runId(r, "set.awake");
+        compare(calls, ["awake:false"]);
+    }
+
     function test_allIdsAreValidAndDistinct() {
         const all = Builtin.systemCommands(words(), sysState(), sysAct(), refuses)
+            .concat(Builtin.captureCommands(words(), {idle: true}, {tool: rec("tool")}, refuses))
             .concat(Builtin.windowCommands(words(), ctx(), winAct(), refuses))
             .concat(Builtin.toggleCommands(words(), togState(), togAct(), refuses));
         const r = Commands.build([all]);

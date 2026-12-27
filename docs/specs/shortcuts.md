@@ -25,7 +25,7 @@ applications, Super with Ctrl is the shell's) and the owner's decisions Q-83 and
 8. **KS8 Super alone**, pressed and let go within half a second with nothing else, opens Apps; not over a full-screen window. Settings ›
    Keyboard turns it off (`super_alone = "off"`), and Sticky Keys does too: Super let go waits there for the next key, which Apps would take.
 9. **KS9 The keys learnt elsewhere.** Alt+F4 closes the window, Ctrl+Alt+Delete opens "Stop an App", Super+F1 shows the shortcuts, and so does F1 on the
-   desktop and in Grassfield's own windows (in any other window F1 is that application's help). Settings › Keyboard › "Shortcuts as on Windows"
+   desktop and in Grassfield's own windows except the Terminal (in any other window F1 is that application's help). Settings › Keyboard › "Shortcuts as on Windows"
    (`windows_keys = true`, off as shipped) adds Super+L (lock), D (desktop), E (Files), I (Settings), P (Settings › Displays), V (clipboard history),
    Shift+S (capture) and Super with the arrows (left, right, fill, back to the size before); Ctrl keeps the application's commands.
 10. **KS10 The hardware keys.** Volume, brightness and keyboard light as in `osd.md`; Play, Pause, Next and Previous act on the player the bar shows,
@@ -42,7 +42,8 @@ applications, Super with Ctrl is the shell's) and the owner's decisions Q-83 and
     three-finger swipe. With Shift the window goes along. While the shell restarts, Hyprland's own numbers do.
 12. **KS12 The list** (Super+/, and Settings › Keyboard › Keyboard Shortcuts…) shows what the compositor really has (`hyprctl binds -j`), named by the
     keys of the keyboard in use: every action once with its keys, the numbered ones as one row (Super+Ctrl+1…9), nothing that is not
-    bound (dictation without Voxtype, the input sources with one layout). An application's own letters are not listed: the sheet says it in one sentence.
+    bound (dictation without Voxtype, the input sources with one layout). The application in front has its own list beside it when it shares its
+    menus (`menubar.md`, "Keyboard Shortcuts"); else the sheet says that it does not.
     The Help sheet takes the keys of its pages from the same answer (`shell/platform/SessionKeys.qml`), and so do Back and Forward in an
     application's menu in the menu bar: its own Ctrl+[ needs AltGr on many keyboards, and Alt+Left is the word before in this session.
     Super with the two keys right of P (^ and $ on a French one) goes back and forward.
@@ -55,8 +56,24 @@ applications, Super with Ctrl is the shell's) and the owner's decisions Q-83 and
     use, not before: a change is known by the action and the key it has there (on a French keyboard Super+Shift+: for the list of shortcuts),
     and `keys.lua` says which names are one key. The other keys of an action (a second layout's, Alt+F4, F1, the keypad's) go with the first
     one. Changing a shortcut never moves another one: the keys are chosen as if nothing had changed, then a key given to an action is
-    its alone. What can change is the same list for both sheets: all but the held keys (Super+Tab…), the pointer, the runs of digits, the
-    screenshots and the commands of the application in front.
+    its alone. What can change is the same list for both sheets: all but the held keys (Super+Tab…), the pointer, the runs of digits
+    and the commands of the application in front. The keys of the captures can change too (`system.lua` binds them as `bindings.lua` does; the
+    keypad's go with them). Ctrl+Alt+F1 to F12 are the consoles' and never a shortcut.
+16. **KS16 Three actions never lose their keys** (cahier des charges R-6.14.11): Lock (Super+Ctrl+Q), Stop an App (Super+Alt+Esc and
+    Ctrl+Alt+Delete) and the end of a recording (Super+Ctrl+Esc). The person's keys are added to theirs; none of them can be switched off, nor can
+    its keys go to another action, whether Settings wrote the file or not: `shortcuts.lua` holds the rule for the session (`KEPT`), `OwnShortcuts.js`
+    for the lists (`keeper`), and `tests/shell/own_shortcuts.sh` holds them to the same answers.
+17. **KS17 The keys are recorded in Settings, nowhere else** (R-6.14.11, R-6.14.12; Q-76). In Change… (`ShortcutChangeSheet.qml`) the person presses the
+    keys together in the box, or ticks the ones to hold and types the last one alone. The box reads keys only while it has the keyboard, like
+    any field of a window. Hyprland takes most shortcuts before an application sees them, so while it records Settings asks the
+    compositor to leave the session's shortcuts aside for that window (`src/shortcutinhibitor.h`, `zwp_keyboard_shortcuts_inhibit_manager_v1`,
+    what a remote desktop uses): ten seconds at most however many keys are pressed (`settings.chordRecordMs`), and no longer once the box
+    loses the keyboard, the sheet closes or Settings ends. A click on the box records again. A key that is taken is then answered in words, by the name of
+    the action that has it; where the compositor does not offer the request, it does what it does and the ticks are the way. A letter is written by the key it is on in the first input source, where Hyprland looks for
+    it, whichever layout is in use (`OwnShortcuts.pressedKey`, `keysigns.lua`); a digit and the keys bound by their place, by their place.
+    Tab, Escape and Return alone stay the sheet's.
+18. **KS18 One file, one list.** The person's changes are in `shortcuts.lua` beside `keyboard.lua` (ADR-0097) and nowhere else: Settings writes it, the
+    session applies it, the menus and the pages of Settings that name a key read it (`SessionConfig.menuShortcut`, `ShortcutKeys.qml`). Nothing in it can run.
 
 ## Interfaces
 - `config/hypr/grassfield/keys.lua`: the choice (KS1 to KS7), used by `bindings.lua` and `forwarding.lua`. `keysigns.lua` is generated from
@@ -70,7 +87,14 @@ applications, Super with Ctrl is the shell's) and the owner's decisions Q-83 and
 action reachable, the right digit or sign received, two layouts at once. It keeps `tests/unit/data/binds.json`, which the list's tests read
 (`tst_settingsstore.qml`, `tst_shortcutlist.qml`). Also `bindings_forward.sh`, `bindings_inprocess.sh`, `session_input.sh`, `tst_shortcuts.qml`,
 `tst_windowtiling.qml` (`desktopTarget`), `tst_settingskeyboard.qml`; `config_whole.sh` (KS14);
-`own_shortcuts.sh` and `tst_ownshortcuts.qml` (KS15: on French, on two layouts, the two lists alike).
+`own_shortcuts.sh` and `tst_ownshortcuts.qml` (KS15 to KS17: on French, on two layouts, the two lists alike, the keys that stay, the recording
+and its end); `tst_shortcutlist.qml` (the list and the application's beside it).
+
+## For the R12 review
+`shortcuts.lua` is read by the compositor's configuration at each reload, and any program of the person can write it, as it can `user.lua`, which
+Hyprland runs. It can change which keys start an action the session already has. It cannot run anything, name a program or an argument, take a key from the three actions of KS16, or make a
+shortcut work under the lock that did not (the options of a bind come from the Lua line, never from the file). The recorder observes no key of another window. One consequence
+of the recording, accepted by the owner (Q-76): for those ten seconds at most Super+Ctrl+Q goes to the box, which answers that Lock has it, and does not lock.
 
 ## Known limitations
 - Fifteen variants (phonetic alphabets without Q or W, layouts for programmers or for one hand) have no key left for one action; the test names them.

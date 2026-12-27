@@ -172,6 +172,10 @@ TestCase {
         compare(AppLaunch.openRequest(["gtk-launch", "org.gnome.gedit"]).refuse, "application launch");
         compare(AppLaunch.openRequest(["gio", "launch", "x.desktop"]).refuse, "application launch");
         compare(AppLaunch.openRequest(["gio", "open"]).refuse, "nothing to open");
+        // Show in folder (ADR-0082): the folder, in a dev session, whose policy knows no selection.
+        compare(AppLaunch.openRequest(["grassfield-files", "--select", "--", "/h/a b"]).targets, ["/h"]);
+        compare(AppLaunch.openRequest(["grassfield-files", "--select", "--", "/top"]).targets, ["/"]);
+        compare(AppLaunch.openRequest(["grassfield-files", "--select", "--"]).refuse, "nothing to open");
     }
 
     function test_otherHelpersAreNotOpenRequests() {

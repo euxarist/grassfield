@@ -3,7 +3,7 @@ import QtQuick
 import Grassfield.Ui
 import "Crop.js" as Crop
 
-// Crop (docs/specs/preview.md P15): the part of the picture that is kept, over the picture itself (ImageView gives it the picture's
+// Crop (docs/specs/preview.md P20): the part of the picture that is kept, over the picture itself (ImageView gives it the picture's
 // place, size and scale). The rest is dimmed; a drag outside starts another rectangle, inside moves it, on a side or a corner pulls
 // it. The arrows move it by a pixel (10 with Control), with Shift they pull its right or bottom side; Return goes on to the copy,
 // Escape gives it up. Nothing is written here. The look is Capture's crop (the same tokens).

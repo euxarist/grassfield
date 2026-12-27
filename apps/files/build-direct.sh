@@ -35,6 +35,17 @@ if [[ ${1:-} == "--tests" ]]; then
   "$moc" "$here/src/savedsearches.h" -o "$out/moc_tests_savedsearches.cpp"
   "$moc" "$here/src/archivejob.h" -o "$out/moc_tests_archivejob.cpp"
   "$moc" "$here/src/programlaunch.h" -o "$out/moc_tests_programlaunch.cpp"
+  "$moc" "$here/src/connectdevices.h" -o "$out/moc_tests_connectdevices.cpp"
+  "$moc" "$root/tests/unit/files/tst_connectdevices.cpp" -o "$out/tst_connectdevices.moc"
+  "$moc" "$here/src/foldercount.h" -o "$out/moc_tests_foldercount.cpp"
+  "$moc" "$here/src/templates.h" -o "$out/moc_tests_templates.cpp"
+  "$moc" "$here/src/glancelink.h" -o "$out/moc_tests_glancelink.cpp"
+  "$moc" "$here/src/filesinstance.h" -o "$out/moc_tests_filesinstance.cpp"
+  "$moc" "$here/src/factsreader.h" -o "$out/moc_tests_factsreader.cpp"
+  "$moc" "$here/src/renamebatch.h" -o "$out/moc_tests_renamebatch.cpp"
+  "$moc" "$here/src/useractions.h" -o "$out/moc_tests_useractions.cpp"
+  "$moc" "$here/src/gitwatch.h" -o "$out/moc_tests_gitwatch.cpp"
+  "$moc" "$here/src/fskind.h" -o "$out/moc_tests_fskind.cpp"
   extra=()
   suffix=""
   if [[ ${2:-} == "--asan" ]]; then
@@ -42,12 +53,20 @@ if [[ ${1:-} == "--tests" ]]; then
     suffix="-asan"
   fi
   # tst_menushortcuts runs Qt.labs.platform menus offscreen (Qml, Widgets, Test) and includes globalmenu.h (DBus).
-  g++ "${cxxflags[@]}" "${extra[@]}" -I"$here/src" -I"$root/apps" $(pkg-config --cflags Qt6Core Qt6Gui Qt6Quick Qt6Widgets Qt6Qml Qt6DBus Qt6Test) \
+  g++ "${cxxflags[@]}" "${extra[@]}" -I"$here/src" -I"$root/apps" -I"$out" $(pkg-config --cflags Qt6Core Qt6Gui Qt6Quick Qt6Widgets Qt6Qml Qt6DBus Qt6Test) \
     "$root/tests/unit/files/tst_filelogic.cpp" "$root/tests/unit/files/tst_previewqueue.cpp" "$root/tests/unit/files/tst_tags.cpp" \
-    "$root/tests/unit/files/tst_tagsearch.cpp" "$root/tests/unit/files/tst_folderstyle.cpp" "$root/tests/unit/files/tst_folderviews.cpp" "$root/tests/unit/files/tst_imagerotate.cpp" "$root/tests/unit/files/tst_imagesize.cpp" "$root/tests/unit/files/tst_recents.cpp" "$root/tests/unit/files/tst_folderprune.cpp" "$root/tests/unit/files/tst_search.cpp" "$root/tests/unit/files/tst_navlogic.cpp" "$root/tests/unit/files/tst_renamelogic.cpp" "$root/tests/unit/files/tst_archive.cpp" "$root/tests/unit/files/tst_batchops.cpp" "$root/tests/unit/files/tst_placesymbols.cpp" "$root/tests/unit/files/tst_textrender.cpp" "$root/tests/unit/files/tst_region.cpp" "$root/tests/unit/files/tst_permissionlogic.cpp" \
+    "$root/tests/unit/files/tst_tagsearch.cpp" "$root/tests/unit/files/tst_folderstyle.cpp" "$root/tests/unit/files/tst_folderviews.cpp" "$root/tests/unit/files/tst_imagerotate.cpp" "$root/tests/unit/files/tst_imagesize.cpp" "$root/tests/unit/files/tst_usedby.cpp" "$root/tests/unit/files/tst_foldercount.cpp" "$root/tests/unit/files/tst_glancelink.cpp" "$root/tests/unit/files/tst_filesinstance.cpp" "$root/tests/unit/files/tst_windowsstore.cpp" "$root/tests/unit/files/tst_templates.cpp" "$root/tests/unit/files/tst_transferqueue.cpp" "$root/tests/unit/files/tst_recents.cpp" "$root/tests/unit/files/tst_folderprune.cpp" "$root/tests/unit/files/tst_search.cpp" "$root/tests/unit/files/tst_navlogic.cpp" "$root/tests/unit/files/tst_revealrequest.cpp" "$root/tests/unit/files/tst_renamelogic.cpp" "$root/tests/unit/files/tst_archive.cpp" "$root/tests/unit/files/tst_batchops.cpp" "$root/tests/unit/files/tst_placesymbols.cpp" "$root/tests/unit/files/tst_textrender.cpp" "$root/tests/unit/files/tst_region.cpp" "$root/tests/unit/files/tst_permissionlogic.cpp" "$root/tests/unit/files/tst_sharedlogic.cpp" \
     "$root/tests/unit/files/tst_appscope.cpp" "$root/tests/unit/files/tst_runmode.cpp" "$root/tests/unit/files/tst_applications.cpp" "$root/tests/unit/files/tst_autoappearance.cpp" "$root/tests/unit/files/tst_launchguard.cpp" "$root/tests/unit/files/tst_programlaunch.cpp" "$root/tests/unit/files/tst_appicons.cpp" "$root/tests/unit/files/tst_imageproviders.cpp" \
+    "$root/tests/unit/files/tst_filefacts.cpp" "$root/tests/unit/files/tst_factsreader.cpp" "$root/tests/unit/files/tst_picturecopy.cpp" "$here/src/picturecopy.cpp" "$here/src/filefacts.cpp" "$here/src/factsreader.cpp" "$out/moc_tests_factsreader.cpp" "$here/../confine.cpp" \
+    "$root/tests/unit/files/tst_renamebatch.cpp" "$here/src/renamebatch.cpp" "$out/moc_tests_renamebatch.cpp" \
+    "$root/tests/unit/files/tst_useractions.cpp" "$here/src/useractions.cpp" "$out/moc_tests_useractions.cpp" \
+    "$root/tests/unit/files/tst_comparelogic.cpp" "$here/src/comparelogic.cpp" \
+    "$root/tests/unit/files/tst_duplicatelogic.cpp" "$here/src/duplicatelogic.cpp" \
+    "$root/tests/unit/files/tst_ownership.cpp" "$here/src/ownership.cpp" \
+    "$root/tests/unit/files/tst_gitwatch.cpp" "$here/src/gitlogic.cpp" "$here/src/gitwatch.cpp" "$out/moc_tests_gitwatch.cpp" "$here/src/fskind.cpp" "$out/moc_tests_fskind.cpp" \
     "$root/tests/unit/files/tst_menushortcuts.cpp" "$root/tests/unit/files/tst_volumelogic.cpp" "$here/src/volumelogic.cpp" \
-    "$here/src/filelogic.cpp" "$here/src/launchguard.cpp" "$here/src/programlaunch.cpp" "$out/moc_tests_programlaunch.cpp" "$here/src/taglogic.cpp" "$here/src/tagstore.cpp" "$here/src/tagsearch.cpp" "$here/src/applicationslogic.cpp" "$here/src/appicons.cpp" "$here/src/imageproviders.cpp" "$here/src/folderstylelogic.cpp" "$here/src/folderstylestore.cpp" "$here/src/folderviews.cpp" "$here/src/imagerotate.cpp" "$here/src/imagesize.cpp" "$here/src/recents.cpp" "$here/src/searchlogic.cpp" "$here/src/navlogic.cpp" "$here/src/placesymbols.cpp" "$here/src/renamelogic.cpp" "$here/src/archivelogic.cpp" "$here/src/batchops.cpp" "$here/src/archivejob.cpp" "$here/src/permissionlogic.cpp" "$here/src/filesearch.cpp" "$here/src/savedsearches.cpp" "$here/src/workers.cpp" "$out/moc_tests_tagsearch.cpp" "$out/moc_tests_recents.cpp" "$out/moc_tests_filesearch.cpp" "$out/moc_tests_savedsearches.cpp" "$out/moc_tests_archivejob.cpp" \
+    "$root/tests/unit/files/tst_connectdevices.cpp" "$here/src/connectdevices.cpp" "$out/moc_tests_connectdevices.cpp" \
+    "$here/src/filelogic.cpp" "$here/src/launchguard.cpp" "$here/src/programlaunch.cpp" "$out/moc_tests_programlaunch.cpp" "$here/src/taglogic.cpp" "$here/src/tagstore.cpp" "$here/src/tagsearch.cpp" "$here/src/applicationslogic.cpp" "$here/src/appicons.cpp" "$here/src/imageproviders.cpp" "$here/src/folderstylelogic.cpp" "$here/src/folderstylestore.cpp" "$here/src/folderviews.cpp" "$here/src/windowsstore.cpp" "$here/src/templates.cpp" "$out/moc_tests_templates.cpp" "$here/src/transferqueue.cpp" "$here/src/imagerotate.cpp" "$here/src/imagesize.cpp" "$here/src/usedby.cpp" "$here/src/foldercount.cpp" "$out/moc_tests_foldercount.cpp" "$here/src/glancelink.cpp" "$out/moc_tests_glancelink.cpp" "$out/moc_tests_filesinstance.cpp" "$here/src/recents.cpp" "$here/src/searchlogic.cpp" "$here/src/navlogic.cpp" "$here/src/placesymbols.cpp" "$here/src/renamelogic.cpp" "$here/src/archivelogic.cpp" "$here/src/batchops.cpp" "$here/src/archivejob.cpp" "$here/src/permissionlogic.cpp" "$here/src/sharedlogic.cpp" "$here/src/filesearch.cpp" "$here/src/searchcommand.cpp" "$here/src/savedsearches.cpp" "$here/src/workers.cpp" "$here/src/revealrequest.cpp" "$out/moc_tests_tagsearch.cpp" "$out/moc_tests_recents.cpp" "$out/moc_tests_filesearch.cpp" "$out/moc_tests_savedsearches.cpp" "$out/moc_tests_archivejob.cpp" \
     $(pkg-config --libs Qt6Core Qt6Gui Qt6Quick Qt6Widgets Qt6Qml Qt6DBus Qt6Test) -lgtest -lgtest_main -pthread \
     -o "$out/files-unit-tests$suffix"
   echo "built $out/files-unit-tests$suffix"
@@ -72,8 +91,8 @@ if [[ ${1:-} == "--tests" ]]; then
     $(pkg-config --cflags Qt6Core Qt6Gui Qt6Widgets Qt6DBus Qt6Network Qt6Qml Qt6Quick Qt6Test) \
     "$root/tests/unit/files/tst_kioprompts.cpp" "$root/tests/unit/files/tst_kiodialogs.cpp" "$root/tests/unit/files/tst_folderchooser.cpp" \
     "$root/tests/unit/files/tst_diskprobe.cpp" "$root/tests/unit/files/tst_applicationchooser.cpp" "$root/tests/unit/files/tst_fileops.cpp" \
-    "$root/tests/unit/files/tst_fileslaunch.cpp" "$root/tests/unit/files/tst_trashlisting.cpp" "$root/tests/unit/files/tst_shownnames.cpp" \
-    "$root/tests/unit/files/tst_operationerror.cpp" "$root/tests/unit/files/tst_serverdocuments.cpp" "$root/tests/unit/files/tst_undo.cpp" "$root/tests/unit/files/tst_filesaway.cpp" "$root/tests/unit/files/tst_itemversions.cpp" \
+    "$root/tests/unit/files/tst_fileslaunch.cpp" "$root/tests/unit/files/tst_expandinplace.cpp" "$root/tests/unit/files/tst_largefolder.cpp" "$root/tests/unit/files/tst_trashlisting.cpp" "$root/tests/unit/files/tst_shownnames.cpp" \
+    "$root/tests/unit/files/tst_operationerror.cpp" "$root/tests/unit/files/tst_serverdocuments.cpp" "$root/tests/unit/files/tst_undo.cpp" "$root/tests/unit/files/tst_filesaway.cpp" "$root/tests/unit/files/tst_trashage.cpp" "$root/tests/unit/files/tst_volumeactions.cpp" "$root/tests/unit/files/tst_picturejob.cpp" "$root/tests/unit/files/tst_runaction.cpp" "$root/tests/unit/files/tst_archivefolder.cpp" "$root/tests/unit/files/tst_glancecopies.cpp" "$root/tests/unit/files/tst_phones.cpp" "$root/tests/unit/files/tst_foldergit.cpp" "$root/tests/unit/files/tst_foldercompare.cpp" "$root/tests/unit/files/tst_foldersync.cpp" "$root/tests/unit/files/tst_folderduplicates.cpp" "$root/tests/unit/files/tst_ownershipchange.cpp" "$root/tests/unit/files/tst_itemversions.cpp" \
     "$out/libgrassfield-files-core.a" \
     $(pkg-config --libs Qt6Core Qt6Gui Qt6Widgets Qt6DBus Qt6Network Qt6Qml Qt6Quick Qt6Test wayland-client) "${kf_libs[@]}" -lgtest -pthread -o "$out/files-kio-tests"
   echo "built $out/files-kio-tests"
@@ -111,18 +130,18 @@ compile() {
 
 defs=()
 mocs=()
-for h in foldermodel placesmodel filesapp tagsearch filesearch savedsearches archivejob recents kioprompts applicationchooser diskprobe programlaunch fskind serverdocuments desktopnotice undobook sleepblock documentindex itemversions; do
+for h in foldermodel placesmodel filesapp tagsearch filesearch savedsearches archivejob recents kioprompts applicationchooser diskprobe programlaunch fskind serverdocuments desktopnotice undobook sleepblock documentindex foldercount listingmodel glancelink filesinstance templates trashage factsreader picturejob renamebatch useractions actionjob archivefolder localcopy glancecopies phones gitwatch foldercompare foldersync folderduplicates ownershipchange connectdevices itemversions; do
   "$moc" "${kf_includes[@]}" "$here/src/$h.h" -o "$out/moc_files_$h.cpp"
   mocs+=("$out/moc_files_$h.cpp")
 done
 # The apps' shared ongoing-activity client (ADR-0052).
 "$moc" "$here/../ongoing.h" -o "$out/moc_files_ongoing.cpp"
 mocs+=("$out/moc_files_ongoing.cpp")
-compile "$out/files-core-obj" "$here/src/filesapp.cpp" "$here/src/foldermodel.cpp" "$here/src/placesmodel.cpp" "$here/src/diskprobe.cpp" "$here/src/volumelogic.cpp" \
+compile "$out/files-core-obj" "$here/src/filesapp.cpp" "$here/src/foldermodel.cpp" "$here/src/listingmodel.cpp" "$here/src/placesmodel.cpp" "$here/src/diskprobe.cpp" "$here/src/volumelogic.cpp" "$here/src/volumeactions.cpp" \
   "$here/src/operationerror.cpp" "$here/src/networkplace.cpp" "$here/src/serverdocuments.cpp" "$here/src/desktopnotice.cpp" "$here/src/undobook.cpp" "$here/src/sleepblock.cpp" \
   "$here/src/imageproviders.cpp" "$here/src/filelogic.cpp" "$here/src/launchguard.cpp" "$here/src/programlaunch.cpp" "$here/src/taglogic.cpp" "$here/src/tagstore.cpp" \
-  "$here/src/tagsearch.cpp" "$here/src/searchlogic.cpp" "$here/src/navlogic.cpp" "$here/src/placesymbols.cpp" "$here/src/renamelogic.cpp" "$here/src/archivelogic.cpp" "$here/src/batchops.cpp" "$here/src/archivejob.cpp" "$here/src/permissionlogic.cpp" "$here/src/filesearch.cpp" "$here/src/savedsearches.cpp" "$here/src/applicationslogic.cpp" "$here/src/appicons.cpp" "$here/src/folderstylelogic.cpp" "$here/src/folderstylestore.cpp" "$here/src/folderviews.cpp" "$here/src/imagerotate.cpp" "$here/src/imagesize.cpp" "$here/src/recents.cpp" \
-  "$here/src/kioprompts.cpp" "$here/src/documentindex.cpp" "$here/src/kiopromptlogic.cpp" "$here/src/applicationchooser.cpp" "$here/src/fskind.cpp" "$here/src/itemversions.cpp" "$here/src/workers.cpp" "${mocs[@]}"
+  "$here/src/tagsearch.cpp" "$here/src/searchlogic.cpp" "$here/src/navlogic.cpp" "$here/src/placesymbols.cpp" "$here/src/renamelogic.cpp" "$here/src/renamebatch.cpp" "$here/src/useractions.cpp" "$here/src/actionjob.cpp" "$here/src/archivefolder.cpp" "$here/src/localcopy.cpp" "$here/src/glancecopies.cpp" "$here/src/phonelogic.cpp" "$here/src/phones.cpp" "$here/src/gitlogic.cpp" "$here/src/gitwatch.cpp" "$here/src/comparelogic.cpp" "$here/src/foldercompare.cpp" "$here/src/foldersync.cpp" "$here/src/folderduplicates.cpp" "$here/src/duplicatelogic.cpp" "$here/src/ownership.cpp" "$here/src/ownershipchange.cpp" "$here/src/archivelogic.cpp" "$here/src/batchops.cpp" "$here/src/archivejob.cpp" "$here/src/permissionlogic.cpp" "$here/src/sharedlogic.cpp" "$here/src/filesearch.cpp" "$here/src/searchcommand.cpp" "$here/src/savedsearches.cpp" "$here/src/applicationslogic.cpp" "$here/src/appicons.cpp" "$here/src/folderstylelogic.cpp" "$here/src/folderstylestore.cpp" "$here/src/folderviews.cpp" "$here/src/windowsstore.cpp" "$here/src/templates.cpp" "$here/src/transferqueue.cpp" "$here/src/trashage.cpp" "$here/src/imagerotate.cpp" "$here/src/imagesize.cpp" "$here/src/usedby.cpp" "$here/src/foldercount.cpp" "$here/src/glancelink.cpp" "$here/src/recents.cpp" \
+  "$here/src/kioprompts.cpp" "$here/src/documentindex.cpp" "$here/src/kiopromptlogic.cpp" "$here/src/applicationchooser.cpp" "$here/src/fskind.cpp" "$here/src/connectdevices.cpp" "$here/src/itemversions.cpp" "$here/src/workers.cpp" "$here/src/picturecopy.cpp" "$here/src/picturejob.cpp" "$here/src/filefacts.cpp" "$here/src/factsreader.cpp" "$here/../confine.cpp" "${mocs[@]}"
 core=$out/libgrassfield-files-core.a
 rm -f "$core"
 ar rcs "$core" "${objs[@]}"
@@ -138,3 +157,10 @@ fi
 compile "$out/files-obj" "$here/src/main.cpp" "$here/src/serverdocumentsmain.cpp"
 g++ "${objs[@]}" "$core" "${qt_libs[@]}" "${kf_libs[@]}" -o "$out/grassfield-files"
 echo "built $out/grassfield-files"
+
+# "Show in folder" for the session (ADR-0082): Qt Core and Qt D-Bus only.
+"$moc" "$here/src/filemanager.h" -o "$out/moc_files_filemanager.cpp"
+compile "$out/file-manager-obj" "$here/src/filemanager_main.cpp" "$here/src/filemanager.cpp" "$here/src/revealrequest.cpp" "$out/moc_files_filemanager.cpp"
+read -r -a dbus_libs <<<"$(pkg-config --libs Qt6Core Qt6DBus)"
+g++ "${objs[@]}" "${dbus_libs[@]}" -o "$out/grassfield-file-manager"
+echo "built $out/grassfield-file-manager"

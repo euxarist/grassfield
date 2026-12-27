@@ -42,6 +42,10 @@ check bash -c 'grep -B1 "id: clearAll$" "$0" | grep -q "ToolButton {" \
 desc="the Feed hands the list its head's Tab stops"
 check bash -c 'grep -q "headTarget: head.calmSwitch" "$0" && grep -q "clearTarget: head.clearAllButton" "$0"' shell/notifications/Feed.qml
 
+desc="the ring round a card's x has its room: the list that clips is wider than what sticks out"
+check bash -c 'grep -q "gutter: Math.ceil(Tokens.notificationCloseSize / 3) + Tokens.controlFocusOutline" "$0" \
+  && grep -q "x: -Math.ceil(Tokens.notificationCloseSize / 3)" "$1"' shell/notifications/Feed.qml shell/notifications/NotificationList.qml
+
 desc="Popups.open records how the popup was opened, before the Overlay creates it"
 check bash -c 'awk "/function open\(popupKind/,/^    }$/" "$0" \
   | awk "/openedByPointer = root.pointerHeld \|\| root.pointerActing;/ { o = NR } /kind = popupKind;/ { k = NR }
@@ -56,7 +60,7 @@ desc="the Grassfield menu opens Force Quit as the item was chosen (a click or Re
 check bash -c 'grep -q "onActivated: (item, byPointer) =>" "$0" \
   && grep -q "Popups.withPointer(byPointer, () => Popups.openCentered(\"forcequit\", {}));" "$0"' shell/overlay/SystemMenu.qml
 
-for f in shell/overlay/VolumeMenu.qml shell/overlay/ForceQuitPanel.qml shell/overlay/StackPopup.qml; do
+for f in shell/overlay/VolumeMenu.qml shell/overlay/ForceQuitPanel.qml shell/overlay/ResumePanel.qml shell/overlay/StackPopup.qml; do
   desc="$f: the focus it gives on open is the pointer's after a click (KeyFocus.pointer)"
   check grep -q "pointer: Popups.openedByPointer" "$f"
 done

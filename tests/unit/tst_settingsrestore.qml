@@ -119,6 +119,9 @@ TestCase {
         for (const key of ["dock.pinned", "dock.recent", "dock.folders", "dock.stackOptions", "search.clipboard.enabled", "search.clipboard.keepOnDisk", "search.historyResetAt"])
             verify(all.indexOf(key) < 0, key + " stays");
         compare(Restore.keysOf("wifi"), []);
+        // What sends a question away, or lets a program act, is off after it.
+        for (const key of ["search.askServices.claude", "search.askServices.codex", "agents.enabled"])
+            compare(Restore.originals(all)[key], false, key);
     }
 
     function test_aPaneGoesBackAndTheUndoToo() {

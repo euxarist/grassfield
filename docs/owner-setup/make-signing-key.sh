@@ -174,8 +174,8 @@ say "Creating the key (a few seconds)..." "Creation de la cle (quelques secondes
 gpgs --quick-generate-key "$UID_TEXT" ed25519 sign "$EXPIRY" >>"$log" 2>&1 \
   || fail_step "gpg could not create the key" "gpg n'a pas pu creer la cle"
 
-fpr_of() { # the primary fingerprint (first fpr record) of a colon listing on stdin
-  awk -F: '$1 == "fpr" { print toupper($10); exit }'
+fpr_of() { # the primary fingerprint (first fpr record) of a colon listing on stdin, read to its end: gpg never writes to a closed pipe
+  awk -F: '$1 == "fpr" && !n++ { print toupper($10) }'
 }
 fpr=$(gpgp --with-colons --list-secret-keys 2>>"$log" | fpr_of)
 [[ $fpr =~ ^[0-9A-F]{40}$ ]] || fail_step "could not read the new key's fingerprint" "empreinte de la nouvelle cle illisible"

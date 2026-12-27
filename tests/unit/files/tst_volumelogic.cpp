@@ -116,6 +116,43 @@ TEST(VolumeLogic, MountStateAndIcons)
     EXPECT_EQ(v[0].path, "/org/freedesktop/UDisks2/block_devices/sda1");
 }
 
+// An unlocked volume knows what it came from, so an unmount can lock it again.
+TEST(VolumeLogic, AnUnlockedVolumeNamesItsContainer)
+{
+    ObjectMap t;
+    add(t, QStringLiteral("dm_2d1"), {.device = QStringLiteral("/dev/dm-1"), .label = QStringLiteral("Vault"), .mounts = {QStringLiteral("/run/media/u/Vault")}});
+    const QString locked = QStringLiteral("/org/freedesktop/UDisks2/block_devices/sdb1");
+    QVariantMap &block = t[QDBusObjectPath(QStringLiteral("/org/freedesktop/UDisks2/block_devices/dm_2d1"))][kBlock];
+    EXPECT_EQ(volumes(t).value(0).container, QString());
+    block[QStringLiteral("CryptoBackingDevice")] = QVariant::fromValue(QDBusObjectPath(QStringLiteral("/")));
+    EXPECT_EQ(volumes(t).value(0).container, QString()) << "udisks2 writes / for none";
+    block[QStringLiteral("CryptoBackingDevice")] = QVariant::fromValue(QDBusObjectPath(locked));
+    EXPECT_EQ(volumes(t).value(0).container, locked);
+}
+
+// An encrypted volume has its place while it is locked, and gives it to the volume it holds once it is not (R-6.13.11).
+TEST(VolumeLogic, ALockedVolumeIsListedUntilItIsUnlocked)
+{
+    const auto encrypted = QStringLiteral("org.freedesktop.UDisks2.Encrypted");
+    ObjectMap t = desktop();
+    add(t, QStringLiteral("sdd1"), {.device = QStringLiteral("/dev/sdd1"), .label = QStringLiteral("Vault"), .size = 64'000'000'000, .idType = QStringLiteral("crypto_LUKS"), .usage = QStringLiteral("crypto"), .drive = kUsb, .filesystem = false});
+    QVariantMap &state = t[QDBusObjectPath(QStringLiteral("/org/freedesktop/UDisks2/block_devices/sdd1"))][encrypted];
+    state[QStringLiteral("CleartextDevice")] = QVariant::fromValue(QDBusObjectPath(QStringLiteral("/")));
+    const QList<Volume> locked = volumes(t);
+    ASSERT_EQ(locked.size(), 5);
+    EXPECT_EQ(locked[4].device, "/dev/sdd1");
+    EXPECT_EQ(locked[4].name, "Vault");
+    EXPECT_TRUE(locked[4].locked);
+    EXPECT_TRUE(locked[4].mountPoint.isEmpty());
+    EXPECT_FALSE(locked[3].locked);
+    state[QStringLiteral("CleartextDevice")] = QVariant::fromValue(QDBusObjectPath(QStringLiteral("/org/freedesktop/UDisks2/block_devices/dm_2d1")));
+    EXPECT_EQ(volumes(t).size(), 4) << "the container of an unlocked volume (the system's own too) is no place";
+    // Encrypted swap keeps out.
+    add(t, QStringLiteral("sdd1"), {.device = QStringLiteral("/dev/sdd1"), .idType = QStringLiteral("crypto_LUKS"), .usage = QStringLiteral("crypto"), .filesystem = false, .partType = QStringLiteral("0657fd6d-a4ab-43c4-84e5-0933c84b4f4f")});
+    t[QDBusObjectPath(QStringLiteral("/org/freedesktop/UDisks2/block_devices/sdd1"))][encrypted] = {{QStringLiteral("CleartextDevice"), QVariant::fromValue(QDBusObjectPath(QStringLiteral("/")))}};
+    EXPECT_EQ(volumes(t).size(), 4);
+}
+
 TEST(VolumeLogic, SizeNames)
 {
     EXPECT_EQ(sizeText(500'000'000'000ULL), "500 GB");

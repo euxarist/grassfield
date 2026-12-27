@@ -68,7 +68,7 @@ local keys_of = require("grassfield.keys").setup(kb_layout, kb_variant)
 -- The person's own shortcuts (Settings > Keyboard, ADR-0097): shortcuts.lua beside keyboard.lua. Without the module every bind keeps its keys.
 local own_ok, own = pcall(require, "grassfield.shortcuts")
 if not own_ok then own = nil end
-if own then own.setup(keys_of.layouts[1] and keys_of.place or nil) end
+if own then own.setup(keys_of.layouts[1] and keys_of.place or nil, nil, keys_of.chord) end
 
 local function bind(keys, description, dispatcher, opts)
   opts = opts or {}
@@ -184,10 +184,11 @@ bind("SUPER + ALT + F", "Zoom (fill the screen)", window_size("maximized"))
 -- Window tiling (Super+Ctrl+arrows; Super plays Command here): halves, and back to the size from before. The
 -- compositor plugin places the window (window-tiling); the Window menu's Move & Resize shows the same keys
 -- (docs/specs/tiling.md TL26). The quarters are bound by key position (code: keycodes 30, 31, 44 and 45: U, I, J and K, in
--- the same place on QWERTY and AZERTY), the arrangements take the window and the next ones of its output (tiling-arrange),
+-- the same place on QWERTY and AZERTY), as the active layout's (O arranges the windows in it, P goes to the next one:
+-- docs/specs/tiling.md TL38), the arrangements take the window and the next ones of its output (tiling-arrange),
 -- Super+Ctrl+Alt+Left/Right move it to the next display and Super+Ctrl+L (keycode 46, by position too, T2a) opens its tiling
--- popover with the keyboard (tile-hover). Where another shortcut's letter is on one of those keys (BÉPO, Dvorak), all five
--- go by their letters U, I, J, K and L instead (below, after the letters are bound).
+-- popover with the keyboard (tile-hover). Where another shortcut's letter is on one of those keys (BÉPO, Dvorak), all seven
+-- go by their letters U, I, J, K, L, O and P instead (below, after the letters are bound).
 bind("SUPER + CTRL + LEFT", "Tile the window to the left half", shell("windows", "tile left"))
 bind("SUPER + CTRL + RIGHT", "Tile the window to the right half", shell("windows", "tile right"))
 bind("SUPER + CTRL + UP", "Tile the window to the top half", shell("windows", "tile top"))
@@ -298,12 +299,15 @@ bind("SUPER + ALT + SHIFT + RIGHT", "Move the window to the next Space", desktop
 -- The keys by place come after the letters and signs with the same modifiers, which win over them (grassfield.keys). `finish` runs at the
 -- end of this file.
 local function by_place()
-  local at = keys_of.places("SUPER + CTRL", { 30, 31, 44, 45, 46 }, { "U", "I", "J", "K", "L" })
+  local at = keys_of.places("SUPER + CTRL", { 30, 31, 44, 45, 46, 32, 33 }, { "U", "I", "J", "K", "L", "O", "P" })
   bind("SUPER + CTRL + " .. at[1], "Tile the window to the top-left quarter", shell("windows", "tile top-left"))
   bind("SUPER + CTRL + " .. at[2], "Tile the window to the top-right quarter", shell("windows", "tile top-right"))
   bind("SUPER + CTRL + " .. at[3], "Tile the window to the bottom-left quarter", shell("windows", "tile bottom-left"))
   bind("SUPER + CTRL + " .. at[4], "Tile the window to the bottom-right quarter", shell("windows", "tile bottom-right"))
   bind("SUPER + CTRL + " .. at[5], "Show the tiling options of the window", shell("windows", "tilePopover"))
+  bind("SUPER + CTRL + " .. at[6], "Arrange the windows in the active layout", shell("layouts", "arrange"))
+  bind("SUPER + CTRL + " .. at[7], "Use the next layout on this desktop", shell("layouts", "next"))
+  bind("SUPER + CTRL + SHIFT + " .. at[7], "Use the previous layout on this desktop", shell("layouts", "previous"))
   for n = 1, 9 do
     bind_chords(keys_of.digit("SUPER + CTRL", n, desktop(n)), "Go to Desktop 1 to 9")
     bind_chords(keys_of.digit("SUPER + CTRL + SHIFT", n, desktop(n, true)), "Move the window to Desktop 1 to 9")
@@ -316,6 +320,8 @@ local function by_place()
   bind_chords(keys_of.digit("SUPER + ALT", 8, shell("zoom", "toggle")), "Turn screen zoom on or off")
   -- The colour filter, beside the zoom: the way back too, whatever the screen looks like.
   bind_chords(keys_of.digit("SUPER + ALT", 9, shell("colorfilter", "toggle")), "Turn the colour filter on or off")
+  -- Find Pointer (ADR-0079 section 5): a ring closes on the pointer, as a shake of it does.
+  bind_chords(keys_of.digit("SUPER + ALT", 0, shell("pointer", "find")), "Find the pointer")
   if type(input) == "table" and input.control_changes_desktop and input.control_changes_desktop() then
     also("CTRL + LEFT", "SUPER + ALT + LEFT", "Previous Space", desktop("previous"))
     also("CTRL + RIGHT", "SUPER + ALT + RIGHT", "Next Space", desktop("next"))
@@ -393,6 +399,11 @@ end
 -- G5). A dev session, or no uwsm-app, keeps the plain command (nothing in the owner's user manager).
 local terminal = (not dev_session and command_present("uwsm-app")) and "uwsm-app -- xdg-terminal-exec" or "xdg-terminal-exec"
 bind("SUPER + RETURN", "Terminal", hl.dsp.exec_cmd(terminal))
+-- The drop-down terminal (ADR-0102, docs/specs/terminal.md TM5), always Grassfield's own: the running Terminal shows or hides it, or
+-- one is started for it.
+local drop_down = (not dev_session and command_present("uwsm-app")) and "uwsm-app -- grassfield-terminal --drop-down"
+  or "grassfield-terminal --drop-down"
+bind("SUPER + ALT + RETURN", "Show or hide the drop-down terminal", hl.dsp.exec_cmd(drop_down))
 
 -- Shell surfaces (handled by grassfield-shell IPC targets)
 bind("SUPER + SPACE", "Search", shell("search", "toggle"))
@@ -412,7 +423,7 @@ bind("SUPER + CTRL + Q", "Lock screen", security("lock", "lock"))
 bind("SUPER + CTRL + H", "Notification Center", shell("notifications", "toggleCenter"))
 -- The capture toolbar (Shift-Super-5; ADR-0045 OC-1): a shell surface, so it opens in the nested session too, where it
 -- runs no capture (shell/services/CaptureState.qml). Bound by keycode (digits need Shift on some layouts). The screenshot keys
--- and the stop key are system.lua's (real session only).
+-- and the stop key are system.lua's (real session only), which binds them with this file's bind().
 bind("SUPER + SHIFT + code:14", "Screenshot and recording options", shell("capture", "toggle"))
 -- The numeric keypad's 5 does the same (<KP5>, keycode 84: KP_5 with NumLock on, KP_Begin without; a keycode is the same in
 -- both states). hl.bind, not bind(): Settings > Keyboard lists the literal bind() lines, and this is the same shortcut.
@@ -468,6 +479,14 @@ bind("XF86Tools", "Grassfield Settings", launch("settings"), { locked = false })
 bind("XF86AudioMedia", "Music", launch("music"), { locked = false })
 -- Ctrl+Shift+Esc opens Activity Monitor from anywhere (Windows' Task Manager key; owner AQ6, ADR-0038 AM64).
 bind("CTRL + SHIFT + ESCAPE", "Activity Monitor", launch("activity"), { locked = false })
+
+-- Connect's shared mouse and keyboard (ADR-0103 lot C6, docs/specs/connect.md CN-20): while the pointer is on another computer, every key goes
+-- there; this one stays here (allow_input_capture) and brings the pointer back, whatever became of the other computer. Without a
+-- capture the dispatcher does nothing. Read with pcall: a Hyprland without the dispatcher has no capture either.
+local has_release, release = pcall(function() return hl.dsp.release_input_capture() end)
+if has_release and release then
+  bind("SUPER + SHIFT + ESCAPE", "Bring the pointer back", release, { locked = true, allow_input_capture = true })
+end
 
 -- Hardware keys: real volume/brightness changes plus the OSD (shell/osd).
 bind("XF86AudioRaiseVolume", "Volume up", shell("volume", "up"), { repeating = true, locked = true })
@@ -651,7 +670,7 @@ if gestures.gesture_apps then
   end
 end
 
--- The module's value (require("grassfield.bindings")): what forwarding.lua leaves alone and shows, and what
--- tests/shell/bindings_inprocess.sh checks.
-return { tracked = tracked, shell_event = shell_event, in_process = in_process, windows_keys = windows_keys, shortcuts_sheet = not changed(sheet_keys, "Keyboard shortcuts") and shortcuts_sheet or nil,
-  next_window = shell("windows", "cycleApp") }
+-- The module's value (require("grassfield.bindings")): what forwarding.lua leaves alone and shows, what system.lua binds with, and
+-- what tests/shell/bindings_inprocess.sh checks.
+return { bind = bind, also = also, tracked = tracked, shell_event = shell_event, in_process = in_process, windows_keys = windows_keys,
+  shortcuts_sheet = not changed(sheet_keys, "Keyboard shortcuts") and shortcuts_sheet or nil, next_window = shell("windows", "cycleApp") }

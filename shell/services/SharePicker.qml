@@ -10,13 +10,13 @@ import "SharePicker.js" as Logic
 
 // The screen-sharing picker's channel (ADR-0035 D-6, step 7a; spec system-dialogs.md section 3). xdph runs the stand-in
 // packaging/session-bin/hyprland-share-picker, which asks here with `picker request <id> <socket>`; the answer comes at
-// once: "accepted", "busy" (a picker is open: one at a time), "locked" (owner decision Q15: nothing shows while the session
-// is locked) or "refused" (not a request of the stand-in's form; it then runs the stock picker, as with no shell). Accepted,
+// once: "accepted", "busy" (a picker is open, one at a time, or a sheet that asks for a password), "locked" (owner decision
+// Q15: nothing shows while the session is locked) or "refused" (not a request of the stand-in's form; it then runs the stock picker, as with no shell). Accepted,
 // the shell connects to the stand-in's one-time socket with a Socket made for that request alone (destroyed when the request
 // ends, whatever ends it) and shows the panel (SharePickerPanel, popup kind "sharePicker") only once the stand-in's window
 // list has arrived on it; a connection that fails or a list that does not come within 2 s shows nothing. While the panel is open the shell writes `<id> wait` every 5 s, then one answer, `<id> <flags>/<choice>` or
 // `<id> cancel`, and closes. The panel goes when the stand-in's end closes (it gave up, or xdph ended), when the session
-// locks, or when another popup takes its place: each of those is "cancelled". Window titles are never logged.
+// locks, when a sheet that asks for a password opens, or when another popup takes its place: each of those is "cancelled". Window titles are never logged.
 Singleton {
     id: root
 
@@ -283,6 +283,11 @@ Singleton {
             if (SessionState.locked)
                 root.cancel();
         }
+        // A sheet that asks for a password takes the keyboard, or its keys may still come: the panel goes, and the app can ask again.
+        function onSecurityKeyboardChanged(): void {
+            if (SessionState.securityKeyboard)
+                root.cancel();
+        }
     }
 
     // Another popup in its place (a menu bar click, an IPC open) or a click outside closed the panel: cancelled.
@@ -305,7 +310,7 @@ Singleton {
                 console.info("grassfield: share picker request refused: not the stand-in's form");
                 return "refused";
             }
-            if (root.current !== null)
+            if (root.current !== null || SessionState.securityKeyboard)
                 return "busy";
             root.current = {
                 id: id,

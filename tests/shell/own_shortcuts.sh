@@ -25,6 +25,7 @@ hl.dsp = proxy("dsp")
 package.path = repo .. "/config/hypr/?.lua;" .. package.path
 require("grassfield.bindings")
 require("grassfield.forwarding")
+require("grassfield.system")
 LUA
 binds() { env -i PATH="$PATH" HOME="$tmp/home" GRASSFIELD_CONFIG_HOME="$tmp/cfg" lua "$tmp/run.lua" "$root"; }
 write() { mkdir -p "$tmp/cfg"; printf 'return {\n%s\n}\n' "$1" >"$tmp/cfg/shortcuts.lua"; }
@@ -39,23 +40,51 @@ out=$(binds)
 desc="an empty list changes nothing"
 check test "$out" = "$plain"
 
-write '  { "Lock screen", "SUPER + CTRL + Q", "SUPER + CTRL + L" },
+write '  { "Show Desktop", "SUPER + F3", "SUPER + CTRL + L" },
   { "Show the tiling options of the window", "SUPER + CTRL + code:46", "" },
   { "Search", "SUPER + SPACE", "SUPER + J" },
   { "Files", "XF86Explorer", "SUPER + ALT + E" },'
 out=$(binds)
 desc="a changed shortcut has its new keys and not its old ones"
-check has "SUPER + CTRL + L = Lock screen"
-check hasnt "SUPER + CTRL + Q ="
+check has "SUPER + CTRL + L = Show Desktop"
+check hasnt "SUPER + F3 ="
 desc="a shortcut switched off is bound to nothing"
 check hasnt "Show the tiling options of the window"
 desc="a key given to an action goes to it, not to the application in front"
 check has "SUPER + J = Search"
 check test "$(grep -c '^SUPER + J = ' <<<"$out")" = 1
 check test "$(grep -c '^SUPER + K = ' <<<"$out")" = 1
+desc="a screenshot key changes, with its key on the numeric keypad"
+check has "PRINT = Screenshot of a selection"
+write '  { "Screenshot of the screen", "SUPER + SHIFT + code:12", "SUPER + F9" },
+  { "Screenshot of a selection", "PRINT", "" },
+  { "Stop the screen recording", "SUPER + CTRL + ESCAPE", "" },'
+shots=$(binds)
+check grep -qxF "SUPER + F9 = Screenshot of the screen" <<<"$shots"
+check test "$(grep -c '= Screenshot of the screen$' <<<"$shots")" = 1
+check test "$(grep '= Screenshot of a selection$' <<<"$shots")" = "$(printf '%s = Screenshot of a selection\n' "SUPER + SHIFT + code:13" "SUPER + SHIFT + code:83")"
+check grep -qxF "SUPER + CTRL + ESCAPE = Stop the screen recording" <<<"$shots"
 desc="a media key stays beside the keys added to its action"
 check has "XF86Explorer = Files"
 check has "SUPER + ALT + E = Files"
+
+write '  { "Lock screen", "SUPER + CTRL + Q", "SUPER + CTRL + F9" },
+  { "Force Quit Applications", "SUPER + ALT + ESCAPE", "" },
+  { "Force Quit Applications", "CTRL + ALT + DELETE", "SUPER + F9" },
+  { "Terminal", "SUPER + RETURN", "SUPER + CTRL + Q" },
+  { "Files", "XF86Explorer", "CTRL + ALT + DELETE" },
+  { "Mail", "XF86Mail", "CTRL + ALT + F2" },'
+out=$(binds)
+desc="Lock and Stop an App always keep their keys (R-6.14.11), beside the ones added; nothing takes them, and no console key is taken"
+check has "SUPER + CTRL + Q = Lock screen"
+check has "SUPER + CTRL + F9 = Lock screen"
+check has "SUPER + ALT + ESCAPE = Force Quit Applications"
+check has "CTRL + ALT + DELETE = Force Quit Applications"
+check has "SUPER + F9 = Force Quit Applications"
+check has "SUPER + RETURN = Terminal"
+check test "$(grep -c '^SUPER + CTRL + Q = ' <<<"$out")" = 1
+check test "$(grep -c '^CTRL + ALT + DELETE = ' <<<"$out")" = 1
+check hasnt "CTRL + ALT + F2 ="
 
 write '  { "Terminal", "SUPER + RETURN", "SUPER + SPACE" },'
 out=$(binds)

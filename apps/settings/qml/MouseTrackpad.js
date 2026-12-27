@@ -17,10 +17,11 @@ const DEFAULTS = {
     secondary_click: "two_finger",
     gesture_spaces: true,
     gesture_overview: true,
-    gesture_apps: true
+    gesture_apps: true,
+    middle_click_paste: true
 };
 // The boolean keys (the trackpad's and the mouse's switches, then More Gestures').
-const BOOLEANS = ["natural_scroll", "mouse_natural_scroll", "left_handed", "tap_to_click", "gesture_spaces", "gesture_overview", "gesture_apps"];
+const BOOLEANS = ["natural_scroll", "mouse_natural_scroll", "left_handed", "tap_to_click", "gesture_spaces", "gesture_overview", "gesture_apps", "middle_click_paste"];
 const SECONDARY = ["two_finger", "corner"];
 // Tracking speed's 10 stops, Hyprland's input:sensitivity: the session's 0 is the fourth, the default.
 var TRACKING = [-1, -0.67, -0.33, 0, 0.17, 0.33, 0.5, 0.67, 0.83, 1];
@@ -87,6 +88,7 @@ function with_(settings, key, value) {
     case "gesture_spaces":
     case "gesture_overview":
     case "gesture_apps":
+    case "middle_click_paste":
         if (typeof value === "boolean")
             out[key] = value;
         break;
@@ -123,6 +125,7 @@ function serializeRaw(s) {
         + "  gesture_spaces = " + (s.gesture_spaces ? "true" : "false") + ",\n"
         + "  gesture_overview = " + (s.gesture_overview ? "true" : "false") + ",\n"
         + "  gesture_apps = " + (s.gesture_apps ? "true" : "false") + ",\n"
+        + "  middle_click_paste = " + (s.middle_click_paste ? "true" : "false") + ",\n"
         + (s.wins === true ? "  wins = true,\n" : "") // after the person's own input.lua (OverrideNote.qml)
         + "}\n";
 }

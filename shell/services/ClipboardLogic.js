@@ -15,6 +15,9 @@ const PASTE_POLL_MS = 50;
 // The three history durations offered in Settings > Search, in milliseconds.
 const RETENTION = {"30m": 30 * 60 * 1000, "8h": 8 * 3600 * 1000, "7d": 7 * 24 * 3600 * 1000};
 
+// The forms of Paste As › (ADR-0079 section 3.3), as the helper names them (apps/clipboard-helper/src/pasteas.h, formFromName).
+const FORMS = ["one-line", "upper", "lower", "markdown", "json"];
+
 // The windows the session hides from screen sharing: password managers that may set no hint (Bitwarden). ONE list, the shell's
 // services/protected-classes.txt (rc7 audit R7-SEC-03): config/hypr/grassfield/privacy.lua applies its lines as no_screen_share
 // rules, Clipboard.qml reads it at start and passes parseProtected's result as `protectedClasses`. A copy is not recorded while
@@ -23,7 +26,8 @@ const PROTECTED_FILE = "services/protected-classes.txt";
 const PROTECTED_MAX = 64;
 // The terminal test of config/hypr/grassfield/forwarding.lua (terminal_focused), whole: its classes (lower case, exact) and its
 // prefixes. tests/unit/tst_clipboard.qml reads forwarding.lua and checks both lists.
-const TERMINAL_CLASSES = ["alacritty", "kitty", "com.mitchellh.ghostty", "foot", "footclient", "org.codeberg.dnkl.foot",
+const TERMINAL_CLASSES = ["org.grassfield.terminal",
+                          "alacritty", "kitty", "com.mitchellh.ghostty", "foot", "footclient", "org.codeberg.dnkl.foot",
                           "wezterm", "org.wezfurlong.wezterm", "org.gnome.ptyxis", "org.gnome.console",
                           "org.gnome.terminal", "gnome-terminal-server", "org.kde.konsole", "konsole", "xterm", "uxterm",
                           "xterm-256color", "st", "st-256color", "urxvt", "rxvt", "terminator", "com.gexperts.tilix",

@@ -1,5 +1,6 @@
 import QtQuick
 import QtTest
+import Grassfield.Ui
 import "../../apps/settings/qml/Setups.js" as Setups
 import "../../apps/settings/qml/NetworkQr.js" as NetworkQr
 import "../../apps/settings/qml" as SettingsQml
@@ -228,6 +229,10 @@ TestCase {
             property var launches: []
             // The rest of a page's reads (Keyboard's bindings, layouts; Privacy's applications): nothing.
             property string configFile: "/home/u/.config/grassfield/grassfield.json"
+            signal fileChanged(string path)
+            function watch(path: string): bool {
+                return true;
+            }
             property string bindingsFile: "/usr/share/grassfield/hypr/grassfield/bindings.lua"
             property var applicationDirs: []
             signal finished(string tag, bool ok, string output)
@@ -587,10 +592,13 @@ TestCase {
         verify(sheet.loading);
         s.backend.finished("wifi.qr", true, testCase.qrText("Café\tBar"));
         verify(sheet.code !== null);
-        verify(sheet.cells.length > 0);
+        const card = findChild(sheet, "qr");
+        verify(card.visible);
+        compare([card.size, card.width], [29, 29 * Tokens.settingsQrModule]);
         verify(sheet.message.indexOf("password") >= 0, "it says the code holds the password; it never shows it");
         sheet.close();
         compare(sheet.code, null, "the matrix (it encodes the password) is dropped on close");
+        compare(card.width, 0, "and nothing of it stays drawn");
         sheet.openFor(net);
         s.backend.finished("wifi.qr", true, testCase.qrText("Neighbour"));
         compare(sheet.code, null, "a code made for another network is not drawn");
@@ -684,6 +692,10 @@ TestCase {
     function test_keyboardDictation() {
         const s = service(false, {});
         s.backend.commands = [];
+        // The key as the session's file binds it, or as the person changed it (ADR-0097).
+        s.backend.files = {
+            "/usr/share/grassfield/hypr/grassfield/bindings.lua": 'keep("SUPER + CTRL + Q", "Lock screen", f)\nbind("SUPER + CTRL + X", "Start or stop dictation", f)\n'
+        };
         const store = createTemporaryObject(storeComp, testCase);
         const page = createTemporaryObject(keyboardComp, testCase, {backend: s.backend, store: store});
         verify(!page.voxtype);

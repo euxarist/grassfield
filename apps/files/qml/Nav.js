@@ -113,6 +113,114 @@ function sortFor(stored, defaultKey, defaultDescending, defaultDescendingOf) {
     return {key: defaultKey, descending: stored && stored.sortDescending !== undefined ? stored.sortDescending === true : defaultDescending};
 }
 
+// The list view's columns beside Name (files.md F4), each with the sort key its header sorts by (FileLogic::SortKey).
+const listColumnKeys = {modified: 2, size: 3, kind: 1, created: 4, opened: 5, tags: 6, application: 7, comment: 8};
+const listColumnIds = Object.keys(listColumnKeys);
+
+// What a folder without columns of its own shows. Recents is sorted by Date Last Opened: that date stands in its list.
+function defaultListColumns(isRecents) {
+    return [{id: isRecents ? "opened" : "modified"}, {id: "size"}, {id: "kind"}];
+}
+
+// A folder's columns: its own ones when they were chosen for it (`stored`: folderView's {columns: [{id, width}]}), else the person's
+// default ones (`chosen`: FilesApp.defaultView, but in Recents, which has its own), else the first ones.
+function listColumnsFor(stored, isRecents, chosen) {
+    if (stored && stored.columns !== undefined)
+        return stored.columns;
+    return !isRecents && chosen && chosen.columns !== undefined ? chosen.columns : defaultListColumns(isRecents);
+}
+
+// The same columns, in the same order, as wide (a width that was never chosen counts as 0).
+function sameColumns(a, b) {
+    return a.length === b.length && a.every((c, i) => c.id === b[i].id && (c.width || 0) === (b[i].width || 0));
+}
+
+// A folder's grouping, the same way (Recents opens without groups).
+function groupFor(stored, isRecents, chosen) {
+    if (stored && stored.groupBy !== undefined)
+        return stored.groupBy;
+    return !isRecents && chosen && chosen.groupBy !== undefined ? chosen.groupBy : 0;
+}
+
+// The icon view's size, the same way: one of `sizes` (Tokens.filesIconSizes), the nearest to what was kept.
+function iconSizeFor(stored, chosen, sizes, usual) {
+    const kept = stored && stored.iconSize !== undefined ? stored.iconSize : chosen && chosen.iconSize !== undefined ? chosen.iconSize : usual;
+    return sizes[iconStep(sizes, kept)];
+}
+
+// The width of a folder's column in the column view, the same way, never narrower than `min`.
+function columnWidthFor(stored, chosen, usual, min) {
+    const kept = stored && stored.columnWidth !== undefined ? stored.columnWidth : chosen && chosen.columnWidth !== undefined ? chosen.columnWidth : usual;
+    return Math.max(min, kept);
+}
+
+// The width of a pane: the one chosen (`usual` when none was, 0), in the `room` there is, never narrower than `min`.
+function paneWidth(chosen, usual, min, room) {
+    return Math.max(min, Math.min(chosen > 0 ? chosen : usual, Math.floor(room)));
+}
+
+// The place in `sizes` of the size nearest to `size`.
+function iconStep(sizes, size) {
+    let best = 0;
+    for (let i = 1; i < sizes.length; i++) {
+        if (Math.abs(sizes[i] - size) < Math.abs(sizes[best] - size))
+            best = i;
+    }
+    return best;
+}
+
+// The size `steps` places larger (or smaller, below 0), within `sizes`.
+function nextIconSize(sizes, size, steps) {
+    return sizes[Math.max(0, Math.min(sizes.length - 1, iconStep(sizes, size) + steps))];
+}
+
+// The columns with `id` taken away, or added at the end.
+function toggleListColumn(columns, id) {
+    const rest = columns.filter(c => c.id !== id);
+    return rest.length < columns.length ? rest : rest.concat([{id: id}]);
+}
+
+// What the list shows when it is sorted by `key` (FileLogic::SortKey): the columns, the last one replaced by that key's when it has none
+// among them. Name (0) is always there.
+function listColumnsSortedBy(columns, key) {
+    const id = listColumnIds.find(i => listColumnKeys[i] === key);
+    return id === undefined || columns.some(c => c.id === id) ? columns : columns.slice(0, -1).concat([{id: id}]);
+}
+
+// The columns with the one at `from` moved to the gap `gap` (0: before the first, columns.length: after the last).
+function moveListColumn(columns, from, gap) {
+    const out = columns.slice();
+    out.splice(gap > from ? gap - 1 : gap, 0, out.splice(from, 1)[0]);
+    return out;
+}
+
+// The gap between columns nearest to `x`: `widths` are theirs, the first one starting at `start`.
+function listColumnGap(x, start, widths) {
+    let left = start;
+    for (let i = 0; i < widths.length; i++) {
+        if (x < left + widths[i] / 2)
+            return i;
+        left += widths[i];
+    }
+    return widths.length;
+}
+
+// The edge between two columns moved by `delta`. `widths` are all of them, Name first; `edge` is the one at the right of column
+// `edge`. The column it moves towards gives its width to the other, down to `mins`, then the next one gives, so the table keeps its
+// width and the edge follows the pointer. The new widths.
+function moveListEdge(widths, mins, edge, delta) {
+    const out = widths.slice();
+    const step = delta > 0 ? 1 : -1;
+    let left = Math.abs(delta);
+    for (let i = delta > 0 ? edge + 1 : edge; i >= 0 && i < out.length && left > 0; i += step) {
+        const given = Math.min(left, Math.max(0, out[i] - mins[i]));
+        out[i] -= given;
+        left -= given;
+    }
+    out[delta > 0 ? edge : edge + 1] += Math.abs(delta) - left;
+    return out;
+}
+
 // The view that draws a tab: its mode, except that tag search results (a flat list of files from several folders)
 // have no folder columns and show as a list in the column mode.
 function effectiveView(mode, isSearch) {
@@ -292,6 +400,16 @@ function groupedRowsInSpan(y1, y2, rowHeight, headerHeight, groups) {
             break;
     }
     return out;
+}
+
+// The name at the end of a location, decoded.
+function fileName(url) {
+    const name = String(url).replace(/\/+$/, "").split("/").pop();
+    try {
+        return decodeURIComponent(name);
+    } catch (e) {
+        return name;
+    }
 }
 
 // Column view: index of the segment list where `target` (a folder url string) branches off `segments`

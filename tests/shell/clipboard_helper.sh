@@ -150,6 +150,14 @@ srv main "SELECT text/plain;charset=utf-8|hex:$(hex 'before the start')"
 start_helper a "$tmp/main.sock" --retention 600000
 waitline "$tmp/a.out" '^S\|ok' 5 >/dev/null || bad "the helper did not start"
 check "no core file of what was copied (ADR-0101)" "0 0" "$(awk '/^Max core file size/ { print $5, $6 }' "/proc/$pid_a/limits" 2>/dev/null)"
+# Nor its memory for the person's other programs (PR_SET_DUMPABLE): the kernel then refuses what it lets them read of this shell. Root reads all.
+if ((EUID != 0)); then
+  readable() { if head -c 1 "/proc/$1/environ" >/dev/null 2>&1; then echo read; else echo refused; fi; }
+  check "nor its memory read by the person's other programs" "read refused root" \
+    "$(readable $$) $(readable "$pid_a") $(stat -c %U "/proc/$pid_a/environ" 2>/dev/null)"
+else
+  echo "SKIP clipboard_helper: its memory closed to the person's other programs: this test runs as root"
+fi
 check "lock state reported at start" "L|0" "$(waitline "$tmp/a.out" '^L\|' 2)"
 sleep 0.3
 check "no data-control device before the shell resumes" 0 "$(count "$tmp/main.out" '^DEVICE$')"
@@ -300,6 +308,30 @@ hlp a C "$text_id" 1
 sleep 0.4
 last=$(grep -a '^SELECTION' "$tmp/main.out" | tail -1)
 [[ $last != *text/html* ]] && pass "Paste as Plain Text offers no HTML" || bad "plain only still offers HTML: $last"
+# Paste As › (CB-16): each form is served as plain text under the item's marker; the history keeps the item as it is.
+paste_as() { # <id> <form>: the text the clipboard then gives
+  local acks pastes
+  acks=$(count "$tmp/a.out" "^A\\|$1")
+  pastes=$(count "$tmp/main.out" '^PASTED')
+  hlp a C "$1" "$2"
+  waitline_nth "$tmp/a.out" "^A\\|$1" $((acks + 1)) 3 >/dev/null || { echo "(no A)"; return; }
+  rm -f "$tmp/as.txt"
+  srv main "PASTE text/plain;charset=utf-8 $tmp/as.txt"
+  waitline_nth "$tmp/main.out" '^PASTED' $((pastes + 1)) 5 >/dev/null
+  cat "$tmp/as.txt"
+}
+ids() { tr "$US" '|' <"$tmp/a.out" | awk -F'|' '$1 == "I" { print $2 }' | sort -u | wc -l; }
+known=$(ids)
+check "Paste As Upper Case" "HELLO ${canary^^}" "$(paste_as "$text_id" upper)"
+check "Paste As Markdown, from the HTML part" "**Hello $canary**" "$(paste_as "$text_id" markdown)"
+last=$(grep -a '^SELECTION' "$tmp/main.out" | tail -1)
+[[ $last != *text/html* && $last == *application/x-grassfield-clipboard-item* ]] && pass "a form is offered as plain text, with the marker" || bad "a form's types: $last"
+check "the history keeps the item, and no form of it" "$known" "$(ids)"
+check "the item is served as it was afterwards" "Hello $canary" "$(paste_as "$text_id" 0)"
+refused=$(count "$tmp/a.out" '^A(\||$)')
+hlp a C "$text_id" json
+waitline "$tmp/a.out" "^N\\|not-json\\|$text_id" 3 >/dev/null && pass "Paste As Indented JSON says when a text is not JSON" || bad "no not-json notice"
+check "...after refusing the copy" "$((refused + 1)) A" "$(count "$tmp/a.out" '^A(\||$)') $(tr "$US" '|' <"$tmp/a.out" | grep -a '^A' | tail -1 | tr -d '|')"
 # A reader that stops reading never holds a writer: 200,000 bytes fill the pipe, and the helper closes its end after 2 s.
 offers=$(count "$tmp/a.out" '^O\|')
 srv main "SELECT text/plain;charset=utf-8|big:200000"
@@ -642,7 +674,50 @@ exec {f}>&-
 wait "$pid_w" 2>/dev/null
 check "a helper that serves nothing ends with its shell (exit 0)" 0 "$?"
 
-# --- 11. No content in the logs, unsupported compositors -----------------------------------------------------------------
+# --- 11. --announce (Grassfield Connect, ADR-0103 D4): who copied, never what; nothing kept -----------------------------------
+start_server link
+mkfifo "$tmp/ann.in"
+env -i PATH=/usr/bin:/bin "$helper" --announce --display "$tmp/link.sock" <"$tmp/ann.in" >"$tmp/ann.out" 2>"$tmp/ann.err" &
+pid_ann=$!
+pids+=("$pid_ann")
+exec {hlp_ann}>"$tmp/ann.in"
+server_pid=$(pgrep -f -- "--socket $tmp/link.sock" | head -1)
+waitline "$tmp/ann.out" '^S\|ok' 5 >/dev/null || bad "--announce did not start"
+srv link "SELECT text/plain|hex:$(hex 'before the unlock')"
+sleep 0.2
+hlp ann R
+waitline_nth "$tmp/ann.out" '^C$' 1 3 >/dev/null || bad "--announce: the selection found at the start is not said"
+check "--announce: the selection found at the start is never asked about" 0 "$(count "$tmp/ann.out" '^O\|')"
+srv link "SELECT text/plain;charset=utf-8|hex:$(hex "$canary")"
+approve ann 0 x
+check "--announce: an approved text, and the process that wrote it" "P|$server_pid|text|" "$(waitline "$tmp/ann.out" '^P\|' 3)"
+srv link "SELECT text/plain|hex:$(hex refused)"
+o=$(waitline_nth "$tmp/ann.out" '^O\|' 2 3)
+hlp ann N "$(field "$o" 2)"
+srv link "SELECT text/plain|hex:$(hex hunter2) x-kde-passwordManagerHint|hex:$(hex secret)"
+srv link "SELECT text/uri-list|hex:$(hex 'file:///etc/hostname')"
+srv link CLEAR
+sleep 0.3
+check "--announce: refused, secret, file and cleared copies are not announced" "1 2" "$(count "$tmp/ann.out" '^P\|') $(count "$tmp/ann.out" '^O\|')"
+check "--announce: only the approved copy was read" 1 "$(count "$tmp/link.out" '^RECEIVE')"
+srv link "SELECT text/plain|hex:200a20"
+approve ann 2 x
+srv link "SELECT text/plain|hex:$(hex one)"
+approve ann 3 x
+srv link "SELECT text/plain|hex:$(hex two)" # replaces it before it settled
+sleep 0.4
+check "--announce: a blank copy and one replaced at once are not announced" 1 "$(count "$tmp/ann.out" '^P\|')"
+srv link LOCK
+srv link "SELECT text/plain|hex:$(hex 'while locked')"
+sleep 0.2
+check "--announce: nothing while the session is locked" "5 L|1" "$(count "$tmp/ann.out" '^O\|') $(tr "$US" '|' <"$tmp/ann.out" | tail -1)"
+exec {hlp_ann}>&-
+wait "$pid_ann" 2>/dev/null
+check "--announce ends with its shell (exit 0)" 0 "$?"
+env -i PATH=/usr/bin "$helper" --announce --display link.sock </dev/null >/dev/null 2>&1
+check "--announce: refused with a relative display" 2 "$?"
+
+# --- 12. No content in the logs, unsupported compositors -----------------------------------------------------------------
 if grep -a -q -- "$canary" "$tmp"/*.err; then bad "a copied text reached a log"; else pass "no copied text in any log"; fi
 start_server nolock --no-lock-notifier
 start_helper e "$tmp/nolock.sock"
@@ -793,12 +868,25 @@ hlp kh R
 waitline "$tmp/kc.out" '^DEVICE$' 5 >/dev/null || bad "kept: no device"
 sleep 0.2
 
+# Beside it, the announcer of Grassfield Connect: what may be sent to a device by itself.
+mkfifo "$tmp/kcann.in"
+env -i PATH=/usr/bin:/bin "$helper" --announce --display "$tmp/kc.sock" <"$tmp/kcann.in" >"$tmp/kcann.out" 2>"$tmp/kcann.err" &
+pid_kcann=$!
+pids+=("$pid_kcann")
+exec {hlp_kcann}>"$tmp/kcann.in"
+hlp kcann R
+waitline_nth "$tmp/kcann.out" '^C$' 1 3 >/dev/null || bad "kept: the announcer did not start"
+
 start_app
 app_copies kh "$plain|hex:$(hex 'du texte') text/html|hex:$(hex '<b>du texte</b>')"
+approve kcann 0 x
+check "kept: --announce: the copy, when it is made" "P|$app|text|" "$(waitline_nth "$tmp/kcann.out" '^P\|' 1 3)"
 n=$(selections)
 end_app
 srv kc CLEAR
 offered_again "kept: the application ends, its copy is offered again" "$n" 2
+approve kcann 1 x
+check "kept: --announce: offered again, it is said to be no new copy" "P|$pid_kh|text|kept" "$(waitline_nth "$tmp/kcann.out" '^P\|' 2 3)"
 paste_is "kept: its text" kc "$plain" "du texte"
 paste_is "kept: under the plain text's other names" kc UTF8_STRING "du texte"
 paste_is "kept: its formatted text" kc text/html "<b>du texte</b>"
@@ -923,6 +1011,8 @@ paste_is "kept: its text after the unlock" kc "$plain" verrou
 # An emoji's insertion over it: the process that lends the emoji ends before it gave the copy back.
 start_app
 app_copies kh "$plain|hex:$(hex 'sous un émoji')"
+approve kcann "$(($(count "$tmp/kcann.out" '^O\|') - 1))" x
+asked=$(count "$tmp/kcann.out" '^O\|')
 start_insert i7 kc 🚀
 said i7 READY 5 >/dev/null
 end_app
@@ -931,12 +1021,19 @@ n=$(selections)
 kill -9 "$pid_i7"
 offered_again "kept: an insertion that breaks does not lose the copy" "$n" 2
 paste_is "kept: the copy under the emoji" kc "$plain" "sous un émoji"
+check "kept: --announce: that one is asked about, never the emoji" $((asked + 1)) "$(count "$tmp/kcann.out" '^O\|')"
 start_insert i8 kc 🚀
 said i8 READY 5 >/dev/null
 ins i8 CANCEL
 said i8 'DONE cancelled' 5 >/dev/null
 sleep 0.2
 paste_is "kept: an insertion over a copy offered again gives it back" kc "$plain" "sous un émoji"
+# Nothing says any more whose copy it was: a password manager's would be judged by the window in front now.
+check "kept: --announce: neither the emoji nor the copy given back is asked about" "$((asked + 1)) C" "$(count "$tmp/kcann.out" '^O\|') $(tail -n 1 "$tmp/kcann.out")"
+exec {hlp_kcann}>&-
+# i8 serves the copy it gave back until another one comes, and holds this input open, which it inherited: the announcer is told to end.
+kill "$pid_kcann" 2>/dev/null
+wait "$pid_kcann" 2>/dev/null
 
 # Clear History: what the person clears does not come back, and what was kept for them leaves the clipboard.
 start_app

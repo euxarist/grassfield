@@ -8,10 +8,14 @@ import Grassfield.Ui
 FocusScope {
     id: root
 
+    focus: true // the keys turn its pages (Content's loader)
+
     property var info: ({})
     property int fileIndex: 0
     // Search text from the window's search field.
     property string searchText: ""
+    // The page shown first, from 1; 0 for the first.
+    property int startPage: 0
 
     readonly property bool canZoom: doc.status === PdfDocument.Ready
     readonly property bool canRotate: doc.status === PdfDocument.Ready
@@ -28,7 +32,7 @@ FocusScope {
     property string password: ""
 
     Accessible.role: Accessible.Document
-    Accessible.name: qsTr("PDF document %1").arg(root.info.name ?? "")
+    Accessible.name: (root.info.office === true ? qsTr("Document %1") : qsTr("PDF document %1")).arg(DisplayName.text(root.info.name ?? ""))
 
     // Not before the view has a width: a small document can be ready first, and a page fitted to nothing stays at nothing.
     property bool fitted: false
@@ -37,6 +41,24 @@ FocusScope {
             return;
         root.fitted = true;
         view.scaleToWidth(view.width, view.height);
+    }
+    // Fitted first: the place of a page follows the scale.
+    function open(): void {
+        root.fit();
+        if (root.startPage > 1)
+            pageSoon.restart();
+    }
+
+    // Once the pages have their places. A timer, which goes with the view: Qt.callLater calls a view that has gone.
+    Timer {
+        id: fitSoon
+        interval: 0
+        onTriggered: root.open()
+    }
+    Timer {
+        id: pageSoon
+        interval: 0
+        onTriggered: root.goToPage(root.startPage - 1)
     }
     function actualSize(): void {
         view.resetScale();
@@ -56,11 +78,18 @@ FocusScope {
     // Round and round, as a text's.
     function nextMatch(): void {
         if (root.matches > 0)
-            view.searchModel.currentResult = (view.searchModel.currentResult + 1) % root.matches;
+            root.showMatch((view.searchModel.currentResult + 1) % root.matches);
     }
     function previousMatch(): void {
         if (root.matches > 0)
-            view.searchModel.currentResult = (Math.max(view.searchModel.currentResult, 0) + root.matches - 1) % root.matches;
+            root.showMatch((Math.max(view.searchModel.currentResult, 0) + root.matches - 1) % root.matches);
+    }
+    // The page view puts off a jump to a page it does not hold, and forgets it when another one follows at once: laid out now.
+    function showMatch(index: int): void {
+        view.searchModel.currentResult = index;
+        const pages = root.pagesView as TableView;
+        if (pages)
+            pages.forceLayout();
     }
     function countMatches(): void {
         root.matches = root.searchText === "" ? 0 : view.searchModel.rowCount();
@@ -120,16 +149,23 @@ FocusScope {
         pages.contentY = Math.max(pages.originY, Math.min(pages.originY + pages.contentHeight - pages.height, pages.contentY + delta));
     }
 
+    // Kept when the item leaves: an empty one would load, and its pages fail, in a view about to go.
+    property url source
+    onInfoChanged: {
+        if (root.info.url)
+            root.source = root.info.url;
+    }
+
     PdfDocument {
         id: doc
-        source: root.info.url ?? ""
+        source: root.source
         password: root.password
         onStatusChanged: () => {
             // Each load starts at Loading: what the load before it asked for is forgotten.
             if (doc.status !== PdfDocument.Error)
                 root.passwordAsked = false;
             if (doc.status === PdfDocument.Ready)
-                Qt.callLater(root.fit);
+                fitSoon.restart();
         }
     }
 
@@ -150,14 +186,18 @@ FocusScope {
 
     PdfMultiPageView {
         id: view
-        anchors.fill: parent
+        anchors {
+            fill: parent
+            bottomMargin: some.visible ? some.height : 0
+        }
+        clip: some.visible // its pages would show under the words below them
         document: doc
         visible: doc.status === PdfDocument.Ready
         searchString: root.searchText
         focus: true
         Component.onCompleted: root.findParts()
         onWidthChanged: if (doc.status === PdfDocument.Ready && width > 0 && (!root.fitted || renderScale === 1))
-            Qt.callLater(root.fit)
+            fitSoon.restart()
 
         Keys.onPressed: event => {
             if (event.key === Qt.Key_PageDown) {
@@ -289,6 +329,26 @@ FocusScope {
             text: qsTr("Open")
             onClicked: passwordField.submit()
         }
+    }
+
+    // An office document's pages stop at a count (ADR-0085): said when they reach it, as nothing else would (R-6.13.3).
+    Text {
+        id: some
+        objectName: "firstPagesOnly"
+        anchors {
+            left: parent.left
+            right: parent.right
+            bottom: parent.bottom
+        }
+        visible: root.info.mostPages !== undefined && root.pageCount >= root.info.mostPages
+        topPadding: Tokens.spacingSm
+        bottomPadding: Tokens.spacingSm
+        horizontalAlignment: Text.AlignHCenter
+        textFormat: Text.PlainText
+        text: qsTr("The first %n pages are shown.", "", root.info.mostPages ?? 0)
+        color: Appearance.windowSecondary
+        font.family: Appearance.fontFamily
+        font.pixelSize: Tokens.typographyCaptionSize
     }
 
     // Loading: the shared Spinner with its word (the state form of every surface).

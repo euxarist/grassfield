@@ -161,13 +161,13 @@ check test "$a $b $c $("$tmp/ns" status)" = "off off off on"
 # --- screenshots, autostart, units, packaging ---------------------------------------------------------------------------
 sys=$root/config/hypr/grassfield/system.lua
 desc="screenshots: Super+Shift+3 (by keycode) runs Grassfield's capture of the screen, Super+Shift+4 and Print a selection, never Omarchy's tool (ADR-0035 D-10)"
-check bash -c 'grep -q "SUPER + SHIFT + code:12\", capture(\"screen\")" "$1" && grep -q "SUPER + SHIFT + code:13\", capture(\"selection\")" "$1" && grep -q "hl.bind(\"PRINT\", capture(\"selection\")" "$1" && grep -q "exec_cmd(\"/usr/lib/grassfield/grassfield-capture \" .. mode)" "$1" && ! grep -q "omarchy-capture" "$1"' _ "$sys"
+check bash -c 'grep -q "^bind(\"SUPER + SHIFT + code:12\", \"Screenshot of the screen\", capture(\"screen\"))" "$1" && grep -q "^bind(\"SUPER + SHIFT + code:13\", \"Screenshot of a selection\", capture(\"selection\"))" "$1" && grep -q "^bind(\"PRINT\", \"Screenshot of a selection\", capture(\"selection\"))" "$1" && grep -q "exec_cmd(\"/usr/lib/grassfield/grassfield-capture \" .. mode)" "$1" && ! grep -q "omarchy-capture" "$1"' _ "$sys"
 desc="Capture Text: Super+Shift+2 and the keypad's 2 (keycodes 11 and 88) run grassfield-capture text, each bound once, in the real session only (ADR-0066 A4)"
-check bash -c 'grep -q "hl.bind(\"SUPER + SHIFT + code:11\", capture(\"text\")" "$2" && grep -q "hl.bind(\"SUPER + SHIFT + code:88\", capture(\"text\")" "$2" && ! grep -Eq "code:(11|88)\"" "$1" && for k in 11 88; do [ "$(grep -c "code:$k\"" "$2")" = 1 ] || exit 1; done' _ "$root/config/hypr/grassfield/bindings.lua" "$sys"
+check bash -c 'grep -q "^bind(\"SUPER + SHIFT + code:11\", \"Capture text from the screen\", capture(\"text\"))" "$2" && grep -q "^also(\"SUPER + SHIFT + code:88\", \"SUPER + SHIFT + code:11\", \"Capture text from the screen\", capture(\"text\"))" "$2" && ! grep -Eq "code:(11|88)\"" "$1" && for k in 11 88; do [ "$(grep -c "(\"SUPER + SHIFT + code:$k\"" "$2")" = 1 ] || exit 1; done' _ "$root/config/hypr/grassfield/bindings.lua" "$sys"
 desc="capture toolbar: Super+Shift+5 (by keycode) opens the shell's toolbar, bound once (bindings.lua, not system.lua); Ctrl+Super+Esc runs grassfield-capture stop in the real session (ADR-0045 OC-1)"
-check bash -c 'grep -q "bind(\"SUPER + SHIFT + code:14\", \"Screenshot and recording options\", shell(\"capture\", \"toggle\"))" "$1" && ! grep -q "code:14" "$2" && grep -q "hl.bind(\"SUPER + CTRL + ESCAPE\", capture(\"stop\")" "$2" && ! grep -q "ESCAPE" <(grep -v "SUPER + ALT + ESCAPE\|CTRL + SHIFT + ESCAPE" "$1")' _ "$root/config/hypr/grassfield/bindings.lua" "$sys"
+check bash -c 'grep -q "bind(\"SUPER + SHIFT + code:14\", \"Screenshot and recording options\", shell(\"capture\", \"toggle\"))" "$1" && ! grep -q "code:14" "$2" && grep -q "^bind(\"SUPER + CTRL + ESCAPE\", \"Stop the screen recording\", capture(\"stop\"))" "$2" && ! grep -q "ESCAPE" <(grep -v "SUPER + ALT + ESCAPE\|CTRL + SHIFT + ESCAPE\|SUPER + SHIFT + ESCAPE" "$1")' _ "$root/config/hypr/grassfield/bindings.lua" "$sys"
 desc="screenshots and the capture toolbar: the numeric keypad's 3, 4 and 5 (keycodes 89, 83 and 84, the same with NumLock on or off) do what the top row's do, each bound once, outside Settings' list of literal bind() lines"
-check bash -c 'grep -q "hl.bind(\"SUPER + SHIFT + code:89\", capture(\"screen\")" "$2" && grep -q "hl.bind(\"SUPER + SHIFT + code:83\", capture(\"selection\")" "$2" && grep -q "also(\"SUPER + SHIFT + code:84\", \"SUPER + SHIFT + code:14\", \"Screenshot and recording options\", shell(\"capture\", \"toggle\"))" "$1" && ! grep -q "code:84" "$2" && ! grep -Eq "code:(83|89)" "$1" && ! grep -Eq "^bind\(\"[^\"]*code:(83|84|89)" "$1" && for k in 83 84 89; do [ "$(grep -c "code:$k\"" "$1" "$2" | awk -F: "{ s += \$2 } END { print s }")" = 1 ] || exit 1; done' _ "$root/config/hypr/grassfield/bindings.lua" "$sys"
+check bash -c 'grep -q "^also(\"SUPER + SHIFT + code:89\", \"SUPER + SHIFT + code:12\", \"Screenshot of the screen\", capture(\"screen\"))" "$2" && grep -q "^also(\"SUPER + SHIFT + code:83\", \"SUPER + SHIFT + code:13\", \"Screenshot of a selection\", capture(\"selection\"))" "$2" && grep -q "also(\"SUPER + SHIFT + code:84\", \"SUPER + SHIFT + code:14\", \"Screenshot and recording options\", shell(\"capture\", \"toggle\"))" "$1" && ! grep -q "code:84" "$2" && ! grep -Eq "code:(83|89)" "$1" && ! grep -Eq "^bind\(\"[^\"]*code:(83|84|89)" "$1" && for k in 83 84 89; do [ "$(grep -c "code:$k\"" "$1" "$2" | awk -F: "{ s += \$2 } END { print s }")" = 1 ] || exit 1; done' _ "$root/config/hypr/grassfield/bindings.lua" "$sys"
 # Hyprland's code:N is the xkb keycode (evdev + 8): the installed keymap data must give these keys those numbers.
 xkb_codes=/usr/share/X11/xkb/keycodes/evdev
 if [[ -r $xkb_codes ]]; then
@@ -179,7 +179,7 @@ fi
 desc="screenshots: slurp's crosshair layer (namespace selection) is never faded out, so no picture shows it (ADR-0035 D-10)"
 check grep -q 'hl.layer_rule({ name = "gf-capture-selection-no-anim", match = { namespace = "^selection\$" }, no_anim = true })' "$root/config/hypr/grassfield/windows.lua"
 desc="capture toolbar: the countdown plate's layer goes without a fade, and both capture layers are blurred (ADR-0045 OC-1)"
-check bash -c 'grep -q "hl.layer_rule({ name = \"gf-capture-countdown-no-anim\", match = { namespace = \"^grassfield-capture-countdown\$\" }, no_anim = true })" "$1" && grep -q "|stages|capture|capture-countdown|capture-thumbnail)\\$\" }, blur = true" "$1"' _ "$root/config/hypr/grassfield/windows.lua"
+check bash -c 'grep -q "hl.layer_rule({ name = \"gf-capture-countdown-no-anim\", match = { namespace = \"^grassfield-capture-countdown\$\" }, no_anim = true })" "$1" && grep -q "|stages|capture|capture-countdown|capture-thumbnail|miniature|miniature-part)\\$\" }, blur = true" "$1"' _ "$root/config/hypr/grassfield/windows.lua"
 desc="floating thumbnail: its cards map and unmap without a fade, so none is left in the next picture (ADR-0066 A2)"
 check grep -q 'hl.layer_rule({ name = "gf-capture-thumbnail-no-anim", match = { namespace = "^grassfield-capture-thumbnail\$" }, no_anim = true })' "$root/config/hypr/grassfield/windows.lua"
 desc="capture toolbar: its own layer maps without a fade, so the keyboard hand-over between displays does not blink the bar (ADR-0045 OC-1)"
@@ -322,7 +322,7 @@ check bash -c 'grep -qx "Type=notify" "$1" && grep -qx "NotifyAccess=main" "$1" 
 desc="grassfield-prompter.service: the security process's unit is an argument (--peer-unit grassfield-security.service: the secret sheets run beside the polkit agent since ADR-0041 S3, ADR-0035 decision 9-7), the socket directory is kept for the menu bridge, no [Install]"
 check bash -c 'grep -qx "ExecStart=/usr/lib/grassfield/grassfield-prompter --peer-unit grassfield-security.service" "$1" && grep -qx "RuntimeDirectory=grassfield" "$1" && grep -qx "RuntimeDirectoryPreserve=yes" "$1" && grep -qx "UMask=0077" "$1" && ! grep -q "^\[Install\]" "$1" && ! grep -q "^Environment=" "$1"' _ "$u"
 desc="grassfield-prompter: installed where its unit runs it, built, tested and packaged by the PKGBUILD, which declares gcr-4 and libsecret (step 9e)"
-check bash -c 'grep -q "RUNTIME DESTINATION lib/grassfield" "$1" && grep -q "packaging/systemd/grassfield-prompter.service DESTINATION lib/systemd/user" "$1" && grep -q "cmake --install \"\$srcdir/prompter-build\"" "$2" && grep -q "\"\$srcdir/prompter-build/prompter-unit-tests\"" "$2" && grep -qE "^  depends=\(.* gcr-4 libsecret( [^)]*)?\)" "$2" && grep -qE "^ +quickshell gcr-4 libsecret\)" "$2"' _ "$root/bridges/prompter/CMakeLists.txt" "$pk/arch/PKGBUILD"
+check bash -c 'grep -q "RUNTIME DESTINATION lib/grassfield" "$1" && grep -q "packaging/systemd/grassfield-prompter.service DESTINATION lib/systemd/user" "$1" && grep -q "cmake --install \"\$srcdir/prompter-build\"" "$2" && grep -q "\"\$srcdir/prompter-build/prompter-unit-tests\"" "$2" && grep -qE "^  depends=\(.* gcr-4 libsecret( [^)]*)?\)" "$2" && grep -qE "^ +quickshell gcr-4 libsecret( [^)]*)?\)" "$2"' _ "$root/bridges/prompter/CMakeLists.txt" "$pk/arch/PKGBUILD"
 # ADR-0035 decision 10-1 (opus review of step 10, MAJOR): Omarchy's bt-agent never runs beside the bridge's pairing agent.
 # Its drop-in skips it in this session and stops it with the session that started it (Omarchy's unit has no PartOf=, and
 # the user manager can outlive a logout); the bridge's unit stops one still running before it starts, one way only
@@ -340,25 +340,28 @@ check grep -qx "export XDG_SESSION_CLASS=user" "$pk/uwsm/env-grassfield"
 desc="grassfield-automount.service runs udiskie with grassfield-askpass as its password command; the helper is built and installed to /usr/lib/grassfield"
 check bash -c 'grep -qx "ExecStart=/usr/lib/grassfield/grassfield-automount" "$1" && grep -qxF "udiskie --automount --no-notify --no-tray --password-prompt \"/usr/lib/grassfield/grassfield-askpass udiskie {device_presentation}\" &" "$3" && grep -qF "install(TARGETS grassfield-prompter grassfield-askpass RUNTIME DESTINATION lib/grassfield)" "$2" && grep -qF "add_executable(grassfield-askpass src/askpass.cpp" "$2"' _ "$pk/systemd/grassfield-automount.service" "$root/bridges/prompter/CMakeLists.txt" "$pk/bin/grassfield-automount"
 # A10-11: a stick connected while the session is locked is opened at the unlock, not before (docs/specs/security.md, "Lock
-# coverage"). The real program on stand-ins: udiskie counts while it runs, logind's answer is a file, its signals another.
+# coverage"). The real program on stand-ins: udiskie only stays, logind's answer is a file, its signals another, read from its first
+# line (gdbus listens before it says whose the name is). What the kernel says of the process is waited for, never a delay.
 desc="removable media: udiskie is held while logind says the session is locked, goes on at the unlock, and its end is the unit's"
 if command -v setsid >/dev/null; then
   mkdir -p "$tmp/am"
-  printf '#!/bin/bash\necho $$ >"%s/am/pid"\nn=0\nwhile [[ ! -e %s/am/end ]]; do n=$((n + 1)); echo "$n" >"%s/am/n"; sleep 0.05; done\nexit 5\n' "$tmp" "$tmp" "$tmp" >"$tmp/am/udiskie"
+  printf '#!/bin/bash\necho $$ >"%s/am/pid"\nwhile [[ ! -e %s/am/end ]]; do sleep 0.05; done\nexit 5\n' "$tmp" "$tmp" >"$tmp/am/udiskie"
   printf '#!/bin/bash\ncase "$*" in *LockedHint*) cat "%s/am/hint" ;; *Display*) echo 7 ;; esac\n' "$tmp" >"$tmp/am/loginctl"
-  printf '#!/bin/bash\necho "The name org.freedesktop.login1 is owned by :1.2"\nexec tail -n 0 -f "%s/am/signals"\n' "$tmp" >"$tmp/am/gdbus"
+  printf '#!/bin/bash\necho "The name org.freedesktop.login1 is owned by :1.2"\nexec tail -n +1 -f "%s/am/signals"\n' "$tmp" >"$tmp/am/gdbus"
   chmod +x "$tmp/am"/{udiskie,loginctl,gdbus}
   echo no >"$tmp/am/hint"; : >"$tmp/am/signals"
   setsid env -u XDG_SESSION_ID PATH="$tmp/am:$PATH" bash "$pk/bin/grassfield-automount" >/dev/null 2>&1 &
   am=$!
-  moves() { local a; sleep 0.6; a=$(cat "$tmp/am/n" 2>/dev/null); sleep 0.6; [[ $(cat "$tmp/am/n" 2>/dev/null) != "$a" ]] && echo runs || echo held; }
+  # Whether udiskie is stopped (state T) or not, once it is as asked or after 20 s.
+  now() { grep -q '^State:[[:space:]]*T' "/proc/$(cat "$tmp/am/pid" 2>/dev/null)/status" 2>/dev/null && echo held || echo runs; }
+  becomes() { local i; for ((i = 0; i < 200; i++)); do [[ -s $tmp/am/pid && $(now) == "$1" ]] && break; sleep 0.1; done; now; }
   hint() { echo "$1" >"$tmp/am/hint"; echo "/org/freedesktop/login1/session/_37: org.freedesktop.DBus.Properties.PropertiesChanged ('org.freedesktop.login1.Session', {'LockedHint': <true>}, @as [])" >>"$tmp/am/signals"; }
-  a=$(moves); hint yes; b=$(moves); hint no; c=$(moves)
-  hint yes; sleep 0.6; : >"$tmp/am/end"; d=$(moves); hint no
+  a=$(becomes runs); hint yes; b=$(becomes held); hint no; c=$(becomes runs)
+  hint yes; d=$(becomes held); : >"$tmp/am/end"; sleep 0.5; d+=" $(now)"; hint no
   rc=0; wait "$am" || rc=$?
-  pkill -f "tail -n 0 -f $tmp/am/signals" || true
+  pkill -f "tail -n [+]1 -f $tmp/am/signals" || true
   pkill -s "$am" || true
-  check test "$a $b $c $d $rc" = "runs held runs held 5"
+  check test "$a $b $c $d $rc" = "runs held runs held held 5"
 else
   echo "SKIP: $desc (no setsid)"
 fi

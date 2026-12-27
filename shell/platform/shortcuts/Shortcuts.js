@@ -29,6 +29,7 @@ const requests = {
         showDesktop: []
     },
     desktops: {go: ["desktop"], send: ["desktop"]},
+    layouts: {arrange: [], next: [], previous: []},
     search: {toggle: [], clipboard: []},
     emoji: {toggle: []},
     apps: {toggle: [], open: [], close: []},
@@ -40,6 +41,7 @@ const requests = {
     zoom: {toggle: [], zoomIn: [], zoomOut: []},
     screenreader: {toggle: []},
     colorfilter: {toggle: []},
+    pointer: {find: []},
     stages: {activate: ["int"], newStage: [], keyboard: []},
     volume: {up: [], down: [], mute: [], microphone: []},
     media: {toggle: [], next: [], previous: []},

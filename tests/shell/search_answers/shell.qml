@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import Quickshell
 import qs.notifications
+import qs.overlay
 import qs.search
 import qs.services
 
@@ -23,6 +24,10 @@ ShellRoot {
 
     Search {
         id: search
+        helpPages: guide.pages
+    }
+    HelpPages {
+        id: guide
     }
 
     function ask(q: string): var {

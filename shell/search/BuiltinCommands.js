@@ -32,26 +32,41 @@ function _entry(spec, refuses) {
         available: spec.available !== false,
         cuts: spec.cuts === true,
         own: spec.own,
+        stays: spec.stays === true,
         run: guarded(refuses, spec.run)
     };
 }
 
 // ---- S1: system commands --------------------------------------------------------------------------------------------
 
-// Toggle Appearance, Empty and Open Trash, Show Desktop, Emoji & Characters, volume and media. `st`: {dark, trashEmpty, audioReady, muted,
-// mediaAvailable, playing}; `act`: {appearance(dark), emptyTrash, openTrash, showDesktop, emoji,
-// volume(direction), media(verb)}.
+// Appearance, Empty and Open Trash, Show Desktop, Emoji & Characters, Keyboard Shortcuts, volume and media. `st`: {dark, appearance
+// ("light", "dark", "auto"), trashEmpty, audioReady, muted, mediaAvailable, playing, undo (what the last list did and can be put back,
+// as titles), last (what the last list was, as titles)}; `act`: {set(action, value) (a step of the closed list, Steps.js), undo, keep
+// (names the last list, Kept.qml), emptyTrash, openTrash, showDesktop, emoji, shortcuts, volumeKey(direction)}. A row that names a
+// state sets that state; only Toggle Appearance, which says so, goes to the other one. The states themselves are offered when they are
+// not there already.
 // Empty Trash is the Dock menu's confirmation (act.emptyTrash asks, then Power.run("emptytrash")): never a silent delete.
 // Sleep Displays is not offered: it needs the security side (idle module), a slice of its own (spec B1).
 function systemCommands(t, st, act, refuses) {
-    const sys = (id, title, words, wordsEn, glyph, run, available, subtitle) =>
+    const sys = (id, title, words, wordsEn, glyph, run, available, subtitle, stays) =>
         _entry({id: id, title: title, subtitle: subtitle !== undefined ? subtitle : t.subtitleSystem, words: words, wordsEn: wordsEn,
-            glyph: glyph, kind: KIND_SYSTEM, run: run, available: available, cuts: id === "sys.volume.mute" && !st.muted}, refuses);
+            glyph: glyph, kind: KIND_SYSTEM, run: run, available: available, cuts: id === "sys.volume.mute" && !st.muted, stays: stays}, refuses);
     return [
-        sys("sys.appearance", t.appearance, t.appearanceWords, ["appearance", "dark mode", "light mode", "theme"], "paintbrush",
-            () => act.appearance(!st.dark), true, st.dark ? t.appearanceDark : t.appearanceLight),
+        sys("sys.appearance", t.appearance, t.appearanceWords, ["appearance", "theme"], "paintbrush",
+            () => act.set("appearance", st.dark ? "light" : "dark"), true, st.dark ? t.appearanceDark : t.appearanceLight),
+        sys("sys.appearance.dark", t.darkAppearance, t.darkWords, ["dark appearance", "dark mode", "dark theme"], "paintbrush",
+            () => act.set("appearance", "dark"), st.appearance !== "dark"),
+        sys("sys.appearance.light", t.lightAppearance, t.lightWords, ["light appearance", "light mode", "light theme"], "paintbrush",
+            () => act.set("appearance", "light"), st.appearance !== "light"),
+        sys("sys.appearance.auto", t.autoAppearance, t.autoWords, ["automatic appearance", "auto appearance", "automatic theme"], "paintbrush",
+            () => act.set("appearance", "auto"), st.appearance !== "auto"),
         sys("sys.saver", t.saver, t.saverWords, ["screen saver", "screensaver"], "display",
             () => act.startSaver(), true),
+        sys("sys.undo", st.undo.length > 1 ? t.undoAll : t.undo, t.undoWords, ["undo", "put back"], "rotate-left",
+            () => act.undo(), st.undo.length > 0, st.undo.join(", ")),
+        // The last list again, under a name of the person's own: Search stays open to ask for it.
+        sys("sys.keep", t.keep, t.keepWords, ["keep", "save command"], "pin",
+            () => act.keep(), st.last.length > 0, st.last.join(", "), true),
         sys("sys.trash.empty", t.trashEmpty, t.trashEmptyWords, ["empty trash", "bin"], "trash-full",
             () => act.emptyTrash(), !st.trashEmpty),
         sys("sys.trash.open", t.trashOpen, t.trashOpenWords, ["open trash", "bin"], "trash",
@@ -60,19 +75,89 @@ function systemCommands(t, st, act, refuses) {
             () => act.showDesktop(), true),
         sys("sys.emoji", t.emoji, t.emojiWords, ["emoji", "emoji and characters", "smiley", "symbol", "special characters", "accents", "émoji", "symbole", "caractères spéciaux"],
             "face-smiling", () => act.emoji(), true),
+        // The list of the keyboard shortcuts, as its key opens it (docs/specs/shortcuts.md).
+        sys("sys.shortcuts", t.shortcuts, t.shortcutsWords, ["keyboard shortcuts", "shortcuts", "keys", "hotkeys", "raccourcis clavier", "raccourcis"], "keyboard",
+            () => act.shortcuts(), true),
         sys("sys.volume.up", t.volumeUp, t.volumeUpWords, ["volume up", "louder"], "volume-3",
-            () => act.volume("up"), st.audioReady),
+            () => act.volumeKey("up"), st.audioReady),
         sys("sys.volume.down", t.volumeDown, t.volumeDownWords, ["volume down", "quieter"], "volume-1",
-            () => act.volume("down"), st.audioReady),
+            () => act.volumeKey("down"), st.audioReady),
         sys("sys.volume.mute", st.muted ? t.unmute : t.mute, t.muteWords, ["mute", "unmute", "sound"], st.muted ? "volume-3" : "volume-mute",
-            () => act.volume("mute"), st.audioReady, st.muted ? t.stateMuted : t.stateNotMuted),
+            () => act.set("mute", st.muted ? "off" : "on"), st.audioReady, st.muted ? t.stateMuted : t.stateNotMuted),
         sys("sys.media.toggle", st.playing ? t.pause : t.play, t.playWords, ["play", "pause", "music"], st.playing ? "media-pause" : "media-play",
-            () => act.media("toggle"), st.mediaAvailable, st.playing ? t.statePlaying : t.statePaused),
+            () => act.set("media", st.playing ? "pause" : "play"), st.mediaAvailable, st.playing ? t.statePlaying : t.statePaused),
         sys("sys.media.next", t.nextTrack, t.nextTrackWords, ["next track", "skip"], "media-next",
-            () => act.media("next"), st.mediaAvailable),
+            () => act.set("media", "next"), st.mediaAvailable),
         sys("sys.media.previous", t.previousTrack, t.previousTrackWords, ["previous track", "back"], "media-prev",
-            () => act.media("previous"), st.mediaAvailable)
+            () => act.set("media", "previous"), st.mediaAvailable)
     ];
+}
+
+// ---- ADR-0079: the capture tools ------------------------------------------------------------------------------------
+
+// Pick Colour and Ruler (docs/specs/capture-suite.md § 3.1), Draw on Screen (§ 3.5, over a recording too), Find Pointer and Show Clicks
+// (§ 3.4), a toggle whose title reads its state.
+// `st`: {idle (the capture helper is: a recording or a countdown owns it otherwise), canShowClicks, showClicks}; `act`: {tool(name), the
+// toolbar's own button, findPointer(), the key's own request, showClicks(on)}.
+function captureCommands(t, st, act, refuses) {
+    const tool = (id, title, words, wordsEn, glyph, name, available) =>
+        _entry({id: id, title: title, subtitle: t.subtitleCapture, words: words, wordsEn: wordsEn, glyph: glyph, kind: KIND_SYSTEM,
+            run: () => act.tool(name), available: available}, refuses);
+    return [
+        tool("capture.color", t.pickColor, t.pickColorWords, ["pick color", "color picker", "colour picker", "eyedropper", "hex"], "eyedropper", "color", st.idle),
+        tool("capture.ruler", t.ruler, t.rulerWords, ["ruler", "measure", "distance", "pixels"], "ruler", "ruler", st.idle),
+        tool("capture.draw", t.draw, t.drawWords, ["draw on screen", "annotate", "pen", "presentation"], "draw-screen", "draw", true),
+        _entry({id: "pointer.find", title: t.findPointer, subtitle: t.subtitleSystem, words: t.findPointerWords,
+            wordsEn: ["find pointer", "cursor", "mouse", "locate pointer"], glyph: "mouse", kind: KIND_SYSTEM, run: () => act.findPointer()}, refuses),
+        _entry({id: "set.clicks", title: st.showClicks ? t.clicksTurnOff : t.clicksTurnOn, subtitle: st.showClicks ? t.stateOn : t.stateOff,
+            words: t.clicksWords, wordsEn: ["show clicks", "click ring", "presentation"].concat(st.showClicks ? OFF_VERBS : ON_VERBS), glyph: "mouse", kind: KIND_SETTING,
+            run: () => act.showClicks(!st.showClicks), available: st.canShowClicks === true, cuts: st.showClicks}, refuses)
+    ];
+}
+
+// What a step of the closed list does, in the words of its row. `name`: the app of its window or the app it opens, the Settings page's
+// title, "" for a window that is named otherwise.
+function stepTitle(t, step, name) {
+    switch (step.action) {
+    case "appearance":
+        return {light: t.lightAppearance, dark: t.darkAppearance, auto: t.autoAppearance}[step.value];
+    case "volume":
+        return t.volumeSetFmt.arg(step.value);
+    case "mute":
+        return step.value === "on" ? t.mute : t.unmute;
+    case "media":
+        return {play: t.play, pause: t.pause, next: t.nextTrack, previous: t.previousTrack}[step.value];
+    case "calm":
+        return {on: t.calmTurnOn, off: t.calmTurnOff, hour: t.calmHour, tomorrow: t.calmTomorrow}[step.value];
+    case "nightlight":
+        return step.value === "on" ? t.nightLightTurnOn : t.nightLightTurnOff;
+    case "place":
+        return name !== "" ? t.tileNamedFmt.arg(name).arg(t.places[step.value]) : step.value === "previous" ? t.places.previous : t.tileFmt.arg(t.places[step.value]);
+    case "open":
+        return t.openFmt.arg(name);
+    case "settings":
+        return t.settingsFmt.arg(name);
+    case "arrange":
+        return t.arrangeFmt.arg(t.layouts[step.value]);
+    case "minimize":
+        return name !== "" ? t.minimizeNamedFmt.arg(name) : t.minimize;
+    }
+    return "";
+}
+
+// The row of a query that names a volume ("volume 40"): `level` 0 to 100. Not in the catalogue, as it depends on the query.
+function volumeCommand(t, level, act, refuses) {
+    return _entry({id: "sys.volume.set", title: stepTitle(t, {action: "volume", value: level}, ""), subtitle: t.subtitleSystem, glyph: level === 0 ? "volume-mute" : "volume-3",
+        kind: KIND_SYSTEM, run: () => act.set("volume", level)}, refuses);
+}
+
+// The row of a query that names a window by its app ("files left"): `ask` is {action, value, app} (Steps.js `windowAsked`), `window`
+// the address of that window, which comes forward once Search closed ("" for one that goes away).
+function namedWindowCommand(t, ask, window, act, refuses) {
+    const place = ask.action === "place";
+    return Object.assign(_entry({id: "win.named", title: stepTitle(t, ask, ask.app.name),
+        subtitle: t.subtitleWindow, glyph: place ? "zoom-glyph" : "minimize-glyph", kind: KIND_WINDOW, run: () => act.set(ask.action, ask.value)}, refuses),
+        {window: place ? window : ""});
 }
 
 // ---- S3: window commands --------------------------------------------------------------------------------------------
@@ -82,8 +167,8 @@ const PLACES = ["left", "right", "top", "bottom", "top-left", "top-right", "bott
 const LAYOUTS = ["left-right", "right-left", "top-bottom", "bottom-top", "quarters", "left-quarters", "right-quarters", "top-quarters", "bottom-quarters"];
 
 // For the window that was active when Search opened. `ctx`: {hasTarget (it still exists), canTile, canArrange, canMoveOutput
-// (the plugin's tile-hover and another output), canMinimize, fullscreen}; `act`: {tile(place), arrange(layout), nextOutput(
-// direction), minimize(), fullscreen()}, each acting on that remembered window only (BuiltinCommands.qml resolves it by its
+// (the plugin's tile-hover and another output), canMinimize, fullscreen}; `act`: {tile(place), arrange(layout), arrangeOwn(id),
+// arrangeActive(), nextOutput(direction), minimize(), keep(on), miniature(), fullscreen()}, each acting on that remembered window only (BuiltinCommands.qml resolves it by its
 // address and drops it when it closed). `t`: {subtitle, tileFmt, arrangeFmt, places{}, layouts{}, ...}. Unavailable (hidden by Commands.match)
 // without the plugin feature, never faked.
 function windowCommands(t, ctx, act, refuses) {
@@ -101,12 +186,22 @@ function windowCommands(t, ctx, act, refuses) {
         out.push(win("win.arrange." + layout, t.arrangeFmt.arg(name), [t.tileWord, name], ["window", "arrange", "tile", "layout"],
             "zoom-glyph", () => act.arrange(layout), ctx.canArrange));
     }
+    // The person's own layouts, then the active one's commands (docs/specs/tiling.md TL36, TL38).
+    for (const layout of ctx.ownLayouts || [])
+        out.push(win("win.arrange." + layout.id, t.arrangeFmt.arg(layout.name), [t.tileWord, layout.name], ["window", "arrange", "tile", "layout"],
+            "zoom-glyph", () => act.arrangeOwn(layout.id), ctx.canArrange));
+    out.push(win("win.arrange.active", t.arrangeFmt.arg(t.activeLayout), [t.tileWord, t.activeLayout], ["window", "arrange", "active layout"],
+        "zoom-glyph", () => act.arrangeActive(), ctx.canArrange));
     out.push(win("win.display.next", t.nextDisplay, t.displayWords, ["move window to next display", "monitor", "screen"], "display",
         () => act.nextOutput("right"), ctx.canMoveOutput));
     out.push(win("win.display.previous", t.previousDisplay, t.displayWords, ["move window to previous display", "monitor", "screen"], "display",
         () => act.nextOutput("left"), ctx.canMoveOutput));
     out.push(win("win.minimize", t.minimize, t.minimizeWords, ["minimize", "hide window"], "minimize-glyph",
         () => act.minimize(), ctx.canMinimize));
+    out.push(win("win.keep", ctx.kept ? t.keepOff : t.keepOn, t.keepOnWords, ["keep on top", "always on top", "above"], "zoom-glyph",
+        () => act.keep(!ctx.kept), ctx.canKeep === true));
+    out.push(win("win.miniature", t.miniature, t.miniatureWords, ["live miniature", "picture in picture", "thumbnail"], "capture-window",
+        () => act.miniature(), ctx.hasMiniature !== true));
     out.push(win("win.fullscreen", ctx.fullscreen ? t.exitFullscreen : t.enterFullscreen, t.fullscreenWords, ["full screen", "fullscreen"], "zoom-glyph",
         () => act.fullscreen(), true));
     return out;
@@ -142,17 +237,45 @@ function toolCommands(t, st, act, refuses) {
     ];
 }
 
+// The words that ask for Stay Awake (folded): "heure" and "minutes" are in the titles of its timed rows and ask for nothing.
+const AWAKE_WORDS = ["awake", "eveil", "eveille", "stay", "rester", "keep", "garder", "prevent", "empecher", "sleep", "veille"];
 // The words that ask for Calm (folded): "heure" and "demain" are in the titles of its timed rows and ask for nothing.
 const CALM_WORDS = ["calm", "calme", "quiet", "silence", "silencieux", "disturb", "deranger", "dnd", "focus", "concentration"];
 
+// Whatever the window: the next active layout of the desktop, the Layout Editor, the live miniatures. `ctx`: {canArrange,
+// canEditLayouts, miniatures (how many are open), sets ([{id, name}], Mise en place), canSaveSet}; `act`: {nextLayout(),
+// editLayouts(), closeMiniatures(), openSet(id), saveSet(), manageSets()}.
+function layoutCommands(t, ctx, act, refuses) {
+    const lay = (id, title, words, wordsEn, run, available) =>
+        _entry({id: id, title: title, subtitle: t.subtitleWindow, words: words, wordsEn: wordsEn, glyph: "zoom-glyph", kind: KIND_WINDOW, run: run, available: available}, refuses);
+    return [
+        lay("layout.next", t.nextLayout, t.layoutWords, ["next layout", "active layout", "zones"], () => act.nextLayout(), ctx.canArrange),
+        lay("layout.edit", t.editLayouts, t.layoutWords, ["edit layouts", "layout editor", "zones", "snap"], () => act.editLayouts(), ctx.canEditLayouts),
+        _entry({id: "miniatures.close", title: t.closeMiniatures, subtitle: t.subtitleWindow, words: t.miniatureWords, wordsEn: ["close live miniatures", "picture in picture"],
+            glyph: "capture-window", kind: KIND_WINDOW, run: () => act.closeMiniatures(), available: ctx.miniatures > 0}, refuses)
+    ].concat(setCommands(t, ctx.sets || [], ctx.canSaveSet === true, act, refuses));
+}
+
+// Mise en place (docs/specs/window-tools.md § 3): one command for each set, one to save the windows, one for the sheet.
+function setCommands(t, sets, canSave, act, refuses) {
+    const entry = (id, title, wordsEn, run, available) =>
+        _entry({id: id, title: title, subtitle: t.subtitleWindow, words: t.setWords, wordsEn: wordsEn, glyph: "arrange", kind: KIND_WINDOW, run: run, available: available}, refuses);
+    return sets.map(s => entry("windowset." + s.id, t.setFmt.arg(s.name), ["mise en place", "workspace", "open apps"], () => act.openSet(s.id), true))
+        .concat([
+            entry("windowset.save", t.saveSet, ["save mise en place", "workspace", "save windows"], () => act.saveSet(), canSave),
+            entry("windowset.manage", t.manageSets, ["mise en place", "workspaces"], () => act.manageSets(), sets.length > 0)
+        ]);
+}
+
 // ---- S6: toggles ----------------------------------------------------------------------------------------------------
 
-// Wi-Fi, Bluetooth, Airplane Mode, Calm (and for 1 hour, until tomorrow), Night Light. One row each, reading its
+// Wi-Fi, Bluetooth, Airplane Mode, Calm (and for 1 hour, until tomorrow), Night Light, Stay Awake (and for 30 minutes, 1 hour,
+// 2 hours). One row each, reading its
 // state in the title ("Turn Wi-Fi Off") and the subtitle ("On"). `st`: {wifi: {available, on}, bluetooth: {...}, airplane:
-// {...}, calm: {on, until (ms, 0 none), untilText}, nightLight: {...}}; `act`: {wifi(on), bluetooth(on), airplane(on), dnd(on),
-// calmFor(kind), nightLight(on)}: the functions Control Center calls. An entry whose service is missing is unavailable
-// (no Bluetooth toggle without an adapter). A toggle that is on `cuts` (its run turns the thing off), as Airplane Mode does when it
-// is off.
+// {...}, calm: {on, until (ms, 0 none), untilText}, nightLight: {...}, awake: {on, until, untilText}}; `act`: {wifi(on),
+// bluetooth(on), airplane(on), awake(on), awakeFor(choice)}: the functions Quick Settings calls, and set(action, value) for Calm and
+// Night Light, steps of the closed list (Steps.js). An entry whose service is missing is unavailable (no Bluetooth toggle without an
+// adapter). A toggle that is on `cuts` (its run turns the thing off), as Airplane Mode does when it is off.
 function toggleCommands(t, st, act, refuses) {
     const tog = (id, on, titleOn, titleOff, words, wordsEn, glyph, run, available, subtitle, own) =>
         _entry({id: id, title: on ? titleOn : titleOff, subtitle: subtitle !== undefined ? subtitle : (on ? t.stateOn : t.stateOff), words: words,
@@ -160,7 +283,11 @@ function toggleCommands(t, st, act, refuses) {
     // The localized name is a keyword of every variant: whatever a language puts first in a title ("Turn ... On", "Silence
     // jusqu'à demain"), the toggle ranks before the timed ones, as in English.
     const calmWords = (t.calmName ? [t.calmName] : []).concat(t.calmWords || []);
-    const calmSub = st.calm.on ? (st.calm.until > 0 ? t.stateOnUntil.arg(st.calm.untilText) : t.stateOn) : t.stateOff;
+    const untilSub = s => s.on ? (s.until > 0 ? t.stateOnUntil.arg(s.untilText) : t.stateOn) : t.stateOff;
+    const calmSub = untilSub(st.calm);
+    const awakeWords = [t.awakeName].concat(t.awakeWords);
+    const awakeFor = (id, title, choice, wordsEn) =>
+        tog(id, false, "", title, awakeWords, wordsEn.concat(["stay awake", "keep awake", "prevent sleep"]), "cup", () => act.awakeFor(choice), !st.awake.on, t.stateOff, AWAKE_WORDS);
     return [
         tog("set.wifi", st.wifi.on, t.wifiTurnOff, t.wifiTurnOn, t.wifiWords, ["wifi", "wi-fi", "wireless", "network"],
             st.wifi.on ? "wifi-3" : "wifi-off", () => act.wifi(!st.wifi.on), st.wifi.available),
@@ -169,12 +296,17 @@ function toggleCommands(t, st, act, refuses) {
         tog("set.airplane", st.airplane.on, t.airplaneTurnOff, t.airplaneTurnOn, t.airplaneWords, ["airplane mode", "flight mode", "radios"],
             "airplane", () => act.airplane(!st.airplane.on), st.airplane.available),
         tog("set.calm", st.calm.on, t.calmTurnOff, t.calmTurnOn, calmWords, ["calm", "quiet", "do not disturb", "dnd", "focus", "silence", "notifications"],
-            "moon", () => act.calm(!st.calm.on), st.calm.available, calmSub),
+            "moon", () => act.set("calm", st.calm.on ? "off" : "on"), st.calm.available, calmSub),
         tog("set.calm.hour", false, "", t.calmHour, calmWords, ["calm for 1 hour", "quiet for 1 hour", "do not disturb for 1 hour", "dnd", "focus"],
-            "moon", () => act.calmFor("hour"), st.calm.available && !st.calm.on, t.stateOff, CALM_WORDS),
+            "moon", () => act.set("calm", "hour"), st.calm.available && !st.calm.on, t.stateOff, CALM_WORDS),
         tog("set.calm.tomorrow", false, "", t.calmTomorrow, calmWords, ["calm until tomorrow", "quiet until tomorrow", "do not disturb until tomorrow", "dnd", "focus"],
-            "moon", () => act.calmFor("tomorrow"), st.calm.available && !st.calm.on, t.stateOff, CALM_WORDS),
+            "moon", () => act.set("calm", "tomorrow"), st.calm.available && !st.calm.on, t.stateOff, CALM_WORDS),
         tog("set.nightlight", st.nightLight.on, t.nightLightTurnOff, t.nightLightTurnOn, t.nightLightWords, ["night light", "warm", "blue light"],
-            "sun", () => act.nightLight(!st.nightLight.on), st.nightLight.available)
+            "sun", () => act.set("nightlight", st.nightLight.on ? "off" : "on"), st.nightLight.available),
+        tog("set.awake", st.awake.on, t.awakeTurnOff, t.awakeTurnOn, awakeWords, ["stay awake", "keep awake", "prevent sleep"],
+            "cup", () => act.awake(!st.awake.on), true, untilSub(st.awake)),
+        awakeFor("set.awake.halfhour", t.awakeHalfHour, "halfHour", ["stay awake for 30 minutes"]),
+        awakeFor("set.awake.hour", t.awakeHour, "hour", ["stay awake for 1 hour"]),
+        awakeFor("set.awake.twohours", t.awakeTwoHours, "twoHours", ["stay awake for 2 hours"])
     ];
 }

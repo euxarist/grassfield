@@ -102,6 +102,11 @@ Singleton {
             // The desktop's own questions (shell/desktop/DesktopFiles.qml).
             DesktopState.confirmed(action);
             return;
+        case "removewindowset":
+            WindowSets.remove(args.id); // Mise en place, once confirmed
+            Popups.openCentered("windowsets", {});
+
+            return;
         case "clearclipboard":
             // Search's More menu > Clear History… once confirmed (owner decision Q-37): every unpinned item.
             Clipboard.clearHistory();

@@ -85,10 +85,32 @@ ShellRoot {
         // Control: unlocked, each surface opens.
         search.show("");
         check("control: search opens unlocked", search.open);
-        search.hide();
+        SessionState.securityKeyboard = true;
+        check("a security sheet that may hold the keyboard closes search", !search.open);
+        SessionState.securityKeyboard = false;
         apps.show();
         check("control: apps opens unlocked", apps.open);
-        apps.hide();
+        SessionState.securityKeyboard = true;
+        check("a security sheet that may hold the keyboard closes apps", !apps.open);
+        SessionState.securityKeyboard = false;
+        Notifications.toggleCenter("");
+        const centerOpened = Notifications.centerOpen;
+        SessionState.securityKeyboard = true;
+        check("a security sheet that may hold the keyboard closes Notification Center", centerOpened && !Notifications.centerOpen);
+        SessionState.securityKeyboard = false;
+        SessionState.sheetOpen = true;
+        search.show("");
+        check("search does not open under a password sheet", !search.open && SessionState.lastRefused === "search");
+        apps.show();
+        check("apps does not open under a password sheet", !apps.open && SessionState.lastRefused === "apps");
+        Notifications.toggleCenter("");
+        check("Notification Center does not open under a password sheet", !Notifications.centerOpen && SessionState.lastRefused === "notification center");
+        Popups.open("controlcenter", "", 0, 0, "right", {});
+        check("a panel does not open under a password sheet", !Popups.active && SessionState.lastRefused === "popup controlcenter");
+        Popups.open("system", "", 0, 0, "below", {});
+        check("the Grassfield menu, which locks the session, does", Popups.active && Popups.kind === "system");
+        Popups.closeNow();
+        SessionState.sheetOpen = false;
         // The tiling popover's own guard, unlocked (integrator re-review of c92ccb2): never over Search, Apps, the polkit sheet or
         // the Dock's keyboard mode, and another window's popover closes before a new one opens while the same window's stays.
         // TilingHover.show says why it did not open (the harness has no plugin). Before the Overview, whose keyboard release is
@@ -209,7 +231,7 @@ ShellRoot {
         check("locked: overview.show stays closed", !overview.open);
         overview.toggle();
         check("locked: overview.toggle stays closed", !overview.open);
-        const kinds = ["system", "app", "appfile", "appwindow", "appbridge", "tray", "volume", "network", "battery", "controlcenter", "dock", "dockstack", "forcequit", "appabout", "notice", "confirm", "tiling", "tilingSuggest", "sharePicker", "screenshare", "emoji"];
+        const kinds = ["system", "app", "appfile", "appwindow", "appbridge", "tray", "volume", "network", "battery", "controlcenter", "dock", "dockstack", "forcequit", "appabout", "notice", "confirm", "tiling", "tilingSuggest", "sharePicker", "windowsets", "windowsetsave", "screenshare", "emoji", "shortcuts", "resume", "agentRequest"];
         const opened = [];
         for (const k of kinds) {
             Popups.open(k, "", 0, 0, "left", {});

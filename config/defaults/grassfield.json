@@ -20,13 +20,15 @@
     "colorFilterStrength": 1,
     "onScreenKeyboard": false,
     "visualAlert": false,
-    "screenReader": false
+    "screenReader": false,
+    "showClicks": false,
+    "findPointer": true
   },
   "dock": {
     "pinned": [
       "sanaga",
       "grassfield-notes",
-      "foot",
+      "org.grassfield.Terminal",
       "org.grassfield.Settings"
     ],
     "size": 48,
@@ -55,10 +57,18 @@
     "tilingEdges": true,
     "tilingMenuBar": true,
     "tilingOptionDrag": true,
+    "tilingShiftDrag": true,
+    "tilingStrip": true,
     "tilingMargins": true,
     "tilingLayouts": true,
     "tilingSuggestions": true,
     "tilingGroups": true,
+    "layouts": [],
+    "activeLayouts": {
+      "displays": [],
+      "desktops": []
+    },
+    "sets": [],
     "stages": false,
     "rebuildExtension": false
   },
@@ -116,6 +126,7 @@
     "showBackground": false,
     "autoHide": "fullscreen",
     "showNowPlaying": true,
+    "showAgentUsage": false,
     "showSearch": true,
     "showWifi": true,
     "showSound": true,
@@ -123,6 +134,7 @@
     "showBatteryPercentage": true,
     "showCalm": true,
     "showScreenCapture": false,
+    "showSystemStats": false,
     "showWorldClock": false,
     "worldClockZones": [],
     "showDesktop": true,
@@ -183,8 +195,11 @@
     "showThumbnail": true,
     "thumbnailSeconds": 5,
     "thumbnailSide": "right",
+    "freeze": false,
+    "colorFormat": "hex",
     "hideDesktopIcons": false,
-    "recordCalm": false
+    "recordCalm": false,
+    "showClicks": false
   },
   "search": {
     "showApps": true,
@@ -203,7 +218,18 @@
       "keepOnDisk": false,
       "clearedAt": 0,
       "pinnedClearedAt": 0
+    },
+    "localModel": {
+      "enabled": true,
+      "model": ""
+    },
+    "askServices": {
+      "claude": false,
+      "codex": false
     }
+  },
+  "agents": {
+    "enabled": false
   },
   "screensaver": {
     "idleMinutes": 0,
