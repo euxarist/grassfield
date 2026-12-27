@@ -37,8 +37,12 @@ setting() { # <jq filter assigning the value>
   local tmp
   mkdir -p "$(dirname "$cfg")"
   [[ -s $cfg ]] || echo '{"version":1}' >"$cfg"
-  tmp=$(mktemp "$cfg.XXXXXX") && jq "$1" "$cfg" >"$tmp" && mv "$tmp" "$cfg"
-  sleep 1.2
+  # Again when the shell, writing what it was asked just before, wrote over it (a slow computer writes late).
+  for _ in 1 2 3 4 5; do
+    tmp=$(mktemp "$cfg.XXXXXX") && jq "$1" "$cfg" >"$tmp" && mv "$tmp" "$cfg"
+    sleep 1.5
+    [[ $(jq -cS "$1" "$cfg") == "$(jq -cS . "$cfg")" ]] && break
+  done
 }
 tile_index() { vs_ipc dock tiles | jq -r --arg k "$1" 'index($k)'; }
 popup() { vs_ipc dock popup; }
