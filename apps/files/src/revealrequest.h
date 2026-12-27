@@ -5,7 +5,7 @@
 
 // What an org.freedesktop.FileManager1 call becomes (ADR-0082): the command that shows its addresses in Files, or the error the
 // caller gets. The addresses come from other applications: only this computer's files are kept, nothing is looked at on the disk,
-// and what comes out can only show (grassfield-files --select, --info, or a folder), never open. Pure, Qt Core only.
+// and what comes out can only show (grassfield-files --select, --info or --folders), never open. Pure, Qt Core only.
 namespace RevealRequest
 {
 

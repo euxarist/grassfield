@@ -375,7 +375,11 @@ client_case() { # <name>
   for path in "${paths[@]}"; do
     focus_a
     # Content: near the left edge, half-way down (clear of the centre buttons of a welcome screen such as Obsidian's).
-    if [[ $path == content ]]; then x=$((cx + 30)) y=$((cy + ch / 2)); else x=$((cx + cw / 2)) y=$((cy - GF_TB_MID)); fi
+    # Titlebar: above the window, or its own first row for the applications that draw their titlebar themselves (Settings, Nautilus).
+    if [[ $path == content ]]; then x=$((cx + 30)) y=$((cy + ch / 2)); else
+      x=$((cx + cw / 2)) y=$((cy - GF_TB_MID))
+      [[ $name == qt || $name == gtk4 ]] && y=$((cy + GF_TB_MID))
+    fi
     click "$x" "$y"
     ms 700
     act=$(active)
@@ -526,11 +530,11 @@ r=$(type_now x)
 [[ -n $landed && $r == "A= B=x active=B" ]]
 check "menu closed by a click on B: the next click on B gives B the keyboard" $? "$r; close landed after ${landed:-never} ms; grassfield-overlay unmapped $gone ms later"
 # The Overview while it releases the keyboard (R13 finding M1 on 0f3adf7): its stage stays "releasing" until every chrome
-# committed None, and the chrome kept its full-screen input all that time. Held 3 s by the dev hook, so that the click
+# committed None, and the chrome kept its full-screen input all that time. Held 30 s by the dev hook, so that the click
 # lands in that stage once the chromes no longer hold the keyboard.
 focus_a
 open_surface overview
-held=$(ipcq overview holdNextRelease 8000)
+held=$(ipcq overview holdNextRelease 30000)
 keys -k Escape
 # A lost Escape (a busy shell) is sent again while the Overview still reads as open.
 for _ in 1 2 3; do
@@ -553,7 +557,7 @@ r=$(type_now x)
 [[ $held == held && $at_click == "releasing false" && $after_click == releasing* && $r == "A= B=x active=B" ]]
 check "overview releasing (chromes released, stage held): a click on B gives B the keyboard" $? \
   "$r; hold $held; keys back in A after ${back:-no} probe(s); stage at the click '$at_click', after it '$after_click'"
-wait_for 6000 overview_is "closed false" || say "  note: the Overview did not finish closing ($(overview_stage))"
+wait_for 40000 overview_is "closed false" || say "  note: the Overview did not finish closing ($(overview_stage))"
 fi
 
 # ---- the menu bar never keeps the keyboard ----

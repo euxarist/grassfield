@@ -28,6 +28,9 @@ keys=$root/scripts/dev/keys.sh
 pointer=$root/scripts/dev/pointer.sh
 log=$dev/files-scenario.log
 
+# The names it looks for ("untitled folder", "gamma copy.txt", "Trash") are the English ones, whatever the computer speaks.
+export GRASSFIELD_LANG=en LC_ALL=en_US.UTF-8
+
 [[ -x $bin ]] || { echo "FAIL: $bin missing (run apps/files/build-direct.sh)"; exit 1; }
 # shellcheck source=../../scripts/dev/pidfile.sh
 . "$root/scripts/dev/pidfile.sh"
@@ -245,6 +248,7 @@ check "Ctrl+Shift+N creates a folder renamed to Projects" 5 test -d "$scenario/d
 shot 2-folder
 ctrl -k z
 check "Ctrl+Z undoes the rename (untitled folder is back)" 5 test -d "$scenario/dest/untitled folder"
+sleep 2 # the undo is over a moment after the folder has its old name: Redo waits for it
 ctrl_shift -k z
 check "Ctrl+Shift+Z redoes it (Projects again)" 5 test -d "$scenario/dest/Projects"
 

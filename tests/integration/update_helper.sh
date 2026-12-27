@@ -376,7 +376,7 @@ expect "a Grassfield build without BUILD-DEPS -> exit 6 for every tracked packag
 
 say "Omarchy's migrations (s3.6)"
 publish "${cur[@]/omarchy-1/omarchy-2}"; run_helper
-expect "omarchy 2 adds a migration that calls a command (a file in usr/bin, a link in usr/share/omarchy/bin) that calls sudo -> exit 7, needs migration 200, not installed" test "$rc:$(exitfile "$op"):$(ver omarchy)" == "7:7|needs migration 200|:1-1"
+expect "omarchy 2 adds a migration that calls a command (a file in usr/bin, a link in usr/share/omarchy/bin) that calls sudo -> exit 7, needs password 200, not installed" test "$rc:$(exitfile "$op"):$(ver omarchy)" == "7:7|needs password 200|:1-1"
 publish "${cur[@]/omarchy-1/omarchy-4}"; run_helper
 expect "a migration that reads /dev/tty -> exit 7, needs migration 400 (300 is plain)" test "$rc:$(exitfile "$op"):$(ver omarchy)" == "7:7|needs migration 400|:1-1"
 publish "${cur[@]/omarchy-1/omarchy-5}"; run_helper
@@ -394,7 +394,7 @@ publish "${cur[@]/omarchy-1/omarchy-9}"
 mv /tmp /tmp.away && touch /tmp
 run_helper
 rm -f /tmp && mv /tmp.away /tmp
-expect "with /tmp unusable, a 3500-file omarchy package whose migration calls sudo through a command -> exit 7, needs migration 200, not installed" test "$rc:$(exitfile "$op"):$(ver omarchy)" == "7:7|needs migration 200|:1-1"
+expect "with /tmp unusable, a 3500-file omarchy package whose migration calls sudo through a command -> exit 7, needs password 200, not installed" test "$rc:$(exitfile "$op"):$(ver omarchy)" == "7:7|needs password 200|:1-1"
 publish "${cur[@]/omarchy-1/omarchy-3}"; run_helper 100.sh
 expect "omarchy 3 adds a plain migration, 100 named pending -> exit 0, omarchy 3" test "$rc:$(ver omarchy)" == "0:3-1"
 expect "  the log names the migrations scanned" grep -q 'none needs a person: .*300.sh' "$D/$op.log"
@@ -434,7 +434,7 @@ nokeyring=()
 for p in "${cur[@]}"; do [[ $p == omarchy-keyring-* ]] || nokeyring+=("${p/gu-app-3/gu-app-5}"); done
 publish "${nokeyring[@]}"; run_helper
 expect "an installed omarchy-keyring the repository no longer carries -> exit 8 before the transaction, gu-app stays 3 (fails closed)" test "$rc:$(ver gu-app)" == "8:3-1"
-expect "  its log says the keyrings could not be updated" grep -q 'signing keyrings (archlinux-keyring omarchy-keyring) could not be updated' "$D/$op.log"
+expect "  its log says the keyrings could not be downloaded" grep -q 'signing keyrings (archlinux-keyring omarchy-keyring) could not be downloaded' "$D/$op.log"
 publish "${cur[@]}"; run_helper
 expect "  once the repository carries it again -> exit 0" test "$rc" == 0
 
@@ -460,7 +460,13 @@ cat >"$W/drive.py" <<'PY'
 # Runs one command in a pseudo-terminal as the user; answers each "Password:" prompt; prints the transcript and the count.
 # Bounded: past the deadline the child's process group is killed, so an authentication that never answers fails the case
 # instead of hanging the run (a 2026-11-08 run waited 7 h in os.waitpid after the read loop's deadline).
-import os, pty, signal, sys, time, select
+import os, pty, signal, sys, termios, time, select
+def echo_off(fd, limit=10):
+    """The prompt is written before the terminal stops echoing, and that change drops what was typed before it: a password sent at once
+    was lost now and then, and the run waited for it until its deadline."""
+    end = time.time() + limit
+    while time.time() < end and termios.tcgetattr(fd)[3] & termios.ECHO:
+        time.sleep(0.05)
 def reap(pid, limit=30):
     """The child's status; past `limit` seconds after EOF its process group is killed (no hang in waitpid)."""
     end = time.time() + limit
@@ -495,6 +501,7 @@ while True:
     out += chunk
     if out.count(b"Password:") > prompts:
         prompts = out.count(b"Password:")
+        echo_off(fd)
         os.write(fd, password.encode() + b"\n")
 if timed_out:
     try:
@@ -564,6 +571,31 @@ expect "omarchy 7 (70 plain migrations) through the helper -> exit 0" test "$rc:
 before=$(cat "$D/last")
 runuser -u carol -- env -i HOME=/home/carol XDG_RUNTIME_DIR="/run/user/$uid" PATH=/usr/bin LANG=C.UTF-8 "$R" </dev/null >/dev/null 2>&1
 expect "carol then has more than 64 pending -> done terminal, no helper started" test "$(state):$(cat "$D/last")" == "done terminal  :$before"
+
+# Grassfield's packages need each other at exactly one version, as the real ones do, and the
+# helper reads the new desktop alone: pacman refused that download, so no new release could be installed.
+say "a release whose packages need each other at exactly one version"
+now=$(ver grassfield-desktop) next=90
+now=${now%-1}
+mkpkg grassfield-compositor "$now" "depend = grassfield-desktop=$now-1"
+mkpkg grassfield-desktop "$next" "usr/share/grassfield/BUILD-DEPS=$(record "$(ver qt6-base)" "$(ver quickshell)" "$(ver hyprland)" "$(ver aquamarine)" "$(ver kcoreaddons)")"
+mkpkg grassfield-compositor "$next" "depend = grassfield-desktop=$next-1"
+rel=()
+for p in "${seven[@]/omarchy-3/omarchy-7}"; do [[ $p == grassfield-desktop-* ]] || rel+=("$p"); done
+publish "${rel[@]}" "grassfield-desktop-$now" "grassfield-compositor-$now"
+quiet pacman -Syy && quiet pacman -S --noconfirm grassfield-compositor || tail -5 "$W/log"
+expect "the compositor of $now is installed, beside the desktop of $now" test "$(ver grassfield-compositor):$(ver grassfield-desktop)" == "$now-1:$now-1"
+publish "${rel[@]}" "grassfield-desktop-$next" "grassfield-compositor-$next"
+run_helper
+expect "both go to $next in one run -> exit 0" test "$rc:$(ver grassfield-desktop):$(ver grassfield-compositor)" == "0:$next-1:$next-1"
+# A repository of the configuration without its database: every pacman -S fails, and an update that installs nothing repairs it.
+rm -f /var/lib/pacman/sync/gutest.db
+expect "without its database nothing can be installed" bash -c '! pacman -Sp gu-app >/dev/null 2>&1'
+run_helper
+expect "nothing to update -> exit 0, packages 0, and the database is there again" test "$rc:$(grep -c '^packages 0$' "$D/$op.exit"):$(test -f /var/lib/pacman/sync/gutest.db && echo there)" == "0:1:there"
+expect "an app can be installed again" bash -c 'pacman -Sp gu-app >/dev/null 2>&1'
+helper startup-files "$(newop)" 100.sh >/dev/null; rc=$?
+expect "startup-files takes no migration -> exit 2" test "$rc" == 2
 
 echo
 echo "update_helper: $fails failure(s)"

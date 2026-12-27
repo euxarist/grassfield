@@ -45,6 +45,15 @@ function parseState(text) {
     return {monitors: monitors, backlight: light, trial: trial};
 }
 
+// The screens Qt lists (Backend.screens) with the pixels they really have: Qt gives an app a whole scale (2 for 1.5), so its size times its
+// scale is not the mode. Those the shell does not know keep Qt's.
+function withModes(screens, state) {
+    return screens.map(s => {
+        const m = (state ? state.monitors : []).find(o => o.name === s.name);
+        return m && m.width > 0 && m.height > 0 ? Object.assign({}, s, {pixelWidth: m.width, pixelHeight: m.height}) : s;
+    });
+}
+
 // A laptop's own panel (eDP, LVDS, DSI), named "Built-in Display".
 function isBuiltIn(m) {
     return /^(eDP|LVDS|DSI)-/.test(String(m.name));
@@ -213,6 +222,11 @@ function isPreferred(m) {
     return !!p && p.w === m.width && p.h === m.height && Math.abs(p.hz - m.refreshRate) < 0.01;
 }
 
+// The scale a monitor has: Hyprland reports it to two decimals (1.67 for 1.666667), the listed one it stands for is the true one.
+function trueScale(m) {
+    return SCALES.find(s => Math.abs(s - m.scale) < 0.006) ?? m.scale;
+}
+
 // One line of displays.conf for a monitor with some fields changed ({scale, hz, x, y, transform}), or "" when the display
 // cannot be named. `monitors`: the connected displays (keyOf). The mode is written only when the person chose one (`hz`) or the
 // display runs another than its preferred one; else "preferred": a display that was only moved, scaled or turned keeps
@@ -225,14 +239,91 @@ function lineFor(m, change, monitors) {
         return "";
     const mode = c.hz === undefined && isPreferred(m) ? "preferred" : m.width + "x" + m.height + "@" + rateText(c.hz !== undefined ? c.hz : m.refreshRate);
     const x = c.x !== undefined ? c.x : m.x, y = c.y !== undefined ? c.y : m.y;
-    const scale = c.scale !== undefined ? c.scale : m.scale;
+    const scale = c.scale !== undefined ? c.scale : trueScale(m);
     const transform = c.transform !== undefined ? c.transform : m.transform;
     return ["v1", key, mode, Math.round(x) + "x" + Math.round(y), scaleText(scale), String(transform)].join("\t");
 }
 
-// What a line names its display by ("desc:<description>" or "output:<connector>"; "" when it is not a line).
+// ---- A display turned off, or one that shows what another one shows (ADR-0081) ----
+// Lines of the same files, "#use <TAB> off <TAB> <key>" and "#use <TAB> mirror <TAB> <key> <TAB> <source key>": comments for
+// displays.lua, applied by packaging/bin/grassfield-display-use. The built-in panel is named by its connector, which never changes
+// and tells what it is once the panel is off and no longer described.
+function useKeyOf(m, monitors) {
+    const c = isBuiltIn(m) ? connectorOf(m) : "";
+    return c !== "" ? "output:" + c : keyOf(m, monitors);
+}
+
+// The line that turns `m` off (`source` null) or makes it show what `source` shows; "" when one cannot be named.
+function useLine(m, source, monitors) {
+    const key = useKeyOf(m, monitors), from = source ? useKeyOf(source, monitors) : "";
+    if (key === "" || (source && (from === "" || from === key)))
+        return "";
+    return source ? ["#use", "mirror", key, from].join("\t") : ["#use", "off", key].join("\t");
+}
+
+// The #use lines of `lines`: [{line, key, source}], `source` "" for a display that is off. `lines` may be the Backend's own list, a
+// string list of C++: Array.isArray is false for one in Qt 6 (audit 2, A2a-17: a display off or mirrored left the page for good).
+function unusedOf(lines) {
+    const out = [];
+    for (const l of lines && lines.length !== undefined ? lines : []) {
+        const f = String(l).split("\t");
+        if (f[0] === "#use" && f.length >= 3)
+            out.push({line: l, key: f[2], source: f[1] === "mirror" ? f[3] : ""});
+    }
+    return out;
+}
+
+// ---- A display's colour profile (audit 2, A11-41) ----
+// One more line of the same files, "#icc <TAB> <key> <TAB> <path of the .icc file>": displays.lua gives the file to Hyprland with the
+// display's own line. "" for a display that cannot be named.
+function iccLine(m, path, monitors) {
+    const key = keyOf(m, monitors);
+    return key === "" || path === "" ? "" : ["#icc", key, path].join("\t");
+}
+
+// The profile `lines` give the display, "" for none.
+function iccOf(m, lines, monitors) {
+    const key = keyOf(m, monitors);
+    for (const l of lines && lines.length !== undefined ? lines : []) {
+        const f = String(l).split("\t");
+        if (key !== "" && f[0] === "#icc" && f.length === 3 && f[1] === key)
+            return f[2];
+    }
+    return "";
+}
+
+// `lines` without that display's profile.
+function withoutIcc(m, lines, monitors) {
+    const key = keyOf(m, monitors);
+    return lines.filter(l => String(l).indexOf("#icc\t" + key + "\t") !== 0);
+}
+
+// The name of a display among `monitors`: "Built-in Display" (`builtInName`, the page's words), its model, else its connector; two of
+// one name add their connectors, as Wallpaper's list does (audit 2, A2a-19).
+function nameFor(m, monitors, builtInName, twinForm) {
+    const plain = o => isBuiltIn(o) ? builtInName : String(o.model).trim() !== "" ? String(o.model).trim() : o.name;
+    const name = plain(m);
+    const others = (Array.isArray(monitors) ? monitors : []).filter(o => o && o.name !== m.name);
+    return name !== m.name && others.some(o => plain(o) === name) ? twinForm.arg(name).arg(m.name) : name;
+}
+
+// What a key says of its display, for a row about one that no state describes: the built-in panel ("" here: the page has the
+// words), a description, or a connector.
+function labelOfKey(key) {
+    const k = String(key);
+    if (k.indexOf("output:") === 0)
+        return isBuiltIn({name: k.slice(7)}) ? "" : k.slice(7);
+    return k.indexOf("desc:") === 0 ? k.slice(5) : k;
+}
+
+// What a line names its display by ("desc:<description>" or "output:<connector>"; "" when it is not a line; a #use line's key has
+// "#" before it: a display may have a line of each kind).
 function keyOfLine(line) {
     const f = String(line).split("\t");
+    if (f[0] === "#use")
+        return f.length >= 3 ? "#" + f[2] : "";
+    if (f[0] === "#icc")
+        return f.length === 3 ? "#icc " + f[1] : "";
     return f.length === 6 && (f[1].indexOf("desc:") === 0 || f[1].indexOf("output:") === 0) ? f[1] : "";
 }
 
@@ -240,16 +331,6 @@ function keyOfLine(line) {
 function descOfLine(line) {
     const k = keyOfLine(line);
     return k.indexOf("desc:") === 0 ? k.slice(5) : "";
-}
-
-// The displays of `monitors` that share their description with one of `names` and are not among them: when one of two
-// identical displays is given a line by connector, the other is given one too, with its current values (DisplaysPage
-// linesFor), since the line that named both by their description goes (mergeLines).
-function twinsOf(names, monitors) {
-    const list = Array.isArray(monitors) ? monitors : [];
-    const shared = sharedDescs(list);
-    const descs = list.filter(m => names.indexOf(m.name) >= 0).map(descOf).filter(d => d !== "" && shared.indexOf(d) >= 0);
-    return list.filter(m => names.indexOf(m.name) < 0 && descs.indexOf(descOf(m)) >= 0);
 }
 
 // The lines of a trial: the kept lines of the other displays, then the new lines (one per changed display). A kept line that
@@ -281,9 +362,8 @@ function trialId(random) {
 
 // The logical size of a monitor in the layout (its pixels over its scale, turned with its rotation).
 function logicalSize(m) {
-    // Hyprland reports a scale to two decimals (1.67 for 1.666667): the listed scale it stands for gives the true size, or a
-    // neighbour placed by it would sit a few pixels under the display.
-    const scale = SCALES.find(s => Math.abs(s - m.scale) < 0.006) ?? m.scale;
+    // By the true scale, or a neighbour placed by the reported one would sit a few pixels under the display.
+    const scale = trueScale(m);
     const w = Math.round(m.width / scale), h = Math.round(m.height / scale);
     return rotated(m) ? {w: h, h: w} : {w: w, h: h};
 }
