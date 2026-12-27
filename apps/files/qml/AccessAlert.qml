@@ -409,7 +409,7 @@ Window {
         visible: !alert.armed || alert.keysHeld
         focus: alert.keysHeld
         Accessible.ignored: !alert.keysHeld
-        Accessible.role: Accessible.Button
+        Accessible.role: Accessible.Button // button-ok: the whole alert, while its keys are held
         Accessible.name: hint.text
         Accessible.focusable: true
         Accessible.focused: hold.activeFocus
