@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Window
 import Grassfield.Ui
 
 // An installed app the next system update upgrades, in the system card of Updates (spec SR24): its icon, its name, from which version to
@@ -27,6 +28,9 @@ FocusScope {
     Keys.onPressed: event => {
         if (ActivationKeys.activation(event.key)) {
             root.open();
+            event.accepted = true;
+        } else if ((event.key === Qt.Key_Menu || (event.key === Qt.Key_F10 && (event.modifiers & Qt.ShiftModifier))) && root.host && root.host.showAppMenu !== undefined) {
+            root.host.showAppMenu(root.app, root, 0, root.height);
             event.accepted = true;
         }
     }
@@ -126,5 +130,15 @@ FocusScope {
 
     TapHandler {
         onTapped: root.open()
+    }
+
+    // The context menu of an installed app (spec SR22), from the window, as AppLockup's.
+    readonly property var host: root.Window.window
+    TapHandler {
+        acceptedButtons: Qt.RightButton
+        onTapped: eventPoint => {
+            if (root.host && root.host.showAppMenu !== undefined)
+                root.host.showAppMenu(root.app, root, eventPoint.position.x, eventPoint.position.y);
+        }
     }
 }

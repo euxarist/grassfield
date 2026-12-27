@@ -53,7 +53,7 @@ Non-goals:
 ## Functional requirements
 Window and navigation (step 2)
 - SR1. One window `org.grassfield.Store` (first height: the token's (`store.windowHeight`), made smaller to fit the screen's free area, that is the screen's height less `placement.reservedHeight` (the menu bar, the Dock's default room and the title-bar margin that `config/hypr/grassfield/placement.lua`'s `fit` keeps; 638 at 1366 x 768), never under its minimum, set once at creation (`WindowActions.initialExtent`; UI audit 2026-12-09 § 10.2, R-8.5)): the sidebar edge to edge in Mist, the search field at its top, then three groups (ADR-0102): Discover and the catalog's sections;
-  under the header "Categories" (« Catégories »), one row per category that has an app; under "On This Computer" (« Sur cet ordinateur »), Updates and
+  under the header "Categories" (« Catégories »), one row per category that has an app (Discover, Updates and Installed are there from the first moment, before the lists are read); under "On This Computer" (« Sur cet ordinateur »), Updates and
   **Installed**, a row like the others (there is no account: the user's picture and name at the
   bottom, which opened Installed, were another store's form; the UI audit of 2026-12-09, 5.12). The headers are Grassfield.Ui's
   `SidebarHeader`, Files' own; a category's page and the apps opened from it keep that category's row selected. In a low window the
@@ -151,13 +151,13 @@ Product page (step 2)
 - SR9. Header: icon, name, summary, developer and the button (SR13), on a band of its category's ground, light, from the window's top
   (`store.productBandOpacity`, `store.productBandOpacityDark`; the brand's slate for an app without a category). The button is the page's one
   filled button (the accent fill), "Install", "Open" or "Update"; a list's stays grey. Under the header, four cards (`FactCards`, Q-131):
-  source, version, download size and licence; a web app's say "Opens In" your browser and its address, an AUR package's its votes, a setup of several packages how
+  source, version, download size (an installed Flatpak's: its installed size, it has no download any more) and licence; a web app's say "Opens In" your browser and its address, an AUR package's its votes, a setup of several packages how
   many. A value not known yet is a dash, read out as "Not known"; "Not stated" (« Non indiquée ») only once the source has answered and gives
-  no licence. The cards are four in a row, two and two, or one under the other, never three and one.
+  no licence (the AUR's search gives none: its full answer does). The cards are four in a row, two and two, or one under the other, never three and one.
 - SR10. Screenshots (when AppStream has them; loaded when the page opens unless turned off, ST6), a gallery with the pager's lines (Q-53); description (plain text,
   paragraphs and bullets); What's New (AppStream releases, else the version and the package's build date).
 - SR11. Information, what the cards do not say (the source is there with its repository, e.g. "Arch Linux · extra", "Omarchy", "Omarchy
-  setup", "Web app", "AUR"): Package, Installed size, Category, Languages (AppStream), Content rating (OARS, else "Not rated"),
+  setup", "Web app", "AUR"): Package, Installed size when no card has it, Category, Languages (AppStream), Content rating (OARS, else "Not rated"),
   Download size when no card has it, Homepage and Bug tracker (buttons that open the browser on click, https only). For an Omarchy setup: "What this
   setup changes" (our catalog's text) and the recipe's name. For the AUR: Maintainer (or "Orphaned"), Popularity, Last
   updated, "Flagged out of date" when so, and "View Build Script" (the PKGBUILD as plain text in a sheet, fetched on click).
@@ -350,7 +350,7 @@ Updates (step 4; ADR-0037 d, owner ST8)
   "Update All…" (« Tout mettre à jour… »), the page's filled button, which opens Updates (Settings > General),
   where Update Now updates the whole system with its password and its progress (SD32); "Updates…" (« Mises à jour… »)
   instead when only it can act (updates blocked, not set up). Then the Grassfield and Omarchy releases as Software Update names them, the installed apps with
-  an update (`UpdateRow`: icon, name, "1.4.2-1 → 1.4.3-1", "Updates with the system", « Mise à jour avec le système »; a row opens the app's page), and
+  an update (`UpdateRow`: icon, name, "1.4.2-1 → 1.4.3-1", "Updates with the system", « Mise à jour avec le système »; a row opens the app's page, and has the context menu of SR22), and
   "Other system packages: N". "Check Now" (« Vérifier maintenant »), on the title's line, asks the
   shell to check (`qs ipc … update check user`, ADR-0033 d.7), reads `pacman -Qu` and checks Flathub; the page checks
   likewise when it opens, unless a check finished less than a minute ago, and follows Omarchy's update lock every 2 s while
@@ -362,7 +362,7 @@ Updates (step 4; ADR-0037 d, owner ST8)
   Flatpaks (Flathub on) form their own group, "Flatpak Apps" (« Apps Flatpak »): Flathub's updates of the user's
   installation (`flatpak remote-ls --user --updates`, S31; another remote's are the user's own), checked when the Store
   opens, on "Check Now", when the page opens (unless checked less than a minute ago) and after each Flatpak operation; each
-  app with "Update" (« Mettre à jour »), the runtimes counted, and "Update All" (« Tout mettre à jour ») for the group. An
+  app with "Update" (« Mettre à jour »), one per line, as wide as the page (what an update asks for is read there), the runtimes counted, and "Update All" (« Tout mettre à jour ») for the group. An
   update starts at once, unless it lets an app reach more than the installed version can, or that could not be read: then
   a sheet says what it adds first (SD33, SD25 for an update); while its plan reads each app's commit and access, the
   group's line says "Checking what the updates change: N of M apps…" ("Checking what the update changes…" for one app) and

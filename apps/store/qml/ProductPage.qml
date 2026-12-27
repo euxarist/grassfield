@@ -456,7 +456,7 @@ ScrollPage {
                 {label: qsTr("Last Updated"), value: root.aur.lastModified || ""},
                 {label: qsTr("Flagged Out of Date"), value: root.aur.outOfDate ? (root.aur.outOfDateSince || qsTr("Yes")) : ""},
                 {label: qsTr("Download Size"), value: cards.facts.some(f => f.key === "download") ? "" : root.facts.downloadSize || ""},
-                {label: qsTr("Installed Size"), value: root.facts.installedSize || ""},
+                {label: qsTr("Installed Size"), value: cards.facts.some(f => f.key === "installedSize") ? "" : root.facts.installedSize || ""},
                 {label: qsTr("Category"), value: (root.app.categories || []).join(", ")},
                 {label: qsTr("Languages"), value: Store.languagesText(root.app.languages)},
                 {label: qsTr("Content Rating"), value: Store.ratingText(root.app.rated, root.app.rating)},

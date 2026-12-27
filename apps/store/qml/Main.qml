@@ -37,8 +37,9 @@ Window {
     property var categories: []
     property var recent: []
 
-    // The sidebar's three groups (SR1, ADR-0102): what the catalogue offers, the categories, this computer.
-    readonly property var sidebarItems: root.sections.map(s => ({
+    // The sidebar's three groups (SR1, ADR-0102): what the catalogue offers, the categories, this computer. Discover is there before
+    // the first snapshot too: the rows and the keys do not move when it comes.
+    readonly property var sidebarItems: (root.sections.length > 0 ? root.sections : [{id: "discover", symbol: "discover", builtIn: true}]).map(s => ({
                 key: "section:" + s.id,
                 page: "section",
                 id: s.id,

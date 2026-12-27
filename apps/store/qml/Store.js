@@ -812,8 +812,9 @@ function factCards(app, facts, aur) {
     const a = aur || {};
     const source = {key: "source", label: qsTr("Source"), value: sourceLabel(app.kind, app.repo)};
     const version = {key: "version", label: qsTr("Version"), value: f.version || a.version || ""};
-    // "Not stated" only once the source has answered and says none.
-    const answered = app.kind === "webapp" || f.version !== undefined || a.version !== undefined;
+    // "Not stated" only once the source has answered and says none; the AUR's search gives a version and no licence, its full answer
+    // (aurRead) both.
+    const answered = app.kind === "webapp" || f.version !== undefined || app.aurRead === true;
     const licence = {key: "licence", label: qsTr("Licence"), value: app.license || f.licenses || (answered ? qsTr("Not stated") : "")};
     switch (app.kind) {
     case "webapp":
@@ -827,6 +828,9 @@ function factCards(app, facts, aur) {
             return [source, {key: "count", label: qsTr("Packages"), value: String(app.packages.length)}, version, licence];
         break;
     }
+    // An installed Flatpak has no download any more: what it takes on the disk.
+    if (!f.downloadSize && f.installedSize)
+        return [source, version, {key: "installedSize", label: qsTr("Installed Size"), value: f.installedSize}, licence];
     return [source, version, {key: "download", label: qsTr("Download"), value: f.downloadSize || ""}, licence];
 }
 

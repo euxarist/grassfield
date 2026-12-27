@@ -67,6 +67,21 @@ TestCase {
         return all(item, i => i.objectName === name);
     }
 
+    function findPopup(item, pred, seen) {
+        seen = seen || [];
+        if (!item || seen.indexOf(item) >= 0)
+            return null;
+        seen.push(item);
+        if (item.openAt !== undefined && item.closePolicy !== undefined && pred(item))
+            return item;
+        for (const k of item.data || item.children || []) {
+            const hit = findPopup(k, pred, seen);
+            if (hit)
+                return hit;
+        }
+        return item.contentItem && item.contentItem !== item ? findPopup(item.contentItem, pred, seen) : null;
+    }
+
     // ---- The mosaic's arithmetic.
 
     function test_columns() {
@@ -311,7 +326,45 @@ TestCase {
         verify(all(t.win.page, i => i.text === "Recently Updated").length === 0);
     }
 
+    // A new snapshot changes what the cards say, never the cards (SU-06): the one with the keyboard's focus keeps it.
+    function test_theCardsStayAcrossSnapshots() {
+        const t = make({width: 1180, height: 820}, b => b.categoryList = nine);
+        const games = () => named(t.win.page, "categoryCard").find(c => c.category.id === "games");
+        const card = games();
+        card.forceActiveFocus(Qt.TabFocusReason);
+        verify(card.activeFocus);
+        t.backend.categoryList = nine.map(c => Object.assign({}, c, {count: c.count + 10}));
+        t.backend.dataChanged();
+        tryVerify(() => all(t.win.page, i => i.text === "16 apps" && i.visible).length === 1);
+        verify(games() === card, "the same card");
+        verify(card.activeFocus, "with the focus");
+        // A category that comes or goes leaves the others where they are.
+        t.backend.categoryList = nine.filter(c => c.id !== "education");
+        t.backend.dataChanged();
+        tryVerify(() => named(t.win.page, "categoryCard").length === 8);
+        verify(games() === card && card.activeFocus);
+        keyClick(Qt.Key_Return);
+        compare(t.win.current.id, "games");
+    }
+
     // ---- The sidebar.
+
+    // The three keys are the same from the first moment, before the first snapshot too (Q-130).
+    function test_theKeysBeforeTheFirstSnapshot() {
+        const t = make({width: 1180, height: 820}, b => {
+            b.revision = 0;
+            b.loading = true;
+            b.sectionList = [];
+            b.categoryList = [];
+        });
+        compare(t.win.keyItems.map(i => i.key), ["section:discover", "updates", "installed"]);
+        compare(t.win.keyItems[0].title, "Discover");
+        t.win.pick("installed");
+        keyClick(Qt.Key_1, Qt.ControlModifier);
+        compare(t.win.current.tab, "section:discover");
+        keyClick(Qt.Key_2, Qt.ControlModifier);
+        compare(t.win.current.tab, "updates");
+    }
 
     function test_theSidebarsGroups() {
         const t = make({width: 1180, height: 820});
@@ -354,7 +407,12 @@ TestCase {
                 ["source=Arch Linux · extra", "version=1-1", "download=5 MB", "licence=Not stated"]);
         compare(cards({kind: "webapp", webUrl: "https://mail.example.com/inbox", license: ""}, {}),
                 ["source=Web app", "opens=Your browser", "address=mail.example.com", "licence=Not stated"]);
-        compare(cards({kind: "aur"}, {}, {version: "2-1", votes: 0}), ["source=AUR", "version=2-1", "votes=0", "licence=Not stated"]);
+        // The AUR's search gives a version and no licence: "Not stated" waits for its full answer.
+        compare(cards({kind: "aur", aurRead: false}, {}, {version: "2-1", votes: 0}), ["source=AUR", "version=2-1", "votes=0", "licence="]);
+        compare(cards({kind: "aur", aurRead: true}, {}, {version: "2-1", votes: 0}), ["source=AUR", "version=2-1", "votes=0", "licence=Not stated"]);
+        // An installed Flatpak has no download any more: what it takes on the disk, never a dash for good.
+        compare(cards({kind: "flatpak", license: "MIT", installed: true}, {version: "4.1", downloadSize: "", installedSize: "310 MB"}),
+                ["source=Flathub", "version=4.1", "installedSize=310 MB", "licence=MIT"]);
         compare(cards({kind: "setup", packages: ["a", "b"]}, {version: "1-1", licenses: "MIT"}),
                 ["source=Omarchy setup", "count=2", "version=1-1", "licence=MIT"], "several packages: never the size of the first");
         compare(Store.factCards({kind: "setup", packages: ["a"]}, {}, {})[2].key, "download");
@@ -428,6 +486,55 @@ TestCase {
         row.forceActiveFocus(Qt.TabFocusReason);
         keyClick(Qt.Key_Return);
         compare(t.win.pageKind, "app");
+    }
+
+    // The context menu of an installed app is on this row as on every other of the Store (SR22): the pointer's and the keyboard's.
+    function test_theSystemCardsRowHasItsMenu() {
+        const t = make({width: 1180, height: 820, startPage: "updates"});
+        const row = all(t.win.page, i => i.versions !== undefined && i.visible)[0];
+        const popup = findPopup(t.win.contentItem, i => i.app !== undefined);
+        const menu = () => popup;
+        mouseClick(row, 20, 10, Qt.RightButton);
+        tryVerify(() => menu().opened);
+        compare(menu().items.filter(i => i.id).map(i => i.id), ["open", "page", "uninstall"]);
+        compare(menu().app.id, row.app.id);
+        compare(t.win.pageKind, "updates", "the right click opens no page");
+        menu().close();
+        tryVerify(() => !menu().visible);
+        for (const key of [[Qt.Key_Menu, Qt.NoModifier], [Qt.Key_F10, Qt.ShiftModifier]]) {
+            row.forceActiveFocus(Qt.TabFocusReason);
+            keyClick(key[0], key[1]);
+            tryVerify(() => menu().opened);
+            menu().close();
+            tryVerify(() => !menu().visible);
+        }
+    }
+
+    // The action on the title's line scrolls with the page: the keyboard's focus brings it back into sight.
+    function test_theTitlesActionComesIntoSight() {
+        const t = make({width: 1180, height: 420, startPage: "updates"});
+        const page = t.win.page;
+        const check = all(page, i => i.text === "Check Now" && i.visible && i.clicked !== undefined)[0];
+        page.flickable.contentY = page.flickable.contentHeight - page.flickable.height;
+        verify(check.mapToItem(page, 0, 0).y < Tokens.windowUnifiedHeight, "scrolled away: " + check.mapToItem(page, 0, 0).y);
+        check.forceActiveFocus(Qt.TabFocusReason);
+        tryVerify(() => check.mapToItem(page, 0, 0).y >= Tokens.windowUnifiedHeight, 1000, "below the toolbar");
+    }
+
+    // What a Flatpak's update asks for is read on the list (ADR-0049): the apps are one under the other, as wide as the page.
+    function test_theFlatpaksAreOnePerLine() {
+        const t = make({width: 1180, height: 820, startPage: "updates"}, b => {
+            const one = b.updates.flatpak.apps[0];
+            const changes = ["filesystem", "network", "devices"].map(key => ({change: "added", key: key, name: "", level: 3}));
+            b.updates = Object.assign({}, b.updates, {flatpak: Object.assign({}, b.updates.flatpak, {
+                apps: [Object.assign({}, one, {asksForMore: true, permissionChanges: changes}), Object.assign({}, one, {id: "flatpak:org.example.Two", name: "Two"})]})});
+        });
+        const lockups = () => all(t.win.page, i => i.openable !== undefined && i.showButton === true && i.visible);
+        tryVerify(() => lockups().length === 2);
+        verify(lockups().every(l => l.width === t.win.page.contentWidth), "each as wide as the page");
+        verify(lockups()[0].y !== lockups()[1].y);
+        const asks = all(t.win.page, i => i.text !== undefined && String(i.text).startsWith("Asks for more") && i.visible)[0];
+        verify(asks && !asks.truncated, asks ? asks.text : "nothing said");
     }
 
     function test_theEndOfAnOperation() {

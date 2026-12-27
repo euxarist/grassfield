@@ -23375,6 +23375,10 @@
         <translation>Paquets</translation>
     </message>
     <message>
+        <source>Installed Size</source>
+        <translation>Taille installée</translation>
+    </message>
+    <message>
         <source>Download</source>
         <translation>Téléchargement</translation>
     </message>

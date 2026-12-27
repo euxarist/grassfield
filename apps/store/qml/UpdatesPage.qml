@@ -252,9 +252,11 @@ ScrollPage {
         font.pixelSize: Tokens.storeBadgeSize
     }
 
-    // An update that asks for more (ADR-0049) says so where its summary is: Update All leaves it to its own Update.
+    // An update that asks for more (ADR-0049) says so where its summary is: Update All leaves it to its own Update. One app per
+    // line, as wide as the page: what it asks for is read there, not in a tooltip.
     AppGrid {
         width: root.contentWidth
+        minColumnWidth: root.contentWidth
         visible: root.flatpak.on && root.flatpakApps.length > 0
         apps: root.flatpakApps.map(a => {
             const asks = Store.asksForMoreText(a);

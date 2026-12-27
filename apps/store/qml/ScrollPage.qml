@@ -27,10 +27,10 @@ FocusScope {
         if (max >= root.pendingScroll)
             root.pendingScroll = -1;
     }
-    // The item with the keyboard focus, when it is in this page's content: shown whole, below the toolbar.
+    // The item with the keyboard focus, when it is in this page's content or on its title's line: shown whole, below the toolbar.
     function reveal(item: Item): void {
         let p = item;
-        while (p && p !== column)
+        while (p && p !== column && p !== header)
             p = p.parent;
         if (!p)
             return;
