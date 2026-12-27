@@ -264,13 +264,14 @@ T.ComboBox {
             scroller.reveal();
         }
         onOpened: menu.forceActiveFocus()
-        // The focus goes back to the button with the reason the list was opened with: a key keeps the ring, the pointer shows none.
+        // The focus goes back to the button with a reason that says how the list was opened: a key keeps the ring, the pointer shows none.
+        // Not Tab's: nobody moved the focus here, and AnswerGuard counts what Tab reaches.
         onClosed: {
             // Not back on a combo that was hidden or disabled meanwhile.
             if (!root.visible || !root.enabled)
                 return;
             root.focus = false;
-            root.forceActiveFocus(root.openedByKey ? Qt.TabFocusReason : Qt.MouseFocusReason);
+            root.forceActiveFocus(root.openedByKey ? Qt.ShortcutFocusReason : Qt.MouseFocusReason);
         }
 
         background: Item {}

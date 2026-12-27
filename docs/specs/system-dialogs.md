@@ -36,7 +36,9 @@ measurements.
    server to trust, section 9; an agent's change, `docs/specs/act.md`; the clipboard for a program of the Terminal, `docs/specs/terminal.md`) follows one rule, `ui/Grassfield/Ui/AnswerGuard.qml`: Return and Space
    let it happen only on what the person reached with a key, `panel.alertArmMs` (500 ms) after; no click or key counts in the first 500 ms, nor
    within 500 ms of a key pressed meanwhile; and a key that is not the question's own (Tab, an arrow, Return, Space, Esc) was typed for another
-   window, whenever it comes: the question is again as when it opened, and its 500 ms start again (ADR-0035, amendment of 2026-12-27).
+   window, whenever it comes: the question is again as when it opened, and its 500 ms start again. Esc refuses at once, always. A modifier alone, Insert
+   and Caps Lock (a screen reader's keys) are for no window. On a sheet of Files or the Terminal, Return on the sheet itself, once its 500 ms are over,
+   cancels (ADR-0035, amendment of 2026-12-27).
 4. **Accessibility.** `Accessible.role: Accessible.Dialog`, `Accessible.name` = the title, `Accessible.description` = the
    message; every control has a role and a name; secure fields expose no text (A1).
 5. **i18n.** Every visible string in `qsTr()` (en + fr, `just check` i18n gate I1); strings that come from an application
@@ -251,7 +253,7 @@ parent and the look (A-FC2, A-FC3 nested, A-FC5) are the integrator's nested pas
   press it by itself: only once the person reached it (common rule 3).
 - AC3 over the lock (ADR-0035 5a-3, replacing "refused with response 2", which the frontend keeps as "no"): an alert asked while
   the session is locked opens under the lock and waits; the lock hides it and keeps the keyboard from it; after the unlock it
-  takes keys only after a click (the hold rule). Nothing is answered for the user.
+  takes keys only after a click or Tab (the hold rule; Esc refuses all the same). Nothing is answered for the user.
 
 ### Acceptance criteria
 - A-OW1 (L0) fake frontend: every option in, the answer out; a desktop id that is not installed is not listed.
@@ -279,11 +281,12 @@ Built in step 5a (`grassfield-portal`'s Access, `apps/files/qml/AccessAlert.qml`
   (5a-4, 5a-9).
 - AC2 for the camera and screen capture (the frontend's icon names them; xdg-desktop-portal 1.22.1 asks nothing about the
   microphone); Return and Space press the button that has the keyboard, on every alert; Esc and the window closed are "Don’t Allow" (5a-6);
-  the keyboard starts on the alert, never on a button, and no click, key or close answers for 500 ms each time the alert becomes the active
+  the keyboard starts on the alert, never on a button, and no click, close or key but Esc answers for 500 ms each time the alert becomes the active
   window (a key meanwhile starts that time again), and what is typed for another window later answers nothing, puts the keyboard back on
-  the alert and gives the choices the values the application gave (common rule 3), and an alert back after more than 1.5 s away (the lock, another window) takes
-  keys only after a click, as at a late first activation; that click, armed or not, only ends the hold, and the hint stands in
-  the buttons' place meanwhile (5a-5).
+  the alert and gives the choices the values the application gave (common rule 3); a choice that comes too early is not taken and leaves the others
+  as they are; and an alert back after more than 1.5 s away (the lock, another window) takes
+  the other keys only after a click, armed or not, Tab once it is armed, or a screen reader's press, as at a late first activation; each only ends
+  the hold, and the hint that says so stands in the buttons' place meanwhile (5a-5).
 - AC3 as above; a request that ends without the user's answer ends with a D-Bus error, so the frontend keeps nothing (5a-3).
   FC7's forward: an alert that has not drawn in 3 s (12 s more once its window is there), or a process without a display, goes to x-d-p-gtk's Access.
 - Evidence: `tests/unit/portal/tst_access.cpp`, `tests/unit/tst_accessalert.qml`, and `tests/integration/portal_filechooser.sh`
