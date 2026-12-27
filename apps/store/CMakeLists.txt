@@ -63,6 +63,7 @@ add_library(grassland-commands STATIC
     cli/change.h
     cli/commands_aur.cpp
     cli/commands_care.cpp
+    cli/commands_habits.cpp
     cli/commands_flathub.cpp
     cli/commands_help.cpp
     cli/commands_install.cpp
@@ -99,6 +100,16 @@ install(FILES ${CMAKE_CURRENT_SOURCE_DIR}/../../packaging/store/omarchy-setups.j
 # Fedora's names for Arch's packages and the picture of a web app whose site has none (grassland).
 install(FILES ${CMAKE_CURRENT_SOURCE_DIR}/../../packaging/store/fedora-names.json ${CMAKE_CURRENT_SOURCE_DIR}/../../packaging/store/web-app.png
     DESTINATION share/grassfield/store)
+# Its words after Tab, the help for a missing command (zsh reads its own from ~/.zshrc), the manual.
+set(grassland_shell ${CMAKE_CURRENT_SOURCE_DIR}/../../packaging/store/shell)
+install(FILES ${grassland_shell}/grassland.bash DESTINATION share/bash-completion/completions RENAME grassland)
+install(FILES ${grassland_shell}/missing-command.bash DESTINATION share/bash-completion/startup RENAME grassland.bash)
+install(FILES ${grassland_shell}/_grassland DESTINATION share/zsh/site-functions)
+install(FILES ${grassland_shell}/grassland-completions.fish DESTINATION share/fish/vendor_completions.d RENAME grassland.fish)
+install(FILES ${grassland_shell}/missing-command.fish DESTINATION share/fish/vendor_conf.d RENAME grassland.fish)
+install(FILES ${grassland_shell}/grassland.zsh DESTINATION share/grassfield/store)
+install(FILES ${CMAKE_CURRENT_SOURCE_DIR}/../../packaging/store/man/grassland.1 DESTINATION share/man/man1)
+install(FILES ${CMAKE_CURRENT_SOURCE_DIR}/../../packaging/store/man/fr/grassland.1 DESTINATION share/man/fr/man1)
 
 # Unit tests (gtest), also run by scripts/dev/test.sh through build-direct.sh --tests.
 find_package(GTest)
@@ -136,6 +147,7 @@ if(GTest_FOUND)
         ../../tests/unit/grassland/tst_change.cpp
         ../../tests/unit/grassland/tst_cli.cpp
         ../../tests/unit/grassland/tst_files.cpp
+        ../../tests/unit/grassland/tst_habits.cpp
         ../../tests/unit/grassland/tst_names.cpp
         ../../tests/unit/grassland/tst_packages.cpp
         ../../tests/unit/grassland/tst_permissions.cpp

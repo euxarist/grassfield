@@ -468,6 +468,7 @@
  {"path": "tests/unit/grassland/tst_change.cpp", "layer": "logic"},
  {"path": "tests/unit/grassland/tst_cli.cpp", "layer": "logic"},
  {"path": "tests/unit/grassland/tst_files.cpp", "layer": "logic"},
+ {"path": "tests/unit/grassland/tst_habits.cpp", "layer": "logic"},
  {"path": "tests/unit/grassland/tst_names.cpp", "layer": "logic"},
  {"path": "tests/unit/grassland/tst_packages.cpp", "layer": "logic"},
  {"path": "tests/unit/grassland/tst_permissions.cpp", "layer": "logic"},

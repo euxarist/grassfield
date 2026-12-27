@@ -1,6 +1,6 @@
 # `grassland` spec (plan) · apps-engineer, platform-engineer, security-engineer · ADR-0107 (Proposed)
 
-Status: steps 1 to 5 are built (the number in brackets is the ADR's step); steps 6 to 8 are the plan. Reasons, measures and steps: `docs/decisions/ADR-0107-grassland.md`. Rules: cahier des charges § 6.17. The sources, the plan
+Status: steps 1 to 6 are built (the number in brackets is the ADR's step); steps 7 and 8 are the plan. Reasons, measures and steps: `docs/decisions/ADR-0107-grassland.md`. Rules: cahier des charges § 6.17. The sources, the plan
 checks and the installs are the Store's (`docs/specs/store.md`); the system's update is the one of `docs/specs/updates.md`.
 
 ## Purpose and non-goals
@@ -104,11 +104,13 @@ Continue? [y/N]:
 
 - **GL38.** [6] The table of names is data of the package (planned), one Fedora name to one Arch name or several with a question, each checked against Arch's repositories. Rules: `<name>-devel` is `<name>` (the headers are in it), `python3-<name>` is
   `python-<name>`, `kernel-devel` is the headers of the kernel in use, a group `@name` is the package or packages the table gives (`@development-tools`: `base-devel`). The answer says it: "httpd is called apache on Arch."
-- **GL39.** [6] `export` writes a file the person can read: the packages they chose with their source, the Flatpaks, the web apps. No version, nothing of Omarchy's or Grassfield's own, no user name or path; it says that web apps show the sites one uses.
-  `import` shows what is there already, what is new and what no longer exists, then installs source by source. Each AUR package is asked for on its own; a source is never turned on in silence.
+- **GL39.** [6] `export [file]` writes a text the person can read, one line for each thing, "source name" (on the terminal without a file; never over a file that is there): the packages they chose with their source, the Flatpaks, the web apps. No version, nothing of Omarchy's or Grassfield's own, no user name or path; it says that web apps show the sites one uses.
+  `import` shows what is there already, what is new and what no longer exists, then installs source by source. Each AUR package is asked for on its own; a source is never turned on in silence, not even by `-y`. A line that is no source and name
+  stops it before anything is installed.
 - **GL40.** [6] A command that is not there, in an interactive bash or fish of a Grassfield session: "ffmpeg is not installed. To install it: grassland install ffmpeg". One line, from data on this computer, no network, no question, never in a script, exit 127 as before.
-- **GL41.** [6] `dnf` in a Grassfield session shows the command with `grassland` and offers to run it. When the real `dnf` is installed, it runs instead, with nothing added.
-- **GL42.** [6] Completion for bash, zsh and fish, from data on this computer; a manual page in English and French; `grassland help <command>` with two examples each.
+  A name nobody knows keeps the shell's own words. The files are in `packaging/store/shell/`; a handler that is there already is left alone.
+- **GL41.** [6] `dnf` in a Grassfield session shows the command with `grassland` and offers to run it. When the real `dnf` is installed, it runs instead, with nothing added (`packaging/session-bin/dnf`).
+- **GL42.** [6] Completion for bash, zsh and fish, from data on this computer (`packaging/store/shell/`, which ask `grassland --complete`); a manual page in English and French (`packaging/store/man/`); `grassland help <command>` with two examples each.
 
 ## The AUR and Omarchy's setups
 
@@ -176,4 +178,5 @@ to Flathub. Passed when four of the five do all eight, and nobody has typed `pac
 - One package of a repository cannot be updated alone, and a former version cannot be installed alone: it is how Arch works.
 - Data does not follow an app from one source to another.
 - The lists of the repositories are as old as the last system update: a very recent package appears after `upgrade`.
+- `sudo dnf …` does not reach the stand-in: `sudo` looks for commands in its own folders. It answers "command not found".
 - The missing-command help needs `bash-completion` in bash; zsh takes one line in the person's own file, which `grassland help zsh` gives.

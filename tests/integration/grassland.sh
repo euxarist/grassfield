@@ -41,7 +41,7 @@ echo 'Server = https://geo.mirror.pkgbuild.com/$repo/os/$arch' >>/etc/pacman.d/m
 quiet pacman-key --init
 quiet pacman-key --populate archlinux
 quiet pacman -Syu --noconfirm || { echo "FAIL: pacman -Syu"; tail -5 "$W/log"; exit 1; }
-quiet pacman -S --noconfirm --needed base-devel git python sudo qt6-base qt6-declarative qt6-tools flatpak archlinux-appstream-data || { echo "FAIL: tools"; tail -5 "$W/log"; exit 1; }
+quiet pacman -S --noconfirm --needed base-devel git python sudo qt6-base qt6-declarative qt6-tools flatpak archlinux-appstream-data bash-completion fish zsh || { echo "FAIL: tools"; tail -5 "$W/log"; exit 1; }
 useradd -m alice && echo 'alice:test-only-password' | chpasswd
 # sudo asks each time; pacman keeps the proxy of this container (a real system has none, or its own sudoers for it).
 printf 'alice ALL=(ALL) ALL\nDefaults:alice timestamp_timeout=0\n' >/etc/sudoers.d/alice
@@ -107,6 +107,7 @@ check "tree, with the password asked by sudo" 0 "Installed: tree"
 installed tree && [[ $(reason tree) == Explicitly* ]] && pass "… is there, as the person's own" || fail "tree is not installed as asked for"
 type_it 'grassland remove tree' 'Continue?=>y\n' 'password=>wrong\n' 'password=>wrong\n' 'password=>wrong\n'
 check "a wrong password changes nothing" 1 "Not authorized: nothing was changed."
+faillock --user alice --reset # three wrong passwords lock the account for ten minutes on Arch
 type_it 'grassland remove tree' 'Continue?=>y\n' "$P"
 check "remove" 0 "Removed: tree"
 installed tree && fail "tree is still installed" || pass "… it is gone"
@@ -146,6 +147,49 @@ installed libreoffice-fresh && fail "libreoffice-fresh was installed" || pass "�
 [[ -e /var/lib/pacman/db.lck ]] && fail "pacman's lock was left" || pass "… and no lock is left"
 type_it 'grassland clean' "$P"
 check "clean" 0 "Space freed"
+
+say "history, doctor and the lock a cut installation leaves"
+type_it 'grassland history'
+check "history names what was typed" 0 "installed: gvim"
+type_it 'grassland history undo last' 'Continue?=>n\n'
+check "undo goes by the ordinary plan" 1 "Nothing was changed."
+type_it 'grassland doctor'
+check "doctor on a sound system" 0 "No fault found."
+: >/var/lib/pacman/db.lck
+type_it 'grassland doctor' 'Remove the lock?=>y\n' "$P"
+check "doctor removes a lock that nobody holds" 0 "The lock is gone"
+[[ -e /var/lib/pacman/db.lck ]] && fail "the lock is still there" || pass "… it is gone"
+
+say "the shells"
+S=/src/packaging/store/shell
+install -Dm644 "$S/grassland.bash" /usr/share/bash-completion/completions/grassland
+install -Dm644 "$S/_grassland" /usr/share/zsh/site-functions/_grassland
+install -Dm644 "$S/grassland-completions.fish" /usr/share/fish/vendor_completions.d/grassland.fish
+install -Dm644 "$S/missing-command.bash" /usr/share/bash-completion/startup/grassland.bash
+install -Dm644 "$S/missing-command.fish" /usr/share/fish/vendor_conf.d/grassland.fish
+install -Dm644 -t /usr/share/grassfield/store "$S/grassland.zsh"
+install -Dm755 -t /usr/lib/grassfield/session-bin /src/packaging/session-bin/dnf
+bc='. /usr/share/bash-completion/bash_completion'
+missing="convert is not installed. To install it: grassland install imagemagick"
+type_it "GRASSFIELD_SESSION=1 bash --norc -ic '$bc; convert; echo code \$?'"
+check "bash: a missing command, at a prompt" 0 "$missing"
+[[ $said == *"code 127"* ]] && pass "… and its code stays 127" || fail "the code of a missing command: $said"
+type_it "bash --norc -ic '$bc; convert'"
+[[ $said != *grassland* ]] && pass "bash: nothing outside a Grassfield session" || fail "the help spoke in another session: $said"
+type_it "GRASSFIELD_SESSION=1 bash -c convert"
+[[ $said != *grassland* ]] && pass "bash: nothing in a script" || fail "the help spoke in a script: $said"
+type_it "GRASSFIELD_SESSION=1 bash --norc -ic '$bc; COMP_WORDS=(grassland install ripg); COMP_CWORD=2; _comp_load grassland; _grassland; echo \"tab \${COMPREPLY[*]}\"'"
+check "bash: Tab" 0 "tab ripgrep"
+type_it "GRASSFIELD_SESSION=1 fish -ic 'convert; complete -C\"grassland rem\"; complete -C\"grassland repo enable \"; complete -C\"grassland \"'"
+check "fish: a missing command" 0 "$missing"
+[[ $said == *remove*flathub*autoremove* ]] && pass "fish: Tab" || fail "fish: Tab ($said)"
+type_it "GRASSFIELD_SESSION=1 zsh -fic '. /usr/share/grassfield/store/grassland.zsh; convert'"
+check "zsh: a missing command" 127 "$missing"
+type_it "zsh -fic 'autoload -Uz compinit && compinit -D && echo \$_comps[grassland]'"
+check "zsh: Tab is found" 0 "_grassland"
+type_it 'PATH=/usr/lib/grassfield/session-bin:$PATH dnf info tree' 'Run it?=>y\n'
+check "dnf says the same gesture, and runs it" 0 "grassland info tree"
+[[ $said == *"2."* ]] && pass "… and the answer is there" || fail "dnf info: $said"
 
 say "the names of Fedora are packages of Arch"
 quiet pacman -Fy

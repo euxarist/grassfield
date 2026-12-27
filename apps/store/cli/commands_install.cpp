@@ -546,7 +546,11 @@ int runInstall(const Invocation &in)
     }
     if (repositories.isEmpty() && apps.isEmpty() && others.isEmpty())
         return exits::Done;
+    return installChosen(in, repositories, apps, others);
+}
 
+int installChosen(const Invocation &in, Repositories repositories, const QList<Candidate> &apps, const QList<Candidate> &others)
+{
     planRepositories(repositories, !in.has(QStringLiteral("no-translation")));
     if (repositories.plan.refusal != store::Refusal::None)
         return refusedInstall(in, repositories);
@@ -563,7 +567,7 @@ int runInstall(const Invocation &in)
     if ((!repositories.isEmpty() || !apps.isEmpty()) && !agreed(in, Grassland::tr("Continue?")))
         return exits::Failed;
     if (!repositories.isEmpty()) {
-        if (const int code = installRepositories(repositories, downloadOnly); code != exits::Done)
+        if (const int code = installRepositories(repositories, in.has(QStringLiteral("downloadonly"))); code != exits::Done)
             return code;
     }
     int code = exits::Done;

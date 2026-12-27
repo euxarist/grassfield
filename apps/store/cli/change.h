@@ -34,6 +34,8 @@ struct Repositories {
 void planRepositories(Repositories &r, bool translations);
 void showRepositories(const Repositories &r);
 int installRepositories(const Repositories &r, bool downloadOnly);
+// Everything chosen, in one plan and one question; what other people publish (`others`) is agreed to on its own.
+int installChosen(const Invocation &in, Repositories repositories, const QList<Candidate> &apps, const QList<Candidate> &others);
 
 // The removal of packages (GL19): what needs them is named too. nullopt when it is refused (said).
 struct Removal {

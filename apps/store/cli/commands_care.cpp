@@ -80,17 +80,35 @@ bool pacmanRuns()
     return false;
 }
 
+// The files pacman was told never to write (NoExtract), as it reads its patterns: the last that fits decides, "!" takes a file back.
+bool leftOut(const QString &path, const QList<std::pair<QRegularExpression, bool>> &patterns)
+{
+    for (auto it = patterns.crbegin(); it != patterns.crend(); ++it) {
+        if (it->first.match(path).hasMatch())
+            return it->second;
+    }
+    return false;
+}
+
 // The files missing from installed packages, package by package. A file this person may not look at is not missing.
 QStringList packagesWithMissingFiles()
 {
     store::ChildOptions options;
     options.timeoutMs = 120 * 1000;
     const store::ChildResult r = store::runChild(env::pacman(), {QStringLiteral("-Qk")}, options);
-    static const QRegularExpression line(QStringLiteral(R"(^warning: ([^:\s]+): .* \(No such file or directory\)$)"), QRegularExpression::MultilineOption);
+    static const QRegularExpression line(QStringLiteral(R"(^warning: ([^:\s]+): /(.*) \(No such file or directory\)$)"), QRegularExpression::MultilineOption);
+    QList<std::pair<QRegularExpression, bool>> never;
+    for (const QByteArray &raw : store::runChild(env::pacmanConf(), {QStringLiteral("NoExtract")}).out.split('\n')) {
+        const QString pattern = QString::fromUtf8(raw).trimmed();
+        const bool back = pattern.startsWith(QLatin1Char('!'));
+        if (!pattern.isEmpty())
+            never.append({QRegularExpression(QRegularExpression::wildcardToRegularExpression(back ? pattern.mid(1) : pattern, QRegularExpression::NonPathWildcardConversion)), !back});
+    }
     QStringList names;
     for (auto it = line.globalMatch(QString::fromUtf8(r.err)); it.hasNext();) {
-        const QString name = it.next().captured(1);
-        if (store::isPackageName(name) && !names.contains(name))
+        const auto m = it.next();
+        const QString name = m.captured(1);
+        if (store::isPackageName(name) && !names.contains(name) && !leftOut(m.captured(2), never))
             names.append(name);
     }
     return names;
@@ -414,6 +432,7 @@ struct Change {
     int number = 0;
     QDateTime at;
     QList<std::pair<QString, QString>> installed, removed, upgraded, downgraded, reinstalled; // name, version or "old -> new"
+    QStringList asked; // the ones that were typed: the rest came or went with them
     int count() const { return int(installed.size() + removed.size() + upgraded.size() + downgraded.size() + reinstalled.size()); }
 };
 
@@ -427,8 +446,15 @@ QList<Change> pacmanHistory()
     static const QRegularExpression entry(QStringLiteral(R"(^\[([^\]]{16,32})\] \[ALPM\] (transaction started|installed|removed|upgraded|downgraded|reinstalled)(?: (\S+) \(([^)]*)\))?$)"));
     QList<Change> list;
     Change now;
-    const auto close = [&list, &now] {
+    QStringList typed; // of the last command
+    const auto close = [&list, &now, &typed] {
         if (now.count() > 0) {
+            for (const auto *part : {&now.installed, &now.removed, &now.upgraded, &now.downgraded, &now.reinstalled}) {
+                for (const auto &[name, version] : *part) {
+                    if (typed.contains(name) && !now.asked.contains(name))
+                        now.asked.append(name);
+                }
+            }
             now.number = int(list.size()) + 1;
             list.append(now);
         }
@@ -436,6 +462,16 @@ QList<Change> pacmanHistory()
     };
     while (!f.atEnd()) {
         const QByteArray raw = f.readLine(4096);
+        if (const qsizetype at = raw.indexOf("] [PACMAN] Running '"); at > 0) {
+            close();
+            typed.clear();
+            for (const QByteArray &word : raw.mid(at + 20).trimmed().chopped(1).split(' ')) {
+                const QString name = QString::fromUtf8(word).section(QLatin1Char('/'), -1); // "extra/vim"
+                if (store::isPackageName(name))
+                    typed.append(name);
+            }
+            continue;
+        }
         if (!raw.contains("] [ALPM] "))
             continue;
         const auto m = entry.match(QString::fromUtf8(raw).trimmed());
@@ -473,20 +509,27 @@ QString dayOf(const QDateTime &at)
 QString summaryOf(const Change &c)
 {
     QStringList parts;
-    const auto part = [&parts](const QList<std::pair<QString, QString>> &list, const QString &one, const QString &many) {
-        if (list.size() == 1)
-            parts.append(one.arg(list.constFirst().first));
-        else if (!list.isEmpty())
-            parts.append(many.arg(list.size()));
+    const auto part = [&parts, &c](const QList<std::pair<QString, QString>> &list, const QString &what) {
+        QStringList named;
+        for (const auto &[name, version] : list) {
+            if (list.size() == 1 || c.asked.contains(name))
+                named.append(name);
+        }
+        if (list.isEmpty())
+            return;
+        if (named.isEmpty())
+            parts.append(what.arg(list.size()));
+        else if (named.size() == list.size() && named.size() <= 4)
+            parts.append(what.arg(named.join(QStringLiteral(", "))));
+        else
+            parts.append(Grassland::tr("%1, and %2 with it").arg(what.arg(named.size() <= 3 ? named.join(QStringLiteral(", ")) : named.constFirst())).arg(list.size() - (named.size() <= 3 ? named.size() : 1)));
     };
-    if (c.installed.size() > 1 && c.removed.isEmpty() && c.upgraded.isEmpty() && c.downgraded.isEmpty()) // the last one is what the others came for
-        return Grassland::tr("installed: %1, and %2 with it").arg(c.installed.constLast().first).arg(c.installed.size() - 1);
-    part(c.installed, Grassland::tr("installed: %1"), Grassland::tr("installed: %1"));
-    part(c.removed, Grassland::tr("removed: %1"), Grassland::tr("removed: %1"));
-    part(c.upgraded, Grassland::tr("updated: %1"), Grassland::tr("updated: %1"));
-    part(c.downgraded, Grassland::tr("brought back: %1"), Grassland::tr("brought back: %1"));
-    part(c.reinstalled, Grassland::tr("reinstalled: %1"), Grassland::tr("reinstalled: %1"));
-    return parts.join(QStringLiteral(", "));
+    part(c.installed, Grassland::tr("installed: %1"));
+    part(c.removed, Grassland::tr("removed: %1"));
+    part(c.upgraded, Grassland::tr("updated: %1"));
+    part(c.downgraded, Grassland::tr("brought back: %1"));
+    part(c.reinstalled, Grassland::tr("reinstalled: %1"));
+    return parts.join(QStringLiteral("; "));
 }
 
 QJsonObject jsonOf(const Change &c)
@@ -497,7 +540,7 @@ QJsonObject jsonOf(const Change &c)
             a.append(QJsonObject{{QStringLiteral("name"), name}, {QStringLiteral("version"), version}});
         return a;
     };
-    return {{QStringLiteral("number"), c.number}, {QStringLiteral("at"), c.at.toUTC().toString(Qt::ISODate)}, {QStringLiteral("installed"), array(c.installed)}, {QStringLiteral("removed"), array(c.removed)},
+    return {{QStringLiteral("number"), c.number}, {QStringLiteral("at"), c.at.toUTC().toString(Qt::ISODate)}, {QStringLiteral("asked"), QJsonArray::fromStringList(c.asked)}, {QStringLiteral("installed"), array(c.installed)}, {QStringLiteral("removed"), array(c.removed)},
             {QStringLiteral("updated"), array(c.upgraded)}, {QStringLiteral("downgraded"), array(c.downgraded)}, {QStringLiteral("reinstalled"), array(c.reinstalled)}};
 }
 
@@ -531,7 +574,9 @@ int undo(const Invocation &in, const Change &c)
         if (!sys().packages().installedPackage(name) && sys().packages().inRepositories(name))
             back.append(name);
     }
-    // What another of them needs comes with it, as a dependency.
+    // What was typed is what goes or comes; the rest follows by itself.
+    if (const auto typed = std::remove_if(back.begin(), back.end(), [&c](const QString &n) { return !c.asked.contains(n); }); typed != back.begin())
+        back.erase(typed, back.end());
     QStringList needed;
     for (const QString &name : std::as_const(back)) {
         for (const QString &d : sys().packages().inRepositories(name)->depends)

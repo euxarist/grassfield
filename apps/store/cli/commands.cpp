@@ -37,7 +37,8 @@ int run(const Invocation &in)
         {QStringLiteral("reinstall"), runReinstall}, {QStringLiteral("mark"), runMark}, {QStringLiteral("clean"), runClean}, {QStringLiteral("swap"), runSwap},
         {QStringLiteral("download"), runDownload}, {QStringLiteral("switch"), runSwitch}, {QStringLiteral("permissions"), runPermissions}, {QStringLiteral("webapp"), runWebapp},
         {QStringLiteral("upgrade"), runUpgrade}, {QStringLiteral("needs-restarting"), runNeedsRestarting}, {QStringLiteral("channel"), runChannel},
-        {QStringLiteral("doctor"), runDoctor}, {QStringLiteral("audit"), runAudit}, {QStringLiteral("history"), runHistory}};
+        {QStringLiteral("doctor"), runDoctor}, {QStringLiteral("audit"), runAudit}, {QStringLiteral("history"), runHistory},
+        {QStringLiteral("export"), runExport}, {QStringLiteral("import"), runImport}};
     static const QStringList changes{QStringLiteral("install"), QStringLiteral("remove"), QStringLiteral("autoremove"), QStringLiteral("reinstall"), QStringLiteral("mark"), QStringLiteral("clean"),
                                      QStringLiteral("swap"), QStringLiteral("download"), QStringLiteral("switch"), QStringLiteral("webapp"), QStringLiteral("upgrade"), QStringLiteral("import")};
     if (in.json && changes.contains(name)) {

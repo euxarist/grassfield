@@ -24,7 +24,10 @@ int main(int argc, char *argv[])
     QLoggingCategory::setFilterRules(QStringLiteral("*.debug=false\n*.info=false"));
     grassfield::i18n::installForApplication();
 
-    const Invocation in = parseArguments(QCoreApplication::arguments().mid(1));
+    QStringList arguments = QCoreApplication::arguments().mid(1);
+    if (const std::optional<int> code = runForScripts(arguments))
+        return *code;
+    const Invocation in = parseArguments(arguments);
     Terminal &out = Terminal::get();
     out.setup(in.color, in.quiet);
     if (in.version) {

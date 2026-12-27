@@ -45,6 +45,15 @@ TEST_F(Care, EachFaultHasItsRemedy)
         EXPECT_TRUE(said.contains(QLatin1String(id))) << id;
 }
 
+TEST_F(Care, AFileLeftOutOnPurposeIsNotMissing)
+{
+    touch("noextract.txt", "usr/share/man/*\n!usr/share/man/man1/*\n");
+    touch("missing.txt", "warning: bash: /usr/share/man/fr/man1/bash.1.gz (No such file or directory)\n");
+    EXPECT_EQ(go("doctor"), exits::Done) << qPrintable(said);
+    touch("missing.txt", "warning: bash: /usr/share/man/man1/bash.1.gz (No such file or directory)\n");
+    EXPECT_EQ(go("doctor"), exits::Failed);
+}
+
 TEST_F(Care, TheLockGoesByTheRootProgram)
 {
     touch("db.lck");
@@ -95,7 +104,7 @@ TEST_F(Care, HistoryAndItsUndo)
 {
     EXPECT_EQ(go("history"), exits::Done);
     EXPECT_TRUE(saw("Nothing yet."));
-    touch("pacman.log", "[2026-12-20T08:00:00+0000] [PACMAN] Running 'pacman -S gimp'\n"
+    touch("pacman.log", "[2026-12-20T08:00:00+0000] [PACMAN] Running 'pacman -S extra/ripgrep'\n"
                         "[2026-12-20T08:00:01+0000] [ALPM] transaction started\n"
                         "[2026-12-20T08:00:02+0000] [ALPM] installed pcre2 (10.47-1)\n"
                         "[2026-12-20T08:00:02+0000] [ALPM] installed ripgrep (15.1.0-1)\n"
@@ -103,6 +112,7 @@ TEST_F(Care, HistoryAndItsUndo)
                         "[2026-12-20T08:00:04+0000] [ALPM-SCRIPTLET] installed nothing (1)\n"
                         "[2026-12-21T08:00:01+0000] [ALPM] transaction started\n"
                         "[2026-12-21T08:00:02+0000] [ALPM] upgraded bash (5.3.19-1 -> 5.3.20-1)\n"
+                        "[2026-12-22T08:00:00+0000] [PACMAN] Running 'pacman -Rs --noconfirm -- gimp'\n"
                         "[2026-12-22T08:00:01+0000] [ALPM] transaction started\n"
                         "[2026-12-22T08:00:02+0000] [ALPM] removed gimp (3.0-1)\n"
                         "[2026-12-23T08:00:01+0000] [ALPM] transaction started\n"

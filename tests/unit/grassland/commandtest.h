@@ -34,7 +34,7 @@ protected:
         qunsetenv("GRASSFIELD_STORE_SUDO");
         qunsetenv("GRASSFIELD_STORE_INSTALLER");
     }
-    int go(const char *line)
+    int go(const QByteArray &line)
     {
         using namespace grassfield::land;
         System::reset();

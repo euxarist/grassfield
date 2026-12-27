@@ -47,6 +47,11 @@ int runChannel(const Invocation &in);
 int runDoctor(const Invocation &in);
 int runAudit(const Invocation &in);
 int runHistory(const Invocation &in);
+int runExport(const Invocation &in);
+int runImport(const Invocation &in);
+// What Grassfield's own scripts ask: --missing-command, --complete, --as-dnf. nullopt: an ordinary command, --as-dnf taken off once the
+// person said yes.
+std::optional<int> runForScripts(QStringList &arguments);
 // The words about the commands themselves (commands_help.cpp).
 int runHelp(const Invocation &in);
 int runExplained(const Invocation &in);

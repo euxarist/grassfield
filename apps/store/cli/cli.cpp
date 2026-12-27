@@ -444,8 +444,8 @@ QStringList examplesOf(const QString &c)
         {QStringLiteral("permissions"), {QStringLiteral("grassland permissions org.gimp.GIMP"), QStringLiteral("grassland permissions firefox")}},
         {QStringLiteral("webapp"), {QStringLiteral("grassland webapp https://example.org"), QStringLiteral("grassland webapp https://example.org --name Example")}},
         {QStringLiteral("channel"), {QStringLiteral("grassland channel"), QStringLiteral("grassland channel beta")}},
-        {QStringLiteral("export"), {QStringLiteral("grassland export my-software.json"), QStringLiteral("grassland export > my-software.json")}},
-        {QStringLiteral("import"), {QStringLiteral("grassland import my-software.json"), QStringLiteral("grassland import --assumeno my-software.json")}},
+        {QStringLiteral("export"), {QStringLiteral("grassland export my-software.txt"), QStringLiteral("grassland export > my-software.txt")}},
+        {QStringLiteral("import"), {QStringLiteral("grassland import my-software.txt"), QStringLiteral("grassland import --assumeno my-software.txt")}},
         {QStringLiteral("help"), {QStringLiteral("grassland help install"), QStringLiteral("grassland help copr")}},
     };
     return examples.value(c);
@@ -461,8 +461,10 @@ QString usageOf(const QString &c)
         {QStringLiteral("switch"), QStringLiteral("switch <app> --to <source>")},
         {QStringLiteral("swap"), QStringLiteral("swap <old> <new>")},
         {QStringLiteral("webapp"), QStringLiteral("webapp <address> [--name=<name>] [--icon=<file>]")},
-        {QStringLiteral("channel"), QStringLiteral("channel [stable | beta]")},
+        {QStringLiteral("channel"), QStringLiteral("channel [stable | beta | off | repair]")},
         {QStringLiteral("export"), QStringLiteral("export [<file>]")},
+        {QStringLiteral("upgrade"), QStringLiteral("upgrade [<app>…]")},
+        {QStringLiteral("audit"), QStringLiteral("audit [<name>…]")},
         {QStringLiteral("import"), QStringLiteral("import <file>")},
         {QStringLiteral("clean"), QStringLiteral("clean [all]")},
         {QStringLiteral("search"), QStringLiteral("search [--all] <word>…")},

@@ -20,7 +20,12 @@ case "$1" in
     while [ "$1" != -- ]; do shift; done
     shift
     exec "$here/bin/transaction" "plan-$plan" "$@" ;;
-  -Qq) sed -n 's/^Name            : //p' "$here/local.txt" ;;
+  -Qq)
+    shift
+    [ "${1:-}" != -- ] || shift
+    [ $# -eq 0 ] || { records "$here/local.txt" "$@" >/dev/null; exit $bad; }
+    sed -n 's/^Name            : //p' "$here/local.txt" ;;
+  -Slq) sed -n 's/^Name            : //p' "$here/sync.txt" ;;
   # What a test makes wrong: packages of an update that did not finish, files that are gone, a need that is not met.
   -Qu) [ ! -f "$here/outdated.txt" ] || cat "$here/outdated.txt" ;;
   -Qk) [ ! -f "$here/missing.txt" ] || { cat "$here/missing.txt" >&2; exit 1; } ;;
