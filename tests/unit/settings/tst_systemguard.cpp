@@ -1301,7 +1301,7 @@ TEST(Snapshots, TheOneTheComputerRunsFrom)
 TEST(Backups, OnlySettingsOwnVerbsWithExactlyTheirArguments)
 {
     const QString id = QStringLiteral("0a1b2c3d");
-    for (const QString &verb : {QStringLiteral("state"), QStringLiteral("now"), QStringLiteral("stop")}) {
+    for (const QString &verb : {QStringLiteral("state"), QStringLiteral("now"), QStringLiteral("stop"), QStringLiteral("clouds")}) {
         EXPECT_TRUE(isBackupCall(verb, {}, false));
         EXPECT_FALSE(isBackupCall(verb, {}, true));
         EXPECT_FALSE(isBackupCall(verb, {id}, false));

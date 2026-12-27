@@ -129,6 +129,8 @@ Window {
         case "login":
         case "hostkey":
             return qsTr("The server refused the connection.");
+        case "certificate":
+            return qsTr("The certificate of the server can’t be trusted.");
         case "vault":
         case "key":
             return qsTr("The Vault didn’t give the key of the backups. Unlock it and try again.");
@@ -147,6 +149,7 @@ Window {
         case "outside":
             return qsTr("This item isn’t in your home folder, so the backups don’t have it.");
         case "program":
+        case "rclone":
             return qsTr("A program that backups need isn’t installed.");
         case "state":
             return qsTr("The settings of the backups cannot be read.");

@@ -639,7 +639,7 @@ bool isBackupCall(const QString &verb, const QStringList &args, bool withRequest
         return args.isEmpty() && withRequest;
     if (withRequest)
         return false;
-    if (verb == QLatin1String("state") || verb == QLatin1String("now") || verb == QLatin1String("stop"))
+    if (verb == QLatin1String("state") || verb == QLatin1String("now") || verb == QLatin1String("stop") || verb == QLatin1String("clouds"))
         return args.isEmpty();
     if (args.size() != 1)
         return false;
@@ -769,6 +769,8 @@ bool isLaunch(const QStringList &argv)
                                         QStringLiteral("omarchy-snapshot restore"), // i18n-ignore: a command
                                         // Accessibility > Keyboard > On-screen keyboard.
                                         QStringLiteral("omarchy-pkg-add squeekboard"), // i18n-ignore: a command
+                                        // Backups > Add a Place…: what reaches a shared folder, a WebDAV server or a cloud (ADR-0104).
+                                        QStringLiteral("omarchy-pkg-add rclone"), // i18n-ignore: a command
                                         // Displays > Turn the picture with the computer: what reads the sensor.
                                         QStringLiteral("omarchy-pkg-add iio-sensor-proxy"), // i18n-ignore: a command
                                         // Sharing > Share the Connection: what gives the devices their addresses and names.

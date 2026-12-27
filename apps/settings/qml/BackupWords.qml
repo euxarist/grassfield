@@ -36,12 +36,18 @@ QtObject {
             return qsTr("Online storage");
         case "sftp":
             return qsTr("Server");
+        case "smb":
+            return qsTr("Shared folder");
+        case "webdav":
+            return qsTr("Online files");
+        case "rclone":
+            return qsTr("Cloud");
         }
         return qsTr("Folder on this computer");
     }
 
     function symbol(id: string): string {
-        return ({disk: "drive-external", s3: "cloud", sftp: "network-wired"})[id] ?? "folder";
+        return ({disk: "drive-external", s3: "cloud", sftp: "network-wired", smb: "network-wired", webdav: "cloud", rclone: "cloud"})[id] ?? "folder";
     }
 
     // A place, in one line.
@@ -158,11 +164,21 @@ QtObject {
         case "folder":
             return qsTr("This folder isn’t valid.");
         case "plain":
-            return qsTr("This address isn’t encrypted: someone on the way could see and change what is sent. Use https://, or accept it below.");
+            return qsTr("This address isn’t encrypted: someone on the way could see and change what is sent. Use https:// if you can.");
         case "onplace":
             return qsTr("The backups are there: the sheet would be lost with them. Choose another disk or folder.");
         case "interrupted":
             return qsTr("The computer or the program stopped before the end.");
+        case "share":
+            return qsTr("The server shares no folder of this name. The address is like smb://server/folder.");
+        case "certificate":
+            return qsTr("The certificate of this server can’t be trusted: nothing was sent to it.");
+        case "rclone":
+            return qsTr("This place needs rclone, a free program that isn’t installed.");
+        case "locked":
+            return qsTr("The settings of rclone are locked with a password: backups can’t use them.");
+        case "cloud":
+            return qsTr("This cloud isn’t in the settings of rclone any more.");
         }
         return qsTr("Something went wrong. Try again in a moment.");
     }

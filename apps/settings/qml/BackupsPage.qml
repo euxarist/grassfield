@@ -216,6 +216,21 @@ SettingsPage {
         }
 
         SettingsRow {
+            title: qsTr("Keep")
+            subtitle: root.setUp && root.backups.keep === "all" ? qsTr("Back to one year, the older backups go at the next one.")
+                : qsTr("Every backup of the last day, then one a day, a week and a month.")
+            ComboBox {
+                objectName: "backupsKeep"
+                inline: true
+                accessibleName: qsTr("Keep")
+                enabled: !root.busy
+                model: [{id: "year", text: qsTr("One year")}, {id: "all", text: qsTr("Everything, until the space runs out")}]
+                value: root.setUp ? root.backups.keep : "year"
+                onPicked: id => root.act("set", [], {keep: id})
+            }
+        }
+
+        SettingsRow {
             objectName: "backupsSheet"
             title: qsTr("Recovery sheet")
             subtitle: root.setUp && root.backups.sheet ? qsTr("Saved. Without it and without this computer, nobody can open the backups.")

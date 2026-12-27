@@ -3,7 +3,10 @@
 // Pure logic of General > Backups (owner decision Q-129, ADR-0104, docs/specs/backup.md): the answers of grassfield-backup and the
 // requests sent to it. No I/O and no words here: the pane and its sheets ask through SystemService.backup, BackupWords.qml says it.
 
-const KINDS = ["folder", "disk", "s3", "sftp"];
+const KINDS = ["folder", "disk", "s3", "sftp", "smb", "webdav", "rclone"];
+// The ones that need rclone (ADR-0104 section 8).
+const THROUGH_RCLONE = ["smb", "webdav", "rclone"];
+// Of the items that did not come back, in backup.json.
 const MOST_NAMES = 100;
 
 // The answer of any verb: the program's object, or {ok: false, reason: "failed"} for anything that is not one.
@@ -64,6 +67,8 @@ function parseState(answer) {
         pausedUntil: count(answer.pausedUntil),
         sheet: answer.sheet === true,
         excludes: (Array.isArray(answer.excludes) ? answer.excludes : []).filter(p => typeof p === "string" && p !== ""),
+        keep: answer.keep === "all" ? "all" : "year",
+        rclone: answer.rclone === true,
         waiting: text(answer.waiting),
         lastSuccess: count(answer.lastSuccess),
         next: count(answer.next),
@@ -113,9 +118,16 @@ function outlook(state, now) {
     return state.next > now ? "next" : "";
 }
 
-// An online storage reached without encryption: the person has to accept it.
-function isPlain(endpoint) {
-    return /^\s*http:\/\//i.test(text(endpoint));
+// An address without encryption (an online storage's, a WebDAV server's): the person has to accept it.
+function isPlain(address) {
+    return /^\s*(http|dav|webdav):/i.test(text(address));
+}
+
+// The clouds of the person's own rclone (`clouds`), as a list's choices.
+function parseClouds(answer) {
+    if (!answer.ok || !Array.isArray(answer.clouds))
+        return [];
+    return answer.clouds.filter(c => c && text(c.name) !== "").map(c => ({id: c.name, text: c.name}));
 }
 
 // The request that adds a place, from the sheet's fields (strings, and `plain`); null while one it needs is empty.
@@ -130,6 +142,12 @@ function setupRequest(kind, f, connect) {
             plain: isPlain(f.endpoint)};
     else if (kind === "sftp" && t("host") !== "" && t("user") !== "" && /^[0-9]{0,5}$/.test(t("port")))
         r = {kind: "sftp", host: t("host"), user: t("user"), port: Number(t("port")), folder: t("folder")};
+    else if (kind === "smb" && t("host") !== "" && t("user") !== "")
+        r = {kind: "smb", host: t("host"), user: t("user"), password: text(f.password), folder: t("folder")};
+    else if (kind === "webdav" && t("endpoint") !== "" && t("user") !== "" && text(f.password) !== "" && (f.plain === true || !isPlain(f.endpoint)))
+        r = {kind: "webdav", endpoint: t("endpoint"), user: t("user"), password: text(f.password), folder: t("folder"), plain: isPlain(f.endpoint)};
+    else if (kind === "rclone" && t("remote") !== "")
+        r = {kind: "rclone", remote: t("remote"), folder: t("folder")};
     if (r === null)
         return null;
     r.name = t("name");

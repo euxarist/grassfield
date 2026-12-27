@@ -1977,11 +1977,12 @@ Window {
         id: addBackupPlace
         file: "AddBackupPlaceSheet.qml"
         given: ({system: sys})
+        follow: ({hasRclone: () => root.backupsState()?.rclone ?? false})
         // The first place makes the key: its recovery sheet comes next, before any automatic backup (ADR-0104 section 4).
         on: ({added: sheetSaved => {
                 if (!sheetSaved)
                     recoverySheet.made().openSheet();
-            }})
+            }, setupRequested: setup => terminalSetup.made().openFor(setup)})
     }
 
     LazySheet {

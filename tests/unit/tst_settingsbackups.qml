@@ -184,6 +184,26 @@ TestCase {
         return findAll(item, i => typeof i.text === "string" && i.font !== undefined).map(i => i.text).join("\n");
     }
 
+    function test_requestsThroughRclone() {
+        compare(Backups.setupRequest("smb", {host: "smb://nas/share"}, false), null);
+        compare(Backups.setupRequest("smb", {host: " smb://nas/share ", user: "ada", password: " p "}, false),
+            {kind: "smb", host: "smb://nas/share", user: "ada", password: " p ", folder: "", name: ""}, "a password keeps its spaces");
+        const dav = {endpoint: "https://cloud.example.org/dav", user: "ada"};
+        compare(Backups.setupRequest("webdav", dav, false), null);
+        compare(Backups.setupRequest("webdav", Object.assign({password: "p"}, dav), false).plain, false);
+        const plain = Object.assign({}, dav, {endpoint: "http://nas/dav", password: "p"});
+        compare(Backups.setupRequest("webdav", plain, false), null, "no encryption: the person has to accept it");
+        compare(Backups.setupRequest("webdav", Object.assign({plain: true}, plain), false).plain, true);
+        verify(Backups.isPlain(" DAV://nas") && !Backups.isPlain("davs://nas") && !Backups.isPlain("nas"));
+        compare(Backups.setupRequest("rclone", {remote: ""}, false), null);
+        compare(Backups.setupRequest("rclone", {remote: "drive", folder: "a"}, false), {kind: "rclone", remote: "drive", folder: "a", name: ""});
+        compare(Backups.parseClouds({ok: true, clouds: [{name: "drive", type: "drive"}, {type: "x"}, null]}), [{id: "drive", text: "drive"}]);
+        compare(Backups.parseClouds({ok: false, reason: "locked"}), []);
+        compare(parsed().keep, "year");
+        compare(parsed({keep: "all"}).keep, "all");
+        compare(parsed().rclone, false);
+    }
+
     function test_nothingSetUp() {
         const t = make(pageComp);
         compare(t.backend.watched, ["/state/backup.json"]);
@@ -280,7 +300,7 @@ TestCase {
         const t = make(pageComp);
         const unknown = t.item.words.reason("?");
         for (const code of ["absent", "missing", "other", "none", "needsKey", "key", "vault", "sheet", "offline", "login", "hostkey", "metered", "battery", "full", "readonly",
-                "busy", "occupied", "already", "outside", "homefull", "onplace", "plain", "interrupted", "stopped", "program", "state", "address", "bucket", "user", "port", "folder"])
+                "busy", "occupied", "already", "outside", "homefull", "onplace", "plain", "interrupted", "stopped", "program", "state", "address", "bucket", "user", "port", "folder", "share", "certificate", "rclone", "locked", "cloud"])
             verify(t.item.words.reason(code) !== unknown, code);
     }
 
@@ -337,6 +357,94 @@ TestCase {
         sheet.form.keyField.text = "abcde";
         sheet.cancel();
         compare(sheet.form.keyField.text, "", "Cancel empties it");
+    }
+
+    function test_placesThroughRclone() {
+        const t = make(addComp);
+        const sheet = t.item;
+        sheet.openFor(false);
+        // Without rclone: what is missing, and how to get it.
+        const setups = [];
+        sheet.setupRequested.connect(id => setups.push(id));
+        sheet.pickKind("smb");
+        sheet.form.shareField.text = "smb://nas/share";
+        sheet.form.userField.text = "ada";
+        verify(named(sheet, "backupNeedsRclone") !== null);
+        verify(!sheet.confirmEnabled);
+        verify(!findAll(sheet, i => i === sheet.form.shareField).length, "no field to fill in for nothing");
+        button(sheet, "Install rclone…").clicked();
+        compare(setups, ["rclone-setup"]);
+        verify(!sheet.shown);
+
+        sheet.hasRclone = true;
+        sheet.openFor(false);
+        sheet.pickKind("smb");
+        verify(named(sheet, "backupNeedsRclone") === null);
+        sheet.form.shareField.text = "smb://nas/share";
+        sheet.form.userField.text = "ada";
+        sheet.form.passwordField.text = "very secret";
+        compare(sheet.form.passwordField.echoMode, TextInput.Password);
+        sheet.confirm();
+        compare(t.backend.calls[0].args, [], "nothing on the command line");
+        compare(t.backend.calls[0].request, {kind: "smb", host: "smb://nas/share", user: "ada", password: "very secret", folder: "", name: ""});
+        compare(sheet.form.passwordField.text, "", "emptied once it went");
+        t.backend.finished(sheet.tag, false, '{"ok":false,"reason":"share"}');
+        verify(sheet.errorText !== "");
+        sheet.form.passwordField.text = "very secret";
+        sheet.cancel();
+        compare(sheet.form.passwordField.text, "", "Cancel empties it");
+
+        // An address without encryption waits for the person's word.
+        sheet.openFor(false);
+        sheet.pickKind("webdav");
+        sheet.form.urlField.text = "http://nas/dav";
+        sheet.form.userField.text = "ada";
+        sheet.form.passwordField.text = "p";
+        verify(!sheet.confirmEnabled);
+        verify(words(sheet).indexOf("isn’t encrypted") >= 0);
+        sheet.form.plainSwitch.checked = true;
+        verify(sheet.confirmEnabled);
+        sheet.form.urlField.text = "https://nas/dav";
+        verify(words(sheet).indexOf("isn’t encrypted") < 0);
+        verify(sheet.confirmEnabled);
+        sheet.cancel();
+        sheet.openFor(false);
+        verify(!sheet.form.plainSwitch.checked, "said once, for one address");
+
+        // The clouds of the person's own rclone.
+        sheet.pickKind("rclone");
+        compare(t.backend.calls[1].verb, "clouds");
+        verify(!sheet.confirmEnabled);
+        t.backend.finished(sheet.cloudsTag, true, '{"ok":true,"clouds":[]}');
+        verify(named(sheet, "backupNoCloud") !== null);
+        sheet.cancel();
+        sheet.openFor(false);
+        sheet.pickKind("rclone");
+        t.backend.finished(sheet.cloudsTag, true, '{"ok":true,"clouds":[{"name":"drive","type":"drive"},{"name":"One","type":"onedrive"}]}');
+        verify(named(sheet, "backupNoCloud") === null);
+        compare(sheet.request.remote, "drive");
+        named(sheet, "backupCloud").picked("One");
+        compare(sheet.request.remote, "One");
+        sheet.cancel();
+        sheet.openFor(false);
+        sheet.pickKind("rclone");
+        t.backend.finished(sheet.cloudsTag, false, '{"ok":false,"reason":"locked"}');
+        verify(sheet.errorText.indexOf("rclone") >= 0);
+        verify(!sheet.confirmEnabled);
+    }
+
+    function test_whatIsKept() {
+        const t = make(pageComp);
+        t.backend.finished("backup.state", true, stateJson());
+        const keep = named(t.item, "backupsKeep");
+        compare(keep.value, "year");
+        keep.picked("all");
+        const call = t.backend.calls[t.backend.calls.length - 1];
+        compare(call.verb, "set");
+        compare(call.request, {keep: "all"});
+        t.backend.finished("backup.act", true, '{"ok":true}');
+        t.backend.finished("backup.state", true, stateJson({keep: "all"}));
+        compare(keep.value, "all");
     }
 
     function test_recoverySheet() {

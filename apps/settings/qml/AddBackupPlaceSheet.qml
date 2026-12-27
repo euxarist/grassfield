@@ -5,7 +5,8 @@ import QtQuick.Dialogs
 import Grassfield.Ui
 import "Backups.js" as Backups
 
-// Backups > Add a Place… and Use Existing Backups… (ADR-0104 sections 3 and 4): a folder or a disk, online storage or a server; with
+// Backups > Add a Place… and Use Existing Backups… (ADR-0104 sections 3, 4 and 8): a folder or a disk, a shared folder, a WebDAV server, a
+// cloud of the person's own rclone, online storage or a server; with
 // `connect`, the recovery key or the recovery sheet too. A place that turns out to hold backups of another key asks for it here
 // (needsKey). The keys typed live only in the fields and in the one request, which goes to the program's standard input: the fields
 // are emptied when it goes, and on Cancel, Esc, success and the window closing (Main.qml endPrivateSheets).
@@ -18,18 +19,28 @@ Sheet {
     readonly property string tag: "backup.setup.act"
     readonly property bool busy: root.system.busy(root.tag)
     readonly property Form form: root.bodyItem as Form
+    // rclone is there: three kinds of places go through it.
+    property bool hasRclone: false
+    readonly property bool needsRclone: !root.hasRclone && Backups.THROUGH_RCLONE.indexOf(root.kind) >= 0
     property string kind: "folder"
+    // The clouds of the person's own rclone, asked for when that kind is picked; null until they are there.
+    property var clouds: null
+    property string cloud: ""
+    readonly property string cloudsTag: "backup.clouds"
     property string folderPath: ""
     property string sheetPath: ""
     // The request the fields make; null while one is missing.
-    readonly property var request: root.form === null ? null : Backups.setupRequest(root.kind, {
-        name: root.form.nameField.text, path: root.folderPath, endpoint: root.form.endpointField.text, bucket: root.form.bucketField.text,
+    readonly property var request: root.form === null || root.needsRclone ? null : Backups.setupRequest(root.kind, {
+        name: root.form.nameField.text, path: root.folderPath, bucket: root.form.bucketField.text, remote: root.cloud,
+        endpoint: root.kind === "webdav" ? root.form.urlField.text : root.form.endpointField.text, password: root.form.passwordField.text,
         region: root.form.regionField.text, accessKey: root.form.accessKeyField.text, secretKey: root.form.secretKeyField.text,
-        host: root.form.hostField.text, port: root.form.portField.text, user: root.form.userField.text, folder: root.form.folderField.text,
+        host: root.kind === "smb" ? root.form.shareField.text : root.form.hostField.text, port: root.form.portField.text, user: root.form.userField.text, folder: root.form.folderField.text,
         plain: root.form.plainSwitch.checked, key: root.form.keyField.text, sheet: root.sheetPath}, root.connect)
 
     // The place is there. `sheetSaved`: its key is already on a saved recovery sheet.
     signal added(bool sheetSaved)
+    // Install rclone…: Main.qml opens the sheet that says how.
+    signal setupRequested(string id)
 
     title: root.connect ? qsTr("Use existing backups") : qsTr("Add a place for the backups")
     message: root.connect ? qsTr("Choose where they are, then give their recovery key or their recovery sheet.")
@@ -49,7 +60,15 @@ Sheet {
         if (root.form === null)
             return;
         root.form.secretKeyField.text = "";
+        root.form.passwordField.text = "";
         root.form.keyField.text = "";
+    }
+
+    function pickKind(id: string): void {
+        root.kind = id;
+        root.errorText = "";
+        if (id === "rclone" && root.hasRclone && root.clouds === null)
+            root.system.backup("clouds", [], null, root.cloudsTag);
     }
 
     function openFor(connect: bool): void {
@@ -57,6 +76,8 @@ Sheet {
         root.kind = "folder";
         root.folderPath = "";
         root.sheetPath = "";
+        root.clouds = null;
+        root.cloud = "";
         root.form?.clear();
         root.open();
     }
@@ -76,6 +97,14 @@ Sheet {
         enabled: root.shown
 
         function onFinished(tag: string, ok: bool, output: string): void {
+            if (tag === root.cloudsTag) {
+                const list = Backups.parseAnswer(ok, output);
+                root.clouds = Backups.parseClouds(list);
+                root.cloud = root.clouds[0]?.id ?? "";
+                if (!list.ok && root.kind === "rclone")
+                    root.errorText = words.reason(list.reason);
+                return;
+            }
             if (tag !== root.tag)
                 return;
             const answer = Backups.parseAnswer(ok, output);
@@ -171,6 +200,10 @@ Sheet {
         id: form
         readonly property alias nameField: name
         readonly property alias endpointField: endpoint
+        readonly property alias urlField: url
+        readonly property alias shareField: share
+        readonly property alias plainSwitch: plain
+        readonly property alias passwordField: password
         readonly property alias bucketField: bucket
         readonly property alias regionField: region
         readonly property alias accessKeyField: accessKey
@@ -180,27 +213,54 @@ Sheet {
         readonly property alias userField: user
         readonly property alias folderField: folder
         readonly property alias keyField: key
-        readonly property alias plainSwitch: plain
 
         function clear(): void {
-            for (const f of [name, endpoint, bucket, region, accessKey, secretKey, host, port, user, folder, key])
+            for (const f of [name, endpoint, url, share, bucket, region, accessKey, secretKey, host, port, user, password, folder, key])
                 f.text = "";
             plain.checked = false;
         }
 
         spacing: Tokens.spacingSm
 
-        SegmentedControl {
+        ComboBox {
             objectName: "backupKind"
             width: parent.width
-            fill: true
             accessibleName: qsTr("Kind of place")
-            model: [{id: "folder", text: qsTr("Folder or Disk")}, {id: "s3", text: qsTr("Online Storage")}, {id: "sftp", text: qsTr("Server")}]
+            model: [{id: "folder", text: qsTr("Folder or Disk")}, {id: "smb", text: qsTr("Shared Folder")}, {id: "webdav", text: qsTr("Nextcloud or WebDAV")},
+                {id: "rclone", text: qsTr("Cloud")}, {id: "s3", text: qsTr("Online Storage")}, {id: "sftp", text: qsTr("Server")}]
             value: root.kind
-            onPicked: id => {
-                root.kind = id;
-                root.errorText = "";
+            onPicked: id => root.pickKind(id)
+        }
+
+        StateMessage {
+            objectName: "backupNeedsRclone"
+            visible: root.needsRclone
+            width: parent.width
+            leading: true
+            text: words.reason("rclone")
+            actionText: qsTr("Install rclone…")
+            onActionTriggered: {
+                root.cancel();
+                root.setupRequested("rclone-setup");
             }
+        }
+
+        StateMessage {
+            objectName: "backupNoCloud"
+            visible: root.kind === "rclone" && !root.needsRclone && root.clouds !== null && root.clouds.length === 0 && root.errorText === ""
+            width: parent.width
+            leading: true
+            text: qsTr("No cloud is set up yet")
+            detail: qsTr("Type “rclone config” in a terminal to connect Google Drive, OneDrive or another one, then open this sheet again.")
+        }
+        ComboBox {
+            objectName: "backupCloud"
+            visible: root.kind === "rclone" && (root.clouds?.length ?? 0) > 0
+            width: parent.width
+            accessibleName: qsTr("Cloud")
+            model: root.clouds ?? []
+            value: root.cloud
+            onPicked: id => root.cloud = id
         }
 
         Chosen {
@@ -217,19 +277,31 @@ Sheet {
         }
 
         Field {
+            id: share
+            visible: root.kind === "smb" && !root.needsRclone
+            placeholderText: qsTr("Address (smb://server/folder)")
+        }
+        Field {
+            id: url
+            visible: root.kind === "webdav" && !root.needsRclone
+            placeholderText: qsTr("Address (https://…)")
+            onTextChanged: plain.checked = false // accepted once, for one address
+        }
+        Field {
             id: endpoint
             visible: root.kind === "s3"
             placeholderText: qsTr("Address (https://…)")
-            onTextChanged: plain.checked = false // said once, for one address
+            onTextChanged: plain.checked = false
         }
         SettingsRow {
-            visible: root.kind === "s3" && Backups.isPlain(endpoint.text)
+            visible: root.kind === "s3" && Backups.isPlain(endpoint.text) || root.kind === "webdav" && !root.needsRclone && Backups.isPlain(url.text)
             width: parent.width
             title: qsTr("Connect without encryption")
             subtitle: words.reason("plain")
             Switch {
                 id: plain
                 accessibleName: qsTr("Connect without encryption")
+                onToggled: root.errorText = ""
             }
         }
         Field {
@@ -269,24 +341,39 @@ Sheet {
         }
         Field {
             id: user
-            visible: root.kind === "sftp"
+            visible: root.kind === "sftp" || (root.kind === "smb" || root.kind === "webdav") && !root.needsRclone
             placeholderText: qsTr("User name")
         }
-
+        SecretField {
+            id: password
+            visible: (root.kind === "smb" || root.kind === "webdav") && !root.needsRclone
+            placeholderText: qsTr("Password")
+        }
         Field {
             id: folder
-            visible: root.kind !== "folder"
+            visible: root.kind !== "folder" && !root.needsRclone
             placeholderText: qsTr("Folder (optional)")
         }
         Caption {
-            visible: root.kind !== "folder"
-            text: root.kind === "s3" ? qsTr("Any storage that speaks S3: your provider gives these. The keys are kept in the Vault.")
-                : qsTr("This computer must already connect to this server with an SSH key, without a password.")
+            visible: root.kind !== "folder" && !root.needsRclone
+            text: {
+                switch (root.kind) {
+                case "s3":
+                    return qsTr("Any storage that speaks S3: your provider gives these. The keys are kept in the Vault.");
+                case "smb":
+                    return qsTr("A folder that a Windows computer or a network drive shares. The password is kept in the Vault.");
+                case "webdav":
+                    return qsTr("Nextcloud shows this address in the settings of its files. If your account asks for a code too, make an app password there. The password is kept in the Vault.");
+                case "rclone":
+                    return qsTr("The clouds set up in rclone on this computer. rclone keeps their accounts itself.");
+                }
+                return qsTr("This computer must already connect to this server with an SSH key, without a password.");
+            }
         }
 
         Field {
             id: name
-            visible: !root.connect || root.kind !== "folder"
+            visible: (!root.connect || root.kind !== "folder") && !root.needsRclone
             placeholderText: qsTr("Name in the list (optional)")
             inputMethodHints: Qt.ImhNone
         }

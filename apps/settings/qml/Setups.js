@@ -34,6 +34,8 @@ var TERMINAL = {
     "rotation-setup": "omarchy-pkg-add iio-sensor-proxy",
     // Accessibility > Keyboard > On-screen keyboard.
     "osk-setup": "omarchy-pkg-add squeekboard",
+    // Backups > Add a Place…: what reaches a shared folder, a WebDAV server or a cloud (ADR-0104 section 8).
+    "rclone-setup": "omarchy-pkg-add rclone",
     // Updates > Firmware (audit 2, A11-41).
     "firmware": "omarchy-update-firmware",
     // Updates and Backups, while the computer runs from a snapshot (ADR-0105): Omarchy's restore of the system.

@@ -45,10 +45,12 @@ Finding and doing:
 A backup of your files:
 
 - Backups (owner decision Q-129, ADR-0104). Grassfield saves your home folder every hour, once you have chosen where: a
-  folder, an external disk, or a server (S3 or SFTP). Backups are encrypted before they leave this computer; the key stays in
+  folder, an external disk, a folder shared by Windows or a network drive, Nextcloud or another WebDAV server, a cloud you have
+  set up in rclone, or a server (S3 or SFTP). Backups are encrypted before they leave this computer; the key stays in
   the Vault, and a recovery sheet, which Grassfield asks you to save first, opens them on any other computer. Kept: every hour
-  of the last day, then a week of days, five weeks and twelve months. Everything works without a connection from a folder or a
-  disk. Grassfield now depends on restic, installed with this update. Set them up in Settings › General › Backups, which also
+  of the last day, then a week of days, five weeks and twelve months, or everything until the space runs out. Everything works without a connection from a folder or a
+  disk. Grassfield now depends on restic, installed with this update; shared folders, WebDAV and clouds also need rclone, which
+  Settings offers to install. Set them up in Settings › General › Backups, which also
   restores the whole home folder, in a new folder or in place.
 - System Snapshots… in Settings › General › Updates, and in Backups (owner decision Q-130, ADR-0105). The snapshots Omarchy keeps of the system,
   with an administrator's password: see them, make one, and restart from one where the computer starts with systemd-boot (with
