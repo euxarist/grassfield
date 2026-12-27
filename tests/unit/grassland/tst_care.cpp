@@ -63,6 +63,16 @@ TEST_F(Care, TheLockGoesByTheRootProgram)
     EXPECT_EQ(go("doctor"), exits::Done);
 }
 
+TEST_F(Care, YesToEverythingIsNotTheSystemsUpdate)
+{
+    touch("db.lck");
+    touch("broken.txt", "error: ripgrep: requires pcre9\n");
+    EXPECT_EQ(go("doctor -y"), exits::Failed);
+    EXPECT_TRUE(wrong.contains(QStringLiteral("Only a person answers this question, in a terminal: grassland upgrade"))) << qPrintable(wrong);
+    EXPECT_EQ(asked, QStringLiteral("unlock")) << qPrintable(asked);
+    EXPECT_TRUE(saw("Faults left: 1.")) << qPrintable(said);
+}
+
 TEST_F(Care, FlatpaksWithoutTheirRuntime)
 {
     flathub();

@@ -434,16 +434,36 @@ in_repositories() {
   done
 }
 
+# For a swap: what pacman is to count as installed while the removal is only read, and a removal of the old package alone (-R).
+assumed=() removal=-Rs
 removable() { # names: each installed and allowed, and so is all that pacman takes along (-Rs --print lists it)
   local name plan
   for name in "$@"; do
     [[ -n ${installed[$name]-} ]] || finish 5 "$name is not installed"
     denied "$name" && finish 6 "$name is part of the system, Omarchy or Grassfield: not removed"
   done
-  plan=$(pacman -Rs --print --print-format '%n' -- "$@" 2>&1 9<&-) || { echo "$plan"; finish 5 "pacman cannot remove these packages"; }
+  plan=$(pacman "$removal" --print --print-format '%n' "${assumed[@]}" -- "$@" 2>&1 9<&-) || { echo "$plan"; finish 5 "pacman cannot remove these packages"; }
   for name in $plan; do
     denied "$name" && finish 6 "removing $* would also remove $name, part of the system, Omarchy or Grassfield: not removed"
   done
+}
+
+# The installed packages that the new ones cannot live beside. Either side may say so, by a name or by what a package provides; the
+# versions are left out, so this finds what pacman finds or more.
+in_the_way() { # the new packages
+  local have come
+  have=$(pacman -Qi 2>/dev/null 9<&-) || return 1
+  come=$(pacman -Si -- "$@" 2>/dev/null 9<&-) || return 1
+  awk '
+    function bare(word) { sub(/[<>=].*$/, "", word); return word }
+    /^[^ \t]/ { key = $0; sub(/[ \t]*:.*$/, "", key); sub(/^[^:]*:[ \t]*/, "") }
+    key == "Name" { name = $1; gives[side, name] = gives[side, name] " " name }
+    key == "Provides" { for (i = 1; i <= NF; i++) if ($i != "None") gives[side, bare($i)] = gives[side, bare($i)] " " name }
+    key == "Conflicts With" { for (i = 1; i <= NF; i++) if ($i != "None") { against[side, ++many[side]] = bare($i); whose[side, many[side]] = name } }
+    END {
+      for (i = 1; i <= many["new"]; i++) { n = split(gives["old", against["new", i]], who, " "); for (j = 1; j <= n; j++) print who[j] }
+      for (i = 1; i <= many["old"]; i++) if (("new", against["old", i]) in gives) print whose["old", i]
+    }' side=old <(printf '%s\n' "$have") side=new <(printf '%s\n' "$come")
 }
 
 case $verb in
@@ -486,14 +506,25 @@ case $verb in
     [[ -n ${installed[$old]-} && -z ${installed[$new]-} ]] || finish 5 "swap wants an installed package and one that is not"
     denied "$old" && finish 6 "$old is part of the system, Omarchy or Grassfield: not removed"
     read_plan swap "$new"
-    # What the new packages cannot live beside: only the old one may be. pacman -Q answers for a name a package provides too.
+    # What the new packages cannot live beside: only the old one may be.
     takes=0
+    names=$(in_the_way "${!url[@]}") || finish 5 "cannot read what $new conflicts with: nothing changed"
+    while IFS= read -r name; do
+      [[ -z $name ]] && continue
+      [[ $name == "$old" ]] || finish 5 "$new cannot be installed beside $name: nothing changed"
+      takes=1
+    done <<<"$names"
+    # The old one may go, with the new ones there: known before anything changes. In a conflict pacman takes it alone; else it goes
+    # after, with what nothing else needs.
     while IFS= read -r word; do
-      while IFS= read -r name; do
-        [[ $name == "$old" ]] && { takes=1; continue; }
-        [[ -n ${installed[$name]-} ]] && finish 5 "$new cannot be installed beside $name: nothing changed"
-      done < <(pacman -Qq -- "${word%%[<>=]*}" 2>/dev/null 9<&-)
-    done < <(pacman -Si -- "${!url[@]}" 2>/dev/null 9<&- | awk '/^[^ \t]/ { on = ($0 ~ /^Conflicts With[ \t]*:/); sub(/^[^:]*:[ \t]*/, "") } on { for (i = 1; i <= NF; i++) if ($i != "None") print $i }')
+      [[ -z $word || $word == *[\<\>]* ]] || assumed+=(--assume-installed "$word")
+    done < <(pacman -Si -- "${!url[@]}" 2>/dev/null 9<&- | awk '
+      /^[^ \t]/ { key = $0; sub(/[ \t]*:.*$/, "", key); sub(/^[^:]*:[ \t]*/, "") }
+      key == "Name" { print $1 }
+      key == "Provides" { for (i = 1; i <= NF; i++) if ($i != "None") print $i }')
+    ((takes)) && removal=-R
+    removable "$old"
+    assumed=() removal=-Rs
     inhibit "Replacing software"
     fetch "${!url[@]}"
     now_changing
@@ -502,7 +533,11 @@ case $verb in
       run_pacman -S --needed --noconfirm --ask=4 --noprogressbar -- "$new"
     else
       run_pacman -S --needed --noconfirm --noprogressbar -- "$new"
-      while read -r name version; do installed[$name]=$version; done < <(pacman -Q 2>/dev/null 9<&-)
+    fi
+    installed=()
+    while read -r name version; do installed[$name]=$version; done < <(pacman -Q 2>/dev/null 9<&-)
+    # Still there without a conflict, or when the conflict is with another version of it, which is none for pacman.
+    if [[ -n ${installed[$old]-} ]]; then
       removable "$old"
       run_pacman -Rs --noconfirm --noprogressbar -- "$old"
     fi

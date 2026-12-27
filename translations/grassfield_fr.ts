@@ -12187,6 +12187,10 @@
         <translation>Arrêté&#xa0;: rien n’a été modifié.</translation>
     </message>
     <message>
+        <source>Stopped.</source>
+        <translation>Arrêté.</translation>
+    </message>
+    <message>
         <source>Flatpak could not finish.</source>
         <translation>Flatpak n’a pas pu terminer.</translation>
     </message>
@@ -12687,8 +12691,8 @@
         <translation>Rien n’a été modifié.</translation>
     </message>
     <message>
-        <source>Only a person answers this question, in a terminal. Nothing was changed.</source>
-        <translation>Seule une personne répond à cette question, dans un terminal. Rien n’a été modifié.</translation>
+        <source>Only a person answers this question, in a terminal.</source>
+        <translation>Seule une personne répond à cette question, dans un terminal.</translation>
     </message>
     <message>
         <source>Only a person answers this question, in a terminal: %1</source>
@@ -12819,6 +12823,14 @@
         <translation>--downloadonly ne marche que pour les paquets des dépôts. Rien n’a été modifié.</translation>
     </message>
     <message>
+        <source>-y does not choose an app found by its title. Type its own name: %1</source>
+        <translation>-y ne choisit pas une app trouvée par son titre. Tapez son vrai nom&#xa0;: %1</translation>
+    </message>
+    <message>
+        <source>Nothing was changed. Type the one you want: %1</source>
+        <translation>Rien n’a été modifié. Tapez celui que vous voulez&#xa0;: %1</translation>
+    </message>
+    <message>
         <source>Nothing installed matches.</source>
         <translation>Rien d’installé ne correspond.</translation>
     </message>
@@ -12925,6 +12937,10 @@
     <message>
         <source>%1 are kept: the installed versions. To remove them too: grassland clean all</source>
         <translation>%1 sont gardés&#xa0;: les versions installées. Pour les supprimer aussi&#xa0;: grassland clean all</translation>
+    </message>
+    <message>
+        <source>%1 cannot leave: it is needed by %2. Nothing was changed.</source>
+        <translation>%1 ne peut pas partir&#xa0;: %2 en a besoin. Rien n’a été modifié.</translation>
     </message>
     <message>
         <source>swap takes two names: the one that goes, then the one that comes. For example: %1</source>
@@ -13683,24 +13699,48 @@
         <translation>Vérification</translation>
     </message>
     <message>
+        <source>What was done before that stays.</source>
+        <translation>Ce qui a été fait avant reste en place.</translation>
+    </message>
+    <message>
         <source>sudo could not be started: nothing was changed.</source>
         <translation>sudo n’a pas pu être lancé&#xa0;: rien n’a été modifié.</translation>
+    </message>
+    <message>
+        <source>sudo could not be started.</source>
+        <translation>sudo n’a pas pu être lancé.</translation>
     </message>
     <message>
         <source>Not authorized: nothing was changed.</source>
         <translation>Non autorisé&#xa0;: rien n’a été modifié.</translation>
     </message>
     <message>
+        <source>Not authorized.</source>
+        <translation>Non autorisé.</translation>
+    </message>
+    <message>
         <source>Another installation runs, or one was cut and left its lock. Nothing was changed. To know which: grassland doctor</source>
         <translation>Une autre installation est en cours, ou l’une d’elles a été coupée et a laissé son verrou. Rien n’a été modifié. Pour savoir laquelle&#xa0;: grassland doctor</translation>
+    </message>
+    <message>
+        <source>Another installation runs, or one was cut and left its lock. To know which: grassland doctor</source>
+        <translation>Une autre installation est en cours, ou l’une d’elles a été coupée et a laissé son verrou. Pour savoir laquelle&#xa0;: grassland doctor</translation>
     </message>
     <message>
         <source>The last update did not finish. Nothing was changed: finish it first with grassland upgrade</source>
         <translation>La dernière mise à jour ne s’est pas terminée. Rien n’a été modifié&#xa0;: terminez-la d’abord avec grassland upgrade</translation>
     </message>
     <message>
+        <source>The last update did not finish: finish it first with grassland upgrade</source>
+        <translation>La dernière mise à jour ne s’est pas terminée&#xa0;: terminez-la d’abord avec grassland upgrade</translation>
+    </message>
+    <message>
         <source>Refused, and nothing was changed: %1</source>
         <translation>Refusé, et rien n’a été modifié&#xa0;: %1</translation>
+    </message>
+    <message>
+        <source>Refused: %1</source>
+        <translation>Refusé&#xa0;: %1</translation>
     </message>
     <message>
         <source>pacman could not finish. What was done stays; to see where things are: grassland doctor</source>
@@ -13709,6 +13749,10 @@
     <message>
         <source>It did not work, and nothing was changed.</source>
         <translation>Cela n’a pas marché, et rien n’a été modifié.</translation>
+    </message>
+    <message>
+        <source>It did not work.</source>
+        <translation>Cela n’a pas marché.</translation>
     </message>
     <message>
         <source>Every message: %1</source>

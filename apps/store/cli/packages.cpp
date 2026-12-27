@@ -14,12 +14,22 @@ namespace {
 
 constexpr qint64 kMaxOut = 128 * 1024 * 1024; // the repositories' records are about 13 MB today
 
+// What a repository wrote, on its way to a terminal: no control character stays.
+QString plainText(const QString &text)
+{
+    const bool simple = text.size() <= 400 && std::all_of(text.cbegin(), text.cend(), [](QChar c) { return c.unicode() >= 0x20 && c.unicode() < 0x7f; });
+    return simple ? text : store::cleanPlainText(text, 400, false);
+}
+
 QStringList list(const QString &value)
 {
     // pacman writes the members of a list two spaces apart (a licence may hold single spaces).
     if (value.isEmpty() || value == QLatin1String("None"))
         return {};
-    return value.split(QStringLiteral("  "), Qt::SkipEmptyParts);
+    QStringList members = value.split(QStringLiteral("  "), Qt::SkipEmptyParts);
+    for (QString &m : members)
+        m = plainText(m);
+    return members;
 }
 
 QDateTime date(const QString &value)
@@ -41,22 +51,37 @@ bool isName(const QString &name)
     return true;
 }
 
-QString plainText(const QString &text)
+// Whether `version` follows `rule`, ">=1.2"; unread, the rule counts as followed (the careful answer for a conflict).
+bool follows(const QString &version, const QString &rule)
 {
-    const bool simple = text.size() <= 400 && std::all_of(text.cbegin(), text.cend(), [](QChar c) { return c.unicode() >= 0x20 && c.unicode() < 0x7f; });
-    return simple ? text : store::cleanPlainText(text, 400, false);
+    const QString sign = rule.left(rule.size() > 1 && rule.at(1) == QLatin1Char('=') ? 2 : 1);
+    const store::ChildResult r = store::runChild(QStringLiteral("/usr/bin/vercmp"), {version, rule.mid(sign.size())});
+    bool read = false;
+    const int order = r.out.trimmed().toInt(&read);
+    if (!r.ok() || !read)
+        return true;
+    return (order == 0 && sign.contains(QLatin1Char('='))) || (order < 0 && sign.startsWith(QLatin1Char('<'))) || (order > 0 && sign.startsWith(QLatin1Char('>')));
 }
 
 } // namespace
+
+bool meets(const Package &p, const QString &wanted)
+{
+    const QString name = bareName(wanted), rule = wanted.mid(name.size());
+    if (p.name == name && (rule.isEmpty() || follows(p.version, rule)))
+        return true;
+    return std::any_of(p.provides.cbegin(), p.provides.cend(), [&](const QString &given) {
+        const QString version = given.section(QLatin1Char('='), 1);
+        return bareName(given) == name && (rule.isEmpty() || (!version.isEmpty() && follows(version, rule)));
+    });
+}
 
 bool inConflict(const Package &a, const Package &b)
 {
     if (a.name == b.name)
         return false;
     const auto against = [](const Package &one, const Package &other) {
-        return std::any_of(one.conflicts.cbegin(), one.conflicts.cend(), [&other](const QString &c) {
-            return c == other.name || std::any_of(other.provides.cbegin(), other.provides.cend(), [&c](const QString &p) { return bareName(p) == c; });
-        });
+        return std::any_of(one.conflicts.cbegin(), one.conflicts.cend(), [&other](const QString &c) { return meets(other, c); });
     };
     return against(a, b) || against(b, a);
 }
@@ -121,7 +146,7 @@ QList<Package> parsePackages(const QByteArray &out)
         else if (key == "Name")
             p.name = value;
         else if (key == "Version")
-            p.version = value;
+            p.version = plainText(value);
         else if (key == "Description")
             p.description = value;
         else if (key == "URL")
@@ -141,7 +166,7 @@ QList<Package> parsePackages(const QByteArray &out)
         else if (key == "Conflicts With")
             p.conflicts = list(value);
         else if (key == "Optional Deps" && value != QLatin1String("None"))
-            p.optDepends.append(value);
+            p.optDepends.append(plainText(value));
         else if (key == "Download Size")
             p.downloadSize = store::parseSize(value);
         else if (key == "Installed Size")

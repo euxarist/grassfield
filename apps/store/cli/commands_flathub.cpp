@@ -100,10 +100,14 @@ FlatpakEnd runFlatpak(const QStringList &args, const QString &stage, int steps, 
 int sayFlatpakEnd(const FlatpakEnd &end)
 {
     if (end.stopped) {
-        out().error(Grassland::tr("Stopped: nothing was changed."));
+        out().error(changedAlready() ? Grassland::tr("Stopped.") : Grassland::tr("Stopped: nothing was changed."));
+        if (changedAlready())
+            out().error(stateText());
         return exits::Stopped;
     }
     out().error(Grassland::tr("Flatpak could not finish."));
+    if (changedAlready())
+        out().error(stateText());
     int said = 0;
     for (const QString &line : end.output.split(QRegularExpression(QStringLiteral("[\r\n]")))) {
         if (line.startsWith(QLatin1String("error:"), Qt::CaseInsensitive) && said++ < 3)
@@ -159,6 +163,7 @@ int runWebAppCommand(const QStringList &argv)
         out().error(Grassland::tr("Omarchy’s command could not finish: %1").arg(clean(QString::fromUtf8(p.readAll()), 300)));
         return exits::Failed;
     }
+    noteChange();
     return exits::Done;
 }
 
@@ -211,6 +216,7 @@ int installFlatpak(const Candidate &app, const store::InstallPlan &plan)
     sys().forgetFlatpaks();
     if (end.stopped || end.code != 0 || !store::flatpakInstalled(sys().flatpak(), app.id))
         return sayFlatpakEnd(end);
+    noteChange();
     out().line(Grassland::tr("Installed: %1 %2").arg(app.id, app.version).trimmed());
     if (!env::flatpakExportsSeen())
         out().note(Grassland::tr("It is the first app of Flathub here: it appears with the others after your next login. To open it now: flatpak run %1").arg(app.id));
@@ -223,6 +229,7 @@ int removeFlatpak(const QString &id, const QString &name)
     sys().forgetFlatpaks();
     if (end.stopped || end.code != 0 || store::flatpakInstalled(sys().flatpak(), id))
         return sayFlatpakEnd(end);
+    noteChange();
     // The parts no app needs any more (SD27).
     end = runFlatpak({QStringLiteral("uninstall"), QStringLiteral("--user"), QStringLiteral("--noninteractive"), QStringLiteral("--unused")}, Grassland::tr("Removing what it alone needed"), 0, false);
     out().line(Grassland::tr("Removed: %1").arg(name.isEmpty() || name == id ? id : name + QStringLiteral(" (") + id + QLatin1Char(')')));

@@ -140,6 +140,8 @@ int omarchyUpdate(const Invocation &in)
         return runHere(argv.constFirst(), argv.mid(1));
     }();
     sys().changed();
+    if (code != exits::Stopped) // stopped, it may have changed nothing: `doctor` is what tells
+        noteChange();
     if (code != 0) {
         out().error(Grassland::tr("Omarchy’s update did not go to its end. To see where things are: grassland doctor"));
         return code == exits::Stopped ? exits::Stopped : exits::Failed;
@@ -199,6 +201,8 @@ int followRunner(const Invocation &in)
     }
     sys().changed();
     const RunState end = runState();
+    if (result == QLatin1String("done") || result == QLatin1String("bootimage") || result == QLatin1String("failed-partial"))
+        noteChange();
     const auto failed = [](const QString &text) {
         out().error(text);
         return exits::Failed;
@@ -255,7 +259,7 @@ bool ownSession()
 }
 
 // Flathub's apps, all or those named: each one's new version is compared for what it may reach (ADR-0049), and an app that asks for more
-// is updated only when a person says so. nullopt in `found` when there was nothing to update.
+// is updated only when a person says so.
 int upgradeFlatpaks(const Invocation &in, const QStringList &ids)
 {
     if (!sys().flathubReady())
@@ -309,7 +313,7 @@ int upgradeFlatpaks(const Invocation &in, const QStringList &ids)
         out().line(Grassland::tr("The new version of %1 asks for more:").arg(out().bold(a.name)));
         for (const QString &line : a.more)
             out().line(QStringLiteral("  ") + line);
-        if (!agreed(in, Grassland::tr("Update it all the same?"), true, QStringLiteral("grassland upgrade ") + record.packages.at(a.at).section(QLatin1Char('/'), 1, 1)))
+        if (!in.no && !agreed(in, Grassland::tr("Update it all the same?"), true, QStringLiteral("grassland upgrade ") + record.packages.at(a.at).section(QLatin1Char('/'), 1, 1)))
             without.prepend(a.at);
     }
     for (const qsizetype at : std::as_const(without)) {
@@ -317,7 +321,8 @@ int upgradeFlatpaks(const Invocation &in, const QStringList &ids)
         record.commits.removeAt(at);
         record.fromCommits.removeAt(at);
     }
-    if (record.packages.isEmpty() || (asks.isEmpty() && !agreed(in, Grassland::tr("Continue?"))))
+    // Those a person just said yes to are settled; the others are asked for together.
+    if (record.packages.isEmpty() || (record.packages.size() > asks.size() - without.size() && !agreed(in, Grassland::tr("Continue?"))))
         return exits::Failed;
     const QList<QStringList> commands = store::flatpakUpdateCommands(record);
     const QList<std::pair<QString, QString>> guards = store::flatpakUpdateGuards(record);
@@ -332,11 +337,13 @@ int upgradeFlatpaks(const Invocation &in, const QStringList &ids)
         const FlatpakEnd end = runFlatpak(commands.at(i), Grassland::tr("Updating %1").arg(what), 0, false);
         if (end.stopped || end.code != 0) {
             sys().forgetFlatpaks();
+            const int code = sayFlatpakEnd(end);
             if (done > 0)
                 out().line(Grassland::tr("Updated from Flathub before that: %1").arg(done));
-            return sayFlatpakEnd(end);
+            return code;
         }
         ++done;
+        noteChange();
     }
     sys().forgetFlatpaks();
     out().line(Grassland::tr("Flathub’s apps are updated."));
@@ -408,15 +415,13 @@ int runUpgrade(const Invocation &in)
             return system;
         // Flathub's apps are the person's own and wait for nothing of the system's.
         const int apps = system != exits::Done && !in.yes && !in.no ? exits::Done : upgradeFlatpaks(in, {});
-        if (apps == exits::Stopped)
-            return apps;
         int aur = exits::Done;
-        if (system == exits::Done && sys().aurOn()) {
+        if (system == exits::Done && apps != exits::Stopped && sys().aurOn()) {
             if (const QList<Update> updates = aurUpdates(); !updates.isEmpty())
                 aur = upgradeAur(in, updates);
         }
         sayPending();
-        return system != exits::Done ? system : apps != exits::Done ? apps : aur;
+        return apps == exits::Stopped || system == exits::Done ? (apps != exits::Done ? apps : aur) : system;
     }
     QStringList flatpaks, repository, aur;
     for (const QString &typed : in.names) {
@@ -459,14 +464,17 @@ int runUpgrade(const Invocation &in)
     return code;
 }
 
-int refusedInstall(const Invocation &in, const Repositories &r)
+int refusedInstall(const Invocation &in, const Repositories &r, const QList<Candidate> &apps, const QList<Candidate> &others)
 {
     out().error(refusalText(r.plan));
     const bool older = r.plan.refusal == store::Refusal::Unfinished || (r.plan.refusal == store::Refusal::Outdated && !r.plan.detail.contains(QLatin1String("are in conflict")));
-    if (!older || in.no)
+    if (!older || in.no || in.has(QStringLiteral("downloadonly")))
         return exits::Failed;
     // The whole system is more than what -y agreed to.
-    const QString names = r.names.join(QStringLiteral(", "));
+    QStringList all = r.names;
+    for (const Candidate &c : apps + others)
+        all.append(c.id);
+    const QString names = all.join(QStringLiteral(", "));
     out().line(Grassland::tr("Both can follow: the update, then %1. Your password is asked for twice, once for each.").arg(names));
     if (!agreed(in, Grassland::tr("Update, then install?"), true, QStringLiteral("grassland upgrade")))
         return exits::Failed;
@@ -478,13 +486,7 @@ int refusedInstall(const Invocation &in, const Repositories &r)
     Repositories again;
     again.names = r.names;
     again.owned = r.owned;
-    planRepositories(again, !r.translations.isEmpty());
-    if (again.plan.refusal != store::Refusal::None) {
-        out().error(refusalText(again.plan));
-        return exits::Failed;
-    }
-    showRepositories(again);
-    const int code = installRepositories(again, false);
+    const int code = installChosen(in, again, apps, others, true);
     sayPending();
     return code;
 }

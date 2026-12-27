@@ -124,6 +124,77 @@ TEST_F(Change, TwoThatCannotBeTogether)
     EXPECT_FALSE(here("mariadb"));
 }
 
+TEST_F(Change, SwapSaysEverythingThatLeaves)
+{
+    // The two can live together: what only the old one needed leaves too, and is named before the question.
+    EXPECT_EQ(go("swap ripgrep openssl"), exits::Failed);
+    EXPECT_TRUE(said.contains(QStringLiteral("because nothing else needs them (1):\n  pcre2"))) << qPrintable(said);
+    EXPECT_EQ(asked, QString());
+    EXPECT_EQ(go("swap -y ripgrep openssl"), exits::Done) << qPrintable(said + wrong);
+    EXPECT_FALSE(here("ripgrep") || here("pcre2"));
+}
+
+TEST_F(Change, SwapKeepsWhatTheNewOneNeeds)
+{
+    append("sync.txt", "\nRepository      : extra\nName            : newgrep\nVersion         : 1-1\nDepends On      : pcre2\nConflicts With  : None\nDownload Size   : 1.00 MiB\n");
+    EXPECT_EQ(go("swap ripgrep newgrep"), exits::Failed);
+    EXPECT_FALSE(said.contains(QStringLiteral("pcre2"))) << qPrintable(said);
+    // Something else needs the old one, and the new one does not take its place.
+    append("local.txt", "\nName            : front\nVersion         : 1-1\nDepends On      : ripgrep\nInstall Reason  : Explicitly installed\n");
+    EXPECT_EQ(go("swap -y ripgrep newgrep"), exits::Failed);
+    EXPECT_TRUE(wrong.contains(QStringLiteral("ripgrep cannot leave: it is needed by front. Nothing was changed."))) << qPrintable(wrong);
+    EXPECT_EQ(asked, QString());
+}
+
+TEST_F(Change, SwapNeverTakesAThirdOne)
+{
+    // Only the installed one says that they cannot be together, and of a name the new one provides.
+    append("local.txt", "\nName            : other-sql\nVersion         : 1-1\nConflicts With  : mysql>=11\nInstall Reason  : Explicitly installed\n");
+    EXPECT_EQ(go("swap -y ripgrep mariadb"), exits::Failed);
+    EXPECT_TRUE(wrong.contains(QStringLiteral("mariadb and other-sql cannot both be installed"))) << qPrintable(wrong);
+    EXPECT_EQ(asked, QString());
+}
+
+TEST_F(Change, ATitleIsNotTakenAwayWithoutAPerson)
+{
+    ASSERT_EQ(go("install -y gimp"), exits::Done) << qPrintable(said + wrong);
+    for (const char *line : {"remove -y gnu image manipulation program", "reinstall -y gnu image manipulation program", "swap -y gnu image manipulation program openssl"}) {
+        const QByteArrayList words = QByteArray(line).split(' ');
+        Invocation in = parseArguments({QString::fromLatin1(words.at(0)), QStringLiteral("-y"), QStringLiteral("GNU Image Manipulation Program")});
+        if (words.at(0) == "swap")
+            in.names.append(QStringLiteral("openssl"));
+        System::reset();
+        QFile::remove(fixture + QStringLiteral("/asked.txt"));
+        ::testing::internal::CaptureStderr();
+        const int code = run(in);
+        fflush(stderr);
+        wrong = QString::fromStdString(::testing::internal::GetCapturedStderr());
+        EXPECT_EQ(code, exits::Failed) << line;
+        EXPECT_TRUE(wrong.contains(QStringLiteral("Type its own name: gimp"))) << line << qPrintable(wrong);
+        EXPECT_FALSE(QFileInfo::exists(fixture + QStringLiteral("/asked.txt"))) << line;
+    }
+    EXPECT_TRUE(here("gimp"));
+}
+
+TEST_F(Change, WhichOfSeveralThatAreThere)
+{
+    append("sync.txt", "\nRepository      : extra\nName            : other-sql\nVersion         : 1-1\nProvides        : mysql\nDownload Size   : 1.00 MiB\n");
+    append("local.txt", "\nName            : other-sql\nVersion         : 1-1\nProvides        : mysql\nInstall Reason  : Explicitly installed\n");
+    ASSERT_EQ(go("install -y mariadb"), exits::Done) << qPrintable(said + wrong);
+    EXPECT_EQ(go("remove -y mysql"), exits::Failed);
+    EXPECT_TRUE(wrong.contains(QStringLiteral("Type the one you want: mariadb, other-sql"))) << qPrintable(said + wrong);
+    EXPECT_EQ(asked, QString());
+    EXPECT_EQ(answer("remove mysql", "2\ny\n"), exits::Done) << qPrintable(said + wrong);
+    EXPECT_EQ(asked, QStringLiteral("remove other-sql"));
+}
+
+TEST_F(Change, CtrlCAtThePassword)
+{
+    touch("sudo-stopped");
+    EXPECT_EQ(go("install -y openssl"), exits::Stopped);
+    EXPECT_TRUE(wrong.contains(QStringLiteral("Stopped: nothing was changed."))) << qPrintable(wrong);
+}
+
 TEST_F(Change, WhatTheRootProgramSays)
 {
     const struct {

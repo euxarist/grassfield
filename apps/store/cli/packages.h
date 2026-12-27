@@ -23,8 +23,10 @@ struct Package {
     QDateTime installDate() const;
     bool explicitly = false; // installed because it was asked for, not because another package needs it
 };
-// Whether the two cannot both be installed, by their "Conflicts With" and what they provide. A conflict with some versions only
-// ("foo<2") is left to pacman, which compares them.
+// Whether `wanted`, a need or a conflict ("foo", "foo<2"), is met by the package: by its name or by what it provides, versions compared as
+// pacman does (vercmp).
+bool meets(const Package &p, const QString &wanted);
+// Whether the two cannot both be installed: either one may say so.
 bool inConflict(const Package &a, const Package &b);
 
 // Every record, in the order pacman gives them; one without a valid name is left out.

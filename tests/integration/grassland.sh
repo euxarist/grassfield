@@ -133,6 +133,11 @@ said=$(grassland install tree 2>&1); code=$?
 check "as root" 1 "does not run as the administrator"
 
 say "a conflict and a swap"
+type_it 'grassland install lsd' 'Continue?=>y\n' "$P"
+type_it 'grassland swap lsd tree' 'Continue?=>y\n' "$P"
+check "swap of two that can live together" 0 "tree took the place of lsd."
+[[ $said == *"nothing else needs them"*libgit2*"Continue?"* ]] && pass "… what leaves too is named first" || fail "swap lsd tree: $said"
+installed lsd || installed libgit2 && fail "lsd or libgit2 is still there" || pass "… and has left"
 type_it 'grassland install vim' 'Continue?=>y\n' "$P"
 type_it 'grassland install gvim'
 check "gvim beside vim: said before any download" 1 "grassland swap vim gvim"
@@ -171,7 +176,6 @@ install -Dm644 "$S/grassland-completions.fish" /usr/share/fish/vendor_completion
 install -Dm644 "$S/missing-command.bash" /usr/share/bash-completion/startup/grassland.bash
 install -Dm644 "$S/missing-command.fish" /usr/share/fish/vendor_conf.d/grassland.fish
 install -Dm644 -t /usr/share/grassfield/store "$S/grassland.zsh"
-install -Dm755 -t /usr/lib/grassfield/session-bin /src/packaging/session-bin/dnf
 bc='. /usr/share/bash-completion/bash_completion'
 missing="convert is not installed. To install it: grassland install imagemagick"
 type_it "GRASSFIELD_SESSION=1 bash --norc -ic '$bc; convert; echo code \$?'"
@@ -190,9 +194,15 @@ type_it "GRASSFIELD_SESSION=1 zsh -fic '. /usr/share/grassfield/store/grassland.
 check "zsh: a missing command" 127 "$missing"
 type_it "zsh -fic 'autoload -Uz compinit && compinit -D && echo \$_comps[grassland]'"
 check "zsh: Tab is found" 0 "_grassland"
-type_it 'PATH=/usr/lib/grassfield/session-bin:$PATH dnf info tree' 'Run it?=>y\n'
+type_it "GRASSFIELD_SESSION=1 bash --norc -ic '$bc; dnf info tree'" 'Run it?=>y\n'
 check "dnf says the same gesture, and runs it" 0 "grassland info tree"
 [[ $said == *"2."* ]] && pass "… and the answer is there" || fail "dnf info: $said"
+for shell in "fish -ic" "zsh -fic"; do
+  type_it "GRASSFIELD_SESSION=1 $shell '$([[ $shell == zsh* ]] && echo '. /usr/share/grassfield/store/grassland.zsh; ')dnf info tree'" 'Run it?=>n\n'
+  [[ $said == *"grassland info tree"*"Run it?"* ]] && pass "${shell%% *}: dnf too" || fail "${shell%% *}: dnf: $said"
+done
+type_it "GRASSFIELD_SESSION=1 bash -c 'command -v dnf || echo none'"
+check "a script that looks for dnf finds none" 0 none
 
 say "the names of Fedora are packages of Arch"
 quiet pacman -Fy

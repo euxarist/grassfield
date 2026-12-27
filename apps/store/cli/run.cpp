@@ -35,6 +35,7 @@ constexpr int kWaitMs = 60 * 1000;           // for another installation or an u
 constexpr qint64 kLogTail = 4 * 1024 * 1024; // of pacman's log and the root program's
 
 volatile std::sig_atomic_t s_interrupted = 0;
+bool s_changed = false;
 
 Terminal &out()
 {
@@ -203,25 +204,64 @@ HelperEnd runHelper(const HelperWork &work)
     };
     const int code = [&] {
         const Interrupts interrupts;
-        return runHere(sudo, QStringList{QStringLiteral("--"), QStringLiteral("/usr/lib/grassfield/grassland-helper"), work.verb, op} + work.names, tick);
+        const int c = runHere(sudo, QStringList{QStringLiteral("--"), QStringLiteral("/usr/lib/grassfield/grassland-helper"), work.verb, op} + work.names, tick);
+        end.stopped = Interrupts::asked();
+        return c;
     }();
     out().endProgress();
     end.file = files + QStringLiteral(".log");
     end.log = QString::fromUtf8(tail(end.file, 0));
     end.changed = QFileInfo::exists(files + QStringLiteral(".changing"));
+    if (end.changed)
+        noteChange();
     // The program's own word first: sudo's code is the same unless it was cut.
     const std::optional<int> written = store::helperExitCode(env::statusDir(), op);
     end.ran = written.has_value() || QFileInfo::exists(end.file);
     end.code = written.value_or(end.ran && code == 0 ? 1 : code);
+    end.stopped = end.stopped && !end.ran;
     return end;
+}
+
+bool changedAlready()
+{
+    return s_changed;
+}
+
+void noteChange(bool changed)
+{
+    s_changed = changed;
+}
+
+QString stateText()
+{
+    return s_changed ? Grassland::tr("What was done before that stays.") : Grassland::tr("Nothing was changed.");
+}
+
+void forgetSudo()
+{
+    const QString sudo = apps::runmode::dev() ? apps::runmode::devValue("STORE_SUDO") : QStringLiteral("/usr/bin/sudo");
+    if (!sudo.isEmpty())
+        runHere(sudo, {QStringLiteral("-k")}); // here, not aside: the ticket is the terminal's
 }
 
 int sayHelperEnd(const HelperEnd &end)
 {
     if (end.ok())
         return exits::Done;
+    const auto say = [](const QString &unchanged, const QString &why) {
+        out().error(changedAlready() ? why : unchanged);
+        if (changedAlready())
+            out().error(stateText());
+    };
+    if (end.stopped || (end.ran && end.code == exits::Stopped)) {
+        say(Grassland::tr("Stopped: nothing was changed."), Grassland::tr("Stopped."));
+        return exits::Stopped;
+    }
     if (!end.ran) {
-        out().error(end.code == 127 || end.code == -1 ? Grassland::tr("sudo could not be started: nothing was changed.") : Grassland::tr("Not authorized: nothing was changed."));
+        if (end.code == 127 || end.code == -1)
+            say(Grassland::tr("sudo could not be started: nothing was changed."), Grassland::tr("sudo could not be started."));
+        else
+            say(Grassland::tr("Not authorized: nothing was changed."), Grassland::tr("Not authorized."));
         return exits::Failed;
     }
     // The last thing it said, without its name ("grassland-helper: bash is part of the system…"): in English, for the details.
@@ -231,21 +271,23 @@ int sayHelperEnd(const HelperEnd &end)
             own = clean(line.mid(18), 300);
     }
     switch (end.code) {
-    case exits::Stopped:
-        out().error(Grassland::tr("Stopped: nothing was changed."));
-        return exits::Stopped;
     case 3:
-        out().error(Grassland::tr("Another installation runs, or one was cut and left its lock. Nothing was changed. To know which: grassland doctor"));
+        say(Grassland::tr("Another installation runs, or one was cut and left its lock. Nothing was changed. To know which: grassland doctor"),
+            Grassland::tr("Another installation runs, or one was cut and left its lock. To know which: grassland doctor"));
         return exits::Failed;
     case 4:
-        out().error(Grassland::tr("The last update did not finish. Nothing was changed: finish it first with grassland upgrade"));
+        say(Grassland::tr("The last update did not finish. Nothing was changed: finish it first with grassland upgrade"),
+            Grassland::tr("The last update did not finish: finish it first with grassland upgrade"));
         return exits::Failed;
     case 5:
     case 6:
-        out().error(Grassland::tr("Refused, and nothing was changed: %1").arg(own));
+        say(Grassland::tr("Refused, and nothing was changed: %1").arg(own), Grassland::tr("Refused: %1").arg(own));
         break;
     default:
-        out().error(end.changed ? Grassland::tr("pacman could not finish. What was done stays; to see where things are: grassland doctor") : Grassland::tr("It did not work, and nothing was changed."));
+        if (end.changed)
+            out().error(Grassland::tr("pacman could not finish. What was done stays; to see where things are: grassland doctor"));
+        else
+            say(Grassland::tr("It did not work, and nothing was changed."), Grassland::tr("It did not work."));
         break;
     }
     for (const QString &line : pacmanErrors(end.log))

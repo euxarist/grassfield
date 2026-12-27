@@ -78,8 +78,8 @@ Grassfield computer; Omarchy's repository could not be reached.
    - `doctor` reads, then proposes. It changes nothing without a yes.
    - `audit` runs Arch's own `arch-audit` when it is installed, and offers to install it. Grassfield keeps no list of flaws.
    - `webapp` gives Omarchy's command an icon file every time: without one, that command can ask a third party's icon service for the site's address.
-9. **In the terminal, `dnf` answers.** In a Grassfield session a small stand-in for `dnf` shows the same command with `grassland` and offers to run it. It comes last: a real `dnf`
-   (Arch has the package) is run instead when installed. The help for a missing command does nothing outside a Grassfield session: Omarchy's stays as it is.
+9. **In the terminal, `dnf` answers.** At a prompt of a Grassfield session, `dnf` shows the same command with `grassland` and offers to run it. The help for a missing command does it, so a real `dnf`
+   (Arch has the package) runs instead when installed. No program named `dnf` is put in `PATH`: a script of the web that looks for one would take this system for Fedora and use Fedora's names. The help for a missing command does nothing outside a Grassfield session: Omarchy's stays as it is.
 10. **After the 1.0**: in the 1.1. The work can start before; it does not hold the 1.0.
 
 ## Steps
@@ -94,7 +94,7 @@ Planned as one pull request each. The owner then asked for all of them in one go
 | 3 | Flathub and web apps: `repo enable`, install, remove, update, `switch`, `permissions`, `webapp` | an app that asks for more access says so before it changes | no |
 | 4 | `upgrade`, "update, then install", `needs-restarting`, `channel` | no path leads to a partial upgrade | **yes** |
 | 5 | `doctor`, `audit`, `history` and `history undo` | each fault of the spec's table is found on a container made faulty | **yes** (`unlock`) |
-| 6 | Fedora's names, groups, `export` and `import`, the help for a missing command, the `dnf` stand-in, completion, the manual page | the 31 measured names find their package | no |
+| 6 | Fedora's names, groups, `export` and `import`, the help for a missing command, what `dnf` answers, completion, the manual page | the 31 measured names find their package | no |
 | 7 | The AUR and Omarchy's setups | neither is ever proposed while off | **yes** |
 | 8 | A trial with people who use Fedora, then the release | 4 of 5 people do the 8 tasks of the spec without help | no |
 
@@ -122,7 +122,7 @@ Each step brings its English and French texts, its part of the spec and its test
 ## Checked while it was built (2026-12-27)
 
 In an Arch container with the real pacman, `sudo` and the installed root program (`tests/integration/grassland.sh`): install, remove, `mark`, `autoremove`, `swap`, a wrong password, Ctrl+C during a
-download, a lock left by a cut installation, the help for a missing command in bash, fish and zsh, completion in the three, the `dnf` stand-in, and the table of names against Arch's repositories (260 names, 23 groups, 1,163 commands).
+download, a lock left by a cut installation, the help for a missing command in bash, fish and zsh, completion in the three, what `dnf` answers, and the table of names against Arch's repositories (260 names, 23 groups, 1,163 commands).
 
 ## Not verified
 

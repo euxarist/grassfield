@@ -1,6 +1,6 @@
 // What carries a person's habits over (docs/specs/grassland.md GL39 to GL42): the list of the software they chose, written and read; the
-// help for a missing command; dnf's stand-in; the words Tab completes. The last three are asked by Grassfield's own scripts
-// (packaging/store/shell/, packaging/session-bin/dnf) and read only what is on this computer.
+// help for a missing command; what `dnf` answers; the words Tab completes. The last three are asked by Grassfield's own scripts
+// (packaging/store/shell/) and read only what is on this computer.
 #include "change.h"
 #include "commands.h"
 

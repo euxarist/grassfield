@@ -37,7 +37,7 @@ Five minutes at most for a task, the waiting for downloads not counted. Then the
 ## What is written down
 
 For each person and task: done or not; the time; every command typed, in order (the shell's history is copied at the end); each word that made the person stop, as they said it; any other command than `grassland` that installs
-(`pacman`, `yay`, `flatpak`, `dnf`: the stand-in's answer counts as `grassland` when the person goes on with it).
+(`pacman`, `yay`, `flatpak`, `dnf`: its answer counts as `grassland` when the person goes on with it).
 
 A task is **done** when the computer is in the state the card asks for, or the person says the right answer (3: `imagemagick`; 6: what needs it). It is not done when the person was helped, or gave up.
 

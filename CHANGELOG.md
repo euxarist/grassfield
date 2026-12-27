@@ -14,7 +14,7 @@ For the 1.1 (cahier des charges, Q-146). Software from the terminal, with the ha
   `httpd`, `golang` and 260 other names of Fedora lead to the right package.
 - Beyond `dnf`: `why` a package is here, `doctor` for what is wrong, `audit` for the known flaws, `switch` an app from one source to another, `permissions`,
   `webapp`, `channel`, `export` and `import` of your software, `--json` for programs.
-- In the terminal of a Grassfield session, a command that is not there says how to install it, and `dnf` shows the same command with `grassland`.
+- In the terminal of a Grassfield session, a command that is not there says how to install it, and `dnf`, typed by habit, shows the same command with `grassland`.
 
 ## 1.0.0-rc16 (release candidate, 2026-12-26)
 

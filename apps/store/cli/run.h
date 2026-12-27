@@ -57,6 +57,7 @@ struct HelperEnd {
     bool ran = false;    // false: sudo did not start it (a wrong password, no right): nothing changed
     int code = -1;       // the root program's
     bool changed = false; // pacman had begun to change packages
+    bool stopped = false; // Ctrl+C at sudo's question: it did not run
     QString log;         // its messages and pacman's
     QString file;        // where they are
     bool ok() const { return ran && code == 0; }
@@ -65,6 +66,16 @@ struct HelperEnd {
 HelperEnd runHelper(const HelperWork &work);
 // What went wrong, said in the person's language; the exit code of GL6 (0 when nothing did).
 int sayHelperEnd(const HelperEnd &end);
+
+// Whether the command that runs changed something already: from then on nothing says that nothing was changed, and its end by Ctrl+C is 1, not
+// 130 (GL6). runHelper notes the root program's changes; the others are noted where they are made.
+bool changedAlready();
+void noteChange(bool changed = true); // false: a command starts
+// "Nothing was changed.", or "What was done before that stays."
+QString stateText();
+
+// Drops sudo's ticket of this terminal: what other people wrote never runs beside a password given a moment ago.
+void forgetSudo();
 
 // pacman's own words about a failure, from its output: the "error:" lines and the ":: … conflict" ones, five at most.
 QStringList pacmanErrors(const QString &log);

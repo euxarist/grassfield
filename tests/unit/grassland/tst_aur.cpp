@@ -125,7 +125,7 @@ TEST_F(Aur, BuiltByTheStoresScriptUnderItsPins)
     aurOn();
     EXPECT_EQ(answer("install some-editor-bin", "y\ny\n"), exits::Done) << qPrintable(said + wrong);
     EXPECT_TRUE(said.contains(QStringLiteral("  package() {\n    install x\n"))) << qPrintable(said); // the script, read first
-    EXPECT_EQ(asked, QStringLiteral("store-run aur omarchy-pkg-aur-add some-editor-bin"));
+    EXPECT_EQ(asked, QStringLiteral("sudo -k\nstore-run aur omarchy-pkg-aur-add some-editor-bin")); // no password given before is left to the recipe
     QFile pins(fixture + QStringLiteral("/pins.txt"));
     ASSERT_TRUE(pins.open(QIODevice::ReadOnly));
     const QByteArray text = pins.readAll();
@@ -143,6 +143,30 @@ TEST_F(Aur, NoIsNo)
     touch("omarchy-fails");
     EXPECT_EQ(answer("install some-editor-bin", "n\ny\n"), exits::Failed);
     EXPECT_FALSE(said.contains(QStringLiteral("Installed:")));
+}
+
+TEST_F(Aur, NothingSaysNothingChangedOnceSomethingDid)
+{
+    aurOn();
+    // The repositories' package is there when the person says no to the AUR's.
+    EXPECT_EQ(answer("install openssl some-editor-bin", "y\nn\nn\n"), exits::Failed) << qPrintable(said + wrong);
+    EXPECT_EQ(asked, QStringLiteral("install openssl"));
+    EXPECT_TRUE(said.contains(QStringLiteral("What was done before that stays."))) << qPrintable(said);
+    EXPECT_FALSE((said + wrong).contains(QStringLiteral("othing was changed"))) << qPrintable(said + wrong);
+}
+
+TEST_F(Aur, UpdateThenInstallKeepsAllThatWasAsked)
+{
+    aurOn();
+    touch("updates.json", R"({"state":"available","otherPackages":[{"name":"ripgrep","installed":"15.1.0-1","available":"16.0.0-1"}]})");
+    touch("run-end.txt", "\"result\":\"done\",\"restart\":\"\"");
+    const QString file = QStringLiteral("/openssl-3.6.0-1-any.pkg.tar.zst");
+    ASSERT_TRUE(QDir().mkpath(fixture + QStringLiteral("/mirror-later")));
+    ASSERT_TRUE(QFile::rename(fixture + QStringLiteral("/mirror") + file, fixture + QStringLiteral("/mirror-later") + file));
+    // The update, then the package and what comes from the AUR, which asks for itself.
+    EXPECT_EQ(answer("install openssl some-editor-bin", "y\nn\ny\n"), exits::Done) << qPrintable(said + wrong);
+    EXPECT_TRUE(said.contains(QStringLiteral("the update, then openssl, some-editor-bin."))) << qPrintable(said);
+    EXPECT_EQ(asked, QStringLiteral("grassfield-update-run\ninstall openssl\nsudo -k\nstore-run aur omarchy-pkg-aur-add some-editor-bin"));
 }
 
 TEST_F(Aur, ACommandOfOmarchysThatChangedIsNotRun)
@@ -173,7 +197,7 @@ TEST_F(Aur, UpdatedTogetherAfterAPersonsYes)
     EXPECT_TRUE(said.contains(QStringLiteral("changed hands"))) << qPrintable(said + wrong);
     EXPECT_EQ(asked, QString());
     EXPECT_EQ(answer("upgrade some-aur-tool", "n\ny\n"), exits::Done) << qPrintable(said + wrong);
-    EXPECT_EQ(asked, QStringLiteral("omarchy-update-aur-pkgs"));
+    EXPECT_EQ(asked, QStringLiteral("sudo -k\nomarchy-update-aur-pkgs"));
 }
 
 TEST_F(Aur, AnOmarchySetup)

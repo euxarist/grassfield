@@ -126,6 +126,18 @@ TEST_F(Upgrade, FlathubsAppsAndWhatTheyAskFor)
     EXPECT_TRUE(asked.contains(QStringLiteral("--commit=") + QString(63, QLatin1Char('0')) + QLatin1Char('2'))) << qPrintable(asked);
     EXPECT_EQ(go("upgrade -y firefox"), exits::Done) << qPrintable(said + wrong);
     EXPECT_EQ(asked.count(QStringLiteral("flatpak update")), 1);
+    // Yes to the one that asks for more is not yes to the others, and --assumeno is no to all.
+    EXPECT_EQ(go("upgrade --assumeno"), exits::Failed);
+    EXPECT_TRUE(said.contains(QStringLiteral("asks for more"))) << qPrintable(said);
+    EXPECT_EQ(asked, QString());
+    EXPECT_EQ(answer("upgrade", "y\nn\n"), exits::Failed);
+    EXPECT_EQ(asked, QString()) << qPrintable(said + wrong);
+    EXPECT_EQ(answer("upgrade", "n\n"), exits::Failed); // and nobody answered for the others
+    EXPECT_EQ(asked, QString()) << qPrintable(said + wrong);
+    EXPECT_EQ(answer("upgrade", "y\ny\n"), exits::Done) << qPrintable(said + wrong);
+    EXPECT_EQ(asked.count(QStringLiteral("flatpak update")), 2);
+    EXPECT_EQ(answer("upgrade org.gimp.GIMP", "y\n"), exits::Done) << qPrintable(said + wrong); // one question for one app
+    EXPECT_EQ(asked.count(QStringLiteral("flatpak update")), 1);
 }
 
 TEST_F(Upgrade, AnInstallTheSystemIsTooOldFor)
@@ -135,6 +147,9 @@ TEST_F(Upgrade, AnInstallTheSystemIsTooOldFor)
     EXPECT_TRUE(said.contains(QStringLiteral("asked for twice"))) << qPrintable(said); // GL30
     EXPECT_TRUE(wrong.contains(QStringLiteral("grassland upgrade")));
     EXPECT_EQ(asked, QString()); // -y agreed to one package, not to the system's update
+    EXPECT_EQ(answer("install --downloadonly openssl", "y\ny\n"), exits::Failed); // a download is no reason to update
+    EXPECT_FALSE(said.contains(QStringLiteral("Both can follow"))) << qPrintable(said);
+    EXPECT_EQ(asked, QString());
 }
 
 TEST_F(Upgrade, NeedsRestarting)

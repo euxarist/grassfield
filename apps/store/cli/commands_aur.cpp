@@ -101,6 +101,8 @@ int runScript(const QString &kind, const store::SetupCheck &check, const QString
     }();
     cleanUp();
     sys().changed();
+    if (code == 0 || code == 1) // 1: the command ran and failed; the others refuse before it
+        noteChange();
     return code == 0 ? exits::Done : code == exits::Stopped ? exits::Stopped : exits::Failed;
 }
 
@@ -218,6 +220,7 @@ int installFromAur(const Invocation &in, const QString &name)
         return exits::Failed;
     if (!waitForOthers())
         return exits::Failed;
+    forgetSudo(); // packages of the same command may have asked for the password just before: the recipe does not get to use it
     const int code = runScript(QStringLiteral("aur"), check, {name});
     if (code != exits::Done)
         return code;
@@ -346,10 +349,13 @@ int upgradeAur(const Invocation &in, const QList<Update> &updates)
         UpdateLock lock; // an update of the system does not start in the middle
         if (!lock.take())
             return exits::Failed;
+        forgetSudo(); // the system's update may have asked for the password just before
         const Interrupts interrupts;
         code = runHere(argv.constFirst(), argv.mid(1));
     }
     sys().changed();
+    if (code != exits::Stopped)
+        noteChange();
     if (code != 0) {
         out().error(Grassland::tr("Not everything from the AUR was updated. What was said is above."));
         return code == exits::Stopped ? exits::Stopped : exits::Failed;

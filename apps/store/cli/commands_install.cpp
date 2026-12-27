@@ -184,7 +184,7 @@ std::optional<Candidate> choose(const Invocation &in, const QString &typed, bool
 bool agreed(const Invocation &in, const QString &question, bool everyTime, const QString &command)
 {
     if (in.no) {
-        out().line(Grassland::tr("Nothing was changed."));
+        out().line(stateText());
         return false;
     }
     if (in.yes && !everyTime)
@@ -193,13 +193,13 @@ bool agreed(const Invocation &in, const QString &question, bool everyTime, const
     case Answer::Yes:
         return true;
     case Answer::No:
-        out().line(Grassland::tr("Nothing was changed."));
+        out().line(stateText());
         return false;
     case Answer::None:
         break;
     }
     if (everyTime)
-        out().error(command.isEmpty() ? Grassland::tr("Only a person answers this question, in a terminal. Nothing was changed.")
+        out().error(command.isEmpty() ? Grassland::tr("Only a person answers this question, in a terminal.") + QLatin1Char(' ') + stateText()
                                       : Grassland::tr("Only a person answers this question, in a terminal: %1").arg(command));
     else
         out().error(Grassland::tr("Nobody can answer here, so nothing was changed. To agree beforehand, add -y."));
@@ -549,11 +549,15 @@ int runInstall(const Invocation &in)
     return installChosen(in, repositories, apps, others);
 }
 
-int installChosen(const Invocation &in, Repositories repositories, const QList<Candidate> &apps, const QList<Candidate> &others)
+int installChosen(const Invocation &in, Repositories repositories, const QList<Candidate> &apps, const QList<Candidate> &others, bool updated)
 {
     planRepositories(repositories, !in.has(QStringLiteral("no-translation")));
-    if (repositories.plan.refusal != store::Refusal::None)
-        return refusedInstall(in, repositories);
+    if (repositories.plan.refusal != store::Refusal::None && !updated)
+        return refusedInstall(in, repositories, apps, others);
+    if (repositories.plan.refusal != store::Refusal::None) {
+        out().error(refusalText(repositories.plan));
+        return exits::Failed;
+    }
     if (!repositories.isEmpty())
         showRepositories(repositories);
     QList<store::InstallPlan> plans;
@@ -563,8 +567,9 @@ int installChosen(const Invocation &in, Repositories repositories, const QList<C
             return exits::Failed;
         plans.append(plan);
     }
-    // What other people publish or what runs a program of its own is agreed to on its own, below.
-    if ((!repositories.isEmpty() || !apps.isEmpty()) && !agreed(in, Grassland::tr("Continue?")))
+    // What other people publish or what runs a program of its own is agreed to on its own, below. After "Update, then install" the packages
+    // were agreed to; what an app may reach is new.
+    if ((!apps.isEmpty() || (!repositories.isEmpty() && !updated)) && !agreed(in, Grassland::tr("Continue?")))
         return exits::Failed;
     if (!repositories.isEmpty()) {
         if (const int code = installRepositories(repositories, in.has(QStringLiteral("downloadonly"))); code != exits::Done)
@@ -583,8 +588,33 @@ namespace {
 // The installed things a typed name means, each from its source.
 struct Installed {
     QString package, flatpak, webapp, title;
+    bool refused = false; // said
     bool isEmpty() const { return package.isEmpty() && flatpak.isEmpty() && webapp.isEmpty(); }
 };
+
+// The installed package a name stands for when it is not one itself, among those `there`. An app's title is not enough for -y (GL3), and which
+// of several is a person's choice; nullopt when it is not settled (said).
+std::optional<QString> oneInstalled(const Invocation &in, const Found &f, const QStringList &there)
+{
+    if (f.by == Found::By::AppName && in.yes) {
+        out().error(Grassland::tr("-y does not choose an app found by its title. Type its own name: %1").arg(there.constFirst()));
+        return std::nullopt;
+    }
+    if (const QString how = howFound(f); !how.isEmpty())
+        out().line(how);
+    if (there.size() == 1)
+        return there.constFirst();
+    Table table({{QString(), true}, {Grassland::tr("Package")}, {Grassland::tr("Description"), false, true}});
+    for (qsizetype i = 0; i < there.size(); ++i)
+        table.add({QString::number(i + 1), there.at(i), sys().packages().installedPackage(there.at(i))->description});
+    out().table(table);
+    const int n = in.yes || in.no ? 0 : out().choose(Grassland::tr("Which one"), int(there.size()), 0);
+    if (n == 0) {
+        out().error(Grassland::tr("Nothing was changed. Type the one you want: %1").arg(there.join(QStringLiteral(", "))));
+        return std::nullopt;
+    }
+    return there.at(n - 1);
+}
 
 Installed installedOf(const Invocation &in, const QString &typed)
 {
@@ -595,15 +625,14 @@ Installed installedOf(const Invocation &in, const QString &typed)
         c.kind = repo == QLatin1String("flathub") ? Candidate::Kind::Flathub : Candidate::Kind::Repository;
         return matchesSource(c, in.source);
     };
-    const auto take = [&](const QString &name) {
-        const Package *p = sys().packages().installedPackage(name);
+    const auto isThere = [&](const QString &name) {
         const Package *from = sys().packages().inRepositories(name);
-        if (p && there.package.isEmpty() && wanted(from ? from->repo : QStringLiteral("aur")))
-            there.package = p->name;
+        return sys().packages().installedPackage(name) && wanted(from ? from->repo : QStringLiteral("aur"));
     };
-    take(typed);
-    if (there.package.isEmpty() && !in.source.isEmpty() && !wanted(QStringLiteral("flathub")))
-        take(typed.toLower());
+    if (isThere(typed))
+        there.package = typed;
+    else if (!in.source.isEmpty() && !wanted(QStringLiteral("flathub")) && isThere(typed.toLower()))
+        there.package = typed.toLower();
     if (wanted(QStringLiteral("flathub"))) {
         for (const QString &id : sys().flatpaks()) {
             if (id.compare(typed, Qt::CaseInsensitive) == 0)
@@ -613,12 +642,25 @@ Installed installedOf(const Invocation &in, const QString &typed)
     const Found f = isFileOrAddress(typed) ? unsought(typed) : look(typed, {});
     there.title = f.title.isEmpty() ? typed : f.title;
     if (there.package.isEmpty()) {
-        for (const QString &n : f.names)
-            take(n);
+        QStringList names = f.names;
+        names.removeIf([&isThere](const QString &n) { return !isThere(n); });
+        if (!names.isEmpty()) {
+            const std::optional<QString> one = oneInstalled(in, f, names);
+            there.refused = !one;
+            if (!one)
+                return there;
+            there.package = *one;
+        }
     }
     for (const Candidate &c : f.candidates) {
-        if (c.kind == Candidate::Kind::Flathub && c.installed && wanted(QStringLiteral("flathub")))
-            there.flatpak = c.id;
+        if (c.kind != Candidate::Kind::Flathub || !c.installed || c.id == there.flatpak || !wanted(QStringLiteral("flathub")))
+            continue;
+        if (f.by == Found::By::AppName && in.yes) {
+            out().error(Grassland::tr("-y does not choose an app found by its title. Type its own name: %1").arg(c.id));
+            there.refused = true;
+            return there;
+        }
+        there.flatpak = c.id;
     }
     if (there.isEmpty())
         there.webapp = webAppNamed(typed);
@@ -656,6 +698,8 @@ int runRemove(const Invocation &in)
     QHash<QString, QString> titles;
     for (const QString &n : std::as_const(typed)) {
         Installed there = installedOf(in, n);
+        if (there.refused)
+            return exits::Failed;
         if (there.isEmpty()) {
             out().error(Grassland::tr("%1 is not installed. Nothing was changed.").arg(clean(n)));
             return exits::Failed;
@@ -731,16 +775,21 @@ int runAutoremove(const Invocation &in)
 namespace {
 
 // The exact installed packages the names mean; empty (said) when one is not a package that is installed.
-QStringList installedPackagesOf(const QStringList &typed)
+QStringList installedPackagesOf(const Invocation &in, const QStringList &typed)
 {
     QStringList names;
     for (const QString &n : typed) {
         QString name = sys().packages().installedPackage(n) ? n : QString();
         if (name.isEmpty()) {
             const Found f = isFileOrAddress(n) ? unsought(n) : look(n, {});
-            for (const QString &one : f.names)
-                name = name.isEmpty() && sys().packages().installedPackage(one) ? one : name;
-            if (name.isEmpty()) {
+            QStringList there = f.names;
+            there.removeIf([](const QString &one) { return !sys().packages().installedPackage(one); });
+            if (!there.isEmpty()) {
+                const std::optional<QString> one = oneInstalled(in, f, there);
+                if (!one)
+                    return {};
+                name = *one;
+            } else {
                 const bool flatpak = std::any_of(f.candidates.cbegin(), f.candidates.cend(), [](const Candidate &c) { return c.kind == Candidate::Kind::Flathub && c.installed; });
                 out().error(flatpak ? Grassland::tr("%1 is an app of Flathub: this is for the packages of the repositories.").arg(clean(n)) : Grassland::tr("%1 is not installed.").arg(clean(n)));
                 return {};
@@ -756,7 +805,7 @@ QStringList installedPackagesOf(const QStringList &typed)
 
 int runReinstall(const Invocation &in)
 {
-    const QStringList names = installedPackagesOf(in.names);
+    const QStringList names = installedPackagesOf(in, in.names);
     if (names.isEmpty())
         return exits::Failed;
     Table table({{Grassland::tr("To install again")}, {Grassland::tr("Version")}, {Grassland::tr("Source")}, {Grassland::tr("Download"), true}});
@@ -803,7 +852,7 @@ int runMark(const Invocation &in)
         out().error(Grassland::tr("mark takes “user” or “dependency”, then the packages. For example: %1").arg(QStringLiteral("grassland mark user ripgrep")));
         return exits::Usage;
     }
-    QStringList names = installedPackagesOf(in.names.mid(1));
+    QStringList names = installedPackagesOf(in, in.names.mid(1));
     if (names.isEmpty())
         return exits::Failed;
     for (const QString &n : std::as_const(names)) {
@@ -887,13 +936,68 @@ int runClean(const Invocation &in)
     return exits::Done;
 }
 
+namespace {
+
+// What leaves with the old package of a swap, once the new ones (`plan`) are there: nothing in a conflict, where pacman takes it alone, else what
+// nothing needs any more. nullopt when it cannot go (said).
+std::optional<QStringList> leavingWith(const QString &old, const QList<store::PlannedPackage> &plan, bool conflict)
+{
+    QStringList args{conflict ? QStringLiteral("-R") : QStringLiteral("-Rs"), QStringLiteral("--print"), QStringLiteral("--print-format"), QStringLiteral("%n %v")};
+    QStringList kept; // what the new ones need
+    for (const store::PlannedPackage &p : plan) {
+        const Package *record = sys().packages().inRepositories(p.name);
+        QStringList given{p.name + QLatin1Char('=') + p.version};
+        if (record) {
+            given += record->provides;
+            kept += record->depends;
+        }
+        for (const QString &g : std::as_const(given)) {
+            if (!g.contains(QLatin1Char('<')) && !g.contains(QLatin1Char('>')))
+                args += {QStringLiteral("--assume-installed"), g};
+        }
+    }
+    const store::ChildResult r = store::runChild(env::pacman(), args + QStringList{QStringLiteral("--"), old});
+    if (!r.ok()) {
+        const QStringList needing = store::dependentsFromError(r.out + '\n' + r.err);
+        out().error(needing.isEmpty() ? Grassland::tr("The plan could not be read: %1").arg(clean(QString::fromUtf8(r.err), 300))
+                                      : Grassland::tr("%1 cannot leave: it is needed by %2. Nothing was changed.").arg(old, needing.join(QStringLiteral(", "))));
+        return std::nullopt;
+    }
+    QStringList names;
+    for (const QByteArray &line : r.out.split('\n')) {
+        const QString name = QString::fromUtf8(line).section(QLatin1Char(' '), 0, 0).trimmed();
+        if (name.isEmpty())
+            continue;
+        if (const QString why = protectionText(name); !why.isEmpty()) {
+            out().error(Grassland::tr("This would also remove %1. Nothing was changed.").arg(name) + QLatin1Char(' ') + why);
+            return std::nullopt;
+        }
+        if (name != old)
+            names.append(name);
+    }
+    // Read before the new ones are there: what they need, and what that needs, stays.
+    for (qsizetype i = 0; i < kept.size(); ++i) {
+        for (const QString &n : QStringList(names)) {
+            const Package *p = sys().packages().installedPackage(n);
+            if (p && meets(*p, kept.at(i))) {
+                kept += p->depends;
+                names.removeOne(n);
+            }
+        }
+    }
+    names.sort();
+    return names;
+}
+
+} // namespace
+
 int runSwap(const Invocation &in)
 {
     if (in.names.size() != 2) {
         out().error(Grassland::tr("swap takes two names: the one that goes, then the one that comes. For example: %1").arg(examplesOf(QStringLiteral("swap")).constFirst()));
         return exits::Usage;
     }
-    const QStringList old = installedPackagesOf({in.names.constFirst()});
+    const QStringList old = installedPackagesOf(in, {in.names.constFirst()});
     if (old.isEmpty())
         return exits::Failed;
     if (const QString why = protectionText(old.constFirst()); !why.isEmpty()) {
@@ -909,6 +1013,12 @@ int runSwap(const Invocation &in)
             sayNotFound(f);
         return exits::Failed;
     }
+    if (f.by == Found::By::AppName && in.yes) {
+        out().error(Grassland::tr("-y does not choose an app found by its title. Type its own name: %1").arg(next->name));
+        return exits::Failed;
+    }
+    if (const QString how = howFound(f); !how.isEmpty())
+        out().line(how);
     if (sys().packages().installedPackage(next->name)) {
         out().error(Grassland::tr("%1 is already installed. To remove the other: grassland remove %2").arg(next->name, old.constFirst()));
         return exits::Failed;
@@ -931,6 +1041,7 @@ int runSwap(const Invocation &in)
     Table table({{QString()}, {Grassland::tr("Package")}, {Grassland::tr("Version")}, {Grassland::tr("Download"), true}});
     table.add({Grassland::tr("To remove"), old.constFirst(), sys().packages().installedPackage(old.constFirst())->version, QString()});
     HelperWork work;
+    bool conflict = false;
     for (const store::PlannedPackage &p : plan) {
         if (sys().packages().installedPackage(p.name)) {
             store::InstallPlan refused;
@@ -941,16 +1052,26 @@ int runSwap(const Invocation &in)
         }
         const Package *record = sys().packages().inRepositories(p.name);
         for (const Package &here : sys().packages().installed()) {
-            if (record && here.name != old.constFirst() && inConflict(*record, here)) {
+            if (!record || !inConflict(*record, here))
+                continue;
+            if (here.name != old.constFirst()) {
                 out().error(Grassland::tr("%1 and %2 cannot both be installed: nothing was changed. To remove that one too: grassland remove %2").arg(p.name, here.name));
                 return exits::Failed;
             }
+            conflict = true;
         }
         table.add({Grassland::tr("To install"), p.name, p.version, sizeText(p.downloadSize)});
         work.download += qMax<qint64>(0, p.downloadSize);
         work.counted.append(p.name);
     }
+    const std::optional<QStringList> unneeded = leavingWith(old.constFirst(), plan, conflict);
+    if (!unneeded)
+        return exits::Failed;
     out().table(table);
+    if (!unneeded->isEmpty()) {
+        out().line(Grassland::tr("Also removed, because nothing else needs them (%1):").arg(unneeded->size()));
+        out().names(*unneeded);
+    }
     if (!agreed(in, Grassland::tr("Continue?")))
         return exits::Failed;
     UpdateLock lock;

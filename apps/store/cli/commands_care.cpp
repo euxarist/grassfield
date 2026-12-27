@@ -64,6 +64,7 @@ struct Fault {
     QString remedy;            // the command, or where to go
     QString question;          // "" when there is nothing this command can do
     std::function<int()> cure; // its exit code
+    bool update = false;       // the cure updates the whole system: -y does not agree to it (GL3)
 };
 
 // A pacman that runs now, by its name: what it holds open is root's to see.
@@ -196,7 +197,7 @@ QList<Fault> faults(const Invocation &in, QStringList *notes)
     const QStringList unfinished = store::unfinishedUpdates(store::runChild(env::pacman(), {QStringLiteral("-Qu")}).out);
     if (!unfinished.isEmpty() && !runs)
         list.append({QStringLiteral("unfinished-update"), Grassland::tr("The last update did not finish (packages waiting: %1).").arg(unfinished.size()), QStringLiteral("grassland upgrade"), Grassland::tr("Finish it now?"),
-                     [in] { return runUpgrade(command(in, "upgrade")); }});
+                     [in] { return runUpgrade(command(in, "upgrade")); }, true});
 
     const store::ChildResult records = store::runChild(env::pacman(), {QStringLiteral("-Dk")});
     if (records.started && records.exitCode != 0) {
@@ -208,7 +209,7 @@ QList<Fault> faults(const Invocation &in, QStringList *notes)
                 names.append(name);
         }
         list.append({QStringLiteral("dependencies"), names.isEmpty() ? Grassland::tr("pacman’s records are damaged.") : Grassland::tr("Packages miss something they need: %1.").arg(some(names)), QStringLiteral("grassland upgrade"),
-                     Grassland::tr("Update the system now?"), [in] { return runUpgrade(command(in, "upgrade")); }});
+                     Grassland::tr("Update the system now?"), [in] { return runUpgrade(command(in, "upgrade")); }, true});
     }
 
     const QString channel = env::inFixture(QStringLiteral("/bin/grassfield-channel-set"), QStringLiteral("/usr/lib/grassfield/grassfield-channel-set"));
@@ -230,7 +231,7 @@ QList<Fault> faults(const Invocation &in, QStringList *notes)
             list.append({QStringLiteral("missing-files"), text, QStringLiteral("grassland reinstall ") + (same.size() <= 6 ? same.join(QLatin1Char(' ')) : Grassland::tr("<names>")), Grassland::tr("Reinstall them now?"),
                          [in, same] { return runReinstall(command(in, "reinstall", same)); }});
         else if (!other.isEmpty())
-            list.append({QStringLiteral("missing-files"), text, QStringLiteral("grassland upgrade"), Grassland::tr("Update the system now?"), [in] { return runUpgrade(command(in, "upgrade")); }});
+            list.append({QStringLiteral("missing-files"), text, QStringLiteral("grassland upgrade"), Grassland::tr("Update the system now?"), [in] { return runUpgrade(command(in, "upgrade")); }, true});
         else
             list.append({QStringLiteral("missing-files"), text, Grassland::tr("install them again from where they came"), {}, {}});
     }
@@ -328,7 +329,7 @@ int runDoctor(const Invocation &in)
         }
         out().line();
         out().line(f.text);
-        if (!in.yes && out().ask(f.question) != Answer::Yes) {
+        if (f.update && in.yes ? !agreed(in, f.question, true, QStringLiteral("grassland upgrade")) : !in.yes && out().ask(f.question) != Answer::Yes) {
             ++left;
             continue;
         }

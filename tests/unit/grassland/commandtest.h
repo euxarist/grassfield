@@ -90,6 +90,12 @@ protected:
         ASSERT_TRUE(f.open(QIODevice::WriteOnly));
         f.write(text);
     }
+    void append(const char *name, const QByteArray &text)
+    {
+        QFile f(fixture + QLatin1Char('/') + QLatin1String(name));
+        ASSERT_TRUE(f.open(QIODevice::Append));
+        f.write(text);
+    }
     bool here(const char *name) const { return grassfield::land::System::get().packages().installedPackage(QString::fromLatin1(name)) != nullptr; }
     QString said, wrong, asked;
 

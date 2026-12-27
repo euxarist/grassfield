@@ -6,3 +6,4 @@ op=$(od -An -N16 -tx1 /dev/urandom | tr -d ' \n')
 printf '{"version":1,"op":"%s","pid":1,"startTime":"0","phase":"done",%s}\n' "$op" "$(cat "$here/run-end.txt")" >"$here/run/software-update-run.json.new"
 mv "$here/run/software-update-run.json.new" "$here/run/software-update-run.json"
 rm -f "$here/updates.json"
+[ ! -d "$here/mirror-later" ] || mv "$here"/mirror-later/* "$here/mirror/" # files that fresh lists would know

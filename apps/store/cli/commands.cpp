@@ -1,10 +1,14 @@
 #include "commands.h"
 
+#include "run.h"
+
 #include "words.h"
 
 namespace grassfield::land {
 
-int run(const Invocation &in)
+namespace {
+
+int runCommand(const Invocation &in)
 {
     if (in.help)
         return runHelp(in);
@@ -49,6 +53,15 @@ int run(const Invocation &in)
         return (*f)(in);
     Terminal::get().error(Grassland::tr("%1 does not know “%2”. See: grassland help %1").arg(name, clean(what)));
     return exits::Usage;
+}
+
+} // namespace
+
+int run(const Invocation &in)
+{
+    noteChange(false);
+    const int code = runCommand(in);
+    return code == exits::Stopped && changedAlready() ? int(exits::Failed) : code; // 130 says that nothing changed (GL6)
 }
 
 } // namespace grassfield::land

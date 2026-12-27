@@ -44,23 +44,29 @@ stub=$work/stub run=$work/run lists=$work/omarchy calls=$work/calls.log db=$work
 mkdir -p "$stub" "$run" "$lists" "$db" "$work/cache"
 printf 'btop\nchromium\n' >"$lists/omarchy-base.packages"
 : >"$lists/omarchy-other.packages"
-# Installed: gl-app (asked for), gl-dep (a dependency), gl-old, hyprland. The repositories have them, and gl-new, gl-held, gl-up.
+# Installed: gl-app (asked for), gl-dep (a dependency), gl-old, gl-front (needs what gl-old provides, when a test says so), gl-sql (in
+# conflict with "sql"), hyprland. The repositories have them, and gl-new, gl-held, gl-up, gl-swap and gl-beside (in conflict with gl-old, one
+# with gl-user too), gl-maria (provides sql), gl-else (provides what gl-old does).
 cat >"$stub/pacman" <<EOF
 #!/bin/bash
 echo "pacman \$*" >>"$calls"
 names() { while ((\$#)) && [[ \$1 != -- ]]; do shift; done; shift; printf '%s\n' "\$@"; }
 case "\$1" in
   -Qu) [[ -e $work/unfinished ]] && echo 'glibc 1 -> 2'; echo 'gl-held 1-1 -> 2-1 [ignored]' ;;
-  -Q) printf '%s\n' 'gl-app 1-1' 'gl-dep 1-1' 'gl-old 1-1' 'gl-held 1-1' 'hyprland 1-1' 'gl-user 1-1' 'grassfield-desktop 1-1' 'chromium 1-1' 'kio-extras 1-1' ;;
+  -Q) printf '%s\n' 'gl-app 1-1' 'gl-dep 1-1' 'gl-old 1-1' 'gl-held 1-1' 'hyprland 1-1' 'gl-user 1-1' 'gl-front 1-1' 'gl-sql 1-1' 'grassfield-desktop 1-1' 'chromium 1-1' 'kio-extras 1-1' ;;
   -Qqd) echo gl-dep ;;
-  -Qq) if [[ \${2-} == -- ]]; then case \$3 in gl-old | gl-user) echo "\$3" ;; *) exit 1 ;; esac
-       else printf '%s\n' grassfield-desktop gl-app; fi ;;
-  -Qi) printf '%s\n' 'Name            : grassfield-desktop' 'Optional Deps   : kio-extras: network places' 'Required By     : None' ;;
-  -Slq) printf '%s\n' gl-app gl-dep gl-old gl-new gl-held gl-up gl-swap gl-beside hyprland glibc ;;
+  -Qq) printf '%s\n' grassfield-desktop gl-app ;;
+  -Qi) printf '%s\n' 'Name            : grassfield-desktop' 'Optional Deps   : kio-extras: network places' 'Required By     : None'
+       [[ \$# != 1 ]] || printf '%s\n' '' 'Name            : gl-old' 'Provides        : gl-tool=1' 'Conflicts With  : None' '' 'Name            : gl-app' 'Provides        : None' \
+         '' 'Name            : gl-user' 'Provides        : None' '' 'Name            : gl-sql' 'Provides        : None' 'Conflicts With  : gl-none  sql>=11' ;;
+  -Slq) printf '%s\n' gl-app gl-dep gl-old gl-new gl-held gl-up gl-swap gl-beside gl-maria gl-else hyprland glibc ;;
   -Si) while [[ \${1-} != -- ]]; do shift; done; shift
        for n in "\$@"; do c=None; [[ \$n == gl-swap ]] && c='gl-old>=1'; [[ \$n == gl-beside ]] && c='gl-old gl-user'
-         printf '%s\n' "Name            : \$n" "Conflicts With  : \$c" 'Replaces        : None'; done ;;
-  -Rs) if [[ \$2 == --print ]]; then
+         p=None; [[ \$n == gl-maria ]] && p='sql=12  libsql.so=3-64'; [[ \$n == gl-else ]] && p='gl-tool=2'
+         printf '%s\n' "Name            : \$n" "Provides        : \$p" "Conflicts With  : \$c" 'Replaces        : None'; done ;;
+  -R | -Rs) if [[ \$2 == --print ]]; then
+         [[ -e $work/front && \$* == *' -- gl-old' && \$* != *'--assume-installed gl-tool='* ]] &&
+           { echo ":: removing gl-old breaks dependency 'gl-tool' required by gl-front"; exit 1; }
          for n in \$(names "\$@"); do echo "\$n"; [[ \$n == gl-dep ]] && echo hyprland; done; exit 0
        fi; [[ -e $work/broken ]] && { echo 'error: failed to commit transaction (x)'; exit 1; }; exit 0 ;;
   -S) if [[ \$* == *--print* ]]; then
@@ -179,10 +185,23 @@ expect "… says so to pacman" ran "pacman -D --asdeps -- gl-app"
 is 6 "mark-dependency of a package of the system" mark-dependency hyprland
 is 0 "swap with a conflict" swap gl-old gl-swap
 expect "… answers that conflict alone" ran "pacman -S --needed --noconfirm --ask=4 --noprogressbar -- gl-swap"
+expect "… and takes the old one away when it was no conflict for pacman" ran "pacman -Rs --noconfirm --noprogressbar -- gl-old"
 is 5 "swap that would also remove another package" swap gl-old gl-beside
+expect "… and nothing ran" quiet_calls
+is 5 "swap when only an installed package declares the conflict, with a name the new one provides" swap gl-old gl-maria
+expect "… says which" grep -qF "beside gl-sql" <<<"$log"
+expect "… and nothing ran" quiet_calls
 is 6 "swap of a package of the system" swap hyprland gl-new
 is 0 "swap without a conflict" swap gl-app gl-new
 expect "… removes the former after" ran "pacman -Rs --noconfirm --noprogressbar -- gl-app"
+is 6 "swap whose removal would take one of the system's along" swap gl-dep gl-new
+expect "… is known before anything changes" quiet_calls
+touch "$work/front"
+is 5 "swap of a package that another needs" swap gl-old gl-new
+expect "… is known before anything changes" quiet_calls
+go swap gl-old gl-else
+expect "swap counts what the new one provides in its place" ran "pacman -S --needed --noconfirm --noprogressbar -- gl-else"
+rm "$work/front"
 is 0 "clean" clean
 expect "… keeps what is installed" ran "pacman -Sc --noconfirm"
 is 0 "clean-all" clean-all
