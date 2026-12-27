@@ -75,6 +75,8 @@ Singleton {
     // A sheet is published open in a fresh state (shell.qml closes the menus when it becomes true, as the polkit agent did in
     // process before S3); a missing or stale state never counts.
     readonly property bool sheetShown: LockState.sheetPublished(root.known, root.stale, root.last)
+    // The same, until its key sink has gone too: the last keys of a password may still come (SessionState.sheetOpen).
+    readonly property bool sheetKeys: LockState.sheetKeysPublished(root.known, root.stale, root.last)
 
     onLockedChanged: console.info("grassfield: the session reads " + (root.locked ? "locked" : "unlocked") + " (state " + (root.state || "none") + (root.stale ? ", stale" : "") + (root.compositorLocked ? ", compositor locked" : "") + ")")
 

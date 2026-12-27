@@ -105,6 +105,11 @@ ShellRoot {
         check("apps does not open under a password sheet", !apps.open && SessionState.lastRefused === "apps");
         Notifications.toggleCenter("");
         check("Notification Center does not open under a password sheet", !Notifications.centerOpen && SessionState.lastRefused === "notification center");
+        Popups.open("controlcenter", "", 0, 0, "right", {});
+        check("a panel does not open under a password sheet", !Popups.active && SessionState.lastRefused === "popup controlcenter");
+        Popups.open("system", "", 0, 0, "below", {});
+        check("the Grassfield menu, which locks the session, does", Popups.active && Popups.kind === "system");
+        Popups.closeNow();
         SessionState.sheetOpen = false;
         // The tiling popover's own guard, unlocked (integrator re-review of c92ccb2): never over Search, Apps, the polkit sheet or
         // the Dock's keyboard mode, and another window's popover closes before a new one opens while the same window's stays.

@@ -197,6 +197,8 @@ Singleton {
         // the UI reads locked only because the security process is down, Lock Screen must still reach it (ADR-0041 S2).
         if (PopupKinds.endsOrLocks(popupKind, payload) ? SessionState.refusesConfirmed("popup " + popupKind) : SessionState.refuses("popup " + popupKind))
             return;
+        if (!PopupKinds.endsOrLocks(popupKind, payload) && SessionState.refusesUnderSheet("popup " + popupKind))
+            return;
         // Only a kind the Overlay draws: another would map an empty overlay that takes the keyboard (review of ce69dc6).
         if (!PopupKinds.known(popupKind)) {
             console.warn("grassfield: refused a popup of unknown kind:", popupKind);

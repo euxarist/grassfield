@@ -639,9 +639,10 @@ shell no longer relies on that alone:
   (`Switcher.step`). Bindings, IPC calls, screen corners and gestures all end in these entry points, so all are refused.
   A security sheet that may hold the keyboard (`SessionState.securityKeyboard`) closes what holds it: Search, Apps, the Overview,
   Notification Center, the Dock's keyboard mode, the widget menu, the Plateaus' keyboard mode, the Layout Editor and the part picker;
-  the menus and panels close with it too (`shell.qml`, `LockClient.sheetShown`). While a sheet is open (`SessionState.sheetOpen`,
-  a fresh state only) Search, Apps, the Overview, Notification Center and the keyboard modes of the Dock and the Plateaus do not open
-  (`SessionState.refusesUnderSheet`): the rest of a password is never typed in one of them.
+  the menus and panels close with it too (`shell.qml`, `LockClient.sheetShown`). While a sheet is open, and until its key
+  sink has gone too (`LockClient.sheetKeys`, `SessionState.sheetOpen`, a fresh state only), Search, Apps, the Overview, Notification Center,
+  the menus and panels, the widget menu and the keyboard modes of the Dock and the Plateaus do not open (`SessionState.refusesUnderSheet`):
+  the rest of a password is never typed in one of them. The Grassfield menu and its questions still open: they lock or end the session.
   Built in tiling step 3 (ADR-0036, `docs/specs/tiling.md` TL22-TL26, TL34): the tiling popover is popup kind `tiling`,
   opened only through `Popups.open` (services/TilingHover, on the plugin's `tile-hover` event or Super+Ctrl+L), and the
   `windows` functions `arrange`, `tilePopover` and `nextOutput` refuse first; the popover closes with every popup when the

@@ -261,8 +261,11 @@ for path, gives_back in (("shell/layouts/LayoutEditorHost.qml", "root.hide();"),
            re.search(r"target:\s*SessionState\s[^}]*(?:\}\s*)*function onSecurityKeyboardChanged\(\): void \{\s*if\s*\(SessionState\.securityKeyboard(?: && root\.(?:open|centerOpen))?\)\s*" + re.escape(gives_back), code(read(path)), re.S) is not None)
 # And none of them opens while one is up (SessionState.sheetOpen: a sheet published in a fresh state, so that Search still opens when the
 # security process is down).
-expect("shell.qml binds SessionState.sheetOpen to LockClient.sheetShown",
-       re.search(r"Binding\s*\{\s*target:\s*SessionState\s*property:\s*\"sheetOpen\"\s*value:\s*LockClient\.sheetShown\s*\}", code(shell)) is not None)
+expect("shell.qml binds SessionState.sheetOpen to LockClient.sheetKeys",
+       re.search(r"Binding\s*\{\s*target:\s*SessionState\s*property:\s*\"sheetOpen\"\s*value:\s*LockClient\.sheetKeys\s*\}", code(shell)) is not None)
+first_decision("shell/services/Popups.qml", "open", 'if (!PopupKinds.endsOrLocks(popupKind, payload) && SessionState.refusesUnderSheet("popup " + popupKind))', lines=3)
+expect("shell/desktop/DesktopWidgets.qml: the widget menu does not open under a password sheet",
+       re.search(r'onMenuRequested:[^{]*\{\s*if \(SessionState\.refuses\("widget menu"\) \|\| SessionState\.refusesUnderSheet\("widget menu"\)\)\s*return;', code(read("shell/desktop/DesktopWidgets.qml"))) is not None)
 expect("SessionState.refusesUnderSheet() refuses while a sheet is open",
        re.search(r"if\s*\(!sheetOpen\)\s*return false;[\s\S]*return true;", code(function(read("shell/services/SessionState.qml"), "refusesUnderSheet") or "")) is not None)
 for path, opens, surface, lines in (("shell/search/Search.qml", "show", "search", 1), ("shell/apps/AppsController.qml", "show", "apps", 1), ("shell/overview/Overview.qml", "show", "overview", 1),
@@ -1031,7 +1034,9 @@ for case_ in 'shell/dock/Dock.qml#SessionState.refuses("dock keyboard")#false' \
   'shell/dock/Dock.qml#SessionState.refusesUnderSheet("dock keyboard")#false' \
   'shell/plateaus/Plateaus.qml#SessionState.refusesUnderSheet("plateaus keyboard")#false' \
   'shell/services/SessionState.qml#if (!sheetOpen)#if (true)' \
-  'shell/shell.qml#        value: LockClient.sheetShown#        value: false' \
+  'shell/shell.qml#        value: LockClient.sheetKeys#        value: false' \
+  'shell/services/Popups.qml#SessionState.refusesUnderSheet("popup " + popupKind)#false' \
+  'shell/desktop/DesktopWidgets.qml#SessionState.refusesUnderSheet("widget menu")#false' \
   'shell/services/SessionState.qml#if (!locked || !lockConfirmed)#if (!locked)' \
   'shell/services/SessionState.qml#if (!locked || !lockConfirmed)\n            return false;\n        return refuses(surface);#return false;' \
   'shell/services/SessionState.qml#    property bool lockConfirmed: true#    property bool lockConfirmed: false' \

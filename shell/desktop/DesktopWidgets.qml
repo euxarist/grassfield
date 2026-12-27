@@ -323,7 +323,7 @@ Variants {
                         scale: win.dragging && !Appearance.reduceMotion ? Tokens.widgetLiftScale : 1
                         onPressed: scope.keepActive()
                         onMenuRequested: (px, py) => {
-                            if (SessionState.refuses("widget menu"))
+                            if (SessionState.refuses("widget menu") || SessionState.refusesUnderSheet("widget menu"))
                                 return;
                             const p = tile.mapToItem(null, px, py);
                             scope.menuAt = Qt.point(p.x + win.windowOrigin.x, p.y + win.windowOrigin.y);

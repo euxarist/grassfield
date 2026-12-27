@@ -209,3 +209,9 @@ function uiSheet(known, stale, read, field) {
 function sheetPublished(known, stale, read) {
     return known === true && stale === false && read !== null && read !== undefined && read.ok === true && read.authorizing === true;
 }
+
+// A sheet published in a fresh state, or its key sink, which keeps the keyboard a moment after the sheet has gone: nothing with a
+// keyboard of its own opens meanwhile (SessionState.refusesUnderSheet). Like sheetPublished, never because no state is read.
+function sheetKeysPublished(known, stale, read) {
+    return sheetPublished(known, stale, read) || (known === true && stale === false && read !== null && read !== undefined && read.ok === true && read.securityKeyboard === true);
+}

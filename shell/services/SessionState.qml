@@ -61,11 +61,12 @@ QtObject {
         return refuses(surface);
     }
 
-    // A password sheet is open: published by the security process in a fresh state (LockClient.sheetShown, a Binding in shell.qml),
+    // A password sheet is open, or its last keys may still come: published by the security process in a fresh state (LockClient.sheetKeys, a Binding in shell.qml),
     // never true because that process is down, so that Search still opens then for its Lock Screen command.
     property bool sheetOpen: false
 
-    // Search, Apps, the Overview, Notification Center and the keyboard modes of the Dock and the Plateaus take the whole keyboard:
+    // Search, Apps, the Overview, Notification Center, the menus and panels (all but the Grassfield menu and its questions, which lock or end
+    // the session) and the keyboard modes of the Dock and the Plateaus take the whole keyboard:
     // none opens while a password sheet is up, or the rest of a password would be typed in it.
     function refusesUnderSheet(surface: string): bool {
         if (!sheetOpen)
