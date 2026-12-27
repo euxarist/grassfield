@@ -113,6 +113,12 @@ Variants {
                 if (SessionState.locked)
                     scope.closeMenu();
             }
+
+            // A security sheet that may hold the keyboard comes: the menu gives it back.
+            function onSecurityKeyboardChanged(): void {
+                if (SessionState.securityKeyboard)
+                    scope.closeMenu();
+            }
         }
 
         function applyMenu(action: string): void {

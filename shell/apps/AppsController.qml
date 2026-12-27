@@ -138,7 +138,7 @@ Scope {
 
     function show(): void {
         // Nothing opens over the lock screen (GF-116): XF86LaunchA, the Dock, a screen corner, the pinch and IPC alike.
-        if (open || SessionState.refuses("apps"))
+        if (open || SessionState.refuses("apps") || SessionState.refusesUnderSheet("apps"))
             return;
         openStartMs = Date.now();
         if (Popups.active)
@@ -731,6 +731,12 @@ Scope {
 
         function onLockedChanged(): void {
             if (SessionState.locked && root.open)
+                root.hide();
+        }
+
+        // A security sheet that may hold the keyboard comes: Apps gives it back.
+        function onSecurityKeyboardChanged(): void {
+            if (SessionState.securityKeyboard && root.open)
                 root.hide();
         }
     }

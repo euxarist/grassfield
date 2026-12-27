@@ -7,23 +7,17 @@ import qs.services
 // The request before an agent's first change (ADR-0094 D-5, docs/specs/act.md section 3), popup kind "agentRequest": what will happen, in the
 // words of the command, who asks, by its own word, and three answers. Don't Allow is the default, and what Esc, another popup in its place, a
 // click outside and 30 s without an answer mean (Agreement.qml). Return and Space press the button that has the focus: Don't Allow, until
-// the person moves it.
+// the person moves it. What was typed for another window answers nothing and leaves the focus there (AnswerGuard).
 Dialog {
     id: root
 
     // Kept through the fade, when the request itself is over.
     property var asked: null
     readonly property bool listOnly: root.asked !== null && root.asked.step === null
-    // False until Tokens.panelAlertArmMs after the panel showed, or after the last key pressed meanwhile, as the access alert: keys typed for
-    // another window when it appears neither answer nor move the focus. Esc always refuses.
-    property bool armed: false
 
-    // Whether nothing answers yet; a key or a click then starts the time again.
-    function unarmed(): bool {
-        if (root.armed)
-            return false;
-        arm.restart();
-        return true;
+    AnswerGuard {
+        id: guard
+        onStrayed: deny.forceActiveFocus(Qt.OtherFocusReason)
     }
 
     component Choice: Button {
@@ -34,7 +28,7 @@ Dialog {
         required property Item previous
 
         function move(event: var, to: Item): void {
-            if (!root.unarmed())
+            if (!guard.refuses(event))
                 to.forceActiveFocus(Qt.TabFocusReason);
             event.accepted = true;
         }
@@ -42,7 +36,7 @@ Dialog {
         Keys.onTabPressed: event => choice.move(event, choice.next)
         Keys.onBacktabPressed: event => choice.move(event, choice.previous)
         onClicked: {
-            if (!root.unarmed())
+            if (choice.answer === "no" ? !guard.early() : guard.answers())
                 Agreement.answer(choice.answer);
         }
     }
@@ -59,14 +53,7 @@ Dialog {
         }
     }
     onRejected: Agreement.answer("no")
-    Keys.onPressed: root.unarmed()
-
-    Timer {
-        id: arm
-        interval: Tokens.panelAlertArmMs
-        running: true
-        onTriggered: root.armed = true
-    }
+    Keys.onPressed: event => guard.refuses(event)
 
     // The last is the default, on top when they are stacked.
     buttons: [

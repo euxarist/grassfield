@@ -71,6 +71,16 @@ Scope {
             requestCloseForOther();
     }
 
+    // A security sheet that may hold the keyboard comes: the Overview gives it back.
+    Connections {
+        target: SessionState
+
+        function onSecurityKeyboardChanged(): void {
+            if (SessionState.securityKeyboard)
+                root.requestCloseForOther();
+        }
+    }
+
     // Selection, one for all outputs (OverviewWindow reads it): a window address ("" none) and, with the keyboard in the
     // Spaces bar of the output `spaceScreen`, the tile index (-1 while the windows have it).
     property string selected: ""
@@ -96,7 +106,7 @@ Scope {
 
     function show(): void {
         // Nothing opens over the lock screen (GF-116): CTRL+UP, a screen corner, the swipe and IPC alike.
-        if (open || SessionState.refuses("overview"))
+        if (open || SessionState.refuses("overview") || SessionState.refusesUnderSheet("overview"))
             return;
         if (locked) {
             console.info("grassfield: overview refused: the session is locked");

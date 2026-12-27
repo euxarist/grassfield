@@ -44,6 +44,10 @@ def answered(agent, what, tool, **args):
     return seen, got(agent)
 
 
+def refused_for():
+    return int(ipc("probe", "refused", ""))
+
+
 def straight(agent, tool, **args):
     """What the call gives when no request is needed: one on the screen would keep the answer back."""
     call(agent, tool, **args)
@@ -67,14 +71,17 @@ check("what is so already is not asked", straight(a, "set_calm", calm="on") == {
 seen, said = answered(a, "no", "set_calm", calm="off")
 check("not allowed: nothing changes, and the agent is told not to insist", seen and "did not allow" in said and sees()["calm"] is True, said)
 check("asked again at once: refused, without a request", "did not allow" in straight(a, "set_calm", calm="off") and asked() is None)
-
 b = Agent()
+check("so is any other program, for 30 s", "did not allow" in straight(b, "set_calm", calm="off") and asked() is None and 20 < refused_for() <= 30, refused_for())
+
+ipc("probe", "forget", "")
 call(b, "set_calm", calm="off")
 until(lambda: asked() is not None)
 other = Agent()
 check("another agent's request does not take its place", "something else open" in straight(other, "set_calm", calm="off") and asked() is not None)
 ipc("probe", "popup", "notice")
 check("another popup in its place is a refusal", "did not allow" in got(b) and asked() is None and sees()["popup"] == "notice")
+ipc("probe", "forget", "")
 check("and a request never takes the place of a popup", "something else open" in straight(other, "set_calm", calm="off") and sees()["popup"] == "notice")
 ipc("probe", "popup", "")
 b.end()
@@ -83,8 +90,8 @@ ipc("probe", "patience", "700")
 call(other, "set_calm", calm="off")
 said = got(other)
 check("no answer in time is a refusal", "did not answer" in said and (asked(), sees()["popup"], sees()["calm"]) == (None, "", True), said)
-time.sleep(0.8)
 ipc("probe", "patience", "30000")
+ipc("probe", "forget", "")
 
 seen, said = answered(other, "session", "list_windows")
 windows = said.get("windows", []) if type(said) is dict else said
@@ -101,6 +108,15 @@ check("a window keeps its handle", [w["window"] for w in again["windows"]] == ha
 ipc("probe", "gone", "a2")
 check("a window that closed, or a handle of nothing", all("No window has this handle" in straight(other, "minimize_window", window=h) for h in (handles[1], "w00000000")))
 check("another agent's handle is nothing here", "No window has this handle" in straight(a, "minimize_window", window=handles[0]))
+ipc("probe", "becomes", "a1", "zqmail")
+check("an address given to another application's window is another window", "No window has this handle" in straight(other, "minimize_window", window=handles[0]) and len(sees()["windows"]) == 3, sees()["windows"])
+renewed = {w["window"]: w["app"] for w in straight(other, "list_windows")["windows"]}
+check("with a handle of its own; those of the closed ones are gone", handles[0] not in renewed and handles[1] not in renewed and renewed.pop(handles[2], None) == "zqmail" and list(renewed.values()) == ["zqmail"], renewed)
+ipc("probe", "becomes", "a1", "zqpaper")
+handles[0] = next(w["window"] for w in straight(other, "list_windows")["windows"] if w["app"] == "zqpaper")
+ipc("probe", "sheet", "on")
+check("while a password may be typed, nothing changes, agreed or not", "something else open" in straight(other, "set_calm", calm="on"))
+ipc("probe", "sheet", "off")
 check("a computer without what it needs", all("cannot do this" in x for x in (straight(other, "step_volume", direction="up"), straight(other, "control_media", action="play"))))
 bad = (("set_calm", {"calm": "forever"}), ("set_calm", {}), ("set_muted", {"muted": 1}), ("set_muted", {"muted": "true"}), ("place_window", {"window": "a1", "place": "left"}), ("place_window", {"window": handles[0], "place": "left", "app": "x"}), ("set_night_light", {"on": None}))
 said = [straight(other, tool, **args) for tool, args in bad]
@@ -110,7 +126,24 @@ check("Stop: the entry's own button", ipc("probe", "press", "") == "true" and se
 check("then nothing more without a new request, which waits a while", "did not allow" in straight(other, "set_calm", calm="off") and asked() is None)
 other.end()
 
+ipc("probe", "forget", "")
 c = Agent()
+listed = answered(c, "once", "list_windows")[1]["windows"]
+paper = next(w["window"] for w in listed if w["app"] == "zqpaper")
+call(c, "minimize_window", window=paper)
+until(lambda: asked() is not None)
+before = sees()["windows"]
+ipc("probe", "becomes", "a1", "zqmail")
+ipc("agent", "answer", "once")
+said = got(c)
+check("allowed, but the window is another application's by then: nothing is done to it", "No window has this handle" in said and sees()["windows"] == before, (said, sees()["windows"]))
+call(c, "set_calm", calm="off")
+until(lambda: asked() is not None)
+ipc("probe", "sheet", "on")
+said = got(c)
+check("a request goes when a password is asked for, and is not a refusal", "something else open" in said and (asked(), sees()["popup"], refused_for()) == (None, "", 0), said)
+check("none comes meanwhile", "something else open" in straight(c, "set_calm", calm="off") and asked() is None)
+ipc("probe", "sheet", "off")
 answered(c, "session", "set_calm", calm="off")
 kept = sees()["entries"]
 ipc("probe", "lock", "on")
@@ -124,6 +157,7 @@ check("the lock takes a request away, as a refusal", asked() is None and sees()[
 ipc("probe", "lock", "off")
 c.end()
 
+ipc("probe", "forget", "")
 d = Agent()
 call(d, "set_calm", calm="on")
 until(lambda: asked() is not None)
@@ -147,6 +181,8 @@ g.p.kill()
 g.p.wait(4)
 check("so does the end of its program, with nothing said", until(lambda: asked() is None and sees()["popup"] == "") and sees()["calm"] is True)
 f = Agent()
+check("two requests in a row taken away by their programs are a refusal", "did not allow" in straight(f, "set_calm", calm="off") and asked() is None and refused_for() > 20, refused_for())
+ipc("probe", "forget", "")
 answered(f, "session", "set_calm", calm="off")
 kept = sees()["entries"]
 switch(False)

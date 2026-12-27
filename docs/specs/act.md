@@ -17,18 +17,23 @@ give any name.
 
 ```
 program  {"hello": "<id>", "name": "Claude Code"}
-shell    {"ready": 1}
-program  {"n": 1, "tool": "…", "args": {…}}
-shell    {"n": 1, "result": {…}}      or  {"n": 1, "error": "unknown"}
-program  {"cancel": 1}                (the agent gave the request up before the person answered; no answer comes)
+shell    {"ready": 1, "next": "<next>"}
+program  {"n": 1, "after": "<next>", "tool": "…", "args": {…}}
+shell    {"n": 1, "result": {…}, "next": "<next>"}      or  {"n": 1, "error": "unknown", "next": "<next>"}
+program  {"cancel": 1}                (the agent gave the request up before the person answered; it is answered `cancelled`)
 ```
 
 - One JSON object per line, in ASCII, 8,192 characters at most. **Anything else closes the channel**: another field, another type, a line that does
   not end, no first line within 2 s.
+- **One request at a time.** Each repeats the `next` (8 random hex digits) of the answer before it: a request sent before that answer, or by a program
+  that does not read its answers, closes the channel. No more than one answer is ever unread, so the shell keeps none for a program that does not read.
+- **Eight lines a second at most** (`MAX_PER_SECOND`), requests and `cancel` alike, with an agreement or without: one more closes the channel.
+  `grassfield-mcp` leaves 0.25 s between two requests.
 - **The channel ends** with the program, when the session locks, when the switch is turned off, and with the shell. A program opens another one
   when it needs it.
-- The name is shown to the person as "a program that calls itself …": one line of 64 characters at most, without what does not draw or reorders the
-  text.
+- The name is shown to the person as "a program that calls itself “…”": one line of 64 characters at most, without quotation marks (it could end its
+  own), without what does not draw (blank letters, joiners, variation selectors, tags) or reorders the text, and with three combining marks on a letter
+  at most.
 - The journal says that a channel opened or closed and how many are open, and one line for each change or refusal: the name the program gave, the
   tool, and `done`, `failed`, `declined` or `unanswered`. Never the values, a window or its app.
 
@@ -37,10 +42,11 @@ program  {"cancel": 1}                (the agent gave the request up before the 
 | `unknown` | the tool is not in the list |
 | `arguments` | an argument is missing, is not one of the tool's, or has a value that is not in the list |
 | `locked` | the session is locked |
-| `declined` | the person did not allow it, now or within the last 30 s |
+| `declined` | the person did not allow it, now or in the time after a refusal (section 4) |
 | `unanswered` | the person did not answer in 30 s |
-| `later` | another request or popup is open: the person was not asked |
-| `window` | no window has this handle on this channel |
+| `cancelled` | the program gave this request up |
+| `later` | another request or popup is open, or a sheet that asks for a password: the person was not asked |
+| `window` | no window has this handle on this channel, or it is another application's by now |
 | `unavailable` | this computer cannot do it now (no sound output, no player, no Night Light, no plugin) |
 | `failed` | the step was refused where it is done |
 
@@ -81,7 +87,9 @@ from its own, whatever the program says.
   by `Steps.apply`, with Search open or not. Nothing opens an app, a link, a page or a file.
 - **What is so already is not asked**: a change to a state `read_desktop` gives, that changes nothing, answers `changed: false`.
 - **A handle** (`w` and 8 random hex digits) is made by `list_windows`, stays with its window, and is valid on that channel only: an agent's memory
-  of an earlier one names nothing.
+  of an earlier one names nothing. A handle stands for an address and an application. `list_windows` drops those of the windows that closed and gives
+  none of them again; a call, and the person's answer, look that the window is open and still of that application, since the address of a closed window
+  can be given to another.
 
 ## 4. The person's agreement (slice 7.3, built)
 `shell/agent/Agreement.qml`; the panel is `shell/overlay/AgentRequestPanel.qml`, popup kind `agentRequest`, an alert (`docs/design-system.md` section
@@ -91,13 +99,21 @@ from its own, whatever the program says.
   itself “Claude Code”". Then what an agreement that lasts would cover.
 - **Don't Allow** is the default. It is also what Esc, a click outside, another popup in its place, the lock, and 30 s without an answer mean. **Allow
   Once**: this call. **Allow Until It Ends**: every tool, on this channel. There is no "Always".
-- **Return and Space answer Don't Allow** until the person moves the focus (Tab goes down the buttons, and round). Nothing answers or moves in the
-  first 500 ms, nor within 500 ms of a key typed meanwhile (`panel.alertArmMs`, as the camera's alert): what was typed for another window counts for
-  nothing. Esc always refuses.
-- **One request at a time**, and never over a popup the person has open: the program is told to try later. After a refusal the same channel is
-  refused without a request for 30 s. An agent that gives up its call, or ends, takes its request away.
+- **Return and Space answer Don't Allow** until the person moves the focus (Tab goes down the buttons, and round). Esc always refuses.
+- **What is typed for another window counts for nothing**, when the panel appears or at any time after (`shell/overlay/AnswerGuard.qml`, with
+  `panel.alertArmMs`, 500 ms). Nothing answers or moves in the first 500 ms, nor within 500 ms of a key typed meanwhile. Later, any key that is not the
+  panel's own (Tab, an arrow, Return, Space, Esc) starts that time again and puts the focus back on Don't Allow. So does a Return or a Space within
+  500 ms of the key that moved the focus: the focus rests a moment on a button before its key counts. A click counts 500 ms after the last key.
+- **One request at a time**, and never over a popup the person has open: the program is told to try later. An agent that gives up its call, or ends,
+  takes its request away.
+- **After a refusal no program is asked for**, whatever its name or its channel: 30 s, then twice as long after each other refusal, 8 min at most. The
+  count ends when the person allows something, or an hour after that time. Stop counts as a refusal. So does a request its program takes away, from the
+  second in a row without an answer of the person: giving up just in time must not ask again and again. The programs the person agreed to are not held.
+- **Never with a password.** While a sheet that asks for one is open, or its keys may still come (`SessionState.authorizing`, `securityKeyboard`), every
+  call of the class "Ask first" answers `later`, with an agreement too. A request on the screen when it opens goes and answers `later`: it is not a
+  refusal.
 - **While an agreement lasts, In Progress shows it**: "An agent can change this desktop", who, and **Stop**. The entry is the shell's own
-  (`MenuBridge.showOwn`), always among those the menu bar shows. Stop ends the agreement, not the channel: the next change asks again.
+  (`MenuBridge.showOwn`), always among those the menu bar shows. Stop ends the agreement, not the channel: a later change asks again.
 - **The agreement ends** with the channel: the program's end, the lock, the switch, the shell.
 - No IPC function answers for the person, but `agent answer` in a dev session.
 
@@ -107,4 +123,5 @@ where what it reads goes, and the line to paste for each agent, with Copy. **Gra
 `claude mcp add` and `codex mcp add` (Codex 0.180.0).
 
 **Tests:** `tests/unit/tst_agentlink.qml`, `tst_agenttools.qml`, `tst_ongoing.qml`; `tests/shell/agent_link.sh` (the real program, `qs ipc` and shell:
-programs that do not behave, the two forms of the protocol, then the agreement); `tests/shell/agent_request` (the panel, with real keys and clicks); `tests/unit/tst_settingsagents.qml`, `tst_settingsprivacy.qml`.
+programs that do not behave, the two forms of the protocol, then the agreement); `tests/shell/agent_request` (the panel, with real keys and clicks,
+and the agreement's times and sheets); `tests/unit/tst_settingsagents.qml`, `tst_settingsprivacy.qml`.

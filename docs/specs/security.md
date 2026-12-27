@@ -311,7 +311,8 @@ The one path by which a text typed in the shell reaches another program's model.
 - **Only the person asks.** The row is never selected by itself, and no IPC function runs a row, in any session (the hooks that fill
   the field, `open` and `query`, are for development only). ↓ then Return, or a click, sends the text that is on the row. Explain is a button of the diagnosis, reached the same two ways.
 - **The clipboard is read when a text command runs**, never before, and never while locked. A copy marked as a password is told from its
-  list of types and its content is not asked for (`shell/search/copied-text.sh`). A program that copies a password without the mark is
+  list of types and its content is not asked for (`shell/search/copied-text.sh`); the types are asked for again after the text, which is dropped if
+  another copy came between them. A program that copies a password without the mark is
   not told apart: the text is then on the screen before it goes anywhere (residual, as for the clipboard history).
 - **The screen is read when the person draws an area**, once for each, after they ran the command: never by itself, never while locked, and no IPC
   function draws one. The capture helper hands the text, or the picture when that is what was asked, to the shell on its standard output: no file, no copy, no
@@ -636,6 +637,11 @@ shell no longer relies on that alone:
   layer with the keyboard, `DesktopWidgets` `onMenuRequested`; review of 1d2c856), and the window commands of IPC target
   `windows` (minimize, tile, arrange, tilePopover, nextOutput, hide, quit, cycleApp). The Switcher already refused
   (`Switcher.step`). Bindings, IPC calls, screen corners and gestures all end in these entry points, so all are refused.
+  A security sheet that may hold the keyboard (`SessionState.securityKeyboard`) closes what holds it: Search, Apps, the Overview,
+  Notification Center, the Dock's keyboard mode, the widget menu, the Plateaus' keyboard mode, the Layout Editor and the part picker;
+  the menus and panels close with it too (`shell.qml`, `LockClient.sheetShown`). While a sheet is open (`SessionState.sheetOpen`,
+  a fresh state only) Search, Apps, the Overview, Notification Center and the keyboard modes of the Dock and the Plateaus do not open
+  (`SessionState.refusesUnderSheet`): the rest of a password is never typed in one of them.
   Built in tiling step 3 (ADR-0036, `docs/specs/tiling.md` TL22-TL26, TL34): the tiling popover is popup kind `tiling`,
   opened only through `Popups.open` (services/TilingHover, on the plugin's `tile-hover` event or Super+Ctrl+L), and the
   `windows` functions `arrange`, `tilePopover` and `nextOutput` refuse first; the popover closes with every popup when the

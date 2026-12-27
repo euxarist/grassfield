@@ -54,6 +54,15 @@ Singleton {
         if (sessionLocked)
             endReply(false);
     }
+    // A security sheet that may hold the keyboard comes: Notification Center gives it back.
+    Connections {
+        target: SessionState
+
+        function onSecurityKeyboardChanged(): void {
+            if (SessionState.securityKeyboard && root.centerOpen)
+                root.closeCenter();
+        }
+    }
     // The screen saver shows (shell.qml binds it to the Saver's `shown`, ADR-0032): banners wait, so that no sender and no preview
     // appear on an unattended screen. Nothing is dropped: the queue keeps them, no banner timer runs (a banner on screen when
     // the saver came up starts its time again), and they show once the saver ends. The Feed has them all along.
@@ -481,7 +490,7 @@ Singleton {
             return;
         }
         // Nothing opens over the lock screen (GF-116): Super+Ctrl+H, the clock, a screen corner and IPC alike.
-        if (SessionState.refuses("notification center"))
+        if (SessionState.refuses("notification center") || SessionState.refusesUnderSheet("notification center"))
             return;
         centerScreen = screen !== "" ? screen : Compositor.activeScreenName;
         Popups.close();

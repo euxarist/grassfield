@@ -1291,6 +1291,7 @@
  {"path": "tests/unit/tst_agenttools.qml", "layer": "headless"},
  {"path": "tests/unit/tst_settingsagents.qml", "layer": "headless"},
  {"path": "tests/shell/agent_request/shell.qml", "layer": "headless"},
+ {"path": "tests/shell/share_picker_panel/shell.qml", "layer": "headless"},
  {"path": "tests/shell/agent_link.sh", "layer": "headless"}
 ]
 }

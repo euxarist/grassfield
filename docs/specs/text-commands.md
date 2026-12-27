@@ -25,7 +25,7 @@ ADR-0094 D-12 and D-13 (slices 4.1 to 4.3 and 5.3, built): `shell/search/TextCom
 - **What does not show is not sent**: control characters, overrides of the reading order, spaces of no width, tags (`Details.cleanText`). A page can
   hide a whole sentence for the model in them.
 - What cannot be sent is said, and nothing of it is kept: nothing copied; not a text; **marked as a password** (its content is never asked
-  for); longer than 20,000 characters. A long text is refused, never cut: the summary of a half would read like one of the whole.
+  for, and a text that another copy came in the middle of is dropped, then read again from its types); longer than 20,000 characters. A long text is refused, never cut: the summary of a half would read like one of the whole.
 - The text is forgotten when the view closes, with Search, and at the lock.
 
 ## 3. What the model gets

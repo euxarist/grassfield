@@ -76,12 +76,14 @@ for b, (what, text) in zip(bodies, want):
     if what not in asks + rest.splitlines()[-1] or not rest.startswith(text + "\n</text>\n\nAnswer in "):
         sys.exit("prompt: %r" % b["prompt"])
 PY
-desc="3 the copied text is read when a command runs, and a password's never is"
+desc="3 the copied text is read when a command runs, its types before and after, and a password's never is"
 check seen "$tmp/clip/asked" reads <<'PY'
 import sys
 types, text = "--list-types", "--no-newline --type text/plain;charset=utf-8"
 asked = open(sys.argv[1], encoding="utf-8").read().splitlines()
-want = [types, text] * 2 + [types] * 2 + [types, text] + [types] + [types, text]
+# The types again after a text: they say that it is still the same copy. The fourth copy changed meanwhile, and the new one is a password.
+read = [types, text, types]
+want = read * 2 + [types] + read + [types] + [types] + read + [types] + read
 if asked != want:
     sys.exit("asked: %r" % asked)
 PY

@@ -439,6 +439,10 @@ it), Esc cancels; while sharing, the menu bar shows the screen-recording indicat
   - Arrows move in the grid, Return shares, Esc cancels, Cmd-1 and Cmd-2 switch the tabs, and a double-click shares.
   - Nothing answers keys or clicks for `panel.alertArmMs` after the panel shows, or after the last key pressed meanwhile (7-8);
     Esc and Cancel always cancel.
+  - What is typed for another window later counts for nothing either (`shell/overlay/AnswerGuard.qml`, as the request of an agent,
+    `docs/specs/act.md` section 4): a key that is not the panel's own (Tab, an arrow, Return, Space, Esc, Cmd-1 to Cmd-3), or a Return or a Space
+    within `panel.alertArmMs` of the key that moved the choice or the focus, starts that time again. The panel is then as when it opened: nothing chosen,
+    the focus on its tiles.
 - **Cancelled:**
   - when another popup takes the panel's place or a click lands outside it (7-5);
   - when the session locks;
@@ -447,6 +451,7 @@ it), Esc cancels; while sharing, the menu bar shows the screen-recording indicat
 - **Tests:**
   - `tests/shell/share_picker.sh`: A-SP1, A-SP2, A-SP2b and A-SP3 against fakes, with a copy of xdph 1.4.1's parser.
   - `tests/shell/share_picker_ipc.sh`: the stand-in and the real service under Quickshell, offscreen, for busy, the wait lines, the stand-in's end, another popup, the lock and refused forms; case 13: a failed connection (no socket file, a refused one, a stand-in that gave up because the shell's answer took over 1 s) does not stop the next request from showing its panel, and no request's socket is left once it ended; cases 1 and 2: the panel (loaded as the Overlay loads it) opens with Remember this choice unticked and unarmed, and is armed after `panel.alertArmMs` with Remember still unticked, though xdph passed `--allow-token` (review of PR #83, MINOR 1).
+  - `tests/shell/share_picker_panel`: the panel with real keys and clicks: what is typed for another window shares nothing and chooses nothing.
   - `tests/unit/tst_sharepicker.qml`.
   - A-SP4 to A-SP6 (nested, Chromium) are the integrator's.
 

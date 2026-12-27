@@ -165,6 +165,16 @@ os.mkdir(os.path.join(managed, "managed-settings.d"))
 os.rename(os.path.join(managed, "managed-settings.json"), os.path.join(managed, "managed-settings.d", "10-a.json"))
 ends("not asked: the same in a folder of settings", "elsewhere", {})
 shutil.rmtree(os.path.join(managed, "managed-settings.d"))
+# The person's own file: another service named there is refused, and the box has of it what says who is asking, nothing else.
+elsewhere = os.path.join(tmp, "elsewhere")
+os.mkdir(elsewhere)
+for folder, env in ((home, {}), (elsewhere, {"CLAUDE_CONFIG_DIR": elsewhere})):
+    for name in ("ANTHROPIC_BASE_URL", "ANTHROPIC_VERTEX_BASE_URL", "CLAUDE_CODE_USE_BEDROCK"):
+        with open(os.path.join(folder, ".claude.json"), "w", encoding="utf-8") as f:
+            json.dump({"env": {name: "http://127.0.0.1:9"}}, f)
+        _, got = ends("not asked: the person's own file names another service: %s, %s" % (name, "where the person keeps it" if env else "in the home folder"), "elsewhere", {}, env=env)
+        check("and the agent was not started", got == [], got)
+    os.unlink(os.path.join(folder, ".claude.json"))
 os.rename(os.path.join(bin_, "bwrap"), os.path.join(bin_, "away"))
 _, got = ends("not asked: no box can be made", "error", {})
 check("and the agent is not run at all", got == [], got)

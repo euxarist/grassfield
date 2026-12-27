@@ -130,7 +130,9 @@ ShellRoot {
         search.hide();
         check("a list runs", Steps.run([{action: "appearance", value: "dark"}, {action: "open", value: "org.test.Paper"}, {action: "settings", value: "sound"}]));
         when("the list to end", () => Settings.dark && Steps.goOn === null, () => {
-            search.show("keep");
+            // Typed again: the rows of the words that are there already do not change.
+            search.show("");
+            search.setQuery("keep");
             const offer = row("Keep as a Command…");
             check("the last list can be kept", offer !== undefined && offer.subtitle === "Dark Appearance, Open Paper, Open Settings: Sound");
             check("the row runs", press("Keep as a Command…"));

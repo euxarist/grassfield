@@ -14,6 +14,10 @@ ShellRoot {
     property string waited: ""
     property int ticks: 0
 
+    // The results without the ways on that Search offers when nothing is found (Search.elsewhere), and whether it says that nothing was.
+    readonly property var rows: search.items.filter(i => i.kind !== "elsewhere")
+    readonly property bool none: search.nothingFound || search.groups.some(g => g.id === "elsewhere")
+
     function check(name: string, ok: bool): void {
         if (!ok)
             failures.push(name);
@@ -78,24 +82,24 @@ ShellRoot {
         check("Settings hears that it is looking", JSON.parse(search.ipc.localModels()).state === "looking");
         search.show("");
         search.setQuery("zqx lake");
-        check("no row without a model", search.items.length === 0 && search.nothingFound);
+        check("no row without a model", root.rows.length === 0 && root.none);
         when("the model", () => search.localModel.model !== "", offered);
     }
 
     function offered(): void {
         check("the local model, not the cloud one", search.localModel.model === "test:1b");
         check("Settings hears which models: " + search.ipc.localModels(), search.ipc.localModels() === '{"state":"present","models":[{"name":"test:1b","size":2000000000,"say":false},{"name":"vision:1b","size":2000000000,"say":false}],"sayWith":"qwen3.5:4b"}');
-        const row = search.items[0];
-        check("the row joins the results", search.items.length === 1 && row.kind === "ask" && row.title === "zqx lake");
+        const row = root.rows[0];
+        check("the row joins the results", root.rows.length === 1 && row.kind === "ask" && row.title === "zqx lake");
         check("the row says where it goes", row.subtitle.startsWith("On this computer") && row.subtitle.indexOf("test:1b") >= 0);
         check("it is not chosen for the person", search.selected === -1);
-        check("it does not hide that nothing was found", search.nothingFound);
+        check("it does not hide that nothing was found", root.none);
         search.activateSelected(false);
         check("Return right after typing asks nothing", search.detail === null);
         search.move(1);
         check("Down chooses it", search.selected === 0);
         search.setQuery("lock");
-        check("last after the results, which are chosen", !search.nothingFound && search.items.length > 1 && search.items[search.items.length - 1].kind === "ask" && search.selected === 0);
+        check("last after the results, which are chosen", !root.none && search.items.length > 1 && search.items[search.items.length - 1].kind === "ask" && search.selected === 0);
         search.toggleFilter(search.chips[0] ?? "commands");
         check("a chip shows results only", search.items.every(i => i.kind !== "ask"));
         ask("  what is a lake?  ");
@@ -145,7 +149,7 @@ ShellRoot {
                 check("what came is kept", search.detail.state === "failed" && search.detail.text === "Un lac" && ids() === "copy again");
                 search.localModel.enabled = false;
                 search.setQuery("zqx off");
-                check("turned off: no row", search.items.length === 0);
+                check("turned off: no row", root.rows.length === 0);
                 check("Settings hears that it is off", search.ipc.localModels() === '{"state":"off","models":[],"sayWith":"qwen3.5:4b"}');
                 finish();
             });

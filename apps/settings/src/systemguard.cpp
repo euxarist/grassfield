@@ -208,8 +208,10 @@ bool isReadOnlyQuery(const QStringList &argv)
     if (program == QLatin1String("lspci"))
         return args.isEmpty();
     // Keyboard: the shortcuts the session has. Keyboard, Mouse, Trackpad: the input options in force (InputOverride.js QUERY, word for word).
+    // Modifier Keys and Accents: the xkb options Hyprland runs with. No other word of hyprctl's.
     if (program == QLatin1String("hyprctl"))
         return args == QStringList{QStringLiteral("binds"), QStringLiteral("-j")}
+            || args == QStringList{QStringLiteral("-j"), QStringLiteral("getoption"), QStringLiteral("input:kb_options")}
             || args == QStringList{QStringLiteral("-j"), QStringLiteral("--batch"),
                                    QStringLiteral("getoption input:kb_layout;getoption input:kb_variant;getoption input:repeat_rate;getoption input:repeat_delay;" // i18n-ignore
                                                   "getoption input:sensitivity;getoption input:natural_scroll;getoption input:left_handed;getoption input:touchpad:natural_scroll;" // i18n-ignore
@@ -218,9 +220,6 @@ bool isReadOnlyQuery(const QStringList &argv)
     // start, and starts nothing).
     if (program == QLatin1String("xdg-terminal-exec"))
         return args == QStringList{QStringLiteral("--print-id")};
-    // Keyboard > Modifier Keys and Accents: the xkb options Hyprland runs with. This option alone, and no other word of hyprctl's.
-    if (program == QLatin1String("hyprctl"))
-        return args == QStringList{QStringLiteral("-j"), QStringLiteral("getoption"), QStringLiteral("input:kb_options")};
     // Storage pane: the size of the user's folders.
     if (program == QLatin1String("du"))
         return isFolderSizeQuery(args);

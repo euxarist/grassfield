@@ -150,7 +150,7 @@ Scope {
     // Enter keyboard mode and focus the first tile.
     function enterKeyboardMode(): void {
         // The Dock never takes the keyboard over the lock screen (GF-116).
-        if (SessionState.refuses("dock keyboard"))
+        if (SessionState.refuses("dock keyboard") || SessionState.refusesUnderSheet("dock keyboard"))
             return;
         // Not on a Dock that is not revealed yet (invisible: it would take the keyboard for nothing).
         if (!windows.instances.some(w => w.screenName === root.actionScreen && w.reveal))
@@ -611,6 +611,12 @@ Scope {
 
         function onLockedChanged(): void {
             if (SessionState.locked)
+                root.keyboardMode = false;
+        }
+
+        // A security sheet that may hold the keyboard comes: the Dock gives it back.
+        function onSecurityKeyboardChanged(): void {
+            if (SessionState.securityKeyboard)
                 root.keyboardMode = false;
         }
     }
