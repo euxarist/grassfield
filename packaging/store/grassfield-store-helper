@@ -7,7 +7,7 @@
 #                                 each an app (it owns an application entry, /usr/share/applications/<id>.desktop: SD1,
 #                                 read from the package file pacman downloaded and checked, before anything is installed),
 #                                 or the translation of an app (below), and a plan that changes no installed package (never
-#                                 a partial upgrade)
+#                                 a partial upgrade), read again after the download: the same, or nothing is installed
 #   remove <op-id> <package>...   pacman -Rns --noconfirm --noprogressbar -- <packages>: apps the user installed from a
 #                                 repository only (installed explicitly, owning an application entry, not denied), each
 #                                 with its own translations, and a whole plan (-s takes unneeded dependencies along) that
@@ -27,7 +27,7 @@
 # keeps what it downloaded, and the run exits 130. Once pacman changes packages it is not asked: the run goes on to its end.
 # Exit: 0 done; 1 failed (pacman's message is in the log); 130 stopped before anything changed; 2 usage, or an operation id used before; 3 busy (another run
 # of this helper, or pacman's db.lck); 4 the last system update did not finish; 5 a name no repository has, a plan
-# pacman cannot resolve, or one that would change an installed package; 6 a removal the rule refuses; 7 an install of a
+# pacman cannot resolve, one that would change an installed package, or one that changed during the download; 6 a removal the rule refuses; 7 an install of a
 # package that owns no application entry. pkexec itself exits 126 (not authorized, or the dialog dismissed) and 127
 # (authentication failed).
 #
@@ -396,6 +396,11 @@ if [[ $verb == install ]]; then
       pacman -Qlpq -- "$path" 2>/dev/null 9<&- | grep -Eq "$GS_ENTRY" || finish 7 "$name owns no application entry: not an app"
     done
   fi
+  # The plan again, now that the packages are here: pacman installs what was read and looked at above, or nothing. The names, the
+  # versions and the files: the folder of one that is in the cache is another.
+  again=$(pacman -S --needed --print --print-format '%n %v %l' -- "$@" 9<&-) || finish 5 "pacman cannot install $*: update the system first"
+  files_of() { while read -r pkg version location extra; do printf '%s %s %s\n' "$pkg" "$version" "${location##*/}"; done <<<"$1" | sort 9<&-; }
+  [[ $(files_of "$again") == "$(files_of "$plan")" ]] || finish 5 "the plan changed during the download: nothing installed"
   now_changing
   say "pacman -S --needed --noconfirm --noprogressbar -- $*"
   pacman_logged -S --needed --noconfirm --noprogressbar -- "$@"

@@ -294,7 +294,8 @@ is not enough (S6: an interrupted pacman exits 0); the state alone is not enough
   SD1 itself (SD12): `pacman -Sw --noconfirm --noprogressbar -- <names not installed>` downloads them into pacman's cache
   and checks their signatures as an install does, the plan names each one's file, and `pacman -Qlpq -- <that file>` must
   list an application entry (`/usr/share/applications/<id>.desktop`); an installed name is read from pacman's database
-  (`pacman -Qlq`). A name that owns none is refused before anything is installed.
+  (`pacman -Qlq`). A name that owns none is refused before anything is installed. The plan is read again once the packages
+  are downloaded, and nothing is installed (5) unless it names the same packages, versions and files.
 - Before pacman, it checks again (MAJOR 1): no `db.lck`; `pacman -Qu` lists nothing that is not "[ignored]" (S12), and an
   install names nothing it lists at all: a name IgnorePkg holds back is refused by name (5), whatever pacman would answer
   about it, since `pacman -S --noconfirm` would update it (re-review of 64cdaa9); every name
