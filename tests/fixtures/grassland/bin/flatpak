@@ -1,0 +1,22 @@
+#!/bin/sh
+# A flatpak whose user installation has Flathub and the apps of flatpaks.txt (one id a line).
+here=$(cd "$(dirname "$0")/.." && pwd)
+all="$*"
+case "$*" in
+  "remotes --user --columns=name") echo flathub ;;
+  "list --user --app --columns=application") [ ! -f "$here/flatpaks.txt" ] || cat "$here/flatpaks.txt" ;;
+  "list --user --app --columns=application,runtime")
+    [ ! -f "$here/flatpaks.txt" ] || while read -r id; do printf '%s\torg.freedesktop.Platform/x86_64/25.08\n' "$id"; done <"$here/flatpaks.txt" ;;
+  "list --user --runtime --columns=ref") [ -e "$here/no-runtime" ] || echo org.freedesktop.Platform/x86_64/25.08 ;;
+  "repair --user") rm -f "$here/no-runtime"; echo "flatpak $*" >>"$here/asked.txt" ;;
+  "history --user --columns=time,change,application") [ ! -f "$here/flatpak-history.txt" ] || cat "$here/flatpak-history.txt" ;;
+  # The updates: flatpak-updates.txt, "id branch ref" a line; what an app may reach before and after: access-<id>.old and .new.
+  "remote-ls --user --updates "*)
+    [ ! -f "$here/flatpak-updates.txt" ] || while read -r id branch ref; do printf '%s\t%s\tflathub\t%s\n' "$id" "$branch" "$ref"; done <"$here/flatpak-updates.txt" ;;
+  "remote-info --user --show-commit "*) printf '%064d\n' 2 ;;
+  "info --user --show-commit "*) printf '%064d\n' 1 ;;
+  "remote-info --user --show-metadata "*) id=${all##*app/}; cat "$here/access-${id%%/*}.new" ;;
+  "info --user --show-metadata "*) id=${all##*app/}; cat "$here/access-${id%%/*}.old" ;;
+  "update --user --noninteractive "*) echo "flatpak $*" >>"$here/asked.txt" ;;
+  *) echo "fixture flatpak: $*" >&2; exit 1 ;;
+esac

@@ -31,6 +31,7 @@
 - **Décision du propriétaire du 26 décembre 2026 (§ 13, Q-141)** : le symbole de Grassfield est « Horizon » (§ 1). Il remplace « Deux reliefs », qui ne nomme plus que le principe de profondeur (§ 5.2).
 - **Décisions du 26 décembre 2026 (§ 13, Q-77 à Q-82, Q-140)** : l'IA devient un composant du système avec les modèles de la personne, avant la 1.0 (§ 6.15, lot 13, ADR-0094).
 - **Décisions du 27 décembre 2026 (§ 13)** : Q-143 à Q-147, le Store par ses catégories (ADR-0107), à confirmer.
+- **27 décembre 2026** : la commande `grassland` (§ 6.17, § 13, Q-148 à Q-151).
 - **Nouvelles règles** : R-0.5 et R-0.6 (documents, langue), R-4.1.8 (fenêtre active), R-4.2.8 (attention sans saut), R-4.8.5 (lexique), § 4.9 (icônes), § 5.5 (couleurs), R-7.7 (gestes), R-8.5 et R-8.6 (textes longs, sombre complet), § 6.9 à 6.12 (écrans ajoutés).
 - **Valeurs chiffrées** : recette de la Brume, échelle typographique, mouvements, Dock et capsule. Elles sont dans `docs/design-system.md` et `design-tokens.json`.
 - **Test D1a défini précisément** (§ 11) et déjà passé par les jetons livrés : 181 couleurs, aucune à moins de ΔE 9.
@@ -96,7 +97,7 @@ Grassfield n'est pas défini par ce qu'il n'est pas. Son identité vient de son 
 ## 2. Objectifs principaux
 
 1. Une sensation de **qualité premium** dès les premières secondes.
-2. Rester **familier** pour qui vient de macOS, par les habitudes et non par l'apparence.
+2. Rester **familier** pour qui vient de macOS, par les habitudes et non par l'apparence. Dans le terminal, rester familier pour qui vient de Fedora (§ 6.17).
 3. Une **identité visuelle et comportementale distinctive**, qui réduit le risque de trade dress et renforce la marque.
 4. Tirer parti de Hyprland, Quickshell et Qt Quick : tiling discret, performance, modularité.
 5. Rester **ouvert, modulaire et non dogmatique**.
@@ -465,6 +466,21 @@ Décisions Q-131 à Q-139, ADR-0103.
 - **R-6.16.7** On répond à un message du téléphone **dans la bulle**, sans ouvrir de fenêtre, dès que l'app du téléphone le permet. Quand elle ne le permet pas, aucun champ n'apparaît.
 - **R-6.16.8** Ajouter un téléphone se fait sans connaître le nom d'aucune app : trois étapes dessinées, un code que l'appareil photo lit, et le téléphone qui apparaît sous les étapes dès qu'il est trouvé. Les dessins sont ceux de Grassfield, jamais l'écran d'un fabricant.
 
+### 6.17 Les logiciels depuis le terminal : `grassland` (ADR-0108)
+
+*Ajouté* : une seule commande pour chercher, installer, mettre à jour et supprimer, quelle que soit la source. Le détail est dans `docs/specs/grassland.md`.
+
+- **R-6.17.1** **Les gestes de `dnf`.** Qui vient de Fedora garde ses mots, ses options et ses questions. Aucune commande de `dnf` ne répond « commande inconnue » : ce que le système fait autrement est expliqué, avec la commande à taper.
+- **R-6.17.2** **La source se voit et se choisit.** Chaque source dit sa version, sa taille et ce qu'il faut savoir. Une seule est recommandée. Deux copies ne sont la même app que par leur identifiant, jamais par leur nom seul.
+- **R-6.17.3** **Tous les paquets des dépôts configurés** s'installent, pas seulement les apps.
+- **R-6.17.4** **L'AUR n'est jamais choisi à la place de la personne** : éteint d'origine, jamais recommandé, jamais pris par `-y`, et chaque installation se confirme.
+- **R-6.17.5** **Le système reste entier.** Aucune mise à jour partielle ; les paquets du système, d'Omarchy et de Grassfield ne se suppriment pas.
+- **R-6.17.6** **Rien ne change sans un oui**, après un plan lisible. Ce qui est annulable s'annule ; ce qui ne l'est pas le dit avant.
+- **R-6.17.7** **Les mots de Fedora mènent au bon paquet** (`httpd` donne `apache`), et la commande dit toujours ce qu'elle a compris.
+- **R-6.17.8** **Un seul moteur** : la commande et le Store partagent leurs sources, leurs réglages et leurs vérifications.
+- **R-6.17.9** **Rien hors de la session Grassfield** : l'aide pour une commande absente et la réponse à `dnf` ne touchent pas à la session Omarchy.
+- **R-6.17.10** La forme suit les règles communes : français complet, aucune information par la couleur seule, la ligne d'horizon pour la progression, toujours avec un nombre.
+
 ---
 
 ## 7. Comportements et interactions
@@ -757,6 +773,10 @@ D1b n'attend pas les lots 8 à 13 : ses captures (bureau, fenêtre d'app, Vue d'
 | Q-145 | 27 déc. | La fiche d'une app | Un bandeau clair à la couleur de sa catégorie, un seul bouton plein, puis **quatre cartes** : source, version, téléchargement, licence. « Informations » ne les répète plus. *Appliquée, à confirmer ; pour revenir : `ProductPage.qml`.* |
 | Q-146 | 27 déc. | La fin d'une installation | Fenêtre ouverte, **une ligne le dit quelques secondes** au bas du Store. Fenêtre fermée, la notification le dit comme avant. *Appliquée, à confirmer ; pour revenir : `Main.qml` (`said`).* |
 | Q-147 | 27 déc. | Les apps montrées sur les cartes | Celles du catalogue d'abord, puis **une courte liste d'apps libres connues**, écrite dans le code. Le Store ne mesure aucune popularité. « Mises à jour récemment » suit les dates que publient les apps. *Appliquée, à confirmer ; pour revenir : `apps/store/src/discover.cpp`.* |
+| Q-148 | 27 déc. | Une commande pour les logiciels | **`grassland`**, qui fonctionne comme `dnf` : elle montre les versions des différentes sources avec leurs détails, et la personne choisit. pacman n'est plus tapé (ADR-0108). |
+| Q-149 | 27 déc. | Ce que `grassland` installe | **Tous les paquets**, pas seulement les apps. Par un programme root séparé, lancé par `sudo`, qui garde les protections du Store (revue R12). *Confirmé par le propriétaire le 27 décembre.* |
+| Q-150 | 27 déc. | Au-delà de `dnf` | **Tous les ajouts proposés** : diagnostic, exporter et importer, « pourquoi ce paquet », changer de source, aide pour une commande absente, traduction d'office, apps web, autorisations, redémarrage nécessaire, canal, failles connues, sortie JSON. |
+| Q-151 | 27 déc. | Sources et sortie de `grassland` | Arch recommandé ; Flathub éteint et proposé une fois ; AUR éteint et jamais recommandé ; sortie avec la **1.0** (le plan disait d'abord 1.1). *Confirmé par le propriétaire le 27 décembre.* |
 
 Toutes les questions de direction sont tranchées.
 

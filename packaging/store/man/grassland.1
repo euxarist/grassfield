@@ -1,0 +1,179 @@
+.\" Installed as /usr/share/man/man1/grassland.1 (docs/specs/grassland.md GL42). Its French is fr/grassland.1; the two list every command,
+.\" which tests/unit/grassland/tst_habits.cpp checks.
+.TH GRASSLAND 1 "" "Grassfield" "Grassfield"
+.SH NAME
+grassland \- install, update and remove software from the source you choose
+.SH SYNOPSIS
+.B grassland
+.RI [ options ]\  command\  [ names ]
+.SH DESCRIPTION
+.B grassland
+works like
+.B dnf
+on Fedora: the same commands, the same exit codes. It looks for a name in Arch’s and Omarchy’s repositories, on Flathub and in the AUR,
+shows each source with its version, its size and what to know, and lets you choose. Type it without
+.BR sudo :
+it asks for your password only when a package of the repositories is installed or removed.
+.PP
+The names of Fedora are understood:
+.B httpd
+installs Arch’s
+.BR apache .
+Flathub and the AUR are off until you turn them on. What the AUR holds is written by anyone: each of its packages is explained and
+agreed to on its own.
+.SH "COMMANDS OF DNF"
+.TP
+.BR install\  \fIname\fR…
+Install software, from the source you choose. A group is written
+.BR @\fIgroup\fR .
+.TP
+.BR remove\  \fIname\fR…
+Remove software, what only it needed, and what needs it. The parts of the system are never removed.
+.TP
+.BR upgrade\  [\fIname\fR…]
+Update the system, then the apps of Flathub, then the AUR’s packages. A package of a repository is never updated alone.
+.TP
+.B check-upgrade
+List the updates, without installing them.
+.TP
+.BR search\  \fIword\fR…
+Search by name and description.
+.TP
+.BR info\  \fIname\fR…
+Show the details, source by source.
+.TP
+.BR list\  [\fIname\fR…]
+List what is installed or available.
+.TP
+.BR provides\  \fIfile\fR
+Find which package holds a file or a command.
+.TP
+.BR reinstall\  \fIname\fR…
+Install a package again, to repair its files.
+.TP
+.B autoremove
+Remove what nothing needs any more.
+.TP
+.BR mark\  user|dependency\  \fIname\fR…
+Say that a package is yours, or only a dependency.
+.TP
+.BR clean\  [all]
+Free the space of downloaded packages.
+.TP
+.BR repo\  [list|info|enable|disable]
+List the sources, turn Flathub or the AUR on or off.
+.TP
+.BR group\  [list|info|install]
+List, describe and install groups of packages.
+.TP
+.BR history\  [list|info|undo]
+Show what was installed and removed, and take one change back. An update is not taken back: the start-up menu lists the snapshots.
+.TP
+.B needs-restarting
+Say whether to restart or log out, and why.
+.TP
+.B leaves
+List the packages that no other needs.
+.TP
+.BR repoquery\  \fIname\fR
+Ask about files and dependencies.
+.TP
+.BR swap\  \fIold\  new\fR
+Replace one package by another.
+.TP
+.BR download\  \fIname\fR…
+Download a package into this folder.
+.TP
+.BR changelog\  \fIapp\fR
+Show what is new in an app.
+.SH "COMMANDS OF ITS OWN"
+.TP
+.BR why\  \fIname\fR
+Say why a package is on this computer.
+.TP
+.B doctor
+Find what is wrong with the software, and repair it, one question at a time.
+.TP
+.B audit
+List the known security flaws of the installed packages.
+.TP
+.BR switch\  \fIapp\fR\  \-\-to\  \fIsource\fR
+Move an app from one source to another. Its data stays with the former copy.
+.TP
+.BR permissions\  \fIapp\fR
+Show what an app can reach.
+.TP
+.BR webapp\  \fIaddress\fR
+Make an app of a website.
+.TP
+.BR channel\  [stable|beta|off|repair]
+Show or change Grassfield’s channel.
+.TP
+.BR export\  [\fIfile\fR]
+Write the list of the software you chose, without versions nor your name. The web apps in it show the sites you use.
+.TP
+.BR import\  \fIfile\fR
+Install the software of such a list.
+.TP
+.BR help\  [\fIcommand\fR]
+Explain a command, with examples.
+.SH OPTIONS
+.TP
+.BR \-y ,\  \-\-assumeyes
+Answer yes to “Continue?” and take the recommended source. It never answers for the AUR, for an app that asks to reach more, nor for an
+update of the system that you did not ask for.
+.TP
+.B \-\-assumeno
+Show what would be done, and do nothing.
+.TP
+.BI \-\-from\-repo= source
+The source:
+.BR arch ,\  omarchy ,\  flathub ,\  aur \ or\  setup .
+.TP
+.B \-\-json
+The answer for a program, for the commands that only read.
+.TP
+.BR \-q ,\  \-\-quiet
+Say less.
+.TP
+.BI \-\-color= when
+.BR auto ,\  always \ or\  never .
+.SH "EXIT STATUS"
+.TP
+.B 0
+Done.
+.TP
+.B 1
+Refused, failed or answered no; or something found that needs you
+.RB ( doctor ,\  needs-restarting ).
+.TP
+.B 2
+A command that is not understood.
+.TP
+.B 100
+.B check-upgrade
+found updates.
+.TP
+.B 130
+Stopped by Ctrl+C before anything changed.
+.SH FILES
+.TP
+.I ~/.config/grassfield/grassfield.json
+Holds the sources that are on, with the other settings.
+.TP
+.I /var/log/pacman.log
+What was installed and removed, which
+.B history
+reads.
+.SH EXAMPLES
+.TP
+.B grassland install firefox
+.TQ
+.B grassland install \-\-from\-repo=flathub org.gimp.GIMP
+.TQ
+.B grassland switch gimp \-\-to flathub
+.TQ
+.B grassland history undo last
+.SH "SEE ALSO"
+.BR pacman (8),
+.BR flatpak (1)

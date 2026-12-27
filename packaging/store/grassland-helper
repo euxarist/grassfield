@@ -1,0 +1,546 @@
+#!/bin/bash -p
+# grassland-helper: the program `grassland` starts with sudo to change the packages of the repositories (ADR-0108;
+# docs/specs/grassland.md GL16 to GL21, GL34, GL37). SECURITY REVIEW REQUIRED (R12): it runs as root.
+# Started only as `sudo -- /usr/lib/grassfield/grassland-helper <verb> <op-id> [package]...` by grassland, as the person, in
+# their terminal: sudo asks for the password, no polkit action names this program. It gives no right sudo does not give
+# already; what it adds is the rules below, kept again as root whatever was checked before.
+#   install <op-id> <package>...          pacman -Sw, then pacman -S --needed: names a repository has, and a plan that changes no
+#                                         installed package (never a partial upgrade). A name that is there already as a dependency
+#                                         is marked as the person's own.
+#   download <op-id> <package>...         the first half of install: the packages in pacman's cache, checked, nothing installed
+#   reinstall <op-id> <package>...        pacman -S: installed names, only at the version that is installed
+#   remove <op-id> <package>...           pacman -Rs: no name, and nothing the plan takes along, may be denied (denied, below).
+#                                         What needs a package is named by the caller too: never -Rc. Configuration files the
+#                                         person changed stay, as .pacsave (no -n).
+#   swap <op-id> <old> <new>              installs <new>, which may take the place of <old> and of no other package, and removes
+#                                         <old> if it is still there; both rules above
+#   mark-user, mark-dependency <op-id> <package>...  pacman -D: why an installed package is there
+#   clean <op-id>, clean-all <op-id>      pacman -Sc, pacman -Scc: the cache of packages, without those installed or whole
+#   unlock <op-id>                        removes pacman's lock, /var/lib/pacman/db.lck, only when no process has it open and no
+#                                         pacman runs, then reads pacman's database whole (pacman -Dk). The Store never does this
+#                                         (ADR-0037 S6).
+# 1 to 256 names; the operation id is 32 lowercase hexadecimal digits grassland made. The verbs that install or remove refuse
+# while pacman -Qu lists a package not "[ignored]" (an update that did not finish, S12), and a name IgnorePkg holds back.
+# Never -y, --overwrite, -dd, -Rc, -U, a file, an address, a pattern or an option of the caller's.
+#
+# It is the sibling of grassfield-store-helper, and shares with it, on purpose: the lock (helper.lock: the two never run
+# together), the folder and the files of an operation (/run/grassfield-store/<op-id>.log, .started, .received, .changing, .exit,
+# the 16 newest kept), the list of what is never removed (tests/fixtures/store/removal-vectors.json holds both to the same
+# answers) and the way it runs: its only input is its argument vector; -p and `env -i` leave no variable of the caller's; its
+# descriptors are /dev/null and the log; under systemd it runs again as a transient unit of its own (grassland-helper.service),
+# so that neither a closed terminal nor a log out can cut pacman in the middle.
+# What differs: no app is asked for (every package of the repositories may be installed, owner decision Q-149; SD1 stays the
+# Store's), a package need not have been asked for by name to be removed, and the stop comes from the terminal: Ctrl+C (SIGINT)
+# to this program, which asks the unit to stop. It stops at once while pacman downloads (exit 130, nothing changed); from pacman's
+# transaction on, the run goes on to its end.
+# Exit: 0 done; 1 failed (pacman's message is in the log); 130 stopped before anything changed; 2 usage, or an operation id used
+# before; 3 busy (another run of either helper, or pacman's db.lck); 4 the last system update did not finish; 5 a name no
+# repository has, or a plan that cannot be or would change an installed package; 6 a removal the rule refuses.
+if IFS= read -r -d '' _ 2>/dev/null </proc/$$/environ; then # stderr first: without /proc, no message
+  exec /usr/bin/env -i /usr/bin/bash -p /usr/lib/grassfield/grassland-helper "$@"
+fi
+while read -r gl_var; do unset -v "$gl_var" 2>/dev/null; done < <(compgen -e)
+unset -v gl_var
+export PATH=/usr/bin LC_ALL=C
+IFS=$' \t\n'
+umask 022
+set -uo pipefail
+trap '' HUP PIPE
+cd / || exit 1
+# Never the person's input. A terminal keeps its messages until the log exists; anything else goes to /dev/null.
+exec </dev/null
+[[ -t 1 ]] || exec >/dev/null
+[[ -t 2 ]] || exec 2>/dev/null
+
+GL_SELF=/usr/lib/grassfield/grassland-helper
+GL_DIR=/run/grassfield-store
+GL_UNIT=grassland-helper
+GL_SYSTEMD=/run/systemd/system # there when systemd is the system's manager
+GL_CGROUP=/proc/self/cgroup
+GL_LOG_MAX=$((8 << 20))
+GL_KEEP=16
+GL_OMARCHY_LISTS=(/usr/share/omarchy/install/omarchy-base.packages /usr/share/omarchy/install/omarchy-other.packages)
+
+usage() {
+  echo "usage: grassland-helper install|download|reinstall|remove|swap|mark-user|mark-dependency <op-id> <package>... | clean|clean-all|unlock <op-id> (run by grassland through sudo)" >&2
+  exit 2
+}
+((EUID == 0)) || { echo "grassland-helper: must run as root" >&2; exit 2; }
+in_unit() { grep -qxF "0::/system.slice/$GL_UNIT.service" "$GL_CGROUP" 2>/dev/null; }
+# The unit's form: `unit` first, taken only inside the unit (anywhere else it is a usage error).
+[[ ${1-} == unit ]] && in_unit && shift
+(($# >= 2 && $# <= 258)) || usage
+verb=$1 op=$2
+shift 2
+case $verb in
+  install | download | reinstall | remove | mark-user | mark-dependency) (($# >= 1)) || usage ;;
+  swap) (($# == 2)) || usage ;;
+  clean | clean-all | unlock) (($# == 0)) || usage ;;
+  *) usage ;;
+esac
+[[ $op =~ ^[0-9a-f]{32}$ ]] || usage
+for name in "$@"; do
+  [[ $name =~ ^[a-z0-9@_+][a-z0-9@._+-]{0,127}$ ]] || usage
+done
+
+# The status folder, shared with grassfield-store-helper: root's own, 0755, never a link.
+(umask 022 && mkdir -p -- "$GL_DIR") 2>/dev/null
+[[ -d $GL_DIR && ! -L $GL_DIR && $(stat -c %u:%a -- "$GL_DIR") == 0:755 ]] ||
+  { echo "grassland-helper: $GL_DIR is not root's own folder (0755): refused" >&2; exit 1; }
+
+# The transient unit (systemd only). This instance makes no file of the operation: the unit's does. It waits for the unit in the
+# background, in a session of its own, so that the terminal's Ctrl+C reaches this instance alone, which passes it on as a request
+# to stop; the unit decides by itself (on_term).
+if [[ -d $GL_SYSTEMD ]] && ! in_unit; then
+  [[ -e $GL_DIR/$op.log || -L $GL_DIR/$op.log ]] && { echo "grassland-helper: operation $op was used before" >&2; exit 2; }
+  ask_to_stop() {
+    local pid ticks line fields
+    [[ -f $GL_DIR/$op.started ]] && read -r pid ticks <"$GL_DIR/$op.started" && [[ $pid =~ ^[0-9]+$ ]] || { stop_early=1; return; }
+    read -r line 2>/dev/null <"/proc/$pid/stat" || return
+    read -r -a fields <<<"${line##*) }"
+    # A pid whose start time is another one's is left alone.
+    [[ ${fields[19]-} == "$ticks" ]] && kill -TERM "$pid" 2>/dev/null
+  }
+  stop_early=0
+  trap ask_to_stop INT TERM
+  setsid --wait systemd-run --unit="$GL_UNIT" --description="grassland" --collect --quiet --wait \
+    --service-type=exec -p KillMode=mixed -p TimeoutStopSec=30min -- \
+    "$GL_SELF" unit "$verb" "$op" "$@" &
+  waiter=$!
+  while kill -0 "$waiter" 2>/dev/null; do
+    if ((stop_early)); then # asked before the unit wrote its pid: asked again once it has
+      sleep 0.2
+      [[ -f $GL_DIR/$op.started ]] && { stop_early=0; ask_to_stop; }
+    else
+      wait "$waiter" # a signal ends the wait, not the unit
+    fi
+  done
+  if [[ -f $GL_DIR/$op.exit && ! -L $GL_DIR/$op.exit ]]; then
+    read -r code <"$GL_DIR/$op.exit"
+    [[ $code =~ ^[0-9]{1,3}$ ]] && exit "$code"
+    exit 1
+  fi
+  # The unit never ran this operation: its name is taken by another run.
+  if (set -C && : >"$GL_DIR/$op.log") 2>/dev/null; then
+    echo "grassland-helper: another installation is running" >>"$GL_DIR/$op.log"
+    printf '3\n' >|"$GL_DIR/.$op.exit" && mv -f -- "$GL_DIR/.$op.exit" "$GL_DIR/$op.exit"
+    exit 3
+  fi
+  # It ran, and ended without its exit file (killed, or /run full): pacman may have changed packages.
+  [[ -f $GL_DIR/$op.started ]] && exit 1
+  exit 3
+fi
+
+log=$GL_DIR/$op.log
+# An operation id is used once: its log is made here or the run stops (noclobber makes > fail on an existing file).
+(set -C && : >"$log") 2>/dev/null || { echo "grassland-helper: operation $op was used before" >&2; exit 2; }
+exec >>"$log" 2>&1
+
+# Every message goes to the log and, best effort, to the journal (an installation or a removal is an audit event).
+say() { echo "grassland-helper: $*"; logger -t grassland-helper -p authpriv.notice -- "$*" 9<&- 2>/dev/null || true; }
+inhibitor="" meter="" download=""
+changing=0 starting=0 stop_asked=0 interrupted=0
+cleanup() {
+  local pid
+  for pid in $inhibitor $meter; do kill "$pid" 2>/dev/null; done
+}
+trap cleanup EXIT
+# The exit file, by rename (grassland never reads half a file), then the exit.
+finish() { # code [message]
+  (($# > 1)) && say "$2"
+  printf '%s\n' "$1" >|"$GL_DIR/.$op.exit" && mv -f -- "$GL_DIR/.$op.exit" "$GL_DIR/$op.exit"
+  exit "$1"
+}
+# A stop: the unit's SIGTERM or, without systemd, the terminal's Ctrl+C. At once while nothing has changed; once pacman changes
+# packages, the run goes on to its end. pacman -Sw is interrupted as a person's Ctrl+C does and waited for: it lets db.lck go and
+# keeps the unfinished file for the next time.
+on_term() {
+  interrupted=1
+  if ((changing)); then
+    say "asked to stop while pacman changes packages: going on to the end"
+    return
+  fi
+  # Between pacman's start and the moment its pid is known: heard as soon as it is.
+  ((starting)) && { stop_asked=1; return; }
+  local n=0
+  while [[ -n $download ]] && kill -0 "$download" 2>/dev/null; do
+    ((n++ % 30 == 0)) && kill -INT -- "-$download" 2>/dev/null # again after 3 s: it may have been too early to hear the first
+    sleep 0.1
+  done
+  finish 130 "stopped before anything changed"
+}
+trap on_term TERM INT
+# From here on pacman changes packages: nothing stops this run any more.
+now_changing() {
+  changing=1
+  : >"$GL_DIR/$op.changing"
+}
+# Sleep, idle and shutdown wait for as long as this process lives; a failure (no logind) is no reason to stop.
+inhibit() { # why
+  [[ -n $inhibitor ]] && return 0
+  systemd-inhibit --what=sleep:idle:shutdown --who="grassland" --why="$1" \
+    --mode=block tail --pid=$$ -f /dev/null >/dev/null 2>&1 9<&- &
+  inhibitor=$!
+}
+
+# Its pid and start time (field 22 of /proc/<pid>/stat, after the command name in parentheses, which may hold spaces).
+read -r stat </proc/$$/stat || finish 1 "cannot read /proc/$$/stat"
+read -r -a fields <<<"${stat##*) }"
+printf '%s %s\n' "$$" "${fields[19]-}" >|"$GL_DIR/.$op.started" && mv -f -- "$GL_DIR/.$op.started" "$GL_DIR/$op.started" ||
+  finish 1 "cannot write $GL_DIR/$op.started"
+say "$verb $* (operation $op)"
+
+# The files of older operations, the Store's too: the 16 newest kept. The folder is written out in full: a root program removes
+# nothing whose path rests on a variable alone.
+mapfile -t olds < <(find "$GL_DIR" -maxdepth 1 -type f -name '*.started' -printf '%T@ %f\n' | sort -rn | awk -v keep="$GL_KEEP" 'NR > keep { sub(/\.started$/, "", $2); print $2 }')
+for old in "${olds[@]}"; do
+  [[ $old =~ ^[0-9a-f]{32}$ ]] || continue
+  rm -f -- "/run/grassfield-store/$old.started" "/run/grassfield-store/$old.log" "/run/grassfield-store/$old.exit" \
+    "/run/grassfield-store/$old.received" "/run/grassfield-store/$old.changing"
+done
+
+# One run at a time, of this helper or the Store's: a lock only root can open. Every program started below gets `9<&-`: a process
+# a package's scriptlet leaves running would otherwise keep the lock.
+lock=$GL_DIR/helper.lock
+(umask 077 && : >>"$lock") || finish 1 "cannot create $lock"
+[[ -f $lock && ! -L $lock && $(stat -c %u:%a -- "$lock") == 0:600 ]] || finish 1 "$lock is not root's own (0600): refused"
+exec 9<"$lock" || finish 1 "cannot open $lock"
+flock -n 9 || finish 3 "another installation is running: try again when it has finished"
+
+# pacman's database folder, from pacman's own configuration.
+dbpath=$(pacman-conf DBPath 9<&-) || finish 1 "pacman-conf DBPath failed"
+dbpath=${dbpath%/}
+[[ -n $dbpath ]] || finish 1 "pacman's database folder is unknown"
+
+# pacman, its output appended to the log up to the log's cap, the rest read and dropped (pacman never writes to a closed pipe);
+# its exit code. In a session of its own: the terminal's Ctrl+C never reaches it (without systemd it would). Waited for in the
+# background, so that a stop is answered in the log at once, not when pacman ends.
+pacman_logged() {
+  local used budget job code
+  used=$(stat -c %s -- "$log" 2>/dev/null || echo "$GL_LOG_MAX")
+  budget=$((GL_LOG_MAX - 65536 - used))
+  ((budget > 0)) || budget=0
+  (
+    trap '' INT TERM
+    setsid --wait env --default-signal=INT,TERM pacman "$@" 2>&1 9<&- | { head -c "$budget"; cat >/dev/null; } 9<&-
+    exit "${PIPESTATUS[0]}"
+  ) &
+  job=$!
+  while :; do
+    interrupted=0
+    wait "$job"
+    code=$?
+    ((interrupted)) || return "$code" # a stop ends the wait, not pacman: waited for again
+  done
+}
+run_pacman() { # arguments: said, run, and the end of this program when it fails
+  say "pacman $*"
+  pacman_logged "$@"
+  local code=$?
+  ((code == 0)) || finish 1 "pacman exited with $code"
+}
+
+if [[ $verb == unlock ]]; then
+  # pacman's own place for its database only: with another DBPath the person looks for themselves.
+  [[ $dbpath == /var/lib/pacman ]] || finish 1 "pacman's database is not in /var/lib/pacman: its lock is left as it is"
+  file=/var/lib/pacman/db.lck
+  [[ -e $file || -L $file ]] || finish 0 "pacman's database is not locked"
+  [[ -f $file && ! -L $file ]] || finish 1 "$file is not a plain file: left as it is"
+  # libalpm keeps its lock file open for as long as it holds it. Every descriptor of every process is read, twice, a second apart:
+  # one that is just starting has it open by then. A pacman that runs without it is reason enough to stop too.
+  for _ in 1 2; do
+    for fd in /proc/[0-9]*/fd/*; do
+      [[ $fd -ef $file ]] && finish 3 "a process has $file open (${fd%/fd/*}): left as it is"
+    done
+    for comm in /proc/[0-9]*/comm; do
+      read -r word 2>/dev/null <"$comm" || continue
+      [[ $word == pacman || $word == makepkg || $word == yay ]] && finish 3 "$word is running (${comm%/comm}): the lock is left as it is"
+    done
+    sleep 1
+  done
+  now_changing
+  rm -f -- /var/lib/pacman/db.lck || finish 1 "cannot remove $file"
+  say "removed $file, which no process held"
+  run_pacman -Dk
+  finish 0 "done"
+fi
+
+[[ ! -e $dbpath/db.lck ]] || finish 3 "pacman is running (or stopped mid-way and left $dbpath/db.lck)"
+
+case $verb in
+  clean)
+    now_changing
+    run_pacman -Sc --noconfirm
+    finish 0 "done"
+    ;;
+  clean-all)
+    # --noconfirm answers pacman's own default here, which is No: the question was asked by grassland.
+    now_changing
+    say "pacman -Scc"
+    yes 2>/dev/null 9<&- | setsid --wait pacman -Scc 2>&1 9<&- | { trap '' INT TERM; head -c 1048576; cat >/dev/null; } 9<&-
+    code=${PIPESTATUS[1]}
+    ((code == 0)) && finish 0 "done"
+    finish 1 "pacman exited with $code"
+    ;;
+esac
+
+declare -A installed=() asdeps=()
+while read -r name version; do installed[$name]=$version; done < <(pacman -Q 2>/dev/null 9<&-)
+while IFS= read -r name; do asdeps[$name]=1; done < <(pacman -Qqd 2>/dev/null 9<&-)
+((${#installed[@]})) || finish 1 "pacman lists no installed package"
+
+# What Grassfield's own packages list as optional dependencies (kio-extras, cmake…): pacman would remove them, nothing requires an
+# optional dependency, and part of Grassfield would stop working (ADR-0046 D3). One name per line.
+gf_optional_names() {
+  local -a own=()
+  local qi
+  mapfile -t own < <(pacman -Qq 2>/dev/null 9<&- | grep -E '^grassfield(-|$)')
+  ((${#own[@]})) || return 0
+  qi=$(pacman -Qi -- "${own[@]}" 2>/dev/null 9<&-) || return 1
+  awk '
+    /^[^ \t]/ { inopt = ($0 ~ /^Optional Deps[ \t]*:/); if (inopt) sub(/^[^:]*:[ \t]*/, ""); else next }
+    inopt { n = $0; sub(/^[ \t]+/, "", n); sub(/[^a-z0-9@._+-].*$/, "", n); if (n != "" && n != "None") print n }' <<<"$qi"
+}
+declare -A omarchy=() hold=() gfopt=()
+# The lists denied() reads; without Omarchy's nothing is removed.
+read_lists() {
+  local list line word gf_names
+  for list in "${GL_OMARCHY_LISTS[@]}"; do
+    [[ -f $list ]] || continue
+    while IFS= read -r line; do
+      line=${line%%#*}
+      for word in $line; do omarchy[$word]=1; done
+    done <"$list"
+  done
+  ((${#omarchy[@]})) || finish 6 "Omarchy's package lists are missing or empty: nothing can be removed"
+  while IFS= read -r line; do [[ -n $line ]] && hold[$line]=1; done < <(pacman-conf HoldPkg 2>/dev/null 9<&-)
+  gf_names=$(gf_optional_names) || finish 6 "cannot read what Grassfield's packages list as optional dependencies: nothing can be removed"
+  while IFS= read -r line; do [[ -n $line ]] && gfopt[$line]=1; done <<<"$gf_names"
+}
+# The list lives here, in the code, word for word the one of grassfield-store-helper (its reasons are there): changing it is a
+# reviewed change, of both.
+denied() { # name: 0 when the system, Omarchy or Grassfield needs it
+  [[ -n ${gfopt[$1]-} ]] && return 0
+  case $1 in
+    base | base-devel | filesystem | glibc | bash | coreutils | util-linux | shadow | pam | sudo | polkit | dbus | dbus-broker | \
+      dbus-broker-units | kmod | mkinitcpio | dracut | grub | efibootmgr | refind | syslinux | snapper | btrfs-progs | \
+      cryptsetup | lvm2 | plymouth | archlinux-keyring | intel-ucode | amd-ucode) return 0 ;;
+    hyprland | quickshell | networkmanager | mesa | wireplumber | sddm | uwsm | gnome-keyring | xdg-desktop-portal | \
+      xdg-desktop-portal-* | pipewire | pipewire-*) return 0 ;;
+    linux | linux-* | systemd | systemd-* | limine | limine-* | pacman | pacman-* | yay | yay-* | omarchy | omarchy-* | \
+      grassfield | grassfield-*) return 0 ;;
+    *-firmware | *-firmware-*) return 0 ;;
+    aether | cliamp | libreoffice-fresh | xournalpp | pinta | obsidian | obs-studio | kdenlive | moonlight-qt | lazydocker | \
+      omacut | omacalc | omawrite) [[ -n ${hold[$1]-} ]]; return ;;
+  esac
+  [[ -n ${omarchy[$1]-} || -n ${hold[$1]-} ]]
+}
+
+if [[ $verb == mark-user || $verb == mark-dependency ]]; then
+  [[ $verb == mark-user ]] || read_lists
+  for name in "$@"; do
+    [[ -n ${installed[$name]-} ]] || finish 5 "$name is not installed"
+    # A package the system needs stays the person's own: as a dependency nothing names, it would be offered for removal.
+    [[ $verb == mark-user ]] || ! denied "$name" || finish 6 "$name is part of the system, Omarchy or Grassfield: not marked"
+  done
+  now_changing
+  [[ $verb == mark-user ]] && run_pacman -D --asexplicit -- "$@"
+  [[ $verb == mark-dependency ]] && run_pacman -D --asdeps -- "$@"
+  finish 0 "done"
+fi
+
+# The last system update finished: pacman -Qu lists nothing but packages the person holds with IgnorePkg (S12).
+declare -A held=()
+while IFS= read -r line; do
+  [[ -z $line ]] && continue
+  [[ $line == *' [ignored]' ]] && { held[${line%% *}]=1; continue; }
+  finish 4 "the last system update did not finish ($line): update the system first"
+done < <(pacman -Qu 2>/dev/null 9<&-)
+
+# The packages an installation adds (%n %v %l), read first: no installed package may change, which would be a partial upgrade or
+# downgrade that only a whole system update may bring. `same`: a reinstallation, each at the version that is installed. `swap`: as
+# `new`, read as a download is (-w), which leaves the conflicts out: they are looked at one by one below.
+declare -A url=()
+read_plan() { # new|same|swap names
+  local kind=$1 plan pkg version location extra
+  shift
+  local -a options=(-S --print --print-format '%n %v %l')
+  [[ $kind == same ]] || options+=(--needed)
+  [[ $kind == swap ]] && options+=(-w)
+  plan=$(pacman "${options[@]}" -- "$@" 9<&-) || finish 5 "pacman cannot install $*"
+  while read -r pkg version location extra; do
+    [[ -z $pkg ]] && continue
+    [[ $pkg =~ ^[a-z0-9@_+][a-z0-9@._+-]*$ && -n $location && -z $extra ]] || finish 5 "pacman's plan cannot be read: nothing installed"
+    if [[ -n ${installed[$pkg]-} && ! ($kind == same && ${installed[$pkg]} == "$version") ]]; then
+      finish 5 "installing $* would replace the installed $pkg with $version alone: update the system first"
+    fi
+    [[ $kind != same || -n ${installed[$pkg]-} ]] || finish 5 "reinstalling $* would also add $pkg: a dependency is missing"
+    url[$pkg]=$location
+  done <<<"$plan"
+}
+
+# pacman -Sw, which only downloads and checks, so that a stop changes nothing. pacman 7 downloads as its own user in a folder of the
+# cache only that user and root can read: how much is there is said here, once a second, with the plan's files that are in the cache
+# already. Only numbers. A download folder left by a run that was cut is not this one's.
+fetch() { # names
+  local -a caches=()
+  local -A stale=()
+  local cache folder code writer
+  mapfile -t caches < <(pacman-conf CacheDir 9<&-)
+  for cache in "${caches[@]}"; do
+    for folder in "${cache%/}"/download-*/; do stale[$folder]=1; done
+  done
+  measure() {
+    local sum=0 size cache location folder files=()
+    for cache in "${caches[@]}"; do
+      for location in "${url[@]}"; do files+=("${cache%/}/${location##*/}"); done
+      for folder in "${cache%/}"/download-*/; do
+        [[ -n ${stale[$folder]-} ]] || files+=("$folder"*.pkg.tar.*)
+      done
+    done
+    while read -r size; do sum=$((sum + size)); done < <(stat -c %s -- "${files[@]}" 2>/dev/null)
+    ((sum > 0)) && printf '%s\n' "$sum" >|"$GL_DIR/.$op.received" && mv -f -- "$GL_DIR/.$op.received" "$GL_DIR/$op.received"
+  }
+  (while sleep 1; do measure; done) 9<&- >/dev/null 2>&1 &
+  meter=$!
+  # In a process group of its own, waited for in the background: a stop (on_term) is then heard at once. A background program starts
+  # with the interrupt ignored: it is given back.
+  exec 7> >(exec 9<&-; trap '' INT TERM; head -c "$((GL_LOG_MAX / 2))" >>"$log"; cat >/dev/null)
+  writer=$!
+  starting=1
+  setsid env --default-signal=INT pacman -Sw --noconfirm --noprogressbar -- "$@" >&7 2>&1 7>&- 9<&- &
+  download=$!
+  starting=0
+  exec 7>&-
+  ((stop_asked)) && on_term
+  wait "$download"
+  code=$?
+  download=""
+  wait "$writer" # its last lines are in the log before this run says anything of them
+  kill "$meter" 2>/dev/null
+  meter=""
+  ((code == 0)) || finish 1 "pacman could not download the packages"
+  measure 9<&-
+}
+
+# Every name a repository has (pacman -Slq: exact names, never what a package provides).
+declare -A sync=()
+in_repositories() {
+  local name line
+  while IFS= read -r line; do sync[$line]=1; done < <(pacman -Slq 2>/dev/null 9<&-)
+  for name in "$@"; do
+    [[ -n ${sync[$name]-} ]] || finish 5 "$name: no repository has this package"
+    [[ -z ${held[$name]-} ]] || finish 5 "$name is held back by IgnorePkg and newer in the repositories: it is not updated alone"
+  done
+}
+
+# For a swap: what pacman is to count as installed while the removal is only read, and a removal of the old package alone (-R).
+assumed=() removal=-Rs
+removable() { # names: each installed and allowed, and so is all that pacman takes along (-Rs --print lists it)
+  local name plan
+  for name in "$@"; do
+    [[ -n ${installed[$name]-} ]] || finish 5 "$name is not installed"
+    denied "$name" && finish 6 "$name is part of the system, Omarchy or Grassfield: not removed"
+  done
+  plan=$(pacman "$removal" --print --print-format '%n' "${assumed[@]}" -- "$@" 2>&1 9<&-) || { echo "$plan"; finish 5 "pacman cannot remove these packages"; }
+  for name in $plan; do
+    denied "$name" && finish 6 "removing $* would also remove $name, part of the system, Omarchy or Grassfield: not removed"
+  done
+}
+
+# The installed packages that the new ones cannot live beside. Either side may say so, by a name or by what a package provides; the
+# versions are left out, so this finds what pacman finds or more.
+in_the_way() { # the new packages
+  local have come
+  have=$(pacman -Qi 2>/dev/null 9<&-) || return 1
+  come=$(pacman -Si -- "$@" 2>/dev/null 9<&-) || return 1
+  awk '
+    function bare(word) { sub(/[<>=].*$/, "", word); return word }
+    /^[^ \t]/ { key = $0; sub(/[ \t]*:.*$/, "", key); sub(/^[^:]*:[ \t]*/, "") }
+    key == "Name" { name = $1; gives[side, name] = gives[side, name] " " name }
+    key == "Provides" { for (i = 1; i <= NF; i++) if ($i != "None") gives[side, bare($i)] = gives[side, bare($i)] " " name }
+    key == "Conflicts With" { for (i = 1; i <= NF; i++) if ($i != "None") { against[side, ++many[side]] = bare($i); whose[side, many[side]] = name } }
+    END {
+      for (i = 1; i <= many["new"]; i++) { n = split(gives["old", against["new", i]], who, " "); for (j = 1; j <= n; j++) print who[j] }
+      for (i = 1; i <= many["old"]; i++) if (("new", against["old", i]) in gives) print whose["old", i]
+    }' side=old <(printf '%s\n' "$have") side=new <(printf '%s\n' "$come")
+}
+
+case $verb in
+  install | download)
+    in_repositories "$@"
+    read_plan new "$@"
+    inhibit "Installing software"
+    ((${#url[@]})) && fetch "${!url[@]}"
+    [[ $verb == install ]] || finish 0 "done"
+    own=()
+    for name in "$@"; do [[ -n ${installed[$name]-} && -n ${asdeps[$name]-} ]] && own+=("$name"); done
+    now_changing
+    ((${#url[@]})) && run_pacman -S --needed --noconfirm --noprogressbar -- "$@"
+    # -S leaves the reason of a package that is there already.
+    ((${#own[@]})) && run_pacman -D --asexplicit -- "${own[@]}"
+    finish 0 "done"
+    ;;
+  reinstall)
+    in_repositories "$@"
+    for name in "$@"; do [[ -n ${installed[$name]-} ]] || finish 5 "$name is not installed"; done
+    read_plan same "$@"
+    inhibit "Repairing software"
+    fetch "$@"
+    now_changing
+    run_pacman -S --noconfirm --noprogressbar -- "$@"
+    finish 0 "done"
+    ;;
+  remove)
+    read_lists
+    removable "$@"
+    inhibit "Removing software"
+    now_changing
+    run_pacman -Rs --noconfirm --noprogressbar -- "$@"
+    finish 0 "done"
+    ;;
+  swap)
+    old=$1 new=$2
+    read_lists
+    in_repositories "$new"
+    [[ -n ${installed[$old]-} && -z ${installed[$new]-} ]] || finish 5 "swap wants an installed package and one that is not"
+    denied "$old" && finish 6 "$old is part of the system, Omarchy or Grassfield: not removed"
+    read_plan swap "$new"
+    # What the new packages cannot live beside: only the old one may be.
+    takes=0
+    names=$(in_the_way "${!url[@]}") || finish 5 "cannot read what $new conflicts with: nothing changed"
+    while IFS= read -r name; do
+      [[ -z $name ]] && continue
+      [[ $name == "$old" ]] || finish 5 "$new cannot be installed beside $name: nothing changed"
+      takes=1
+    done <<<"$names"
+    # The old one may go, with the new ones there: known before anything changes. In a conflict pacman takes it alone; else it goes
+    # after, with what nothing else needs.
+    while IFS= read -r word; do
+      [[ -z $word || $word == *[\<\>]* ]] || assumed+=(--assume-installed "$word")
+    done < <(pacman -Si -- "${!url[@]}" 2>/dev/null 9<&- | awk '
+      /^[^ \t]/ { key = $0; sub(/[ \t]*:.*$/, "", key); sub(/^[^:]*:[ \t]*/, "") }
+      key == "Name" { print $1 }
+      key == "Provides" { for (i = 1; i <= NF; i++) if ($i != "None") print $i }')
+    ((takes)) && removal=-R
+    removable "$old"
+    assumed=() removal=-Rs
+    inhibit "Replacing software"
+    fetch "${!url[@]}"
+    now_changing
+    if ((takes)); then
+      # Question 4 of libalpm (a package in conflict), whose default is No: Yes, now that the only package it can be about is known.
+      run_pacman -S --needed --noconfirm --ask=4 --noprogressbar -- "$new"
+    else
+      run_pacman -S --needed --noconfirm --noprogressbar -- "$new"
+    fi
+    installed=()
+    while read -r name version; do installed[$name]=$version; done < <(pacman -Q 2>/dev/null 9<&-)
+    # Still there without a conflict, or when the conflict is with another version of it, which is none for pacman.
+    if [[ -n ${installed[$old]-} ]]; then
+      removable "$old"
+      run_pacman -Rs --noconfirm --noprogressbar -- "$old"
+    fi
+    finish 0 "done"
+    ;;
+esac

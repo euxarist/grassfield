@@ -1,0 +1,237 @@
+$ grassland help
+grassland installe, met à jour et supprime les logiciels, comme dnf sur Fedora. Il montre d’où vient chaque chose et vous laisse choisir.
+
+  grassland <commande> [noms]
+
+Comme dans dnf
+  install           Installer un logiciel, depuis la source de votre choix
+  remove            Supprimer un logiciel et ce dont lui seul avait besoin
+  upgrade           Mettre à jour le système et toutes les apps
+  check-upgrade     Lister les mises à jour, sans les installer
+  search            Chercher par nom et par description
+  info              Afficher les détails, source par source
+  list              Lister ce qui est installé ou disponible
+  provides          Trouver quel paquet contient un fichier ou une commande
+  reinstall         Réinstaller un paquet, pour réparer ses fichiers
+  autoremove        Supprimer ce dont plus rien n’a besoin
+  mark              Dire qu’un paquet est à vous, ou seulement une dépendance
+  clean             Libérer la place des paquets téléchargés
+  repo              Lister les sources, activer ou désactiver Flathub ou l’AUR
+  group             Lister, décrire et installer des groupes de paquets
+  history           Afficher ce qui a été installé et supprimé, et l’annuler
+  needs-restarting  Dire s’il faut redémarrer ou fermer la session
+  leaves            Lister les paquets dont aucun autre n’a besoin
+  repoquery         Interroger les fichiers et les dépendances
+  swap              Remplacer un paquet par un autre
+  download          Télécharger un paquet dans ce dossier
+  changelog         Afficher les nouveautés d’une app
+
+Seulement ici
+  why          Dire pourquoi un paquet est sur cet ordinateur
+  doctor       Trouver ce qui ne va pas dans les logiciels, et le réparer
+  audit        Lister les failles de sécurité connues des paquets installés
+  switch       Faire passer une app d’une source à une autre
+  permissions  Afficher à quoi une app a accès
+  webapp       Faire une app d’un site web
+  channel      Afficher ou changer le canal de Grassfield, stable ou beta
+  export       Écrire la liste de vos logiciels dans un fichier
+  import       Installer les logiciels d’une telle liste
+  help         Expliquer une commande, avec des exemples
+
+Options
+  -y             répondre oui à « Continuer ? » et prendre la source recommandée
+  --assumeno     montrer ce qui serait fait, sans rien faire
+  --from-repo=…  la source : arch, omarchy, flathub, aur, setup
+  --json         la réponse pour un programme (commandes qui lisent seulement)
+  -q             en dire moins
+
+Pour en savoir plus sur une commande : grassland help install
+[0]
+
+$ grassland help install
+grassland install <nom>…
+Installer un logiciel, depuis la source de votre choix.
+Aussi : in
+
+  --no-translation  ne pas ajouter la traduction et le dictionnaire de l’app
+  --downloadonly    télécharger, sans rien installer
+
+Par exemple :
+  grassland install firefox
+  grassland install --from-repo=flathub firefox
+[0]
+
+$ grassland help history
+grassland history [list | info <numéro> | undo <numéro>]
+Afficher ce qui a été installé et supprimé, et l’annuler.
+
+  --all  afficher tous les résultats
+
+Par exemple :
+  grassland history
+  grassland history undo 12
+[0]
+
+$ grassland help webapp
+grassland webapp <adresse> [--name=<nom>] [--icon=<fichier>]
+Faire une app d’un site web.
+
+  --name=…  le nom de l’app
+  --icon=…  une image de cet ordinateur, pour son icône
+
+Par exemple :
+  grassland webapp https://example.org
+  grassland webapp https://example.org --name Example
+[0]
+
+$ grassland install --assumeno firefox
+Flathub est désactivé. Pour y chercher aussi : grassland repo enable flathub
+À installer  Version    Source  Téléchargement
+firefox      162.0.2-1  Arch           92,8 Mo
+Installés aussi, parce qu’ils sont nécessaires (1) :
+  dbus
+À télécharger : 94,9 Mo. Sur le disque : 331,5 Mo.
+Rien n’a été modifié.
+[1]
+
+$ grassland install --assumeno fd-find
+(error) Rien ici ne s’appelle « fd-find ».
+(error) Flathub est désactivé. Pour y chercher aussi : grassland repo enable flathub
+[1]
+
+$ grassland install -y nothing-of-that-name
+(error) Rien ici ne s’appelle « nothing-of-that-name ».
+(error) Flathub est désactivé. Pour y chercher aussi : grassland repo enable flathub
+[1]
+
+$ grassland install -y ./thing.rpm
+(error) ./thing.rpm est un fichier ou une adresse. grassland n’installe que depuis ses sources : ce qu’elles contiennent est vérifié, et mis à jour avec le reste.
+(error) Pour le chercher dans les sources : grassland search thing
+[1]
+
+$ grassland remove --assumeno ripgrep
+À supprimer  Version   Taille
+ripgrep      15.1.0-1  8,4 Mo
+Supprimés aussi, parce que rien d’autre n’en a besoin (1) :
+  pcre2
+Place libérée : 16,8 Mo.
+Rien n’a été modifié.
+[1]
+
+$ grassland remove -y glibc
+(error) glibc fait partie du système : sans lui, cet ordinateur ne démarrerait pas ou ne marcherait pas. Il n’est pas supprimé.
+[1]
+
+$ grassland remove -y nothing-of-that-name
+(error) nothing-of-that-name n’est pas installé. Rien n’a été modifié.
+[1]
+
+$ grassland info firefox
+Firefox
+Fast, Private & Safe Web Browser
+
+Arch
+  Nom                firefox
+  Version            162.0.2-1
+  Dépôt              extra
+  Téléchargement     92,8 Mo
+  Taille installée   323,1 Mo
+  Publié             lundi 21 décembre 2026
+  Licence            MPL-2.0
+  Site web           https://www.firefox.com/
+  Installé           non
+
+Flathub est désactivé. Pour y chercher aussi : grassland repo enable flathub
+[0]
+
+$ grassland search firefox
+Nom              Source    Description
+firefox          Arch      Fast, Private & Safe Web Browser
+firefox-i18n-fr  Arch      French language pack for Firefox
+
+Flathub est désactivé. Pour y chercher aussi : grassland repo enable flathub
+[0]
+
+$ grassland list --installed
+Nom                 Version   Source
+bash                5.3.20-1  Arch
+chromium            143.0-1   Arch
+glibc               2.42-1    Arch
+grassfield-desktop  1.0.0-1   AUR
+kio-extras          26.12-1   AUR
+libfoo              1.2-1     Arch
+linux               6.18.2-1  Arch
+pcre2               10.47-1   Arch
+ripgrep             15.1.0-1  Arch
+some-aur-tool       0.3-1     AUR
+[0]
+
+$ grassland repo list
+Source   État       Ce qu’elle contient
+Arch     activé     le système et la plupart des logiciels (core, extra)
+Omarchy  activé     Omarchy et les logiciels qu’il ajoute
+Flathub  désactivé  des apps isolées de l’ordinateur, pour vous uniquement
+AUR      désactivé  des recettes que n’importe qui peut publier, construites ici
+
+Pour en activer une : grassland repo enable flathub
+[0]
+
+$ grassland provides rg
+Paquet   Source            Fichier
+ripgrep  Arch    installé  /usr/bin/rg
+[0]
+
+$ grassland why pcre2
+pcre2 est ici parce que d’autres paquets en ont besoin.
+  Nécessaire à       ripgrep
+  Chemin             ripgrep → pcre2
+  Source             Arch
+  Installé           dimanche 20 décembre 2026
+  Taille             8,4 Mo
+[0]
+
+$ grassland leaves
+bash
+chromium
+grassfield-desktop
+kio-extras
+libfoo
+linux
+ripgrep
+some-aur-tool
+[0]
+
+$ grassland repo enable aur
+L’AUR contient des recettes écrites par des gens pour les logiciels qu’Arch n’a pas. N’importe qui peut en publier une, et ni Arch, ni Omarchy, ni Grassfield ne les vérifient. Une recette est construite sur cet ordinateur avec votre compte : si elle est mauvaise, elle peut lire et modifier vos fichiers.
+Une fois l’AUR activé, ses paquets apparaissent dans les résultats. Chacun est expliqué et demandé séparément, et n’est jamais recommandé.
+(error) Seule une personne répond à cette question, dans un terminal : grassland repo enable aur
+[1]
+
+$ grassland repo enable copr
+(error) Il n’y a pas de source appelée « copr ». Pour les lister : grassland repo list
+[1]
+
+$ grassland repo disable arch
+(error) arch ne peut pas être désactivé : le système vient de là.
+[1]
+
+$ grassland history
+Rien pour l’instant.
+[0]
+
+$ grassland history info 99
+(error) Il n’y a pas de changement numéro 99. Pour les lister : grassland history
+[1]
+
+$ grassland needs-restarting
+Rien à faire : aucune mise à jour n’attend un redémarrage.
+[0]
+
+$ grassland clean --assumeno
+Rien à nettoyer : aucun paquet téléchargé n’est gardé.
+[0]
+
+$ grassland mark user ripgrep
+Il l’est déjà.
+[0]
+

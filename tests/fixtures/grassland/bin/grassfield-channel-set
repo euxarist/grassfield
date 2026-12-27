@@ -1,0 +1,8 @@
+#!/bin/sh
+# Grassfield's channel: the word of channel.txt.
+here=$(cd "$(dirname "$0")/.." && pwd)
+case "$*" in
+  "") cat "$here/channel.txt" 2>/dev/null || echo stable ;;
+  stable | beta | off | repair) echo "$1" >"$here/channel.txt"; echo "channel $1" >>"$here/asked.txt" ;;
+  *) exit 2 ;;
+esac

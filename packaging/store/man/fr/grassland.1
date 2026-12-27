@@ -1,0 +1,179 @@
+.\" Installé comme /usr/share/man/fr/man1/grassland.1 (docs/specs/grassland.md GL42). L'anglais est ../grassland.1.
+.TH GRASSLAND 1 "" "Grassfield" "Grassfield"
+.SH NOM
+grassland \- installer, mettre à jour et supprimer des logiciels depuis la source de son choix
+.SH SYNOPSIS
+.B grassland
+.RI [ options ]\  commande\  [ noms ]
+.SH DESCRIPTION
+.B grassland
+fonctionne comme
+.B dnf
+sur Fedora : mêmes commandes, mêmes codes de sortie. Il cherche un nom dans les dépôts d’Arch et d’Omarchy, sur Flathub et dans l’AUR,
+montre chaque source avec sa version, sa taille et ce qu’il faut savoir, et vous laisse choisir. Tapez-le sans
+.BR sudo \ :
+il demande votre mot de passe seulement quand un paquet des dépôts est installé ou supprimé.
+.PP
+Les noms de Fedora sont compris :
+.B httpd
+installe
+.BR apache ,
+son nom sur Arch. Flathub et l’AUR sont désactivés tant que vous ne les activez pas. N’importe qui peut écrire dans l’AUR : chacun de ses
+paquets est expliqué et accepté séparément.
+.SH "COMMANDES DE DNF"
+.TP
+.BR install\  \fInom\fR…
+Installer un logiciel, depuis la source de votre choix. Un groupe s’écrit
+.BR @\fIgroupe\fR .
+.TP
+.BR remove\  \fInom\fR…
+Supprimer un logiciel, ce dont lui seul avait besoin et ce qui a besoin de lui. Les parties du système ne sont jamais supprimées.
+.TP
+.BR upgrade\  [\fInom\fR…]
+Mettre à jour le système, puis les apps de Flathub, puis les paquets de l’AUR. Un paquet d’un dépôt n’est jamais mis à jour seul.
+.TP
+.B check-upgrade
+Lister les mises à jour, sans les installer.
+.TP
+.BR search\  \fImot\fR…
+Chercher par nom et par description.
+.TP
+.BR info\  \fInom\fR…
+Montrer les détails, source par source.
+.TP
+.BR list\  [\fInom\fR…]
+Lister ce qui est installé ou disponible.
+.TP
+.BR provides\  \fIfichier\fR
+Trouver quel paquet contient un fichier ou une commande.
+.TP
+.BR reinstall\  \fInom\fR…
+Réinstaller un paquet, pour réparer ses fichiers.
+.TP
+.B autoremove
+Supprimer ce dont plus rien n’a besoin.
+.TP
+.BR mark\  user|dependency\  \fInom\fR…
+Dire qu’un paquet est le vôtre, ou seulement une dépendance.
+.TP
+.BR clean\  [all]
+Libérer l’espace des paquets téléchargés.
+.TP
+.BR repo\  [list|info|enable|disable]
+Lister les sources, activer ou désactiver Flathub et l’AUR.
+.TP
+.BR group\  [list|info|install]
+Lister, décrire et installer des groupes de paquets.
+.TP
+.BR history\  [list|info|undo]
+Montrer ce qui a été installé et supprimé, et annuler un changement. Une mise à jour ne s’annule pas ainsi : le menu de démarrage liste les
+instantanés.
+.TP
+.B needs-restarting
+Dire s’il faut redémarrer ou fermer la session, et pourquoi.
+.TP
+.B leaves
+Lister les paquets dont aucun autre n’a besoin.
+.TP
+.BR repoquery\  \fInom\fR
+Interroger les fichiers et les dépendances.
+.TP
+.BR swap\  \fIancien\  nouveau\fR
+Remplacer un paquet par un autre.
+.TP
+.BR download\  \fInom\fR…
+Télécharger un paquet dans ce dossier.
+.TP
+.BR changelog\  \fIapp\fR
+Montrer les nouveautés d’une app.
+.SH "COMMANDES PROPRES"
+.TP
+.BR why\  \fInom\fR
+Dire pourquoi un paquet est sur cet ordinateur.
+.TP
+.B doctor
+Trouver ce qui ne va pas dans les logiciels, et le réparer, une question à la fois.
+.TP
+.B audit
+Lister les failles de sécurité connues des paquets installés.
+.TP
+.BR switch\  \fIapp\fR\  \-\-to\  \fIsource\fR
+Passer une app d’une source à une autre. Ses données restent avec l’ancienne copie.
+.TP
+.BR permissions\  \fIapp\fR
+Montrer ce à quoi une app a accès.
+.TP
+.BR webapp\  \fIadresse\fR
+Faire une app d’un site web.
+.TP
+.BR channel\  [stable|beta|off|repair]
+Montrer ou changer le canal de Grassfield.
+.TP
+.BR export\  [\fIfichier\fR]
+Écrire la liste des logiciels que vous avez choisis, sans les versions ni votre nom. Les apps web qu’elle contient montrent les sites que
+vous utilisez.
+.TP
+.BR import\  \fIfichier\fR
+Installer les logiciels d’une telle liste.
+.TP
+.BR help\  [\fIcommande\fR]
+Expliquer une commande, avec des exemples.
+.SH OPTIONS
+.TP
+.BR \-y ,\  \-\-assumeyes
+Répondre oui à « Continuer ? » et prendre la source conseillée. Cette option ne répond jamais pour l’AUR, pour une app qui demande plus
+d’accès, ni pour une mise à jour du système que vous n’avez pas demandée.
+.TP
+.B \-\-assumeno
+Montrer ce qui serait fait, et ne rien faire.
+.TP
+.BI \-\-from\-repo= source
+La source :
+.BR arch ,\  omarchy ,\  flathub ,\  aur \ ou\  setup .
+.TP
+.B \-\-json
+La réponse pour un programme, pour les commandes qui ne font que lire.
+.TP
+.BR \-q ,\  \-\-quiet
+En dire moins.
+.TP
+.BI \-\-color= quand
+.BR auto ,\  always \ ou\  never .
+.SH "CODE DE SORTIE"
+.TP
+.B 0
+Fait.
+.TP
+.B 1
+Refusé, échoué ou répondu non ; ou quelque chose a été trouvé qui vous attend
+.RB ( doctor ,\  needs-restarting ).
+.TP
+.B 2
+Une commande qui n’est pas comprise.
+.TP
+.B 100
+.B check-upgrade
+a trouvé des mises à jour.
+.TP
+.B 130
+Arrêté par Ctrl+C avant tout changement.
+.SH FICHIERS
+.TP
+.I ~/.config/grassfield/grassfield.json
+Contient les sources activées, avec les autres réglages.
+.TP
+.I /var/log/pacman.log
+Ce qui a été installé et supprimé, que lit
+.BR history .
+.SH EXEMPLES
+.TP
+.B grassland install firefox
+.TQ
+.B grassland install \-\-from\-repo=flathub org.gimp.GIMP
+.TQ
+.B grassland switch gimp \-\-to flathub
+.TQ
+.B grassland history undo last
+.SH "VOIR AUSSI"
+.BR pacman (8),
+.BR flatpak (1)
