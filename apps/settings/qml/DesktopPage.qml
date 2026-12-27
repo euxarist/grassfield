@@ -1,6 +1,5 @@
 pragma ComponentBehavior: Bound
 import QtQuick
-import QtQuick.Dialogs
 import Grassfield.Ui
 
 // Settings > Desktop & Dock (cahier des charges R-4.2.6 and section 6.2): the Dock (its form; then Size, its position and hiding
@@ -112,20 +111,19 @@ SettingsPage {
         caption: qsTr("Behaviour")
 
         SettingsRow {
-            title: qsTr("Minimize windows into application icon")
+            title: qsTr("Minimize windows into app icon")
             Toggle {
-                accessibleName: qsTr("Minimize windows into application icon")
+                accessibleName: qsTr("Minimize windows into app icon")
                 checked: root.store.value("dock.minimizeIntoApp")
                 onToggled: c => root.store.set("dock.minimizeIntoApp", c)
             }
         }
 
-        // With several displays: one Dock on each display (default) or one Dock that moves to the display where the pointer last
-        // reached its edge. Every other Dock setting above applies to each Dock that is shown.
+        // With several displays: one Dock on each display (default) or one Dock that follows the active display (Q-21, Q-22). Every other Dock setting above applies to each Dock that is shown.
         SettingsRow {
             visible: root.displayCount > 1
             title: qsTr("Show the Dock on all displays")
-            subtitle: qsTr("Off: the Dock is on one display at a time, the one where the pointer last reached its edge.")
+            subtitle: qsTr("Off: there is one Dock, on the display in use.")
             Toggle {
                 accessibleName: qsTr("Show the Dock on all displays")
                 checked: root.store.value("dock.allDisplays")
@@ -143,18 +141,18 @@ SettingsPage {
         }
 
         SettingsRow {
-            title: qsTr("Animate opening applications")
+            title: qsTr("Animate opening apps")
             Toggle {
-                accessibleName: qsTr("Animate opening applications")
+                accessibleName: qsTr("Animate opening apps")
                 checked: root.store.value("dock.animateOpening")
                 onToggled: c => root.store.set("dock.animateOpening", c)
             }
         }
 
         SettingsRow {
-            title: qsTr("Show indicators for open applications")
+            title: qsTr("Show indicators for open apps")
             Toggle {
-                accessibleName: qsTr("Show indicators for open applications")
+                accessibleName: qsTr("Show indicators for open apps")
                 checked: root.store.value("dock.showIndicators")
                 onToggled: c => root.store.set("dock.showIndicators", c)
             }
@@ -184,11 +182,11 @@ SettingsPage {
             }
         }
 
-        // Windows' End Task (owner AQ5, ADR-0038 AM63): the Dock menu of a running app gains End Task, its Option + Force Quit.
+        // Owner AQ5, ADR-0038 AM63: the Dock menu of a running app gains Stop, what Option shows in the place of Quit.
         SettingsRow {
-            title: qsTr("Show End Task in Dock menus")
+            title: qsTr("Show “Stop” in Dock menus")
             Toggle {
-                accessibleName: qsTr("Show End Task in Dock menus")
+                accessibleName: qsTr("Show “Stop” in Dock menus")
                 checked: root.store.value("dock.endTask")
                 onToggled: c => root.store.set("dock.endTask", c)
             }
@@ -196,61 +194,13 @@ SettingsPage {
     }
 
     // Folders kept in the Dock as stacks (dock.folders). Dragging a folder onto the Dock's right section adds one too.
-    readonly property var dockFolders: store.value("dock.folders")
-
-    function urlToPath(u: url): string {
-        const s = u.toString();
-        return s.indexOf("file://") === 0 ? decodeURIComponent(s.substring(7)) : "";
-    }
-
-    function addDockFolder(path: string): void {
-        if (path === "" || dockFolders.indexOf(path) >= 0 || dockFolders.length >= 12)
-            return;
-        store.set("dock.folders", dockFolders.concat([path]));
-    }
-
-    function openAddFolder(): void {
-        addFolderDialog.open();
-    }
-
-    function removeDockFolder(path: string): void {
-        store.set("dock.folders", dockFolders.filter(f => f !== path));
-    }
-
-    FolderDialog {
-        id: addFolderDialog
-        title: qsTr("Choose a folder for the Dock")
-        onAccepted: root.addDockFolder(root.urlToPath(selectedFolder))
-    }
-
-    SettingsGroup {
+    FolderList {
+        backend: root.backend
         caption: qsTr("Folders in the Dock")
         footnote: qsTr("A folder in the Dock opens as a stack. You can also drag a folder to the right of the divider in the Dock.")
-
-        Repeater {
-            model: root.dockFolders
-
-            delegate: SettingsRow {
-                id: folderRow
-                required property string modelData
-                title: modelData
-                Button {
-                    push: true
-                    text: qsTr("Remove")
-                    Accessible.name: qsTr("Remove %1 from the Dock").arg(folderRow.modelData)
-                    onClicked: root.removeDockFolder(folderRow.modelData)
-                }
-            }
-        }
-
-        SettingsRow {
-            title: qsTr("Add a folder")
-            Button {
-                push: true
-                text: qsTr("Add Folder…")
-                onClicked: root.openAddFolder()
-            }
-        }
+        pickerTitle: qsTr("Choose a folder for the Dock")
+        folders: root.store.value("dock.folders")
+        onEdited: list => root.store.set("dock.folders", list)
     }
 
     // The desktop: its items, and the corners of the screen (a sheet).
@@ -264,6 +214,41 @@ SettingsPage {
                 accessibleName: qsTr("Show items on the desktop")
                 checked: root.store.value("desktop.showIcons")
                 onToggled: root.store.set("desktop.showIcons", checked)
+            }
+        }
+
+        // What else stands there: a memory stick, an external drive in use.
+        SettingsRow {
+            title: qsTr("Show drives")
+            CheckBox {
+                text: qsTr("On Desktop")
+                accessibleName: qsTr("Show memory sticks and external drives on the desktop")
+                enabled: root.store.value("desktop.showIcons")
+                checked: root.store.value("desktop.showVolumes")
+                onToggled: root.store.set("desktop.showVolumes", checked)
+            }
+        }
+
+        // One tile for each kind of file, which opens in place (IconsView.groupTiles); also in the desktop's own menu.
+        SettingsRow {
+            title: qsTr("Group files")
+            CheckBox {
+                text: qsTr("By Kind")
+                accessibleName: qsTr("Group the desktop’s files by kind")
+                enabled: root.store.value("desktop.showIcons")
+                checked: root.store.value("desktop.groupKinds")
+                onToggled: root.store.set("desktop.groupKinds", checked)
+            }
+        }
+
+        SettingsRow {
+            title: qsTr("Icon size")
+            SegmentedControl {
+                accessibleName: qsTr("Icon size on the desktop")
+                enabled: root.store.value("desktop.showIcons")
+                model: [{id: "small", text: qsTr("Small")}, {id: "medium", text: qsTr("Medium")}, {id: "large", text: qsTr("Large")}]
+                value: root.store.value("desktop.iconSize")
+                onPicked: id => root.store.set("desktop.iconSize", id)
             }
         }
 

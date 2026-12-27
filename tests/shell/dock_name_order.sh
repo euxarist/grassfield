@@ -32,7 +32,7 @@ if ! command -v g++ >/dev/null 2>&1 || ! pkg-config --exists Qt6Core 2>/dev/null
   echo "FAIL dock_name_order: g++ or Qt6Core headers missing (needed to run Files' own comparison)"
   exit 1
 fi
-if ! g++ -std=c++17 -fPIC -I apps/files/src $(pkg-config --cflags Qt6Core) tests/shell/dock_name_order.d/collation_ref.cpp apps/files/src/filelogic.cpp $(pkg-config --libs Qt6Core) -o "$tmp/ref" 2>"$tmp/cc.log"; then
+if ! g++ -std=c++17 -fPIC -I apps/files/src -I apps $(pkg-config --cflags Qt6Core) tests/shell/dock_name_order.d/collation_ref.cpp apps/files/src/filelogic.cpp $(pkg-config --libs Qt6Core) -o "$tmp/ref" 2>"$tmp/cc.log"; then
   echo "FAIL dock_name_order: the reference did not build"
   tail -5 "$tmp/cc.log"
   exit 1

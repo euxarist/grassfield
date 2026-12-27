@@ -32,7 +32,7 @@ Window {
     required property var request
 
     readonly property bool hasDefault: alert.request.noDefault !== true
-    readonly property string denyText: alert.request.denyLabel ? String(alert.request.denyLabel) : qsTr("Don't Allow")
+    readonly property string denyText: alert.request.denyLabel ? String(alert.request.denyLabel) : qsTr("Don’t Allow")
     readonly property string grantText: alert.request.grantLabel ? String(alert.request.grantLabel) : qsTr("Allow")
     // The choices' values by id.
     property var choiceValues: {
@@ -172,6 +172,15 @@ Window {
             if (alert.armed)
                 return false;
             arm.restart();
+            return true;
+        }
+
+        // Return on one of the alert's boxes is the default button's too (ActivationKeys.handReturn).
+        function handleKey(key: int, autoRepeat: bool): bool {
+            if (key !== Qt.Key_Return && key !== Qt.Key_Enter)
+                return false;
+            if (!keys.unarmedKey() && alert.hasDefault && !autoRepeat)
+                alert.answer(true);
             return true;
         }
         Keys.onEscapePressed: {

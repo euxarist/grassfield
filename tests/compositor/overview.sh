@@ -109,7 +109,7 @@ cleanup() {
 }
 trap cleanup EXIT
 
-stamp_events() { local l; while IFS= read -r l; do printf '%s %s\n' "${EPOCHREALTIME/./}" "$l"; done; }
+stamp_events() { local l; while IFS= read -r l; do printf '%s %s\n' "${EPOCHREALTIME//[.,]/}" "$l"; done; }
 socat -u UNIX-CONNECT:"${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/hypr/$sig/.socket2.sock" STDOUT 2>>"$log" </dev/null > >(stamp_events >"$events") &
 socat_pid=$!
 
@@ -117,7 +117,8 @@ ov_events() { grep -a 'grassfield>>{"v":"gfc/1","type":"overview"' "$events" 2>/
 ov_count() { ov_events | grep -c "$1"; }
 # Waits until more than <before> overview events match <regex> (at most <ms>).
 wait_ov() { # <regex> <before> <ms>
-  local deadline=$(($(date +%s%3N) + $3))
+  # At least 10 s: it ends with the event, and a computer without a graphics card draws a frame a second at times.
+  local deadline=$(($(date +%s%3N) + ($3 < 10000 ? 10000 : $3)))
   while (($(ov_count "$1") <= $2)); do
     (($(date +%s%3N) > deadline)) && return 1
     sleep 0.02
@@ -187,7 +188,17 @@ start_fixture() { # <grid json> [keyboard: exclusive (default) | none] [second o
     grep -q "\[overview-fixture\] output .* found" "$run/fixture.log" 2>/dev/null && break
     sleep 0.1
   done
-  sleep 0.5 # surfaces mapped and the keyboard taken
+  # Surfaces mapped and the keyboard taken (20 s at most: the plugin refuses a chrome that does not hold it); without the keyboard,
+  # nothing tells it.
+  if [[ ${2:-exclusive} == exclusive ]]; then
+    for i in $(seq 1 200); do
+      grep -q "\[overview-fixture\] keyboard held" "$run/fixture.log" 2>/dev/null && break
+      sleep 0.1
+    done
+  else
+    sleep 1.5
+  fi
+  sleep 0.5
   grep -q "\[overview-fixture\] output $out found" "$run/fixture.log"
 }
 stop_fixture() {
@@ -208,7 +219,9 @@ is_terminal_grey() { # r g b
 }
 # Share of differing pixels between two crops of two shots (fuzz 3 %).
 crop_diff() { # <a.png> <b.png> <geometry WxH+X+Y>
-  magick compare -metric AE -fuzz 3% <(magick "$1" -crop "$3" +repage png:-) <(magick "$2" -crop "$3" +repage png:-) null: 2>&1 \
+  # Files, not process substitutions: ImageMagick 7.1.2 does not read a picture from /dev/fd.
+  magick "$1" -crop "$3" +repage "$run/crop-a.png" && magick "$2" -crop "$3" +repage "$run/crop-b.png"
+  magick compare -metric AE -fuzz 3% "$run/crop-a.png" "$run/crop-b.png" null: 2>&1 \
     | sed -n 's/^\([0-9.e+]*\).*/\1/p'
 }
 cpu_ticks() { awk '{print $14 + $15}' "/proc/$1/stat" 2>/dev/null || echo 0; }
@@ -338,12 +351,17 @@ sleep 0.3
 start_fixture "$layout"
 check "fixture surfaces mapped on $out" $? "$run/fixture.log"
 o0=$(ov_count '"state":"opening"'); p0=$(ov_count '"state":"open"')
-open_json=$(jq -c '.durationMs = 900' <<<"$layout") # slower, so a frame mid-animation can be captured
+open_json=$(jq -c '.durationMs = 2000' <<<"$layout") # as slow as the plugin takes it, so a frame mid-animation can be captured
+# Captures one after the other from before the request until the overview is open: one alone comes too late without a graphics card.
+rm -f "$run"/during-open-*.ppm "$run/opened"
+(for i in $(seq 1 40); do [[ -e $run/opened ]] && break; WAYLAND_DISPLAY=$sock grim -t ppm -o "$out" "$run/during-open-$i.ppm" 2>>"$log"; done) &
+shots_pid=$!
 overview "$open_json"
-sleep 0.25
-shot during-open
-wait_ov '"state":"open"' "$p0" 3000
-check "events: opening then open" $? "$(ov_events | tail -n 2 | sed 's/^[0-9]* //' | tr '\n' ' ')"
+wait_ov '"state":"open"' "$p0" 10000
+opened=$?
+touch "$run/opened"
+wait "$shots_pid"
+check "events: opening then open" "$opened" "$(ov_events | tail -n 2 | sed 's/^[0-9]* //' | tr '\n' ' ')"
 ov_events | grep -q '"state":"opening","windows":6' ; check "opening reports 6 windows" $?
 sleep 0.3
 shot open
@@ -363,11 +381,15 @@ for i in "${!addrs[@]}"; do
 done
 ((grey_open == 6 && grey_before <= 3))
 check "each window drawn at its layout rect" $? "terminal grey at $grey_open/6 rect centres open, $grey_before/6 before"
-magick compare -metric AE -fuzz 3% "$run/during-open.png" "$run/before.png" null: 2>"$run/cmp1.txt"
-magick compare -metric AE -fuzz 3% "$run/during-open.png" "$run/open.png" null: 2>"$run/cmp2.txt"
-d1=$(sed -n 's/^\([0-9.e+]*\).*/\1/p' "$run/cmp1.txt"); d2=$(sed -n 's/^\([0-9.e+]*\).*/\1/p' "$run/cmp2.txt")
-awk -v a="${d1:-0}" -v b="${d2:-0}" 'BEGIN { exit !(a > 20000 && b > 20000) }'
-check "a frame mid-animation differs from before and from open" $? "$d1 / $d2 px"
+mid=1 seen=""
+for f in "$run"/during-open-*.ppm; do
+  d1=$(magick compare -metric AE -fuzz 3% "$f" "$run/before.png" null: 2>&1 | sed -n 's/^\([0-9.e+]*\).*/\1/p')
+  d2=$(magick compare -metric AE -fuzz 3% "$f" "$run/open.png" null: 2>&1 | sed -n 's/^\([0-9.e+]*\).*/\1/p')
+  seen+=" $d1/$d2"
+  awk -v a="${d1:-0}" -v b="${d2:-0}" 'BEGIN { exit !(a > 20000 && b > 20000) }' && { mid=0; magick "$f" "$run/during-open.png"; break; }
+done
+rm -f "$run"/during-open-*.ppm
+check "a frame mid-animation differs from before and from open" "$mid" "captures, px from before/from open:$seen"
 
 # 3. live: the ticker's rect changes between two frames; an idle window's does not.
 geom() { jq -r --arg a "$1" --argjson mx "$mon_x" --argjson my "$mon_y" '.windows[] | select(.address == $a) | "\(.w)x\(.h)+\(.x - $mx)+\(.y - $my)"' <<<"$layout"; }
@@ -395,12 +417,13 @@ if [[ -n $real_pt ]]; then
 fi
 read -r ix iy <<<"$img_pt"
 pointer abs "$ix" "$iy" sleep 120 click sleep 150
-keys q
+keys -k q
+for _ in $(seq 1 50); do (($(grep -c "\[overview-fixture\] key" "$run/fixture.log") > keys0)) && break; sleep 0.1; done
 sleep 0.4
 presses=$(($(grep -c "\[overview-fixture\] press" "$run/fixture.log") - presses0))
 keyn=$(($(grep -c "\[overview-fixture\] key" "$run/fixture.log") - keys0))
 cap_new=$(tail -c +"$((cap0 + 1))" "$cap" | cat -v | head -c 200)
-[[ -n $real_pt ]] && ((presses == 2 && keyn == 1)) && [[ -z $cap_new ]]
+[[ -n $real_pt ]] && ((presses == 2 && keyn >= 1)) && [[ -z $cap_new ]] # one key, and its repeats when the computer is slow to let it go
 check "input goes to the overview surface, never to the real windows" $? \
   "real place ($real_pt) + image ($img_pt): $presses press(es) and $keyn key(s) at the fixture, capture window got '${cap_new}'"
 
@@ -418,12 +441,14 @@ shot after
 after_clients=$(clients_of "${addrs[*]}")
 [[ $after_clients == "$before_clients" ]]
 check "client sizes and positions unchanged after" $?
-mask() { magick "$1" -fill black -draw "rectangle 0,0 $mon_w,30" "$2"; }
+# The menu bar (its clock) and the ticker (its words went on meanwhile) are masked.
+read -r tk_x tk_y tk_w tk_h < <(jq -r --argjson mx "$mon_x" --argjson my "$mon_y" '.[] | "\(.at[0] - $mx) \(.at[1] - $my) \(.size[0]) \(.size[1])"' <<<"$(clients_of "$ticker")")
+mask() { magick "$1" -fill black -draw "rectangle 0,0 $mon_w,30" -draw "rectangle $tk_x,$tk_y $((tk_x + tk_w)),$((tk_y + tk_h))" "$2"; }
 mask "$run/before.png" "$run/before-masked.png"
 mask "$run/after.png" "$run/after-masked.png"
 restore_diff=$(magick compare -metric AE -fuzz 3% "$run/before-masked.png" "$run/after-masked.png" null: 2>&1 | sed -n 's/^\([0-9.e+]*\).*/\1/p')
 awk -v d="${restore_diff:-999999}" 'BEGIN { exit !(d < 200) }'
-check "rendering back to normal: after == before (menu bar masked)" $? "$restore_diff px differ"
+check "rendering back to normal: after == before (menu bar and ticker masked)" $? "$restore_diff px differ"
 
 open_now() { # <layout json>: on:true without animation, waits for "open"
   local p0
@@ -436,7 +461,7 @@ close_now() { overview '{"on":false,"durationMs":0}'; sleep 0.3; }
 # 5b. closing the ACTIVE window while open retargets (spec): the overview stays, the other windows stay in the layout.
 p=$(foot_bg); pids+=("$p"); victim_pid=$p
 victim=$(address_of "$p")
-sleep 0.6
+for _ in $(seq 1 100); do [[ $(nestctl -j activewindow | jq -r '.address // ""') == "$victim" ]] && break; sleep 0.1; done
 layout7=$(grid_json true 0 "${addrs[@]}" "$victim")
 start_fixture "$layout7" >/dev/null
 active=$(nestctl -j activewindow | jq -r '.address // ""')
@@ -453,7 +478,7 @@ close_now
 stop_fixture
 
 # 5c. a window going full screen while open: its workspace leaves the overview (event reason fullscreen); a workspace
-# showing a full-screen window is not overviewed (no-windows).
+# showing a full-screen window is not overviewed: the request is refused with the same reason, before anything opens.
 fs() { nestctl dispatch "hl.dsp.window.fullscreen({ mode = \"fullscreen\", window = \"address:$1\" })" >>"$log" 2>&1; }
 start_fixture "$layout" >/dev/null
 open_now "$layout"
@@ -464,11 +489,11 @@ fs_event=$(ov_events | grep '"reason":"fullscreen"' | tail -n 1 | sed 's/^[0-9]*
 (($(ov_count '"reason":"fullscreen"') > f0)) && [[ $fs_event == *'"windows":0'* ]]
 check "a window going full screen while open: its workspace leaves the overview (reason fullscreen, 0 windows left)" $? "$fs_event; last: $(last_ov)"
 close_now
-n0=$(ov_count '"reason":"no-windows"')
+refused='"state":"closed","windows":0,"reason":"fullscreen"'
+n0=$(ov_count "$refused"); o1=$(ov_count '"state":"opening"')
 overview "$(jq -c '.durationMs = 0' <<<"$layout")"
-sleep 0.4
-(($(ov_count '"reason":"no-windows"') > n0))
-check "a workspace showing a full-screen window is not overviewed (no-windows)" $? "$(last_ov)"
+wait_ov "$refused" "$n0" 5000 && (($(ov_count '"state":"opening"') == o1))
+check "a workspace showing a full-screen window is not overviewed (refused: fullscreen)" $? "$(last_ov)"
 fs "${addrs[0]}" # back to floating
 sleep 0.8
 close_now
@@ -633,7 +658,9 @@ kill -0 "$socat_pid" 2>/dev/null && kill -0 "$hypr_pid" 2>/dev/null && ((flood_e
   && [[ $(clients_of "${addrs[*]}") == "$before_clients" ]]
 check "flood of 1000 overview calls in one dispatch" $? "$flood_events overview event(s) posted, last: $last"
 
-# 8. unload during an open overview, then load again.
+# 8. unload during an open overview, then load again. The picture to come back to has the fixture's backdrop too.
+shot closed-before-unload
+grey_closed=$(grey_count "$run/closed-before-unload.png" "$layout" 0 6)
 p0=$(ov_count '"state":"open"')
 overview "$(jq -c '.durationMs = 0' <<<"$layout")"
 wait_ov '"state":"open"' "$p0" 2000
@@ -649,15 +676,10 @@ shot after-unload
 (($(ov_count '"reason":"unavailable"') > u0))
 ev_rc=$?
 unload_clients=$(clients_of "${addrs[*]}")
-grey_left=0
-for i in "${!addrs[@]}"; do
-  read -r x y w h < <(jq -r --argjson i "$i" '.windows[$i] | "\(.x) \(.y) \(.w) \(.h)"' <<<"$layout")
-  read -r r g b < <(mean_rgb "$run/after-unload.png" $((x - mon_x + w / 2)) $((y - mon_y + h / 2 + h / 5)) 40 40)
-  is_terminal_grey "$r" "$g" "$b" && grey_left=$((grey_left + 1))
-done
-((unload_rc == 0 && alive == 0 && ev_rc == 0)) && [[ $unload_clients == "$before_clients" ]] && ((grey_left == grey_before))
+grey_left=$(grey_count "$run/after-unload.png" "$layout" 0 6)
+((unload_rc == 0 && alive == 0 && ev_rc == 0)) && [[ $unload_clients == "$before_clients" ]] && ((grey_left == grey_closed && grey_left < 6))
 check "unload during the overview: Hyprland alive, windows back at their place, closed/unavailable posted" $? \
-  "unload rc $unload_rc, terminal grey at $grey_left/6 rect centres (as before: $grey_before)"
+  "unload rc $unload_rc, terminal grey at $grey_left/6 rect centres (closed, before: $grey_closed)"
 nestctl plugin load "$plugin" >>"$log" 2>&1
 load_rc=$?
 sleep 0.5
@@ -671,8 +693,9 @@ stop_fixture
 h0="" h1=""
 for _ in $(seq 1 100); do # evaluated at the end of the run: Hyprland flushes its log late
   h0=$(damage_lines | sed -n 1p | cut -d' ' -f1)
-  h1=$(damage_lines | sed -n 2p | cut -d' ' -f1)
-  [[ -n $h0 && -n $h1 ]] && break
+  # A slow computer draws a resize in several bursts: the tallest box damaged after the first. Without the fix every one is the open box.
+  h1=$(damage_lines | sed 1d | cut -d' ' -f1 | sort -g | tail -n 1)
+  awk -v a="${h0:-0}" -v b="${h1:-0}" 'BEGIN { exit !(a > 0 && b - a > 50) }' && break
   sleep 0.1
 done
 awk -v a="${h0:-0}" -v b="${h1:-0}" 'BEGIN { exit !(a > 0 && b - a > 50) }'

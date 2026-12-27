@@ -157,8 +157,17 @@ ShellRoot {
         }
 
         Item {
+            id: keys
+
+            // The compositor has given it the keyboard, which it does once the surface is mapped: overview.sh waits for this line.
+            readonly property bool holding: keys.Window.active
+
             anchors.fill: parent
             focus: true
+            onHoldingChanged: {
+                if (keys.holding)
+                    console.log("[overview-fixture] keyboard held");
+            }
             Keys.onPressed: event => {
                 console.log("[overview-fixture] key " + event.key);
                 if (event.key === Qt.Key_H)
