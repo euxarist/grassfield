@@ -104,17 +104,20 @@ protected:
         // Other tests of this binary may have left commands in KIO's history: what counts is what changes.
         m_kioUndoBefore = KIO::FileUndoManager::self()->isUndoAvailable();
         m_serialBefore = KIO::FileUndoManager::self()->currentCommandSerialNumber();
+        m_firstSerial = KIO::FileUndoManager::self()->newCommandSerialNumber();
     }
-    // KIO has this test's own command in its history (another test's may be there already).
+    // The next command KIO would undo is one of this test's: another test's may be there already, or come late (KIO records a
+    // command when its job is over, with the number it had when it began).
     bool kioRecorded() const
     {
         const auto *kio = KIO::FileUndoManager::self();
-        return kio->isUndoAvailable() && kio->currentCommandSerialNumber() != m_serialBefore;
+        return kio->isUndoAvailable() && kio->currentCommandSerialNumber() > m_firstSerial;
     }
     QString d(const char *name = "") const { return m_dir.filePath(QString::fromLatin1(name)); }
     QTemporaryDir m_dir;
     bool m_kioUndoBefore = false;
     quint64 m_serialBefore = 0;
+    quint64 m_firstSerial = 0;
 };
 } // namespace
 
@@ -432,6 +435,8 @@ TEST_F(FileOps, TheWindowHearsThatAnUndoIsOver)
     EXPECT_TRUE(undoSaid) << "Undo again: the new folder itself";
     app.redo();
     EXPECT_TRUE(waitFor([&] { return present(d("Projects")); }));
+    // The item has its name before the command is back in KIO's history: over only then, or it lands in the next test's.
+    EXPECT_TRUE(waitFor([&] { return kioRecorded(); }));
 }
 
 TEST_F(FileOps, RenameNItemsIsAllOrNothingAndOneUndoStep)
