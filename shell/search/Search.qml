@@ -4,9 +4,11 @@ import Quickshell
 import qs.lib
 import Quickshell.Io
 import Grassfield.Ui
+import qs.notifications
 import qs.platform
 import qs.platform.shortcuts
 import qs.services
+import qs.overlay
 import "../platform/ScreenChoice.js" as ScreenChoice
 import "Actions.js" as Actions
 import "Calc.js" as Calc
@@ -17,7 +19,6 @@ import "Filters.js" as Filters
 import "KeyedRows.js" as KeyedRows
 import "Ranking.js" as Ranking
 import "Scripts.js" as ScriptsJs
-import "SettingsPages.js" as SettingsPages
 import "Units.js" as Units
 import "../apps/Model.js" as Model // layering-exception: GF-087
 
@@ -26,8 +27,8 @@ import "../apps/Model.js" as Model // layering-exception: GF-087
 // screen, shown on the focused screen only.
 //
 // Providers: apps (DesktopEntries + Ranking.js), calculator (Calc.js), conversion (Units.js),
-// commands (Power service), files (`localsearch search`, falling back to `plocate`, argv only,
-// asynchronous, stale queries ignored) and recent documents (recently-used.xbel, read only).
+// commands (Power service), files (find-files.py: the nightly index, localsearch and a short walk of the home folder, in a process of
+// its own that ends with the query; stale answers ignored) and recent documents (recently-used.xbel, read only).
 // The Clipboard view (ADR-0034, docs/specs/clipboard.md CB-5 to CB-12, CB-15) shows the clipboard history instead: the items
 // of the Clipboard service, filtered by the helper's search, pasted, copied, pinned, deleted or previewed (ClipboardView.js).
 // Untrusted strings (desktop entries, file names, copied text) are only ever rendered as plain text.
@@ -73,7 +74,9 @@ Scope {
         rows = rowList;
     }
     property int selected: -1
+    // The files of the query, best first: [{path, dir, stamp}]; `filesAnswered`: the query they answer.
     property var fileHits: []
+    property string filesAnswered: ""
     // Filter chips under the field: the chip ids the unfiltered results offer, and the selected one ("" = all).
     // File search still running or about to start: the "No Results" notice waits for it.
     readonly property bool filesPending: fileTimer.running || liveSearches.length > 0
@@ -113,7 +116,7 @@ Scope {
     // The panel's field shows `query` again (the view changed it).
     signal queryReset
     readonly property var chipLabels: ({
-            "apps": qsTr("Applications"),
+            "apps": qsTr("Apps"),
             "commands": qsTr("Commands"),
             "settings": qsTr("Settings"),
             "documents": qsTr("Documents")
@@ -124,38 +127,18 @@ Scope {
     // a failed lock stays locked.
     readonly property bool lockAvailable: true
 
-    // The pages of Grassfield Settings the provider offers (REQ-SRCH-PRV-d1); ids are the Settings sections.
-    readonly property var settingsPageList: [
-        {id: "wifi", title: qsTr("Wi-Fi"), keywords: [qsTr("wireless"), qsTr("network"), qsTr("internet")]},
-        {id: "bluetooth", title: qsTr("Bluetooth"), keywords: [qsTr("devices"), qsTr("headphones"), qsTr("pair")]},
-        {id: "sound", title: qsTr("Sound"), keywords: [qsTr("volume"), qsTr("output"), qsTr("input"), qsTr("microphone"), qsTr("mute"), qsTr("alert sound"), qsTr("sound effects")]},
-        {id: "displays", title: qsTr("Displays"), keywords: [qsTr("monitor"), qsTr("screen"), qsTr("resolution"), qsTr("scale")]},
-        {id: "appearance", title: qsTr("Appearance"), keywords: [qsTr("dark"), qsTr("light"), qsTr("auto"), qsTr("theme"), qsTr("accent"), qsTr("transparency"), qsTr("icons")]},
-        {id: "wallpaper", title: qsTr("Wallpaper"), keywords: [qsTr("background"), qsTr("picture"), qsTr("shuffle")]},
-        {id: "accessibility", title: qsTr("Accessibility"), keywords: [qsTr("pointer"), qsTr("cursor"), qsTr("contrast"), qsTr("reduce motion"), qsTr("text size")]},
-        {id: "desktop", title: qsTr("Desktop & Dock"), keywords: [qsTr("dock"), qsTr("dock form"), qsTr("horizon line"), qsTr("mist shelf"), qsTr("screen corners")]},
-        // Split from Desktop & Dock (UI audit of 2026-12-09, 5.10): the windows' settings, tiling and Plateaus.
-        {id: "windows", title: qsTr("Windows"), keywords: [qsTr("tile"), qsTr("tiling"), qsTr("layouts"), qsTr("plateaus"), qsTr("window groups"), qsTr("window controls"), qsTr("minimize animation")]},
-        {id: "menubar", title: qsTr("Menu Bar"), keywords: [qsTr("clock"), qsTr("menu bar background"), qsTr("status items"), qsTr("hide menu bar"), qsTr("battery percentage")]},
-        {id: "search", title: qsTr("Search"), keywords: [qsTr("search results"), qsTr("search history")]},
-        {id: "notifications", title: qsTr("Notifications"), keywords: [qsTr("calm"), qsTr("do not disturb"), qsTr("previews"), qsTr("banners")]},
-        // The lexicon's name (R-4.8.5: Concentration -> Calme / Calm); the former names stay keywords, so a habit still finds it.
-        {id: "calm", title: qsTr("Calm"), keywords: [qsTr("focus"), qsTr("quiet"), qsTr("do not disturb"), qsTr("silence"), qsTr("schedule")]},
-        {id: "lock", title: qsTr("Lock Screen", "Settings page"), keywords: [qsTr("idle"), qsTr("password")]},
-        {id: "privacy", title: qsTr("Privacy & Security"), keywords: [qsTr("permissions"), qsTr("location"), qsTr("camera"), qsTr("screen sharing"), qsTr("disk encryption"), qsTr("disk password")]},
-        {id: "fingerprint", title: qsTr("Fingerprint & Key"), keywords: [qsTr("fingerprint"), qsTr("security key"), qsTr("unlock"), qsTr("sign in")]},
-        // Q-59, ADR-0077: the accounts of this computer.
-        {id: "users", title: qsTr("Users"), keywords: [qsTr("accounts"), qsTr("add account"), qsTr("administrator"), qsTr("change password"), qsTr("account picture")]},
-        {id: "sharing", title: qsTr("Sharing"), keywords: [qsTr("remote login"), qsTr("ssh")]},
-        {id: "default-apps", title: qsTr("Default Apps"), keywords: [qsTr("default apps"), qsTr("web browser"), qsTr("email"), qsTr("terminal"), qsTr("open with")]},
-        {id: "mouse", title: qsTr("Mouse"), keywords: [qsTr("pointer"), qsTr("tracking speed"), qsTr("scrolling")]},
-        {id: "trackpad", title: qsTr("Trackpad"), keywords: [qsTr("touchpad"), qsTr("tracking speed"), qsTr("tap to click"), qsTr("gestures")]},
-        {id: "printers", title: qsTr("Printers"), keywords: [qsTr("printer"), qsTr("paper size"), qsTr("print")]},
-        {id: "keyboard", title: qsTr("Keyboard"), keywords: [qsTr("shortcuts"), qsTr("keys"), qsTr("dictation")]},
-        {id: "about", title: qsTr("About"), keywords: [qsTr("version"), qsTr("system"), qsTr("hardware")]},
-        // The lexicon's name (R-4.8.5: Mises à jour / Updates); the former name stays a keyword.
-        {id: "software-update", title: qsTr("Updates"), keywords: [qsTr("software update"), qsTr("update"), qsTr("upgrade"), qsTr("new version"), qsTr("beta")]}
-    ].map(p => Object.assign({icon: SettingsPages.PAGES.find(d => d.id === p.id).icon}, p))
+    // The pages of Grassfield Settings the provider offers (REQ-SRCH-PRV-d1): every page Settings has on this machine, under its
+    // own name and words (Grassfield.Ui SearchIndex, the list and the matcher of Settings' own search). A machine's pointing
+    // devices are not known here: both pages are offered, and Settings opens the one it has.
+    readonly property var settingsPageList: {
+        const pages = SearchIndex.available(SearchIndex.pages(), {battery: Battery.present, mouse: true, trackpad: true});
+        return pages.concat(SearchIndex.placesOf(pages));
+    }
+
+    function settingsHub(page: var): string {
+        const hub = page.parent !== undefined ? settingsPageList.find(p => p.id === page.parent) : undefined;
+        return hub ? hub.title : "";
+    }
 
     // Latency log (P4): timestamps taken at the IPC call and at the keystroke.
     property real openStartMs: 0
@@ -168,8 +151,8 @@ Scope {
     readonly property string home: Quickshell.env("HOME")
     // Dev/test knobs: file results are limited to this root ($HOME; in a dev session GRASSFIELD_SEARCH_ROOT or the dev apps-home's
     // files folder, Apps.searchRoot) and plocate can use
-    // another database, so tests do not depend on the owner's index (a test sets its own root).
-    property string filesRoot: Apps.searchRoot
+    // another database, so tests do not depend on the owner's index.
+    readonly property string filesRoot: Apps.searchRoot
     readonly property string plocateDb: Mode.devValue("SEARCH_PLOCATE_DB")
     // Dev session: the dev apps-home, never the owner's recent files.
     readonly property string dataHome: Apps.dataHome
@@ -259,9 +242,14 @@ Scope {
         if (open)
             return;
         closePreview();
-        view = "";
         clipNotice = "";
         noticeSticky = false;
+        if (!clipboardView)
+            return;
+        view = "";
+        // Its rows go with it: Search opened again right after would show them under its own empty field.
+        query = "";
+        compute();
     }
 
     function toggle(): void {
@@ -284,10 +272,10 @@ Scope {
         closeActions();
         leaveChips();
         fileHits = [];
+        filesAnswered = "";
         cancelFiles();
         compute();
-        const q = text.trim();
-        if (showDocuments && q.length >= 2 && !q.startsWith("-"))
+        if (wantsFiles(text.trim()))
             fileTimer.restart();
         else
             fileTimer.stop();
@@ -325,13 +313,18 @@ Scope {
             // Restart, Shut Down and Log Out: no message, the dialog shows its countdown (ADR-0040 ID-21).
             restart: () => Popups.confirm(qsTranslate("Search", "Are you sure you want to restart your computer now?"), "", qsTranslate("Search", "Restart"), "restart", {}, true, screenName),
             shutdown: () => Popups.confirm(qsTranslate("Search", "Are you sure you want to shut down your computer now?"), "", qsTranslate("Search", "Shut Down"), "shutdown", {}, true, screenName),
-            logout: () => Popups.confirm(qsTranslate("Search", "Are you sure you want to quit all applications and log out %1?").arg(SystemInfo.user), "", qsTranslate("Search", "Log Out"), "logout", {}, true, screenName)
+            logout: () => Popups.confirm(qsTranslate("Search", "Are you sure you want to quit all apps and log out?"), "", qsTranslate("Search", "Log Out"), "logout", {}, true, screenName)
         }, lockAvailable),
         // S1, S3, S6: system extras, window commands for the window Search opened over, and the Control Center toggles.
         builtins.entries,
-        // X2: the user's script commands (nothing runs before the approval gate, X7).
+        // X2: the user's script commands, listed once they can run (scriptRunner).
         scripts.entries
     ])
+
+    // The approval gate and the runner of script commands (X7, X3; docs/specs/command-palette.md) are not connected yet. A row that
+    // can only answer "this can't run" is worse than none (usage audit of 2026-12-24): until they are, no script is listed and no
+    // folder is scanned.
+    property bool scriptRunner: false
 
     // The Start Screen Saver command: shell.qml connects it to the Saver (Search does not know it).
     signal startScreenSaver
@@ -344,30 +337,68 @@ Scope {
 
     Scripts {
         id: scripts
-        showScripts: Settings.searchShowScripts
+        showScripts: Settings.searchShowScripts && root.scriptRunner
         folderSettings: Settings.searchScriptFolders
         open: root.open
         screenName: root.screenName
-        // The approval gate and the runner (X7, X3) are not connected yet: the request is refused with a message, never silently.
+        // No gate took the request: it is refused with a message, never silently.
         onRunRequested: root.scriptFailed(-1)
     }
 
     function mkApp(r: var): var {
-        return {kind: "app", key: "app:" + r.app.id, title: r.app.name, subtitle: r.app.genericName !== "" ? r.app.genericName : qsTr("Application"),
-            iconSource: "", appIcon: r.app.icon, entry: r.app.entry, appId: r.app.id};
+        // An open app comes forward (activate); its second action opens another window (Ctrl+Return, or Tab and New Window).
+        const entry = r.app.entry;
+        const actions = Apps.windowsOf(entry).length > 0 ? [{id: "new-window", title: qsTr("New Window"), shortcut: actionWords.keyCtrlReturn, run: () => Apps.newWindow(entry)}] : [];
+        return {kind: "app", key: "app:" + r.app.id, title: r.app.name, subtitle: r.app.genericName !== "" ? r.app.genericName : qsTr("App"),
+            iconSource: "", appIcon: r.app.icon, entry: entry, appId: r.app.id, actions: actions};
     }
 
     function mkCommand(c: var): var {
-        return {kind: "command", key: "cmd:" + c.id, title: c.title, subtitle: c.subtitle, glyph: c.glyph, command: c.id, actions: c.actions};
+        return {kind: "command", key: "cmd:" + c.id, title: c.title, subtitle: c.subtitle, glyph: c.glyph, command: c.id, actions: c.actions, ordered: Commands.ordered(c, query.trim(), SearchIndex.asksForAction(query.trim()))};
     }
 
     function mkSetting(h: var): var {
-        return {kind: "setting", key: "setting:" + h.page.id, title: h.page.title, subtitle: qsTr("Settings"), glyph: h.page.icon, page: h.page.id};
+        // A sub-pane names its hub (Keyboard is a page, and one of Accessibility's).
+        const hub = settingsHub(h.page);
+        return {kind: "setting", key: "setting:" + h.page.id, title: h.page.title, subtitle: hub !== "" ? qsTr("Settings › %1").arg(hub) : qsTr("Settings"),
+            glyph: h.page.icon, page: h.page.id};
     }
 
-    function mkPath(kind: string, path: string): var {
+    // The icon the desktop and Files show for the same file (its type in the shared MIME database; audit A4-24), and a picture's own
+    // look over it (SearchPanel). `stamp`: the time of its last change.
+    function mkPath(kind: string, path: string, dir: bool, stamp: string): var {
+        const type = dir ? "folder" : Apps.typeIcon(path);
         return {kind: kind, key: kind + ":" + path, title: Files.baseName(path), subtitle: Files.tildePath(Files.dirName(path), filesRoot),
-            iconSource: Quickshell.iconPath("text-x-generic", true), path: path};
+            iconSource: ThemeIcons.appIcon(type !== "" ? type : "text-x-generic", "text-x-generic"), dir: dir,
+            picture: !dir && Files.isPicture(path) ? path : "", stamp: stamp, path: path};
+    }
+
+    // The pages of the Help (its sheet opens on the one chosen).
+    HelpPages {
+        id: guide
+    }
+
+    function mkHelp(h: var): var {
+        return {kind: "help", key: "help:" + h.page, title: h.title, subtitle: h.subtitle, glyph: h.icon, page: h.page, ordered: h.asked};
+    }
+
+    // The ways on for words nothing answers: the Store (when it is installed), the web.
+    function elsewhere(words: string): var {
+        const store = {kind: "elsewhere", key: "elsewhere:store", title: qsTr("Search the Store"), subtitle: qsTr("Apps to install"), iconSource: "", appIcon: "org.grassfield.Store", place: "store", ordered: false};
+        const web = {kind: "elsewhere", key: "elsewhere:web", title: qsTr("Search the Web"), subtitle: qsTr("In your browser"), glyph: "globe", place: "web", ordered: false};
+        return Apps.hasStore() ? [store, web] : [web];
+    }
+
+    // "minuteur 10 min", "reminder 3 pm call Awa" (Countdowns.read): the row Return sets it with.
+    function mkCountdown(asked: var): var {
+        const full = Countdowns.items.length >= Countdowns.maxItems;
+        return {kind: "countdown", key: "countdown", title: Countdowns.titleOf(asked.kind, asked.label), glyph: "clock", asked: asked, ordered: !full,
+            subtitle: full ? qsTr("The list is full: delete one first.") : qsTr("%1 (%2 sets it)", "what is set; a key: Return").arg(Countdowns.askedText(asked)).arg(keyNames.enter)};
+    }
+
+    // Under an answer: the typed expression and what Return does with it.
+    function copyHint(expression: string): string {
+        return expression + " (" + qsTr("%1 copies the result", "a key: Return").arg(keyNames.enter) + ")";
     }
 
     function compute(): void {
@@ -378,12 +409,28 @@ Scope {
         const q = query.trim();
         // Each kind of result only when Settings > Search shows it.
         const calc = showCalculator && q !== "" ? Calc.answer(q, Qt.locale()) : null;
-        const unit = showConversions && q !== "" ? Units.answer(q, Qt.locale()) : null;
+        const countdown = showCommands && q !== "" ? Countdowns.read(q, false) : null;
+        const unit = countdown === null && showConversions && q !== "" ? Units.answer(q, Qt.locale()) : null;
         const lq = Ranking.norm(q);
 
         let apps = showApps && q !== "" ? Ranking.rank(appRecords, q, usage, 8) : [];
         let cmds = showCommands && q !== "" ? Commands.match(commandRegistry, q) : [];
-        let pages = showSettings && q !== "" ? SettingsPages.match(settingsPageList, q) : [];
+        let pages = showSettings && q !== "" ? SearchIndex.matchPages(settingsPageList, q) : [];
+        // The Help answers a query that asks for it, and the words nothing else here answers.
+        let help = showCommands && q !== "" ? Commands.helpPages(guide.pages, q, {help: qsTr("Help")}) : [];
+        // A forgiven typo answers only when nothing answers as typed: never next to a real match of another kind, a document's name
+        // among them ("readme" is readme.txt, not the screen reader).
+        const named = apps.length > 0 && apps[0].score >= Commands.MIN_SCORE || cmds.some(c => !c.typo) || pages.some(p => !p.typo);
+        if (named && help.length > 0 && !help[0].asked)
+            help = [];
+        const real = named || help.length > 0 || Files.anyNamed((showDocuments ? fileHits : []).concat(showRecents ? recentList : []).map(f => f.path), lq);
+        if (real) {
+            cmds = cmds.filter(c => !c.typo);
+            pages = pages.filter(p => !p.typo);
+        } else if (showApps && q !== "") {
+            const seenApps = new Set(apps.map(a => a.app.id));
+            apps = apps.concat(Ranking.rankTypos(appRecords, q, SearchIndex, 8).filter(a => !seenApps.has(a.app.id)));
+        }
         // A command and a Settings page that read the same are one row, the command (the action wins; the page is one click
         // away in Settings). In French the page is "Écran verrouillé" and the command "Verrouiller l’écran": both stay.
         const commandTitles = new Set(cmds.map(c => Ranking.norm(c.cmd.title)));
@@ -391,8 +438,8 @@ Scope {
         const seen = {};
         let docs = [];
         for (const p of showDocuments ? fileHits : []) {
-            seen[p] = true;
-            docs.push(mkPath("file", p));
+            seen[p.path] = true;
+            docs.push(mkPath("file", p.path, p.dir, p.stamp));
         }
         // An empty field shows no results (docs/specs/search.md, Implementation notes); documents (recent included) appear from
         // the first keystroke.
@@ -402,22 +449,31 @@ Scope {
                 break;
             if (seen[r.path])
                 continue;
-            if (Ranking.norm(Files.baseName(r.path)).indexOf(lq) >= 0)
-                recents.push(mkPath("recent", r.path));
+            if (Files.nameMatches(r.path, lq))
+                recents.push(mkPath("recent", r.path, false, String(r.modified)));
         }
-        if (lq !== "")
-            recents = recents.filter(r => docs.every(d => d.path !== r.path));
 
+        // "wifi" names a thing, "turn wifi off" asks for an action (SearchIndex.asksForAction). A command that cuts what is named
+        // (BuiltinCommands: `cuts`), or that the query names only by a word that is not its own ("heure", "ordinateur": `own`), is the
+        // best result only when it is asked for, and Return never runs it otherwise: the page of that thing comes first, the command
+        // stays in its group.
+        const asked = SearchIndex.asksForAction(q);
+        const ordered = c => Commands.ordered(c.cmd, q, asked);
+        cmds = cmds.filter(c => ordered(c)).concat(cmds.filter(c => !ordered(c)));
         // Best Result: best app or command, else a document. Never when an inline answer exists.
         let top = null;
-        if (q !== "" && !calc && !unit) {
+        if (q !== "" && !calc && !unit && countdown === null) {
             const appScore = apps.length > 0 ? apps[0].score : 0;
-            const cmdScore = cmds.length > 0 ? cmds[0].score : 0;
+            const cmdScore = cmds.length > 0 && ordered(cmds[0]) ? cmds[0].score : 0;
             const pageScore = pages.length > 0 ? pages[0].score : 0;
-            if (appScore > 0 && appScore >= cmdScore && appScore >= pageScore) {
+            const helpScore = help.length > 0 && help[0].asked ? help[0].score : 0;
+            if (helpScore > Math.max(appScore, cmdScore, pageScore)) {
+                top = mkHelp(help[0]);
+                help = help.slice(1);
+            } else if (appScore > 0 && appScore >= cmdScore && appScore >= pageScore) {
                 top = mkApp(apps[0]);
                 apps = apps.slice(1);
-            } else if (cmdScore > 0 && cmdScore >= pageScore) {
+            } else if (cmdScore > 0 && (asked || cmdScore >= pageScore)) {
                 top = mkCommand(cmds[0].cmd);
                 cmds = cmds.slice(1);
             } else if (pageScore > 0) {
@@ -433,24 +489,33 @@ Scope {
         }
 
         let g = [];
+        if (countdown !== null)
+            g.push({id: "countdown", title: countdown.kind === "timer" ? qsTr("Timer") : qsTr("Reminder"), items: [mkCountdown(countdown)]});
         if (calc)
-            g.push({id: "calc", title: qsTr("Calculator"), items: [{kind: "calc", key: "calc", title: calc.text, subtitle: qsTr("%1 (Return copies the result)", "the typed expression, then a hint").arg(q), badge: "=", text: calc.text}]});
+            g.push({id: "calc", title: qsTr("Calculator"), items: [{kind: "calc", key: "calc", title: calc.text, subtitle: copyHint(q), badge: "=", text: calc.text}]});
         if (unit)
-            g.push({id: "units", title: qsTr("Conversion"), items: [{kind: "calc", key: "unit", title: unit.text, subtitle: qsTr("%1 (Return copies the result)", "the typed expression, then a hint").arg(q), badge: "↔", text: unit.text}]});
+            g.push({id: "units", title: qsTr("Conversion"), items: [{kind: "calc", key: "unit", title: unit.text, subtitle: copyHint(q), badge: "↔", text: unit.text}]});
         if (top)
             // The best answer of every kind, first (its own word, not a borrowed one: cahier des charges section 6.6, R-4.8.5).
             g.push({id: "top", title: qsTr("Best Result"), items: [top]});
         if (apps.length > 0)
-            g.push({id: "apps", title: qsTr("Applications"), items: apps.map(r => mkApp(r))});
+            g.push({id: "apps", title: qsTr("Apps"), items: apps.map(r => mkApp(r))});
         if (cmds.length > 0)
             g.push({id: "commands", title: qsTr("Commands"), items: cmds.map(c => mkCommand(c.cmd))});
         if (pages.length > 0)
             g.push({id: "settings", title: qsTr("Settings"), items: pages.map(h => mkSetting(h))});
+        if (help.length > 0)
+            g.push({id: "help", title: qsTr("Help"), items: help.map(h => mkHelp(h))});
         if (docs.length > 0)
             g.push({id: "files", title: qsTr("Documents"), items: docs});
         if (recents.length > 0)
             // The lexicon's word for recent items (R-4.8.5: Récents / Recents).
             g.push({id: "recent", title: qsTr("Recents"), items: recents});
+
+        // Nothing on this computer, once the files have answered too: the header says so and the two rows under it take the words
+        // elsewhere (audit A13-06). None is selected: Return after a slip of the finger opens nothing.
+        if (g.length === 0 && q !== "" && (!wantsFiles(q) || filesAnswered === q))
+            g.push({id: "elsewhere", title: qsTr("No Results for “%1”").arg(q), items: elsewhere(q)});
 
         // Chips come from the unfiltered results; a chip that no longer has results is dropped with its filter.
         chips = Filters.chipsOf(g);
@@ -474,7 +539,8 @@ Scope {
         }
         groups = g;
         setResults(flat, rowList);
-        selected = flat.length === 0 ? -1 : (sel >= 0 ? sel : 0);
+        // The first row Return may run: none when all that is left is a command nobody asked for.
+        selected = sel >= 0 ? sel : flat.findIndex(it => it.ordered !== false);
         if (keyStartMs > 0)
             console.info("grassfield-shell: search keystroke->results", Date.now() - keyStartMs, "ms,", flat.length, "results");
     }
@@ -482,13 +548,15 @@ Scope {
     // True while only async file results changed: keep the user's selection.
     property bool fileHitsOnly: false
 
-    // ---- files (localsearch and plocate together, then the disk: ADR-0027, amendment 1) --
+    // ---- files (find-files.py) -----------------------------------------------------------
 
     property int fileSeq: 0
     property var liveSearches: []
-    // What the running search has found so far, and whether the disk was not read to the end (its 2 s, or too many matches).
-    property var filePaths: []
-    property bool filesStopped: false
+
+    // Whether the file search answers this query (trimmed): two letters, and Settings > Search shows documents.
+    function wantsFiles(q: string): bool {
+        return showDocuments && q.length >= 2;
+    }
 
     Timer {
         id: fileTimer
@@ -501,47 +569,20 @@ Scope {
 
         Process {
             id: proc
-            // "localsearch" or "plocate": asked at the same time.
             property int seq: 0
             property string term: ""
-            property string stage: "localsearch"
             stdout: StdioCollector {
                 onStreamFinished: root.filesFinished(proc, text)
             }
         }
     }
 
-    // The disk (find): what an index does not know yet or skips. Read line by line, so that a common word is stopped at
-    // Files.DISK_LINES instead of filling the shell's memory.
-    Component {
-        id: diskProc
-
-        Process {
-            id: disk
-            property int seq: 0
-            property string term: ""
-            property string stage: "disk"
-            property var lines: []
-            stdout: SplitParser {
-                onRead: line => {
-                    if (disk.lines.length < Files.DISK_LINES && disk.lines.push(line) === Files.DISK_LINES)
-                        disk.running = false;
-                }
-            }
-            onExited: code => {
-                if (disk.seq === root.fileSeq)
-                    root.filesStopped = code === Files.TIMED_OUT || disk.lines.length >= Files.DISK_LINES;
-                root.filesFinished(disk, disk.lines.join("\n"));
-            }
-        }
-    }
-
-    function spawnSearch(seq: int, term: string, stage: string): void {
-        const argv = stage === "localsearch"
-            ? ["timeout", "2", "localsearch", "search", "-f", "-l", String(Ranking.FILE_CANDIDATES), "--", term]
-            : stage === "plocate" ? ["timeout", "2", "plocate", "-i", "-b", "-l", String(Files.DISK_LINES)].concat(plocateDb !== "" ? ["-d", plocateDb] : [], ["--", term])
-            : Files.diskArgv(term, filesRoot);
-        const p = (stage === "disk" ? diskProc : searchProc).createObject(root, {seq: seq, term: term, stage: stage, command: argv}) as Process;
+    // One process a query, ended with it: `timeout` passes its end on to plocate and localsearch, which it runs, and bounds them all
+    // on a computer too busy for the bounds of its own.
+    function spawnSearch(seq: int, term: string): void {
+        const argv = ["timeout", "-k", "1", "8", "python3", "-I", Quickshell.shellPath("search/find-files.py")]
+            .concat(plocateDb !== "" ? ["--db", plocateDb] : [], ...xdgDirs.map(d => ["--dir", d]), [filesRoot, term]);
+        const p = searchProc.createObject(root, {seq: seq, term: term, command: argv}) as Process;
         // Reassigned, not pushed: a mutated array does not notify, and filesPending must see the search start.
         liveSearches = liveSearches.concat([p]);
         p.running = true;
@@ -549,13 +590,10 @@ Scope {
 
     function startFiles(): void {
         const term = query.trim();
-        if (!showDocuments || term.length < 2 || term.startsWith("-"))
+        if (!wantsFiles(term))
             return;
         fileSeq++;
-        filePaths = [];
-        filesStopped = false;
-        spawnSearch(fileSeq, term, "localsearch");
-        spawnSearch(fileSeq, term, "plocate");
+        spawnSearch(fileSeq, term);
     }
 
     function cancelFiles(): void {
@@ -572,22 +610,18 @@ Scope {
         proc.destroy(200);
         if (proc.seq !== fileSeq)
             return;
-        // More candidates than are shown: the ranking (junk names, generated folders, depth, XDG folders, usage) keeps the best.
-        const limit = Ranking.FILE_CANDIDATES;
-        const paths = proc.stage === "localsearch" ? Files.parseLocalsearch(text, filesRoot, limit) : Files.parsePlocate(text, proc.term, filesRoot, limit);
-        // Both indexes have answered: the disk completes them, whatever they said.
-        if (proc.stage !== "disk" && liveSearches.every(p => p.seq !== proc.seq))
-            spawnSearch(proc.seq, proc.term, "disk");
-        const more = paths.filter(p => filePaths.indexOf(p) < 0);
-        if (more.length === 0)
-            return;
-        filePaths = filePaths.concat(more);
         const t0 = Date.now();
-        fileHits = Ranking.rankFiles(filePaths, proc.term, {home: filesRoot, xdgDirs: xdgDirs, usage: usage, now: t0}, Tokens.searchMaxFiles);
+        // More candidates than are shown: the ranking (junk names, generated folders, depth, XDG folders, usage) keeps the best.
+        const found = Files.parseFound(text, filesRoot);
+        const byPath = {};
+        for (const f of found)
+            byPath[f.path] = f;
+        fileHits = Ranking.rankFiles(found.map(f => f.path), proc.term, {home: filesRoot, xdgDirs: xdgDirs, usage: usage, now: t0}, Tokens.searchMaxFiles).map(p => byPath[p]);
+        filesAnswered = proc.term;
         fileHitsOnly = true;
         compute();
         fileHitsOnly = false;
-        console.info("grassfield-shell: search files via", proc.stage, paths.length, "results, merge", Date.now() - t0, "ms");
+        console.info("grassfield-shell: search files via index", found.length, "results, merge", Date.now() - t0, "ms");
     }
 
     // ---- activation ----------------------------------------------------------------------
@@ -598,14 +632,27 @@ Scope {
         switch (item.kind) {
         case "app":
             bumpUsage(item.appId);
+            if (reveal) {
+                // Ctrl+Return: another window of an open app (its first one when it is not open).
+                hide();
+                Apps.newWindow(item.entry);
+                return;
+            }
+            // An open app comes forward on its own Desktop, any other starts (Apps.open; before hide(), whose close gives the keyboard
+            // back to the window behind unless another one was chosen).
+            Apps.open(item.entry, "grassfield-search");
             hide();
-            Apps.launch(item.entry);
             return;
         case "calc":
             hide();
             // wl-copy stays running to serve the copied text: in a scope of its own (a real session) it outlives a restart of
             // the shell, which stops every process left in the shell's unit (the stability audit of 2026-11-30, G5).
             Quickshell.execDetached(Apps.helperScoped(["wl-copy", "--", item.text], "Grassfield Search copy"));
+            return;
+        case "countdown":
+            hide();
+            // Read again: what was typed a while ago starts now.
+            Countdowns.add(Countdowns.read(query, false) ?? item.asked);
             return;
         case "command":
             // A script command stays open: nothing runs until the runner is connected (X7), and Search says why under the rows.
@@ -618,8 +665,12 @@ Scope {
             return;
         case "setting":
             hide();
-            if (SettingsPages.known(item.page))
+            if (SearchIndex.known(item.page))
                 SettingsApp.openSection(item.page);
+            return;
+        case "help":
+            hide();
+            Popups.openCentered("help", {page: item.page}, screenName);
             return;
         case "file":
         case "recent":
@@ -627,9 +678,16 @@ Scope {
             bumpUsage("file:" + item.path);
             hide();
             if (reveal)
-                Apps.openDetached(["gio", "open", Files.dirName(item.path)]);
+                Apps.showInFiles(item.path);
             else
                 Apps.openDetached(["xdg-open", item.path]);
+            return;
+        case "elsewhere":
+            hide();
+            if (item.place === "store")
+                Apps.searchStore(query.trim());
+            else
+                Apps.searchWeb(query.trim());
             return;
         case "clip":
             clipPaste(item, false);
@@ -671,9 +729,9 @@ Scope {
     // How a script run that ended with `code` is told (the runner's own refusals, exit 70 and 71, included).
     function scriptFailed(code: int): void {
         say(ScriptsJs.failureText(code, {
-            notRun: qsTr("This script can't run: the script runner isn't connected"),
+            notRun: qsTr("This script can’t run: the script runner isn’t connected"),
             refused: qsTr("This script was refused by the runner"),
-            noSandbox: qsTr("This script can't run: its sandbox isn't installed"),
+            noSandbox: qsTr("This script can’t run: its sandbox isn’t installed"),
             failed: qsTr("The script failed (code %1)")
         }), true);
     }
@@ -706,7 +764,8 @@ Scope {
     function move(delta: int): void {
         if (items.length === 0)
             return;
-        selected = (selected + delta + items.length) % items.length;
+        // Nothing selected yet: Down takes the first row, Up the last one.
+        selected = selected < 0 ? (delta > 0 ? 0 : items.length - 1) : (selected + delta + items.length) % items.length;
     }
 
     // Page Down / Page Up, Ctrl+Down / Ctrl+Up: first item of the next / previous group (wrapping).
@@ -746,8 +805,11 @@ Scope {
 
     // The words the actions are named with (translated here so that lupdate finds them; Actions.js orders them).
     readonly property var actionWords: ({open: qsTr("Open"), run: qsTr("Run"), copy: qsTr("Copy"), reveal: qsTr("Show in Files"),
-        // The shortcut texts, with their key names translated like every menu shortcut (MenuShortcut draws the symbols in the Mac style).
-        keyReturn: qsTr("Return"), keyCtrlReturn: qsTr("Ctrl+Return")})
+        keyReturn: keyNames.enter, keyCtrlReturn: keyNames.ctrlEnter})
+
+    // The one table of the key names Search shows (Actions, the Clipboard view's menu, the hint under an answer), translated like every
+    // menu shortcut (MenuShortcut draws the symbols in the Mac style): one key has one name everywhere.
+    readonly property var keyNames: ({enter: qsTr("Return"), ctrlEnter: qsTr("Ctrl+Return"), shiftEnter: qsTr("Shift+Return"), ctrlBackspace: qsTr("Ctrl+Backspace")})
 
     // Tab: the Actions of the selected row. Returns whether the row has any (the Clipboard view keeps its own menu).
     function openActions(): bool {
@@ -776,7 +838,11 @@ Scope {
         closeActions();
         if (!a || a.enabled === false || !item)
             return;
-        if (id.startsWith("x:")) {
+        if (id.startsWith("x:") && item.kind === "app") {
+            bumpUsage(item.appId);
+            hide();
+            a.run();
+        } else if (id.startsWith("x:")) {
             // An entry's own action goes through the registry's gate (availability), like Run.
             hide();
             Commands.runAction(commandRegistry, item.command, id.slice(2), "row");
@@ -855,7 +921,8 @@ Scope {
                     kind: "clip",
                     key: "clip:" + it.id,
                     groupId: "clip",
-                    title: it.title,
+                    // A picture has no words of its own: its kind names it (audit A4-26).
+                    title: it.title !== "" || it.kind !== "image" ? it.title : qsTr("Image"),
                     subtitle: "",
                     clip: it
                 }));

@@ -266,6 +266,7 @@ TestCase {
         compare(WindowTiling.pickPending(true, "forgotten"), true);
         compare(WindowTiling.pickPending(false, "placed"), false);
         compare(WindowTiling.pickPending(false, "invalid"), false);
+        compare(WindowTiling.pickPending(true, "unfit"), false, "the window is larger than the place (A3-37)");
     }
 
     function test_gridStepMovesThroughTheTiles() {
@@ -571,6 +572,28 @@ TestCase {
     }
 
     // gfc1-reply: the reply's unfitZones, per window, for the Window menu.
+    // A5-43, A6-18, A2b-14: the windows another window opened, and whose they are.
+    function test_parents() {
+        const reply = '{"v":"gfc/1","type":"tiling","gen":1,"outputs":[],"parents":[{"address":"0xA1","parent":"b2","modal":true},{"address":"c3","parent":"a1","modal":true},{"address":"d4","parent":"b2","modal":false},{"address":"no","parent":"b2"},{"address":"e5","parent":"e5"},7]}';
+        const p = WindowTiling.parseParents(reply);
+        compare(p, {a1: {parent: "b2", modal: true}, c3: {parent: "a1", modal: true}, d4: {parent: "b2", modal: false}});
+        compare(WindowTiling.ownerAddress(p, "c3"), "b2", "a question of a panel belongs to the window that asked first");
+        compare(WindowTiling.ownerAddress(p, "0xD4"), "b2");
+        compare(WindowTiling.ownerAddress(p, "b2"), "b2");
+        compare(WindowTiling.ownerAddress(p, "f6"), "f6");
+        compare(WindowTiling.ownerAddress(p, ""), "");
+        compare(WindowTiling.panelAddress(p, "b2"), "c3", "the last panel down the chain");
+        compare(WindowTiling.panelAddress(p, "a1"), "c3");
+        compare(WindowTiling.panelAddress(p, "d4"), "");
+        compare(WindowTiling.panelAddress(p, ""), "");
+        const circle = {a1: {parent: "b2", modal: true}, b2: {parent: "a1", modal: true}};
+        verify(WindowTiling.ownerAddress(circle, "a1") !== "", "a circle ends");
+        verify(WindowTiling.panelAddress(circle, "a1") !== "");
+        compare(WindowTiling.parseParents('{"v":"gfc/1","type":"tiling","gen":1,"outputs":[]}'), {}, "an older plugin");
+        for (const bad of ["", "{", '{"v":"gfc/2","type":"tiling"}'])
+            compare(WindowTiling.parseParents(bad), null, bad);
+    }
+
     function test_parseUnfitZonesReadsEachWindow() {
         const reply = '{"v":"gfc/1","type":"tiling","gen":1,"outputs":[],"splits":[],"unfit":[],"fixed":[],'
             + '"unfitZones":[{"address":"A1","zones":["0,0,6,6"],"places":["top-left"]},{"address":"xyz","zones":["0,0,6,6"]},7,{"address":"0xbeef","zones":"no"}],"suggestion":null}';
@@ -637,6 +660,33 @@ TestCase {
         compare(WindowTiling.numberDesktops([], splits).length, 0);
     }
 
+    // A3-24, A3-25: a key of the Desktops goes to the number shown, the arrows along the row, and past the last one there is at most one empty.
+    function test_desktopTarget() {
+        const row = (active, counts, numbers) => counts.map((n, i) => ({id: [1, 3, 7][i], active: i === active, windows: n, number: numbers ? numbers[i] : i + 1}));
+        const to = (desktops, where, withWindow) => {
+            const t = WindowTiling.desktopTarget(desktops, where, withWindow === true);
+            return t === null ? "stay" : t.id === 0 ? "new" : String(t.id);
+        };
+        compare(to(row(0, [1, 1, 1]), "2"), "3", "the second of the row, whatever Hyprland calls it");
+        compare(to(row(0, [1, 1, 1]), "3"), "7");
+        compare(to(row(0, [1, 1, 1]), "1"), "stay");
+        compare(to(row(0, [1, 1, 1]), "4"), "new");
+        compare(to(row(0, [1, 1, 1]), "9"), "new", "past the last: one new Desktop");
+        compare(to(row(0, [1, 1, 0]), "9"), "7", "the last one is empty: that one");
+        compare(to(row(2, [1, 1, 0]), "9"), "stay");
+        compare(to(row(0, [1, 1, 1], [1, 0, 2]), "2"), "7", "a Split View Desktop has no number");
+        compare(to(row(0, [1, 1, 1]), "next"), "3");
+        compare(to(row(0, [1, 1, 1]), "previous"), "stay");
+        compare(to(row(2, [1, 1, 1]), "next"), "new");
+        compare(to(row(2, [1, 1, 0]), "next"), "stay", "no second empty Desktop");
+        compare(to(row(2, [1, 1, 1]), "next", true), "stay", "its only window would leave an empty Desktop for another");
+        compare(to(row(2, [1, 1, 2]), "next", true), "new");
+        compare(to(row(1, [1, 1, 0]), "5", true), "7");
+        compare(to([], "1"), "new");
+        compare(to(row(0, [1]), "previous", true), "stay");
+        compare(to(row(0, [1]), "elsewhere"), "stay");
+    }
+
     // D41: each Split View Desktop right after its home, several in id order; one whose home is gone stays at its id.
     function test_desktopOrderListsASplitViewDesktopAfterItsHome() {
         const order = (ids, splits) => WindowTiling.desktopOrder(ids.map(id => ({id: id})), splits).map(s => s.id).join(",");
@@ -652,5 +702,16 @@ TestCase {
                 "a loop of homes (never sent): id order");
         const spaces = [{id: 1, name: "a"}, {id: 4, name: "b"}];
         verify(WindowTiling.desktopOrder(spaces, [{workspace: 4, output: "DP-1", home: 1}])[1] === spaces[1], "the same objects");
+    }
+
+    // The other button on a titlebar (A11-41): the plugin says which window and where; anything else is no menu.
+    function test_titlebarMenu() {
+        compare(WindowTiling.parseTitlebarMenu('{"v":"gfc/1","type":"titlebar-menu","address":"ABC","x":640,"y":-72}'), {address: "abc", x: 640, y: -72});
+        for (const bad of ["", "null", '{"v":"gfc/1","type":"titlebar-menu","address":"zz","x":1,"y":2}', '{"v":"gfc/1","type":"titlebar-menu","address":"abc","x":"1","y":2}',
+                '{"v":"gfc/1","type":"titlebar-reveal","address":"abc","x":1,"y":2}', '{"v":"gfc/2","type":"titlebar-menu","address":"abc","x":1,"y":2}'])
+            compare(WindowTiling.parseTitlebarMenu(bad), null, bad);
+        const screens = [{name: "eDP-1", x: 0, y: 0, width: 1280, height: 720}, {name: "DP-1", x: 1280, y: -100, width: 1920, height: 1080}];
+        compare(WindowTiling.pointOn(1300, 0, screens), {screen: "DP-1", x: 20, y: 100});
+        compare(WindowTiling.pointOn(-1, 0, screens), null);
     }
 }

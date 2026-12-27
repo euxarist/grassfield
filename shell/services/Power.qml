@@ -1,6 +1,7 @@
 pragma Singleton
 import QtQuick
 import Quickshell
+import Quickshell.Io
 import qs.lib
 import qs.platform
 
@@ -20,6 +21,40 @@ Singleton {
         Quickshell.execDetached(["systemctl", verb]);
     }
 
+    // Hibernate (A11-41): offered only where the computer can (systemd's own answer, CanHibernate) and hibernation is set up (Omarchy's
+    // check: swap as large as the memory, the resume hook; Settings > Battery sets it up). Read at the start and each time the Grassfield
+    // menu opens, for the next one.
+    property bool canHibernate: false
+    function readHibernate(): void {
+        if (!dev && !hibernateCheck.running)
+            hibernateCheck.running = true;
+    }
+    Component.onCompleted: root.readHibernate()
+    readonly property Process hibernateCheck: Process {
+        command: ["sh", "-c", "command -v omarchy-hibernation-available >/dev/null && omarchy-hibernation-available && ! omarchy-sleep-disabled && [ \"$(timeout 5 busctl --system call org.freedesktop.login1 /org/freedesktop/login1 org.freedesktop.login1.Manager CanHibernate)\" = 's \"yes\"' ]"]
+        // qmllint disable signal-handler-parameters
+        onExited: code => root.canHibernate = code === 0
+        // qmllint enable signal-handler-parameters
+    }
+
+    // The lock before sleep locks before this one too (security process). A refusal is said.
+    function hibernateNow(): void {
+        if (dev) {
+            Popups.notice(qsTr("Hibernate"), qsTr("Development session: Hibernate is disabled here so it cannot turn off your real computer."), "moon");
+            return;
+        }
+        hibernate.running = true;
+    }
+    readonly property Process hibernate: Process {
+        command: ["systemctl", "hibernate"]
+        // qmllint disable signal-handler-parameters
+        onExited: code => {
+            // qmllint enable signal-handler-parameters
+            if (code !== 0)
+                Failures.report("hibernate", "", "systemctl hibernate exited with " + code);
+        }
+    }
+
     // Log out, restart and shut down first ask every application to close and wait for the ones that keep their window
     // open to save work (packaging/bin/grassfield-session-end, GF-025). The session only ends when all windows are gone,
     // or when the user chooses "... Anyway" in the notice that names the applications still open. The helper waits up to its
@@ -30,6 +65,7 @@ Singleton {
             console.warn("grassfield-shell: dev session, suppressed grassfield-session-end " + action);
             return;
         }
+        ReopenApps.freeze();
         Quickshell.execDetached(Apps.helperScoped(["/usr/lib/grassfield/grassfield-session-end", action], "Grassfield session end"));
     }
 
@@ -61,6 +97,11 @@ Singleton {
         case "emptytrash":
             Trash.emptyNow();
             return;
+        case "desktopkeepboth":
+        case "desktoplauncher":
+            // The desktop's own questions (shell/desktop/DesktopFiles.qml).
+            DesktopState.confirmed(action);
+            return;
         case "clearclipboard":
             // Search's More menu > Clear History… once confirmed (owner decision Q-37): every unpinned item.
             Clipboard.clearHistory();
@@ -72,7 +113,7 @@ Singleton {
             const owned = pids.filter(p => NotResponding.stillOwns(p, args.cls ?? ""));
             if (owned.length < pids.length) {
                 console.warn("grassfield-shell: force quit refused for a process that no longer owns the app's window");
-                Popups.notice(qsTr("Stop an App"), qsTr("The application had already quit."), "close-glyph");
+                Popups.notice(qsTr("Stop an App"), qsTr("The app had already quit."), "close-glyph");
             }
             owned.forEach(p => forceQuit(p));
             return;

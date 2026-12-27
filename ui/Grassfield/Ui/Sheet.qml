@@ -26,15 +26,13 @@ Item {
     property bool showCancel: true
     // The cancel button's text (Displays' countdown sheet says "Revert").
     property string cancelText: qsTr("Cancel")
-    // Buttons at the leading edge of the button row, [{id, text}]: a click emits extra(id) and leaves the sheet open (the
+    // Buttons at the leading edge of the button row, [{id, text, destructive}] (destructive, optional: drawn as a choice that
+    // loses something, never the default): a click emits extra(id) and leaves the sheet open (the
     // host closes it, or changes it: "Show Certificate"). Where the row is too narrow they take a row of their own above.
     property var extraButtons: []
     // Return cancels and the cancel button is the default one: for a choice the user should not take by habit (connect
     // to a server whose identity can't be verified; build and install an AUR package).
-    property bool returnCancels: root.destructive && !root.destructiveDefault
-    // The one written exception to "a destructive button is never the default" (docs/specs/system-dialogs.md section 3: the
-    // copy and move conflict sheet of Files, owner decision Q18): Return then confirms the destructive choice.
-    property bool destructiveDefault: false
+    property bool returnCancels: root.destructive
     // While shown, the keyboard stays in the sheet: whatever takes it elsewhere in the window (a view that focuses itself a
     // moment later) gives it back. For a sheet with no pop-up of its own (Files' KIO questions).
     property bool keepsKeyboard: false
@@ -96,6 +94,13 @@ Item {
 
     function setField(text: string): void {
         field.text = text;
+    }
+
+    // An open sheet's field that already holds the beginning of what the person is typing: the caret after it, nothing selected (open()
+    // selects the text: the next key replaced it).
+    function continueField(): void {
+        field.deselect();
+        field.cursorPosition = field.text.length;
     }
 
     function close(): void {
@@ -199,7 +204,43 @@ Item {
                 Qt.callLater(root.reclaimKeyboard);
         }
 
-        Keys.onPressed: event => event.accepted = root.handleKey(event.key, event.isAutoRepeat)
+        Keys.onPressed: event => {
+            if (root.handleKey(event.key, event.isAutoRepeat)) {
+                event.accepted = true;
+                return;
+            }
+            // A Tab no control of the sheet took (the keyboard is on the sheet itself, as it opens): on to its next control, never to
+            // the window behind.
+            const back = event.key === Qt.Key_Backtab || (event.key === Qt.Key_Tab && (event.modifiers & Qt.ShiftModifier) !== 0);
+            event.accepted = (back || event.key === Qt.Key_Tab) && (event.modifiers & (Qt.ControlModifier | Qt.AltModifier | Qt.MetaModifier)) === 0;
+            if (event.accepted)
+                panel.step(panel.Window.activeFocusItem ?? keySink, !back);
+        }
+
+        // Tab goes round the sheet's controls (R-8.3, docs/specs/system-dialogs.md common rule 3): a fence before the first one and
+        // one after the last one take the keyboard only to give it to the other end, so it never reaches the veiled window.
+        function step(from: Item, forward: bool): void {
+            const to = from.nextItemInFocusChain(forward);
+            if (!to || to === firstFence || to === lastFence)
+                panel.wrap(forward);
+            else
+                to.forceActiveFocus(forward ? Qt.TabFocusReason : Qt.BacktabFocusReason);
+        }
+
+        // To the first control (forward) or the last one; the sheet itself keeps the keyboard when every control is hidden or disabled.
+        function wrap(forward: bool): void {
+            const to = (forward ? firstFence : lastFence).nextItemInFocusChain(forward);
+            const none = !to || to === firstFence || to === lastFence;
+            (none ? keySink : to).forceActiveFocus(forward ? Qt.TabFocusReason : Qt.BacktabFocusReason);
+        }
+
+        Item {
+            id: firstFence
+            activeFocusOnTab: root.visible
+            Accessible.ignored: true
+            onActiveFocusChanged: if (firstFence.activeFocus)
+                panel.wrap(false)
+        }
 
         // Where the keyboard is when the sheet opens without a field: Return, Esc and the rest reach the panel's handler.
         Item {
@@ -356,6 +397,7 @@ Item {
                                 required property var modelData
                                 sheet: true
                                 text: modelData.text
+                                destructive: modelData.destructive === true
                                 // A click leaves the keyboard where it was: Return stays the default button's.
                                 focusPolicy: Qt.TabFocus
                                 onClicked: root.extra(modelData.id)
@@ -389,8 +431,7 @@ Item {
                             text: root.confirmText
                             focusPolicy: Qt.TabFocus
                             // Return's button is the visible default, never a destructive one (docs/specs/system-dialogs.md
-                            // section 3; design-system 12.10): a destructive sheet makes Cancel the default, unless it is the
-                            // written exception (destructiveDefault), drawn as the red default.
+                            // section 3; design-system 12.10): a destructive sheet makes Cancel the default.
                             primary: !root.returnCancels
                             destructive: root.destructive
                             enabled: root.confirmEnabled
@@ -399,6 +440,14 @@ Item {
                     }
                 }
             }
+        }
+
+        Item {
+            id: lastFence
+            activeFocusOnTab: root.visible
+            Accessible.ignored: true
+            onActiveFocusChanged: if (lastFence.activeFocus)
+                panel.wrap(true)
         }
     }
 

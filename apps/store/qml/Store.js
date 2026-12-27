@@ -17,6 +17,7 @@ function sourceLabel(kind, repo) {
     case "flatpak":
         return qsTr("Flathub");
     case "getFlatpak":
+    case "translations":
         return qsTr("Arch Linux");
     case "foreign":
         return qsTr("Not from a repository");
@@ -92,6 +93,8 @@ function getBlockText(reason, kind) {
         return qsTr("Checking what this update changes…");
     case "noFlatpak":
         return qsTr("Flathub needs the flatpak package.");
+    case "translated":
+        return qsTr("Your apps are already in your language, or have no translation to add.");
     case "source":
         return qsTr("Installing apps from this source comes in a later version of the Store.");
     }
@@ -101,10 +104,10 @@ function getBlockText(reason, kind) {
 // A setup, or an AUR app, while the installed Omarchy differs from the release the catalog checked (ADR-0037 b.2, g).
 function omarchyChangedText(kind) {
     if (kind === "aur")
-        return qsTr("Installing from the AUR hasn’t been checked with your version of Omarchy yet. The Store offers it again once its catalog has been.");
+        return qsTr("Installing from the AUR hasn’t been checked with your version of Omarchy yet. The Store offers it again once its catalogue has been.");
     if (kind === "getFlatpak")
-        return qsTr("Flathub needs Flatpak, and getting it hasn’t been checked with your version of Omarchy yet. The Store offers it again once its catalog has been.");
-    return qsTr("This setup hasn’t been checked with your version of Omarchy yet. The Store offers it again once its catalog has been.");
+        return qsTr("Flathub needs Flatpak, and getting it hasn’t been checked with your version of Omarchy yet. The Store offers it again once its catalogue has been.");
+    return qsTr("This setup hasn’t been checked with your version of Omarchy yet. The Store offers it again once its catalogue has been.");
 }
 
 // An AUR result's line (SR7): its votes, and the out-of-date flag; "" for any other app.
@@ -124,22 +127,45 @@ function aurWarning() {
 function operationText(op) {
     if (!op)
         return "";
+    if (op.stopping) // until it is gone, whatever it is at
+        return qsTr("Stopping…");
     const removing = op.kind === "remove";
     switch (op.state) {
     case "waiting":
         return op.blocked ? qsTr("Waiting for another installation or an update to finish") : qsTr("Waiting");
     case "authorizing":
         return qsTr("Waiting for permission…");
+    case "updating":
+        return qsTr("Updating the system first…");
     case "opening":
         return qsTr("Opening Terminal…");
     case "checking":
         return removing ? qsTr("Finishing the uninstallation…") : qsTr("Finishing the installation…");
     }
+    // Asked to stop while the packages were already being installed: it goes on to its end (never half-installed).
+    if (op.tooLate)
+        return qsTr("Too late to stop: the installation is finishing…");
+    if (op.sizeText && op.receivedText === op.sizeText)
+        return qsTr("Checking what was downloaded…");
+    if (op.sizeText && op.receivedText)
+        return qsTr("Downloading: %1 of %2").arg(op.receivedText).arg(op.sizeText);
     if (op.total > 0 && op.done > 0)
         return removing ? qsTr("Uninstalling: %1 of %2").arg(op.done).arg(op.total) : qsTr("Installing: %1 of %2").arg(op.done).arg(op.total);
+    // Nothing came yet: the packages are looked up, and the ring can still stop it.
+    if (op.path === "helper" && op.stoppable)
+        return qsTr("Preparing the installation…");
     if (op.path === "terminal")
         return removing ? qsTr("Uninstalling in Terminal…") : qsTr("Installing in Terminal…");
     return removing ? qsTr("Uninstalling…") : qsTr("Installing…");
+}
+
+// How far an operation is, 0 to 1, or -1 when nothing says it (its ring turns): the backend's own number, else its count.
+function operationProgress(op) {
+    if (!op || op.state !== "running")
+        return -1;
+    if (op.progress !== undefined)
+        return op.progress;
+    return op.total > 0 && op.done > 0 ? op.done / op.total : -1;
 }
 
 // How the last operation of an app ended, in one line (SR19, SR20); "" when there is nothing to say (done, cancelled, or a
@@ -157,7 +183,11 @@ function resultText(result) {
         case "notFinished":
             return qsTr("The update did not finish. Check your connection to the internet, then try again.");
         case "lostTrack":
-            return qsTr("The Store stopped following this operation after a long time. Check what is installed in Installed.");
+            return qsTr("The Store stopped following this operation after a long time. Look in “Installed” to see what was installed.");
+        case "noSpace":
+            return qsTr("There is no room left on the disk for this update.");
+        case "connection":
+            return qsTr("The connection was lost during the download. Check it, then try again.");
         case "failed":
             return qsTr("The update failed.");
         }
@@ -165,12 +195,15 @@ function resultText(result) {
     }
     switch (result.outcome) {
     case "interrupted":
-        return removing ? qsTr("The uninstallation was interrupted: %1 of %2 packages were removed.").arg(result.present).arg(result.total)
-                        : qsTr("The installation was interrupted: %1 of %2 packages were installed.").arg(result.present).arg(result.total);
+        if (result.present === 1)
+            return (removing ? qsTr("The uninstallation was interrupted: 1 of %1 packages was removed.")
+                             : qsTr("The installation was interrupted: 1 of %1 packages was installed.")).arg(result.total);
+        return (removing ? qsTr("The uninstallation was interrupted: %n of %1 packages were removed.", "", result.present)
+                         : qsTr("The installation was interrupted: %n of %1 packages were installed.", "", result.present)).arg(result.total);
     case "notFinished":
         return removing ? qsTr("The uninstallation did not finish.") : qsTr("The installation did not finish.");
     case "lostTrack":
-        return qsTr("The Store stopped following this operation after a long time. Check what is installed in Installed.");
+        return qsTr("The Store stopped following this operation after a long time. Look in “Installed” to see what was installed.");
     case "timedOut":
         return qsTr("The request for permission timed out.");
     case "didNotStart":
@@ -183,12 +216,21 @@ function resultText(result) {
         // The databases are older than the mirror (a plan refused before anything downloaded, or a file the mirror no
         // longer had): the system is updated first (the integrator's note on PR #36).
         return qsTr("Your system needs to be updated before you can install apps.");
+    case "updateTerminal":
+        // "Update, Then Install" (ADR-0080 s3), and an update that asks something: Software Update says what, and opens the terminal.
+        return qsTr("The system’s update runs in Omarchy’s terminal this time. Finish it in Settings › General › Updates, then get the app again.");
+    case "updateFailed":
+        return qsTr("The system’s update did not finish, so the app was not installed. Settings › General › Updates says what happened.");
     case "refused":
         // The AUR's plan checked again in the terminal (a repository has the package now, or it is protected or needed).
         return removing ? qsTr("This app can’t be uninstalled from the Store.")
                         : qsTr("The installation was refused: the system changed since the Store checked it. Try again from its page.");
     case "notApp":
         return qsTr("This package isn’t an app: the Store installs only apps.");
+    case "noSpace":
+        return removing ? qsTr("There is no room left on the disk.") : qsTr("There is not enough room on the disk to install it.");
+    case "connection":
+        return qsTr("The connection was lost during the download. Check it, then try again.");
     case "failed":
         return removing ? qsTr("The uninstallation failed.") : qsTr("The installation failed.");
     case "omarchyChanged":
@@ -202,12 +244,22 @@ function resultText(result) {
 // A result that Software Update answers (the last system update did not finish, or the system is older than the mirror):
 // "Update Now…" opens it, and nothing of pacman's output is shown.
 function needsUpdate(result) {
-    return !!result && (result.outcome === "outdated" || result.outcome === "unfinished");
+    return !!result && ["outdated", "unfinished", "updateTerminal", "updateFailed"].indexOf(result.outcome) >= 0;
+}
+
+// A result that room on the disk answers: "See Storage" opens Settings › Storage.
+function needsRoom(result) {
+    return !!result && result.outcome === "noSpace";
+}
+
+// Its button's words: the update already ran for the last two, so Software Update is opened to read what it says.
+function updateActionText(result) {
+    return result.outcome === "updateTerminal" || result.outcome === "updateFailed" ? qsTr("Open Updates") : qsTr("Update Now…");
 }
 
 // A result the user can try again (the same plan; --needed completes a partial install).
 function canTryAgain(result) {
-    return !!result && ["interrupted", "notFinished", "timedOut", "didNotStart", "busy", "failed", "lostTrack", "terminalDidNotOpen"].indexOf(result.outcome) >= 0;
+    return !!result && ["interrupted", "notFinished", "timedOut", "didNotStart", "busy", "failed", "noSpace", "connection", "lostTrack", "terminalDidNotOpen"].indexOf(result.outcome) >= 0;
 }
 
 // Why "Uninstall…" is not offered (SR22); "" when it is, or when there is nothing to say (not installed).
@@ -439,7 +491,7 @@ function permissionItem(g) {
     case "multiarch":
         return {group: "other", text: qsTr("32-bit programs"), note: ""};
     case "more":
-        return {group: "other", text: qsTr("%1 more permissions").arg(name), note: ""};
+        return {group: "other", text: Number(name) === 1 ? qsTr("1 more permission") : qsTr("%n more permissions", "", Number(name)), note: ""};
     }
     return {group: "other", text: qsTr("A permission the Store can’t describe: %1").arg(key === "other" ? name : key), note: ""};
 }
@@ -505,7 +557,7 @@ function changeLines(changes) {
     const more = [], less = [];
     for (const c of changes || []) {
         if (c.change === "more") {
-            more.push(qsTr("%1 more changes").arg(c.name));
+            more.push(Number(c.name) === 1 ? qsTr("1 more change") : qsTr("%n more changes", "", Number(c.name)));
             continue;
         }
         const item = permissionItem(c);
@@ -526,7 +578,7 @@ function asksForMoreText(app) {
     if (!app || !app.asksForMore)
         return "";
     if (app.permissionsUnknown)
-        return qsTr("What this update can reach couldn’t be checked.");
+        return qsTr("Can’t tell what this update can reach.");
     const words = [];
     for (const c of app.permissionChanges || []) {
         if (c.change !== "added" && c.change !== "widened")
@@ -690,20 +742,20 @@ function hostOf(url) {
 // then what would bring it.
 function unavailableReason(catalog, appData, online) {
     if (!online)
-        return qsTr("This computer is offline, and it has no saved catalog or app data yet.");
+        return qsTr("This computer is offline, and it has no saved catalogue or app data yet.");
     const parts = [];
     switch (catalog ? catalog.problem : "") {
     case "unconfigured":
-        parts.push(qsTr("This version of Grassfield has no catalog host yet."));
+        parts.push(qsTr("The catalogue isn’t online yet."));
         break;
     case "untrusted":
-        parts.push(qsTr("The Grassfield catalog can’t be verified: no trusted Grassfield key is installed yet."));
+        parts.push(qsTr("The Grassfield catalogue can’t be verified: no trusted Grassfield key is installed yet."));
         break;
     case "refused":
-        parts.push(qsTr("The Grassfield catalog could not be verified."));
+        parts.push(qsTr("The Grassfield catalogue could not be verified."));
         break;
     case "unavailable":
-        parts.push(qsTr("The Grassfield catalog could not be fetched."));
+        parts.push(qsTr("The Grassfield catalogue could not be fetched."));
         break;
     }
     if (appData && appData.problem === "download")

@@ -2,7 +2,7 @@
 # Input sources on the nested session: Ctrl+Space selects the previous input source and Ctrl+Option+Space the next one on EVERY
 # keyboard (config/hypr/grassfield/bindings.lua), only while kb_layout has two layouts or more, and the Input menu of the menu
 # bar lists them in the shell's language. Proves, with read-only nestctl queries:
-#   1. injection works: a control chord (Control_L + Right, the Next Space bind) is seen by the compositor (keysyms, not "ctrl");
+#   1. injection works: a chord with Control (Super+Ctrl+9, the ninth Desktop) is seen by the compositor (keysyms, not "ctrl");
 #   2. one layout: no CTRL+SPACE / CTRL+ALT+SPACE bind (Ctrl+Space stays with the applications);
 #   3. Settings' keyboard.lua with two layouts: Hyprland reads its configuration again, both binds appear, and the Input menu
 #      is in the bar; every keyboard of `devices` changes its active keymap on each chord (printed before and after);
@@ -29,13 +29,22 @@ active_workspace() { "$VS_ROOT/scripts/nestctl" activeworkspace -j | jq -r .id; 
 
 echo "NOTE: uptime: $(uptime)"
 
-# 1. injection on a control: Ctrl+3 is the "Switch to Space 3" bind of Grassfield (a key the compositor answers whatever the
-#    layout; Ctrl+arrows need a Space on the same output, which the nested session may not have)
+# 1. injection on a control: Super+Ctrl+9 goes to the ninth Desktop of the display, past the last one to one new Desktop (ADR-0070): from a
+#    Desktop that holds a window it always moves; Super+Ctrl+1 comes back. Ctrl+9 alone belongs to the applications unless
+#    Settings > Keyboard gives it back to the Desktops (ADR-0098).
+vs_spawn foot --app-id gf-inputsource
+fl_check_wait "a window on this Desktop" 20 fl_has_window '^gf-inputsource$'
 before=$(active_workspace)
-fl_chord Control_L 3
-after=$(active_workspace)
-fl_check "injection works: Control_L+3 switched to Space 3 ($before -> $after)" test "$after" = 3
-fl_chord Control_L 2
+on_space() { [[ $(active_workspace) == "$1" ]]; }
+moved() { ! on_space "$before"; }
+fl_chord Control_L 9
+vs_sleep 1
+fl_check "Ctrl+9 alone stays with the applications (Space $(active_workspace))" on_space "$before"
+fl_chord Super_L Control_L 9
+fl_check_wait "injection works: Super+Ctrl+9 left Space $before" 10 moved
+fl_chord Super_L Control_L 1
+fl_check_wait "and Super+Ctrl+1 came back to it" 10 on_space "$before"
+fl_close_windows '^gf-inputsource$'
 
 # 2. one layout (the session's own): nothing bound
 fl_check "one layout: Ctrl+Space and Ctrl+Option+Space are not bound ($(devices | head -n 3 | paste -sd';'))" no_binds

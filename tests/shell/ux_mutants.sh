@@ -147,9 +147,9 @@ try "a shell activation ends nothing" $K "return root.step(Flow.onActivate(root.
 # ---- the flow: an app activating a parked window -------------------------------------------------------------------------------------
 try "an activation names a window that is neither parked nor ours" $F "    return (ctx.windows || []).some(w => SD.sameAddress(w.address, a) && w.parked === true);" "    return true;"
 try "an activation names only a window this flow sent back (a parked orphan is never focused)" $F "    return (ctx.windows || []).some(w => SD.sameAddress(w.address, a) && w.parked === true);" "    return false;"
-try "R4 the focus is asked for whatever the activation named" $F '        if (w.parked !== true) {
+try "R4 the focus is asked for whatever the activation named" $F '        if (w.parked !== true || act.left === true) {
             if (mine)
-                send(r, Minimized.focusWindowRequest(a));   // it went back with the others and keeps the focus' '        if (w.parked !== true) {
+                send(r, Minimized.focusWindowRequest(a));   // it went back with the others and keeps the focus' '        if (w.parked !== true || act.left === true) {
             if (true)
                 send(r, Minimized.focusWindowRequest(a));   // it went back with the others and keeps the focus'
 try "a window that is still parked is focused (the workspace is shown again)" $F "        } else if (mine) {
@@ -169,11 +169,9 @@ try "a parked orphan comes back to the Space of the first display" $F "send(r, M
 try "the activation window is not sealed by the hide" $F "            s.activation.sealed = true;   // the workspace is hidden again" "            s.activation.sealed = false;   // the workspace is hidden again"
 try "the activation window is not sealed by a move" $F "        if (s.activation.open)
             s.activation.sealed = true;
-        return r;
-    }
-    if (name === \"activewindowv2\") {" "        return r;
-    }
-    if (name === \"activewindowv2\") {"
+        // The window the activation names" "        // The window the activation names"
+try "the event that says the window is back is not heard" $F "            if (act.left && !act.open) {" "            if (false) {"
+try "the window list is believed over the event" $F "if (w.parked !== true || act.left === true) {" "if (w.parked !== true) {"
 try "the window before the workspace event wins over the one after" $F 'const a = act.after !== "" ? act.after : act.before;' 'const a = act.before !== "" ? act.before : act.after;'
 try "only the window after the workspace event counts" $F 'before: before, after: "", tries: 0};
             r.timers.activation' 'before: "", after: "", tries: 0};
@@ -282,8 +280,7 @@ try "R2 the stragglers are read after the verify records are cleared" $F "    le
 try "the stragglers are moved back at the capture (visible during the new Show Desktop)" $F "        stragglers = SD.stragglerRecords(s.verify.records, parkedNow);" "        stragglers = SD.stragglerRecords(s.verify.records, parkedNow);
         stragglers.forEach(rec => rec.windows.forEach(w => send(r, Minimized.moveRequest(w.address, String(rec.workspace)))));"
 try "the stragglers are not merged into the new records" $F "    s.records = records.concat(stragglers);" "    s.records = records;"
-try "the verify's end keeps the windows it sent back as ours (a window parked later is waited for, never focused)" $F "    s.verify = {records: [], tries: 0};
-    s.ended = [];   // the windows are back" "    s.verify = {records: [], tries: 0};   // the windows are back"
+try "the verify's end keeps the windows it sent back as ours (a window parked later is waited for, never focused)" $F "    s.ended = [];   // the windows are back" "    // the windows are back"
 try "the capture does not park the windows" $F "    records.forEach(rec => rec.windows.forEach(w => send(r, Minimized.moveRequest(w.address, SD.PARKING))));" "    records.forEach(rec => rec.windows.forEach(w => w));"
 
 # ---- crash recovery ------------------------------------------------------------------------------------------------------------------------

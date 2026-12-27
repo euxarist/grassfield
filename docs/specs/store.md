@@ -7,18 +7,15 @@ it still says Software Update; `apps/store/qml/` and the catalog hold the curren
 `openSoftwareUpdate`, `softwareUpdateRequested`, `software-update.json`, the Settings section id `software-update`.
 Status: step 0 (this spec, ADR-0037 and the parity matrix), revised after the first opus review (FAIL, 3 MAJOR). Step 1
 (the read-only backend) is merged; step 2 (the UI, read only: SR1 to SR13 shown, buttons disabled, Installed, the Updates
-list, the settings window without its switches; ADR-0037 SD6 to SD10) is built and measured
-(`docs/audits/store-2026-10-27/step2.md`); install, open and uninstall are step 3 (3a repository packages and web apps,
-3b1 Omarchy's setups, and 3b2 the AUR, merged; 3c Flathub: part 1 merged, part 2, the Flathub source, built
-(`docs/audits/store-2026-10-27/step3c.md`), part 3 "Install Flatpak…" merged); step 4 (the Updates page with Flatpak updates, the
-sidebar's count, the search by document type for Files, one Store per user; ADR-0037 SD32 to SD35) is built
-(`docs/audits/store-2026-10-27/step4.md`). The owner answered ADR-0037 ST1 to ST10 on 2026-10-27 (in the owner's own words in the ADR): §4 amended; AUR and Flathub both
+list, the settings window without its switches; ADR-0037 SD6 to SD10) is built and measured; install, open and uninstall are step 3 (3a repository packages and web apps,
+3b1 Omarchy's setups, and 3b2 the AUR, merged; 3c Flathub: part 1 merged, part 2, the Flathub source, built,
+part 3 "Install Flatpak…" merged); step 4 (the Updates page with Flatpak updates, the
+sidebar's count, the search by document type for Files, one Store per user; ADR-0037 SD32 to SD35) is built. The owner answered ADR-0037 ST1 to ST10 on 2026-10-27 (in the owner's own words in the ADR): §4 amended; AUR and Flathub both
 off until turned on; the sheet alone for per-user installs; repository packages through the Store's root helper behind
 polkit, the AUR and Omarchy's recipes in Omarchy's terminal; Arch's AppStream from its package, else fetched; screenshots
 when a product page opens; the AUR's web service; the only update badge on Settings; the proposed step order; publishers'
 icons in our catalog for apps without metadata.
-Decisions and evidence: `docs/decisions/ADR-0037-store.md` (probes S0 to S18). Parity and measures:
-`docs/audits/store-2026-10-27/parity.md`. App id `org.grassfield.Store`, binary `grassfield-store`, package `grassfield-store`.
+Decisions and evidence: `docs/decisions/ADR-0037-store.md` (probes S0 to S18). App id `org.grassfield.Store`, binary `grassfield-store`, package `grassfield-store`.
 Name: "Grassfield Store" in both languages (a product name). Never "App Store" or "Arcade" (§14). The name and the
 sidebar's structure need legal review (ADR-0037 e.10).
 
@@ -83,7 +80,8 @@ Discover and sections (step 2)
   pages as dashes on the horizon line under it, `CarouselPager` (Grassfield.Ui's `HorizonPager`, owner decision Q-53): the shown page's dash longer and in the horizon line's colour, a click on a
   line shows its page; no card peeks into the margin and there are no round arrows (the UI audit of 2026-12-09, 5.12); the
   eyebrow in sentence case; the artwork is Grassfield's: the app's icon large on a tint derived from its colours), `cards`
-  (two per row, the same pager, the app's icon on a tile of its tint with the icon tile's corner, never a disc), `row` (a titled horizontal list of apps: icon,
+  (two per row, the same pager, the app's icon on a tile of its tint with the icon tile's corner, never a disc; a card's sentence
+  takes the lines it needs, up to three: French is a third longer, R-8.5; audit 2, A6-07), `row` (a titled horizontal list of apps: icon,
   name, summary, button). Widths follow the window: the content keeps 40 pt margins; below the reference width the cards
   become one per row.
 - SR5. Every card and list item shows the app's source badge; a click opens the product page; the item's button acts as on
@@ -92,7 +90,15 @@ Discover and sections (step 2)
 Search (step 2)
 - SR6. Typing in the sidebar field (Ctrl+F focuses it) shows results while typing from the local merged catalog (our catalog,
   AppStream, the `[omarchy]` list): name, keywords, summary and package name, ranked name-prefix first; Esc clears, then
-  leaves the field. Empty result: "No Results for “…”" (« Aucun résultat pour « … » »), the shared StateMessage with the Store's
+  leaves the field. A query is read as Search and Settings read theirs (`ui/Grassfield/Ui/SearchIndex.js`; `storesearch.cpp`
+  repeats its rules in C++ for the worker; audit 2, A6-02): case, accents, hyphens and spaces do not count ("libre office"), the
+  words come in any order ("gimp photo"), the small words of a sentence are dropped, the session's language's keywords count
+  beside the English ones ("mot de passe", "courrier"), a few everyday words ask for what AppStream says otherwise ("excel",
+  "tableur": spreadsheet; a list of some forty, `everydayWords`), and only when nothing at all matches a slip is forgiven (one
+  letter in a word of four or more, two in one of eight or more: "firefoks"). A package of several apps (LibreOffice) is one
+  result, under the app that names the whole, found by the words of each (A6-03). Nothing found says which it is (ADR-0080 s4): "Loading apps…" while Arch's list is read or downloaded, "This
+  computer is offline" or "The list of apps could not be downloaded" with "Try Again" when it is not on this computer, and with a
+  list, "No Results for “…”" (« Aucun résultat pour « … » »), the shared StateMessage with the Store's
   scene, a cairn on empty hills (owner decision Q-55; the category, type and Installed pages and the catalogue's loading line
   use the same component, UI audit of 2026-12-12, K8). An app's button is the Store variant of the shared `Button` (the accent
   ink at the title weight; disabled, the whole button dims) and the product page's (…) a round `ToolButton` (K3). The search runs on a worker
@@ -109,9 +115,9 @@ Search (step 2)
   documents « … » »), else "No apps in the Store open “…” documents." A malformed type opens nothing. A second launch
   hands its page to the running Store (one Store per user, SD35).
 - SR7. AUR results (only when the AUR source is turned on, ADR-0037 ST2/ST7) appear after Return in their own section "From
-  the AUR (not reviewed)" (« Depuis l'AUR (non vérifié) »), with votes and the out-of-date flag: the AUR's search by name,
+  the AUR (not reviewed)" (« Depuis l’AUR (non vérifié) »), with votes and the out-of-date flag: the AUR's search by name,
   the most voted first (at most 50), the names a repository has left out (their own pages install them). Until Return,
-  one line says "Press Return to search the AUR too." (« Appuyez sur Entrée pour chercher aussi dans l'AUR. »); then
+  one line says "Press Return to search the AUR too." (« Appuyez sur Entrée pour chercher aussi dans l’AUR. »); then
   "Searching the AUR…", or why there is nothing: offline, fewer than two characters, too many results ("type more of the
   name"), the AUR unavailable, or "The AUR has nothing for “…”". An answer for an older query is dropped.
 - SR7b. Flathub apps (only when Flathub is turned on, ST2) are part of the local search (their AppStream is in the user's
@@ -139,7 +145,8 @@ Product page (step 2)
   portal's devices and those hidden from it, a bus name or a grant the Store does not know named as flatpak writes it; one card "Only Its Own
   Window and Files" only when nothing more is granted; nothing when its metadata could not be read (ADR-0037 SD25).
 - SR12. An app with several launchers names the one "Open" uses; an app with none (a command-line tool) says so and has no
-  "Open".
+  "Open"; only when that is known (its AppStream has none, or its installed package): before Arch's list is read, nothing is
+  said (audit 2, A6-05). The licence under the button is AppStream's, else the package's own, as in Information.
 
 Install, Open, Uninstall (step 3; the paths of ADR-0037 b, owner ST4)
 - SR13. The button (Grassfield's push button: `radius.control`, `control.buttonHeight`, the secondary fill, the label in the
@@ -150,8 +157,8 @@ Install, Open, Uninstall (step 3; the paths of ADR-0037 b, owner ST4)
   without a launcher. Disabled with a tooltip when offline, while an update or another package manager runs, or when the source
   is turned off; a Flatpak's while Flathub is off ("Turn on Flathub in the Store's settings to install from it.") or the
   `flatpak` package is missing ("Flathub needs the flatpak package."); a setup's, and an AUR
-  app's, while the installed Omarchy differs from the catalog's pins or the catalog does not pin the AUR's two commands,
-  with that reason (ADR-0037 g, SD19, SD21); an AUR app's while the AUR is off ("Turn on the AUR in the Store's settings
+  app's, while a file its Omarchy command reaches is neither the one Grassfield read for a supported release nor the catalog's
+  (ADR-0080 s1: that command's files only), or while neither names the command, with that reason (ADR-0037 g, SD21); an AUR app's while the AUR is off ("Turn on the AUR in the Store's settings
   to install from it.") or when a repository has its name ("A repository has this package: the Store installs it from
   there, from its own page."); an AUR app whose name the deny list names ("The system, Omarchy or Grassfield uses this
   name, so the Store doesn't build it from the AUR." « Le système, Omarchy ou Grassfield utilise ce nom : le Store ne le
@@ -162,9 +169,13 @@ Install, Open, Uninstall (step 3; the paths of ADR-0037 b, owner ST4)
   l’installation de … », "Stop updating …" « Arrêter la mise à jour de … », ADR-0037 SD26, SU-09: SIGTERM; what flatpak
   finished stays; an update's later commands do not run; nothing is said). Any Flatpak operation (a removal and its
   `--unused` included) that prints nothing for 30 minutes is stopped the same way and ends "did not finish" (its reason in
-  Details), so the queue behind it moves on.
+  Details), so the queue behind it moves on. A repository install is stopped the same way while pacman only downloads (audit 2,
+  A11-53): the helper is asked ("cancel" on its standard input), pacman ends as on a person's Ctrl+C, nothing was installed and
+  nothing is said; what came stays in pacman's cache. The square goes once packages change; a stop asked at that very moment
+  says "Too late to stop: the installation is finishing…" (« Trop tard pour arrêter : l’installation se termine… »).
+  The button follows the network: it is read again when the connection goes or comes back (A6-20).
 - SR14. "Install" opens the confirmation sheet; its default button is "Install" (« Installer »). For the AUR the button is
-  "Install from the AUR" (« Installer depuis l'AUR ») and the default is Cancel: Return and Esc close the sheet, the
+  "Install from the AUR" (« Installer depuis l’AUR ») and the default is Cancel: Return and Esc close the sheet, the
   install takes a click or Tab and Space (common rule 3: the build runs the package's script before any password; the
   integrator's decision at 3b2's review). It lists: source, licence, sizes, every package the plan adds (from `pacman -S
   --print` as the user), for a setup first what it changes (our catalog's text) and that Omarchy's recipe (named, with its
@@ -175,22 +186,33 @@ Install, Open, Uninstall (step 3; the paths of ADR-0037 b, owner ST4)
   the package; it, or a dependency, is neither in the repositories nor on the AUR (named); it would build a package whose
   name the deny list names ("“…” can't be installed from the AUR", "It would build … from the AUR, a name the system,
   Omarchy or Grassfield uses. The Store doesn't install it."; SD30). Cancel (Esc) closes it and nothing runs.
+- SR14b. The app in the person's language (audit 2, A6-17). On Arch Linux a translation is often a package of its own
+  (`firefox-i18n-fr`, `libreoffice-fresh-pt-br`) and so are the spelling dictionaries. A repository app's plan takes the one of the
+  session's language when the repositories have it, and that language's dictionary (`hunspell-…`) when none is installed: the
+  sheet says "Its translation into your language comes with it." (« Sa traduction dans votre langue est comprise. ») and lists
+  them. Uninstalling the app takes its translations along. The apps installed otherwise are offered theirs in Settings > General >
+  Language & Region ("2 apps have a translation to install", « Install… »), which asks `grassfield-store --translations` and opens
+  the Store at `--page=translations`: one sheet, one password. Rules: `apps/store/src/translations.h`; the helper checks each name
+  again.
 - SR15. Before the operation runs, the plan check of ADR-0037 e.4, and again right before it starts (the helper and
   `grassfield-store-run` check under Omarchy's lock):
   - `pacman -Qu` lists a package not marked "[ignored]" (the last system update did not finish, S12) → "Finish the system
-    update first" (« Terminez d'abord la mise à jour du système ») with "Update Now…" (« Mettre à jour maintenant… »),
-    which opens Software Update;
-  - the system older than its mirror (ADR-0037 e.4, SD29: Software Update's last successful check, whatever its state,
-    found other updates or an Omarchy release after pacman last completed a sync of the databases, one that wrote a
-    database (S27); or a file of the plan the mirror no
-    longer has, every file asked with a HEAD at once before anything downloads, AUR installs included), a
-    plan that upgrades an installed package, or an unresolvable plan → "Update your system first" (« Mettez d'abord le
-    système à jour »): "Your system needs to be updated before you can install apps. Update it in Settings > General >
-    Updates, then get the app again." with "Update Now…". An install pacman ended because the mirror answered 404, 410 or too
+    update first" (« Terminez d'abord la mise à jour du système »);
+  - a file of the plan the mirror no longer has (every file asked with a HEAD at once before anything downloads, AUR installs
+    included; when Software Update found newer packages after pacman last wrote its databases, S27, a file the mirror does not
+    answer for counts as gone: ADR-0080 s2), a plan that upgrades an installed package, or an unresolvable plan → "Update your
+    system first" (« Mettez d'abord le système à jour »). Updates that wait do not stop an install whose files are all there;
+  - both offer "Update, Then Install" (« Mettre à jour, puis installer », ADR-0080 s3): the Store runs Software Update's own
+    update, then plans and installs the app (an AUR app shows its sheet again); the app's button and the queue say "Updating the
+    system first…". It ends in Omarchy's terminal, or fails: nothing is installed, the reason with "Open Updates". Without
+    the update's runner, "Update Now…" (« Mettre à jour maintenant… ») opens Software Update. An install pacman ended because the mirror answered 404, 410 or too
     much for a package or its `.sig` ends the same way: "Your system needs to be updated before you can install apps."
     (« Votre système doit être mis à jour avant que vous puissiez installer des apps. ») with "Update Now…" in the notice
     and on the app's page, no "Try Again" and no "Details…". The mirror's and pacman's words go to the log only; the
     Store never refreshes the databases alone;
+  - what it downloads and installs, and 20 MiB more, does not fit on the disk → "There isn't enough room on the disk" (« Il n’y a
+    pas assez de place sur le disque »), what it needs and what is free, and "See Storage" (« Voir le stockage »), before any
+    password (audit 2, A6-19);
   - `db.lck` present or Omarchy's update lock held → "Another installation or an update is running" (« Une autre installation
     ou une mise à jour est en cours »).
   Nothing is queued then. The web apps and Flatpaks, which pacman does not install, skip the first two checks.
@@ -203,7 +225,9 @@ Install, Open, Uninstall (step 3; the paths of ADR-0037 b, owner ST4)
 - SR17. The authentication (owner, ST4 and ST3): repository packages, the polkit dialog of `grassfield-store-helper`
   (Grassfield's polkit sheet; "Waiting for permission…" « En attente de l'autorisation… » meanwhile, 120 s at most, then the
   Store ends pkexec and says the request timed out, SD16), at every
-  operation, never kept (`auth_admin`: a queue of three operations asks three times), the sheet saying "Install xterm, gimp"
+  request, never kept (`auth_admin`). The repository installs that wait when one ends go together in one request (audit 2, A11-53):
+  one password for all of them, each named in the dialog; each keeps its own line, result and Stop (a stopped one leaves the
+  others to be asked for again). A removal is always its own request. The sheet says "Install xterm, gimp"
   or "Remove …" with every package name polkit reports (past eight lines the list scrolls), then "Action:
   org.grassfield.store.manage-packages" and "Program:
   /usr/lib/grassfield/grassfield-store-helper" (ADR-0037 b.1, SD2, SD17; the line as polkit gives it when it does not
@@ -219,8 +243,11 @@ Install, Open, Uninstall (step 3; the paths of ADR-0037 b, owner ST4)
   grassfield-update-helper does, SU-03) under a sleep, idle and shutdown inhibitor while pacman runs: a log out, a shutdown
   that stops the user's manager or the Store's end cannot kill pacman mid-transaction; a stop of the unit before pacman
   changes anything ends the run (exit 1), after that it goes on to its end. The Store follows the unit by its status files
-  (`<op>.started`, `<op>.exit`) when pkexec ends first, as after a restart. The running one shows progress: indeterminate while
-  downloading, then "n of N" from pacman's log; in Omarchy's terminal it also says so ("Opening Terminal…" « Ouverture du
+  (`<op>.started`, `<op>.exit`) when pkexec ends first, as after a restart. The running one shows progress: what came of
+  the download ("Downloading: 45 MB of 312 MB", « Téléchargement : 45 Mo sur 312 Mo »; the helper says how much, `<op>.received`,
+  since pacman's download folder is closed to users; before it "Preparing the installation…", after it "Checking what was
+  downloaded…"), then "n of N" from pacman's log; one ring for both, the download being its
+  first 70 %. On the app's page the words stand beside the ring, in the source badge's place (audit 2, A6-09); in Omarchy's terminal it also says so ("Opening Terminal…" « Ouverture du
   Terminal… » until the script started, then "Installing in Terminal…" « Installation dans le Terminal… » or "Uninstalling
   in Terminal…" until pacman's log counts). While an operation runs, Omarchy's update lock is held, by the Store for the
   helper's and by `grassfield-store-run` for a setup's (ADR-0037 b.2; the Store only checks it is free before it asks for
@@ -229,10 +256,14 @@ Install, Open, Uninstall (step 3; the paths of ADR-0037 b, owner ST4)
 - SR19. Every operation ends with an exit code the Store receives (ADR-0037 b): pkexec's (b.1), the `exit` file of
   `grassfield-store-run` (b.2), the child's (b.3). Success is that code being 0 **and** the system's state matching the plan
   (the packages present at the planned versions, the web app's entry present, the Flatpak listed). Then the button becomes
-  "Open". Otherwise one line under the button and a "Details" popover (pacman's message from the helper's log or the
-  terminal, and what to do); "Try Again" re-runs the same plan. The helper's exit code says which line (ADR-0037 b.1): 3
+  "Open": the ring stays ("Finishing the installation…") until the new state is read, and never gives way to "Install" (audit 2,
+  A6-08); a request that was refused or dismissed reads nothing again. A full disk says "There is not enough room on the disk to
+  install it." (« Il n’y a pas assez de place sur le disque pour l’installer. ») with "See Storage", a download cut "The connection
+  was lost during the download. Check it, then try again." (« La connexion a été coupée pendant le téléchargement. Vérifiez-la,
+  puis réessayez. »; A6-19). Otherwise one line under the button and a "Details" popover (pacman's message from the helper's log or the
+  terminal, and what to do; it opens at the end, where the reason is); "Try Again" re-runs the same plan. The helper's exit code says which line (ADR-0037 b.1): 3
   another installation or an update is running, 4 finish the system update first, 5 update your system first, 6 the app
-  can't be uninstalled from the Store, 7 the package isn't an app, 1 the installation failed; pkexec's 126 is a dismissed
+  can't be uninstalled from the Store, 7 the package isn't an app, 1 the installation failed, 130 stopped before anything changed (nothing said); pkexec's 126 is a dismissed
   request (nothing said) and 127 a refused one. `grassfield-store-run`'s (b.2): 3 and 4 as the helper's, 5 "This setup
   hasn't been checked with your version of Omarchy yet" « Cette configuration n'a pas encore été vérifiée avec votre version
   d'Omarchy… », 6 (too late) "The terminal did not open", 1 the installation failed, 130 (Ctrl+C in the terminal) nothing
@@ -244,8 +275,12 @@ Install, Open, Uninstall (step 3; the paths of ADR-0037 b, owner ST4)
   helper or script, and the system, and reported as done (silently), still running (followed again), interrupted ("15 of 110
   packages were installed", with "Try Again"), or not finished; a stale `db.lck` is explained with Arch's recovery as text to
   copy, never removed by the Store (a notice at the bottom of the page, its Details… showing `sudo rm
-  /var/lib/pacman/db.lck` to copy, only when no pacman runs). Closing the window while an operation runs leaves the Store
-  without a window until it ends (SD13).
+  /var/lib/pacman/db.lck` to copy, only when no pacman runs). Closing the window while an operation runs or waits leaves the
+  Store without a window until all of them ended (SD13, amended: audit 2, S2-21): what waits is installed in its turn, the menu
+  bar's In Progress shows the one that runs or waits (with Stop), a notification says how each one ended ("“GIMP” is installed",
+  "“VLC” could not be installed"; a click opens the Store), and a failure is kept in `store.json` and said once when the Store
+  opens again. Behind a lock pacman left, nothing would ever run: the waiting ones end as "Another installation or an update is
+  running", said the same way. With a window, a failure is the menu bar's "stopped" (ADR-0074), a success its "done".
 - SR21. "Open" starts the app through ADR-0011 (`uwsm-app -- <desktop-id>` in a real session, `apps/appscope.h`); a web app
   with `omarchy-launch-webapp <url>` (its entry's file name has spaces, which uwsm refuses, S14); the Store stays open. In a
   dev session only fixture apps open (ADR-0011 dev open policy).
@@ -273,7 +308,9 @@ Install, Open, Uninstall (step 3; the paths of ADR-0037 b, owner ST4)
   remove whatever it installed from them.
 
 Installed (step 2 read-only, step 3 actions)
-- SR23. The apps installed from the Store's sources that have a launcher or a catalog entry: explicitly installed packages
+- SR23. An entry the launcher hides (`NoDisplay=true`) is a part of the system, not an app: a package that has only such entries is
+  not listed; an app nothing describes shows the name, sentence and icon of its launcher (audit 2, A6-04). Listed are the
+  apps installed from the Store's sources that have a launcher or a catalog entry: explicitly installed packages
   (`pacman -Qe`) with an AppStream or catalog entry, setups whose packages are present, Omarchy web apps
   (`~/.local/share/applications/*.desktop` whose Exec is `omarchy-launch-webapp`), packages no repository has (`pacman -Qm`:
   "Not from a repository" « Hors dépôts »; while the AUR is on, those installed explicitly that the AUR knows form the
@@ -344,7 +381,8 @@ Settings window (Ctrl+, ; step 2 reads, step 3 writes). Each group under its cap
   command or Omarchy differs from its pins; "Flathub needs the flatpak package." without Omarchy's terminal. With Flathub
   on and before the next login, "The apps you get from Flathub show in your app launcher after you log in again." Turning
   Flathub on adds the Flathub remote to the user's installation
-  (`flatpak remote-add --user --if-not-exists`) and fetches its AppStream; while it could not be added (offline, Flathub
+  (`flatpak remote-add --user --if-not-exists`) and fetches its AppStream, "Adding Flathub…" (« Ajout de Flathub… ») meanwhile;
+  when it could not be added (offline, Flathub
   unreachable) the line "Flathub couldn't be reached. The Store adds it once you're online; Refresh tries again."
   (« Flathub n’a pas pu être joint. Le Store l’ajoute dès que vous êtes en ligne ; Actualiser réessaie. »). "What the
   Store fetches" says what flatpak fetches from Flathub while it is on.
@@ -360,7 +398,10 @@ Settings window (Ctrl+, ; step 2 reads, step 3 writes). Each group under its cap
 Offline
 - SR29. ADR-0037 "Offline": the bar "This computer is offline. The catalog is from 27 October." (« Cet ordinateur est hors ligne.
   Le catalogue date du 27 octobre. »): the one offline sentence of every surface (docs/specs/ui.md, States), Get and Update All disabled with the reason, Open and Uninstall available, uncached screenshots replaced
-  by a placeholder; a catalog older than 30 days is used with a note.
+  by a placeholder; a catalog older than 30 days is used with a note in the Store's settings window, beside its date (audit 2,
+  A6-06: over every page it hid the last row and there was nothing to do about it). The notices over the bottom of a page can be
+  closed, and the page scrolls clear of them. Offline is `docs/specs/ui.md`'s one rule: no way out of this computer; a network that
+  only fails NetworkManager's own check is tried, and Refresh and Try Again always try.
 
 Dev sessions (ADR-0019)
 - SR30. No real operation, ever: no pkexec, no Omarchy terminal, no flatpak operation; the queue runs fake programs only
@@ -412,30 +453,31 @@ because the app menu is the shell's (ADR-0037 SD6); without a global menu bar th
 ## Refusals (what is refused, and what the user sees)
 | Case | Behaviour |
 |---|---|
-| A plan that upgrades an installed package or cannot be resolved (database newer than the system, S4) | sheet: "Update your system first", "Your system needs to be updated before you can install apps. …", "Update Now…"; nothing runs |
-| The system older than its mirror: Software Update's last successful check (up-to-date, available or not-set-up) found other updates or an Omarchy release after pacman last completed a sync (S27), or a file of the plan the mirror no longer has (HEAD 404/410; S5; SD29) | same sheet, before anything downloads; the mirror's answer in the log only |
+| A plan that upgrades an installed package or cannot be resolved (database newer than the system, S4) | sheet: "Update your system first", why, "Update, Then Install" (ADR-0080 s3); nothing runs before it is pressed |
+| A file of the plan the mirror no longer has (HEAD 404/410; S5; SD29), or, when Software Update found newer packages after pacman last completed a sync (S27), one the mirror does not answer for (ADR-0080 s2) | same sheet, before anything downloads; the mirror's answer in the log only |
 | An install pacman ended on the mirror's 404, 410 or oversized answer for a package or its `.sig` | "Your system needs to be updated before you can install apps." with "Update Now…" (notice and page), no Try Again, no Details…; pacman's output in the log |
-| `pacman -Qu` lists packages not "[ignored]" (the last system update did not finish, S12) | "Finish the system update first", "Open Software Update"; nothing installs from a repository, the AUR or a setup |
+| `pacman -Qu` lists packages not "[ignored]" (the last system update did not finish, S12) | "Finish the system update first", "Update, Then Install" (ADR-0080 s3); nothing installs from a repository, the AUR or a setup |
+| Not enough room on the disk for the download and the installation | "There isn't enough room on the disk", what it needs and what is free, "See Storage"; no password asked |
 | `db.lck` present, or Omarchy's update running (S11) | "Another installation or an update is running"; nothing queued |
 | An exit code 0 without the planned state, or the planned state without an exit code | "interrupted" (SR20), never "installed" |
 | Omarchy's terminal does not start the script within 60 s | "The terminal did not open"; the late script refuses to start |
 | "Uninstall" of a package of Omarchy's two lists, Grassfield's packages, the system's (deny list, `HoldPkg`), a dependency, a package without an application entry (from a repository), or a package whose `-Rs --print` plan names a protected one | not offered, with the reason (SR22); the helper refuses them too (ADR-0037 b.1) |
 | A fetched AppStream package whose signature does not pass pacman's rule (ADR-0037 c, S19) | not used, not cached; "Arch's app data could not be verified" in the settings window; pacman's descriptions only |
-| Arch's AppStream package, or its `.sig`, that could not be downloaded | "Arch's app data couldn't be downloaded. Check for updates, then try again." with "Open Software Update" (settings window, an empty page); the catalog alone is used, or nothing (Try Again) |
+| Arch's AppStream package, or its `.sig`, that could not be downloaded | "Arch's app data couldn't be downloaded. Check for updates, then try again." with "Open Updates" (settings window, an empty page); the catalog alone is used, or nothing (Try Again) |
 | A catalog whose `channel` is not the channel it was fetched from | not used, as a bad signature |
 | A stale `db.lck` with no pacman running | an explanation and Arch's recovery as text; the Store never removes it |
 | An uninstall that would break another installed package | the sheet names the packages that need it; nothing runs |
 | A catalog with a bad or missing signature, a key not trusted or revoked, a lower serial, an invalid top level | not used, not cached; the previous catalog stays; one line in the settings window "The catalog could not be verified" |
 | A catalog entry that breaks a rule (unknown repo, bad name, http URL, oversized icon, wrong hash) | that entry is dropped, the rest is used |
 | A recipe the installed Omarchy does not have | the setup is hidden |
-| A file the catalog pins differs or is missing in the installed Omarchy (an Omarchy update the catalog has not checked yet) | every setup's Get and Uninstall… dimmed with "This setup hasn't been checked with your version of Omarchy yet" (SD19); the plan check and `grassfield-store-run` refuse it too (exit 5), naming the file |
+| A file a setup's recipe reaches is another one in the installed Omarchy than in every release Grassfield read and in the catalog (ADR-0080 s1) | that setup's Get and Uninstall… dimmed with "This setup hasn't been checked with your version of Omarchy yet"; the plan check and `grassfield-store-run` refuse it too (exit 5), naming the file |
 | A catalog without valid Omarchy pins, or a setup whose recipes they do not name | the setup is dropped (ADR-0037 g) |
 | An AUR install while the AUR source is off | not offered: "Turn on the AUR in the Store's settings to install from it." |
 | An AUR package whose name the deny list names (Omarchy's prefix and lists, `yay`, Grassfield's prefix, the system's, `HoldPkg`), or a plan that would build one; Omarchy's lists unread | not offered ("The system, Omarchy or Grassfield uses this name, …"); the plan refuses a dependency so named; `grassfield-store-run` refuses them too (exit 7; ADR-0037 SD30) |
 | An AUR package whose name a repository has | not offered from the AUR (its repository page installs it); the plan and `grassfield-store-run` refuse it too (ADR-0037 b.2, exit 7) |
 | An AUR name a repository resolves otherwise (a package that provides it, a group) | the plan refuses it: "A repository has this package, or one that provides it: the Store installs it from there, without building it."; `grassfield-store-run` too (`pacman -Sp`, exit 7) |
 | An AUR package, or one of its dependencies, that neither the repositories nor the AUR have | the sheet: "The AUR doesn't have this package (anymore)." or "It needs …, which neither the repositories nor the AUR have."; nothing runs |
-| A catalog that does not pin the AUR's two commands, or an installed Omarchy that differs from its pins | every AUR Get and Uninstall… dimmed with "Installing from the AUR hasn't been checked with your version of Omarchy yet" (SD21); `grassfield-store-run` refuses it too (exit 5) |
+| The AUR's two commands, or a file they call, are other ones in the installed Omarchy than in every release Grassfield read and in the catalog | every AUR Get and Uninstall… dimmed with "Installing from the AUR hasn't been checked with your version of Omarchy yet" (SD21); `grassfield-store-run` refuses it too (exit 5) |
 | The system changed between the sheet and the terminal (a repository has the name now; a package now protected, needed or no longer installed explicitly) | `grassfield-store-run` refuses it under the lock (exit 7), nothing run; "The installation was refused: the system changed since the Store checked it. Try again from its page." (SD23) |
 | A web app URL that is not https | not offered (the catalog's CI refuses it too) |
 | Offline / metered | Get and Update All disabled with the reason; no automatic fetch on a metered link |
@@ -466,7 +508,7 @@ because the app menu is the shell's (ADR-0037 SD6); without a global menu bar th
 - Launch: ADR-0011 (`apps/appscope.h`); web apps by `omarchy-launch-webapp <url>`. Badge: none of the Store's own (ST8);
   Software Update's on Settings (ADR-0033 U18).
 - `grassfield-store-helper` (pkexec, polkit action `org.grassfield.store.manage-packages`), `grassfield-store-run` (Omarchy's
-  terminal), their status files (`/run/grassfield-store/<op-id>.{started,log,exit}`, `$XDG_RUNTIME_DIR/grassfield/store/
+  terminal), their status files (`/run/grassfield-store/<op-id>.{started,log,received,changing,exit}`, `$XDG_RUNTIME_DIR/grassfield/store/
   <op-id>.{pins,started,exit}`, the pins written by the Store): ADR-0037 b.
 - Flatpak 1.18 (when installed): `flatpak install|uninstall|update --user --noninteractive`, `flatpak remote-ls --user
   --updates`, `flatpak list --user --app`, `flatpak remote-info --show-metadata`, `flatpak remote-add --user --if-not-exists`.
@@ -479,7 +521,8 @@ because the app menu is the shell's (ADR-0037 SD6); without a global menu bar th
   `GRASSFIELD_STORE_CATALOG_URL`, `GRASSFIELD_STORE_KEYRING`, `GRASSFIELD_STORE_FIXTURE`, `GRASSFIELD_STORE_OFFLINE` (`1`:
   offline whatever the network says; tested in `tst_storebackend.cpp` StoreEnv.OfflineOnlyInADevSession; step 3b2:
   `metered` online on a metered connection, `0` online and unmetered, used by StoreBackend.TheAur). Command line:
-  `--page` (`discover`, `section:<id>`, `categories`, `category:<id>`, `app:<id>`, `search:<words>`, `installed`, `updates`).
+  `--page` (`discover`, `section:<id>`, `categories`, `category:<id>`, `app:<id>`, `search:<words>`, `installed`, `updates`, `translations`); `--translations` prints the installed apps whose translation can be
+  added, for Settings (SR14b).
   Step 3a adds `GRASSFIELD_STORE_PKEXEC` (the program run in pkexec's place for the helper's operations) and
   `GRASSFIELD_STORE_INSTALLER` (the program run in place of Omarchy's commands and of Open's launchers: it gets the command's
   name, then its arguments; step 3b1: Omarchy's terminal launcher too); without them a dev session runs no operation ("dev:
@@ -530,15 +573,18 @@ installed on Omarchy), Omarchy 4.0.4's commands, `pacman` 7.1, `yay` (Omarchy's,
 - No per-app update for repository or AUR apps, and no "Update" button for them: they update with the whole system (Arch).
 - No ratings or reviews; the AUR's votes and popularity are its own facts, not ratings.
 - No pause or resume. The AUR and setups cancel only in Omarchy's terminal, which can leave a part of the packages installed
-  (S6); the Store reports it. Repository installs cannot be cancelled once polkit has said yes.
-- Nothing installs from a repository, the AUR or a setup while the last system update is unfinished (`pacman -Qu`, S12).
-- Every repository install or removal asks for the password, with no grace period (`auth_admin`); a queue of several asks
-  for each.
+  (S6); the Store reports it. A repository install can be stopped while it downloads, never once pacman changes packages.
+- Where an install needs a system update first, the Store offers Update Then Install (ADR-0080 decision 2); a waiting update stops nothing by itself.
+- Every request to install or remove from the repositories asks for the password, with no grace period (`auth_admin`): apps asked
+  for while another is being installed share the next one, a removal has its own.
+- The published catalog gives most of its chosen apps no name and no icon: before Arch's app data is read (or while it cannot be),
+  they show by their package's name with the generic icon. It is completed and rebuilt in grassfield-packages, not here.
 - "Uninstall…" only for apps the user installed: never for Omarchy's, Grassfield's or the system's packages, a dependency, or
   an app whose removal would take one of them along (SR22); those stay removable outside the Store.
 - Apps outside AppStream and our catalog show pacman's one-line description and a generic icon.
 - Omarchy's recipes are Omarchy's: their effects are those of the installed Omarchy release; our catalog's text describes the
-  release it was written against (4.0.4), and CI checks the names, not the behaviour.
+  release it was written against (4.0.4), and CI checks the names, not the behaviour. The files that run are the ones Grassfield
+  read for the installed release (`omarchy-setups.json`, ADR-0080).
 - A replayed old catalog is refused only once a newer one has been seen on that machine.
 - Flatpaks are not updated by `omarchy update` (the Store updates them, step 4) and have no Dock badge (ST8). A Flatpak install
   can be stopped (what flatpak finished, runtimes, stays for the next install or the next removal's `--unused`); a removal

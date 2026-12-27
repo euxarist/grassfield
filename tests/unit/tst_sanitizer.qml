@@ -39,6 +39,13 @@ TestCase {
         compare(Sanitizer.sanitize("<b><i>x</b>y"), "<b><i>x</i></b>y");
     }
 
+    // Text.StyledText takes a bare no-break space for an ordinary one and breaks the line there.
+    function test_spacesThatDoNotBreak() {
+        compare(Sanitizer.sanitize("«\u00a0nas\u00a0»\u202f: 3 envois"), "«&nbsp;nas&nbsp;»&nbsp;: 3 envois");
+        compare(Sanitizer.sanitize("a&nbsp;b &#160;c"), "a&nbsp;b &nbsp;c");
+        compare(Sanitizer.plain("«\u00a0nas\u00a0»"), "«\u00a0nas\u00a0»");
+    }
+
     function test_newlinesAndBreaks() {
         compare(Sanitizer.sanitize("a\nb<br/>c<br>d"), "a<br>b<br>c<br>d");
     }

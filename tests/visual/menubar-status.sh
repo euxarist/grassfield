@@ -101,8 +101,8 @@ for ap in dark light; do
   echo "-- $ap: $(names)"
   if [[ $ap == dark ]]; then
     n=$(names)
-    check "order: Item C, Item A, Item B, Now Playing, Network, Volume, Search, Quick Settings, clock" \
-      bash -c '[[ "$1" == "Item C|Item A|Item B|Now Playing: Test Song|Network:"*"|Volume:"*"|Search|Quick Settings|Date and time:"* ]]' _ "$n"
+    check "order: the desktop, Item C, Item A, Item B, Now Playing, Network, Volume, Search, Quick Settings, clock" \
+      bash -c '[[ "$1" == "Desktop:"*"|Item C|Item A|Item B|Now Playing: Test Song|Network:"*"|Volume:"*"|Search|Quick Settings|Date and time:"* ]]' _ "$n"
     check "no status item overlaps the menus" bash -c 'echo "$1" | jq -e ".menusRight <= (.status[0].x)" >/dev/null' _ "$(state)"
   fi
   shoot "mbs-$ap-rest"
@@ -128,9 +128,9 @@ for ap in dark light; do
   check "nowplaying ($ap): popover open" is_kind nowplaying
   shoot "mbs-$ap-nowplaying"
   if [[ $ap == dark ]]; then
-    # The pause button is the middle of the popover's transport row: 49 px left of the item's centre, 142 px down.
+    # The pause button is the middle of the three at the right of the popover: 38 px left of the item's centre, 56 px down.
     px=$(x_of "Now Playing: Test Song")
-    vs_pointer abs "$((px - 55))" 142 sleep 300 abs "$((px - 49))" 142 sleep 300 down sleep 200 up >/dev/null
+    vs_pointer abs "$((px - 44))" 56 sleep 300 abs "$((px - 38))" 56 sleep 300 down sleep 200 up >/dev/null
     vs_sleep 0.8
     check "nowplaying: the popover's pause button reaches the player" bash -c 'grep -qx "pause" "$1"' _ "$VS_STATE/mbs-p.log"
   fi
