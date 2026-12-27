@@ -217,7 +217,7 @@ LUA
   FINALIZE_RC=1 run_auto
   check grep -q -- "--no-block grassfield-shell.service grassfield-security.service" "$tmp/auto/log"
   desc="autostart: every unit of ours that starts by itself is in it, once"
-  check bash -c '[[ $(sed -n "s/.*--no-block //p" "$1" | tr " " "\n" | sort | uniq -d | wc -l) == 0 && $(sed -n "s/.*--no-block //p" "$1" | wc -w) == 15 ]]' _ "$tmp/auto/log"
+  check bash -c '[[ $(sed -n "s/.*--no-block //p" "$1" | tr " " "\n" | sort | uniq -d | wc -l) == 0 && $(sed -n "s/.*--no-block //p" "$1" | wc -w) == 16 ]]' _ "$tmp/auto/log"
   desc="autostart: every unit it names is installed"
   missing=""
   for u in $(sed -n 's/.*--no-block //p' "$tmp/auto/log"); do [[ -f $pk/systemd/$u ]] || missing+=" $u"; done
@@ -243,7 +243,7 @@ check bash -c 'grep -qx "Type=notify" "$1" && grep -qx "NotifyAccess=main" "$1" 
 t=$pk/systemd/grassfield-backup.timer
 desc="grassfield-backup.timer: hourly, made up for after a time off, not at the session's start, session only, started by the autostart, installed by the PKGBUILD with its two units"
 check bash -c 'grep -qx "OnCalendar=hourly" "$1" && grep -qx "Persistent=true" "$1" && grep -qx "RandomizedDelaySec=10min" "$1" && grep -qx "ConditionEnvironment=GRASSFIELD_SESSION=1" "$1" &&
-  grep -qx "Unit=app-org.grassfield.Settings@backup.service" "$1" && grep -q "^  local services = .* grassfield-backup.timer " "$2/config/hypr/grassfield/autostart.lua" &&
+  grep -qx "Unit=app-org.grassfield.Settings@backup.service" "$1" && sed -n "/^  local later = /,/^  hl.exec_cmd/p" "$2/config/hypr/grassfield/autostart.lua" | grep -q " grassfield-backup.timer " &&
   for f in grassfield-backup.timer app-org.grassfield.Settings@backup.service app-org.grassfield.Settings@restore.service; do grep -qF "packaging/systemd/$f" "$2/packaging/arch/PKGBUILD" || exit 1; done &&
   ! ls "$2/packaging/systemd" | grep -q "@\.service$"' _ "$t" "$root"
 for unit in "backup:run --scheduled" "restore:run-restore"; do
