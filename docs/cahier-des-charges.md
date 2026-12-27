@@ -540,7 +540,7 @@ Décisions Q-131 à Q-139, ADR-0103.
   - le contrôle parental (décision Q-15 : après la 1.0) ;
   - les widgets tiers ;
   - l'assistant de premier démarrage dans le shell (il relève de l'ISO) ;
-  - cinq outils sans place ici (décision Q-75) : un éditeur de registre, un éditeur du fichier hosts, un éditeur de variables d'environnement, les suggestions de paquets dans le terminal, le partage du clavier et de la souris entre ordinateurs.
+  - cinq outils sans place ici (décision Q-75) : un éditeur de registre, un éditeur du fichier hosts, un éditeur de variables d'environnement, les suggestions de paquets dans le terminal, le partage du clavier et de la souris entre ordinateurs. Le lot C6 de Connect (§ 6.16, ADR-0103) apporte ce dernier depuis, éteint d'origine et permis appareil par appareil : *à confirmer par le propriétaire*.
 
 ---
 
@@ -683,7 +683,7 @@ D1b n'attend pas les lots 8 à 13 : ses captures (bureau, fenêtre d'app, Vue d'
 | Q-72 | 26 déc. | Google Drive et les téléphones dans Fichiers (ligne E3.6, ADR-0090) | **Google Drive : rien pour l'instant.** Google a retiré à KDE l'accès à Drive : `kio-gdrive` ne lit plus aucun fichier. La question se rouvre si cet accès revient. **`usbmuxd` est déclaré facultatif**, avec son rôle (les téléphones qui parlent AFC). |
 | Q-73 | 25 déc. | Dispositions avancées et outils intégrés : avant ou après la 1.0 | **Avant la 1.0** : les lots 8 à 12 (§ 12) s'ajoutent aux conditions de la 1.0 publique (ADR-0079, qui amende la règle de sortie de l'ADR-0068). |
 | Q-74 | 25 déc. | Éditeur de zones et dispositions pendant le glisser | **Oui, rouverts et pris**. Les refus d'octobre (ADR-0036) mesuraient Grassfield à un autre système, ce que l'ADR-0068 a aboli : la barre pendant le glisser (T1b) pour garder à la barre de menus son rôle macOS, l'éditeur de zones (W30) parce qu'il n'était au cœur d'aucune des deux références (R-6.14.2 à R-6.14.4). |
-| Q-75 | 25 déc. | Outils à écarter | **Cinq écartés** : éditeur de registre, éditeur du fichier hosts, éditeur de variables d'environnement, suggestions de paquets dans le terminal, clavier et souris partagés entre ordinateurs (§ 10). |
+| Q-75 | 25 déc. | Outils à écarter | **Cinq écartés** : éditeur de registre, éditeur du fichier hosts, éditeur de variables d'environnement, suggestions de paquets dans le terminal, clavier et souris partagés entre ordinateurs (§ 10). Le 26 déc., le lot C6 de Connect apporte ce cinquième, éteint d'origine, avec une permission par appareil (Q-132). *À confirmer par le propriétaire ; pour revenir : retirer les permissions `input` et `control`.* |
 | Q-76 | 26 déc. | Verrouiller pendant l'enregistrement d'un raccourci | **Accepté** : tant que le champ de Réglages enregistre (dix secondes au plus, et seulement quand il a le clavier), Super+Ctrl+Q arrive au champ, qui répond « déjà pris par Verrouiller », et ne verrouille pas l'écran (R-6.14.11 ; `docs/specs/shortcuts.md`). |
 | Q-77 | 26 déc. | Modèles d'IA distants | **Autorisés** : la décision D-net de l'ADR-0067 (« rien ne quitte la machine ») est modifiée. Conditions proposées avec la question et gardées : désactivé par défaut, choix explicite service par service, destination et texte visibles avant l'envoi (§ 6.15, ADR-0094). |
 | Q-78 | 26 déc. | Un agent peut-il agir sur le système ? | **Oui**, par une liste fermée de commandes, avec l'accord demandé par Grassfield et une revue de sécurité (R12) ; la lecture seule d'abord (ADR-0094). |
