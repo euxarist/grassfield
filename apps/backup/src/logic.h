@@ -5,11 +5,14 @@
 
 #include <QByteArray>
 #include <QDateTime>
+#include <QHash>
 #include <QJsonArray>
 #include <QJsonObject>
 #include <QList>
 #include <QString>
 #include <QStringList>
+
+#include <functional>
 
 namespace grassfield::backup {
 
@@ -149,6 +152,29 @@ QList<Snapshot> parseSnapshots(const QByteArray &json);
 QStringList oldest(const QList<Snapshot> &snapshots, const QString &owner);
 // restic forget --prune --dry-run --json: the bytes that would go, -1 when it does not say.
 qint64 prunedBytes(const QByteArray &out);
+// What a backup of the home adds to a place where only the newest of the older ones stays. restic's own trial says less: what any of them holds
+// is there for it, and a file that only the ones that go hold (deleted a month ago, back today) has to be sent again. So what it finds there
+// already must be in the newest one: a file of the same size, or the same file, changed in a part. Else it is counted. Files of one size are
+// taken for one file; that can be wrong of small ones only, which weigh little.
+class Addition
+{
+public:
+    // One line of restic backup --dry-run --json -vv. `sizeOf`: of a file of the home, 0 when it is not one.
+    void tried(const QByteArray &line, const std::function<qint64(const QString &)> &sizeOf);
+    // One line of restic ls --json of the newest backup, after the trial. Not needed when nothing isInDoubt().
+    void listed(const QByteArray &line);
+    bool isInDoubt() const { return m_added >= 0 && !m_sizes.isEmpty(); }
+    qint64 bytes() const; // -1: the trial did not end
+
+private:
+    struct Same {
+        qint64 sent = 0; // of these files, what no backup holds
+        bool there = false;
+    };
+    qint64 m_added = -1;
+    QHash<qint64, Same> m_sizes;
+    QHash<QString, qint64> m_changed; // the sizes of the files that a backup holds a part of
+};
 // Whether a backup that adds `needed` can go in `room`, with its lists and what the file system takes for itself. -1, not known: it cannot.
 bool fits(qint64 needed, qint64 room);
 // What `source` has and `destination` misses, of `owner`: `made`, the backup just made, and every one newer than the destination's

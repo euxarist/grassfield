@@ -106,7 +106,8 @@ Seven kinds, one or several at once (the last three go through rclone, section 8
   A lock dated more than an hour ahead, or damaged, or empty, has no date: its file's counts, and on a server it is old when the same one
   is there half an hour after it was first seen, since a program at work writes a new one, of another name, every five minutes. A lock that
   could not be read for another reason is never judged. `restic unlock` leaves damaged ones on a server: `--remove-all` follows only when a
-  second look finds nothing there but the locks already judged, and a new backup then waits the 10 minutes in any case.
+  second look finds nothing there but the locks already judged, and a new backup then waits the 10 minutes in any case. And only when
+  restic had refused to work: a damaged lock that it passes is an empty file, left by an upload that ended too soon, and stays there.
 - An S3 or WebDAV server without encryption (`http://`) is refused until the person accepts it, for that address. SSH is given neither agent nor port
   forwarding.
 - A share that the system has mounted also works as a `folder`.
@@ -140,10 +141,16 @@ room. Each destination is verified once a month.
 
 The person may choose to keep **everything, until the space runs out** (Déjà Dup's choice, taken from it). Nothing is then removed
 as long as there is room. When a place is full, its oldest quarter of this computer's backups goes, and so on until the new one fits.
-The newest backup never goes, nor another computer's. What the new backup needs is measured first (restic's dry run, or what the
-missing copies added), and so is what the removal would free: by restic's own count, a removal on trial, since the size of the old backups
-says more than they free (restic keeps together what it wrote together). When that would not be enough, or cannot be counted, nothing is
-removed and the place is said to be full.
+The newest backup never goes, nor another computer's. Before the first one goes, two sizes are compared:
+- **What the removal would free**, by restic's own count, a removal on trial: the size of the old backups says more than they free (restic
+  keeps together what it wrote together).
+- **What the new backup needs beside the newest one alone.** For a copy, the place it comes from holds both and says it exactly. For the
+  home, restic's trial counts as there what any old backup holds; so the files that it would not send, or not whole, are looked for in the
+  list of the newest one, by their size, or by their path when only a part changed. The others are counted too: they would go with the old
+  backups. This is an estimate: too high for files that compress well, or that were moved and changed at once (the place is then said to be
+  full, and nothing is lost); too low for two different files of one size. So it is made again after each quarter.
+
+When that would not be enough, or cannot be counted, nothing is removed and the place is said to be full.
 
 A run waits, without an error, when the battery is under 25 % and not charging, or for the servers when the connection is
 metered. "Back Up Now" does not wait.

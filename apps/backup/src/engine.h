@@ -63,7 +63,9 @@ private:
     // The identifiers of the locks there; none: they could not be listed.
     std::optional<QStringList> locksOf(const Repository &repository);
     // Removes the locks that programs left behind: only when none is of the last half hour, whoever wrote it. False: one is, or it failed.
-    bool clearOldLocks(const Repository &repository, bool *removed);
+    // `stopped`: restic just refused to work because of one. When it did not, a damaged lock on a server is one that it passes (an empty file,
+    // left by an upload that ended too soon), and stays: the only way to remove it there removes all the others too.
+    bool clearOldLocks(const Repository &repository, bool *removed, bool stopped);
     // These locks, whose age nothing says, were already there half an hour ago: a program at work has written another in place of its own since.
     // The first time, it is written down that they are there.
     bool wereThereBefore(const QString &destination, const QStringList &locks);
@@ -73,10 +75,14 @@ private:
     // Whether the lock that was taken away there, if one was, is that long ago.
     bool lockIsLongGone(const QString &destination);
     bool makeRoom(const Repository &repository, const QString &keep);
-    // What the backup that did not fit adds, -1 when it is not known; `from`, `made`: as copyFrom's, or none.
+    // What the backup that did not fit adds to a place where only the newest of this account's stays, -1 when it is not known; `from`, `made`:
+    // as copyFrom's, or none.
     qint64 needs(const Repository &repository, const State &state, const Repository *from, const QString &made);
-    // How much could go there if every backup of this account but its newest went, as restic counts it. -1 when that is not known.
-    qint64 roomAtMost(const Repository &repository);
+    // The size of these backups together, as they are kept (none: of all of them). -1 when it is not known.
+    qint64 sizeOf(const Repository &repository, const QStringList &snapshots);
+    enum class Goes { AllButNewest, WhatNoBackupHolds };
+    // How much could be written there once these went, as restic counts it. -1 when that is not known.
+    qint64 roomWithout(const Repository &repository, Goes what);
     bool dropOldest(const Repository &repository);
     bool prune(const Repository &repository);
     void tidy(const Repository &repository, const QString &keep, Destination *result, qint64 now);

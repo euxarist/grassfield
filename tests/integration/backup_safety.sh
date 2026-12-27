@@ -224,6 +224,66 @@ touch -d '2 days ago' "$home"/.grassfield-restore-*
 gb run --scheduled 2>>"$c/said"
 is "what an interrupted restore left goes a day later" "$(find "$home" -name '.grassfield-restore-*' | wc -l) $(json '.unfinished | length')" "0 0"
 
+# "Everything, until the space runs out", when it did: the old ones go only when that is enough.
+if [[ -n ${GRASSFIELD_TEST_SMALL:-} ]]; then
+  echo "old backups that would go for nothing"
+  mkdir -p "$GRASSFIELD_TEST_SMALL/history"
+  find "$GRASSFIELD_TEST_SMALL/history" -mindepth 1 -delete
+  size=$(($(stat -f -c '%a * %S / 1024' "$GRASSFIELD_TEST_SMALL")))
+  base=150 image=0 video=450 # thousandths of the disk
+  part() { head -c $((size * $1 / 1000))K /dev/urandom; }
+  disk() { gb setup <<<"$(jq -nc --arg p "$1" '{kind:"folder",path:$p,name:"Disk"}')" | jq -r .id; }
+  count() { gb snapshots "$id" | jq '.snapshots | length'; }
+  # name, backups, the first with a large file and the first without it, copy: from another place
+  history() {
+    computer "$1"
+    mkdir -p "$c/first"
+    find "$GRASSFIELD_TEST_SMALL/history" -mindepth 1 -delete # those of the one before
+    [[ ${5:-} != copy ]] || disk "$c/first" >/dev/null
+    id=$(disk "$GRASSFIELD_TEST_SMALL/history")
+    gb sheet "$c/sheet.txt" >/dev/null
+    gb set <<<'{"keep":"all"}' >/dev/null
+    part "$base" >"$home/base"
+    part "$image" >"$home/image"
+    part "$video" >"$c/video"
+    for i in $(seq "$2"); do
+      part 2 >"$home/notes"
+      [[ $i != "$3" ]] || cp "$c/video" "$home/video"
+      [[ $i != "$4" ]] || mv "$home/video" "$c/was"
+      gb run 2>>"$c/said"
+    done
+  }
+  twice() { # two runs: how the last place is, and the backups in it
+    gb run 2>>"$c/said"
+    printf '%s %s, ' "$(json '.destinations[-1].lastResult')" "$(count)"
+    gb run 2>>"$c/said"
+    printf '%s %s\n' "$(json '.destinations[-1].lastResult')" "$(count)"
+  }
+  for how in direct copy; do
+    history "back-$how" 12 2 4 "$how"
+    cp "$c/video" "$home/video" # it is back, and only old backups hold it
+    part 420 >"$home/new"
+    is "a file that only the oldest hold is back, with one that does not fit beside it ($how)" "$(twice)" "full 12, full 12"
+    history "long-$how" 12 2 11 "$how"
+    cp "$c/video" "$home/video"
+    part 420 >"$home/new"
+    is "nearly all hold it, but not the newest ($how)" "$(twice)" "full 12, full 12"
+    # What the newest one holds stays there, under another name or changed in a part, and is not sent again: the old ones make the room. If
+    # one of the two were counted, that would not be enough. (In the first backup, the large file would share restic's files with them.)
+    base=200 image=200 video=300 history "moved-$how" 6 2 4 "$how"
+    mkdir "$home/elsewhere"
+    mv "$home/base" "$home/elsewhere/renamed"
+    printf 'changed' | dd of="$home/image" bs=1 seek=100000 conv=notrunc 2>/dev/null
+    printf 'and longer' >>"$home/image"
+    part 410 >"$home/new"
+    gb run 2>>"$c/said"
+    ok "a file that was moved, one that changed in a part, and one that fits when the oldest go ($how: $(count) are left)" test "$(json '.destinations[-1].lastResult') $(($(count) >= 3))" = "ok 1"
+  done
+  find "$GRASSFIELD_TEST_SMALL/history" -mindepth 1 -delete
+else
+  echo "  SKIP a full disk: GRASSFIELD_TEST_SMALL is not set"
+fi
+
 echo "items that cannot be read"
 computer e
 mkdir -p "$home/D"
