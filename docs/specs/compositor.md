@@ -1155,7 +1155,10 @@ frame and changes nothing while the order is right.
 - **Above what.** The ordinary floating windows of its own workspace, zoomed ones included. Never above a full-screen window (the
   workspace is left alone while it has one), nor above a layer surface (the Dock, the menu bar, the lock).
 - **Its dialogs** (up to 8 parents up) go with it. A sheet or a dialog of the ordinary window in front stays above the kept ones: it
-  must be answered. So does an X11 menu or tooltip (override-redirect), whether or not its app names a parent for it.
+  must be answered. So does an X11 menu or tooltip (override-redirect), whether or not its app names a parent for it, and a
+  question of the system, which may name none: Hyprland's own (`CWindow::priorityFocus()`, in 0.56 and 0.57), and the portal's,
+  known by the xdg tags `access-alert` and `file-panel` or by the app id of GTK's portal and of the screen share picker
+  (`core/KeepOnTop` `asks()`).
 - **Not kept while**: zoomed itself (it fills the work area: it is then an ordinary window), hidden, in the strip of the
   Plateaus, on a special workspace (minimized, hidden). A window pinned by Hyprland is left to Hyprland.
 - **Pointer.** After a raise the window under the pointer may be another one: Hyprland's own pointer pass runs again, after the

@@ -72,6 +72,23 @@ TEST(KeepOnTop, EachGroupKeepsItsOrder) {
     EXPECT_EQ(idsOf(after(sheets, raises(sheets))), (std::vector<uint64_t>{1, 2, 4, 3, 5}));
 }
 
+// A question of the system over a kept window: it names no parent, and is known by its app id or its tag.
+TEST(KeepOnTop, AQuestionWithoutAParentStaysOverTheKeptOnes) {
+    EXPECT_TRUE(asks("xdg-desktop-portal-gtk", ""));
+    EXPECT_TRUE(asks("hyprland-share-picker", ""));
+    EXPECT_TRUE(asks("org.example.App", "file-panel")) << "a panel has the app id of its application";
+    EXPECT_TRUE(asks("", "access-alert"));
+    EXPECT_FALSE(asks("org.example.App", ""));
+    EXPECT_FALSE(asks("org.example.App", "browser"));
+    EXPECT_FALSE(asks("", ""));
+    const auto window = [](uint64_t id, std::string_view appId, std::string_view tag) { return Stacked{.id = id, .child = asks(appId, tag)}; };
+    const std::vector stack{window(1, "org.example.App", ""), kept(2), window(3, "xdg-desktop-portal-gtk", "")};
+    EXPECT_TRUE(raises(stack).empty()) << "it opened over the kept window: it stays there";
+    // The app in front comes over the kept window with its question over it: the kept one goes between them.
+    const std::vector asked{kept(2), window(1, "org.example.App", ""), window(3, "org.example.App", "access-alert")};
+    EXPECT_EQ(idsOf(after(asked, raises(asked))), (std::vector<uint64_t>{1, 2, 3}));
+}
+
 // Whatever the stack: once raised, no ordinary window is over a kept one and a second look finds nothing to do.
 TEST(KeepOnTop, OneLookIsEnough) {
     for (unsigned mask = 0; mask < 729; ++mask) { // six windows, each plain, kept or a sheet

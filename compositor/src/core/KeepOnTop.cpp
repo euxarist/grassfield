@@ -1,6 +1,7 @@
 #include "KeepOnTop.hpp"
 
 #include <algorithm>
+#include <array>
 #include <format>
 
 namespace gf::keep {
@@ -15,6 +16,12 @@ namespace gf::keep {
         if (text == "state")
             return Request::State;
         return std::nullopt;
+    }
+
+    bool asks(std::string_view appId, std::string_view xdgTag) {
+        constexpr std::array kTags{std::string_view{"access-alert"}, std::string_view{"file-panel"}};
+        constexpr std::array kApps{std::string_view{"xdg-desktop-portal-gtk"}, std::string_view{"hyprland-share-picker"}};
+        return std::ranges::contains(kTags, xdgTag) || std::ranges::contains(kApps, appId);
     }
 
     std::vector<uint64_t> raises(std::span<const Stacked> stack) {

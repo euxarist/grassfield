@@ -81,16 +81,23 @@ namespace gf::keepOnTop {
             });
         }
 
+        // A window that must be answered and may have no parent: Hyprland's own question (a permission: the dialog it gives the
+        // focus to first), or the portal's (core asks()).
+        bool question(const PHLWINDOW& w) {
+            return w->priorityFocus() || keep::asks(gf::compat::appClass(w), gf::compat::xdgTag(w).value_or(""));
+        }
+
         // The windows of `ws`, bottom to top, as core raises() reads them. A pinned window is drawn above the others by Hyprland; one
         // that Stages draws in a strip, a hidden one and a zoomed one (it fills the work area) are nobody's to keep above. An X11
-        // menu or tooltip (override-redirect) counts as a dialog even when its app names no parent: a kept window never covers it.
+        // menu or tooltip (override-redirect) and a question count as a dialog even when no parent is named: a kept window never
+        // covers them.
         std::vector<keep::Stacked> stackOf(const PHLWORKSPACE& ws) {
             std::vector<keep::Stacked> stack;
             for (const auto& w : Desktop::windowState()->windows()) {
                 if (!w || w->m_workspace != ws || !gf::compat::mapped(w) || w->isHidden() || !gf::compat::isFloating(w) || gf::compat::pinned(w) || gf::stager::inStripStage(w))
                     continue;
                 const bool kept = modeOf(w) == Fullscreen::FSMODE_NONE && keptWithParents(w);
-                stack.push_back(keep::Stacked{.id = idOf(w), .kept = kept, .child = gf::compat::parentOf(w) || gf::compat::x11OverrideRedirect(w)});
+                stack.push_back(keep::Stacked{.id = idOf(w), .kept = kept, .child = gf::compat::parentOf(w) || gf::compat::x11OverrideRedirect(w) || question(w)});
             }
             return stack;
         }
