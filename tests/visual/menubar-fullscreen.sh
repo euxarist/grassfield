@@ -20,9 +20,7 @@ nest() { "$VS_ROOT/scripts/nestctl" "$@"; }
 state() { vs_ipc menubar autohide "$VS_OUTPUT"; }
 field() { jq -r "$1" <<<"$2"; }
 foot_geom() { nest clients -j | jq -r '.[] | select(.title == "mbfs-foot") | "\(.at[0]),\(.at[1]),\(.size[0]),\(.size[1])"'; }
-px_diff() { # a b crop -> differing pixels (fuzz 6 %)
-  { magick compare -fuzz 6% -metric AE <(magick "$1" -crop "$3" +repage png:-) <(magick "$2" -crop "$3" +repage png:-) null: 2>&1 || true; } | awk '{print int($1)}'
-}
+px_diff() { vs_crop_diff "$1" "$2" "$3"; } # a b crop -> differing pixels (fuzz 6 %)
 shot() { # name -> crop of the top strip in $VS_SHOTS
   "$VS_ROOT/scripts/dev/shot.sh" "visual-$1" "$VS_OUTPUT" >/dev/null
   magick "$VS_DEV/shots/visual-$1.png" -crop 1920x60+0+0 +repage "$VS_SHOTS/mbfs-$1.png"

@@ -193,6 +193,14 @@ function markerRead(missing, failed, text) {
     return String(text === undefined || text === null ? "" : text);
 }
 
+// Whether the lock's password file is there, from FileView's result (the same three readings as the marker's): false only when it does
+// not exist or is empty. Any other failure to read it (no descriptor left, an I/O error) says nothing about the file: the session
+// locks, and PAM reads the file itself (R12 review of 2026-12-25: such a failure left the session open).
+function passwordFileThere(missing, failed, text) {
+    const read = markerRead(missing, failed, text);
+    return read !== null && (failed !== false || read !== "");
+}
+
 // Lock to restore when a shell instance starts (crash restart, reload or session start), from
 // what it can read synchronously. Fail closed:
 //   - intent: the previous instance's lock intent carried over a soft reload (PersistentProperties);
@@ -312,9 +320,11 @@ function probeInterval(suspected) {
 // Hyprland queries a second all night). A lock surface that lost the keyboard is a sign of a real takeover and always
 // counts. A lock inherited at start, with a lock surface holding the keyboard, counts only while the displays are on: while
 // they are off for lack of input (Idle's displayOff, Lock.displaysOff) the probe runs at the rate of any held lock, and the
-// first input lights them, which brings the fast rate back. Anything but exact booleans counts as suspected (fail closed).
-function probeSuspected(surfaceFocused, inheritedLock, displaysOff) {
-    if (!takeoverSuspected(surfaceFocused, inheritedLock))
+// first input lights them, which brings the fast rate back. With another console on the screen (Lock.offScreen) no window of this
+// session has the keyboard and nobody sees it: neither sign says anything until it is back, which brings the fast rate back too.
+// Anything but exact booleans counts as suspected (fail closed).
+function probeSuspected(surfaceFocused, inheritedLock, displaysOff, offScreen) {
+    if (!takeoverSuspected(surfaceFocused, inheritedLock) || offScreen === true)
         return false;
     return !(surfaceFocused === true && inheritedLock === true && displaysOff === true);
 }
@@ -336,6 +346,56 @@ function displayName(passwd, user) {
         }
     }
     return String(user || "");
+}
+
+// A plain login name: it can stand in a path or an argument.
+function plainLogin(user) {
+    return /^[A-Za-z0-9_][A-Za-z0-9_.-]{0,63}[$]?$/.test(String(user === undefined || user === null ? "" : user));
+}
+
+// ---- pam_faillock (Faillock.qml; read-only, only to choose a sentence) ----
+
+// {deny, seconds}: after how many refusals pam_faillock locks the account out, and for how long, from the text of a PAM service (its
+// "preauth" line's deny= and unlock_time=). Omarchy writes 10 and 120: the values for a line that leaves them out or cannot be read.
+function faillockRule(pamText) {
+    var line = /^\s*auth\s.*pam_faillock\.so\s+preauth\b(.*)$/m.exec(String(pamText || ""));
+    var number = function (key, fallback) {
+        var m = line ? new RegExp("(?:^|\\s)" + key + "=([0-9]{1,6})(?:\\s|$)").exec(line[1]) : null;
+        return m ? Number(m[1]) : fallback;
+    };
+    return {deny: number("deny", 10), seconds: number("unlock_time", 120)};
+}
+
+// The wait in seconds when a tally (the bytes of /run/faillock/<account>, an ArrayBuffer) says that the account is locked out by
+// `rule`, else 0. A record is 64 bytes: the source (52), two reserved, the status (bit 0: valid) and the time (seconds, 8), little-endian;
+// the records of the last FAILLOCK_INTERVAL seconds before the newest one count (pam_faillock's fail_interval). deny 0 never locks out;
+// a wait of 0 (until an administrator says otherwise) reads as not known. Anything malformed: 0.
+var FAILLOCK_INTERVAL = 900;
+
+function lockedOutSeconds(bytes, rule) {
+    if (!bytes || typeof bytes.byteLength !== "number" || bytes.byteLength < 64 || bytes.byteLength % 64 !== 0 || bytes.byteLength > 64 * 1024
+            || !rule || !(rule.deny > 0) || !(rule.seconds > 0))
+        return 0;
+    var view = new DataView(bytes);
+    var times = [];
+    for (var at = 0; at + 64 <= bytes.byteLength; at += 64) {
+        if ((view.getUint16(at + 54, true) & 1) !== 0)
+            times.push(view.getUint32(at + 60, true) * 4294967296 + view.getUint32(at + 56, true));
+    }
+    var newest = Math.max.apply(null, times.concat([0]));
+    var counted = times.filter(function (t) {
+        return newest - t < FAILLOCK_INTERVAL;
+    }).length;
+    return counted >= rule.deny ? rule.seconds : 0;
+}
+
+// The accounts of people in /etc/passwd's text: a user id from 1000 to 60000 and a shell that lets one in, as the login screen's list
+// (packaging/greetd/greeter).
+function personCount(passwd) {
+    return String(passwd || "").split("\n").filter(function (line) {
+        var f = line.split(":");
+        return f.length >= 7 && /^[0-9]{4,5}$/.test(f[2]) && Number(f[2]) >= 1000 && Number(f[2]) <= 60000 && !/(nologin|false)$/.test(f[6]);
+    }).length;
 }
 
 // The login name of the account whose home is `home` (the first passwd line with that home and a plain login name), "" when
@@ -374,3 +434,17 @@ function avatarSource(firstPath, secondPath, source, state) {
 
 // The lock face's pure rules (initials, capsLockFromKey, clockFormat, datePattern) live in Grassfield.Ui's LockFace.js since the
 // login screen shares them (ADR-0071, amendment of the shared lock face).
+
+// The key that wakes the displays of a locked session (A1-14) is not the beginning of the password. `st`: {awake, key}, `key` the one that
+// woke them (0: none yet); `waking`: they are off, or came on a moment ago. Returns the next state, `taken` when the key goes nowhere
+// (Space, Return and the arrows; the auto-repeat of the key that woke them), `letter` when it stays in the field but leaves it if
+// nothing follows. It never submits nor changes anything of the lock.
+function wakeKey(st, key, text, repeat, waking) {
+    if (st.key !== 0 && repeat && key === st.key)
+        return {awake: st.awake, key: st.key, taken: true, letter: false};
+    if (st.awake || !waking)
+        return {awake: true, key: st.key, taken: false, letter: false};
+    const only = [Qt.Key_Space, Qt.Key_Return, Qt.Key_Enter, Qt.Key_Left, Qt.Key_Right, Qt.Key_Up, Qt.Key_Down].indexOf(key) >= 0;
+    // A letter, not Esc or Backspace, whose text is a control character.
+    return {awake: true, key: key, taken: only, letter: !only && text >= " " && text !== "\x7f"};
+}

@@ -91,7 +91,7 @@ cs_helper() {
     DBUS_SESSION_BUS_ADDRESS="$(<"$VS_DEV/bus.address")" GRASSFIELD_STATE_HOME="$state_dir" GRASSFIELD_CONFIG_HOME="$VS_DEV/config" \
     GRASSFIELD_DEV=1 GRASSFIELD_LANG=en LC_ALL=en_US.UTF-8 XDG_CONFIG_HOME="$xdg/config" "$helper" "$@"
 }
-now_ms() { local t=$EPOCHREALTIME; echo $(( ${t/./} / 1000 )); }
+now_ms() { local t=$EPOCHREALTIME; echo $(( ${t//[.,]/} / 1000 )); }
 # cs_timed LOG ARGS...: runs the helper in the background and notes when its state says `shooting` (with the seq), when the shell's
 # acknowledgement equals that seq, and when it exits (ms). Sets T_SHOOT, T_ACK, T_END (relative to the start), SEQ and RC.
 cs_timed() {

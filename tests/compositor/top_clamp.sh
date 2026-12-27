@@ -182,9 +182,12 @@ if command -v chromium >/dev/null; then
     ctl dispatch 'hl.plugin.grassfield.config("tilingMenuBar", "false")' >>"$log" 2>&1 # no Fill at the release (TL16)
     # Hyprland's move (no tiling on this path): the pointer goes onto the menu bar, so the window's top ends under it
     # whatever Chromium's own drag threshold leaves as the grab offset.
-    drag_bg "$grab_x" "$grab_y" "$grab_x" 2 1500
-    sleep 1.6
-    read -r _ cym _ _ < <(geom '^chromium$')
+    drag_bg "$grab_x" "$grab_y" "$grab_x" 2 5000
+    for _ in $(seq 1 25); do # under the bar while the button is held: a slow computer follows late
+      read -r _ cym _ _ < <(geom '^chromium$')
+      ((cym < mb)) && break
+      sleep 0.2
+    done
     wait "$bg"
     sleep 0.6
     read -r cx1 cy1 _ _ < <(geom '^chromium$')

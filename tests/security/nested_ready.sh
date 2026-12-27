@@ -24,7 +24,7 @@ nested_ready() { # <instance> <socket> <lock root> <seconds>
   local sig=$1 sock=$2 shell=$3 secs=$4 start deadline output=0 answer="" monitors
   nested_ready_state="" nested_ready_ms="" nested_ready_why=""
   [[ $secs =~ ^[0-9]+$ ]] || { nested_ready_why="bad timeout '$secs'"; return 1; }
-  start=${EPOCHREALTIME/./}
+  start=${EPOCHREALTIME//[.,]/}
   deadline=$((SECONDS + secs))
   while :; do
     if ((!output)); then
@@ -36,7 +36,7 @@ nested_ready() { # <instance> <socket> <lock root> <seconds>
       case $answer in
         unlocked | locking | locked | authenticating | releasing)
           nested_ready_state=$answer
-          nested_ready_ms=$(((${EPOCHREALTIME/./} - start) / 1000))
+          nested_ready_ms=$(((${EPOCHREALTIME//[.,]/} - start) / 1000))
           return 0
           ;;
         refused)
