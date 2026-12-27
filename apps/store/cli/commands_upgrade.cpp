@@ -313,13 +313,19 @@ int upgradeFlatpaks(const Invocation &in, const QStringList &ids)
         out().line(Grassland::tr("The new version of %1 asks for more:").arg(out().bold(a.name)));
         for (const QString &line : a.more)
             out().line(QStringLiteral("  ") + line);
-        if (!in.no && !agreed(in, Grassland::tr("Update it all the same?"), true, QStringLiteral("grassland upgrade ") + record.packages.at(a.at).section(QLatin1Char('/'), 1, 1)))
+        if (in.no) // --assumeno reads them all, and answers once
+            continue;
+        if (!agreed(in, Grassland::tr("Update it all the same?"), true, QStringLiteral("grassland upgrade ") + record.packages.at(a.at).section(QLatin1Char('/'), 1, 1)))
             without.prepend(a.at);
     }
     for (const qsizetype at : std::as_const(without)) {
         record.packages.removeAt(at);
         record.commits.removeAt(at);
         record.fromCommits.removeAt(at);
+    }
+    if (in.no) {
+        out().line(stateText());
+        return exits::Failed;
     }
     // Those a person just said yes to are settled; the others are asked for together.
     if (record.packages.isEmpty() || (record.packages.size() > asks.size() - without.size() && !agreed(in, Grassland::tr("Continue?"))))

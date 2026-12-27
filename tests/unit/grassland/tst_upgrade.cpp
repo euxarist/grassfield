@@ -130,6 +130,9 @@ TEST_F(Upgrade, FlathubsAppsAndWhatTheyAskFor)
     EXPECT_EQ(go("upgrade --assumeno"), exits::Failed);
     EXPECT_TRUE(said.contains(QStringLiteral("asks for more"))) << qPrintable(said);
     EXPECT_EQ(asked, QString());
+    EXPECT_EQ(go("upgrade --assumeno org.gimp.GIMP"), exits::Failed); // the only one, which has its own question
+    EXPECT_TRUE(said.contains(QStringLiteral("Nothing was changed."))) << qPrintable(said);
+    EXPECT_EQ(asked, QString());
     EXPECT_EQ(answer("upgrade", "y\nn\n"), exits::Failed);
     EXPECT_EQ(asked, QString()) << qPrintable(said + wrong);
     EXPECT_EQ(answer("upgrade", "n\n"), exits::Failed); // and nobody answered for the others
