@@ -103,7 +103,9 @@ TestCase {
                     if (w) {
                         if (m[1] === SD.PARKING) {
                             w.parked = true;
-                        } else if (!stuckSet[w.address]) {
+                        } else if (stuckSet[w.address]) {
+                            continue;   // it does not move: Hyprland says nothing
+                        } else {
                             w.parked = false;
                             w.workspace = parseInt(m[1]);
                         }
@@ -333,12 +335,31 @@ TestCase {
         stuckSet = ({a1: true});
         emit("activewindowv2", "a1");
         showEvents();
-        settle(46);                     // the controller looked three times (10 ms apart), a1 did not move: it gave up
+        settle(300);                    // three looks (10 ms apart), then the verify's bound: a1 did not move
+        const reads = windowReads;
+        settle(100);
+        compare(windowReads, reads, "nothing looks at it any more");
         stuckSet = ({});
         sent = [];
-        settle(120);                    // the verify (60 ms) brings a1 back now; nobody may ask for its focus any more
-        compare(parked(), []);
+        wins[0].parked = false;
+        emit("movewindowv2", "a1,1,1");   // moved by hand, long after
+        settle(100);
         compare(focusRequests().length, 0, "a window the controller gave up on is not focused later");
+    }
+
+    // The looks are over (30 ms) and the verify brings a1 back: it is the window that was asked for, and the event says so.
+    function test_theWindowThatComesBackAfterTheLooksHasTheFocus() {
+        park();
+        stuckSet = ({a1: true});
+        emit("activewindowv2", "a1");
+        showEvents();
+        settle(46);
+        stuckSet = ({});
+        sent = [];
+        settle(120);
+        compare(parked(), []);
+        compare(focusRequests().length, 1, JSON.stringify(sent));
+        verify(focusRequests()[0].indexOf("0xa1") >= 0, focusRequests()[0]);
     }
 
     function test_theVerifyIsBoundedByTheControllersStep() {

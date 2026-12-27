@@ -211,6 +211,14 @@ Option 1 adapted to the Lua config, versioned `gfc/1`:
   than its zone, so the places are listed apart: the event's `enter` and `open` add `"unfitPlaces":["<place>",…]` (always
   present; the core place names, never fill or center) and each reply object gains `"places":[…]`, each place checked on the
   frame `tile` applies. The shell greys a place by `unfitPlaces` and an arrangement or a Layouts zone by `unfitZones`.
+- The window that opened another one, and X11 menus (2026-12-25, additive; audit of 2026-12-25). The `grassfield-tiling` reply gains
+  `"parents":[{"address":"<hex>","parent":"<hex>","modal":bool},…]` (always present): every mapped window that another mapped
+  window opened (`xdg_toplevel.set_parent`, xdg-foreign, X11's transient-for), and whether its opener waits for it (xdg-dialog-v1,
+  X11's modal state). Hyprland tells neither over its own IPC. The shell reads it when a window opens and counts a panel or a dialog
+  as its opener's application (docs/specs/dock.md, docs/specs/menubar.md); without the key (an older plugin) each window counts for
+  itself, as before. The `appmenu` event of an X11 window without a `set_address` registration carries its process (XRes: the
+  kernel's) and `"x11":N`, its X11 window id, which an X11 application registers its menu with (docs/specs/menu-bridge.md, MB17);
+  the key is absent for a Wayland window.
 - The Full Screen and Zoom keys (2026-10-30, additive, ADR-0040 step 1b's review): verb `window_size(mode)`, mode
   `"fullscreen"` or `"maximized"` (strict). It returns Hyprland's own `hl.dsp.window.fullscreen({ mode = mode })`, or
   `hl.dsp.no_op()` when the focused window is of fixed size (minimum = maximum, the reply's `fixed`) and not in that mode:
@@ -221,7 +229,7 @@ Option 1 adapted to the Lua config, versioned `gfc/1`:
 - The configuration's own calls (2026-11-19, additive, audit round 2 CIO-03, CIO-08, CIO-10, CIO-17). None is a shell verb;
   each is a plain Lua function the session's config calls under `pcall`, and the config works as before without it (the
   first parse of a login, a session without the plugin):
-  - `keyboard_holder()` → `"window:<class>"` (the class, at most 128 bytes) | `"layer"` | `"none"`: who holds the keyboard;
+  - `keyboard_holder()` → `"window:<class>"` (the class, at most 128 bytes) | `"layer:<namespace>"` | `"none"`: who holds the keyboard;
     `forwarding.lua` decides a forwarded chord on it (a terminal or Files behind Search no longer decides for Search).
   - `file_identity(path)` → string|nil: lstat identity (`d:dev:ino:mode:uid` for a directory, `f|l|o:dev:ino:mode:uid:size:
     mtime_ns:ctime_ns` otherwise); `read_file(path, max)` → string|nil (a regular file only: O_NOFOLLOW, O_NONBLOCK, at most
@@ -278,7 +286,7 @@ event capabilities: features version
 event minimize-request: address
 event minimized: address
 event restored: address
-event appmenu: address service path pid
+event appmenu: address service path pid x11
 event keyboard-focus: address
 event overview: state windows reason
 event overview-focus: outcome target id address workspace reason
@@ -286,26 +294,28 @@ event stages: gen on reason
 event tiling: gen reason
 event tile-hover: address state x y w h tileable splittable unfitZones unfitPlaces
 event titlebar-reveal: output revealed
+event titlebar-menu: address x y
 event monitor-reapplied: monitor dpms
+event keys-held: latched locked
 event frames: clock marks monitors name presented refreshHz renders t total unit what loop beats stalls work
 event frames-recording: ms recording
 event presented: monitors
 event error:
 reply grassfield-stages: gen on reason monitors monitor workspace active hidden overlap front address app stages id slot windows x y w h
-reply grassfield-tiling: gen outputs name area x y w h class grid windows address state place layout zone sides group splits workspace home waiting unfit fixed unfitZones places suggestion output zones
+reply grassfield-tiling: gen outputs name area x y w h class grid windows address state place layout zone sides group splits workspace home waiting unfit fixed unfitZones places parents parent modal suggestion output zones
 enum overview.state: opening open closing closed
 enum overview.reason: invalid no-windows no-chrome unavailable interrupted fullscreen
 enum overview-focus.outcome: pending focused fallback timeout refused superseded unavailable invalid
 enum overview-focus.target: window workspace remembered none press
 enum overview-focus.reason: gone hidden minimized not-shown no-workspace none no-window locked exclusive-layer press user-focus unloading invalid refused-by-hyprland
 enum stages.reason: invalid disabled no-strip unknown unavailable interrupted
-enum tiling.reason: placed moved resized suspended restored forgotten relaid invalid locked unavailable
+enum tiling.reason: placed moved resized suspended restored forgotten relaid invalid unfit locked unavailable
 enum tile-hover.state: enter leave open
 feature decorations minimize config appmenu overview desktop-focus desktop-focus-v2 stages-available stages
 feature cursor-refresh overview-focus minimize-effect window-tiling layer-pointer appearance client-chrome frame-times
 feature keyboard-focus tiling-arrange tiling-layouts tile-hover tiling-groups tiling-shared-edge tiling-split tiling-split-rows
 feature tiling-split-titles zoom-fill toplevel-drag monitor-reapply monitor-presented capsule
-verb hello minimize restore config appmenu overview stages cursor_refresh overview_focus tile arrange tile_popover move_to group_front split unsplit window_size keyboard_holder file_identity read_file list_files settle monitors_reapply
+verb hello minimize restore config appmenu overview stages cursor_refresh overview_focus tile arrange tile_popover move_to group_front split unsplit window_size keyboard_holder file_identity read_file list_files settle monitors_reapply typing
 ```
 
 ## Evidence
@@ -395,3 +405,15 @@ the existing `hl.plugin.grassfield.config(key, value)`, `controlsSide` (`left` |
 `accentColors` (`#rrggbb,#rrggbb,#rrggbb`: the accent, its text colour and the horizon line's colour). No new event, reply or
 field. A plugin without it keeps its defaults (left, Vert Grassfield); the shell sends neither key. Contract and mechanism:
 docs/specs/compositor.md FR4 to FR4c.
+
+## Amendment 2026-12-25: typing, and a place refused for its size (additive)
+- `typing()`: a plain Lua function for the session's configuration (config/hypr/grassfield/attention.lua, under `pcall`), never called by the
+  shell: a boolean, whether the person types right now (docs/specs/compositor.md "Activation requests while the person types"). No key is
+  kept nor told. Nothing in the feature list: without it the configuration holds nothing back.
+- The `tiling` notice has the reason `unfit`: a key, a request or a drag asked for a place the window is larger than, and nothing changed. `gen`
+  does not grow. The shell's OSD says it (docs/specs/osd.md O12); an older shell reads a reason it does not know, as a change without one.
+
+## Amendment 2026-12-26: the menu of a titlebar (additive)
+Event `{"type":"titlebar-menu","address":"<hex>","x":N,"y":N}`: the other button was pressed on the titlebar of that window, at that place of
+the compositor's layout (whole pixels); the shell opens the window's Window menu there (docs/specs/compositor.md FR4d). Coalesced: one
+menu at a time, the latest press wins. No feature: an older plugin never sends it and the press does nothing, an older shell ignores it.

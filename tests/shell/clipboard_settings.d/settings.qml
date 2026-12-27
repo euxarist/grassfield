@@ -8,11 +8,13 @@ import "services/ClipboardLogic.js" as Logic
 // tests/shell/clipboard_settings.sh: what the REAL Clipboard and Settings services ask of the helper (ADR-0034 §6; reviews of
 // f7cd664, c1fc254 and 3f924d9), read from the log of tests/shell/clipboard_settings.d/fake-helper. Prints "clipboard-settings: PASS" or
 // the failures. grassfield.json does not exist at start.
-// - No usable file (missing, too large, malformed, unsafe, empty, whitespace only): nothing runs and nothing is deleted.
-// - The first usable read with the history off: --clear-history, then --apply-clears with the settings' times, one after the
-//   other; a clear asked while off runs --apply-clears with its time.
-// - The history on: the helper is given the settings (the clears' times included); Clear sends CH <ms>, Clear with the pins
-//   CH <ms> and CP <ms>; the duration sends T, Keep off D 0, the history off D 0 then QUIT.
+// - The helper runs from the start without the history (--keep-only, ADR-0101). No usable file (missing, too large, malformed, unsafe,
+//   empty, whitespace only): it is told nothing of the history, so nothing is deleted.
+// - The first usable read with the history off: `H 0` with the settings; a clear asked while off sends CH with its time; no store job
+//   (--clear-history, --apply-clears) runs beside it.
+// - The history on: `H 1` with the settings (the clears' times included); Clear sends CH <ms>, Clear with the pins
+//   CH <ms> and CP <ms>; the duration sends T, Keep off D 0, the history off `H 0`; the helper runs on.
+// - A helper that ended: --clear-history (the history off) and --apply-clears run, then the helper again.
 // - The file unusable while the history runs (unsafe, malformed, too large, missing, empty): nothing is sent; usable again with the
 //   same values: nothing is sent either.
 ShellRoot {
@@ -81,8 +83,10 @@ ShellRoot {
     readonly property string unsafe: '{"version":1,"search":{"clipboard":{"enabled":true}},"search":{"clipboard":{"enabled":true}}}'
     readonly property var kept: ({enabled: true, retention: "7d", keepOnDisk: true, clearedAt: 5000, pinnedClearedAt: 5000})
 
+    readonly property string run: "RUN --display " + Clipboard.display + " " + root.storeArg + " --runtime " + Clipboard.runtimeDir + " --keep-only"
+
     function nothingRan(name: string): void {
-        root.check(name + ": nothing ran (" + JSON.stringify(root.log()) + ")", root.log().length === 0);
+        root.check(name + ": nothing but the helper without the history (" + JSON.stringify(root.log()) + ")", JSON.stringify(root.log()) === JSON.stringify([root.run, "IN R"]));
         root.check(name + ": nothing decided", !Clipboard.initialized && Clipboard.state === "off" && !Clipboard.enabled);
     }
 
@@ -146,29 +150,40 @@ ShellRoot {
             }, {
                 name: "usable, history off",
                 act: () => root.put(root.doc({enabled: false, clearedAt: 1000, pinnedClearedAt: 2000})),
-                until: () => root.has("END --apply-clears"),
+                until: () => root.has("IN H"),
                 settle: 300,
                 check: () => {
                     root.check("the first usable read decides", Clipboard.initialized && !Clipboard.enabled && Clipboard.state === "off");
-                    root.same("history off: the history store deleted, then the clears carried out, one after the other", [
-                        "RUN --clear-history " + root.storeArg, "END --clear-history",
-                        "RUN --apply-clears " + root.storeArg + " --cleared-at 1000 --pinned-cleared-at 2000", "END --apply-clears"]);
+                    root.same("history off: the helper is told, with the clears' times", ["IN H 0 " + Logic.retentionMs("8h") + " 0 1000 2000"]);
+                }
+            }, {
+                name: "a copy while off",
+                act: () => {
+                    Clipboard.protectedClasses = ["^(1Password)$"];
+                    Clipboard.copySources = () => ({x11: 7, windows: [41, 42]});
+                    Clipboard.handle(Logic.line(["O", "3", "text"]));
+                    Clipboard.handle(Logic.line(["G", "42"]));
+                    Clipboard.handle(Logic.line(["G", "43"]));
+                },
+                until: () => root.has("IN G 43"),
+                check: () => {
+                    // Without a compositor the session's lock is not known: only what follows the decision is looked at here.
+                    const got = root.lines();
+                    root.check("a copy is answered, with the windows' processes (" + JSON.stringify(got) + ")", got[0] === "IN N 3" || got[0] === "IN Y 3  7 41,42");
+                    root.check("an application that has a window still, and one that has none", got[1] === "IN G 42 1" && got[2] === "IN G 43 0");
                 }
             }, {
                 name: "a clear while off",
                 act: () => root.put(root.doc({enabled: false, clearedAt: 3000, pinnedClearedAt: 2000})),
-                until: () => root.has("END --apply-clears"),
+                until: () => root.has("IN CH"),
                 settle: 300,
-                check: () => root.same("a clear while off: --apply-clears with its time", [
-                    "RUN --apply-clears " + root.storeArg + " --cleared-at 3000 --pinned-cleared-at 2000", "END --apply-clears"])
+                check: () => root.same("a clear while off: CH with its time", ["IN CH 3000"])
             }, {
                 name: "history on",
                 act: () => root.put(root.doc({enabled: true, retention: "7d", keepOnDisk: true, clearedAt: 3000, pinnedClearedAt: 2000})),
-                until: () => Clipboard.state === "ok" && root.has("IN R"),
+                until: () => Clipboard.state === "ok" && root.has("IN H"),
                 settle: 300,
-                check: () => root.same("history on: the helper is given the settings and the clears' times", [
-                    "RUN --display " + Clipboard.display + " " + root.storeArg + " --runtime " + Clipboard.runtimeDir + " --retention "
-                    + Logic.retentionMs("7d") + " --history-store 1 --cleared-at 3000 --pinned-cleared-at 2000", "IN R"])
+                check: () => root.same("history on: the helper is given the settings and the clears' times", ["IN H 1 " + Logic.retentionMs("7d") + " 1 3000 2000"])
             }, {
                 name: "Clear",
                 act: () => root.put(root.doc({enabled: true, retention: "7d", keepOnDisk: true, clearedAt: 4000, pinnedClearedAt: 2000})),
@@ -256,12 +271,21 @@ ShellRoot {
             }, {
                 name: "history off",
                 act: () => root.put(root.doc(Object.assign({}, root.kept, {enabled: false, retention: "30m", keepOnDisk: false}))),
-                until: () => root.has("END helper"),
+                until: () => root.has("IN H"),
                 settle: 600,
                 check: () => {
-                    root.same("history off: the helper deletes its history store and ends; no store job beside it", ["IN D 0", "IN QUIT", "END helper"]);
-                    root.check("history off: the service is off", Clipboard.state === "off" && !Clipboard.helper.running);
+                    root.same("history off: the helper is told; no store job beside it", ["IN H 0 " + Logic.retentionMs("30m") + " 0 5000 5000"]);
+                    root.check("history off: the service is off, the helper runs on", Clipboard.state === "off" && Clipboard.helper.running);
                 }
+            }, {
+                name: "the helper ends",
+                act: () => Clipboard.send(["QUIT"]),
+                until: () => root.has("IN R"),
+                settle: 300,
+                check: () => root.same("a helper that ended: the store jobs, one after the other, then the helper again", ["IN QUIT", "END helper",
+                    "RUN --clear-history " + root.storeArg, "END --clear-history",
+                    "RUN --apply-clears " + root.storeArg + " --cleared-at 5000 --pinned-cleared-at 5000", "END --apply-clears",
+                    root.run, "IN H 0 " + Logic.retentionMs("30m") + " 0 5000 5000", "IN R"])
             }];
     }
 

@@ -2,7 +2,7 @@ import QtQuick
 import QtTest
 import Grassfield.Ui as Ui
 import "../../apps/settings/qml/Store.js" as Store
-import "../../apps/settings/qml/Bindings.js" as Bindings
+import "../../ui/Grassfield/Ui/Bindings.js" as Bindings
 import "../../apps/settings/qml/SysInfo.js" as SysInfo
 
 // grassfield-settings logic: JSON merge/validation, ConfigStore refusal of malformed files, parsers.
@@ -72,7 +72,10 @@ TestCase {
         const leaves = schemaLeaves(readSchema(), "", {}, retired);
         // The magnification is retired (R-4.2.1): named in the schema, no setting. Quiet's keys are retired by Q-42, each renamed
         // into Calm's (movedTo): a file that holds only the former name loads into the new key (SettingsContract.MOVED).
-        compare(retired.sort(), ["capture.recordDnd", "dock.magnification", "dock.magnificationEnabled", "menubar.showFocus", "notifications.dnd"]);
+        // The capture's and the search's were read by nothing (audit 2, A2b-05).
+        compare(retired.sort(), ["capture.format", "capture.fps", "capture.freeze", "capture.historyRetention", "capture.recordDnd", "capture.standardResolution",
+                                 "capture.systemAudio", "dock.magnification", "dock.magnificationEnabled", "menubar.showFocus", "notifications.dnd",
+                                 "search.localModel", "search.showMenuItems", "search.showSystemState"]);
         for (const path of retired)
             verify(Store.RULES[path] === undefined && Store.DEFAULTS[path] === undefined, path);
         compare(Ui.SettingsContract.MOVED, {"calm.on": "notifications.dnd", "menubar.showCalm": "menubar.showFocus", "capture.recordCalm": "capture.recordDnd"});
@@ -94,7 +97,7 @@ TestCase {
                 compare(r.min, s.minimum, path);
             if (s.maximum !== undefined)
                 compare(r.max, s.maximum, path);
-            compare(r.type === "integer" || (r.type === "enum" && typeof r.values[0] === "number") ? "integer" : r.type === "enum" || r.type === "tint" || r.type === "folderColor" || r.type === "pointerColor" || r.type === "localeName" || r.type === "plainText" || r.type === "nodeName" || r.type === "wallpaperPath" ? "string" : r.type === "wallpaperOutputs" || r.type === "dockOutputs" || r.type === "menubarOutputs" || r.type === "hotCornersOutputs" || r.type === "mainDisplays" || r.type === "notificationApps" || r.type === "notificationStyles" || r.type === "appNames" || r.type === "pathList" ? "array" : r.type, s.type, path);
+            compare(r.type === "integer" || (r.type === "enum" && typeof r.values[0] === "number") ? "integer" : r.type === "enum" || r.type === "tint" || r.type === "folderColor" || r.type === "pointerColor" || r.type === "localeName" || r.type === "plainText" || r.type === "nodeName" || r.type === "wallpaperPath" ? "string" : r.type === "wallpaperOutputs" || r.type === "dockOutputs" || r.type === "menubarOutputs" || r.type === "hotCornersOutputs" || r.type === "mainDisplays" || r.type === "notificationApps" || r.type === "notificationStyles" || r.type === "appNames" || r.type === "pathList" || r.type === "zoneIds" ? "array" : r.type, s.type, path);
             // Defaults satisfy their own rule.
             compare(Store.validate(path, Store.DEFAULTS[path]), "", path);
         }
@@ -113,7 +116,7 @@ TestCase {
     function test_menuBarPaneKeys() {
         const booleans = ["showWifi", "showSound", "showBattery", "showBatteryPercentage", "showCalm", "showNowPlaying", "showSearch",
             "showBackground", "showTrayItems", "clockShowAmPm", "clockFlashSeparators", "clockShowDayOfWeek", "clockShowSeconds",
-            "showScreenCapture", "showDesktop"];
+            "showScreenCapture", "showDesktop", "showWorldClock"];
         for (const k of booleans) {
             const path = "menubar." + k;
             compare(Store.validate(path, true), "", path);
@@ -122,6 +125,12 @@ TestCase {
         compare(Store.DEFAULTS["menubar.clockShowSeconds"], false);
         compare(Store.DEFAULTS["menubar.showScreenCapture"], false, "the Screen Capture item is off by default");
         compare(Store.DEFAULTS["menubar.showDesktop"], true, "the desktop's name is shown by default");
+        compare(Store.DEFAULTS["menubar.showWorldClock"], false, "the World Clock item is off by default: Search turns it on");
+        compare(Store.DEFAULTS["menubar.worldClockZones"], [], "no city besides your own until you add one");
+        compare(Store.validate("menubar.worldClockZones", ["Asia/Tokyo", "Europe/Paris"]), "");
+        verify(Store.validate("menubar.worldClockZones", ["Asia/Tokyo", "Asia/Tokyo"]) !== "", "each city once");
+        verify(Store.validate("menubar.worldClockZones", ["../etc/passwd"]) !== "", "zone names only");
+        compare(Store.read({menubar: {worldClockZones: ["Asia/Tokyo", 7, "bad zone", "Asia/Tokyo", "UTC"]}}, "menubar.worldClockZones"), ["Asia/Tokyo", "UTC"], "a reader keeps the good names");
         compare(Store.DEFAULTS["menubar.clockDate"], "auto");
         compare(Store.DEFAULTS["menubar.recentItems"], 10);
         for (const m of ["auto", "always", "never"])
@@ -459,56 +468,82 @@ TestCase {
         compare(JSON.parse(t.backend.text), {version: 1, appearance: "light"});
     }
 
-    function test_bindingsParse() {
-        const lua = [
-            '-- comment bind("A", "no", x)',
-            'bind("SUPER + Q", "Close window", hl.dsp.window.close())',
-            'bind("SUPER + W", "Close window", hl.dsp.window.close())',
-            'bind("SUPER + W", "Close window", hl.dsp.window.close())',
-            'bind("ALT + TAB", "Next window", a)',
-            'bind("SUPER + mouse:272", "Move window", b, { mouse = true })',
-            'bind("CTRL + code:" .. tostring(space + 9), "Switch to Space " .. space, c)',
-            'bind("XF86AudioMute", "Mute", d)',
-            'bind("SUPER + CTRL + F", "Say \\"hi\\"", e)',
-            'local x = 1'
-        ].join("\n");
-        const list = Bindings.parse(lua);
-        compare(list.length, 6);
-        compare(list[0], {keys: "Super + Q", description: "Close window"});
-        compare(list[1].keys, "Super + W");
-        compare(list[2], {keys: "Alt + Tab", description: "Next window"});
-        compare(list[3].keys, "Super + Left Mouse Button");
-        compare(list[4], {keys: "XF86AudioMute", description: "Mute"});
-        compare(list[5], {keys: "Super + Ctrl + F", description: 'Say "hi"'});
+    // What `hyprctl binds -j` answers in the real session, on a French and on a US keyboard (tests/shell/key_layouts.py keeps the file).
+    function sessionBinds(layout: string): var {
+        const file = JSON.parse(readRepo("tests/unit/data/binds.json"));
+        return Bindings.fromBinds(JSON.stringify(file[layout]), Bindings.signs(readRepo("config/hypr/grassfield/keysigns.lua"), [layout])[layout]);
     }
 
-    function test_bindingsParseRealFile() {
+    function readRepo(path: string): string {
         const xhr = new XMLHttpRequest();
-        xhr.open("GET", Qt.resolvedUrl("../../config/hypr/grassfield/bindings.lua"), false);
+        xhr.open("GET", Qt.resolvedUrl("../../" + path), false);
         xhr.send();
-        const list = Bindings.parse(xhr.responseText);
-        verify(list.length > 20, "found " + list.length);
-        verify(list.some(b => b.keys === "Super + Space" && b.description === "Search"));
-        // The app switcher shortcuts are literal bind lines (the Keyboard page shows them); the key above Tab is bound by
-        // keycode (AZERTY) and shown under a layout-independent name.
-        verify(list.some(b => b.keys === "Super + Tab" && b.description === "Switch application"));
-        verify(list.some(b => b.keys === "Super + Shift + Tab" && b.description === "Switch to the previous application"));
-        verify(list.some(b => b.keys === "Super + Key above Tab" && b.description === "Next window of the application"));
+        return xhr.responseText;
     }
 
-    // Every literal description and key name of the real bindings file is listed for translation (Keyboard page).
+    function test_bindingsFromTheCompositor() {
+        const bind = o => Object.assign({modmask: 0, key: "", keycode: 0, description: "", release: false, submap: ""}, o);
+        const fr = Bindings.signs(readRepo("config/hypr/grassfield/keysigns.lua"), ["fr"]).fr;
+        const list = Bindings.fromBinds(JSON.stringify([
+            bind({modmask: 64, key: "Q", description: "Quit the application"}),
+            bind({modmask: 64, key: "Q", description: "Quit the application"}),
+            bind({modmask: 8, key: "TAB", description: "Next window"}),
+            bind({modmask: 64, key: "mouse:272", description: "Move window"}),
+            bind({modmask: 65, keycode: 60, description: "Keyboard shortcuts"}),
+            bind({modmask: 76, keycode: 12, description: "Go"}),
+            bind({modmask: 64, key: "KP_Add", description: "Zoom in"}),
+            bind({modmask: 65, keycode: 88, description: "Capture text from the screen"}),
+            bind({modmask: 64, key: "slash", description: "Keyboard shortcuts"}),
+            bind({modmask: 64, key: "B"}),
+            bind({key: "Super_L", release: true, description: "Apps"}),
+            bind({modmask: 64, key: "Super_L", release: true, description: "Apps"}),
+            bind({key: "Alt_L", release: true, description: "End the window cycle"}),
+            bind({key: "switch:on:Lid Switch", description: "Lid"})]), fr);
+        compare(list, [{keys: "Super + Q", description: "Quit the application"}, {keys: "Alt + Tab", description: "Next window"},
+            {keys: "Super + Left Mouse Button", description: "Move window"}, {keys: "Super + Shift + :", description: "Keyboard shortcuts"},
+            {keys: "Super + Ctrl + Alt + 3", description: "Go"}, {keys: "Super", description: "Apps"}]);
+        compare(Bindings.fromBinds("", null).length, 0);
+        compare(Bindings.fromBinds("not json", null).length, 0);
+        // A layout the table does not know: the digits by their place, a sign by its name.
+        compare(Bindings.fromBinds(JSON.stringify([bind({modmask: 64, keycode: 11, description: "a"}), bind({modmask: 64, key: "minus", description: "b"})]), null)
+            .map(b => b.keys), ["Super + 2", "Super + -"]);
+        compare(Bindings.layoutName({layout: "fr", variant: "bepo"}), "fr:bepo");
+        compare(Bindings.layoutName(undefined), "");
+    }
+
+    // The list is whole and true (A3-05, A3-06, A11-12): the keys of the loops and of system.lua are in it, by the signs of the keyboard.
+    function test_bindingsOfTheSession() {
+        const keysOf = (layout, title) => (Bindings.rows(sessionBinds(layout), "", t => t, k => k).find(r => r.title === title) ?? {keys: []}).keys.join(" | ");
+        for (const [title, us, fr] of [
+                ["Search", "Super+Space", "Super+Space"],
+                ["Switch app", "Super+Tab", "Super+Tab"],
+                ["Next window of the app", "Super+Key above Tab", "Super+Key above Tab"],
+                ["Go to Desktop 1 to 9", "Super+Ctrl+1…9", "Super+Ctrl+1…9"],
+                ["Move the window to Desktop 1 to 9", "Super+Ctrl+Shift+1…9", "Super+Ctrl+Shift+1…9"],
+                ["Bring plateau 1 to 4 forward", "Super+Alt+1…4", "Super+Alt+1…4"],
+                ["Tab or view 1 to 9 in the app", "Super+1…9", "Super+1…5 | Super+Shift+6 | Super+7…9"],
+                ["Screenshot of the screen", "Super+Shift+3", "Super+Shift+3"],
+                ["Screenshot of a selection", "Super+Shift+4 | Print Screen", "Super+Shift+4 | Print Screen"],
+                ["Capture text from the screen", "Super+Shift+2", "Super+Shift+2"],
+                ["Stop the screen recording", "Super+Ctrl+Esc", "Super+Ctrl+Esc"],
+                ["Back", "Super+[", "Super+^"],
+                ["Forward", "Super+]", "Super+$"],
+                ["Zoom out in the app", "Super+-", "Super+-"],
+                ["Tile the window to the top-left quarter", "Super+Ctrl+U", "Super+Ctrl+U"],
+                ["Keyboard shortcuts", "Super+/ | Super+F1 | F1", "Super+Shift+: | Super+F1 | F1"],
+                ["Apps", "F4 | Super", "F4 | Super"],
+                ["Start or stop dictation", "", ""],
+                ["Previous input source", "", ""]]) {
+            compare(keysOf("us", title), us, title);
+            compare(keysOf("fr", title), fr, title + " (fr)");
+        }
+    }
+
+    // Every description and key name of the real session's binds is listed for translation.
     function test_bindingsTranslatable() {
-        const xhr = new XMLHttpRequest();
-        xhr.open("GET", Qt.resolvedUrl("../../config/hypr/grassfield/bindings.lua"), false);
-        xhr.send();
-        let text = xhr.responseText;
-        // The keys forwarded to the application (forwarding.lua) are listed on the same page.
-        xhr.open("GET", Qt.resolvedUrl("../../config/hypr/grassfield/forwarding.lua"), false);
-        xhr.send();
-        text += "\n" + xhr.responseText;
-        const list = Bindings.parse(text);
-        verify(list.some(b => b.keys === "Alt + Left" && b.description === "Previous word"), "word_key lines are parsed");
-        verify(list.some(b => b.keys === "Super + [" && b.description === "Back"));
+        const list = sessionBinds("us").concat(sessionBinds("fr"));
+        verify(list.length > 150, "found " + list.length);
+        verify(list.some(b => b.keys === "Alt + Left" && b.description === "Previous word"));
         for (const [keys, description] of [["Super + C", "Copy"], ["Super + V", "Paste"], ["Super + X", "Cut"], ["Super + A", "Select all"],
                                            ["Super + Z", "Undo"], ["Super + Shift + Z", "Redo"]])
             verify(list.some(b => b.keys === keys && b.description === description), "editing key listed: " + keys);
@@ -518,7 +553,7 @@ TestCase {
             verify(Bindings.DESCRIPTIONS.indexOf(b.description) >= 0, "not listed in Bindings.DESCRIPTIONS: " + b.description);
             for (const key of b.keys.split(" + ")) {
                 const named = names.indexOf(key) >= 0;
-                verify(named || /^([A-Z0-9]|F[0-9]+|XF86\w+|code:\d+)$/.test(key), "key without a translatable name: " + key);
+                verify(named || /^([A-Z0-9:^$]|F[0-9]+|XF86\w+)$/.test(key), "key without a translatable name: " + key);
             }
         }
         compare(Bindings.translateKeys("Super + Shift + Q", k => k === "Shift" ? "Maj" : k), "Super + Maj + Q");
@@ -530,6 +565,18 @@ TestCase {
         compare(Bindings.uiName("Force Quit Applications"), "Stop an App");
         compare(Bindings.uiName("Activity Monitor"), "Activity");
         compare(Bindings.uiName("Search"), "Search");
+        // The sheet's rows (ShortcutList): by group, in their order, several keys of one action in one row, the filter on every
+        // word without accents or case, no media key.
+        const rows = Bindings.rows(list, "", t => t, k => k);
+        compare(rows[0].group, "Apps");
+        verify(rows.some(r => r.title === "Save" && r.keys[0] === "Super+S" && r.group === "In the App"));
+        verify(rows.some(r => r.title === "Next Desktop" && r.keys.indexOf("Super+Alt+Right") >= 0));
+        verify(rows.every(r => r.keys.every(k => k.indexOf("XF86") < 0)));
+        compare(rows.filter(r => r.title === "Quit the app").length, 1);
+        compare(Bindings.rows(list, "DESKTOP next", t => t, k => k).map(r => r.title), ["Next Desktop", "Move the window to the next Desktop"]);
+        compare(Bindings.rows(list, "enregistrer", t => t === "Save" ? "Enregistrer" : t, k => k).length, 1);
+        compare(Bindings.rows(list, "fermer fenetre", t => t === "Close window" ? "Fermer la fenêtre" : t, k => k).length, 1);
+        compare(Bindings.rows(list, "zzz", t => t, k => k).length, 0);
     }
 
     function test_sysInfo() {

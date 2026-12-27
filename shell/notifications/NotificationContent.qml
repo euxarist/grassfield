@@ -18,6 +18,8 @@ Item {
     property int maxBodyLines: Tokens.notificationBannerBodyLines
     property string body: ""
     property string timeText: ""
+    // The application it comes from, before the time ("" when the title is that name, or the sender names no application).
+    property string sender: ""
     // The app's icon (the tile at the leading edge, always: UI audit 2026-11-05 U27) and the picture the app attached,
     // shown as a rounded thumbnail at the trailing edge; "" for none.
     property string iconSource: ""
@@ -98,30 +100,79 @@ Item {
         spacing: Tokens.notificationLineGap
 
         Item {
+            id: head
+            // The sender's application has no room beside the title (a long title, a larger text size, a long name): it takes a line of
+            // its own above it with the time, and the title the whole width. The application that speaks is always named (R-8.5).
+            readonly property bool apart: from.text !== "" && Math.ceil(titleMetrics.advanceWidth) + from.wanted > width - dotMetrics.advanceWidth - Tokens.spacingSm - root.trailingReserve
             width: parent.width
-            height: title.implicitHeight
+            height: title.y + title.implicitHeight
 
-            // On the title's baseline (LOW, UI audit 2026-11-05: the smaller caption sat above it).
+            // Beside the title, on its baseline (LOW, UI audit 2026-11-05: the smaller caption sat above it), or after the sender on
+            // the line above.
             Text {
                 textFormat: Text.PlainText
                 id: stamp
-                anchors.right: parent.right
-                anchors.rightMargin: root.trailingReserve
-                anchors.baseline: title.baseline
-                text: root.timeText
+                x: head.apart ? from.width : head.width - root.trailingReserve - width
+                y: head.apart ? 0 : title.baselineOffset - baselineOffset
+                text: from.visible ? " · " + root.timeText : root.timeText
                 color: Appearance.colors.textSecondary
                 font.family: Appearance.fontFamily
                 font.pixelSize: Tokens.typographyCaptionSize
                 font.weight: Tokens.typographySmallWeight
             }
 
+            // The sender's application, before the time and in its ink: at most notification.senderShare of the title's line, the
+            // whole of its own.
+            ElidedText {
+                id: from
+                objectName: "senderName"
+                readonly property real natural: Math.ceil(fromMetrics.advanceWidth)
+                readonly property real wanted: Math.min(from.natural, Math.floor(head.width * Tokens.notificationSenderShare))
+                visible: text !== ""
+                x: head.apart ? 0 : stamp.x - width
+                y: head.apart ? 0 : title.baselineOffset - baselineOffset
+                // Its natural width measured apart: the text's own implicit width stayed 0 in a banner made before it showed.
+                width: text === "" ? 0 : head.apart ? Math.min(from.natural, head.width - dotMetrics.advanceWidth - root.trailingReserve) : from.wanted
+                text: root.sender !== "" && root.sender !== title.text ? root.sender : ""
+                textFormat: Text.PlainText
+                color: Appearance.colors.textSecondary
+                font.family: Appearance.fontFamily
+                font.pixelSize: Tokens.typographyCaptionSize
+                font.weight: Tokens.typographySmallWeight
+            }
+
+            TextMetrics {
+                id: fromMetrics
+                font: from.font
+                text: from.text
+            }
+
+            TextMetrics {
+                id: titleMetrics
+                font: title.font
+                text: title.text
+            }
+
+            // The time as it reads after the name.
+            TextMetrics {
+                id: dotMetrics
+                font: stamp.font
+                text: " · " + root.timeText
+            }
+
+            // Two lines at most, then an ellipsis with the whole title in the tooltip.
             ElidedText {
                 id: title
-                width: parent.width - stamp.implicitWidth - Tokens.spacingSm - root.trailingReserve
+                objectName: "notificationTitle"
+                y: head.apart ? stamp.implicitHeight + Tokens.notificationLineGap : 0
+                width: head.apart ? head.width : head.width - stamp.implicitWidth - from.width - Tokens.spacingSm - root.trailingReserve
                 text: root.summary !== "" ? root.summary : root.appName
                 textFormat: Text.PlainText
                 color: root.urgency === 2 ? Appearance.colors.danger : Appearance.colors.text
-                maximumLineCount: 1
+                wrapMode: Text.Wrap
+                maximumLineCount: 2
+                lineHeightMode: Text.FixedHeight
+                lineHeight: Tokens.typographyBodyLineHeight
                 font.family: Appearance.fontFamily
                 font.pixelSize: Tokens.typographyBodySize
                 font.weight: Tokens.typographyTitleWeight
@@ -250,9 +301,24 @@ Item {
 
             // Equal-width capsules spanning the card (notification.actionHeight). More reveals the rest on further rows of the same
             // capsules (LOW, UI audit 2026-11-05: they were squeezed into one row down to "…"); never more than
-            // notificationMaxActions + 1 to a row.
+            // notificationMaxActions + 1 to a row. Names that do not fit side by side stack at the card's width, as in an alert
+            // (AlertButtons): a button never hides what it does behind an ellipsis (R-8.5).
             readonly property int shownCount: rep.count + (more.visible ? 1 : 0)
-            readonly property int perRow: Math.min(shownCount, Tokens.notificationMaxActions + 1)
+            readonly property int perRow: {
+                const most = Math.min(shownCount, Tokens.notificationMaxActions + 1);
+                if (most * widest + (most - 1) * spacing <= width)
+                    return most;
+                // Many of them (More): as many to a row as fit; a single row's few: one under the other.
+                return shownCount > most ? Math.max(1, Math.floor((width + spacing) / (widest + spacing))) : 1;
+            }
+            readonly property real widest: {
+                let w = more.visible ? more.implicitWidth : 0;
+                for (let i = 0; i < rep.count; i++) {
+                    const b = rep.itemAt(i);
+                    w = Math.max(w, b ? b.implicitWidth : 0);
+                }
+                return w;
+            }
             readonly property real equalWidth: perRow > 0 ? (width - (perRow - 1) * spacing) / perRow : width
 
             Repeater {

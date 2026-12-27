@@ -7,9 +7,12 @@ import "System.js" as System
 // current network with Details…), Known Network (the saved networks in range, the current one checked) and Other Networks
 // (with a spinner while it scans). NetworkManager over D-Bus: read as one JSON state (`wifi.state`; `net.state` once, when
 // Details… is asked for), acted on only through SystemService, so never in a dev session. A click joins a network: a known one with its
-// profile, an open one at once, a secured one after its password (WifiPasswordSheet, through Main.qml); the (…) menu has
-// Connect or Disconnect, Details… and Forget This Network…. A failed action shows its reason under the lists (ErrorNote); a
-// NetworkManager that does not answer shows the footnote.
+// profile, an open one at once, a secured one after its password (WifiPasswordSheet, through Main.qml), one that asks for an account
+// (802.1X) after its form, as a network that hides its name (Join Another Network…: JoinNetworkSheet); on the network in use it opens
+// its details, whose Disconnect is a button (U11). The (…) menu has Connect or Disconnect, Details… and Forget This Network….
+// A network with a sign-in page of its own (a captive portal) says so, with a button that opens the page (U8). A failed action shows its reason under the lists (ErrorNote); a
+// NetworkManager that does not answer shows the footnote. A join that failed says why under the network that was clicked, a form
+// (joinOther) opens again filled in (joinFailed).
 SettingsPage {
     id: root
 
@@ -20,6 +23,10 @@ SettingsPage {
     signal passwordRequested(var net)
     signal forgetRequested(var net)
     signal detailsRequested(var net, var device)
+    // A network that asks for an account (`net`), or one that hides its name (null).
+    signal accountRequested(var net)
+    // A join by the form failed: `net` as `joinOther` got it, and why.
+    signal joinFailed(var net, string reason)
 
     title: qsTr("Wi-Fi")
     headingDetail: qsTr("Connect this computer to the internet without a cable. Turn on Wi-Fi, then choose a network to join.")
@@ -40,14 +47,26 @@ SettingsPage {
     property var device: null
     // The network whose Details… were asked for, until `net.state` answers.
     property var detailsNet: null
-    // Key of the network being joined, until the action ends.
+    // Key of the network being joined, until the action ends; the form's network, when the form asked for it.
     property string pending: ""
+    property var pendingForm: null
+    property string lastReason: ""
+    // The last join that failed: {key, at (ms)}, null once a network is joined or something else is tried.
+    property var failure: null
     // A scan was asked for a moment ago (the spinner beside Other Networks).
     property bool scanning: false
-    // Why a click did nothing (an 802.1X or WEP network).
+    // The network answers with its sign-in page (a captive portal): no internet until the person signed in there.
+    property bool signIn: false
+    // Why a click did nothing (a WEP network, a name that is not text).
     property string notice: ""
 
     readonly property var current: root.networks.find(n => n.active) ?? null
+    // NetworkManager has the network up; before that the access point it tries is only being joined.
+    readonly property bool connected: root.device !== null && root.device.connected === true
+    // The reason of the failed join, said under its network while that row is there.
+    readonly property string failureText: root.failure !== null && root.system.errors["wifi.act"] !== undefined && root.system.errors["wifi.act"] !== root.system.busyMark
+        ? (root.system.errors["wifi.act"] === "-" ? qsTr("Not joined") : qsTr("Not joined: %1").arg(root.system.errors["wifi.act"])) : ""
+    readonly property bool failureOnRow: root.failureText !== "" && root.networks.some(n => n.key === root.failure.key) && (root.system.details["wifi.act"] ?? "") === ""
     readonly property bool available: root.radio !== null
     readonly property bool listsShown: root.available && root.radio === true && root.device !== null
 
@@ -70,8 +89,16 @@ SettingsPage {
         root.radio = state ? state.radio : null;
         root.device = state ? state.device : null;
         root.known = state ? state.known : {};
+        root.signIn = state ? state.signIn : false;
         root.setNetworks(state ? state.networks : []);
         root.answered = true;
+        // A network is joined, however it was: the note of the join that failed goes (audit 2, A2a-06), once there was time to read it
+        // when it is another network (NetworkManager goes back to a known one by itself within seconds).
+        if (root.connected && root.failure !== null && !root.system.busy("wifi.act")
+                && ((root.current !== null && root.current.key === root.failure.key) || Date.now() - root.failure.at > Tokens.settingsWifiRescanMs)) {
+            root.failure = null;
+            root.system.clearError("wifi.act");
+        }
     }
 
     // The row's fields as the plain network object the helpers take.
@@ -101,19 +128,27 @@ SettingsPage {
         }
     }
 
-    function startJoin(net: var, spec: var): void {
+    // True when the join started.
+    function startJoin(net: var, spec: var): bool {
         root.notice = "";
         // Refused while another join still runs (one privileged change at a time): that join keeps its "Connecting…".
         const running = root.pending;
         root.pending = net.key;
-        if (!root.system.act("wifi join", spec, "wifi.act"))
+        if (!root.system.act("wifi join", spec, "wifi.act")) {
             root.pending = running;
+            return false;
+        }
+        root.failure = null;
+        return true;
     }
 
-    // A click on a row: join it (the current network stays as it is).
+    // A click on a row: join it; the network in use shows its details, and stays joined.
     function activate(net: var): void {
         root.notice = "";
         switch (System.wifiClickKind(net, root.known)) {
+        case "current":
+            root.showDetails(net);
+            break;
         case "known":
             root.startJoin(net, System.wifiConnectKnown(root.known[net.hex]));
             break;
@@ -127,7 +162,10 @@ SettingsPage {
                 root.notice = qsTr("“%1” cannot be joined from here: its name is not plain text.").arg(net.label);
             break;
         case "account":
-            root.notice = qsTr("“%1” needs a sign-in (802.1X), which Grassfield does not set up yet.").arg(net.label);
+            if (net.valid)
+                root.accountRequested(net);
+            else
+                root.notice = qsTr("“%1” cannot be joined from here: its name is not plain text.").arg(net.label);
             break;
         case "unsupported":
             root.notice = qsTr("“%1” uses WEP, which is not secure: Grassfield does not join it.").arg(net.label);
@@ -138,6 +176,17 @@ SettingsPage {
     // WifiPasswordSheet's answer.
     function join(net: var, psk: string): void {
         root.startJoin(net, System.wifiConnectSecure(net.ssid, psk));
+    }
+
+    // JoinNetworkSheet's answer: a network that hides its name, or one with an account.
+    function joinOther(net: var, spec: var): void {
+        if (root.startJoin(net, spec))
+            root.pendingForm = net;
+    }
+
+    // The network's sign-in page: any plain http address leads there (the shell opens the same, Connectivity.signInPage).
+    function openSignIn(): void {
+        root.backend.act(qsTr("Open a link"), ["xdg-open", "http://ping.archlinux.org/nm-check.txt"], "wifi.signIn");
     }
 
     function disconnect(): void {
@@ -157,7 +206,7 @@ SettingsPage {
             items.push({id: "details", text: qsTr("Details…")});
         } else {
             const kind = System.wifiClickKind(net, root.known);
-            items.push({id: "connect", text: qsTr("Connect"), enabled: kind === "known" || kind === "open" || kind === "password"});
+            items.push({id: "connect", text: qsTr("Connect"), enabled: kind === "known" || kind === "open" || kind === "password" || kind === "account"});
         }
         if (root.known[net.hex] !== undefined) {
             items.push({separator: true});
@@ -182,12 +231,14 @@ SettingsPage {
         if (root.pending === net.key)
             return qsTr("Connecting…");
         if (net.active)
-            return qsTr("Connected");
+            return root.connected ? qsTr("Connected") : qsTr("Connecting…");
+        if (root.failureOnRow && root.failure.key === net.key)
+            return root.failureText;
         switch (System.wifiClickKind(net, root.known)) {
         case "known":
             return qsTr("Known network");
         case "account":
-            return qsTr("Needs a sign-in");
+            return qsTr("Asks for an account");
         case "unsupported":
             return qsTr("WEP, not joined");
         }
@@ -206,6 +257,12 @@ SettingsPage {
                 else
                     root.stale = true;
             }
+        }
+
+        // Just before finished: the written reason, for the form that asks again.
+        function onFailed(tag: string, reason: string): void {
+            if (tag === "wifi.act")
+                root.lastReason = reason;
         }
 
         function onFinished(tag: string, ok: bool, output: string): void {
@@ -234,8 +291,16 @@ SettingsPage {
                 break;
             case "wifi.act":
                 // The switch or Disconnect answered while a join still runs: that join keeps its "Connecting…".
-                if (!root.system.busy("wifi.act"))
+                if (!root.system.busy("wifi.act")) {
+                    const form = root.pendingForm;
+                    const key = root.pending;
                     root.pending = "";
+                    root.pendingForm = null;
+                    // Only a join has a network waiting: a switch or Disconnect that failed is the note's.
+                    root.failure = !ok && (key !== "" || form !== null) ? {key: key, at: Date.now()} : null;
+                    if (!ok && form !== null)
+                        root.joinFailed(form, root.lastReason);
+                }
                 root.refresh();
                 break;
             }
@@ -296,7 +361,10 @@ SettingsPage {
         CurrentNetworkRow {
             visible: root.listsShown && root.current !== null
             name: root.current ? root.current.label : ""
-            status: qsTr("Connected")
+            status: !root.connected ? qsTr("Connecting…") : root.signIn ? qsTr("This network wants you to sign in. No internet until then.") : qsTr("Connected")
+            joining: !root.connected
+            signIn: root.connected && root.signIn
+            onSignInRequested: root.openSignIn()
             secured: root.current ? root.current.secured : false
             strength: root.current ? root.current.strength : 0
             onDetailsRequested: root.showDetails(root.current)
@@ -328,9 +396,10 @@ SettingsPage {
 
                 title: knownRow.label
                 accessibleDetail: root.subtitleOf(knownRow.net)
+                failure: root.failureOnRow && root.failure.key === knownRow.key ? root.failureText : ""
                 signalGlyph: System.wifiGlyph(knownRow.strength)
-                checked: knownRow.active
-                busy: root.pending === knownRow.key
+                checked: knownRow.active && root.connected
+                busy: root.pending === knownRow.key || (knownRow.active && !root.connected)
                 menuItems: root.menuFor(knownRow.net)
                 onActivated: root.activate(knownRow.net)
                 onMenuChosen: id => root.menuChosen(knownRow.net, id)
@@ -365,6 +434,7 @@ SettingsPage {
 
                 title: otherRow.label
                 accessibleDetail: root.subtitleOf(otherRow.net)
+                failure: root.failureOnRow && root.failure.key === otherRow.key ? root.failureText : ""
                 signalGlyph: System.wifiGlyph(otherRow.strength)
                 busy: root.pending === otherRow.key
                 menuItems: root.menuFor(otherRow.net)
@@ -377,11 +447,21 @@ SettingsPage {
             visible: otherModel.count === 0
             text: root.scanning ? qsTr("Looking for networks…") : qsTr("No other networks found")
         }
+
+        SettingsRow {
+            objectName: "joinAnother"
+            title: qsTr("Join Another Network…")
+            subtitle: qsTr("For a network that does not show its name")
+            activatable: true
+            onClicked: root.accountRequested(null)
+        }
     }
 
     ErrorNote {
         system: root.system
         tag: "wifi.act"
+        what: qsTr("The Wi-Fi change could not be made")
+        elsewhere: root.failureOnRow
     }
 
     DevNote {

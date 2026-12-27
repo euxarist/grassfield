@@ -2,23 +2,29 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import Grassfield.Ui
 
-// The copy window (FP-68): one row per running copy, move or deletion with the document icon,
+// The progress window (FP-68): one row per running copy, move, deletion, Compress or Expand with the document icon,
 // "Copying “name” to “Desktop”", the bar, "41.9 MB of 111.6 MB – 6.97 MB/s – About 10 seconds" and the stop button (FilesApp.jobs,
 // cancelJob). A copy or a move has Pause and Resume too, and with "One at a time" the ones that wait have their order (docs/specs/files.md,
 // "Transfers"). Under them, the report of each one that left items where they were (FilesApp.reports): what, and why. Main.qml shows it once a
 // job has run for Tokens.filesProgressShowDelay, or for a report, and hides it when neither is left.
+// With no browser window left it is all there is of Files: KIO's questions and the errors of the running work come as its
+// sheets (Main.qml promptWindow, failures), and the window grows to hold them.
 Window {
     id: root
 
     required property var app
+    // Main.qml: where KIO's questions are placed, and the errors no browser window is left to show.
+    required property var manager
+    readonly property bool asking: root.manager.promptWindow === root || root.manager.failures.length > 0
 
-    title: qsTr("Copy")
+    title: qsTr("In Progress")
     width: Tokens.filesProgressWindowWidth
     // Its height is its content's: the three bounds together, or the old maximum would hold back a new row.
-    readonly property real fitHeight: chrome.height + Math.max(1, root.app.jobs.length + root.app.reports.length) * Tokens.filesProgressRowHeight
-                                      + (root.openReport >= 0 ? root.listHeight : 0) + (footer.visible ? footer.height : 0)
-    height: root.fitHeight
+    readonly property real fitHeight: Math.max(chrome.height + Math.max(1, root.app.jobs.length + root.app.reports.length) * Tokens.filesProgressRowHeight
+                                               + (root.openReport >= 0 ? root.listHeight : 0) + (footer.visible ? footer.height : 0),
+                                               root.asking ? Tokens.filesProgressAskingHeight : 0)
     minimumWidth: Tokens.filesProgressWindowWidth
+    height: root.fitHeight
     minimumHeight: root.fitHeight
     maximumHeight: root.fitHeight
     color: Appearance.windowFill
@@ -33,9 +39,6 @@ Window {
         if (root.openItems === 0)
             root.openReport = -1;
     }
-    // Closed: the reports were seen.
-    onClosing: root.app.dismissReports()
-
     signal showRequested(url item)
 
     function rowAt(index: int): var {
@@ -43,7 +46,20 @@ Window {
     }
 
     // ADR-0015: the window draws its own chrome (the titlebar style of grassfield-ui), as Get Info.
-    property string gfChromeRole: "info"
+    // "progress": its rule opens it without the keyboard (config/hypr/grassfield/windows.lua) and its place is the browser window's
+    // lower right corner (placement.lua): a copy is work in the background.
+    property string gfChromeRole: "progress"
+
+    // Closed with a sheet up: its safe answer (Esc's), once the window is gone (the next question may show it again). The work
+    // goes on, and shows the window again when it has something to say.
+    onClosing: {
+        if (kioSheets.shownId >= 0)
+            Qt.callLater(kioSheets.cancel);
+        failureSheet.close();
+        root.manager.failures = [];
+        // The reports were seen.
+        root.app.dismissReports();
+    }
 
     UnifiedToolbar {
         id: chrome
@@ -91,15 +107,33 @@ Window {
                 }
 
                 ElidedText {
+                    objectName: "title"
                     textFormat: Text.PlainText
                     x: Tokens.filesProgressTextInset
                     y: Tokens.filesProgressTitleCenter - height / 2
-                    width: row.textWidth
+                    width: row.textWidth - (count.text === "" ? 0 : count.width + Tokens.spacingSm)
                     elide: Text.ElideMiddle
                     text: row.job.title
                     color: Appearance.colors.text
                     font.family: Appearance.fontFamily
                     font.pixelSize: Tokens.typographyBodySize
+                }
+
+                // How many items are done, at the end of the title's line: with the amounts, the speed and the time it would not fit. The
+                // number alone: the title keeps the names.
+                Text {
+                    id: count
+                    objectName: "count"
+                    x: Tokens.filesProgressTextInset + row.textWidth - width
+                    y: Tokens.filesProgressTitleCenter - height / 2
+                    textFormat: Text.PlainText
+                    text: row.job.count ?? ""
+                    Accessible.role: Accessible.StaticText
+                    Accessible.name: row.job.countText ?? ""
+                    color: Appearance.windowSecondary
+                    font.family: Appearance.fontFamily
+                    font.pixelSize: Tokens.typographyBodySize
+                    font.features: {"tnum": 1}
                 }
 
                 // The bar: the accent over a light track; a job that tells no amount yet sweeps (indeterminate: it is still
@@ -295,6 +329,7 @@ Window {
                             Accessible.role: Accessible.ListItem
                             Accessible.name: leftRow.modelData.reason === "" ? DisplayName.text(leftRow.modelData.name) : qsTr("%1, %2").arg(DisplayName.text(leftRow.modelData.name)).arg(leftRow.modelData.reason)
                             Accessible.selected: leftRow.current
+                            Accessible.focused: leftRow.current
 
                             Rectangle {
                                 anchors.fill: parent
@@ -361,6 +396,38 @@ Window {
             text: qsTr("One at a time")
             checked: root.app.oneTransferAtATime
             onToggled: root.app.oneTransferAtATime = checked
+        }
+    }
+
+    KioSheets {
+        id: kioSheets
+        // Above the window's toolbar, as in a browser window.
+        z: 900
+        prompts: root.app.prompts ?? null
+        shown: root.manager.promptWindow === root && !failureSheet.shown
+    }
+
+    // An error that came with no browser window left to show it.
+    Sheet {
+        id: failureSheet
+        readonly property string failure: root.manager.failures.length > 0 ? root.manager.failures[0] : ""
+
+        z: 900
+        keepsKeyboard: true
+        title: qsTr("The operation can’t be completed.")
+        confirmText: qsTr("OK")
+        showCancel: false
+        onFailureChanged: failureSheet.refresh()
+        Component.onCompleted: failureSheet.refresh()
+        // After the sheet has closed: the next error may open it again at once.
+        onAccepted: root.manager.failureSeen()
+        onCanceled: root.manager.failureSeen()
+
+        function refresh(): void {
+            if (failureSheet.failure === "")
+                return;
+            failureSheet.message = failureSheet.failure;
+            failureSheet.open();
         }
     }
 }
