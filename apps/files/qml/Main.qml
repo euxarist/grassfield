@@ -433,7 +433,9 @@ QtObject {
             return;
         // The window does not take the keyboard from what the person does now: when it is behind, the browser window says it too.
         const behind = !(root.progressWindow && root.progressWindow.active);
-        root.showProgress();
+        // Not over a question: it comes back after the answer.
+        if (!root.promptWindow)
+            root.showProgress();
         const win = root.windows.indexOf(root.lastActiveWindow) >= 0 ? root.lastActiveWindow : root.windows[0];
         if (behind && win)
             win.showNotice(root.app.reports[root.reports - 1].title);
@@ -483,7 +485,7 @@ QtObject {
         Qt.callLater(root.endProgress);
     }
 
-    // Nothing runs, nothing waits for an answer and no report is left to read: the progress window goes. With no browser window left it is closed, not
+    // Nothing runs, waits for an answer or is to be read: the progress window goes. With no browser window left it is closed, not
     // hidden, so that Files quits with it.
     function endProgress(): void {
         if (!root.progressWindow || !root.progressWindow.visible || root.working || root.reports > 0 || root.failures.length > 0 || root.promptWindow === root.progressWindow)
@@ -504,7 +506,8 @@ QtObject {
     // in the session, unseen, for a copy that never ends.
     readonly property bool jobPaused: root.app.jobs.some(job => job.state === "paused")
     onJobPausedChanged: {
-        if (root.jobPaused && !(root.progressWindow && root.progressWindow.visible))
+        // Not over a question: the window comes back after the answer.
+        if (root.jobPaused && !root.promptWindow && !(root.progressWindow && root.progressWindow.visible))
             root.showProgress();
     }
     readonly property bool unseen: root.windows.length === 0 && !(root.progressWindow && root.progressWindow.visible)
@@ -647,6 +650,8 @@ QtObject {
             const w = root.newWindow(start.folder, null);
             if (w && start.select.length > 0)
                 w.tab.showItems(start.select);
+            if (w && start.archives.length > 0)
+                root.app.open(start.archives);
         }
     }
 }

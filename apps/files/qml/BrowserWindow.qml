@@ -1132,9 +1132,11 @@ Window {
     // View > Hide Sidebar (Ctrl+Cmd+S): the lights move into the toolbar.
     Sidebar {
         id: sidebar
+        objectName: "sidebar"
         visible: browserWin.app.sidebarShown
         // Above the content (the capsule's toolbar below is above both).
         z: 1
+        // The person's width, else the one the places' names ask for.
         width: visible ? Nav.paneWidth(sidebarEdge.dragged || browserWin.app.sidebarWidth, sidebar.fittedWidth, Tokens.filesSidebarMinWidth, sidebarEdge.to) : 0
         height: parent.height
         app: browserWin.app
@@ -1156,8 +1158,8 @@ Window {
         name: qsTr("Width of the sidebar")
         value: sidebar.width
         from: Tokens.filesSidebarMinWidth
-        // The rest of the window keeps the room it has in the smallest one.
-        to: browserWin.width - (Tokens.filesWindowMinWidth - Tokens.filesSidebarWidth)
+        // The rest of the window keeps the room it has in the smallest one; the places' names have theirs in any window.
+        to: Math.max(sidebar.fittedWidth, browserWin.width - (Tokens.filesWindowMinWidth - Tokens.filesSidebarWidth))
         onMoved: width => sidebarEdge.dragged = width
         onChosen: width => {
             browserWin.app.sidebarWidth = width;

@@ -1318,6 +1318,28 @@ TEST_F(FileOps, SendWithLocalSendRefusesOtherVectorsAndADevSession)
     hadSession ? qputenv("GRASSFIELD_SESSION", sessionBefore) : qunsetenv("GRASSFIELD_SESSION");
 }
 
+TEST_F(FileOps, WhatAnotherApplicationNamesIsShownAndNeverExpanded)
+{
+    write(d("photos.zip"), "PK");
+    const auto archivesOf = [](const FilesApp &app) {
+        int n = 0;
+        for (const QVariant &window : app.startWindows())
+            n += int(window.toMap().value(QStringLiteral("archives")).value<QList<QUrl>>().size());
+        return n;
+    };
+    // Opened with Files by hand: expanded, as a double-click does.
+    FilesApp opened({url(d("photos.zip"))});
+    EXPECT_EQ(archivesOf(opened), 1);
+    // "Show in folder" of another application (ADR-0082: --folders, --select): its folder, the archive selected.
+    FilesApp shown({url(d("photos.zip"))});
+    shown.setShowOnly(true);
+    EXPECT_EQ(archivesOf(shown), 0);
+    ASSERT_EQ(shown.startWindows().size(), 1);
+    const QVariantMap window = shown.startWindows().constFirst().toMap();
+    EXPECT_EQ(window.value(QStringLiteral("folder")).toUrl(), url(m_dir.path()));
+    EXPECT_EQ(window.value(QStringLiteral("select")).value<QList<QUrl>>(), QList<QUrl>{url(d("photos.zip"))});
+}
+
 // Owner report 2026-11-22 ("make WordCraft the default for Word files"): Change All… in the Grassfield session writes the session's
 // own list through the shared writer, also for an application whose desktop file lists no type at all (an Omarchy web app picked
 // with Other…), and KIO's lookup (what Files opens a document with) then answers that application; the user's mimeapps.list is

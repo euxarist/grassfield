@@ -38,7 +38,7 @@ TestCase {
             property bool writable: true
             property bool isSearch: false
             property string searchLack: ""
-            property bool searchUnanswered: false
+            property bool searchContentsUnavailable: false
             property string filterText: ""
             property int groupBy: 0
             property var groups: []
@@ -497,8 +497,10 @@ TestCase {
         function formatSize(bytes: real): string {
             return String(bytes);
         }
+        // What the session says of the window: the person gave it its size (true), or it is zoomed, tiled or full screen.
+        property bool sizeIsThePersons: true
         function rememberWindowSize(width: int, height: int, own: var): void {
-            if (own)
+            if (own && fakeApp.sizeIsThePersons)
                 own();
         }
         property string renameMode_: "2"
@@ -1005,9 +1007,9 @@ TestCase {
 
         folder.searchLack = "The search stopped.";
         compare(state.detail, "The search stopped.", "under No results");
-        folder.searchUnanswered = true;
+        folder.searchContentsUnavailable = true;
         compare(state.text, "Words inside documents can’t be searched yet.", "nothing was searched: never No results");
-        folder.searchUnanswered = false;
+        folder.searchContentsUnavailable = false;
 
         folder.append({name: "f", url: "file:///tmp/f", iconName: "text-plain", thumbnail: "", emblem: "", selected: false, isDir: false, folderColor: "",
                        folderGlyph: "", canPreview: false, isPicture: false, hidden: false, cut: false, dimmed: false, tagColors: []});
@@ -1527,7 +1529,9 @@ TestCase {
         const browser = files.windows[0];
         const tab = browser.tab;
         const edge = findChild(browser.contentItem, "sidebarEdge");
-        const usual = Tokens.filesSidebarWidth;
+        // What the places' names ask for (Sidebar.fittedWidth); wider ones are the business of tst_filessidebar.
+        const usual = findChild(browser.contentItem, "sidebar").fittedWidth;
+        verify(usual >= Tokens.filesSidebarWidth);
         compare(edge.x, usual);
         mousePress(edge, 2, 200);
         mouseMove(edge, 52, 200);
@@ -3205,6 +3209,7 @@ TestCase {
     // ADR-0086 B: a window of last time, with its tabs. Only the one shown lists its folder; the others when they are looked at.
     function test_aWindowOfLastTimeListsTheTabShownOnly() {
         const files = openFiles(false);
+        fakeApp.sizeIsThePersons = false;
         const browser = files.restoreWindow({width: 1000, height: 700, current: 1, tabs: [{url: "file:///sandbox/one", view: "columns"}, {url: "file:///sandbox/two", view: "list"},
             {url: "file:///sandbox/three", view: "no such view"}]});
         verify(browser !== null);
@@ -3218,6 +3223,12 @@ TestCase {
         // What it gives for the next start, the tabs that sleep included.
         compare(browser.kept.current, 1);
         compare(browser.kept.tabs.map(t => t.url), ["file:///sandbox/one", "file:///sandbox/two", "file:///sandbox/three"]);
+        // Its size, once the session says that the person gave it: a zoomed or tiled window's never is.
+        browser.keepSize();
+        compare(browser.kept.width, 0);
+        fakeApp.sizeIsThePersons = true;
+        browser.keepSize();
+        compare([browser.kept.width, browser.kept.height], [1000, 700]);
         browser.selectTab(2);
         compare(String(browser.tabs[2].folder.url), "file:///sandbox/three");
         verify(browser.tabs[2].view !== null);

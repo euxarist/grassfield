@@ -394,11 +394,16 @@ qulonglong averageSpeed(qulonglong processed, qulonglong total, qint64 elapsedMs
     return speed == 0 || (total - std::min(processed, total)) / speed > 24 * 3600 ? 0 : speed;
 }
 
+QString amountOf(const QString &done, const QString &all)
+{
+    return tr("%1 of %2").arg(done, all);
+}
+
 QString copyDetail(qulonglong processed, qulonglong total, qulonglong bytesPerSecond, int percent)
 {
     if (total == 0)
         return percent > 0 ? QString() : tr("Preparing…");
-    QString detail = tr("%1 of %2").arg(formatSize(qint64(processed)), formatSize(qint64(total)));
+    QString detail = amountOf(formatSize(qint64(processed)), formatSize(qint64(total)));
     if (bytesPerSecond > 0 && total > processed)
         detail += QStringLiteral(" – ") + tr("%1/s").arg(formatSize(qint64(bytesPerSecond))) + QStringLiteral(" – ") + remainingText((total - processed) / bytesPerSecond);
     return detail;

@@ -23,11 +23,11 @@ StateMessage {
     // A search that asks for nothing yet (New Smart Folder), and one of the contents of documents that nothing could answer: the index
     // it needs is offered here (DocumentIndex).
     readonly property bool blank: root.model !== null && root.model.searchBlank === true
-    readonly property bool unread: root.searching && root.model !== null && root.model.searchUnanswered === true
+    readonly property bool unread: root.searching && root.model !== null && root.model.searchContentsUnavailable === true
     readonly property var index: root.tab !== null && root.tab.app ? (root.tab.app.documentIndex ?? null) : null
     readonly property bool reading: root.index !== null && root.index.reading === true
     // The index would answer more: nothing of the contents was read, or the text files alone.
-    readonly property bool wantsIndex: root.searching && root.index !== null && root.model !== null && root.model.searchNeedsIndex === true
+    readonly property bool wantsIndex: root.index !== null && (root.unread || (root.searching && root.model !== null && root.model.searchIndexHelps === true))
     readonly property bool installing: root.index !== null && root.index.busy === true
 
     glyph: root.searching ? "search" : root.failed ? "exclamationmark-triangle" : "folder"
@@ -36,7 +36,9 @@ StateMessage {
     alert: root.failed
     text: root.blank ? qsTr("What are you looking for?") : root.unread ? (root.installing ? qsTr("Turning on document search…") : qsTr("Words inside documents can’t be searched yet.")) : root.searching ? qsTr("No results") : root.failed ? root.modelError : qsTr("This folder is empty.")
     detail: root.blank ? qsTr("Type a word, or choose a rule above.")
-        : root.unread ? (root.index !== null && root.index.problem !== "" ? root.index.problem : qsTr("Your documents have to be read once for that. It happens on this computer, and nothing is sent."))
+        : root.wantsIndex && root.index.problem !== "" ? root.index.problem
+        : root.unread ? [qsTr("Your documents have to be read once for that. It happens on this computer, and nothing is sent."), root.model.searchLack ?? ""].join(" ").trim()
+        : root.wantsIndex && root.installing ? qsTr("Turning on document search…")
         : root.searching && root.reading ? qsTr("Your documents are being read for the first time. Search again in a few minutes.")
         : root.searching && root.model !== null ? (root.model.searchLack ?? "") : ""
     details: root.failed ? (root.model.errorDetail ?? "") : ""

@@ -223,7 +223,7 @@ public:
     QString homePath() const;
     QList<QUrl> initialUrls() const { return m_initialUrls; }
     QVariantList startWindows() const;
-    // The windows `urls` ask for, as startWindows: a folder each, or with `select` the folder of each item.
+    // The windows `urls` ask for, as startWindows, with nothing to expand: a folder each, or with `select` the folder of each item.
     Q_INVOKABLE QVariantList windowsFor(const QList<QUrl> &urls, bool select) const;
     // --select: the initial locations are items to show in their folder. Before the QML is loaded.
     void setSelectInitial(bool select) { m_selectInitial = select; }
@@ -231,11 +231,10 @@ public:
     // document an application opens (no folder, no archive to expand, no program or refusal to answer for).
     void setOpenInitial(bool open) { m_openInitial = open; }
     bool opensWithoutWindow() const;
-    // Opens them, folders excepted (their window is the answer). Without --open, the archives given to Files are (expandsWhenGiven).
+    // Opens them, folders excepted (their window is the answer). Nothing without --open.
     void openInitialLocations();
-    // An archive given to Files as a location (a browser's downloads, "Open With"): expanded as a double-click on it does, with its folder
-    // shown. Any other file is only shown there.
-    static bool expandsWhenGiven(const QUrl &url);
+    // --select, --folders: nothing of the initial locations is opened, no archive is expanded (ADR-0082). Before the QML is loaded.
+    void setShowOnly(bool only) { m_showOnly = only; }
     bool dark() const { return m_dark; }
     bool openWithOneClick() const { return m_openWithOneClick; }
     // A dev session (runmode.h): never offers anything that touches the owner's real trash (ADR-0011).
@@ -903,7 +902,9 @@ private:
     // `verb` ("Copying"), `sources` and `destination` (the folder they go to) name the job in the Copy window: "Copying 12
     // items to “Docs”". A job tracked without them is named by KIO's own descriptions.
     void track(KJob *job, const QString &activity, const QString &verb = QString(), const QList<QUrl> &sources = {}, const QUrl &destination = QUrl());
-    // Says why `job` failed, in the words of OperationError; KIO's go to the journal and to the banner's Show Details.
+    // Why `job` failed, in the words of OperationError; KIO's go to the journal.
+    QString failureSentence(KJob *job, const OperationError::Place &to = {}, const OperationError::Place &from = {}, bool moving = false, const OperationError::Amounts &amounts = {}) const;
+    // Says it, with KIO's words behind the banner's Show Details.
     void reportFailure(KJob *job, const OperationError::Place &to = {}, const OperationError::Place &from = {}, bool moving = false, const OperationError::Amounts &amounts = {});
     // Opens documents of a server through working copies (serverdocuments.h); `storageId`: the application, "" for the default one.
     void openFromServer(const QUrl &url, const QString &storageId);
@@ -936,35 +937,31 @@ private:
         qulonglong total = 0;
         qulonglong speed = 0;
         int percent = -1;
+        // For a job that says no amounts (an action of the person): what there is to say of it.
+        QString detail;
+        // For the report at the end: the items left where they were (the first kReportItems of them) and how many.
+        bool move = false;
+        int left = 0;
+        QVariantList leftItems;
         // A Compress or an Expand (ArchiveJob): bsdtar tells no amounts, so its row has a title and a sweeping bar.
         bool archive = false;
-        // How many files it goes through, and is through with; how long it has run, without the time it stood still: for an answer,
-        // paused, or before its turn.
+        // How many files it goes through, and is through with; how long it has run, without the time it stood still.
         int files = 0;
         int filesDone = 0;
         int written = 0; // files the copy has said are there (KIO tells filesDone a moment late)
         QElapsedTimer clock;
         qint64 waited = 0;
-        qint64 stoppedAt = -1;
-        bool asks = false; // a question of its own is open
-        // For a job that says no amounts (an action of the person): what there is to say of it.
-        QString detail;
-        // For the report at the end: the items done, those left where they were (the first kReportItems of them) and how many.
-        bool move = false;
-        int done = 0;
-        int left = 0;
-        QVariantList leftItems;
+        qint64 stillSince = -1;
+        bool asks = false; // for an answer (KioPrompts)
     };
-    static constexpr int kReportItems = 1000;
     static QString titleOf(const JobProgress &progress);
     // By job: KIO's (KJob) and the archives' (ArchiveJob).
     QHash<QObject *, JobProgress> m_progress;
+    static constexpr int kReportItems = 1000;
     QVariantList m_reports;
     // The tracked job `job` works for: itself, or the paste it is the copy of. nullptr when it is none's.
     KJob *trackedJob(KJob *job) const;
-    // Counts what `copy` does for `tracked`.
-    void countDone(KJob *tracked, KIO::CopyJob *copy);
-    void leftBehind(KJob *job, const QUrl &source, const QString &reason);
+    void leftBehind(KJob *job, const QUrl &source, const QString &name, const QString &reason);
     quint64 m_nextJobId = 1;
     // The copies and moves among them, and their order.
     TransferQueue m_transfers;
@@ -980,6 +977,8 @@ private:
     void publishJobs();
     // `source`'s amounts, speed and percent are `tracked`'s (the same job, or the copy a paste runs inside).
     void followAmounts(KJob *tracked, KJob *source);
+    // The files `copy` has written, for `tracked`.
+    void countWritten(KJob *tracked, KIO::CopyJob *copy);
     void forwardSubjobAmounts(const QPointer<KJob> &job, int tries);
     void readAppearance();
     QString configFile() const;
@@ -1024,10 +1023,12 @@ private:
     int keptWidth(const QString &key) const;
     void keepWidth(const QString &key, int width);
 
+    QVariantList windowsList(const QList<QUrl> &urls, bool select, bool open, bool expand) const;
     QList<QUrl> m_initialUrls;
     bool m_selectInitial = false;
-    bool m_openWithOneClick = false;
     bool m_openInitial = false;
+    bool m_showOnly = false;
+    bool m_openWithOneClick = false;
     // Before m_places: Grassfield's KIO delegate is in place before the first job (the Trash listing) starts.
     void keepWindowSize(int width, int height);
     void readDrop(const QMimeData *data);
@@ -1073,17 +1074,13 @@ private:
         quint64 serial = 0;
         QString text;
         BatchOps::Steps steps;
-        // Pictures turned a quarter: the way back is the other quarter, done on their own thread and not as steps.
-        QStringList turned = {};
-        bool clockwise = false;
-        // Pictures made from `pictures` (PictureJob): the way back removes `made`, the way forward makes them again.
-        QStringList pictures = {};
-        PictureCopy::Order order = {};
-        QList<PictureJob::Made> made = {};
         // Items a command made that nothing but it made (duplicates, an archive, an expanded folder): the way back is the Trash, the way
         // forward brings them out of it. `inTrash` holds their addresses there once undone.
         QList<QUrl> products = {};
         QList<QUrl> inTrash = {};
+        // Pictures turned a quarter: the way back is the other quarter.
+        QList<QUrl> turned = {};
+        bool clockwise = false;
         // Two folders brought together: what was put in them goes to the Trash, then what was moved there comes back. There is no way forward: the
         // folders are compared again.
         QList<QUrl> copied = {};
@@ -1094,26 +1091,18 @@ private:
     KJob *startTrash(const QList<QUrl> &urls);
     void runSync(FolderSync *job, const QString &activity);
     void recordCustom(const QString &text, const BatchOps::Steps &steps);
-    void recordCustom(CustomCommand command);
-    // The way back (`back`) or forward of a command that is not made of steps; it is moved from one history to the other when done.
-    void redoOther(const CustomCommand &command, bool back);
-    void undoOfKio(quint64 serial);
-    void offerUsedByAfter(KJob *removal, const QList<QUrl> &items);
-    // Turns the pictures on m_rotations' thread, then tells `done` which of them were. Undo and Redo wait meanwhile: what they
-    // would take next is not known yet, or is about a picture that is being written.
-    void turn(const QStringList &paths, bool clockwise, const std::function<void(const QStringList &)> &done);
-    // What an undo or a redo did on a thread is written in its command, wherever that is now: `amend` returns whether anything is left of
-    // it. What could not be done leaves it (the person was told), so that it never stands in the way of the commands before it.
-    void amendCustom(quint64 serial, const std::function<bool(CustomCommand &)> &amend);
-    void keepTurned(quint64 serial, const QStringList &paths);
-    // `then`: what follows once the command is recorded, with the files made.
-    void recordPictures(const QList<QUrl> &urls, const PictureCopy::Order &order, const QString &text, QObject *folder, const std::function<void(const QList<PictureJob::Made> &)> &then = {});
-    void makePictures(const QStringList &pictures, const PictureCopy::Order &order, QObject *folder, const std::function<void(const QList<PictureJob::Made> &)> &done);
-    // Removes the files a command made, but those changed since and those whose original is gone (said in the banner).
-    void unmake(const QList<PictureJob::Made> &made, const std::function<void()> &done);
+    // Makes them and records them; `then`: what follows, with the files made.
+    void recordPictures(const QList<QUrl> &urls, const PictureCopy::Order &order, QObject *folder, const std::function<void(const QList<QUrl> &)> &then = {});
+    // Pictures are being written: Undo and Redo wait, as what they would take next is not known yet.
     int m_turning = 0;
     // The tags and comments `steps` wrote are read again everywhere.
     void attributesWritten(const BatchOps::Steps &steps);
+    void recordCustom(CustomCommand command);
+    // The way back (`back`) or forward of a command that is not made of steps; it is moved from one history to the other when done.
+    void redoOther(const CustomCommand &command, bool back);
+    void turnPictures(const QList<QUrl> &urls, bool clockwise, const std::function<void(const QList<QUrl> &)> &done);
+    void undoOfKio(quint64 serial);
+    void offerUsedByAfter(KJob *removal, const QList<QUrl> &items);
     bool customUndoIsNext() const;
     QList<CustomCommand> m_undoCustom;
     QList<CustomCommand> m_redoCustom;

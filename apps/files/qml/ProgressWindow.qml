@@ -106,15 +106,33 @@ Window {
                 }
 
                 ElidedText {
+                    objectName: "title"
                     textFormat: Text.PlainText
                     x: Tokens.filesProgressTextInset
                     y: Tokens.filesProgressTitleCenter - height / 2
-                    width: row.textWidth
+                    width: row.textWidth - (count.text === "" ? 0 : count.width + Tokens.spacingSm)
                     elide: Text.ElideMiddle
                     text: row.job.title
                     color: Appearance.colors.text
                     font.family: Appearance.fontFamily
                     font.pixelSize: Tokens.typographyBodySize
+                }
+
+                // How many items are done, at the end of the title's line: with the amounts, the speed and the time it would not fit. The
+                // number alone: the title keeps the names.
+                Text {
+                    id: count
+                    objectName: "count"
+                    x: Tokens.filesProgressTextInset + row.textWidth - width
+                    y: Tokens.filesProgressTitleCenter - height / 2
+                    textFormat: Text.PlainText
+                    text: row.job.count ?? ""
+                    Accessible.role: Accessible.StaticText
+                    Accessible.name: row.job.countText ?? ""
+                    color: Appearance.windowSecondary
+                    font.family: Appearance.fontFamily
+                    font.pixelSize: Tokens.typographyBodySize
+                    font.features: {"tnum": 1}
                 }
 
                 // The bar: the accent over a light track; a job that tells no amount yet sweeps (indeterminate: it is still

@@ -183,9 +183,9 @@ static bool isArchiveType(const QString &name)
     return types.contains(name);
 }
 
-Kind kindOfType(const QString &name)
+static Kind kindOf(const QMimeType &mime, bool playlist)
 {
-    const QMimeType mime = QMimeDatabase().mimeTypeForName(name);
+    const QString name = mime.name();
     if (name == QLatin1String("application/pdf"))
         return Kind::Pdf;
     // Before the text: RTF and the flat OpenDocument types are text too, and nobody reads them as such.
@@ -193,6 +193,8 @@ Kind kindOfType(const QString &name)
         return Kind::Office;
     if (isArchiveType(name))
         return Kind::Archive;
+    if (playlist)
+        return Kind::Text;
     if (name.startsWith(QLatin1String("image/")))
         return Kind::Image;
     if (name.startsWith(QLatin1String("video/")))
@@ -207,17 +209,22 @@ Kind kindOfType(const QString &name)
     return Kind::Unsupported;
 }
 
+Kind kindOfType(const QString &mimeType)
+{
+    return kindOf(QMimeDatabase().mimeTypeForName(mimeType), false);
+}
+
 Kind classify(const QString &path)
 {
     if (QFileInfo(path).isDir())
         return Kind::Folder;
     const QMimeType mime = QMimeDatabase().mimeTypeForFile(path, QMimeDatabase::MatchDefault);
-    return mime.name() != QLatin1String("application/pdf") && isPlaylist(mime, path) ? Kind::Text : kindOfType(mime.name());
+    return kindOf(mime, mime.name() != QLatin1String("application/pdf") && isPlaylist(mime, path));
 }
 
 Kind classifyByName(const QString &path)
 {
-    return QFileInfo(path).isDir() ? Kind::Folder : kindOfType(QMimeDatabase().mimeTypeForFile(path, QMimeDatabase::MatchExtension).name());
+    return QFileInfo(path).isDir() ? Kind::Folder : kindOf(QMimeDatabase().mimeTypeForFile(path, QMimeDatabase::MatchExtension), false);
 }
 
 bool isMarkdown(const QString &path)

@@ -378,7 +378,7 @@ void GrassfieldAskUserAction::askUserRename(KJob *job,
             if (!self || !alive)
                 return;
             if (self->m_prompts)
-                Q_EMIT self->m_prompts->skipped(alive, src, QString());
+                Q_EMIT self->m_prompts->skipped(alive, src, src.adjusted(QUrl::StripTrailingSlash).fileName(), QString());
             Q_EMIT self->askUserRenameResult(KIO::Result_Skip, QUrl(), alive);
         });
         return;
@@ -498,7 +498,7 @@ void GrassfieldAskUserAction::answerConflict(const Conflict &conflict, ConflictC
         if (applyToAll)
             skipAll(conflict.job, skipKind(options));
         if (m_prompts)
-            Q_EMIT m_prompts->skipped(conflict.job, conflict.src, QString());
+            Q_EMIT m_prompts->skipped(conflict.job, conflict.src, conflict.src.adjusted(QUrl::StripTrailingSlash).fileName(), QString());
     }
     QUrl newUrl;
     if (result == KIO::Result_Rename || result == KIO::Result_AutoRename) {
@@ -526,34 +526,48 @@ void GrassfieldAskUserAction::askUserSkip(KJob *job, KIO::SkipDialog_Options opt
     const OperationError::Recognized what = OperationError::recognize(errorText);
     QString text;
     QString title;
+    QString name = what.subject.section(QLatin1Char('/'), -1);
+    QString reason = OperationError::shortReason(what.error, places.to);
     if (b.rename) {
-        const QString name = OperationError::nameIn(said, folder);
+        name = OperationError::nameIn(said, folder);
+        reason = tr("Its name can’t be used there");
         title = name.isEmpty() ? QString() : tr("“%1” can’t have this name there.").arg(FileLogic::displayName(name));
         text = OperationError::refusedName(name, places.to);
     } else if (what.error == 0 && options.testFlag(KIO::SkipDialog_Hide_Retry)) {
-        text = OperationError::refusedLink(OperationError::nameIn(said, folder), places.to);
+        name = OperationError::nameIn(said, folder);
+        reason = OperationError::shortReason(KIO::ERR_SYMLINKS_NOT_SUPPORTED, places.to);
+        text = OperationError::refusedLink(name, places.to);
     } else {
         OperationError::Facts facts = OperationError::factsOf(job, places.to, places.from);
         facts.moving = copy && copy->operationMode() == KIO::CopyJob::Move;
-        facts.item = what.subject.section(QLatin1Char('/'), -1);
+        facts.item = name;
         facts.retry = b.retry;
-        facts.done = 0; // it is not over
+        facts.done = facts.files; // it is not over: nothing to say of the others ("Nothing was copied" was, with half of them there)
         text = OperationError::sentence(what.error, facts);
     }
     qInfo().noquote() << "grassfield-files: an operation asks:" << said;
+    const bool gone = places.to.gone();
+    const QString half = gone && what.subject.startsWith(places.to.root + QLatin1Char('/')) ? what.subject : QString();
+    const QDateTime stopped = QDateTime::currentDateTime();
+    if (!half.isEmpty() && m_prompts)
+        Q_EMIT m_prompts->halfWritten(half, places.since, stopped);
+    // The item of the person's, to show it in its folder: KIO may have named the one it was writing.
+    QUrl source = what.subject.startsWith(QLatin1Char('/')) ? QUrl::fromLocalFile(what.subject) : QUrl();
+    if (copy && (!source.isValid() || copy->destUrl().isParentOf(source))) {
+        const QList<QUrl> sources = copy->srcUrls();
+        const auto it = std::find_if(sources.cbegin(), sources.cend(), [&name](const QUrl &url) { return url.adjusted(QUrl::StripTrailingSlash).fileName() == name; });
+        source = it == sources.cend() ? QUrl() : *it;
+    }
     if (m_prompts && skipsAll(job, SkipFailed)) {
-        m_prompts->answerLater(job, [self = QPointer<GrassfieldAskUserAction>(this), alive = QPointer<KJob>(job), text] {
+        m_prompts->answerLater(job, [self = QPointer<GrassfieldAskUserAction>(this), alive = QPointer<KJob>(job), source, name, reason] {
             if (!self || !alive)
                 return;
             if (self->m_prompts)
-                Q_EMIT self->m_prompts->skipped(alive, QUrl(), text);
+                Q_EMIT self->m_prompts->skipped(alive, source, name, reason);
             Q_EMIT self->askUserSkipResult(KIO::Result_Skip, alive);
         });
         return;
     }
-    const bool gone = places.to.gone();
-    const QString half = gone && what.subject.startsWith(places.to.root + QLatin1Char('/')) ? what.subject : QString();
-    const QDateTime stopped = QDateTime::currentDateTime();
     const QVariantMap request{
         {kKind, QStringLiteral("skip")},
         {QStringLiteral("title"), title},
@@ -564,9 +578,7 @@ void GrassfieldAskUserAction::askUserSkip(KJob *job, KIO::SkipDialog_Options opt
         {QStringLiteral("skip"), b.skip},
         {QStringLiteral("applyToAll"), b.applyToAll},
     };
-    if (!half.isEmpty() && m_prompts)
-        Q_EMIT m_prompts->halfWritten(half, places.since, stopped);
-    askOrStop(m_prompts, request, job, [self = QPointer<GrassfieldAskUserAction>(this), job, options, text](const QVariantMap &reply) {
+    askOrStop(m_prompts, request, job, [self = QPointer<GrassfieldAskUserAction>(this), job, options, source, name, reason](const QVariantMap &reply) {
         if (!self)
             return;
         const QString button = reply.value(kButton).toString();
@@ -580,7 +592,7 @@ void GrassfieldAskUserAction::askUserSkip(KJob *job, KIO::SkipDialog_Options opt
             if (all)
                 skipAll(job, SkipFailed);
             if (self->m_prompts)
-                Q_EMIT self->m_prompts->skipped(job, QUrl(), text);
+                Q_EMIT self->m_prompts->skipped(job, source, name, reason);
         }
         Q_EMIT self->askUserSkipResult(result, job);
     });

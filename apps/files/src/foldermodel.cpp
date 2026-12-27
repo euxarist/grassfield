@@ -344,23 +344,23 @@ FolderModel::FolderModel(QObject *parent)
     connect(m_lister, qOverload<>(&KCoreDirLister::completed), this, [this] {
         qCDebug(lcFiles) << "listed" << m_url.toDisplayString() << rowCount() << "items in" << m_listTimer.elapsed() << "ms";
         m_loading = false;
-        const bool again = std::exchange(m_listed, true);
+        const bool again = std::exchange(m_listedOnce, true);
+        if (std::exchange(m_gitStale, false) && again && m_git)
+            m_git->ask();
         if (m_url.isLocalFile() && !NavLogic::removableRoot(m_url.toLocalFile()).isEmpty())
             m_place = OperationError::placeOf(m_url);
         // An earlier attempt's (a first password refused): the folder is there now.
         if (sourceModel() == m_folder)
             setError(QString());
-        if (std::exchange(m_gitStale, false) && again && m_git)
-            m_git->ask();
         emit loadingChanged();
         emit rootChanged();
         refreshFreeSpace();
     });
     connect(m_lister, qOverload<>(&KCoreDirLister::canceled), this, [this] {
         m_loading = false;
-        // A server's question (a password, whether it is the right one) was closed: KIO reports it as a listing that was stopped, never as
-        // an error. The folder was not read, which is not the same as empty (R-6.13.3).
-        if (!m_listed && m_error.isEmpty() && sourceModel() == m_folder && !m_url.isLocalFile() && !isTrash() && !ArchiveFolder::isInside(m_url))
+        // The person closed the server's question: the folder was not read, which is not the same as empty (R-6.13.3). Elsewhere nobody is
+        // asked, and a listing is stopped for another one.
+        if (!m_listedOnce && m_error.isEmpty() && sourceModel() == m_folder && onServer())
             setError(tr("The connection was cancelled."), QString(), true);
         emit loadingChanged();
     });
@@ -512,7 +512,7 @@ void FolderModel::setUrl(const QUrl &url)
     m_folderCounts->clear();
     clearGroupCache();
     setError(QString());
-    m_listed = false;
+    m_listedOnce = false;
     m_place = {};
     m_leaving = false;
     m_freeSpace = -1;
@@ -603,8 +603,9 @@ QUrl FolderModel::searchBase() const
 
 QString FolderModel::searchLack() const
 {
+    // Not answered at all: the view says that itself, with what to do (searchContentsUnavailable).
     if (m_searchLacks & FileSearch::NoContents)
-        return tr("Words inside documents can’t be searched yet.");
+        return QString();
     if (m_searchLacks & FileSearch::TooManyResults)
         return tr("Only the first %1 results are shown: add words or rules to narrow the search.").arg(QLocale().toString(FileSearch::kMaxResults));
     if (m_searchLacks & FileSearch::TooManyItems)
@@ -614,12 +615,12 @@ QString FolderModel::searchLack() const
     return QString();
 }
 
-bool FolderModel::searchUnanswered() const
+bool FolderModel::searchContentsUnavailable() const
 {
     return m_searchLacks & FileSearch::NoContents;
 }
 
-bool FolderModel::searchNeedsIndex() const
+bool FolderModel::searchIndexHelps() const
 {
     return m_searchLacks & (FileSearch::NoContents | FileSearch::OnlyTexts);
 }
@@ -1911,6 +1912,7 @@ QVariantMap FolderModel::sharedInfo() const
             continue;
         urls.append(item.url());
         const QUrl parent = item.url().adjusted(QUrl::RemoveFilename | QUrl::StripTrailingSlash);
+        // In the Trash: where the item was, as its own card says.
         items.append({applications ? tr("App") : kindOf(item),
                       applications ? QString() : isTrashItself() ? originOf(item) : parent.isLocalFile() ? parent.toLocalFile() : parent.toDisplayString(), item.isDir(),
                       item.time(KFileItem::CreationTime), item.time(KFileItem::ModificationTime)});
@@ -1933,6 +1935,7 @@ QVariantMap FolderModel::sharedInfo() const
     m[QStringLiteral("contents")] = applications ? QString() : SharedLogic::contents(common.files, common.folders);
     m[QStringLiteral("where")] = common.where;
     m[QStringLiteral("applications")] = applications;
+    m[QStringLiteral("trashed")] = isTrashItself();
     m[QStringLiteral("created")] = applications ? QString() : SharedLogic::spanText(common.created, now);
     m[QStringLiteral("modified")] = applications ? QString() : SharedLogic::spanText(common.modified, now);
     return m;
@@ -2106,7 +2109,7 @@ void FolderModel::itemsMoved(const QList<QUrl> &urls)
     if (!m_readsGit || m_localDir.isEmpty())
         return;
     // A project made here, or one that is no more.
-    if (std::any_of(urls.cbegin(), urls.cend(), [](const QUrl &url) { return url.fileName() == QLatin1String(".git"); }) && m_listed)
+    if (std::any_of(urls.cbegin(), urls.cend(), [](const QUrl &url) { return url.fileName() == QLatin1String(".git"); }) && m_listedOnce)
         followGit(true);
     if (m_loading)
         m_gitStale = true;
@@ -2336,7 +2339,7 @@ void FolderModel::reload()
     for (const ListingModel::Branch *branch : m_folder->branches())
         m_expandAgain.insert(branch->folder.url());
     setError(QString());
-    m_listed = false;
+    m_listedOnce = false;
     if (m_git && !m_gitFolder.isEmpty())
         m_git->ask();
     m_lister->openUrl(m_url, KDirLister::Reload);
@@ -2432,9 +2435,9 @@ void FolderModel::updateRefreshTimer()
 
 void FolderModel::refreshRemote()
 {
-    // Only a folder that was read and still can be: refreshed after a failure, a server asked for the password again every ten seconds, and
-    // the message came and went. Try Again is the person's.
-    if (!m_refreshRemote || m_loading || sourceModel() != m_folder || !m_listed || !m_error.isEmpty())
+    // Only a folder that was read and still can be: refreshed after a failure, it asked for the password again every ten seconds, and the
+    // message came and went. Try Again is the person's.
+    if (!m_refreshRemote || m_loading || sourceModel() != m_folder || !m_listedOnce || !m_error.isEmpty())
         return;
     m_lister->updateDirectory(m_url);
     for (const ListingModel::Branch *branch : m_folder->branches())

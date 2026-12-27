@@ -410,7 +410,7 @@ QVariantMap PreviewApp::fileEntry(const QString &path, bool byName) const
             {QStringLiteral("url"), QUrl::fromLocalFile(path)},
             {QStringLiteral("kind"), preview::kindName(byName ? preview::classifyByName(path) : preview::classify(path))},
             {QStringLiteral("token"), tokenFor(path)},
-            {QStringLiteral("icon"), iconSource(preview::iconNames(path))}};
+            {QStringLiteral("icon"), iconSource(preview::iconNames(path, byName))}};
 }
 
 // `opened`: the only file of a folder's list whose content is read for its kind, the thousands beside it by their names ("": all by
@@ -1004,7 +1004,7 @@ QVariantMap PreviewApp::inspectAway(const wire::Away &item) const
     else if (kind == preview::Kind::Office)
         error = item.size > preview::office::kMaxDocumentBytes ? tr("This file is too large to preview.") : OfficePreview::missing();
     else if (kind == preview::Kind::Text && !preview::textSizeAllowed(item.size))
-        error = tr("This file is too large to preview (%1; limit %2).").arg(sizeText(item.size), sizeText(preview::kMaxTextBytes));
+        error = tr("This file is too large to preview.");
     QVariantMap out{{QStringLiteral("ok"), false},
                     {QStringLiteral("away"), true},
                     {QStringLiteral("name"), item.name},

@@ -41,6 +41,9 @@ public:
     const QList<QUrl> &made() const { return m_made; }
     const QList<std::pair<QUrl, QUrl>> &trashed() const { return m_trashed; }
 
+    // KIO's sentence when a step of KIO's failed; errorText is then the item it was about, as in KIO's own jobs.
+    QString errorString() const override { return m_said.isEmpty() ? errorText() : m_said; }
+
 Q_SIGNALS:
     // A KIO job is about to run: it gets its delegate and its marks there.
     void running(KJob *job, KIO::CopyJob *copy);
@@ -64,4 +67,5 @@ private:
     QList<QUrl> m_made;
     QList<std::pair<QUrl, QUrl>> m_trashed;
     QStringList m_lost;
+    QString m_said;
 };

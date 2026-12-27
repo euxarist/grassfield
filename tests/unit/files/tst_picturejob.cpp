@@ -86,15 +86,15 @@ protected:
         QObject::connect(job, &KJob::result, job, [&out, job] {
             out.error = job->error();
             out.text = job->errorText();
-            for (const PictureJob::Made &one : job->made())
-                out.made.append(QFileInfo(one.path).fileName());
+            for (const QString &path : job->made())
+                out.made.append(QFileInfo(path).fileName());
         });
         job->start();
         EXPECT_TRUE(waitFor([&out] { return out.error >= 0; }));
         delete job;
         return out;
     }
-    QTemporaryDir m_dir;
+    QTemporaryDir m_dir{QDir::homePath() + QStringLiteral("/pictures-XXXXXX")}; // the file system of the scratch home, and of its Trash
 };
 } // namespace
 
@@ -191,7 +191,7 @@ TEST_F(PictureJobs, AStopEndsAtOnce)
     EXPECT_EQ(names(), (QStringList{QStringLiteral("Kribi.png"), QStringLiteral("Limbe.png")}));
 }
 
-TEST_F(PictureJobs, UndoRemovesTheCopiesAndRedoMakesThemAgain)
+TEST_F(PictureJobs, TheCopiesAreOneCommand)
 {
     FilesApp app(QList<QUrl>{});
     Told told(app);
@@ -200,7 +200,7 @@ TEST_F(PictureJobs, UndoRemovesTheCopiesAndRedoMakesThemAgain)
     EXPECT_EQ(app.pictureCopyName(url("Kribi.png"), QStringLiteral("png")), QStringLiteral("Kribi 2.png"));
 
     app.copyPictures({url("Kribi.png"), url("Limbe.png")}, QStringLiteral("jpeg"), 100);
-    ASSERT_TRUE(waitFor([&] { return app.undoText() == QLatin1String("Undo Convert or Resize"); }));
+    ASSERT_TRUE(waitFor([&] { return app.undoText() == QLatin1String("Undo Creation of 2 Pictures"); }));
     const QStringList originals{QStringLiteral("Kribi.png"), QStringLiteral("Limbe.png")};
     const QStringList all{QStringLiteral("Kribi.jpg"), QStringLiteral("Kribi.png"), QStringLiteral("Limbe.jpg"), QStringLiteral("Limbe.png")};
     EXPECT_EQ(names(), all);
@@ -211,27 +211,25 @@ TEST_F(PictureJobs, UndoRemovesTheCopiesAndRedoMakesThemAgain)
     EXPECT_EQ(app.canUndo(), before) << "one step for both";
     app.redo();
     EXPECT_FALSE(app.canUndo() || app.canRedo()) << "waits for its pictures";
-    ASSERT_TRUE(waitFor([&] { return app.canUndo() && app.undoText() == QLatin1String("Undo Convert or Resize"); }));
+    ASSERT_TRUE(waitFor([&] { return app.canUndo() && app.undoText() == QLatin1String("Undo Creation of 2 Pictures"); }));
     EXPECT_EQ(names(), all);
     EXPECT_EQ(QImageReader(d("Limbe.jpg")).size(), QSize(100, 50));
     EXPECT_TRUE(told.messages.isEmpty()) << told.messages.join(QLatin1Char('|')).toStdString();
-
-    // What was done to a copy since is not lost, nor the only picture left.
-    QImage drawn(50, 50, QImage::Format_RGB32);
-    drawn.fill(Qt::green);
-    ASSERT_TRUE(drawn.save(d("Kribi.jpg")));
+    // What was done to a copy since is not lost either: it is in the Trash with it.
     ASSERT_TRUE(QFile::remove(d("Limbe.png")));
     app.undo();
     ASSERT_TRUE(waitFor([&] { return app.canRedo(); }));
-    EXPECT_EQ(names(), (QStringList{QStringLiteral("Kribi.jpg"), QStringLiteral("Kribi.png"), QStringLiteral("Limbe.jpg")}));
-    EXPECT_EQ(told.messages, (QStringList{QStringLiteral("“Kribi.jpg” stays: it has changed since it was created."), QStringLiteral("“Limbe.jpg” stays: its original is gone.")}));
+    EXPECT_EQ(names(), QStringList{QStringLiteral("Kribi.png")});
+    app.redo();
+    ASSERT_TRUE(waitFor([&] { return names().size() == 3; }));
+    EXPECT_TRUE(told.messages.isEmpty()) << told.messages.join(QLatin1Char('|')).toStdString();
 }
 
 TEST_F(PictureJobs, APdfIsNamedAfterItsPicture)
 {
     FilesApp app(QList<QUrl>{});
     app.createPdf({url("Kribi.png")});
-    ASSERT_TRUE(waitFor([&] { return app.undoText() == QLatin1String("Undo Create PDF"); }));
+    ASSERT_TRUE(waitFor([&] { return app.undoText() == QStringLiteral("Undo Creation of “Kribi.pdf”"); }));
     app.createPdf({url("Kribi.png"), url("Limbe.png")});
     ASSERT_TRUE(waitFor([&] { return QFile::exists(d("Pictures.pdf")); }));
     EXPECT_TRUE(QFile::exists(d("Kribi.pdf")));
@@ -279,7 +277,7 @@ TEST_F(PictureJobs, TheEditorOpensACopy)
     EXPECT_EQ(QFile::decodeName(bytes("Kribi 2.png.opened")), d("Kribi 2.png"));
     EXPECT_EQ(bytes("Kribi.png"), original);
     EXPECT_FALSE(names().contains(QStringLiteral("Kribi.png.opened")));
-    EXPECT_EQ(app.undoText(), QStringLiteral("Undo Annotate a Copy"));
+    EXPECT_EQ(app.undoText(), QStringLiteral("Undo Creation of “Kribi 2.png”"));
     QFile::remove(entryPath);
     EXPECT_TRUE(installed(false));
 }

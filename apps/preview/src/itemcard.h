@@ -26,7 +26,8 @@ Opener openerOf(const QString &path);
 bool inTrash(const QString &path);
 
 // The names an icon theme may have for an item, the best first: its type's, or the one of a folder with a role (Documents, Downloads…).
-QStringList iconNames(const QString &path);
+// `byName`: its type is told by its name alone (the thousands of files beside the one shown).
+QStringList iconNames(const QString &path, bool byName = false);
 // The same from a type alone: a file that is not on this computer.
 QStringList iconNamesOfType(const QString &mimeType);
 

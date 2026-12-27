@@ -229,6 +229,10 @@ Files and Glance, after their audit (docs/testing/files-audit-2026-12-25.md, ADR
 - New, Files: Undo and Redo work for a picture's rotation, one step for all the pictures turned at once.
 - Fixed, Files: a context menu could open with one of its rows selected, Move to Trash for instance, and Return did it. It was the row that lay under the
   pointer where the menu before had been.
+- New, Files: the progress window counts the items done, beside what goes where, and its report says in a few words why each item stayed.
+- Fixed, Files: the question about an item that fails said "Nothing was copied" after others had been.
+- Fixed, Files: a turned picture that is no longer there does not keep Undo from the changes made before it.
+- Fixed, Files: a list sorted by something that has no column shows it in the place of Kind only while it is; the folder keeps its own columns.
 - Fixed, Files: in the sidebar, the ring that shows where the keyboard is was cut on its sides, and at the top for the first place. It is whole.
 - Fixed, Files: the Menu key after Select All opens the menu of the selected items. In a folder just opened it opened the folder's menu, and
   the selection was lost.

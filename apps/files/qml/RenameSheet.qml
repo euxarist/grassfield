@@ -16,8 +16,8 @@ Sheet {
     confirmText: qsTr("Rename")
     panelWidth: Tokens.filesRenameSheetWidth
     // Numbers alone are no names: Return on the sheet as it opens renames nothing.
-    readonly property bool named: mode.value !== "2" || format.value === "2" || format.value === "3" || custom.text.trim() !== ""
-    confirmEnabled: root.named && root.batch !== null && root.batch.ready && root.batch.changes > 0 && root.batch.problem === ""
+    readonly property bool unnamed: mode.value === "2" && (format.value === "0" || format.value === "1") && custom.text.trim() === ""
+    confirmEnabled: root.batch !== null && root.batch.ready && root.batch.changes > 0 && root.batch.problem === "" && !root.unnamed
     confirmHandler: () => root.app.renameTo(root.batch.urls, root.batch.names, root.folder)
     onShownChanged: {
         if (!root.shown)
@@ -26,6 +26,7 @@ Sheet {
 
     function start(urls: var, folder: var): void {
         root.folder = folder;
+        // A name and a number the first time, then the kind used last.
         mode.value = root.app.renameMode();
         find.text = "";
         replaceWith.text = "";
@@ -41,9 +42,9 @@ Sheet {
         root.focusField();
     }
 
-    // The field of the chosen kind of renaming takes the keyboard.
+    // What the chosen kind asks first.
     function focusField(): void {
-        (mode.value === "0" ? find : mode.value === "1" ? add : mode.value === "2" ? custom : mode).forceActiveFocus();
+        (mode.value === "0" ? find : mode.value === "1" ? add : mode.value === "2" ? custom : letters).forceActiveFocus();
     }
 
     Binding {
@@ -304,7 +305,7 @@ Sheet {
                 const b = root.batch;
                 if (!b)
                     return "";
-                if (!root.named)
+                if (root.unnamed)
                     return qsTr("Type the name the items share: Village gives Village 1, Village 2…");
                 if (b.problem !== "")
                     return b.problem;

@@ -954,11 +954,6 @@ void PlacesModel::mountUdisks(const QString &path)
     });
 }
 
-QString PlacesModel::inUseText(const QString &name)
-{
-    return tr("“%1” is in use. Close what uses it, then try again.").arg(FileLogic::displayName(name));
-}
-
 void PlacesModel::unlockUdisks(const QString &path, const QString &name)
 {
     const auto volume = std::find_if(m_udisks.cbegin(), m_udisks.cend(), [&path](const VolumeLogic::Volume &v) { return v.path == path; });
@@ -979,7 +974,7 @@ void PlacesModel::unlockUdisks(const QString &path, const QString &name)
             }
         });
         if (outcome == VolumeActions::Outcome::Failed)
-            emit error(tr("“%1” stays locked. Check its password, then try again.").arg(FileLogic::displayName(name)));
+            emit error(OperationError::unlockFailure(name));
     });
 }
 
@@ -991,10 +986,8 @@ void PlacesModel::unmountUdisks(const QString &path, const QString &name)
                            [this, path, name](VolumeActions::Outcome outcome) {
                                setBusy(path, false);
                                refreshUdisks();
-                               if (outcome == VolumeActions::Outcome::InUse)
-                                   emit error(inUseText(name));
-                               else if (outcome == VolumeActions::Outcome::Failed)
-                                   emit error(tr("The volume could not be unmounted."));
+                               if (outcome == VolumeActions::Outcome::InUse || outcome == VolumeActions::Outcome::Failed)
+                                   emit error(OperationError::unmountFailure(name, outcome == VolumeActions::Outcome::InUse));
                            });
 }
 

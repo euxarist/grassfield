@@ -224,7 +224,7 @@ selection").
    kind and the place when they share them; the total size (files added up from the listing, folders measured together by
    `FilesApp::directorySizes`; a folder that cannot be read gives "… without the folders", never a total that looks
    complete); the first and last creation and modification dates; the tags of all and "on some: …"; owner, group and
-   privileges, "Mixed" where they differ. A tag, a privilege or a group is given to every item, never to what a folder
+   permissions, "Mixed" where they differ. A tag, a permission or a group is given to every item, never to what a folder
    holds; when one item cannot be changed here, none is and the padlock says why. Permissions and tags are read, and
    changed, on a worker (`readShared`, `setSharedAccess`, `setSharedGroup`), each item pinned by descriptor as for one; what
    could not be changed is counted in one message. What the items share is decided by `SharedLogic` (pure). The card is of
@@ -476,8 +476,8 @@ selection").
   path bar and Go to Folder; never passed to KIO).
 - Recents location `grassfield-recents:/` (Files-internal, like a tag search); it reads `$XDG_DATA_HOME/recently-used.xbel`
   (`~/.local/share` without it) and never writes it (decision F-5; KIO's open jobs add the files Files opens).
-- Command line: `grassfield-files [--info | --select | --open] [--] [LOCATION…]` (`--info`: the cards; `--open`: each location opened as a
-  double-click opens it, below; `--select`: each location selected in its
+- Command line: `grassfield-files [--info | --select | --folders | --open] [--] [LOCATION…]` (`--info`: the cards; `--open`: each location opened as a
+  double-click opens it, below; `--folders`: each location shown and none opened, ADR-0082; `--select`: each location selected in its
   folder, ADR-0082: one window per folder, `navlogic.h` `startWindows`; one that is not there, or hidden, is said by its name in the
   window's banner). Settings' diagnostic report uses `--select`.
 - Desktop entry `org.grassfield.Files.desktop`: `Exec=grassfield-files %U`, `Icon=org.grassfield.Files` (own icon, branding/icons/apps, hicolor),
@@ -1147,8 +1147,8 @@ PR 2 of the Finder parity brief (matrix rows FP-37, FP-38). Reference: Finder-Ga
   the file left as it is, when it would harm it: an animated PNG, a file owned by someone else or with other names (hard
   links), one whose group, tags, ACLs or other attributes cannot be kept, a picture whose own orientation tag would no
   longer match, a file renamed, replaced or changed while it was being turned. WebP, HEIF, GIF and TIFF are not turned (a lossy
-  re-encode, a lost animation, or TIFF's compression and tags, which Qt does not write back, are never risked). A turn is part of
-  Undo ("Quick actions" below).
+  re-encode, a lost animation, or TIFF's compression and tags, which Qt does not write back, are never risked). Markup is
+  the editor of Capture, on a copy ("Annotate a Copy" below). A turn is one step of Undo ("Quick actions" below).
 - Tests: `tests/unit/files/tst_imagerotate.cpp` (the EXIF table, the kinds, the minimal segment, little-endian tags,
   broken files, a JPEG without EXIF keeps its tags and mode and leaves no temporary file, an in-place change keeps the
   inode, a PNG turned pixel by pixel, links, other kinds, animated PNGs and hard-linked files refused; misnamed pictures
@@ -1338,7 +1338,8 @@ The card and the preview pane show what the file carries (R-6.13.5, ADR-0087). T
 R-6.13.9, R-6.13.10 (audit of 2026-12-25, E2.9; FP-35). The person sets the width of the sidebar, of the preview pane and of each column of the
 column view by their edge (`PaneEdge.qml`).
 
-- **The pointer**: a drag moves the edge, with the two-way cursor; a double-click gives the usual width back, or fits a column to the names in view.
+- **The pointer**: a drag moves the edge, with the two-way cursor; a double-click gives the usual width back (the sidebar's: what its places' names ask
+  for), or fits a column to the names in view.
   The grip (`files.paneEdgeGrip`) lies on one side of the edge, away from the scroll bar.
 - **The keyboard**: the edge is a stop of Tab, after what it belongs to (in the column view: the edge of the column the keyboard works in). Left and Right
   move it by `files.paneEdgeStep`, Return does what the double-click does, Escape goes back to the files. A screen reader has it as a slider: "Width of the
@@ -1346,7 +1347,8 @@ column view by their edge (`PaneEdge.qml`).
 - **What is kept**: one width for the sidebar and one for the preview, for every window (`view/sidebarWidth`, `view/previewWidth` in
   `Grassfield/Files`), the preview's in the four views alike. A column keeps the width of its folder (`columnWidth` in `files-views.json`); "Use as Default" in
   View Options gives the shown folder's to the folders without their own. The widths are written when the edge is let go.
-- **Bounds**: the sidebar from `files.sidebarMinWidth` until the rest of the window has the room it has in the smallest one; the preview from
+- **Bounds**: the sidebar from `files.sidebarMinWidth` until the rest of the window has the room it has in the smallest one, or to the width of its
+  places' names; the preview from
   `files.previewPaneMinWidth` until the view has `files.viewMinWidth`; a column from `files.columnMinWidth` to the view's own width. In a window
   too narrow for a chosen width, the pane is narrower for that time and the choice is kept.
 - The Open and Save panels keep the usual sidebar.
@@ -1358,7 +1360,8 @@ Move to the other folder. Its window (`ProgressWindow.qml`) shows it once it has
 a folder's background while one runs) brings back the window when it was closed. The Trash, Compress and the rest are shown there too, without what follows: they are
 short, or KIO can't stop them for a moment.
 
-- **What it says**: what goes where, the amounts, the speed and the time left.
+- **What it says**: what goes where and how many of the items are done, then the amounts, the speed and the time left: an average of the time the
+  transfer ran (none in its first seconds, and none for the time it was paused or waited).
 - **Pause and Resume**, for each transfer, also in the menu bar's In Progress item. KIO stops between two files, not in the middle of one: the file it had begun is copied to its end
   (measured: 3 GB written after the pause, for one file of 3 GB; nothing more once the file is done). So the line says "Paused after the current file". A question
   that a paused transfer has asked can be answered; the answer is given to it when it goes on.
@@ -1366,7 +1369,7 @@ short, or KIO can't stop them for a moment.
   wait for their turn. **Move Up** changes their order, **Start Now** gives one the first place, and a paused one gives its turn to the next (`transferqueue.h`). A
   transfer that waits for an answer keeps its turn.
 - **The report**: a window that goes by itself says that everything went. When items were left where they were (Skip, for one or for all), a line stays: how many,
-  what went, and a list to open with the name of each one and why (its name was taken, or what KIO said when it failed; the first 1000). Return, or a double
+  what went, and a list to open with the name of each one and why (its name was taken, or it failed: `OperationError::shortReason`; the first 1000). Return, or a double
   click, shows the item in its folder. The browser window says it too (in its status bar, for a moment) when the window of the transfers is not in front. The report stays until it is closed, with its button or with the window. A transfer that the person stopped has none.
 - **Skip for all** (`kioprompts.cpp`): KIO's own Skip All skips without a word, and one answer covers what is in the way and what fails. Files keeps the answer
   and gives it to each question itself: each item has its line in the report, and Skip for all the items whose name is taken does not hide a file that can't be read, which is
@@ -1378,6 +1381,8 @@ short, or KIO can't stop them for a moment.
 
 R-6.13.3, R-6.13.7, R-6.13.9 (audit of 2026-12-25, E3.3; FP-57). Rename (F2), with two items or more selected, opens a sheet (`RenameSheet.qml`).
 
+- It opens on Format, a name and a number, then on the kind used last (`rename/mode`), with the keyboard in the field that kind asks first. A number alone is no
+  name: Rename waits for the text the items share.
 - **Every name is seen before it is given**: a list under the options shows each name and the one it gets, at every letter typed. An item whose new name can't be used
   has a sign, and the line under the list says why: a name that is not allowed, one that two items would share, one already taken in the folder. Rename waits until
   nothing is wrong. That line also says how many names change, and that a file with another extension may open with another application.
@@ -1507,8 +1512,8 @@ or Save panel, the Trash or Applications.
   a picture that breaks its reader costs no window. The file is made without a name, then takes the first one free ("Kribi.jpg", "Kribi 2.jpg"): nothing is
   replaced and nothing half made is seen. On a disk without unnamed files (FAT, exFAT) it has a hidden name meanwhile. Measured in the bench on a photo of
   48 million pixels: 0.6 s for a JPEG of the same size, 0.5 s for a PNG of 800 pixels, 5.5 s for a PNG and 5.6 s for a WebP of the same size.
-- **Undo** removes the copies, Redo makes them again. A copy that was changed or tagged since stays, and so does one whose original is gone; both are said
-  (R-6.13.7). One that was renamed or moved is left where it is. What a Stop, or one picture that can't be read, left made is a step too.
+- **Undo** puts the copies in the Trash and Redo takes them out of it, as for a duplicate or an archive (R-6.13.7). What a Stop, or one picture that can't
+  be read, left made is a step too.
 
 ## Actions of your own
 
@@ -1773,7 +1778,8 @@ macOS: the Finder is the first Dock tile, cannot be removed, and opens every fol
 - **"Show in folder" of other applications** (browsers, mail, chats, Flatpak applications; owner decision Q-67, ADR-0082, R-6.13.2):
   in the Grassfield session `org.freedesktop.FileManager1` is answered by `grassfield-file-manager`
   (`grassfield-file-manager.service`, held from the session's start to its end, since an open Folio window takes the name when it is
-  free). `ShowItems` opens each item's folder with the item selected (one window a folder), `ShowFolders` the folders,
+  free). `ShowItems` opens each item's folder with the item selected (one window a folder), `ShowFolders` the folders (`--folders`: a file
+  among them is shown in its folder, and an archive is not expanded, as one given to Files by hand is),
   `ShowItemProperties` the cards. **It shows and never opens.** Only `file:` addresses of this computer are taken, at most 100
   addresses and 10 windows a call; when nothing can be shown the caller gets a D-Bus error, and the journal says that a call was
   refused without naming a file. Omarchy's session keeps Folio: the activation file lives in `$XDG_RUNTIME_DIR` for the length of the
@@ -1783,8 +1789,8 @@ macOS: the Finder is the first Dock tile, cannot be removed, and opens every fol
   (`FilesApp::opensWithoutWindow`); anything else, and a failure, opens the item's folder with it selected, where the sheet, the
   expansion or the message shows. A folder opens as a window.
 - **`grassfield-files --select LOCATION…`** opens each location's folder with it selected. One that is not in the folder, or that is
-  hidden, is said in the window's banner. The shell's Search (Ctrl+Return) and the capture card's Show in Files use it, so the file is
-  selected and not only its folder opened.
+  hidden, is said in the window's banner. The capture card's Show in Files uses it, so the file is selected and not only its folder opened;
+  the shell's Search (Ctrl+Return) asks the program above.
   Their tests: `tests/unit/files/tst_revealrequest.cpp` (what a call becomes), `tests/unit/files/tst_navlogic.cpp` (`StartWindows`),
   `tests/unit/tst_filesbrowser.qml` (`test_showInFolder`), `tests/integration/show_in_folder.sh` (the program on a private bus, Folio's
   service file beside it), `tests/shell/session_services.sh` (the units).

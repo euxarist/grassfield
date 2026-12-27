@@ -62,6 +62,8 @@ QString UndoBook::words(Kind kind, const QList<QUrl> &items)
         return tr("Archive “%1”").arg(name);
     case Kind::Expand:
         return tr("Expansion of “%1”").arg(name);
+    case Kind::Create:
+        return one ? tr("Creation of “%1”").arg(name) : tr("Creation of %n Pictures", "", n);
     case Kind::Rotate:
         return one ? tr("Rotation of “%1”").arg(name) : tr("Rotation of %n Pictures", "", n);
     }

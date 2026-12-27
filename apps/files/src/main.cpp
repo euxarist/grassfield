@@ -3,6 +3,7 @@
 #include <QCommandLineParser>
 #include <QDir>
 #include <QEventLoopLocker>
+#include <QFileInfo>
 #include <QQmlApplicationEngine>
 #include <QQuickWindow>
 #include <QStandardPaths>
@@ -13,6 +14,7 @@
 
 #include "translationloader.h"
 #include "applicationslogic.h"
+#include "archivelogic.h"
 #include "filelogic.h"
 #include "filesapp.h"
 #include "filesinstance.h"
@@ -207,6 +209,10 @@ int main(int argc, char *argv[])
     // --open: each location opened as a double-click in Files opens it, through the same check (Glance's button, ADR-0083).
     const QCommandLineOption openOption(QStringLiteral("open"), QObject::tr("Open each location as a double-click does."));
     parser.addOption(openOption);
+    // --folders: the locations come from another application (grassfield-file-manager): a file among them is shown in its folder, and
+    // an archive is not expanded, as one opened with Files is (ADR-0082: what is received is shown, never opened).
+    const QCommandLineOption foldersOption(QStringLiteral("folders"), QObject::tr("Show each location, and open no file."));
+    parser.addOption(foldersOption);
     parser.process(app);
     // --info shows its window only once the folder listing ended: KIO jobs hold quit locks, and the last one released with
     // no window open yet would quit the app before the window appears. It quits when its last window closes instead.
@@ -222,16 +228,16 @@ int main(int argc, char *argv[])
             urls << url;
     }
 
-    // One Files for all its windows (ADR-0086): a second start hands over what it was asked to show, and leaves. Not --open, which no
-    // address that comes over the bus may reach.
+    // One Files for all its windows (ADR-0086): a second start hands over what it was asked to show, and leaves. Not --open, nor an archive
+    // given to Files, which it expands: no address that comes over the bus may reach that.
     FilesInstance instance;
     bool first = false;
     const QString how = parser.isSet(infoOption) ? QStringLiteral("info") : parser.isSet(selectOption) ? QStringLiteral("select") : QStringLiteral("windows");
-    // Nor an archive given to Files, which this start expands (FilesApp::expandsWhenGiven): what comes over the bus is shown, never opened.
-    const bool opens = parser.isSet(openOption) || (how == QLatin1String("windows") && std::any_of(urls.cbegin(), urls.cend(), FilesApp::expandsWhenGiven));
-    if (!opens && (!urls.isEmpty() || how == QLatin1String("windows"))) {
+    const bool expands = how == QLatin1String("windows") && !parser.isSet(foldersOption)
+        && std::any_of(urls.cbegin(), urls.cend(), [](const QUrl &url) { return url.isLocalFile() && ArchiveLogic::isArchive(url.fileName()) && QFileInfo(url.toLocalFile()).isFile(); });
+    if (!parser.isSet(openOption) && (!urls.isEmpty() || how == QLatin1String("windows"))) {
         QDBusConnection bus = QDBusConnection::sessionBus();
-        switch (claimOrHandOver(bus, &instance, urls, how, qEnvironmentVariable("XDG_ACTIVATION_TOKEN"))) {
+        switch (claimOrHandOver(bus, &instance, urls, how, qEnvironmentVariable("XDG_ACTIVATION_TOKEN"), FilesInstance::kAnswerMs, !expands)) {
         case FilesLaunch::Leave:
             return 0;
         case FilesLaunch::Run: {
@@ -247,7 +253,7 @@ int main(int argc, char *argv[])
             break;
         }
         case FilesLaunch::Alone:
-            if (bus.isConnected())
+            if (bus.isConnected() && !expands)
                 qWarning("grassfield-files: the running Files does not answer; this one has its own windows");
             break;
         }
@@ -272,6 +278,7 @@ int main(int argc, char *argv[])
     files.setSelectInitial(parser.isSet(selectOption));
     files.setWantedPhone(parser.value(phoneOption));
     files.setOpenInitial(parser.isSet(openOption));
+    files.setShowOnly(parser.isSet(selectOption) || parser.isSet(foldersOption));
 
     QQmlApplicationEngine engine;
     // ADR-0039 step 17: the window keeps its key look while a shell menu or the Control Center holds the keyboard (keywindow.h).
@@ -348,6 +355,6 @@ int main(int argc, char *argv[])
     if (!showWindows())
         return 1;
     QTimer::singleShot(0, &files, &FilesApp::followPhones);
-    QTimer::singleShot(0, &files, &FilesApp::openInitialLocations); // --open, or an archive to expand: with a window there for its sheet or its message
+    QTimer::singleShot(0, &files, &FilesApp::openInitialLocations); // --open: with a window there for its sheet or its message
     return app.exec();
 }

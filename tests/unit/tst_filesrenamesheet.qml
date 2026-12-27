@@ -81,20 +81,29 @@ TestCase {
         fakeApp.mode = "0";
     }
 
-    // The sheet opens on the kind of renaming used last, its field ready; a number alone is no name, and Return then renames nothing.
-    function test_theKindUsedLast() {
+    // What people want most first, a name and a number, its field ready to be typed in (A13-18), then the kind used last; numbers alone
+    // are refused, so Return on the sheet as it opens renames nothing.
+    function test_opensOnANameAndANumberThenOnTheKindUsedLast() {
         fakeApp.mode = "2";
-        const sheet = test.open(["a.txt", "b.txt"]);
-        compare(fakeApp.batch.options.mode, 2);
+        const sheet = test.open(["a.jpg", "b.jpg"]);
+        const summary = findChild(sheet, "summary");
+        compare([fakeApp.batch.options.mode, fakeApp.batch.options.format], [2, 0]);
         fakeApp.batch.changes = 2;
         verify(!sheet.confirmEnabled);
-        compare(findChild(sheet, "summary").text, "Type the name the items share: Village gives Village 1, Village 2…");
+        compare(summary.text, "Type the name the items share: Village gives Village 1, Village 2…");
         keyClick(Qt.Key_Return);
         compare(fakeApp.renamed, null);
         test.type("village");
-        compare(fakeApp.batch.options.customFormat, "village", "the keyboard is in the name");
+        compare(fakeApp.batch.options.customFormat, "village");
         verify(sheet.confirmEnabled);
-        sheet.close();
+        compare(summary.text, "2 names change.");
+        sheet.cancel();
+        fakeApp.mode = "0";
+        sheet.start(["a.jpg", "b.jpg"], "the folder");
+        compare(fakeApp.batch.options.mode, 0, "the kind used last");
+        test.type("a");
+        compare(fakeApp.batch.options.find, "a");
+        sheet.cancel();
     }
 
     function test_theOptionsAreTheBatchs() {
