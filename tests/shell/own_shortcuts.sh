@@ -125,7 +125,8 @@ write '  { "search:sys.trash.empty Empty Trash", "", "SUPER + CTRL + E" },
   { "search:'"$long"'a One more", "", "SUPER + F11" },
   { "search:Sys Sleep", "", "SUPER + F11" },
   { "search:sys;rm -rf Sleep", "", "SUPER + F11" },
-  { "search:sys.sleep Sleep", "", "K" },'
+  { "search:sys.sleep Sleep", "", "K" },
+  { "search:sys.lock Lock Screen", "", "SUPER + CTRL + L" },'
 out=$(env -i PATH="$PATH" HOME="$tmp/home" GRASSFIELD_CONFIG_HOME="$tmp/cfg" SENT=1 lua "$tmp/run.lua" "$root")
 desc="a command of Search has the keys the person gave it, and the key sends its id alone"
 check has "SUPER + CTRL + E = search:sys.trash.empty Empty Trash > gfkey/1 search run sys.trash.empty"
@@ -139,7 +140,10 @@ check hasnt "sys.sleep"
 check hasnt "SUPER + F11 = search"
 check hasnt "One more"
 check test "$(grep '^SUPER + CTRL + Q = ' <<<"$out" | grep -c 'Lock screen')" = 1
-check test "$(grep -c ' = search:' <<<"$out")" = 3
+check test "$(grep -c ' = search:' <<<"$out")" = 4
+desc="  Lock Screen is asked of the security process, as the lock key is, whatever state the shell is in"
+check test "$(grep '^SUPER + CTRL + L = search:sys.lock Lock Screen > ' <<<"$out" | sed 's/.* > //')" = "$(grep '^SUPER + CTRL + Q = Lock screen > ' <<<"$out" | sed 's/.* > //')"
+check test "$(grep -c '^SUPER + CTRL + L = .*security.* call lock lock' <<<"$out")" = 1
 
 # The keys chosen for the keyboard in use (keys.lua) are the first ones of an action: on a French one / is Shift+:, U the same place, and with
 # a US layout after it the action has a key on each, which go together.

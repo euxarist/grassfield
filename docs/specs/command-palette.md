@@ -474,7 +474,9 @@ minimized one only when all are). It is looked up when the step runs: a window t
 - **A key is never silent.** A command that cannot run now is said in Search, by the name it has in the list of shortcuts; for a kept
   command, what is missing. Search may have just been built, and the models or Night Light may still be read: a command waits for them
   `search.keyWaitMs` at most. The sentence is under the rows, or under the field when Search is empty.
-- Nothing runs under the lock or while a password is asked, nor for an id without a line in `shortcuts.lua`.
+- Nothing runs under the lock or while a password is asked, nor for an id without a line in `shortcuts.lua`. Log Out, Restart and Shut Down are refused
+  only while the lock is sure, as Search itself is (`SessionState.refusesConfirmed`). A request to lock is never refused: the key of Lock Screen goes to the
+  security process, not to Search.
 
 ## 4. Slice plan
 

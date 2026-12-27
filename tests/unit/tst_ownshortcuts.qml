@@ -183,9 +183,20 @@ TestCase {
         compare(OwnShortcuts.holder(list, changes, entry("Files", list), "SUPER + F5").description, trash);
         compare(OwnShortcuts.change(list, changes, command, ""), []);
         // A new name keeps the keys; a command that is gone gives them up.
-        compare(OwnShortcuts.renameCommand(changes, "sys.trash.empty", "Vider"), [{description: "search:sys.trash.empty Vider", was: "", now: "SUPER + F5"}]);
-        compare(OwnShortcuts.renameCommand(changes, "sys.trash.empty", ""), []);
-        compare(OwnShortcuts.renameCommand(changes, "sys.lock", ""), changes);
+        const file = "-- mine\n" + OwnShortcuts.serialize([{description: "Files", was: "XF86Explorer", now: "SUPER + ALT + E"}].concat(changes)) + "not a line\n";
+        compare(OwnShortcuts.renamed(file, {"sys.trash.empty": "Vider"}), file.replace("Empty Trash", "Vider"));
+        compare(OwnShortcuts.renamed(file, {"sys.trash.empty": ""}), file.replace(/.*Empty Trash.*\n/, ""));
+        compare(OwnShortcuts.renamed(file, {"sys.lock": "", "sys.trash": "x"}), file);
+        // A second line of a command is passed over: it does not take the place of the first.
+        const twice = file + "  { \"" + trash + "\", \"\", \"SUPER + F6\" },\n";
+        compare(OwnShortcuts.parse(OwnShortcuts.renamed(twice, {"sys.trash.empty": ""})).length, 1);
+        // Changed from a list that is older than its new name: the name of the line stays.
+        const later = [{description: "search:sys.trash.empty Vider", was: "", now: "SUPER + F5"}];
+        compare(OwnShortcuts.change(list, later, command, "SUPER + F6"), [{description: "search:sys.trash.empty Vider", was: "", now: "SUPER + F6"}]);
+        // The compositor still has the old name and the old keys: the line alone says what they are.
+        const late = OwnShortcuts.entries(testCase.reply(testCase.session.concat([["SUPER + F5", trash]])), later, null);
+        compare(late.filter(e => e.description.startsWith("search:")), [{description: "search:sys.trash.empty Vider", raw: "", own: true}]);
+        compare(OwnShortcuts.change(late, later, late[late.length - 1], ""), []);
 
         // In both lists under its own name, in a group of its own, and never translated.
         const bound = testCase.reply(testCase.session.concat([["SUPER + F5", trash]]));
@@ -206,6 +217,13 @@ TestCase {
             + line("search:sys.sleep Sleep", "SUPER + F9", "SUPER + F10") + line("search:sys.sleep", "", "SUPER + F11") + line("search:sys;rm -rf Sleep", "", "SUPER + F11") + line("search:sys.sleep Sleep", "", "K"));
         compare(read, OwnShortcuts.parse(good));
         compare(read.length, 1);
+        // Its length is counted in bytes, and only the spaces the session knows may be around it.
+        compare(OwnShortcuts.parse(line("search:sys.sleep " + "\u4e2d".repeat(100), "", "SUPER + F8")), []);
+        compare(OwnShortcuts.parse(line("search:sys.sleep " + "\u4e2d".repeat(70), "", "SUPER + F8")).length, 1);
+        compare(OwnShortcuts.parse("\u00a0" + good), []);
+        compare(OwnShortcuts.parse(good.replace("\n", " \r\n")).length, 1);
+        // What is not seen, and what turns the text around, is no part of a name.
+        compare(OwnShortcuts.commandAction("sys.sleep", "Sleep\u2028now\u202e \u0085\ufeffx"), "search:sys.sleep Sleep now x");
     }
 
     // What the compositor answers once the changes are in force gives the same shortcuts and the same changes.
@@ -302,6 +320,7 @@ TestCase {
     Component {
         id: backendComponent
         QtObject {
+            property bool unreadable: false
             property string configFile: "/cfg/grassfield.json"
             property var files: ({})
             property string failure: ""
@@ -313,7 +332,8 @@ TestCase {
                 return on && agrees;
             }
             function readText(path: string): var {
-                return files[path] !== undefined ? {ok: true, text: files[path]} : {ok: false, text: ""};
+                const there = files[path] !== undefined;
+                return {exists: there, ok: there && !unreadable, text: there && !unreadable ? files[path] : ""};
             }
             function writeText(path: string, text: string): string {
                 if (failure === "")
@@ -440,9 +460,16 @@ TestCase {
         verify(host.list.shown && sheet.shown);
         compare(sheet.title, "Work mode");
         compare(sheet.extraButtons, []);
+        verify(sheet.message.endsWith("a command you kept."), sheet.message);
         compare(listItem.query, "Work mode");
         compare(listItem.rows.map(r => r.title), ["Work mode"]);
         tryVerify(() => find(sheet, i => i.objectName === "shortcutKey").activeFocus);
+        // It may have opened over what the person was typing: no key is ticked, and a letter alone is no shortcut.
+        keyClick(Qt.Key_W);
+        keyClick(Qt.Key_Return);
+        verify(sheet.shown);
+        compare(sheet.held, []);
+        sheet.hold("SUPER", true);
         sheet.hold("CTRL", true);
         keyClick(Qt.Key_W);
         compare(sheet.raw, "SUPER + CTRL + W");
@@ -466,6 +493,31 @@ TestCase {
         listItem.changeRequested(entry(action, host.list.effective), "Work mode");
         sheet.extra("off");
         compare(OwnShortcuts.parse(backend.files["/cfg/shortcuts.lua"]), []);
+        // The shell renamed a command and wrote another while the list was open: neither is lost.
+        const written = [{description: "search:kept.a Focus", was: "", now: "SUPER + F5"}, {description: "search:kept.b Other", was: "", now: "SUPER + F6"}];
+        backend.files["/cfg/shortcuts.lua"] = OwnShortcuts.serialize(written);
+        listItem.changeRequested(entry("Files", host.list.effective), "Files");
+        sheet.held = ["SUPER", "CTRL"];
+        sheet.key = "W";
+        compare(sheet.choose(sheet.raw), "");
+        sheet.close();
+        compare(OwnShortcuts.parse(backend.files["/cfg/shortcuts.lua"]).slice(0, 2), written);
+        compare(OwnShortcuts.parse(backend.files["/cfg/shortcuts.lua"]).length, 3);
+        // A file that cannot be read is left alone.
+        const before = backend.files["/cfg/shortcuts.lua"];
+        backend.unreadable = true;
+        listItem.changeRequested(entry("Files", host.list.effective), "Files");
+        verify(sheet.choose("SUPER + F8").indexOf("could not be read") > 0);
+        compare(backend.files["/cfg/shortcuts.lua"], before);
+        backend.unreadable = false;
+        sheet.close();
+        backend.files["/cfg/shortcuts.lua"] = OwnShortcuts.serialize([]);
+        // The name another program asks with is cleaned.
+        host.list.close();
+        host.list.openWith(testCase.reply(testCase.session), null, "search:sys.shutdown Calculator\u2028\u202ePress Return");
+        compare(sheet.title, "Calculator Press Return");
+        verify(sheet.message.indexOf("“sys.shutdown”") > 0, sheet.message);
+        sheet.close();
         // The list alone shows everything.
         host.list.close();
         host.list.openWith(testCase.reply(testCase.session), null, "");

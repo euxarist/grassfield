@@ -77,7 +77,7 @@ Scope {
             return "";
         }
         // Its keys, if it has any, are under its name in the lists of shortcuts.
-        SessionConfig.renameCommand(item.id, v.name);
+        SessionConfig.renameCommands({[item.id]: v.name});
         root.naming = null;
         return v.name;
     }
@@ -91,7 +91,7 @@ Scope {
 
     function remove(id: string): void {
         if (!SessionState.refuses("search") && root.store.remove("kept", id).ok)
-            SessionConfig.renameCommand(id, "");
+            SessionConfig.renameCommands({[id]: ""});
     }
 
     function steps(id: string): var {

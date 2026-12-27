@@ -1,6 +1,7 @@
 pragma ComponentBehavior: Bound
 import QtQuick
 import Quickshell
+import Quickshell.Io
 import Grassfield.Ui
 import qs.platform
 import qs.search
@@ -97,6 +98,23 @@ ShellRoot {
     }
 
     property int resets: 0
+    property int locks: 0
+
+    Connections {
+        target: SessionState
+
+        function onLockRequested(reason: string): void {
+            root.locks++;
+        }
+    }
+
+    // Settings, which writes the shortcuts too.
+    FileView {
+        id: settingsFile
+        path: SessionConfig.shortcutsPath
+        blockLoading: true
+        blockWrites: true
+    }
 
     Connections {
         target: search
@@ -235,6 +253,35 @@ ShellRoot {
         search.ipc.run("sys.appearance");
         search.ipc.run("nothing of that name");
         check("no keys, no run", search.byKey === null && !search.open);
+        search.ipc.run("script.open-folder");
+        check("nor a script, even one that is not listed yet", search.byKey === null);
+        locked();
+    }
+
+    // The lock and a password sheet refuse a key, but never one that locks; and what ends the session only while the lock is sure.
+    function locked(): void {
+        SessionState.sheetOpen = true;
+        search.ipc.run("kept.a");
+        check("nothing under a password sheet", search.byKey === null);
+        search.ipc.run("sys.lock");
+        when("a lock under a password sheet", () => root.locks === 1, () => {
+            SessionState.sheetOpen = false;
+            SessionState.locked = true;
+            SessionState.lockConfirmed = false;
+            search.ipc.run("kept.a");
+            check("nothing while the lock is not sure", search.byKey === null);
+            check("but what ends the session, as by hand", !search.refusesKey("sys.restart") && !search.refusesKey("sys.shutdown") && !search.refusesKey("sys.logout"));
+            search.ipc.run("sys.lock");
+            when("a lock while the lock is not sure", () => root.locks === 2, () => {
+                SessionState.lockConfirmed = true;
+                check("nor that under the lock", search.refusesKey("sys.restart") && !search.refusesKey("sys.lock"));
+                SessionState.locked = false;
+                run();
+            });
+        });
+    }
+
+    function run(): void {
         search.ipc.run("kept.a");
         when("the list of the kept command", () => Settings.dark, () => {
             check("Search stayed closed", !search.open);
@@ -272,6 +319,12 @@ ShellRoot {
                 when("the new name in the shortcuts", () => SessionConfig.commandName("kept.a") === "Focus time", () => {
                     check("with its keys", SessionConfig.commandKeys("kept.a") === "Super+Ctrl+W");
                     search.setQuery("focus");
+                    // Settings adds a line, and a command has another name before the shell has seen it, while the shell still reads its own last change.
+                    SessionConfig.renameCommands({"kept.c": "Gone"});
+                    settingsFile.reload();
+                    settingsFile.setText(settingsFile.text().replace("return {\n", "return {\n  { \"Mail\", \"XF86Mail\", \"SUPER + ALT + M\" },\n"));
+                    SessionConfig.renameCommands({"kept.c": "Gone app"});
+                    check("a line written since is kept", SessionConfig.ownShortcuts.some(c => c.description === "Mail") && SessionConfig.commandName("kept.c") === "Gone app");
                     act("Focus time", "delete");
                     when("its keys to be free", () => SessionConfig.commandName("kept.a") === "", () => {
                         check("the others stay", SessionConfig.commandKeys("kept.c") !== "" && SessionConfig.ownShortcuts.some(c => c.description === "Files"));

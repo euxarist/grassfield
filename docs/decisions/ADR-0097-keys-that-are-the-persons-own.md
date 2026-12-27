@@ -80,12 +80,15 @@ lines of `shortcuts.lua`, recorded in Settings**; the slots and the second file 
   a group of their own.
 - **What the key does**: `bindings.lua` binds it to `gfkey/1 search run <id>`. The shell runs the command by that id through `Commands.run`, as
   its row does, and **only if the person's file has a line for that id**: the request gives a program nothing that `shortcuts.lua` does not. It is refused
-  under the lock and under a password sheet. Search does not open, unless the command answers there or cannot run now, which is then said.
-- **A kept command** keeps its keys under a new name, and loses them when it is deleted: for these two the shell rewrites the file, with the same
-  writer (`OwnShortcuts.serialize`). It is the one exception to "Settings writes it".
+  under the lock and under a password sheet, but a request to lock never is: the key of Lock Screen asks the security process itself, as Super+Ctrl+Q
+  does. Search does not open, unless the command answers there or cannot run now, which is then said.
+- **What the person named** (a kept command, a Mise en Place, a layout) keeps its keys under a new name, and loses them when it is deleted: a later one
+  may get its id. For these two the shell changes that line of the file and leaves every other as it is (`OwnShortcuts.renamed`). It is the one exception to
+  "Settings writes it"; each of the two reads the file again just before it writes.
 - **Left out**: scripts (their approval is not connected), the rows made of the words typed ("volume 40"), the menus of the active app, whose items have no
   lasting name (ADR-0094 D-14). Put All Back removes the commands' keys with the others: Grassfield has none for them.
 
 What changes for security against ADR-0067 D-2, which let "no title, id or user text reach Hyprland": the id does, as the argument of the event, and
 the name does, as the description of the bind. Both come from a line read as text by a fixed pattern (no quote, no backslash, no control character) and
-are never run; the shell checks the id again (`Shortcuts.js`, `command`). **Dedicated review R12 required.**
+are never run; the shell checks the id again (`Shortcuts.js`, `command`). Any program of the person can also ask Settings to open that box, with a name of its
+choice: the box writes the id beside the name and ticks no key, so that a letter typed at that moment is no shortcut. **Dedicated review R12 required.**

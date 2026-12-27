@@ -1239,9 +1239,10 @@ Scope {
             activate(items[selected], reveal);
     }
 
+    // By its id too: the scripts may not have been listed yet.
     function isScript(id: string): bool {
         const e = Commands.find(commandRegistry, id);
-        return !!e && e.kind === "script";
+        return id.startsWith("script.") || (!!e && e.kind === "script");
     }
 
     // A short message under the rows (the clipboard notice's place and timing).
@@ -1301,10 +1302,19 @@ Scope {
     onKeyReadyChanged: if (keyReady)
         Qt.callLater(runKeyed)
 
-    // Only a command that has a line in the person's shortcuts, and never over the lock or a password.
+    // The lock and a password sheet refuse a key as they refuse Search, which opens for what locks or ends the session while the lock is not
+    // sure (show). A request to lock is never refused.
+    function refusesKey(id: string): bool {
+        if (id === "sys.lock")
+            return false;
+        const ends = id === "sys.logout" || id === "sys.restart" || id === "sys.shutdown";
+        return (ends ? SessionState.refusesConfirmed("search") : SessionState.refuses("search")) || SessionState.refusesUnderSheet("search");
+    }
+
+    // Only a command that has a line in the person's shortcuts, and never a script.
     function pressed(id: string): void {
         const name = SessionConfig.commandName(id);
-        if (name === "" || isScript(id) || SessionState.refuses("search") || SessionState.refusesUnderSheet("search"))
+        if (name === "" || isScript(id) || refusesKey(id))
             return;
         if (!open) {
             builtins.holdFront();
@@ -1324,8 +1334,8 @@ Scope {
         const id = byKey.id;
         keyWait.stop();
         byKey = null;
-        // Locked, or a password asked, since the keys were pressed.
-        if (SessionState.refuses("search") || SessionState.refusesUnderSheet("search")) {
+        // Locked, or a password asked, since the keys were pressed; or a script, which was not listed then.
+        if (isScript(id) || refusesKey(id)) {
             builtins.keyWindow = "";
             return;
         }

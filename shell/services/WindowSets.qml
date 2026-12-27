@@ -109,11 +109,17 @@ Singleton {
     }
 
     function rename(id: string, name: string): void {
-        Settings.setWindowSets(Sets.renamed(root.sets, id, name, Tokens.overviewDesktopNameMax));
+        const next = Sets.renamed(root.sets, id, name, Tokens.overviewDesktopNameMax);
+        Settings.setWindowSets(next);
+        const set = Sets.find(next, id);
+        if (set !== null)
+            SessionConfig.renameCommands({["windowset." + id]: qsTranslate("BuiltinCommands", "Mise en Place: %1").arg(set.name)});
     }
 
+    // The keys of its command in Search go with it: a later set may get its id.
     function remove(id: string): void {
         Settings.setWindowSets(Sets.removed(root.sets, id));
+        SessionConfig.renameCommands({["windowset." + id]: ""});
     }
 
     // ---- opening ----
