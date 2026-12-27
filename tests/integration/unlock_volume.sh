@@ -2,7 +2,7 @@
 # Unlocking an encrypted volume from Files' sidebar (R-6.13.11; apps/files/src/volumeactions.cpp, unlockCommand): the installed
 # udiskie-mount, run as Files runs it, against a stand-in for udisks2 (tests/fixtures/fake-udisks.py) and one for grassfield-askpass, on a
 # private bus of the test's own: never the owner's disks, bus or passwords.
-#  1 the password command is the one the session's udiskie has (grassfield-automount.service), and Files gives it no other
+#  1 the password command is the one the session's udiskie has (packaging/bin/grassfield-automount), and Files gives it no other
 #  2 a request closed, a passphrase refused: udiskie's words are the ones unlockOutcome reads, and nothing is mounted
 #  3 the right passphrase: unlocked, the volume inside mounted, and the passphrase in no output and no command line
 # Needs dbus-daemon, python3 with PyGObject and udiskie; SKIPs without them.
@@ -13,7 +13,7 @@ check() { if "$@"; then echo "PASS: $desc"; else echo "FAIL: $desc"; fail=1; fi;
 source_file=$root/apps/files/src/volumeactions.cpp
 prompt="/usr/lib/grassfield/grassfield-askpass udiskie {device_presentation}"
 desc="Files asks for a password with the session's own command"
-check bash -c 'grep -qF -- "--password-prompt \"$1\"" "$2" && grep -qF "QStringLiteral(\"$1\")" "$3" && [ "$(grep -c "askpass udiskie" "$3")" = 1 ]' _ "$prompt" "$root/packaging/systemd/grassfield-automount.service" "$source_file"
+check bash -c 'grep -qF -- "--password-prompt \"$1\"" "$2" && grep -qF "QStringLiteral(\"$1\")" "$3" && [ "$(grep -c "askpass udiskie" "$3")" = 1 ]' _ "$prompt" "$root/packaging/bin/grassfield-automount" "$source_file"
 
 for tool in dbus-daemon python3 udiskie-mount; do command -v "$tool" >/dev/null || { echo "SKIP: unlock a volume: no $tool"; exit $fail; }; done
 python3 -I -c 'from gi.repository import Gio' 2>/dev/null || { echo "SKIP: unlock a volume: no PyGObject"; exit $fail; }
