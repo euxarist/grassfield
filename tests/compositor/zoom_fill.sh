@@ -325,10 +325,13 @@ say "alt-zoom"
 place_start "$out" 300 200
 read -r lx ly < <(light "$out")
 pointer "$out" abs "$lx" "$ly" sleep 100
-timeout 20 "$root/tests/tools/vkbd/vkbd.sh" down Alt_L sleep 1500 up Alt_L >>"$log" 2>&1 &
+# Alt is held until the click has been made, however slow the computer.
+alt=$(mktemp -d)
+timeout 60 "$root/tests/tools/vkbd/vkbd.sh" down Alt_L mark "$alt/on" until "$alt/off" up Alt_L >>"$log" 2>&1 &
 keys=$!
-sleep 0.5
+for _ in $(seq 1 200); do [[ -e $alt/on ]] && break; sleep 0.05; done
 pointer "$out" click sleep 300 abs 960 700
+touch "$alt/off"
 wait "$keys" 2>/dev/null
 sleep 0.8
 check "alt-zoom: Alt+zoom light enters true full screen (fullscreen 2), not Fill" fs_is 2

@@ -43,6 +43,21 @@ TestCase {
                 actions.push({what: what, argv: argv});
                 return true;
             }
+            // VPN > Add from File…, Network > Proxy: what was handed over; `refusal` answers instead when set.
+            property var imports: []
+            property var proxies: []
+            property string refusal: ""
+            signal failureDetail(string tag, string detail)
+            function importVpn(path: string, tag: string): string {
+                if (refusal === "")
+                    imports.push(path);
+                return refusal;
+            }
+            function setProxy(proxy: var, tag: string): string {
+                if (refusal === "")
+                    proxies.push(proxy);
+                return refusal;
+            }
             function busQuery(what: string, tag: string): void {
                 busQueries.push({what: what, tag: tag});
             }
@@ -116,8 +131,9 @@ TestCase {
         compare(t.backend.busQueries.length, 1);
         t.service.query(System.QUERY.audio, "audio.status");
         compare(t.backend.queries.length, 1);
-        // No command is left that reads the network or Bluetooth: Sound's two are all.
-        compare(Object.keys(System.QUERY), ["audio", "audioNames"]);
+        // No command is left that reads the network or Bluetooth: Sound's are all.
+        compare(Object.keys(System.QUERY), ["audio", "audioNames", "audioStream", "audioFed"]);
+        compare(System.QUERY.audioFed, ["omarchy-audio-output-sink"]);
         compare(System.QUERY.audioNames, ["wpctl", "status", "-n"]);
     }
 
@@ -152,11 +168,113 @@ TestCase {
         compare(System.btConnect("aa:bb:cc:dd:ee:ff", false), {op: "bt.connect", mac: "AA:BB:CC:DD:EE:FF", connect: false});
         compare(System.setVolume(52, 1.7), ["wpctl", "set-volume", "52", "1.00"]);
         compare(System.setVolume(52, -1), ["wpctl", "set-volume", "52", "0.00"]);
+        compare(System.setVolume(52, 1.7, System.VOLUME_ABOVE_100), ["wpctl", "set-volume", "52", "1.50"]);
+        compare(System.setVolume(52, 1.2, System.VOLUME_ABOVE_100), ["wpctl", "set-volume", "52", "1.20"]);
+        compare(System.setVolume(52, 1.7, 9), ["wpctl", "set-volume", "52", "1.00"], "no other maximum");
         compare(System.setMute(52, false), ["wpctl", "set-mute", "52", "0"]);
         compare(System.setDefaultDevice(52), ["wpctl", "set-default", "52"]);
     }
 
     // ---- Wi-Fi ----
+
+    // JoinNetworkSheet's form as the Backend's request: complete or none.
+    function test_wifiJoinOther() {
+        const open = {ssid: "Lab", hidden: true, security: "none"};
+        compare(System.wifiJoinOther(open), {op: "wifi.joinOther", hex: "4C6162", hidden: true, security: "none"});
+        compare(System.wifiJoinOther(Object.assign({}, open, {ssid: "-Lab"})).hex, "2D4C6162", "no command line sees the name");
+        compare(System.wifiJoinOther(Object.assign({}, open, {ssid: ""})), null);
+        compare(System.wifiJoinOther(Object.assign({}, open, {ssid: "é".repeat(17)})), null, "33 bytes and more is no SSID");
+        const personal = {ssid: "Lab", hidden: true, security: "personal", psk: "correct horse"};
+        compare(System.wifiJoinOther(personal).psk, "correct horse");
+        compare(System.wifiJoinOther(Object.assign({}, personal, {psk: "short"})), null);
+        const account = {ssid: "Campus", hidden: false, security: "enterprise", psk: "", method: "peap-mschapv2", identity: "ada", anonymous: "",
+            password: "s3cret", check: "system", domain: "radius.example.org", certificate: "/ignored.pem"};
+        compare(System.wifiJoinOther(account), {op: "wifi.joinOther", hex: "43616D707573", hidden: false, security: "enterprise", method: "peap-mschapv2",
+            identity: "ada", anonymous: "", password: "s3cret", check: "system", domain: "radius.example.org", certificate: ""});
+        compare(System.wifiJoinOther(Object.assign({}, account, {domain: ""})), null, "a check by name needs the name");
+        compare(System.wifiJoinOther(Object.assign({}, account, {check: "none"})).domain, "", "no name is claimed to be checked");
+        compare(System.wifiJoinOther(Object.assign({}, account, {check: "file", domain: ""})).certificate, "/ignored.pem");
+        for (const bad of [{identity: ""}, {password: ""}, {method: "tls"}, {check: "file", certificate: ""}, {domain: "a b"}, {check: ""}])
+            compare(System.wifiJoinOther(Object.assign({}, account, bad)), null, JSON.stringify(bad));
+        compare(System.localPath("file:///home/ada/ca%20%C3%A9.pem"), "/home/ada/ca é.pem");
+        compare(System.localPath("https://example.org/x"), "");
+    }
+
+    // A click on the network in use opens its details, and an account's network its form; a captive portal says so (U8, U11).
+    function test_wifiClicksAndSignIn() {
+        const t = makeService(false);
+        const page = openPage("WifiPage.qml", t);
+        const asked = [];
+        page.accountRequested.connect(net => asked.push(net === null ? "other" : net.label));
+        const state = JSON.parse(wifiJson([ap("486F6D65", 50, 1, 0, 0x188, true), ap("43616D707573", 40, 1, 0, 0x200)]));
+        t.backend.finished("wifi.state", true, JSON.stringify(state));
+        const before = t.backend.busActions.length;
+        page.activate(page.networks.find(n => n.label === "Home"));
+        compare(t.backend.busActions.length, before, "nothing is cut or joined");
+        verify(page.detailsNet !== null, "its details are read");
+        page.activate(page.networks.find(n => n.label === "Campus"));
+        page.accountRequested(null);
+        compare(asked, ["Campus", "other"]);
+        compare(page.notice, "");
+        const spec = System.wifiJoinOther({ssid: "Lab", hidden: true, security: "none"});
+        page.joinOther({key: "", label: "Lab"}, spec);
+        compare(t.backend.busActions[t.backend.busActions.length - 1].op, spec);
+        const row = findChild(page, null, i => i.signIn !== undefined && i.status !== undefined);
+        verify(!row.signIn);
+        state.signIn = true;
+        t.backend.finished("wifi.state", true, JSON.stringify(state));
+        verify(row.signIn);
+        verify(row.status.indexOf("This network wants you to sign in.") === 0);
+    }
+
+    // JoinNetworkSheet: Join waits for what the network needs; the password leaves the form with the request.
+    function test_joinNetworkSheet() {
+        const comp = Qt.createComponent(Qt.resolvedUrl("../../apps/settings/qml/JoinNetworkSheet.qml"));
+        compare(comp.status, Component.Ready, comp.errorString());
+        const sheet = createTemporaryObject(comp, testCase, {width: 600, height: 900});
+        const joined = [];
+        sheet.join.connect((net, spec) => joined.push({net: net, spec: spec}));
+        sheet.openFor(null);
+        verify(sheet.form !== null);
+        const field = name => findChild(sheet, null, i => i.objectName === name);
+        verify(!sheet.confirmEnabled);
+        verify(field("joinName").visible && !field("joinAccount").visible);
+        field("joinName").text = "Lab";
+        field("joinPassword").text = "short";
+        verify(!sheet.confirmEnabled);
+        field("joinPassword").text = "correct horse";
+        verify(sheet.confirmEnabled);
+        sheet.confirm();
+        compare(joined.length, 1);
+        compare(joined[0].spec, {op: "wifi.joinOther", hex: "4C6162", hidden: true, security: "personal", psk: "correct horse"});
+        compare(joined[0].net.label, "Lab");
+        compare(field("joinPassword").text, "", "the password stays nowhere in the window");
+        // A network clicked: its name and its security are known; the server's name is asked for.
+        const campus = {key: "43616D707573|802.1X", hex: "43616D707573", ssid: "Campus", label: "Campus"};
+        sheet.openFor(campus);
+        compare(sheet.title, "Sign in to “Campus”");
+        verify(!field("joinName").visible && field("joinAccount").visible && field("joinServer").visible);
+        field("joinAccount").text = "ada";
+        field("joinPassword").text = "s3cret";
+        verify(!sheet.confirmEnabled, "nothing goes to a server that is not checked");
+        field("joinServer").text = "radius.example.org";
+        verify(sheet.confirmEnabled);
+        sheet.check = "none";
+        verify(!field("joinServer").visible);
+        compare(sheet.request.domain, "");
+        sheet.check = "file";
+        verify(!sheet.confirmEnabled, "no file chosen yet");
+        sheet.certificate = "/home/ada/ca.pem";
+        verify(sheet.confirmEnabled);
+        verify(!field("joinMethod").visible);
+        field("joinMore").activated();
+        verify(field("joinMethod").visible && field("joinOuter").visible);
+        sheet.cancel();
+        compare(field("joinPassword").text, "");
+        sheet.openFor(null);
+        compare(field("joinAccount").text, "", "nothing of the network before");
+        compare(sheet.check, "system");
+    }
 
     // The `wifi.state` JSON the Backend answers with (src/systembus.cpp wifiState): SSID bytes as hex, NetworkManager's flags.
     function ap(hex, strength, flags, wpa, rsn, active) {
@@ -551,13 +669,125 @@ TestCase {
         const before = t.backend.busActions.length;
         page.join(page.networks.find(n => n.ssid === "Home"), "short");
         compare(t.backend.busActions.length, before);
-        // 802.1X (a sign-in) and WEP: no sheet, a line that says why.
+        // 802.1X: its own form (JoinNetworkSheet), never the password's. WEP: no sheet, a line that says why.
+        const accounts = [];
+        page.accountRequested.connect(n => accounts.push(n.label));
         page.activate(page.networks.find(n => n.ssid === "Corp"));
-        verify(page.notice.indexOf("802.1X") >= 0, page.notice);
+        compare(accounts, ["Corp"]);
+        compare(page.notice, "");
         page.activate(page.networks.find(n => n.ssid === "Old"));
         verify(page.notice.indexOf("WEP") >= 0, page.notice);
         compare(asked, ["Home"]);
         compare(t.backend.busActions.length, before);
+    }
+
+    // A2a-04: an access point NetworkManager is still trying is not "Connected" (nor checked): the device says when it is.
+    function test_wifiConnectingIsNotConnected() {
+        const t = makeService(false);
+        const page = openPage("WifiPage.qml", t);
+        const aps = [ap("486F6D65", 50, 1, 0, 0x188, true)];
+        const card = findChild(page, "", i => i.joining !== undefined);
+        t.backend.finished("wifi.state", true, wifiJson(aps, [], true, {name: "wlo1", connected: false}));
+        verify(card.visible && card.joining);
+        compare(card.status, "Connecting…");
+        verify(Qt.colorEqual(card.dotColor, Appearance.colors.statusWarn));
+        verify(!rowByTitle(page, "Home").checked);
+        verify(rowByTitle(page, "Home").busy);
+        compare(rowByTitle(page, "Home").accessibleDetail, "Connecting…");
+        t.backend.finished("wifi.state", true, wifiJson(aps));
+        compare(card.status, "Connected");
+        verify(Qt.colorEqual(card.dotColor, Appearance.colors.statusOn));
+        verify(rowByTitle(page, "Home").checked && !rowByTitle(page, "Home").busy);
+        // The mark has its column inside the row, before the name (A2a-02).
+        const mark = findChild(rowByTitle(page, "Home"), "", i => i.name === "checkmark");
+        verify(mark.mapToItem(rowByTitle(page, "Home"), 0, 0).x >= Tokens.settingsRowInset);
+        verify(rowByTitle(page, "Home").labelX >= Tokens.settingsRowInset + Tokens.settingsRowSymbolSize);
+    }
+
+    // A2a-01, A2a-06, A2a-08: why a join failed is said under the network that was clicked, and goes once a network is joined.
+    function test_wifiFailureIsOnItsRowAndGoes() {
+        const t = makeService(false);
+        const page = openPage("WifiPage.qml", t);
+        const aps = active => wifiJson([ap("486F6D65", 50, 1, 0, 0x188, active), ap("436F7270", 40, 1, 0, 0x188)], [{uuid: uuidA, hex: "486F6D65"}], true,
+            {name: "wlo1", connected: active});
+        t.backend.finished("wifi.state", true, aps(false));
+        page.join(page.networks.find(n => n.ssid === "Corp"), "wrong horse");
+        t.backend.failed("wifi.act", "the password was not accepted");
+        t.backend.finished("wifi.act", false, "");
+        const row = rowByTitle(page, "Corp");
+        compare(row.subtitle, "Not joined: the password was not accepted");
+        compare(row.accessibleDetail, "Not joined: the password was not accepted");
+        compare(rowByTitle(page, "Home").subtitle, "");
+        const note = findChild(page, "", i => i.elsewhere !== undefined);
+        verify(!note.visible, "said once");
+        // NetworkManager goes back to Home within a moment: the reason stays long enough to be read, then goes.
+        t.backend.finished("wifi.state", true, aps(true));
+        verify(row.subtitle !== "");
+        page.failure = {key: page.failure.key, at: Date.now() - Tokens.settingsWifiRescanMs - 1};
+        t.backend.finished("wifi.state", true, aps(true));
+        compare(row.subtitle, "");
+        compare(t.service.errors["wifi.act"], undefined);
+        // A failure with the tool's own words keeps the note, whose Show Details has them; a switch that failed is the note's too.
+        page.join(page.networks.find(n => n.ssid === "Corp"), "wrong horse");
+        t.backend.failed("wifi.act", "the system did not complete it");
+        t.service.details = {"wifi.act": "802-11-wireless-security.psk: property is invalid"};
+        t.backend.finished("wifi.act", false, "");
+        verify(note.visible);
+        compare(row.subtitle, "");
+    }
+
+    // A2a-07, A2a-08: a join from the form that failed gives the form back, with the reason.
+    function test_wifiFormFailureAsksAgain() {
+        const t = makeService(false);
+        const page = openPage("WifiPage.qml", t);
+        t.backend.finished("wifi.state", true, wifiJson([], [], true, {name: "wlo1", connected: false}));
+        const failed = [];
+        page.joinFailed.connect((net, reason) => failed.push([net.label, reason]));
+        const net = {key: "", hex: "4C6162", ssid: "Lab", label: "Lab"};
+        page.joinOther(net, {op: "wifi.joinOther", hex: "4C6162", hidden: true, security: "none"});
+        t.backend.failed("wifi.act", "no network of that name was found nearby");
+        t.backend.finished("wifi.act", false, "");
+        compare(failed, [["Lab", "no network of that name was found nearby"]]);
+        // A failure of the switch asks nothing.
+        t.service.act("wifi off", System.wifiRadio(false), "wifi.act");
+        t.backend.failed("wifi.act", "timed out");
+        t.backend.finished("wifi.act", false, "");
+        compare(failed.length, 1);
+        compare(page.failure, null);
+    }
+
+    function test_joinNetworkSheetReopensFilledIn() {
+        const comp = Qt.createComponent(Qt.resolvedUrl("../../apps/settings/qml/JoinNetworkSheet.qml"));
+        const sheet = createTemporaryObject(comp, testCase, {width: 600, height: 900});
+        const field = name => findChild(sheet, null, i => i.objectName === name);
+        const campus = {key: "43616D707573|802.1X", hex: "43616D707573", ssid: "Campus", label: "Campus"};
+        sheet.openFor(campus);
+        field("joinAccount").text = "ada";
+        field("joinPassword").text = "s3cret";
+        field("joinServer").text = "radius.example.org";
+        sheet.confirm();
+        verify(!sheet.shown);
+        sheet.reopen(campus, "the network’s server could not be verified, or it refused the account");
+        verify(sheet.shown);
+        compare(sheet.errorText, "“Campus” was not joined: the network’s server could not be verified, or it refused the account");
+        compare(field("joinAccount").text, "ada");
+        compare(field("joinServer").text, "radius.example.org");
+        compare(field("joinPassword").text, "", "the password stays nowhere");
+        verify(field("joinPassword").activeFocus);
+        // Another network's failure does not open this one's form.
+        sheet.cancel();
+        sheet.reopen({key: "x", hex: "4C6162", ssid: "Lab", label: "Lab"}, "timed out");
+        verify(!sheet.shown);
+    }
+
+    // A2a-11: an open network has no password to remove.
+    function test_forgetSaysPasswordOnlyWhenThereIsOne() {
+        const comp = Qt.createComponent(Qt.resolvedUrl("../../apps/settings/qml/ForgetNetworkSheet.qml"));
+        const sheet = createTemporaryObject(comp, testCase, {width: 600, height: 900});
+        sheet.openFor({label: "Cafe", secured: false});
+        verify(sheet.message.indexOf("password") < 0);
+        sheet.openFor({label: "Home", secured: true});
+        verify(sheet.message.indexOf("password") > 0);
     }
 
     function test_wifiListsKnownAndOtherNetworksWithTheirMenus() {
@@ -760,13 +990,17 @@ TestCase {
         t.backend.files = {"/etc/ufw/ufw.conf": "ENABLED=no\n"};
         t.backend.finished("net.state", true, netJson([], [], {name: "ufw", active: true}));
         verify(!page.firewallOn);
-        compare(t.backend.actions.length + t.backend.busActions.length, 0, "the Network pane changes nothing");
+        compare(t.backend.actions.length + t.backend.busActions.length, 0, "reading changes nothing");
     }
 
     function test_vpnPageSwitchesThroughDBus() {
         const t = makeService(false);
         const page = openPage("VpnPage.qml", t);
         compare(t.backend.busQueries[0], {what: "net.state", tag: "vpn.state"});
+        // Never an empty page: before the answer it says that it is looking.
+        const empty = findChild(page, "", i => i.objectName === "vpnEmpty");
+        verify(empty.visible);
+        verify(findChild(empty, "", i => i.text === "Looking for VPN configurations…"));
         t.backend.finished("vpn.state", true, netJson([], [{uuid: uuidA, name: "Office", kind: "vpn", state: "disconnected"}]));
         verify(page.available);
         // The kind and the state in one translatable sentence.
@@ -782,6 +1016,281 @@ TestCase {
         t.backend.finished("vpn.state", false, "");
         verify(!page.available);
         verify(page.answered);
+        compare(empty.footnote, "VPN is not available: the network service does not answer.");
+        // Nothing is said about a list that could not be read (A2a-11), and nothing can be added.
+        verify(!findChild(empty, "", i => i.text === "No VPN configurations").visible);
+        const add = findChild(page, "", i => i.objectName === "vpnAdd");
+        verify(!add.visible);
+        // None yet: what to add, and the button.
+        t.backend.finished("vpn.state", true, netJson([], []));
+        verify(empty.visible);
+        verify(findChild(empty, "", i => i.text === "No VPN configurations").visible);
+        verify(empty.footnote.indexOf(".ovpn") > 0);
+        verify(add.visible && add.enabled);
+    }
+
+    // A2a-09: a VPN from its file: imported, named after the file, off; its sign-in asked for when it has one; then its menu.
+    function test_vpnFromAFile() {
+        const t = makeService(false);
+        const page = openPage("VpnPage.qml", t);
+        const asked = [], renamed = [], removed = [];
+        page.accountRequested.connect(v => asked.push(v));
+        page.renameRequested.connect(v => renamed.push(v.name));
+        page.removeRequested.connect(v => removed.push(v.uuid));
+        const last = () => t.backend.busActions[t.backend.busActions.length - 1].op;
+        t.backend.finished("vpn.state", true, netJson([], []));
+        page.addFrom("/home/awa/Téléchargements/Bureau de Douala.ovpn");
+        compare(t.backend.imports, ["/home/awa/Téléchargements/Bureau de Douala.ovpn"]);
+        verify(page.importing);
+        t.backend.finished("vpn.import", true, uuidA);
+        verify(!page.importing);
+        compare(last(), {op: "vpn.rename", uuid: uuidA, name: "Bureau de Douala", imported: true});
+        t.backend.finished("vpn.act", true, "");
+        t.backend.finished("vpn.state", true, netJson([], [{uuid: uuidA, name: "Bureau de Douala", kind: "vpn", state: "disconnected", account: true, user: ""}]));
+        compare(asked.map(v => [v.uuid, v.name, v.user]), [[uuidA, "Bureau de Douala", ""]]);
+        t.backend.finished("vpn.state", true, netJson([], [{uuid: uuidA, name: "Bureau de Douala", kind: "vpn", state: "disconnected", account: true, user: ""}]));
+        compare(asked.length, 1, "asked once");
+        page.signIn(uuidA, "awa", "s3cret");
+        compare(last(), {op: "vpn.account", uuid: uuidA, user: "awa", password: "s3cret"});
+        const row = findChild(page, "", i => i.title === "Bureau de Douala" && i.subtitle !== undefined);
+        const more = findChild(row, "", i => i.items !== undefined && typeof i.openMenu === "function");
+        compare(more.items.filter(i => !i.separator).map(i => i.id), ["account", "rename", "remove"]);
+        more.chosen("rename");
+        compare(renamed, ["Bureau de Douala"]);
+        page.rename(uuidA, "Bureau");
+        compare(last(), {op: "vpn.rename", uuid: uuidA, name: "Bureau", imported: false});
+        more.chosen("remove");
+        compare(removed, [uuidA]);
+        page.remove(uuidA);
+        compare(last(), {op: "vpn.remove", uuid: uuidA});
+        // WireGuard has no sign-in.
+        compare(page.menuFor({account: false}).filter(i => !i.separator).map(i => i.id), ["rename", "remove"]);
+    }
+
+    function test_vpnFileThatIsNotAdded() {
+        const t = makeService(false);
+        const page = openPage("VpnPage.qml", t);
+        const setups = [];
+        page.setupRequested.connect(id => setups.push(id));
+        const note = findChild(page, "", i => i.objectName === "vpnImportProblem");
+        t.backend.refusal = "it is not a WireGuard or OpenVPN configuration file";
+        page.addFrom("/home/awa/photo.conf");
+        verify(note.visible && !page.importing);
+        compare(note.text, "“photo.conf” was not added: it is not a WireGuard or OpenVPN configuration file");
+        // An OpenVPN file without NetworkManager's plug-in: what is missing, and the way to get it.
+        t.backend.refusal = "";
+        t.backend.files = {"/home/awa/office.ovpn": "client\nremote vpn.example.org\n"};
+        page.addFrom("/home/awa/office.ovpn");
+        verify(!note.visible);
+        t.backend.failureDetail("vpn.import", "nmcli: Error: failed to load VPN plugin");
+        t.backend.failed("vpn.import", "the system did not complete it");
+        t.backend.finished("vpn.import", false, "");
+        verify(note.visible && !page.importing);
+        verify(note.text.indexOf("OpenVPN") > 0);
+        compare(note.actionText, "Install…");
+        note.actionTriggered();
+        compare(setups, ["openvpn-setup"]);
+        // With it, NetworkManager's words are behind Show Details.
+        const files = {"/home/awa/office.ovpn": "client\n"};
+        files[page.openVpnPlugin] = "[VPN Connection]\n";
+        t.backend.files = files;
+        page.addFrom("/home/awa/office.ovpn");
+        t.backend.failureDetail("vpn.import", "nmcli: Error: bad file");
+        t.backend.failed("vpn.import", "the system did not complete it");
+        t.backend.finished("vpn.import", false, "");
+        compare(note.actionText, "");
+        compare(note.details, "nmcli: Error: bad file");
+        compare(t.backend.busActions.length, 0);
+    }
+
+    function test_vpnAccountSheet() {
+        const sheet = createTemporaryObject(Qt.createComponent(Qt.resolvedUrl("../../apps/settings/qml/VpnAccountSheet.qml")), testCase, {width: 600, height: 900});
+        const answers = [];
+        sheet.answered.connect((uuid, user, password) => answers.push([uuid, user, password]));
+        sheet.openFor({uuid: uuidA, name: "Office", user: ""});
+        const field = name => findChild(sheet, null, i => i.objectName === name);
+        verify(field("vpnUser").activeFocus && !sheet.confirmEnabled);
+        field("vpnUser").text = "awa";
+        field("vpnPassword").text = "s3cret";
+        sheet.confirm();
+        compare(answers, [[uuidA, "awa", "s3cret"]]);
+        compare(field("vpnPassword").text, "");
+        sheet.openFor({uuid: uuidA, name: "Office", user: "awa"});
+        verify(field("vpnPassword").activeFocus);
+        field("vpnPassword").text = "x";
+        sheet.cancel();
+        compare(field("vpnPassword").text, "");
+    }
+
+    // A2a-10: the form's values and what is asked for them.
+    function test_networkAddressForm() {
+        const wired = System.parseNetState(netJson([{name: "enp1", type: "ethernet", state: "connected", uuid: uuidA, ip4: ["192.168.1.37/24"], router: "192.168.1.1", dns: ["192.168.1.1"]}])).devices[0];
+        // Automatic: what the network gave fills the fixed form.
+        const form = System.networkForm(wired);
+        compare(form, {manual: false, address: "192.168.1.37", mask: "255.255.255.0", router: "192.168.1.1", ownDns: false, dns: "192.168.1.1"});
+        compare(System.networkConfigure(uuidA, form).op, {op: "net.configure", uuid: uuidA, manual: false, address: "", prefix: 0, router: "", dns: []});
+        const fixed = Object.assign({}, form, {manual: true, address: " 192.168.1.40 ", mask: "/24", dns: "9.9.9.9, 2620:fe::fe"});
+        compare(System.networkConfigure(uuidA, fixed).op, {op: "net.configure", uuid: uuidA, manual: true, address: "192.168.1.40", prefix: 24, router: "192.168.1.1", dns: ["9.9.9.9", "2620:fe::fe"]});
+        const problem = over => System.networkConfigure(uuidA, Object.assign({}, fixed, over)).problem;
+        compare(problem({address: "192.168.1.400"}), "address");
+        compare(problem({mask: "255.0.255.0"}), "mask");
+        compare(problem({router: "box"}), "router");
+        compare(problem({router: ""}), "");
+        compare(problem({dns: ""}), "noDns");
+        compare(problem({dns: "one.one"}), "dns");
+        compare(problem({dns: "1.1.1.1 1.0.0.1 9.9.9.9 8.8.8.8 8.8.4.4"}), "dns");
+        compare(System.networkConfigure("x", fixed).problem, "connection");
+        // A connection with its own: read back as written, and put back as it was.
+        const own = System.parseNetState(netJson([{name: "enp1", type: "ethernet", state: "connected", uuid: uuidA, ip4: ["192.168.1.40/24"], router: "192.168.1.1", dns: ["9.9.9.9"],
+                                                   own: {manual: true, address: "192.168.1.40", prefix: 24, router: "192.168.1.1", dns: ["9.9.9.9"]}}])).devices[0];
+        compare(System.networkForm(own), {manual: true, address: "192.168.1.40", mask: "255.255.255.0", router: "192.168.1.1", ownDns: true, dns: "9.9.9.9"});
+        compare(System.networkRestore(own), {op: "net.configure", uuid: uuidA, manual: true, address: "192.168.1.40", prefix: 24, router: "192.168.1.1", dns: ["9.9.9.9"]});
+        compare(System.maskPrefix("255.255.255.252"), 30);
+        compare(System.maskPrefix("0"), 0);
+        for (const good of ["::1", "fe80::1", "2001:db8:0:1:2:3:4:5", "::"])
+            verify(System.validIp6(good), good);
+        for (const bad of ["1", ":1", "2001:db8", "1:2:3:4:5:6:7:8:9", "a:::b", "::12345", "fe80::1%eth0"])
+            verify(!System.validIp6(bad), bad);
+    }
+
+    // The sheet: applied, tried; without the internet it asks; Put Back writes what was there.
+    function test_networkAddressSheet() {
+        const t = makeService(false);
+        const sheet = createTemporaryObject(Qt.createComponent(Qt.resolvedUrl("../../apps/settings/qml/NetworkAddressSheet.qml")), testCase, {width: 600, height: 900, backend: t.backend, system: t.service});
+        const wired = System.parseNetState(netJson([{name: "enp1", type: "ethernet", state: "connected", uuid: uuidA, ip4: ["192.168.1.37/24"], router: "192.168.1.1", dns: ["192.168.1.1"]}])).devices[0];
+        const field = name => findChild(sheet, null, i => i.objectName === name);
+        const last = () => t.backend.busActions[t.backend.busActions.length - 1].op;
+        sheet.openFor("Ethernet", wired);
+        verify(!field("ownAddress").visible && !field("ownDns").visible);
+        field("addressMode").picked("manual");
+        verify(field("ownAddress").visible && field("ownDns").visible && !field("dnsMode").visible);
+        compare(field("ownAddress").text, "192.168.1.37");
+        field("ownAddress").text = "192.168.1";
+        sheet.confirm();
+        verify(sheet.errorText.indexOf("192.168.1.40") > 0);
+        compare(t.backend.busActions.length, 0);
+        field("ownAddress").text = "192.168.1.40";
+        // Return in a field applies; the keyboard stays in the sheet while the settings are tried.
+        field("ownAddress").forceActiveFocus();
+        const inSheet = () => {
+            let item = testCase.Window.window.activeFocusItem;
+            while (item && item !== sheet)
+                item = item.parent;
+            return item === sheet;
+        };
+        verify(inSheet());
+        field("ownAddress").accepted();
+        compare(last().address, "192.168.1.40");
+        compare(sheet.step, "working");
+        tryVerify(inSheet);
+        verify(!sheet.confirmEnabled && !sheet.showCancel);
+        // Not taken: the form again, with the reason; nothing typed is lost.
+        t.backend.failed("net.act", "the network gave this computer no address. The settings from before are back");
+        t.backend.finished("net.act", false, "");
+        compare(sheet.step, "form");
+        verify(sheet.errorText.indexOf("The settings from before are back") > 0);
+        compare(field("ownAddress").text, "192.168.1.40");
+        sheet.confirm();
+        t.backend.finished("net.act", true, "offline");
+        compare(sheet.step, "ask");
+        compare(sheet.title, "Keep these settings?");
+        // Put Back (Escape): the settings of before.
+        sheet.cancel();
+        verify(sheet.shown);
+        compare(last(), {op: "net.configure", uuid: uuidA, manual: false, address: "", prefix: 0, router: "", dns: []});
+        t.backend.finished("net.act", true, "offline");
+        verify(!sheet.shown);
+        // Kept.
+        sheet.openFor("Ethernet", wired);
+        field("dnsMode").picked("own");
+        field("ownDns").text = "9.9.9.9";
+        sheet.confirm();
+        compare(last().dns, ["9.9.9.9"]);
+        const sent = t.backend.busActions.length;
+        t.backend.finished("net.act", true, "offline");
+        sheet.confirm();
+        verify(!sheet.shown);
+        compare(t.backend.busActions.length, sent);
+        // Taken, with the internet: the sheet closes.
+        sheet.openFor("Ethernet", wired);
+        sheet.confirm();
+        t.backend.finished("net.act", true, "");
+        verify(!sheet.shown);
+    }
+
+    readonly property string proxyText: "org.gnome.system.proxy autoconfig-url ''\norg.gnome.system.proxy ignore-hosts ['localhost', '127.0.0.0/8', '::1']\n"
+        + "org.gnome.system.proxy mode 'none'\norg.gnome.system.proxy use-same-proxy true\norg.gnome.system.proxy.http host ''\norg.gnome.system.proxy.http port 8080\n"
+
+    function test_proxy() {
+        const none = System.parseProxy(proxyText);
+        compare(none, {mode: "none", host: "", port: 8080, script: "", exceptions: ["localhost", "127.0.0.0/8", "::1"]});
+        compare(System.parseProxy("No such schema"), null);
+        const ask = over => System.proxyRequest(Object.assign({mode: "manual", host: "http://proxy.example.org/", port: "3128", script: "", exceptions: "localhost, *.example.org"}, over));
+        compare(ask({}).proxy, {mode: "manual", host: "proxy.example.org", port: 3128, script: "", exceptions: ["localhost", "*.example.org"]});
+        compare(ask({host: "a b"}).problem, "host");
+        compare(ask({port: "x"}).problem, "port");
+        compare(ask({port: "70000"}).problem, "port");
+        compare(ask({exceptions: "$(id)"}).problem, "exceptions");
+        compare(ask({mode: "auto"}).problem, "script");
+        compare(ask({mode: "auto", script: "http://wpad.example.org/proxy.pac"}).proxy.script, "http://wpad.example.org/proxy.pac");
+        compare(ask({mode: "none", host: ""}).proxy.mode, "none");
+
+        const t = makeService(false);
+        const page = openPage("NetworkPage.qml", t);
+        const row = findChild(page, "", i => i.objectName === "proxyRow");
+        t.backend.finished("net.state", true, netJson([{name: "enp1", type: "ethernet", state: "connected"}]));
+        verify(!row.visible, "not read yet");
+        verify(t.backend.queries.some(q => q[0] === "gsettings" && q[2] === "org.gnome.system.proxy"));
+        t.backend.finished("net.proxy", true, proxyText);
+        verify(row.visible);
+        compare(row.subtitle, "None");
+        const opened = [];
+        page.proxyRequested.connect(p => opened.push(p.mode));
+        row.clicked();
+        compare(opened, ["none"]);
+        const sheet = createTemporaryObject(Qt.createComponent(Qt.resolvedUrl("../../apps/settings/qml/ProxySheet.qml")), testCase, {width: 600, height: 900, backend: t.backend, system: t.service});
+        const field = name => findChild(sheet, null, i => i.objectName === name);
+        let applied = 0;
+        sheet.applied.connect(() => applied++);
+        sheet.openFor(none);
+        verify(!field("proxyHost").visible);
+        field("proxyMode").picked("manual");
+        verify(field("proxyHost").visible && field("proxyPort").visible);
+        compare(field("proxyPort").text, "", "GNOME's default port says nothing");
+        sheet.confirm();
+        verify(sheet.errorText !== "" && sheet.shown);
+        field("proxyHost").text = "proxy.example.org";
+        field("proxyPort").text = "3128";
+        field("proxyPort").accepted();
+        compare(t.backend.proxies.length, 1);
+        compare(t.backend.proxies[0].host, "proxy.example.org");
+        verify(sheet.shown && !sheet.confirmEnabled);
+        t.backend.finished("proxy.set", true, "");
+        verify(!sheet.shown);
+        compare(applied, 1);
+        t.backend.finished("net.proxy", true, proxyText.replace("mode 'none'", "mode 'manual'").replace("http host ''", "http host 'proxy.example.org'").replace("port 8080", "port 3128"));
+        compare(row.subtitle, "proxy.example.org:3128");
+    }
+
+    // A2a-10: what a firewall that is off means, and the way to turn it on.
+    function test_networkFirewallOffIsExplained() {
+        const t = makeService(false);
+        const page = openPage("NetworkPage.qml", t);
+        const button = findChild(page, "", i => i.objectName === "firewallOn");
+        const setups = [];
+        page.setupRequested.connect(id => setups.push(id));
+        const explained = () => findChild(page, "", i => i.visible && typeof i.text === "string" && i.text.indexOf("Without a firewall") === 0) !== null;
+        t.backend.files = {"/etc/ufw/ufw.conf": "ENABLED=no\n"};
+        t.backend.finished("net.state", true, netJson([{name: "enp1", type: "ethernet", state: "connected"}], [], {name: "ufw", active: true}));
+        verify(button.visible && explained());
+        button.clicked();
+        compare(setups, ["firewall-on"]);
+        t.backend.files = {"/etc/ufw/ufw.conf": "ENABLED=yes\n"};
+        t.backend.finished("net.state", true, netJson([{name: "enp1", type: "ethernet", state: "connected"}], [], {name: "ufw", active: true}));
+        verify(!button.visible && !explained());
+        // None installed: explained, nothing to turn on here.
+        t.backend.finished("net.state", true, netJson([{name: "enp1", type: "ethernet", state: "connected"}]));
+        verify(!button.visible && explained());
     }
 
     function test_netStateParser() {
@@ -881,6 +1390,32 @@ TestCase {
         compare(System.btForget("11:22:33:44:55"), null);
     }
 
+    // A2a-13: the line under the switch is true: seen by the others only while BlueZ says so. The open pane asks for it, asks again
+    // when BlueZ's limit ends it, takes it back when it closes, and does not insist when BlueZ refuses.
+    function test_bluetoothSaysItIsSeenOnlyWhileItIs() {
+        const t = makeService(false);
+        const page = openPage("BluetoothPage.qml", t);
+        const state = seen => JSON.stringify({present: true, powered: true, discovering: true, discoverable: seen, alias: "gf-ref", devices: [], nearby: []});
+        const asked = () => t.backend.busActions.map(a => a.op).filter(o => o.op === "bt.visible").map(o => o.on);
+        const line = () => findChild(page, "", i => typeof i.footnote === "string" && i.footnote !== "").footnote;
+        t.backend.finished("bt.state", true, state(false));
+        compare(asked(), [true]);
+        compare(line(), "This computer’s Bluetooth name is “gf-ref”.");
+        t.backend.finished("bt.state", true, state(true));
+        compare(line(), "While this page is open, other devices see this computer as “gf-ref”.");
+        compare(asked(), [true]);
+        t.backend.finished("bt.state", true, state(false));
+        compare(asked(), [true, true]);
+        t.backend.finished("bt.visible", false, "");
+        t.backend.finished("bt.state", true, state(false));
+        compare(asked(), [true, true], "refused: not asked again");
+        page.showRefused = false;
+        t.backend.finished("bt.state", true, state(false));
+        page.destroy();
+        wait(0);
+        compare(asked(), [true, true, true, false]);
+    }
+
     function test_bluetoothDevSessionNeverSearches() {
         const t = makeService(true);
         const page = openPage("BluetoothPage.qml", t);
@@ -895,7 +1430,7 @@ TestCase {
         t.backend.finished("bt.state", true, JSON.stringify({present: true, powered: true, devices: [{mac: "77:88:99:AA:BB:CC", name: "Zed", connected: true}]}));
         page.connectDevice(page.devices[0]);
         // With the radio on, the pane looks for nearby devices first (never in a dev session).
-        compare(t.backend.busActions.map(a => a.op), [{op: "bt.discover", on: true}, {op: "bt.connect", mac: "77:88:99:AA:BB:CC", connect: false}]);
+        compare(t.backend.busActions.map(a => a.op).filter(o => o.op !== "bt.visible"), [{op: "bt.discover", on: true}, {op: "bt.connect", mac: "77:88:99:AA:BB:CC", connect: false}]);
         compare(page.pending, "77:88:99:AA:BB:CC");
         t.backend.failed("bt.act", "Software caused connection abort");
         t.backend.finished("bt.act", false, "");
@@ -952,6 +1487,19 @@ TestCase {
         .replace("HDMI [Main]                         [vol: 1.00 MUTED]", "alsa_output.pci-0000_00_1f.3.hdmi-stereo [vol: 1.00 MUTED]")
         .replace("Built-in Audio Analog Stereo        [vol: 1.00]", "alsa_input.pci-0000_00_1f.3.analog-stereo [vol: 1.00]")
 
+    // S1-22: the volume of a processing output is that of the device it feeds.
+    function test_soundLevelOutput() {
+        const sinks = [{id: 40, volume: 0.5}, {id: 41, volume: 0.9}, {id: 42, volume: 0.2}];
+        const names = {40: "alsa_output.pci-0000_00_1f.3.analog-stereo", 41: "omarchy_speaker_tuning", 42: "bluez_output.00_11.1"};
+        compare(System.levelOutput(sinks[1], sinks, names, "alsa_output.pci-0000_00_1f.3.analog-stereo\n").id, 40);
+        compare(System.levelOutput(sinks[1], sinks, names, "omarchy_speaker_tuning").id, 41, "nothing behind it");
+        compare(System.levelOutput(sinks[1], sinks, names, "").id, 41, "not answered");
+        compare(System.levelOutput(sinks[1], sinks, names, "alsa_output.gone").id, 41);
+        compare(System.levelOutput(sinks[2], sinks, names, "alsa_output.pci-0000_00_1f.3.analog-stereo").id, 42, "a device is itself");
+        compare(System.levelOutput(sinks[1], sinks, {}, "alsa_output.x").id, 41, "names not read yet");
+        compare(System.levelOutput(null, sinks, names, ""), null);
+    }
+
     function test_soundTableKindsAndRefreshKeepsRows() {
         const t = makeService(false);
         const page = openPage("SoundPage.qml", t);
@@ -973,14 +1521,51 @@ TestCase {
         verify(soundRow(page, "HDMI [Main]") === hdmi, "row rebuilt");
         verify(hdmi.selected);
         verify(!builtin.selected);
-        compare(t.backend.queries.filter(q => q.length === 3).length, 1);
+        compare(t.backend.queries.filter(q => q[2] === "-n").length, 1);
         // A device whose kind the names did not give is not asked about again.
         t.backend.finished("audio.status", true, wpctlStatus.replace(" │      55. HDMI", " │      57. Dock Speakers                       [vol: 0.50]\n │      55. HDMI"));
-        compare(t.backend.queries.filter(q => q.length === 3).length, 2);
+        compare(t.backend.queries.filter(q => q[2] === "-n").length, 2);
         t.backend.finished("audio.names", true, wpctlNames);
         t.backend.finished("audio.status", true, wpctlStatus.replace(" │      55. HDMI", " │      57. Dock Speakers                       [vol: 0.50]\n │      55. HDMI"));
-        compare(t.backend.queries.filter(q => q.length === 3).length, 2);
+        compare(t.backend.queries.filter(q => q[2] === "-n").length, 2);
         compare(soundRow(page, "Dock Speakers").kind, "");
+    }
+
+    // The volume of each app (A11-41): asked for the apps that play, shown once it is known, set on every stream of the app.
+    function test_soundAppVolumes() {
+        const t = makeService(false);
+        const page = openPage("SoundPage.qml", t);
+        const group = findChild(page, "", c => c.objectName === "appVolumes");
+        t.backend.finished("audio.status", true, wpctlStatus.replace("Video\n", "        90. Firefox\n             91. output_FL > Built-in:playback_FL   [active]\n\nVideo\n"));
+        verify(!group.visible, "no level is known yet");
+        compare(t.backend.queries.filter(q => q[1] === "get-volume").map(q => q[2]), ["60", "90"]);
+        t.backend.finished("audio.stream.60", true, "Volume: 0.40\n");
+        t.backend.finished("audio.stream.90", true, "Volume: 0.40\n");
+        verify(group.visible);
+        const rows = [];
+        const walk = item => {
+            for (let k = 0; k < item.children.length; k++) {
+                if (item.children[k].slider !== undefined && item.children[k].name === "Firefox")
+                    rows.push(item.children[k]);
+                walk(item.children[k]);
+            }
+        };
+        walk(group);
+        compare(rows.length, 1, "one row for the two streams");
+        compare(rows[0].volume, 0.4);
+        const before = t.backend.actions.length;
+        rows[0].muteToggled();
+        compare(t.backend.actions.slice(before).map(a => a.argv), [["wpctl", "set-mute", "60", "1"], ["wpctl", "set-mute", "90", "1"]]);
+        verify(rows[0].muted, "the press shows at once, before the next reading");
+        // Its slider moved: the sound is back, at that level.
+        rows[0].moved(0.25);
+        compare(t.backend.actions.slice(before + 2).map(a => a.argv), [["wpctl", "set-volume", "60", "0.25"], ["wpctl", "set-volume", "90", "0.25"],
+            ["wpctl", "set-mute", "60", "0"], ["wpctl", "set-mute", "90", "0"]]);
+        verify(!rows[0].muted);
+        compare(rows[0].volume, 0.25);
+        // Nothing plays any more: the group goes.
+        t.backend.finished("audio.status", true, wpctlStatus.replace(/ └─ Streams:[^]*?\nVideo/, " └─ Streams:\n\nVideo"));
+        verify(!group.visible);
     }
 
     // The column of a pane's groups (SettingsPage), under its heading.
@@ -1062,7 +1647,7 @@ TestCase {
         t.backend.finished("audio.status", true, wpctlStatus);
         t.backend.finished("audio.names", true, wpctlNames);
         compare(picker.model.map(m => m.id), ["", "alsa_output.pci-0000_00_1f.3.analog-stereo", "alsa_output.pci-0000_00_1f.3.hdmi-stereo"]);
-        compare(picker.model[0].text, "Selected Sound Output Device");
+        compare(picker.model[0].text, "Chosen Sound Output Device");
         compare(picker.model[2].text, "HDMI [Main]");
         picker.picked("alsa_output.pci-0000_00_1f.3.hdmi-stereo");
         compare(t.store.value("sound.effectsOutput"), "alsa_output.pci-0000_00_1f.3.hdmi-stereo");
@@ -1107,6 +1692,16 @@ TestCase {
         notifications.toggled(false);
         compare(t.store.value("sound.notifications"), false);
         verify(!notifications.checked);
+        t.backend.finished("audio.status", true, wpctlStatus);
+        // More than 100 % (A11-56): off by default; on, the output's slider goes to 150 % and marks 100 %.
+        const louder = controlNamed(page, "Allow more than 100%");
+        const volume = findChild(page, "", c => c.title === "Output volume" && c.maximum !== undefined);
+        verify(volume);
+        verify(!louder.checked, "off by default");
+        compare(volume.maximum, 1);
+        louder.toggled(true);
+        compare(t.store.value("sound.above100"), true);
+        compare(volume.maximum, 1.5);
     }
 
     function test_soundEffectsPreviewSuppressedInDev() {

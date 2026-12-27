@@ -17,7 +17,7 @@
 #                                             (the Hyprland stack with -dd, as on the chroot) and held (IgnorePkg)
 #   scripts/gates/ci.sh check [BASE] [DIR]    `just check` when scope is full (clang-tidy over the compositor), else
 #                                             `just check-quick`; log in DIR (default .dev/ci)
-#   scripts/gates/ci.sh test [DIR [ARGS...]]  `just test ARGS` (scripts/dev/test.sh: --layer, --skip-gtest, --gtest-shard I/N);
+#   scripts/gates/ci.sh test [DIR [ARGS...]]  `just test ARGS` (scripts/dev/test.sh: --layer, --share I/N, --skip-gtest, --gtest-shard I/N);
 #                                             DIR/test.log and DIR/test-summary.txt (the run's summary lines)
 #   scripts/gates/ci.sh --selftest            the pure parts on fixtures
 #

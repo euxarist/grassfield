@@ -1,6 +1,7 @@
 import QtQuick
 import QtTest
 import "../../shell/services/SharePicker.js" as Logic
+import "../../shell/overlay/DisplayLabel.js" as DisplayLabel
 
 // ADR-0035 D-6, step 7a: the screen-sharing picker's decisions. The shell takes only the stand-in's form of request, reads
 // only that request's window list, and answers only a listed choice in xdph's grammar; the panel's keys move in the grid.
@@ -103,6 +104,32 @@ TestCase {
         compare(Logic.selection("window", "999", false, [], windows, {}, []), "", "a window xdph did not list");
         compare(Logic.selection("region", "DP-1@0,0,1,1", false, ["DP-1"], windows), "", "an area without its display's size");
         compare(Logic.selection("screen", "DP-1", "yes", ["DP-1"], windows), "/screen:DP-1", "only true ticks Remember");
+    }
+
+    // How long the app that asks may keep the choice, read from the session bus (URR-044, URR-045): the lines are busctl's.
+    function test_aChoiceKeptUntilTheAppQuits() {
+        const ask = (cookie, options) => JSON.stringify({type: "method_call", cookie: cookie, sender: ":1.24", destination: ":1.41", member: "SelectSources",
+            "interface": "org.freedesktop.impl.portal.ScreenCast", payload: {type: "oosa{sv}", data: ["/r/1_73/webrtc1", "/s/1_73/s", "", options]}});
+        const answer = (cookie, to) => JSON.stringify({type: "method_return", cookie: 9, reply_cookie: cookie, sender: ":1.41", destination: to, payload: {type: "ua{sv}", data: [0, {}]}});
+        let asks = Logic.portalAsks([], ask(434, {types: {type: "u", data: 1}, persist_mode: {type: "u", data: 1}}));
+        compare(asks, [{cookie: 434, from: ":1.24", persist: 1}]);
+        verify(Logic.untilItQuits(asks), "a browser: until it quits");
+        compare(Logic.portalAsks(asks, answer(433, ":1.24")).length, 1, "another call's answer");
+        compare(Logic.portalAsks(asks, answer(434, ":1.7")).length, 1, "an answer to somebody else");
+        compare(Logic.portalAsks(asks, "Monitoring bus message stream."), asks);
+        compare(Logic.portalAsks(asks, "null"), asks);
+        const two = Logic.portalAsks(asks, ask(435, {persist_mode: {type: "u", data: 2}}));
+        verify(!Logic.untilItQuits(two), "two wait: the picker's app is not known");
+        asks = Logic.portalAsks(two, answer(434, ":1.24"));
+        compare(asks.map(a => a.persist), [2]);
+        verify(!Logic.untilItQuits(asks), "an app that would keep it for good has the box alone (Q14)");
+        verify(!Logic.untilItQuits(Logic.portalAsks([], ask(1, {}))), "an app that keeps nothing");
+        verify(!Logic.untilItQuits(Logic.portalAsks([], ask(1, {persist_mode: {type: "u", data: 7}}))));
+        verify(!Logic.untilItQuits([]), "the bus not read");
+        let many = [];
+        for (let i = 0; i < 40; i++)
+            many = Logic.portalAsks(many, ask(i, {}));
+        compare(many.length, 16);
     }
 
     // Step 7b, Selection (7-10): an area dragged on a display's preview, in that display's logical pixels, inside it, at
@@ -213,5 +240,17 @@ TestCase {
         compare(Logic.columnsFor(564, 176, 12), 3);
         compare(Logic.columnsFor(551, 176, 12), 2);
         compare(Logic.columnsFor(100, 176, 12), 1, "at least one");
+    }
+
+    // A4-44: a display is named as Settings names it, never by its connector alone when it has a model.
+    function test_displaysHaveNames() {
+        const list = [{name: "eDP-1", model: "0x1234"}, {name: "DP-1", model: "U2723QE"}, {name: "DP-2", model: "PA278"}, {name: "HDMI-A-1", model: " PA278 "}, {name: "DP-3", model: ""}];
+        const of = name => DisplayLabel.of(name, list, "Built-in Display");
+        compare(of("eDP-1"), "Built-in Display");
+        compare(of("DP-1"), "U2723QE");
+        compare(of("DP-2"), "PA278 (DP-2)", "two of one model keep their connector");
+        compare(of("HDMI-A-1"), "PA278 (HDMI-A-1)");
+        compare(of("DP-3"), "DP-3");
+        compare(of("gone"), "gone");
     }
 }
