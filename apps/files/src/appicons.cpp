@@ -361,6 +361,11 @@ QImage loadIsolated(const QString &path, const QStringList &roots, const QSize &
         ::setrlimit(RLIMIT_CORE, &core);
         ::prctl(PR_SET_PDEATHSIG, SIGKILL);
     });
+    // Stopped as soon as it writes more than a picture can be: waitForFinished() does not come back while it writes without a pause.
+    QObject::connect(&child, &QProcess::readyReadStandardOutput, &child, [&child] {
+        if (child.bytesAvailable() > kMaxChildOutput)
+            child.kill();
+    });
     child.start(QIODevice::ReadWrite);
     if (!child.waitForStarted(2000))
         return {};

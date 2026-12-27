@@ -12,6 +12,8 @@ namespace grassfield::store {
 namespace {
 
 constexpr qint64 kMaxErr = 64 * 1024;
+constexpr qint64 kGraceMs = 5000; // from SIGTERM to SIGKILL
+constexpr qint64 kKillWaitMs = 2000;
 
 void signalGroup(qint64 pid, int sig)
 {
@@ -50,31 +52,45 @@ ChildResult runChild(const QString &program, const QStringList &args, const Chil
     const qint64 pid = p.processId();
     QElapsedTimer clock;
     clock.start();
-    auto drain = [&] {
-        r.out += p.readAllStandardOutput();
+    // Looked at as the output comes, not only between two waits: waitForFinished() does not come back while a program writes
+    // without a pause, whatever its own delay.
+    bool stopped = false;
+    QElapsedTimer sinceStop;
+    const auto look = [&] {
+        const QByteArray out = p.readAllStandardOutput();
         const QByteArray err = p.readAllStandardError();
+        if (stopped) { // what it writes while it ends is not kept
+            if (sinceStop.elapsed() > kGraceMs)
+                signalGroup(pid, SIGKILL);
+            return;
+        }
+        r.out += out;
         if (r.err.size() < kMaxErr)
             r.err += err.left(kMaxErr - r.err.size());
-        if (r.out.size() > options.maxOut)
-            r.overflow = true;
-    };
-    while (!p.waitForFinished(100)) {
-        drain();
+        r.overflow = r.out.size() > options.maxOut;
         r.cancelled = cancelled();
-        if (r.overflow || r.cancelled || clock.elapsed() > options.timeoutMs) {
-            r.timedOut = !r.overflow && !r.cancelled;
-            signalGroup(pid, SIGTERM);
-            if (!p.waitForFinished(5000)) {
-                signalGroup(pid, SIGKILL);
-                p.waitForFinished(2000);
-            }
-            r.out.clear();
-            return r;
-        }
+        if (!r.overflow && !r.cancelled && clock.elapsed() <= options.timeoutMs)
+            return;
+        r.timedOut = !r.overflow && !r.cancelled;
+        r.out.clear();
+        stopped = true;
+        sinceStop.start();
+        signalGroup(pid, SIGTERM);
+    };
+    QObject::connect(&p, &QProcess::readyReadStandardOutput, &p, look);
+    QObject::connect(&p, &QProcess::readyReadStandardError, &p, look);
+    while (!p.waitForFinished(100)) {
+        look();
+        if (stopped && sinceStop.elapsed() > kGraceMs + kKillWaitMs)
+            break; // not even SIGKILL: stuck in the kernel
     }
-    drain();
-    // No signal after it ended: its group id could already name someone else's group.
-    if (r.overflow) {
+    p.disconnect(&p); // no signal after it ended: its group id could already name someone else's group
+    if (stopped)
+        return r;
+    r.out += p.readAllStandardOutput();
+    r.err += p.readAllStandardError().left(qMax<qint64>(0, kMaxErr - r.err.size()));
+    if (r.out.size() > options.maxOut) {
+        r.overflow = true;
         r.out.clear();
         return r;
     }
