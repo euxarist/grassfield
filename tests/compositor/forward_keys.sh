@@ -12,7 +12,8 @@
 #   Super+[ / Super+]                         -> Alt+Left / Alt+Right          (Back / Forward)
 #   Super+C/V/X/A/Z, Super+Shift+Z            -> Ctrl+C/V/X/A/Z, Ctrl+Shift+Z  (Copy, Paste, Cut, Select All, Undo, Redo), end to end
 #                                                in the fixture's text field with wl-copy / wl-paste on the nested display
-#   Ctrl+Left, Ctrl+1                         -> consumed (Spaces): the application receives nothing
+#   Ctrl+Right, Ctrl+2                        -> delivered as they are (ADR-0098)
+#   Super+Alt+Right, Super+Ctrl+2             -> consumed (Desktops): the application receives nothing
 #   in a terminal (foot): Alt+Left stays Alt+Left (bytes ESC [ 1 ; 3 D)
 # If a `code:` key (Super+digit) fails here but the Alt+arrow lines pass, Hyprland's send_key_state does not take keycodes.
 # Exit: 0 PASS, 1 FAIL, 2 usage or environment error.
@@ -22,6 +23,8 @@ root=$(git -C "$(dirname "$0")" rev-parse --show-toplevel)
 dev=$root/.dev
 # shellcheck source=../../scripts/dev/pidfile.sh
 . "$root/scripts/dev/pidfile.sh"
+# shellcheck source=settled.sh
+. "$root/tests/compositor/settled.sh"
 dev_nested_target "$dev" || exit 2
 sock=$DEV_NESTED_SOCK sig=$DEV_NESTED_SIG hypr_pid=$DEV_NESTED_PID
 main=$(cat "$dev/main.instance" 2>/dev/null || true)
@@ -115,18 +118,24 @@ if [[ $(clip) == "pasted" && $(edit "$n") == *'edit=""'* ]]; then echo "PASS: Su
 for d in 1 2 3 4 5 6 7 8 9; do
   n=$(lines); keys -M logo -k "$d" -m logo;                  check "Super+$d -> Ctrl+$d" "key=$((48 + d)) mods=$CTRL " "$n"
 done
-# Spaces keep Ctrl+arrows and Ctrl+digits: the window must not see them (and the Space is put back).
-n=$(lines); keys -M ctrl -k Right -m ctrl;                   nothing "Ctrl+Right switches the Space, not delivered" "$n"
-keys -M ctrl -k Left -m ctrl
-n=$(lines); keys -M ctrl -k 2 -m ctrl;                       nothing "Ctrl+2 switches to Space 2, not delivered" "$n"
-keys -M ctrl -k 1 -m ctrl
+# Control with the arrows and the digits stays with the applications; the Desktops have Super+Alt+arrows and Super+Ctrl+digits, which the
+# window must not see (ADR-0098; the Desktop is put back).
+n=$(lines); keys -M ctrl -k Right -m ctrl;                   check "Ctrl+Right stays with the application" "key=16777236 mods=$CTRL " "$n"
+n=$(lines); keys -M ctrl -k 2 -m ctrl;                       check "Ctrl+2 stays with the application" "key=50 mods=$CTRL " "$n"
+n=$(lines); keys -M logo -M alt -k Right -m alt -m logo;     nothing "Super+Alt+Right goes to the next Desktop, not delivered" "$n"
+keys -M logo -M alt -k Left -m alt -m logo
+sleep 0.5
+n=$(lines); keys -M logo -M ctrl -k 2 -m ctrl -m logo;       nothing "Super+Ctrl+2 goes to Desktop 2, not delivered" "$n"
+keys -M logo -M ctrl -k 1 -m ctrl -m logo
+sleep 0.5
 
 # A terminal keeps its Alt+arrows: foot writes the raw bytes it gets to a file.
 : >"$cap"
 WAYLAND_DISPLAY=$sock setsid "$root/scripts/dev/isolated.sh" --name forward-keys-foot foot -e sh -c 'stty raw -echo; exec cat -v >"$0"' "$cap" \
   >/dev/null 2>&1 </dev/null &
 pids+=($!)
-sleep 1.5
+settled ".pid == $!"
+sleep 0.5
 keys -M alt -k Left -m alt
 if grep -qF '^[[1;3D' "$cap"; then echo "PASS: in a terminal Alt+Left stays Alt+Left ($(cat "$cap"))"; else echo "FAIL: terminal got: $(cat "$cap")"; fail=1; fi
 

@@ -20,7 +20,7 @@ Sheet {
     }
 
     title: root.gone ? qsTr("Remove the Extension “.%1”?").arg(root.change.from) : qsTr("Change the Extension from “.%1” to “.%2”?").arg(root.change.from).arg(root.change.to)
-    message: qsTr("The file’s content stays the same, but it may open with another application.")
+    message: qsTr("The file’s content stays the same, but it may open with another app.")
     confirmText: root.gone ? qsTr("Remove") : qsTr("Use “.%1”").arg(root.change.to)
     cancelText: qsTr("Keep “.%1”").arg(root.change.from)
     returnCancels: true

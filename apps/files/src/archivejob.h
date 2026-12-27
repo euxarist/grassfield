@@ -59,6 +59,8 @@ public:
     // The Expand failed because the archive's download marks could not be copied onto every extracted file: nothing was kept
     // (the Archive Utility model, fail closed). FilesApp says so in a sheet.
     bool unsafe() const { return m_unsafe; }
+    // What bsdtar wrote when it failed ("" for a failure of ours), for Show Details.
+    QString said() const;
 
     // The answer to passwordNeeded, once for each. A password goes to bsdtar on its standard input, the only way in: never on a command line, which
     // every process of the session can read, never in a file or a message, and nothing keeps it.
@@ -92,6 +94,7 @@ private:
     void fail(const QString &error);
     // Kills the child, stops the marking worker and hands the staging item to a worker that removes it once both have ended.
     void discard();
+    static int entriesIn(const QString &path);
     bool setTemp(const QString &path);
     void forgetTemp();
     QString failureText(const QString &fallback) const;
@@ -107,6 +110,7 @@ private:
     QProcess *m_process = nullptr;
     QTimer m_poll;
     bool m_listing = false;
+    ArchiveLogic::NameCheck m_names850; // of a .zip: names in code page 850
     bool m_done = false;
     ArchiveLogic::ListingTally m_tally;
     QByteArray m_errors;
@@ -121,6 +125,8 @@ private:
     bool m_unsafe = false;
     // Entries the marking may walk (0: no cap); only a test changes it (ArchiveJobTestAccess, tst_fileslaunch.cpp).
     static inline qint64 s_markCap = 0;
+    // Files stays running while an archive is made or expanded, also with its last window closed (KIO's jobs hold the same lock).
+    QEventLoopLocker m_running;
     friend class ArchiveJobTestAccess;
     // Called on the removal worker right before a staging item is removed; only a test sets it (tst_archive.cpp).
     static inline std::function<void()> s_beforeRemoval;

@@ -164,7 +164,7 @@ TestCase {
         compare(at("lowPower"), [0, 2]);
         // The order is the source's too (Tab follows the rows).
         const qs = code("shell/overlay/QuickSettings.qml");
-        const order = ["id: wifi", "id: bluetooth", "id: calm", "id: appearance", "id: airplane", "PlateausToggle {", "id: nightLight", "id: lowPower"]
+        const order = ["id: wifi", "id: bluetooth", "id: calm", "id: appearance", "id: airplane", "PlateausToggle {", "id: nightLight", "id: onScreenKeyboard", "id: rotationLock", "id: lowPower"]
             .map(s => qs.indexOf(s));
         for (let i = 0; i < order.length; i++)
             verify(order[i] > 0 && (i === 0 || order[i] > order[i - 1]), "toggle " + i + " in row order");
@@ -295,13 +295,16 @@ TestCase {
     // Appearance tile a button, the pointer answered on the tiles and the disks, one inset with the Feed.
     function test_theFinish() {
         const qs = code("shell/overlay/QuickSettings.qml");
-        compare((qs.match(/width: (displayRow|keyboardRow|soundRow)\.trackWidth/g) || []).length, 3, "every track takes the row's track width");
+        compare((qs.match(/width: (displayRow|keyboardRow|soundRow)\.trackWidth/g) || []).length, 4, "every track takes the row's track width, a display's name too");
         compare((qs.match(/LevelTrail \{\}/g) || []).length, 2, "the rows without a chevron keep its column");
+        verify(/values: root\.brightnessTargets\.map\(t => t\.kind \+ " " \+ t\.output\)/.test(qs), "one brightness slider a display, the same one while its level changes");
         verify(/NowPlaying \{[^}]*visible: root\.expanded === "" && StatusLogic\.nowPlayingShown\(true, Media\.available, Media\.playing, Media\.title\)/.test(qs));
         verify(/iconName: "appearance"\s*switches: false/.test(qs), "Appearance is a button");
         const row = code("shell/overlay/controlcenter/RadioRow.qml");
         verify(row.indexOf("checkable: root.switches") > 0);
-        verify(row.indexOf("objectName: \"diskHover\"") > 0 && (row.match(/hoverEnabled: true/g) || []).length === 3, "the disk and the name answer the pointer");
+        verify(row.indexOf("objectName: \"diskHover\"") > 0 && (row.match(/hoverEnabled: true/g) || []).length === 2, "the disk and the name answer the pointer");
+        // Every toggle says its name and its state in words (audit of 2026-12-24: four were a glyph alone, one cell wide).
+        verify(/^ {4}cols: 2$/m.test(code("shell/overlay/controlcenter/ToggleTile.qml")) && !/cols: 1\b/.test(qs) && !/cols: 1\b/.test(code("shell/overlay/controlcenter/PlateausToggle.qml")), "two cells each");
         const tile = code("shell/overlay/controlcenter/Tile.qml");
         verify(tile.indexOf("objectName: \"tileHover\"") > 0 && tile.indexOf("duration: Appearance.duration(Tokens.motionFast)") > 0);
         compare(Tokens.quicksettingsEdgeMargin, Tokens.notificationCenterInset);

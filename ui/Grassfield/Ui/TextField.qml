@@ -4,7 +4,7 @@ import QtQuick.Templates as T
 // Single-line text field (QtQuick.Templates TextField): a rounded field (white with a fine border in the light appearance;
 // a translucent fill in the dark one), the I-beam pointer, the
 // accent selection, the placeholder in the secondary colour, and the keyboard focus ring while it has the focus.
-// Input method, selection, clipboard and accessibility (EditableText) are the template's.
+// Input method, selection, clipboard and accessibility (EditableText) are the template's; the right click's menu is TextMenu.
 T.TextField {
     id: root
 
@@ -42,6 +42,10 @@ T.TextField {
     opacity: Appearance.dimsDisabled(root) ? Tokens.materialDisabledOpacity : 1
     Accessible.role: Accessible.EditableText
     Accessible.name: root.accessibleName !== "" ? root.accessibleName : root.placeholderText
+    // Qt gives assistive technologies no name for a password text: the description, which it keeps, says which field it is.
+    Accessible.description: root.echoMode === TextInput.Normal ? "" : root.Accessible.name
+    // The caret, as the ring, only while the window has the keyboard (a sheet shown without it: PasswordField.keyboardHere).
+    cursorVisible: root.activeFocus && !root.readOnly && root.Window.active
 
     // A hidden or disabled field never takes input, whoever gives it the focus: every key but Tab, Backtab and Escape is
     // swallowed, on press and on release. (AppKit: such a field resigns first responder, and ending the edit commits it as
@@ -57,6 +61,10 @@ T.TextField {
 
     TextCursor {}
     FocusGuard {}
+    Keys.forwardTo: [textMenu]
+    TextMenu {
+        id: textMenu
+    }
 
     // The placeholder, in the secondary colour while the field is empty: the template does not draw it (a style must), so a
     // field's hint (a sheet's "~/Documents", Search) showed nothing (ADR-0039 step 14).
@@ -82,6 +90,6 @@ T.TextField {
         fieldRadius: root.fieldRadius
         color: root.fieldColor
         fieldBorder: root.fieldBorder
-        ringShown: root.activeFocus
+        ringShown: root.activeFocus && root.Window.active
     }
 }

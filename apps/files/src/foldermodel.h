@@ -13,6 +13,7 @@
 #include <QUrl>
 #include <QVariantMap>
 
+#include "operationerror.h"
 #include "applicationslogic.h"
 #include "filelogic.h"
 #include "foldercount.h"
@@ -64,6 +65,8 @@ class FolderModel : public QSortFilterProxyModel
     Q_PROPERTY(int sortKey READ sortKey WRITE setSortKey NOTIFY sortChanged)
     Q_PROPERTY(bool sortDescending READ sortDescending WRITE setSortDescending NOTIFY sortChanged)
     Q_PROPERTY(bool foldersFirst READ foldersFirst WRITE setFoldersFirst NOTIFY sortChanged)
+    // A search location that asks for nothing yet (a new smart folder): no text and no rule chosen.
+    Q_PROPERTY(bool searchBlank READ searchBlank NOTIFY urlChanged)
     // View > Group By (FileLogic::GroupBy; 0: no groups). The rows are sorted group by group, then by sortKey.
     Q_PROPERTY(int groupBy READ groupBy WRITE setGroupBy NOTIFY sortChanged)
     // The groups in row order: [{title, first, count}] (empty without groups), for the grouped icon view.
@@ -85,6 +88,8 @@ class FolderModel : public QSortFilterProxyModel
     // What KIO said when the listing failed (its errorString(), a developer's text), "" otherwise: the view's Show Details only;
     // `error` is the written sentence (KioPromptLogic::folderError).
     Q_PROPERTY(QString errorDetail READ errorDetail NOTIFY errorChanged)
+    // Asking again may bring the folder (a server, a phone, a disk).
+    Q_PROPERTY(bool errorRetries READ errorRetries NOTIFY errorChanged)
     Q_PROPERTY(bool isTrash READ isTrash NOTIFY urlChanged)
     Q_PROPERTY(bool writable READ writable NOTIFY rootChanged)
     Q_PROPERTY(QString title READ title NOTIFY rootChanged)
@@ -96,9 +101,12 @@ class FolderModel : public QSortFilterProxyModel
     // Recents (Recents::locationUrl): a search-like flat list of the recently used files; isSearch is true too.
     Q_PROPERTY(bool isRecents READ isRecents NOTIFY urlChanged)
     // What the answer of a search (tag or text) lacks and what to do, "" when it is complete or still running: the views say it
-    // (FolderState, SearchNotice). searchUnanswered: it was not answered at all (a Contents row without the file index).
+    // (FolderState, SearchNotice). searchContentsUnavailable: it was not answered at all (a Contents row without the file index), which
+    // FolderState says by itself, with the button that installs the index (DocumentIndex).
     Q_PROPERTY(QString searchLack READ searchLack NOTIFY loadingChanged)
-    Q_PROPERTY(bool searchUnanswered READ searchUnanswered NOTIFY loadingChanged)
+    Q_PROPERTY(bool searchContentsUnavailable READ searchContentsUnavailable NOTIFY loadingChanged)
+    // The index would have read what this search did not (all of it, or the documents that are no text).
+    Q_PROPERTY(bool searchIndexHelps READ searchIndexHelps NOTIFY loadingChanged)
     // A search location (SearchLogic, ADR-0027): the matches of a text and criteria in the home folder or another; isSearch is
     // true too. searchBackend: FileSearch::Backend of the last search (0 the file index, 1 plocate's names, 2 a walk).
     Q_PROPERTY(bool isFileSearch READ isFileSearch NOTIFY urlChanged)
@@ -191,6 +199,7 @@ public:
     qint64 freeSpace() const { return m_freeSpace; }
     QString error() const { return m_error; }
     QString errorDetail() const { return m_errorDetail; }
+    bool errorRetries() const { return m_errorRetries; }
     bool isTrash() const { return m_url.scheme() == QLatin1String("trash"); }
     bool writable() const;
     QString title() const;
@@ -201,7 +210,8 @@ public:
     bool isSearch() const;
     bool isRecents() const;
     QString searchLack() const;
-    bool searchUnanswered() const;
+    bool searchContentsUnavailable() const;
+    bool searchIndexHelps() const;
     bool isFileSearch() const;
     int searchBackend() const { return m_searchBackend; }
     // The folder a search stands for: a tag search's folder; a search's folder, or the root of "this computer".
@@ -256,6 +266,10 @@ public:
 
     Q_INVOKABLE QUrl urlAt(int row) const;
     Q_INVOKABLE QString nameAt(int row) const;
+    bool searchBlank() const;
+    // Writes the dates again ("Today at 23:59" is yesterday's after midnight), and groups the rows again, when the day is no
+    // longer the one they were written for (`today`: the tests' day).
+    void lookAtDay(const QDate &today = QDate::currentDate());
     Q_INVOKABLE bool isDirAt(int row) const;
     Q_INVOKABLE int rowForUrl(const QUrl &url) const;
     // The folder at `row` shown expanded, what it holds under it, or no longer; ignored where nothing expands (expandable).
@@ -284,7 +298,7 @@ public:
     // Select `url` (and ask the view to start renaming it) once it appears in the listing. Successive calls
     // before the items appear build one selection.
     Q_INVOKABLE void expect(const QUrl &url, bool rename);
-    // The same for items made together, some of which may be listed by now: they are selected together.
+    // The items of one command, selected together.
     void expectAll(const QList<QUrl> &urls);
     // The column view's wish for this listing (the folder its next column shows): `url` selected alone once it is listed,
     // as expect() would, but each call replaces the wish before it instead of adding to it, an empty URL drops it, and any
@@ -325,6 +339,8 @@ signals:
     void revealRequested(int row, bool rename);
     // The listed folder was deleted or the listing redirected elsewhere.
     void redirected(const QUrl &url);
+    // The removable volume mounted at `root`, which held the shown folder, was ejected or pulled out.
+    void volumeGone(const QUrl &root);
     // Tags found on shown items (batched): FilesApp keeps the list of tags in use for the sidebar.
     void tagsSeen(const QStringList &tags);
 
@@ -357,7 +373,13 @@ private:
     bool dimmed(const KFileItem &item) const;
     QUrl placeAt(int row) const;
     void setCurrent(const QUrl &url);
-    void setError(const QString &error, const QString &detail = QString());
+    // The Trash, not a folder inside it: only its own items have a place and a date of deletion.
+    bool isTrashItself() const { return isTrash() && (m_url.path().isEmpty() || m_url.path() == QLatin1String("/")); }
+    static QDateTime deletedAt(const KFileItem &item);
+    static QString originOf(const KFileItem &item);
+    void setError(const QString &error, const QString &detail = QString(), bool retries = false);
+    // The volume the shown folder was on is there no more: true, and said (volumeGone).
+    bool volumeLeft();
     void checkExpected();
     void dropExpiredExpectations();
     // A selection made in the listing (not by checkExpected) ends expectAlone's wish.
@@ -391,7 +413,7 @@ private:
     void clearGroupCache();
     // A new day: the items are grouped and sorted again, outside any sort (its comparisons must see one grouping).
     void regroupForNewDay();
-    // Arms m_dayTimer for the next midnight while the rows are grouped.
+    // Arms m_dayTimer for the next midnight.
     void armDayTimer();
     void dropTags(const QUrl &url);
     // The look of a shown folder, read once per row (one lgetxattr, nothing for files and links).
@@ -491,6 +513,8 @@ private:
     mutable QElapsedTimer m_groupClock;
     // The day the cached groups were made for; a new one (seen by groupFor, or the timer armed for midnight) regroups.
     mutable QDate m_groupDay;
+    // The day the shown dates were written for.
+    QDate m_datesDay;
     mutable bool m_newDayQueued = false;
     QTimer m_dayTimer;
     bool m_descending = false;
@@ -502,6 +526,10 @@ private:
     qint64 m_freeSpace = -1;
     QString m_error;
     QString m_errorDetail;
+    bool m_errorRetries = false;
+    OperationError::Place m_place; // the removable volume it is on, as it was when it was read
+    bool m_leaving = false; // volumeGone is on its way
+    bool m_listedOnce = false; // the shown folder was read, at least once since it is shown
     std::shared_ptr<std::atomic_bool> m_archiveCheck;
     QSet<QUrl> m_selected;
     // Measured when it is asked for, once per change of the selection; m_selectedSizeTimer gathers the changes of the items.

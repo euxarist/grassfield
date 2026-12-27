@@ -16,6 +16,22 @@ Item {
     required property string name
     required property bool isDir
     required property string filePath
+    // What tells one content of the file from another (its time of change and size): a replaced picture is drawn again.
+    property string stamp: ""
+    // The label of an item that is no file: a drive's, the "N more" tile's; "" for a file or a folder (its name).
+    property string volumeLabel: ""
+    // A symbol on a plate in the place of an icon (the "N more" tile), "" for none.
+    property string symbol: ""
+    // A group of files of one kind (Group by Kind): the theme's icon of the kind on the same plate, how many files it holds, that in
+    // words for the line under its name, and whether it is open. "" for anything else.
+    property string kindIcon: ""
+    property int count: 0
+    property string note: ""
+    property bool open: false
+    // False: the item stays in its slot (the "N more" tile, a group).
+    property bool movable: true
+    // The icon's edge (Icon Size ▸).
+    property int iconSize: Tokens.desktopIconSize
     // The folder's own colour setting ("" = the global folder colour) and symbol (Customize Folder in Files).
     property string folderColor: ""
     property string folderGlyph: ""
@@ -83,33 +99,49 @@ Item {
     signal renameFocusLost
     signal dragFinished
 
-    readonly property bool launcher: Logic.isLauncher(name)
+    readonly property bool volume: volumeLabel !== ""
+    readonly property bool launcher: !isDir && Logic.isLauncher(name)
     readonly property bool thumbnail: !isDir && Logic.isImage(name)
-    readonly property string iconTheme: launcher && info.icon !== "" ? info.icon : Logic.iconName(name, isDir)
-    readonly property string label: launcher && info.name !== "" ? info.name : name
-    readonly property real iconSize: Tokens.desktopIconSize
+    // The file's type in the shared MIME database, as the Dock's stacks and Files read it: one file has one icon everywhere (P-1; audit
+    // of 2026-12-25). The first icon the theme has for it, then the one of its family (IconsLogic.iconName).
+    readonly property string typeIcon: {
+        const named = root.isDir ? "" : Apps.typeIcon(root.filePath);
+        return named !== "" ? named : Logic.iconName(root.name, root.isDir);
+    }
+    // How a launcher is drawn, {label, icon}, from its text (DesktopFiles.launcherLook): under its own name and icon only when it is an
+    // installed app's or was allowed; null while its file is not read, or cannot be: a file like the others.
+    property var launcherLook: null
+    readonly property var look: root.launcher && info.text !== "" && root.launcherLook ? root.launcherLook(info.text) : null
+    readonly property string iconTheme: root.volume ? "drive-removable-media" : root.look !== null && root.look.icon !== "" ? root.look.icon : root.typeIcon
+    readonly property string label: root.volume ? root.volumeLabel : root.look !== null ? root.look.label : name
     readonly property alias dragActive: drag.active
 
+    // A rename field is wider than its slot: over the neighbours.
+    z: root.renaming ? 1 : 0
     width: Tokens.desktopIconCellWidth
     height: Tokens.desktopIconCellHeight
     Accessible.role: Accessible.ListItem
-    Accessible.name: DisplayName.text(root.label)
+    Accessible.name: root.note === "" ? DisplayName.text(root.label) : qsTr("%1, %2").arg(DisplayName.text(root.label)).arg(root.note)
     Accessible.selected: root.selected
+    Accessible.expandable: root.kindIcon !== ""
+    Accessible.expanded: root.open
+    Accessible.onPressAction: root.activated()
 
-    // Name and Icon of a launcher file, shown as text only: nothing is executed.
+    // The text of a launcher file: nothing is executed.
     QtObject {
         id: info
-        property string name: ""
-        property string icon: ""
+        property string text: ""
         // The launcher file was read (or could not be): its name and icon are final.
         property bool read: false
     }
+    // What the person allowed was read too (DesktopFiles.launchersRead).
+    property bool launchersRead: true
 
     // Shown whole, never in pieces: invisible until the image is in and a launcher's file was read, so no label stands without
     // its icon and no launcher changes its name once drawn. Latched; Tokens.desktopIconLoadTimeout bounds the wait.
     readonly property var iconItem: iconLoader.item as Item
     readonly property bool imageDone: thumbnail ? (thumb.status === Image.Ready || thumb.status === Image.Error) : (iconItem !== null && (iconItem.status === Image.Ready || iconItem.status === Image.Error))
-    readonly property bool whole: imageDone && (!launcher || info.read)
+    readonly property bool whole: imageDone && (!launcher || (info.read && root.launchersRead))
     property bool shown: false
     onWholeChanged: {
         if (whole)
@@ -128,12 +160,27 @@ Item {
         path: root.launcher ? root.filePath : ""
         printErrors: false
         onLoaded: {
-            const r = Logic.parseLauncher(launcherFile.text());
-            info.name = r.name;
-            info.icon = r.icon;
+            info.text = launcherFile.text();
             info.read = true;
         }
         onLoadFailed: info.read = true
+    }
+
+    // A picture's file as it changes: written in place (a copy that is still running, an editor's save), the folder says nothing of it.
+    // A moment after the last write the picture is made again.
+    property int written: 0
+    FileView {
+        path: root.thumbnail ? root.filePath : ""
+        preload: false
+        watchChanges: true
+        printErrors: false
+        onFileChanged: settled.restart()
+    }
+
+    Timer {
+        id: settled
+        interval: Tokens.desktopIconLoadTimeout
+        onTriggered: root.written++
     }
 
     // The icon's area, a spacing around the icon: the selection plate starts at its top, the drop ring hugs it.
@@ -184,7 +231,57 @@ Item {
             id: iconLoader
             anchors.fill: parent
             visible: !(root.thumbnail && thumb.status === Image.Ready)
-            sourceComponent: root.isDir && !root.launcher ? folderIcon : plainIcon
+            sourceComponent: root.kindIcon !== "" ? groupIcon : root.symbol !== "" ? symbolIcon : root.isDir && !root.volume ? folderIcon : plainIcon
+        }
+
+        // A symbol on a plate of the neutral fill, over any wallpaper: no file, a way to the others.
+        Component {
+            id: symbolIcon
+
+            Rectangle {
+                readonly property int status: Image.Ready
+                radius: Tokens.radiusControl
+                color: Appearance.withAlpha(root.groundColors.fieldFill, Tokens.desktopIconMoreFillOpacity)
+
+                Icon {
+                    anchors.centerIn: parent
+                    size: Math.round(parent.width / 2)
+                    name: root.symbol
+                    followsText: false
+                    color: root.groundColors.fieldText
+                }
+            }
+        }
+
+        // A group: the kind's own icon on that plate, and an arrow that says whether its files are shown.
+        Component {
+            id: groupIcon
+
+            Rectangle {
+                readonly property int status: kind.status
+                radius: Tokens.radiusControl
+                color: Appearance.withAlpha(root.groundColors.fieldFill, Tokens.desktopIconMoreFillOpacity)
+
+                TintedIcon {
+                    id: kind
+                    anchors.centerIn: parent
+                    size: Math.round(parent.width * 5 / 8)
+                    source: ThemeIcons.appIcon(root.kindIcon, "text-x-generic")
+                    asynchronous: true
+                    overWallpaper: true
+                }
+
+                Icon {
+                    objectName: "groupArrow"
+                    anchors.right: parent.right
+                    anchors.bottom: parent.bottom
+                    anchors.margins: Tokens.spacingXs / 2
+                    size: Tokens.menuIconSize
+                    name: root.open ? "chevron-down" : "chevron-right"
+                    followsText: false
+                    color: root.groundColors.fieldText
+                }
+            }
         }
 
         Component {
@@ -219,9 +316,9 @@ Item {
             id: thumb
             anchors.fill: parent
             visible: status === Image.Ready
-            source: root.thumbnail ? ThemeIcons.fileSource(root.filePath) : ""
-            sourceSize.width: Tokens.desktopIconThumbnailMax
-            sourceSize.height: Tokens.desktopIconThumbnailMax
+            source: root.thumbnail ? ThemeIcons.pictureSource(root.filePath, root.stamp + "+" + root.written) : ""
+            sourceSize.width: Math.max(Tokens.desktopIconThumbnailMax, 2 * root.iconSize)
+            sourceSize.height: Math.max(Tokens.desktopIconThumbnailMax, 2 * root.iconSize)
             fillMode: Image.PreserveAspectFit
             asynchronous: true
             cache: false
@@ -233,9 +330,12 @@ Item {
     Rectangle {
         id: labelBox
         anchors.horizontalCenter: parent.horizontalCenter
-        y: tint.y + tint.height + Tokens.spacingXs
-        // As wide as the widest line drawn (a wrapped name's pill does not span its unwrapped width).
-        width: root.renaming ? root.width - Tokens.spacingXs : Math.min(root.width - Tokens.spacingXs, labelText.contentWidth + 2 * Tokens.spacingXs)
+        // Right under its icon, with more room under the name than over it: a name belongs to the icon above it at a glance (audit of
+        // 2026-12-25: it was nearer to the next one).
+        y: iconBox.y + iconBox.height
+        // As wide as the widest line drawn (a wrapped name's pill does not span its unwrapped width). The rename field is as wide as
+        // the label inside its own padding, past the slot by that much on each side: a name breaks where it broke.
+        width: root.renaming ? labelText.width + field.leftPadding + field.rightPadding : Math.min(root.width - Tokens.spacingXs, labelText.contentWidth + 2 * Tokens.spacingXs)
         height: field.visible ? field.height : labelText.implicitHeight + Tokens.spacingXs
         // Bare over the selection plate; while renaming, the shared field (below) draws the box.
         radius: Tokens.desktopIconSelectionRadius
@@ -277,7 +377,9 @@ Item {
                 // (IconsLogic.labelLines). Qt's own elide cuts wrapped text only at its end.
                 wrapMode: Text.NoWrap
                 maximumLineCount: Tokens.desktopIconLabelMaxLines
-                text: Logic.labelLines(DisplayName.text(root.label), t => labelMetrics.advanceWidth(t) <= labelText.width, t => labelMetrics.elidedText(t, Qt.ElideMiddle, labelText.width))
+                // A group: its name over how many files it holds; a name of two lines (small icons) has the number after it.
+                text: root.note !== "" ? Logic.groupLabel(root.label, root.note, root.count, t => labelMetrics.advanceWidth(t) <= labelText.width, t => labelMetrics.elidedText(t, Qt.ElideMiddle, labelText.width))
+                    : Logic.labelLines(DisplayName.text(root.label), t => labelMetrics.advanceWidth(t) <= labelText.width, t => labelMetrics.elidedText(t, Qt.ElideMiddle, labelText.width))
                 textFormat: Text.PlainText
                 // White text with a soft dark drop shadow whatever the appearance (a desktop label sits on the wallpaper, not
                 // on material); a selected label keeps that ink over the selection plate's tint (gate A2: the halo carries it).
@@ -305,7 +407,7 @@ Item {
             width: parent.width
             implicitHeight: Math.max(Tokens.controlFieldHeight, contentHeight + topPadding + bottomPadding)
             horizontalAlignment: TextInput.AlignHCenter
-            wrapMode: TextInput.WrapAnywhere
+            wrapMode: TextInput.WrapAtWordBoundaryOrAnywhere
             font.pixelSize: Tokens.desktopIconLabelSize
             font.weight: Tokens.typographyMenuWeight
             accessibleName: qsTr("Rename %1").arg(DisplayName.text(root.label))
@@ -399,9 +501,18 @@ Item {
         enabled: !root.renaming
         onPressedChanged: if (pressed)
             root.pressedIcon(point.modifiers, false)
+        // The person's own time between two clicks (Settings > Mouse; the shell does not ask the portal for it), or one click only.
+        property real lastTap: 0
         // Release without drag: narrows a multi-selection to this icon.
-        onTapped: root.tappedIcon(point.modifiers)
-        onDoubleTapped: root.activated()
+        onTapped: {
+            root.tappedIcon(point.modifiers);
+            const plain = (point.modifiers & (Qt.ShiftModifier | Qt.ControlModifier)) === 0;
+            const now = Date.now();
+            const second = plain && lastTap > 0 && now - lastTap <= Settings.doubleClickMs;
+            lastTap = second || !plain ? 0 : now;
+            if (Settings.openWithOneClick ? plain && !second : second)
+                root.activated();
+        }
     }
 
     TapHandler {
@@ -418,7 +529,7 @@ Item {
     DragHandler {
         id: drag
         target: null
-        enabled: !root.renaming
+        enabled: !root.renaming && root.movable
         acceptedButtons: Qt.LeftButton
         dragThreshold: Tokens.desktopIconDragThreshold
         onActiveChanged: {
@@ -431,10 +542,15 @@ Item {
                         proxy.Drag.hotSpot = root.dragHotspot;
                         // Made once, when the drag starts: as a binding every icon encoded the whole selection again at
                         // each selection change (every pointer move of a rubber band).
-                        proxy.Drag.mimeData = {
-                            "text/uri-list": Logic.uriList(root.dragPaths),
-                            "application/x-grassfield-desktop-icons": JSON.stringify({names: root.dragNames, anchor: root.name, hx: root.dragHotspot.x, hy: root.dragHotspot.y})
-                        };
+                        // The desktop and the Dock read what it carries from the shell's memory (IconsView.cargoOf); the format only
+                        // tells them whose drag it is.
+                        DesktopState.cargo = {names: root.dragNames.slice(), paths: root.dragPaths.slice(), anchor: root.name, hx: root.dragHotspot.x, hy: root.dragHotspot.y};
+                        const data = {"application/x-grassfield-desktop-icons": "1"};
+                        if (root.dragPaths.length > 0)
+                            data["text/uri-list"] = Logic.uriList(root.dragPaths);
+                        if (root.dragPaths.length > 0)
+                            data[Logic.FILES_LIST] = data["text/uri-list"]; // read first by Files and the Dock (Logic.draggedPaths)
+                        proxy.Drag.mimeData = data;
                         proxy.Drag.active = true;
                     }
                 });

@@ -11,16 +11,20 @@
 //   rdown / rup    right button down / up (a held secondary click)
 //   scroll DY      vertical wheel scroll by DY (positive = down), in 15-unit notches
 //   sleep MS       wait
+//   mark PATH      make PATH once the compositor has had the moves so far
+//   until PATH     wait until PATH is there (2 minutes at most)
 //   outputs        print the logical layout of all outputs
 #define _POSIX_C_SOURCE 200809L
 #include "wlr-virtual-pointer-unstable-v1-client-protocol.h"
 #include "xdg-output-unstable-v1-client-protocol.h"
 
+#include <fcntl.h>
 #include <linux/input-event-codes.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <time.h>
+#include <unistd.h>
 #include <wayland-client.h>
 
 #define MAX_OUTPUTS 8
@@ -199,6 +203,16 @@ int main(int argc, char** argv) {
             }
         } else if (strcmp(cmd, "sleep") == 0 && i + 1 < argc) {
             sleep_ms(atol(argv[++i]));
+        } else if (strcmp(cmd, "mark") == 0 && i + 1 < argc) {
+            wl_display_roundtrip(display);
+            const int mark = open(argv[++i], O_WRONLY | O_CREAT, 0600);
+            if (mark < 0)
+                return 1;
+            close(mark);
+        } else if (strcmp(cmd, "until") == 0 && i + 1 < argc) {
+            const char* path = argv[++i];
+            for (int waited = 0; access(path, F_OK) != 0 && waited < 120000; waited += 20)
+                sleep_ms(20);
         } else {
             fprintf(stderr, "vpointer: bad command '%s'\n", cmd);
             return 2;

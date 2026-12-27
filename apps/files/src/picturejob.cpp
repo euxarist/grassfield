@@ -76,7 +76,7 @@ public:
     int error() const { return m_error; }
 
     // Gives it the first name free; the path, "" when none could be given.
-    QString give(const std::function<QString(const std::function<bool(const QString &)> &)> &name, struct stat *st)
+    QString give(const std::function<QString(const std::function<bool(const QString &)> &)> &name)
     {
         for (int attempt = 0; attempt < 100; ++attempt) {
             const QString path = m_folder + QLatin1Char('/') + name([this](const QString &candidate) { return taken(m_folder + QLatin1Char('/') + candidate); });
@@ -93,7 +93,7 @@ public:
                     m_hidden.clear();
             }
             if (given)
-                return ::fstat(m_fd, st) == 0 ? path : QString();
+                return path;
             if (m_error != EEXIST)
                 break;
         }
@@ -112,10 +112,6 @@ Trouble troubleOf(int error)
     return error == ENOSPC || error == EDQUOT ? Trouble::Full : Trouble::Unwritable;
 }
 
-qint64 changedAt(const struct stat &st)
-{
-    return qint64(st.st_ctim.tv_sec) * 1000000000 + st.st_ctim.tv_nsec;
-}
 } // namespace
 
 struct PictureJob::State {
@@ -125,7 +121,7 @@ struct PictureJob::State {
     std::atomic_bool stop{false};
     std::atomic_int done{0};
     // Written by the thread, read once it has ended.
-    QList<Made> made;
+    QStringList made;
     QList<QPair<QString, Trouble>> troubles;
 
     bool stopped() const { return stop || Workers::stopping(); }
@@ -155,7 +151,7 @@ void PictureJob::start()
     Workers::run(this, [state = m_state] { work(state); }, [this] { ended(); });
 }
 
-QList<PictureJob::Made> PictureJob::made() const
+QStringList PictureJob::made() const
 {
     return m_state->made;
 }
@@ -259,12 +255,11 @@ void PictureJob::work(const std::shared_ptr<State> &state)
             return;
         if (trouble == Trouble::None) {
             const QString base = pdf ? state->title + QStringLiteral(".pdf") : first.fileName();
-            struct stat st = {};
-            const QString path = file.give([&](const std::function<bool(const QString &)> &exists) { return PictureCopy::copyName(base, state->order.format, exists); }, &st);
+            const QString path = file.give([&](const std::function<bool(const QString &)> &exists) { return PictureCopy::copyName(base, state->order.format, exists); });
             if (path.isEmpty())
                 trouble = troubleOf(file.error());
             else
-                state->made.append({path, sources.size() == 1 ? sources.constFirst() : QString(), st.st_dev, st.st_ino, changedAt(st)});
+                state->made.append(path);
         }
         if (trouble != Trouble::None)
             state->troubles.append({picture, trouble});
@@ -307,12 +302,6 @@ void PictureJob::ended()
             setErrorText(tr("%n pictures have no copy. “%1”: %2.", "", others + 1).arg(name, why(trouble)));
     }
     emitResult();
-}
-
-bool PictureJob::unchanged(const Made &made)
-{
-    struct stat st = {};
-    return ::lstat(QFile::encodeName(made.path).constData(), &st) == 0 && st.st_dev == made.device && st.st_ino == made.inode && changedAt(st) == made.changed;
 }
 
 void PictureJob::setMakerForTests(const QString &program, const QStringList &arguments, int deadlineMs)
