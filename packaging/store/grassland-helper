@@ -5,8 +5,9 @@
 # their terminal: sudo asks for the password, no polkit action names this program. It gives no right sudo does not give
 # already; what it adds is the rules below, kept again as root whatever was checked before.
 #   install <op-id> <package>...          pacman -Sw, then pacman -S --needed: names a repository has, and a plan that changes no
-#                                         installed package (never a partial upgrade). A name that is there already as a dependency
-#                                         is marked as the person's own.
+#                                         installed package (never a partial upgrade). The plan is read again after the download,
+#                                         here and for the two other verbs that download: another one is refused. A name that is
+#                                         there already as a dependency is marked as the person's own.
 #   download <op-id> <package>...         the first half of install: the packages in pacman's cache, checked, nothing installed
 #   reinstall <op-id> <package>...        pacman -S: installed names, only at the version that is installed
 #   remove <op-id> <package>...           pacman -Rs: no name, and nothing the plan takes along, may be denied (denied, below).
@@ -360,13 +361,14 @@ done < <(pacman -Qu 2>/dev/null 9<&-)
 # The packages an installation adds (%n %v %l), read first: no installed package may change, which would be a partial upgrade or
 # downgrade that only a whole system update may bring. `same`: a reinstallation, each at the version that is installed. `swap`: as
 # `new`, read as a download is (-w), which leaves the conflicts out: they are looked at one by one below.
-declare -A url=()
+declare -A url=() coming=()
 read_plan() { # new|same|swap names
   local kind=$1 plan pkg version location extra
   shift
   local -a options=(-S --print --print-format '%n %v %l')
   [[ $kind == same ]] || options+=(--needed)
   [[ $kind == swap ]] && options+=(-w)
+  url=() coming=()
   plan=$(pacman "${options[@]}" -- "$@" 9<&-) || finish 5 "pacman cannot install $*"
   while read -r pkg version location extra; do
     [[ -z $pkg ]] && continue
@@ -376,7 +378,20 @@ read_plan() { # new|same|swap names
     fi
     [[ $kind != same || -n ${installed[$pkg]-} ]] || finish 5 "reinstalling $* would also add $pkg: a dependency is missing"
     url[$pkg]=$location
+    coming[$pkg]=$version
   done <<<"$plan"
+}
+
+# The packages downloaded, then the same plan read again: the lists may have been renewed while pacman downloaded, and what is
+# installed is what was read and downloaded, or nothing. The names and the versions: a file that is in the cache has another place.
+fetch_plan() { # new|same|swap names
+  local pkg
+  local -A first=()
+  for pkg in "${!coming[@]}"; do first[$pkg]=${coming[$pkg]}; done
+  fetch "${!url[@]}"
+  read_plan "$@"
+  for pkg in "${!coming[@]}"; do [[ ${first[$pkg]-} == "${coming[$pkg]}" ]] || finish 5 "the plan changed during the download ($pkg ${coming[$pkg]}): nothing installed"; done
+  ((${#first[@]} == ${#coming[@]})) || finish 5 "the plan changed during the download: nothing installed"
 }
 
 # pacman -Sw, which only downloads and checks, so that a stop changes nothing. pacman 7 downloads as its own user in a folder of the
@@ -471,7 +486,7 @@ case $verb in
     in_repositories "$@"
     read_plan new "$@"
     inhibit "Installing software"
-    ((${#url[@]})) && fetch "${!url[@]}"
+    ((${#url[@]})) && fetch_plan new "$@"
     [[ $verb == install ]] || finish 0 "done"
     own=()
     for name in "$@"; do [[ -n ${installed[$name]-} && -n ${asdeps[$name]-} ]] && own+=("$name"); done
@@ -486,7 +501,7 @@ case $verb in
     for name in "$@"; do [[ -n ${installed[$name]-} ]] || finish 5 "$name is not installed"; done
     read_plan same "$@"
     inhibit "Repairing software"
-    fetch "$@"
+    fetch_plan same "$@"
     now_changing
     run_pacman -S --noconfirm --noprogressbar -- "$@"
     finish 0 "done"
@@ -526,7 +541,7 @@ case $verb in
     removable "$old"
     assumed=() removal=-Rs
     inhibit "Replacing software"
-    fetch "${!url[@]}"
+    fetch_plan swap "$new"
     now_changing
     if ((takes)); then
       # Question 4 of libalpm (a package in conflict), whose default is No: Yes, now that the only package it can be about is known.

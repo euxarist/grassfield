@@ -71,6 +71,7 @@ case "\$1" in
        fi; [[ -e $work/broken ]] && { echo 'error: failed to commit transaction (x)'; exit 1; }; exit 0 ;;
   -S) if [[ \$* == *--print* ]]; then
         for n in \$(names "\$@"); do
+          [[ -e $work/renewed ]] && { echo "\$n 9-1 file:///r/\$n-9-1-any.pkg.tar.zst"; continue; }
           case \$n in gl-up) echo 'gl-up 1-1 file:///r/gl-up-1-1-any.pkg.tar.zst'; echo 'gl-app 2-1 file:///r/gl-app-2-1-any.pkg.tar.zst' ;;
             gl-app | gl-dep) [[ \$* == *--needed* ]] || echo "\$n 1-1 file:///r/\$n-1-1-any.pkg.tar.zst" ;;
             gl-old) [[ \$* == *--needed* ]] || echo "\$n 3-1 file:///r/\$n-3-1-any.pkg.tar.zst" ;;
@@ -80,7 +81,8 @@ case "\$1" in
       [[ -e $work/slow-change ]] && for _ in {1..15}; do sleep 0.1; done; exit 0 ;;
   -Sw) trap 'echo interrupted; exit 130' INT; mkdir -p "$work/cache"
        if [[ -e $work/slow ]]; then for _ in {1..300}; do sleep 0.1; done; fi
-       for n in \$(names "\$@"); do echo 0123456789 >"$work/cache/\$n-1-1-any.pkg.tar.zst"; done ;;
+       for n in \$(names "\$@"); do echo 0123456789 >"$work/cache/\$n-1-1-any.pkg.tar.zst"; done
+       [[ ! -e $work/renew ]] || touch "$work/renewed" ;; # the lists change while it downloads
   -D | -Dk | -Sc) exit 0 ;;
   -Scc) read -r a; read -r b; echo "answers \$a \$b" >>"$calls" ;;
   *) exit 1 ;;
@@ -206,6 +208,20 @@ is 0 "clean" clean
 expect "… keeps what is installed" ran "pacman -Sc --noconfirm"
 is 0 "clean-all" clean-all
 expect "… answers its two questions" ran "answers y y"
+
+# What was read and downloaded is installed, or nothing.
+touch "$work/renew"
+for what in "install gl-new" "swap gl-app gl-new"; do
+  rm -f "$work/renewed"
+  # shellcheck disable=SC2086
+  is 5 "the lists were renewed during the download: $what" $what
+  expect "… says so" grep -qF "the plan changed during the download" <<<"$log"
+  [[ ! -e $run/$id.changing ]] && ! grep -qE '^pacman (-S |-Rs )' <(grep -v -- --print "$calls") && ok "… and nothing was installed" || bad "… and something was"
+done
+rm -f "$work/renewed"
+is 5 "the lists were renewed during the download: reinstall" reinstall gl-app
+[[ ! -e $run/$id.changing ]] && ok "… and nothing was installed" || bad "… and something was"
+rm -f "$work/renew" "$work/renewed"
 
 # Before anything: a system that is ready.
 touch "$work/unfinished"

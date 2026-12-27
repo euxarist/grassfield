@@ -53,10 +53,12 @@ Continue? [y/N]:
 
 ## Arch's packages
 
-- **GL16.** [2] The checks run as the person first, then again as root: no update left unfinished, pacman's lock and Omarchy's update lock free, a plan that changes no installed package, files the mirror still has, enough room.
+- **GL16.** [2] The checks run as the person first: no update left unfinished, pacman's lock and Omarchy's update lock free, a plan that changes no installed package, files the mirror still has, enough room. Root checks again that no update is left unfinished, pacman's lock and the plan.
+  Omarchy's update lock is a file of the person's, so the command alone takes it, and holds it while the root program works.
   When packages are in each other's way, pacman says it only once it is root; the command reads it in the lists before any download, and gives `swap`.
 - **GL17.** [2] `/usr/lib/grassfield/grassland-helper <verb> <operation id> [names]`, started by `sudo` (R12). Verbs: `install`, `download`, `reinstall`, `remove`, `swap`, `mark-user`, `mark-dependency`, `clean`, `clean-all`, `unlock` [5]. It accepts exact names of the
-  configured repositories, never a file, an address, a pattern or an option. It takes the same lock as `grassfield-store-helper`, so the two never run together, and Omarchy's update lock. Its files are the Store's:
+  configured repositories, never a file, an address, a pattern or an option. It takes the same lock as `grassfield-store-helper`, so the two never run together; it does not look at Omarchy's update lock (GL16). What it downloaded is what it installs: it reads the plan again after the download, and refuses
+  (code 5) when a name or a version changed. Its files are the Store's:
   `/run/grassfield-store/<op>.log`, `.changing` once pacman changes packages, `.exit` with the code.
 - **GL18.** [2] An app comes with its translation and its dictionary, by the Store's rule (ADR-0037, amendment of 25 December 2026). `--no-translation` leaves them out.
 - **GL19.** [2] `remove` lists what goes: the package, what nothing else needs, and, as `dnf` does, what needs it. Each name is checked against the packages never removed, and given to the root program by name: never a blind cascade.
