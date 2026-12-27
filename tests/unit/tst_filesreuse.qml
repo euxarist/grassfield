@@ -52,9 +52,6 @@ TestCase {
         function selectedUrls(): var {
             return [];
         }
-        function sortTextAt(row: int, key: int): string {
-            return key + " of " + row;
-        }
         function selectUrls(urls: var): void {
         }
         function clearSelection(): void {
@@ -154,7 +151,7 @@ TestCase {
         for (let i = 0; i < count; i++) {
             listing.append({name: "File " + i, url: "file:///sandbox/f" + i, iconName: "", thumbnail: test.thumbnailOf(i), emblem: "",
                             selected: false, isDir: false, folderColor: "", folderGlyph: "", canPreview: i % 3 !== 0, isPicture: i !== test.document, hidden: false,
-                            cut: false, dimmed: false, tagColors: [], modifiedText: "", sizeText: "", kind: "Plain text document"});
+                            cut: false, dimmed: false, tagColors: [], modifiedText: "", sizeText: "", kind: "Plain text document", application: "Editor " + i});
         }
     }
 
@@ -320,9 +317,9 @@ TestCase {
         verify(said("Kind") && said("Plain text document"));
         fakeTab.sortKey = 7;
         verify(said("App") && !said("Kind"));
-        verify(said("7 of 1"), "each row's application");
-        const header = test.findItem(view, i => i.active === true && i.modelData !== undefined);
-        verify(header !== null && header.modelData.key === 7, "the header in force");
+        verify(said("Editor 1") && !said("Plain text document"), "each row's application");
+        const header = test.findItem(view, i => i.active === true && i.sortKey !== undefined);
+        verify(header !== null && header.sortKey === 7, "the header in force");
         fakeTab.sortKey = 2;
         verify(said("Kind"), "back with an order that has its column");
         fakeTab.sortKey = 0;

@@ -1037,6 +1037,15 @@ PR 1 of the Finder parity brief (matrix rows FP-1 to FP-16, FP-25; ADR-0026).
 - **One process** (F1, ADR-0086): a window opened from the Dock, the desktop, a terminal or another application is a window of the Files
   that runs, so tabs move between them, Undo, copies and closed tabs are common. With its last window closed, Files ends its copies and
   the archives it makes or expands, then stops (R-6.13.7). An undo that stopped holds it no longer: KIO forgets that job, Files ends it (`UndoTracker`, `kioprompts.cpp`).
+- **The call between two starts** (`org.grassfield.Files`, `Show`; `src/filesinstance.h`) is internal to Files, not an interface for other
+  applications: those have `org.freedesktop.FileManager1` (section "Show in folder"). It shows, and opens or runs nothing: `windows`,
+  `select` and `info` are all it knows, `--open` and an archive to expand stay in the process that was asked, and what is no absolute
+  address, or more than 1000 of them, is an error. The two do not take the same addresses, on purpose. `Show` takes those a second start of
+  Files was given, servers and the Trash included, since that start has to show what the first one would have shown; a program of the
+  session gains nothing by calling it, as it can start `grassfield-files` with the same address itself. `FileManager1` answers other
+  applications, which speak of a file they saved here: it takes the `file:` addresses of this computer only, so that no such call makes
+  Files reach a server. Tests: `tests/integration/one_files_process.sh`, `tests/unit/files/tst_filesinstance.cpp`,
+  `tests/unit/files/tst_revealrequest.cpp`.
 - **At the next start** (ADR-0086 B, `qml/WindowsMemory.qml`, `src/windowsstore.h`; R-6.13.10): started without a place, Files opens the
   windows it had when it stopped, with their tabs, the one shown, their views and their size. Started for a place, it shows that place; the
   windows of last time come with the first start without one. What is open is written down `files.windowsKeepDelay` (2 s) after a change, and
