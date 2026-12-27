@@ -113,7 +113,8 @@ void FolderSync::slotResult(KJob *job)
         m_putBack = 0;
     } else if (job->error()) {
         setError(job->error());
-        setErrorText(job->errorString());
+        setErrorText(job->errorText()); // the item (OperationError::factsOf)
+        m_said = job->errorString();
         emitResult();
         return;
     }

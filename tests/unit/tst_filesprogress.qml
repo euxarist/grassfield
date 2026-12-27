@@ -42,6 +42,13 @@ TestCase {
         }
     }
 
+    // Main.qml's part: no question and no failure here (tst_filesbrowser has them).
+    QtObject {
+        id: fakeManager
+        property var promptWindow: null
+        property var failures: []
+    }
+
     Component {
         id: spyComponent
         SignalSpy {}
@@ -51,6 +58,7 @@ TestCase {
         id: windowComponent
         ProgressWindow {
             app: fakeApp
+            manager: fakeManager
         }
     }
 
@@ -87,6 +95,20 @@ TestCase {
         compare(test.buttons(win, "oneAtATime").length, 0);
         mouseClick(test.buttons(win, "stop")[0]);
         compare(fakeApp.asked, ["stop 3"]);
+    }
+
+    // The amounts, the speed and the time fill their line in French: how many items are done stands at the end of the title's.
+    function test_howManyItemsBesideTheTitle() {
+        const long = "Copying “A folder with a rather long name for the window” to “Documents”";
+        const win = test.open([Object.assign(test.job(1, "running"), {title: long, count: "128 of 340", countText: "128 of 340 items"}), Object.assign(test.job(2, "running"), {title: long, count: ""})]);
+        const counts = test.buttons(win, "count");
+        const titles = test.buttons(win, "title");
+        compare(counts.map(c => c.text), ["128 of 340", ""]);
+        compare(counts[0].Accessible.name, "128 of 340 items");
+        const end = counts[0].x + counts[0].width;
+        fuzzyCompare(titles[0].x + titles[0].width + Tokens.spacingSm, counts[0].x, 1);
+        fuzzyCompare(titles[1].x + titles[1].width, end, 1);
+        verify(titles[0].truncated && titles[1].truncated);
     }
 
     function test_pauseAndResume() {
@@ -166,7 +188,7 @@ TestCase {
         fakeApp.oneTransferAtATime = false;
         const item = n => ({name: n + ".txt", url: Qt.url("file:///from/" + n + ".txt"), reason: "The name was taken"});
         fakeApp.reports = [{id: 9, title: "9 items weren’t copied", detail: "“from” to “to” – 3 items copied", left: 9, items: [1, 2, 3, 4, 5, 6, 7, 8, 9].map(item)},
-                           {id: 10, title: "1 item wasn’t copied", detail: "", left: 1, items: [{name: "Could not read x.txt.", url: "", reason: ""}]}];
+                           {id: 10, title: "1 item wasn’t copied", detail: "", left: 1, items: [{name: "x.txt", url: "", reason: "Can’t be read"}]}];
         const win = test.open([test.job(1, "running")]);
         const shown = createTemporaryObject(spyComponent, test, {target: win, signalName: "showRequested"});
         win.requestActivate();

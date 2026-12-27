@@ -99,7 +99,7 @@ desc="...the addresses after --, exactly"
 check said grassfield-files --select -- 'file:///home/u/a%20b.pdf' 'file:///home/u/$HOME'
 rm -f "$tmp/command"; call ShowFolders "" file:///home/u >/dev/null
 desc="ShowFolders: Files at the folder"
-check said grassfield-files -- file:///home/u
+check said grassfield-files --folders -- file:///home/u
 rm -f "$tmp/command"; call ShowItemProperties "" file:///home/u/a >/dev/null
 desc="ShowItemProperties: the item's card"
 check said grassfield-files --info -- file:///home/u/a

@@ -201,7 +201,7 @@ TestCase {
         verify(position.inline);
         position.picked("left");
         compare(last(t.store), {"dock.position": "left"});
-        const toggles = [["Minimize windows into application icon", "dock.minimizeIntoApp"], ["Automatically hide and show the Dock", "dock.autohide"], ["Click an open app’s icon to minimize its windows", "dock.clickMinimizes"], ["Animate opening applications", "dock.animateOpening"], ["Show indicators for open applications", "dock.showIndicators"], ["Show only the windows of the current desktop", "dock.currentDesktopOnly"], ["Show recent apps in Dock", "dock.showRecents"], ["Show End Task in Dock menus", "dock.endTask"]];
+        const toggles = [["Minimize windows into app icon", "dock.minimizeIntoApp"], ["Automatically hide and show the Dock", "dock.autohide"], ["Click an open app’s icon to minimize its windows", "dock.clickMinimizes"], ["Animate opening apps", "dock.animateOpening"], ["Show indicators for open apps", "dock.showIndicators"], ["Show only the windows of the current desktop", "dock.currentDesktopOnly"], ["Show recent apps in Dock", "dock.showRecents"], ["Show “Stop” in Dock menus", "dock.endTask"]];
         for (const [name, key] of toggles) {
             const toggle = named(t.page.contentItem, name);
             verify(toggle, name);
@@ -324,7 +324,7 @@ TestCase {
     // double-click action offers Fill first.
     function test_windowsRows() {
         const t = make(true);
-        const rows = [["Drag windows to left or right edge of screen to tile", "windows.tilingEdges"], ["Drag windows to menu bar to fill screen", "windows.tilingMenuBar"], ["Hold Alt key while dragging windows to tile", "windows.tilingOptionDrag"], ["Tiled windows have margins", "windows.tilingMargins"], ["Show layouts when hovering over the zoom button", "windows.tilingLayouts"], ["Suggest windows to fill the rest of a layout", "windows.tilingSuggestions"], ["Bring tile groups forward together", "windows.tilingGroups"], ["Rebuild the compositor extension after Hyprland updates", "windows.rebuildExtension"]];
+        const rows = [["Drag windows to left or right edge of screen to tile", "windows.tilingEdges"], ["Drag windows to menu bar to fill screen", "windows.tilingMenuBar"], ["Hold Alt key while dragging windows to tile", "windows.tilingOptionDrag"], ["Tiled windows have margins", "windows.tilingMargins"], ["Show layouts when hovering over the zoom button", "windows.tilingLayouts"], ["Suggest windows to fill the rest of a layout", "windows.tilingSuggestions"], ["Bring tile groups forward together", "windows.tilingGroups"], ["Rebuild the window extension after Hyprland updates", "windows.rebuildExtension"]];
         let above = -1;
         for (const [name, key] of rows) {
             const toggle = named(t.page.contentItem, name);
@@ -341,7 +341,7 @@ TestCase {
         }
         const group = find(t.page.contentItem, i => i.caption === "Tiling" && i.footnote !== undefined);
         verify(group);
-        compare(group.footnote, "Needs the Grassfield compositor extension.");
+        compare(group.footnote, "Needs the Grassfield window extension.");
         const action = named(t.page.contentItem, "Window title bar double-click action");
         compare(action.model.map(m => m.id), ["fill", "zoom", "minimize", "none"]);
         compare(action.model.map(m => m.text), ["Fill", "Zoom", "Minimize", "No Action"], "the action names (parity matrix M40)");
@@ -368,8 +368,8 @@ TestCase {
         }
     }
 
-    // Settings' own search (Main.qml's sections) and the shell's Search (Search.qml's pages) find Windows for the tiling words and
-    // Desktop & Dock for the Dock's (integrator review of 1c08d6b, MINOR 5).
+    // Settings' own search and the shell's Search read one list (Grassfield.Ui SearchIndex): the tiling words find Windows and the
+    // Dock's Desktop & Dock (integrator review of 1c08d6b, MINOR 5).
     function source(path) {
         const xhr = new XMLHttpRequest();
         xhr.open("GET", Qt.resolvedUrl("../../" + path), false);
@@ -379,35 +379,22 @@ TestCase {
     }
 
     function test_searchWordsFindTiling() {
-        const settingsLine = source("apps/settings/qml/Main.qml").split("\n").find(l => l.indexOf('{id: "desktop"') >= 0);
-        verify(settingsLine, "Main.qml: the desktop section");
-        const words = /keywords: qsTr\("([^"]*)"\)/.exec(settingsLine)[1].split(" ");
+        const page = id => SearchIndex.pages().find(p => p.id === id);
+        const words = page("desktop").keywords.split(" ");
         for (const w of ["form", "horizon", "shelf", "corners"])
-            verify(words.indexOf(w) >= 0, "Settings' search finds Desktop & Dock for " + w);
+            verify(words.indexOf(w) >= 0, "Desktop & Dock for " + w);
         verify(words.indexOf("magnification") < 0, "no search word offers the retired magnification (R-4.2.1)");
-        const windowsLine = source("apps/settings/qml/Main.qml").split("\n").find(l => l.indexOf('{id: "windows"') >= 0);
-        verify(windowsLine, "Main.qml: the windows section");
-        const windowWords = /keywords: qsTr\("([^"]*)"\)/.exec(windowsLine)[1].split(" ");
-        for (const w of ["tile", "tiling", "layouts", "plateaus", "capsule"])
-            verify(windowWords.indexOf(w) >= 0, "Settings' search finds Windows for " + w);
-        const appsLine = source("apps/settings/qml/Main.qml").split("\n").find(l => l.indexOf('{id: "default-apps"') >= 0);
-        verify(appsLine && appsLine.indexOf('parent: "general"') >= 0, "Default Apps is a sub-pane of General");
-        const searchLine = source("shell/search/Search.qml").split("\n").find(l => l.indexOf('{id: "desktop"') >= 0);
-        verify(searchLine, "Search.qml: the desktop page");
-        for (const w of ["dock form", "horizon line", "mist shelf", "screen corners"])
-            verify(searchLine.indexOf('qsTr("' + w + '")') >= 0, "the shell's Search finds Desktop & Dock for " + w);
-        verify(searchLine.indexOf("magnification") < 0, "the shell's Search offers no magnification");
-        // The shell's Search sends the tiling words to Windows and has Default Apps (SettingsPages.js knows both).
-        const shellWindows = source("shell/search/Search.qml").split("\n").find(l => l.indexOf('{id: "windows"') >= 0);
-        verify(shellWindows, "Search.qml: the windows page");
-        for (const w of ["tile", "tiling", "layouts", "plateaus"]) {
-            verify(shellWindows.indexOf('qsTr("' + w + '")') >= 0, "the shell's Search finds Windows for " + w);
-            verify(searchLine.indexOf('qsTr("' + w + '")') < 0, "and not Desktop & Dock for " + w);
+        const windowWords = page("windows").keywords.split(" ");
+        for (const w of ["tile", "tiling", "layouts", "plateaus", "capsule"]) {
+            verify(windowWords.indexOf(w) >= 0, "Windows for " + w);
+            verify(words.indexOf(w) < 0, "and not Desktop & Dock for " + w);
         }
-        verify(source("shell/search/Search.qml").indexOf('{id: "default-apps"') >= 0, "Search.qml: the default apps page");
-        const pages = source("shell/search/SettingsPages.js");
-        verify(pages.indexOf('{id: "windows", icon: "overview"}') >= 0 && pages.indexOf('{id: "default-apps", icon: "apps"}') >= 0
-               && pages.indexOf('{id: "desktop", icon: "desktop"}') >= 0, "SettingsPages.js: the pages and their symbols");
+        compare(page("windows").icon, "overview");
+        compare(page("desktop").icon, "desktop");
+        compare(page("default-apps").parent, "general", "Default Apps is a sub-pane of General");
+        // Both searches take the list from there.
+        verify(source("apps/settings/qml/Main.qml").indexOf("SearchIndex.pages()") >= 0);
+        verify(source("shell/search/Search.qml").indexOf("SearchIndex.pages()") >= 0);
     }
 
     function test_showItemsOnDesktop() {
@@ -418,6 +405,29 @@ TestCase {
         verify(box.checked);
         mouseClick(box);
         compare(last(t.store), {"desktop.showIcons": false});
+    }
+
+    // A11-49: the drives and the size of the icons; both wait for the items to be shown at all.
+    function test_drivesAndIconSizeOnDesktop() {
+        const t = make();
+        const box = named(t.page.contentItem, "Show memory sticks and external drives on the desktop");
+        verify(box);
+        verify(box.checked);
+        mouseClick(box);
+        compare(last(t.store), {"desktop.showVolumes": false});
+        const group = named(t.page.contentItem, "Group the desktop’s files by kind");
+        verify(group);
+        verify(!group.checked);
+        mouseClick(group);
+        compare(last(t.store), {"desktop.groupKinds": true});
+        const size = named(t.page.contentItem, "Icon size on the desktop");
+        verify(size);
+        compare(size.value, "medium");
+        size.picked("large");
+        compare(last(t.store), {"desktop.iconSize": "large"});
+        t.store.set("desktop.showIcons", false);
+        verify(!size.enabled);
+        verify(!box.enabled);
     }
 
     function test_screenCorners() {
@@ -537,6 +547,8 @@ TestCase {
             property string grassfieldStateDir: "/state"
             property var applicationDirs: ["/apps"]
             property var currentDesktops: ["Grassfield", "Hyprland"]
+            // $XDG_CONFIG_DIRS, each with autostart/ (Backend::systemAutostartDirs).
+            property list<string> systemAutostartDirs: []
             property var unreadable: []
             // The programs that exist: names of $PATH and absolute paths.
             property var programs: ["sanaga", "chromium", "firefox", "zen-browser", "nocat", "nohttp", "hidden", "/usr/bin/fine", "wordcraft", "foot",
@@ -834,12 +846,13 @@ TestCase {
         return id === "mail" ? page.mailRow : id === "terminal" ? page.terminalRow : page.kindRows.find(r => r.id === id);
     }
 
-    // Each kind offers the apps that list one of its types and Other… (any app); the row shows what the lists name; Terminal offers
+    // Each kind offers the apps that list its first type, the one the row shows, and Other… (any app); the row shows what the lists name; Terminal offers
     // the terminal emulators (never a server or client launcher, never Other…) and shows the one xdg-terminal-exec opens.
     function test_defaultAppsRowsOfferTheCapableAppsAndOther() {
         const t = makeWithBackend(defaultAppsFiles());
         const docs = row(t.page, "documents");
         verify(docs, "a Documents row");
+        // LibreOffice Writer lists only a later type of the kind here: it is the current app all the same, so it is shown.
         compare(docs.choices.map(c => c.id).join(","), "wordcraft.desktop,libreoffice-writer.desktop,grassfield:other");
         compare(docs.current, "libreoffice-writer.desktop", "the session list's choice for the first type it names");
         compare(row(t.page, "mail").choices.map(c => c.id).join(","), "mailer.desktop,HEY.desktop,grassfield:other");
@@ -917,5 +930,60 @@ TestCase {
             verify(all.indexOf(type) >= 0, type + " belongs to a kind");
         compare(DefaultAppsJs.typesFor({mimeTypes: ["application/msword"]}, ["application/msword", "application/rtf"], false).join(","), "application/msword",
                 "picked in the popup: the types it lists");
+    }
+
+    // A choice is always the one the row then shows (audit 2, A2b-07): an app that reads JSON but not plain text is not offered for "Text
+    // and code"; and the row names what really opens (A2b-06): the lists of XDG_CONFIG_DIRS come before the applications folders', and an
+    // app that is not in the menus goes by its name, not by its file's.
+    function test_defaultAppsShowWhatOpensByItsName() {
+        const f = defaultAppsFiles();
+        f["/apps/firebird.desktop"] = "[Desktop Entry]\nType=Application\nName=Firebird\nExec=sanaga %u\nMimeType=application/json;\n";
+        f["/apps/plain.desktop"] = "[Desktop Entry]\nType=Application\nName=Plain\nExec=editor %F\nMimeType=text/plain;\n";
+        f["/apps/hidden-editor.desktop"] = "[Desktop Entry]\nType=Application\nName=Editor\nExec=editor %F\nNoDisplay=true\nMimeType=text/plain;\n";
+        f["/apps/mimeapps.list"] = "[Default Applications]\ntext/plain=hidden-editor.desktop;\n";
+        f["/sys/mimeapps.list"] = "[Default Applications]\ntext/plain=plain.desktop;\n";
+        const t = makeWithBackend(f);
+        compare(row(t.page, "text").current, "hidden-editor.desktop");
+        compare(row(t.page, "text").choices.find(c => c.id === "hidden-editor.desktop").text, "Editor");
+        verify(!row(t.page, "text").choices.some(c => c.id === "firebird.desktop"), "it cannot open the type the row shows");
+        t.backend.systemAutostartDirs = ["/sys/autostart"];
+        t.page.refreshRows();
+        compare(row(t.page, "text").current, "plain.desktop", "the system's configuration folders first");
+        compare(DefaultAppsJs.lookupPaths("/cfg", ["/sys/autostart", "/etc/xdg/autostart"], ["/apps"], ["Hyprland"]),
+            ["/cfg/hyprland-mimeapps.list", "/cfg/mimeapps.list", "/sys/hyprland-mimeapps.list", "/sys/mimeapps.list", "/etc/xdg/hyprland-mimeapps.list",
+                "/etc/xdg/mimeapps.list", "/apps/hyprland-mimeapps.list", "/apps/mimeapps.list"]);
+    }
+
+    Component {
+        id: folderListComp
+        SettingsQml.FolderList {
+            width: 440
+            backend: QtObject {
+                property string homeDir: "/home/ada"
+            }
+        }
+    }
+
+    // The folders in the Dock (audit 2, A2b-03): by their name and where they lie, once each however the path is written, and never a
+    // button that does nothing.
+    function test_folderList() {
+        const list = createTemporaryObject(folderListComp, testCase, {folders: ["~/Projets", "/srv/films/"], most: 3});
+        const edits = [];
+        list.edited.connect(l => edits.push(l));
+        compare([list.nameOf("~/Projets"), list.placeOf("~/Projets")], ["Projets", ""]);
+        compare([list.nameOf("/srv/films/"), list.placeOf("/srv/films/")], ["films", "/srv"]);
+        compare(list.placeOf("~/a/b"), "~/a");
+        list.add("/home/ada/Projets");
+        compare(edits.length, 0);
+        compare(list.note, "“Projets” is already in the list.");
+        list.add("/home/ada/Photos");
+        compare(edits, [["~/Projets", "/srv/films/", "/home/ada/Photos"]]);
+        compare(list.note, "");
+        list.folders = edits[0];
+        verify(list.full);
+        list.add("/home/ada/Encore");
+        compare(edits.length, 1, "full: the row says so and its button is off");
+        list.remove("/srv/films/");
+        compare(edits[1], ["~/Projets", "/home/ada/Photos"]);
     }
 }

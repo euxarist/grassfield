@@ -3,6 +3,10 @@
 #include "officesandbox.h"
 
 #include "filelogic.h"
+#include "folderviews.h"
+#include "runmode.h"
+#include "taglogic.h"
+#include "tagstore.h"
 
 #include <QCollator>
 #include <QDir>
@@ -15,6 +19,7 @@
 #include <QSet>
 #include <QImageReader>
 #include <QSettings>
+#include <QStringDecoder>
 #include <QTextBlock>
 #include <QTextCursor>
 #include <QTextDocument>
@@ -46,7 +51,7 @@ QString textSnippetOf(const QString &path, qint64 maxSize)
         ::close(fd);
         return {};
     }
-    const QString head = QString::fromUtf8(file.read(2048));
+    const QString head = decodeText(file.read(2048));
     QStringList lines;
     for (const QString &raw : head.split(QLatin1Char('\n'))) {
         QString line = raw.left(40);
@@ -60,6 +65,28 @@ QString textSnippetOf(const QString &path, qint64 maxSize)
     }
     const QString out = lines.join(QLatin1Char('\n'));
     return out.trimmed().isEmpty() ? QString() : out;
+}
+
+QString decodeText(const QByteArray &bytes)
+{
+    if (const auto marked = QStringConverter::encodingForData(bytes)) {
+        QStringDecoder decoder(*marked);
+        return decoder.decode(bytes);
+    }
+    QStringDecoder utf8(QStringConverter::Utf8);
+    const QString text = utf8.decode(bytes);
+    if (!utf8.hasError())
+        return text;
+    // Windows-1252: Latin-1, but for these 32 (a code it does not use stays the control character it is in Latin-1).
+    static constexpr char16_t high[32] = {
+        0x20AC, 0x0081, 0x201A, 0x0192, 0x201E, 0x2026, 0x2020, 0x2021, 0x02C6, 0x2030, 0x0160, 0x2039, 0x0152, 0x008D, 0x017D, 0x008F,
+        0x0090, 0x2018, 0x2019, 0x201C, 0x201D, 0x2022, 0x2013, 0x2014, 0x02DC, 0x2122, 0x0161, 0x203A, 0x0153, 0x009D, 0x017E, 0x0178};
+    QString out = QString::fromLatin1(bytes);
+    for (QChar &c : out) {
+        if (c.unicode() >= 0x80 && c.unicode() < 0xA0)
+            c = QChar(high[c.unicode() - 0x80]);
+    }
+    return out;
 }
 
 QString localPathFromArgument(const QString &arg, const QString &cwd, QString *error)
@@ -156,18 +183,9 @@ static bool isArchiveType(const QString &name)
     return types.contains(name);
 }
 
-Kind classify(const QString &path)
+static Kind kindOf(const QMimeType &mime, bool playlist)
 {
-    if (QFileInfo(path).isDir())
-        return Kind::Folder;
-    const QMimeDatabase db;
-    const QMimeType mime = db.mimeTypeForFile(path, QMimeDatabase::MatchDefault);
-    return isPlaylist(mime, path) ? Kind::Text : kindOfType(mime.name());
-}
-
-Kind kindOfType(const QString &name)
-{
-    const QMimeType mime = QMimeDatabase().mimeTypeForName(name);
+    const QString name = mime.name();
     if (name == QLatin1String("application/pdf"))
         return Kind::Pdf;
     // Before the text: RTF and the flat OpenDocument types are text too, and nobody reads them as such.
@@ -175,6 +193,8 @@ Kind kindOfType(const QString &name)
         return Kind::Office;
     if (isArchiveType(name))
         return Kind::Archive;
+    if (playlist)
+        return Kind::Text;
     if (name.startsWith(QLatin1String("image/")))
         return Kind::Image;
     if (name.startsWith(QLatin1String("video/")))
@@ -187,6 +207,24 @@ Kind kindOfType(const QString &name)
     if (mime.inherits(QStringLiteral("text/plain")) || name.startsWith(QLatin1String("text/")))
         return Kind::Text;
     return Kind::Unsupported;
+}
+
+Kind kindOfType(const QString &mimeType)
+{
+    return kindOf(QMimeDatabase().mimeTypeForName(mimeType), false);
+}
+
+Kind classify(const QString &path)
+{
+    if (QFileInfo(path).isDir())
+        return Kind::Folder;
+    const QMimeType mime = QMimeDatabase().mimeTypeForFile(path, QMimeDatabase::MatchDefault);
+    return kindOf(mime, mime.name() != QLatin1String("application/pdf") && isPlaylist(mime, path));
+}
+
+Kind classifyByName(const QString &path)
+{
+    return QFileInfo(path).isDir() ? Kind::Folder : kindOf(QMimeDatabase().mimeTypeForFile(path, QMimeDatabase::MatchExtension), false);
 }
 
 bool isMarkdown(const QString &path)
@@ -399,6 +437,46 @@ bool imageSizeAllowed(const QSize &size)
     return qint64(size.width()) * size.height() * 4 <= kMaxImageBytes;
 }
 
+QSize reducedSize(const QByteArray &format, const QSize &raw)
+{
+    if (imageSizeAllowed(raw))
+        return raw;
+    if (format != "jpeg" || raw.isEmpty() || qint64(raw.width()) * raw.height() > kMaxReducedPixels)
+        return {};
+    // By halves, as the decoder scales: the first one within the caps.
+    for (int by = 2; by <= 8; by *= 2) {
+        const QSize small((raw.width() + by - 1) / by, (raw.height() + by - 1) / by);
+        if (imageSizeAllowed(small))
+            return small;
+    }
+    return {};
+}
+
+bool jpegIsCut(const QByteArray &bytes)
+{
+    const auto at = [&bytes](qsizetype i) { return uchar(bytes.at(i)); };
+    if (bytes.size() < 4 || at(0) != 0xFF || at(1) != 0xD8)
+        return false;
+    // Over the segments (an EXIF thumbnail is a whole JPEG with an end of its own), to the start of the picture's data.
+    qsizetype i = 2;
+    while (i + 4 <= bytes.size()) {
+        if (at(i) != 0xFF)
+            return false; // not a file this reads: nothing is said of it
+        const uchar marker = at(i + 1);
+        if (marker == 0xFF) {
+            ++i;
+            continue;
+        }
+        if (marker == 0xDA)
+            return bytes.indexOf(QByteArrayView("\xFF\xD9", 2), i + 2) < 0;
+        i += 2;
+        if (marker == 0x01 || (marker >= 0xD0 && marker <= 0xD8))
+            continue; // no length
+        i += (at(i) << 8) | at(i + 1);
+    }
+    return true;
+}
+
 QSize pngSize(const QByteArray &head)
 {
     static const char signature[] = "\x89PNG\r\n\x1a\n";
@@ -423,7 +501,8 @@ bool textSizeAllowed(qint64 bytes)
 
 bool looksBinary(const QByteArray &sample)
 {
-    return sample.contains('\0');
+    const auto marked = QStringConverter::encodingForData(sample);
+    return sample.contains('\0') && (!marked || *marked == QStringConverter::Utf8);
 }
 
 bool isSystemPath(const QString &canonical)
@@ -480,21 +559,28 @@ bool isOpenableLink(const QString &link)
 Arguments resolveArguments(const QStringList &args, const QString &cwd, bool anyItem)
 {
     Arguments out;
+    const auto refuse = [&out](const QString &message, const QString &kind, const QString &name) {
+        out.errors << message;
+        if (out.refusal.isEmpty()) {
+            out.refusal = kind;
+            out.refused = name;
+        }
+    };
     for (const QString &arg : args) {
         QString why;
         const QString path = localPathFromArgument(arg, cwd, &why);
         if (path.isEmpty()) {
-            out.errors << why;
+            refuse(why, QStringLiteral("remote"), QString());
             continue;
         }
         const QFileInfo info(path);
         if (isSystemPath(info.canonicalFilePath())) {
-            out.errors << QStringLiteral("not a user file: %1").arg(path);
+            refuse(QStringLiteral("not a user file: %1").arg(path), QStringLiteral("notFile"), info.fileName());
             continue;
         }
         // Follows symlinks: rejects directories, devices, FIFOs and sockets, unless any item will do.
         if (anyItem ? !info.exists() && !info.isSymLink() : !info.isFile()) {
-            out.errors << QStringLiteral("not a regular file: %1").arg(path);
+            refuse(QStringLiteral("not a regular file: %1").arg(path), info.exists() ? QStringLiteral("notFile") : QStringLiteral("missing"), info.fileName());
             continue;
         }
         if (out.paths.contains(path))
@@ -536,28 +622,35 @@ Browse browseFolder(const QString &path, BrowseKinds kinds, const SortSpec &sort
         FileLogic::SortEntry entry;
     };
     const QMimeDatabase db;
-    const auto makeItem = [&db](const QFileInfo &info) {
+    // The application that opens a file is not known here: by name then, as Files orders those of one application.
+    const auto key = sort.key == int(FileLogic::SortKey::Application) ? FileLogic::SortKey::Name : FileLogic::SortKey(qBound(0, sort.key, FileLogic::kSortKeyCount - 1));
+    const auto by = sort.groupBy == int(FileLogic::GroupBy::Application) ? FileLogic::GroupBy::None : FileLogic::GroupBy(qBound(0, sort.groupBy, FileLogic::kGroupByCount - 1));
+    const auto makeItem = [&](const QFileInfo &info) {
         FileLogic::SortEntry e;
         e.name = info.fileName();
-        e.kind = db.mimeTypeForFile(info, QMimeDatabase::MatchExtension).comment();
+        const QMimeType type = db.mimeTypeForFile(info, QMimeDatabase::MatchExtension);
+        e.kind = type.comment();
+        e.mimeTypes = QStringList{type.name()} + type.allAncestors();
         e.modified = info.lastModified();
+        e.created = info.birthTime();
+        e.opened = info.lastRead();
         e.isDir = info.isDir();
         e.size = e.isDir ? -1 : info.size();
+        if ((key == FileLogic::SortKey::Tags || by == FileLogic::GroupBy::Tags) && !info.isSymLink())
+            e.tags = TagLogic::displayOrder(TagStore::read(info.absoluteFilePath()));
         return Item{info.absoluteFilePath(), e};
     };
     // The opened file is always part of the list at its sorted position, hidden or unreadable or not (an unreadable one
     // shows its error in place); the other items must be readable, visible and wanted, a link's target there.
     QList<Item> items;
     items.append(makeItem(self));
-    // A folder of tens of thousands of files is not browsed whole: the first entries are enough for a window.
-    constexpr int kMaxScanned = 20000;
     // Hidden items are browsed where Files shows them (a Glance: its arrows go through what the window lists).
     const bool hidden = everything && filesShowHidden();
     QDir::Filters filters = QDir::Files | QDir::NoDotAndDotDot;
     filters.setFlag(QDir::Dirs, everything);
     filters.setFlag(QDir::Hidden, hidden);
     QDirIterator it(self.absolutePath(), filters);
-    while (it.hasNext() && items.size() < kMaxScanned) {
+    while (it.hasNext() && items.size() < kMaxBrowsed) {
         if (cancel && cancel->load(std::memory_order_relaxed))
             return out;
         it.next();
@@ -568,36 +661,44 @@ Browse browseFolder(const QString &path, BrowseKinds kinds, const SortSpec &sort
     }
     if (items.size() < 2)
         return out;
-    const auto key = FileLogic::SortKey(qBound(0, sort.key, 3));
-    std::stable_sort(items.begin(), items.end(), [&](const Item &a, const Item &b) {
+    const QDateTime now = QDateTime::currentDateTime();
+    const auto before = [&](const Item &a, const Item &b) {
+        if (by != FileLogic::GroupBy::None) {
+            const int groups = FileLogic::compareGroups(FileLogic::groupOf(a.entry, by, now, locale), FileLogic::groupOf(b.entry, by, now, locale), collator);
+            if (groups != 0)
+                return groups < 0;
+        }
         return FileLogic::compareEntries(a.entry, b.entry, key, sort.descending, sort.foldersFirst, collator) < 0;
-    });
-    int at = 0;
-    for (int i = 0; i < items.size(); ++i)
-        if (items.at(i).path == selfPath)
-            at = i;
-    int first = 0;
-    int count = items.size();
-    if (count > kMaxFiles) {
-        first = qBound(0, at - kMaxFiles / 2, count - kMaxFiles);
-        count = kMaxFiles;
-    }
+    };
+    std::stable_sort(items.begin(), items.end(), before);
     out.paths.clear();
-    for (int i = first; i < first + count; ++i)
+    for (int i = 0; i < items.size(); ++i) {
+        if (items.at(i).path == selfPath)
+            out.index = i;
         out.paths << items.at(i).path;
-    out.index = at - first;
+    }
     // Keep the caller's spelling of the opened path (the caller already resolved it).
     out.paths[out.index] = path;
     return out;
 }
 
-SortSpec filesSortSpec()
+SortSpec filesSortSpec(const QString &folder, const QString &views)
 {
     QSettings settings(QStringLiteral("Grassfield"), QStringLiteral("Files"));
     SortSpec spec;
-    spec.key = qBound(0, settings.value(QStringLiteral("view/sortKey"), 0).toInt(), 3);
+    spec.key = qBound(0, settings.value(QStringLiteral("view/sortKey"), 0).toInt(), FileLogic::kSortKeyCount - 1);
     spec.descending = settings.value(QStringLiteral("view/sortDescending"), false).toBool();
     spec.foldersFirst = settings.value(QStringLiteral("view/foldersFirst"), true).toBool();
+    // Each folder keeps its own arrangement (docs/specs/files.md FP-14), and nothing else holds what the person chose there.
+    FolderViews store(views.isEmpty() ? grassfield::apps::runmode::stateDir() + QStringLiteral("/files-views.json") : views);
+    store.load();
+    const FolderViews::Entry own = store.entry(FolderViews::keyFor(QUrl::fromLocalFile(folder)));
+    if (own.sortKey >= 0)
+        spec.key = qBound(0, own.sortKey, FileLogic::kSortKeyCount - 1);
+    if (own.descending >= 0)
+        spec.descending = own.descending == 1;
+    if (own.groupBy >= 0)
+        spec.groupBy = qBound(0, own.groupBy, FileLogic::kGroupByCount - 1);
     return spec;
 }
 

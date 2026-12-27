@@ -25,6 +25,8 @@
 #   missing    no Omarchy commands: nothing runs, exit 0; no stand-ins: nothing runs, exit 1
 #   guard      a dev session without the stand-in variable, and a real session (GRASSFIELD_SESSION=1) that sets it, run nothing
 #   lock       a run waits for the lock another run holds
+#   account    an account Omarchy never opened (A1-08): the theme a new account starts on, without a session to tell, then
+#              Omarchy's own set-up, in the same environment; nothing on a later login; a theme already there stays
 #   usage      no mode, or another word: exit 2
 # Run as root (a container), the helper itself refuses (checked), and the other cases run as nobody (setpriv drops the
 # privileges; SKIP without setpriv). Prints "ok"/"FAIL" lines; exits 1 on any failure.
@@ -74,6 +76,7 @@ cat >"$tmp/omarchy/bin/omarchy-theme-set" <<'SH'
   echo "askpass=${SUDO_ASKPASS-unset}"
   echo "wait=${OMARCHY_THEME_WAIT-unset}"
   echo "syncfrom=${OMARCHY_THEME_SYNC_FROM-unset}"
+  echo "headless=${OMARCHY_THEME_HEADLESS-unset}"
   echo "shell=$(command -v omarchy-shell)"
   echo "pkexec=$(command -v pkexec)"
   echo "hyprctl=$(command -v hyprctl)"
@@ -93,6 +96,10 @@ echo "hyprctl45-rc=$?" >>"$LOG"
 # As Omarchy 4.5's omarchy-theme-set-herdr-machines starts (setsid, detached): it leaves at once when OMARCHY_THEME_SYNC_FROM
 # is non-empty, else it would reach ssh.
 if [[ -n ${OMARCHY_THEME_SYNC_FROM:-} ]]; then echo "herdr-sync=skipped" >>"$LOG"; else echo "herdr-sync=ssh" >>"$LOG"; fi
+# Omarchy 4.6's omarchy-theme-set colours the boot splash and the login screen, and redraws the apps' icons.
+omarchy-theme-set-splash >/dev/null 2>&1
+omarchy-theme-set-icons >/dev/null 2>&1
+echo "splash=$(command -v omarchy-theme-set-splash) icons=$(command -v omarchy-theme-set-icons)" >>"$LOG"
 # A run that never ends: a background child that ignores SIGTERM, and the script ignoring it too.
 if [[ -n ${SLOW:-} ]]; then
   sh -c 'trap "" TERM; echo $$ >"$CHILD"; while :; do sleep 1; done' &
@@ -110,6 +117,20 @@ cat >"$tmp/omarchy/bin/omarchy-theme-current" <<'SH'
 #!/bin/sh
 cat "$STATE" 2>/dev/null || echo Unknown
 SH
+printf '#!/bin/sh\necho "tokyo-night"\n' >"$tmp/omarchy/bin/omarchy-theme-default"
+cat >"$tmp/omarchy/bin/omarchy-done" <<'SH'
+#!/bin/sh
+[ "$1 $2" = "check finalize-user" ] && [ -e "$HOME/done" ]
+SH
+cat >"$tmp/omarchy/bin/omarchy-provision-user" <<'SH'
+#!/bin/sh
+echo "provision context=${OMARCHY_SETUP_CONTEXT-unset} his=${HYPRLAND_INSTANCE_SIGNATURE-unset} theme=$(cat "$STATE" 2>/dev/null)" >>"$LOG"
+[ -z "${PROVISION_FAILS:-}" ] || { echo "no network"; exit 4; }
+echo x >"$HOME/done"
+SH
+for name in splash icons; do
+  printf '#!/bin/sh\necho "Omarchy theme-set-%s" >>"$LOG"\n' "$name" >"$tmp/omarchy/bin/omarchy-theme-set-$name"
+done
 cat >"$tmp/omarchy/bin/omarchy-shell" <<'SH'
 #!/bin/sh
 echo "omarchy-shell $*" >>"$LOG"
@@ -247,6 +268,9 @@ expect "PATH: the run's stand-ins, the omarchy-shims, Omarchy's bin, then the re
   "$stubs:$tmp/shims:$tmp/omarchy/bin:$tmp/sysbin:$tmp/fake"
 expect "pkexec resolves to the run's stand-in" "$(field pkexec)" "$stubs/pkexec"
 expect "hyprctl resolves to the run's stand-in" "$(field hyprctl)" "$stubs/hyprctl"
+expect "Omarchy 4.6's splash and icon steps resolve to the run's stand-ins" "$(field splash)" \
+  "$stubs/omarchy-theme-set-splash icons=$stubs/omarchy-theme-set-icons"
+grep -q '^Omarchy theme-set-' "$tmp/log" && fail "a theme step of the whole computer ran" || pass "  so the boot splash, the login screen and the apps' icons stay as they were"
 expect "  'pkexec x' fails as if pkexec were absent" "$(field pkexec-rc)" "127"
 expect "  'hyprctl reload' fails" "$(field hyprctl-rc)" "1"
 expect "  and so does Omarchy 4.5's 'hyprctl --instance 0 reload'" "$(field hyprctl45-rc)" "1"
@@ -268,7 +292,7 @@ echo "== stubs"
 rm -f "$tmp/state"
 put "$stubs/sudo" "#!/bin/sh"
 run dark
-expect "the folder is made afresh: a file left there is gone" "$(ls "$stubs" | tr '\n' ' ')" "hyprctl pkexec "
+expect "the folder is made afresh: a file left there is gone" "$(ls "$stubs" | tr '\n' ' ')" "hyprctl omarchy-theme-set-icons omarchy-theme-set-splash pkexec "
 rm -rf "$stubs"
 mkdir -p "$tmp/elsewhere"
 ln -s "$tmp/elsewhere" "$stubs"
@@ -387,6 +411,71 @@ rc=$?
 wait "$holder"
 expect "a run waits for the lock: exit 0" "$rc" 0
 expect "  and starts after the other run released it" "$(grep -E '^(released|args=)' "$tmp/log" | tr '\n' '|')" "released|args=Tokyo Night|"
+
+echo "== account"
+rm -f "$tmp/state" "$tmp/home/done"
+settings '{"version": 1}'
+run account
+expect "an account Omarchy never opened: exit 0" "$rc" 0
+expect "  says so" "$out" "this account is set up"
+expect "  the theme a new account starts on" "$(field args)" "tokyo-night"
+expect "  without a session to tell" "$(field headless)" "1"
+expect "  its icons and splash steps stay ours" "$(field splash)" "$stubs/omarchy-theme-set-splash icons=$stubs/omarchy-theme-set-icons"
+expect "  then Omarchy's set-up, the theme there, no session reachable" "$(grep '^provision' "$tmp/log")" "provision context=provision-owner his=unset theme=tokyo-night"
+run account
+expect "the next login: nothing" "$rc $out $(called) $(grep -c '^provision' "$tmp/log")" "0 skipped: this account is set up 0 0"
+rm -f "$tmp/home/done"
+mkdir -p "$tmp/home/.local/state/omarchy/current"
+put "$tmp/home/.local/state/omarchy/current/theme.name" "nord"
+run account
+expect "a theme already chosen stays" "$(called) $(grep -c '^provision' "$tmp/log")" "0 1"
+rm -rf "$tmp/home/done" "$tmp/home/.local"
+run account PROVISION_FAILS=1
+expect "a set-up that fails is told, and tried again at the next login: exit 1" "$rc $out" "1 failed: no network (omarchy-provision-user exit 4)"
+mv "$tmp/omarchy/bin/omarchy-provision-user" "$tmp/omarchy/off"
+run account
+expect "an Omarchy without the command: nothing, exit 0" "$rc $(called)" "0 0"
+mv "$tmp/omarchy/off" "$tmp/omarchy/bin/omarchy-provision-user"
+grep -q "done/finalize-user.*grassfield-terminal-theme account; .*omarchy-provision-next-boot" "$root/config/hypr/grassfield/autostart.lua" &&
+  pass "the session's start runs it, then what an update left for the next login (A11-37)" || fail "autostart.lua does not run them"
+
+echo "== the person's own theme (A2b-25)"
+# As the shell and Settings run it, with the test's own state directory; each theme with its colours.
+own() {
+  env -i PATH="$test_path" HOME="$tmp/home" TMPDIR="$tmp/t" XDG_RUNTIME_DIR="$tmp/run" GRASSFIELD_CONFIG_HOME="$tmp/cfg" \
+    GRASSFIELD_STATE_HOME="$tmp/statehome" OMARCHY_PATH="$tmp/omarchy" GRASSFIELD_DEV=1 GRASSFIELD_TERMINAL_THEME_SHIMS="$tmp/shims" \
+    LOG="$tmp/log" STATE="$tmp/state" "${as_user[@]}" "$helper" "$1" 2>&1 </dev/null
+}
+cfg() { put "$tmp/cfg/grassfield.json" "$1"; }
+mkdir -p "$tmp/statehome"
+((EUID == 0)) && chown 65534:65534 "$tmp/statehome"
+put "$tmp/state" "Nord"
+cfg '{"version":1,"terminal":{"matchAppearance":true,"darkTheme":"Tokyo Night"}}'
+expect "the appearance takes over" "$(own dark)" "applied Tokyo Night (dark)"
+expect "  the theme from before is kept by name" "$(cat "$tmp/statehome/terminal-theme-before")" "Nord"
+cfg '{"version":1,"terminal":{"matchAppearance":true,"darkTheme":"Gruvbox"}}'
+own dark >/dev/null
+expect "  once: a later change does not replace it" "$(cat "$tmp/statehome/terminal-theme-before")" "Nord"
+expect "own does nothing while the switch is on" "$(own own)" "skipped: Match Appearance is on"
+cfg '{"version":1,"terminal":{"matchAppearance":false}}'
+expect "the switch off gives it back" "$(own own)" "applied Nord (own)"
+expect "  and forgets it" "$([[ -e $tmp/statehome/terminal-theme-before ]] && echo kept || echo gone)" gone
+expect "  nothing more to go back to" "$(own own)" "skipped: no theme of your own to go back to"
+cfg '{"version":1,"terminal":{"matchAppearance":false,"theme":"White"}}'
+expect "a theme chosen while it is off is applied" "$(own own)" "applied White (own)"
+cat >"$tmp/omarchy/bin/omarchy-theme-list" <<'SH'
+#!/bin/sh
+printf '%s\n' "Gruvbox" "Lupine" "Mine" "Nord" "White"
+SH
+chmod 755 "$tmp/omarchy/bin/omarchy-theme-list"
+theme() { mkdir -p "$tmp/omarchy/themes/$1" && put "$tmp/omarchy/themes/$1/colors.toml" "$2"; }
+theme gruvbox 'background = "#282828"'
+theme white 'background = "#ffffff"'
+theme nord 'background = "#2e3440"'
+theme lupine 'mode = "light"'
+put "$tmp/log" ""
+expect "the list tells light from dark, and the current one" "$(own list | tr '\t\n' ':|')" "dark:Gruvbox|light:Lupine|dark:Mine|dark:Nord|light:White|current:White|"
+expect "  and changes nothing" "$(called)" 0
 
 echo "== usage"
 for args in "" "auto" "dark extra"; do
