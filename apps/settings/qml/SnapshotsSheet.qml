@@ -51,6 +51,8 @@ Sheet {
             const kept = Snapshots.parse(answer);
             if (kept !== null)
                 root.kept = kept;
+            else if (answer.ok && root.verb === "cancel" && root.kept !== null)
+                root.kept = Object.assign({}, root.kept, {armed: 0});
             else if (answer.reason !== "cancelled")
                 root.errorText = words.snapshotReason(answer.reason ?? "");
         }
@@ -108,13 +110,24 @@ Sheet {
                         id: snapshotRow
                         required property var modelData
                         readonly property bool running: root.system.backend.runningSnapshot === snapshotRow.modelData.number
+                        // Prepared, and the computer has not restarted since.
+                        readonly property bool armed: root.kept !== null && root.kept.armed === snapshotRow.modelData.number
                         objectName: "snapshotRow"
                         title: snapshotRow.modelData.time > 0 ? words.whenAlone(snapshotRow.modelData.time) : qsTr("Snapshot %1").arg(snapshotRow.modelData.number)
                         subtitle: words.origin(snapshotRow.modelData.origin)
-                        valueText: snapshotRow.running ? qsTr("Running now") : ""
+                        valueText: snapshotRow.armed ? qsTr("Used by the next start") : snapshotRow.running ? qsTr("Running now") : ""
+                        Button {
+                            objectName: "snapshotCancel"
+                            visible: snapshotRow.armed
+                            push: true
+                            enabled: !root.busy
+                            text: qsTr("Cancel…")
+                            Accessible.name: qsTr("The next start uses the current system again")
+                            onClicked: root.ask("cancel")
+                        }
                         Button {
                             objectName: "snapshotStart"
-                            visible: snapshotRow.modelData.startable && !snapshotRow.running
+                            visible: snapshotRow.modelData.startable && !snapshotRow.running && !snapshotRow.armed
                             push: true
                             enabled: !root.busy
                             text: qsTr("Start From It…")

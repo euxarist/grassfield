@@ -28,7 +28,7 @@ function origin(description) {
 }
 
 // The list, newest first; null when the answer is not one (`answer` is Backups.parseAnswer's). `starter`: what starts the computer,
-// "" when it is not known; `made`: the snapshot just made, 0 for none.
+// "" when it is not known; `made`: the snapshot just made, `armed`: the one that the next start uses, 0 for none.
 function parse(answer) {
     if (!answer.ok || !answer.snapshots || !Array.isArray(answer.snapshots.root))
         return null;
@@ -42,6 +42,7 @@ function parse(answer) {
     return {
         starter: STARTERS.indexOf(answer.starter) >= 0 ? answer.starter : "",
         made: isNumber(answer.made) ? answer.made : 0,
+        armed: isNumber(answer.armed) ? answer.armed : 0,
         list: list
     };
 }

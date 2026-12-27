@@ -1268,10 +1268,12 @@ TEST(Snapshots, TheRootHelpersCommandLines)
     const QStringList helper{QStringLiteral("/usr/bin/pkexec"), QStringLiteral("/usr/lib/grassfield/grassfield-snapshot-helper")};
     EXPECT_EQ(snapshotCommand(QStringLiteral("list"), 0), helper + QStringList{QStringLiteral("list")});
     EXPECT_EQ(snapshotCommand(QStringLiteral("create"), 0), helper + QStringList{QStringLiteral("create")});
+    EXPECT_EQ(snapshotCommand(QStringLiteral("cancel"), 0), helper + QStringList{QStringLiteral("cancel")});
     EXPECT_EQ(snapshotCommand(QStringLiteral("boot"), 12), helper + (QStringList{QStringLiteral("boot"), QStringLiteral("12")}));
     for (const int n : {0, -1, 1000000000})
         EXPECT_TRUE(snapshotCommand(QStringLiteral("boot"), n).isEmpty()) << n;
     EXPECT_TRUE(snapshotCommand(QStringLiteral("list"), 3).isEmpty());
+    EXPECT_TRUE(snapshotCommand(QStringLiteral("cancel"), 3).isEmpty());
     for (const QString &verb : {QString(), QStringLiteral("restore"), QStringLiteral("delete"), QStringLiteral("--help"), QStringLiteral("list "), QStringLiteral("LIST")}) {
         EXPECT_TRUE(snapshotCommand(verb, 0).isEmpty()) << verb.toStdString();
         EXPECT_TRUE(snapshotCommand(verb, 3).isEmpty()) << verb.toStdString();

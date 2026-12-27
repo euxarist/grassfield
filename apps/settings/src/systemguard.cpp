@@ -677,7 +677,7 @@ int backupTimeoutMs(const QString &verb)
 QStringList snapshotCommand(const QString &verb, int number)
 {
     const QStringList helper{QStringLiteral("/usr/bin/pkexec"), QStringLiteral("/usr/lib/grassfield/grassfield-snapshot-helper"), verb};
-    if (verb == QLatin1String("list") || verb == QLatin1String("create"))
+    if (verb == QLatin1String("list") || verb == QLatin1String("create") || verb == QLatin1String("cancel"))
         return number == 0 ? helper : QStringList();
     if (verb == QLatin1String("boot") && number >= 1 && number <= 999999999)
         return helper + QStringList{QString::number(number)};

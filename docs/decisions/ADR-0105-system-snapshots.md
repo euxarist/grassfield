@@ -24,16 +24,16 @@ Read on 2026-12-26 in Omarchy's repository (ed8a3fcb, `bin/omarchy-snapshot`, `d
 
 ## Decision
 
-### 1. A root helper of three verbs
+### 1. A root helper of four verbs
 
-`/usr/lib/grassfield/grassfield-snapshot-helper`, started only by `pkexec` through its own action,
-`org.grassfield.snapshots.manage`:
+`/usr/lib/grassfield/grassfield-snapshot-helper`, started only by `pkexec` through its own actions, one per verb:
 
 | Verb | What it does |
 |---|---|
 | `list` | the snapshots of the `root` configuration as snapper's own JSON (number, date, description), what starts the computer, and the numbers it can start from |
 | `create` | one snapshot of `root`, described "Grassfield Settings", then snapper's own clean-up of the numbered ones; with systemd-boot, waits up to two minutes for its start-up entry; then the list again |
 | `boot N` | systemd-boot only: arms the entry of snapshot N for the next start, once, after checking that the entry and its image exist and that no restore of Omarchy's waits for that start |
+| `cancel` | takes back what `boot` prepared, and nothing else: only when the next start is one of the snapshots' entries |
 
 It follows ADR-0030 and ADR-0033 c: bash with `-p`, started again under `env -i`, arguments checked against closed forms before anything else,
 no variable read, no Omarchy script run, absolute program paths. It writes nothing itself. It never deletes a snapshot by
@@ -44,9 +44,18 @@ Omarchy's files are read as data, only when they are root's own and no one else 
 Omarchy's `omarchy-boot-partitions`. After `create`, the entry is built by Omarchy's own snapper plugin and service: the helper only
 waits for it.
 
-The action is `auth_admin_keep` for an active local session and refused otherwise: the list says when the system was updated, and
-one password covers the list and what follows for a few minutes. A passwordless list was rejected: it would let any program of the
-session start a root program.
+`list` also says which snapshot the next start is prepared for, from the start-up program's own variable.
+
+Each action has the helper's path and its verb (`org.freedesktop.policykit.exec.argv1`), is refused outside an active local session, and
+says in its message what is about to happen:
+
+| Action | Rights | Why |
+|---|---|---|
+| `org.grassfield.snapshots.list` | `auth_admin_keep`, implies `create` and `cancel` | the list says when the system was updated; one password covers the list, a new snapshot and taking back a start for a few minutes |
+| `org.grassfield.snapshots.create`, `.cancel` | `auth_admin_keep` | neither changes the system that runs |
+| `org.grassfield.snapshots.start` (`boot N`) | `auth_admin`, never kept | an older system may have a flaw that an update repaired: the password is asked for each time, with its own message |
+
+A passwordless list was rejected: it would let any program of the session start a root program.
 
 ### 2. In Settings
 
@@ -54,7 +63,8 @@ One sheet, "System Snapshots…", where snapper has a `root` configuration. Gene
 update), and so does General > Backups, where people look for it and learn that it is not a backup. It takes the place of the three
 terminal commands Updates had at first (`omarchy-snapshot list`, `create`, `restore`). The sheet reads the list only when the
 person presses its button (it needs the password), and says what a snapshot is not: it is on this disk and does not hold the home
-folder. "Start From It…" is confirmed, then Settings asks the session to restart. With Limine the sheet says to choose the
+folder. "Start From It…" is confirmed, then Settings asks the session to restart. When something holds the restart back, the start stays
+prepared: the sheet marks that snapshot and offers "Cancel…". With Limine the sheet says to choose the
 snapshot in the start-up menu.
 
 When the computer runs from a snapshot (`/proc/cmdline`), both panes say that changes to the system will not be kept, and offer
@@ -67,7 +77,7 @@ program's configuration.
 
 ## Consequences
 
-- One polkit action and one root program more: both in the R12 review's list (`docs/specs/security.md`).
+- Four polkit actions and one root program more: both in the R12 review's list (`docs/specs/security.md`).
 - A snapshot made by hand counts among the five that Omarchy keeps: the oldest one leaves. The sheet says so.
 - The format of `/var/lib/omarchy/boot/entries` is Omarchy's own and may change: anything the helper does not recognise means "cannot be started from here", never
   a guess.

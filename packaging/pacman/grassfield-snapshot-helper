@@ -1,16 +1,18 @@
 #!/bin/bash -p
-# grassfield-snapshot-helper: the program of Grassfield's polkit action org.grassfield.snapshots.manage (ADR-0105, owner
-# decision Q-130; docs/specs/backup.md BK19 to BK23). SECURITY REVIEW REQUIRED (R12): it runs as root.
+# grassfield-snapshot-helper: the program of Grassfield's polkit actions org.grassfield.snapshots.list, .create, .start and .cancel, one
+# for each verb (ADR-0105, owner decision Q-130; docs/specs/backup.md BK19 to BK23). SECURITY REVIEW REQUIRED (R12): it runs as root.
 # Started only as `pkexec /usr/lib/grassfield/grassfield-snapshot-helper <verb>` by Settings (Backend::snapshots):
 #   list      the snapshots of snapper's `root` configuration
 #   create    one more, described "Grassfield Settings", then snapper's own clean-up of the numbered ones (Omarchy keeps five);
 #             with systemd-boot it waits, at most GS_ENTRY_WAIT seconds, for the start-up entry that Omarchy's snapper plugin builds
 #   boot N    systemd-boot only: the next start, once, uses the entry of snapshot N, checked before
-# The answer is one JSON object: {"ok":true,"starter":"systemd-boot|limine|none","startable":[N...],"snapshots":<snapper's own
-# JSON>}, "made":N besides after `create`; {"ok":true,"armed":N} after `boot`; {"ok":false,"reason":"<word>"} with exit 1. Reasons:
-# config (snapper has no `root` configuration), snapper (it failed, or did not answer in time), starter (not systemd-boot, or its
-# partition is not there), entry (snapshot N cannot be started), restore (one of Omarchy's restores waits for the next start),
-# failed. A wrong command line is exit 2.
+#   cancel    the next start uses the current system again, when it was to use a snapshot's entry; anything else that waits for the
+#             next start is left as it is
+# The answer is one JSON object: {"ok":true,"starter":"systemd-boot|limine|none","armed":N,"startable":[N...],"snapshots":<snapper's
+# own JSON>}, "made":N besides after `create`; {"ok":true,"armed":N} after `boot` and `cancel`, where 0 is the current system;
+# {"ok":false,"reason":"<word>"} with exit 1. Reasons: config (snapper has no `root` configuration), snapper (it failed, or did not
+# answer in time), starter (not systemd-boot, or its partition is not there), entry (snapshot N cannot be started), restore (one of
+# Omarchy's restores waits for the next start), failed. A wrong command line is exit 2.
 # It restores nothing, deletes no snapshot by number and writes no file. It runs no Omarchy script (ADR-0033 c): what Omarchy
 # knows of the start-up is read as data, from files that must be root's own, and anything not recognised there means "cannot be
 # started from here".
@@ -31,9 +33,11 @@ GS_LIMINE=/usr/bin/limine-entry-tool
 GS_CONFIG=/etc/snapper/configs/root
 GS_SNAPSHOTS=/.snapshots
 GS_ENTRY_WAIT=120
+# What systemd-boot reads for one start only (systemd's Boot Loader Interface): four bytes, then the entry in UTF-16.
+GS_ONESHOT=/sys/firmware/efi/efivars/LoaderEntryOneShot-4a67b082-0a4c-41cf-b6c7-440b29bb8c4f
 
 usage() {
-  echo "usage: grassfield-snapshot-helper list|create|boot N (run by Settings through pkexec)" >&2
+  echo "usage: grassfield-snapshot-helper list|create|boot N|cancel (run by Settings through pkexec)" >&2
   exit 2
 }
 
@@ -88,13 +92,26 @@ entries() {
   return 0
 }
 
+# The snapshot that the next start uses, 0 when it is none of them.
+armed() {
+  local entry= number name
+  [[ ! -r $GS_ONESHOT ]] || entry=$(/usr/bin/head -c 2048 -- "$GS_ONESHOT" 2>/dev/null | /usr/bin/tail -c +5 | /usr/bin/tr -d '\0')
+  while [[ -n $entry ]] && read -r number name; do
+    [[ $name == "$entry" ]] && echo "$number" && return
+  done < <(entries)
+  echo 0
+}
+
 answer() { # [the snapshot just made]
-  local json kind startable=
+  local json kind startable= next=0
   json=$(snapper 60 --utc --iso --jsonout -c root list --columns number,date,description) || refuse snapper "snapper list failed"
   [[ $json == '{'*'}' ]] || refuse snapper "snapper list gave no list"
   kind=$(starter)
-  [[ $kind == systemd-boot ]] && startable=$(entries | /usr/bin/cut -d' ' -f1 | /usr/bin/sort -run | /usr/bin/paste -sd,)
-  printf '{"ok":true,"starter":"%s",%s"startable":[%s],"snapshots":%s}\n' "$kind" "${1:+\"made\":$1,}" "$startable" "$json"
+  if [[ $kind == systemd-boot ]]; then
+    startable=$(entries | /usr/bin/cut -d' ' -f1 | /usr/bin/sort -run | /usr/bin/paste -sd,)
+    next=$(armed)
+  fi
+  printf '{"ok":true,"starter":"%s","armed":%s,%s"startable":[%s],"snapshots":%s}\n' "$kind" "$next" "${1:+\"made\":$1,}" "$startable" "$json"
 }
 
 create() {
@@ -113,20 +130,32 @@ create() {
   answer "$number"
 }
 
-boot() {
-  local entry
+next_start_is_free() {
   [[ $(starter) == systemd-boot ]] || refuse starter "the computer is not started by systemd-boot"
   case $(root_file "$GS_STORE/restore/journal" | /usr/bin/sed -n 's/^STATE=//p' | /usr/bin/tail -n 1) in
     pending | swapping | swapped) refuse restore "a restore waits for the next start" ;;
   esac
+}
+
+boot() {
+  local entry
+  next_start_is_free
   entry=$(entries | /usr/bin/sed -n "s/^$1 //p" | /usr/bin/head -n 1)
   [[ -n $entry ]] || refuse entry "snapshot $1 has no start-up entry"
   /usr/bin/timeout -k 5 20 /usr/bin/bootctl set-oneshot "$entry" >/dev/null </dev/null || refuse failed "bootctl set-oneshot failed"
   printf '{"ok":true,"armed":%s}\n' "$1"
 }
 
+cancel() {
+  next_start_is_free
+  if [[ $(armed) != 0 ]]; then
+    /usr/bin/timeout -k 5 20 /usr/bin/bootctl set-oneshot "" >/dev/null </dev/null || refuse failed "bootctl set-oneshot failed"
+  fi
+  printf '{"ok":true,"armed":0}\n'
+}
+
 case "$#:${1-}" in
-  1:list | 1:create) ;;
+  1:list | 1:create | 1:cancel) ;;
   2:boot) [[ $2 =~ ^[1-9][0-9]{0,8}$ ]] || usage ;;
   *) usage ;;
 esac
@@ -135,4 +164,5 @@ case $1 in
   list) answer ;;
   create) create ;;
   boot) boot "$2" ;;
+  cancel) cancel ;;
 esac

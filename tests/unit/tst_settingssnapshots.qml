@@ -35,6 +35,9 @@ TestCase {
         compare(s.starter, "systemd-boot");
         compare(s.made, 0);
         compare(parsed({made: 12}).made, 12);
+        compare(s.armed, 0);
+        compare(parsed({armed: 12}).armed, 12);
+        compare(parsed({armed: "12"}).armed, 0);
         verify(!parsed({starter: "limine"}).list[0].startable, "only systemd-boot starts one from here");
         compare(parsed({starter: "grub"}).starter, "");
         verify(!parsed({startable: ["12", 12.5]}).list[0].startable);
@@ -158,6 +161,28 @@ TestCase {
         compare(spy.count, 1);
         compare(spy.signalArguments[0][0].number, 12);
         tryVerify(() => !s.item.shown);
+    }
+
+    // A start that was prepared, and the computer did not restart: it can be taken back.
+    function test_cancel() {
+        const s = sheet(listComp);
+        s.item.openSheet();
+        rows(s.item, "snapshotsShow")[0].clicked();
+        s.backend.answer("snapshots.act", true, answerJson({armed: 12}));
+        tryVerify(() => rows(s.item, "snapshotRow").length === 3);
+        compare(rows(s.item, "snapshotRow").map(r => r.valueText !== ""), [true, false, false]);
+        compare(rows(s.item, "snapshotStart").length, 1, "the other one can still be chosen instead");
+        const cancel = rows(s.item, "snapshotCancel");
+        compare(cancel.length, 1);
+        cancel[0].clicked();
+        compare(s.backend.calls[1], ["cancel", 0]);
+        s.backend.answer("snapshots.act", false, '{"ok":false,"reason":"cancelled"}');
+        compare(rows(s.item, "snapshotCancel").length, 1);
+        rows(s.item, "snapshotCancel")[0].clicked();
+        s.backend.answer("snapshots.act", true, '{"ok":true,"armed":0}');
+        compare(rows(s.item, "snapshotCancel").length, 0);
+        compare(rows(s.item, "snapshotStart").length, 2);
+        compare(s.item.errorText, "");
     }
 
     function test_create() {

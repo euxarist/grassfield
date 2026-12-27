@@ -1,21 +1,63 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE policyconfig PUBLIC "-//freedesktop//DTD PolicyKit Policy Configuration 1.0//EN"
  "http://www.freedesktop.org/standards/PolicyKit/1/policyconfig.dtd">
-<!-- Settings > General > Backups > System Snapshots… (ADR-0105, owner decision Q-130): grassfield-snapshot-helper, which accepts
-     only `list`, `create` and `boot N`, lists the snapshots Omarchy keeps of the system, makes one, or has the next start use one,
-     once. An administrator's password, kept for a few minutes. Never for an inactive or remote session. -->
+<!-- Settings > General > Backups > System Snapshots… (ADR-0105, owner decision Q-130): one action for each verb that
+     grassfield-snapshot-helper accepts. `list`, `create` and `cancel` (the next start uses the current system again) ask for an
+     administrator's password, kept for a few minutes: one answer serves the three. `boot N`, which has the next start use a snapshot, once,
+     says so and asks each time. Never for an inactive or remote session. -->
 <policyconfig>
   <vendor>Grassfield</vendor>
-  <action id="org.grassfield.snapshots.manage">
-    <description>See, make and start from snapshots of the system</description>
-    <description xml:lang="fr">Voir, créer et démarrer des instantanés du système</description>
-    <message>Authentication is required to use the snapshots of the system</message>
-    <message xml:lang="fr">Une authentification est nécessaire pour utiliser les instantanés du système</message>
+  <action id="org.grassfield.snapshots.list">
+    <description>See the snapshots of the system</description>
+    <description xml:lang="fr">Voir les instantanés du système</description>
+    <message>Authentication is required to see the snapshots of the system</message>
+    <message xml:lang="fr">Une authentification est nécessaire pour voir les instantanés du système</message>
     <defaults>
       <allow_any>no</allow_any>
       <allow_inactive>no</allow_inactive>
       <allow_active>auth_admin_keep</allow_active>
     </defaults>
     <annotate key="org.freedesktop.policykit.exec.path">/usr/lib/grassfield/grassfield-snapshot-helper</annotate>
+    <annotate key="org.freedesktop.policykit.exec.argv1">list</annotate>
+    <annotate key="org.freedesktop.policykit.imply">org.grassfield.snapshots.create org.grassfield.snapshots.cancel</annotate>
+  </action>
+  <action id="org.grassfield.snapshots.create">
+    <description>Make a snapshot of the system</description>
+    <description xml:lang="fr">Créer un instantané du système</description>
+    <message>Authentication is required to make a snapshot of the system</message>
+    <message xml:lang="fr">Une authentification est nécessaire pour créer un instantané du système</message>
+    <defaults>
+      <allow_any>no</allow_any>
+      <allow_inactive>no</allow_inactive>
+      <allow_active>auth_admin_keep</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/lib/grassfield/grassfield-snapshot-helper</annotate>
+    <annotate key="org.freedesktop.policykit.exec.argv1">create</annotate>
+  </action>
+  <action id="org.grassfield.snapshots.start">
+    <description>Start the computer from a snapshot</description>
+    <description xml:lang="fr">Démarrer l’ordinateur depuis un instantané</description>
+    <message>Authentication is required to start this computer from a snapshot of the system, once</message>
+    <message xml:lang="fr">Une authentification est nécessaire pour démarrer cet ordinateur depuis un instantané du système, une fois</message>
+    <defaults>
+      <allow_any>no</allow_any>
+      <allow_inactive>no</allow_inactive>
+      <allow_active>auth_admin</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/lib/grassfield/grassfield-snapshot-helper</annotate>
+    <annotate key="org.freedesktop.policykit.exec.argv1">boot</annotate>
+  </action>
+  <action id="org.grassfield.snapshots.cancel">
+    <description>Start the computer from its current system</description>
+    <description xml:lang="fr">Démarrer l’ordinateur depuis son système actuel</description>
+    <message>Authentication is required to start this computer from its current system again</message>
+    <message xml:lang="fr">Une authentification est nécessaire pour redémarrer cet ordinateur depuis son système actuel</message>
+    <defaults>
+      <allow_any>no</allow_any>
+      <allow_inactive>no</allow_inactive>
+      <allow_active>auth_admin_keep</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/lib/grassfield/grassfield-snapshot-helper</annotate>
+    <annotate key="org.freedesktop.policykit.exec.argv1">cancel</annotate>
   </action>
 </policyconfig>

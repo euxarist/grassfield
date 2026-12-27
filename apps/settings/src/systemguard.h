@@ -82,7 +82,7 @@ bool isBackupQuery(const QString &verb);
 int backupTimeoutMs(const QString &verb);
 
 // General > Backups > System Snapshots… (ADR-0105; R12): the whole command line of a verb of the root helper, through pkexec and the
-// polkit action org.grassfield.snapshots.manage: `list` and `create` take no number (0), `boot` a snapshot's, 1 to 999999999.
+// polkit actions org.grassfield.snapshots.*: `list`, `create` and `cancel` take no number (0), `boot` a snapshot's, 1 to 999999999.
 // Empty for anything else.
 QStringList snapshotCommand(const QString &verb, int number);
 // The snapshot the running system started from, read from /proc/cmdline (`rootflags=…subvol=…/.snapshots/N/snapshot`); 0 for none.

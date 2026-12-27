@@ -29,6 +29,8 @@ cat >"$tmp/bin/bootctl" <<SH
 #!/bin/bash
 [[ \$1 == --print-boot-path ]] && { [[ -e $tmp/no-esp ]] && exit 1; echo "$tmp/esp"; exit; }
 printf 'bootctl %s\n' "\$*" >>"$tmp/calls"
+[[ \$1 == set-oneshot ]] || exit 0
+if [[ -n \$2 ]]; then { printf '\007\000\000\000'; printf '%s\000' "\$2" | sed 's/./&\x00/g'; } >"$tmp/oneshot"; else rm -f "$tmp/oneshot"; fi
 SH
 cat >"$tmp/bin/systemctl" <<SH
 #!/bin/bash
@@ -41,7 +43,7 @@ chmod +x "$tmp/bin/"*
 printf '{\n "root": [ {"number": 0, "date": "", "description": "current"}, {"number": 12, "date": "2026-12-26 20:02:06", "description": "4.5.0"} ]\n}\n' >"$tmp/list.json"
 sed -e "s#/usr/bin/snapper#$tmp/bin/snapper#g" -e "s#/usr/bin/bootctl#$tmp/bin/bootctl#g" -e "s#/usr/bin/systemctl#$tmp/bin/systemctl#g" \
   -e "s#^GS_STORE=.*#GS_STORE=$tmp/store#" -e "s#^GS_CONFIG=.*#GS_CONFIG=$tmp/root-config#" -e "s#^GS_SNAPSHOTS=.*#GS_SNAPSHOTS=$tmp/snapshots#" \
-  -e "s#^GS_PLUGIN=.*#GS_PLUGIN=$tmp/plugins/20-omarchy-boot#" -e "s#^GS_LIMINE=.*#GS_LIMINE=$tmp/bin/limine-entry-tool#" \
+  -e "s#^GS_ONESHOT=.*#GS_ONESHOT=$tmp/oneshot#" -e "s#^GS_PLUGIN=.*#GS_PLUGIN=$tmp/plugins/20-omarchy-boot#" -e "s#^GS_LIMINE=.*#GS_LIMINE=$tmp/bin/limine-entry-tool#" \
   -e "s#/usr/lib/grassfield/grassfield-snapshot-helper#$tmp/helper#" "$src" >"$tmp/helper"
 chmod +x "$tmp/helper"
 
@@ -54,7 +56,7 @@ calls() { tr '\n' '|' <"$tmp/calls"; }
 field() { python3 -I -c 'import json,sys; print(json.dumps(json.loads(sys.argv[1]).get(sys.argv[2]), separators=(",", ":")))' "$out" "$1"; }
 
 echo "== the command line is closed"
-for args in "" "restore 12" "delete 12" "list all" "create x" "boot" "boot 0" "boot 012" "boot -1" "boot 12x" "boot 1234567890" "boot 12 13" "--help"; do
+for args in "" "restore 12" "delete 12" "list all" "create x" "boot" "boot 0" "boot 012" "boot -1" "boot 12x" "boot 1234567890" "boot 12 13" "cancel 12" "cancel x" "--help"; do
   # shellcheck disable=SC2086
   helper $args
   expect "refuses '$args' (exit 2, nothing run)" "$rc:$out:$(calls)" "2::"
@@ -110,6 +112,19 @@ for state in pending swapping swapped; do
 done
 echo "STATE=done" >"$tmp/store/restore/journal"; helper boot 12; expect "a restore that ended does not" "$rc" 0
 
+echo "== the next start"
+helper list; expect "what it uses is in the list" "$rc:$(field armed)" "0:12"
+helper cancel; expect "cancel: the current system again" "$rc:$out:$(calls)" '0:{"ok":true,"armed":0}:bootctl set-oneshot |'
+helper list; expect "the list says so" "$(field armed)" 0
+helper cancel; expect "nothing to cancel: nothing is run" "$rc:$out:$(calls)" '0:{"ok":true,"armed":0}:'
+"$tmp/bin/bootctl" set-oneshot omarchy-ab-linux-1.efi
+helper list; expect "another entry is not a snapshot" "$(field armed)" 0
+helper cancel; expect "and is left as it is" "$rc:$(calls)" "0:"
+helper boot 12
+echo "STATE=pending" >"$tmp/store/restore/journal"; helper cancel
+expect "a restore that waits is not cancelled" "$rc:$(field reason):$(calls)" '1:"restore":'
+echo "STATE=done" >"$tmp/store/restore/journal"; helper cancel
+
 echo "== create"
 touch "$tmp/builds"
 helper create
@@ -127,14 +142,21 @@ grep -vE '^\s*#' "$src" >"$tmp/code"
 for word in 'snapper .*(delete|rollback|undochange|modify|set-config)' 'omarchy-(snapshot|boot-sync (sync|restore|pin)|boot-partitions|boot-backend)' '\beval\b' '\bsource\b' 'rm ' '\bsudo\b'; do
   if grep -nE "$word" "$tmp/code" >/dev/null; then fail "the program holds: $word"; else pass "no $word"; fi
 done
-python3 -I - "$root/packaging/pacman/org.grassfield.snapshots.policy" <<'PY' && pass "polkit: one action, an administrator's password, never inactive or remote, this program" || fail "polkit policy"
+python3 -I - "$root/packaging/pacman/org.grassfield.snapshots.policy" <<'PY' && pass "polkit: one action for each verb of this program, an administrator's password, never inactive or remote; a start asks each time" || fail "polkit policy"
 import sys, xml.etree.ElementTree as ET
 a = ET.parse(sys.argv[1]).getroot().findall("action")
-assert [x.get("id") for x in a] == ["org.grassfield.snapshots.manage"]
-d = a[0].find("defaults")
-assert (d.find("allow_any").text, d.find("allow_inactive").text, d.find("allow_active").text) == ("no", "no", "auth_admin_keep")
-assert {n.get("key"): n.text for n in a[0].findall("annotate")} == {"org.freedesktop.policykit.exec.path": "/usr/lib/grassfield/grassfield-snapshot-helper"}
-assert len(a[0].findall("message")) == 2 and len(a[0].findall("description")) == 2
+want = {"list": ("list", "auth_admin_keep"), "create": ("create", "auth_admin_keep"), "start": ("boot", "auth_admin"), "cancel": ("cancel", "auth_admin_keep")}
+assert [x.get("id") for x in a] == ["org.grassfield.snapshots." + i for i in want]
+key = "org.freedesktop.policykit."
+for x, (verb, asks) in zip(a, want.values()):
+    d = x.find("defaults")
+    assert (d.find("allow_any").text, d.find("allow_inactive").text, d.find("allow_active").text) == ("no", "no", asks)
+    notes = {n.get("key"): n.text for n in x.findall("annotate")}
+    # Without argv1 pkexec would take the action for every verb.
+    assert notes.pop(key + "exec.path") == "/usr/lib/grassfield/grassfield-snapshot-helper" and notes.pop(key + "exec.argv1") == verb
+    assert notes == ({key + "imply": "org.grassfield.snapshots.create org.grassfield.snapshots.cancel"} if verb == "list" else {})
+    assert len(x.findall("message")) == 2 and len(x.findall("description")) == 2
+assert len({m.text for x in a for m in x.findall("message")}) == 8
 PY
 grep -q 'packaging/pacman/grassfield-snapshot-helper"' "$root/packaging/arch/PKGBUILD" && grep -q 'polkit-1/actions/org.grassfield.snapshots.policy' "$root/packaging/arch/PKGBUILD" &&
   pass "both are in the package" || fail "not in packaging/arch/PKGBUILD"
