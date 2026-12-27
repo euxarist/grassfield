@@ -209,8 +209,31 @@ TestCase {
         compare(shortcutsSpy.signalArguments[0][1], null, "no table of the keyboards there");
         backend.finished("keyboard.binds", false, "");
         compare(shortcutsSpy.signalArguments[1][0], "");
+        compare(shortcutsSpy.signalArguments.map(a => a[2]), ["", ""], "no command");
         backend.finished("other", true, "");
         compare(shortcutsSpy.count, 2);
+    }
+
+    // Search asked for the keys of one of its commands: the list is asked for once, and once more for the next one.
+    function test_theCommandSearchAskedFor() {
+        const backend = createTemporaryObject(fakeBackend, testCase);
+        const store = createTemporaryObject(fakeStore, testCase);
+        const page = createTemporaryObject(Qt.createComponent(Qt.resolvedUrl("../../apps/settings/qml/KeyboardPage.qml")), testCase,
+            {backend: backend, store: store, width: 700, height: 900, requestedCommand: "search:sys.lock Lock Screen"});
+        const asked = () => backend.asked.filter(q => q === "hyprctl binds -j keyboard.binds").length;
+        tryVerify(() => asked() === 1);
+        shortcutsSpy.clear();
+        shortcutsSpy.target = page;
+        backend.finished("keyboard.binds", true, "[]");
+        compare(shortcutsSpy.signalArguments[0][2], "search:sys.lock Lock Screen");
+        // The same one again, as Main.select() sets it.
+        page.requestedCommand = "";
+        page.requestedCommand = "search:sys.lock Lock Screen";
+        tryVerify(() => asked() === 2);
+        // The person's own button, meanwhile: the list alone.
+        page.askShortcuts("");
+        backend.finished("keyboard.binds", true, "[]");
+        compare(shortcutsSpy.signalArguments[1][2], "");
     }
 
     SignalSpy {

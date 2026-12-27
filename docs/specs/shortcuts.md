@@ -75,6 +75,12 @@ applications, Super with Ctrl is the shell's) and the owner's decisions Q-83 and
 18. **KS18 One file, one list.** The person's changes are in `shortcuts.lua` beside `keyboard.lua` (ADR-0097) and nowhere else: Settings writes it, the
     session applies it, the menus and the pages of Settings that name a key read it (`SessionConfig.menuShortcut`, `ShortcutKeys.qml`). Nothing in it can run.
 
+19. **KS19 The commands of Search** (ADR-0097, amendment of 2026-12-27) have the keys the person gives them, and none of Grassfield's. Their line is
+    `{ "search:<id> <name>", "", "<keys>" }`: the id tells the command, the name is what the lists show, in a group of their own and never
+    translated. Search leads to the box that takes the keys (Tab on a command, Keyboard Shortcut…); the rules KS15 to KS18 are the same. Turn Off, Put All Back,
+    and deleting a kept command remove the line; for a kept command renamed or deleted, the shell writes the file (`SessionConfig.renameCommand`). What the
+    key does: `command-palette.md`, section 3.10.
+
 ## Interfaces
 - `config/hypr/grassfield/keys.lua`: the choice (KS1 to KS7), used by `bindings.lua` and `forwarding.lua`. `keysigns.lua` is generated from
   xkeyboard-config by `scripts/dev/gen-key-signs.py`: the sign of each key, alone and with Shift, on every Latin layout Settings offers. A
@@ -88,11 +94,13 @@ action reachable, the right digit or sign received, two layouts at once. It keep
 (`tst_settingsstore.qml`, `tst_shortcutlist.qml`). Also `bindings_forward.sh`, `bindings_inprocess.sh`, `session_input.sh`, `tst_shortcuts.qml`,
 `tst_windowtiling.qml` (`desktopTarget`), `tst_settingskeyboard.qml`; `config_whole.sh` (KS14);
 `own_shortcuts.sh` and `tst_ownshortcuts.qml` (KS15 to KS17: on French, on two layouts, the two lists alike, the keys that stay, the recording
-and its end); `tst_shortcutlist.qml` (the list and the application's beside it).
+and its end); `tst_shortcutlist.qml` (the list and the application's beside it); for KS19 also `tests/shell/search_keep.sh` and `tst_searchactions.qml`.
 
 ## For the R12 review
 `shortcuts.lua` is read by the compositor's configuration at each reload, and any program of the person can write it, as it can `user.lua`, which
-Hyprland runs. It can change which keys start an action the session already has. It cannot run anything, name a program or an argument, take a key from the three actions of KS16, or make a
+Hyprland runs. It can change which keys start an action the session already has, and give keys to a command of Search, by its id: the shell runs it only through the
+catalogue of Search, as its row does (what destroys or ends the session still asks), and `search run` runs none that has no line here. The names of the commands reach
+Hyprland as descriptions, read by a fixed pattern. It cannot run anything, name a program or an argument, take a key from the three actions of KS16, or make a
 shortcut work under the lock that did not (the options of a bind come from the Lua line, never from the file). The recorder observes no key of another window. One consequence
 of the recording, accepted by the owner (Q-76): for those ten seconds at most Super+Ctrl+Q goes to the box, which answers that Lock has it, and does not lock.
 

@@ -14,7 +14,7 @@ const keyPrefix = "gfkey/1 ";
 const gesturePrefix = "gfgesture/1 ";
 
 // target -> function -> the kinds of its arguments, in order: "id" (digits, the switcher's hold id), "word" (letters,
-// digits and dashes), "int" (1..99), "desktop" ("previous", "next" or 1..9), "screen" (an output name or nothing: always the last, "" when absent).
+// digits and dashes), "command" (the id of a command of Search), "int" (1..99), "desktop" ("previous", "next" or 1..9), "screen" (an output name or nothing: always the last, "" when absent).
 const requests = {
     switcher: {next: ["id"], previous: ["id"], release: ["id"], quit: [], hide: []},
     windows: {
@@ -30,7 +30,7 @@ const requests = {
     },
     desktops: {go: ["desktop"], send: ["desktop"]},
     layouts: {arrange: [], next: [], previous: []},
-    search: {toggle: [], clipboard: []},
+    search: {toggle: [], clipboard: [], run: ["command"]},
     emoji: {toggle: []},
     apps: {toggle: [], open: [], close: []},
     overview: {toggle: [], open: [], close: []},
@@ -63,6 +63,8 @@ function argument(kind, text) {
         return /^[0-9]{1,16}$/.test(text) ? text : null;
     if (kind === "word")
         return /^[A-Za-z][A-Za-z0-9-]{0,31}$/.test(text) ? text : null;
+    if (kind === "command")
+        return /^[a-z][a-z0-9.-]{0,63}$/.test(text) ? text : null;
     if (kind === "desktop")
         return /^(previous|next|[1-9])$/.test(text) ? text : null;
     if (kind === "int")

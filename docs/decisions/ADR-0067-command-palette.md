@@ -1,7 +1,7 @@
 # ADR-0067: The command palette (Search with actions, commands, scripts, links, text replacements and a local model)
 Status: Accepted, built in part (commands, scripts, links and the local model in 1.0.0-rc15; quick keys and text replacements are read and
 offered nowhere; 2026-12-26, by the lead's delegation, to be confirmed by the owner). Before: Proposed; re-scoped by ADR-0068 (lot 0, 2026-12-02: see "Re-scope under ADR-0068" before the Context); its appearance clause superseded by ADR-0068 (lot 5, 2026-12-02: "Amendment: the appearance, lot 5") · Date: 2026-11-23 · Decider: owner (scope; D-ext, D-net, D-when, Q-1 and Q-2 answered 2026-11-23);
-integrator (design, delegated answers below, merge after review) · D-net and D-4 amended by ADR-0094 (2026-12-26), D-6 after slice M1 (2026-12-26) · Number: 0067 (the next free number on every ref on
+integrator (design, delegated answers below, merge after review) · D-net and D-4 amended by ADR-0094 (2026-12-26), D-6 after slice M1 (2026-12-26), D-2's keyboard shortcuts by ADR-0097 (2026-12-27) · Number: 0067 (the next free number on every ref on
 2026-11-23: `git log --all` names ADRs up to 0066 and none mentions 0067; `docs/decisions/` ends at ADR-0066)
 
 ## Re-scope under ADR-0068 (lot 0, 2026-12-02)
@@ -140,7 +140,8 @@ refresh). Script entries add the D-3 gate there; no origin bypasses it.
 row, a prefix match next ([R1]); text after a quick key and a space is the first argument ("ft Ashley" [A2]). macOS's
 automatic suggested quick keys are not built (a binding the person did not choose is a surprise).
 
-**Keyboard Shortcuts per command** ([R3]):
+**Keyboard Shortcuts per command** ([R3]). *Superseded by ADR-0097, amendment of 2026-12-27: a command's keys are a line of `shortcuts.lua`,
+recorded in Settings, and the key sends the command's id. No slot, no second file. What follows is the plan it replaced:*
 - Recorded in the Actions panel; refused when the chord collides with `bindings.lua`, `forwarding.lua` (parsed as the Settings
   app's `Bindings.js` does) or Omarchy's binds.
 - Stored in `commands.json` (D-8) as `{slot: "k1".."k99", chord, command id}`.

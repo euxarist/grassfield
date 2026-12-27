@@ -53,10 +53,11 @@ public:
 
     // A section id as the sidebar names them ("wifi", "software-update"); anything else is "" (the window as it is). It may end
     // in "@<output name>" ("wallpaper@DP-2": Wallpaper preselected on that display; `--section=wallpaper --display=DP-2`), or in
-    // "#<place>" ("users#password": what the Search found inside that pane; SearchIndex.places).
+    // "#<place>" ("users#password": what the Search found inside that pane; SearchIndex.places), or in "=<action>" ("keyboard=search:sys.lock
+    // Lock Screen", `--section=keyboard --shortcut=…`: a command of Search to give keys to, OwnShortcuts.commandAction).
     static QString cleanSection(const QString &section)
     {
-        static const QRegularExpression id(QRegularExpression::anchoredPattern(QStringLiteral("[a-z][a-z0-9-]{0,39}(@[A-Za-z0-9._:-]{1,64}|#[a-z][a-z0-9-]{0,39})?")));
+        static const QRegularExpression id(QRegularExpression::anchoredPattern(QStringLiteral("[a-z][a-z0-9-]{0,39}(@[A-Za-z0-9._:-]{1,64}|#[a-z][a-z0-9-]{0,39}|=search:[a-z][a-z0-9.-]{0,63} [^\"\\\\\\x{00}-\\x{1f}\\x{7f}]{1,140})?")));
         return id.match(section).hasMatch() ? section : QString();
     }
 

@@ -1,5 +1,6 @@
 import QtQuick
 import Quickshell
+import qs.platform
 import qs.services
 import "Kept.js" as Logic
 import "Steps.js" as StepsJs
@@ -75,6 +76,8 @@ Scope {
             root.told(r.reason === "file-invalid" ? qsTr("Your commands could not be read, so nothing was changed") : qsTr("This command could not be kept"));
             return "";
         }
+        // Its keys, if it has any, are under its name in the lists of shortcuts.
+        SessionConfig.renameCommand(item.id, v.name);
         root.naming = null;
         return v.name;
     }
@@ -87,8 +90,8 @@ Scope {
     }
 
     function remove(id: string): void {
-        if (!SessionState.refuses("search"))
-            root.store.remove("kept", id);
+        if (!SessionState.refuses("search") && root.store.remove("kept", id).ok)
+            SessionConfig.renameCommand(id, "");
     }
 
     function steps(id: string): var {

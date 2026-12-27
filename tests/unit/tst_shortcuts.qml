@@ -89,6 +89,10 @@ TestCase {
         compare(Shortcuts.parseKey("gfkey/1 menubar open system a/b"), null);
         compare(Shortcuts.parseKey("gfkey/1 desktops go 3").args[0], "3");
         compare(Shortcuts.parseKey("gfkey/1 desktops send next").args[0], "next");
+        for (const id of ["sys.trash.empty", "kept.0123456789abcdef0123456789abcdef", "win.tile.top-left", "a" + "b".repeat(63)])
+            compare(JSON.stringify(Shortcuts.parseKey("gfkey/1 search run " + id)), JSON.stringify({target: "search", fn: "run", args: [id]}));
+        for (const bad of ["", "Sys", "1a", "a/b", "a;b", "sys.lock now", "a" + "b".repeat(64), "$(id)"])
+            compare(Shortcuts.parseKey("gfkey/1 search run " + bad), null, "search run " + bad);
         for (const bad of ["0", "10", "last", ""])
             compare(Shortcuts.parseKey("gfkey/1 desktops go " + bad), null, "desktops go " + bad);
     }

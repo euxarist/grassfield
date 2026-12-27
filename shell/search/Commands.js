@@ -8,6 +8,7 @@
 //
 // Entry: {id, title, subtitle, keywords[], keywordsEn[], glyph, kind, provider, args[], actions[], available, run, stays?}
 // - id: ^[a-z][a-z0-9.-]{0,63}$ (`sys.lock`); ids of menu items are ephemeral and never stored.
+// - name: what the lists of shortcuts call it when its title follows a state (default: the title).
 // - keywords: words in the shell's language; keywordsEn: English words kept besides them (optional).
 // - actions: the entry's own Actions (Tab), after Run: [{id, title, shortcut?, destructive?, enabled?, stays? (Search stays open), run(args, origin)}], ids as above;
 //   Actions.js (palette P3) drops a malformed one and puts the destructive ones last.

@@ -23,6 +23,7 @@ function _entry(spec, refuses) {
     return {
         id: spec.id,
         title: spec.title,
+        name: spec.name,
         subtitle: spec.subtitle,
         keywords: spec.words || [],
         keywordsEn: spec.wordsEn || [],
@@ -37,6 +38,11 @@ function _entry(spec, refuses) {
     };
 }
 
+// The name of a command whose title follows the state, for the lists where the title cannot (its keyboard shortcut): both of its titles.
+function _both(a, b) {
+    return a + " / " + b;
+}
+
 // ---- S1: system commands --------------------------------------------------------------------------------------------
 
 // Appearance, Empty and Open Trash, Show Desktop, Emoji & Characters, Keyboard Shortcuts, volume and media. `st`: {dark, appearance
@@ -48,8 +54,9 @@ function _entry(spec, refuses) {
 // Empty Trash is the Dock menu's confirmation (act.emptyTrash asks, then Power.run("emptytrash")): never a silent delete.
 // Sleep Displays is not offered: it needs the security side (idle module), a slice of its own (spec B1).
 function systemCommands(t, st, act, refuses) {
+    const names = {"sys.volume.mute": _both(t.mute, t.unmute), "sys.media.toggle": _both(t.play, t.pause), "sys.undo": t.undo};
     const sys = (id, title, words, wordsEn, glyph, run, available, subtitle, stays) =>
-        _entry({id: id, title: title, subtitle: subtitle !== undefined ? subtitle : t.subtitleSystem, words: words, wordsEn: wordsEn,
+        _entry({id: id, title: title, name: names[id], subtitle: subtitle !== undefined ? subtitle : t.subtitleSystem, words: words, wordsEn: wordsEn,
             glyph: glyph, kind: KIND_SYSTEM, run: run, available: available, cuts: id === "sys.volume.mute" && !st.muted, stays: stays}, refuses);
     return [
         sys("sys.appearance", t.appearance, t.appearanceWords, ["appearance", "theme"], "paintbrush",
@@ -109,7 +116,7 @@ function captureCommands(t, st, act, refuses) {
         tool("capture.draw", t.draw, t.drawWords, ["draw on screen", "annotate", "pen", "presentation"], "draw-screen", "draw", true),
         _entry({id: "pointer.find", title: t.findPointer, subtitle: t.subtitleSystem, words: t.findPointerWords,
             wordsEn: ["find pointer", "cursor", "mouse", "locate pointer"], glyph: "mouse", kind: KIND_SYSTEM, run: () => act.findPointer()}, refuses),
-        _entry({id: "set.clicks", title: st.showClicks ? t.clicksTurnOff : t.clicksTurnOn, subtitle: st.showClicks ? t.stateOn : t.stateOff,
+        _entry({id: "set.clicks", title: st.showClicks ? t.clicksTurnOff : t.clicksTurnOn, name: _both(t.clicksTurnOn, t.clicksTurnOff), subtitle: st.showClicks ? t.stateOn : t.stateOff,
             words: t.clicksWords, wordsEn: ["show clicks", "click ring", "presentation"].concat(st.showClicks ? OFF_VERBS : ON_VERBS), glyph: "mouse", kind: KIND_SETTING,
             run: () => act.showClicks(!st.showClicks), available: st.canShowClicks === true, cuts: st.showClicks}, refuses)
     ];
@@ -172,8 +179,9 @@ const LAYOUTS = ["left-right", "right-left", "top-bottom", "bottom-top", "quarte
 // address and drops it when it closed). `t`: {subtitle, tileFmt, arrangeFmt, places{}, layouts{}, ...}. Unavailable (hidden by Commands.match)
 // without the plugin feature, never faked.
 function windowCommands(t, ctx, act, refuses) {
+    const names = {"win.keep": _both(t.keepOn, t.keepOff), "win.fullscreen": _both(t.enterFullscreen, t.exitFullscreen)};
     const win = (id, title, words, wordsEn, glyph, run, available) =>
-        _entry({id: id, title: title, subtitle: t.subtitleWindow, words: words, wordsEn: wordsEn, glyph: glyph, kind: KIND_WINDOW,
+        _entry({id: id, title: title, name: names[id], subtitle: t.subtitleWindow, words: words, wordsEn: wordsEn, glyph: glyph, kind: KIND_WINDOW,
             run: run, available: ctx.hasTarget && available}, refuses);
     const out = [];
     for (const place of PLACES) {
@@ -233,7 +241,7 @@ function toolCommands(t, st, act, refuses) {
         tool("sys.hibernate", t.hibernate, t.hibernateWords, ["hibernate", "hibernation", "veille prolongée", "hiberner"], "moon",
             () => act.hibernate(), st.canHibernate, undefined, HIBERNATE_WORDS),
         Object.assign(tool("set.trackpad", st.trackpad.off ? t.trackpadOn : t.trackpadOff, t.trackpadWords, ["trackpad", "touchpad", "pavé tactile"].concat(st.trackpad.off ? ON_VERBS : OFF_VERBS), "trackpad",
-            () => act.trackpad(!st.trackpad.off), st.trackpad.present, st.trackpad.off ? t.stateOff : t.stateOn), {kind: KIND_SETTING, cuts: !st.trackpad.off})
+            () => act.trackpad(!st.trackpad.off), st.trackpad.present, st.trackpad.off ? t.stateOff : t.stateOn), {kind: KIND_SETTING, name: _both(t.trackpadOn, t.trackpadOff), cuts: !st.trackpad.off})
     ];
 }
 
@@ -278,7 +286,7 @@ function setCommands(t, sets, canSave, act, refuses) {
 // adapter). A toggle that is on `cuts` (its run turns the thing off), as Airplane Mode does when it is off.
 function toggleCommands(t, st, act, refuses) {
     const tog = (id, on, titleOn, titleOff, words, wordsEn, glyph, run, available, subtitle, own) =>
-        _entry({id: id, title: on ? titleOn : titleOff, subtitle: subtitle !== undefined ? subtitle : (on ? t.stateOn : t.stateOff), words: words,
+        _entry({id: id, title: on ? titleOn : titleOff, name: titleOn !== "" ? _both(titleOff, titleOn) : undefined, subtitle: subtitle !== undefined ? subtitle : (on ? t.stateOn : t.stateOff), words: words,
             wordsEn: wordsEn.concat(on ? OFF_VERBS : ON_VERBS), glyph: glyph, kind: KIND_SETTING, run: run, available: available, cuts: id === "set.airplane" ? !on : on, own: own}, refuses);
     // The localized name is a keyword of every variant: whatever a language puts first in a title ("Turn ... On", "Silence
     // jusqu'à demain"), the toggle ranks before the timed ones, as in English.

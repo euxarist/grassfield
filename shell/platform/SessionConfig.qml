@@ -29,6 +29,24 @@ Singleton {
         return now === null ? own : Bindings.translateKeys(now, t => qsTranslate("Bindings", t)).split(" + ").join("+");
     }
 
+    // The name a command of Search (its id) had when the person gave it keys, "" when it has none.
+    function commandName(id: string): string {
+        const change = OwnShortcuts.commandChange(root.ownShortcuts, id);
+        return change === null ? "" : Bindings.uiName(change.description);
+    }
+
+    // Those keys, as the menus word theirs; "" for none.
+    function commandKeys(id: string): string {
+        return Bindings.translateKeys(OwnShortcuts.commandKeys(root.ownShortcuts, id), t => qsTranslate("Bindings", t)).split(" + ").join("+");
+    }
+
+    // A command of the person's has another name, or is gone (""): its keys follow it, or are free again.
+    function renameCommand(id: string, title: string): void {
+        const next = OwnShortcuts.renameCommand(root.ownShortcuts, id, title);
+        if (JSON.stringify(next) !== JSON.stringify(root.ownShortcuts))
+            ownFile.setText(OwnShortcuts.serialize(next));
+    }
+
     // Hyprland's answer to a request reload() made: its ticket (what reload() returned) and whether it said "ok" (it answers
     // once it has read its configuration again; a late answer counts as no).
     signal answered(int ticket, bool ok)
@@ -167,6 +185,7 @@ Singleton {
 
     // The person's own shortcuts (ADR-0097), read for the menus that write a key too (menuShortcut).
     FileView {
+        id: ownFile
         path: root.shortcutsPath
         printErrors: false
         watchChanges: true

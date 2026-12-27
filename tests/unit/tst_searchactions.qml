@@ -50,6 +50,17 @@ TestCase {
         compare(Actions.forItem({kind: "app"}, null).length, 0);
     }
 
+    // Keys of the person's own, for a command that can have some: with the ones it has, before what destroys.
+    function test_keyboardShortcut() {
+        const own = Object.assign({shortcut: "Keyboard Shortcut…"}, words);
+        const item = {kind: "command", keyed: true, keys: "", actions: [extra("delete", "Delete", {destructive: true}), extra("rename", "Rename…")]};
+        compare(ids(Actions.forItem(item, own)), "run x:rename shortcut - x:delete");
+        compare(Actions.find(Actions.forItem(item, own), "shortcut").shortcut, undefined);
+        const list = Actions.forItem(Object.assign({}, item, {keys: "Super+Ctrl+W"}), own);
+        compare(Actions.find(list, "shortcut"), {id: "shortcut", text: "Keyboard Shortcut…", shortcut: "Super+Ctrl+W"});
+        compare(ids(Actions.forItem({kind: "command", keyed: false}, own)), "run");
+    }
+
     // The shortcut texts come translated (French "Entrée", "Ctrl+Entrée"), like every menu shortcut; MenuShortcut draws them.
     function test_shortcutTextsAreTheTranslatedOnes() {
         const fr = Object.assign({keyReturn: "Entrée", keyCtrlReturn: "Ctrl+Entrée"}, words);

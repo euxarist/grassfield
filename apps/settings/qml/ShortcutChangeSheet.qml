@@ -5,7 +5,7 @@ import Grassfield.Ui
 // Keyboard Shortcuts… > Change…: the keys of one action (ADR-0097, ADR-0079 section 6). They are pressed together in the box, or the keys to
 // hold are ticked and the last one is typed alone, which a person who types with one finger can do. The line under them says what the
 // choice means: who has these keys now and loses them, or why they cannot be had. Turn Off leaves the action without a shortcut, Put Back
-// gives it Grassfield's again; the three actions that always keep their keys (R-6.14.11) have neither choice, only one more shortcut.
+// gives it Grassfield's again (a command of Search has none to put back); the three actions that always keep their keys (R-6.14.11) have neither choice, only one more shortcut.
 //
 // The box reads keys only while it has the keyboard, like any text field, and nothing else in Grassfield reads a shortcut (R-6.14.12). While
 // it records, ten seconds at most however many keys are pressed (Q-76), the session's own shortcuts wait (backend.holdShortcuts, a request the
@@ -54,7 +54,7 @@ Sheet {
     }
 
     function actionName(description: string): string {
-        return qsTranslate("Bindings", Bindings.uiName(description));
+        return Bindings.actionName(description, t => qsTranslate("Bindings", t));
     }
 
     readonly property string note: {
@@ -78,7 +78,7 @@ Sheet {
         + (root.keepsKeys ? " " + qsTr("%1 always stays; the keys you choose are added.").arg(root.keysText(root.entry.raw)) : "")
     confirmText: qsTr("Use This Shortcut")
     confirmEnabled: root.allowed && root.holder.kind !== "fixed" && root.raw !== (root.current?.now ?? "")
-    extraButtons: ((root.current?.now ?? "") !== "" && !root.keepsKeys ? [{id: "off", text: qsTr("Turn Off")}] : []).concat(root.current?.changed === true ? [{id: "back", text: qsTr("Put Back")}] : [])
+    extraButtons: ((root.current?.now ?? "") !== "" && !root.keepsKeys ? [{id: "off", text: qsTr("Turn Off")}] : []).concat(root.current?.changed === true && root.entry.raw !== "" ? [{id: "back", text: qsTr("Put Back")}] : [])
 
     function openFor(shortcuts: var, changes: var, signs: var, entry: var, title: string): void {
         root.shortcuts = shortcuts;

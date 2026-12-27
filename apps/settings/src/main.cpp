@@ -52,6 +52,7 @@ int main(int argc, char *argv[])
     const QCommandLineOption help = parser.addHelpOption();
     const QCommandLineOption version = parser.addVersionOption();
     parser.addOption({QStringLiteral("section"), QCoreApplication::translate("main", "Open this page first, for example wifi or appearance."), QStringLiteral("page")});
+    parser.addOption({QStringLiteral("shortcut"), QCoreApplication::translate("main", "With --section=keyboard: the Search command to give a shortcut to."), QStringLiteral("command")});
     parser.addOption({QStringLiteral("display"), QCoreApplication::translate("main", "With --section=wallpaper: the display whose background to change."), QStringLiteral("name")});
     parser.addOption({QStringLiteral("font"), QCoreApplication::translate("main", "Show this font file and offer to install it."), QStringLiteral("file")});
     parser.addOption({QStringLiteral("about"), QCoreApplication::translate("main", "Open About Grassfield.")});
@@ -65,8 +66,11 @@ int main(int argc, char *argv[])
     // --about opens the About This Computer window (AboutWindow.qml, ADR-0040 ID-19; the shell's Grassfield menu).
     // --display=<output name> (with --section=wallpaper or --section=desktop): that pane opens on that display
     // ("wallpaper@<output>" to the instance; Desktop & Dock only when the display has Dock settings of its own).
+    // --shortcut=<action> (with --section=keyboard): the list of shortcuts at a command of Search, with the box that takes its keys
+    // ("keyboard=<action>" to the instance).
     QString startSection;
     QString startDisplay;
+    QString startShortcut;
     bool about = false;
     // --font <file>: General > Fonts, with the sheet that shows the font and installs it (org.grassfield.Settings.Fonts.desktop: a
     // font opened from Files).
@@ -78,14 +82,18 @@ int main(int argc, char *argv[])
             startSection = arg.mid(10);
         else if (arg.startsWith(QLatin1String("--display=")))
             startDisplay = arg.mid(10);
+        else if (arg.startsWith(QLatin1String("--shortcut=")))
+            startShortcut = arg.mid(11);
         else if (arg == QLatin1String("--about"))
             about = true;
     }
+    using grassfield::settings::SettingsInstance;
     if (!startSection.isEmpty() && !startDisplay.isEmpty())
         startSection += QLatin1Char('@') + startDisplay;
+    else if (startSection == QLatin1String("keyboard") && !startShortcut.isEmpty())
+        startSection = SettingsInstance::cleanSection(startSection + QLatin1Char('=') + startShortcut);
     // One Settings per user (settingsinstance.h): a second launch hands its request and its activation token to the running
     // one and leaves, however late that one answers (still starting); without a session bus it runs itself.
-    using grassfield::settings::SettingsInstance;
     SettingsInstance instance;
     QDBusConnection bus = QDBusConnection::sessionBus();
     if (bus.isConnected()) {

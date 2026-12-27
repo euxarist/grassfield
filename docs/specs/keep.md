@@ -26,6 +26,9 @@ nothing that the closed list of `docs/specs/command-palette.md` section 3.9 does
 - The Settings app's requests (`addItem`, `updateItem`, `removeItem`) cannot write in `kept`. **Import** adds the kept commands of a file whose
   id is new: nothing of it runs until the person runs it.
 
-## 3. Not here yet
-- The keyboard shortcut comes with the palette's own (`docs/specs/command-palette.md`, P7 and P8: the recorder, the bindings and `search run`), as
-  one more row of that list. Until then the name typed in Search is the shortcut.
+## 3. Its keyboard shortcut
+- As every command of Search (`docs/specs/command-palette.md`, section 3.10): Tab on it, **Keyboard Shortcut…**, and Settings takes the keys. The line that
+  says it was kept says so.
+- The key runs the command as its row does, without Search; what is missing is said in Search, which opens for that.
+- **Renamed, it keeps its keys**, and the lists of shortcuts show its new name. **Deleted, its keys are free.** A command taken out of `commands.json` by
+  hand leaves its line in `shortcuts.lua`: its key says that it can't run now, and Settings › Keyboard Shortcuts… › Change… turns it off.

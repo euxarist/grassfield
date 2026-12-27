@@ -5,8 +5,8 @@
 // (tests/unit/tst_searchactions.qml); Search.qml runs them and owns the translated words (so lupdate finds them), SearchPanel.qml
 // shows the list in the `menu` class (PopupMenu).
 //
-// An action: {id, text, shortcut?, destructive?, enabled?, separator?, run?}. Built-in ids are open, run, choose, copy, reveal and ask (Search.qml
-// runs them through `activate`, and `ask` through FileAbout); an action a command entry brings (`entry.actions`) has the id "x:<its id>" and its own `run`, and Search stays open when it says `stays`.
+// An action: {id, text, shortcut?, destructive?, enabled?, separator?, run?}. Built-in ids are open, run, choose, copy, reveal, ask and shortcut (Search.qml
+// runs them through `activate`, `ask` through FileAbout, `shortcut` in Settings); an action a command entry brings (`entry.actions`) has the id "x:<its id>" and its own `run`, and Search stays open when it says `stays`.
 // A row of the clipboard kind has no entry here: its menu is the CB-8 menu (ClipboardView.menuIds).
 
 // Qt.Key_* and Qt.*Modifier values (a .pragma library sees no QML enums).
@@ -125,6 +125,9 @@ function forItem(item, t) {
         (a.destructive === true ? destructive : own).push(entry);
     }
     list = list.concat(own);
+    // Keys of the person's own for a command (ADR-0097), with the ones it has.
+    if (item.keyed === true)
+        list.push(Object.assign({id: "shortcut", text: t.shortcut}, item.keys ? {shortcut: item.keys} : {}));
     if (destructive.length > 0) {
         list.push({separator: true});
         list = list.concat(destructive);
