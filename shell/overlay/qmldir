@@ -26,7 +26,6 @@ StackPopup 1.0 StackPopup.qml
 TilingPopover 1.0 TilingPopover.qml
 TilingSuggestions 1.0 TilingSuggestions.qml
 ScreenShareMenu 1.0 ScreenShareMenu.qml
-HelpPages 1.0 HelpPages.qml
 HelpPanel 1.0 HelpPanel.qml
 StayAwakeMenu 1.0 StayAwakeMenu.qml
 InputMenu 1.0 InputMenu.qml

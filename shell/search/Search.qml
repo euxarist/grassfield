@@ -8,7 +8,6 @@ import qs.notifications
 import qs.platform
 import qs.platform.shortcuts
 import qs.services
-import qs.overlay
 import "../platform/ScreenChoice.js" as ScreenChoice
 import "Actions.js" as Actions
 import "Ask.js" as Ask
