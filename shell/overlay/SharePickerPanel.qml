@@ -17,7 +17,7 @@ import "DisplayLabel.js" as DisplayLabel
 // choice.
 // Remember this choice (the portal's restore token) opens unticked (owner decision Q14) and the user may tick it; opening it
 // as xdph's --allow-token says (ticked with Omarchy's xdph.conf, so a browser asks once) waits for the owner's agreement to the
-// amendment (followAllowToken). Nothing answers keys or clicks until the panel is armed (7-8). The
+// amendment (followAllowToken). What was typed for another window chooses and shares nothing, whenever it comes (7-8, AnswerGuard). The
 // picker cannot name the app (xdph does not pass it). Keys: arrows move in the grid, Return shares,
 // Esc cancels, Cmd-1, Cmd-2 and Cmd-3 (Super, forwarded as Ctrl) switch the tabs. Captures stop when the panel goes (the Overlay's
 // Loader unloads it).
@@ -33,10 +33,9 @@ Dialog {
     // 2026-11-07 after the rc6 report: open as xdph's --allow-token says, so a browser asks once). The stand-in passes
     // --allow-token and SharePicker keeps it; only this switch decides whether the box opens ticked.
     readonly property bool followAllowToken: false
-    // False until Tokens.panelAlertArmMs after the panel showed, or after the last key pressed meanwhile (the access alert's
-    // rule, AccessAlert.qml): keys typed for another window when it appears (Up then Return in a terminal) and clicks choose
-    // and share nothing. Esc and Cancel always cancel.
-    property bool armed: false
+    // Whether keys and clicks count (AnswerGuard): keys typed for another window (Up then Return in a terminal) choose and share nothing,
+    // and leave nothing chosen. Esc and Cancel always cancel.
+    readonly property bool armed: guard.armed
     readonly property var screens: Screens.list
     // A display's name for a person, never its connector alone (DisplayLabel).
     function displayName(connector: string): string {
@@ -52,11 +51,9 @@ Dialog {
     property string regionOutput: ""
     readonly property int columns: Logic.columnsFor(grid.width, Tokens.panelSharePickerTileWidth, Tokens.spacingMd)
 
-    function unarmed(): bool {
-        if (root.armed)
-            return false;
-        arm.restart();
-        return true;
+    AnswerGuard {
+        id: guard
+        onStrayed: root.show(root.tab)
     }
 
     function choose(index: int): void {
@@ -64,7 +61,7 @@ Dialog {
     }
 
     function shareCurrent(): void {
-        if (!root.hasChoice || !root.armed)
+        if (!guard.answers() || !root.hasChoice)
             return;
         SharePicker.share(root.tab, root.chosen, root.remember);
     }
@@ -80,7 +77,9 @@ Dialog {
 
     // The keys of the grid and of the Selection tab.
     function key(event: var): void {
-        if (event.key !== Qt.Key_Escape && root.unarmed()) {
+        if (event.key === Qt.Key_Escape)
+            return;
+        if (guard.early()) {
             event.accepted = true;
             return;
         }
@@ -97,10 +96,12 @@ Dialog {
             root.show("window");
         else if (cmd && event.key === Qt.Key_3)
             root.show("region");
-        else if (!cmd && root.tab !== "region" && keys[event.key] !== undefined)
-            root.choose(Logic.moved(root.current, keys[event.key], root.tiles.length, root.columns));
         else if (!cmd && (event.key === Qt.Key_Return || event.key === Qt.Key_Enter))
             root.shareCurrent();
+        else if (guard.refuses(event))
+            event.accepted = true;
+        else if (root.tab !== "region" && keys[event.key] !== undefined)
+            root.choose(Logic.moved(root.current, keys[event.key], root.tiles.length, root.columns));
         else
             return;
         event.accepted = true;
@@ -110,7 +111,9 @@ Dialog {
     function handleKey(key: int, autoRepeat: bool): bool {
         if (key !== Qt.Key_Return && key !== Qt.Key_Enter)
             return false;
-        if (!root.unarmed() && !autoRepeat)
+        if (autoRepeat)
+            guard.early();
+        else
             root.shareCurrent();
         return true;
     }
@@ -124,12 +127,10 @@ Dialog {
 
     onRejected: SharePicker.cancel()
     Component.onCompleted: root.remember = root.followAllowToken && SharePicker.allowToken
-
-    Timer {
-        id: arm
-        interval: Tokens.panelAlertArmMs
-        running: true
-        onTriggered: root.armed = true
+    // The keys that the box, the tabs and the buttons leave.
+    Keys.onPressed: event => {
+        if (guard.refuses(event))
+            event.accepted = true;
     }
 
     content: [
@@ -153,7 +154,7 @@ Dialog {
             ]
             value: root.tab
             onPicked: id => {
-                if (root.armed)
+                if (!guard.early())
                     root.show(id);
             }
         },
@@ -288,13 +289,13 @@ Dialog {
                     MouseArea {
                         anchors.fill: parent
                         onClicked: {
-                            if (!root.armed)
+                            if (guard.early())
                                 return;
                             root.choose(tile.index);
                             grid.forceActiveFocus();
                         }
                         onDoubleClicked: {
-                            if (!root.armed)
+                            if (guard.early())
                                 return;
                             root.choose(tile.index);
                             root.shareCurrent();
@@ -404,7 +405,7 @@ Dialog {
                     MouseArea {
                         anchors.fill: preview
                         onPressed: mouse => {
-                            if (!root.armed)
+                            if (guard.early())
                                 return;
                             regionView.forceActiveFocus();
                             regionView.drag = {
@@ -478,7 +479,7 @@ Dialog {
             checked: root.remember
             // A click before the panel is armed changes nothing (7-8): the box shows root.remember again.
             onToggled: {
-                if (root.armed)
+                if (!guard.early())
                     root.remember = checked;
                 else
                     checked = Qt.binding(() => root.remember);
@@ -512,6 +513,11 @@ Dialog {
             text: qsTr("Share")
             primary: true
             enabled: root.armed && root.hasChoice
+            // Reached with Tab: Return and Space wait, as after an arrow.
+            onActiveFocusChanged: {
+                if (activeFocus && (focusReason === Qt.TabFocusReason || focusReason === Qt.BacktabFocusReason))
+                    guard.moved();
+            }
             Accessible.description: SharePicker.keptUntilQuit ? root.untilQuitText : ""
             onClicked: root.shareCurrent()
         }

@@ -107,11 +107,13 @@ def program(name):
 
 class ClaudeCode:
     name = "claude"
-    # The folder of its account, in the home folder or where the variable says; the agent's other file is then in it, else beside it.
+    # The folder of its account, in the home folder or where the variable says; the agent's other file is then in it, else beside it. That file holds
+    # settings too, among which variables for the agent: the box has a copy with `known` alone, the account and who the installation is.
     folder, chosen, beside = ".claude", "CLAUDE_CONFIG_DIR", ".claude.json"
+    known = ("oauthAccount", "primaryApiKey", "userID", "machineID")
     # What stays visible in that folder, by how its name starts: the account, and the locks two agents that renew it at once share. The agent renews it by
     # replacing the file, so the folder itself must be the real one: a file shown alone cannot be replaced, and the person would be signed out.
-    account = (".credentials.json", ".claude.json", ".oauth_refresh.lock", ".storage-write.lock")
+    account = (".credentials.json", ".oauth_refresh.lock", ".storage-write.lock")
     elsewhere = ("_BASE_URL", "CLAUDE_CODE_USE_")
     # By itself it asks a service that refuses eleven times, for more than a minute.
     extras = {"CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC": "1", "DISABLE_TELEMETRY": "1", "DISABLE_ERROR_REPORTING": "1", "DISABLE_AUTOUPDATER": "1",
@@ -175,6 +177,7 @@ class ClaudeCode:
 class Codex:
     name = "codex"
     folder, chosen, beside = ".codex", "CODEX_HOME", ""
+    known = ()
     account = ("auth.json", "auth.lock", "installation_id")
     elsewhere = ("base_url", "model_provider")
     extras = {}
@@ -252,10 +255,29 @@ def environment(agent, elsewhere):
     return {**env, **agent.extras, **MORE_ENV}
 
 
+def chosen_folder(agent):
+    """The folder of the agent's account where the person's variable says, "" when it says nothing."""
+    chosen = os.environ.get(agent.chosen, "")
+    return chosen if os.path.isabs(chosen) else ""
+
+
+def other_file(agent):
+    """What the agent's other file holds, or None without one. One that cannot be read holds nothing for the agent either."""
+    if not agent.beside:
+        return None
+    try:
+        with open(os.path.join(chosen_folder(agent) or home(), agent.beside), encoding="utf-8") as f:
+            value = json.load(f)
+    except OSError:
+        return None
+    except ValueError:
+        value = None
+    return value if isinstance(value, dict) else {}
+
+
 def box(agent, path, own):
     """The start of a command that runs the agent's program `path` where the person's files are not. `own`: the folder of `beside`."""
-    chosen = os.environ.get(agent.chosen, "")
-    chosen = chosen if os.path.isabs(chosen) else ""
+    chosen = chosen_folder(agent)
     account = os.path.realpath(chosen or os.path.join(home(), agent.folder))
     inside = HOME + "/" + agent.folder
     void = os.path.join(own, "void")
@@ -282,13 +304,15 @@ def box(agent, path, own):
             out += ["--tmpfs", inside + "/" + entry.name]
         elif entry.is_file(follow_symlinks=False):
             out += ["--ro-bind", void, inside + "/" + entry.name]
-    if agent.beside and not chosen:
-        out += ["--ro-bind-try", os.path.realpath(os.path.join(home(), agent.beside)), HOME + "/" + agent.beside]
-    # The program alone, or the packages it is made of.
+    known = os.path.join(own, "known")
+    if os.path.exists(known) and not (chosen and os.path.islink(os.path.join(chosen, agent.beside))):
+        out += ["--ro-bind", known, (inside if chosen else HOME) + "/" + agent.beside]
+    # The program alone, or the packages it is made of: their folder, never the one it is in, which can be the home folder.
     real = os.path.realpath(path)
     cut = real.find("/node_modules/")
-    if cut > 0:
-        out += ["--ro-bind", real[:cut], "/agent"]
+    if cut >= 0:
+        packages = "/node_modules"
+        out += ["--ro-bind", real[:cut] + packages, "/agent" + packages]
         run = "/agent" + real[cut:]
     else:
         run = "/agent/" + os.path.basename(path)
@@ -306,7 +330,7 @@ def no_box(agent):
 
 def told_by_agent(agent, path):
     """What the agent says of itself, the commands of `about` side by side. No question goes with them."""
-    with beside() as own:
+    with beside(agent) as own:
         procs = []
         try:
             for args in agent.about:
@@ -338,9 +362,16 @@ def managed_elsewhere(agent):
     return False
 
 
+def person_elsewhere(agent):
+    """Whether the person's own file names another service: it is not given to the agent, which would then ask one the person did not mean."""
+    held = other_file(agent)
+    names = held.get("env") if held is not None else None
+    return isinstance(names, dict) and any(word in name for name in names for word in agent.elsewhere)
+
+
 def status(agent, path):
     """Raises Refused with the state when the agent cannot be asked; else the account, in the agent's words."""
-    if managed_elsewhere(agent):
+    if managed_elsewhere(agent) or person_elsewhere(agent):
         raise Refused("elsewhere")
     return agent.told(*told_by_agent(agent, path))
 
@@ -366,10 +397,14 @@ def folder():
 
 
 @contextlib.contextmanager
-def beside():
-    """A private folder that lasts as long as the box: `void`, an empty file, and `rules`, the instructions."""
+def beside(agent):
+    """A private folder that lasts as long as the box: `void`, an empty file, `rules`, the instructions, and `known`, what the agent gets of its other file."""
+    held = other_file(agent)
+    files = [("void", ""), ("rules", INSTRUCTIONS)]
+    if held is not None:
+        files.append(("known", json.dumps({name: held[name] for name in agent.known if name in held})))
     with tempfile.TemporaryDirectory(dir=folder(), ignore_cleanup_errors=True) as own:
-        for name, text in (("void", ""), ("rules", INSTRUCTIONS)):
+        for name, text in files:
             with open(os.open(os.path.join(own, name), os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o400), "w", encoding="utf-8") as f:
                 f.write(text)
         yield own
@@ -448,7 +483,7 @@ def ask(agent):
     if state["stopped"]:
         raise Refused("stopped")
     answer = Answer(agent)
-    with beside() as own:
+    with beside(agent) as own:
         proc = subprocess.Popen(unit_command(unit, agent, path, own), stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, close_fds=True)
 
         def feed():

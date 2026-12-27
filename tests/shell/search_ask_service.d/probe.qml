@@ -13,6 +13,10 @@ ShellRoot {
     property string waited: ""
     property int ticks: 0
 
+    // The results without the ways on that Search offers when nothing is found (Search.elsewhere), and whether it says that nothing was.
+    readonly property var rows: search.items.filter(i => i.kind !== "elsewhere")
+    readonly property bool none: search.nothingFound || search.groups.some(g => g.id === "elsewhere")
+
     function check(name: string, ok: bool): void {
         if (!ok)
             failures.push(name);
@@ -85,7 +89,7 @@ ShellRoot {
     function start(): void {
         search.show("");
         search.setQuery("zqx sky");
-        check("off: no row", search.items.length === 0);
+        check("off: no row", root.rows.length === 0);
         when("Settings to hear that the agent is there", () => told().state === "found", () => {
             check("off, it says so and no account", !told().on && told().account === "");
             search.claude.enabled = true;
@@ -97,9 +101,9 @@ ShellRoot {
     function offered(): void {
         check("its account: " + told().account, told().account === "a@b.example · max");
         search.setQuery("zqx sky");
-        const row = search.items[0];
-        check("one row, that says where it goes: " + JSON.stringify(row), search.items.length === 1 && row.key === "ask:claude" && row.title === "zqx sky" && row.subtitle === "Sent to Anthropic, with Claude");
-        check("it is not chosen for the person", search.selected === -1 && search.nothingFound);
+        const row = root.rows[0];
+        check("one row, that says where it goes: " + JSON.stringify(row), root.rows.length === 1 && row.key === "ask:claude" && row.title === "zqx sky" && row.subtitle === "Sent to Anthropic, with Claude");
+        check("it is not chosen for the person", search.selected === -1 && root.none);
         search.activateSelected(false);
         check("Return right after typing sends nothing", search.detail === null);
         search.setQuery("summarize some words");
@@ -133,21 +137,21 @@ ShellRoot {
         when("the end of a loose agent", ended, () => {
             check("it is stopped: " + search.detail.message, search.detail.state === "failed" && search.detail.text === "" && search.detail.message.indexOf("limited to a question") >= 0);
             search.setQuery("zqx again");
-            check("and its row is gone", search.items.length === 0 && !search.claude.ready);
+            check("and its row is gone", root.rows.length === 0 && !search.claude.ready);
             check("Settings hears it", told().state === "old");
             search.claude.state = "ready";
             check("even when it says again that it can be asked", !search.claude.ready && told().state === "old");
             search.localModel.found = {state: "present", models: ["m:1b"], readers: [], sizes: {"m:1b": 1}};
             search.setQuery("zqx here");
-            check("a model of this computer still answers, and no other: " + search.items.map(i => i.key), search.items.length === 1 && search.items[0].key === "ask");
+            check("a model of this computer still answers, and no other: " + search.items.map(i => i.key), root.rows.length === 1 && root.rows[0].key === "ask");
             search.localModel.found = {state: "absent", models: [], readers: [], sizes: {}};
             search.claude.unbounded = false;
             search.setQuery("zqx again");
-            check("(there again for the rest)", search.items.length === 1);
-            const row = search.items[0];
+            check("(there again for the rest)", root.rows.length === 1);
+            const row = root.rows[0];
             search.claude.enabled = false;
             search.setQuery("zqx off");
-            check("turned off: no row", search.items.length === 0);
+            check("turned off: no row", root.rows.length === 0);
             search.activate(row, false);
             check("and a row drawn before sends nothing", search.detail === null && search.question === null);
             other();
@@ -162,15 +166,15 @@ ShellRoot {
             when("the other account", () => codex().state === "ready", () => {
                 check("how it is signed in", codex().account === "ChatGPT");
                 search.setQuery("zqx both");
-                const row = search.items[0];
-                check("its own row: " + JSON.stringify(row), search.items.length === 1 && row.key === "ask:codex" && row.subtitle === "Sent to OpenAI, with Codex");
+                const row = root.rows[0];
+                check("its own row: " + JSON.stringify(row), root.rows.length === 1 && row.key === "ask:codex" && row.subtitle === "Sent to OpenAI, with Codex");
                 ask("and now?");
                 when("its answer", ended, () => {
                     check("its answer: " + search.detail.text, search.detail.text === "It is grey." && search.detail.subtitle === "Sent to OpenAI, with Codex");
                     search.claude.enabled = true;
                     when("both", () => told().state === "ready" || told().state === "old", () => {
                         search.setQuery("zqx both");
-                        check("one row each, in order: " + search.items.map(i => i.key), search.items.map(i => i.key).join(" ") === "ask:claude ask:codex");
+                        check("one row each, in order: " + root.rows.map(i => i.key), root.rows.map(i => i.key).join(" ") === "ask:claude ask:codex");
                         finish();
                     });
                 });

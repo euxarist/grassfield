@@ -42,9 +42,12 @@ the agent how it is; `AGENT` alone reads a question on its standard input and pr
   root or the person can write. It is run as it is. A shim of a version manager (mise, asdf) is not one: it does not work without the person's settings.
 - **How it is run:** a transient user unit (`systemd-run --user`), at most 180 s, 1 GB and 64 tasks (Claude Code took 124 MB and 11).
 - **In a box where the person's files are not** (bubblewrap, which `grassfield-desktop` depends on already; `box` in the program). It holds `/usr`, `/etc`
-  and `/opt`, read-only; the agent's own program, read-only; an empty working folder; the network. Of the person it holds the folder of the agent's
+  and `/opt`, read-only; the agent's own program, read-only (one file, or the `node_modules` folder that holds its packages, never the folder that one is
+  in, which can be the home folder); an empty working folder; the network. Of the person it holds the folder of the agent's
   account alone, in which every file and folder but the account is hidden: the instructions, the settings, the skills, the past conversations. So a file is
   out of reach whatever the agent, or a new version of it, does with a text. The agent's status is asked in the same box.
+- **Claude Code's other file, `.claude.json`,** holds its account beside settings, variables and the names of the person's projects. The box has a
+  copy with four fields (`known` in the program: `oauthAccount`, `primaryApiKey`, `userID`, `machineID`), read-only, and nothing else of it.
 - **The account's folder is the real one and can be written**, because the agent renews its sign-in there by replacing a file, under a lock that the person's
   other agents share. With the file shown alone, Codex asked for a renewal 23 times and could not keep one, which can sign the person out.
 - **The environment is chosen, not inherited:** a home folder that does not hold the person's name, a fixed PATH, the language. `CLAUDE_CONFIG_DIR` and
@@ -62,7 +65,8 @@ the agent how it is; `AGENT` alone reads a question on its standard input and pr
   itself. "@name" makes the agent send the file of that name from its working folder: that folder is empty.
 - **Checked before each question:** the agent's help must name every option, and Codex must say that each of those features is off; its status must say that it is
   signed in, and Claude Code's that it is to its own service (Codex's options leave out the person's settings, which could name another). An
-  organization's settings (`/etc/claude-code`, `/etc/codex`) that name another server count as another service. Without bubblewrap, or where no box can be
+  organization's settings (`/etc/claude-code`, `/etc/codex`) that name another server count as another service, and so does a variable for one in the
+  `env` of the person's `.claude.json`: they set their agent up for another service, so their question is not sent to this one. Without bubblewrap, or where no box can be
   made, the agent is not run at all. If one check fails, nothing is sent and no less restricted form is tried; the row goes away and a line of the journal
   says which state it was.
 - **Checked again while it answers:** Claude Code lists its tools and servers in its first event; Codex lists none, but says each one it uses. If one lists a
@@ -80,12 +84,12 @@ A development session asks no service: `AskService.qml` runs only the helper tha
 
 ## 5. Tests
 - `tests/shell/ask_agent.sh`: the helper against stand-ins of the agent, bubblewrap, `systemd-run` and `systemctl`: what it gets, where, who is not
-  asked, every end.
+  asked, every end; an agent's own file that names another service.
 - `tests/shell/ask_agent_box.sh`: the real box, with a program in the agent's place that looks for the person's files, writes where it can and
   renews its account. Skipped where no box can be made.
 - `tests/shell/ask_agent_real.sh`: the person's real Claude Code and Codex against stand-ins for their services, **in a network without a way out** and
   with a dummy key: what is really sent; nothing of the person's; nine texts that look like commands or files; for Codex, the tools its service could name
-  all the same. **To run at each new version of an agent**, which can change its options. Skipped without an agent or bubblewrap.
+  all the same; settings of the person that name another service, in every file either agent reads them from. **To run at each new version of an agent**, which can change its options. Skipped without an agent or bubblewrap.
 - `tests/shell/search_ask_service.sh`: the real Search and helper with the stand-in agent, from the switch to the answer.
 - `tests/unit/tst_searchaskservice.qml`, `tests/unit/tst_settingssearch.qml`.
 
