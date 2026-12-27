@@ -6,7 +6,7 @@
 #   C  the contract desktop entries (sanaga.desktop: text/html, xhtml, http, https; grassfield-notes.desktop: text/markdown,
 #      text/x-markdown) name their binary and never a launcher that resolves the default browser again (omarchy-launch-browser,
 #      xdg-open, omarchy-browser: the fork storm of 2026-10-30)
-# C reads the entries of the PINNED commits (sanaga c3a8124, grassfield-notes ae017b9), vendored byte for byte in
+# C reads the entries of the PINNED commits (sanaga c3a8124, grassfield-notes 19cdd0b), vendored byte for byte in
 # tests/fixtures/bundled-apps/ and named by the pin: never the HEAD of a sibling checkout, which moves. A re-pin replaces the file
 # and the name. When GRASSFIELD_SANAGA_GIT / GRASSFIELD_NOTES_GIT name a clone of the sibling repository, the vendored file is
 # also compared with `git show <pin>:packaging/<file>` there (run it bare, from a clone that has the pin).
@@ -67,7 +67,7 @@ verify_pin() { # vendored file, clone dir, pin, path in the repository
   fi
 }
 check_entry "$fixtures/sanaga-c3a8124.desktop.pinned" sanaga.desktop "text/html application/xhtml+xml x-scheme-handler/http x-scheme-handler/https"
-check_entry "$fixtures/grassfield-notes-ae017b9.desktop.pinned" grassfield-notes.desktop "text/markdown text/x-markdown"
+check_entry "$fixtures/grassfield-notes-19cdd0b.desktop.pinned" grassfield-notes.desktop "text/markdown text/x-markdown"
 verify_pin "$fixtures/sanaga-c3a8124.desktop.pinned" "${GRASSFIELD_SANAGA_GIT:-}" c3a8124 packaging/sanaga.desktop
-verify_pin "$fixtures/grassfield-notes-ae017b9.desktop.pinned" "${GRASSFIELD_NOTES_GIT:-}" ae017b9 packaging/grassfield-notes.desktop
+verify_pin "$fixtures/grassfield-notes-19cdd0b.desktop.pinned" "${GRASSFIELD_NOTES_GIT:-}" 19cdd0b packaging/grassfield-notes.desktop
 exit "$fail"

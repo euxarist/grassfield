@@ -32,7 +32,7 @@ browser keeps it.
 - **D-3 Pinned commit and checksum.** grassfieldhq/grassfield-packages builds each package from one pinned commit of the sibling
   repository, the source archive of that commit verified by a SHA-256 recorded in the PKGBUILD; a build with a different
   checksum fails. Both go into the same signed channel as grassfield-desktop (ADR-0033). Today's pins: sanaga `c3a8124` (0.7.0, 2026-12-27),
-  grassfield-notes `ae017b9` (1.1.0, 2026-12-27); before them, `67b0296` (0.6.0) and `0fcc1fd` (1.0.0), of 2026-11-23.
+  grassfield-notes `19cdd0b` (1.1.0, 2026-12-27); before them, `67b0296` (0.6.0) and `0fcc1fd` (1.0.0), of 2026-11-23.
   Each recipe also installs, beside the program's `LICENSE` in `/usr/share/licenses/<package>/`, the notices of what is built into the
   program and is not its own. Sanaga carries Inter and Noto, whose licence (OFL 1.1) asks for its notice in every copy: its recipe
   installs `assets/FONTS-LICENSE.md` when the source has it (it does at `c3a8124`, where Sanaga's own recipe installs it too; usage audit
