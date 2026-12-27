@@ -67,9 +67,10 @@ Singleton {
     function menu(): var {
         root.freshDocuments();
         return Logic.menu(root.applications, root.documents, {
-            applications: qsTr("Applications"),
+            applications: qsTr("Apps"),
             documents: qsTr("Documents"),
-            clear: qsTr("Clear Menu")
+            clear: qsTr("Clear Menu"),
+            none: qsTr("Nothing Recent Yet")
         });
     }
 

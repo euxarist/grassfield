@@ -126,4 +126,30 @@ TestCase {
         compare(Logic.layoutLabel({code: "fr", variant: ""}, n), "French");
         compare(Logic.layoutLabel({code: "fr", variant: "oss"}, n), "French (alt.)");
     }
+
+    // A1-01, A1-02: the language of each account, and the layouts' names in it.
+    function test_languagesAndLayoutTitles() {
+        compare(Logic.languages("ada:fr_FR\nbob:de\nEvil Name:fr_FR\ncarol:fr_FR.UTF-8\ndave:\n:fr\nerin"), {ada: "fr_FR", bob: "de"});
+        compare(Logic.languages(undefined), {});
+        const names = "fr_FR\tFrançais (variante)\tAnglais (US)\nde\tFranzösisch\tEnglisch (US)";
+        compare(Logic.layoutTitles(names, "fr_FR"), ["Français (variante)", "Anglais (US)"]);
+        compare(Logic.layoutTitles(names, "de")[1], "Englisch (US)");
+        compare(Logic.layoutTitles(names, "it"), [], "no names in that language: XKB's own are drawn");
+        compare(Logic.layoutTitles(names, ""), []);
+        compare(Logic.layoutTitles("fr\t" + "x".repeat(60), "fr")[0].length, Logic.LABEL_MAX);
+        compare(Logic.layoutTitles(null, "fr"), []);
+    }
+
+    // ADR-0096: Restart and Shut Down are offered unless logind refuses them to this screen; it is asked again when a session opens or ends.
+    function test_power() {
+        compare(Logic.powerAnswer('s "no"\n'), "no");
+        for (const other of ['s "yes"\n', 's "challenge"', 's "na"', "", undefined, "no", 's "none"'])
+            compare(Logic.powerAnswer(other), "yes", String(other));
+        const from = "/org/freedesktop/login1: org.freedesktop.login1.Manager.";
+        verify(Logic.sessionsChanged(from + "SessionNew ('c7', objectpath '/org/freedesktop/login1/session/c7')"));
+        verify(Logic.sessionsChanged(from + "SessionRemoved ('c7', objectpath '/org/freedesktop/login1/session/c7')"));
+        for (const other of [from + "UserNew (uint32 963, objectpath '/org/freedesktop/login1/user/_963')", from + "PrepareForSleep (true,)",
+                "/org/freedesktop/login1: org.freedesktop.DBus.Properties.PropertiesChanged ('org.freedesktop.login1.Manager', {}, @as [])", "", undefined])
+            verify(!Logic.sessionsChanged(other), String(other));
+    }
 }

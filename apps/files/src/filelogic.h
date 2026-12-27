@@ -86,7 +86,7 @@ Group groupOf(const SortEntry &e, GroupBy by, const QDateTime &now, const QLocal
 // Negative when group a comes before b.
 int compareGroups(const Group &a, const Group &b, const QCollator &collator);
 
-// Decimal (SI) sizes: "Zero bytes", "1 byte", "999 bytes", "12 KB",
+// Decimal (SI) sizes: "Zero bytes", "1 byte", "999 bytes", "12 kB",
 // "1.23 MB", "12.3 GB", "123 TB". Negative sizes (folders) give "--".
 QString formatSize(qint64 bytes, const QLocale &locale = QLocale());
 
@@ -97,8 +97,15 @@ QString formatSize(qint64 bytes, const QLocale &locale = QLocale());
 QString copyTitle(const QString &verb, const QString &firstItem, int count, const QString &destination);
 
 // "About 1 second", "About 40 seconds", "About 1 minute", "About 5 minutes" for `seconds` still to go.
+// Beyond an hour and a half, in hours.
 QString remainingText(qulonglong seconds);
 
+// The speed of a job since it began (`elapsedMs`, without the time it waited for an answer), from which the time left is told; 0 while
+// that would mean nothing: in the first 3 seconds, before 2 %, or beyond a day.
+qulonglong averageSpeed(qulonglong processed, qulonglong total, qint64 elapsedMs);
+
+// "128 of 340", "41.9 MB of 111.6 MB".
+QString amountOf(const QString &done, const QString &all);
 // The line under the bar: "41.9 MB of 111.6 MB – About 10 seconds" (no estimate while the speed is unknown), "Preparing…"
 // while the job tells no amount yet (it is still looking through the folders to copy), else "" (a job that only counts:
 // `percent` of 0..100, -1 when none).
@@ -121,8 +128,18 @@ struct Segment {
     QUrl url;
 };
 
+// The name a folder is shown under: one of the person's own folders (user-dirs.dirs: Downloads, Pictures...) that still has its
+// English name on the disk is shown in the person's language, as in the sidebar and wherever the folder appears (R-8.5; the
+// card tells the name on the disk). Every other item keeps its own name.
+QString shownFolderName(const QString &path, const QString &name);
+QString shownFolderName(const QUrl &folder);
+
+// An item's kind as the lists show it: a short name of our own for the usual types whose comment in the MIME database is long or
+// says little to a person, else that comment, with a capital in both cases.
+QString kindText(const QString &mimeType, const QString &comment, const QLocale &locale = QLocale());
+
 // Path bar and column view segments from the first visible ancestor to `url`:
-// inside the home folder the first segment is the home folder (labelled with its name),
+// inside the home folder the first segment is the home folder (labelled with its name; the folders under shownFolderName),
 // other local paths start at the root (`rootLabel`), trash:/ starts with `trashLabel`,
 // other schemes start at "<scheme>:/".
 QList<Segment> pathSegments(const QUrl &url, const QString &homePath, const QString &rootLabel, const QString &trashLabel);
@@ -162,12 +179,29 @@ private:
 
 // The original path of a trashed item from its .trashinfo (the `Path=` line of the [Trash Info] group, percent-decoded), or ""
 // (no such line, or a relative path: a trash outside the home volume, left to the system).
+// Why the system refused something (errno), as the end of a sentence ("… couldn’t be changed: you don’t have permission"); strerror()'s
+// words are a developer's.
+QString reasonOf(int error);
+// A folder written for the person: below the home folder without it ("Documents › Projets"), the home folder and any other by its path.
+QString placeText(const QString &folder, const QString &home);
 QString trashInfoOriginalPath(const QByteArray &trashinfo);
+// An item of the Trash as its listing gives it: its address there, where it came from and when it went (ISO 8601).
+struct TrashedItem {
+    QUrl url;
+    QString original;
+    QString deleted;
+};
+// The items to put back so that every path of `paths` is there again: for each, the last one trashed from it. Empty when one of
+// them has none (all or nothing: an undo that brings back half of what it took away would hide the loss).
+QList<QUrl> lastTrashedFrom(const QList<TrashedItem> &items, const QStringList &paths);
 // The call into the running shell that plays the Trash's "emptied" sound once Files' Empty Trash has succeeded, the sound the
 // Dock and Search play (ADR-0047 A-1; shell/services/Sounds.qml): `qs ipc -p <shell> call sounds trashEmptied`, from
 // `shellIpc` (grassfield::apps::runmode::shellIpcArgs(): ipc -p <dir> call). Empty when the job failed or was refused, or there
 // is no shell to call (a dev session without GRASSFIELD_SHELL_DIR): then nothing plays.
 QStringList trashEmptiedCall(const QStringList &shellIpc, bool succeeded);
+// The call that makes a picture the wallpaper ("Use as Wallpaper"; shell/desktop/Wallpaper.qml `wallpaper use`), from the same
+// `shellIpc`; empty without a path or without a shell.
+QStringList useAsWallpaperCall(const QStringList &shellIpc, const QString &path);
 // Whether GNOME file managers' clipboard list (x-special/gnome-copied-files: "cut" or "copy" on its first line, then the URLs)
 // says the items were cut (decision F-18: a cut made in Nautilus pastes as a move in Files, and fades meanwhile).
 bool gnomeCopiedFilesCut(const QByteArray &list);

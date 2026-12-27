@@ -33,6 +33,13 @@ TestCase {
         property var batch: null
         property var renamed: null
         property string answer: ""
+        property string mode: "2"
+        function renameMode(): string {
+            return fakeApp.mode;
+        }
+        function keepRenameMode(mode: string): void {
+            fakeApp.mode = mode;
+        }
         function renameBatch(urls: var, folder: var): var {
             fakeApp.batch = batchComponent.createObject(test, {urls: urls});
             for (const url of urls)
@@ -52,7 +59,8 @@ TestCase {
         }
     }
 
-    function open(urls: var): var {
+    function open(urls: var, mode: string): var {
+        fakeApp.mode = mode;
         fakeApp.renamed = null;
         fakeApp.answer = "";
         const sheet = createTemporaryObject(sheetComponent, test, {width: test.width, height: test.height});
@@ -74,7 +82,7 @@ TestCase {
     }
 
     function test_theOptionsAreTheBatchs() {
-        const sheet = test.open(["a.txt", "b.txt"]);
+        const sheet = test.open(["a.txt", "b.txt"], "0");
         compare(sheet.title, "Rename 2 Items");
         test.type("img");
         compare(fakeApp.batch.options.find, "img", "the keyboard is in Find");
@@ -86,8 +94,32 @@ TestCase {
         compare(fakeApp.batch.options.replaceWith, "x");
     }
 
+    // What people want most first, a name and a number, its field ready to be typed in (A13-18), then the kind used last; numbers alone
+    // are refused, so Return on the sheet as it opens renames nothing.
+    function test_opensOnANameAndANumberThenOnTheKindUsedLast() {
+        const sheet = test.open(["a.jpg", "b.jpg"], "2");
+        const summary = findChild(sheet, "summary");
+        compare([fakeApp.batch.options.mode, fakeApp.batch.options.format], [2, 0]);
+        fakeApp.batch.changes = 2;
+        verify(!sheet.confirmEnabled);
+        verify(summary.text.indexOf("Village") > 0);
+        keyClick(Qt.Key_Return);
+        compare(fakeApp.renamed, null);
+        test.type("village");
+        compare(fakeApp.batch.options.customFormat, "village");
+        verify(sheet.confirmEnabled);
+        compare(summary.text, "2 names change.");
+        sheet.cancel();
+        fakeApp.mode = "0";
+        sheet.start(["a.jpg", "b.jpg"], "the folder");
+        compare(fakeApp.batch.options.mode, 0, "the kind used last");
+        test.type("a");
+        compare(fakeApp.batch.options.find, "a");
+        sheet.cancel();
+    }
+
     function test_nothingGoesBeforeItIsRight() {
-        const sheet = test.open(["a.txt", "b.txt"]);
+        const sheet = test.open(["a.txt", "b.txt"], "0");
         const summary = findChild(sheet, "summary");
         verify(!sheet.confirmEnabled);
         compare(summary.text, "No name changes.");
@@ -96,7 +128,7 @@ TestCase {
         verify(sheet.confirmEnabled);
         compare(summary.text, "2 names change.");
         fakeApp.batch.extensions = 1;
-        verify(summary.text.indexOf("another application") > 0);
+        verify(summary.text.indexOf("another app") > 0);
         fakeApp.batch.problem = "Two items would both be named “c.txt”.";
         verify(!sheet.confirmEnabled);
         compare(summary.text, fakeApp.batch.problem);
@@ -121,7 +153,7 @@ TestCase {
         const urls = [];
         for (let i = 0; i < 30; ++i)
             urls.push("item " + i);
-        const sheet = test.open(urls);
+        const sheet = test.open(urls, "0");
         const list = findChild(sheet, "names");
         compare(list.count, 30);
         fakeApp.batch.setProperty(0, "to", "photo 0");

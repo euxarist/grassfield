@@ -21,25 +21,13 @@ class PictureJob : public KJob
     Q_OBJECT
 
 public:
-    // A file made, and what it was then: Undo removes it only as long as it is that very file.
-    struct Made {
-        QString path;
-        QString original; // "" for a PDF of several
-        dev_t device = 0;
-        ino_t inode = 0;
-        qint64 changed = 0; // of its content, its tags or its name, in nanoseconds
-    };
-
     // `title`: the PDF's name without its extension.
     PictureJob(const QStringList &pictures, const PictureCopy::Order &order, const QString &title, QObject *parent = nullptr);
     ~PictureJob() override;
 
     void start() override;
-    // Once it has ended.
-    QList<Made> made() const;
-
-    // Whether the file `made` names is still the one that was made; false when it is gone, or was changed since.
-    static bool unchanged(const Made &made);
+    // The files made, once it has ended.
+    QStringList made() const;
 
     // Tests: another program and its first arguments as the child, a shorter deadline. Empty: this program.
     static void setMakerForTests(const QString &program, const QStringList &arguments, int deadlineMs);

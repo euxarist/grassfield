@@ -215,7 +215,7 @@ dock_tile() { # <hex address, no 0x> <since>
 # the window's top-left; a negative dx counts from its right edge: at the window's first width, kept from its left edge,
 # with `first`, the default; at its current width with `right`, for a resizable window whose controls follow its edge).
 own_buttons() {
-  local label=$1 cls=$2 cdx=$3 mdx=$4 zdx=$5 dy=$6 anchor=${7:-first} fs1 fs2 ws w0 x0 y0 h0 ws0 addr f0 tx ty x y w h active
+  local label=$1 cls=$2 cdx=$3 mdx=$4 zdx=$5 dy=$6 anchor=${7:-first} before fs1 fs2 ws w0 x0 y0 h0 ws0 addr f0 tx ty x y w h active
   # `first`: Obsidian's starter window is not resizable, its content (and its controls) stays at its size in the corner of
   # a zoomed box.
   read -r _ _ w0 _ _ < <(geom "$cls")
@@ -235,13 +235,28 @@ own_buttons() {
   if ctl -j grassfield 2>/dev/null | jq -e '.features | index("zoom-fill")' >/dev/null 2>&1; then
     ctl grassfield-tiling 2>/dev/null | jq -e --arg a "${zaddr#0x}" '(.fixed // []) | index($a) != null' >/dev/null 2>&1 && zfixed=2 || zfixed=1
   fi
+  # A window of fixed size answers nothing: a second is enough to see that it did not move. Any other is looked at until its box
+  # changes and stands still (8 s at most).
+  settle() { # <box before>
+    local n now last=""
+    ((zfixed == 2)) && { sleep 1; return 0; }
+    for n in $(seq 1 32); do
+      now=$(geom "$cls")
+      [[ $now != "$1" && $now == "$last" ]] && return 0
+      last=$now
+      sleep 0.25
+    done
+    return 1
+  }
+  before=$(geom "$cls")
   # shellcheck disable=SC2046 # "x y"
   press $(at "$zdx")
-  sleep 1
+  settle "$before"
   read -r zx1 zy1 zw1 zh1 fs1 < <(geom "$cls")
+  before=$(geom "$cls")
   # shellcheck disable=SC2046
   press $(at "$zdx")
-  sleep 1
+  settle "$before"
   read -r zx2 zy2 zw2 zh2 fs2 < <(geom "$cls")
   case $zfixed in
     0) [[ $fs1 == 1 && $fs2 == 0 ]] ;;                                                       # Hyprland's maximized mode
@@ -255,8 +270,11 @@ own_buttons() {
   f0=$(follow_lines)
   # shellcheck disable=SC2046
   press $(at "$mdx")
-  sleep 1.5
-  ws=$(client "$cls" .workspace.name)
+  for _ in $(seq 1 32); do
+    ws=$(client "$cls" .workspace.name)
+    [[ $ws == special:minimized ]] && break
+    sleep 0.25
+  done
   [[ $ws == special:minimized ]]
   check "$label: its own minimize button minimizes (PLUGIN P5)" $? "workspace '$ws'"
   read -r tx ty <<<"$(dock_tile "${addr#0x}" "$f0")"
@@ -292,11 +310,12 @@ gs=$(client_query layout gsettings get org.gnome.desktop.wm.preferences button-l
 [[ $gs == "$want_layout" ]]
 check "GSettings in a client's environment (dev profile ${DCONF_PROFILE:-of devenv.sh})" $? "$gs"
 # The desktop portal never starts on the private bus (ADR-0011 amendment 2026-10-26: it would start the document portal, which
-# unmounts the owner's $XDG_RUNTIME_DIR/doc): GTK4 and Chromium read the layout from GSettings instead, checked above.
+# unmounts the owner's $XDG_RUNTIME_DIR/doc): Chromium reads the layout from GSettings instead, checked above; GTK 4 is given it below.
 portal=$(client_query layout gdbus call --session --dest org.freedesktop.portal.Desktop --object-path /org/freedesktop/portal/desktop \
-  --method org.freedesktop.portal.Settings.Read org.gnome.desktop.wm.preferences button-layout 2>&1)
-[[ $portal == *Error* && $portal != *"$want_layout"* ]]
-check "the desktop portal is refused on the private bus (GTK4 and Chromium fall back to GSettings)" $? "$portal"
+  --method org.freedesktop.portal.Settings.Read org.gnome.desktop.wm.preferences button-layout)
+answered=$?
+[[ $answered != 0 && $answered != 124 && -z $portal ]] # its error, in the machine's language, is in the log
+check "the desktop portal is refused on the private bus (GTK4 and Chromium fall back to GSettings)" $? "exit $answered, answer '$portal'"
 
 say "foot (no frame of its own): the plugin's titlebar"
 p=$(client_run foot foot --window-size-pixels=640x300); pids+=("$p")
@@ -328,6 +347,10 @@ for gtk in "evince|Evince (GTK3 header bar)|^org\\.gnome\\.Evince$|evince|22|63|
   IFS='|' read -r label title cls cmd cdx mdx zdx <<<"$gtk"
   command -v "${cmd%% *}" >/dev/null || continue
   say "$title"
+  # GTK 4 (4.24) asks the portal alone and, refused as here, takes its own defaults, not GSettings: the layout the session's portal
+  # would give it is written where it reads its own settings.
+  mkdir -p "$dev/isolated/tpc-$label/config/gtk-4.0"
+  printf '[Settings]\ngtk-decoration-layout=%s\n' "${want_layout//\'/}" >"$dev/isolated/tpc-$label/config/gtk-4.0/settings.ini"
   # shellcheck disable=SC2086 # the command and its arguments
   p=$(client_run "$label" $cmd); pids+=("$p")
   # Up to 30 s: on the private bus Nautilus can wait about 12 s for an accessibility bus that never starts.
@@ -350,7 +373,7 @@ if command -v chromium >/dev/null; then
   if wait_mapped '^chromium$' 80; then
     sleep 2
     judge chromium '^chromium$' 1
-    own_buttons chromium '^chromium$' 17 50 83 21  # isolation-ok: a label for the judge, not a launch
+    own_buttons chromium '^chromium$' 23 63 103 20  # isolation-ok: a label for the judge, not a launch
   else
     check "chromium: mapped as chromium" 1 "$(ctl clients -j | jq -c '[.[].class]')"
   fi
