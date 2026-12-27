@@ -251,7 +251,7 @@ TEST(PreviewApp, AnItemWithoutAPreviewHasItsCard)
     EXPECT_EQ(document.value(QStringLiteral("error")).toString(), OfficePreview::missing());
     EXPECT_FALSE(app.canPrint(0)) << "its first pages only: it prints from its application";
     EXPECT_EQ(document.value(QStringLiteral("action")).toString(), "open");
-    EXPECT_EQ(document.value(QStringLiteral("weight")).toString(), "2 KB") << "as Files writes it";
+    EXPECT_EQ(document.value(QStringLiteral("weight")).toString(), "2 kB") << "as Files writes it";
     EXPECT_TRUE(document.value(QStringLiteral("icon")).toString().startsWith(QLatin1String("image://typeicon/")));
     const QVariantMap broken = app.inspect(1);
     EXPECT_FALSE(broken.value(QStringLiteral("ok")).toBool());
@@ -269,7 +269,7 @@ TEST(PreviewApp, AnItemWithoutAPreviewHasItsCard)
     const int dropped = app.requestWeight(2);
     const int asked = app.requestWeight(2);
     ASSERT_TRUE(waitFor([&] { return weights.contains(asked); }));
-    EXPECT_EQ(weights.value(asked), "2 KB");
+    EXPECT_EQ(weights.value(asked), "2 kB");
     EXPECT_FALSE(weights.contains(dropped));
     // Files is asked with the option of the action, the path one argument after "--".
     qputenv("GRASSFIELD_DEV", "1");
