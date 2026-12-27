@@ -230,7 +230,7 @@ Scope {
         // Nothing opens over the lock screen (GF-116): SUPER+SPACE, the menu bar item and IPC alike. Refused only while the lock
         // is confirmed: while the UI reads locked only because the security process is down, Search opens, so that its Lock
         // Screen command reaches it (ADR-0041 S2, the opus review of 77a0ceb3, MAJOR-1).
-        if (SessionState.refusesConfirmed("search"))
+        if (SessionState.refusesConfirmed("search") || SessionState.refusesUnderSheet("search"))
             return;
         openStartMs = Date.now();
         // The Night Light command reads its state as Control Center does when it opens (grassfield-nightshift has no event).

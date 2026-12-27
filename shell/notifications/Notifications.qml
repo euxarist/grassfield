@@ -490,7 +490,7 @@ Singleton {
             return;
         }
         // Nothing opens over the lock screen (GF-116): Super+Ctrl+H, the clock, a screen corner and IPC alike.
-        if (SessionState.refuses("notification center"))
+        if (SessionState.refuses("notification center") || SessionState.refusesUnderSheet("notification center"))
             return;
         centerScreen = screen !== "" ? screen : Compositor.activeScreenName;
         Popups.close();

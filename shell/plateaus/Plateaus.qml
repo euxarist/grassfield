@@ -129,7 +129,7 @@ Scope {
 
     function enterKeyboardMode(): void {
         // Nothing takes the keyboard over the lock screen (GF-116).
-        if (SessionState.refuses("plateaus keyboard"))
+        if (SessionState.refuses("plateaus keyboard") || SessionState.refusesUnderSheet("plateaus keyboard"))
             return;
         const name = Compositor.focusedScreenName;
         if (!StagesLink.active || name === "" || root.groupCount(name) === 0)

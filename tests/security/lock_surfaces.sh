@@ -259,6 +259,16 @@ for path, gives_back in (("shell/layouts/LayoutEditorHost.qml", "root.hide();"),
                          ("shell/desktop/DesktopWidgets.qml", "scope.closeMenu();"), ("shell/plateaus/Plateaus.qml", "root.leaveKeyboardMode();")):
     expect(f"{path}: a security sheet closes it",
            re.search(r"target:\s*SessionState\s[^}]*(?:\}\s*)*function onSecurityKeyboardChanged\(\): void \{\s*if\s*\(SessionState\.securityKeyboard(?: && root\.(?:open|centerOpen))?\)\s*" + re.escape(gives_back), code(read(path)), re.S) is not None)
+# And none of them opens while one is up (SessionState.sheetOpen: a sheet published in a fresh state, so that Search still opens when the
+# security process is down).
+expect("shell.qml binds SessionState.sheetOpen to LockClient.sheetShown",
+       re.search(r"Binding\s*\{\s*target:\s*SessionState\s*property:\s*\"sheetOpen\"\s*value:\s*LockClient\.sheetShown\s*\}", code(shell)) is not None)
+expect("SessionState.refusesUnderSheet() refuses while a sheet is open",
+       re.search(r"if\s*\(!sheetOpen\)\s*return false;[\s\S]*return true;", code(function(read("shell/services/SessionState.qml"), "refusesUnderSheet") or "")) is not None)
+for path, opens, surface, lines in (("shell/search/Search.qml", "show", "search", 1), ("shell/apps/AppsController.qml", "show", "apps", 1), ("shell/overview/Overview.qml", "show", "overview", 1),
+                                    ("shell/notifications/Notifications.qml", "toggleCenter", "notification center", 5), ("shell/dock/Dock.qml", "enterKeyboardMode", "dock keyboard", 1),
+                                    ("shell/plateaus/Plateaus.qml", "enterKeyboardMode", "plateaus keyboard", 1)):
+    first_decision(path, opens, f'SessionState.refusesUnderSheet("{surface}")', lines=lines)
 # The Layout Strip of a drag (TL40): the plugin asks for it, none comes over the lock and one in view goes.
 first_decision("shell/layouts/LayoutStripHost.qml", "show", R, lines=1)
 expect("LayoutStripHost.qml takes the strip away when the session locks", re.search(r"readonly property bool locked: SessionState\.locked\s+onLockedChanged:\s*\{\s*if\s*\(root\.locked\)\s*root\.strip = null;", read("shell/layouts/LayoutStripHost.qml")) is not None)
@@ -1014,6 +1024,14 @@ for case_ in 'shell/dock/Dock.qml#SessionState.refuses("dock keyboard")#false' \
   'shell/dock/Dock.qml#            if (SessionState.securityKeyboard)\n                root.keyboardMode = false;#            ;' \
   'shell/desktop/DesktopWidgets.qml#                if (SessionState.securityKeyboard)\n                    scope.closeMenu();#                ;' \
   'shell/plateaus/Plateaus.qml#            if (SessionState.securityKeyboard)\n                root.leaveKeyboardMode();#            ;' \
+  'shell/search/Search.qml#SessionState.refusesUnderSheet("search")#false' \
+  'shell/apps/AppsController.qml#SessionState.refusesUnderSheet("apps")#false' \
+  'shell/overview/Overview.qml#SessionState.refusesUnderSheet("overview")#false' \
+  'shell/notifications/Notifications.qml#SessionState.refusesUnderSheet("notification center")#false' \
+  'shell/dock/Dock.qml#SessionState.refusesUnderSheet("dock keyboard")#false' \
+  'shell/plateaus/Plateaus.qml#SessionState.refusesUnderSheet("plateaus keyboard")#false' \
+  'shell/services/SessionState.qml#if (!sheetOpen)#if (true)' \
+  'shell/shell.qml#        value: LockClient.sheetShown#        value: false' \
   'shell/services/SessionState.qml#if (!locked || !lockConfirmed)#if (!locked)' \
   'shell/services/SessionState.qml#if (!locked || !lockConfirmed)\n            return false;\n        return refuses(surface);#return false;' \
   'shell/services/SessionState.qml#    property bool lockConfirmed: true#    property bool lockConfirmed: false' \

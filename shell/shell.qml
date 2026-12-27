@@ -146,6 +146,11 @@ ShellRoot {
         property: "securityKeyboard"
         value: LockClient.securityKeyboard
     }
+    Binding {
+        target: SessionState
+        property: "sheetOpen"
+        value: LockClient.sheetShown
+    }
     // A sheet opened (published fresh): the menus and panels close, so the sheet alone takes the attention (the polkit
     // agent closed them in process before S3).
     Connections {
