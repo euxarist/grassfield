@@ -75,6 +75,8 @@ fi
 
 # --- PAM opt-in ---
 . "$root/tests/security/pam_audit.sh"
+# shellcheck source=../compositor/settled.sh
+. "$root/tests/compositor/settled.sh"
 GRASSFIELD_DEV_ALLOW_PAM=1 "$root/scripts/dev/shell-run.sh" --security >/dev/null
 for _ in $(seq 1 40); do [[ $(field pamSuppressed) == false ]] && break; sleep 0.25; done
 if [[ $(field pamSuppressed) != false ]]; then
@@ -91,11 +93,14 @@ echo "$now" >>"$runs"
 "$root/scripts/dev/pointer.sh" output GF-REF abs 960 540 >/dev/null
 nested setsid "$root/scripts/dev/isolated.sh" foot --app-id=gf-l2-probe -- sh -c 'stty raw -echo; exec cat >"$1"' sh "$typed" >/dev/null 2>&1 </dev/null &
 dev_record_pid "$dev/l2-foot.pid" "$!"
-sleep 2
-"$root/scripts/dev/pointer.sh" output GF-REF abs 960 540 sleep 200 click >/dev/null
-sleep 0.5
-type_letters 15 control
-sleep 0.7
+settled '.class == "gf-l2-probe"'
+for _ in 1 2 3 4 5; do # the click gives the probe the keyboard; a slow computer needs more than one
+  "$root/scripts/dev/pointer.sh" output GF-REF abs 960 540 sleep 200 click >/dev/null
+  sleep 0.5
+  type_letters 15 control
+  sleep 0.7
+  grep -q control "$typed" && break
+done
 grep -q control "$typed" && pass "setup: typing reaches the probe window while unlocked (control)" || fail "setup: control text did not reach the probe; leak checks are meaningless"
 
 # --- lock ---
@@ -119,7 +124,8 @@ for i in 1 2 3; do
   done
   [[ -n $ok ]] || { fail "attempt $i: no failed attempt recorded within 30 s ($(view))"; continue; }
   v=$(view)
-  [[ $(jq -r '.message' <<<"$v") == "Incorrect password. Try again." ]] && pass "attempt $i: \"Incorrect password. Try again.\"" || fail "attempt $i: message '$(jq -r '.message' <<<"$v")'"
+  # In the language of the session (translations/grassfield_fr.ts).
+  [[ $(jq -r '.message' <<<"$v") =~ ^(Incorrect password\. Try again\.|Mot de passe incorrect\. Réessayez\.)$ ]] && pass "attempt $i: \"Incorrect password. Try again.\"" || fail "attempt $i: message '$(jq -r '.message' <<<"$v")'"
   [[ $(jq -r '.field' <<<"$v") == empty ]] && pass "attempt $i: the field is empty again" || fail "attempt $i: the field still holds text"
   [[ $(ipc lock status) == locked ]] && compositor_locked && pass "attempt $i: still locked (Hyprland LOCK)" || fail "attempt $i: not locked"
   [[ $(stat -c %s "$typed") == "$before" ]] && pass "attempt $i: nothing reached the probe window" || fail "attempt $i: keys reached the probe window"

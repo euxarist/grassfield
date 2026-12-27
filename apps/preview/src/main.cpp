@@ -15,6 +15,8 @@
 
 #include "translationloader.h"
 #include "globalmenu.h"
+#include "inputcolors.h"
+#include "inputsecrets.h"
 #include "keywindow.h"
 #include "windowchrome.h"
 #include "previewapp.h"
@@ -98,11 +100,15 @@ int main(int argc, char *argv[])
     const bool browsing = args.paths.size() == 1 && (glance || preview::classify(args.paths.constFirst()) == preview::Kind::Image);
     // --start <n> only applies to the files named on the command line.
     PreviewApp backend(args.paths, args.errors, glance, browsing ? 0 : qMax(0, parser.value(startOption).toInt()), browsing);
+    backend.setRefusal(args.refusal, args.refused);
     const preview::BrowseKinds browseKinds = glance ? preview::BrowseKinds::Everything : preview::BrowseKinds::ImagesOnly;
 
     QQmlApplicationEngine engine;
     // ADR-0039 step 17: the window keeps its key look while a shell menu or the Control Center holds the keyboard (keywindow.h).
     new grassfield::apps::KeyWindow(&engine);
+    GrassfieldInput::keepSecrets();
+    GrassfieldInput::followColors(&engine);
+    engine.setUiLanguage(grassfield::i18n::uiLocale().name()); // the words' language; the default locale follows the region
     // Installed Grassfield.Ui lives in the system QML directory; QML_IMPORT_PATH adds the repo in dev.
     engine.addImportPath(QStringLiteral("/usr/lib/qt6/qml"));
     // addImportPath puts a path before the ones searched so far, so the system directory above would shadow the tree's own

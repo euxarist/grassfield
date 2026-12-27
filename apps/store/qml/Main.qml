@@ -148,6 +148,28 @@ Window {
         opSheet.show(Object.assign({}, app, root.backend.app(app.id)), "install");
     }
 
+    // An install the system's age stopped (Store.needsUpdate): asked again, its sheet offering "Update, Then Install"; Software
+    // Update when that is what ran already, or when the Store cannot run it.
+    function updateFor(id: string, result: var): void {
+        root.backend.dismiss(id);
+        const app = root.backend.app(id);
+        if (result && result.kind === "install" && (result.outcome === "outdated" || result.outcome === "unfinished")
+                && root.backend.canUpdateFirst === true && app.id !== undefined)
+            root.requestGet(app);
+        else
+            root.backend.openSoftwareUpdate();
+    }
+
+    // The system's update an install asked for is done (ADR-0080 s3): what yay builds is asked again, with its new plan.
+    Connections {
+        target: root.backend
+        function onConfirmAfterUpdate(id: string): void {
+            const app = root.backend.app(id);
+            if (app.id !== undefined && !opSheet.visible)
+                root.requestGet(app);
+        }
+    }
+
     function requestUninstall(app: var): void {
         opSheet.show(Object.assign({}, app, root.backend.app(app.id)), "remove");
     }
@@ -167,6 +189,12 @@ Window {
             return;
         }
         opSheet.show(Object.assign({}, app, root.backend.app(id)), "remove", true);
+    }
+
+    // "--page=translations" (Settings > General > Language & Region): the translations the installed apps lack, in one sheet.
+    function installTranslations(): void {
+        if (!opSheet.visible)
+            opSheet.show({id: "store:translations", name: qsTr("Translations"), kind: "translations"}, "install");
     }
 
     // A Flatpak's Update, and Update All of the Flatpak group (step 4): the sheet asks only when an update lets an app reach
@@ -263,7 +291,7 @@ Window {
     function showDetails(id: string): void {
         const r = root.backend.results[id];
         if (r)
-            textSheet.show(Store.resultText(r) || qsTr("Details"), r.name || "", r.details || qsTr("No message was recorded."));
+            textSheet.show(Store.resultText(r) || qsTr("Details"), r.name || "", r.details || qsTr("No message was recorded."), true);
     }
 
     // The context menu of an installed app's item (SR22), at (x, y) in `item`'s coordinates.
@@ -292,6 +320,12 @@ Window {
         interval: Tokens.storeNoticeLifetime
         onTriggered: root.transientNotice = ""
     }
+    // Whether there is a list of apps to show and to search, and why not: the catalog's few apps are not Arch's list, so a search
+    // that finds nothing says "not found" only once that list is here. "" (it is), loading, offline, unavailable.
+    readonly property string listState: root.backend.appData.origin !== "none" ? ""
+        : root.backend.loading || root.backend.refreshing ? "loading"
+        : root.backend.online ? "unavailable" : "offline"
+
     // How an operation ended, while it says something (the latest one first), and a lock pacman left (SR19, SR20).
     readonly property var resultIds: Object.keys(root.backend.results || {}).filter(id => Store.resultText(root.backend.results[id]) !== "")
 
@@ -340,6 +374,8 @@ Window {
             root.openInstalled();
         else if (kind === "uninstall")
             root.uninstallEntry(arg);
+        else if (kind === "translations")
+            root.installTranslations();
         else if (kind === "type" && /^[a-z0-9][a-z0-9!#$&^_.+-]{0,126}\/[a-z0-9][a-z0-9!#$&^_.+-]{0,126}$/.test(arg.toLowerCase()))
             root.openType(arg.toLowerCase());
         else if (kind === "search") {
@@ -540,15 +576,28 @@ Window {
             id: pageLoader
             property string page: ""
             property var entry: ({})
+            // An app's page the Store has nothing for (yet).
+            readonly property bool unknownApp: pageLoader.page === "app" && pageLoader.item !== null && !((pageLoader.item as ProductPage)?.known ?? true)
             anchors.fill: parent
             focus: true
+
+            // The notices lie over the bottom of the page: its last rows scroll clear of them (audit 2, A6-06).
+            Binding {
+                target: pageLoader.item
+                property: "bottomInset"
+                value: Math.max(0, detail.height - Math.min(operationNotice.visible ? operationNotice.y : detail.height, offlineNotice.visible ? offlineNotice.y : detail.height)) + Tokens.spacingSm
+                when: pageLoader.item !== null && (operationNotice.visible || offlineNotice.visible)
+            }
         }
 
         // The catalogue still loading: the shared spinner over its line once nothing has shown for store.loadingDelay, as Files'
         // loading note (UI audit 2026-11-05, LOW: the line flashed at every quick start).
         Item {
             id: loadingNote
+            // Nothing read yet, or an empty page of the Store while the first lists are still being fetched.
             readonly property bool waiting: root.backend.loading && root.sections.length === 0
+                || pageLoader.page === "section" && root.listState === "loading" && !root.backend.catalog.inUse
+                || pageLoader.unknownApp && (root.backend.loading || root.backend.refreshing)
             property bool delayed: false
 
             anchors.fill: parent
@@ -570,6 +619,14 @@ Window {
             }
         }
 
+        // An app's page the Store has nothing for, once its lists are read.
+        StateMessage {
+            objectName: "unknownApp"
+            anchors.fill: parent
+            visible: pageLoader.unknownApp && !loadingNote.waiting
+            text: qsTr("The Store doesn’t have this app.")
+        }
+
         // How an operation ended (the latest result that says something), pacman's lock left behind, an app that could not
         // be opened (SR19, SR20): one line above the offline notice, with what can be done.
         NoticeBar {
@@ -586,16 +643,17 @@ Window {
                 if (root.transientNotice !== "")
                     return root.transientNotice;
                 if (result)
-                    return "“" + (result.name || resultId) + "”: " + Store.resultText(result);
+                    return qsTr("“%1”: %2").arg(result.name || resultId).arg(Store.resultText(result));
                 return root.backend.staleLock ? qsTr("A package manager stopped mid-way and left its lock: nothing installs until it goes.") : "";
             }
             actions: {
                 if (root.transientNotice !== "")
                     return [];
                 if (result && Store.needsUpdate(result))
-                    return [{id: "update", text: qsTr("Update Now…")}, {id: "close", text: qsTr("Close")}];
+                    return [{id: "update", text: Store.updateActionText(result)}, {id: "close", text: qsTr("Close")}];
                 if (result)
-                    return (Store.canTryAgain(result) ? [{id: "again", text: qsTr("Try Again")}] : [])
+                    return (Store.needsRoom(result) ? [{id: "storage", text: qsTr("See Storage")}] : [])
+                        .concat(Store.canTryAgain(result) ? [{id: "again", text: qsTr("Try Again")}] : [])
                         .concat([{id: "details", text: qsTr("Details…")}, {id: "close", text: qsTr("Close")}]);
                 return root.backend.staleLock ? [{id: "lock", text: qsTr("Details…")}] : [];
             }
@@ -605,7 +663,9 @@ Window {
                 if (id === "again") {
                     root.backend.dismiss(app);
                     const a = Object.assign({id: app, name: r.name}, root.backend.app(app));
-                    if (r.kind === "remove")
+                    if (app === "store:translations")
+                        root.installTranslations();
+                    else if (r.kind === "remove")
                         root.requestUninstall(a);
                     else if (r.kind === "update" && app === "store:flatpak-updates")
                         root.updateAllFlatpaks();
@@ -613,11 +673,12 @@ Window {
                         root.requestUpdate(a);
                     else
                         root.requestGet(a);
+                } else if (id === "storage") {
+                    root.backend.openStorage();
                 } else if (id === "details") {
                     root.showDetails(app);
                 } else if (id === "update") {
-                    root.backend.dismiss(app); // its page offers Get again once the system is up to date
-                    root.backend.openSoftwareUpdate();
+                    root.updateFor(app, r);
                 } else if (id === "close") {
                     root.backend.dismiss(app);
                 } else if (id === "lock") {
@@ -628,24 +689,29 @@ Window {
             }
         }
 
-        // Offline, or a catalog older than 30 days (SR29): one line at the bottom of the page.
+        // Offline, or no Grassfield catalog (SR29): one line at the bottom of the page, until it is closed or no longer true. A
+        // catalog older than 30 days is said in the Store's settings: nothing on the page depends on it.
         NoticeBar {
             id: offlineNotice
             objectName: "offlineNotice"
             width: Math.min(implicitWidth, parent.width - 2 * Tokens.storeContentMargin)
             x: Math.round((parent.width - width) / 2)
             y: parent.height - height - Tokens.storeNoticeBottom
-            text: {
+            property string closed: "" // the notice the person closed: another one shows again
+            readonly property string wanted: {
                 const c = root.backend.catalog;
                 if (!root.backend.online)
-                    return c.inUse ? qsTr("This computer is offline. The catalog is from %1.").arg(c.date) : qsTr("This computer is offline.");
-                if (c.inUse && c.old)
-                    return qsTr("The catalog is from %1 and may be out of date.").arg(c.date);
+                    return c.inUse ? qsTr("This computer is offline. The catalogue is from %1.").arg(c.date) : qsTr("This computer is offline.");
                 // No catalog, Discover from Arch's app data alone (ADR-0037 "Offline"); an empty page says it itself.
                 if (!c.inUse && root.sections.length > 0 && (root.sections[0].blocks || []).length > 0)
-                    return qsTr("The Grassfield catalog isn’t available: Arch’s apps are shown.");
+                    return qsTr("The Grassfield catalogue isn’t available: Arch’s apps are shown.");
                 return "";
             }
+            text: wanted === closed ? "" : wanted
+            actions: [{id: "close", text: qsTr("Close")}]
+            onWantedChanged: if (wanted === "")
+                closed = ""
+            onActed: closed = wanted
         }
 
         // A page loading (the catalogue, a refresh, a search that runs): the horizon line along the toolbar's bottom edge (owner
@@ -658,7 +724,7 @@ Window {
             z: 1
             y: toolbar.height - height
             width: parent.width
-            visible: root.backend.loading || pageLoading.searchRuns
+            visible: root.backend.loading || root.backend.refreshing || pageLoading.searchRuns
             indeterminate: true
             accessibleName: qsTr("Loading")
         }
@@ -743,7 +809,7 @@ Window {
         id: sectionPage
         SectionPage {
             section: root.sections.find(s => s.id === pageLoader.entry.id) || root.sections[0] || ({id: "discover", builtIn: true, blocks: []})
-            loading: root.backend.loading
+            loading: root.backend.loading || root.listState === "loading"
             catalog: root.backend.catalog
             appData: root.backend.appData
             online: root.backend.online
@@ -783,10 +849,7 @@ Window {
             onBuildScriptRequested: app => root.showBuildScript(app)
             onUninstallRequested: app => root.requestUninstall(app)
             onDetailsRequested: id => root.showDetails(id)
-            onSoftwareUpdateRequested: id => {
-                root.backend.dismiss(id);
-                root.backend.openSoftwareUpdate();
-            }
+            onSoftwareUpdateRequested: id => root.updateFor(id, root.backend.results[id])
             onTryAgainRequested: (app, kind) => {
                 root.backend.dismiss(app.id);
                 if (kind === "remove")
@@ -803,7 +866,10 @@ Window {
             query: pageLoader.entry.query || ""
             searching: true
             aurOn: root.backend.sources.aur === true
+            listState: root.listState
+            problem: Store.unavailableReason(root.backend.catalog, root.backend.appData, root.backend.online)
             onOpened: id => root.openApp(id)
+            onRetry: root.backend.refresh()
         }
     }
 

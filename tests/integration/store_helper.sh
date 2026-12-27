@@ -337,7 +337,13 @@ expect "16 operations' files kept (newest)" test "$(ls "$D"/*.started | wc -l)" 
 say "A6b and A8 through pkexec: alice's password at every operation (auth_admin, never kept), bob refused"
 cat >"$W/drive.py" <<'PY'
 # Runs one command in a pseudo-terminal as the user; answers each "Password:" prompt; prints the transcript and the count.
-import os, pty, signal, sys, time, select
+import os, pty, signal, sys, termios, time, select
+def echo_off(fd, limit=10):
+    """The prompt is written before the terminal stops echoing, and that change drops what was typed before it: a password sent at once
+    was lost now and then, and the run waited for it until its deadline."""
+    end = time.time() + limit
+    while time.time() < end and termios.tcgetattr(fd)[3] & termios.ECHO:
+        time.sleep(0.05)
 def reap(pid, limit=30):
     """The child's status; past `limit` seconds after EOF its process group is killed (no hang in waitpid)."""
     end = time.time() + limit
@@ -369,6 +375,7 @@ while time.time() < deadline:
     out += chunk
     if out.count(b"Password:") > prompts:
         prompts = out.count(b"Password:")
+        echo_off(fd)
         os.write(fd, password.encode() + b"\n")
 status, late = reap(pid)
 if late:
@@ -404,12 +411,13 @@ quiet pacman -S --noconfirm --needed qt6-base gcc pkgconf desktop-file-utils gtk
   { echo "FAIL: build tools"; tail -5 "$W/log"; exit 1; }
 src=/src/apps/store/src
 /usr/lib/qt6/moc "$src/operations.h" -o "$W/moc_operations.cpp"
+/usr/lib/qt6/moc "$src/systemupdate.h" -o "$W/moc_systemupdate.cpp"
 e2e_sources=()
 for f in "$src"/*.cpp; do case ${f##*/} in main.cpp | screenshotprovider.cpp | storebackend.cpp) ;; *) e2e_sources+=("$f") ;; esac; done
 # -fPIC: Qt's libraries are built with reduced relocations, which CMake's Qt targets ask for.
 # shellcheck disable=SC2046
 g++ -std=c++17 -O1 -fPIC -I"$src" -I/src/apps -I/src/ui/i18n $(pkg-config --cflags Qt6Core Qt6Gui Qt6Network zlib) \
-  "${e2e_sources[@]}" "$W/moc_operations.cpp" /src/tests/integration/store_e2e.cpp \
+  "${e2e_sources[@]}" "$W/moc_operations.cpp" "$W/moc_systemupdate.cpp" /src/tests/integration/store_e2e.cpp \
   $(pkg-config --libs Qt6Core Qt6Gui Qt6Network zlib) -o "$W/store_e2e" >"$W/e2e-build.log" 2>&1
 if [[ ! -x $W/store_e2e ]]; then
   fail "the driver builds against the Store's sources"

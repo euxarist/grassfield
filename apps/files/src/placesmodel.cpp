@@ -10,6 +10,7 @@
 #include "volumeactions.h"
 #include "workers.h"
 
+#include "operationerror.h"
 #include <QDBusConnection>
 #include <QDBusMessage>
 #include <QDBusMetaType>
@@ -451,7 +452,7 @@ void PlacesModel::relist()
         if (s.location == QStandardPaths::DesktopLocation) {
             Place apps;
             apps.section = QStringLiteral("favorites");
-            apps.name = tr("Applications");
+            apps.name = tr("Apps");
             apps.url = ApplicationsLogic::locationUrl();
             apps.iconName = PlaceSymbols::applications();
             apps.kind = QStringLiteral("applications");
@@ -483,7 +484,7 @@ void PlacesModel::relist()
         Place p;
         p.section = QStringLiteral("favorites");
         const QString path = url.isLocalFile() ? url.toLocalFile() : QString();
-        p.name = path == QLatin1String("/") ? tr("Computer") : !url.fileName().isEmpty() ? url.fileName() : url.host().isEmpty() ? url.toDisplayString() : url.host();
+        p.name = path == QLatin1String("/") ? tr("Computer") : !url.fileName().isEmpty() ? FileLogic::shownFolderName(url) : url.host().isEmpty() ? url.toDisplayString() : url.host();
         p.url = url;
         p.iconName = PlaceSymbols::folder(url.isLocalFile());
         p.kind = QStringLiteral("pinned");
@@ -671,7 +672,8 @@ QList<PlacesModel::Place> PlacesModel::devicePlaces()
         const auto *drive = driveOf(device);
         Place p;
         p.section = QStringLiteral("locations");
-        p.name = volume && !volume->label().isEmpty() ? volume->label() : device.description();
+        // Without a label, its size in the person's units, as the volumes below (Solid's own words are "256,0 Mio").
+        p.name = volume ? VolumeLogic::volumeName(volume->label(), volume->size()) : device.description();
         p.udi = device.udi();
         p.mounted = access->isAccessible();
         p.url = p.mounted ? QUrl::fromLocalFile(access->filePath()) : QUrl();
@@ -836,18 +838,20 @@ void PlacesModel::mountUdisks(const QString &path)
                 });
                 return;
             }
-            if (VolumeActions::outcomeOf(reply.error().name()) != VolumeActions::Outcome::Dismissed)
-                emit error(tr("The volume could not be mounted."));
+            // The person closed the question: nothing to say.
+            if (VolumeActions::outcomeOf(reply.error().name()) == VolumeActions::Outcome::Dismissed)
+                return;
+            QString name;
+            for (const VolumeLogic::Volume &v : std::as_const(m_udisks)) {
+                if (v.path == path)
+                    name = v.name;
+            }
+            emit error(OperationError::mountFailure(name, reply.error().name(), reply.error().message()), reply.error().message());
             return;
         }
         refreshUdisks();
         emit mounted(QUrl::fromLocalFile(reply.value()));
     });
-}
-
-QString PlacesModel::inUseText(const QString &name)
-{
-    return tr("“%1” is in use. Close what uses it, then try again.").arg(FileLogic::displayName(name));
 }
 
 void PlacesModel::unlockUdisks(const QString &path, const QString &name)
@@ -870,7 +874,7 @@ void PlacesModel::unlockUdisks(const QString &path, const QString &name)
             }
         });
         if (outcome == VolumeActions::Outcome::Failed)
-            emit error(tr("“%1” stays locked. Check its password, then try again.").arg(FileLogic::displayName(name)));
+            emit error(OperationError::unlockFailure(name));
     });
 }
 
@@ -882,10 +886,8 @@ void PlacesModel::unmountUdisks(const QString &path, const QString &name)
                            [this, path, name](VolumeActions::Outcome outcome) {
                                setBusy(path, false);
                                refreshUdisks();
-                               if (outcome == VolumeActions::Outcome::InUse)
-                                   emit error(inUseText(name));
-                               else if (outcome == VolumeActions::Outcome::Failed)
-                                   emit error(tr("The volume could not be unmounted."));
+                               if (outcome == VolumeActions::Outcome::InUse || outcome == VolumeActions::Outcome::Failed)
+                                   emit error(OperationError::unmountFailure(name, outcome == VolumeActions::Outcome::InUse));
                            });
 }
 
@@ -1028,7 +1030,7 @@ void PlacesModel::mount(int row)
             auto *a = d.as<Solid::StorageAccess>();
             // Mounted meanwhile by someone else (udiskie): opened, not an error.
             if (error != Solid::NoError && !(a && a->isAccessible())) {
-                emit this->error(errorData.toString().isEmpty() ? tr("The volume could not be mounted.") : errorData.toString());
+                emit this->error(OperationError::mountFailure(d.displayName(), error == Solid::UnauthorizedOperation ? QStringLiteral("NotAuthorized") : error == Solid::UserCanceled ? QStringLiteral("Dismissed") : QString(), errorData.toString()), errorData.toString());
                 return;
             }
             if (a)
@@ -1063,7 +1065,7 @@ void PlacesModel::eject(int row)
             if (error == Solid::UserCanceled)
                 return;
             if (error != Solid::NoError) {
-                emit this->error(error == Solid::DeviceBusy ? inUseText(name) : errorData.toString().isEmpty() ? tr("The volume could not be ejected.") : errorData.toString());
+                emit this->error(OperationError::ejectFailure(name, error == Solid::DeviceBusy || errorData.toString().contains(QLatin1String("busy"))), errorData.toString());
                 return;
             }
             // Optical media also leave the drive.

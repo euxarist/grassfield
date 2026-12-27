@@ -6,7 +6,7 @@ import qs.services
 import qs.widgets
 
 // Now Playing widget: the active MPRIS player's track (small: art and title; medium: art, title,
-// artist and transport). Says "Not Playing" when no player runs or nothing is loaded. Transport
+// artist and transport). Says "Nothing playing" when no player runs or nothing is loaded. Transport
 // buttons act on the owner's real player, so a development session (GRASSFIELD_DEV=1) disables them.
 WidgetBase {
     id: root
@@ -15,7 +15,7 @@ WidgetBase {
     readonly property bool transportEnabled: Media.available && !devSession
 
     Accessible.role: Accessible.StaticText
-    Accessible.name: hasTrack ? qsTr("Now Playing, %1, %2").arg(Media.title).arg(Media.artist) : qsTr("Not Playing")
+    Accessible.name: hasTrack ? qsTr("Now Playing, %1, %2").arg(Media.title).arg(Media.artist) : qsTr("Nothing playing")
 
     function transport(action: string): void {
         if (!transportEnabled) {
@@ -55,6 +55,7 @@ WidgetBase {
         }
 
         Image {
+            id: cover
             anchors.fill: parent
             // Never the player's URL: a PNG the shell made from its file or https resource (ThemeIcons.artSource).
             source: root.hasTrack ? ThemeIcons.artSource(Media.artShown) : ""
@@ -68,9 +69,10 @@ WidgetBase {
             followsText: false
             anchors.centerIn: parent
             size: parent.width / 2
-            name: "media-play"
+            // A track without a cover (a radio, a podcast, a page's video) wears the menu bar's note, never an empty square.
+            name: root.hasTrack ? "music-note" : "media-play"
             color: Appearance.colors.textSecondary
-            visible: !root.hasTrack
+            visible: !root.hasTrack || String(cover.source) === "" || cover.status === Image.Error
         }
     }
 
@@ -107,7 +109,7 @@ WidgetBase {
 
         WidgetLabel {
             width: parent.width
-            text: root.hasTrack ? Media.title : qsTr("Not Playing")
+            text: root.hasTrack ? Media.title : qsTr("Nothing playing")
             font.weight: Tokens.typographyTitleWeight
             font.pixelSize: root.isSmall ? Tokens.typographyBodySize : Tokens.typographyTitleSize
             color: root.hasTrack ? Appearance.colors.text : Appearance.colors.textSecondary

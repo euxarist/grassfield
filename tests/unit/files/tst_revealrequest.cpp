@@ -24,7 +24,7 @@ TEST(RevealRequest, EachMethodShowsAndNothingOpens)
     const QStringList file = list({"file:///home/u/T%C3%A9l%C3%A9chargements/a%20b.pdf"});
     EXPECT_EQ(plan(Method::Items, file, kHost).arguments, list({"--select", "--", "file:///home/u/T%C3%A9l%C3%A9chargements/a%20b.pdf"}));
     EXPECT_EQ(plan(Method::Properties, file, kHost).arguments, list({"--info", "--", "file:///home/u/T%C3%A9l%C3%A9chargements/a%20b.pdf"}));
-    EXPECT_EQ(plan(Method::Folders, list({"file:///home/u/"}), kHost).arguments, list({"--", "file:///home/u"}));
+    EXPECT_EQ(plan(Method::Folders, list({"file:///home/u/"}), kHost).arguments, list({"--folders", "--", "file:///home/u"}));
 }
 
 TEST(RevealRequest, OnlyThisComputersFiles)

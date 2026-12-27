@@ -83,12 +83,12 @@ TestCase {
         compare(Launch.activationPlan(null).length, 0);
     }
 
-    // A-D1 (ADR-0038 AQ5, AM63): End Task after Quit while the setting is on; absent with Option (Force Quit is there), on
+    // A-D1 (ADR-0038 AQ5, AM63): Stop after Quit while the setting is on; absent with Option and for a hung app (Stop is there), on
     // the Files tile and while the setting is off; after Force Quit for an app that does not respond.
     function test_quitRowsEndTask() {
         compare(Launch.quitRows({alt: false, hung: false, endTask: false, fixed: false}).join(","), "hide,quit");
         compare(Launch.quitRows({alt: false, hung: false, endTask: true, fixed: false}).join(","), "hide,quit,endtask");
-        compare(Launch.quitRows({alt: false, hung: true, endTask: true, fixed: false}).join(","), "hide,forcequitHung,endtask");
+        compare(Launch.quitRows({alt: false, hung: true, endTask: true, fixed: false}).join(","), "hide,forcequitHung", "one Stop, not two");
         compare(Launch.quitRows({alt: true, hung: false, endTask: true, fixed: false}).join(","), "hideOthers,forcequit");
         compare(Launch.quitRows({alt: false, hung: false, endTask: true, fixed: true}).join(","), "hide,quit");
     }
@@ -219,6 +219,16 @@ TestCase {
         compare(Launch.clickPlan([cw("a", false, true, true, 5, true), cw("b", false, true, false, 9)], true).refs, ["b"]);
         const only = Launch.clickPlan([cw("a", false, true, true, 5, true)], true);
         compare(only.action, "forward");
+    }
+
+    // A2b-14: a file panel, or the window that waits for one, is never put away by a click: the app comes forward instead.
+    function test_aPanelIsNeverMinimized() {
+        const panel = Object.assign(cw("p", false, true, true, 9), {panel: true});
+        const waits = Object.assign(cw("w", false, true, false, 5), {panel: true});
+        const plan = Launch.clickPlan([waits, panel], true);
+        compare(plan.action, "forward");
+        compare(plan.refs, ["w", "p"], "the panel last, in front");
+        compare(Launch.clickPlan([waits, panel, cw("o", false, true, false, 3)], true), {action: "minimize", refs: ["o"]}, "another window of the app still goes");
     }
 
     function test_clickAllMinimizedRestoresAll() {

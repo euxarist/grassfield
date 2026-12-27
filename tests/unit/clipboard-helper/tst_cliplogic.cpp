@@ -75,7 +75,7 @@ TEST(Plan, Kinds)
 
     p = plan({"text/uri-list", "x-special/gnome-copied-files", "text/plain"}, false);
     EXPECT_EQ(p.kind, Kind::Files);
-    EXPECT_EQ(p.reads(), (QList<QByteArray>{"text/uri-list", "text/plain"}));
+    EXPECT_EQ(p.reads(), (QList<QByteArray>{"text/uri-list", "text/plain", "x-special/gnome-copied-files"}));
 
     p = plan({"text/html"}, false);
     EXPECT_EQ(p.kind, Kind::Text);
@@ -471,4 +471,75 @@ TEST(ClipLogic, KeptAfterAClearWithoutARecord)
     EXPECT_EQ(ids(keptAfterClear(items, 5000, true)), QByteArray("1")) << "the pins: by the pin's time";
     EXPECT_EQ(ids(keptAfterClear(items, 6000, false)), QByteArray("")) << "copied at the clear's very time: it goes";
     EXPECT_EQ(ids(keptAfterClear(items, 0, false)), QByteArray("12"));
+}
+
+// The last copy, offered again once its application is gone (docs/specs/clipboard.md KC-3): its own bytes, under its own names.
+TEST(Keep, TextUnderAllItsNames)
+{
+    const Plan p = plan({"text/html;charset=utf-8", "text/html", "text/plain;charset=utf-8", "application/x-own"}, false);
+    const Kept k = keep(p, {{"text/plain;charset=utf-8", ok("d\xc3\xa9j\xc3\xa0")}, {"text/html", ok("<i>d\xc3\xa9j\xc3\xa0</i>")}});
+    ASSERT_TRUE(k.ok);
+    QByteArray out;
+    for (const QByteArray &type : plainTypes())
+        EXPECT_TRUE(k.types().contains(type)) << type.constData();
+    ASSERT_TRUE(k.serve("UTF8_STRING", &out));
+    EXPECT_EQ(out, QByteArray("d\xc3\xa9j\xc3\xa0"));
+    ASSERT_TRUE(k.serve("STRING", &out));
+    EXPECT_EQ(out, QByteArray("d\xe9j\xe0"));
+    ASSERT_TRUE(k.serve("text/html", &out));
+    EXPECT_EQ(out, QByteArray("<i>d\xc3\xa9j\xc3\xa0</i>"));
+    EXPECT_FALSE(k.serve("application/x-own", &out)) << "never read";
+    EXPECT_FALSE(k.serve("image/png", &out));
+}
+
+TEST(Keep, ACutStaysACut)
+{
+    const QByteArray gnome = "cut\nfile:///tmp/a";
+    const Plan p = plan({"text/uri-list", "text/plain", "x-special/gnome-copied-files", "application/x-kde-cutselection"}, false);
+    ASSERT_EQ(p.kind, Kind::Files);
+    EXPECT_EQ(p.reads(), QList<QByteArray>({"text/uri-list", "text/plain", "x-special/gnome-copied-files", "application/x-kde-cutselection"}));
+    EXPECT_EQ(p.cap("application/x-kde-cutselection"), kFilesCap);
+    const QHash<QByteArray, ReadResult> read = {{"text/uri-list", ok("file:///tmp/a\r\n")}, {"text/plain", ok("/tmp/a")},
+                                                {"x-special/gnome-copied-files", ok(gnome)}, {"application/x-kde-cutselection", ok("1")}};
+    const Kept k = keep(p, read);
+    ASSERT_TRUE(k.ok);
+    QByteArray out;
+    ASSERT_TRUE(k.serve("x-special/gnome-copied-files", &out));
+    EXPECT_EQ(out, gnome);
+    ASSERT_TRUE(k.serve("application/x-kde-cutselection", &out));
+    EXPECT_EQ(out, QByteArray("1"));
+    // The history's item is never a cut.
+    const Built b = build(p, read);
+    ASSERT_TRUE(b.ok);
+    EXPECT_EQ(b.item.parts.size(), 1);
+    // Files on another machine: no item of the history, but the same list for the file manager that reads it.
+    const Kept far = keep(plan({"text/uri-list"}, false), {{"text/uri-list", ok("sftp://host/a\r\n")}});
+    ASSERT_TRUE(far.ok);
+    ASSERT_TRUE(far.serve("text/uri-list", &out));
+    EXPECT_EQ(out, QByteArray("sftp://host/a\r\n"));
+}
+
+TEST(Keep, APictureAndHtmlAlone)
+{
+    const Kept picture = keep(plan({"image/png", "text/html"}, false), {{"image/png", ok("PNG")}});
+    ASSERT_TRUE(picture.ok);
+    EXPECT_EQ(picture.types(), QList<QByteArray>({"image/png"}));
+    const Kept html = keep(plan({"text/html"}, false), {{"text/html", ok("<b>x</b>")}});
+    ASSERT_TRUE(html.ok);
+    EXPECT_EQ(html.types(), QList<QByteArray>({"text/html"}));
+}
+
+TEST(Keep, NothingWorthOffering)
+{
+    const Plan text = plan({"text/plain", "text/html"}, false);
+    EXPECT_FALSE(keep(text, {}).ok);
+    EXPECT_FALSE(keep(text, {{"text/plain", ok(" \n")}, {"text/html", ok("<b></b>")}}).ok) << "a blank text is a clipboard emptied";
+    EXPECT_FALSE(keep(text, {{"text/plain", ReadResult{ReadResult::OverCap, {}}}, {"text/html", ok("<b>x</b>")}}).ok) << "never a part of it";
+    EXPECT_FALSE(keep(plan({"image/png"}, false), {{"image/png", ReadResult{ReadResult::Failed, {}}}}).ok);
+    EXPECT_FALSE(keep(plan({"text/uri-list", "text/plain"}, false), {{"text/plain", ok("/tmp/a")}}).ok) << "the list is missing";
+    EXPECT_FALSE(keep(plan({"text/plain", "x-kde-passwordManagerHint"}, false), {{"text/plain", ok("x")}}).ok);
+    // A formatted part that failed leaves the rest.
+    const Kept k = keep(text, {{"text/plain", ok("x")}, {"text/html", ReadResult{ReadResult::Failed, {}}}});
+    ASSERT_TRUE(k.ok);
+    EXPECT_FALSE(k.types().contains("text/html"));
 }
