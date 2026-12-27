@@ -821,7 +821,7 @@ Scope {
                 if (hidden.agentusage)
                     out.push({text: qsTr("Agent Usage"), iconName: "gauge", run: () => win.openFor("agentusage", moreButton, "right", {})});
                 if (hidden.systemstats)
-                    out.push({text: qsTr("System Stats"), iconName: "activity", run: () => win.openFor("systemstats", moreButton, "right", {})});
+                    out.push({text: qsTr("System Stats"), iconName: "chart-line", run: () => win.openFor("systemstats", moreButton, "right", {})});
                 if (hidden.worldclock)
                     out.push({text: qsTr("World Clock"), iconName: "globe", run: () => win.openFor("worldclock", moreButton, "right", {})});
                 if (hidden.search)

@@ -219,7 +219,7 @@ SettingsPage {
             key: "menubar.showSystemStats"
             title: qsTr("System Stats")
             subtitle: qsTr("The processor’s load as a small graph. A click shows memory, network, disks and the busiest processes.")
-            symbol: "activity"
+            symbol: "chart-line"
         }
 
         // A globe whose popover gives the time, daylight and weather of your cities.
