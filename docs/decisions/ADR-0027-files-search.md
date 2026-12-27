@@ -68,6 +68,10 @@ Save makes a smart folder (`.savedSearch`), optionally in the sidebar.
 - `searchlogic.{h,cpp}` (the location, rows, saved search JSON), `filesearch.{h,cpp}` (the chain on its own thread:
   localsearch, then plocate, then the bounded walk: 200 000 items, 2000 results, 32 levels, 2 s per program, 8 MiB of
   output), `savedsearches.{h,cpp}` (the store), FolderModel (the location), ScopeBar.qml (scope bar and rows).
+- Since the audit of 2026-12-26 the walk also completes what localsearch and plocate answer (plocate's list is a day old, compares
+  accents and took the whole text as one pattern), and Files offers to install localsearch where a Contents rule could not be
+  answered (`documentindex.{h,cpp}`): the person's choice, in one button, never a service shipped with Grassfield (option 2 stays
+  rejected).
 - Typing searches This Computer, the Finder's default; the root is the home folder (`GRASSFIELD_SEARCH_ROOT` in dev,
   ADR-0019); a program's exit 1 with nothing on stderr is "no match", anything else falls through to the next backend.
 - Differences from the text above: a Contents row without the index says so in the status bar, not in the row; a
@@ -77,20 +81,19 @@ Save makes a smart folder (`.savedSearch`), optionally in the sidebar.
 ## Amendment 1 (2026-12-25): the index speeds the search up, the disk completes it
 Status: Accepted in its rule (owner decision Q-68, R-6.13.4 and R-6.13.3: the index stays optional, what exists is found, an
 incomplete answer says so); the means below are the implementer's, for the owner to read in the pull request. Files audit of
-25 December 2026, defect 1 (line E1.1).
+25 December 2026, defect 1 (line E1.1). 1.0.0-rc16 came first with the disk's part of it, in Files and in the shell's Search (the
+"Consequences" above): this amendment builds on it, and leaves Search as rc16 made it.
 
 **What was wrong.** The backends were a chain: the first one that answered ended it. plocate's database is made once a day, on
 mains power only on Omarchy, so a document that arrived since was "No results"; localsearch skips folders that hold a `.git`,
 and plocate, which had the file, was not asked. "This Computer" stopped at the home folder. The reason of an empty or incomplete
 answer was written in the status bar, hidden by default.
 
-**Decision.** For Files and for the shell's Search, together:
+**Decision.** One rule for Files and for the shell's Search:
 1. **A union, not a chain.** localsearch and plocate are asked at the same time and each answer shows as soon as it is there.
    The disk then completes them, whatever they said: a file already shown is not shown twice.
    - Files: the bounded walk that exists, over the scope's folder, on the search's thread at low priority.
-   - Shell: `find`, from the base system, over the home folder (argv only, one file system, no link followed, no hidden folder),
-     once both programs have answered, so a key typed meanwhile costs nothing; 2 s, 32 levels, and stopped at as many lines as
-     plocate gives.
+   - Shell: `shell/search/find-files.py` (rc16; docs/specs/search.md), which asks the three at once and gives one answer.
 2. **The bounds stay**: 200 000 items, 2000 results, 32 levels, 2 s per program, 8 MiB of output, nothing on the interface's
    thread, a new search cancels the old one.
 3. **An exact scope name.** The wide scope is the home folder and is called so: "Home", the sidebar's word (F-12 called it "This
@@ -99,7 +102,8 @@ answer was written in the status bar, hidden by default.
    and the bounds, and would still not be the whole computer.
 4. **What is missing is said where one looks**: in the middle of an empty view, or in a line above the results, never in the status
    bar alone. Three reasons, each with what to do: too many results (add words or rules), too many items (search in a folder),
-   contents that can't be searched. The shell says it under "No Results".
+   contents that can't be searched (with the button that installs the index, rc16). Search has a walk of a quarter of a second
+   and says nothing of it: what it did not reach is found in Files.
 5. **Contents without an index.** In a folder, `rg` (ripgrep, there with kio-extras; no new dependency) reads the text files: fixed
    string, no link, one file system, files of at most 16 MiB, 10 s; Files says that only text files were read. Over the whole home
    folder it would take minutes: contents there still need localsearch, and Files says so. `rga`, which opens PDF and office

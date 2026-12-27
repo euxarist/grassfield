@@ -33,10 +33,12 @@ Scope {
         if (active) {
             FocusReturn.opened("switcher");
         } else {
-            // One turn later: a commit sets `target` right after the session state changes.
+            // One turn later: a commit follows right after the session state changes. `committed`, not `target`: with no surface to wait
+            // for (the first switch after a rest) the commit has activated its app and let go of `target` by then, and the focus
+            // went back to the window just left (audit of 2026-12-25, A3-01).
             Qt.callLater(() => {
                 if (!root.active)
-                    FocusReturn.closed("switcher", root.target === null);
+                    FocusReturn.closed("switcher", !root.committed);
             });
         }
     }
@@ -62,6 +64,8 @@ Scope {
     }
     // App chosen by a commit, activated once the surface is gone.
     property var target: null
+    // The running or last session ended by choosing an app.
+    property bool committed: false
 
     // Surfaces of the shell itself are layer surfaces, never toplevels; this only guards against a window of the shell.
     readonly property var excluded: ["grassfield-shell", "quickshell"]
@@ -71,7 +75,7 @@ Scope {
         const out = [];
         const tops = Compositor.toplevels ? Compositor.toplevels.values : [];
         for (let i = 0; i < tops.length; i++)
-            out.push({appId: tops[i].appId, ref: tops[i]});
+            out.push({appId: Compositor.appIdOf(tops[i]), ref: tops[i]});
         return out;
     }
 
@@ -135,6 +139,7 @@ Scope {
             holdId = hold;
             screenName = targetScreen();
             surfaceUp = surfaceBuilt;
+            committed = false;
             Popups.close();
             apply(Model.reduce(session, first));
             if (session.phase === "pending")
@@ -214,10 +219,12 @@ Scope {
         const app = apps[index];
         if (!app)
             return;
+        committed = true;
         target = app;
-        if (surfaceUp)
+        if (surfaceUp) {
+            layerWait.round = 0;
             layerWait.restart();
-        else
+        } else
             activateTarget();
     }
 
@@ -248,8 +255,15 @@ Scope {
     // closelayer never arrived (event stream trouble): activate anyway.
     Timer {
         id: layerWait
+        property int round: 0
         interval: Tokens.switcherLayerWaitMs
-        onTriggered: root.activateTarget()
+        // Not while the surface is known to be there still (LayerWait.js).
+        onTriggered: {
+            if (Compositor.waitsForLayer(root.surfaceNamespace, ++layerWait.round))
+                layerWait.start();
+            else
+                root.activateTarget();
+        }
     }
 
     onLockedChanged: {

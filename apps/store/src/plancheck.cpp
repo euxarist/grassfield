@@ -1,12 +1,15 @@
 #include "plancheck.h"
 
+#include "catalog.h"
 #include "childprocess.h"
 #include "pacman.h"
+#include "translations.h"
 
 #include <QCryptographicHash>
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
+#include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QRegularExpression>
@@ -126,6 +129,24 @@ bool downloadGone(const QString &log)
     return gone.match(log).hasMatch();
 }
 
+bool diskFull(const QString &log)
+{
+    // pacman's space check ("Partition / too full: 9 blocks needed, 3 blocks free", "not enough free disk space"), a write that
+    // failed while it downloaded or unpacked, and OSTree's (flatpak).
+    static const QRegularExpression full(QStringLiteral("not enough free disk space|^error: Partition .+ too full:|No space left on device|"
+                                                        "Failed writing received data to disk|min-free-space"),
+                                         QRegularExpression::MultilineOption);
+    return full.match(log).hasMatch();
+}
+
+bool downloadFailed(const QString &log)
+{
+    static const QRegularExpression failed(QStringLiteral(R"(^error: failed retrieving file '[^']+' from \S+ : |^error: failed to commit transaction \(failed to retrieve some files\)|)"
+                                                          R"(^error: .*(Could(n't| not) resolve host|While fetching https?://))"),
+                                           QRegularExpression::MultilineOption);
+    return failed.match(log).hasMatch();
+}
+
 QStringList requiredPins(const QString &recipe)
 {
     QStringList out{QStringLiteral("bin/") + recipe};
@@ -145,6 +166,140 @@ QString omarchyDifference(const QString &root, const QList<std::pair<QString, QS
             return path;
     }
     return {};
+}
+
+QList<OmarchyRelease> parseOmarchyReleases(const QByteArray &json)
+{
+    static const QRegularExpression command(QStringLiteral(R"(\Aomarchy-[a-z0-9-]{1,100}\z)"));
+    static const QRegularExpression digest(QStringLiteral(R"(\A[0-9a-f]{64}\z)"));
+    if (json.size() > 1024 * 1024)
+        return {};
+    const QJsonObject top = QJsonDocument::fromJson(json).object();
+    if (top.value(QStringLiteral("version")).toInt() != 1)
+        return {};
+    QList<OmarchyRelease> out;
+    for (const QJsonValue &v : top.value(QStringLiteral("releases")).toArray()) {
+        const QJsonObject o = v.toObject();
+        OmarchyRelease r;
+        r.omarchy = o.value(QStringLiteral("omarchy")).toString();
+        const QJsonObject files = o.value(QStringLiteral("files")).toObject();
+        const QJsonObject commands = o.value(QStringLiteral("commands")).toObject();
+        bool ok = !r.omarchy.isEmpty() && files.size() <= 512 && commands.size() <= 64;
+        for (auto it = files.constBegin(); ok && it != files.constEnd(); ++it) {
+            ok = isOmarchyPath(it.key()) && digest.match(it.value().toString()).hasMatch();
+            r.files.insert(it.key(), it.value().toString());
+        }
+        for (auto it = commands.constBegin(); ok && it != commands.constEnd(); ++it) {
+            QStringList needs;
+            for (const QJsonValue &f : it.value().toArray())
+                needs.append(f.toString());
+            const QStringList required = requiredPins(it.key());
+            ok = command.match(it.key()).hasMatch() && std::all_of(needs.cbegin(), needs.cend(), [&r](const QString &f) { return r.files.contains(f); })
+                && std::all_of(required.cbegin(), required.cend(), [&needs](const QString &f) { return needs.contains(f); });
+            r.commands.insert(it.key(), needs);
+        }
+        if (ok)
+            out.prepend(r); // the file is oldest first
+    }
+    return out;
+}
+
+QList<std::pair<QString, QString>> usedPins(const QString &root, const QString &recipe, const QList<std::pair<QString, QString>> &pins)
+{
+    static const QRegularExpression word(QStringLiteral(R"((?<![\w.-])omarchy-[a-z0-9]+(?:-[a-z0-9]+)*(?![\w.-]))"));
+    static const QRegularExpression named(QStringLiteral(R"((?:\$\{?OMARCHY_PATH\}?|/usr/share/omarchy)/([A-Za-z0-9_.+/-]+))"));
+    static const QRegularExpression sibling(QStringLiteral(R"(^\s*(?:source|\.)\s.*/([A-Za-z0-9_.+-]+\.sh)["']?\s*$)"));
+    // Any other way to name Omarchy's folder ("$OMARCHY_PATH"/x, ${OMARCHY_PATH:-…}/x, cd "$OMARCHY_PATH"), but for a line that only
+    // sets the variable: what the script runs from it is not known, so every pin counts (R12 review of 2026-12-25).
+    static const QRegularExpression mention(QStringLiteral(R"(OMARCHY_PATH|/usr/share/omarchy(?![\w-]))"));
+    // A command whose name is put together (omarchy-pkg-$verb).
+    static const QRegularExpression composed(QStringLiteral(R"((?<![\w.-])omarchy-[a-z0-9-]*[$`{])"));
+    static const QRegularExpression sets(QStringLiteral(R"(^\s*(?:export\s+)?OMARCHY_PATH(?:=[^\s;&|$`]*)?\s*$)"));
+    QHash<QString, QString> digests;
+    for (const auto &[path, digest] : pins)
+        digests.insert(path, digest);
+    QSet<QString> used;
+    QStringList todo = requiredPins(recipe);
+    while (!todo.isEmpty()) {
+        const QString path = todo.takeLast();
+        if (used.contains(path) || !digests.contains(path))
+            continue;
+        used.insert(path);
+        QFile f(root + QLatin1Char('/') + path);
+        const QByteArray bytes = f.size() <= 1024 * 1024 && f.open(QIODevice::ReadOnly) ? f.readAll() : QByteArray();
+        const bool script = bytes.startsWith("#!") || path.endsWith(QLatin1String(".sh"));
+        if (!script || QString::fromLatin1(QCryptographicHash::hash(bytes, QCryptographicHash::Sha256).toHex()) != digests.value(path))
+            continue;
+        const QStringList lines = QString::fromUtf8(bytes).split(QLatin1Char('\n'));
+        for (const QString &line : lines) {
+            if (line.trimmed().startsWith(QLatin1Char('#')))
+                continue;
+            for (auto it = word.globalMatch(line); it.hasNext();)
+                todo.append(QStringLiteral("bin/") + it.next().captured());
+            if (composed.match(line).hasMatch())
+                return pins;
+            for (auto it = named.globalMatch(line); it.hasNext();) {
+                QString to = it.next().captured(1);
+                while (to.endsWith(QLatin1Char('/')) || to.endsWith(QLatin1Char('.')))
+                    to.chop(1);
+                if (digests.contains(to)) {
+                    todo.append(to);
+                } else if (!to.isEmpty() && to != QLatin1String("bin")) { // bin/ is the path the commands come from
+                    const qsizetype before = todo.size();
+                    for (const auto &[pinned, digest] : pins) {
+                        if (pinned.startsWith(to + QLatin1Char('/')))
+                            todo.append(pinned);
+                    }
+                    if (todo.size() == before) // no pin of that name (//x, /./x, a/../x, or a file nobody pinned)
+                        return pins;
+                }
+            }
+            if (QString(line).remove(named).contains(mention) && !sets.match(line).hasMatch())
+                return pins;
+            if (const auto m = sibling.match(line); m.hasMatch())
+                todo.append(path.section(QLatin1Char('/'), 0, -2) + QLatin1Char('/') + m.captured(1));
+        }
+    }
+    QList<std::pair<QString, QString>> out;
+    for (const auto &pin : pins) {
+        if (used.contains(pin.first))
+            out.append(pin);
+    }
+    return out;
+}
+
+RecipePins recipePins(const QString &root, const QString &recipe, const QList<std::pair<QString, QString>> &catalog,
+                      const QList<OmarchyRelease> &releases)
+{
+    RecipePins out;
+    for (const OmarchyRelease &r : releases) {
+        const auto it = r.commands.constFind(recipe);
+        if (it == r.commands.cend())
+            continue;
+        QList<std::pair<QString, QString>> pins;
+        for (const QString &path : *it)
+            pins.append({path, r.files.value(path)});
+        const QString differs = omarchyDifference(root, pins);
+        if (differs.isEmpty())
+            return {pins, {}, true};
+        if (!out.known)
+            out.differs = differs; // the newest release's: what the log says
+        out.known = true;
+    }
+    const QStringList required = requiredPins(recipe);
+    const bool pinned = std::all_of(required.cbegin(), required.cend(), [&catalog](const QString &path) {
+        return std::any_of(catalog.cbegin(), catalog.cend(), [&path](const auto &pin) { return pin.first == path; });
+    });
+    if (!pinned)
+        return out;
+    const QList<std::pair<QString, QString>> pins = usedPins(root, recipe, catalog);
+    const QString differs = omarchyDifference(root, pins);
+    if (differs.isEmpty())
+        return {pins, {}, true};
+    if (!out.known)
+        out.differs = differs;
+    out.known = true;
+    return out;
 }
 
 QStringList unfinishedUpdates(const QByteArray &pacmanQu)
@@ -215,6 +370,7 @@ bool lockHeld(const QString &path)
 InstallPlan checkInstall(const QStringList &packages, const PlanTools &tools, bool online, bool ownOperation)
 {
     InstallPlan plan;
+    plan.asked = packages;
     if (packages.isEmpty() || !std::all_of(packages.cbegin(), packages.cend(), isName)) {
         plan.refusal = Refusal::Failed;
         return plan;
@@ -226,8 +382,10 @@ InstallPlan checkInstall(const QStringList &packages, const PlanTools &tools, bo
     plan.refusal = readiness(tools, ownOperation, &plan.unfinished, &plan.detail);
     if (plan.refusal != Refusal::None)
         return plan;
-    // The mirror has moved on since the databases were synced: the system is updated first, before anything downloads.
-    if (!tools.behind.isEmpty()) {
+    // The mirror has moved on since the databases were synced (ADR-0080 s2). What the databases name still matches the
+    // installed system, so the install is whole as long as the mirror still has those files, which it is asked below, for
+    // each. With nothing to ask it, the system is updated first.
+    if (!tools.behind.isEmpty() && !tools.heads) {
         plan.refusal = Refusal::Outdated;
         plan.detail = tools.behind;
         return plan;
@@ -277,7 +435,8 @@ InstallPlan checkInstall(const QStringList &packages, const PlanTools &tools, bo
             urls.append(QUrl(plan.packages.at(i).url));
         const QList<int> statuses = tools.heads(urls);
         for (qsizetype i = 0; i < statuses.size() && i < urls.size(); ++i) {
-            if (statuses.at(i) == 404 || statuses.at(i) == 410) {
+            // Databases known to be older than the mirror: only a plain yes will do.
+            if (statuses.at(i) == 404 || statuses.at(i) == 410 || (!tools.behind.isEmpty() && (statuses.at(i) < 200 || statuses.at(i) > 299))) {
                 plan.refusal = Refusal::Outdated;
                 plan.detail = QStringLiteral("%1: HTTP %2").arg(urls.at(i).toString()).arg(statuses.at(i));
                 return plan;
@@ -293,12 +452,27 @@ InstallPlan checkInstall(const QStringList &packages, const PlanTools &tools, bo
         for (const PlannedPackage &p : plan.packages)
             plan.installedSize += qMax<qint64>(0, sizes.value(p.name, 0));
     }
+    // Room on the disk, before the password is asked (A6-19): what it downloads stays in pacman's cache beside what it
+    // installs; pacman's own check wants some 20 MiB more.
+    if (tools.room) {
+        constexpr qint64 kSpare = 20 * 1024 * 1024;
+        const PlanTools::Room room = tools.room();
+        const bool cacheFull = !room.oneDisk && room.cache >= 0 && plan.downloadSize + kSpare > room.cache;
+        const qint64 needed = kSpare + (room.oneDisk ? plan.downloadSize + plan.installedSize : cacheFull ? plan.downloadSize : plan.installedSize);
+        const qint64 free = cacheFull ? room.cache : room.system;
+        if (free >= 0 && needed > free) {
+            plan.refusal = Refusal::NoSpace;
+            plan.needed = needed;
+            plan.room = free;
+        }
+    }
     return plan;
 }
 
 RemovePlan checkRemove(const QStringList &packages, const DenyList &deny, const PlanTools &tools, bool ownOperation)
 {
     RemovePlan plan;
+    plan.asked = packages;
     if (packages.isEmpty() || !std::all_of(packages.cbegin(), packages.cend(), isName)) {
         plan.refusal = Refusal::Failed;
         return plan;
@@ -316,6 +490,13 @@ RemovePlan checkRemove(const QStringList &packages, const DenyList &deny, const 
     if (!r.ok()) {
         // The "breaks dependency" lines go to stdout, "error: failed to prepare transaction" to stderr (probed, pacman 7).
         plan.dependents = dependentsFromError(r.out + '\n' + r.err);
+        // Its own translations need it, and nothing else does: they go with it.
+        const bool translations = !plan.dependents.isEmpty()
+            && std::all_of(plan.dependents.cbegin(), plan.dependents.cend(), [&packages](const QString &d) {
+                   return !packages.contains(d) && std::any_of(packages.cbegin(), packages.cend(), [&d](const QString &p) { return isTranslationOf(d, p); });
+               });
+        if (translations)
+            return checkRemove(packages + plan.dependents, deny, tools, ownOperation);
         plan.refusal = plan.dependents.isEmpty() ? Refusal::Failed : Refusal::Dependency;
         plan.detail = firstLines(r.err + r.out);
         return plan;
@@ -363,7 +544,13 @@ RemovePlan checkSetupRemove(const QStringList &packages, const SetupCheck &setup
         plan.detail = differs;
         return plan;
     }
-    return checkRemove(packages, deny, tools, ownOperation);
+    RemovePlan plan = checkRemove(packages, deny, tools, ownOperation);
+    if (plan.refusal == Refusal::None && plan.asked != packages) {
+        // The recipe drops its own packages and no other: a translation the person added keeps them.
+        plan.refusal = Refusal::Dependency;
+        plan.dependents = plan.asked.mid(packages.size());
+    }
+    return plan;
 }
 
 InstallPlan checkAurInstall(const QString &name, const SetupCheck &setup, const std::function<AurAnswer(const QStringList &)> &info,
@@ -399,7 +586,7 @@ InstallPlan checkAurInstall(const QString &name, const SetupCheck &setup, const 
     plan.refusal = readiness(tools, ownOperation, &plan.unfinished, &plan.detail);
     if (plan.refusal != Refusal::None)
         return plan;
-    if (!tools.behind.isEmpty()) { // as any install (checkInstall): the system first
+    if (!tools.behind.isEmpty() && !tools.heads) { // as any install (checkInstall): no mirror to ask, the system first
         plan.refusal = Refusal::Outdated;
         plan.detail = tools.behind;
         return plan;

@@ -1,6 +1,8 @@
 pragma ComponentBehavior: Bound
 import QtQuick
+import Quickshell
 import Grassfield.Ui
+import qs.lib
 import qs.notifications
 import qs.platform
 import qs.services
@@ -13,7 +15,8 @@ import "../menubar/StatusLogic.js" as StatusLogic
 // panel of Highland Mist (the panel class) under its menu bar item, the tiles laid on it as its near plane (cahier § 5.2, "Deux
 // reliefs"). From the top:
 //  * the toggles, on the 4-column grid of quicksettings.cell and quicksettings.gap: Wi-Fi, Bluetooth, Calm (calm.on, the one
-//    mode of Q-42) and Appearance as 2x1 tiles, then Airplane Mode, Plateaus, Night Light and Low Power Mode as 1x1 tiles;
+//    mode of Q-42), Appearance, Airplane Mode, Plateaus, Night Light and Low Power Mode, a tile of two cells each, its name and
+//    its state in words;
 //    a toggle with nothing behind it is not shown and the others close up (a Flow, declared in row order, so Tab follows rows);
 //  * the levels: one tile of rows for the display, the keyboard backlight and the sound (mute, volume, the devices);
 //  * Now Playing, a strip across the panel;
@@ -29,17 +32,30 @@ FocusScope {
 
     // "", "wifi", "bluetooth", "sound" or "appearance".
     property string expanded: ""
+    // The detail this panel was opened on, "" for none (Popups' payload: {section, network}).
+    readonly property string wanted: Popups.kind === "controlcenter" && root.titleOf(Popups.data.section ?? "") !== "" ? Popups.data.section : ""
     // Shown while a GRASSFIELD_DEV session suppresses a change to the owner's machine.
     property bool devNote: false
     // Text of the note: "dev: not applied" for the dev guard, or why Airplane Mode used its fallback.
     property string noteText: qsTr("dev: not applied")
-    // What the Display level drives (ADR-0045 OC-4): the built-in display's backlight, else the main display when it answers DDC/CI
-    // ({kind: "ddc", output}), else nothing (hidden).
-    readonly property var brightnessTarget: BrightnessLogic.sliderTarget(Brightness.outputNames, Brightness.available, Brightness.ddc, MainDisplay.screenName)
+    // What the Display levels drive (ADR-0045 OC-4; A11-45): the built-in display's backlight and every external display that answers
+    // DDC/CI, the main one first ([{kind, output}]; none: hidden).
+    readonly property var brightnessTargets: BrightnessLogic.sliderTargets(Brightness.outputNames, Brightness.available, Brightness.ddc, MainDisplay.screenName)
     // Which level rows exist: each row's own condition (the rows' `visible` is the effective visibility, never read for this).
-    readonly property bool levelDisplay: brightnessTarget.kind !== "none"
+    readonly property bool levelDisplay: brightnessTargets.length > 0
     readonly property bool levelKeyboard: Brightness.kbdAvailable
     readonly property bool levelSound: Audio.ready
+
+    // The name of the display on `output`, as Settings and the menus name it; two of one model are told apart by their connector.
+    function displayLabel(output: string): string {
+        if (output === "" || BrightnessLogic.isBuiltIn(output))
+            return qsTr("Built-in Display");
+        const model = n => String((Screens.list.find(s => s.name === n) ?? {model: ""}).model).trim();
+        const mine = model(output);
+        if (mine === "")
+            return output;
+        return Screens.names.filter(n => model(n) === mine).length > 1 ? mine + " (" + output + ")" : mine;
+    }
 
     readonly property real gap: Tokens.quicksettingsGap
     readonly property real pad: Tokens.quicksettingsPadding
@@ -136,6 +152,13 @@ FocusScope {
     Component.onCompleted: {
         // Night Light has no event source: its state is read each time Quick Settings opens.
         NightShift.refresh();
+        OnScreenKeyboard.refresh();
+        // Opened on one of its details (the menu bar's network menu: the Wi-Fi list).
+        // A network chosen there keeps the keyboard for its password (WifiList.joinChosen); else the back button has it.
+        if (root.wanted !== "" && Popups.data.network)
+            root.expanded = root.wanted;
+        else if (root.wanted !== "")
+            root.open(root.wanted);
         Qt.callLater(root.measureRest);
     }
     onWidthChanged: Qt.callLater(root.measureRest)
@@ -330,11 +353,12 @@ FocusScope {
 
                     ToggleTile {
                         id: wifi
-                        cols: 2
-                        iconName: Connectivity.wifiEnabled ? Connectivity.iconName === "wifi-off" ? "wifi-3" : Connectivity.iconName : "wifi-off"
+                        iconName: Connectivity.wifiEnabled && Connectivity.wifiIconName === "wifi-off" ? "wifi-3" : Connectivity.wifiIconName
                         title: qsTr("Wi-Fi")
                         subtitle: !Connectivity.wifiEnabled ? qsTr("Off")
-                            : Connectivity.wifiConnected ? Connectivity.wifiConnected.name : qsTr("Not connected")
+                            : Connectivity.wifiConnected && Connectivity.signInNeeded ? qsTr("Sign-in needed")
+                            : Connectivity.wifiConnected ? Connectivity.wifiConnected.name
+                            : Connectivity.wiredConnected ? qsTr("Wired network") : qsTr("Not connected")
                         toggleOn: Connectivity.wifiEnabled && Connectivity.wifiDevice !== null
                         // Without the network service or a Wi-Fi adapter the tile is hidden, never shown dead: Settings › Wi-Fi
                         // explains why (docs/specs/controlcenter.md, States).
@@ -347,7 +371,6 @@ FocusScope {
 
                     ToggleTile {
                         id: bluetooth
-                        cols: 2
                         iconName: "bluetooth"
                         title: qsTr("Bluetooth")
                         subtitle: BluetoothState.description
@@ -363,7 +386,6 @@ FocusScope {
                     // held back but critical ones and those of its allowed apps (calm.on); its schedule is in Settings > Calm.
                     ToggleTile {
                         id: calm
-                        cols: 2
                         iconName: "moon"
                         title: qsTr("Calm")
                         subtitle: Notifications.calm ? qsTr("On") : qsTr("Off")
@@ -375,7 +397,6 @@ FocusScope {
                     // meaning (UI audit 2026-12-09, 5.4).
                     ToggleTile {
                         id: appearance
-                        cols: 2
                         iconName: "appearance"
                         // Not a switch: the tile opens the Appearance detail and says so (role Button).
                         switches: false
@@ -390,7 +411,6 @@ FocusScope {
 
                     ToggleTile {
                         id: airplane
-                        cols: 1
                         iconName: "airplane"
                         title: qsTr("Airplane Mode")
                         subtitle: Connectivity.airplane ? qsTr("On") : qsTr("Off")
@@ -406,7 +426,6 @@ FocusScope {
                     // Night Light: warmer colours (grassfield-nightshift, hyprsunset behind it). Hidden without the helper.
                     ToggleTile {
                         id: nightLight
-                        cols: 1
                         iconName: "lightbulb"
                         title: qsTr("Night Light")
                         subtitle: NightShift.on ? qsTr("On") : qsTr("Off")
@@ -415,10 +434,32 @@ FocusScope {
                         onToggled: NightShift.setOn(!NightShift.on)
                     }
 
+                    // The keyboard on the screen: shown and put away from here (Settings > Accessibility > Keyboard installs it).
+                    ToggleTile {
+                        id: onScreenKeyboard
+                        iconName: "keyboard"
+                        title: qsTr("On-Screen Keyboard")
+                        subtitle: Settings.onScreenKeyboard ? qsTr("On") : qsTr("Off")
+                        toggleOn: Settings.onScreenKeyboard
+                        available: OnScreenKeyboard.installed
+                        onToggled: Settings.setOnScreenKeyboard(!Settings.onScreenKeyboard)
+                    }
+
+                    // Rotation Lock: the picture stays as it is when the computer turns. Only where the picture turns by itself
+                    // (Settings > Displays; platform/PanelRotation.qml).
+                    ToggleTile {
+                        id: rotationLock
+                        iconName: "rotate-left"
+                        title: qsTr("Rotation Lock")
+                        subtitle: Settings.rotationLocked ? qsTr("On") : qsTr("Off")
+                        toggleOn: Settings.rotationLocked
+                        available: PanelRotation.available
+                        onToggled: Settings.setRotationLocked(!Settings.rotationLocked)
+                    }
+
                     // Low Power Mode: the power-saver profile of power-profiles-daemon (off returns to Balanced). Only with a battery.
                     ToggleTile {
                         id: lowPower
-                        cols: 1
                         iconName: "battery"
                         title: qsTr("Low Power Mode")
                         subtitle: Battery.lowPower ? qsTr("On") : qsTr("Off")
@@ -447,37 +488,63 @@ FocusScope {
                         y: Tokens.spacingXs
                         width: parent.width - 2 * root.pad
 
-                        LevelRow {
-                            id: displayRow
-                            visible: root.levelDisplay
-
-                            LevelGlyph {
-                                name: "sun"
+                        // One slider a display; with several, each under the name of its own.
+                        Repeater {
+                            model: ScriptModel {
+                                // Words, not objects: a level that changes does not make the rows again under the pointer.
+                                values: root.brightnessTargets.map(t => t.kind + " " + t.output)
                             }
 
-                            Slider {
-                                id: displaySlider
-                                trackHeight: Tokens.controlSliderTrackCompact
-                                knobless: true
-                                verticalKeys: false
-                                width: displayRow.trackWidth
-                                anchors.verticalCenter: parent.verticalCenter
-                                accessibleName: qsTr("Display brightness")
-                                value: root.brightnessTarget.kind === "ddc" ? Math.max(0, Brightness.outputLevel(root.brightnessTarget.output)) : Brightness.level
-                                onMoved: v => {
-                                    // An external display takes the last value of a drag (one DDC/CI command at a time).
-                                    const target = root.brightnessTarget;
-                                    const taken = target.kind === "ddc" ? Brightness.setOutputLevel(target.output, v) : Brightness.setLevel(v);
-                                    // A refused change (dev guard, no device) snaps the slider back to the real value.
-                                    if (!taken) {
-                                        displaySlider.reset();
-                                        if (Brightness.devSession)
-                                            root.showDevNote();
+                            Column {
+                                id: display
+                                required property string modelData
+                                readonly property bool ddc: modelData.startsWith("ddc ")
+                                readonly property string output: modelData.slice(modelData.indexOf(" ") + 1)
+                                readonly property string name: root.displayLabel(output)
+                                readonly property bool named: root.brightnessTargets.length > 1
+                                width: parent.width
+
+                                Caption {
+                                    objectName: "displayName"
+                                    visible: display.named
+                                    x: displayRow.leadWidth + displayRow.spacing
+                                    topPadding: Tokens.spacingXs
+                                    width: displayRow.trackWidth
+                                    text: display.name
+                                    Accessible.ignored: true
+                                }
+
+                                LevelRow {
+                                    id: displayRow
+
+                                    LevelGlyph {
+                                        name: "sun"
                                     }
+
+                                    Slider {
+                                        id: displaySlider
+                                        trackHeight: Tokens.controlSliderTrackCompact
+                                        knobless: true
+                                        verticalKeys: false
+                                        width: displayRow.trackWidth
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        accessibleName: display.named ? qsTr("Brightness of %1", "a display's name").arg(display.name) : qsTr("Display brightness")
+                                        value: display.ddc ? Math.max(0, Brightness.outputLevel(display.output)) : Brightness.level
+                                        onMoved: v => {
+                                            // An external display takes the last value of a drag (one DDC/CI command at a time).
+                                            const taken = display.ddc ? Brightness.setOutputLevel(display.output, v) : Brightness.setLevel(v);
+                                            // A refused change (dev guard, no device) snaps the slider back to the real value.
+                                            if (!taken) {
+                                                displaySlider.reset();
+                                                if (Brightness.devSession)
+                                                    root.showDevNote();
+                                            }
+                                        }
+                                    }
+
+                                    LevelTrail {}
                                 }
                             }
-
-                            LevelTrail {}
                         }
 
                         LevelRow {
@@ -548,6 +615,7 @@ FocusScope {
                                 width: soundRow.trackWidth
                                 anchors.verticalCenter: parent.verticalCenter
                                 accessibleName: qsTr("Output volume")
+                                to: Audio.maxVolume
                                 value: Audio.volume
                                 onMoved: v => {
                                     if (!Audio.setVolume(v))
@@ -678,6 +746,7 @@ FocusScope {
                         visible: active
                         sourceComponent: WifiList {
                             glide: !root.swapping
+                            joinWanted: Popups.kind === "controlcenter" ? (Popups.data.network ?? "") : ""
                         }
                     }
 

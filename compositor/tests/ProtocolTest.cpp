@@ -80,6 +80,8 @@ TEST(Protocol, AppmenuClearHasEmptyServiceAndPath) {
 
 TEST(Protocol, AppmenuPidIsANonNegativeInteger) {
     // pid is additive within gfc/1 (consumers that ignore it keep working); unknown or invalid pids are 0.
+    // An X11 window without a registration of its own: its process and its X11 id.
+    EXPECT_EQ(appmenuJson("1", "", "", 77, 0x2200007), R"({"v":"gfc/1","type":"appmenu","address":"1","service":"","path":"","pid":77,"x11":35651591})");
     EXPECT_EQ(appmenuJson("1", ":1.2", "/m", -1), R"({"v":"gfc/1","type":"appmenu","address":"1","service":":1.2","path":"/m","pid":0})");
     EXPECT_EQ(appmenuJson("1", ":1.2", "/m", 2147483647), R"({"v":"gfc/1","type":"appmenu","address":"1","service":":1.2","path":"/m","pid":2147483647})");
 }
@@ -98,6 +100,7 @@ TEST(Protocol, KeyboardFocusEventAndFeature) {
     EXPECT_EQ(keyboardFocusJson(R"(a"b)"), R"({"v":"gfc/1","type":"keyboard-focus","address":"a\"b"})");
     // Step 6c (ADR-0036 D65): a full-screen window's titlebar revealed or away on an output.
     EXPECT_EQ(titlebarRevealJson("GF-REF", true), R"({"v":"gfc/1","type":"titlebar-reveal","output":"GF-REF","revealed":true})");
+    EXPECT_EQ(titlebarMenuJson("abc", 640, -72), R"({"v":"gfc/1","type":"titlebar-menu","address":"abc","x":640,"y":-72})");
     EXPECT_EQ(titlebarRevealJson(R"(A"B)", false), R"({"v":"gfc/1","type":"titlebar-reveal","output":"A\"B","revealed":false})");
     EXPECT_EQ(kFeatureKeyboardFocus, "keyboard-focus");
     EXPECT_EQ(capabilitiesJson(features(false, false, true, false, false, false, false, false, false, false, false, false, false, false, false, true)),
@@ -207,7 +210,7 @@ TEST(Protocol, EveryEventStaysUnderHyprlandsSocket2Limit) {
     const std::string path    = "/" + std::string(254, 'a');
     ASSERT_TRUE(gf::appmenu::isValidBusName(service));
     ASSERT_TRUE(gf::appmenu::isValidObjectPath(path));
-    const auto appmenu = appmenuJson(maxAddress, service, path, std::numeric_limits<int>::max());
+    const auto appmenu = appmenuJson(maxAddress, service, path, std::numeric_limits<int>::max(), std::numeric_limits<uint32_t>::max());
     EXPECT_TRUE(under(appmenu)) << appmenu.size();
 
     EXPECT_TRUE(under(gf::overview::eventJson(gf::overview::Phase::Closing, std::numeric_limits<size_t>::max(), gf::overview::Reason::Interrupted)));

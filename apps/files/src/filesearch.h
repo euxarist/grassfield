@@ -93,8 +93,9 @@ private:
     const Settings m_settings;
     std::atomic_bool m_cancel{false};
     QStringList m_batch;
-    qint64 m_lastFlush = 0;
+    // The paths found so far: an index and the walk name the same file.
     QSet<QString> m_kept;
+    qint64 m_lastFlush = 0;
     int m_lacks = 0;
 };
 

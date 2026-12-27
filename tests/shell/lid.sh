@@ -36,7 +36,7 @@ setup() { # setup <lid open|closed> <DP-3 connected|disconnected>
 lid() {
   env -u GRASSFIELD_SESSION GRASSFIELD_DEV=1 GRASSFIELD_LID_SETTLE="${SETTLE:-0}" \
   FAKE_DIR=$tmp PATH="$tmp/bin:$PATH" XDG_RUNTIME_DIR=$tmp/run GRASSFIELD_LID_PROC=$tmp/proc GRASSFIELD_DRM=$tmp/drm \
-    GRASSFIELD_LID_LOCK="$tmp/bin/lock" GRASSFIELD_LID_FALLBACK="$tmp/bin/fallback" bash "$root/packaging/bin/grassfield-lid" "$@"
+    GRASSFIELD_LID_USE="${USE:-/nonexistent}" GRASSFIELD_LID_LOCK="$tmp/bin/lock" GRASSFIELD_LID_FALLBACK="$tmp/bin/fallback" bash "$root/packaging/bin/grassfield-lid" "$@"
 }
 off_line='hyprctl eval hl.monitor({ output = "eDP-1", disabled = true })'
 on_line='hyprctl eval hl.monitor({ output = "eDP-1", disabled = false }); local d = package.loaded["grassfield.displays"]; if type(d) == "table" and type(d.apply) == "function" then d.apply(grassfield_dev == true, os.time()) end'
@@ -82,6 +82,26 @@ check bash -c '[[ $(head -n 1 "$1/calls.log") == lock ]]' _ "$tmp"
 desc="SS-02: the lid opened in clamshell mode: no lock request, the panel comes back"
 reset; setup closed connected; lid closed; reset; setup open connected; lid opened
 check bash -c '! grep -q lock "$1/calls.log" && grep -qxF "$2" "$1/calls.log"' _ "$tmp" "$on_line"
+
+# R12 review of 2026-12-25: a decision that cannot have its turn (the one before it is stuck) still asks for the lock, and the displays
+# turned off in Settings are applied outside the decision, so that a stuck Hyprland there never holds the next one.
+desc="a decision held up by another one still asks to lock a lid closed with no external display"
+reset; setup closed disconnected; printf 'eDP-1\n' >"$tmp/run/grassfield-lid-internal-off"
+flock "$tmp/run/grassfield-lid.lock" sleep 14 &
+holder=$!; sleep 0.3; lid reconcile
+check bash -c 'grep -qx lock "$1/calls.log" && ! grep -q hyprctl "$1/calls.log"' _ "$tmp"
+wait "$holder"
+desc="held up with the lid open, or with an external display: no lock request"
+flock "$tmp/run/grassfield-lid.lock" sleep 14 &
+holder=$!; sleep 0.3; reset; setup closed connected; lid reconcile
+check bash -c '! grep -q lock "$1/calls.log"' _ "$tmp"
+wait "$holder"; rm -f "$tmp/run/grassfield-lid-internal-off"
+desc="the displays of Settings are applied after the decision let go of its lock file, one at a time"
+printf '#!/bin/sh\nflock -n "$XDG_RUNTIME_DIR/grassfield-lid.lock" echo "use free" >>"$FAKE_DIR/calls.log" || echo "use held" >>"$FAKE_DIR/calls.log"\nflock -n "$XDG_RUNTIME_DIR/grassfield-lid.lock.use" echo "alone no" >>"$FAKE_DIR/calls.log" || echo "alone yes" >>"$FAKE_DIR/calls.log"\n' >"$tmp/bin/use"
+chmod +x "$tmp/bin/use"
+reset; setup closed connected; USE=$tmp/bin/use lid reconcile
+check bash -c 'grep -qx "use free" "$1/calls.log" && grep -qx "alone yes" "$1/calls.log" && [[ $(tail -n 2 "$1/calls.log" | head -n 1) == "use free" ]]' _ "$tmp"
+rm -f "$tmp/run/grassfield-lid-internal-off"
 
 desc="lid open with an external display: nothing to do"
 reset; setup open connected; lid reconcile
@@ -155,6 +175,9 @@ desc="the Hyprland config binds the lid switch both ways, the monitor events and
 check bash -c 'grep -q "switch:on:Lid Switch" "$1" && grep -q "switch:off:Lid Switch" "$1" && grep -q "monitor.added" "$1" && grep -q "monitor.removed" "$1" && grep -q "\"config.reloaded\", function() hl.exec_cmd(lid .. \" reconcile\")" "$1" && grep -q "grassfield.system" "$2" && ! grep -q "grassfield.system" "$3"' _ \
   "$root/config/hypr/grassfield/system.lua" "$root/config/hypr/session.lua" "$root/config/hypr/dev.lua"
 
+desc="the lid under the other names machines give it (Apple Silicon, Chromebooks, device-tree laptops), both ways"
+check bash -c 'grep -qF "for _, name in ipairs({ \"Apple SMC power/lid events\", \"cros_ec_buttons\", \"gpio-keys\" }) do" "$1" && grep -qF "hl.bind(\"switch:on:\" .. name, hl.dsp.exec_cmd(lid .. \" closed\"), { locked = true })" "$1" && grep -qF "hl.bind(\"switch:off:\" .. name, hl.dsp.exec_cmd(lid .. \" opened\"), { locked = true })" "$1"' _ "$root/config/hypr/grassfield/system.lua"
+
 # G4: system.lua at each parse (a configuration reload), run by a plain Lua interpreter against a stub of Hyprland's `hl`:
 # the marked panel stays off while another display is up, and nothing else is switched off.
 if command -v lua >/dev/null; then
@@ -193,5 +216,36 @@ LUA
 else
   echo "SKIP: lid system.lua parse cases (no Lua interpreter)"
 fi
+
+# A laptop without ACPI's lid button (Apple Silicon, Snapdragon): no /proc/acpi/button/lid at all. The switch's own event says it, and
+# logind for a reconcile (busctl here is a stand-in: FAKE_LID true, false, or nothing for no answer).
+mv "$tmp/proc" "$tmp/proc.acpi"; mkdir "$tmp/proc"
+printf '#!/bin/sh\necho "busctl $*" >>"$FAKE_DIR/busctl.log"\n[ -n "${FAKE_LID:-}" ] || exit 1\necho "b $FAKE_LID"\n' >"$tmp/bin/busctl"
+chmod +x "$tmp/bin/busctl"
+printf '%s\n' connected >"$tmp/drm/card1-DP-3/status"
+rm -f "$tmp/run/grassfield-lid-internal-off" "$tmp/run/grassfield-lid.event"
+desc="no ACPI lid: the lid closed with an external display turns the panel off, on the event alone (logind may not have it yet)"
+reset; FAKE_LID=false lid closed
+check grep -qxF "$off_line" "$tmp/calls.log"
+desc="no ACPI lid: a reconcile while logind says the lid is closed keeps it off"
+reset; FAKE_LID=true lid reconcile
+check bash -c 'grep -qxF "$2" "$1/calls.log" && ! grep -q "disabled = false" "$1/calls.log"' _ "$tmp" "$off_line"
+desc="no ACPI lid: logind gives no answer: the newest event counts"
+reset; lid reconcile
+check bash -c 'grep -qxF "$2" "$1/calls.log" && ! grep -q "disabled = false" "$1/calls.log"' _ "$tmp" "$off_line"
+desc="no ACPI lid: opened gives the panel back"
+reset; FAKE_LID=true lid opened
+check bash -c 'grep -qxF "$2" "$1/calls.log" && ! grep -q "disabled = true" "$1/calls.log"' _ "$tmp" "$on_line"
+desc="no ACPI lid: a reconcile while logind says it is open changes nothing"
+reset; FAKE_LID=false lid reconcile
+check bash -c '! grep -q hyprctl "$1/calls.log"' _ "$tmp"
+desc="no ACPI lid: no external display, the lid closed: locked, the panel left alone"
+printf '%s\n' disconnected >"$tmp/drm/card1-DP-3/status"
+reset; FAKE_LID=true lid closed
+check bash -c 'grep -qx lock "$1/calls.log" && ! grep -q hyprctl "$1/calls.log"' _ "$tmp"
+desc="with ACPI's button, logind is never asked"
+rmdir "${tmp:?}/proc"; mv "$tmp/proc.acpi" "$tmp/proc"; : >"$tmp/busctl.log"
+reset; setup closed connected; FAKE_LID=false lid closed; FAKE_LID=false lid reconcile
+check bash -c '[[ ! -s "$1/busctl.log" && $(grep -cxF "$2" "$1/calls.log") == 2 ]]' _ "$tmp" "$off_line"
 
 exit $fail
