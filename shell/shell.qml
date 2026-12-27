@@ -1242,6 +1242,11 @@ ShellRoot {
                 console.info("grassfield-shell: search filter ignored, the surface is still being built");
         }
 
+        function detail(json: string): void {
+            if (VisualFixtures.active)
+                console.info("grassfield-shell: search detail ignored, the surface is still being built");
+        }
+
         // The Settings app's requests for commands.json while Search is not built: it is built at once (the store is part of it)
         // and answers; "not-ready" only while a dev session holds it.
         function addItem(json: string): string {
@@ -1267,6 +1272,17 @@ ShellRoot {
         function importResult(): string {
             const search = root.searchNow();
             return search ? search.ipc.importResult() : "{\"ok\":false,\"reason\":\"not-ready\"}";
+        }
+
+        // Settings > Search asks these whenever its page is shown, most often with Search not built (it goes 30 s after its last use).
+        function localModels(): string {
+            const search = root.searchNow();
+            return search ? search.ipc.localModels() : "not ready";
+        }
+
+        function askServices(): string {
+            const search = root.searchNow();
+            return search ? search.ipc.askServices() : "not ready";
         }
 
         function status(): string {

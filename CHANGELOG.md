@@ -148,6 +148,8 @@ Ask Claude or Codex, with the Claude Code or the Codex and the account you alrea
 - A row of its own says “Sent to Anthropic, with Claude” or “Sent to OpenAI, with Codex”. It sends what you typed when you choose it, and nothing else of
   the computer; Settings says which account is used and what the program adds by itself.
 - The program gets no tool, no file and no command of your computer. Codex answers all at once, at the end.
+- Settings says it when Claude Code or Codex was installed with mise or asdf, which Search can't start, and what to do.
+- Fixed: Settings › Search showed neither your models nor these services unless Search had just been used.
 
 Your own agent, such as Claude Code or Codex, can use this desktop, off until you turn it on in Settings › Privacy & Security › Agents, which gives the
 line to paste for each agent:

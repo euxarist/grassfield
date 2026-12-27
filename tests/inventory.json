@@ -1241,6 +1241,7 @@
  {"path": "tests/unit/tst_searchkept.qml", "layer": "headless"},
  {"path": "tests/unit/tst_searchask.qml", "layer": "headless"},
  {"path": "tests/unit/tst_searchaskservice.qml", "layer": "headless"},
+ {"path": "tests/unit/tst_deferredipc.qml", "layer": "headless"},
  {"path": "tests/unit/tst_searchsay.qml", "layer": "headless"},
  {"path": "tests/unit/tst_searchwhy.qml", "layer": "headless"},
  {"path": "tests/unit/tst_searchtext.qml", "layer": "headless"},
