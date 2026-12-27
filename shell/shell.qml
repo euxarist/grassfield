@@ -1231,6 +1231,11 @@ ShellRoot {
                 early.ask("search", "close", "");
         }
 
+        // A command the person gave keys to: Search is built at once and runs it.
+        function run(id: string): void {
+            root.searchNow()?.ipc.run(id);
+        }
+
         // The test hooks of the surface itself, before it exists: gated as its own, answering "not ready" (a void one is ignored).
         function query(text: string): void {
             if (VisualFixtures.dev)

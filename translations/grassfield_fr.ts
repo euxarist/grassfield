@@ -5290,6 +5290,10 @@
         <translation>Fenêtre suivante de l’app</translation>
     </message>
     <message>
+        <source>Search Commands</source>
+        <translation>Commandes de la Recherche</translation>
+    </message>
+    <message>
         <source>Overview</source>
         <translation>Vue d’ensemble</translation>
     </message>
@@ -26716,10 +26720,6 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>%1&#xa0;: %2</translation>
     </message>
     <message>
-        <source>Kept. Type its name here to run it again</source>
-        <translation>Gardée. Tapez son nom ici pour la relancer</translation>
-    </message>
-    <message>
         <source>Ask</source>
         <comment>the results&apos; group whose row asks a model</comment>
         <translation>Demander</translation>
@@ -26892,12 +26892,24 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Rechercher dans Fichiers</translation>
     </message>
     <message>
+        <source>Kept. Type its name here to run it again, or press Tab to give it a keyboard shortcut</source>
+        <translation>Gardée. Tapez son nom ici pour la relancer, ou appuyez sur Tab pour lui donner un raccourci clavier</translation>
+    </message>
+    <message>
+        <source>“%1” can’t run now</source>
+        <translation>«&#xa0;%1&#xa0;» ne peut pas s’exécuter maintenant</translation>
+    </message>
+    <message>
         <source>Ask About This File…</source>
         <translation>Demander à propos de ce fichier…</translation>
     </message>
     <message>
         <source>Choose</source>
         <translation>Choisir</translation>
+    </message>
+    <message>
+        <source>Keyboard Shortcut…</source>
+        <translation>Raccourci clavier…</translation>
     </message>
     <message>
         <source>The text could not be copied</source>
@@ -37510,6 +37522,10 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     <message>
         <source>Open this page first, for example wifi or appearance.</source>
         <translation>Ouvrir d’abord cette page, par exemple wifi ou appearance.</translation>
+    </message>
+    <message>
+        <source>With --section=keyboard: the Search command to give a shortcut to.</source>
+        <translation>Avec --section=keyboard&#xa0;: la commande de la Recherche à qui donner un raccourci.</translation>
     </message>
     <message>
         <source>With --section=wallpaper: the display whose background to change.</source>

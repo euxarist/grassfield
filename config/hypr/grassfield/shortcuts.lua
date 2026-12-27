@@ -9,6 +9,11 @@
 -- person's are added to them, and no line can switch them off or give their keys to another action. bindings.lua and forwarding.lua ask
 -- M.keys for each bind; the shell has them read again when the file changes (shell/platform/SessionConfig.qml).
 -- The rules are those of ui/Grassfield/Ui/OwnShortcuts.js, which writes the file.
+--
+-- A command of Search has no keys of Grassfield's; the person's are the whole of its line:
+--   { "search:sys.trash.empty Empty Trash", "", "SUPER + CTRL + E" },     its id and its name, nothing, its keys
+-- bindings.lua binds each of M.commands to one request, `search run <id>`: the shell runs the command by that id, and only one that has a line here.
+-- The name is shown in the lists of shortcuts and nothing else.
 
 local M = {}
 
@@ -74,8 +79,8 @@ end
 
 -- {[action .. "\0" .. its first keys, canonical] = keys now ("" for none)} and the set of the keys given.
 function M.read(path)
-  local changes, given = {}, {}
-  M.kept = {}
+  local changes, given, known = {}, {}, {}
+  M.kept, M.commands = {}, {}
   for action, own in pairs(KEPT) do
     for _, keys in ipairs(own) do M.kept[M.canonical(M.chord and M.chord(keys) or keys)] = action end
   end
@@ -86,9 +91,15 @@ function M.read(path)
   for line in text:gmatch("[^\n]+") do
     if #line <= 300 then
       local action, first, now = line:match('^%s*{ "([^"\\]*)", "([^"\\]*)", "([^"\\]*)" },%s*$')
+      local id = action and action:match('^search:([a-z][a-z0-9.%-]*) [^%c]+$')
+      if action and action:match("^search:") and not (id and #id <= 64 and first == "" and now ~= "" and not known[id]) then action = nil end
       if action and (now == "" or (M.valid(now) and not given[M.canonical(now)] and not M.kept[M.canonical(now)])) then
         changes[action .. "\0" .. M.canonical(first)] = now
         if now ~= "" then given[M.canonical(now)] = true end
+        if id then
+          known[id] = true
+          M.commands[#M.commands + 1] = { id = id, action = action, keys = now }
+        end
       end
     end
   end

@@ -9,6 +9,9 @@
 // write them ("SUPER + CTRL + code:30"); `now`: the ones it has, "" for none; `keys`: those in words for the list ("Super + K").
 // `signs` is what each key of the keyboard in use types, {code: [alone, with Shift]}, null when it is not known: two names of one key
 // are then told apart by their names alone.
+//
+// A command of Search has no keys of Grassfield's (`raw` ""): the person gives it some, and it is an entry from then on. Its action is
+// "search:<id> <name>" (Bindings.COMMAND); the id tells the command, the name is only what the lists write.
 
 // Actions whose keys stay: held keys (the switchers), the pointer, the runs of digits.
 const FIXED = ["Switch application", "Switch to the previous application", "Next window", "Previous window", "Move window", "Resize window",
@@ -21,7 +24,39 @@ const PLACE_WITHOUT = {"Q": "code:24"};
 // The session's among the group of the text (the others are commands of the application in front, as the whole group of commands).
 const IN_TEXT = ["Clipboard history", "Emoji & Characters", "Previous input source", "Next input source", "Start or stop dictation"];
 
+// The action of the command `id`, whose name is `title`; "" when there is none by that id. The name is cut so that its line stays one the
+// session reads; a name with nothing the file can hold is the id.
+function commandAction(id, title) {
+    let name = String(title).replace(/["\\\u0000-\u001f\u007f]+/g, " ").replace(/\s+/g, " ").trim();
+    while (encodeURIComponent(name.replace(/[\ud800-\udfff]/g, "xx")).replace(/%../g, "x").length > NAME_BYTES)
+        name = Array.from(name).slice(0, -1).join("").trim();
+    const action = "search:" + id + " " + (name || id);
+    return Bindings.commandOf(action) !== "" ? action : "";
+}
+
+// Whether two actions are the same one: a command stays itself under another name.
+function sameAction(a, b) {
+    const command = Bindings.commandOf(a);
+    return a === b || (command !== "" && command === Bindings.commandOf(b));
+}
+
+// The line of the command `id`, null when the person gave it no keys; and those keys in words, "" for none.
+function commandChange(changes, id) {
+    return changes.find(c => id !== "" && Bindings.commandOf(c.description) === id) ?? null;
+}
+
+function commandKeys(changes, id) {
+    return words(commandChange(changes, id)?.now ?? "", null);
+}
+
+// The changes once the command `id` has another name, or is gone ("").
+function renameCommand(changes, id, title) {
+    return changes.map(c => id === "" || Bindings.commandOf(c.description) !== id ? c : {description: title === "" ? "" : commandAction(id, title), was: c.was, now: c.now}).filter(c => c.description !== "");
+}
+
 function ownAction(description) {
+    if (Bindings.commandOf(description) !== "")
+        return true;
     if (FIXED.indexOf(description) >= 0)
         return false;
     const group = Bindings.GROUPS.find(g => g.items !== null && g.items.indexOf(description) >= 0);
@@ -113,15 +148,21 @@ function valid(raw) {
     return has("SUPER") || ((has("CTRL") || has("ALT")) && s.held.length >= 2);
 }
 
+// The longest name of a command in the file, in bytes: the session reads no line over 300.
+const NAME_BYTES = 140;
+
 const LINE = /^\s*\{ "([^"\\]*)", "([^"\\]*)", "([^"\\]*)" \},\s*$/;
 
-// shortcuts.lua: [{description, was, now}], `now` "" for switched off; a line the session passes over is passed over here.
+// shortcuts.lua: [{description, was, now}], `now` "" for switched off; a line the session passes over is passed over here: the line of a
+// command has keys and had none, and a command has one line.
 function parse(text) {
     const out = [];
     const given = {};
     for (const line of String(text === undefined || text === null ? "" : text).split("\n")) {
         const m = line.length <= 300 ? LINE.exec(line) : null;
         if (!m || (m[3] !== "" && (!valid(m[3]) || given[canonical(m[3])] || keeper(m[3], null) !== "")))
+            continue;
+        if (/^search:/.test(m[1]) && (Bindings.commandOf(m[1]) === "" || m[2] !== "" || m[3] === "" || out.some(c => sameAction(c.description, m[1]))))
             continue;
         if (m[3] !== "")
             given[canonical(m[3])] = true;
@@ -137,7 +178,7 @@ function serialize(changes) {
 }
 
 function changeOf(entry, changes, signs) {
-    return changes.find(c => c.description === entry.description && canonical(c.was, signs) === canonical(entry.raw, signs)) || null;
+    return changes.find(c => sameAction(c.description, entry.description) && canonical(c.was, signs) === canonical(entry.raw, signs)) || null;
 }
 
 // The session's shortcuts as Grassfield has them, from the compositor's answer (`reply`: `hyprctl binds -j`) and the changes in force when it
@@ -178,10 +219,15 @@ function entries(reply, changes, signs) {
         add(description, own ? own.was : raw);
     }
     for (const c of changes) {
-        if (Bindings.DESCRIPTIONS.indexOf(c.description) >= 0 && split(c.was) !== null)
+        if (Bindings.commandOf(c.description) !== "" || (Bindings.DESCRIPTIONS.indexOf(c.description) >= 0 && split(c.was) !== null))
             add(c.description, c.was);
     }
     return out;
+}
+
+// The entries with the command `action`, which has no keys yet or is there already, under the name it had then.
+function withCommand(list, action) {
+    return list.some(e => sameAction(e.description, action)) ? list : list.concat([{description: action, raw: "", own: true}]);
 }
 
 // The entries as they are with the changes, in the same order. A media key stays beside the keys added to it (`now` is then those), and so do
@@ -228,7 +274,7 @@ function change(list, changes, entry, raw, signs) {
         if (other.kind === "fixed" || !(valid(raw) || back))
             return changes;
         if (other.kind === "taken")
-            next = without(next, other.entry).concat(keeper(other.entry.raw, signs) === other.entry.description ? [] : [{description: other.entry.description, was: other.entry.raw, now: ""}]);
+            next = without(next, other.entry).concat(other.entry.raw === "" || keeper(other.entry.raw, signs) === other.entry.description ? [] : [{description: other.entry.description, was: other.entry.raw, now: ""}]);
     }
     if (keeps(entry, signs) ? raw === "" || back : back)
         return next;
@@ -279,14 +325,15 @@ function rows(list, query, tr, label) {
     const wanted = plain(query).split(/\s+/).filter(w => w !== "");
     const rank = e => (e.changed ? 0 : /^XF86/.test(e.raw) ? 2 : 1);
     const out = [];
-    for (const g of Bindings.GROUPS) {
+    const commands = {title: Bindings.COMMANDS_TITLE, items: list.map(e => e.description).filter(d => Bindings.commandOf(d) !== "")};
+    for (const g of Bindings.GROUPS.concat([commands])) {
         for (const description of g.items) {
             const all = list.filter(e => e.description === description);
             const entry = all.filter(editable).map((e, i) => ({e: e, i: i})).sort((a, b) => rank(a.e) - rank(b.e) || a.i - b.i).map(x => x.e)[0] ?? null;
             const keys = Bindings.runs(all.reduce((out, e) => out.concat([e.kept ?? "", /XF86/.test(e.now) ? "" : e.keys]), []).filter(k => k !== "")).map(k => Bindings.shownKeys(k, tr, label));
             if (keys.length === 0 && entry === null)
                 continue;
-            const row = {group: tr(g.title), title: tr(Bindings.uiName(description)), keys: keys, entry: entry};
+            const row = {group: tr(g.title), title: Bindings.actionName(description, tr), keys: keys, entry: entry};
             const text = plain([row.group, row.title].concat(keys).join(" "));
             if (wanted.every(w => text.indexOf(w) >= 0))
                 out.push(row);

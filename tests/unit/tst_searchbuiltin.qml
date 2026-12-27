@@ -467,6 +467,24 @@ TestCase {
         compare(Commands.match(r, "wifi")[0].cmd.id, "set.wifi");
     }
 
+    // The lists of shortcuts call a command by one name, whatever its state is when it gets its keys (ADR-0097).
+    function test_oneNameWhateverTheState() {
+        const on = {available: true, on: true, until: 0, untilText: ""};
+        const off = {available: true, on: false, until: 0, untilText: ""};
+        const both = [on, off].map(s => reg([
+            Builtin.toggleCommands(words(), togState({wifi: s, bluetooth: s, airplane: s, calm: s, nightLight: s, awake: s}), togAct(), refuses),
+            Builtin.windowCommands(words(), ctx({kept: s.on, fullscreen: s.on}), winAct(), refuses)].reduce((a, b) => a.concat(b))));
+        const name = e => e.name ?? e.title;
+        let followed = 0;
+        for (const e of both[0].entries) {
+            const other = Commands.find(both[1], e.id);
+            compare(name(e), name(other), e.id);
+            followed += e.title !== other.title ? 1 : 0;
+        }
+        compare(followed, 8, "the titles that follow a state");
+        compare(name(Commands.find(both[0], "set.wifi")), "Turn Wi-Fi On / Turn Wi-Fi Off");
+    }
+
     // The order of a command's variants does not depend on the language: a language whose titles START with the name ("Ne pas
     // déranger jusqu'à demain") ranks the toggle first like English does, because the localized name is a keyword of all three.
     function test_calmVariantsKeepTheirOrderInEveryLanguage() {

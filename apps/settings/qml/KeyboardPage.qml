@@ -22,13 +22,32 @@ SettingsPage {
     // Main.qml opens the sheets; the Input Sources sheet hands its changes back (setSources). setupRequested: Dictation's
     // Omarchy commands in its terminal (TerminalSetupSheet, ADR-0045 OC-5).
     // `binds`: the compositor's answer, "" for none; `signs`: what each key of the keyboard types (OwnShortcuts), null when not known.
+    // `command`: the command of Search the list opens at, "" for none.
     // `nextKeys`: the shortcut that selects the next input source, "" for none.
-    signal shortcutsRequested(string binds, var signs)
+    signal shortcutsRequested(string binds, var signs, string command)
     signal sourcesRequested(var sources, var layouts, string nextKeys)
 
     signal setupRequested(string id)
 
     title: qsTr("Keyboard")
+
+    // Search asked for the shortcut of one of its commands (Main.shortcutCommand).
+    property string requestedCommand: ""
+    onRequestedCommandChanged: Qt.callLater(root.askRequested)
+
+    // Once, whether the page is made with the request or was there before it.
+    function askRequested(): void {
+        if (root.requestedCommand !== "")
+            root.askShortcuts(root.requestedCommand);
+    }
+
+    // The command the answer is for.
+    property string awaited: ""
+
+    function askShortcuts(command: string): void {
+        root.awaited = command;
+        root.backend.query(["hyprctl", "binds", "-j"], "keyboard.binds", 5000, true);
+    }
 
     // Omarchy's voxtype is installed (looked for on PATH, nothing runs), again whenever Settings is active again.
     property bool voxtype: root.backend.hasCommand("voxtype")
@@ -52,9 +71,11 @@ SettingsPage {
         target: root.backend
 
         function onFinished(tag: string, ok: bool, output: string): void {
-            if (tag === "keyboard.binds")
-                root.shortcutsRequested(ok ? output : "", root.signs());
-            else if (tag === "keyboard.xkb")
+            if (tag === "keyboard.binds") {
+                const command = root.awaited;
+                root.awaited = "";
+                root.shortcutsRequested(ok ? output : "", root.signs(), command);
+            } else if (tag === "keyboard.xkb")
                 root.optionsRead(ok ? Keyboard.parseOptions(output) : null);
         }
     }
@@ -260,7 +281,7 @@ SettingsPage {
             Button {
                 push: true
                 text: qsTr("Keyboard Shortcuts…")
-                onClicked: root.backend.query(["hyprctl", "binds", "-j"], "keyboard.binds", 5000, true)
+                onClicked: root.askShortcuts("")
             }
         }
     }

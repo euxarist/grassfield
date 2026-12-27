@@ -402,8 +402,8 @@ Window {
                 }
             }};
         case "keyboard":
-            return {file: "KeyboardPage.qml", given: settings, on: {
-                shortcutsRequested: (binds, signs) => keyboardShortcuts.made().openWith(binds, signs),
+            return {file: "KeyboardPage.qml", given: settings, follow: {requestedCommand: () => root.shortcutCommand}, on: {
+                shortcutsRequested: (binds, signs, command) => keyboardShortcuts.made().openWith(binds, signs, command),
                 sourcesRequested: (sources, layouts, nextKeys) => inputSources.made().openWith(sources, layouts, nextKeys),
                 setupRequested: setup => terminalSetup.made().openFor(setup)
             }};
@@ -587,11 +587,12 @@ Window {
 
     // A section id may carry a display: "wallpaper@DP-2" opens Wallpaper on that output (the desktop's Change Wallpaper…), "desktop@DP-2"
     // Desktop & Dock (the Dock's own menu).
+    // "keyboard=search:sys.lock Lock Screen" Keyboard, with the box that takes the keys of that command of Search.
     // It may name a place on the pane: "search#clipboard" (SearchIndex.places); an app of Notifications may be called anything.
     function paneOf(id: string): string {
         if (id.indexOf(root.notificationAppPrefix) === 0)
             return id;
-        const pane = id.split(/[@#]/)[0];
+        const pane = id.split(/[@#=]/)[0];
         // The former ids of Calm (Focus, and Quiet's sub-pane before Q-42 made them one mode) still open it.
         return pane === "focus" || pane === "dnd" ? "calm" : pane;
     }
@@ -648,6 +649,14 @@ Window {
     // The same for Desktop & Dock (the Dock's own menu, Dock Settings… for that Dock's display).
     property string desktopDisplay: root.paneOf(root.startSection) === "desktop" ? root.displayOf(root.startSection) : ""
 
+    // And Keyboard, a command of Search to give keys to (OwnShortcuts.commandAction), "" for none.
+    property string shortcutCommand: root.commandOf(root.startSection)
+
+    function commandOf(id: string): string {
+        const action = id.substring("keyboard=".length);
+        return id.startsWith("keyboard=") && Bindings.commandOf(action) !== "" ? action : "";
+    }
+
     // A sheet is over the window. Its answer goes to the page under it, so the pane does not change meanwhile (the global
     // menu's View items and a request from another process still reach select: the Wi-Fi password typed, or a display trial
     // to keep, would be dropped with the page).
@@ -665,6 +674,8 @@ Window {
         root.wallpaperDisplay = root.paneOf(id) === "wallpaper" ? root.displayOf(id) : "";
         root.desktopDisplay = "";
         root.desktopDisplay = root.paneOf(id) === "desktop" ? root.displayOf(id) : "";
+        root.shortcutCommand = "";
+        root.shortcutCommand = root.commandOf(id);
         root.navState = NavHistory.visit(root.navState, shown);
         root.selectedId = shown;
         Qt.callLater(root.openPlace);

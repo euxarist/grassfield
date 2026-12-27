@@ -273,7 +273,7 @@ One pull request each. "R12" is the dedicated security review.
 | 4.1 | **Built.** The text commands and the "text to send" view (A6, D-12) | 1.2, R12 |
 | 4.2 | **Built.** Ask about the text of a part of the screen (D-12) | 4.1, R12 |
 | 4.3 | **Built.** Ask about an image, with a local model that reads images (D-12) | 4.2, R12 |
-| 5.1 | **Built**, but for its keyboard shortcut (`docs/specs/keep.md` section 3). Keep (D-13) | 2.3; its action on a Say list comes with 2.5; the shortcut with P7 and P8 |
+| 5.1 | **Built**, its keyboard shortcut too (`docs/specs/keep.md` section 3; ADR-0097, amendment of 2026-12-27). Keep (D-13) | 2.3; its action on a Say list comes with 2.5 |
 | 5.2 | **Built.** Find by content, date and kind (D-13) | pull requests #147 and #148 |
 | 5.3 | **Built.** Ask about a found file (D-13) | 4.1, 5.2, R12 |
 | 6.1 | **Done** (`docs/specs/command-palette.md`, "M1 report"), in a container. Reading real menus: time and side effects (palette M1) | |

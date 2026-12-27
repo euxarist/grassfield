@@ -211,7 +211,23 @@ const UI_NAMES = {
 };
 
 function uiName(description) {
-    return UI_NAMES[description] !== undefined ? UI_NAMES[description] : description;
+    const command = COMMAND.exec(description);
+    return command !== null ? command[2] : UI_NAMES[description] !== undefined ? UI_NAMES[description] : description;
+}
+
+// A command of Search that has keys of the person's own (ADR-0097): "search:<its id> <its name>", the name as Search shows it. The words of
+// OwnShortcuts.js and config/hypr/grassfield/shortcuts.lua are the same.
+const COMMAND = /^search:([a-z][a-z0-9.-]{0,63}) ([^"\\\u0000-\u001f\u007f]+)$/;
+const COMMANDS_TITLE = QT_TRANSLATE_NOOP("Bindings", "Search Commands");
+
+// The command's id, "" for any other action.
+function commandOf(description) {
+    return COMMAND.exec(description)?.[1] ?? "";
+}
+
+// What a list writes for an action: the person's own name of a command is never translated.
+function actionName(description, tr) {
+    return commandOf(description) !== "" ? uiName(description) : tr(uiName(description));
 }
 
 // The keys of the layouts, from the text of keysigns.lua: {"fr": {"15": ["-", "6"], ...}} for the layouts asked, [the sign alone, the
@@ -367,14 +383,15 @@ function actions(list, tr, label) {
 // text of the "Bindings" context, `label` writes a shortcut ("Super+Shift+N") in the device's style. [{group, title, keys: [text]}].
 function rows(list, query, tr, label) {
     const out = [];
-    const groups = GROUPS.concat([{id: "other", title: "", items: null}]);
+    const commands = list.map(b => b.description).filter(d => commandOf(d) !== "");
+    const groups = GROUPS.concat([{id: "search", title: COMMANDS_TITLE, items: commands}, {id: "other", title: "", items: null}]);
     for (const g of groups) {
-        const names = g.items !== null ? g.items : list.map(b => b.description).filter((d, i, all) => DESCRIPTIONS.indexOf(d) < 0 && all.indexOf(d) === i);
+        const names = g.items !== null ? g.items : list.map(b => b.description).filter((d, i, all) => DESCRIPTIONS.indexOf(d) < 0 && commandOf(d) === "" && all.indexOf(d) === i);
         for (const description of names) {
             const keys = keysOf(list, description, tr, label);
             if (keys.length === 0)
                 continue;
-            out.push({group: tr(g.title), title: tr(uiName(description)), keys: keys});
+            out.push({group: tr(g.title), title: actionName(description, tr), keys: keys});
         }
     }
     return matching(out, query);

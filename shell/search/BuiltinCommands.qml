@@ -115,7 +115,15 @@ Scope {
 
     // ---- The remembered window (S3) -------------------------------------------------------------------------------------
     // The window that was active when Search opened (FocusReturn); nothing once it closed. Commands act on it only.
-    readonly property string windowAddress: FocusReturn.previous ? Minimized.normalizeAddress(FocusReturn.previous.address) : ""
+    // A command run by its own keys while Search is closed has none remembered: `keyWindow`, the window in front when they were pressed.
+    property string keyWindow: ""
+    readonly property string windowAddress: root.keyWindow !== "" ? root.keyWindow : FocusReturn.previous ? Minimized.normalizeAddress(FocusReturn.previous.address) : ""
+
+    function holdFront(): void {
+        const front = DesktopState.holdsKeyboard ? null : Compositor.activeWindow();
+        root.keyWindow = front ? Minimized.normalizeAddress(front.address) : "";
+    }
+
     readonly property var windowTop: windowAddress !== "" ? Compositor.toplevelByAddress(windowAddress) : null
 
     function withWindow(fn: var): void {

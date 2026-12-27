@@ -2,11 +2,13 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import Quickshell
 import Grassfield.Ui
+import qs.platform
 import qs.search
 import qs.services
 
 // The commands a person keeps (ADR-0094 D-13), on the REAL Search, store and services over the test's own files (tests/shell/search_keep.sh).
-// Prints "search-keep: PASS" or the failures. KEEP_PART: "make" starts without a file, "read" with one written by hand.
+// Prints "search-keep: PASS" or the failures. KEEP_PART: "make" starts without a file, "read" with one written by hand, "keys" with
+// shortcuts.lua beside it (ADR-0097).
 ShellRoot {
     id: root
 
@@ -217,7 +219,67 @@ ShellRoot {
         Steps.tiling = fakeTiling;
         // Not what the hour says.
         Settings.setAppearance("light");
-        when("the file", () => search.commandStore.status !== "loading" && !Settings.dark, () => Quickshell.env("KEEP_PART") === "read" ? read() : Quickshell.env("KEEP_PART") === "bad" ? bad() : make());
+        when("the file", () => search.commandStore.status !== "loading" && !Settings.dark, () => ({make: make, read: read, bad: bad, keys: keys})[Quickshell.env("KEEP_PART")]());
+    }
+
+    // The keys the person gave commands: each runs one without Search, or Search says why not.
+    function keys(): void {
+        check("the file of the shortcuts is read", SessionConfig.commandKeys("kept.a") === "Super+Ctrl+W" && SessionConfig.commandKeys("kept.b") === "");
+        search.show("work");
+        search.selected = search.items.findIndex(i => i.title === "Work mode");
+        check("the actions", search.openActions() && search.actionList.some(a => a.id === "shortcut" && a.shortcut === "Super+Ctrl+W"));
+        search.closeActions();
+        search.hide();
+        // One that has none is not run, whoever asks.
+        search.ipc.run("kept.b");
+        search.ipc.run("sys.appearance");
+        search.ipc.run("nothing of that name");
+        check("no keys, no run", search.byKey === null && !search.open);
+        search.ipc.run("kept.a");
+        when("the list of the kept command", () => Settings.dark, () => {
+            check("Search stayed closed", !search.open);
+            Settings.setAppearance("light");
+            when("the light appearance", () => !Settings.dark, () => missing());
+        });
+    }
+
+    function missing(): void {
+        search.ipc.run("kept.c");
+        when("what is missing", () => search.open, () => {
+            check("a missing app is said by its key too", search.clipNotice.startsWith("Can’t run: the app is not installed"));
+            search.hide();
+            // No model: Search says so once it has waited.
+            search.ipc.run("text.summarize");
+            when("the end of the wait", () => search.open, () => {
+                check("a command that cannot run now is said by its name", search.clipNotice === "“Summarize” can’t run now");
+                search.hide();
+                question();
+            });
+        });
+    }
+
+    // Keep as a Command… asks for a name: Search opens for it.
+    function question(): void {
+        Steps.run([{action: "appearance", value: "dark"}]);
+        when("a list to keep", () => Settings.dark && Steps.goOn === null && Steps.last.length === 1, () => {
+            search.ipc.run("sys.keep");
+            when("the name to be asked", () => search.open && search.naming, () => {
+                search.cancelNaming();
+                search.setQuery("work");
+                act("Work mode", "rename");
+                search.setQuery("Focus time");
+                search.activateSelected(false);
+                when("the new name in the shortcuts", () => SessionConfig.commandName("kept.a") === "Focus time", () => {
+                    check("with its keys", SessionConfig.commandKeys("kept.a") === "Super+Ctrl+W");
+                    search.setQuery("focus");
+                    act("Focus time", "delete");
+                    when("its keys to be free", () => SessionConfig.commandName("kept.a") === "", () => {
+                        check("the others stay", SessionConfig.commandKeys("kept.c") !== "" && SessionConfig.ownShortcuts.some(c => c.description === "Files"));
+                        when("the files to be written", () => !search.commandStore.writing, () => finish());
+                    });
+                });
+            });
+        });
     }
 
     function bad(): void {

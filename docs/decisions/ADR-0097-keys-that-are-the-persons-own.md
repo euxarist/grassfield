@@ -1,6 +1,6 @@
 # ADR-0097: Keys that are the person's own: shortcuts, sticky keys, input methods
 
-Status: Accepted (2026-12-26, by the lead's delegation, to be confirmed by the owner; built, not published yet) · Number: ADR-0083 until 26 December 2026 · Date: 2026-12-25 · Decider: owner (the second audit of 1.0.0-rc15, A2a-30, A8-18 and A12-01), design by the Settings
+Status: Accepted (2026-12-26, by the lead's delegation, to be confirmed by the owner; built, not published yet; amended 2026-12-27: the commands of Search) · Number: ADR-0083 until 26 December 2026 · Date: 2026-12-25 · Decider: owner (the second audit of 1.0.0-rc15, A2a-30, A8-18 and A12-01), design by the Settings
 lot · Related: ADR-0002 (the bindings), ADR-0007 (the plugin's events), ADR-0031 (the files Settings writes for the session), ADR-0045
 (Omarchy's capabilities), ADR-0098 · Touches `config/hypr/grassfield/`, the compositor plugin, the shell's bar and Settings
 
@@ -63,3 +63,29 @@ lot 12 what this ADR had not:
 
 Lot 12's file was never released. The two formats share the name `shortcuts.lua`: a machine that ran its branch may have one, whose
 lines (`name = "CHORD",`) mean nothing here and change nothing; the next change made in Settings writes the file anew.
+
+## Amendment 2026-12-27: the commands of Search
+
+ADR-0067 D-2 had planned keys for each command of Search as a second set of everything: slots in `commands.json`, a file `commands-keys.lua` that
+the shell generates, a module of its own that reads it, a recorder in the Actions of Search. This ADR came after it with **one format, one
+reader, one writer, one screen**. Owner decision of 27 December: give keys to a kept command (ADR-0094 D-13) and to any command of Search. **They are
+lines of `shortcuts.lua`, recorded in Settings**; the slots and the second file are not built, and the list `shortcuts` of
+`commands.json` stays read and unused.
+
+- **The line**: `{ "search:<id> <name>", "", "SUPER + CTRL + W" },`. The id is the command's (`^[a-z][a-z0-9.-]{0,63}$`), the name what Search
+  calls it, for the lists of shortcuts. The middle is always empty, as Grassfield gives a command no keys, and a command without keys has no line.
+  One line for each command. A command whose title follows a state has both titles as its name ("Turn Wi-Fi On / Turn Wi-Fi Off").
+- **The way there**: Tab on a command in Search › Keyboard Shortcut…, which opens Settings › Keyboard on that command with the box that takes the
+  keys. The rules, the conflicts, the recording and the three actions that keep their keys are those of every other shortcut. In the lists, the commands have
+  a group of their own.
+- **What the key does**: `bindings.lua` binds it to `gfkey/1 search run <id>`. The shell runs the command by that id through `Commands.run`, as
+  its row does, and **only if the person's file has a line for that id**: the request gives a program nothing that `shortcuts.lua` does not. It is refused
+  under the lock and under a password sheet. Search does not open, unless the command answers there or cannot run now, which is then said.
+- **A kept command** keeps its keys under a new name, and loses them when it is deleted: for these two the shell rewrites the file, with the same
+  writer (`OwnShortcuts.serialize`). It is the one exception to "Settings writes it".
+- **Left out**: scripts (their approval is not connected), the rows made of the words typed ("volume 40"), the menus of the active app, whose items have no
+  lasting name (ADR-0094 D-14). Put All Back removes the commands' keys with the others: Grassfield has none for them.
+
+What changes for security against ADR-0067 D-2, which let "no title, id or user text reach Hyprland": the id does, as the argument of the event, and
+the name does, as the description of the bind. Both come from a line read as text by a fixed pattern (no quote, no backslash, no control character) and
+are never run; the shell checks the id again (`Shortcuts.js`, `command`). **Dedicated review R12 required.**

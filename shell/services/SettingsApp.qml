@@ -37,6 +37,11 @@ Singleton {
         Apps.whenScopeKnown(() => root.openNow(args));
     }
 
+    // Keyboard, with the list of shortcuts at a command of Search and the box that takes its keys (ADR-0097). `action`: OwnShortcuts.commandAction.
+    function openShortcut(action: string): void {
+        Apps.whenScopeKnown(() => root.openNow(["--section=keyboard"].concat(action !== "" ? ["--shortcut=" + action] : [])));
+    }
+
     // About This Computer (ADR-0040 ID-19): Settings' own small window (`--about`, role "info"). An open one comes forward,
     // once the Grassfield menu's layer has gone; a start while Settings runs makes it in that process, or finds it still
     // mapping, so there is never a second one.

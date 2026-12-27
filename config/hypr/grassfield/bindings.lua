@@ -670,6 +670,11 @@ if gestures.gesture_apps then
   end
 end
 
+-- The commands of Search the person gave keys to (shortcuts.lua, ADR-0097). A command is named by its id, which has only letters, digits, dots and dashes.
+for _, command in ipairs(own and own.commands or {}) do
+  hl.bind(command.keys, keys_of.first(command.keys, shell("search", "run " .. command.id)), { description = command.action })
+end
+
 -- The module's value (require("grassfield.bindings")): what forwarding.lua leaves alone and shows, what system.lua binds with, and
 -- what tests/shell/bindings_inprocess.sh checks.
 return { bind = bind, also = also, tracked = tracked, shell_event = shell_event, in_process = in_process, windows_keys = windows_keys,

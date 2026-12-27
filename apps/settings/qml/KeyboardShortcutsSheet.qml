@@ -19,6 +19,7 @@ Sheet {
         const list = root.effective.find(e => e.description === "Keyboard shortcuts" && e.keys !== "");
         return list ? MenuShortcut.label(Bindings.translateKeys(list.keys, t => qsTranslate("Bindings", t)).split(" + ").join("+"), Appearance.shortcutStyle) : "";
     }
+    readonly property ShortcutList list: root.bodyItem as ShortcutList
     readonly property string path: root.backend.configFile.replace(/[^/]*$/, "shortcuts.lua")
 
     signal changeRequested(var shortcuts, var changes, var signs, var entry, string title)
@@ -37,15 +38,21 @@ Sheet {
         }
     }
 
-    // `binds`: the compositor's answer (`hyprctl binds -j`), "" when it gave none.
-    function openWith(binds: string, signs: var): void {
+    // `binds`: the compositor's answer (`hyprctl binds -j`), "" when it gave none. `command`: a command of Search (OwnShortcuts.commandAction),
+    // "" for none: the list shows it, and the box that takes its keys opens at once.
+    function openWith(binds: string, signs: var, command: string): void {
         const own = root.backend.readText(root.path);
         root.signs = signs;
         root.changes = own.ok ? OwnShortcuts.parse(own.text) : [];
-        root.shortcuts = OwnShortcuts.entries(binds, root.changes, signs);
+        const known = OwnShortcuts.entries(binds, root.changes, signs);
+        root.shortcuts = command !== "" ? OwnShortcuts.withCommand(known, command) : known;
+        const entry = command !== "" ? root.effective.find(e => OwnShortcuts.sameAction(e.description, command)) : undefined;
         root.open();
+        root.list?.search(entry !== undefined ? Bindings.uiName(entry.description) : "");
         // What is typed searches the list, as in the shell's.
         root.bodyItem?.forceActiveFocus();
+        if (entry !== undefined)
+            root.changeRequested(root.shortcuts, root.changes, root.signs, entry, Bindings.uiName(entry.description));
     }
 
     // "" once written, else why not.

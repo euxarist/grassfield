@@ -117,6 +117,7 @@ Search does more, on this computer and with no model (docs/specs/search.md, docs
   the whole home folder reads its text files too, the nearest first, 10 seconds at most.
 - A state by its name: Dark Appearance, “volume 40”, “Files left”, whatever window is in front. Undo puts back what the last command set and leaves alone
   what you changed since; Keep as a Command… gives it a name of yours, which runs it again.
+- A command can have a keyboard shortcut of yours, a kept one too: Tab on it, Keyboard Shortcut…, then press the keys. The key runs it without Search.
 - “Why is it slow?” measures the computer for two seconds and says what slows it down, with each measure and its limit.
 - Dictation fills the field and never runs a result: only your own Return does, even when Voxtype presses Return after each sentence.
 - Esc on a filter chip leaves the chips and keeps what you typed; Esc in the clipboard's preview closes the preview first.

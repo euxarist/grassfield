@@ -599,6 +599,8 @@ Scope {
 
     function mkCommand(c: var): var {
         return {kind: "command", key: "cmd:" + c.id, title: c.title, subtitle: c.subtitle, glyph: c.glyph, command: c.id, window: c.window ?? "", actions: c.actions, stays: c.stays === true,
+            // Not a script, nor a row made of the words typed: keys of the person's own run a command by its id alone.
+            keyed: c.kind !== "script" && Commands.find(commandRegistry, c.id) === c, keyName: c.name ?? c.title,
             ordered: Commands.ordered(c, query.trim(), SearchIndex.asksForAction(query.trim()))};
     }
 
@@ -1198,7 +1200,7 @@ Scope {
             const name = keeper.save(query);
             if (name !== "") {
                 showQuery(name);
-                say(qsTr("Kept. Type its name here to run it again"), true);
+                say(qsTr("Kept. Type its name here to run it again, or press Tab to give it a keyboard shortcut"), true);
             }
             return;
         case "find":
@@ -1283,6 +1285,85 @@ Scope {
             Commands.run(commandRegistry, id, [], "row");
     }
 
+    // ---- a command by the keys the person gave it (ADR-0097) -------------------------------------------------------------------------
+
+    // The command whose keys were pressed, while what it needs is still being read (a Search that was just built, the models, Night Light):
+    // {id, name}, null for none.
+    property var byKey: null
+    readonly property bool keyReady: {
+        if (byKey === null || commandStoreItem.status === "loading")
+            return false;
+        if ((byKey.id.startsWith("text.") && localModel.looking) || (byKey.id === "set.nightlight" && NightShift.reading))
+            return false;
+        const e = Commands.find(commandRegistry, byKey.id);
+        return e !== null && Commands.isAvailable(e);
+    }
+    onKeyReadyChanged: if (keyReady)
+        Qt.callLater(runKeyed)
+
+    // Only a command that has a line in the person's shortcuts, and never over the lock or a password.
+    function pressed(id: string): void {
+        const name = SessionConfig.commandName(id);
+        if (name === "" || isScript(id) || SessionState.refuses("search") || SessionState.refusesUnderSheet("search"))
+            return;
+        if (!open) {
+            builtins.holdFront();
+            screenName = focusedScreenName();
+        }
+        if (id.startsWith("text."))
+            localModel.look();
+        if (id === "set.nightlight")
+            NightShift.refresh();
+        byKey = {id: id, name: name};
+        keyWait.restart();
+    }
+
+    function runKeyed(): void {
+        if (byKey === null || !keyReady)
+            return;
+        const id = byKey.id;
+        keyWait.stop();
+        byKey = null;
+        // Locked, or a password asked, since the keys were pressed.
+        if (SessionState.refuses("search") || SessionState.refusesUnderSheet("search")) {
+            builtins.keyWindow = "";
+            return;
+        }
+        const was = open;
+        const missing = keeper.obstacle(id);
+        // What is missing is said in Search; the diagnosis, the text commands and those that ask for something more answer there. Any other
+        // command runs without it.
+        if (missing !== "" || id === "sys.why" || Commands.find(commandRegistry, id).stays || texts.entries.some(e => e.id === id)) {
+            if (!open || clipboardView)
+                show("");
+        } else if (open) {
+            hide();
+        }
+        if (missing !== "")
+            say(missing, true);
+        else
+            Commands.run(commandRegistry, id, [], "hotkey");
+        // A part of the screen is chosen once Search has left it: it was not there.
+        if (!was)
+            about.gone();
+        builtins.keyWindow = "";
+    }
+
+    Timer {
+        id: keyWait
+        interval: Tokens.searchKeyWaitMs
+        onTriggered: {
+            const name = root.byKey.name;
+            root.byKey = null;
+            builtins.keyWindow = "";
+            if (SessionState.refuses("search"))
+                return;
+            if (!root.open)
+                root.show("");
+            root.say(qsTr("“%1” can’t run now").arg(name), true);
+        }
+    }
+
     // Click on a chip: select it, or clear the filter when it is the selected one.
     function leaveChips(): void {
         zone = "field";
@@ -1347,7 +1428,7 @@ Scope {
     // ---- the Actions panel (P3b) ----------------------------------------------------------
 
     // The words the actions are named with (translated here so that lupdate finds them; Actions.js orders them).
-    readonly property var actionWords: ({open: qsTr("Open"), run: qsTr("Run"), choose: qsTr("Choose"), copy: qsTr("Copy"), reveal: qsTr("Show in Files"), ask: qsTr("Ask About This File…"),
+    readonly property var actionWords: ({open: qsTr("Open"), run: qsTr("Run"), choose: qsTr("Choose"), copy: qsTr("Copy"), reveal: qsTr("Show in Files"), ask: qsTr("Ask About This File…"), shortcut: qsTr("Keyboard Shortcut…"),
         keyReturn: keyNames.enter, keyCtrlReturn: keyNames.ctrlEnter})
 
     // The one table of the key names Search shows (Actions, the Clipboard view's menu, the hint under an answer), translated like every
@@ -1358,7 +1439,9 @@ Scope {
     function openActions(): bool {
         if (clipboardView || selected < 0 || selected >= items.length)
             return false;
-        const list = Actions.forItem(items[selected], actionWords);
+        // The keys are read now: they may have changed since the row was made.
+        const item = items[selected];
+        const list = Actions.forItem(item.keyed === true ? Object.assign({}, item, {keys: SessionConfig.commandKeys(item.command)}) : item, actionWords);
         if (list.length === 0)
             return false;
         leaveChips();
@@ -1394,6 +1477,10 @@ Scope {
             activate(item, true);
         } else if (id === "ask") {
             fileAbout.choose(item.path, query);
+        } else if (id === "shortcut") {
+            // The keys are recorded in Settings, nowhere else (R-6.14.12).
+            hide();
+            SettingsApp.openShortcut(OwnShortcuts.commandAction(item.command, item.keyName));
         } else {
             activate(item, false);
         }
@@ -2136,6 +2223,11 @@ Scope {
 
         function toggle(): void {
             root.toggle();
+        }
+
+        // A command by the keys the person gave it (shortcuts.lua, bindings.lua).
+        function run(id: string): void {
+            root.pressed(id);
         }
 
         // Super+Ctrl+V (bindings.lua): Search in the Clipboard view, or closed when that view is shown (CB-5).
