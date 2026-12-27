@@ -40,16 +40,23 @@ namespace gf::connect {
         QList<Device> devices() const;
         const Device* device(const QString& id) const;
 
-        // The policy is written first, and nothing is sent to the device unless all of it was.
+        // While the engine does not run, or is about to stop: every paired device gets its policy, with what is open only at an unlocked session
+        // closed. False when one cannot be written.
+        static bool settle(const EngineConfig& config, Grants& grants);
+
+        // The policy is written first, and nothing is sent to the device unless all of it was. A device asked from here gets nothing until the
+        // person has compared the codes: once it accepted it is Confirming, and `answerPairing` opens it or unpairs it.
         void requestPairing(const QString& id, Done done);
         void answerPairing(const QString& id, bool accept, Done done);
         void unpair(const QString& id, Done done);
         void setPermission(const QString& id, const QString& permission, bool on, Done done);
         void ring(const QString& id, Done done);
 
-        // The clipboard goes neither way while the session is locked, nor until the shell has said that it is not (R-6.16.4).
+        // Neither the clipboard nor a file goes either way while the session is locked, nor until the shell has said that it is not (R-6.16.4).
         void setUnlocked(bool unlocked);
         bool unlocked() const { return m_unlocked; }
+        // A password is asked for: no device's pointer or keyboard acts here, and ours stay here.
+        void setAuthorizing(bool authorizing);
 
         // What a kept permission needs besides the person's choice and an unlocked session (SharedInput.h); looked at by `reapply`.
         void setGate(const std::function<bool(const QString& permission)>& gate) { m_gate = gate; }
@@ -67,6 +74,8 @@ namespace gf::connect {
         QString deviceOf(const QDBusMessage& message) const;
         // Paired, there, and with this permission on now.
         bool may(const QString& id, const QString& permission) const;
+        // The same, and the engine has loaded what does it: a moment after the unlock for a kept one.
+        bool open(const QString& id, const QString& permission) const;
         // Sends what the clipboard holds now: the engine takes no text (ADR-0103 D4). The caller has checked what that is; it is not
         // sent when the clipboard changed meanwhile (clipboardChanged).
         void sendClipboard(const QString& id, Done done);
@@ -94,6 +103,8 @@ namespace gf::connect {
         void        setAddresses(const QStringList& addresses, Done done);
 
         static constexpr int kMaxShown = 32;
+        // The devices that may wait for an answer at the same time: one more is refused at once, without a word.
+        static constexpr int kMaxAsking = 3;
 
       signals:
         void changed();
@@ -140,8 +151,13 @@ namespace gf::connect {
         void write(const QString& id, const PluginStates& states, const Done& done);
         // `fresh`: a device about to be paired starts from the values at pairing, whatever an earlier pairing left.
         void writePolicy(const QString& id, bool fresh, const Done& done);
+        // Everything closed, while a pairing asked from here has no answer.
+        void writeClosed(const QString& id, const Done& done);
+        void confirm(const QString& id, const Done& done);
         // Opens or closes the plugins of the permissions Grassfield keeps itself, when they are not as they should be now.
         void applyGrants(const QString& id, const Done& done);
+        // Whether the person's choice for a kept permission holds now: the session is unlocked, and nobody is asked for a password.
+        bool holds(const Device& device, const Permission& permission) const;
         bool freeEdge(const QString& id);
         const Device* ready(const QString& id) const; // paired and reachable, or null
         // `then` once the engine has certainly read the clipboard too, else `changed`: it keeps the copy before until its event loop has
@@ -161,6 +177,7 @@ namespace gf::connect {
         qint64                 m_pid      = 0;
         bool                   m_running  = false;
         bool                   m_unlocked = false;
+        bool                   m_authorizing = false;
         std::function<bool(const QString&)> m_gate;
         quint64                m_clipboard = 0; // one more at each change of the clipboard
     };

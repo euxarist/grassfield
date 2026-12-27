@@ -181,8 +181,7 @@ namespace gf::connect {
         PeerMessage no;
         no.kind = PeerMessage::Kind::No;
         no.id   = id;
-        const Device* known = m_engine.device(device);
-        no.why  = !known || !known->granted.contains(QStringLiteral("session")) ? QStringLiteral("closed") : QStringLiteral("busy");
+        no.why  = !m_engine.may(device, QStringLiteral("session")) ? QStringLiteral("closed") : QStringLiteral("busy");
         // One question at a time from each: every app is asked for each.
         if (no.why == QLatin1String("closed") || !m_shell || std::any_of(m_asking.cbegin(), m_asking.cend(), [&device](const QString& d) { return d == device; }))
             return tell(device, no);
@@ -204,6 +203,9 @@ namespace gf::connect {
         }
         m_shown.ask(pids, [this, id, device, desktops](QHash<qint64, QList<ShownWindow>> all) {
             m_asking.remove(id);
+            // Locked, or no longer allowed, since it asked.
+            if (!m_engine.may(device, QStringLiteral("session")))
+                return;
             PeerMessage session;
             QStringList paths;
             session.kind = PeerMessage::Kind::Session;
@@ -244,8 +246,7 @@ namespace gf::connect {
         for (const Given& given : m_given.value(device)) {
             if (given.id != message.id || m_clock.elapsed() - given.at > kGivenMs)
                 continue;
-            const Device* known = m_engine.device(device);
-            if (given.session && (!known || !known->granted.contains(QStringLiteral("session"))))
+            if (given.session && !m_engine.may(device, QStringLiteral("session")))
                 no.why = QStringLiteral("closed");
             else if (const QString path = given.paths.value(message.index); !path.isEmpty() && QFileInfo(path).isFile() && QFileInfo(path).isReadable())
                 return m_engine.shareFiles(device, {path}, [this, device, no](const QString& error) {
@@ -392,6 +393,9 @@ namespace gf::connect {
                 *path         = full;
             }
         }
+        // An app alone goes by its name: the panel there shows no more, and a title can say anything (a page, a message, a folder).
+        if (item.kind == Item::Kind::App)
+            item.title.clear();
         return item;
     }
 

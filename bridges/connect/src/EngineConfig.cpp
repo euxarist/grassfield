@@ -1,5 +1,6 @@
 #include "EngineConfig.h"
 
+#include <QDateTime>
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
@@ -20,7 +21,8 @@ namespace gf::connect {
         return form.match(id).hasMatch();
     }
 
-    EngineConfig::EngineConfig(const QString& configHome, const QString& pluginDir) : m_folder(configHome + QStringLiteral("/kdeconnect")), m_pluginDir(pluginDir) {}
+    EngineConfig::EngineConfig(const QString& configHome, const QString& pluginDir, const QString& downloads)
+        : m_folder(configHome + QStringLiteral("/kdeconnect")), m_pluginDir(pluginDir), m_downloads(downloads) {}
 
     QString EngineConfig::deviceFile(const QString& id) const {
         return m_folder + QLatin1Char('/') + id + QStringLiteral("/config");
@@ -63,11 +65,11 @@ namespace gf::connect {
         return out;
     }
 
-    bool EngineConfig::applyPolicy(const QString& id) const {
+    bool EngineConfig::applyPolicy(const QString& id, bool closed) const {
         if (!isDeviceId(id) || !QDir().mkpath(m_folder + QLatin1Char('/') + id))
             return false;
         const PluginStates before = recorded(id);
-        const PluginStates after  = policyFor(before, installedPlugins());
+        const PluginStates after  = closed ? closedPolicy(installedPlugins()) : policyFor(before, installedPlugins());
         if (before == after)
             return true;
         QSettings file(deviceFile(id), QSettings::IniFormat);
@@ -77,6 +79,27 @@ namespace gf::connect {
         file.endGroup();
         file.sync();
         return file.status() == QSettings::NoError;
+    }
+
+    // Downloads, or the folder that the person chose in KDE Connect's own settings.
+    QString EngineConfig::incoming(const QString& id) const {
+        QString folder = QSettings(m_folder + QLatin1Char('/') + id + QStringLiteral("/kdeconnect_share/config"), QSettings::IniFormat).value(QStringLiteral("incoming_path"), m_downloads).toString();
+        if (folder == QLatin1String("~") || folder.startsWith(QLatin1String("~/")))
+            folder.replace(0, 1, QDir::homePath());
+        return folder;
+    }
+
+    bool EngineConfig::received(const QString& id, const QString& path) const {
+        QString         folder = isDeviceId(id) ? incoming(id) : QString();
+        const QFileInfo file(path);
+        // "%1" there is the device's name, which is the device's to change: anywhere below the folder before it.
+        const qsizetype name = folder.indexOf(QLatin1String("%1"));
+        if (name >= 0)
+            folder.truncate(folder.lastIndexOf(QLatin1Char('/'), name) + 1);
+        const QString into = folder.isEmpty() ? QString() : QFileInfo(QDir::cleanPath(folder)).canonicalFilePath(), where = file.canonicalPath();
+        if (into.isEmpty() || !QDir::isAbsolutePath(path) || !file.isFile() || file.isSymLink())
+            return false;
+        return (where == into || (name >= 0 && where.startsWith(into + QLatin1Char('/')))) && file.metadataChangeTime().msecsTo(QDateTime::currentDateTime()) < kJustNowMs;
     }
 
     bool EngineConfig::quietClipboard(const QString& id) const {

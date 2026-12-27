@@ -1124,6 +1124,14 @@ without the person, so it is bound to what the person chose:
 Tests: `tests/unit/files/tst_serverdocuments.cpp` (stand-in servers, one of them speaking WebDAV: not one connection reaches it),
 `tests/unit/files/tst_filesaway.cpp`.
 
+## Connect (ADR-0103)
+
+Off by default, and off it runs nothing and opens no port. On, KDE Connect's engine listens to the private networks (`grassfield-connect-helper`, ufw)
+and `grassfield-connect` decides what each paired device may do: every plugin of the engine is closed unless a switch of `Policy.cpp` opens it, and a pairing needs an
+answer here. The lock closes the clipboard, files and links, the session's list, the pointer and the keyboard; a password sheet (`SessionState.authorizing`) closes the
+pointer and the keyboard as well; without the shell the session counts as locked. The rules, the protocol of the shell's socket, the points for the review and the tests:
+`docs/specs/connect.md`, "Security (R12)".
+
 ## Upstream base (GF-031)
 Forks reviewed against Omarchy **v4.0.6** = `basecamp/omarchy@237f1b4071a0bff2296c6d740ba2b9fd695ebfa0`, the installed
 package since 2026-11-03 (4.0.6-1; previously 4.0.4 = `c668141e9c42b13c80c9ca4ea108e11708c5e8a5`), and against

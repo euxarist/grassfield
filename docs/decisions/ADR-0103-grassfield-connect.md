@@ -440,6 +440,16 @@ The seven lots were read again as a whole once built, against the sources of Blu
 - **A microphone muted during a call opened by itself** when Connect stopped in the middle of it. It stays muted until that call ends.
 - **The firewall was said "open" with one rule of the twelve**, and a person's own rule with a comment was replaced by ours, then removed by `off`. Both are for the review (R12), as is `grassfield-connect-class`.
 
+### The lock, the pairing and what is told (27 December 2026)
+
+After the security review of the whole. The details are in `docs/specs/connect.md`.
+
+- **Files and links follow the lock** like the clipboard: their plugin is loaded only at an unlocked session, and a transfer under way stops when it locks. The switch stays on at pairing (D3), and Grassfield's own file keeps it.
+- **A pairing asked from here has two answers**, the other device's then ours: the codes are compared on both sides, and nothing is open before.
+- **A password sheet closes the pointer and the keyboard**, both ways, like the lock.
+- **The engine's own files are closed when the service stops**, since the engine can be started without it, and the package's removal takes our rules out of ufw.
+- **A page is shown with its address's host, an app alone with its name**: a window's title is the page's or the app's to choose.
+
 ### A phone is added from a guide
 
 The pane said to install KDE Connect and left the rest to the person. Owner decision Q-139: a guide in three drawn steps, whose first one is a QR code (CN-24, R-6.16.8).

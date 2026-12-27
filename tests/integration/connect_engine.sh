@@ -4,9 +4,12 @@
 #   1  every plugin of the installed engine has a decision in bridges/connect/src/Policy.cpp
 #   2  a device paired before Connect was turned on has the policy in its file before the engine starts
 #   3  a phone asks: one notification, ours, without Accept; the code is in the state; the permissions are written; nothing is paired
-#   4  the answer from the pane pairs it; only the open plugins are loaded; a refused kind of packet changes nothing
+#   4  the answer from the pane pairs it; only the open plugins are loaded; a refused kind of packet changes nothing; no file comes and no
+#      page opens before the shell says that the session is unlocked, nor once it is locked again
 #   5  a file arrives; its sender's "open it" is not obeyed; one notification; a page of the web opens in the person's browser
-#   6  a permission closes and stays closed after both restart; ring reaches the phone; Unpair
+#   6  a permission closes and stays closed after both restart; ring reaches the phone; stopped, what needs an unlocked session is closed in
+#      the engine's own file; Unpair
+#   7  a pairing asked from here: accepted there, the device may do nothing until the answer here
 #
 # Where it runs, and what it starts: tests/integration/connect_engine.d/setup.sh. SKIPs (exit 0) elsewhere and without the engine.
 set -uo pipefail
@@ -57,8 +60,15 @@ check "it is paired" paired "$(state ".devices[] | select(.id == \"$phone\") | .
 echo "battery 64" >&7
 until_ok phone_is .battery 64
 check "its battery" 64 "$(state ".devices[] | select(.id == \"$phone\") | .battery")"
-loaded() { engine "$K/devices/$phone" org.kde.kdeconnect.device.loadedPlugins | grep -o 'kdeconnect_[a-z_]*' | sort | tr '\n' ' '; }
 check "only the open plugins run" "$open_at_pairing" "$(loaded)"
+echo 'file early.txt quiet' >&7
+echo 'send kdeconnect.share.request {"url": "https://example.org/early"}' >&7
+sleep 1
+check "no file comes and no page opens before the session is unlocked" "no no" "$([[ -e $HOME/Downloads/early.txt ]] && echo yes || echo no) $([[ -e $tmp/browsed ]] && echo yes || echo no)"
+start_shell 1
+echo '{"type":"lock","locked":false}' >&6
+until_ok loads "$open_unlocked"
+check "files are open once it is" "$open_unlocked" "$(loaded)"
 echo 'send kdeconnect.clipboard {"content": "from the phone"}' >&7
 echo 'send kdeconnect.runcommand.request {"requestCommandList": true}' >&7
 echo 'send kdeconnect.mousepad.request {"dx": 10, "dy": 10}' >&7
@@ -77,11 +87,19 @@ check "one notification for it" "Received from “Test phone”|from phone.txt|o
 echo 'send kdeconnect.share.request {"url": "https://example.org/page?of=2&for=me#end"}' >&7
 until_ok test -s "$tmp/browsed"
 check "a page of the web opens in the browser" "1 https://example.org/page?of=2&for=me#end" "$(cat "$tmp/browsed" 2>/dev/null)"
+echo '{"type":"lock","locked":true}' >&6
+until_ok loads "$open_at_pairing"
+check "closed again at the lock" "$open_at_pairing" "$(loaded)"
+echo 'file locked.txt quiet' >&7
+sleep 1
+check "no file comes while the session is locked" no "$([[ -e $HOME/Downloads/locked.txt ]] && echo yes || echo no)"
+echo '{"type":"lock","locked":false}' >&6
+until_ok loads "$open_unlocked"
 check "the refused packets said nothing back" "" "$(grep -o '^<< kdeconnect.\(runcommand\|clipboard\|lock\)' "$tmp/phone.log" | head -1)"
 
 # 6
 check "files are switched off" "()" "$(connect SetPermission "$phone" files false)"
-check "at once" "${open_at_pairing/kdeconnect_share /}" "$(loaded)"
+check "at once" "$open_at_pairing" "$(loaded)"
 echo 'file late.txt quiet' >&7
 check "a plugin outside the switches is refused" 1 "$(connect SetPermission "$phone" mousepad true | grep -c Error.Unknown)"
 check "ring" "()" "$(connect Ring "$phone")"
@@ -94,9 +112,49 @@ start_connect
 start_engine
 start_phone 2
 until_ok phone_is .reachable true
-check "the choice is kept after a restart" "${open_at_pairing/kdeconnect_share /}" "$(enabled "$phone")"
+start_shell 2
+echo '{"type":"lock","locked":false}' >&6
+sleep 1
+check "the choice is kept after a restart" "$open_at_pairing" "$(loaded)"
+check "files are switched on again" "()" "$(connect SetPermission "$phone" files true)"
+until_ok loads "$open_unlocked"
+check "in the engine's own file too" "$open_unlocked" "$(enabled "$phone")"
+kill "$engine_pid"
+wait "$engine_pid" 2>/dev/null
+kill "$connect_pid"
+wait "$connect_pid" 2>/dev/null
+check "stopped, what needs an unlocked session is closed there" "$open_at_pairing" "$(enabled "$phone")"
+start_connect
+start_engine
+start_phone 3
+until_ok phone_is .reachable true
 check "Unpair" "()" "$(connect Unpair "$phone")"
 until_ok phone_is .pairing none
 check "it is a stranger again" none "$(state ".devices[] | select(.id == \"$phone\") | .pairing")"
+
+# 7
+start_shell 3
+echo '{"type":"lock","locked":false}' >&6
+check "a pairing asked from here" "()" "$(connect RequestPairing "$phone")"
+until_ok phone_is .pairing asked
+code=$(state ".devices[] | select(.id == \"$phone\") | .code")
+echo accept >&7
+until_ok phone_is .pairing confirming
+check "accepted there, it waits for the answer here, with the same code" "confirming $code" "$(state ".devices[] | select(.id == \"$phone\") | \"\(.pairing) \(.code)\"")"
+echo 'file unconfirmed.txt quiet' >&7
+sleep 1
+check "and may do nothing" "| no" "$(loaded)| $([[ -e $HOME/Downloads/unconfirmed.txt ]] && echo yes || echo no)"
+check "the answer" "()" "$(connect AnswerPairing "$phone" true)"
+until_ok loads "$open_unlocked"
+check "opens what a pairing opens" "paired $open_unlocked" "$(state ".devices[] | select(.id == \"$phone\") | .pairing") $(loaded)"
+connect Unpair "$phone" >/dev/null
+until_ok phone_is .pairing none
+connect RequestPairing "$phone" >/dev/null
+until_ok phone_is .pairing asked
+echo accept >&7
+until_ok phone_is .pairing confirming
+check "another code" "()" "$(connect AnswerPairing "$phone" false)"
+until_ok phone_is .pairing none
+check "it is unpaired" "none false" "$(state ".devices[] | select(.id == \"$phone\") | .pairing") $(engine "$K/devices/$phone" org.freedesktop.DBus.Properties.Get org.kde.kdeconnect.device isPaired | grep -o 'true\|false')"
 
 finish

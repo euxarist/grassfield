@@ -172,11 +172,16 @@ Singleton {
     }
 
     readonly property bool sessionLocked: SessionState.locked
-    onSessionLockedChanged: root.sayLock()
+    onSessionLockedChanged: {
+        root.sayLock();
+        root.tell([root.sessionLocked ? "P" : "R"]);
+    }
+    // A password is asked for: no device moves the pointer or types meanwhile.
+    readonly property bool authorizing: SessionState.authorizing
+    onAuthorizingChanged: root.sayLock()
 
     function sayLock(): void {
-        root.send(Logic.line("lock", {locked: root.sessionLocked}));
-        root.tell([root.sessionLocked ? "P" : "R"]);
+        root.send(Logic.line("lock", {locked: root.sessionLocked, authorizing: root.authorizing}));
     }
 
     // The folder is there first: a file in a folder that is not there cannot be watched for. The session's is KeyWindow's, so nothing runs
@@ -208,7 +213,7 @@ Singleton {
         onConnectedChanged: {
             if (connected) {
                 root.send(Logic.helloLine());
-                root.send(Logic.line("lock", {locked: root.sessionLocked}));
+                root.sayLock();
                 return;
             }
             root.devices = [];

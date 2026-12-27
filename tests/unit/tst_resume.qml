@@ -13,7 +13,7 @@ TestCase {
     readonly property string session: "0123456789abcdef"
 
     function item(more: var): var {
-        return Object.assign({app: "org.grassfield.Preview", name: "Preview", title: "report.pdf", kind: "file", size: 2048, standing: "copy"}, more || {});
+        return Object.assign({app: "org.grassfield.Preview", name: "Preview", title: "report.pdf", kind: "file", host: "", size: 2048, standing: "copy"}, more || {});
     }
     function parsed(desktops: var, more: var): var {
         return Link.parse(JSON.stringify(Object.assign({type: "session", device: other, id: session, desktops: desktops}, more || {})));
@@ -30,6 +30,11 @@ TestCase {
         compare(odd.items[0].title, "ab c");
         compare(odd.items[0].size, 0);
         compare(odd.items[0].app, "", "not an application's id");
+        const page = more => parsed([{name: "", items: [item(Object.assign({kind: "url", title: "Bank", host: "example.org"}, more))]}]).desktops[0].items[0].host;
+        compare(page({}), "example.org");
+        for (const host of ["a b", "bank.example/login", "\u202egro", "a".repeat(254), 4, undefined])
+            compare(page({host: host}), "", String(host));
+        compare(page({kind: "file"}), "", "a page only");
         // The items are known by their number: one that is not understood makes the whole list wrong.
         compare(parsed([{name: "", items: [item(), item({kind: "program"})]}]), null);
         compare(parsed([{name: "", items: [item({standing: "maybe"})]}]), null);

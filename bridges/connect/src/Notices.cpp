@@ -10,6 +10,9 @@
 #include <QMimeDatabase>
 #include <QStandardPaths>
 
+#include <algorithm>
+#include <utility>
+
 namespace gf::connect {
 
     namespace {
@@ -102,17 +105,33 @@ namespace gf::connect {
 
     // No answer in the notification itself: the code has to be compared, which the pane's sheet shows.
     void Notices::pairingAsked(const QString& id, const QString& deviceName) {
-        send(tr("“%1” wants to connect").arg(deviceName), tr("Open Connect to compare the codes, then choose."), {QStringLiteral("default"), tr("Open Connect")}, kPairingMs,
-             [this, id](uint number) {
-                 m_pairing.insert(id, number);
+        if (std::any_of(m_asking.cbegin(), m_asking.cend(), [&id](const Asking& a) { return a.id == id; }))
+            return;
+        m_asking.append({id, deviceName});
+        if (m_asking.size() == 1)
+            tellPairing();
+    }
+
+    void Notices::tellPairing() {
+        const Asking first = m_asking.first();
+        send(tr("“%1” wants to connect").arg(first.deviceName), tr("Open Connect to compare the codes, then choose."), {QStringLiteral("default"), tr("Open Connect")}, kPairingMs,
+             [this, id = first.id](uint number) {
+                 if (m_asking.isEmpty() || m_asking.first().id != id)
+                     return close(number); // it ended before the server answered
+                 m_pairing = number;
                  m_clicks.insert(number, [this](const QString&) { m_launch({QStringLiteral("grassfield-settings"), QStringLiteral("--section=connect")}); });
              });
     }
 
     void Notices::pairingEnded(const QString& id) {
-        if (!m_pairing.contains(id))
+        const bool told = !m_asking.isEmpty() && m_asking.first().id == id;
+        m_asking.removeIf([&id](const Asking& a) { return a.id == id; });
+        if (!told)
             return;
-        close(m_pairing.take(id));
+        if (const uint number = std::exchange(m_pairing, 0))
+            close(number);
+        if (!m_asking.isEmpty())
+            tellPairing();
     }
 
     void Notices::fileReceived(const QString& id, const QString& deviceName, const QString& path) {
@@ -158,7 +177,8 @@ namespace gf::connect {
         emit closed(number, reason);
         m_clicks.remove(number);
         const auto same = [number](const QHash<QString, uint>::iterator& it) { return it.value() == number; };
-        m_pairing.removeIf(same);
+        if (number == m_pairing)
+            m_pairing = 0; // closed by the person, or after its time: the device still waits in the list
         m_offers.removeIf(same);
     }
 

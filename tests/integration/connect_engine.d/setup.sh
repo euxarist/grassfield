@@ -41,9 +41,10 @@ until_ok() { # <command...>: succeeds within 8 s
 }
 
 export HOME=$tmp/home XDG_CONFIG_HOME=$tmp/config XDG_DATA_HOME=$tmp/data XDG_CACHE_HOME=$tmp/cache XDG_RUNTIME_DIR=$tmp/run
+export GRASSFIELD_CONNECT_SOCKET=$XDG_RUNTIME_DIR/grassfield/connect.sock
 export LANG=C.UTF-8 LC_ALL=C.UTF-8 QT_QPA_PLATFORM=wayland WAYLAND_DISPLAY=connect QT_FORCE_STDERR_LOGGING=1 GRASSFIELD_DEV=1
 unset GRASSFIELD_SESSION DISPLAY NOTIFY_SOCKET
-mkdir -p "$HOME/Downloads" "$XDG_CONFIG_HOME" "$XDG_RUNTIME_DIR" "$tmp/phone"
+mkdir -p "$HOME/Downloads" "$XDG_CONFIG_HOME" "$XDG_RUNTIME_DIR/grassfield" "$tmp/phone"
 chmod 700 "$XDG_RUNTIME_DIR"
 printf 'XDG_DOWNLOAD_DIR="%s"\n' "$HOME/Downloads" >"$XDG_CONFIG_HOME/user-dirs.dirs"
 export DBUS_SESSION_BUS_ADDRESS=unix:path=$tmp/bus
@@ -188,9 +189,34 @@ start_phone() { # reads its commands from descriptor 7
   exec 7>"$tmp/say.$1"
   until_ok grep -q '^connected' "$tmp/phone.log"
 }
+start_shell() { # <n>: stands for the shell on the service's socket: writes what it is told to $tmp/shell, says each line of descriptor 6
+  mkfifo "$tmp/shell.say.$1"
+  python3 -I - "$GRASSFIELD_CONNECT_SOCKET" "$tmp/shell" "$tmp/shell.say.$1" <<'X' &
+import socket, sys, threading
+link = socket.socket(socket.AF_UNIX)
+link.connect(sys.argv[1])
+def hear():
+    with open(sys.argv[2], "a", buffering=1) as out, link.makefile() as lines:
+        for line in lines:
+            out.write(line)
+threading.Thread(target=hear, daemon=True).start()
+with open(sys.argv[3]) as say:
+    for line in say:
+        link.sendall(line.encode())
+X
+  pids+=($!)
+  touch "$tmp/shell"
+  exec 6>"$tmp/shell.say.$1"
+  echo '{"type":"hello","v":"connect/1"}' >&6
+}
 finish() {
   ((fail == 0)) || { echo "--- connect.log"; cat "$tmp/connect.log"; echo "--- phone.log"; tail -20 "$tmp/phone.log"; echo "--- engine.log"; tail -"${GF_CONNECT_TAIL:-20}" "$tmp/engine.log"; echo "--- notices"; cat "$tmp/notices"; }
   exit "$fail"
 }
+loaded() { engine "$K/devices/$phone" org.kde.kdeconnect.device.loadedPlugins | grep -o 'kdeconnect_[a-z_]*' | sort | tr '\n' ' '; }
+loads() { [[ $(loaded) == "$1" ]]; }
 enabled() { sed -n 's/^\(kdeconnect_[a-z_]*\)Enabled=true$/\1/p' "$XDG_CONFIG_HOME/kdeconnect/$1/config" | sort | tr '\n' ' '; }
-open_at_pairing="kdeconnect_battery kdeconnect_findmyphone kdeconnect_mpriscontrol kdeconnect_mprisremote kdeconnect_notifications kdeconnect_sftp kdeconnect_share kdeconnect_telephony "
+# At pairing: in the engine's own file, and while the session is locked; then what is open once it is unlocked.
+open_at_pairing="kdeconnect_battery kdeconnect_findmyphone kdeconnect_mpriscontrol kdeconnect_mprisremote kdeconnect_notifications kdeconnect_sftp kdeconnect_telephony "
+# shellcheck disable=SC2034 # connect_engine.sh reads it
+open_unlocked=${open_at_pairing/kdeconnect_telephony/kdeconnect_share kdeconnect_telephony}

@@ -11,6 +11,7 @@ namespace gf::connect {
         const QString kPortal        = QStringLiteral("org.freedesktop.portal.Desktop");
         const QString kPortalPath    = QStringLiteral("/org/freedesktop/portal/desktop");
         const QString kPortalRequest = QStringLiteral("org.freedesktop.portal.Request");
+        constexpr int kMaxHost       = 253; // a DNS name's
     }
 
     Shell::Shell(const QDBusConnection& bus, Engine& engine, ShellLink& link, Activities& activities, Transfers& transfers, Sender& sender, Notices& notices, Calls& calls,
@@ -60,7 +61,10 @@ namespace gf::connect {
             return;
         switch (request.kind) {
             case Kind::Hello: break;
-            case Kind::Lock: m_engine.setUnlocked(!request.locked); break;
+            case Kind::Lock:
+                m_engine.setAuthorizing(request.authorizing);
+                m_engine.setUnlocked(!request.locked);
+                break;
             case Kind::Changed: m_engine.clipboardChanged(); break;
             case Kind::Copied:
                 // What a device sent is on the clipboard through the engine: sent on, it would come back and could replace a newer copy.
@@ -98,9 +102,9 @@ namespace gf::connect {
                 can.append(QStringLiteral("ring"));
             if (device.granted.contains(QStringLiteral("clipboard")) && device.supported.contains(QStringLiteral("kdeconnect_clipboard")))
                 can.append(QStringLiteral("clipboard"));
-            if (allowed(device.plugins, files) && usable(device.supported).contains(files.id))
+            if (device.granted.contains(files.id) && usable(device.supported).contains(files.id))
                 can.append(QStringLiteral("files"));
-            if (device.supported.contains(kPeerPlugin) && allowed(device.plugins, files))
+            if (device.supported.contains(kPeerPlugin) && device.granted.contains(files.id))
                 can.append(QStringLiteral("session"));
             // A phone's messages and its own files, in the apps that show them (lot C6).
             for (const QString& id : {QStringLiteral("messages"), QStringLiteral("browse")})
@@ -133,6 +137,8 @@ namespace gf::connect {
                                          {QStringLiteral("name"), item.name},
                                          {QStringLiteral("title"), item.title},
                                          {QStringLiteral("kind"), kindName(item.kind)},
+                                         // Where a page is, whatever its title says; nothing for the rest.
+                                         {QStringLiteral("host"), item.kind == Item::Kind::Url ? QUrl(item.url).host(QUrl::FullyEncoded).left(kMaxHost) : QString()},
                                          {QStringLiteral("size"), item.size},
                                          {QStringLiteral("standing"), standings.at(int(m_sessions.standing(item)))}});
             list.append(QJsonObject{{QStringLiteral("name"), desktop.name}, {QStringLiteral("items"), items}});

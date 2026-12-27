@@ -97,6 +97,9 @@ ShellRoot {
         case "lock":
             SessionState.locked = what[1];
             break;
+        case "authorizing":
+            SessionState.authorizing = what[1];
+            break;
         case "notice":
             Notifications.accept(maker.createObject(root, {id: what[1], hints: what[2]}));
             break;

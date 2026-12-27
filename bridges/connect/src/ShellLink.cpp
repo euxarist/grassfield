@@ -45,7 +45,8 @@ namespace gf::connect {
             case Kind::Lock:
                 if (!object.value(QStringLiteral("locked")).isBool())
                     return std::nullopt;
-                request.locked = object.value(QStringLiteral("locked")).toBool();
+                request.locked      = object.value(QStringLiteral("locked")).toBool();
+                request.authorizing = object.value(QStringLiteral("authorizing")).toBool();
                 break;
             case Kind::Changed: break;
             case Kind::Copied: request.pid = object.value(QStringLiteral("pid")).toInt(); break;

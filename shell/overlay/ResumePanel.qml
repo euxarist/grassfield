@@ -39,7 +39,8 @@ Dialog {
         return qsTr("“%1” is not connected.").arg(root.other);
     }
 
-    // A row's second line: its app, and what becomes of it here when that is not plain.
+    // A row's second line: its app, and what becomes of it here when that is not plain. A page says where it is before its app: its title says
+    // whatever the page wants.
     function detail(row: var): string {
         const app = row.name;
         switch (row.why) {
@@ -50,7 +51,7 @@ Dialog {
         case "copy":
             return qsTr("%1 · Copied here, %2").arg(app).arg(root.amount(row.size));
         }
-        return row.kind === "app" ? "" : app;
+        return row.kind === "app" ? "" : [row.host, app].filter(part => part).join(" · ");
     }
 
     function amount(bytes: real): string {

@@ -108,7 +108,7 @@ SettingsPage {
 
     // A device that asks is answered here at once: its notification opened this pane.
     function offer(): void {
-        const waiting = root.offered.filter(id => root.devices.some(d => d.id === id && d.pairing === "asking"));
+        const waiting = root.offered.filter(id => root.devices.some(d => d.id === id && Connect.waits(d)));
         const next = Connect.asking(root.devices, waiting);
         root.offered = next !== "" ? waiting.concat([next]) : waiting;
         if (next !== "")
