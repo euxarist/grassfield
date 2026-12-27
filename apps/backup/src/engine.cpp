@@ -30,6 +30,7 @@
 #include <cstdio>
 #include <ctime>
 #include <fcntl.h>
+#include <filesystem>
 #include <sys/random.h>
 #include <sys/stat.h>
 #include <unistd.h>
@@ -204,6 +205,31 @@ bool homeIsFull(const Repository &repository)
     return false;
 }
 
+// A file of the home by the name that restic gives it, where each byte that is not UTF-8 is U+FFFD: it is looked for in its folder.
+Addition::File fileOf(const QString &path)
+{
+    QByteArray name = QFile::encodeName(path);
+    if (path.contains(QChar(QChar::ReplacementCharacter))) {
+        name.clear();
+        const QStringList parts = path.split(QLatin1Char('/'), Qt::SkipEmptyParts);
+        for (const QString &part : parts) {
+            QByteArray found = QFile::encodeName(part);
+            if (part.contains(QChar(QChar::ReplacementCharacter))) {
+                std::error_code none;
+                for (std::filesystem::directory_iterator it(name.toStdString() + '/', none), end; !none && it != end; it.increment(none)) {
+                    const std::string real = it->path().filename().string();
+                    if (QString::fromUtf8(real.data(), qsizetype(real.size())) == part)
+                        found = QByteArray::fromStdString(real);
+                }
+            }
+            name += '/' + found;
+        }
+    }
+    struct stat st = {};
+    if (::lstat(name.constData(), &st) != 0 || !S_ISREG(st.st_mode))
+        return {};
+    return {st.st_size, st.st_blocks * 512, st.st_mtim.tv_sec * 1000000000LL + st.st_mtim.tv_nsec};
+}
 } // namespace
 
 Engine::Engine(QObject *parent)
@@ -594,6 +620,8 @@ QJsonObject Engine::set(const QJsonObject &request)
             excludes << path;
     }
     const bool saved = updateState([&](State &s) {
+        const QString keep = s.keep;
+        const QStringList before = s.excludes;
         if (request.contains(QLatin1String("automatic")))
             s.automatic = request.value(QLatin1String("automatic")).toBool();
         if (request.contains(QLatin1String("keep")))
@@ -604,6 +632,10 @@ QJsonObject Engine::set(const QJsonObject &request)
         }
         if (request.contains(QLatin1String("excludes")))
             s.excludes = excludes;
+        if (s.keep != keep || s.excludes != before) {
+            for (Destination &d : s.destinations)
+                d.gaveUp = false;
+        }
     });
     return saved ? done() : refuse(QStringLiteral("state"));
 }
@@ -1119,6 +1151,7 @@ qint64 Engine::needs(const Repository &repository, const State &state, const Rep
         if (s.owner == m_owner)
             newest = {s};
     }
+    qint64 between = 0;
     if (from) {
         // The place it is copied from holds them all, and knows what they share.
         const QList<Snapshot> have = snapshotsOf(*from, &reason);
@@ -1129,11 +1162,15 @@ qint64 Engine::needs(const Repository &repository, const State &state, const Rep
             if (hasBackup(newest, have, s.id))
                 stays << s.id;
         }
-        if (!stays.isEmpty()) {
-            const qint64 all = sizeOf(*from, stays + toCopy(have, there, m_owner, made, nowMs())), without = all < 0 ? -1 : sizeOf(*from, stays);
-            return without < 0 ? -1 : all - without;
-        }
-        // It does not hold the newest one of this place: the home tells, of which the backup to copy was just made.
+        const QStringList copied = toCopy(have, there, m_owner, made, nowMs());
+        const qint64 all = sizeOf(*from, stays + copied), without = all < 0 ? -1 : sizeOf(*from, stays.isEmpty() ? QStringList{made} : stays);
+        if (without < 0)
+            return -1;
+        if (!stays.isEmpty())
+            return all - without;
+        // It does not hold the newest one of this place: the home, of which `made` was just made, tells what that one needs. The others that
+        // would be copied with it come on top.
+        between = all - without;
     }
     QByteArray left;
     QStringList arguments = backupArguments(state, &left);
@@ -1141,10 +1178,7 @@ qint64 Engine::needs(const Repository &repository, const State &state, const Rep
     arguments.insert(1, QStringLiteral("--verbose=2"));
     Addition addition;
     const Restic::Result trial = m_restic.run(repository, arguments, 0, [&addition](const QByteArray &line) {
-        addition.tried(line, [](const QString &path) {
-            const QFileInfo item(path);
-            return item.isFile() && !item.isSymLink() ? item.size() : 0;
-        });
+        addition.tried(line, fileOf);
     }, nullptr, left);
     if (!trial.ok())
         return -1;
@@ -1154,7 +1188,8 @@ qint64 Engine::needs(const Repository &repository, const State &state, const Rep
         if (!list.ok())
             return -1;
     }
-    return addition.bytes();
+    const qint64 bytes = addition.bytes();
+    return bytes < 0 ? -1 : bytes + between;
 }
 
 qint64 Engine::roomWithout(const Repository &repository, Goes what)
@@ -1170,7 +1205,7 @@ qint64 Engine::roomWithout(const Repository &repository, Goes what)
     return freed + (repository.destination.local() ? places::freeBytes(repository.where) : 0);
 }
 
-bool Engine::dropOldest(const Repository &repository)
+bool Engine::dropOldest(const Repository &repository, bool *gave)
 {
     if (!isAlone(repository)) // as makeRoom
         return false;
@@ -1179,7 +1214,10 @@ bool Engine::dropOldest(const Repository &repository)
     if (ids.isEmpty())
         return false;
     progress(QStringLiteral("tidy"), repository.destination.name, -1);
-    return m_restic.run(repository, QStringList{QStringLiteral("forget")} + kRetryLock + ids).ok() && prune(repository);
+    if (!m_restic.run(repository, QStringList{QStringLiteral("forget")} + kRetryLock + ids).ok())
+        return false;
+    *gave = true;
+    return prune(repository);
 }
 
 // A command of its own: "forget --prune" does nothing when it forgets nothing, and the remains of a failed backup would stay.
@@ -1336,32 +1374,38 @@ int Engine::run(bool scheduled)
                 }
                 if (reason == QLatin1String("full") && makeRoom(repository, state->keep)) {
                     reason = once();
-                    if (reason == QLatin1String("full") && state->keep == QLatin1String(kKeepAll)) {
+                    bool gave = false;
+                    if (reason == QLatin1String("full") && state->keep == QLatin1String(kKeepAll) && !result.gaveUp) {
                         // "Everything, until the space runs out": it ran out, and the oldest go first. Only as long as that can be enough: a
                         // file larger than the room they leave must not cost the backups that are there. The room is measured with what this
                         // try left there, the need without it: a part of it may be in restic's lists already, and goes with the oldest.
-                        const auto needed = [&](qint64 before) {
+                        qint64 room = roomWithout(repository, Goes::AllButNewest), had = roomWithout(repository, Goes::WhatNoBackupHolds), need = 0;
+                        const auto measure = [&] { // again after each removal: what went may have held something that nobody saw the backup needs
                             const qint64 bytes = needs(repository, *state, copy ? &*primary : nullptr, inPrimary);
-                            return before < 0 || bytes < 0 ? -1 : std::max(before, bytes);
+                            need = need < 0 || bytes < 0 ? -1 : std::max(need, bytes);
                         };
-                        // And it needs more than the room that this try had, whatever is counted: that was free, or is what the try left there.
-                        qint64 room = roomWithout(repository, Goes::AllButNewest);
-                        qint64 need = roomWithout(repository, Goes::WhatNoBackupHolds);
-                        need = room >= 0 && need >= 0 && makeRoom(repository, state->keep) ? needed(need) : -1;
-                        for (int round = 0; round < kRoomRounds && fits(need, room) && dropOldest(repository); ++round) {
-                            need = needed(need); // again: what went may have held something that nobody saw the backup needs
-                            if (!fits(need, room))
+                        // The try needed more than the room it had: that was free, or is what it left there. If what was measured would have
+                        // fitted in that, the measure is wrong, and nothing more goes for it.
+                        const auto isWorthIt = [&] { return need >= 0 && had >= 0 && !fits(need, had) && fits(std::max(need, had), room); };
+                        if (room >= 0 && had >= 0 && makeRoom(repository, state->keep))
+                            measure();
+                        else
+                            need = -1;
+                        for (int round = 0; round < kRoomRounds && isWorthIt() && dropOldest(repository, &gave); ++round) {
+                            measure();
+                            if (!isWorthIt())
                                 break;
                             reason = once();
                             if (reason != QLatin1String("full"))
                                 break;
                             room = roomWithout(repository, Goes::AllButNewest);
-                            const qint64 had = roomWithout(repository, Goes::WhatNoBackupHolds);
-                            need = had < 0 ? -1 : std::max(need, had);
+                            had = roomWithout(repository, Goes::WhatNoBackupHolds);
                         }
                     }
-                    if (reason == QLatin1String("full"))
+                    if (reason == QLatin1String("full")) {
                         makeRoom(repository, state->keep); // too large for the disk: its remains do not stay on it
+                        result.gaveUp = result.gaveUp || gave;
+                    }
                 }
                 if (reason == QLatin1String("failed") && copy) {
                     // Is it what the copy reads, or where it writes? A backup of the home itself tells.
@@ -1393,6 +1437,7 @@ int Engine::run(bool scheduled)
                 result.unread = primary->destination.unread;
             result.lastSuccess = now;
             result.trouble = result.warned = 0;
+            result.gaveUp = false;
             tidy(repository, state->keep, &result, now);
             if (first)
                 primary->destination = result;
@@ -1407,7 +1452,7 @@ int Engine::run(bool scheduled)
         if (!reason.isEmpty() && result.trouble == 0)
             result.trouble = now;
         result.lastResult = reason.isEmpty() ? QStringLiteral("ok") : reason;
-        updateState([&result](State &s) {
+        updateState([&](State &s) {
             if (Destination *kept = s.find(result.id)) { // removed meanwhile: not brought back
                 const Destination was = *kept;
                 *kept = result;
@@ -1416,6 +1461,7 @@ int Engine::run(bool scheduled)
                 kept->barred = was.barred;
                 kept->undated = was.undated;
                 kept->undatedSince = was.undatedSince;
+                kept->gaveUp = result.gaveUp && s.keep == state->keep && s.excludes == state->excludes; // changed meanwhile
             }
         });
     }

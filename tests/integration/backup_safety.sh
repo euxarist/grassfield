@@ -234,6 +234,9 @@ if [[ -n ${GRASSFIELD_TEST_SMALL:-} ]]; then
   part() { head -c $((size * $1 / 1000))K /dev/urandom; }
   disk() { gb setup <<<"$(jq -nc --arg p "$1" '{kind:"folder",path:$p,name:"Disk"}')" | jq -r .id; }
   count() { gb snapshots "$id" | jq '.snapshots | length'; }
+  enter() { cp "$c/video" "$home/video"; }
+  leave() { mv "$home/video" "$c/was"; }
+  also() { :; } # before each backup, given its number
   # name, backups, the first with a large file and the first without it, copy: from another place
   history() {
     computer "$1"
@@ -248,8 +251,9 @@ if [[ -n ${GRASSFIELD_TEST_SMALL:-} ]]; then
     part "$video" >"$c/video"
     for i in $(seq "$2"); do
       part 2 >"$home/notes"
-      [[ $i != "$3" ]] || cp "$c/video" "$home/video"
-      [[ $i != "$4" ]] || mv "$home/video" "$c/was"
+      [[ $i != "$3" ]] || enter
+      [[ $i != "$4" ]] || leave
+      also "$i"
       gb run 2>>"$c/said"
     done
   }
@@ -279,6 +283,80 @@ if [[ -n ${GRASSFIELD_TEST_SMALL:-} ]]; then
     gb run 2>>"$c/said"
     ok "a file that was moved, one that changed in a part, and one that fits when the oldest go ($how: $(count) are left)" test "$(json '.destinations[-1].lastResult') $(($(count) >= 3))" = "ok 1"
   done
+  # The disk has backups that the first place gave up since: those made meanwhile are copied with the new one, and count.
+  history fewer 6 2 4 copy
+  mv "$GRASSFIELD_TEST_SMALL/history" "$GRASSFIELD_TEST_SMALL/away"
+  part 250 >"$home/between"
+  gb run 2>>"$c/said"
+  rm "$home/between"
+  gb run 2>>"$c/said"
+  mv "$GRASSFIELD_TEST_SMALL/away" "$GRASSFIELD_TEST_SMALL/history"
+  place=$c/first key=$(key "$(json '.destinations[0].id')")
+  own forget --group-by '' --keep-last 2 >/dev/null
+  part 620 >"$home/new"
+  is "one that fits, but not with those to copy before it" "$(twice)" "full 6, full 6"
+  # What tells a file from another one: here its size, its place or its name would say that the newest backup holds it, or that none does.
+  enter() { [[ -e $c/piece.a ]] || split -a 1 -n 3 "$c/video" "$c/piece."; cp -p "$c"/piece.* "$home"; }
+  leave() { rm "$home"/piece.*; }
+  history pieces 6 2 5
+  enter
+  part 420 >"$home/new"
+  is "three pieces of one size are not one file" "$(twice)" "full 6, full 6"
+  enter() { cp -p "$c/video" "$home/video"; }
+  leave() { rm "$home/video"; }
+  also() { [[ $1 != 1 ]] || part 250 >"$home/other"; }
+  base=100 video=250 history same 6 2 5
+  enter
+  part 420 >"$home/new"
+  is "nor is another one of that size, which stays" "$(twice)" "full 6, full 6"
+  also() { :; }
+  enter() { cp -p "$c/video" "$home/box.img"; }
+  leave() { part 300 >"$home/box.img"; }
+  base=100 video=300 history image 6 2 5
+  enter
+  part 320 >"$home/new"
+  is "nor is a disk image as it was before, where the newest one is" "$(twice)" "full 6, full 6"
+  enter() { cp -p "$c/video" "$home/"$'\xc9t\xe9.mov'; }
+  leave() { rm "$home/"$'\xc9t\xe9.mov'; }
+  history latin 6 2 5
+  enter
+  part 420 >"$home/new"
+  is "a file whose name is not text counts" "$(twice)" "full 6, full 6"
+  enter() { cp -p "$c/video" "$home/video"; }
+  leave() { rm "$home/video"; }
+  history holes 6 2 3
+  part 420 >"$home/new"
+  truncate -s 200M "$home/vm.img"
+  part 10 | dd of="$home/vm.img" bs=1M seek=100 conv=notrunc 2>/dev/null
+  gb run 2>>"$c/said"
+  ok "the holes of a virtual machine's disk do not: the old ones make the room ($(count) are left)" test "$(json '.destinations[-1].lastResult') $(($(count) >= 2))" = "ok 1"
+  # A disk that says it has room and refuses all the same: whatever is wrong with the count, that must stay cheap.
+  refusing=$t/refusing-restic
+  {
+    printf '#!/bin/bash\n[[ ! -e %q || " $* " != *" backup "* || " $* " == *" --dry-run "* ]] || { echo "Fatal: unable to save snapshot: no space left on device" >&2; exit 1; }\n' "$t/refuse"
+    printf 'exec %q "$@"\n' "$real"
+  } >"$refusing"
+  chmod 700 "$refusing"
+  also() {
+    [[ $1 != 5 ]] || part 80 >"$home/while"
+    [[ $1 != 8 ]] || rm "$home/while"
+  }
+  base=50 history refused 12 2 4
+  part 600 >"$home/new"
+  touch "$t/refuse"
+  is "only what would have made the room that was counted goes" "$(restic=$refusing twice)" "full 9, full 9"
+  part 880 >"$home/new"
+  is "and no more in the next runs, whatever they count" "$(restic=$refusing twice)" "full 9, full 9"
+  rm "$t/refuse"
+  gb run 2>>"$c/said"
+  is "nor when the old ones would make the room" "$(json '.destinations[-1].lastResult') $(count)" "full 9"
+  gb set <<<'{"keep":"year"}' >/dev/null
+  gb set <<<'{"keep":"all"}' >/dev/null
+  gb run 2>>"$c/said"
+  ok "until the person changes what is kept ($(count) are left)" test "$(json '.destinations[-1].lastResult') $(($(count) < 9))" = "ok 1"
+  jq '.destinations[-1].gaveUp = true' "$home/.local/state/grassfield/backup.json" >"$c/x" && cat "$c/x" >"$home/.local/state/grassfield/backup.json"
+  gb run 2>>"$c/said"
+  is "or a backup works there" "$(json '.destinations[-1] | "\(.lastResult) \(.gaveUp)"')" "ok null"
   find "$GRASSFIELD_TEST_SMALL/history" -mindepth 1 -delete
 else
   echo "  SKIP a full disk: GRASSFIELD_TEST_SMALL is not set"

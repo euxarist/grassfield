@@ -13,6 +13,7 @@
 #include <QStringList>
 
 #include <functional>
+#include <utility>
 
 namespace grassfield::backup {
 
@@ -79,6 +80,9 @@ struct Destination {
     // The locks whose age nothing says (damaged, or dated in the future), and when they were first seen (uptime()).
     QStringList undated;
     qint64 undatedSince = 0;
+    // Everything is kept, old backups went to make room, and the new one still did not fit: no other goes there before one does, or before
+    // the person changes what is saved or kept.
+    bool gaveUp = false;
 
     bool local() const { return kind == QLatin1String("folder") || kind == QLatin1String("disk"); }
     // Reached through rclone (ADR-0104 section 8).
@@ -154,26 +158,33 @@ QStringList oldest(const QList<Snapshot> &snapshots, const QString &owner);
 qint64 prunedBytes(const QByteArray &out);
 // What a backup of the home adds to a place where only the newest of the older ones stays. restic's own trial says less: what any of them holds
 // is there for it, and a file that only the ones that go hold (deleted a month ago, back today) has to be sent again. So what it finds there
-// already must be in the newest one: a file of the same size, or the same file, changed in a part. Else it is counted. Files of one size are
-// taken for one file; that can be wrong of small ones only, which weigh little.
+// already must be in the newest one: a file of the same size and the same date (moving one changes neither), or the same file, changed in a
+// part. Else it is counted.
 class Addition
 {
 public:
-    // One line of restic backup --dry-run --json -vv. `sizeOf`: of a file of the home, 0 when it is not one.
-    void tried(const QByteArray &line, const std::function<qint64(const QString &)> &sizeOf);
+    struct File {
+        qint64 size = 0; // 0: not a file
+        qint64 held = 0; // of them, what it takes on the disk: the holes of a virtual machine's disk are nothing for restic either
+        qint64 time = 0; // of its last change, in nanoseconds
+    };
+    // One line of restic backup --dry-run --json -vv. `find`: a file of the home, as it is now.
+    void tried(const QByteArray &line, const std::function<File(const QString &)> &find);
     // One line of restic ls --json of the newest backup, after the trial. Not needed when nothing isInDoubt().
     void listed(const QByteArray &line);
-    bool isInDoubt() const { return m_added >= 0 && !m_sizes.isEmpty(); }
+    bool isInDoubt() const { return m_added >= 0 && !m_files.isEmpty(); }
     qint64 bytes() const; // -1: the trial did not end
 
 private:
+    using Key = std::pair<qint64, qint64>; // size and date
     struct Same {
-        qint64 sent = 0; // of these files, what no backup holds
+        qint64 held = 0;
+        qint64 sent = 0; // what no backup holds
         bool there = false;
     };
     qint64 m_added = -1;
-    QHash<qint64, Same> m_sizes;
-    QHash<QString, qint64> m_changed; // the sizes of the files that a backup holds a part of
+    QHash<Key, Same> m_files;
+    QHash<QString, Key> m_changed; // the files that a backup holds a part of
 };
 // Whether a backup that adds `needed` can go in `room`, with its lists and what the file system takes for itself. -1, not known: it cannot.
 bool fits(qint64 needed, qint64 room);

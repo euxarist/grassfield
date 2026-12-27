@@ -106,8 +106,9 @@ Seven kinds, one or several at once (the last three go through rclone, section 8
   A lock dated more than an hour ahead, or damaged, or empty, has no date: its file's counts, and on a server it is old when the same one
   is there half an hour after it was first seen, since a program at work writes a new one, of another name, every five minutes. A lock that
   could not be read for another reason is never judged. `restic unlock` leaves damaged ones on a server: `--remove-all` follows only when a
-  second look finds nothing there but the locks already judged, and a new backup then waits the 10 minutes in any case. And only when
-  restic had refused to work: a damaged lock that it passes is an empty file, left by an upload that ended too soon, and stays there.
+  second look finds nothing there but the locks already judged, and a new backup then waits the 10 minutes in any case. One dated
+  ahead goes in that way at the next tidying, which it would stop for good. One that is damaged goes when restic had refused to work, or with
+  another one: when restic passes it, it is an empty file, left by an upload that ended too soon, and it stays there.
 - An S3 or WebDAV server without encryption (`http://`) is refused until the person accepts it, for that address. SSH is given neither agent nor port
   forwarding.
 - A share that the system has mounted also works as a `folder`.
@@ -146,11 +147,19 @@ The newest backup never goes, nor another computer's. Before the first one goes,
   keeps together what it wrote together).
 - **What the new backup needs beside the newest one alone.** For a copy, the place it comes from holds both and says it exactly. For the
   home, restic's trial counts as there what any old backup holds; so the files that it would not send, or not whole, are looked for in the
-  list of the newest one, by their size, or by their path when only a part changed. The others are counted too: they would go with the old
-  backups. This is an estimate: too high for files that compress well, or that were moved and changed at once (the place is then said to be
-  full, and nothing is lost); too low for two different files of one size. So it is made again after each quarter.
+  list of the newest one, by their size and the date of their last change (a file that moves keeps both), or by their path when only a part
+  changed. The others are counted too, for what they take on the disk (the holes of a virtual machine's disk are nothing): they would go with
+  the old backups. A copy from a place that has given up the newest backup of the full one is counted like the home, with the backups made
+  since on top.
 
 When that would not be enough, or cannot be counted, nothing is removed and the place is said to be full.
+
+The second size is an estimate. It is too high for files that compress well, that were copied, or that only have another date: the place is then
+said to be full, and nothing is lost. It is too low for two different files of one size and one date, and for a file that is as it was long
+ago but for a part. So it is made again after each quarter, and a wrong one has a firm limit, whatever its reason:
+- When the room it asked for is there and the new backup still does not fit, nothing more goes.
+- A place that gave up backups and still had no room for the new one gives up no more, until a backup works there or the person changes what
+  is saved or kept.
 
 A run waits, without an error, when the battery is under 25 % and not charging, or for the servers when the connection is
 metered. "Back Up Now" does not wait.

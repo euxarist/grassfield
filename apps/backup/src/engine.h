@@ -83,7 +83,8 @@ private:
     enum class Goes { AllButNewest, WhatNoBackupHolds };
     // How much could be written there once these went, as restic counts it. -1 when that is not known.
     qint64 roomWithout(const Repository &repository, Goes what);
-    bool dropOldest(const Repository &repository);
+    // `gave`: set when backups went, whether or not that made room.
+    bool dropOldest(const Repository &repository, bool *gave);
     bool prune(const Repository &repository);
     void tidy(const Repository &repository, const QString &keep, Destination *result, qint64 now);
     QList<Snapshot> snapshotsOf(const Repository &repository, QString *reason);

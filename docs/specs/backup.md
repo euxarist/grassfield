@@ -89,9 +89,11 @@ Backing up
   removed to make room, unless everything is kept: then this account's oldest go first, a quarter at a time, never the newest, and none at
   all when that could not be enough. What it could free is restic's own count (a removal on trial), not the size of the backups; a disk's
   free space is added, and for a server what the failed backup had sent stands for it. What the new backup needs is counted beside the
-  newest one alone: a file that is back in the home, and that only older ones hold, would have to be sent again. It is never less than what
-  the backup that did not fit had room for, and is counted again after each removal. A count that cannot be had: nothing goes. A file that a
-  killed backup was writing goes a day later.
+  newest one alone: a file that is back in the home, and that only older ones hold, would have to be sent again. The newest one holds a file
+  when it has one of that size and date, or when a part of it changed. The need is never less than what the backup that did not fit had room
+  for, and is counted again after each removal. A count that cannot be had: nothing goes. When the room that was counted is there and the
+  backup still does not fit, nothing more goes; and a place that gave up backups in vain gives up no more (`gaveUp` in `backup.json`) before
+  a backup works there or the person changes what is saved or kept. A file that a killed backup was writing goes a day later.
 - BK12. A place of this computer is tidied once a day, a server once a week. Each is verified once a month: all of its lists, and 5 %
   of the data of a folder or a disk. All three wait while a lock of the last 30 minutes is there: another computer is at work.
   An older lock is taken away, and then they wait 10 minutes at least, which puts them in a later run: only a clock said that it was old, and
@@ -146,7 +148,8 @@ System snapshots (ADR-0105)
   versions, restores, another computer).
 - `tests/integration/backup_safety.sh`: what must never be lost, with the real restic: a restore killed after each rename, stopped or without room,
   names that are not text, damaged items; the locks (old, damaged, empty, dated in the future) and the backups of another computer; a wrong
-  clock; what restic and ssh are given; a full disk whose old backups would go for nothing, and one where they make the room.
+  clock; what restic and ssh are given; a full disk whose old backups would go for nothing, one where they make the room, and what a wrong
+  count of that room costs at most.
 - `tests/integration/backup_places.sh`: the same program with a real Samba, a real WebDAV server (rclone's) and a cloud of rclone's own
   settings: the refusals, backups, copies, versions, a full restore elsewhere, a server gone, a damaged lock, a place without room, what is kept, and the
   passwords looked for in every argument and file. SKIP without rclone or Samba, which the CI does not install.
@@ -175,6 +178,10 @@ session, In Progress, sleep during a backup, and everything of the system snapsh
 ## Known limits
 - Old backups can free less than their size: restic writes about 16 MB together, and these stay for as long as one backup needs a part of
   them. Nothing here writes them again (`--max-repack-size 0`): a full place has no room for that.
+- With "Everything, until the space runs out", what a new backup needs is an estimate (ADR-0104 section 5). Large files that were copied, or
+  that only have another date, count as new: the place can then be `full` although its old backups would make the room. Two different files of
+  one size and one date count as one, and so do two of one folder whose names are not UTF-8 and read alike: the old backups that one
+  run gives up can then go for nothing.
 - A share that needs Kerberos, or that has no password at all, has to be mounted by the system: it then works as a folder.
 - Google Drive and OneDrive ask for `rclone config` in a terminal first: a sign-in button needs an application registered in the owner's
   name (ADR-0104 section 8).
