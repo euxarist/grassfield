@@ -428,40 +428,76 @@ TEST(Restic, TheRoomThatOldBackupsLeave)
 
 TEST(Restic, WhatABackupAddsBesideTheNewest)
 {
-    const QHash<QString, qint64> home{{"/h/new", 2000}, {"/h/twin", 2000}, {"/h/back", 45000}, {"/h/moved", 7000}, {"/h/touched", 800}, {"/h/disk.img", 90000}, {"/h/grown.log", 5100}, {"/h/back.part", 3000}, {"/h/again", 45000}};
-    const auto sizeOf = [&home](const QString &path) { return home.value(path); };
+    // The date is in seconds after 2026-12-24T09:00:00Z, and a file takes its size on the disk when nothing else is said.
+    const auto of = [](qint64 size, int seconds, qint64 held = -1) { return Addition::File{size, held < 0 ? size : held, nanoseconds(QStringLiteral("2026-12-24T09:00:%1.5Z").arg(seconds, 2, 10, QLatin1Char('0')))}; };
+    const QHash<QString, Addition::File> home{{"/h/new", of(2000, 1)}, {"/h/twin", of(2000, 1)}, {"/h/back", of(45000, 2)}, {"/h/moved", of(7000, 3)}, {"/h/restored", of(800, 4)},
+                                              {"/h/disk.img", of(90000, 5)}, {"/h/grown.log", of(5100, 6)}, {"/h/back.part", of(3000, 7)}, {"/h/again", of(45000, 2)}};
+    const auto find = [&home](const QString &path) { return home.value(path); };
     const auto line = [](const char *action, const char *item, int sent) {
         return QByteArray("{\"message_type\":\"verbose_status\",\"action\":\"") + action + "\",\"item\":\"" + item + "\",\"data_size\":" + QByteArray::number(sent) + "}";
     };
     const QByteArray end = "{\"message_type\":\"summary\",\"data_added\":4000,\"data_added_packed\":3500}";
-    const auto file = [](const char *path, int size) { return QByteArray("{\"name\":\"x\",\"type\":\"file\",\"path\":\"") + path + "\",\"size\":" + QByteArray::number(size) + "}"; };
+    const auto file = [](const char *path, int size, int seconds) {
+        return QByteArray("{\"name\":\"x\",\"type\":\"file\",\"path\":\"") + path + "\",\"size\":" + QByteArray::number(size) + ",\"mtime\":\"2026-12-24T10:00:" + QByteArray::number(seconds).rightJustified(2, '0') + ".5+01:00\"}";
+    };
     Addition none;
     EXPECT_EQ(none.bytes(), -1);
-    none.tried(line("unchanged", "/h/back", 0), sizeOf);
-    none.tried(line("new", "/h/", 0), sizeOf);
-    none.tried(line("new", "/h/a link", 0), sizeOf);
-    none.tried("not json", sizeOf);
-    none.tried(end, sizeOf);
+    none.tried(line("unchanged", "/h/back", 0), find);
+    none.tried(line("new", "/h/", 0), find);
+    none.tried(line("new", "/h/a link", 0), find);
+    none.tried("not json", find);
+    none.tried(end, find);
     EXPECT_FALSE(none.isInDoubt());
     EXPECT_EQ(none.bytes(), 3500);
 
     Addition a;
-    a.tried(line("new", "/h/new", 1200), sizeOf); // the two were read together: each sent a part of the same content
-    a.tried(line("new", "/h/twin", 800), sizeOf);
-    a.tried(line("modified", "/h/touched", 0), sizeOf);
-    a.tried(line("new", "/h/moved", 0), sizeOf);
-    a.tried(line("modified", "/h/disk.img", 500), sizeOf);
-    a.tried(line("modified", "/h/grown.log", 100), sizeOf);
-    a.tried(end, sizeOf);
+    a.tried(line("new", "/h/new", 1200), find); // the two were read together: each sent a part of the same content
+    a.tried(line("new", "/h/twin", 800), find);
+    a.tried(line("modified", "/h/restored", 0), find);
+    a.tried(line("new", "/h/moved", 0), find);
+    a.tried(line("modified", "/h/disk.img", 500), find);
+    a.tried(line("modified", "/h/grown.log", 100), find);
+    a.tried(end, find);
     EXPECT_TRUE(a.isInDoubt());
-    for (const QByteArray &one : {file("/h/touched", 800), file("/h/old place/moved", 7000), file("/h/disk.img", 90000), file("/h/grown.log", 5000), QByteArray("{\"type\":\"dir\",\"path\":\"/h\"}"), QByteArray("{}")})
+    for (const QByteArray &one : {file("/h/restored", 800, 4), file("/h/old place/moved", 7000, 3), file("/h/disk.img", 90000, 1), file("/h/grown.log", 5000, 1), QByteArray("{\"type\":\"dir\",\"path\":\"/h\"}"), QByteArray("{}")})
         a.listed(one);
     EXPECT_EQ(a.bytes(), 3500) << "all in the newest backup, or sent now";
 
-    a.tried(line("new", "/h/back", 0), sizeOf);
-    a.tried(line("new", "/h/again", 0), sizeOf);
-    a.tried(line("new", "/h/back.part", 1000), sizeOf);
+    a.tried(line("new", "/h/back", 0), find);
+    a.tried(line("new", "/h/again", 0), find);
+    a.tried(line("new", "/h/back.part", 1000), find);
     EXPECT_EQ(a.bytes(), 3500 + 45000 + 2000) << "what only older ones hold, once; and the rest of what they hold a part of";
+}
+
+TEST(Restic, FilesOfOneSizeAreNotOneFile)
+{
+    const QHash<QString, Addition::File> home{{"/h/one", {15000, 15000, 1000000001}}, {"/h/two", {15000, 15000, 1000000002}}, {"/h/three", {15000, 15000, 3000000000}},
+                                              {"/h/box.img", {30000, 30000, 4000000000}}, {"/h/vm.img", {2000000000, 4096, 5000000000}}, {"/h/vm2.img", {2000000000, 8192, 6000000000}}};
+    const auto find = [&home](const QString &path) { return home.value(path); };
+    const auto line = [](const char *item, int sent) { return QByteArray("{\"message_type\":\"verbose_status\",\"action\":\"new\",\"item\":\"") + item + "\",\"data_size\":" + QByteArray::number(sent) + "}"; };
+    const auto end = QByteArrayLiteral("{\"message_type\":\"summary\",\"data_added_packed\":100}");
+    const auto file = [](const char *path, qint64 size, const char *time) { return QByteArray("{\"type\":\"file\",\"path\":\"") + path + "\",\"size\":" + QByteArray::number(size) + ",\"mtime\":\"" + time + "\"}"; };
+
+    Addition pieces; // cut from one film in the same second, and the newest backup holds one of them
+    for (const char *item : {"/h/one", "/h/two", "/h/three"})
+        pieces.tried(line(item, 0), find);
+    pieces.tried(end, find);
+    pieces.listed(file("/h/one", 15000, "1970-01-01T00:00:01.000000001Z"));
+    EXPECT_EQ(pieces.bytes(), 100 + 2 * 15000);
+
+    Addition back; // the image of a disk as it was a month ago; the newest backup holds the one of yesterday, of that size and in that place
+    back.tried(line("/h/box.img", 0), find);
+    back.tried(end, find);
+    back.listed(file("/h/box.img", 30000, "1970-01-01T00:00:09Z"));
+    EXPECT_EQ(back.bytes(), 100 + 30000);
+
+    Addition holes; // two gigabytes that take one block, or two
+    holes.tried(line("/h/vm.img", 4096), find);
+    holes.tried(line("/h/vm2.img", 1000), find);
+    holes.tried(end, find);
+    EXPECT_EQ(holes.bytes(), 100 + 8192 - 1000);
+    holes.listed(file("/h/vm2.img", 1900000000, "1970-01-01T00:00:01Z"));
+    EXPECT_EQ(holes.bytes(), 100) << "changed in a part";
 }
 
 TEST(Restic, Dates)
@@ -569,12 +605,14 @@ TEST(Backup, ALockThatWasTakenAway)
     d.barred = true;
     d.undated = {QString(64, QLatin1Char('a'))};
     d.undatedSince = 9;
+    d.gaveUp = true;
     d.id = QStringLiteral("0a1b2c3d");
     d.kind = QStringLiteral("folder");
     d.path = QStringLiteral("/mnt/x");
     QJsonObject o = toJson(d);
     EXPECT_EQ(destinationFrom(o).undated, d.undated);
     EXPECT_EQ(destinationFrom(o).undatedSince, 9);
+    EXPECT_TRUE(destinationFrom(o).gaveUp);
     o.insert(QLatin1String("undated"), QJsonArray{QStringLiteral("--remove-all"), 3});
     EXPECT_TRUE(destinationFrom(o).undated.isEmpty());
     EXPECT_TRUE(toJson(d).value(QLatin1String("barred")).toBool());

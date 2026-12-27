@@ -216,6 +216,8 @@ QJsonObject toJson(const Destination &d)
         o.insert(QStringLiteral("undated"), QJsonArray::fromStringList(d.undated));
         count("undatedSince", d.undatedSince);
     }
+    if (d.gaveUp)
+        o.insert(QStringLiteral("gaveUp"), true);
     return o;
 }
 
@@ -258,6 +260,7 @@ Destination destinationFrom(const QJsonObject &o)
             d.undated << v.toString();
     }
     d.undatedSince = number(o, "undatedSince");
+    d.gaveUp = o.value(QLatin1String("gaveUp")).toBool();
     const bool valid = (d.local() && d.path.startsWith(QLatin1Char('/')) && !d.device.isEmpty())
         || ((d.kind == QLatin1String("s3") || d.kind == QLatin1String("sftp") || d.throughRclone()) && checkServer(d).isEmpty());
     const QString id = text(o, "id");
@@ -617,7 +620,7 @@ qint64 prunedBytes(const QByteArray &out)
     return -1;
 }
 
-void Addition::tried(const QByteArray &line, const std::function<qint64(const QString &)> &sizeOf)
+void Addition::tried(const QByteArray &line, const std::function<File(const QString &)> &find)
 {
     if (line.contains("\"action\":\"unchanged\"")) // nearly all of them
         return;
@@ -630,12 +633,17 @@ void Addition::tried(const QByteArray &line, const std::function<qint64(const QS
     const QString action = o.value(QLatin1String("action")).toString(), item = o.value(QLatin1String("item")).toString();
     if (type != QLatin1String("verbose_status") || (action != QLatin1String("new") && action != QLatin1String("modified")) || item.endsWith(QLatin1Char('/')))
         return;
-    const qint64 size = sizeOf(item), sent = qint64(o.value(QLatin1String("data_size")).toDouble());
-    if (size <= 0)
+    const File file = find(item);
+    if (file.size <= 0)
         return;
-    m_sizes[size].sent += sent;
-    if (sent > 0 && sent < size)
-        m_changed.insert(item, size);
+    const qint64 sent = qint64(o.value(QLatin1String("data_size")).toDouble());
+    const Key key(file.size, file.time);
+    Same &same = m_files[key];
+    same.held = std::max(same.held, std::min(file.held, file.size));
+    same.sent += sent;
+    // One that sends nothing is not one that changed: it is as an older backup has it, whatever the newest one has of that name.
+    if (sent > 0 && sent < same.held)
+        m_changed.insert(item, key);
 }
 
 void Addition::listed(const QByteArray &line)
@@ -643,10 +651,11 @@ void Addition::listed(const QByteArray &line)
     if (!line.contains("\"type\":\"file\""))
         return;
     const QJsonObject o = QJsonDocument::fromJson(line).object();
-    if (const auto same = m_sizes.find(qint64(o.value(QLatin1String("size")).toDouble())); same != m_sizes.end())
+    const Key key(qint64(o.value(QLatin1String("size")).toDouble()), nanoseconds(o.value(QLatin1String("mtime")).toString()));
+    if (const auto same = m_files.find(key); same != m_files.end())
         same->there = true;
     if (const auto changed = m_changed.constFind(o.value(QLatin1String("path")).toString()); changed != m_changed.constEnd())
-        m_sizes[*changed].there = true;
+        m_files[*changed].there = true;
 }
 
 qint64 Addition::bytes() const
@@ -654,8 +663,8 @@ qint64 Addition::bytes() const
     if (m_added < 0)
         return -1;
     qint64 out = m_added;
-    for (auto it = m_sizes.constBegin(); it != m_sizes.constEnd(); ++it)
-        out += it->there ? 0 : std::max<qint64>(0, it.key() - it->sent);
+    for (const Same &file : m_files)
+        out += file.there ? 0 : std::max<qint64>(0, file.held - file.sent);
     return out;
 }
 
