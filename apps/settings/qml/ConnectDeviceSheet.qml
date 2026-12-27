@@ -147,7 +147,6 @@ Sheet {
                 textFormat: Text.PlainText
                 visible: root.device !== null && (root.device.usable.length === 0 || missing.length > 0)
                 width: parent.width
-                height: visible ? implicitHeight : 0
                 text: missing.length > 0 ? qsTr("Its app does not offer: %1.").arg(missing.map(p => root.shortOf(p)).join(qsTr(", ", "between the items of a list")))
                     : qsTr("What this device may do is shown once it is connected.")
                 wrapMode: Text.Wrap
