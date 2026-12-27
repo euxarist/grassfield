@@ -844,6 +844,10 @@ ShellRoot {
         Search {
             ipcEnabled: false
             onStartScreenSaver: saver.start()
+            helpPages: guide.pages
+            HelpPages {
+                id: guide
+            }
         }
     }
     readonly property var searchSurface: searchLoader.item

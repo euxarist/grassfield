@@ -473,6 +473,7 @@ TestCase {
     // line, Tab goes on, Ctrl+Return says the text is ready.
     function test_theFieldOfSeveralLines() {
         const edit = notes.editor;
+        tc.areaAccepted = 0;
         notes.text = "";
         compare(notes.height, 48);
         notes.focusField(Qt.TabFocusReason);
