@@ -36,7 +36,7 @@ Design: ADR-0010. Rules: master-prompt R12, §5.9. Gates: §10 L1–L5.
 10. SEC10 Dev and test switches (dev hooks, PAM suppression, no inhibitor) exist only in a dev session: one gate,
     `GRASSFIELD_DEV=1` and no `GRASSFIELD_SESSION=1` (SEC-03); IPC test hooks and private state are refused in a real
     session (SEC-04).
-11. SEC11 Password-manager windows are hidden from screen sharing and screencopy as in the Omarchy session (SEC-01).
+11. SEC11 Password-manager windows are hidden from screen sharing and screencopy as in the Omarchy session (SEC-01), and so are the other managers a person can install (`protected-classes.txt`).
 
 ## Acceptance criteria (gates)
 | Gate | Test | Level |
@@ -204,6 +204,7 @@ does not check its gate.
 | lock | state | action | on the security instance: `packaging/bin/grassfield-security-status`. `unlocked` or `locked` only (ADR-0010 S3; `locking` answers `locked`), never private state; read-only. The UI reads the published state file instead ("Lock state across processes") |
 | lock | status, devReload, devPauseOwnershipCheck, devForgeUnlockedAnswer, devLockView | dev | `reload_locked.sh`, `l2_wrong_password.sh`; the pause widens the foreign-release window |
 | idle | inhibit | action | on the security instance: the UI's lease of the applications' org.freedesktop.ScreenSaver inhibitors, which the menu bridge serves to the UI (`shell/services/LockClient.js`: 150 s, renewed every 60 s while one is held, 0 ends it; the security side bounds it at 150 s, `IdleModel.inhibitLeaseMs`). Only ever keeps the idle dim and lock off for one lease, as an application's own Wayland idle inhibitor does; a manual lock, the lid and the lock before sleep are unaffected; a UI that crashed cannot keep it on |
+| idle | playing | action | on the security instance: the UI's lease while a player plays (MPRIS, `Media.playing`; the same 150 s, renewed every 60 s, 0 ends it, the same bound). Only ever keeps the computer from going to sleep by itself for one lease: the dim, the idle lock, the display-off lock and the displays' power-off never read it |
 | idle | status, devSleep, devDisplayOff, devAutoSleep | dev | on the security instance: `reload_locked.sh`, `lock_privacy.sh`; `devAutoSleep` shortens the automatic sleep delay (the dev session never suspends) |
 | saver | status, devDelay, devShow | dev | the screen saver's nested checks (ADR-0032): `devDelay` arms it after a test's delay, `devShow` shows it at once (refused while locked); off in a dev session otherwise |
 | polkit | status | dev | on the security instance since ADR-0041 S3: registration state (the journal has it in a real session) |
@@ -221,10 +222,12 @@ does not check its gate.
 | anr | report | action | `packaging/session-bin/hyprland-dialog`, the stand-in Hyprland runs as its "not responding" dialog (ADR-0035 D-3). Only marks an app in Force Quit and its Dock menu ("(Not Responding)"); kills nothing, answers `ok` or `refused` (the reason goes to the journal only); refuses another compositor's report, a pid of 1 or below, and a window two processes share |
 | anr | status | dev | returns the marked apps' window titles |
 | activity | quit | action | Activity Monitor's Quit of a process that owns windows (`apps/activity/src/actions.cpp`, through `shellIpcArgs()`; ADR-0038 AM52, AM61): closes the windows whose client is that pid, as the Dock's Quit (an xdg close: the app may ask to save); answers `ok`, `no-windows` (the app then sends SIGTERM itself) or `refused` (a pid of 1 or below); never kills, reads no title; a shell reaches its own compositor's windows only (a nested session's, the nested ones) |
-| picker | request | action | `packaging/session-bin/hyprland-share-picker`, the stand-in xdph runs as its screen-sharing picker (ADR-0035 D-6). Answers `accepted`, `busy` (one picker at a time), `locked` (refused while the session is locked, owner decision Q15) or `refused` (an id or socket not of the stand-in's form: a 128-bit hex id, a 128-bit hex name in `$XDG_RUNTIME_DIR/grassfield/picker/`); accepted, the shell connects to that socket only, shows the panel once the stand-in's window list has come, and answers one choice or a cancel there. The stand-in checks the answer again before xdph reads it (a listed window, a display Hyprland lists) |
+| picker | request | action | `packaging/session-bin/hyprland-share-picker`, the stand-in xdph runs as its screen-sharing picker (ADR-0035 D-6). Answers `accepted`, `busy` (one picker at a time), `locked` (refused while the session is locked, owner decision Q15) or `refused` (an id or socket not of the stand-in's form: a 128-bit hex id, a 128-bit hex name in `$XDG_RUNTIME_DIR/grassfield/picker/`); accepted, the shell connects to that socket only, shows the panel once the stand-in's window list has come, and answers one choice or a cancel there. The stand-in checks the answer again before xdph reads it (a listed window, a display Hyprland lists). The answer gives the app a token for its choice when Remember this choice is ticked, or when the app asked to keep it only while it runs (read from the portal's own call on the session bus; the token then goes with the app and is never written: system-dialogs.md SP10) |
 | picker | status, choose | dev | `status` returns the open request and xdph's window titles; `choose` answers the open panel as the user would (`tests/shell/share_picker_ipc.sh`) |
 | update | check | action | `packaging/shims/omarchy-shell` (Omarchy's update status from inside `omarchy update`, ADR-0033 U9: origin `omarchy`); Grassfield Settings and Grassfield Store (origin `user`: "Check Now", opening the pane); `packaging/bin/grassfield-pacman-watch` from `grassfield-pacman-watch.service`, started by its path unit when pacman's local database changed (ADR-0041 U31: origin `system`, announced as a scheduled check is). Runs Grassfield's own checker once (a running check is joined, never a second one), answers `ok`, or `refused` for another origin; returns nothing it found (the result goes to `software-update.json`, ADR-0020) |
-| apps | toggle, open, close | action | XF86LaunchA, screen corner, 4-finger pinch |
+| network | airplane | action | Grassfield Settings' Network page (`apps/settings/src/backend.cpp` `askShellAirplane`, through `shellIpcArgs()`): Airplane Mode on or off, as Quick Settings' tile does (REQ-QS-CC3; a soft block of the radios, which any process of the user can set itself). Answers `ok`, `unavailable` or `invalid`; returns no state |
+| launcher | open | action | `packaging/bin/grassfield-launch-key` (the keyboard's launch keys: Calculator, Mail, Web, Files, Settings, Music, Activity): an installed desktop entry's id, which `Apps.open` brings forward when it is open and starts otherwise (audit of 2026-12-24, T7); answers `activated`, `launched` or `unknown`; it takes no command and no argument for the app |
+| apps | toggle, open, close | action | F4, XF86LaunchA, Super alone, screen corner, 4-finger pinch |
 | apps | status | dev | returns the typed query |
 | apps | edit, removable, ask | dev | test hooks of deleting apps (ADR-0046): `edit` starts the delete mode, `removable <json>` gives the Store's answer instead of asking it, `ask <id>` is a Remove button's click: for a removable app it hands the app to the Store (`grassfield-store --page=uninstall:<entry>`, which opens the Store's own alert; the launcher shows none); refused outside a dev session; none removes anything (only Delete in the Store's alert does) |
 | overview | toggle, open, close | action | CTRL+UP, screen corner, 3-finger swipe |
@@ -234,9 +237,12 @@ does not check its gate.
 | switcher | right, left, cancel, status | dev | tests (arrows and Esc reach the switcher through its keyboard grab) |
 | capture | toggle | action | SUPER+SHIFT+5 (`config/hypr/grassfield/bindings.lua`): opens or closes the capture toolbar (ADR-0045 OC-1); refused while locked (`SessionState.refuses`); starts no capture by itself: only the toolbar's own action runs `grassfield-capture`, after the user chose it |
 | capture | open, close, status | dev | the toolbar's nested checks; `status` returns the toolbar's mode and options and the capture helper's phase, never a file name |
-| windows | minimize, tile, arrange, tilePopover, nextOutput, hide, cycleApp, showDesktop | action | SUPER+M, SUPER+CTRL+arrows/R/U/I/J/K/RETURN/C, SUPER+CTRL+SHIFT+arrows and SUPER+CTRL+ALT+SHIFT+arrows (`arrange`: a layout of the catalogue), SUPER+CTRL+L (`tilePopover`: the tiling popover of the focused window), SUPER+CTRL+ALT+LEFT/RIGHT (`nextOutput`: the focused window onto the next output), SUPER+H, SUPER+`, SUPER+F3 (Show Desktop: moves windows aside and back, never launches or reads anything); the tiling functions move only the focused window and the next ones of its output, through the plugin's validated verbs (docs/specs/tiling.md TL26) |
+| desktops | go, send | action | SUPER+CTRL+1..9 and SUPER+ALT+LEFT/RIGHT, with SHIFT for `send` (the window in front goes along): one argument, `previous`, `next` or a digit, resolved to a desktop of the display in use; refused while the session is locked |
+| windows | minimize, tile, arrange, tilePopover, nextOutput, hide, quit, cycleApp, showDesktop | action | SUPER+M, SUPER+CTRL+arrows/R/U/I/J/K/RETURN/C, SUPER+CTRL+SHIFT+arrows and SUPER+CTRL+ALT+SHIFT+arrows (`arrange`: a layout of the catalogue), SUPER+CTRL+L (`tilePopover`: the tiling popover of the focused window), SUPER+CTRL+ALT+LEFT/RIGHT (`nextOutput`: the focused window onto the next output), SUPER+H, SUPER+Q (`quit`: every window of the app in front is asked to close, as a click on its x does; nothing is killed, and an app may ask first; refused while the session is locked), SUPER+`, SUPER+F3 (Show Desktop: moves windows aside and back, never launches or reads anything); the tiling functions move only the focused window and the next ones of its output, through the plugin's validated verbs (docs/specs/tiling.md TL26) |
+| screenreader | toggle | action | SUPER+F5 (`config/hypr/grassfield/bindings.lua`); changes `accessibility.screenReader` only, which starts or stops Orca's own user service; without Orca it opens Settings on the page that installs it |
 | zoom | toggle, zoomIn, zoomOut | action | SUPER+ALT+8, SUPER+ALT+= and SUPER+ALT+- (`config/hypr/grassfield/bindings.lua`); change `accessibility.zoom` and `zoomLevel` only |
-| notifications | toggleCenter | action | SUPER+N, screen corner (in process) |
+| colorfilter | toggle | action | SUPER+ALT+9 (`config/hypr/grassfield/bindings.lua`); changes `accessibility.colorFilter` only |
+| notifications | toggleCenter | action | Super+Ctrl+H, screen corner (in process) |
 | notifications | calm, status | dev | `calm` (Calm, Q-42; was `dnd`) would let another process silence notices (security notices too) |
 | notifications | invoke, clearAll, dismissAll | fixtures | runs another app's action / removes history |
 | sounds | trashEmptied | action | Files' Empty Trash (`apps/files/src/filelogic.h` trashEmptiedCall) plays the trash sound from the shell, as the Dock and Search do; it only plays that one sound, under the sound settings (`SoundEffects.allowed`) |
@@ -252,9 +258,12 @@ does not check its gate.
 | dock | pinned, dragstate, forceinterrupt, forcehold, noactivate, holdmenu, popup, tiles, hidestate, screen, targetrect, autohide, size, position, sizenow, fitsize, form, click, centre, iconrect, stack, addfolder, iconsurface | fixtures | visual tests; `click` launches an app; `iconrect` reads the drawn icon rectangle; `noactivate` makes a Dock activation do nothing (click tests); `addfolder` changes `dock.folders`; `iconsurface` reads the luminance the Dock icons follow (read-only) |
 | dockstack | state, depth, enter, back | fixtures | visual tests of the open folder stack (it lists a folder's file names) |
 | osd | display, hide, layout, state | dev | OSD spoofing (`layout` feeds a keyboard layout event) |
-| volume | up, down, mute | action | volume keys |
+| volume | up, down, mute, microphone | action | volume keys and the microphone's key (XF86AudioMicMute), under the lock too: `microphone` turns the default source off or on |
+| media | toggle, next, previous | action | the keyboard's media keys (XF86AudioPlay, Pause, Next, Prev), under the lock too: the player the bar shows (MPRIS) |
+| power | button | action | the computer's power button (XF86PowerOff): asks Sleep, Restart or Shut Down, nothing without a choice; under the lock it only puts the computer to sleep |
 | brightness | up, down | action | brightness keys |
 | keyboard | up, down | action | keyboard backlight keys (XF86KbdBrightnessUp/Down) |
+| input | previous, next | action | Ctrl+Space and Ctrl+Alt+Space while an input method (Japanese, Chinese, Korean) is in use, as the keys themselves: the next layout or method in the person's own list (`InputSource.stepSource`), under the lock too since the password must be typeable. Nothing is read or answered |
 | capabilities | status, devBlock | dev | visual tests wait on `status` (until ADR-0041's amendment of 2026-12-01 the liveness probe asked it too; it now reads the shell's beat file and asks nothing). `devBlock` holds the GUI thread 1 to 300 s (the probe's nested proof: the beat stops with the thread) |
 | session | cover, lift | action | `packaging/bin/grassfield-session-end` once every window has gone (ADR-0040 ID-10): `cover` brings up the exit cover, one opaque fade to the ground over every output (it answers the fade's length and lifts itself after `session.exitCoverHoldMs`), `lift` takes it down when the session could not be ended. Neither ends the session; another process of the user can hide the desktop for that long at most |
 | session | state | dev | the exit cover's nested check (`shown` or `hidden`) |
@@ -262,6 +271,7 @@ does not check its gate.
 | stages | activate, newStage, keyboard | action | Plateaus (the UI name of Stages, cahier des charges R-4.8.2; the target keeps its name): SUPER+ALT+1..4 (the group of the n-th tier forward), SUPER+ALT+S (focused window to a group of its own), SUPER+ALT+P (`keyboard`: the plateaus of the focused output take the keyboard, Exclusive, until Escape, a group brought forward or the lock; refused over the lock, GF-116); they do nothing while Plateaus is off |
 | stages | status, enable | dev | `tests/visual/scenarios/plateaus.sh`; `enable` changes the persisted setting |
 | bartone | status | dev | visual tests |
+| wallpaper | use | action | "Use as Wallpaper" in Files (`apps/files/src/filelogic.cpp`) and in the Viewer (`apps/preview/src/previewapp.cpp`), through `shellIpcArgs()`: an absolute path that `WallpaperConfig.validPath` accepts becomes the wallpaper, as Settings > Wallpaper writes it to the person's own `grassfield.json`. The picture is read by `grassfield-wallpaper` only, as every wallpaper; answers `ok` or `invalid` |
 | wallpaper | loadDelay, fadeLength, progress, onlineClock, onlineStatus, videoIdle, videoBattery, videoStatus, set, status, phase | dev | wallpaper tests (`set` also needs the fixtures to show; `phase` shows a phase of the day, ADR-0040 IQ-W1 C) |
 | visual | glyphs | dev | contrast run |
 <!-- ipc-inventory:end -->
@@ -305,6 +315,12 @@ each one).
 the passphrase on its standard output to udiskie, its parent (never to a terminal).
 
 ## Lock coverage: restart, Omarchy's sleep-lock, failing inhibitor (GF-030, D-12)
+- **Nothing connected to a locked session is opened before the unlock.** A USB stick or a card plugged in while the screen is
+  locked is not mounted (whoever walks by could otherwise have the kernel read a file system of their choice):
+  `grassfield-automount` holds udiskie (SIGSTOP) while logind says the session is locked (`LockedHint`, kept by
+  `grassfield-security`: true once the lock holds, false once the session is unlocked) and lets it go on at the unlock, when what
+  is still connected is mounted. What was mounted before stays; what the person ejected does not come back. udisks' own polkit
+  rules are unchanged, and no answer from logind means udiskie runs.
 macOS model: the screen always locks before sleep, and the lock never silently goes away.
 - Since ADR-0041 S2 the lock, idle and the sleep inhibitor run in `grassfield-security.service` (`Restart=always`,
   `RestartSec=1`, 5 starts in 300 s): its `OnFailure=omarchy-sleep-lock.service` arms Omarchy's sleep lock after every
@@ -538,7 +554,7 @@ shell no longer relies on that alone:
   `Overview.show` (also its own `locked`), `Notifications.toggleCenter` / `openWidgetGallery`, `Dock.enterKeyboardMode`,
   the desktop's context menu and attribution card (`IconsView.openMenu` / `openAbout`), the widget menu (an Overlay
   layer with the keyboard, `DesktopWidgets` `onMenuRequested`; review of 1d2c856), and the window commands of IPC target
-  `windows` (minimize, tile, arrange, tilePopover, nextOutput, hide, cycleApp). The Switcher already refused
+  `windows` (minimize, tile, arrange, tilePopover, nextOutput, hide, quit, cycleApp). The Switcher already refused
   (`Switcher.step`). Bindings, IPC calls, screen corners and gestures all end in these entry points, so all are refused.
   Built in tiling step 3 (ADR-0036, `docs/specs/tiling.md` TL22-TL26, TL34): the tiling popover is popup kind `tiling`,
   opened only through `Popups.open` (services/TilingHover, on the plugin's `tile-hover` event or Super+Ctrl+L), and the
@@ -625,7 +641,10 @@ shell no longer relies on that alone:
   after the unlock, the end of the lock password or a Return, landed in its field): it says
   "This request arrived at <time>, while the screen was locked. Click the alert to answer it.", its field is empty, and
   it takes the keyboard only after a click on the sheet that comes at least 500 ms (`AuthDialogModel.heldGuardMs`) after
-  it appeared (the click goes on to what it hit: the field, Cancel, Allow). Both delays are timed by Timers in the model
+  it appeared (the click goes on to what it hit: the field, Cancel, Allow). Meanwhile, when it waited behind the lock or the screen
+  saver, its keys go to the agent's sink (`AuthAgent.holdKeys`, `SecretAgent.holdKeys`; the audit of 2026-12-24, A10-15): Esc refuses it
+  at once and every other key goes nowhere, neither to its field nor to the window underneath, which it covers. The notice goes with the
+  click that gives the keyboard. Both delays are timed by Timers in the model
   (`noteUnlock`, `noteShown`; a monotonic clock), never by `Date.now()` (review of 6e24d36: a wall-clock step would stretch
   or end a hold); a click before the sheet was ever noted as shown does not count. polkit gives no program name to the agent
   (only the message, which names the program for pkexec). The screen saver holds a request the same way (ADR-0032, owner
@@ -926,7 +945,7 @@ header, a `#!` line, the MIME type of name and content) and by the execute bit, 
   remote executable). A copy made by Files carries the source address as its download mark (above).
 - Opened as before: folders, documents (also with the permission bit: every file of a FAT/NTFS volume has it), scripts
   without the permission bit (text, in their editor, as KIO and macOS do).
-- Refusals are one banner (several: "%1 items were not opened."); the journal gets one line per decision, never the file's
+- Refusals are one banner (several: "%n items were not opened."); the journal gets one line per decision, never the file's
   contents: `grassfield-files: open <decision> (<kind>): "<name>"[ from <host>]` (decisions: refused, run, asked, approved,
   canceled, changed, explained, in the text editor, run in Terminal, failed); names and hosts have their C0, C1 and
   bidirectional control characters and quotes replaced (`LaunchGuard::logName`).
@@ -999,6 +1018,27 @@ cleaned names, uwsm's entry names, mixed-script hosts, marks copied through no l
 cancel, only Open runs), nested `tests/apps/files_dt10.sh` (bare: pass 1 with the launch switch on, the three launchers
 refused and the script stopped at the switch, nothing reaching a launch; pass 2 without it, a downloaded program's sheet
 answered with Return, and the marker the launchers, the script or the program would create never appears).
+
+## Documents of a server (ADR-0093)
+
+Files' process that sends a server's documents back (`grassfield-files --server-documents`, `grassfield-server-documents.service`) runs
+without the person, so it is bound to what the person chose:
+
+- **To whom.** By itself it speaks only to a server that proves who it is (SFTP: the known host key; WebDAV over https: the certificate), or,
+  for SMB, FTP and WebDAV over http, only while the connections in use are exactly those the document was opened over, tunnels included,
+  whoever started them, each by its device and its addresses (a VPN that goes down, or stays up without an address, leaves the name to the
+  network of the place; one without a device, such as IPsec by hand, is not seen): the same profile of
+  NetworkManager and the same hardware address of the gateway, and for a wireless network without a key the same stay. A network that
+  can't be told from another is none. Elsewhere no connection is made at all, so neither the document nor a proof of the password leaves;
+  the person can send that version once from the notification, which names the server. A connection that changes on the way stops it.
+- **With what.** The tries it makes by itself ask no question (KIO's `no-auth-prompt`); a server's key or certificate is accepted in Files only.
+- **Until when.** The copy, private to the person, is deleted only after the server's file was read back equal, over such a network.
+- **What is kept.** The record holds the address without its password, and the network as a digest.
+- **What it starts.** Show Document and Open the Server start Files in a unit of its own (`systemd-run`), outside this one's limits.
+- The lock that holds back the sleep during an operation (`sleepblock.h`) gives logind one general sentence: every account can read it.
+
+Tests: `tests/unit/files/tst_serverdocuments.cpp` (stand-in servers, one of them speaking WebDAV: not one connection reaches it),
+`tests/unit/files/tst_filesaway.cpp`.
 
 ## Upstream base (GF-031)
 Forks reviewed against Omarchy **v4.0.6** = `basecamp/omarchy@237f1b4071a0bff2296c6d740ba2b9fd695ebfa0`, the installed
@@ -1077,6 +1117,8 @@ every fork works with both):
     Unknown-connector display is in use) runs from Omarchy's lid binding and monitor watcher, which the Grassfield session
     does not load: a closed laptop on such a display can still suspend there, locked first (SleepInhibitor); outside the
     security modules.
+- **4.5.0 → 4.6.3 reading (2026-12-24, from the signed packages)**: `docs/compat.md`, "Omarchy 4.6.3 supported". Nothing in
+  shell/security changes; the dedicated security review of that reading is due before a release (R12).
 - Pinned (GF-031 drift check): `docs/upstream/omarchy.lock` holds the sha256 of every upstream file a fork derives from
   (`plugins/lock/Service.qml` → `Lock.qml`, `plugins/services/idle/Service.qml` → `Idle.qml`,
   `plugins/polkit/PolkitAgent.qml` → `AuthAgent.qml`, `bin/omarchy-system-sleep-lock` → `IdleModel.js` budget and the
@@ -1096,7 +1138,7 @@ Only while `/etc/pam.d/omarchy-lock-fingerprint` exists. `Lock.qml` offers the r
 `PamContext("omarchy-lock-fingerprint")` while LOCKED and secure; only its `PamResult.Success` unlocks
 (`controller.fingerprintSucceeded`, then the release fade). The pacing decides when an attempt starts, never whether the
 session unlocks, and reads nothing of the conversation but whether a line is an error (nothing of it is shown or logged).
-Adapted from Omarchy v4.5.0 (`shell/plugins/lock/Service.qml`, `shell/plugins/lock/FingerprintModel.js`, MIT; constants and
+Adapted from Omarchy v4.5.0 (its lock plugin's `Service.qml` and `FingerprintModel.js`, MIT; constants and
 backoff in `LockMachine.js`):
 - Reached or missed: pam_fprintd's instruction (the first line that is not an error) means the reader was reached. An
   attempt that ends without a match and without MaxTries (no finger within pam_fprintd's 30 s, a device error) is followed
@@ -1146,11 +1188,12 @@ nothing else of those files runs or applies. Each recorded match becomes `hl.win
 match = …, no_screen_share = true })`. With Omarchy 4.0.4/4.0.6: 1Password, Bitwarden and the Bitwarden Chromium extension
 window; with 4.5.0 also 1Password 8.12's app id `com.onepassword.OnePassword`, `bitwarden` and the extension's window in any
 browser and profile. A later Omarchy addition is picked up without a Grassfield change. The password managers of
-`shell/services/protected-classes.txt` (Omarchy 4.5.0's three matches, each covering the 4.0.6 one it replaced; one class
+`shell/services/protected-classes.txt` (Omarchy 4.5.0's three matches, each covering the 4.0.6 one it replaced, then the other managers a
+person can install here: KeePassXC and KeePass, GNOME Secrets, Proton Pass, Enpass, Passwords and Keys, KWallet Manager; one class
 regex per line) are always added (duplicates dropped), so a rule file that stops early or disappears never leaves a password
 manager unprotected; when nothing at all is read, Hyprland's log says so. That file is the ONE list (R7-SEC-03 and its
 security review): privacy.lua reads it from the shell's folder as `bindings.lua` finds the shell (`GRASSFIELD_SHELL_DIR` in a
-dev session only, else `/usr/share/grassfield/shell`; unreadable: a built-in fallback of the same three matches applies, with
+dev session only, else `/usr/share/grassfield/shell`; unreadable: a built-in fallback of the same matches applies, with
 a warning in the log, so a password manager stays hidden even when neither the file nor Omarchy's rules can be read; the
 fallback is kept equal to the file by `tests/unit/tst_clipboard.qml`), and
 the clipboard history reads it at start (`shell/services/Clipboard.qml`, `ClipboardLogic.parseProtected`; not read yet,
@@ -1185,7 +1228,8 @@ screen): NOT VERIFIED.
   `IdleModel.DIM_UNTIL_LOCK_MAX_MS`), and the lock's content starts at the dim's level (`Lock.fromDim`: a shadow layer at
   `idle.dimOpacity` over the wallpaper gives way to the scrim and the text as they fade in); a request that fails lifts the
   dim at once and is logged. A screen saver on screen when a lock starts stays until the lock holds
-  (`Saver.lockStarting && wasShown`, at most `SaverModel.UNTIL_LOCK_MAX_MS`), then it is under the lock surfaces. A display
+  (`Saver.shown`, from the state the security process publishes, whichever of SessionState's properties follows it first; at most
+  `SaverModel.UNTIL_LOCK_MAX_MS`), then it is under the lock surfaces. A display
   that turns off for inactivity locks the session (`lock.requirePasswordAfterDisplayOff`, `IdleModel.requireAfterDisplayOffMs`,
   anything unknown is "immediately"): at once, the displays staying on until the lock holds (`IdleModel.displaysOff`, so the
   lock is drawn just before they go off), or after the delay without input, or never; `lock.idleMinutes` stays the
@@ -1195,13 +1239,15 @@ screen): NOT VERIFIED.
   takes its lock back (about 1 to 2 s) the compositor keeps the session locked and draws black; the red "lock screen died"
   screen comes only after 5 s. NOT VERIFIED (nested): the order on screen, a lock at display-off on a real display, only
   black during the delay (`reload_locked.sh`).
-- Lid: one binding, `switch:on:Lid Switch` in `config/hypr/grassfield/system.lua` (real session only, `locked = true`) →
+- Lid: one binding per name of the switch, `switch:on:Lid Switch` and the names Apple Silicon, Chromebooks and device-tree laptops give it, in `config/hypr/grassfield/system.lua` (real session only, `locked = true`) →
   `/usr/lib/grassfield/grassfield-lid closed`, which first sends `qs ipc -p /usr/share/grassfield/shell call lock lid` on every close
   (it decides nothing about locking; it only switches the laptop panel off and on for clamshell mode,
   `tests/shell/lid.sh`). Clamshell mode is a state (audit G4): every decision applies it again (`hl.monitor({ output =
   <panel>, disabled = true })`, idempotent), `system.lua` keeps the panel named by the marker off at each parse (a
   configuration reload no longer lights it) and runs `reconcile` after each reload, the monitor events settle 1.5 s before
-  a decision (a display gone for a moment during a resume no longer ends clamshell mode), and the panel comes back with
+  a decision (a display gone for a moment during a resume no longer ends clamshell mode). The lid's state is ACPI's button
+  (`/proc/acpi/button/lid`); a laptop without one (Apple Silicon, Snapdragon) goes by the switch's newest event, and by logind's
+  `LidClosed` for a reconcile. The panel comes back with
   `disabled = false` on its rule plus Settings > Displays' rules again, never a configuration reload. `Lock.lockOnLid()` locks at
   once, whether or not logind suspends (`HandleLidSwitchExternalPower=ignore`, a docked lid, a failed suspend), except
   in clamshell mode: a physical external output is active (`LockMachine.lidShouldLock`: `DP-n`, `HDMI-X-n`, `DVI-X-n`,
@@ -1256,17 +1302,25 @@ screen): NOT VERIFIED.
   (no compositor in the cloud container; L2†).
 - Automatic sleep (2026-11-04, Settings > Energy without a battery, Battery > Options… with one; macOS 27): before this,
   nothing in Grassfield or Omarchy suspended a computer on idle (logind `IdleAction=ignore`, Omarchy's idle service never
-  suspends), so a computer never slept by itself. Now `IdleModel.AUTO_SLEEP_SECONDS` (60 s) after this module turned the
+  suspends), so a computer never slept by itself. Now, a time (below) after this module turned the
   displays off for lack of input (either monitor above) the computer sleeps, through `systemctl --no-ask-password suspend` (logind, never an authorization prompt behind the lock; an
   application's sleep block inhibitor refuses it, and the lock before sleep runs as for any sleep):
-  - only when `energy.preventSleep` is false, on battery and on the power adapter alike ("Prevent automatic sleeping when
-    the display is off"; integrator decision 2026-11-04: macOS always sleeps on battery, but Grassfield and Omarchy never
-    suspended a computer by itself and the owner runs long builds and agents on battery). Default true, and anything but an
-    exact false reads as true (`IdleModel.sleepPrevented`): a value that cannot be read gives back the old behaviour (no
-    sleep by itself), never a sleep;
+  - by the power source (owner decision Q-64 of 2026-12-24, which replaces the integrator's of 2026-11-04 that one switch rules
+    both; `IdleModel.sleepPrevented`): on battery after `energy.batterySleepMinutes` without input (15 by default, 1 to 240, 0 =
+    never), counted from the last input (`autoSleepDelay` takes off what the displays waited before they went off; a session this
+    module had to lock first waited already: a minute); on the power adapter, or without a battery, only when
+    `energy.preventSleep` is false (default true), a minute after the displays went off. A value that cannot be read, or a power
+    source that is not known, keeps the computer awake;
   - only while the displays are off by this module, no input and no Wayland idle inhibitor for the delay (a third
-    `IdleMonitor`, `respectInhibitors: true`, enabled only then, with a monotonic `Timer` for the delay itself), and no
-    ScreenSaver cookie held (`IdleModel.autoSleepArmed`);
+    `IdleMonitor`, `respectInhibitors: true`, enabled only then, with a monotonic `Timer` for the delay itself), no
+    ScreenSaver cookie held, and no player playing (`IdleModel.autoSleepArmed`);
+  - a computer that works or plays is not inactive (audit of 2026-12-24, S2-23): what the person started goes on to its end.
+    A copy, a move, a compression, an install or an update holds logind's sleep block inhibitor, which refuses the request
+    (`grassfield-store-helper` and `grassfield-update-helper` for pacman, Files for its operations: `docs/specs/files.md`;
+    asked again after 5 minutes). Music goes on with the displays off: the UI leases `idle playing` while an MPRIS player plays,
+    which holds back this sleep only; the lock and the displays' power-off go on as without it, so music never keeps a session
+    open. A film holds a Wayland or a ScreenSaver idle inhibitor, which holds all three back. Limit: a program that plays sound
+    without MPRIS and without an inhibitor is not seen (a sound alone, such as a notification's, does not count);
   - only in the LOCKED state with the lock secure (`IdleModel.autoSleepAction(Lock.currentState(),
     Lock.currentlySecure())`, both read afresh: `suspend` in LOCKED and secure, `lock` in exactly UNLOCKED, `wait` in
     LOCKING, AUTHENTICATING, RELEASING, LOCKED but not verified yet, or an unknown state), read once more right before
@@ -1280,7 +1334,7 @@ screen): NOT VERIFIED.
     without input) is asked again every `IdleModel.AUTO_SLEEP_RETRY_MS` (5 minutes, monotonic, so the time asleep does not
     count) while the displays stay off (review of 95dab794: a laptop otherwise stayed awake all night once the download
     ended); never a tight loop, and input (the displays come on) stops it (`test_autoSleepRetry`);
-  - the idle lock, the display-off lock and the displays' power-off never read `energy.preventSleep` (`timings`,
+  - the idle lock, the display-off lock and the displays' power-off never read either key (`timings`,
     `idleArmed`, `inactiveOffArmed`, `requireAfterDisplayOffMs`, `displaysOff` do not take it; `test_lockIndependentOfSleep`).
     The one lock the setting can lead to is the lock before an automatic sleep on a session that is not locked yet, which
     only ever adds a lock: never removes, delays or skips one (`test_autoSleepOnlyAddsLocks`: the automatic sleep's code
@@ -1507,6 +1561,21 @@ the file after "Remove…". Reported upstream: not yet (owner's call). Omarchy 4
 `/etc/pam.d/polkit-1` they create keeps `pam_faillock`; a file written by 4.0.6's setups keeps the loss until it is fixed as
 above ("Upstream base", 4.5.0 review). The device-first assumptions of the two paragraphs above hold for both.
 
+Words of the sheet (audit of 2026-12-24). Whose password: the person's own ("Enter your password to allow this.") or, when the chosen
+identity is another account than the session's, "An administrator’s password is needed: Awa Ngono.", with the field named "Password of Awa
+Ngono" (A1-09: in a standard account people typed their own, and each try counted against the administrator's).
+`AuthDialogModel.identityIsOther` compares the identity's login name with the session's (`USER`, given by the host); display only: polkit
+checks the identity it chose. pam_unix's plain "Password: " prompt gives way to that name; any other prompt is PAM's. pkexec's own
+sentence for the super user, which polkit does not translate into French, is said in Grassfield's words ("Run “/usr/bin/gparted” with
+administrator rights"), only for the action `org.freedesktop.policykit.exec` and that whole sentence (`execProgramOf`); the program is the
+one polkit names.
+
+A secret sheet's question asked again (A1-22). gcr asks again at once, as a new request with a warning, when the password was wrong. It
+keeps the keyboard, with an empty field, only while all of this holds: the request before it was answered from its sheet with a password,
+its linger still has the keys, no other request of any kind is there, and the new one is for the same password (`Prompter.sameAsked`: the
+same program, identified by the bridge, the same title, message and description, and a warning). Any other request that comes then is held
+as before. Return on a check box of a secret sheet is OK's, as in its fields, only while OK can be pressed (`SecretSheet.handleKey`).
+
 ## Software Update's run in the pane (owner decision Q-40; R12 review required)
 Settings > Updates tells an Update Now run in its own words (docs/specs/updates.md U44-U46): progress, failures and the person's
 Cancel, instead of Omarchy's terminal. The privilege path is unchanged: the runner `grassfield-update-run` (the user's),
@@ -1725,8 +1794,19 @@ What changed, all on the lock's side of the rule "only ever adds or keeps a lock
   minute. The watcher is restarted after an exit like the PrepareForSleep watcher. **Unlock is ignored** (logged): only a
   PAM success opens the lock (macOS has no remote unlock either). **LockedHint** is set with `SetLockedHint` (the
   session's owner needs no authorization): true once the compositor confirmed the lock, false once the session is
-  unlocked; information for other tools only. A dev session follows nothing and sets nothing (its session is the
+  unlocked; information for other tools (udiskie's hold, and the login screen's scripts, which show a session once it is true).
+  A dev session follows nothing and sets nothing (its session is the
   owner's).
+- **A session that leaves the screen locks (ADR-0096, 7).** The same `gdbus monitor` hears the session's `Active` property:
+  false means that another console is shown (Ctrl+Alt+F2, a login screen, another person's session), and asks for
+  `Lock.lock("off-screen")`. `Active` is read once each time the monitor begins to listen. Coming back unlocks nothing. The
+  compositor takes the lock while its console is not shown, and draws the lock when it is; `login-session` and
+  `grassfield-switch-user` wait for `LockedHint` before they show a session. With the keyboard (Ctrl+Alt+F1) nothing waits: who
+  comes back sooner than the security process hears logind (well under a second) sees the session until the lock comes, a moment
+  later; an absence that begins and ends while the process is restarting is not seen, and does not lock. While the session is off
+  the screen its lock leaves the fingerprint reader alone (`Lock.offScreen`: the open attempt is dropped, the next starts when the
+  session is back): the reader serves the session people see. Back on the screen, its displays light if they were off, as after a
+  resume from sleep, and go off again after the lock screen's delay without input.
 - **A lock with no screen (SS-08).** `Lock.engage()` asks the compositor for the lock whatever the screen count:
   ext-session-lock allows a lock with no surface, and Quickshell adds a surface to the held lock for each screen that
   appears. A request kept back until a screen existed let an output that came up meanwhile show the desktop until the retry.
@@ -1770,7 +1850,8 @@ Fluidity (same audit):
   (RuntimeDirectory=, preserved) so the watch has it from the start.
 - The lock's ownership probe: a lock inherited at start whose surface holds the keyboard is probed every 100 ms only while
   the displays are on; while they are off for lack of input it is probed every second, the rate of any held lock (the
-  first input lights them and brings the 100 ms back). A lock surface that lost the keyboard keeps 100 ms. Before, a
+  first input lights them and brings the 100 ms back). A lock surface that lost the keyboard keeps 100 ms, except while another
+  console is on the screen (ADR-0096: none can have it then; back on the screen, 100 ms again). Before, a
   crash-restore kept ten Hyprland queries a second all night.
 - The crash-recovery marker is still written before the lock request (a crash while the lock surfaces are created must
   find "locked" at the restart; moving it after the request would lose that lock), but costs one write instead of two
@@ -1813,7 +1894,7 @@ exactly when grassfield-desktop is removed.
   `exec greetd`.
 - **The greeter.** greetd runs `greeter <user>` as the `greeter` user (no home): it validates the user (else the first
   person's account, as Omarchy's), exports the layouts (Omarchy's `default/splash/layouts` helper, else
-  `/etc/vconsole.conf`; XKB name characters only), `LANG` from `/etc/locale.conf` when unset, and runs Hyprland on
+  `/etc/vconsole.conf`; XKB name characters only), the language (next item), and runs Hyprland on
   `/usr/share/grassfield/greeter/greeter.lua`, which registers `quickshell --path /usr/share/grassfield/greeter/ui/shell.qml`
   (and the exit after it) before any setting, and applies each setting block through `pcall`: a setting this Hyprland
   refuses never costs the greeter (Hyprland 0.56.2 records an unknown key and goes on; verified). Output goes to the
@@ -1822,6 +1903,15 @@ exactly when grassfield-desktop is removed.
   `misc.startup_hold_layer` (absent from Hyprland 0.56.2; a hold whose layer never appears would leave the splash on
   screen), so the ground colour may show for a frame. Test hooks (`GRASSFIELD_GREETD_*`, `GRASSFIELD_GREETER_*`) act only
   in a development process that is not root (ADR-0019); greetd's start and its greeter never read them.
+- **Its language is the person's.** Omarchy keeps the system's locale in English and each person's language in a file of
+  their own (`~/.config/uwsm/env.d/50-omarchy-language`), which the `greeter` user cannot read. `grassfield-login-language`
+  (a user unit, run at each login and by a `.path` unit whenever that file changes, and once by the installation script)
+  reads the file's `LANG` without running it and writes it, when it differs, as the account's `Language` in AccountsService (a
+  person may change their own without a password). The launcher asks AccountsService for the language of each listed account
+  (locale names only; it gives up at the first question left without an answer, 3 s) and exports `LANG` (the named account's,
+  else `/etc/locale.conf`'s), `GRASSFIELD_GREETER_LANGUAGES` and the layouts' names in those languages
+  (`GRASSFIELD_GREETER_XKBNAMES`, from xkeyboard-config's own catalogs through `shell/platform/layout-names.py`). With several
+  accounts the screen changes to an account's language when it is chosen.
 - **No emergency config** (R12 review, round 2). A Hyprland config that fails at its top level (a syntax error, an API a
   later Hyprland renamed) and so registers no bind gets Hyprland's emergency binds (`Config::Lua::EMERGENCY_PCALL`:
   SUPER+Q a terminal, SUPER+R `hyprland-run`): a shell as `greeter` at the login screen. Two guards: `greeter.lua` binds a
@@ -1841,9 +1931,10 @@ exactly when grassfield-desktop is removed.
   the user's choice): every motion takes its
   Reduce Motion form, so a wrong password dims the field within 100 ms instead of shaking it (the cue that does not rely
   on colour). Highland Mist of the lock class and the lock's own face from Grassfield.Ui (`LockMist`, `LockClock`,
-  `AccountPicture`, `PasswordField`, `LockMessage`, `ShakeCue`): no third copy of the lock screen. The keyboard button names
-  the layout from `/usr/share/X11/xkb/rules/evdev.lst` (xkeyboard-config, a Hyprland dependency; XKB's English names, not
-  translated), the code when it has none. `GRASSFIELD_GREETER_OUTPUT` (the nested test's output) is read only in a
+  `AccountPicture`, `PasswordField`, `LockMessage`, `ShakeCue`): no third copy of the lock screen. The keyboard button says
+  what it changes ("Keyboard: French", a keyboard glyph before it) with the layout's name in the screen's language; without a
+  translation it is the English name of `/usr/share/X11/xkb/rules/evdev.lst` (xkeyboard-config, a Hyprland dependency), and
+  the code when it has none. A wrong password typed with another layout than the first also says which one is set. `GRASSFIELD_GREETER_OUTPUT` (the nested test's output) is read only in a
   development process; the launcher unsets it and `GRASSFIELD_DEV` outside one.
 - **Several accounts: the account picker** (owner decision Q-31, ADR-0071 A-14; R12). A person's account is a UID in
   `/etc/login.defs`' `UID_MIN`..`UID_MAX` (1000..60000 when unset) with a shell that is not `nologin` or `false`: the
@@ -1857,21 +1948,31 @@ exactly when grassfield-desktop is removed.
   on the empty field (after a first Escape that empties it or cancels an attempt) or the foot's **Change User** (disabled while greetd checks a
   password or starts the session, as Escape is) goes back to the picker, the attempt cancelled first. `Login.user` is set only by `choose(index)`, from the validated list, while
   greetd is idle, and emptied only by `unchoose()`: greetd is only ever asked for an account the launcher listed or named.
-  One account: no picker, as before. The lock screen still offers no account switch (below, "The lock screen's look").
+  One account: no picker, as before. The lock screen offers "Change User" to reach this screen on another console (ADR-0096; below, "The lock screen's look").
 - **Restart and Shut Down** (integrator decision, 2026-12-09, the habit of a login screen): two named buttons run the fixed
   `systemctl reboot` and `systemctl poweroff`, after two presses within `lock.powerConfirmMs` (the first arms and relabels
   the button, "Restart now?"; Escape, Tab away, a click, typing or the end of the window disarms it); only the confirmed
   press runs the argv (tests/ci/greeter_ui.py, greeter_nested.sh scenario 8). The foot buttons never take the keyboard on
   a click, and any click on the screen focuses the password field (scenario 10). Their focus ring is the lock face's white
   ring (3:1 over the Mist on any wallpaper). Busy is said once, by the field's placeholder. logind allows them without a password to an active local session
-  (`org.freedesktop.login1.reboot` and `power-off`, and their `-multiple-sessions` forms: `allow_active` yes in systemd
-  262.1's policy, read 2026-12-09); greetd's greeter session is the seat's active session. No other process than these two
-  and `hyprctl switchxkblayout all <index>`.
+  (`org.freedesktop.login1.reboot` and `power-off`: `allow_active` yes in systemd 262.1's policy, read 2026-12-09); greetd's
+  greeter session is the seat's active session. **While somebody's session is open on the computer** they are not there (ADR-0096,
+  6): `49-grassfield-login-screen.rules` refuses the greeter the `-multiple-sessions` forms of reboot, power-off and halt, the
+  screen asks logind's `CanPowerOff` at its start and at each `SessionNew` and `SessionRemoved`, and the foot says "A session is
+  open: the computer cannot be shut down from here.". The launcher holds logind's `handle-power-key` and `handle-reboot-key`
+  (`systemd-inhibit`) as long as the screen runs. No other process than these two, `hyprctl switchxkblayout all <index>`, and
+  `busctl` and `gdbus` for that question.
+- **Before the login screen has the console** (ADR-0096, 3): `quiet-console` turns the console's echo off, empties it and throws away
+  what was typed, run by `grassfield-switch-user` before it shows a console, by the launcher and by `login-session` first of all. The
+  launcher starts Hyprland only on a configuration this Hyprland loads: `grassfield-greetd-start` writes what it judged
+  (`/run/grassfield-greetd/verified`: Hyprland, `greeter.lua`, pacman's database), and the launcher asks again when one changed.
 - **The password** (the UI, `packaging/greetd/ui/`, Quickshell.Services.Greetd): copied once, the field emptied before
   `Greetd.createSession`; it answers the first secret prompt only and the copy is cleared at once; a failure, a greetd
   error, Escape (`cancelSession`) or a second secret prompt clears it and empties the field. Never logged or written.
   What the screen says is a sentence of its own in the StateMessage voice (UI audit 2026-12-09, 10.5; ADR-0071 A-15): a
-  wrong password "Incorrect password. Try again."; any other PAM refusal (a locked or expired account) "Signing in was refused
+  wrong password "Incorrect password. Try again.", as often as it is wrong (greetd has ended that attempt itself: the greeter
+  does not cancel it, and an error that arrives while no attempt is under way is not said; tests/shell/greeter_conversation.sh);
+  any other PAM refusal (a locked or expired account) "Signing in was refused
   for this account. Try again later, or ask the computer's administrator."; a greetd error before the session "The login
   service stopped this attempt. Try again; if it happens again, restart the computer.", after it "Your session could not
   start. …". PAM's or greetd's own words (cleaned, one paragraph, 160 characters at most) only go behind **Show Details**, a
@@ -1882,11 +1983,14 @@ exactly when grassfield-desktop is removed.
   (`grassfield-session`), for the greeter's logins and greetd's autologin alike. `grassfield-login` takes the account's home
   when `HOME` is unset; its Omarchy session on 4.6 is Omarchy's `default/splash/login-session`, then 4.6's
   `default/wayland-sessions/omarchy.desktop`, then 4.5's and the stock session files. SS-11 is unchanged.
-- **Checks.** `grassfield-login-check`'s test hooks (`GRASSFIELD_LOGIN_ROOT`, the daemon start times) act only in a
+- **Checks.** `grassfield-login-check`'s test hooks (`GRASSFIELD_LOGIN_ROOT`, the daemon's command line) act only in a
   development process that is not root; the package's scriptlet (root) always checks the real system. It follows
   `display-manager.service`: on greetd it reports the drop-in (missing or
   masked), a later drop-in that sets ExecStart, the greeter's files, whether the configuration can be taken over, this
-  boot's fallback, and a greetd older than the drop-in (restart once).
+  boot's fallback, and a greetd that was not started on Grassfield's configuration (restart once; asked of the running process,
+  never of a file's date, which every update changes). `login-session` starts `grassfield-login start`; typed by a person without
+  an argument (on a terminal, or inside a session) `grassfield-login` only says the choice and its usage, and a start uwsm refuses
+  because a session runs counts for no quick exit (SS-11).
 - **Way out when the login screen draws but cannot be used** (no fallback: greetd sees nothing wrong): Ctrl+Alt+F2 for a
   text console (systemd's on-demand getty; greetd holds only vt 1), log in, then as root a link
   `/etc/systemd/system/greetd.service.d/zz-grassfield.conf -> /dev/null` (or remove grassfield-desktop) and restart: greetd
@@ -1990,8 +2094,9 @@ goes through the security review (R12), visual ones included.
   (`Appearance.mistDensity("lock", t, true)`: `mist.classLockDark`, x`mist.levelLightScale` at Light Mist, moved by the
   transparency slider; the security host, pinned, binds neither the slider nor the level, so the real lock draws at their
   defaults, or Opaque under Reduce Transparency), over the whole surface; the near plane under the two text bands (the date and clock, the account
-  column; the band edges as before: `lock.scrimFeather` ramps on the far side, bound to the two columns' geometry), that
-  density raised to `lock.mistBandAlpha` 0.68. Reduce Transparency: both Opaque (`mist.levelOpaque` 0.97, over the lock's
+  column; between the band edges, bound to the two columns' geometry, the Mist thins over the whole clear part and reaches the far
+  plane half way, eased at both ends, so that no edge shows; `lock.scrimFeather` is the least ramp), that
+  density raised to `lock.mistBandAlpha` 0.68. Reduce Transparency: both Opaque (`mist.levelOpaque` 1, over the lock's
   own opaque backdrop: the wallpaper still, the artwork or the ground colour, never the session, `session_lock_xray` off),
   no grain.
   Increase Contrast: `mist.contrastBoost` on both (`Appearance.mistRaised`), no grain. The grain (`MistGrain`, the tile and
@@ -2033,14 +2138,30 @@ goes through the security review (R12), visual ones included.
   artwork the output draws: with a wallpaper of the Grassfield collection (the default) the lock shows it. Open (cahier § 6.8,
   "fond issu de la collection Grassfield"): whether the lock must show a piece of the collection even when the desktop shows a
   picture of the user's own; not decided in lot 6.
-- **"Change user"** appears only when the machine has more than one account (cahier § 6.8, docs/design-system.md 12.16). The
-  lock offers no account switch: a machine with one account shows none, as required, and one with several shows none either.
-  Offering it needs its own change and review: how the lock reaches the greeter while the session stays locked (greetd has
-  no switch-user call: a second greeter on another VT through logind is the candidate, NOT VERIFIED), counting the accounts as
-  the login screen does (`login.defs`' UID range, no `nologin` or `false` shell: "The login screen on greetd", account
-  picker), its strings (English and French) and an ADR (a new call from the security process).
-  `tests/security/tst_lockmist.qml` makes the absence visible. The login screen shows its account picker only with two or
-  more person accounts (owner decision Q-31, ADR-0071 A-14).
+- **"Change User"** (cahier § 6.8, docs/design-system.md 12.16; ADR-0096) stands at the foot when the computer has two person accounts
+  or more (the login screen's rule: a user id from 1000 to 60000 and a shell that lets one in, `LockMachine.personCount`) and greetd runs
+  Grassfield's login screen in this boot. It shows a login screen on another console; this session stays locked. `LockSwitchUser.qml`
+  runs one fixed command, `systemctl --no-ask-password start grassfield-switch-user.service`: no state of the lock, no PAM and no
+  release is touched, and a failure is said under the field. Tab reaches it from the field, Space or Return press it, any other key goes
+  back to the field. The login screen shows its account picker only with two or more person accounts too (owner decision Q-31, ADR-0071
+  A-14).
+- **The keyboard layout** (audit of 2026-12-24, A3-19): with two layouts or more, the code of the one in use stands at the start of the
+  field ("FR", "US": the menu bar's label), and a click takes the next one, as Ctrl+Space does (the binding works while locked).
+  `LockLayout.qml` asks Hyprland once per lock and at each `activelayout` event; two fixed commands; nothing shows without an answer.
+- **The fingerprint reader** (A11-24) is said in the line under the field: "Or touch the fingerprint reader" while it waits (after an
+  error and the Caps Lock hint), "Fingerprint not recognised. Try again, or enter your password." after a finger it did not know (a
+  line of error that a new instruction follows; the text is never read), "Fingerprint not recognised. Enter your password." once three
+  of them stopped it. Display only (`Lock.readerState`).
+- **Waking the locked screen** (A1-14). A key pressed while the displays are off, or within `lock.wakeGraceMs` after they come on, wakes
+  them and is not the password's first letter: Space, Return and the arrows go nowhere; a letter stays in the field, so a password can
+  be typed blind, and leaves it when nothing follows within `lock.wakeLetterMs`. The filter only ever takes keys away; it submits
+  nothing (`LockView.takesWakeKey`, `PasswordField.keyFilter`).
+- **Too many wrong passwords** (A1-03). After ten refusals in a row Omarchy's PAM stack (pam_faillock, `deny=10 unlock_time=120`)
+  refuses the right password too. After a refusal the lock reads that account's own tally (`/run/faillock/<account>`, read-only) and the
+  two numbers of the PAM file: locked out, the message is "Too many wrong passwords. Try again in 2 minutes.", which counts down and
+  goes with the wait. The authorization sheet says the same for the person's own account; another account's tally cannot be read. It
+  chooses a sentence: nothing is asked before a password is checked and none is kept from being checked (`Faillock.qml`,
+  `LockMachine.lockedOutSeconds`; anything unreadable says the usual sentence).
 - **The security process's other surfaces**: the authorization sheet (`AuthDialog`), the password sheets (`SecretSheet`), the
   notices that stand where they were ("Request cancelled", "Password sent") and the safe mode alert (`SafeModeCard`) are
   `Material` of the panel class with the alert elevation (docs/design-system.md 4.3, 7, 12.10), as every sheet and alert of the
@@ -2267,7 +2388,8 @@ same directory and the modules move without moving a file), one step at a time u
   surface keeps refusing. Refusing is right for anything that is not a lock request; never for a lock request.
 - A push the UI missed is corrected by the next beat or the UI's own read (2 s); until then the compositor's signal reads
   locked once the lock is drawn, and the lock surface covers every output and holds the keyboard whatever the UI reads.
-  With the clipboard history off the helper does not run and that signal is absent: the push and the beat alone.
+  That signal is there with the clipboard history off too (the helper always runs, ADR-0101); it is absent only while the helper is
+  not running: the push and the beat alone.
 - A same-user process can write the file, as it can call any IPC target: a forged `unlocked` can make the UI's own
   refusals open while the session is locked, never the session (the compositor keeps input and rendering on the lock
   surfaces). Before S3 it also reached the two security modules that stayed in the UI: the polkit agent's device rule
@@ -2285,7 +2407,8 @@ same directory and the modules move without moving a file), one step at a time u
   upgrade from a build before S2 leaves the earlier, empty process running; or it is hung): never in a dev session, never
   past its start limit; the restarted process takes any lock back from the marker.
 - The applications' org.freedesktop.ScreenSaver inhibitors, which the menu bridge serves to the UI, reach idle as a lease:
-  `idle inhibit 150`, renewed every 60 s while one is held, `0` when none; the security side bounds it at 150 s
+  `idle inhibit 150`, renewed every 60 s while one is held, `0` when none (since 2026-12-25 `idle playing` the same way while a player
+  plays: the automatic sleep alone); the security side bounds it at 150 s
   (`IdleModel.inhibitLeaseMs`), so a UI that crashed during a video keeps the idle lock off for one lease at most.
 - Tests: `tests/security/tst_lockstate.qml` with `lockstate_mutants.sh` (29 mutants since S3), `lock_client.sh` (the real
   `LockClient` offscreen, two starts next to an existing file, the sheets' fields fresh, missing and stale, 9 mutants),
@@ -2305,10 +2428,12 @@ same directory and the modules move without moving a file), one step at a time u
 | `shell/security/host/SheetHost.qml`, `shell/security/SheetSession.qml` | The polkit agent, the secret agent and their one queue in the security process (ADR-0041 S3), their icon lookup (the system theme only) and what the UI may know of them (`authorizing`, `securityKeyboard`); what the sheets read of the session (locked, displays off, the saver), written only by the host from the process's own lock and idle |
 | `shell/security/lock/LockPublisher.qml`, `shell/lib/LockState.js` | The lock state the UI reads: one file pushed on every change and with a heartbeat every 2 s; the format, the reader and the UI's fail-closed reading (pure, shared) |
 | `shell/security/lock/LockWallpaper.qml`, `LockAvatar.qml` | The lock's own reader of `wallpaper.json` (bounded, watched) and its account picture made by `services/image-copy.py file` (display only) |
-| `shell/services/LockClient.qml`, `LockClient.js` | The UI's side: reads the published state (SessionState.locked follows it), asks the security process to lock (`lock lock`), leases the screen saver inhibitors (`idle inhibit`) |
+| `shell/services/LockClient.qml`, `LockClient.js` | The UI's side: reads the published state (SessionState.locked follows it), asks the security process to lock (`lock lock`), leases the screen saver inhibitors (`idle inhibit`) and says while a player plays (`idle playing`) |
 | `shell/security/lock/LockStill.qml` | Per output (display only): the lock's backdrop decided while unlocked from `LockWallpaper.lockBackdrop`; a picture checked (`/usr/bin/realpath -m`: a plain cache name in the real prepared or video folder; `/usr/bin/stat %f`: a regular file of at most `wallpaper.lockStillMaxBytes`) and decoded into Qt's pixmap cache before any lock (ADR-0040 ID-7, ADR-0016 W8) |
 | `shell/security/lock/LockStills.qml` | The display data the lock surfaces take (one LockStill per output, the account picture decoded ahead), created by `Lock.qml` at run time so that it can never keep the lock from loading |
 | `shell/security/polkit/` | `AuthAgent` (PolkitAgent + overlay window, IPC `polkit status` on the security instance since ADR-0041 S3), `AuthDialog`, `AuthDialogModel` |
+| `shell/security/lock/LockLayout.qml`, `LockSwitchUser.qml` | The keyboard layout in the field; "Change User" (ADR-0096): fixed commands, no part in locking or unlocking |
+| `shell/security/Faillock.qml` | pam_faillock's count of the account, read after a refusal to choose the sentence (the lock and the authorization sheet) |
 | `shell/security/idle/` | `Idle` (IdleMonitor, dim layer, idle lock, display power-off on the lock screen, IPC `idle`), `SleepInhibitor` (delay inhibitor, PrepareForSleep watcher, retry and notice, logind budget), `IdleModel.js` |
 | `config/hypr/grassfield/privacy.lua` | Omarchy's `no_screen_share` rules read from Omarchy's own files (SEC-01) |
 | `packaging/systemd/sleep-lock-gate` | `ExecCondition` of Omarchy's sleep-lock unit (D-12), installed to `/usr/lib/grassfield/` |
@@ -2359,8 +2484,14 @@ Decisions:
 - `PamContext.user` is left unset: PAM authenticates the uid running the shell, not `$USER`.
 - Prompts are counted per `pamMessage` (one answer, a second prompt aborts): `responseRequired` stays true after
   `respond()` until PAM's next message (found in nested L2).
-- Missing `/etc/pam.d/omarchy-lock-password`: new locks are refused (`refused: missing-pam`, logged); a lock being
-  restored proceeds with a persistent "Authentication service unavailable" message (never fail open).
+- Missing (or empty) `/etc/pam.d/omarchy-lock-password`: new locks are refused (`refused: missing-pam`, logged; any other failure to
+  read it locks, `LockMachine.passwordFileThere`, and PAM reads the file itself); a lock being
+  restored proceeds with a persistent "Authentication service unavailable" message (never fail open). A refusal is said on screen
+  (audit of 2026-12-24, T6: Super+Ctrl+Q did nothing and said nothing): the security process counts its refusals in the lock state
+  file (`refused`, a count that never changes what reads locked, `LockState.format`), and the UI, seeing the same writer's count go
+  up (`LockState.newlyRefused`), posts one urgent notice, "The screen is not locked", which shows through Calm and stays; a click
+  runs Omarchy's own repair, `omarchy-apply-lock`, in its terminal, where the person gives the password. The request may come from the
+  key, the menu, the idle timer or a sleep: each refusal is said.
 - Dev PAM suppression (defence in depth, R12 review #3 MAJOR): in a dev session (Dev gate) the lock never
   hands a password to PAM unless `GRASSFIELD_DEV_ALLOW_PAM=1` is also set (the opt-in for the L2 failure-path test).
   `Lock.qml` sets `LockController.pamSuppressed` from these at start; a suppressed `submit()` logs
@@ -2384,9 +2515,9 @@ Decisions:
 - Lock screen contrast (gate A2, both appearances, every Mist level, any wallpaper; ADR-0068 lot 6, "The lock screen's look"):
   white text (dark palette, both appearances) with a soft shadow on the near plane of the lock's Highland Mist (the dark Mist
   tint at `lock.mistBandAlpha` 0.68 over the sharp wallpaper, under the date and clock band and under the account column; the
-  far plane between them, the lock class's density `mist.classLockDark` 0.42, where no text lies; the `lock.scrimFeather`
-  ramps on the far side of each band edge, the edges bound to the two columns' geometry, so every text line lies on the near
-  plane at every text scale; the whole surface on the near plane when there is no room; both Opaque, `mist.levelOpaque` 0.97,
+  far plane between them, the lock class's density `mist.classLockDark` 0.42, where no text lies; eased ramps
+  over the whole clear part on the far side of each band edge, the edges bound to the two columns' geometry, so every text line lies on the near
+  plane at every text scale; the whole surface on the near plane when there is no room; both Opaque, `mist.levelOpaque` 1,
   under Reduce Transparency, and raised by `mist.contrastBoost` with Increase Contrast), and a dark password field (shadow
   colour at `lock.fieldFillOpacity` 0.45, `textSecondary` placeholder centred in the field; no focus ring: the field always
   holds the keyboard on the lock and its blinking caret is the cue (UI audit 2026-11-05 U23)). The Mist alone carries the
@@ -2414,15 +2545,42 @@ Decisions:
   `accentText` dots (the lock passes its dark palette's `accent`/`accentText`; the polkit field uses the same defaults).
   Before: white dots on the white focus-ring band, 1.7–2.1:1. Seen in nested (`.dev/shots/lock-selection.png`, letters typed
   and Ctrl+A, never submitted).
-- Password fields (GF-118): the lock and the polkit sheet share `PasswordField.qml`; the Wi-Fi password field of Quick
-  Settings (`WifiList.qml`) is the only other one. Each sets `inputMethodHints` `ImhSensitiveData | ImhNoPredictiveText |
-  ImhNoAutoUppercase` (and `ImhHiddenText` while masked), as macOS secure fields do: an input method (fcitx5 autostarts
-  on Omarchy) neither predicts, autocorrects nor learns the text. `tests/security/password_hints.sh` finds every QML
-  field whose `echoMode` can be `TextInput.Password` and fails when its own block lacks the first two hints.
+- Password fields (GF-118). Omarchy starts an input method (fcitx5) for everybody, and Qt tells it the text of the field that has the
+  focus and where the caret is, at each key: through Wayland's text input (`QT_IM_MODULES=wayland;fcitx`, `packaging/uwsm/env-grassfield`,
+  which is what keeps the accents of every Qt field, usage audit A12-12) or fcitx5's own Qt plugin. **No text, no position and no
+  selection of a field that holds a secret leaves its process**, whatever the module: `ui/i18n/inputsecrets.h`, one event filter on
+  `QEvent::InputMethodQuery` that every program of Grassfield with a window installs before its first field (each `main()`, and the
+  native part of `Grassfield.I18n` for the shell, the security process and the login screen). It answers in the field's place when the
+  field's own hints say hidden or sensitive, which Qt says of every field that does not show what is typed (Qt Quick's `echoMode`,
+  `QLineEdit`): an empty text, position 0, a caret rectangle that does not move (its place would tell the length), and the hints hidden, sensitive,
+  no prediction, no capitals. "Hidden" is what makes fcitx5 use the layout of the keyboard alone, whatever engine is on (Japanese,
+  Chinese); Qt Quick leaves it out for a field with dots, so a hint in QML does not reach it. The field stays open to the input method on
+  purpose: in this session dead keys and Compose are its work, so "é" and "ê" are typed in a password as everywhere, and a field that
+  refused it would lose them while Hyprland 0.57 keeps the input method of a program that is gone (A12-12).
+  The filter keeps two more promises that Qt 6.12 leaves open. A field that opens again (the focus came from another control, or the
+  password was being checked) says once more that it is a password, and commits it: text-input-v3 forgets it when a field closes, and
+  Qt repeats a hint only when it changed, so the hints change each time (prefer Latin letters, which means nothing here). Without that,
+  the lock left fcitx5 with the keyboard and its engine on after an unlock. And the letters keep their order: the keys Qt holds in its
+  queue are delivered before a text the input method gives, or "mê" became "êm" behind the dots on a busy computer.
+  **The security process keeps the session's input method module**, for that reason. Without it (`QT_IM_MODULES=compose`, tried on Omarchy
+  4.6.3) Qt composes the accents itself, but only from the keys it gets: once a program with a text field open was gone, fcitx5 kept "^"
+  and the letter after it for itself, and "mêté4ï" arrived as "mté4" six times out of six, against none of six with the module. A lock
+  that loses a letter of the password keeps its person out. The login screen has no input method running beside it.
+  What remains, as for every key of the session: the input method sees the keys as they are typed (it holds the keyboard and gives the
+  letters back), one at a time; and through fcitx5's own Qt plugin alone (a module a person chose, a window under XWayland) the place of
+  the caret still goes, asked of the field without an event.
+  A secret is typed in `PasswordField.qml` (the lock, the authorization, secret, Vault and server sheets, the Wi-Fi list, the login screen),
+  in the shared `Sheet.qml` and in the fields of Settings' sheets (accounts, disks, networks, VPN); each sets `ImhSensitiveData |
+  ImhNoPredictiveText`, also while the text is shown (Show Password), which is how the filter knows it then.
+  `tests/security/password_hints.sh` finds every QML field whose `echoMode` can be `TextInput.Password` and fails when its own block lacks
+  the first two hints; `tests/security/password_input.sh` types in these fields under a compositor with text-input-v3 and reads the
+  protocol (each opening too), and fails for a `main()` that makes a QML engine without the filter; `tst_kiodialogs.cpp` asks a `QLineEdit`,
+  and `tst_keywindow.cpp` types keys and texts in turn.
 - Untrusted strings (PAM messages, polkit message/action ID/prompt/identities, user name) use `Text.PlainText`.
   Polkit strings are also flattened to one line by `AuthDialogModel.plainLine` (C0/C1 controls and line separators →
   space, bidi overrides/isolates/marks removed, length capped: message 400, others 200) and capped in rendered lines
-  by `AuthDialog` (message 4, action ID and feedback 2, elided; at most 4 identity rows, more scroll), so the sheet has
+  by `AuthDialog` (message 4, past which it scrolls so that none of it is cut; action ID and feedback 2, elided; at most 4 identity
+  rows, more scroll), so the sheet has
   a bounded height and the real action line and Cancel/Allow always stay visible (unit test: 5000-character
   multi-line message).
 

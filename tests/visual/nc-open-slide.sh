@@ -20,10 +20,7 @@ shot() { # name -> path
   "$VS_ROOT/scripts/dev/shot.sh" "$1" "$VS_OUTPUT" >/dev/null && echo "$VS_DEV/shots/$1.png"
 }
 # Pixels that differ (fuzz 6 %) between two captures, inside a crop "WxH+X+Y".
-diff_px() {
-  # (compare exits 1 when the images differ: not an error here, lib.sh runs with set -e and pipefail)
-  { magick compare -fuzz 6% -metric AE <(magick "$1" -crop "$3" +repage png:-) <(magick "$2" -crop "$3" +repage png:-) null: 2>&1 || true; } | awk '{print int($1)}'
-}
+diff_px() { vs_crop_diff "$1" "$2" "$3"; } # a b crop -> differing pixels (fuzz 6 %)
 
 read -r W H < <(magick identify -format '%w %h\n' "$(vs_session >/dev/null; vs_reset >/dev/null; shot nc-slide-probe)")
 left="$((W / 2))x$((H - 40))+0+40"

@@ -6,11 +6,12 @@ import qs.lib
 import qs.platform
 import "ClipboardLogic.js" as Logic
 
-// The clipboard history (ADR-0034): runs grassfield-clipboard-helper while Settings > Search > Results from Clipboard is on, with
-// the display socket it may watch (never one it was not given: in a dev session only GRASSFIELD_CLIPBOARD_DISPLAY), answers each
-// copy it announces (recorded only while the history is on, the session unlocked by both lock sources, no authorization request
-// open or just ended, no protected password manager in front), pauses it while the session is locked, and passes on the settings
-// (retention, the opt-in history store, Clear Clipboard History). It keeps the items' metadata for Search (titles, excerpts,
+// The clipboard (ADR-0034): runs grassfield-clipboard-helper with the display socket it may watch (never one it was not given: in a
+// dev session only GRASSFIELD_CLIPBOARD_DISPLAY). The helper keeps the last copy in memory, for the day its application closes
+// (ADR-0101), and the history while Settings > Search > Results from Clipboard is on. This service answers each copy it announces
+// (read only while the session is unlocked by both lock sources, no authorization request open or just ended, no protected password
+// manager in front), pauses it while the session is locked, and passes on the settings
+// (the history on or off, retention, the opt-in history store, Clear Clipboard History). It keeps the items' metadata for Search (titles, excerpts,
 // thumbnails; never the full text, which stays in the helper). The view is Search's (step 2).
 Singleton {
     id: root
@@ -50,7 +51,7 @@ Singleton {
 
     // The password managers whose copies are never recorded: the one list of shell/services/protected-classes.txt, which
     // config/hypr/grassfield/privacy.lua also applies as no_screen_share rules (rc7 audit R7-SEC-03). null until it is read, or
-    // when it cannot be: then nothing is recorded (Logic.mayRecord).
+    // when it cannot be: then nothing is read (Logic.mayRead).
     property var protectedClasses: null
 
     FileView {
@@ -76,9 +77,11 @@ Singleton {
         onTriggered: root.authorizingGrace = false
     }
 
-    // Whether the helper should run; `stopping`: turned off, it deletes its history store, then ends by itself (onEnabledChanged).
+    // Whether the helper should run: with a display to watch, always (the history off, it keeps the last copy only). It starts without
+    // the history and touches no store until it is told the settings (tellHistory, its `H` line).
     property bool wanted: false
-    property bool stopping: false
+    // It answered `S ok`: it has the clipboard.
+    property bool helperOk: false
     property int retryMs: 2000
     property bool waiting: false
     // Nothing is decided on values grassfield.json did not give. Before its first read every key reads its default (the history
@@ -109,6 +112,8 @@ Singleton {
 
     // Whether an app (a window class) has a window open: what `K` asks (a test replaces it).
     property var hasWindow: app => Compositor.toplevelsFor(app).length > 0
+    // The processes of the windows ({x11, windows}, Compositor.copySources): what `Y` and `G` say (a test replaces it).
+    property var copySources: () => Compositor.copySources()
 
     function send(fields: var): void {
         if (root.helper.running)
@@ -149,8 +154,7 @@ Singleton {
     }
 
     function decide(seq: string): void {
-        const yes = Logic.mayRecord({
-            enabled: root.enabled,
+        const yes = Logic.mayRead({
             locked: SessionState.locked,
             helperLocked: root.helperLocked,
             authorizing: root.authorizing,
@@ -158,7 +162,13 @@ Singleton {
             activeClass: Compositor.focusedAppId,
             protectedClasses: root.protectedClasses
         });
-        root.send(yes ? ["Y", seq, Compositor.focusedAppId] : ["N", seq]);
+        if (!yes) {
+            root.send(["N", seq]);
+            return;
+        }
+        // Whose copy it may be: the helper keeps it for the end of an application that has a window.
+        const from = root.copySources();
+        root.send(["Y", seq, Compositor.focusedAppId, String(from.x11), from.windows.join(",")]);
     }
 
     // The helper's "I" and "X" lines of one event-loop turn, applied together (Logic.applyOps: one sort, one change of `items`;
@@ -198,7 +208,8 @@ Singleton {
         const f = Logic.parseLine(text);
         switch (f[0]) {
         case "S":
-            root.state = f[1] === "ok" ? "ok" : f[1] === "unsupported" ? "unsupported" : "error";
+            root.helperOk = f[1] === "ok";
+            root.showState(f[1] === "ok" ? "ok" : f[1] === "unsupported" ? "unsupported" : "error");
             if (f[1] === "ok")
                 root.retryMs = 2000;
             break;
@@ -238,27 +249,41 @@ Singleton {
                 root.items = Logic.removeId(root.items, f[1]);
             }
             break;
+        case "G":
+            // The clipboard became empty: an application that still has a window emptied it itself.
+            root.send(["G", f[1] || "", root.copySources().windows.indexOf(Number(f[1])) >= 0 ? "1" : "0"]);
+            break;
         case "V":
             root.previewReady(f[1] || "", f[2] || "", f[3] || "");
             break;
         }
     }
 
+    // The history's state for the screen: "off" whatever the helper does while the history is off.
+    function showState(state: string): void {
+        root.state = root.enabled && root.initialized ? state : "off";
+    }
+
+    // The helper told the history's settings: it opens the stores (or, with the history off, deletes the unpinned items), after carrying
+    // out the clears asked. Lines written before it runs would be lost: its start tells them (onStarted).
+    function tellHistory(): void {
+        if (root.initialized)
+            root.send(["H", root.enabled ? "1" : "0", String(root.retention), root.keepOnDisk ? "1" : "0", Logic.clearTimeArg(root.clearedAt),
+                Logic.clearTimeArg(root.pinnedClearedAt)]);
+    }
+
     function start(): void {
-        if (!root.enabled) {
-            root.state = "off";
-            return;
-        }
         if (!root.runnable) {
             // No helper can run: Settings' clears are carried out all the same.
             root.applyClears();
-            root.state = Mode.dev ? "dev-off" : "error";
+            root.showState(Mode.dev ? "dev-off" : "error");
             if (Mode.dev)
                 console.info("grassfield: clipboard history off in development (set GRASSFIELD_CLIPBOARD_DISPLAY to the nested socket)");
             return;
         }
-        root.state = "starting";
+        root.showState(root.helperOk ? "ok" : "starting");
         root.wanted = true;
+        root.tellHistory();
     }
 
     onEnabledChanged: {
@@ -268,28 +293,30 @@ Singleton {
             root.start();
             return;
         }
-        // Off: the unpinned items go (the helper deletes its history store, then ends; memory ends with it). Pins stay on disk.
+        // Off: the unpinned items go, from memory and from the disk; the pins stay on disk. The helper keeps the last copy only.
         root.itemOps.list = [];
         root.items = [];
         root.ownedId = "";
         root.state = "off";
-        if (root.helper.running) {
-            root.stopping = true;
-            root.send(["D", "0"]);
-            root.send(["QUIT"]);
-        } else {
+        if (root.helper.running)
+            root.tellHistory();
+        else
             root.clearHistoryStore();
-        }
-        root.wanted = false;
     }
 
     // The other settings, as of the last usable read (takeSettings).
     property real retention: Logic.retentionMs("")
-    onRetentionChanged: root.send(["T", String(root.retention)])
+    onRetentionChanged: {
+        if (root.enabled)
+            root.send(["T", String(root.retention)]);
+    }
     property bool keepOnDisk: false
-    onKeepOnDiskChanged: root.send(["D", root.keepOnDisk ? "1" : "0"])
+    onKeepOnDiskChanged: {
+        if (root.enabled)
+            root.send(["D", root.keepOnDisk ? "1" : "0"]);
+    }
     // Settings' clears (Clear Clipboard History…, with or without the pinned items): the running helper clears and records the
-    // setting's time; with the history off, --apply-clears carries them out now; a helper about to start is given them. The
+    // setting's time, the history on or off; without a helper --apply-clears carries them out; a helper that starts is given them. The
     // helper records what it carried out, so a clear written while the shell was stopped is carried out at the next start.
     property real clearedAt: 0
     onClearedAtChanged: root.clearAsked(false)
@@ -301,7 +328,7 @@ Singleton {
             return;
         if (root.helper.running)
             root.send([pinned ? "CP" : "CH", Logic.clearTimeArg(pinned ? root.pinnedClearedAt : root.clearedAt)]);
-        else if (!root.wanted)
+        else
             root.applyClears();
     }
 
@@ -346,7 +373,7 @@ Singleton {
     onSessionLockedChanged: root.send([root.sessionLocked ? "P" : "R"])
 
     // The helper is asked to run.
-    readonly property bool helperAsked: (root.wanted || root.stopping) && !root.waiting && !root.historyClear.running && !root.clearsApply.running
+    readonly property bool helperAsked: root.wanted && !root.waiting && !root.historyClear.running && !root.clearsApply.running
         && !root.historyAgain && !root.clearsAgain
 
     readonly property Process helper: Process {
@@ -354,15 +381,15 @@ Singleton {
         property bool didStart: false
         // Never while a store is being cleared without it (it would load what is being deleted).
         running: root.helperAsked
-        command: [root.tool, "--display", root.display, "--state", root.storeDir, "--runtime", root.runtimeDir,
-            "--retention", String(root.retention), "--history-store", root.keepOnDisk ? "1" : "0",
-            "--cleared-at", Logic.clearTimeArg(root.clearedAt), "--pinned-cleared-at", Logic.clearTimeArg(root.pinnedClearedAt)]
+        command: [root.tool, "--display", root.display, "--state", root.storeDir, "--runtime", root.runtimeDir, "--keep-only"]
         stdinEnabled: true
         stdout: SplitParser {
             onRead: line => root.receive(line)
         }
         onStarted: {
             didStart = true;
+            // The history first: with it on, the first copy is recorded.
+            root.tellHistory();
             root.send([SessionState.locked ? "P" : "R"]);
         }
         // The helper could not start (Quickshell sends no `exited` then, only running going back to false without a
@@ -377,10 +404,7 @@ Singleton {
             }
             if (!root.helperAsked)
                 return;
-            root.stopping = false;
-            if (!root.wanted || !root.enabled)
-                return;
-            root.state = "error";
+            root.showState("error");
             console.warn("grassfield: the clipboard helper could not start; tried again in " + root.retryMs + " ms");
             root.waiting = true;
             root.retry.interval = root.retryMs;
@@ -391,20 +415,26 @@ Singleton {
         // qmllint disable signal-handler-parameters
         onExited: code => {
             // qmllint enable signal-handler-parameters
-            root.stopping = false;
+            root.helperOk = false;
             root.helperLocked = false;
             root.ownedId = "";
             root.itemOps.list = [];
             root.items = [];
-            if (!root.wanted || !root.enabled)
+            // It may have ended before it read its settings: the clears asked do not wait for a helper that runs.
+            if (root.initialized) {
+                if (!root.enabled)
+                    root.clearHistoryStore();
+                root.applyClears();
+            }
+            if (!root.wanted)
                 return;
             if (code === 3) {
-                root.state = "unsupported";
+                root.showState("unsupported");
                 root.wanted = false;
                 return;
             }
             // Crashed, or lost the compositor: started again after a pause doubling up to 5 minutes.
-            root.state = "error";
+            root.showState("error");
             console.warn("grassfield: the clipboard helper ended (" + code + "); started again in " + root.retryMs + " ms");
             root.waiting = true;
             root.retry.interval = root.retryMs;
@@ -418,7 +448,7 @@ Singleton {
         onTriggered: root.waiting = false
     }
 
-    // With the history off: the history store the helper would delete if it ran (a turned-off history keeps no unpinned item on
+    // Without a helper: the history store it would delete if it ran with the history off (a turned-off history keeps no unpinned item on
     // disk), and Settings' clears not carried out yet ("Also delete pinned items" deletes the pinned store).
     readonly property Process historyClear: Process {
         command: [root.tool, "--clear-history", "--state", root.storeDir]
@@ -436,22 +466,27 @@ Singleton {
         }
     }
 
-    // The first decision, on the first usable read: run the helper (it carries out the clears asked before anything is shown),
-    // or, with the history off, delete the history store, then carry out the clears.
+    // The first decision, on the first usable read: the helper is told the history's settings (it carries out the clears asked before
+    // anything is shown); without one, with the history off, the history store is deleted and the clears are carried out here.
     function init(): void {
         if (root.initialized)
             return;
         root.initialized = true;
         if (root.enabled) {
             root.start();
+        } else if (root.helper.running) {
+            root.tellHistory();
         } else {
             root.clearHistoryStore();
             root.applyClears();
         }
     }
 
-    // The settings may have been read before this service was created.
-    Component.onCompleted: Qt.callLater(root.takeSettings)
+    Component.onCompleted: {
+        root.wanted = root.runnable;
+        // The settings may have been read before this service was created.
+        Qt.callLater(root.takeSettings);
+    }
 
     // ---- Paste on choice (ADR-0034 §4, Q9) ----
 
