@@ -397,7 +397,7 @@ FocusScope {
                 // Selected: a fill as every content view, the one selection rule (docs/design-system.md section 12.9; UI audit of
                 // 2026-12-12, K1): the accent while the window is key, the inactive selection while it is not; a ring only for
                 // the keyboard's focus.
-                color: cell.selected && !root.tab.besideKeyboard && Appearance.looksKey(cellPlate.Window.window, cellPlate.Window.active) ? Appearance.colors.selection
+                color: cell.selected && root.tab?.besideKeyboard !== true && Appearance.looksKey(cellPlate.Window.window, cellPlate.Window.active) ? Appearance.colors.selection
                     : cell.selected ? Appearance.colors.inactiveSelection : Appearance.withAlpha(Appearance.colors.fill, Tokens.materialFillOpacity)
                 visible: cell.selected
 
