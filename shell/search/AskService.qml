@@ -3,6 +3,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import qs.lib
+import qs.services
 import "AskService.js" as Services
 
 // One service a question can be sent to, through the person's own agent (ADR-0094 D-2 and D-3; docs/specs/ask-services.md). Off until the person turns
@@ -23,8 +24,8 @@ Scope {
     property string state: ""
     property string account: ""
     property real toldAt: 0
-    // It listed a tool in spite of every option, which --status cannot see: no more question goes to it until the shell starts again.
-    property bool unbounded: false
+    // It listed a tool in spite of every option, which --status cannot see: no more question goes to it until the shell starts again, whatever becomes of Search.
+    readonly property bool unbounded: AskStopped.ids.indexOf(root.service.id) >= 0
     // The row of Search is there with it, and only with it.
     readonly property bool ready: root.enabled && root.state === "ready" && !root.unbounded
     readonly property bool looking: status.running
@@ -119,7 +120,7 @@ Scope {
                 if (Services.DOUBTS.indexOf(why) >= 0)
                     root.toldAt = 0;
                 if (why === "unbounded")
-                    root.unbounded = true;
+                    AskStopped.add(root.service.id);
                 on.end(why);
             }
 

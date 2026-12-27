@@ -12,19 +12,18 @@
       <stop offset="0" stop-color="#FFFFFF" stop-opacity=".12"/>
       <stop offset=".5" stop-color="#FFFFFF" stop-opacity="0"/>
     </linearGradient>
-    <clipPath id="tile"><rect x="12" y="12" width="104" height="104" rx="23.4"/></clipPath>
-    <clipPath id="picture"><rect x="35" y="41" width="58" height="46" rx="5"/></clipPath>
   </defs>
   <rect x="12" y="12" width="104" height="104" rx="23.4" fill="url(#ground)"/>
   <rect x="12" y="12" width="104" height="104" rx="23.4" fill="url(#light)"/>
-  <g clip-path="url(#tile)" fill="#FFFFFF" fill-opacity=".1">
-    <path d="M12 84C30 68 48 70 66 78C84 86 100 78 116 66V116H12Z"/>
-    <path d="M12 102C32 90 52 94 72 98C90 101 104 96 116 90V116H12Z"/>
+  <!-- The planes follow the tile's corners themselves: Qt draws no clip-path. -->
+  <g id="mist" fill="#FFFFFF" fill-opacity=".1">
+    <path d="M12 84C30 68 48 70 66 78C84 86 100 78 116 66V92.6A23.4 23.4 0 0 1 92.6 116H35.4A23.4 23.4 0 0 1 12 92.6Z"/>
+    <path d="M13.59 101.08C33.06 90.21 52.53 94.11 72 98C90 101 104 96 116 90V92.6A23.4 23.4 0 0 1 92.6 116H35.4A23.4 23.4 0 0 1 13.59 101.08Z"/>
   </g>
   <rect x="12.5" y="12.5" width="103" height="103" rx="22.9" fill="none" stroke="#FFFFFF" stroke-opacity=".35"/>
   <g fill="none" stroke="#FFFFFF" stroke-width="6" stroke-linecap="round" stroke-linejoin="round">
     <rect x="34" y="40" width="60" height="48" rx="7"/>
-    <path d="M36 78C46 64 56 64 65 73C73 64 83 63 92 72" clip-path="url(#picture)"/>
+    <path d="M36 78C46 64 56 64 65 73C73 64 83 63 92 72"/>
   </g>
   <circle cx="78" cy="54" r="5" fill="#FFFFFF"/>
 </svg>

@@ -111,6 +111,40 @@ check has "SUPER + SPACE = Search"
 check hasnt "K = Mail"
 check hasnt "CTRL + C = Mail"
 
+# A command of Search has no keys of Grassfield's: the person's are the whole of its line, and the key sends one request, by its id.
+sed -i 's/print(keys .. " = " .. tostring(opts and opts.description))/print(keys .. " = " .. tostring(opts and opts.description) .. (os.getenv("SENT") and " > " .. tostring(type(d) == "table" and d.args[1]) or ""))/' "$tmp/run.lua"
+long=$(printf 'a%.0s' {1..64})
+write '  { "search:sys.trash.empty Empty Trash", "", "SUPER + CTRL + E" },
+  { "search:kept.0123456789abcdef0123456789abcdef Mode travail · é", "", "SUPER + W" },
+  { "search:'"$long"' The longest id", "", "SUPER + F7" },
+  { "search:sys.trash.empty Again", "", "SUPER + F8" },
+  { "search:sys.lock Lock Screen", "", "SUPER + CTRL + Q" },
+  { "search:sys.sleep Sleep", "", "" },
+  { "search:sys.sleep Sleep", "SUPER + F9", "SUPER + F10" },
+  { "search:sys.sleep", "", "SUPER + F11" },
+  { "search:'"$long"'a One more", "", "SUPER + F11" },
+  { "search:Sys Sleep", "", "SUPER + F11" },
+  { "search:sys;rm -rf Sleep", "", "SUPER + F11" },
+  { "search:sys.sleep Sleep", "", "K" },
+  { "search:sys.lock Lock Screen", "", "SUPER + CTRL + L" },'
+out=$(env -i PATH="$PATH" HOME="$tmp/home" GRASSFIELD_CONFIG_HOME="$tmp/cfg" SENT=1 lua "$tmp/run.lua" "$root")
+desc="a command of Search has the keys the person gave it, and the key sends its id alone"
+check has "SUPER + CTRL + E = search:sys.trash.empty Empty Trash > gfkey/1 search run sys.trash.empty"
+check has "SUPER + F7 = search:$long The longest id > gfkey/1 search run $long"
+desc="  the action that had the keys is left without"
+check has "SUPER + W = search:kept.0123456789abcdef0123456789abcdef Mode travail · é > gfkey/1 search run kept.0123456789abcdef0123456789abcdef"
+check test "$(grep -c '^SUPER + W = ' <<<"$out")" = 1
+desc="  a second line, no keys, keys it never had, another id, and the keys of Lock bind nothing"
+check hasnt "SUPER + F8 = search"
+check hasnt "sys.sleep"
+check hasnt "SUPER + F11 = search"
+check hasnt "One more"
+check test "$(grep '^SUPER + CTRL + Q = ' <<<"$out" | grep -c 'Lock screen')" = 1
+check test "$(grep -c ' = search:' <<<"$out")" = 4
+desc="  Lock Screen is asked of the security process, as the lock key is, whatever state the shell is in"
+check test "$(grep '^SUPER + CTRL + L = search:sys.lock Lock Screen > ' <<<"$out" | sed 's/.* > //')" = "$(grep '^SUPER + CTRL + Q = Lock screen > ' <<<"$out" | sed 's/.* > //')"
+check test "$(grep -c '^SUPER + CTRL + L = .*security.* call lock lock' <<<"$out")" = 1
+
 # The keys chosen for the keyboard in use (keys.lua) are the first ones of an action: on a French one / is Shift+:, U the same place, and with
 # a US layout after it the action has a key on each, which go together.
 sed -i 's/get_config = function() return nil end/get_config = function(name) return name == "input.kb_layout" and os.getenv("LAYOUT") or nil end/' "$tmp/run.lua"

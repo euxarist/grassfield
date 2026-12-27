@@ -131,10 +131,6 @@ Run run(const QString &program, const QStringList &args, int timeoutSeconds, qin
             r.overflow = true;
             p.kill();
         }
-    };
-    while (p.state() != QProcess::NotRunning) {
-        p.waitForFinished(100);
-        drain();
         if (g_stop && !r.aborted) {
             r.aborted = true;
             p.kill();
@@ -143,6 +139,13 @@ Run run(const QString &program, const QStringList &args, int timeoutSeconds, qin
             r.timedOut = true;
             p.kill();
         }
+    };
+    // As the output comes too: waitForFinished() does not come back while a program writes without a pause.
+    QObject::connect(&p, &QProcess::readyReadStandardOutput, &p, drain);
+    QObject::connect(&p, &QProcess::readyReadStandardError, &p, drain);
+    while (p.state() != QProcess::NotRunning) {
+        p.waitForFinished(100);
+        drain();
     }
     p.waitForFinished(2000);
     drain();

@@ -68,6 +68,7 @@ bool namesWallpaperTool(const QString &program);
 // & Region, omarchy-powerprofiles-set for Battery, brightnessctl and timeout (around omarchy-brightness-display-ddc and grassfield-display-ddc only) for Displays, lpoptions for
 // Printers: the user's own CUPS defaults, lp and cancel for its test page and the waiting documents; /usr/lib/grassfield/grassfield-channel-set for Software Update; pw-play for Sound's alert previews). Anything else is refused: Wi-Fi, Bluetooth, the General pane's system
 // changes and adding or removing a printer are D-Bus calls (Backend::busAct).
+// Also voxtype and systemctl for Keyboard > Dictation: the language it listens for, and the restart of its user unit.
 bool isActionProgram(const QString &program);
 
 // General > Backups (ADR-0104): the verbs of /usr/lib/grassfield/grassfield-backup that Settings runs, with exactly their arguments:
@@ -135,7 +136,8 @@ bool isPrinterUri(const QString &uri);
 // `off`, `hold`, `unhold` (the swap of grassfield-hold and its twin, ADR-0041 step 2a; read-only: `hold-state`) (ADR-0033 c.3; docs/specs/updates.md U12, U13: it runs as the user and asks for the administrator's password itself,
 // through pkexec and the polkit action org.grassfield.packages.set-channel), for /usr/lib/grassfield/grassfield-report (About >
 // Create Diagnostic Report…, ADR-0053: read-only commands, one private file in the user's Downloads folder) no argument at all,
-// for /usr/lib/grassfield/grassfield-login (General > At the Next Login) exactly `set grassfield` or `set omarchy`.
+// for /usr/lib/grassfield/grassfield-login (General > At the Next Login) exactly `set grassfield` or `set omarchy`, for voxtype exactly
+// `config set whisper.language <two or three letters>`, for systemctl exactly `--user try-restart voxtype.service`.
 bool isAllowedAction(const QStringList &argv);
 
 // `argv` asks the person's fcitx5 to keep its input methods, or gives it the ones to have (Keyboard > Input Sources).

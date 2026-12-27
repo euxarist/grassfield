@@ -350,6 +350,15 @@ TestCase {
         id: privacyComp
         SettingsQml.PrivacyPage {
             anchors.fill: parent
+            store: QtObject {
+                property bool blocked: false
+                function value(key: string): var {
+                    return true;
+                }
+                function set(key: string, v: var): bool {
+                    return true;
+                }
+            }
         }
     }
 

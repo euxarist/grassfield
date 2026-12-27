@@ -1440,6 +1440,18 @@
         }
       }
     },
+    "privacy": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "What Grassfield fetches by itself (Settings > Privacy & Security). [ref: docs/cahier-des-charges.md section 13, Q-153; docs/specs/privacy.md]",
+      "properties": {
+        "onlineArtwork": {
+          "type": "boolean",
+          "default": true,
+          "description": "Fetch the album cover a media player names by an https address, from the site it names (the menu bar's Now Playing, Quick Settings). Off: only covers that are files on this computer show."
+        }
+      }
+    },
     "icons": {
       "type": "object",
       "additionalProperties": false,

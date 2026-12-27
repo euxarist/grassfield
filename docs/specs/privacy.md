@@ -1,0 +1,35 @@
+# Privacy spec: what Grassfield sends and keeps
+
+Owner decision Q-153 (cahier des charges section 13), ADR-0109. The text for the person is `PRIVACY.md` (English) and `PRIVACY.fr.md`
+(French), at the root of the repository; this page says what the code does to keep it true.
+
+## Rules
+- PV1. **One notice.** `PRIVACY.md` and `PRIVACY.fr.md` say the same thing. The package installs both in `/usr/share/doc/grassfield/`; Settings ›
+  Privacy & Security › "What Grassfield Sends and Keeps" shows the one of the session's language (`PrivacyNoticeSheet.qml`); the website
+  gives the same facts on its legal page.
+- PV2. **It moves with the code.** A change that adds a request to a server, sends something more in one, or keeps something new on the disk
+  updates both files, and their date, in the same pull request. No text there is a promise the code does not keep.
+- PV3. **No request by default without a switch.** What runs without being asked for has a switch in Settings: the checks of Updates
+  (`updates.automaticCheck`), the Store's screenshots (`store.screenshots`), album covers (`privacy.onlineArtwork`, below). The one exception is
+  the group of a staged release (ADR-0050), which the notice names.
+- PV4. **Album covers** (`privacy.onlineArtwork`, on by default; Settings › Privacy & Security › "Album covers from the Internet"): a media
+  player may name its cover by an https address. On, the shell gets it from that site (`ThemeIcons.artSource`, `shell/services/image-copy.py`).
+  Off, no such address is asked for, and none already fetched shows; a cover that is a file on this computer still does. It covers every place
+  that shows Now Playing (the menu bar, Quick Settings, the widget).
+- PV5. **A phone's words stay on the phone.** A notification that names the device it comes from (`x-kde-origin-name`, set by Grassfield
+  Connect) is written to the history without its title, text and action labels, whatever the previews of its app
+  (`docs/specs/notifications.md`, `History.serialize`). The Feed shows its words until the session ends; at the next login it shows the app,
+  the phone and a generic line. A file of an earlier version that holds such words gives none back and is rewritten without them at the
+  next login.
+
+## Known limits
+- The words typed after "Ask" go to the company the person chose, whose rules apply (`docs/specs/ask-services.md`).
+- Agent Usage runs Omarchy's own program, which reads the sign-ins of the AI tools on this computer (`docs/specs/menubar.md`; owner decision Q-157).
+  The notice says so.
+- A history of an earlier version that cannot be read is set aside whole (`notifications.json.corrupt-…`), with the words it held.
+- What Cloudflare records in front of `packages.grassfield.site` is set in the project's account there, not in this repository.
+
+## Tests
+`tests/unit/tst_settingsprivacy.qml` (the switch, the row), `tests/unit/tst_settingsstorage.qml` (the notice in the session's language),
+`tests/unit/tst_notifhistory.qml` (a phone's text is never written), `tests/shell/settings_vectors`, `tests/shell/settings_apply.sh` (the key),
+`tests/security/theme_icon_files.sh` (part 6: no request while the switch is off).

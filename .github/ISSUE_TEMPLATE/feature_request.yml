@@ -5,9 +5,9 @@ body:
   - type: markdown
     attributes:
       value: |
-        Grassfield follows one principle: when something is undecided, we copy the macOS model (how macOS 27 lays it out, names it
-        and behaves). A request is easiest to accept when it says how macOS handles the same thing. No Apple assets or Apple
-        trademark names, and no new service, dependency or directory without a need. See CONTRIBUTING.md.
+        Grassfield follows one principle: familiar in habits, distinct in form. A request is easiest to accept when it says what people
+        are used to doing, and leaves the form to Grassfield's own design (docs/design-system.md). "As another system does" is not a reason.
+        No other company's artwork or product names, and no new service, dependency or directory without a need. See CONTRIBUTING.md.
   - type: textarea
     id: problem
     attributes:
@@ -16,10 +16,10 @@ body:
     validations:
       required: true
   - type: textarea
-    id: macos
+    id: habit
     attributes:
-      label: How macOS does it
-      description: Describe it in words (screenshots of Apple's software are not needed and should not be attached). If macOS has no equivalent, say so.
+      label: What you are used to
+      description: How you do this today, here or in another system, in words. Please attach no screenshot of another company's software.
     validations:
       required: true
   - type: textarea

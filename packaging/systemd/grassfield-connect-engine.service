@@ -20,6 +20,9 @@ TimeoutStopSec=5
 
 # No hardening here, on purpose: every option would also bind what the engine opens (a browser for a shared link). What a device may
 # do is its permissions' matter. Measured at rest: 37 MB and no processor time (ADR-0103 Evidence).
+# No core file, the hard limit included (as grassfield-shell.service): this process holds the phone's messages, and systemd-coredump would write
+# them to the disk (docs/specs/privacy.md PV5). The journal still records the crash.
+LimitCORE=0
 MemoryHigh=256M
 MemoryMax=512M
 TasksMax=128

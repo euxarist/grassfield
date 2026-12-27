@@ -311,7 +311,10 @@ SettingsPage {
         }
     }
 
+    // The last words of the page: whose the names on it are (owner decision Q-159).
     SettingsGroup {
+        footnote: qsTr("Omarchy, Arch Linux, Hyprland, Quickshell, Qt, KDE and the other names shown in Grassfield belong to their owners. Grassfield is an independent project, affiliated with none of them.")
+
         SettingsRow {
             objectName: "copyRow"
             title: qsTr("About this computer")

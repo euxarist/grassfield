@@ -11,6 +11,7 @@ TestCase {
             {tag: "ready", line: '{"state": "ready", "account": " a@b.example ·  max "}', want: {state: "ready", account: "a@b.example · max"}},
             {tag: "no account said", line: '{"state": "ready", "account": 3}', want: {state: "ready", account: ""}},
             {tag: "an account only when ready", line: '{"state": "signed-out", "account": "a@b.example"}', want: {state: "signed-out", account: ""}},
+            {tag: "a version manager's", line: '{"state": "shim", "account": ""}', want: {state: "shim", account: ""}},
             {tag: "a state it does not know", line: '{"state": "fine", "account": ""}', want: {state: "error", account: ""}},
             {tag: "no line", line: "", want: {state: "error", account: ""}},
             {tag: "no object", line: "null", want: {state: "error", account: ""}}

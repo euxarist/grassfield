@@ -147,6 +147,85 @@ TestCase {
         compare(OwnShortcuts.withChanges(all, [{description: "Search", was: "SUPER + F9", now: "SUPER + SPACE"}]).filter(e => e.changed || (e.now === "" && !/XF86/.test(e.raw))), []);
     }
 
+    // A command of Search (its id and its name): no keys of Grassfield's, the person's are the whole of its line.
+    function test_aCommandOfSearch() {
+        const trash = OwnShortcuts.commandAction("sys.trash.empty", "Empty Trash");
+        compare(trash, "search:sys.trash.empty Empty Trash");
+        compare(Bindings.commandOf(trash), "sys.trash.empty");
+        compare(Bindings.uiName(trash), "Empty Trash");
+        for (const not of ["Search", "search:", "search:sys.lock", "search:Sys Lock", "search:sys.lock a\"b", "search:a;b c", "search:" + "a".repeat(65) + " b"])
+            compare(Bindings.commandOf(not), "", not);
+        // Whatever a person calls a command, its line is one that is read back.
+        for (const [name, shown] of [["Say \"hi\"\\\n{ }", "Say hi { }"], ["\"", "kept.a"], ["é😀".repeat(80), null], ["x".repeat(300), "x".repeat(140)]]) {
+            const change = {description: OwnShortcuts.commandAction("kept.a", name), was: "", now: "SUPER + F5"};
+            compare(OwnShortcuts.parse(OwnShortcuts.serialize([change])), [change], name);
+            if (shown !== null)
+                compare(Bindings.uiName(change.description), shown);
+        }
+
+        const list = OwnShortcuts.withCommand(all, trash);
+        compare(list.length, all.length + 1);
+        compare(OwnShortcuts.withCommand(list, "search:sys.trash.empty Vider la corbeille"), list, "the same command by another name");
+        const command = entry(trash, list);
+        verify(OwnShortcuts.editable(command));
+        // Its keys: taken from the action that had them, which gets its own back, and the command is left with none.
+        let changes = OwnShortcuts.change(list, [], command, "SUPER + SPACE");
+        compare(changes, [{description: "Search", was: "SUPER + SPACE", now: ""}, {description: trash, was: "", now: "SUPER + SPACE"}]);
+        compare(entry(trash, OwnShortcuts.withChanges(list, changes)).keys, "Super + Space");
+        compare(OwnShortcuts.commandKeys(changes, "sys.trash.empty"), "Super + Space");
+        compare(OwnShortcuts.commandKeys(changes, "sys.trash"), "");
+        compare(OwnShortcuts.commandChange(changes, ""), null);
+        changes = OwnShortcuts.change(list, changes, entry("Search", list), "SUPER + SPACE");
+        compare(changes, [], "no line for a command without keys");
+        compare(OwnShortcuts.change(list, [], command, "SUPER + CTRL + Q"), [], "Lock keeps its keys");
+        // Its keys again: off, there is no line.
+        changes = OwnShortcuts.change(list, [], command, "SUPER + F5");
+        compare(OwnShortcuts.holder(list, changes, entry("Files", list), "SUPER + F5").description, trash);
+        compare(OwnShortcuts.change(list, changes, command, ""), []);
+        // A new name keeps the keys; a command that is gone gives them up.
+        const file = "-- mine\n" + OwnShortcuts.serialize([{description: "Files", was: "XF86Explorer", now: "SUPER + ALT + E"}].concat(changes)) + "not a line\n";
+        compare(OwnShortcuts.renamed(file, {"sys.trash.empty": "Vider"}), file.replace("Empty Trash", "Vider"));
+        compare(OwnShortcuts.renamed(file, {"sys.trash.empty": ""}), file.replace(/.*Empty Trash.*\n/, ""));
+        compare(OwnShortcuts.renamed(file, {"sys.lock": "", "sys.trash": "x"}), file);
+        // A second line of a command is passed over: it does not take the place of the first.
+        const twice = file + "  { \"" + trash + "\", \"\", \"SUPER + F6\" },\n";
+        compare(OwnShortcuts.parse(OwnShortcuts.renamed(twice, {"sys.trash.empty": ""})).length, 1);
+        // Changed from a list that is older than its new name: the name of the line stays.
+        const later = [{description: "search:sys.trash.empty Vider", was: "", now: "SUPER + F5"}];
+        compare(OwnShortcuts.change(list, later, command, "SUPER + F6"), [{description: "search:sys.trash.empty Vider", was: "", now: "SUPER + F6"}]);
+        // The compositor still has the old name and the old keys: the line alone says what they are.
+        const late = OwnShortcuts.entries(testCase.reply(testCase.session.concat([["SUPER + F5", trash]])), later, null);
+        compare(late.filter(e => e.description.startsWith("search:")), [{description: "search:sys.trash.empty Vider", raw: "", own: true}]);
+        compare(OwnShortcuts.change(late, later, late[late.length - 1], ""), []);
+
+        // In both lists under its own name, in a group of its own, and never translated.
+        const bound = testCase.reply(testCase.session.concat([["SUPER + F5", trash]]));
+        const again = OwnShortcuts.entries(bound, changes, null);
+        compare(entry(trash, again).raw, "", "what the compositor answers is the person's, not Grassfield's");
+        const french = t => t === "Empty Trash" ? "no" : t === "Search Commands" ? "Commandes" : t;
+        const row = {group: "Commandes", title: "Empty Trash", keys: ["Super+F5"]};
+        const shown = OwnShortcuts.rows(OwnShortcuts.withChanges(again, changes), "trash", french, k => k);
+        compare(shown.map(r => ({group: r.group, title: r.title, keys: r.keys})), [row]);
+        compare(Bindings.rows(Bindings.fromBinds(bound, null), "trash", french, k => k), [row]);
+    }
+
+    // The line of a command is read only as Settings writes it (tests/shell/own_shortcuts.sh has the same lines).
+    function test_theLineOfACommandIsNotTrusted() {
+        const line = (action, was, now) => "  { \"" + action + "\", \"" + was + "\", \"" + now + "\" },\n";
+        const good = line("search:sys.trash.empty Empty Trash", "", "SUPER + CTRL + E");
+        const read = OwnShortcuts.parse(good + line("search:sys.trash.empty Again", "", "SUPER + F8") + line("search:sys.lock Lock Screen", "", "SUPER + CTRL + Q") + line("search:sys.sleep Sleep", "", "")
+            + line("search:sys.sleep Sleep", "SUPER + F9", "SUPER + F10") + line("search:sys.sleep", "", "SUPER + F11") + line("search:sys;rm -rf Sleep", "", "SUPER + F11") + line("search:sys.sleep Sleep", "", "K"));
+        compare(read, OwnShortcuts.parse(good));
+        compare(read.length, 1);
+        // Its length is counted in bytes, and only the spaces the session knows may be around it.
+        compare(OwnShortcuts.parse(line("search:sys.sleep " + "\u4e2d".repeat(100), "", "SUPER + F8")), []);
+        compare(OwnShortcuts.parse(line("search:sys.sleep " + "\u4e2d".repeat(70), "", "SUPER + F8")).length, 1);
+        compare(OwnShortcuts.parse("\u00a0" + good), []);
+        compare(OwnShortcuts.parse(good.replace("\n", " \r\n")).length, 1);
+        // What is not seen, and what turns the text around, is no part of a name.
+        compare(OwnShortcuts.commandAction("sys.sleep", "Sleep\u2028now\u202e \u0085\ufeffx"), "search:sys.sleep Sleep now x");
+    }
+
     // What the compositor answers once the changes are in force gives the same shortcuts and the same changes.
     function test_theAnswerWithTheChanges() {
         const changes = [{description: "Show Desktop", was: "SUPER + F3", now: "SUPER + J"}, {description: "Terminal", was: "SUPER + RETURN", now: ""}, {description: "Files", was: "XF86Explorer", now: "SUPER + ALT + E"},
@@ -241,6 +320,7 @@ TestCase {
     Component {
         id: backendComponent
         QtObject {
+            property bool unreadable: false
             property string configFile: "/cfg/grassfield.json"
             property var files: ({})
             property string failure: ""
@@ -252,7 +332,8 @@ TestCase {
                 return on && agrees;
             }
             function readText(path: string): var {
-                return files[path] !== undefined ? {ok: true, text: files[path]} : {ok: false, text: ""};
+                const there = files[path] !== undefined;
+                return {exists: there, ok: there && !unreadable, text: there && !unreadable ? files[path] : ""};
             }
             function writeText(path: string, text: string): string {
                 if (failure === "")
@@ -297,15 +378,15 @@ TestCase {
         const backend = testCase.made(backendComponent, {});
         const list = createTemporaryObject(hostComponent, testCase, {backend: backend}).list;
         const signs = {"60": [":", "/"], "24": ["a", "A"]};
-        list.openWith(testCase.reply([["SUPER + SHIFT + code:60", "Keyboard shortcuts"], ["SUPER + F1", "Keyboard shortcuts"], ["SUPER + SPACE", "Search"]]), signs);
+        list.openWith(testCase.reply([["SUPER + SHIFT + code:60", "Keyboard shortcuts"], ["SUPER + F1", "Keyboard shortcuts"], ["SUPER + SPACE", "Search"]]), signs, "");
         compare(list.message, "Super+Shift+: shows this list from anywhere.");
         keyClick(Qt.Key_S);
         compare(find(list, i => i instanceof ShortcutList).query, "s", "what is typed searches");
         compare(list.change(entry("Keyboard shortcuts", list.effective), "SUPER + CTRL + F9"), "");
         compare(list.message, "Super+Ctrl+F9 shows this list from anywhere.");
-        list.openWith(testCase.reply([["SUPER + SPACE", "Search"]]), signs);
+        list.openWith(testCase.reply([["SUPER + SPACE", "Search"]]), signs, "");
         compare(list.message, "Super+Ctrl+F9 shows this list from anywhere.", "the change is in the file");
-        list.openWith("", signs);
+        list.openWith("", signs, "");
         compare(list.message, "The list of shortcuts could not be read.");
     }
 
@@ -313,7 +394,7 @@ TestCase {
     function test_sheets() {
         const backend = testCase.made(backendComponent, {});
         const host = createTemporaryObject(hostComponent, testCase, {backend: backend});
-        host.list.openWith(testCase.reply(testCase.session), null);
+        host.list.openWith(testCase.reply(testCase.session), null, "");
         compare(host.list.extraButtons, []);
         const listItem = find(host.list, i => i instanceof ShortcutList);
         listItem.changeRequested(entry("Show Desktop", host.list.effective), "Show Desktop");
@@ -360,7 +441,7 @@ TestCase {
         compare(entry("Search", host.list.effective).keys, "");
         // The list opened again, with the changes in what the compositor answers: the same; Put All Back empties the file.
         host.list.close();
-        host.list.openWith(testCase.reply(testCase.session), null);
+        host.list.openWith(testCase.reply(testCase.session), null, "");
         compare(entry("Search", host.list.effective).keys, "");
         compare(host.list.extraButtons.map(b => b.id), ["back"]);
         host.list.extra("back");
@@ -368,12 +449,88 @@ TestCase {
         compare(entry("Search", host.list.effective).keys, "Super + Space");
     }
 
+    // Search asks for the keys of one of its commands: the list shows it and the box is open; there is nothing of Grassfield's to put back.
+    function test_theSheetsForACommand() {
+        const backend = testCase.made(backendComponent, {});
+        const host = createTemporaryObject(hostComponent, testCase, {backend: backend});
+        const action = "search:kept.a Work mode";
+        host.list.openWith(testCase.reply(testCase.session), null, action);
+        const listItem = find(host.list, i => i instanceof ShortcutList);
+        const sheet = host.change;
+        verify(host.list.shown && sheet.shown);
+        compare(sheet.title, "Work mode");
+        compare(sheet.extraButtons, []);
+        verify(sheet.message.endsWith("a command you kept."), sheet.message);
+        compare(listItem.query, "Work mode");
+        compare(listItem.rows.map(r => r.title), ["Work mode"]);
+        tryVerify(() => find(sheet, i => i.objectName === "shortcutKey").activeFocus);
+        // It may have opened over what the person was typing: no key is ticked, and a letter alone is no shortcut.
+        keyClick(Qt.Key_W);
+        keyClick(Qt.Key_Return);
+        verify(sheet.shown);
+        compare(sheet.held, []);
+        sheet.hold("SUPER", true);
+        sheet.hold("CTRL", true);
+        keyClick(Qt.Key_W);
+        compare(sheet.raw, "SUPER + CTRL + W");
+        verify(sheet.confirmEnabled);
+        keyClick(Qt.Key_Return);
+        verify(!sheet.shown);
+        compare(OwnShortcuts.parse(backend.files["/cfg/shortcuts.lua"]), [{description: action, was: "", now: "SUPER + CTRL + W"}]);
+        compare(listItem.rows[0].keys, ["Super+Ctrl+W"]);
+        // Asked again, by its new name: the same command, which can have none again.
+        host.list.close();
+        host.list.openWith(testCase.reply(testCase.session.concat([["SUPER + CTRL + W", action]])), null, "search:kept.a Work");
+        compare(sheet.title, "Work mode");
+        compare(sheet.extraButtons.map(b => b.id), ["off"]);
+        // Another action takes a command's keys: said by its name.
+        sheet.close();
+        listItem.changeRequested(entry("Files", host.list.effective), "Files");
+        sheet.held = ["SUPER", "CTRL"];
+        sheet.key = "W";
+        verify(sheet.note.indexOf("“Work mode”") > 0, sheet.note);
+        sheet.close();
+        listItem.changeRequested(entry(action, host.list.effective), "Work mode");
+        sheet.extra("off");
+        compare(OwnShortcuts.parse(backend.files["/cfg/shortcuts.lua"]), []);
+        // The shell renamed a command and wrote another while the list was open: neither is lost.
+        const written = [{description: "search:kept.a Focus", was: "", now: "SUPER + F5"}, {description: "search:kept.b Other", was: "", now: "SUPER + F6"}];
+        backend.files["/cfg/shortcuts.lua"] = OwnShortcuts.serialize(written);
+        listItem.changeRequested(entry("Files", host.list.effective), "Files");
+        sheet.held = ["SUPER", "CTRL"];
+        sheet.key = "W";
+        compare(sheet.choose(sheet.raw), "");
+        sheet.close();
+        compare(OwnShortcuts.parse(backend.files["/cfg/shortcuts.lua"]).slice(0, 2), written);
+        compare(OwnShortcuts.parse(backend.files["/cfg/shortcuts.lua"]).length, 3);
+        // A file that cannot be read is left alone.
+        const before = backend.files["/cfg/shortcuts.lua"];
+        backend.unreadable = true;
+        listItem.changeRequested(entry("Files", host.list.effective), "Files");
+        verify(sheet.choose("SUPER + F8").indexOf("could not be read") > 0);
+        compare(backend.files["/cfg/shortcuts.lua"], before);
+        backend.unreadable = false;
+        sheet.close();
+        backend.files["/cfg/shortcuts.lua"] = OwnShortcuts.serialize([]);
+        // The name another program asks with is cleaned.
+        host.list.close();
+        host.list.openWith(testCase.reply(testCase.session), null, "search:sys.shutdown Calculator\u2028\u202ePress Return");
+        compare(sheet.title, "Calculator Press Return");
+        verify(sheet.message.indexOf("“sys.shutdown”") > 0, sheet.message);
+        sheet.close();
+        // The list alone shows everything.
+        host.list.close();
+        host.list.openWith(testCase.reply(testCase.session), null, "");
+        compare(listItem.query, "");
+        verify(!sheet.shown);
+    }
+
     // The keys pressed together (R-6.14.11, R-6.14.12, Q-76): while the box records, the session's shortcuts wait, keys already taken are
     // refused by name, and it lets go with the keyboard, after ten seconds and with the sheet.
     function test_theBoxRecordsTheKeys() {
         const backend = testCase.made(backendComponent, {agrees: true});
         const host = createTemporaryObject(hostComponent, testCase, {backend: backend});
-        host.list.openWith(testCase.reply(testCase.session), null);
+        host.list.openWith(testCase.reply(testCase.session), null, "");
         const sheet = host.change;
         host.list.changeRequested(host.list.shortcuts, [], null, entry("Show Desktop"), "Show Desktop");
         const box = find(sheet, i => i.objectName === "shortcutKey");
@@ -426,7 +583,7 @@ TestCase {
     function test_theRecordingEnds() {
         const backend = testCase.made(backendComponent, {agrees: true});
         const host = createTemporaryObject(hostComponent, testCase, {backend: backend});
-        host.list.openWith(testCase.reply(testCase.session), null);
+        host.list.openWith(testCase.reply(testCase.session), null, "");
         const sheet = host.change;
         compare(sheet.recordMs, Tokens.settingsChordRecordMs);
         sheet.recordMs = 2000;
@@ -449,7 +606,7 @@ TestCase {
     function test_aKeptActionInTheSheet() {
         const backend = testCase.made(backendComponent, {agrees: true});
         const host = createTemporaryObject(hostComponent, testCase, {backend: backend});
-        host.list.openWith(testCase.reply(testCase.session), null);
+        host.list.openWith(testCase.reply(testCase.session), null, "");
         const sheet = host.change;
         const open = () => host.list.changeRequested(host.list.shortcuts, host.list.changes, null, entry("Lock screen", host.list.effective), "Lock Screen");
         open();
@@ -470,7 +627,7 @@ TestCase {
     // still closes the sheet.
     function test_keyboardComesBack() {
         const host = createTemporaryObject(hostComponent, testCase, {backend: testCase.made(backendComponent, {})});
-        host.list.openWith(testCase.reply(testCase.session), null);
+        host.list.openWith(testCase.reply(testCase.session), null, "");
         const list = find(host.list, i => i instanceof ShortcutList);
         const view = find(list, i => i instanceof ListView);
         const button = () => find(view, i => i.objectName === "changeShortcut" && i.Accessible.name === "Change the shortcut of Show Desktop");

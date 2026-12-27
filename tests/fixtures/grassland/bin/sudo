@@ -1,0 +1,9 @@
+#!/bin/sh
+# Stands in for sudo and the root program (GRASSFIELD_STORE_SUDO): sudo -- /usr/lib/grassfield/grassland-helper VERB OP NAME…
+here=$(cd "$(dirname "$0")" && pwd)
+[ "$*" != -k ] || { echo "sudo -k" >>"$here/../asked.txt"; exit 0; }
+[ ! -e "$here/../sudo-stopped" ] || { kill -INT $PPID; exit 1; } # Ctrl+C at the password
+[ "$1" = -- ] && [ "$2" = /usr/lib/grassfield/grassland-helper ] || { echo "fixture sudo: $*" >&2; exit 1; }
+[ ! -e "$here/../sudo-refuses" ] || { echo "sudo: 3 incorrect password attempts" >&2; exit 1; }
+shift 2
+exec "$here/transaction" apply "$@"

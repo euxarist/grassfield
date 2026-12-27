@@ -1,6 +1,7 @@
 pragma ComponentBehavior: Bound
 import QtQuick
 import Quickshell
+import Quickshell.Io
 import Grassfield.Ui
 import qs.layouts
 import qs.lib
@@ -26,6 +27,14 @@ ShellRoot {
     property var features: []
     property var kept: []
     property int step: 0
+
+    // The person's shortcuts, as Settings writes them.
+    FileView {
+        id: keys
+        path: SessionConfig.shortcutsPath
+        printErrors: false
+        blockWrites: true
+    }
 
     function check(cond: bool, what: string): void {
         console.info("layout-editor-service: " + (cond ? "ok " : "BAD ") + what);
@@ -132,7 +141,11 @@ ShellRoot {
                 root.check(Layouts.activeOn("OFF-1", 4) === Layouts.own[0].id, "g: the plugin back, the choice is there again (" + Layouts.activeOn("OFF-1", 4) + ")");
                 root.kept = Settings.windowLayouts;
                 Settings.setWindowSets([{id: "set-1", name: "Work", windows: [{app: "web", display: "x", desktop: 1, frame: [0, 0, 500, 500], layout: root.kept[0].id, zone: 1}]}]);
+                keys.setText("  { \"search:win.arrange." + root.kept[0].id + " Old\", \"\", \"SUPER + F5\" },\n");
+                Layouts.save(root.kept);
+                root.check(SessionConfig.commandName("win.arrange." + root.kept[0].id) === "Arrange Windows: " + root.kept[0].name, "h: the keys of its command have its name");
                 Layouts.save([]);
+                root.check(SessionConfig.commandName("win.arrange." + root.kept[0].id) === "", "h: they went with it");
                 break;
             case 9:
                 root.check(Layouts.own.length === 0 && Layouts.activeOn("OFF-1", 4) === "left-right", "h: a layout that is gone is no choice");

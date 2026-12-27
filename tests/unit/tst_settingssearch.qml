@@ -202,6 +202,7 @@ TestCase {
             {tag: "elsewhere", state: "elsewhere", line: "elsewhere than to Anthropic"},
             {tag: "error", state: "error", line: "doesn’t say"},
             {tag: "absent", state: "absent", line: "isn’t installed"},
+            {tag: "shim", state: "shim", line: "installed with mise or asdf"},
             {tag: "ready", state: "ready", line: "Signed in"},
             {tag: "unknown", state: "new", line: ""}
         ];
@@ -216,6 +217,19 @@ TestCase {
         compare(row(t, "Claude account").visible, data.line !== "");
         if (data.line !== "")
             verify(row(t, "Claude account").subtitle.indexOf(data.line) >= 0, row(t, "Claude account").subtitle);
+    }
+
+    // Installed with a version manager: the row says why Search can't use it, instead of nothing, and has no switch.
+    function test_onlyThroughAVersionManager() {
+        const t = make([twoModels], {}, [claude(false, "shim").concat(codex(false, "found"))]);
+        tryCompare(t.backend, "serviceAsked", 1);
+        tryVerify(() => row(t, "Claude").visible, 3000);
+        verify(row(t, "Claude").subtitle.indexOf("Claude Code was installed with mise or asdf") === 0, row(t, "Claude").subtitle);
+        const toggle = title => find(row(t, title), i => i.accessibleName === "Ask " + title + " from Search");
+        compare(toggle("Claude").visible, false);
+        compare(row(t, "Claude account").visible, false, "said once");
+        compare(toggle("Codex").visible, true);
+        verify(row(t, "Codex").subtitle.indexOf("Sends what you typed to OpenAI") === 0);
     }
 
     function test_noService_data() {

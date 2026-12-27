@@ -56,6 +56,16 @@ The Store, by its categories (ADR-0107, Q-143 to Q-147):
 - Lists of apps are lighter: icons of 48, no rules between them.
 - A link keeps its last letter at every text size (“Close” lost its “e” at the largest one).
 
+Software from the terminal, with the habits of Fedora's `dnf` (ADR-0108, Q-148 to Q-151):
+
+- `grassland install firefox` shows the version, the size and the source of each copy, recommends one and lets you choose; it installs every package of
+  Arch's and Omarchy's repositories, the apps of Flathub, and the AUR's packages once you turn the AUR on.
+- `upgrade`, `remove`, `search`, `info`, `list`, `provides`, `history` and `history undo`: every command of `dnf` answers here, or says what to type instead.
+  `httpd`, `golang` and 260 other names of Fedora lead to the right package.
+- Beyond `dnf`: `why` a package is here, `doctor` for what is wrong, `audit` for the known flaws, `switch` an app from one source to another, `permissions`,
+  `webapp`, `channel`, `export` and `import` of your software, `--json` for programs.
+- In the terminal of a Grassfield session, a command that is not there says how to install it, and `dnf`, typed by habit, shows the same command with `grassland`.
+
 The browser and the notebook, installed with this update:
 
 - Sanaga 0.7.0: downloads never replace a file and can be opened from the list; a page's question stays on its tab; what is chosen in a private tab is
@@ -117,8 +127,11 @@ Search does more, on this computer and with no model (docs/specs/search.md, docs
   the whole home folder reads its text files too, the nearest first, 10 seconds at most.
 - A state by its name: Dark Appearance, “volume 40”, “Files left”, whatever window is in front. Undo puts back what the last command set and leaves alone
   what you changed since; Keep as a Command… gives it a name of yours, which runs it again.
+- A command can have a keyboard shortcut of yours, a kept one too: Tab on it, Keyboard Shortcut…, then press the keys. The key runs it without Search.
 - “Why is it slow?” measures the computer for two seconds and says what slows it down, with each measure and its limit.
 - Dictation fills the field and never runs a result: only your own Return does, even when Voxtype presses Return after each sentence.
+- In a session that is not in English, Settings › Keyboard says when the speech model understands English only, and sets Voxtype to your language once the
+  model knows it.
 - Esc on a filter chip leaves the chips and keeps what you typed; Esc in the clipboard's preview closes the preview first.
 
 Ask your own model, with Ollama on this computer (without it, none of these rows shows; Settings › Search › Ask turns them off and chooses the model).
@@ -136,6 +149,8 @@ Ask Claude or Codex, with the Claude Code or the Codex and the account you alrea
 - A row of its own says “Sent to Anthropic, with Claude” or “Sent to OpenAI, with Codex”. It sends what you typed when you choose it, and nothing else of
   the computer; Settings says which account is used and what the program adds by itself.
 - The program gets no tool, no file and no command of your computer. Codex answers all at once, at the end.
+- Settings says it when Claude Code or Codex was installed with mise or asdf, which Search can't start, and what to do.
+- Fixed: Settings › Search showed neither your models nor these services unless Search had just been used.
 
 Your own agent, such as Claude Code or Codex, can use this desktop, off until you turn it on in Settings › Privacy & Security › Agents, which gives the
 line to paste for each agent:
@@ -357,6 +372,16 @@ Requests that were open when the audits ended:
 - **Agent Usage, an option of the menu bar** (Settings › Menu Bar, off at first): the limits, the balance and the spend of your AI coding
   subscriptions, from Omarchy's agents. The gauge gets an exclamation when a limit is nearly out; a click lists the subscriptions, each with
   a button that opens its agent. Each service is asked for its limits only while the item is on, never while the session is locked (ADR-0106, #116).
+
+Your data and your rights (ADR-0109):
+
+- What Grassfield sends, to whom, and what it keeps on your computer is written in one page, in English and French: `PRIVACY.md`, and Settings › Privacy &
+  Security › What Grassfield Sends and Keeps.
+- Album covers from the Internet can be turned off, on the same page of Settings.
+- The words of a notification that comes from your phone are no longer written to the disk: after the next login the Feed shows the app and the
+  phone only. What an earlier version had written is taken out at the first login.
+- The logo may be redistributed, unmodified, with Grassfield (`TRADEMARKS.md`). Each package now carries the text of every licence it needs, and
+  `THIRD_PARTY.md` names every file adapted from Omarchy.
 
 Security and privacy (three rounds of an independent review; every point of high, medium and low severity is repaired): SECURITY.md and
 docs/specs/security.md say what holds now.

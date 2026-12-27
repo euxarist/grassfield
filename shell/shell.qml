@@ -1231,6 +1231,11 @@ ShellRoot {
                 early.ask("search", "close", "");
         }
 
+        // A command the person gave keys to: Search is built at once and runs it.
+        function run(id: string): void {
+            root.searchNow()?.ipc.run(id);
+        }
+
         // The test hooks of the surface itself, before it exists: gated as its own, answering "not ready" (a void one is ignored).
         function query(text: string): void {
             if (VisualFixtures.dev)
@@ -1240,6 +1245,11 @@ ShellRoot {
         function filter(id: string): void {
             if (VisualFixtures.active)
                 console.info("grassfield-shell: search filter ignored, the surface is still being built");
+        }
+
+        function detail(json: string): void {
+            if (VisualFixtures.active)
+                console.info("grassfield-shell: search detail ignored, the surface is still being built");
         }
 
         // The Settings app's requests for commands.json while Search is not built: it is built at once (the store is part of it)
@@ -1267,6 +1277,17 @@ ShellRoot {
         function importResult(): string {
             const search = root.searchNow();
             return search ? search.ipc.importResult() : "{\"ok\":false,\"reason\":\"not-ready\"}";
+        }
+
+        // Settings > Search asks these whenever its page is shown, most often with Search not built (it goes 30 s after its last use).
+        function localModels(): string {
+            const search = root.searchNow();
+            return search ? search.ipc.localModels() : "not ready";
+        }
+
+        function askServices(): string {
+            const search = root.searchNow();
+            return search ? search.ipc.askServices() : "not ready";
         }
 
         function status(): string {

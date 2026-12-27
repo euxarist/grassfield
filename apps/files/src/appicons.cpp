@@ -347,7 +347,7 @@ QImage loadIsolated(const QString &path, const QStringList &roots, const QSize &
     child.setProcessEnvironment(env);
     child.setProgram(program);
     child.setArguments(arguments);
-    child.setProcessChannelMode(QProcess::SeparateChannels);
+    child.setStandardErrorFile(QProcess::nullDevice()); // nobody reads its messages: kept, they would fill the memory, past the deadline
     // Runs in the forked child before exec: only async-signal-safe calls. No core file (a killed decoder is no crash of Files),
     // limits on memory and CPU time, and it dies with Files.
     child.setChildProcessModifier([] {
@@ -360,6 +360,11 @@ QImage loadIsolated(const QString &path, const QStringList &roots, const QSize &
         struct rlimit core = {0, 0};
         ::setrlimit(RLIMIT_CORE, &core);
         ::prctl(PR_SET_PDEATHSIG, SIGKILL);
+    });
+    // Stopped as soon as it writes more than a picture can be: waitForFinished() does not come back while it writes without a pause.
+    QObject::connect(&child, &QProcess::readyReadStandardOutput, &child, [&child] {
+        if (child.bytesAvailable() > kMaxChildOutput)
+            child.kill();
     });
     child.start(QIODevice::ReadWrite);
     if (!child.waitForStarted(2000))

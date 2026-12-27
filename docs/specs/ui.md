@@ -38,6 +38,7 @@ Design system shared by the shell and (later) native apps: tokens, the Highland 
 | `menubar.showBackground` | bool | false | Menu bar (transparent unless true) |
 | `menubar.autoHide` | enum `always` \| `desktop` \| `fullscreen` \| `never` | fullscreen | Automatically hide and show the menu bar (macOS: Always, On Desktop Only, In Full Screen Only, Never) |
 | `menubar.showNowPlaying` | bool | true | Now Playing item in the menu bar while a player has a session |
+| `privacy.onlineArtwork` | bool | true | Now Playing's cover fetched from the https address a player names (`ThemeIcons.artSource`; Settings > Privacy & Security, `docs/specs/privacy.md` PV4) |
 | `menubar.showSearch` | bool | true | Search item in the menu bar |
 | `menubar.showWifi` / `showSound` / `showBattery` / `showBatteryPercentage` / `showCalm` | bool | true | Menu bar items (Settings > Menu Bar); Calm (`showCalm`, `showFocus` before Q-42, read from it when absent) only while Calm is on |
 | `menubar.showScreenCapture` | bool | false | The Screen Capture item in the menu bar (Settings > Menu Bar): opens the capture toolbar on its display, as Shift-Super-5 |
@@ -439,8 +440,7 @@ Every surface says its edge states with one component and one set of words (cahi
   brand palette (`color.brand.*`) only, in a light, a dark and an Increase Contrast form (two far-apart hill tones and an outlined
   edge); `sceneDark` keeps the light form on a surface that stays light (a memo's paper). Still, so it has no Reduce Motion form.
   Decorative: assistive technologies skip it (`Accessible.ignored`), the sentence carries the meaning. It shows only in a centred
-  message whose column has room for it (a leading message and a narrow column keep the glyph), never while busy. Each drawing
-  needs the legal review of gate D1c before a public release.
+  message whose column has room for it (a leading message and a narrow column keep the glyph), never while busy. Each is the project's own drawing (gate D1c is closed, Q-155).
 - **One wording per state.** Empty: "No …" (No notifications, No results, No paired devices, No networks found). Loading: the
   Spinner, with a gerund and an ellipsis where a word helps (Searching for networks…, Loading…). Offline: "This computer is
   offline." everywhere (Settings › Updates, the Store, the Weather widget). **Offline has one rule** (audit 2, A6-22): the computer

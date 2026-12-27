@@ -1,0 +1,221 @@
+Name            : bash
+Version         : 5.3.20-1
+Description     : The GNU Bourne Again shell
+Architecture    : x86_64
+URL             : https://example.org/
+Licenses        : MIT
+Groups          : None
+Provides        : sh
+Depends On      : glibc
+Optional Deps   : None
+Required By     : None
+Optional For    : None
+Conflicts With  : None
+Replaces        : None
+Installed Size  : 8.00 MiB
+Packager        : Someone <someone@example.org>
+Build Date      : Mon Dec 21 13:03:45 2026
+Install Date    : Sun Dec 20 08:00:00 2026
+Install Reason  : Explicitly installed
+Install Script  : No
+Validated By    : Signature
+
+Name            : glibc
+Version         : 2.42-1
+Description     : GNU C Library
+Architecture    : x86_64
+URL             : https://example.org/
+Licenses        : MIT
+Groups          : None
+Provides        : None
+Depends On      : None
+Optional Deps   : None
+Required By     : bash  chromium  ripgrep
+Optional For    : None
+Conflicts With  : None
+Replaces        : None
+Installed Size  : 8.00 MiB
+Packager        : Someone <someone@example.org>
+Build Date      : Mon Dec 21 13:03:45 2026
+Install Date    : Sun Dec 20 08:00:00 2026
+Install Reason  : Installed as a dependency for another package
+Install Script  : No
+Validated By    : Signature
+
+Name            : chromium
+Version         : 143.0-1
+Description     : A web browser built for speed, simplicity, and security
+Architecture    : x86_64
+URL             : https://example.org/
+Licenses        : MIT
+Groups          : None
+Provides        : None
+Depends On      : glibc
+Optional Deps   : None
+Required By     : None
+Optional For    : None
+Conflicts With  : None
+Replaces        : None
+Installed Size  : 8.00 MiB
+Packager        : Someone <someone@example.org>
+Build Date      : Mon Dec 21 13:03:45 2026
+Install Date    : Sun Dec 20 08:00:00 2026
+Install Reason  : Explicitly installed
+Install Script  : No
+Validated By    : Signature
+
+Name            : grassfield-desktop
+Version         : 1.0.0-1
+Description     : Grassfield desktop session
+Architecture    : x86_64
+URL             : https://example.org/
+Licenses        : MIT
+Groups          : None
+Provides        : None
+Depends On      : None
+Optional Deps   : kio-extras: network places [installed]
+                  cmake: rebuild the plugin
+Required By     : None
+Optional For    : None
+Conflicts With  : None
+Replaces        : None
+Installed Size  : 8.00 MiB
+Packager        : Someone <someone@example.org>
+Build Date      : Mon Dec 21 13:03:45 2026
+Install Date    : Sun Dec 20 08:00:00 2026
+Install Reason  : Explicitly installed
+Install Script  : No
+Validated By    : Signature
+
+Name            : kio-extras
+Version         : 26.12-1
+Description     : Additional components to increase the functionality of KIO
+Architecture    : x86_64
+URL             : https://example.org/
+Licenses        : MIT
+Groups          : None
+Provides        : None
+Depends On      : None
+Optional Deps   : None
+Required By     : None
+Optional For    : grassfield-desktop
+Conflicts With  : None
+Replaces        : None
+Installed Size  : 8.00 MiB
+Packager        : Someone <someone@example.org>
+Build Date      : Mon Dec 21 13:03:45 2026
+Install Date    : Sun Dec 20 08:00:00 2026
+Install Reason  : Explicitly installed
+Install Script  : No
+Validated By    : Signature
+
+Name            : libfoo
+Version         : 1.2-1
+Description     : Library of foo
+Architecture    : x86_64
+URL             : https://example.org/
+Licenses        : MIT
+Groups          : None
+Provides        : None
+Depends On      : None
+Optional Deps   : None
+Required By     : None
+Optional For    : None
+Conflicts With  : None
+Replaces        : None
+Installed Size  : 8.00 MiB
+Packager        : Someone <someone@example.org>
+Build Date      : Mon Dec 21 13:03:45 2026
+Install Date    : Sun Dec 20 08:00:00 2026
+Install Reason  : Installed as a dependency for another package
+Install Script  : No
+Validated By    : Signature
+
+Name            : linux
+Version         : 6.18.2-1
+Description     : The Linux kernel and modules
+Architecture    : x86_64
+URL             : https://example.org/
+Licenses        : MIT
+Groups          : None
+Provides        : None
+Depends On      : None
+Optional Deps   : None
+Required By     : None
+Optional For    : None
+Conflicts With  : None
+Replaces        : None
+Installed Size  : 8.00 MiB
+Packager        : Someone <someone@example.org>
+Build Date      : Mon Dec 21 13:03:45 2026
+Install Date    : Sun Dec 20 08:00:00 2026
+Install Reason  : Explicitly installed
+Install Script  : No
+Validated By    : Signature
+
+Name            : pcre2
+Version         : 10.47-1
+Description     : A library that implements Perl 5-style regular expressions
+Architecture    : x86_64
+URL             : https://example.org/
+Licenses        : MIT
+Groups          : None
+Provides        : None
+Depends On      : None
+Optional Deps   : None
+Required By     : ripgrep
+Optional For    : None
+Conflicts With  : None
+Replaces        : None
+Installed Size  : 8.00 MiB
+Packager        : Someone <someone@example.org>
+Build Date      : Mon Dec 21 13:03:45 2026
+Install Date    : Sun Dec 20 08:00:00 2026
+Install Reason  : Installed as a dependency for another package
+Install Script  : No
+Validated By    : Signature
+
+Name            : ripgrep
+Version         : 15.1.0-1
+Description     : A search tool that combines the usability of ag with the raw speed of grep
+Architecture    : x86_64
+URL             : https://example.org/
+Licenses        : MIT
+Groups          : None
+Provides        : None
+Depends On      : glibc  pcre2
+Optional Deps   : None
+Required By     : None
+Optional For    : None
+Conflicts With  : None
+Replaces        : None
+Installed Size  : 8.00 MiB
+Packager        : Someone <someone@example.org>
+Build Date      : Mon Dec 21 13:03:45 2026
+Install Date    : Sun Dec 20 08:00:00 2026
+Install Reason  : Explicitly installed
+Install Script  : No
+Validated By    : Signature
+
+Name            : some-aur-tool
+Version         : 0.3-1
+Description     : Built on this computer
+Architecture    : x86_64
+URL             : https://example.org/
+Licenses        : MIT
+Groups          : None
+Provides        : None
+Depends On      : None
+Optional Deps   : None
+Required By     : None
+Optional For    : None
+Conflicts With  : None
+Replaces        : None
+Installed Size  : 8.00 MiB
+Packager        : Someone <someone@example.org>
+Build Date      : Mon Dec 21 13:03:45 2026
+Install Date    : Sun Dec 20 08:00:00 2026
+Install Reason  : Explicitly installed
+Install Script  : No
+Validated By    : Signature
+

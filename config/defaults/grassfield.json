@@ -170,6 +170,9 @@
   "preview": {
     "textInImages": true
   },
+  "privacy": {
+    "onlineArtwork": true
+  },
   "icons": {
     "mode": "default",
     "tint": "accent",

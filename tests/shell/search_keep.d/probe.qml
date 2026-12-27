@@ -1,12 +1,15 @@
 pragma ComponentBehavior: Bound
 import QtQuick
 import Quickshell
+import Quickshell.Io
 import Grassfield.Ui
+import qs.platform
 import qs.search
 import qs.services
 
 // The commands a person keeps (ADR-0094 D-13), on the REAL Search, store and services over the test's own files (tests/shell/search_keep.sh).
-// Prints "search-keep: PASS" or the failures. KEEP_PART: "make" starts without a file, "read" with one written by hand.
+// Prints "search-keep: PASS" or the failures. KEEP_PART: "make" starts without a file, "read" with one written by hand, "keys" with
+// shortcuts.lua beside it (ADR-0097).
 ShellRoot {
     id: root
 
@@ -95,6 +98,23 @@ ShellRoot {
     }
 
     property int resets: 0
+    property int locks: 0
+
+    Connections {
+        target: SessionState
+
+        function onLockRequested(reason: string): void {
+            root.locks++;
+        }
+    }
+
+    // Settings, which writes the shortcuts too.
+    FileView {
+        id: settingsFile
+        path: SessionConfig.shortcutsPath
+        blockLoading: true
+        blockWrites: true
+    }
 
     Connections {
         target: search
@@ -217,7 +237,102 @@ ShellRoot {
         Steps.tiling = fakeTiling;
         // Not what the hour says.
         Settings.setAppearance("light");
-        when("the file", () => search.commandStore.status !== "loading" && !Settings.dark, () => Quickshell.env("KEEP_PART") === "read" ? read() : Quickshell.env("KEEP_PART") === "bad" ? bad() : make());
+        when("the file", () => search.commandStore.status !== "loading" && !Settings.dark, () => ({make: make, read: read, bad: bad, keys: keys})[Quickshell.env("KEEP_PART")]());
+    }
+
+    // The keys the person gave commands: each runs one without Search, or Search says why not.
+    function keys(): void {
+        check("the file of the shortcuts is read", SessionConfig.commandKeys("kept.a") === "Super+Ctrl+W" && SessionConfig.commandKeys("kept.b") === "");
+        search.show("work");
+        search.selected = search.items.findIndex(i => i.title === "Work mode");
+        check("the actions", search.openActions() && search.actionList.some(a => a.id === "shortcut" && a.shortcut === "Super+Ctrl+W"));
+        search.closeActions();
+        search.hide();
+        // One that has none is not run, whoever asks.
+        search.ipc.run("kept.b");
+        search.ipc.run("sys.appearance");
+        search.ipc.run("nothing of that name");
+        check("no keys, no run", search.byKey === null && !search.open);
+        search.ipc.run("script.open-folder");
+        check("nor a script, even one that is not listed yet", search.byKey === null);
+        locked();
+    }
+
+    // The lock and a password sheet refuse a key, but never one that locks; and what ends the session only while the lock is sure.
+    function locked(): void {
+        SessionState.sheetOpen = true;
+        search.ipc.run("kept.a");
+        check("nothing under a password sheet", search.byKey === null);
+        search.ipc.run("sys.lock");
+        when("a lock under a password sheet", () => root.locks === 1, () => {
+            SessionState.sheetOpen = false;
+            SessionState.locked = true;
+            SessionState.lockConfirmed = false;
+            search.ipc.run("kept.a");
+            check("nothing while the lock is not sure", search.byKey === null);
+            check("but what ends the session, as by hand", !search.refusesKey("sys.restart") && !search.refusesKey("sys.shutdown") && !search.refusesKey("sys.logout"));
+            search.ipc.run("sys.lock");
+            when("a lock while the lock is not sure", () => root.locks === 2, () => {
+                SessionState.lockConfirmed = true;
+                check("nor that under the lock", search.refusesKey("sys.restart") && !search.refusesKey("sys.lock"));
+                SessionState.locked = false;
+                run();
+            });
+        });
+    }
+
+    function run(): void {
+        search.ipc.run("kept.a");
+        when("the list of the kept command", () => Settings.dark, () => {
+            check("Search stayed closed", !search.open);
+            Settings.setAppearance("light");
+            when("the light appearance", () => !Settings.dark, () => missing());
+        });
+    }
+
+    function missing(): void {
+        search.ipc.run("kept.c");
+        when("what is missing", () => search.open, () => {
+            check("a missing app is said by its key too", search.clipNotice.startsWith("Can’t run: the app is not installed"));
+            search.hide();
+            // No model: Search says so once it has waited.
+            search.ipc.run("text.summarize");
+            when("the end of the wait", () => search.open, () => {
+                check("a command that cannot run now is said by its name", search.clipNotice === "“Summarize” can’t run now");
+                search.hide();
+                question();
+            });
+        });
+    }
+
+    // Keep as a Command… asks for a name: Search opens for it.
+    function question(): void {
+        Steps.run([{action: "appearance", value: "dark"}]);
+        when("a list to keep", () => Settings.dark && Steps.goOn === null && Steps.last.length === 1, () => {
+            search.ipc.run("sys.keep");
+            when("the name to be asked", () => search.open && search.naming, () => {
+                search.cancelNaming();
+                search.setQuery("work");
+                act("Work mode", "rename");
+                search.setQuery("Focus time");
+                search.activateSelected(false);
+                when("the new name in the shortcuts", () => SessionConfig.commandName("kept.a") === "Focus time", () => {
+                    check("with its keys", SessionConfig.commandKeys("kept.a") === "Super+Ctrl+W");
+                    search.setQuery("focus");
+                    // Settings adds a line, and a command has another name before the shell has seen it, while the shell still reads its own last change.
+                    SessionConfig.renameCommands({"kept.c": "Gone"});
+                    settingsFile.reload();
+                    settingsFile.setText(settingsFile.text().replace("return {\n", "return {\n  { \"Mail\", \"XF86Mail\", \"SUPER + ALT + M\" },\n"));
+                    SessionConfig.renameCommands({"kept.c": "Gone app"});
+                    check("a line written since is kept", SessionConfig.ownShortcuts.some(c => c.description === "Mail") && SessionConfig.commandName("kept.c") === "Gone app");
+                    act("Focus time", "delete");
+                    when("its keys to be free", () => SessionConfig.commandName("kept.a") === "", () => {
+                        check("the others stay", SessionConfig.commandKeys("kept.c") !== "" && SessionConfig.ownShortcuts.some(c => c.description === "Files"));
+                        when("the files to be written", () => !search.commandStore.writing, () => finish());
+                    });
+                });
+            });
+        });
     }
 
     function bad(): void {

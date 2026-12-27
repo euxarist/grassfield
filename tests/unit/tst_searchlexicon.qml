@@ -117,6 +117,13 @@ TestCase {
         verify(panel.indexOf("border.color: Appearance.focusRingColor") < 0, "no hand-made ring");
     }
 
+    // What Search says is drawn with rows or without: a command's own keys can open it empty (command-palette.md, section 3.10).
+    function test_whatIsSaidIsDrawnWithoutRows() {
+        const panel = source("shell/search/SearchPanel.qml");
+        verify(panel.indexOf('readonly property bool footer: root.controller.clipNotice !== ""\n') >= 0, "the sentence waits for no row");
+        verify(/readonly property bool used: [^\n]*\bfooter\b/.test(panel), "the panel makes room for it");
+    }
+
     function test_noMacOSJustificationInTheComments() {
         // R-4.8.4: comments cite a rule or an ADR, never "as macOS does".
         const all = ["Search.qml", "SearchPanel.qml", "BuiltinCommands.qml", "BuiltinCommands.js", "KeyedRows.js", "Filters.js",

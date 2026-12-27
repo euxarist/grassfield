@@ -532,8 +532,8 @@ Values read on 2026-12-13:
 
 | Component | Value |
 |---|---|
-| GPU | Intel UHD Graphics (CometLake-H GT2), `lspci` 00:02.0 |
-| CPU and memory | i5-10400H, 8 threads; 30 GiB |
+| GPU | Intel UHD 630 |
+| CPU and memory | Intel, 4 cores / 8 threads; 30 GiB |
 | Panel | eDP-1 1920×1080 at 60 Hz, scale 1.25 |
 | Kernel | 7.3.6-15-omarchy |
 | Omarchy, Hyprland | omarchy 4.6.0-1, hyprland 0.57.2-12 |

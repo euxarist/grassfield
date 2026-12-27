@@ -353,10 +353,11 @@ Window {
             return {file: "LockPage.qml", given: {store: cfg}, follow: {hasBattery: () => root.hasBattery},
                 on: {messageRequested: () => lockMessageSheet.made().open()}};
         case "privacy":
-            return {file: "PrivacyPage.qml", given: machine, follow: {agentsOn: () => cfg.value("agents.enabled") === true}, on: {
+            return {file: "PrivacyPage.qml", given: {backend: root.backend, system: sys, store: cfg}, follow: {agentsOn: () => cfg.value("agents.enabled") === true}, on: {
                 open: pane => root.select(pane),
                 diskPasswordRequested: () => diskPassword.made().openSheet(),
-                setupRequested: setup => terminalSetup.made().openFor(setup)
+                setupRequested: setup => terminalSetup.made().openFor(setup),
+                noticeRequested: () => privacyNotice.made().open()
             }};
         // A category of Privacy & Security: the section names its key in the permission state (Privacy.js).
         case "privacy-location":
@@ -402,8 +403,8 @@ Window {
                 }
             }};
         case "keyboard":
-            return {file: "KeyboardPage.qml", given: settings, on: {
-                shortcutsRequested: (binds, signs) => keyboardShortcuts.made().openWith(binds, signs),
+            return {file: "KeyboardPage.qml", given: settings, follow: {requestedCommand: () => root.shortcutCommand}, on: {
+                shortcutsRequested: (binds, signs, command) => keyboardShortcuts.made().openWith(binds, signs, command),
                 sourcesRequested: (sources, layouts, nextKeys) => inputSources.made().openWith(sources, layouts, nextKeys),
                 setupRequested: setup => terminalSetup.made().openFor(setup)
             }};
@@ -587,11 +588,12 @@ Window {
 
     // A section id may carry a display: "wallpaper@DP-2" opens Wallpaper on that output (the desktop's Change Wallpaper…), "desktop@DP-2"
     // Desktop & Dock (the Dock's own menu).
+    // "keyboard=search:sys.lock Lock Screen" Keyboard, with the box that takes the keys of that command of Search.
     // It may name a place on the pane: "search#clipboard" (SearchIndex.places); an app of Notifications may be called anything.
     function paneOf(id: string): string {
         if (id.indexOf(root.notificationAppPrefix) === 0)
             return id;
-        const pane = id.split(/[@#]/)[0];
+        const pane = id.split(/[@#=]/)[0];
         // The former ids of Calm (Focus, and Quiet's sub-pane before Q-42 made them one mode) still open it.
         return pane === "focus" || pane === "dnd" ? "calm" : pane;
     }
@@ -648,6 +650,14 @@ Window {
     // The same for Desktop & Dock (the Dock's own menu, Dock Settings… for that Dock's display).
     property string desktopDisplay: root.paneOf(root.startSection) === "desktop" ? root.displayOf(root.startSection) : ""
 
+    // And Keyboard, a command of Search to give keys to (OwnShortcuts.commandAction), "" for none.
+    property string shortcutCommand: root.commandOf(root.startSection)
+
+    function commandOf(id: string): string {
+        const action = id.substring("keyboard=".length);
+        return id.startsWith("keyboard=") && Bindings.commandOf(action) !== "" ? action : "";
+    }
+
     // A sheet is over the window. Its answer goes to the page under it, so the pane does not change meanwhile (the global
     // menu's View items and a request from another process still reach select: the Wi-Fi password typed, or a display trial
     // to keep, would be dropped with the page).
@@ -665,6 +675,8 @@ Window {
         root.wallpaperDisplay = root.paneOf(id) === "wallpaper" ? root.displayOf(id) : "";
         root.desktopDisplay = "";
         root.desktopDisplay = root.paneOf(id) === "desktop" ? root.displayOf(id) : "";
+        root.shortcutCommand = "";
+        root.shortcutCommand = root.commandOf(id);
         root.navState = NavHistory.visit(root.navState, shown);
         root.selectedId = shown;
         Qt.callLater(root.openPlace);
@@ -1969,6 +1981,13 @@ Window {
         given: ({backend: root.backend})
     }
 
+    // Privacy & Security > What Grassfield Sends and Keeps.
+    LazySheet {
+        id: privacyNotice
+        file: "PrivacyNoticeSheet.qml"
+        given: ({backend: root.backend})
+    }
+
     // Login Items > +: a sheet over the whole window; the page writes the choice.
     LazySheet {
         id: appPicker
@@ -2179,7 +2198,7 @@ Window {
     readonly property list<LazySheet> sheets: [batteryInfo, wifiPassword, joinNetwork, networkDetails, forgetNetwork, networkAddress, proxySheet, vpnAccount, vpnRename, vpnRemove, bluetoothDevice, forgetDevice,
         connectDevice, connectApp, connectPair, unpairDevice, connectClipboard, connectPhone, connectAddress,
         displayKeep, displayArrange, inputChange, printerSheet, removePrinter, addPrinter, keyboardShortcuts, shortcutChange, inputSources, layoutPicker,
-        volumesSheet, emptyTrash, licencesSheet, appPicker, timeSheet, clockSheet, deleteSearchHistory, clearClipboardHistory, screenSaverSheet,
+        volumesSheet, emptyTrash, licencesSheet, privacyNotice, appPicker, timeSheet, clockSheet, deleteSearchHistory, clearClipboardHistory, screenSaverSheet,
         lockMessageSheet, batteryOptionsSheet, powerOptionsSheet, screenCornersSheet, updateSheet, logOutSheet, restartSheet, finishSheet,
         shareNetwork, diskPassword, fingerprintEnroll, deleteFingerprint, terminalSetup, accountSheet, addAccount, accountPassword,
         removeAccount, renameAccount, revokeAdmin, restoreSheet, resetSheet, installFont, allFonts, hotspotSheet,

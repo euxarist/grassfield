@@ -94,6 +94,8 @@ QtObject {
             return qsTr("Only an administrator can use the system’s snapshots.");
         case "config":
             return qsTr("Omarchy makes no snapshots on this computer.");
+        case "software":
+            return qsTr("Software is being installed or removed. Try again when it is over. If nothing is running, an installation was cut short: type grassland doctor in a terminal.");
         case "entry":
             return qsTr("This computer cannot start from this snapshot any more.");
         case "starter":

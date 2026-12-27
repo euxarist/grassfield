@@ -887,6 +887,17 @@ PY
       "$(grep -q 'gone=none gone-retry-entry=false' <<<"$out" && [[ $(requested /dead-gone) == 1 ]] && echo 1)"
     acheck "the retry map keeps at most maxRetries entries, the oldest leaves first" "$(grep -q 'probe: retry bound keys=url:x-two,url:x-three$' <<<"$out" && echo 1)"
     acheck "the shell never stalled" "$([[ $rc == 0 ]] && grep -q 'probe: done' <<<"$out" && echo 1)"
+
+    # "Album covers from the Internet" off (Q-153): the same shell, the same helper, a settings file that says no.
+    cp tests/security/theme_icon_files.d/art_off_probe.qml "$tmp/acfg/shell.qml"
+    off_home=$s/off-config
+    mkdir -p "$off_home/grassfield" && printf '{"version": 1, "privacy": {"onlineArtwork": false}}\n' >"$off_home/grassfield/grassfield.json"
+    rc=0
+    out=$(env -u https_proxy -u HTTPS_PROXY -u http_proxy -u HTTP_PROXY -u all_proxy -u ALL_PROXY -u SSL_CERT_FILE -u SSL_CERT_DIR "${e[@]}" \
+      GRASSFIELD_CONFIG_HOME="$off_home/grassfield" PATH=/usr/bin:/bin CURL_CA_BUNDLE="$h/cert.pem" PROBE_BASE="$B" \
+      GF_REAL_HELPER="$root/shell/services/image-copy.py" timeout -k 3 60 qs -p "$tmp/acfg" --no-color 2>&1) || rc=$?
+    acheck "with album covers from the Internet off, an https cover is neither fetched nor shown" \
+      "$([[ $rc == 0 ]] && grep -q 'probe: off setting=false source=none entry=none run=false' <<<"$out" && [[ $(requested /off.png) == 0 ]] && echo 1)"
   fi
 fi
 exit $fail

@@ -26,7 +26,7 @@ Naming (CLAUDE.md, master-prompt §5.5, `tests/ci/ui_names.py`):
   The French of "Quick Keys" is UNCONFIRMED (no French Apple page read); slice P5 checks it against Apple's French guide.
 - Code names: `Commands.js` (catalogue), `Actions.js`, `Placeholders.js`, `ScriptMeta.js`, `Scripts.qml`, `LocalModel.js`,
   `CommandStore.qml` (the one writer of `commands.json`), `grassfield-script-run` (runner helper),
-  a `commands.lua` beside `config/hypr/grassfield/bindings.lua` (keyboard shortcuts; slice P8a, not built), all in existing directories.
+  (keyboard shortcuts per command need no file of their own: `shortcuts.lua`, ADR-0097), all in existing directories.
 - Compatibility wording: the UI never names Raycast (`tests/ci/ui_names.py` bans it). Any user-facing sentence saying the
   script format is "compatible with Raycast Script Commands" (documentation, release notes, the website) waits for the
   owner's legal review; this spec and the ADR may say it.
@@ -72,7 +72,7 @@ Grassfield.Ui (docs/specs/search.md); the line numbers below are those of that c
 | Pure logic | `shell/search/Ranking.js` (494: `textScore` :87, `rank` :210, usage :228-:260, `rankFiles` :479), `Calc.js` (233: own tokenizer and parser, `answer` :225, no eval), `Units.js` (131: `answer` :113; length, mass, temperature, data sizes; no currency), `Numbers.js`, `Files.js`, `Filters.js` (chips), `KeyedRows.js`, `SettingsPages.js` (`match` :40), `ClipboardView.js` (`keyAction` :74, `opensView` :119, `menuIds` :135) | Unit tests: `tests/unit/tst_search{calc,units,ranking,filters,rows,settings}.qml`, `tst_clipboard.qml`, `tst_settingssearch.qml`; shell tests `tests/shell/search_chips`, `search_clipboard`, `search_locale`. |
 | Clipboard history | `shell/services/Clipboard.qml` (IPC :644; `paste` :494, `pasteOwned` :516), `apps/clipboard-helper/` | ADR-0034: native ext-data-control helper, pins, retention, never records `x-kde-passwordManagerHint` copies (PV-1); **targeted paste**: one Hyprland Lua function checks the remembered window address and sends Ctrl+V (Ctrl+Shift+V in terminals), key up armed first (ADR-0034:196-:215, PV-14). The helper **never reads the primary selection** (ADR-0034:118). |
 | Emoji & Characters (Q-25) | `shell/services/Emoji.qml` (IPC `emoji` :345), `EmojiLogic.js`, `shell/overlay/EmojiPanel.qml` | Ctrl+Super+Space popover; lends the glyph to the clipboard (`wl-copy --sensitive` without the clipboard helper) and pastes it with Ctrl+V (Ctrl+Shift+V in a terminal) through the clipboard history's paste request, or types it with `wtype` (docs/specs/clipboard.md ES-7). Opens at the pointer: the shell has no caret position. |
-| In-process key requests | `shell/platform/shortcuts/Shortcuts.js:17-:41`, `Shortcuts.qml` | Key bindings reach shell IPC handlers in process (`gfkey/1 <target> <function> [args]` on socket2), with a fixed table of allowed requests and argument kinds (`word`: `^[A-Za-z][A-Za-z0-9-]{0,31}$`). `search: {toggle, clipboard}` today. |
+| In-process key requests | `shell/platform/shortcuts/Shortcuts.js:17-:41`, `Shortcuts.qml` | Key bindings reach shell IPC handlers in process (`gfkey/1 <target> <function> [args]` on socket2), with a fixed table of allowed requests and argument kinds (`word`: `^[A-Za-z][A-Za-z0-9-]{0,31}$`). `search: {toggle, clipboard, run}`, the last with the id of a command (`command`: `^[a-z][a-z0-9.-]{0,63}$`). |
 | Key bindings | `config/hypr/grassfield/bindings.lua:251` (Super+Space), `:253` (Super+Ctrl+V), `:304` (XF86Search); `forwarding.lua:117` (Super+1…9 sent as Ctrl+1…9) | Hotkeys per command would be new binds here or in a generated file (ADR-0067 D-2). |
 | Window commands | `shell/platform/Compositor.qml:1361-` IPC `windows`: `minimize`, `tile(place)`, `arrange(layout)`, `tilePopover`, `nextOutput(direction)`, `hide`, `showDesktop`, `cycleApp` | The tiling places and layouts of docs/specs/tiling.md (TL4, TL23); the plugin verbs `tile`, `arrange`, `move_to` (tiling.md:695-:711). |
 | Global menus | `shell/platform/MenuBridge.qml` (`items` :57, `menus` :61, `aboutToShow(dbusId)` :144, `activate(dbusId, keyboardHeld)` :157); `bridges/menu-bridge/` (menu/1 protocol, docs/specs/menu-bridge.md:307-) | The focused window's DBusMenu tree, submenus filled on about-to-show. T0 apps (no exported menu) have none. No menu-item search and no Help-menu search exist (docs/specs/menubar.md:80 lists the T0 Help menu as missing). |
@@ -120,7 +120,7 @@ text from a result, a script, a menu or a model is ever drawn as rich text (`Tex
 | N4 | Favorites, shown on an empty field, reorderable [R1] | yes | no (the empty field shows nothing, search.md:48) | none | **Favorites** row strip under the capsule when the field is empty and at least one favorite exists; macOS shows nothing otherwise, so nothing changes for a user with none. Add or remove from Actions. | S | — | N3 | P6 |
 | N5 | Frecency ranking, Reset Ranking [R1] | yes | — | usage boost, decayed (search.md:51), Delete Search History | Extend the existing usage file to commands, links, snippets, scripts (`cmd:<id>`); "Reset Ranking" action per row. Menu items never recorded. | S | Menu labels can name documents: never stored. | N2 | P6 |
 | N6 | Aliases (exact then prefix match) [R3] / quick keys [A2] | yes | yes (quick keys, suggested after one run [A2]) | none | **Quick Keys**: lowercase letters, digits, spaces; exact match puts the row first, prefix next (Raycast rule [R1]); "ft Ashley" passes the rest as the argument (macOS example [A2]). Suggested quick keys: not planned (macOS assigns them silently; a surprise binding is worse than none). | S | — | N2 | P5 |
-| N7 | Global hotkey per command [R3] | yes | no | Settings > Keyboard lists fixed bindings | **Keyboard Shortcut** action: records a chord, refused when it collides with `bindings.lua`/`forwarding.lua` or Omarchy's; the shell writes `commands-keys.lua` (`k<n> = "<chord>"` only), which `commands.lua` reads as text and never runs; the bind sends `gfkey/1 search run <slot>` (ADR-0067 D-2). Listed in Settings > Keyboard > Keyboard Shortcuts. | M | The socket payload is a slot word; no user text reaches Hyprland; scripts still pass the approval gate. | N2 | P7, P8a, P8b |
+| N7 | Global hotkey per command [R3] | yes | no | **Built** (ADR-0097, amendment of 2026-12-27) | **Keyboard Shortcut…** in the Actions of a command opens Settings › Keyboard on it, with the box that takes the keys: one recorder, one list and one file (`shortcuts.lua`) for every shortcut. The key runs the command by its id; section 3.10. | M | Only a command that has a line in that file runs; under the lock none does; scripts have no keys. | N2 | P7, P8a, P8b |
 | N8 | Arguments on commands, filled inline [R16][R6] | yes (up to 3) | yes: "fill in its fields in the search field" [A2] | none | Argument chips inside the capsule after the title (macOS model), Tab between them, Return runs; types text, password (dots, never stored or logged), dropdown. | M | Password values: memory only, cleared on close. | N2 | P9, P10 |
 | N9 | Navigation: Esc clears then closes, Backspace on empty goes back, pop to root after idle [R1] | yes | Esc returns from an action to search [A2] | Esc clears then closes; Backspace leaves the Clipboard view | Same stack model for detail views (script output, answers, AI): Esc or Backspace on empty pops one level. Pop to root: Search already forgets its query on close; nothing to add. | S | — | P11 | P11 |
 | N10 | Detail view (long output, previews) [R16 fullOutput] | yes | preview pane (Quick Look [A1]) | the clipboard preview pane | One **detail pane** in the panel's right half (the clipboard preview's geometry, tokens `search.clipPreview*`): plain text, monospace option, ANSI colour subset, Copy, scroll. | M | ANSI parser strips everything but SGR colours; no links. | — | P11, P12 |
@@ -129,7 +129,7 @@ text from a result, a script, a menu or a model is ever drawn as rich text (`Tex
 | N13 | Import / export settings (encrypted .rayconfig) [R19] | yes | no | none | **Export Commands…** and **Import…** in Settings > Search: one JSON file (quick keys, shortcuts, favorites, links, text replacements; no clipboard, no AI history, no script trust). Importing Raycast's documented snippet and quicklink JSON (R5, R4) maps fields; .rayconfig is encrypted and proprietary: not planned. | S | Imported links and snippets are data; imported scripts are never trusted (D-3). | X, T | E5 |
 | N14 | Hyper key [R21] | yes | no | none | Not planned: Super is ⌘ in Grassfield; key remapping belongs to Settings > Keyboard. | — | — | — | — |
 | N15 | Themes, compact mode (UNCONFIRMED) | yes | — | Grassfield appearance | Not planned: the palette follows Grassfield's appearance and glass. | — | — | — | — |
-| N16 | Deeplinks / URL scheme (UNCONFIRMED) | yes | no | IPC `search` | Not planned beyond IPC (`search run <slot>` for hotkeys). | — | — | — | — |
+| N16 | Deeplinks / URL scheme (UNCONFIRMED) | yes | no | IPC `search` | Not planned beyond IPC (`search run <id>`, for the commands that have keys). | — | — | — | — |
 
 ### 2.2 Built-in commands (further than Raycast where Grassfield owns the system)
 
@@ -223,9 +223,7 @@ the model returns names, it runs nothing.
 ### 3.1 Entry points
 - **Unchanged:** Super+Space and XF86Search open Search; Super+Ctrl+V opens the Clipboard view; Ctrl+Super+Space the Emoji &
   Symbols panel; the menu bar's search item.
-- **New:** a Keyboard Shortcut per command (N7) opens nothing when the command needs no input: it runs (Raycast [R3]), with a
-  HUD when the command has a visible result; a command with arguments opens Search on its argument chips; a script that is
-  not approved, has changed or needs confirmation opens Search on its prompt instead (ADR-0067 D-3).
+- **New:** a Keyboard Shortcut per command (N7) opens nothing when the command needs no input: it runs (section 3.10).
 - **Browse:** ⌘1 Applications, ⌘2 Documents, ⌘3 Actions (the commands view), ⌘4 Clipboard (P1 PRESS; ⌘3 [A2]).
 
 ### 3.2 Keyboard model
@@ -261,8 +259,8 @@ the field and in the Actions while Voxtype says that it is transcribing or strea
 next Return works as usual. `shell/search/Dictation.qml` reads that in Voxtype's own state file (`$XDG_RUNTIME_DIR/voxtype/state`,
 its default and Omarchy's), only while Search is open, and changes nothing in the tool or its settings. Known limits: another
 dictation tool, or a Voxtype whose `state_file` is moved or disabled, is not recognized, and its Return acts like the person's.
-Omarchy's default Voxtype model (`base.en`) hears English only: for French, choose another model in Settings › Keyboard › Dictation
-and set `language` in Voxtype's file.
+Omarchy's default Voxtype model (`base.en`) hears English only: in a session in another language, Settings › Keyboard › Dictation says so and
+leads to a model and a language that fit (`docs/specs/settings.md`).
 
 ### 3.3 Actions panel
 - A glass list of the `menu` class (the PopupMenu used by the clipboard row menu, SearchPanel.qml:1165) anchored to the
@@ -467,6 +465,19 @@ minimized one only when all are). It is looked up when the step runs: a window t
 - **Tests:** `tests/unit/tst_searchsteps.qml`, `tests/unit/tst_searchbuiltin.qml`, `tests/unit/tst_windowtiling.qml`, `tests/shell/search_steps.sh` (the real services),
   `tests/shell/audio_dev_guard.sh`.
 
+### 3.10 Keys of the person's own for a command (built; ADR-0097, amendment of 2026-12-27)
+- **To give them**: Tab on a command, **Keyboard Shortcut…**, with the keys it has at the right. Search closes and Settings takes the keys
+  (`docs/specs/shortcuts.md`, KS17 and KS19). A script, a row made of the words typed and an item of a menu have none.
+- **The key runs what the row runs**, on the window in front when it was pressed; what asks before it acts still asks. Search stays
+  closed, or closes. It opens only for a command that answers in it ("Why Is It Slow?", the commands on a copied text) or that asks for something more (Keep as a
+  Command…).
+- **A key is never silent.** A command that cannot run now is said in Search, by the name it has in the list of shortcuts; for a kept
+  command, what is missing. Search may have just been built, and the models or Night Light may still be read: a command waits for them
+  `search.keyWaitMs` at most. The sentence is under the rows, or under the field when Search is empty.
+- Nothing runs under the lock or while a password is asked, nor for an id without a line in `shortcuts.lua`. Log Out, Restart and Shut Down are refused
+  only while the lock is sure, as Search itself is (`SessionState.refusesConfirmed`). A request to lock is never refused: the key of Lock Screen goes to the
+  security process, not to Search.
+
 ## 4. Slice plan
 
 Each slice is at most one day for one writing agent in its own worktree. Levels: **L0** pure-JS or helper fakes, **unit** QML
@@ -487,9 +498,9 @@ slice runs `just check-quick`, the tests it touches, `just check-inventory` for 
 | P4 | File and app actions: Open With ›, Show in Files, Glance, Copy Path, Move to Trash (path checks), Quit, Hide, desktop actions. | P3b | Unit: argv per action, a link or folder refused for Trash; L1: Open With submenu screenshot. |
 | P5 | Quick Keys: store, matcher (exact, prefix, rest as argument), Add Quick Key… sheet. | P3b, E1b | Unit: match order vectors from [R1]; invalid keys refused; L1 screenshot of the key cap. |
 | P6 | Favorites strip (empty field, reorder by drag and by Actions Move Up/Down) and Reset Ranking; usage file gains `cmd:` keys (version 3, v2 migrated). | P3b | Unit `tst_searchranking.qml`: v2→v3 migration, reset per id, menu ids never recorded; L1 empty-field screenshot with and without favorites. |
-| P7 | Keyboard Shortcut… recorder: chord capture, collision check against the session's own shortcuts (`OwnShortcuts.holder`; the recorder is the one of Settings, `ShortcutChangeSheet.qml`), slots `k1`…`k99`. | P3b | Unit: collisions refused, slot allocation, the chord's label. |
-| P8a (not built) | `commands.lua` in `config/hypr/grassfield`: reads `commands-keys.lua` with `input.lua`'s `read_table` (never run), validates chords, skips taken ones, binds `gfkey/1 search run k<n>`; one `require` in `bindings.lua`. | — | Lua test (as `tests/shell/session_input.sh`): hostile files (code, long lines, escapes, unknown modifiers, taken chords) bind nothing; a valid pair binds the event. |
-| P8b (not built) | The shell (`CommandStore`) writes `commands-keys.lua` from `commands.json`; `SessionConfig.qml` watches it; `Shortcuts.js` `search: {run: ["word"]}`; IPC `run(slot)` through `Commands.run` (origin `hotkey`); Settings > Keyboard > Keyboard Shortcuts lists them. | P7, P8a, E1b | Unit `tst_shortcuts.qml`: `run` accepted with a slot word only; the generator writes only `k<n> = "<chord>"` whatever the titles (fuzz 1 000 cases); a script behind a slot still meets the approval gate and its confirmation; `tests/security/ipc_inventory.sh` updated. L1 nested: a bound chord runs Toggle Dark Mode. |
+| P7 | **Built.** Keyboard Shortcut… in the Actions of a command (`Actions.js`, `SettingsApp.openShortcut`): the recorder is the one of Settings (`ShortcutChangeSheet.qml`), with its conflicts (`OwnShortcuts.holder`). No slots. | P3b | `tst_searchactions.qml`, `tst_ownshortcuts.qml` (a command of Search, the sheets for it), `tst_settingskeyboard.qml`, `tst_settingsinstance.cpp`. |
+| P8a | **Built**, without a file or a module of its own: `config/hypr/grassfield/shortcuts.lua` reads the commands' lines (`M.commands`), `bindings.lua` binds each to `gfkey/1 search run <id>`. | — | `tests/shell/own_shortcuts.sh`: a second line, keys it never had, another id, the keys of Lock and code bind nothing; a valid line binds the event and nothing else. |
+| P8b | **Built.** `Shortcuts.js` `search: {run: ["command"]}`; IPC `run(id)`, in Search and in its stand-in; `Search.pressed` through `Commands.run` (origin `hotkey`); the lists of Settings and of Super+/ show them in a group of their own. | P7, P8a, E1b | `tst_shortcuts.qml` (the id alone is accepted), `tests/shell/search_keep.sh` (the real Search: a key runs a command, says what is missing, follows the name, goes with the command), `tests/security/ipc_inventory.sh`. **Not run**: a key pressed in a nested session. |
 
 | P9 | Argument chips model (pure): types, required/optional, dropdown data, percent-encoding. | P1 | Unit: [R16] ARGUMENTS vectors; password values absent from every log and model dump. |
 | P10 | Argument chips UI in the capsule, Tab between them, Return runs. | P9 | L1 screenshot with three chips at 1.25; unit key map. |
@@ -638,7 +649,7 @@ looked for in the log and in the shell's folders).
 
 **The `commands.json` v1 format (E1a; `shell/search/CommandsFile.js`, tests `tst_commandsfile.qml`).** `{"v": 1}` plus seven optional lists (the seventh, `kept`: `docs/specs/keep.md`), each at most 2 000 items, the file at most 256 KiB (262 144 bytes; a bigger file is refused as `too-big` like any other and never truncated), read with the JsonSafety rules; any unknown key, wrong type, out-of-bounds value or duplicate refuses the whole file (the result carries the path and a reason, never a partly accepted file):
 - `quickKeys` `{key, command}`: key `^[a-z0-9][a-z0-9 ]{0,15}$` without a trailing space, unique.
-- `shortcuts` `{slot, chord, command}`: slot `k1`..`k99`, unique; chord = one to four distinct modifiers of `Super Ctrl Alt Shift` then a key `^[A-Za-z0-9_]{1,32}$` or `code:<n>`, unique ignoring case.
+- `shortcuts` `{slot, chord, command}`: slot `k1`..`k99`, unique; chord = one to four distinct modifiers of `Super Ctrl Alt Shift` then a key `^[A-Za-z0-9_]{1,32}$` or `code:<n>`, unique ignoring case. Read and used by nothing: the commands' keys are in `shortcuts.lua` (ADR-0097).
 - `favorites`: command ids, unique. Command ids match `^[a-z][a-z0-9.-]{0,63}$`.
 - `links` `{id: "link.…", name ≤ 80, target, openWith?, args[≤3]: {placeholder ≤ 64, optional?}}`: the target is the ADR-0067 D-7 allowlist (http and https with an ASCII host and no user information, `mailto:`, a local absolute or `~/` path without a parent step or placeholder, a `file:` URL with an empty or `localhost` host turned into its path, or empty with `openWith` for an application alone), at most 2 048 characters; braces only as whole placeholders; a `mailto:` query may carry only `to`, `cc`, `bcc`, `subject` and `body` (names percent-decoded and compared without case; `subject` and `body` once), so no `attach` field can send a file; a path never starts with `//` (a network path to Qt); everything else refused. Whether a path exists, whether `openWith` is listed, and the carrying-data rule are checks of creation and of opening, not of this validator.
 - `replacements` `{id: "text.…", replace ≤ 32 without whitespace, with ≤ 16 384}` (tab and line feed allowed in `with`).
@@ -684,7 +695,7 @@ files except those in the table below.
 | `config/schema/grassfield.schema.json` | E1a (and E2–E4 additions) | capture suite A, B18, C |
 | `shell/search/Search.qml`, `SearchPanel.qml` | lane P; S, M, T, X, A only through provider registration in P2's hook | — |
 | `shell/platform/shortcuts/Shortcuts.js`, `docs/specs/security.md` (IPC surface) | P8b, E1b | — |
-| `config/hypr/grassfield/bindings.lua` (one `require` of `commands.lua`) | P8a | capture A4 (Shift-Super-2) |
+| `config/hypr/grassfield/bindings.lua` (the commands' keys, from `shortcuts.lua`) | P8a | capture A4 (Shift-Super-2) |
 | `shell/platform/SessionConfig.qml` | P8b | — |
 | `shell/platform/MenuBridge.qml`, `bridges/menu-bridge/` | M1–M3 | — |
 | `apps/clipboard-helper/`, `shell/services/Clipboard.qml` | T11 | — |
@@ -701,7 +712,7 @@ Following the owner's "review every step" rule: an independent reviewer pass aft
   X5 (inline refresh), X6 (arguments), X7, X9 (approval gate and permissions), X8 (icon files);
 - **anything that reads the clipboard or the selection:** T1 (`{clipboard}`), T2 (`{clipboard}` in links), T4, T9, T11 (the
   restore), A6, A7;
-- **keystroke injection and key bindings:** T5 (`{cursor}` keys), P8a, P8b (the generated key file, its reader and `search run`);
+- **keystroke injection and key bindings:** T5 (`{cursor}` keys), P8a, P8b (the commands' lines of `shortcuts.lua`, their reader and `search run`);
 - **AI prompts with local data:** A1, A2, A6, A7 (loopback-only, listener uid, proxies, what is sent, history);
 - **new write surface and imported content:** E1b (the IPC item functions), E5 (import);
 - **menu activation for another app:** M2 (activation only for the remembered window).

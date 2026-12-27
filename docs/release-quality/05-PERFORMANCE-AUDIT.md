@@ -19,7 +19,7 @@ changed.
 
 | Item | Value (read 2026-12-13/14) |
 |---|---|
-| Machine | Dell laptop, Intel i5-10400H (4 cores, 8 threads), Intel UHD Graphics CometLake-H GT2 (`i915`), 30 GiB |
+| Machine | a laptop, Intel processor (4 cores, 8 threads), Intel UHD 630 (`i915`), 30 GiB |
 | Panel | eDP-1 1920 × 1080 at 60.056 Hz, scale 1.25; **dpms off** for the whole stage (`hyprctl -j monitors`: `dpmsStatus: false`) |
 | Power | no battery is exposed (`/sys/class/power_supply`: `AC`, two `ucsi` sources; the session journal skips the low-battery unit: `ConditionPathExistsGlob=/sys/class/power_supply/BAT*`) |
 | Kernel | 7.3.6-15-omarchy |

@@ -37,7 +37,12 @@ case "\$1" in
   -Qlq) printf '%s\n' "/usr/share/applications/\${3}.desktop" ;;
   -Qlpq) case "\$3" in */gs-new-1-*) echo usr/share/applications/gs-new.desktop ;; *) echo usr/lib/x ;; esac ;;
   -S) if [[ \$3 == --print ]]; then
-        shift 6; for n in "\$@"; do echo "\$n 1 file:///repo/\$n-1-any.pkg.tar.zst"; done
+        shift 6; at=file:///repo v=1 f=any # once downloaded, pacman gives the file's place in the cache
+        for n in "\$@"; do
+          [[ ! -e "$work/cache/\$n-1-any.pkg.tar.zst" ]] || { at="file://$work/cache"; case "\$(cat "$work/lists" 2>/dev/null)" in
+            version) v=2 ;; file) f=x86_64 ;; more) echo "gs-more 1 file:///repo/gs-more-1-any.pkg.tar.zst" ;; unresolved) echo 'error: target not found' >&2; exit 1 ;; esac; }
+          echo "\$n \$v \$at/\$n-\$v-\$f.pkg.tar.zst"
+        done
       fi ;;
   -Sw) shift 4; mkdir -p "$work/cache/download-x"
        trap 'mv "$work/cache/download-x"/* "$work/cache/"; rmdir "$work/cache/download-x"; echo interrupted; exit 130' INT
@@ -186,6 +191,15 @@ run_install gs-kio-x </dev/null
 shut 5 && ok "a name no repository has: refused, exit 5" || bad "an unknown name: exit $rc"
 run_install hunspell-de </dev/null
 shut 7 && ok "a package that is no app: refused, exit 7" || bad "no app: exit $rc"
+
+# The plan is read again once the packages are downloaded: another one (a version, a file, one more package, none) is not installed.
+for change in version file more unresolved; do
+  echo "$change" >"$work/lists"
+  run_install gs-new </dev/null
+  shut 5 && ran 'pacman -Sw --noconfirm --noprogressbar -- gs-new' && ok "the plan changed during the download ($change): refused, exit 5" || { bad "a plan that changed ($change): exit $rc"; tail -5 "$log"; }
+  [[ -e $run/$id.changing ]] && bad "  .changing is there though nothing changed" || ok "  no .changing file"
+done
+rm -f "$work/lists"
 
 # The translations: beside their app, or for an installed one; the dictionary of the same language with them.
 run_install gs-new gs-new-i18n-pt-br </dev/null

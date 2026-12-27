@@ -31,6 +31,8 @@
 - **Décision du propriétaire du 26 décembre 2026 (§ 13, Q-141)** : le symbole de Grassfield est « Horizon » (§ 1). Il remplace « Deux reliefs », qui ne nomme plus que le principe de profondeur (§ 5.2).
 - **Décisions du 26 décembre 2026 (§ 13, Q-77 à Q-82, Q-140)** : l'IA devient un composant du système avec les modèles de la personne, avant la 1.0 (§ 6.15, lot 13, ADR-0094).
 - **Décisions du 27 décembre 2026 (§ 13)** : Q-143 à Q-147, le Store par ses catégories (ADR-0107), à confirmer.
+- **27 décembre 2026** : la commande `grassland` (§ 6.17, § 13, Q-148 à Q-151).
+- **Décisions du propriétaire du 27 décembre 2026 (§ 13, Q-152 à Q-160)** : la position juridique avant la 1.0 publique (ADR-0109). La revue D1c est fermée sans avocat (§ 11).
 - **Nouvelles règles** : R-0.5 et R-0.6 (documents, langue), R-4.1.8 (fenêtre active), R-4.2.8 (attention sans saut), R-4.8.5 (lexique), § 4.9 (icônes), § 5.5 (couleurs), R-7.7 (gestes), R-8.5 et R-8.6 (textes longs, sombre complet), § 6.9 à 6.12 (écrans ajoutés).
 - **Valeurs chiffrées** : recette de la Brume, échelle typographique, mouvements, Dock et capsule. Elles sont dans `docs/design-system.md` et `design-tokens.json`.
 - **Test D1a défini précisément** (§ 11) et déjà passé par les jetons livrés : 181 couleurs, aucune à moins de ΔE 9.
@@ -71,7 +73,7 @@ Grassfield n'est pas défini par ce qu'il n'est pas. Son identité vient de son 
 
 | Élément | Valeur |
 |---|---|
-| Symbole | « Horizon » (décision Q-141) : deux collines au-dessus de la ligne d'horizon, `branding/icons/symbolic/grassfield-logo*.svg` (revue juridique D1c à faire) |
+| Symbole | « Horizon » (décision Q-141) : deux collines au-dessus de la ligne d'horizon, `branding/icons/symbolic/grassfield-logo*.svg` (marque du propriétaire, redistribuable non modifiée, Q-156) |
 | Couleurs principales | Vert Grassfield `#27723F`, Vert lumière `#52AE71`, Encre `#0C1A15`, Forêt `#173C2B`, Surface claire `#F4F7F2`, Terre `#9B4A35` |
 | Couleurs d'appoint | Or `#E7C87A`, Ocre `#836431`, Sauge `#6E967C`, Lichen `#A9BDB1`, Ardoise `#3E5A73`, Lac `#2F5878` |
 | Brume | teinte claire `#E8F1E6`, teinte sombre `#17221C` |
@@ -96,7 +98,7 @@ Grassfield n'est pas défini par ce qu'il n'est pas. Son identité vient de son 
 ## 2. Objectifs principaux
 
 1. Une sensation de **qualité premium** dès les premières secondes.
-2. Rester **familier** pour qui vient de macOS, par les habitudes et non par l'apparence.
+2. Rester **familier** pour qui vient de macOS, par les habitudes et non par l'apparence. Dans le terminal, rester familier pour qui vient de Fedora (§ 6.17).
 3. Une **identité visuelle et comportementale distinctive**, qui réduit le risque de trade dress et renforce la marque.
 4. Tirer parti de Hyprland, Quickshell et Qt Quick : tiling discret, performance, modularité.
 5. Rester **ouvert, modulaire et non dogmatique**.
@@ -446,7 +448,7 @@ Grassfield utilise les modèles et les agents que la personne a déjà : Ollama,
 - **Les menus de l'app active** se cherchent dans la Recherche. Dire peut en proposer un, avec un modèle de l'ordinateur seulement ; pas dans la 1.0, car aucun modèle n'a atteint le seuil (67 sur 100, il en faut 95 ; Q-82).
 - **Agir** : un agent lancé par la personne pilote Grassfield par une liste fermée de commandes (apparence, son, Calme, Éclairage nocturne, fenêtres).
 - Un modèle distant est **désactivé par défaut** et s'active service par service. La destination est écrite sur la ligne (« Sur cet ordinateur », « Envoyé à Anthropic ») et le texte est visible avant l'envoi.
-- Demander à Claude ou à Codex est fusionné **sans attendre la réponse de la revue juridique** (Q-140). La question lui reste posée (D1c) et n'a pas encore de réponse ; si c'est non, ces deux services sont retirés.
+- Demander à Claude ou à Codex est fusionné **sans attendre la réponse de la revue juridique** (Q-140). La revue est fermée (Q-155) et les deux services restent (Q-157) ; la question est posée par écrit à chaque société, et un non retire le sien.
 - Avant un premier changement par un agent, **Grassfield demande lui-même** l'accord de la personne. L'accord vaut une fois ou jusqu'à la fin de la connexion, jamais pour toujours.
 - Jamais proposés, par un modèle ou par un agent : alimentation, corbeille, suppression, envoi, changement du réseau, scripts, presse-papiers. Un agent ne reçoit pas non plus les menus des apps ni les titres de fenêtres.
 - Tout ce qui ne demande pas de modèle marche sans modèle : les commandes, Tout annuler, le diagnostic, les commandes gardées, les menus, la recherche par contenu.
@@ -464,6 +466,21 @@ Décisions Q-131 à Q-139, ADR-0103.
 - **R-6.16.6** L'interface dit ce qu'un appareil ne sait pas faire, au lieu de le laisser découvrir.
 - **R-6.16.7** On répond à un message du téléphone **dans la bulle**, sans ouvrir de fenêtre, dès que l'app du téléphone le permet. Quand elle ne le permet pas, aucun champ n'apparaît.
 - **R-6.16.8** Ajouter un téléphone se fait sans connaître le nom d'aucune app : trois étapes dessinées, un code que l'appareil photo lit, et le téléphone qui apparaît sous les étapes dès qu'il est trouvé. Les dessins sont ceux de Grassfield, jamais l'écran d'un fabricant.
+
+### 6.17 Les logiciels depuis le terminal : `grassland` (ADR-0108)
+
+*Ajouté* : une seule commande pour chercher, installer, mettre à jour et supprimer, quelle que soit la source. Le détail est dans `docs/specs/grassland.md`.
+
+- **R-6.17.1** **Les gestes de `dnf`.** Qui vient de Fedora garde ses mots, ses options et ses questions. Aucune commande de `dnf` ne répond « commande inconnue » : ce que le système fait autrement est expliqué, avec la commande à taper.
+- **R-6.17.2** **La source se voit et se choisit.** Chaque source dit sa version, sa taille et ce qu'il faut savoir. Une seule est recommandée. Deux copies ne sont la même app que par leur identifiant, jamais par leur nom seul.
+- **R-6.17.3** **Tous les paquets des dépôts configurés** s'installent, pas seulement les apps.
+- **R-6.17.4** **L'AUR n'est jamais choisi à la place de la personne** : éteint d'origine, jamais recommandé, jamais pris par `-y`, et chaque installation se confirme.
+- **R-6.17.5** **Le système reste entier.** Aucune mise à jour partielle ; les paquets du système, d'Omarchy et de Grassfield ne se suppriment pas.
+- **R-6.17.6** **Rien ne change sans un oui**, après un plan lisible. Ce qui est annulable s'annule ; ce qui ne l'est pas le dit avant.
+- **R-6.17.7** **Les mots de Fedora mènent au bon paquet** (`httpd` donne `apache`), et la commande dit toujours ce qu'elle a compris.
+- **R-6.17.8** **Un seul moteur** : la commande et le Store partagent leurs sources, leurs réglages et leurs vérifications.
+- **R-6.17.9** **Rien hors de la session Grassfield** : l'aide pour une commande absente et la réponse à `dnf` ne touchent pas à la session Omarchy.
+- **R-6.17.10** La forme suit les règles communes : français complet, aucune information par la couleur seule, la ligne d'horizon pour la progression, toujours avec un nombre.
 
 ---
 
@@ -570,11 +587,11 @@ Une proposition est validée si :
   - Au moins 7 sur 8 répondent « ce n'est pas un Mac » en 3 secondes ou moins.
   - Au moins 6 sur 8 reconnaissent Grassfield en 5 secondes ou moins, après avoir vu le kit de marque.
   - Le protocole est prêt (rapport `preuves-d1a-d1b.md`, page « Preuves D1b » du canevas) ; le rapport est classé dans `docs/testing/runs/`.
-- **D1c, revue juridique** avant toute sortie publique, sur la nouvelle direction.
+- **D1c, revue juridique** avant toute sortie publique, sur la nouvelle direction. **Fermée le 27 décembre 2026 sans avocat**, par décision du propriétaire (Q-155, ADR-0109).
 
 **Point d'attention.** Avec un Dock centré en bas, des contrôles en haut à gauche, les arrondis de macOS 27, des icônes en carré arrondi et une Vue d'ensemble à la disposition conservée, la silhouette reste celle d'un Mac. Le test D1b repose donc sur les formes : la capsule, la ligne d'horizon du Dock, la Brume, les couleurs, Fraunces et les mots.
 - Un **premier D1b est passé à la fin du lot 3**, sur les captures du bureau et d'une fenêtre d'app. S'il échoue, les formes sont reprises avant de continuer.
-- D1b se juge sur la forme du Dock par défaut, la Ligne d'horizon. L'Étagère en Brume, plus proche du Mac, et le Plein air sont testés aussi, et leurs résultats sont transmis à la revue juridique (D1c).
+- D1b se juge sur la forme du Dock par défaut, la Ligne d'horizon. L'Étagère en Brume, plus proche du Mac, et le Plein air sont testés aussi, et leurs résultats sont joints au dossier juridique (`docs/legal/d1c-review-packet.md`).
 - Si la Vue d'ensemble fait échouer D1b, sa disposition est rouverte (§ 13, Q-13).
 
 **Tests conservés** : A2 (contraste), P1 à P5 (performance), sécurité (R12), C1 (stabilité sur longue durée), Q1 et Q3 (qualité du code).
@@ -757,10 +774,23 @@ D1b n'attend pas les lots 8 à 13 : ses captures (bureau, fenêtre d'app, Vue d'
 | Q-145 | 27 déc. | La fiche d'une app | Un bandeau clair à la couleur de sa catégorie, un seul bouton plein, puis **quatre cartes** : source, version, téléchargement, licence. « Informations » ne les répète plus. *Appliquée, à confirmer ; pour revenir : `ProductPage.qml`.* |
 | Q-146 | 27 déc. | La fin d'une installation | Fenêtre ouverte, **une ligne le dit quelques secondes** au bas du Store. Fenêtre fermée, la notification le dit comme avant. *Appliquée, à confirmer ; pour revenir : `Main.qml` (`said`).* |
 | Q-147 | 27 déc. | Les apps montrées sur les cartes | Celles du catalogue d'abord, puis **une courte liste d'apps libres connues**, écrite dans le code. Le Store ne mesure aucune popularité. « Mises à jour récemment » suit les dates que publient les apps. *Appliquée, à confirmer ; pour revenir : `apps/store/src/discover.cpp`.* |
+| Q-148 | 27 déc. | Une commande pour les logiciels | **`grassland`**, qui fonctionne comme `dnf` : elle montre les versions des différentes sources avec leurs détails, et la personne choisit. pacman n'est plus tapé (ADR-0108). |
+| Q-149 | 27 déc. | Ce que `grassland` installe | **Tous les paquets**, pas seulement les apps. Par un programme root séparé, lancé par `sudo`, qui garde les protections du Store (revue R12). *Confirmé par le propriétaire le 27 décembre.* |
+| Q-150 | 27 déc. | Au-delà de `dnf` | **Tous les ajouts proposés** : diagnostic, exporter et importer, « pourquoi ce paquet », changer de source, aide pour une commande absente, traduction d'office, apps web, autorisations, redémarrage nécessaire, canal, failles connues, sortie JSON. |
+| Q-151 | 27 déc. | Sources et sortie de `grassland` | Arch recommandé ; Flathub éteint et proposé une fois ; AUR éteint et jamais recommandé ; sortie avec la **1.0** (le plan disait d'abord 1.1). *Confirmé par le propriétaire le 27 décembre.* |
+| Q-152 | 27 déc. | À qui est Grassfield, et à quel prix | À **Chapdel KAMGA, à titre personnel**. Gratuit, sans offre payante. L'éditeur est nommé sur le site, sans adresse postale ; contact@ et security@grassfield.site (ADR-0109). |
+| Q-153 | 27 déc. | Confidentialité | Une **politique de confidentialité** en français et en anglais, dans Réglages et sur le site. Un réglage pour les **pochettes d'album depuis Internet**. Le texte des notifications du téléphone **n'est plus écrit sur le disque** (`docs/specs/privacy.md`). |
+| Q-154 | 27 déc. | Le thème d'icônes | **MacTahoe et Pebble sont gardés tels quels**, sosies compris. Exception écrite à la règle « aucune icône d'Apple, tracée ou copiée », qui vaut pour tout ce que le projet dessine. Confirme Q-20. |
+| Q-155 | 27 déc. | La revue juridique (D1c) | **Fermée sans avocat.** Une analyse préparatoire a été faite avec un assistant d'IA ; le propriétaire accepte les questions restantes (ADR-0109). |
+| Q-156 | 27 déc. | Le nom et le logo | « Grassfield », « Sanaga », « grassland » et « Horizon » sont **gardés sans recherche d'antériorité** ni dépôt. Le logo reste la marque du propriétaire ; chacun peut le **redistribuer non modifié** avec Grassfield (`TRADEMARKS.md`). |
+| Q-157 | 27 déc. | Les services des autres | **Claude et Codex restent** dans « Demander », éteints d'origine (Q-140) ; une lettre est écrite à chaque société. « Usage des agents » et les images de la NASA restent tels quels. |
+| Q-158 | 27 déc. | Le service de mots de passe pour KIO | **Gardé tel quel** ; `THIRD_PARTY.md` dit d'après quoi il a été écrit. |
+| Q-159 | 27 déc. | Les textes publics | Grassfield ne se présente **plus comme une copie de macOS**. La part de l'IA et l'absence d'affiliation avec les marques citées sont dites. Les données personnelles du propriétaire quittent les fichiers actuels ; l'historique n'est pas réécrit. |
+| Q-160 | 27 déc. | Contributions et règlements | La règle actuelle de contribution est gardée, sans signature. **Aucune note de position** sur les lois sur l'âge, le CRA, l'IA ou les brevets. Les anciennes captures du site restent jusqu'aux nouvelles. |
 
 Toutes les questions de direction sont tranchées.
 
-Q-84 à Q-128 ont été prises par délégation pendant les corrections du second audit (`docs/testing/ui-audit-2026-12-25.md`). Le propriétaire les confirme ou en revient une par une ; la liste courte, la plus importante d'abord, est dans `docs/testing/decisions-2026-12-26.md`. Les numéros Q-73 à Q-82 et Q-129 à Q-140 viennent des demandes de fusion entrées dans la même version. Q-141 est une décision du propriétaire ; Q-142, prise en installant la rc16 sur un ordinateur neuf, est à confirmer comme Q-84 à Q-128. Q-143 à Q-147 ont été prises de même, le 27 décembre, pour la refonte du Store que le propriétaire a demandée.
+Q-84 à Q-128 ont été prises par délégation pendant les corrections du second audit (`docs/testing/ui-audit-2026-12-25.md`). Le propriétaire les confirme ou en revient une par une ; la liste courte, la plus importante d'abord, est dans `docs/testing/decisions-2026-12-26.md`. Les numéros Q-73 à Q-82 et Q-129 à Q-140 viennent des demandes de fusion entrées dans la même version. Q-141 est une décision du propriétaire ; Q-142, prise en installant la rc16 sur un ordinateur neuf, est à confirmer comme Q-84 à Q-128. Q-143 à Q-147 ont été prises de même, le 27 décembre, pour la refonte du Store que le propriétaire a demandée. Q-152 à Q-160 sont des décisions du propriétaire, prises une par une le 27 décembre ; les numéros Q-148 à Q-151 appartiennent à la demande de fusion de `grassland` (ADR-0108).
 
 ---
 

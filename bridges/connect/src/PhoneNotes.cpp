@@ -99,7 +99,9 @@ namespace gf::connect {
         post.body  = note.text.body;
         post.replaces = note.shown;
         // The device it comes from, and the mark that keeps it from being sent back to any device.
-        post.hints = {{QStringLiteral("x-kde-origin-name"), device->name}, {QStringLiteral("x-kdeconnect-source-device"), device->name}};
+        // Never empty: it is what keeps these words out of the history on the disk (Q-153, History.serialize).
+        const QString from = device->name.isEmpty() ? tr("Phone") : device->name;
+        post.hints = {{QStringLiteral("x-kde-origin-name"), from}, {QStringLiteral("x-kdeconnect-source-device"), from}};
         if (!note.text.replyId.isEmpty()) {
             post.actions << QStringLiteral("inline-reply") << tr("Reply");
             post.hints.insert(QStringLiteral("x-kde-reply-placeholder-text"), tr("Reply to %1").arg(note.text.title));

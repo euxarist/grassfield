@@ -17,6 +17,7 @@ singleton Miniatures 1.0 Miniatures.qml
 singleton WindowTools 1.0 WindowTools.qml
 singleton WindowSets 1.0 WindowSets.qml
 singleton Failures 1.0 Failures.qml
+singleton AskStopped 1.0 AskStopped.qml
 singleton Audio 1.0 Audio.qml
 singleton AppVolumes 1.0 AppVolumes.qml
 singleton Sounds 1.0 Sounds.qml

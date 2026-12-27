@@ -12,6 +12,7 @@
 #include <chrono>
 #include <csignal>
 #include <memory>
+#include <sys/resource.h>
 #include <thread>
 
 using namespace grassfield::store;
@@ -112,8 +113,33 @@ TEST(ChildProcess, OutputOverTheCapIsNotUsed)
 {
     ChildOptions o;
     o.maxOut = 4096;
-    const ChildResult r = runChild(QStringLiteral("/usr/bin/yes"), {}, o);
+    struct rusage before = {}, after = {};
+    ::getrusage(RUSAGE_SELF, &before);
+    const ChildResult r = runChild(QStringLiteral("/usr/bin/yes"), {}, o); // writes without a pause
+    ::getrusage(RUSAGE_SELF, &after);
     EXPECT_TRUE(r.overflow);
+    EXPECT_FALSE(r.timedOut);
     EXPECT_FALSE(r.ok());
     EXPECT_TRUE(r.out.isEmpty());
+    EXPECT_LT(after.ru_maxrss - before.ru_maxrss, 64 * 1024) << "KiB: stopped at the cap, not when the machine is full";
+}
+
+// The deadline and the cap hold for one that writes without a pause and does not stop when asked to.
+TEST(ChildProcess, OneThatWritesOnAndIgnoresTheSignalIsKilled)
+{
+    ChildOptions o;
+    o.maxOut = 4096;
+    QElapsedTimer clock;
+    clock.start();
+    const ChildResult r = runChild(QStringLiteral("/bin/sh"), {QStringLiteral("-c"), QStringLiteral("trap '' TERM; exec yes")}, o);
+    EXPECT_LT(clock.elapsed(), 15000) << "SIGKILL 5 s after SIGTERM, not its 20 s deadline";
+    EXPECT_TRUE(r.overflow);
+    EXPECT_TRUE(r.out.isEmpty());
+    o.maxOut = 1024;
+    o.timeoutMs = 300;
+    clock.start();
+    const ChildResult err = runChild(QStringLiteral("/bin/sh"), {QStringLiteral("-c"), QStringLiteral("exec yes >&2")}, o);
+    EXPECT_LT(clock.elapsed(), 5000);
+    EXPECT_TRUE(err.timedOut) << "its messages do not hold the deadline back";
+    EXPECT_LE(err.err.size(), 64 * 1024);
 }

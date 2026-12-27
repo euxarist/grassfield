@@ -16,10 +16,13 @@ Singleton {
     property bool on: false
     // The helper reported a failure on the last change (hyprsunset missing or not starting).
     property bool failed: false
+    // The state is being read: `on` and `available` may be of a while ago.
+    property bool reading: false
     readonly property bool devSession: Mode.dev
     signal devSuppressed
 
     function refresh(): void {
+        root.reading = true;
         if (!reader.running)
             reader.running = true;
     }
@@ -45,6 +48,7 @@ Singleton {
                 const t = text.trim();
                 root.available = t === "on" || t === "off";
                 root.on = t === "on";
+                root.reading = false;
             }
         }
     }

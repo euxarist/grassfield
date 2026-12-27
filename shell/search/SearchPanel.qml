@@ -623,11 +623,12 @@ Variants {
             readonly property string clipStatus: win.clipView ? win.clipStatusText() : ""
             readonly property bool prompt: win.clipView && root.controller.clipPrompt
             readonly property bool notice: noResults || clipStatus !== ""
-            readonly property bool footer: root.controller.clipNotice !== "" && hasResults
+            // A sentence that is said is drawn, under the rows or, without any, under the field (a command's own keys on an empty Search).
+            readonly property bool footer: root.controller.clipNotice !== ""
             readonly property real listTop: fieldBlock + chipBlock
             // Something under the field's row; with nothing (an empty query without chips or recents) the panel is the field's row,
             // the field as far from the panel's foot as from its top.
-            readonly property bool used: chipsShown || hasResults || notice || prompt
+            readonly property bool used: chipsShown || hasResults || notice || prompt || footer
 
             // On the device grid (PixelGrid, ADR-0073; UI audit of 2026-12-12, P3: 169.56 px at 1080), as Apps rounds its panel.
             x: PixelGrid.snap((win.width - width) / 2, PixelGrid.ratio(win, Screen.devicePixelRatio))
@@ -636,7 +637,7 @@ Variants {
             width: Math.min(Tokens.searchWidth, win.width - 2 * Tokens.searchEdgeMargin)
             // The height the panel glides to (the Behavior below): its Mist is judged over the panel at rest, so a keystroke
             // that changes the row count does not measure the backdrop again on every frame of the glide (audit B-03).
-            readonly property real restHeight: fieldBlock + chipBlock + (hasResults ? Math.min(list.contentHeight + Tokens.spacingSm, win.maxResults - chipBlock) : 0) + (notice ? Tokens.searchEmptyHeight : 0) + (prompt ? promptBlock.implicitHeight : 0) + (footer ? footerText.height : 0) + (used ? 0 : Tokens.searchFieldInset - Tokens.spacingSm)
+            readonly property real restHeight: fieldBlock + chipBlock + (hasResults ? Math.min(list.contentHeight + Tokens.spacingSm, win.maxResults - chipBlock) : 0) + (notice ? Tokens.searchEmptyHeight : 0) + (prompt ? promptBlock.implicitHeight : 0) + (footer ? footerText.height + (hasResults ? 0 : Tokens.spacingSm) : 0) + (used ? 0 : Tokens.searchFieldInset - Tokens.spacingSm)
             height: restHeight
             opacity: win.panelMotion.opacity
             Accessible.role: Accessible.Pane

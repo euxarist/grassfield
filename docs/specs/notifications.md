@@ -158,7 +158,8 @@ A message is answered where it shows, in its banner or its card in the Feed (cah
   news: a banner, the sound, the top of the Feed. While its banner is there or the Feed is open it changes in place, so that
   nothing typed is lost.
 - **Where it comes from**: a notification with the hint `x-kde-origin-name` says it in words under its text, "WhatsApp on Pixel
-  9" (`History.originOf`: one plain line of at most 64 characters); kept in the history file. The words name the application, so the
+  9" (`History.originOf`: one plain line of at most 64 characters); the name of the device is kept in the history file, the title, the text and the
+  action labels never (Q-153, `docs/specs/privacy.md` PV5: at the next login the Feed says the app, the device and a generic line). The words name the application, so the
   first line has the time alone; the phone's application is not the one of the same name here, so a click opens none
   (`Notifications.senderEntry`).
 - **What leaves by itself is not dismissed**: a notification that falls out of the history (200 entries, its age) is reported as
@@ -422,7 +423,7 @@ from the installed qmltypes), Qt 6.11.2, `busctl` (ownership probe), `install`/`
   (default `~/.local/state/grassfield`). FileView cannot set a mode, so a one-shot `sh -c` Process creates the directory (`mkdir -m 700`)
   and the file (`install -m 600 /dev/null`, then `chmod 600`) before the first read/write; FileView's atomic write (temp + rename) keeps
   the 0600 mode (verified with `stat -c %a`). Max 200 entries, max 7 days (pruned on every arrival and every 30 s), `transient` and
-  low-urgency non-resident notifications are not stored, images are not stored, actions are stored as labels and restored non-actionable.
+  low-urgency non-resident notifications are not stored, a phone's leave their words out (Q-153), images are not stored, actions are stored as labels and restored non-actionable.
   Writes are debounced 400 ms and blocked until the file was read, so a slow start never wipes the history.
 - IPC target `notifications`: `toggleCenter()`, and test hooks `calm(on)`, `clearAll()`, `invoke(actionId)` (newest live notification; "default" =
   banner click), `dismissAll()` (all three gated, see Clear model) and `status()`.
@@ -494,7 +495,7 @@ Not verified: transparency 0.6, Reduce Motion, two outputs, the fr strings on sc
 ## Per-app previews (ADR-0004, C-NOTIF-2; owner decision 2026-10-23: follow macOS)
 macOS keeps one "Show previews" default (Always, When Unlocked, Never) and lets every app override it. Grassfield does the same; the earlier decision that the single global key was the whole requirement is superseded, and the global key stays as the default.
 - Keys: `notifications.previews` (default `unlocked`) and `notifications.appPreviews`, a list (at most 200) of `{app, previews}`; `app` is the sender's name (`Notification.appName`, the key the Feed groups by, compared without case or surrounding blanks), `previews` is `always`, `unlocked` or `never`. An app without an entry follows the global key. Rules in one copy: `ui/Grassfield/Ui/NotificationPrefs.js` (shell store, Settings, notification service); schema `config/schema/grassfield.schema.json`.
-- Effect (`Notifications.bodyFor(bodyHtml, appName)`, banners and the Feed): `never` hides the title and the text: the app name is the title and a generic "Notification" line replaces the body, in banners and in the Feed (`Notifications.summaryFor`, `bodyFor`); the sender's image and action buttons are hidden with them (only the app icon shows, and only a plain theme-icon name: a path or URL given as `app_icon`, such as a photo, falls back to the generic icon; `imageFor`, `appIconFor`, `actionsFor`); the history file keeps the real text; `always` shows it; `unlocked` hides it while the session lock is on (`Lock.locked`, shell/security/lock) and shows it again after unlocking. The lock screen itself never shows notifications (N10).
+- Effect (`Notifications.bodyFor(bodyHtml, appName)`, banners and the Feed): `never` hides the title and the text: the app name is the title and a generic "Notification" line replaces the body, in banners and in the Feed (`Notifications.summaryFor`, `bodyFor`); the sender's image and action buttons are hidden with them (only the app icon shows, and only a plain theme-icon name: a path or URL given as `app_icon`, such as a photo, falls back to the generic icon; `imageFor`, `appIconFor`, `actionsFor`); the history file holds no text of that app (GF-113), and never that of a phone (Q-153); `always` shows it; `unlocked` hides it while the session lock is on (`Lock.locked`, shell/security/lock) and shows it again after unlocking. The lock screen itself never shows notifications (N10).
 - Settings > Notifications: "Show previews" (global) and "App Notifications", one row per app that opens the app's sub-pane (Alert style; Show previews: Default / Always / When Unlocked / Never; macOS 27 layout since 2026-10-26, docs/specs/settings.md). Quiet is in Settings > Focus (to be named Calm with the Settings app's lexicon pass). The apps are the senders the shell has seen: the shell writes their names (never text) to `$configDir/notification-apps.json` (`{"apps": [...]}`, rewritten 500 ms after the set changes); apps that have a setting stay listed. Tests: `tests/unit/tst_notifprefs.qml`, `tests/shell/settings_roundtrip`.
 - Replacing notifications (same id) update the entry and restart the banner timer, but do not re-show a banner that already expired.
 - Relative times refresh every 30 s.

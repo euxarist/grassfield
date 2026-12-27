@@ -75,6 +75,26 @@ TestCase {
         }
     }
 
+    // The settings file, as ConfigStore gives it.
+    Component {
+        id: fakeStore
+        QtObject {
+            property bool blocked: false
+            property var values: ({"privacy.onlineArtwork": true})
+            property var written: []
+            function value(key: string): var {
+                return values[key];
+            }
+            function set(key: string, value: var): bool {
+                written.push([key, value]);
+                const next = Object.assign({}, values);
+                next[key] = value;
+                values = next;
+                return true;
+            }
+        }
+    }
+
     Component {
         id: serviceComp
         SettingsQml.SystemService {}
@@ -94,6 +114,30 @@ TestCase {
         }
     }
 
+    // Q-153: the notice as the sheet shows it: whole paragraphs, no mark of Markdown.
+    function test_readableNotice() {
+        compare(Privacy.readable("# Privacy\n\nOne line\ncut in two.\n\n## Kept\n\n- **Memos**: their\n  text.\n- **Search**: `x`.\n\nEnd."),
+            "One line cut in two.\n\nKept\n\n• Memos: their text.\n• Search: x.\n\nEnd.");
+        compare(Privacy.readable(""), "");
+        compare(Privacy.readable(undefined), "");
+    }
+
+    // Q-153: the album covers' switch writes its key, and the notice's row asks for its sheet.
+    function test_whatGrassfieldSends() {
+        const t = make(hubComp, {});
+        const covers = find(t.page, i => i.objectName === "onlineArtworkSwitch");
+        verify(covers.checked, "on at first");
+        covers.toggled(false);
+        compare(t.store.written, [["privacy.onlineArtwork", false]]);
+        verify(!covers.checked);
+        t.store.blocked = true;
+        verify(!covers.enabled, "nothing to write to");
+        let asked = 0;
+        t.page.noticeRequested.connect(() => asked++);
+        find(t.page, i => i.objectName === "noticeRow").clicked();
+        compare(asked, 1);
+    }
+
     // Agents (ADR-0094): the row says whether they are on and opens their page.
     function test_agents() {
         const t = make(hubComp, {});
@@ -110,9 +154,10 @@ TestCase {
     function make(comp, props, dev) {
         const backend = createTemporaryObject(fakeBackend, testCase, {devSession: dev === true});
         const system = createTemporaryObject(serviceComp, testCase, {backend: backend});
-        const page = createTemporaryObject(comp, testCase, Object.assign({backend: backend, system: system}, props || {}));
+        const store = createTemporaryObject(fakeStore, testCase);
+        const page = createTemporaryObject(comp, testCase, Object.assign({backend: backend, system: system}, comp === hubComp ? {store: store} : {}, props || {}));
         verify(page);
-        return {backend: backend, system: system, page: page};
+        return {backend: backend, system: system, store: store, page: page};
     }
 
     function answer(t, json) {

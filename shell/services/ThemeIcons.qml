@@ -256,13 +256,22 @@ Singleton {
         return copyOf("name", name);
     }
 
+    // Whether an https cover may be asked for: the person's choice, once it is read (until then it reads as its default, on).
+    readonly property bool artOnline: Settings.loaded && Settings.privacyOnlineArtwork
+    onArtOnlineChanged: {
+        if (!root.artOnline)
+            root.stopArtRun();
+        root.run();
+    }
+
     // Media art (Media.artShown): a local file: URL as fileSource, an https URL fetched and re-encoded (ArtUrl.remoteUrl),
-    // anything else "". While the session is locked nothing is fetched: only art already made shows.
+    // anything else "". While the session is locked nothing is fetched: only art already made shows. With "Album covers from the
+    // Internet" off (privacy.onlineArtwork, Settings > Privacy & Security) an https cover is neither fetched nor shown.
     function artSource(url: string): string {
         const path = ArtUrl.localPath(url);
         if (path !== "")
             return fileSource(path);
-        const remote = ArtUrl.remoteUrl(url);
+        const remote = root.artOnline ? ArtUrl.remoteUrl(url) : "";
         if (remote === "" || (SessionState.locked && entryOf("url:" + remote) === undefined))
             return "";
         return copyOf("url", remote);
@@ -383,7 +392,7 @@ Singleton {
             }
             setCopies(next);
         }
-        const ready = SessionState.locked ? queue.filter(q => q.kind !== "url") : queue;
+        const ready = SessionState.locked || !root.artOnline ? queue.filter(q => q.kind !== "url") : queue;
         if (ready.length === 0)
             return;
         batch = ready.slice(0, batchSize);
@@ -541,7 +550,7 @@ Singleton {
         dropped = dropped.concat(batch.map(q => q.n + ".png"));
         batch = [];
         queue = again.concat(queue);
-        console.info("grassfield-icons: the session locked during an art fetch: stopped, asked again once unlocked");
+        console.info("grassfield-icons: an art fetch was stopped: the session locked, or covers from the Internet were turned off");
     }
 
     Timer {
@@ -560,7 +569,7 @@ Singleton {
             property bool stopped: false
             // Stopped before it started (stopArtRun), or started while the session is locked with art in its batch.
             onStarted: {
-                if (proc.stopped || (SessionState.locked && proc.keys.some(k => k.startsWith("url:")))) {
+                if (proc.stopped || ((SessionState.locked || !root.artOnline) && proc.keys.some(k => k.startsWith("url:")))) {
                     if (!proc.stopped && root.activeRun === proc)
                         root.stopArtRun();
                     proc.signal(15);

@@ -138,6 +138,7 @@ ShellRoot {
         ["lock.message", "two\nlines", () => Settings.lockMessage === ""],
         ["energy.preventSleep", false, () => Settings.energyPreventSleep === false],
         ["energy.batterySleepMinutes", 30, () => Settings.energyBatterySleepMinutes === 30],
+        ["privacy.onlineArtwork", false, () => Settings.privacyOnlineArtwork === false],
         ["search.showApps", false, () => Settings.searchShowApps === false],
         ["search.showDocuments", false, () => Settings.searchShowDocuments === false],
         ["search.showRecents", false, () => Settings.searchShowRecents === false],

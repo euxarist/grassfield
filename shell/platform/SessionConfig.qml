@@ -29,6 +29,35 @@ Singleton {
         return now === null ? own : Bindings.translateKeys(now, t => qsTranslate("Bindings", t)).split(" + ").join("+");
     }
 
+    // The name a command of Search (its id) had when the person gave it keys, "" when it has none.
+    function commandName(id: string): string {
+        const change = OwnShortcuts.commandChange(root.ownShortcuts, id);
+        return change === null ? "" : Bindings.uiName(change.description);
+    }
+
+    // Those keys, as the menus word theirs; "" for none.
+    function commandKeys(id: string): string {
+        return Bindings.translateKeys(OwnShortcuts.commandKeys(root.ownShortcuts, id), t => qsTranslate("Bindings", t)).split(" + ").join("+");
+    }
+
+    // Commands of the person's have another name, or are gone (""): their keys follow them, or are free again. `names`: {id: name}. The file is
+    // read now, as Settings may have written it since; one that cannot be read is left alone.
+    function renameCommands(names: var): void {
+        // reload() does nothing while a read is under way, which may be older than what Settings wrote: that one ends first.
+        ownFile.waitForJob();
+        ownFile.reload();
+        ownFile.waitForJob();
+        if (ownFile.loadError !== FileViewError.Success)
+            return;
+        const text = ownFile.text();
+        const next = OwnShortcuts.renamed(text, names);
+        if (next === text)
+            return;
+        // Known at once: the watch below can miss a change that comes from here.
+        root.ownShortcuts = OwnShortcuts.parse(next);
+        ownFile.setText(next);
+    }
+
     // Hyprland's answer to a request reload() made: its ticket (what reload() returned) and whether it said "ok" (it answers
     // once it has read its configuration again; a late answer counts as no).
     signal answered(int ticket, bool ok)
@@ -167,15 +196,31 @@ Singleton {
 
     // The person's own shortcuts (ADR-0097), read for the menus that write a key too (menuShortcut).
     FileView {
+        id: ownFile
         path: root.shortcutsPath
         printErrors: false
         watchChanges: true
+        // Written when setText returns: the next change reads it.
+        blockWrites: true
+        property int loadError: FileViewError.Success
         onFileChanged: {
             reload();
             inputSettle.restart();
         }
-        onLoaded: root.ownShortcuts = OwnShortcuts.parse(text())
-        onLoadFailed: root.ownShortcuts = []
+        onLoaded: {
+            loadError = FileViewError.Success;
+            root.ownShortcuts = OwnShortcuts.parse(text());
+        }
+        onLoadFailed: error => {
+            loadError = error;
+            root.ownShortcuts = [];
+        }
+        // What was written from here is read back, and what could not be written is as it was.
+        onSaved: {
+            reload();
+            inputSettle.restart();
+        }
+        onSaveFailed: reload()
     }
 
     // One connection per request: it sends `reload` and collects the answer until Hyprland closes the connection (or the

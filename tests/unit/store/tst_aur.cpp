@@ -96,6 +96,13 @@ TEST(Aur, MalformedAnswersAreRefusedWhole)
     ASSERT_TRUE(odd.ok);
     EXPECT_TRUE(odd.packages.at(0).dependenciesUnread);
     EXPECT_EQ(odd.packages.at(0).depends, QStringList{QStringLiteral("glibc")});
+    // A package the AUR has with a version, or a base, that is not read here is named: it is not one the AUR lacks.
+    const AurAnswer unread = parseAurAnswer(("{\"version\":5,\"type\":\"multiinfo\",\"results\":[{\"Name\":\"a\",\"PackageBase\":\"a\",\"Version\":\"1@2-1\"},"
+        "{\"Name\":\"b\",\"PackageBase\":\"b\",\"Version\":\"" + QByteArray(65, '1') + "\"},{\"Name\":\"c\",\"PackageBase\":\"no base\",\"Version\":\"1-1\"},"
+        "{\"Name\":\"d\",\"PackageBase\":\"d\",\"Version\":\"1-1\"},{\"Name\":\"not a name\",\"PackageBase\":\"e\",\"Version\":\"1-1\"}]}"), QStringLiteral("multiinfo"));
+    ASSERT_TRUE(unread.ok);
+    EXPECT_EQ(names(unread.packages), QStringList{QStringLiteral("d")});
+    EXPECT_EQ(unread.unread, (QHash<QString, QString>{{QStringLiteral("a"), QStringLiteral("1@2-1")}, {QStringLiteral("b"), QString(65, QLatin1Char('1'))}, {QStringLiteral("c"), QStringLiteral("1-1")}}));
 }
 
 TEST(Aur, DependencyNames)

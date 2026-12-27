@@ -29,6 +29,13 @@ bool isName(const QString &name)
     return re.match(name).hasMatch();
 }
 
+// A version as pacman and makepkg write one, the update helper's rule: what the databases say is printed in a terminal by `grassland`.
+bool isVersion(const QString &version)
+{
+    static const QRegularExpression re(QStringLiteral(R"(\A[A-Za-z0-9:._+~-]{1,128}\z)"));
+    return re.match(version).hasMatch();
+}
+
 // The installed packages (pacman -Qq), as the user.
 QSet<QString> installedNames(const QString &pacman)
 {
@@ -331,7 +338,7 @@ QList<PlannedPackage> parsePlan(const QByteArray &out)
             p.downloadSize = f.at(3).toLongLong(&ok);
             p.url = f.at(4);
         }
-        if (!ok || !isName(p.name) || p.version.isEmpty() || p.repo.isEmpty() || p.url.isEmpty())
+        if (!ok || !isName(p.name) || !isVersion(p.version) || p.repo.isEmpty() || p.url.isEmpty())
             return {};
         plan.append(p);
     }
@@ -514,7 +521,8 @@ RemovePlan checkRemove(const QStringList &packages, const DenyList &deny, const 
         lines.append(line);
         PlannedPackage p;
         p.name = name;
-        p.version = line.section(QLatin1Char(' '), 1, 1);
+        const QString version = line.section(QLatin1Char(' '), 1, 1);
+        p.version = isVersion(version) ? version : QString();
         plan.packages.append(p);
     }
     plan.protectedPackage = protectedInPlan(lines, deny);
@@ -556,24 +564,18 @@ RemovePlan checkSetupRemove(const QStringList &packages, const SetupCheck &setup
 InstallPlan checkAurInstall(const QString &name, const SetupCheck &setup, const std::function<AurAnswer(const QStringList &)> &info,
                             const DenyList &deny, const PlanTools &tools, bool online, bool ownOperation)
 {
-    constexpr int kRounds = 6;
-    constexpr int kBuiltMax = 25;
     InstallPlan plan;
     if (!isName(name)) {
         plan.refusal = Refusal::Failed;
         return plan;
     }
-    // Never a name of the deny list (b.1), the app's or a dependency's built from the AUR: what the Store could not
-    // remove it does not build, and the AUR is anyone's (an omarchy-* or grassfield-* there is not Omarchy's or ours).
-    const auto denied = [&plan, &deny](const QString &n) {
-        if (protection(n, deny) == Protection::None)
-            return false;
+    // Never a name of the deny list (b.1), the app's or a dependency's (checkAurBuild) built from the AUR: what the Store could
+    // not remove it does not build, and the AUR is anyone's (an omarchy-* or grassfield-* there is not Omarchy's or ours).
+    if (protection(name, deny) != Protection::None) {
         plan.refusal = Refusal::Protected;
-        plan.protectedPackage = n;
-        return true;
-    };
-    if (denied(name))
+        plan.protectedPackage = name;
         return plan;
+    }
     if (const QString differs = setupDifference(setup); !differs.isEmpty()) {
         plan.refusal = Refusal::OmarchyChanged;
         plan.detail = differs;
@@ -611,9 +613,19 @@ InstallPlan checkAurInstall(const QString &name, const SetupCheck &setup, const 
         plan.detail = firstLines(sp.err + sp.out);
         return plan;
     }
+    return checkAurBuild({name}, info, deny, tools, online);
+}
 
-    QStringList pending{name}, repoNames;
-    QSet<QString> seen{name};
+InstallPlan checkAurBuild(const QStringList &names, const std::function<AurAnswer(const QStringList &)> &info, const DenyList &deny, const PlanTools &tools, bool online)
+{
+    constexpr int kRounds = 6;
+    constexpr int kBuiltMax = 25; // for one name; what the others bring besides
+    InstallPlan plan;
+    QStringList pending = names, repoNames;
+    QSet<QString> seen(names.cbegin(), names.cend());
+    // One the AUR lacks, or that is not read here: told at the end. What the others bring is read first, and may be refused for more.
+    Refusal gap = Refusal::None;
+    QString gapDetail;
     for (int round = 0; round < kRounds && !pending.isEmpty(); ++round) {
         const AurAnswer answer = info(pending);
         if (!answer.ok) {
@@ -624,13 +636,25 @@ InstallPlan checkAurInstall(const QString &name, const SetupCheck &setup, const 
         QStringList dependencies;
         for (const QString &n : pending) {
             const auto it = std::find_if(answer.packages.cbegin(), answer.packages.cend(), [&n](const AurPackage &p) { return p.name == n; });
-            if (it == answer.packages.cend()) {
-                plan.refusal = Refusal::NotOnAur;
-                plan.detail = n;
+            if (it == answer.packages.cend() && !answer.unread.contains(n)) {
+                if (gap == Refusal::None) {
+                    gap = Refusal::NotOnAur;
+                    gapDetail = n;
+                }
+                continue;
+            }
+            if (!names.contains(n) && protection(n, deny) != Protection::None) {
+                plan.refusal = Refusal::Protected;
+                plan.protectedPackage = n;
                 return plan;
             }
-            if (denied(it->name))
-                return plan;
+            if (it == answer.packages.cend()) {
+                if (gap == Refusal::None) {
+                    gap = Refusal::Failed;
+                    gapDetail = QStringLiteral("aur.archlinux.org: the version of %1 cannot be read").arg(n);
+                }
+                continue;
+            }
             PlannedPackage built;
             built.name = it->name;
             built.version = it->version;
@@ -689,7 +713,7 @@ InstallPlan checkAurInstall(const QString &name, const SetupCheck &setup, const 
             plan.detail = missing.join(QLatin1Char(' '));
             return plan;
         }
-        if (plan.built.size() + pending.size() > kBuiltMax) {
+        if (plan.built.size() + pending.size() - names.size() >= kBuiltMax) {
             plan.refusal = Refusal::Failed;
             plan.detail = QStringLiteral("more than %1 packages to build from the AUR").arg(kBuiltMax);
             return plan;
@@ -713,6 +737,8 @@ InstallPlan checkAurInstall(const QString &name, const SetupCheck &setup, const 
         plan.downloadSize = repo.downloadSize;
         plan.installedSize = repo.installedSize;
     }
+    plan.refusal = gap;
+    plan.detail = gapDetail;
     return plan;
 }
 

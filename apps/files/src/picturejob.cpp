@@ -191,6 +191,12 @@ Trouble PictureJob::State::make(const QStringList &sources, int out, QString *pi
 #endif
         grassfield::apps::confine::caller({data, PictureCopy::kCpuSecondsEach * count}, {out, -1, -1});
     });
+    // It writes one short line for a picture. Stopped as soon as it writes much more: waitForFinished() does not come back while
+    // it writes without a pause.
+    QObject::connect(&child, &QProcess::readyReadStandardOutput, &child, [&child] {
+        if (child.bytesAvailable() > 1024 * 1024)
+            child.kill();
+    });
     *picture = sources.constFirst();
     child.start(program, arguments, QIODevice::ReadOnly);
     if (!child.waitForStarted(5000))

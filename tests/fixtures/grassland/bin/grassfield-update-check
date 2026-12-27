@@ -1,0 +1,4 @@
+#!/bin/sh
+# Grassfield's checker: the answer in updates.json, or a system that is up to date.
+here=$(cd "$(dirname "$0")/.." && pwd)
+if [ -f "$here/updates.json" ]; then cat "$here/updates.json"; else echo '{"state":"up-to-date","otherPackages":[]}'; fi

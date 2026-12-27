@@ -378,9 +378,9 @@ package_grassfield-desktop() {
   # upgrade stops on the conflict.
   conflicts+=("grassfield-compositor<$pkgver-$pkgrel" "grassfield-store<$pkgver-$pkgrel" "grassfield-login-themes<$pkgver-$pkgrel")
   # Own code MIT; own art (symbolic icons, cursor templates) CC-BY-SA-4.0, except the Grassfield logo (branding/icons/symbolic/grassfield-logo*.svg and ui/Grassfield/Ui/mark/grassfield-mark-hills*.svg:
-  # all rights reserved, the owner's mark, owner decision 2026-10-27: LicenseRef-Grassfield-logo-all-rights-reserved); Unicode-derived grapheme tables Unicode-3.0; the
+  # the owner's mark, which may be redistributed unmodified with Grassfield, owner decision Q-156: LicenseRef-Grassfield-logo); Unicode-derived grapheme tables Unicode-3.0; the
   # clipboard helper's code generated from hyprland-lock-notify-v1.xml BSD-3-Clause (packaging/licenses/clipboard-protocols-notices.txt); Connect's input program is generated from three MIT protocols (packaging/licenses/connect-protocols-notices.txt); the bundled Fraunces face OFL-1.1 (ADR-0069, its OFL.txt beside it in the Ui module).
-  license=(MIT CC-BY-SA-4.0 Unicode-3.0 BSD-3-Clause OFL-1.1 LicenseRef-Grassfield-logo-all-rights-reserved)
+  license=(MIT CC-BY-SA-4.0 Unicode-3.0 BSD-3-Clause OFL-1.1 LicenseRef-Grassfield-logo)
   optdepends=(
     'grassfield-compositor: Grassfield titlebars and window controls, minimize, global menu protocol'
     'brightnessctl: display brightness OSD and Quick Settings slider'
@@ -716,6 +716,9 @@ package_grassfield-desktop() {
   install -Dm644 "$srcdir/BUILD-DEPS" "$pkgdir/usr/share/grassfield/BUILD-DEPS"
   install -Dm644 "$root/CHANGELOG.md" "$pkgdir/usr/share/doc/grassfield/CHANGELOG.md"
   install -Dm644 "$root/README.md" "$pkgdir/usr/share/doc/grassfield/README.md"
+  # The privacy notice Settings shows (PrivacyNoticeSheet.qml, docs/specs/privacy.md PV1), in both languages.
+  install -Dm644 "$root/PRIVACY.md" "$pkgdir/usr/share/doc/grassfield/PRIVACY.md"
+  install -Dm644 "$root/PRIVACY.fr.md" "$pkgdir/usr/share/doc/grassfield/PRIVACY.fr.md"
   install -Dm644 "$root/branding/LICENSES.md" "$pkgdir/usr/share/licenses/grassfield-desktop/BRANDING.md"
   install -Dm644 "$root/LICENSE" "$pkgdir/usr/share/licenses/grassfield-desktop/LICENSE"
   install -Dm644 "$root/THIRD_PARTY.md" "$pkgdir/usr/share/licenses/grassfield-desktop/THIRD_PARTY.md"
@@ -723,6 +726,11 @@ package_grassfield-desktop() {
   install -Dm644 "$root/packaging/licenses/unicode-license-v3.txt" "$pkgdir/usr/share/licenses/grassfield-desktop/unicode-license-v3.txt"
   install -Dm644 "$root/packaging/licenses/clipboard-protocols-notices.txt" "$pkgdir/usr/share/licenses/grassfield-desktop/clipboard-protocols-notices.txt"
   install -Dm644 "$root/packaging/licenses/connect-protocols-notices.txt" "$pkgdir/usr/share/licenses/grassfield-desktop/connect-protocols-notices.txt"
+  install -Dm644 "$root/packaging/licenses/hyprland-BSD-3-Clause.txt" "$pkgdir/usr/share/licenses/grassfield-desktop/hyprland-BSD-3-Clause.txt"
+  install -Dm644 "$root/packaging/licenses/CC-BY-SA-4.0.txt" "$pkgdir/usr/share/licenses/grassfield-desktop/CC-BY-SA-4.0.txt"
+  install -Dm644 "$root/packaging/licenses/grassfield-logo.txt" "$pkgdir/usr/share/licenses/grassfield-desktop/grassfield-logo.txt"
+  install -Dm644 "$root/ui/Grassfield/Ui/fonts/OFL.txt" "$pkgdir/usr/share/licenses/grassfield-desktop/OFL-1.1.txt"
+  install -Dm644 "$root/TRADEMARKS.md" "$pkgdir/usr/share/licenses/grassfield-desktop/TRADEMARKS.md"
 }
 
 package_grassfield-compositor() {
@@ -798,19 +806,25 @@ package_grassfield-compositor() {
 }
 
 package_grassfield-store() {
-  pkgdesc="Grassfield Store: find, install, open and uninstall apps from Arch's repositories, Omarchy's, its setups and web apps"
+  pkgdesc="Grassfield Store: find, install, open and uninstall apps from Arch's repositories, Omarchy's, its setups and web apps, with grassland, its command for the terminal"
   # ADR-0037 f: grassfield-desktop of the same build (design system, translations, menu bridge); polkit (pkexec, the helper's
   # action, ADR-0037 b.1); gnupg (gpgv: the catalog's signature); kimageformats (the JPEG XL icons of Arch's app data, S3).
   # Omarchy's commands (web apps, its terminal and setups' recipes, b.2), pacman, flock and sha256sum (grassfield-store-run)
-  # come with the system. The Store's own helper is its only root code: the security review of step 3 covers it and its
-  # policy, and grassfield-store-run (run as the user).
-  depends=("grassfield-desktop=$pkgver-$pkgrel" polkit gnupg kimageformats qt6-declarative qt6-wayland zlib)
+  # come with the system. The Store's root code is its helper (the security review of step 3 covers it and its policy, and
+  # grassfield-store-run, run as the user) and grassland's, started by sudo (ADR-0108).
+  depends=("grassfield-desktop=$pkgver-$pkgrel" polkit gnupg kimageformats qt6-declarative qt6-wayland sudo zlib)
   optdepends=(
     "archlinux-appstream-data: Arch's app data on this computer (else the Store fetches it from your package mirror and checks it)"
+    "arch-audit: the known security flaws of the installed packages (grassland audit)"
+    "bash-completion: grassland's words after Tab and its help for a missing command, in bash"
   )
-  license=(MIT)
+  # Own code MIT; the Store's own icon CC-BY-SA-4.0 (branding/icons/apps/org.grassfield.Store.svg).
+  license=(MIT CC-BY-SA-4.0)
   DESTDIR="$pkgdir" cmake --install "$srcdir/store-build"
   install -Dm644 "$(_root)/LICENSE" "$pkgdir/usr/share/licenses/grassfield-store/LICENSE"
+  install -Dm644 "$(_root)/THIRD_PARTY.md" "$pkgdir/usr/share/licenses/grassfield-store/THIRD_PARTY.md"
+  install -Dm644 "$(_root)/branding/LICENSES.md" "$pkgdir/usr/share/licenses/grassfield-store/BRANDING.md"
+  install -Dm644 "$(_root)/packaging/licenses/CC-BY-SA-4.0.txt" "$pkgdir/usr/share/licenses/grassfield-store/CC-BY-SA-4.0.txt"
   install -Dm644 "$srcdir/BUILD-COMMIT" "$pkgdir/usr/share/grassfield/store/BUILD-COMMIT"
 }
 
@@ -821,7 +835,8 @@ package_grassfield-icons() {
   # version 3, unmodified text), its README states no licence and no file carries an "or later" notice: GPL-3.0-only.
   # Pebble's README states "GPL-3.0" and links a LICENSE file that does not exist at the pin (owner accepted the risk
   # 2026-10-23, THIRD_PARTY.md).
-  license=(MIT GPL-3.0-only)
+  # CC-BY-SA-4.0 for GNOME Files' icon, drawn here (branding/icons/theme/scalable/apps/org.gnome.Nautilus.svg).
+  license=(MIT CC-BY-SA-4.0 GPL-3.0-only)
   # The project URL (package metadata is shown by pacman and software centres: no Apple trademark name there); the
   # upstream URLs and commits are in /usr/share/licenses/grassfield-icons/SOURCE.
   depends=(breeze-icons)
@@ -834,6 +849,8 @@ package_grassfield-icons() {
   install -Dm644 "$srcdir/mactahoe-icon-theme/AUTHORS" "$lic/AUTHORS"
   install -Dm644 "$(_root)/LICENSE" "$lic/LICENSE"
   install -Dm644 "$(_root)/THIRD_PARTY.md" "$lic/THIRD_PARTY.md"
+  install -Dm644 "$(_root)/branding/LICENSES.md" "$lic/BRANDING.md"
+  install -Dm644 "$(_root)/packaging/licenses/CC-BY-SA-4.0.txt" "$lic/CC-BY-SA-4.0.txt"
   printf '%s\n' \
     "MacTahoe icon theme: https://github.com/vinceliuice/MacTahoe-icon-theme at commit ${_mactahoe_commit}" \
     "Pebble icon theme:   https://github.com/a-shewale/Pebble-Icon-Theme at commit ${_pebble_commit}" \
@@ -867,6 +884,10 @@ package_grassfield-wallpapers() {
   # Settings > Wallpaper reads the list beside the pictures (WallpaperConfig.parsePhotos).
   install -Dm644 "$(_root)/packaging/arch/wallpaper-photos.json" "$dir/photos.json"
   install -Dm644 "$(_root)/THIRD_PARTY.md" "$pkgdir/usr/share/licenses/grassfield-wallpapers/THIRD_PARTY.md"
+  local text
+  for text in CC0-1.0.txt CC-BY-2.0.txt CC-BY-3.0.txt CC-BY-4.0.txt; do
+    install -Dm644 "$(_root)/packaging/licenses/$text" "$pkgdir/usr/share/licenses/grassfield-wallpapers/$text"
+  done
 }
 
 package_grassfield-login-themes() {
@@ -876,8 +897,8 @@ package_grassfield-login-themes() {
   pkgdesc="Grassfield boot theme: a Plymouth theme with the mark (ADR-0042; activated only by the install script or the owner's commands)"
   arch=(any)
   # The Plymouth theme's description file is the repository's (MIT); its images drawn in build.sh: CC-BY-SA-4.0; the mark in the
-  # Plymouth theme is the owner's (all rights reserved).
-  license=(MIT CC-BY-SA-4.0 LicenseRef-Grassfield-logo-all-rights-reserved)
+  # Plymouth theme is the owner's (packaging/licenses/grassfield-logo.txt: redistributed unmodified, Q-156).
+  license=(MIT CC-BY-SA-4.0 LicenseRef-Grassfield-logo)
   depends=("grassfield-desktop=$pkgver-$pkgrel")
   optdepends=('plymouth: the boot theme')
   # Nothing is activated here: no Plymouth default, no initramfs change (docs/owner-setup/login-boot-themes.md).
@@ -886,6 +907,8 @@ package_grassfield-login-themes() {
   install -m644 "$srcdir"/plymouth-grassfield/*.png "$srcdir/plymouth-grassfield/grassfield.plymouth" "$ply/"
   install -Dm644 "$(_root)/LICENSE" "$pkgdir/usr/share/licenses/grassfield-login-themes/LICENSE"
   install -Dm644 "$(_root)/branding/LICENSES.md" "$pkgdir/usr/share/licenses/grassfield-login-themes/BRANDING.md"
+  install -Dm644 "$(_root)/packaging/licenses/CC-BY-SA-4.0.txt" "$pkgdir/usr/share/licenses/grassfield-login-themes/CC-BY-SA-4.0.txt"
+  install -Dm644 "$(_root)/packaging/licenses/grassfield-logo.txt" "$pkgdir/usr/share/licenses/grassfield-login-themes/grassfield-logo.txt"
 }
 
 package_grassfield-hold() {

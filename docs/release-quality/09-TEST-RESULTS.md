@@ -172,7 +172,7 @@ Not run: the owner's panel was off, and the nested session gets no frames then. 
 ## Stage 4: fluidity, performance, hardware, accessibility (Audits C, D, F; static and offline half)
 
 - **Tree.** `docs/release-quality-perf`, on `docs/release-quality-visual` (`f94d7e16c`) over `main` `79600358b` (1.0.0-rc14).
-- **Machine.** `05-PERFORMANCE-AUDIT.md` § 1: i5-10400H, UHD 630 (`i915`), 30 GiB, eDP-1 1920 × 1080 at 60 Hz, scale 1.25;
+- **Machine.** `05-PERFORMANCE-AUDIT.md` § 1: an Intel laptop with 4 cores / 8 threads, UHD 630 (`i915`), 30 GiB, eDP-1 1920 × 1080 at 60 Hz, scale 1.25;
   kernel 7.3.6-15-omarchy, Omarchy 4.6.0-1, Hyprland 0.57.2-12, Qt 6.12.1, Quickshell 0.3.2.r7-15, Mesa 26.3.1.
   **Installed Grassfield: 1.0.0rc11-1. The panel was off (dpms) for the whole stage**; no nested session was started.
   Date 2026-12-13/14.

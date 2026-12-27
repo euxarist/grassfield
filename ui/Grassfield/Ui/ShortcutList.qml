@@ -33,6 +33,11 @@ FocusScope {
         return root.editing ? OwnShortcuts.rows(root.shortcuts, field.text, tr, label) : Bindings.rows(root.shortcuts, field.text, tr, label);
     }
     readonly property alias query: field.text
+    // The list shows what `text` finds, all of it for "".
+    function search(text: string): void {
+        field.text = text;
+    }
+
     // The row whose Change… was pressed, and the place of the list: a change makes every row anew, so the keyboard goes back there.
     property var asked: null
     // The Change… button of that row takes the keyboard.

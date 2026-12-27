@@ -192,6 +192,11 @@ TEST(SettingsInstance, WhatALaunchHandsOverIsCleaned)
     EXPECT_EQ(SettingsInstance::cleanSection(QStringLiteral("wallpaper@a b")), QString());
     EXPECT_EQ(SettingsInstance::cleanSection(QStringLiteral("wallpaper@../x")), QString());
     EXPECT_EQ(SettingsInstance::cleanSection(QStringLiteral("wallpaper@") + QString(65, QLatin1Char('a'))), QString());
+    // A command of Search to give keys to: its id and its name, as shortcuts.lua can hold them.
+    EXPECT_EQ(SettingsInstance::cleanSection(QStringLiteral("keyboard=search:kept.0a Mode travail 😀 é")), QStringLiteral("keyboard=search:kept.0a Mode travail 😀 é"));
+    for (const char *bad : {"keyboard=search:kept.0a", "keyboard=search:Sys Lock", "keyboard=search:sys.lock a\"b", "keyboard=search:sys.lock a\\b", "keyboard=search:sys.lock a\nb", "keyboard=lock x", "keyboard="})
+        EXPECT_EQ(SettingsInstance::cleanSection(QString::fromUtf8(bad)), QString()) << bad;
+    EXPECT_EQ(SettingsInstance::cleanSection(QStringLiteral("keyboard=search:sys.lock ") + QString(141, QLatin1Char('a'))), QString());
     EXPECT_EQ(SettingsInstance::cleanSection(QStringLiteral("Bad Section!")), QString());
     EXPECT_EQ(SettingsInstance::cleanSection(QStringLiteral("../wifi")), QString());
     EXPECT_EQ(SettingsInstance::cleanSection(QStringLiteral("1wifi")), QString());

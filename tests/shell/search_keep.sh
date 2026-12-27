@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # The commands a person keeps (ADR-0094 D-13; docs/specs/keep.md), end to end: the real Search, its store and its services, offscreen, in a
 # session that is not a dev one (a dev session changes nothing), over files of the test's own. search_keep.d/probe.qml keeps, runs, renames
-# and deletes; then it reads files written by hand. No bus and no compositor. Prints PASS/FAIL, exits non-zero on failure.
+# and deletes; then it reads files written by hand, and runs the commands that have keys of the person's (ADR-0097). No bus and no compositor. Prints PASS/FAIL, exits non-zero on failure.
 set -euo pipefail
 root=$(git -C "$(dirname "$0")" rev-parse --show-toplevel)
 for v in $(compgen -e); do
@@ -28,7 +28,7 @@ printf '[Desktop Entry]\nType=Application\nName=Paper\nExec=%s/bin/open-paper\n'
 printf '#!/bin/sh\necho "opened Paper" >>"$RAN"\n' >"$tmp/bin/open-paper"
 chmod +x "$tmp"/bin/*
 
-# The three parts share nothing, so they run at the same time. start PART, then ended PART LABEL.
+# The four parts share nothing, so they run at the same time. start PART, then ended PART LABEL.
 start() {
   mkdir -p "$tmp/$1/home" "$tmp/$1/config" "$tmp/$1/state"
   mkdir -pm 700 "$tmp/$1/cache" "$rt/$1"
@@ -48,7 +48,26 @@ ended() {
   fi
 }
 
-mkdir -p "$tmp/read/config" "$tmp/bad/config"
+mkdir -p "$tmp/read/config" "$tmp/bad/config" "$tmp/keys/config"
+cat >"$tmp/keys/config/commands.json" <<'J'
+{"v": 1, "kept": [
+  {"id": "kept.a", "name": "Work mode", "steps": [{"action": "appearance", "value": "dark"}]},
+  {"id": "kept.b", "name": "No keys", "steps": [{"action": "appearance", "value": "dark"}]},
+  {"id": "kept.c", "name": "Gone app", "steps": [{"action": "appearance", "value": "dark"}, {"action": "open", "value": "org.test.Gone"}]}]}
+J
+cat >"$tmp/keys/config/shortcuts.lua" <<'L'
+-- a word of the person's own
+return {
+  { "Files", "XF86Explorer", "SUPER + ALT + E" },
+  { "search:kept.a Work mode", "", "SUPER + CTRL + W" },
+  { "search:kept.c Gone app", "", "SUPER + F6" },
+  { "search:sys.keep Keep as a Command…", "", "SUPER + F7" },
+  { "search:text.summarize Summarize", "", "SUPER + F8" },
+  { "search:sys.lock Lock Screen", "", "SUPER + CTRL + L" },
+  { "search:sys.restart Restart…", "", "SUPER + F9" },
+  { "search:script.open-folder Open Scripts Folder", "", "SUPER + F10" },
+}
+L
 cat >"$tmp/read/config/commands.json" <<'J'
 {"v": 1, "kept": [
   {"id": "kept.a", "name": "Gone app", "steps": [{"action": "appearance", "value": "dark"}, {"action": "open", "value": "org.test.Gone"}]},
@@ -58,7 +77,7 @@ cat >"$tmp/read/config/commands.json" <<'J'
 J
 printf '{"v": 1, "kept": [{"id": "kept.a", "name": "Clean", "steps": [{"action": "run", "value": "rm"}]}]}\n' >"$tmp/bad/config/commands.json"
 before=$(sha256sum <"$tmp/bad/config/commands.json")
-for part in make read bad; do start "$part" & done
+for part in make read bad keys; do start "$part" & done
 wait
 
 ended make "a list that ran is kept, run again, renamed and deleted"
@@ -79,6 +98,14 @@ else
   fail=1
 fi
 ended read "a file written by hand is read, and a command that lacks something runs nothing"
+ended keys "a command runs by the keys the person gave it, which follow its name and go with it"
+if [[ $(grep -c '^  { ' "$tmp/keys/config/shortcuts.lua") == 8 ]] && ! grep -q "kept\.a" "$tmp/keys/config/shortcuts.lua" &&
+  grep -q '^  { "Mail", ' "$tmp/keys/config/shortcuts.lua" && grep -q '^-- a word of' "$tmp/keys/config/shortcuts.lua"; then
+  echo "PASS: search_keep: the line of the deleted command is gone; the others are there, with the one written just before and the person's comment"
+else
+  echo "FAIL: search_keep: the shortcuts: $(cat "$tmp/keys/config/shortcuts.lua")"
+  fail=1
+fi
 ended bad "an action that is not in the list refuses the file, which stays as it is"
 [[ $(sha256sum <"$tmp/bad/config/commands.json") == "$before" ]] || { echo "FAIL: search_keep: the person's file changed"; fail=1; }
 exit $fail
