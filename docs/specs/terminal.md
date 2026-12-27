@@ -36,7 +36,7 @@ Words of the interface: window, tab (« onglet »), pane (« volet »: one part 
 | TM21 | Bell: the counter on the tab and the Dock's attention; the sound only if chosen, never during Calm (Q-28, Q-38) | built, `tst_session.cpp`, `tst_terminalwindow.qml`; the sound not heard |
 | **Safety** (ADR-0102 section 7) | | |
 | TM22 | A paste that could run by itself shows its text in an alert first; Cancel is the default | built, `tst_session.cpp`, `tst_terminalwindow.qml` |
-| TM23 | A program may write the clipboard from the pane that has the keyboard, up to 1 MiB; it may read it only if the setting lets it ask, with an alert each time | built, `tst_session.cpp`, `tst_terminalwindow.qml` |
+| TM23 | A program may write the clipboard from the pane that has the keyboard, up to 1 MiB; it may read it only if the setting lets it ask, with an alert each time, whose Allow follows the rule of a question that comes by itself (`AnswerGuard`: `docs/specs/system-dialogs.md`, common rule 3) | built, `tst_session.cpp`, `tst_terminalwindow.qml` |
 | TM24 | Links: only `http`, `https`, `mailto` open; `file` is shown in Files; anything else is copied, not opened | built, `tst_input.cpp`, `tst_app.cpp` |
 | TM34 | While a program reads a line that it does not show (a password), the input method is told that it is one and what is being composed is not drawn | built, `tst_view.cpp`; an input method on a real seat not verified |
 | TM25 | No command over the session bus; a launch with a command has its own process and exits with that command's status | built, `tst_launch.cpp`, `tst_app.cpp` |

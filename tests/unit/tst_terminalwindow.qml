@@ -232,6 +232,59 @@ TestCase {
         compare(answers().length, 1);
     }
 
+    // It comes over what the person types for the pane, where Tab and Space are everyday keys: only what they reached here allows it.
+    function test_clipboard_read_keys() {
+        const win = window(), s = win.session, sheet = win.sheet;
+        const answers = () => s.log.filter(l => l.startsWith("clipboard")).length;
+        const rest = () => {
+            wait(Tokens.panelAlertArmMs + 60);
+            verify(sheet.guard.armed);
+        };
+        const allow = () => win.activeFocusItem !== null && win.activeFocusItem.text === "Allow";
+        s.clipboardReadAsked();
+        tryVerify(() => sheet.shown);
+        verify(sheet.guard !== null, "a program asks it");
+        verify(!sheet.guard.armed);
+        // Completing a word right after it shows.
+        for (const k of [Qt.Key_L, Qt.Key_Tab, Qt.Key_Tab, Qt.Key_Space, Qt.Key_Return])
+            keyClick(k);
+        verify(sheet.shown, "nothing counts so early, a refusal by Return neither");
+        compare(answers(), 0);
+        // The same later.
+        rest();
+        for (const k of [Qt.Key_Tab, Qt.Key_Tab, Qt.Key_Space])
+            keyClick(k);
+        verify(sheet.shown);
+        compare(answers(), 0, "a Space on the heels of Tab");
+        rest();
+        keyClick(Qt.Key_Tab);
+        keyClick(Qt.Key_L);
+        verify(!allow() && !sheet.guard.armed, "a letter is for the pane");
+        // Return refuses, from the sheet itself.
+        rest();
+        keyClick(Qt.Key_Return);
+        tryVerify(() => !sheet.shown);
+        compare(answers(), 0);
+        // The person's own: Tab to Allow, then Space.
+        s.clipboardReadAsked();
+        tryVerify(() => sheet.shown);
+        rest();
+        for (let i = 0; i < 4 && !allow(); i++)
+            keyClick(Qt.Key_Tab);
+        verify(allow());
+        wait(Tokens.panelAlertArmMs + 60);
+        keyClick(Qt.Key_Space);
+        tryVerify(() => !sheet.shown);
+        compare(answers(), 1);
+        // What the person just did keeps its rule.
+        manager.backend.pasteAsks = true;
+        manager.backend.clipboard = "ls\n";
+        win.run("paste");
+        tryVerify(() => sheet.shown);
+        verify(sheet.guard === null);
+        answer(win, false);
+    }
+
     function test_find() {
         const win = window(), m = manager, s = win.session;
         m.act(win, "find", false);

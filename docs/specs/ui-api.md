@@ -458,8 +458,8 @@ Properties added to a public type (not machine-checked: the block above tracks t
   question that comes by itself. `armMs` (default `panel.alertArmMs`), `active` (default true; false for a panel that starts it itself), `armed`
   (read it), `start()`, `stop()`, `early()`, `answers()`, `refuses(event)`, `moved()`, `reached(control)`, signal `strayed()`. It moved from
   `shell/overlay`. `Sheet.guard` (AnswerGuard, default null) and `Sheet.counts()`: a sheet that follows it; its confirm and extra buttons then
-  wait, Cancel and Esc do not. Users: the permission alert and Files' questions before a program runs, the shell's request of an agent and
-  screen-sharing picker. Tests: `tests/unit/tst_accessalert.qml`, `tst_fileskiosheets.qml`; `tests/shell/agent_request`, `share_picker_panel`.
+  wait, Cancel and Esc do not. Users: the permission alert and Files' questions before a program runs, the Terminal's clipboard question, the shell's request of an agent and
+  screen-sharing picker. Tests: `tests/unit/tst_accessalert.qml`, `tst_fileskiosheets.qml`, `tst_terminalwindow.qml`; `tests/shell/agent_request`, `share_picker_panel`.
 
 ## Compiled types of `Grassfield.I18n`
 `Grassfield.Ui` is QML and JS only; the one compiled plugin the shell loads at its start is `Grassfield.I18n` (`ui/i18n`), so a compiled

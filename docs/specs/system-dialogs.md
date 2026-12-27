@@ -33,7 +33,7 @@ measurements.
    default is Keep Both. Focus enters the surface when it maps and returns to the window that asked when it closes (the platform's
    focus-return path, ADR-0012).
    **A question that comes by itself and lets something happen** (a permission, section 2; a screen to share, section 3; a program to run or a
-   server to trust, section 9; an agent's change, `docs/specs/act.md`) follows one rule, `ui/Grassfield/Ui/AnswerGuard.qml`: Return and Space
+   server to trust, section 9; an agent's change, `docs/specs/act.md`; the clipboard for a program of the Terminal, `docs/specs/terminal.md`) follows one rule, `ui/Grassfield/Ui/AnswerGuard.qml`: Return and Space
    let it happen only on what the person reached with a key, `panel.alertArmMs` (500 ms) after; no click or key counts in the first 500 ms, nor
    within 500 ms of a key pressed meanwhile; and a key that is not the question's own (Tab, an arrow, Return, Space, Esc) was typed for another
    window, whenever it comes: the question is again as when it opened, and its 500 ms start again (ADR-0035, amendment of 2026-12-27).

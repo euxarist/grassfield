@@ -3703,7 +3703,7 @@ nothing by itself (the items inside are asked about one by one, by this rule), a
 (ADR-0094 D-5) took a stricter rule for a question that comes by itself: what is typed for another window counts for nothing at any time, not only
 when the question appears. The other questions of that kind now follow the same one, in one component, `ui/Grassfield/Ui/AnswerGuard.qml`: the
 permission alert, the screen-sharing picker (7-8), and Files' questions that let a program run or trust a server (openProgram, foreignProgram with an
-application, certificate, a worker's warning).
+application, certificate, a worker's warning) and the Terminal's, when a program wants to read the clipboard.
 
 **Decision.** Return and Space press the button that has the keyboard, 500 ms after Tab brought it there, and no button has it when the question
 opens. A key that is not the question's own leaves it as it opened, choices included, and starts its 500 ms again.
