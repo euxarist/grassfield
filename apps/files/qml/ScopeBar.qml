@@ -251,6 +251,8 @@ Item {
             return "none";
         }
         readonly property bool withUnit: criteria.valueKind === "number"
+        // The widest a choice may be: the row's, shared, never under the - and + of a narrow window.
+        readonly property real share: (rowButtons.x - 2 * Tokens.spacingMd - 3 * Tokens.spacingSm) / (criteria.withUnit ? 4 : 3)
 
         height: Tokens.filesCriteriaRowHeight
         Accessible.role: Accessible.Grouping
@@ -280,6 +282,7 @@ Item {
 
             ComboBox {
                 anchors.verticalCenter: parent.verticalCenter
+                width: Math.min(implicitWidth, criteria.share)
                 model: criteria.asChoices(root.app.searchAttributes(), "key", "label")
                 value: criteria.row.attribute
                 accessibleName: qsTr("Attribute")
@@ -292,6 +295,7 @@ Item {
 
             ComboBox {
                 anchors.verticalCenter: parent.verticalCenter
+                width: Math.min(implicitWidth, criteria.share)
                 model: criteria.asChoices(criteria.operators, "key", "label")
                 value: criteria.row.op
                 accessibleName: qsTr("Condition")
@@ -300,6 +304,7 @@ Item {
 
             ComboBox {
                 anchors.verticalCenter: parent.verticalCenter
+                width: Math.min(implicitWidth, criteria.share)
                 visible: criteria.valueKind === "kind"
                 model: visible ? criteria.asChoices(root.app.searchKinds(), "key", "label") : []
                 value: criteria.row.value
@@ -311,7 +316,7 @@ Item {
                 id: valueField
                 anchors.verticalCenter: parent.verticalCenter
                 visible: criteria.valueKind === "text" || criteria.valueKind === "number" || criteria.valueKind === "date" || criteria.valueKind === "tag"
-                width: Tokens.filesCriteriaValueWidth
+                width: Math.min(Tokens.filesCriteriaValueWidth, criteria.share)
                 accessibleName: qsTr("Value")
                 text: criteria.valueKind === "date" ? root.app.searchDateText(criteria.row.value || "") : (criteria.row.value || "")
                 placeholderText: criteria.valueKind === "date" ? root.app.searchDateText(root.app.searchToday()) : criteria.valueKind === "tag" ? qsTr("Tag name") : ""
@@ -335,6 +340,7 @@ Item {
         }
 
         Row {
+            id: rowButtons
             anchors.right: parent.right
             anchors.rightMargin: Tokens.filesScopeTrailingInset
             anchors.verticalCenter: parent.verticalCenter

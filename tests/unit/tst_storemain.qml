@@ -210,6 +210,46 @@ TestCase {
         compare(t.win.page.query, "g");
     }
 
+    // A search that finds nothing says which it is (usage audit T5): the list still coming, not on this computer (offline, or
+    // its download failed, with Try Again), or nothing that matches. The catalog alone is not the list.
+    function test_searchStates() {
+        const t = make();
+        const page = () => t.win.page;
+        const said = () => find(page(), i => i.objectName === "searchEmpty");
+        t.backend.appData = {origin: "none", problem: ""};
+        t.backend.refreshing = true;
+        t.win.openPage("search:zz");
+        tryCompare(page(), "searching", false);
+        tryVerify(() => said().visible);
+        compare(said().text, "Loading apps…");
+        verify(said().busy);
+        verify(said().detail.indexOf("“zz”") >= 0);
+        compare(said().actionText, "");
+        t.backend.refreshing = false;
+        t.backend.online = false;
+        compare(said().text, "This computer is offline");
+        compare(said().actionText, "Try Again");
+        const asked = t.backend.calls.filter(c => c === "refresh").length;
+        said().actionTriggered();
+        compare(t.backend.calls.filter(c => c === "refresh").length, asked + 1);
+        t.backend.online = true;
+        t.backend.appData = {origin: "none", problem: "download"};
+        compare(said().text, "The list of apps could not be downloaded");
+        verify(said().detail.indexOf("couldn’t be downloaded") >= 0);
+        compare(said().actionText, "Try Again");
+        t.backend.appData = {origin: "fetched", problem: ""};
+        compare(said().text, "No Results for “zz”");
+        compare(said().actionText, "");
+        verify(!said().busy);
+        // Discover does not say that the Store is not available while its first lists are on their way.
+        t.backend.appData = {origin: "none", problem: ""};
+        t.backend.refreshing = true;
+        t.win.openPage("section:discover");
+        verify(page().loading);
+        t.backend.refreshing = false;
+        verify(!page().loading);
+    }
+
     // The AUR (SR7), while it is on: Return asks it for the query; its results come in their own section with their votes
     // and the out-of-date flag; an answer for another query is dropped; nothing of it while the AUR is off.
     function test_aurSearchAfterReturn() {
@@ -342,6 +382,10 @@ TestCase {
                      + "an app’s details when its page or install sheet opens; and the apps you install."));
         t.backend.sources = {aur: false, flathub: true, flatpak: true, flathubReady: false, flathubProblem: "added", screenshots: true};
         verify(shown("Flathub couldn’t be reached. The Store adds it once you’re online; Refresh tries again."));
+        // While it is being added (a minute at most), that and not a failure (audit 2, A6-10).
+        t.backend.sources = {aur: false, flathub: true, flatpak: true, flathubReady: false, flathubProblem: "adding", screenshots: true};
+        verify(shown("Adding Flathub…"));
+        verify(!shown("Flathub couldn’t be reached. The Store adds it once you’re online; Refresh tries again."));
         t.backend.sources = {aur: false, flathub: true, flatpak: true, flathubReady: true, flathubProblem: "", screenshots: true};
         verify(!shown("Flathub couldn’t be reached. The Store adds it once you’re online; Refresh tries again."));
         t.backend.sources = {aur: false, flathub: false, flatpak: false, screenshots: true};
@@ -398,7 +442,7 @@ TestCase {
         verify(!shown("The apps you get from Flathub show in your app launcher after you log in again."));
         // Not offered: why, and the button dimmed (or gone, without Omarchy's terminal).
         t.backend.sources = {aur: false, flathub: false, flatpak: false, getFlatpak: "flatpakUnchecked", screenshots: true};
-        verify(shown("Flathub needs Flatpak, and getting it hasn’t been checked with your version of Omarchy yet. The Store offers it again once its catalog has been."));
+        verify(shown("Flathub needs Flatpak, and getting it hasn’t been checked with your version of Omarchy yet. The Store offers it again once its catalogue has been."));
         verify(getButton() && !getButton().enabled);
         t.backend.sources = {aur: false, flathub: false, flatpak: false, getFlatpak: "missing", screenshots: true};
         verify(shown("Flathub needs the flatpak package."));
@@ -455,7 +499,7 @@ TestCase {
         verify(sheet.message.indexOf("After this update, “Draw” can also reach:\nNetwork: The internet and your local network\n"
                                      + "Files and Folders: Your home folder (read and write) (was: Downloads (read and write))\n\n"
                                      + "It can no longer reach:\nMicrophone and Speakers: Your speakers and microphone") === 0, sheet.message);
-        verify(sheet.message.indexOf("What this update lets Other reach could not be read.") > 0);
+        verify(sheet.message.indexOf("Can’t tell what “Other” can reach after this update.") > 0);
         compare(sheet.confirmText, "Update");
         verify(t.backend.calls.indexOf("update:flatpak:org.example.Draw") < 0, "nothing before the sheet’s button");
         sheet.confirm();
@@ -468,7 +512,7 @@ TestCase {
         tryVerify(() => update() !== null);
         update().clicked();
         tryVerify(() => sheet.visible);
-        verify(sheet.message.indexOf("What this update lets Draw reach could not be read.") === 0, sheet.message);
+        verify(sheet.message.indexOf("Can’t tell what “Draw” can reach after this update.") === 0, sheet.message);
         verify(t.backend.calls.indexOf("update:flatpak:org.example.Draw") < 0, "not without the sheet’s button");
         sheet.cancel();
         tryVerify(() => !sheet.visible);
@@ -642,7 +686,8 @@ TestCase {
         verify(findAll(t.win.page, i => i.Accessible.name === "Pack Tool is installed").length === 1, "installed without a launcher");
     }
 
-    // Offline (SR29), and a catalog older than 30 days.
+    // Offline (SR29): closable, the page scrolls clear of it; a catalog older than 30 days is said in the settings window only
+    // (audit 2, A6-06: over every page it hid the last row).
     function test_notices() {
         const t = make();
         const notice = find(t.win.contentItem, i => i.objectName === "offlineNotice");
@@ -650,14 +695,70 @@ TestCase {
         compare(notice.text, "");
         verify(!notice.visible);
         t.backend.online = false;
-        compare(notice.text, "This computer is offline. The catalog is from October 27.");
+        compare(notice.text, "This computer is offline. The catalogue is from October 27.");
         verify(notice.visible);
         t.backend.online = true;
         t.backend.catalog = {inUse: true, problem: "", channel: "stable", date: "August 1", old: true};
-        compare(notice.text, "The catalog is from August 1 and may be out of date.");
+        compare(notice.text, "");
+        compare(t.win.page.bottomInset, 0);
+        t.win.openSettings();
+        tryVerify(() => t.win.settingsWindow && t.win.settingsWindow.visible);
+        verify(find(t.win.settingsWindow.contentItem, i => i.text === "The catalogue from August 1, verified. It may be out of date."));
+        t.win.settingsWindow.close();
+        t.backend.online = false;
+        verify(notice.visible);
+        verify(t.win.page.bottomInset > notice.height, "the last row scrolls clear of the notice");
+        t.win.openPage("categories");
+        tryVerify(() => t.win.page.bottomInset > notice.height, 2000, "on every page");
+        notice.acted("close");
+        verify(!notice.visible);
+        compare(t.win.page.bottomInset, 0);
+        t.backend.online = true;
         t.backend.catalog = {inUse: false, problem: "unconfigured", channel: "stable", date: "", old: false};
         t.backend.online = false;
         compare(notice.text, "This computer is offline.");
+    }
+
+    // A card's sentence is whole (audit 2, A6-07: French sentences were cut after 45 characters with the card empty below).
+    function test_cardSentencesAreWhole() {
+        const t = make();
+        const sentence = "Dessinez, peignez et retouchez vos images avec des pinceaux pour toutes les envies et tous les âges.";
+        const cards = findAll(t.win.contentItem, i => i.objectName === "sentence" && i.visible);
+        verify(cards.length >= 3);
+        for (const c of cards) {
+            c.text = sentence.slice(0, c.width < 220 ? 60 : 100);
+            verify(!c.truncated, c.width + ": " + c.text);
+            verify(c.lineCount > 1);
+        }
+    }
+
+    // A page asked for before the lists are read (a launch with --page): the loading note alone, then the app, or that there is none.
+    function test_anAppNotThereYet() {
+        const t = make({startPage: "app:org.example.Later"});
+        const note = find(t.win.contentItem, i => i.objectName === "unknownApp");
+        tryVerify(() => note.visible);
+        verify(!t.win.page.flickable.visible, "no empty page under it");
+        t.backend.refreshing = true;
+        verify(!note.visible, "still loading");
+        t.backend.refreshing = false;
+        t.win.openPage("app:org.example.Paint");
+        tryVerify(() => t.win.page.flickable.visible);
+        verify(!note.visible);
+    }
+
+    // What an app without a launcher is, is said once it is known; the licence is one, wherever it stands (audit 2, A6-05).
+    function test_notDescribedYet() {
+        const t = make({startPage: "app:org.example.Tool"});
+        const line = find(t.win.page, i => i.objectName === "noWindowLine");
+        verify(line);
+        const app = Object.assign({}, t.win.page.app, {launcher: false, kind: "repo", launcherKnown: false, license: ""});
+        t.win.page.app = app;
+        verify(!line.visible, "not known: nothing is said");
+        t.win.page.app = Object.assign({}, app, {launcherKnown: true});
+        verify(line.visible);
+        t.win.page.facts = {licenses: "GPL-2.0-or-later"};
+        verify(find(t.win.page, i => i.text === "Licence: GPL-2.0-or-later" && i.visible));
+        compare(find(t.win.page, i => i.text === "Licence not stated"), null);
     }
 
     // The product page's links go to the backend (which opens https only, never in a dev session).
@@ -811,7 +912,7 @@ TestCase {
         // so, never "could not be verified", with Software Update beside Try Again.
         t.backend.catalog = {inUse: false, problem: "unconfigured", channel: "stable", date: "", old: false};
         t.backend.appData = {origin: "none", problem: "download"};
-        tryVerify(() => reason.text === "This version of Grassfield has no catalog host yet. Arch’s app data couldn’t be downloaded. "
+        tryVerify(() => reason.text === "The catalogue isn’t online yet. Arch’s app data couldn’t be downloaded. "
                   + "Check for updates, then try again.", 2000, reason.text);
         const update = find(t.win.page, i => i.text === "Open Updates" && i.visible);
         verify(update);
@@ -832,7 +933,7 @@ TestCase {
         t.backend.sectionList = [{id: "discover", builtIn: true, blocks: [{kind: "row", title: "Graphics", category: "graphics",
                                                                             apps: [t.backend.apps[0]]}]}];
         t.backend.dataChanged();
-        tryVerify(() => find(t.win.contentItem, i => i.text === "The Grassfield catalog isn’t available: Arch’s apps are shown.") !== null);
+        tryVerify(() => find(t.win.contentItem, i => i.text === "The Grassfield catalogue isn’t available: Arch’s apps are shown.") !== null);
         verify(!find(t.win.page, i => i.text === "The Store Isn’t Available Right Now" && i.visible));
     }
 

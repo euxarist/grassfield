@@ -52,6 +52,8 @@ Singleton {
     // The end of an Update Now run this shell saw going on: SoftwareUpdateLogic.runNotice's kind, "" when it deserves no
     // notice (GF-083's notice, held while the run goes on, is then shown: shell.qml).
     signal runEnded(string kind)
+    // pacman's local database changed and the transaction ended (grassfield-pacman-watch): any update, in Updates or in a terminal.
+    signal packagesChanged
 
     // Update Now's runner state (U33), "" without an absolute runtime folder; the operation this shell saw going on, "" when
     // none. A dev session watches its own folder (dev plumbing UPDATE_RUN_DIR, else under its state; ADR-0019), never the
@@ -64,6 +66,18 @@ Singleton {
     readonly property string runPath: runFolder !== "" ? runFolder + "/software-update-run.json" : ""
     property string runningOp: ""
 
+    // The last update could not prepare the computer's startup files (U48): the root helper's own word for it, which stays until
+    // the computer restarts, whoever logs out meanwhile. A confirmation of Restart or Shut Down says so and does not count down
+    // (Popups.confirm). Read at the start, at the end of a run and with each check's answer: the helper's folder does not exist
+    // before the first run, so it cannot be watched. A dev session reads its own run folder.
+    property bool startupFilesFailed: false
+    readonly property string helperFolder: Mode.dev ? runFolder : "/run/grassfield-update"
+    function readStartupFiles(): void {
+        lastRunFile.path = "";
+        lastRunFile.path = root.helperFolder + "/last";
+    }
+    Component.onCompleted: readStartupFiles()
+
     function readRun(text: string): void {
         const run = SoftwareUpdateLogic.parseRun(text);
         if (run === null)
@@ -75,6 +89,7 @@ Singleton {
         if (run.op !== root.runningOp)
             return;
         root.runningOp = "";
+        root.readStartupFiles();
         const kind = SoftwareUpdateLogic.runNotice(run);
         // Its restart or log out covers the toolkit's log out in this session (U31): that notice is not posted after it.
         if ((kind === "restart" || kind === "logout") && root.loaded)
@@ -101,6 +116,8 @@ Singleton {
     // The session's start (U31): Hyprland's, from HYPRLAND_INSTANCE_SIGNATURE, the same across a restart of the shell; the
     // shell's own start without a signature. A test seam too.
     property double sessionStartedAt: SoftwareUpdateLogic.sessionStart(Quickshell.env("HYPRLAND_INSTANCE_SIGNATURE"), startedAt)
+    // The compositor's instance, whose start the checker dates by the clock as it is now (A12-07).
+    property string sessionSignature: Quickshell.env("HYPRLAND_INSTANCE_SIGNATURE") ?? ""
     // A user asked for the running check (Settings, the Store): its findings are not announced (U20).
     property bool userAsked: false
     // An automatic check waits for the connectivity to come back.
@@ -180,8 +197,9 @@ Singleton {
                 busyTimer.restart();
             return;
         }
-        const items = SoftwareUpdateLogic.news(file, answer, sessionStartedAt);
-        const replaced = SoftwareUpdateLogic.toolkitReplaced(answer, sessionStartedAt, SoftwareUpdateLogic.toolkitAsked(file));
+        const since = SoftwareUpdateLogic.sessionSince(answer, sessionSignature, sessionStartedAt);
+        const items = SoftwareUpdateLogic.news(file, answer, sessionStartedAt, since);
+        const replaced = SoftwareUpdateLogic.toolkitReplaced(answer, since, SoftwareUpdateLogic.toolkitAsked(file));
         if (replaced.length > 0) {
             if (!toolkitLogout)
                 console.info("software update: a toolkit package was replaced under this session (log out due): " + replaced.map(p => p.name + " " + p.installed + (p.moved ? " (not the version Grassfield was built with: " + p.built + ")" : "")).join(", "));
@@ -237,7 +255,7 @@ Singleton {
     // f8b0916). The caller saves the adopted file once.
     function adopt(f: var): var {
         const n = SoftwareUpdateLogic.normalize(f);
-        const replaced = SoftwareUpdateLogic.toolkitReplaced(n, sessionStartedAt, SoftwareUpdateLogic.toolkitAsked(n));
+        const replaced = SoftwareUpdateLogic.toolkitReplaced(n, SoftwareUpdateLogic.sessionSince(n, sessionSignature, sessionStartedAt), SoftwareUpdateLogic.toolkitAsked(n));
         if (replaced.length > 0 || SoftwareUpdateLogic.toolkitDueFromFile(n, sessionStartedAt))
             toolkitLogout = true;
         return SoftwareUpdateLogic.withLogoutPending(replaced.length > 0 ? SoftwareUpdateLogic.withToolkitAsked(n, replaced) : n, logoutPending, toolkitLogout);
@@ -247,7 +265,7 @@ Singleton {
     function reschedule(): void {
         if (!loaded)
             return;
-        const at = SoftwareUpdateLogic.nextAutomatic(startedAt, SoftwareUpdateLogic.timeOf(file.checkedAt), SoftwareUpdateLogic.timeOf(file.retryAt), Tokens.softwareUpdateFirstCheckMs, Tokens.softwareUpdateIntervalMs);
+        const at = SoftwareUpdateLogic.nextAutomatic(startedAt, SoftwareUpdateLogic.timeOf(file.checkedAt), SoftwareUpdateLogic.timeOf(file.retryAt), Tokens.softwareUpdateFirstCheckMs, Tokens.softwareUpdateIntervalMs, Date.now());
         autoTimer.interval = Math.max(1000, Math.min(at - Date.now(), 2147483647));
         autoTimer.restart();
     }
@@ -523,6 +541,24 @@ Singleton {
     }
 
     FileView {
+        id: lastRunFile
+        printErrors: false
+        onLoaded: {
+            const op = lastRunFile.text().trim();
+            lastExitFile.path = "";
+            if (/^[0-9a-f]{32}$/.test(op))
+                lastExitFile.path = root.helperFolder + "/" + op + ".exit";
+        }
+        onLoadFailed: root.startupFilesFailed = false
+    }
+
+    FileView {
+        id: lastExitFile
+        printErrors: false
+        onLoaded: root.startupFilesFailed = SoftwareUpdateLogic.startupFilesFailed(lastExitFile.text())
+    }
+
+    FileView {
         id: runFile
         printErrors: false
         watchChanges: true
@@ -571,6 +607,8 @@ Singleton {
             if (origin !== "user" && origin !== "omarchy" && origin !== "system")
                 return "refused";
             root.request(origin);
+            if (origin === "system")
+                root.packagesChanged();
             return "ok";
         }
     }

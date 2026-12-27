@@ -480,6 +480,21 @@ and IQ-B3 here changes the palette only, not which controls read it.
   `grassfield-icons`, which would make every desktop update download the 60 MiB pack for a cosmetic case). NOT VERIFIED:
   the icons in the Dock, the Apps panel and the Store in a session, in the Dark, Clear and Tinted modes (nested);
   `makepkg`.
+- **Amendment 2026-12-25 (usage audit of 24 December, A11-06): Files, Settings and the Viewer wear their own icons.** Decision Q-12
+  and R-4.9.1 (cahier des charges, above this ADR) replace IQ-B5's "the pack keeps Files, Settings and Preview": the pack's blue
+  folder, grey gear and magnifier over a photo imitate another system's, on the three apps a person sees first (gate D1b). New
+  drawings on R-4.9.1's tile: a ground of the brand palette (forest green, slate, terre), one light from the top, two planes of
+  Mist, a white glyph (an open folder, three rails with their knobs, a picture of hills in its frame) that holds 3:1 over all of it
+  (R-4.9.3, `tests/ci/app_tiles.py`). The three aliases are gone from `packaging/arch/icons-aliases.txt`. For the owner's eye, as
+  the drawings of step 8 were, and for D1c.
+- **Amendment 2026-12-24 (audit of that date, the Dock's icons): one optical size.** The own tile was 104 of 128 beside the
+  pack's 112 (the terminal, Settings, the folders), so the Dock's Apps tile, the Store, Activity Monitor, Memos and Screenshot
+  looked smaller than their neighbours, and Sanaga (120) larger. The eight drawings of `branding/icons/apps/` keep their
+  coordinates and their 104 tile; their `viewBox` is cropped to `4.571 4.571 118.857 118.857`, which draws that tile at 112 (radius
+  25.2, the same 0.225). A new own icon uses that `viewBox`. Sanaga and Notes follow the grammar at the same size in their
+  own repositories, each with a ground of its own (the blue of a lake and a white river; red earth and a notebook), no
+  longer two green tiles. GNOME Files, which the pack gives the same folder as Grassfield Files, wears a chest of drawers of ours
+  (`branding/icons/theme/scalable/apps/org.gnome.Nautilus.svg`, layer 0 of the composed theme).
 - **Boot and login (IQ-L1, owner: C, an SDDM theme and a Plymouth theme).** Grassfield's look from power-on: a
   login theme in the lock screen's layout for SDDM's own greeter, and a boot theme with the mark for the disk password.
   The integrator's conditions (2026-10-29):

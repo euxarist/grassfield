@@ -26,7 +26,8 @@ Opener openerOf(const QString &path);
 bool inTrash(const QString &path);
 
 // The names an icon theme may have for an item, the best first: its type's, or the one of a folder with a role (Documents, Downloads…).
-QStringList iconNames(const QString &path);
+// `byName`: its type is told by its name alone (the thousands of files beside the one shown).
+QStringList iconNames(const QString &path, bool byName = false);
 
 // The thumbnail the session keeps of a file (the shared cache of freedesktop.org, which Files fills): the smallest of at least `side`
 // px, or the largest there is; null when there is none or it is of an older version of the file. Looked up, never made.

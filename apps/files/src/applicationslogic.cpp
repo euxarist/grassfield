@@ -1,4 +1,5 @@
 #include "applicationslogic.h"
+#include "../../../ui/i18n/translationloader.h"
 #include <QStringDecoder>
 #include <QSaveFile>
 
@@ -257,6 +258,7 @@ QString vendorOf(const QString &id)
 QStringList defaultHelperIds()
 {
     return {QStringLiteral("avahi-discover"), QStringLiteral("bssh"), QStringLiteral("bvnc"), QStringLiteral("lstopo"),
+            QStringLiteral("omarchy-browser"),
             QStringLiteral("org.fcitx.Fcitx5"), QStringLiteral("org.fcitx.fcitx5-qt5-gui-wrapper"),
             QStringLiteral("org.fcitx.fcitx5-qt6-gui-wrapper"), QStringLiteral("fcitx5-migrator")};
 }
@@ -292,7 +294,7 @@ Environment processEnvironment()
             env.applicationDirs << apps;
     }
     env.currentDesktop = qEnvironmentVariable("XDG_CURRENT_DESKTOP").split(QLatin1Char(':'), Qt::SkipEmptyParts);
-    env.locales = localeCandidates(QLocale().name());
+    env.locales = localeCandidates(grassfield::i18n::entryLocale().name());
     const QStringList helpers = defaultHelperIds();
     env.helperIds = QSet<QString>(helpers.cbegin(), helpers.cend());
     return env;

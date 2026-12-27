@@ -24,7 +24,9 @@ card). And nothing remembers what was open.
    application is shown, never opened (R-6.13.2). At most 1000 addresses, each a valid absolute one; the rest is refused with an error.
 3. **`select` uses the tab that already shows the folder**, brought forward, instead of a second window on the same place.
 4. **`--open`** (Glance's button, ADR-0083) is not handed over, for the reason of point 2: it stays a process that hands the document to its
-   application and ends. Where it has to ask or to say something, its window is its own, and is not remembered (B).
+   application and ends. Where it has to ask or to say something, its window is its own, and is not remembered (B). The same for **an archive
+   given to Files** (Open With, a download), which Files expands since 1.0.0-rc16: the start that was given it takes the name when it is
+   free, else it does that work by itself. Over the bus an archive is only shown.
 5. **A Files that does not answer within 5 s** is not waited for: the new one runs by itself, without the name. A window always comes. When
    the first one wakes up, it shows what it was asked too.
 6. **The end does not change**: with its last window closed, Files goes on until its copies are done, then stops. A start in between reaches the
