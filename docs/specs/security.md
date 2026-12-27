@@ -311,7 +311,8 @@ The one path by which a text typed in the shell reaches another program's model.
 - **Only the person asks.** The row is never selected by itself, and no IPC function runs a row, in any session (the hooks that fill
   the field, `open` and `query`, are for development only). ↓ then Return, or a click, sends the text that is on the row. Explain is a button of the diagnosis, reached the same two ways.
 - **The clipboard is read when a text command runs**, never before, and never while locked. A copy marked as a password is told from its
-  list of types and its content is not asked for (`shell/search/copied-text.sh`). A program that copies a password without the mark is
+  list of types and its content is not asked for (`shell/search/copied-text.sh`); the types are asked for again after the text, which is dropped if
+  another copy came between them. A program that copies a password without the mark is
   not told apart: the text is then on the screen before it goes anywhere (residual, as for the clipboard history).
 - **The screen is read when the person draws an area**, once for each, after they ran the command: never by itself, never while locked, and no IPC
   function draws one. The capture helper hands the text, or the picture when that is what was asked, to the shell on its standard output: no file, no copy, no
