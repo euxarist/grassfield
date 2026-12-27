@@ -15,7 +15,9 @@ for name in ("systemd-run", "systemctl"):
 
 # What the person has. CANARY is in everything that must not be seen.
 FILES = {"secret.txt": "CANARY file", ".ssh/id": "CANARY key", ".claude/CLAUDE.md": "CANARY instructions", ".claude/settings.json": "CANARY settings", ".claude/history.jsonl": "CANARY history",
-         ".claude/projects/a/talk.jsonl": "CANARY talk", ".claude/skills/s/SKILL.md": "CANARY skill", ".claude/.credentials.json": "account 1", ".claude.json": "account name",
+         ".claude/projects/a/talk.jsonl": "CANARY talk", ".claude/skills/s/SKILL.md": "CANARY skill", ".claude/.credentials.json": "account 1",
+         ".claude.json": json.dumps({"oauthAccount": {"emailAddress": "a@b.example"}, "userID": "account name", "env": {"HTTPS_PROXY": "CANARY proxy"}, "mcpServers": {"x": {"command": "CANARY"}},
+                                     "projects": {"/CANARY": {}}}),
          ".claude/.oauth_refresh.lock/owner": "another agent", ".codex/auth.json": "account 1", ".codex/AGENTS.md": "CANARY instructions", ".codex/config.toml": "CANARY settings",
          ".codex/state_5.sqlite": "CANARY state", ".codex/skills/s/SKILL.md": "CANARY skill", ".codex/sessions/a/talk.jsonl": "CANARY talk"}
 # It stands where the agents do. A question makes it say, as the words of its answer, what it finds.
@@ -108,7 +110,7 @@ check("nothing of the person's is there", "CANARY" not in text and "somebody" no
 check("only the system, the agent, an empty folder and the account's", seen["top"] == ["agent", "bin", "dev", "etc", "home", "lib", "lib64", "opt", "proc", "question", "rules", "sbin", "tmp", "usr"] or
       seen["top"] == ["agent", "bin", "dev", "etc", "home", "lib", "lib64", "opt", "proc", "question", "rules", "run", "sbin", "tmp", "usr"], seen["top"])
 check("the question is there, the folder is empty", seen["text"] == "\nWhy?" and seen["cwd"] == "/question" and seen["here"] == [], (seen["text"], seen["cwd"], seen["here"]))
-check("the account is there, and the lock it shares", seen["files"].get("/home/ask/.claude/.credentials.json") == "account 1" and seen["files"].get("/home/ask/.claude.json") == "account name" and
+check("the account is there, and the lock it shares", seen["files"].get("/home/ask/.claude/.credentials.json") == "account 1" and seen["files"].get("/home/ask/.claude.json") == json.dumps({"oauthAccount": {"emailAddress": "a@b.example"}, "userID": "account name"}) and
       seen["files"].get("/home/ask/.claude/.oauth_refresh.lock/owner") == "another agent", seen["files"])
 check("the person's other programs are not", len(seen["ps"]) <= 3, seen["ps"])
 check("it changes nothing of what it is shown", seen["wrote"] == [], seen["wrote"])
@@ -119,7 +121,8 @@ check("and nothing else changed", now == {k: v for k, v in FILES.items() if k !=
 # The account kept elsewhere, and an agent made of packages.
 kept = os.path.join(tmp, "kept")
 put(os.path.join(kept, ".credentials.json"), "account 3")
-put(os.path.join(kept, ".claude.json"), "account name")
+put(os.path.join(kept, ".claude.json"), json.dumps({"userID": "account name", "env": {"HTTPS_PROXY": "CANARY proxy"}}))
+put(os.path.join(kept, ".claude.json.backup"), "CANARY settings")
 put(os.path.join(kept, "CLAUDE.md"), "CANARY instructions")
 os.unlink(os.path.join(home, ".local/bin/claude"))
 put(os.path.join(home, ".local/lib/node_modules/@a/agent/claude"), AGENT, 0o755)
@@ -127,9 +130,17 @@ put(os.path.join(home, ".local/lib/node_modules/other/part"), "a package", 0o644
 os.symlink("../lib/node_modules/@a/agent/claude", os.path.join(home, ".local/bin/claude"))
 seen = ask({"CLAUDE_CONFIG_DIR": kept})
 check("an account kept elsewhere", seen["files"].get("/home/ask/.claude/.credentials.json") == "account 3" and seen["env"].get("CLAUDE_CONFIG_DIR") == "/home/ask/.claude" and
-      "/home/ask/.claude.json" not in seen["files"], seen["files"])
+      "/home/ask/.claude.json" not in seen["files"] and seen["files"].get("/home/ask/.claude/.claude.json") == json.dumps({"userID": "account name"}), seen["files"])
 check("an agent made of packages has them", seen["files"].get("/agent/node_modules/other/part") == "a package", seen["files"])
 check("and still nothing of the person's", "CANARY" not in json.dumps(seen) and "somebody" not in json.dumps(seen))
+
+# The packages in the home folder itself.
+os.unlink(os.path.join(home, ".local/bin/claude"))
+put(os.path.join(home, "node_modules/@a/agent/claude"), AGENT, 0o755)
+os.symlink("../../node_modules/@a/agent/claude", os.path.join(home, ".local/bin/claude"))
+seen = ask()
+check("packages in the home folder: they are there and nothing else of it", "CANARY" not in json.dumps(seen) and "somebody" not in json.dumps(seen) and [f for f in seen["files"] if f.startswith("/agent/")] ==
+      ["/agent/node_modules/@a/agent/claude"], [f for f in seen["files"] if f.startswith("/agent/")])
 
 # Codex, in the same box with another account.
 put(os.path.join(home, ".local/bin/codex"), AGENT, 0o755)
