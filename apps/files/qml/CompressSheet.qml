@@ -122,7 +122,7 @@ Sheet {
             lineHeight: Tokens.typographyCaptionLineHeight
             text: !root.takesPassword ? qsTr("Not every computer opens this format.")
                 : password.text === "" ? qsTr("Every computer opens this format.")
-                : qsTr("The names of the files stay visible, their content doesn’t. Some computers need an application to open it. Files doesn’t keep the password.")
+                : qsTr("The names of the files stay visible, their content doesn’t. Some computers need an app to open it. Files doesn’t keep the password.")
             color: Appearance.windowSecondary
             font.family: Appearance.fontFamily
             font.pixelSize: Tokens.typographyCaptionSize

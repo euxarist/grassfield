@@ -727,14 +727,15 @@ namespace gf::compat {
             return false;
     }
 
-    // The workspace Hyprland shows again on an output of this name (what it showed when it went away); null when it knows none.
-    template <typename Name>
-    PHLWORKSPACE rememberedWorkspace(const Name& output) {
-        if constexpr (requires { workspaceById(*State::workspaceState()->rememberedWorkspaceForMonitor(output)); }) {
-            const auto id = State::workspaceState() ? State::workspaceState()->rememberedWorkspaceForMonitor(output) : std::nullopt;
-            return id ? workspaceById(*id) : nullptr;
-        } else
-            return nullptr;
+    // The workspace Hyprland shows again on an output of this name (what it showed when it went away); null when it knows none, and
+    // on 0.57, which does not say it.
+    inline PHLWORKSPACE rememberedWorkspace([[maybe_unused]] const std::string& output) {
+#if GF_HYPRLAND_057
+        return nullptr;
+#else
+        const auto id = State::workspaceState() ? State::workspaceState()->rememberedWorkspaceForMonitor(output) : std::nullopt;
+        return id ? workspaceById(*id) : nullptr;
+#endif
     }
 
     // The workspace named by `selector` ("special:minimized"), created on `monitor` (not empty) when it does not exist and a

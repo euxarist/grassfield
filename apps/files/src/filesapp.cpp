@@ -393,12 +393,10 @@ FilesApp::FilesApp(const QList<QUrl> &initialUrls, QObject *parent)
     // history empty, that note on top hid Files' own redo commands under it. KIO sends this once the job is over and its
     // history unlocked, after a success has put the command on its redo history.
     connect(undo, &KIO::FileUndoManager::undoJobFinished, this, [this] {
-        bool dropped = false;
         while (!m_redoKinds.isEmpty() && !m_redoKinds.last() && !KIO::FileUndoManager::self()->isRedoAvailable()) {
             m_redoKinds.removeLast();
             if (!m_undone.isEmpty())
                 m_undone.removeLast();
-            dropped = true;
         }
         // What the command had replaced comes back once its own items are gone.
         if (const quint64 serial = std::exchange(m_undoing, 0)) {
@@ -410,8 +408,9 @@ FilesApp::FilesApp(const QList<QUrl> &initialUrls, QObject *parent)
                     emit undone(m_book->wordsOf(serial), m_book->foldersOf(serial));
             });
         }
-        if (dropped)
-            emit undoChanged();
+        // Always: canUndo and canRedo were false while KIO was at it, and its own signals all came before this one. Undo and Redo
+        // stayed off in the window after one Undo.
+        emit undoChanged();
     });
     connect(QGuiApplication::clipboard(), &QClipboard::dataChanged, this, &FilesApp::readClipboardCut);
     connect(QGuiApplication::clipboard(), &QClipboard::dataChanged, this, &FilesApp::clipboardChanged);

@@ -252,6 +252,10 @@ editor = read("shell/layouts/LayoutEditorHost.qml")
 expect("shell.qml gives the Layout Editor the lock state", re.search(r"LayoutEditorHost\s*\{[^}]*locked:\s*SessionState\.locked\s", shell, re.S) is not None)
 expect("LayoutEditorHost.qml closes when the session locks", re.search(r"onLockedChanged:\s*\{\s*if\s*\(root\.locked\)\s*root\.hide\(\);", editor) is not None)
 expect("LayoutEditorHost.qml opens under no security sheet", re.search(r"if\s*\(SessionState\.securityKeyboard\)\s*return;", code(function(editor, "show") or "")) is not None)
+# The panels with a keyboard of their own close for a security sheet that may hold it, as the frozen screen does.
+for path in ("shell/layouts/LayoutEditorHost.qml", "shell/miniature/PartPickerHost.qml", "shell/search/Search.qml"):
+    expect(f"{path}: a security sheet closes it",
+           re.search(r"target:\s*SessionState\s[^}]*(?:\}\s*)*function onSecurityKeyboardChanged\(\): void \{\s*if\s*\(SessionState\.securityKeyboard(?: && root\.open)?\)\s*root\.hide\(\);", code(read(path)), re.S) is not None)
 # The Layout Strip of a drag (TL40): the plugin asks for it, none comes over the lock and one in view goes.
 first_decision("shell/layouts/LayoutStripHost.qml", "show", R, lines=1)
 expect("LayoutStripHost.qml takes the strip away when the session locks", re.search(r"readonly property bool locked: SessionState\.locked\s+onLockedChanged:\s*\{\s*if\s*\(root\.locked\)\s*root\.strip = null;", read("shell/layouts/LayoutStripHost.qml")) is not None)
@@ -998,6 +1002,9 @@ for case_ in 'shell/dock/Dock.qml#SessionState.refuses("dock keyboard")#false' \
   'shell/services/Popups.qml#SessionState.refusesConfirmed("popup " + popupKind)#false' \
   'shell/services/Popups.qml#PopupKinds.endsOrLocks(popupKind, payload) ?#true ?' \
   'shell/search/Search.qml#SessionState.refusesConfirmed("search")#false' \
+  'shell/search/Search.qml#            if (SessionState.securityKeyboard && root.open)\n                root.hide();#            ;' \
+  'shell/layouts/LayoutEditorHost.qml#            if (SessionState.securityKeyboard)\n                root.hide();#            ;' \
+  'shell/miniature/PartPickerHost.qml#            if (SessionState.securityKeyboard)\n                root.hide();#            ;' \
   'shell/services/SessionState.qml#if (!locked || !lockConfirmed)#if (!locked)' \
   'shell/services/SessionState.qml#if (!locked || !lockConfirmed)\n            return false;\n        return refuses(surface);#return false;' \
   'shell/services/SessionState.qml#    property bool lockConfirmed: true#    property bool lockConfirmed: false' \

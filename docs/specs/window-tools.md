@@ -10,7 +10,8 @@ Search, no app and no shortcut of its own. Mise en place has a sheet besides, op
   Window on Top** and **Stop Keeping Window on Top**. Without the plugin (feature `keep-on-top`) there is neither.
 - **WT2.** A kept window stays above the other windows of its desktop when they come forward. It is an ordinary window for the rest:
   focus, tiling, the Overview, the Plateaus, its desktop, minimize. Several can be kept: they keep their own order.
-- **WT3.** Never above a full-screen window, a sheet or a dialog of the window in front, the Dock, the menu bar or the lock.
+- **WT3.** Never above a full-screen window, a sheet or a dialog of the window in front, a question of the system (a permission, the
+  panels and alerts of the desktop portal), the Dock, the menu bar or the lock.
 - **WT4.** Until the window closes, or the row is unchecked. Nothing is stored.
 
 How the order is held: `docs/specs/compositor.md` "Keep on Top". The shell reads the set from the plugin (`kept`), and asks for it when

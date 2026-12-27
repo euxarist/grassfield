@@ -1164,7 +1164,10 @@ frame and changes nothing while the order is right.
 - **Above what.** The ordinary floating windows of its own workspace, zoomed ones included. Never above a full-screen window (the
   workspace is left alone while it has one), nor above a layer surface (the Dock, the menu bar, the lock).
 - **Its dialogs** (up to 8 parents up) go with it. A sheet or a dialog of the ordinary window in front stays above the kept ones: it
-  must be answered. So does an X11 menu or tooltip (override-redirect), whether or not its app names a parent for it.
+  must be answered. So does an X11 menu or tooltip (override-redirect), whether or not its app names a parent for it, and a
+  question of the system, which may name none: Hyprland's own (`CWindow::priorityFocus()`, in 0.56 and 0.57), and the portal's,
+  known by the xdg tags `access-alert` and `file-panel` or by the app id of GTK's portal and of the screen share picker
+  (`core/KeepOnTop` `asks()`).
 - **Not kept while**: zoomed itself (it fills the work area: it is then an ordinary window), hidden, in the strip of the
   Plateaus, on a special workspace (minimized, hidden). A window pinned by Hyprland is left to Hyprland.
 - **Pointer.** After a raise the window under the pointer may be another one: Hyprland's own pointer pass runs again, after the
@@ -1503,7 +1506,8 @@ unchanged: 0.57's `__hyprland_api_get_client_hash` builds the same string with `
 - **HV4** Known differences on 0.57 (the data is gone, not a choice): an X11 window's resize increments are no longer
   readable (only min and max sizes are exposed), so X11 tiles are not snapped to them; an X11 window of fixed size counts as
   floated by Hyprland (0.57's `suggestsFloat` trait includes the size test) and is never tiled, where 0.56 refused it by
-  its size. A layer's "mapped" is 0.57's `mapped()` (0.56's `m_mapped` plus its surface checks).
+  its size. A layer's "mapped" is 0.57's `mapped()` (0.56's `m_mapped` plus its surface checks). 0.57 no longer says which output
+  a workspace left: a display that comes back on another connector does not get its Desktops back there (`tiling.md` TL41, 2).
 - **HV5** Runtime on 0.57 is NOT VERIFIED (docs/compat.md): no 0.57 session has run the plugin. What only a session can show
   is listed in docs/compat.md "Hyprland 0.57".
 

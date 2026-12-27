@@ -27,10 +27,16 @@ namespace gf::keep {
     struct Stacked {
         uint64_t id    = 0;
         bool     kept  = false; // kept, or a window of a kept one (its dialogs go with it)
-        bool     child = false; // a sheet or a dialog (it has a parent window), or an X11 menu
+        bool     child = false; // a sheet or a dialog (it has a parent window), a question (asks()), or an X11 menu
 
         bool     operator==(const Stacked&) const = default;
     };
+
+    // The window of a question the system asks for an app, which may name no parent: the panels and alerts of the desktop portal. A
+    // panel of Grassfield's portal has the app id of the application it belongs to: its xdg tag says it is one (the same tags as
+    // config/hypr/grassfield/windows.lua). GTK's portal and Hyprland's screen share picker have an app id of their own. Any client
+    // may take these names: all it gets is that the kept ones do not come over that window while it is over the one in front.
+    bool asks(std::string_view appId, std::string_view xdgTag);
 
     // The windows to raise, in this order, so that the kept ones are above every ordinary window of `stack` (bottom to top). Each
     // group keeps its own order. A sheet or a dialog that is over the front ordinary window stays over the kept ones. Empty when

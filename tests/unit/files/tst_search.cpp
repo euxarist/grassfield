@@ -33,8 +33,10 @@ QCoreApplication &app()
     static int argc = 1;
     static char name[] = "tst_search";
     static char *argv[] = {name, nullptr};
-    static QCoreApplication application(argc, argv);
-    return application;
+    // The binary has one application already (tst_appicons): a second one would take its place under every later test.
+    if (!QCoreApplication::instance())
+        new QCoreApplication(argc, argv);
+    return *QCoreApplication::instance();
 }
 
 std::unique_ptr<QTemporaryDir> sandbox(QString *why)

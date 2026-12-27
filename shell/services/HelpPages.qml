@@ -1,9 +1,10 @@
 import QtQuick
 
-// What the Help sheet says (HelpPanel.qml; docs/specs/menubar.md, Help): one page per thing a person does every day, in a few plain
-// sentences. `keys` are the actions of the session's own bindings, by their description in config/hypr/grassfield/bindings.lua: the sheet
-// shows the keys they have now, so a page never names a key that does something else (tests/unit/tst_help.qml holds the list to the
-// file). `action`: a button of the page, run by HelpPanel. `words`: what a person may type in Search to find the page.
+// What the Help sheet says (shell/overlay/HelpPanel.qml; docs/specs/menubar.md, Help): one page per thing a person does every day, in a
+// few plain sentences. It stands here, below the features, because Search shows the pages too. `keys` are the actions of the session's
+// own bindings, by their description in config/hypr/grassfield/bindings.lua: the sheet shows the keys they have now, so a page never
+// names a key that does something else (tests/unit/tst_help.qml holds the list to the file). `action`: a button of the page, run by
+// HelpPanel. `words`: what a person may type in Search to find the page.
 QtObject {
     readonly property var pages: [
         {

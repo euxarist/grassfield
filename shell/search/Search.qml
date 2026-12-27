@@ -8,7 +8,6 @@ import qs.notifications
 import qs.platform
 import qs.platform.shortcuts
 import qs.services
-import qs.overlay
 import "../platform/ScreenChoice.js" as ScreenChoice
 import "Actions.js" as Actions
 import "Ask.js" as Ask
@@ -2081,6 +2080,12 @@ Scope {
         function onLockedChanged(): void {
             if (SessionState.locked && root.open)
                 root.closeForLock();
+        }
+
+        // A security sheet that may hold the keyboard comes: Search gives it back.
+        function onSecurityKeyboardChanged(): void {
+            if (SessionState.securityKeyboard && root.open)
+                root.hide();
         }
 
         // Search opened while the lock was unconfirmed (the security process down) closes once the lock is confirmed.

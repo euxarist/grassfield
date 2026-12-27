@@ -208,15 +208,27 @@ Singleton {
         retryTimer.stop();
     }
 
+    // Each name in full: a name built at run time cannot be checked (tests/ci/run_mode.py).
     readonly property var updateEnvironment: {
-        const env = {};
-        env["OMARCHY_PATH"] = root.omarchyDir;
         const path = Quickshell.env("PATH") || "";
-        env["PATH"] = root.omarchyDir + "/bin" + (path !== "" ? ":" + path : "");
-        for (const name of ["HOME", "USER", "LOGNAME", "LANG", "LC_ALL", "XDG_STATE_HOME", "XDG_CONFIG_HOME", "XDG_CACHE_HOME", "XDG_DATA_HOME", "XDG_RUNTIME_DIR"]) {
-            const value = Quickshell.env(name);
-            if (value)
-                env[name] = value;
+        const all = {
+            OMARCHY_PATH: root.omarchyDir,
+            PATH: root.omarchyDir + "/bin" + (path !== "" ? ":" + path : ""),
+            HOME: Quickshell.env("HOME"),
+            USER: Quickshell.env("USER"),
+            LOGNAME: Quickshell.env("LOGNAME"),
+            LANG: Quickshell.env("LANG"),
+            LC_ALL: Quickshell.env("LC_ALL"),
+            XDG_STATE_HOME: Quickshell.env("XDG_STATE_HOME"),
+            XDG_CONFIG_HOME: Quickshell.env("XDG_CONFIG_HOME"),
+            XDG_CACHE_HOME: Quickshell.env("XDG_CACHE_HOME"),
+            XDG_DATA_HOME: Quickshell.env("XDG_DATA_HOME"),
+            XDG_RUNTIME_DIR: Quickshell.env("XDG_RUNTIME_DIR")
+        };
+        const env = {};
+        for (const name in all) {
+            if (all[name])
+                env[name] = all[name];
         }
         return env;
     }

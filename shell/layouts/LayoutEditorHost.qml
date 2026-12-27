@@ -83,6 +83,16 @@ Scope {
         root.open = false;
     }
 
+    // A security sheet that may hold the keyboard comes: the editor gives it back, its changes wait.
+    Connections {
+        target: SessionState
+
+        function onSecurityKeyboardChanged(): void {
+            if (SessionState.securityKeyboard)
+                root.hide();
+        }
+    }
+
     // The display went away: its changes wait.
     Connections {
         target: Screens
