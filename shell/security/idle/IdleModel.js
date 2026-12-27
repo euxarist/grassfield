@@ -138,7 +138,7 @@ function displaysOff(lockedIdle, inactiveOff, locked, holding) {
 }
 
 // ---- Automatic sleep (macOS 27 Energy and Battery > Options: the computer sleeps once the displays are off for
-// inactivity, unless "Prevent automatic sleeping when the display is off" is on). The idle lock, the display-off lock and
+// inactivity: sleepPrevented says when it does not). The idle lock, the display-off lock and
 // the lock screen's display power-off above never read it (timings, idleArmed, inactiveOffArmed, requireAfterDisplayOffMs,
 // displaysOff take no part of it). The one lock it can cause is autoSleepAction's "lock": a lock requested before a sleep
 // on a session that is not locked yet, which only ever adds a lock (never removes, delays or skips one). The computer is
@@ -152,13 +152,27 @@ var AUTO_SLEEP_SECONDS = 60;
 // the time asleep does not count.
 var AUTO_SLEEP_RETRY_MS = 300000;
 
-// Automatic sleep is prevented unless energy.preventSleep is exactly false, on battery and on the power adapter alike
-// (integrator decision 2026-11-04: Grassfield and Omarchy never suspended a computer by itself, the owner runs long builds
-// and agents on battery too, and asked for a way to PREVENT sleep; macOS has no switch for battery). The value arrives read
-// through the contract (a boolean, default true); anything else keeps the computer awake: a value that cannot be read gives
-// back the behaviour from before the setting, never a sleep.
-function sleepPrevented(preventSleep) {
+// Whether automatic sleep is prevented, by the power source (owner decision Q-64 of 2026-12-24, which replaces the integrator's
+// of 2026-11-04 that one switch rules both):
+//  - on the power adapter, or without a battery, unless energy.preventSleep is exactly false (default true: never by itself);
+//  - on battery, unless energy.batterySleepMinutes is a whole number of minutes from 1 to 240 (default 15; 0 = never).
+// The values arrive read through the contract; anything else keeps the computer awake, and so does a power source that is not
+// exactly "on battery" with the default switch: a value that cannot be read never puts the computer to sleep.
+function sleepPrevented(preventSleep, batteryMinutes, onBattery) {
+    if (onBattery === true)
+        return !(typeof batteryMinutes === "number" && Math.floor(batteryMinutes) === batteryMinutes && batteryMinutes >= 1 && batteryMinutes <= MAX_MINUTES);
     return preventSleep !== false;
+}
+
+// The seconds the displays stay off without input before the sleep. On the power adapter a minute. On battery what is left
+// of energy.batterySleepMinutes, counted from the last input: the displays went off `offSeconds` after it (0: they go off
+// another way, with the lock; the whole time then counts from there, never less than asked), never under the minute. A session
+// this module had to lock first (`lockedFirst`) has already waited: a minute after the displays are off again.
+function autoSleepDelay(batteryMinutes, offSeconds, onBattery, lockedFirst) {
+    if (onBattery !== true || lockedFirst === true || typeof batteryMinutes !== "number" || !isFinite(batteryMinutes))
+        return AUTO_SLEEP_SECONDS;
+    var before = typeof offSeconds === "number" && isFinite(offSeconds) && offSeconds > 0 ? offSeconds : 0;
+    return Math.max(AUTO_SLEEP_SECONDS, Math.round(batteryMinutes * 60 - before));
 }
 
 // The retry Timer runs: the monitor is armed (displays off for lack of input, not prevented, no ScreenSaver cookie) and a
@@ -169,9 +183,11 @@ function autoSleepRetryArmed(armed, asked) {
 
 // The automatic sleep monitor is armed: this module turned the displays off for lack of input (the unlocked display-off
 // monitor or the lock screen's), sleep is not prevented, and no application holds an org.freedesktop.ScreenSaver inhibitor
-// (Wayland idle inhibitors: the monitor respects them). Anything but these exact values disarms it (fail awake).
-function autoSleepArmed(displaysOff, prevented, busInhibited) {
-    return displaysOff === true && prevented === false && busInhibited !== true;
+// (Wayland idle inhibitors: the monitor respects them), and no player plays (`playing`: music goes on with the displays off, so
+// a computer that plays is in use; the UI's lease, `idle playing <seconds>`). Anything but these exact values disarms it (fail
+// awake). A copy, an install or a download holds logind's own sleep block inhibitor, which refuses the request.
+function autoSleepArmed(displaysOff, prevented, busInhibited, playing) {
+    return displaysOff === true && prevented === false && busInhibited !== true && playing !== true;
 }
 
 // What a due automatic sleep does, from the lock's state machine state (LockMachine.js, read afresh: Lock.currentState())
@@ -324,7 +340,7 @@ function inhibitorMissing(dev, sleeping, held, retrying) {
 var INHIBIT_RENEW_MS = 60000;
 var INHIBIT_MAX_SECONDS = 150;
 
-// The lease in ms for `idle inhibit <seconds>`: 0 (ends it) for 0, a negative value or anything that is not a whole number;
+// The lease in ms for `idle inhibit <seconds>` and `idle playing <seconds>`: 0 (ends it) for 0, a negative value or anything that is not a whole number;
 // otherwise bounded by INHIBIT_MAX_SECONDS.
 function inhibitLeaseMs(seconds) {
     if (typeof seconds !== "number" || !isFinite(seconds) || Math.floor(seconds) !== seconds || seconds <= 0)
@@ -454,7 +470,8 @@ function inheritedIdleLockMs(idleSince, now, lockSeconds, enabled) {
 
 // ---- logind's session (SS-02) ----
 // `loginctl lock-session`, `lock-sessions` and logind.conf's HandleLidSwitch=lock or HandlePowerKey=lock make logind emit
-// org.freedesktop.login1.Session.Lock on the session's object; the security process locks on it. The session is found by
+// org.freedesktop.login1.Session.Lock on the session's object; the security process locks on it, and when the session leaves the
+// screen for another console (ADR-0096). The session is found by
 // `busctl` (sessionPathFrom reads its answer): GetSession(XDG_SESSION_ID), the user's Display session, then
 // GetSessionByPID(the compositor's pid). Unlock is never followed: only a PAM success opens the lock.
 
@@ -477,15 +494,27 @@ function compositorPid(text) {
     return m ? Number(m[1]) : 0;
 }
 
-// One line of `gdbus monitor --system --dest org.freedesktop.login1 --object-path <path>`: "lock", "unlock" or null. Only a
+// One line of `gdbus monitor --system --dest org.freedesktop.login1 --object-path <path>`: "lock", "unlock", "away" (the session
+// left the screen: its Active property became false, another console is shown), "here" (it is on the screen again) or null. Only a
 // signal of that path counts.
 function sessionSignal(line, path) {
     if (typeof path !== "string" || path === "")
         return null;
-    var m = String(line || "").match(/^(\/[A-Za-z0-9_\/]+): org\.freedesktop\.login1\.Session\.(Lock|Unlock) \(\)\s*$/);
+    var text = String(line || "");
+    var m = text.match(/^(\/[A-Za-z0-9_\/]+): org\.freedesktop\.login1\.Session\.(Lock|Unlock) \(\)\s*$/);
+    if (m)
+        return m[1] !== path ? null : m[2] === "Lock" ? "lock" : "unlock";
+    m = text.match(/^(\/[A-Za-z0-9_\/]+): org\.freedesktop\.DBus\.Properties\.PropertiesChanged \('org\.freedesktop\.login1\.Session', \{(.*)\}, /);
     if (!m || m[1] !== path)
         return null;
-    return m[2] === "Lock" ? "lock" : "unlock";
+    var active = m[2].match(/(?:^|, )'Active': <(true|false)>(?:,|$)/);
+    return !active ? null : active[1] === "false" ? "away" : "here";
+}
+
+// The same of busctl's answer to the session's Active property ("b false", "b true"), null for anything else.
+function sessionPresence(busctlOutput) {
+    var m = String(busctlOutput || "").match(/^\s*b (true|false)\s*$/);
+    return !m ? null : m[1] === "false" ? "away" : "here";
 }
 
 // LockedHint follows the lock: true once it holds (the compositor confirmed it), false only once the session is unlocked;

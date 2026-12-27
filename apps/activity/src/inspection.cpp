@@ -1,5 +1,6 @@
 #include "inspection.h"
 
+#include "clockhours.h"
 #include "format.h"
 #include "shownwatch.h"
 
@@ -295,7 +296,7 @@ void Inspection::refreshTexts()
     const auto count = [&](uint64_t n, bool has) { return has ? formatCount(static_cast<double>(n), l) : none; };
     QString started = none;
     if (stats && d.started >= 0)
-        started = l.toString(QDateTime::fromSecsSinceEpoch(static_cast<qint64>(d.started)), QLocale::ShortFormat);
+        started = grassfield::apps::shortDateTime(QDateTime::fromSecsSinceEpoch(static_cast<qint64>(d.started)), l);
     m_statistics.setRows({
         row(tr("Threads:"), stats ? formatCount(d.threads, l) : none),
         row(tr("User CPU Time:"), stats ? formatCpuTime(d.userSeconds, l) : none),
@@ -307,7 +308,7 @@ void Inspection::refreshTexts()
         row(tr("Read Calls:"), count(static_cast<uint64_t>(d.readCalls), stats && d.readCalls >= 0)),
         row(tr("Write Calls:"), count(static_cast<uint64_t>(d.writeCalls), stats && d.writeCalls >= 0)),
         row(tr("Started:"), started),
-        row(tr("Nice:"), stats ? l.toString(static_cast<qlonglong>(d.nice)) : none),
+        row(tr("Priority (nice):"), stats ? l.toString(static_cast<qlonglong>(d.nice)) : none),
         row(tr("Scheduler Policy:"), stats ? policyName(d.policy) : none),
         row(tr("Unit:"), orDash(d.unit)),
         row(tr("Command:"), orDash(d.command)),
@@ -343,12 +344,12 @@ void Inspection::refreshTexts()
     }
     m_files.setRows(files);
     if (known && !d.own)
-        m_filesNote = tr("The open files of another user's process can't be read.");
+        m_filesNote = tr("The open files of another user’s process can’t be read.");
     else if (m_filesRead && !d.hasFiles)
-        m_filesNote = tr("The open files of this process can't be read.");
+        m_filesNote = tr("The open files of this process can’t be read.");
     else if (d.moreFiles > 0)
-        m_filesNote = d.moreFiles == 1 ? tr("1 more descriptor isn't listed.")
-                                       : tr("%Ln more descriptors aren't listed.", "", static_cast<int>(std::min<size_t>(d.moreFiles, INT_MAX)));
+        m_filesNote = d.moreFiles == 1 ? tr("1 more descriptor isn’t listed.")
+                                       : tr("%Ln more descriptors aren’t listed.", "", static_cast<int>(std::min<size_t>(d.moreFiles, INT_MAX)));
     else
         m_filesNote.clear();
     emit changed();

@@ -3,7 +3,7 @@ import QtQuick
 import Grassfield.Ui
 
 // Battery > (i): Battery Health (the capacity left of the design capacity and the charge cycles) or Charging (UPower's charge
-// limit where the battery has one: `limitRequested(on)`, the page acts on it).
+// limit where the battery has one: `limitRequested(on)`, the page acts on it; the sheet stays, and shows what the battery answers).
 Sheet {
     id: root
 
@@ -11,6 +11,10 @@ Sheet {
     property string topic: "health"
     // Power.parseState's object.
     property var power: null
+    // The same as the page reads it now (null while another page is shown).
+    property var live: null
+    onLiveChanged: if (root.live !== null)
+        root.power = root.live
 
     signal limitRequested(bool on)
 
@@ -37,7 +41,7 @@ Sheet {
 
                 SettingsRow {
                     title: qsTr("Maximum capacity")
-                    valueText: root.power && root.power.capacity > 0 ? qsTr("%1 %").arg(Math.round(root.power.capacity)) : qsTr("Unknown")
+                    valueText: root.power && root.power.capacity > 0 ? qsTr("%1%").arg(Math.round(root.power.capacity)) : qsTr("Unknown")
                 }
                 SettingsRow {
                     visible: root.power !== null && root.power.cycles >= 0
@@ -50,7 +54,7 @@ Sheet {
                 visible: root.topic === "charging" && root.power !== null && root.power.limitSupported
 
                 SettingsRow {
-                    title: root.power && root.power.limitEnd > 0 ? qsTr("Limit charging to %1 %").arg(root.power.limitEnd) : qsTr("Limit charging")
+                    title: root.power && root.power.limitEnd > 0 ? qsTr("Limit charging to %1%").arg(root.power.limitEnd) : qsTr("Limit charging")
                     Toggle {
                         accessibleName: qsTr("Limit charging")
                         checked: root.power ? root.power.limitEnabled : false

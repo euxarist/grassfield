@@ -168,6 +168,23 @@ TestCase {
         compare(JSON.stringify(LockState.parse(t).motion), "{}");
     }
 
+    // Audit of 2026-12-24, T6: a lock request nobody could serve is said on screen, once each. It never changes what reads locked.
+    function test_refusals() {
+        const at = (seq, writer, refused) => LockState.parse(LockState.format("unlocked", seq, writer, false, {}, false, false, refused));
+        compare(at(1, 7, 3).refused, 3);
+        compare(at(1, 7, undefined).refused, 0);
+        compare(LockState.parse("{\"v\":1,\"state\":\"unlocked\",\"seq\":1,\"writer\":1,\"displaysOff\":false}").refused, 0, "an earlier security process");
+        for (const odd of ["\"1\"", "-1", "1.5", "true", "null"])
+            verify(!LockState.parse("{\"v\":1,\"state\":\"unlocked\",\"seq\":1,\"writer\":1,\"displaysOff\":false,\"refused\":" + odd + "}").ok, odd);
+        verify(LockState.newlyRefused(at(1, 7, 0), at(2, 7, 1)));
+        verify(LockState.newlyRefused(at(2, 7, 1), at(5, 7, 3)));
+        verify(!LockState.newlyRefused(at(2, 7, 1), at(3, 7, 1)), "a beat that repeats the count");
+        verify(!LockState.newlyRefused(null, at(2, 7, 1)), "the first state read");
+        verify(!LockState.newlyRefused(at(2, 7, 0), at(1, 8, 1)), "another process");
+        verify(!LockState.newlyRefused(at(2, 7, 0), {ok: false}));
+        compare(LockState.uiLocked(true, false, at(1, 7, 9).state, false), false);
+    }
+
     // ---- the heartbeat ----
     function test_newBeat() {
         const a = LockState.parse(line("unlocked", 5, 100, false, {}));
@@ -206,9 +223,10 @@ TestCase {
         // Bounded: a hung security process answers nothing within 5 s (the request is tried again, then handed to the stand-in).
         compare(Client.command("lock", "/r/security.qml", []).join(" "), "env -u QS_CONFIG_PATH -u QS_CONFIG_NAME -u QS_MANIFEST timeout -k 1 5 qs ipc -p /r/security.qml call lock lock");
         compare(Client.command("inhibit", "/r/security.qml", [150]).join(" "), "env -u QS_CONFIG_PATH -u QS_CONFIG_NAME -u QS_MANIFEST timeout -k 1 5 qs ipc -p /r/security.qml call idle inhibit 150");
+        verify(Client.command("playing", "/r/security.qml", [150]).join(" ").endsWith("qs ipc -p /r/security.qml call idle playing 150"));
         compare(Client.command("lock", "", []), null, "no root, no call");
         compare(Client.command("unlock", "/r/security.qml", []), null, "no other call exists");
-        compare(JSON.stringify(Client.IPC), JSON.stringify({lock: ["lock", "lock"], inhibit: ["idle", "inhibit"]}), "the only calls: lock and the lease");
+        compare(JSON.stringify(Client.IPC), JSON.stringify({lock: ["lock", "lock"], inhibit: ["idle", "inhibit"], playing: ["idle", "playing"]}), "the only calls: lock and the two leases");
     }
 
     function test_lockAnswered() {

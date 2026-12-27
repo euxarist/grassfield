@@ -95,6 +95,14 @@ function baseName(path) {
     return parts.length > 0 ? parts[parts.length - 1] : "/";
 }
 
+// The name shown for one of the person's own folders while it has its English name on the disk (Downloads, on every Omarchy):
+// the one Files gives it (R-8.5; apps/files/src/filelogic.cpp, shownFolderName). `words` holds the names in the session's
+// language, by the name on the disk; "" for any other folder.
+function ownFolderName(path, home, words) {
+    const rel = String(path).startsWith(home + "/") ? String(path).substring(home.length + 1).replace(/\/+$/, "") : "";
+    return Object.prototype.hasOwnProperty.call(words, rel) ? words[rel] : "";
+}
+
 // Icon theme name of a folder tile: the places icons of the XDG user folders, "folder" for the rest.
 function folderIconName(path, home) {
     const rel = String(path).startsWith(home + "/") ? String(path).substring(home.length + 1) : "";
@@ -291,10 +299,10 @@ function dropFolder(path, stored, realHome, dropHome) {
     return out;
 }
 
-// The copies of dropped `paths` into the folder `target`, as the desktop's import does (shell/desktop/DesktopFiles.importInto):
-// one `cp -a --no-clobber` argument vector a file (never a shell), the file keeping its name. A path that is not absolute, has
-// a "." or ".." part, is the folder itself, holds it, or is already in it is left out.
-function copyArgvs(target, paths) {
+// The dropped `paths` that can be copied into the folder `target` (FolderCopies.qml, copy-into.py: each keeps its name, or takes the
+// next free one). A path that is not absolute, has a "." or ".." part, is the folder itself, holds it, or is already in it is left
+// out.
+function copySources(target, paths) {
     const dir = cleanPath(target);
     const out = [];
     for (const raw of Array.from(paths || [])) {
@@ -306,9 +314,26 @@ function copyArgvs(target, paths) {
         const parent = src.substring(0, src.lastIndexOf("/")) || "/";
         if (src === dir || dir.startsWith(src + "/") || parent === dir)
             continue;
-        out.push(["cp", "-a", "--no-clobber", "--no-target-directory", "--", src, (dir === "/" ? "" : dir) + "/" + baseName(src)]);
+        out.push(src);
     }
     return out;
+}
+
+// One line of copy-into.py: {progress: 0..1} or {failed: [names], why}, null for anything else.
+function copyLine(line) {
+    let o = null;
+    try {
+        o = JSON.parse(line);
+    } catch (e) {
+        return null;
+    }
+    if (!o || typeof o !== "object")
+        return null;
+    if (typeof o.progress === "number" && isFinite(o.progress))
+        return {progress: Math.max(0, Math.min(1, o.progress))};
+    if (!Array.isArray(o.failed))
+        return null;
+    return {failed: o.failed.filter(n => typeof n === "string"), why: typeof o.why === "string" ? o.why.slice(0, 200) : ""};
 }
 
 // Whether dragged `paths` can be added: "yes" when every one is known to be a folder, "no" when one is known not to be (a

@@ -86,7 +86,8 @@ QString writtenReason(const QString &reason, QString *detail);
 // State for the pages, as JSON the QML parses (qml/System.js):
 //   wifiState: {"radio": bool, "device": {"name", "connected"} | null,
 //               "aps": [{"hex" (SSID bytes, upper-case hex), "strength" 0-100, "flags", "wpa", "rsn", "active"}],
-//               "profiles": [{"uuid", "hex"}]}      (saved Wi-Fi profiles with their SSID)
+//               "profiles": [{"uuid", "hex"}],      (saved Wi-Fi profiles with their SSID)
+//               "signIn": bool}                     (the network answers with its sign-in page: a captive portal)
 //   bluetoothState: {"present": bool, "powered": bool, "discovering": bool, "discoverable": bool, "alias" (the adapter's name),
 //                    "devices": [{"mac", "name", "connected", "icon" (BlueZ's Icon), "battery" (percent, -1 unknown)}] (paired),
 //                    "nearby": [{"mac", "name", "icon", "rssi"}] (not paired, in range: an RSSI, and a name to show)}
@@ -102,14 +103,21 @@ StateResult bluetoothState(BusCaller &bus);
 // The Hardware group's network panes (Wi-Fi details, Network, VPN), NetworkManager read in one go:
 //   networkState: {"devices": [{"name", "type" ("ethernet" | "wifi"), "state" ("connected" | "connecting" | "disconnected" |
 //                  "unavailable"), "mac", "connection" (the active profile's name), "uuid", "ip4": ["a.b.c.d/n"], "router",
-//                  "dns": [...], "ip6": [...], "router6", "bitrate" (kbit/s, Wi-Fi), "frequency" (MHz, Wi-Fi), "ssid" (hex),
+//                  "dns": [...], "own" (what the person chose for that connection, not what the network gave: {"manual", "address",
+//                  "prefix", "router", "dns"}), "ip6": [...], "router6", "bitrate" (kbit/s, Wi-Fi), "frequency" (MHz, Wi-Fi), "ssid" (hex),
 //                  "speed" (Mbit/s, Ethernet)}],
-//                  "vpns": [{"uuid", "name", "kind" ("vpn" | "wireguard"), "state" ("connected" | "connecting" |
+//                  "vpns": [{"uuid", "name", "account" (it signs in with a name and a password), "user" (that name), "kind" ("vpn" | "wireguard"), "state" ("connected" | "connecting" |
 //                  "disconnected")}],
 //                  "firewall": {"name" ("ufw" | "firewalld" | ""), "active" (its systemd unit is active)}}
 // Ethernet and Wi-Fi devices only (loopback, bridges, tun and the like are not services the person chose). The firewall is
 // read from systemd (Properties only: a dev session reads it too).
 StateResult networkState(BusCaller &bus);
+// Sharing > Share the Connection (audit 2, A11-41): {"available": a Wi-Fi card that can be an access point, "interface", "uuid", "ssid", "state"
+// ("connected", "connecting", "disconnected"), "source": {"name", "type"} (the connection that reaches the internet now, "" when none),
+// "sameCard": that one goes through the same card, "firewall"}. The first saved profile that is an access point is the one.
+StateResult hotspotState(BusCaller &bus);
+// Its password, for the sheet that shows it: {"password"}. Never read in a dev session (GuardedCaller), never logged.
+StateResult hotspotSecret(BusCaller &bus);
 
 // Battery, UPower read in one go:
 //   powerState: {"present" (a laptop battery), "onBattery", "percent", "state" (UPower's: 1 charging, 2 discharging, 4 full, ...),
@@ -181,14 +189,27 @@ QString enrollFinger(BusCaller &bus, const QString &finger, const std::function<
 //   wifi.connectOpen {hex}         an open network: a new profile, kept only once the connection is up (awaitActivation);
 //   wifi.connectSecure {hex, psk}  a WPA/WPA3 personal network with its passphrase (8 to 63 printable ASCII characters or 64
 //                                  hex digits): a new profile, kept only once the connection is up (awaitJoin);
+//   wifi.joinOther {hex, hidden, security, ...}  a network that hides its name, or one that asks for an account (802.1X): a new
+//                                  profile, kept only once the connection is up. security "none"; "personal" with {psk};
+//                                  "enterprise" with {method (peap-mschapv2, ttls-pap, ttls-mschapv2), identity, anonymous, password,
+//                                  check, domain, certificate}, check being how the server is known before the password goes: "system"
+//                                  (this computer's certificates and the server's name `domain`), "file" (`certificate`, a path; the
+//                                  name too when given) or "none". Nothing else may ride along;
 //   bt.power {on}, bt.connect {mac, connect},
 //   bt.discover {on}            Adapter1 StartDiscovery / StopDiscovery (already running or stopped is fine)
+//   bt.visible {on}             the adapter's Discoverable (BlueZ ends it by itself: DiscoverableTimeout)
 //   bt.pair {mac}               Device1 Pair (no agent: Just Works; it may wait for the device, kPrivilegedMs), Trusted, Connect
 //   bt.forget {mac}             Adapter1 RemoveDevice
 //   power.chargeLimit {on}      UPower EnableChargeThreshold on the battery (its polkit action, kPrivilegedMs)
 //   wifi.forget {uuid}          the saved Wi-Fi profile's Delete (NetworkManager may ask polkit: kPrivilegedMs, ADR-0030)
 //   vpn.connect {uuid, on}      a VPN or WireGuard profile: ActivateConnection on no device, followed until it is up or failed
 //                               (awaitActivation), or its DeactivateConnection
+//   vpn.rename {uuid, name, imported}   its name; right after an import also autoconnect off (it is switched on by the person)
+//   vpn.account {uuid, user, password}  the name and password an OpenVPN configuration signs in with, kept by NetworkManager
+//   vpn.remove {uuid}           the profile's Delete
+//   net.configure {uuid, manual, address, prefix, router, dns}   an Ethernet or Wi-Fi connection's own IPv4 address (manual) or the
+//                               network's (DHCP: address, router "" and prefix 0), and its own name servers (none: the network's):
+//                               configureNetwork
 //   printer.add {name, uri, info}   cups-pk-helper PrinterAdd (model "everywhere": cupsd builds the queue from the printer's IPP
 //                               attributes), then PrinterSetEnabled and PrinterSetAcceptJobs (polkit, kPrivilegedMs each, ADR-0030)
 //   printer.delete {name}       cups-pk-helper PrinterDelete (polkit, kPrivilegedMs)
@@ -201,6 +222,8 @@ QString enrollFinger(BusCaller &bus, const QString &finger, const std::function<
 //   time.zone {zone}            timedate1 SetTimezone
 //   time.set {usec}             timedate1 SetTime: the time the clock is to read (microseconds since the epoch as a string), sent
 //                               as the step from the clock now (relative), which timedated adds after the polkit dialog
+//   keyboard.login {layout, variant}   locale1 SetX11Keyboard: the system's xkb layouts ("us,fr" and ",bepo"), which the login screen
+//                               types with; its model, its options and the console's keymap kept
 //   user.enable {unit, on}      systemd (session bus) EnableUnitFiles / DisableUnitFiles, then Reload: no privilege
 // and Privacy & Security's, on the session bus, no privilege:
 //   privacy.allow {category, app, on}   the permission store's SetPermission for one application: location ["EXACT","0"] or
@@ -229,20 +252,29 @@ QString runAction(BusCaller &bus, const QVariantMap &op, const QStringList &ownD
 // The wait of a join (wifi.connectKnown, wifi.connectOpen, wifi.connectSecure) or a VPN switched on for the connection
 // NetworkManager activates: `active` (the active connection it answered with), on `device` (the Wi-Fi device; "" for a VPN), with
 // `newProfile` made for this join ("" for a saved profile, which always stays). Its State is read every `pollMs`: "" once it is
-// up (2). One that went down (3, 4) or went away failed: the reason NetworkManager's device gives is said ("the password was not
-// accepted", "the network gave this computer no address", ...), and a new profile is deleted (kPrivilegedMs: NetworkManager may
+// up (2). One that went down (3, 4) or went away failed: the reason NetworkManager's device gave with its StateChanged signal is
+// said (followed during the wait: the device leaves "failed" within a tenth of a second; "the password was not accepted", "the
+// network gave this computer no address", ...), and a new profile is deleted (kPrivilegedMs: NetworkManager may
 // ask polkit; a Delete that fails is said too). While NetworkManager asks for secrets (the device in need-auth, a VPN in
 // NEED_AUTH: the session's secret agent shows its password sheet, SP-04) the user is answering: `deadlineMs` does not run then and
 // counts again from the answer, and only `secretsWaitMs` in a row ends the wait. Still activating at the deadline: failed. A
 // State that cannot be read leaves the state unknown, never a failure: still unknown at the deadline, nothing is deleted and the
-// answer says the state could not be read. runAction waits 30 s, polling every 250 ms.
+// answer says the state could not be read. A new profile with an account (802.1X) whose sign-in was refused (need-auth after the
+// supplicant gave up) ends at once: the form that made it asks again. runAction waits 30 s, polling every 250 ms.
 struct Activation {
     QString active;
     QString device;
     QString newProfile;
     bool vpn = false;
+    bool account = false; // the network asks for an account (802.1X)
+    bool hidden = false;  // a name the person typed (a network that does not show it)
 };
 QString awaitActivation(BusCaller &bus, const Activation &activation, int deadlineMs, int pollMs, int secretsWaitMs = 150000);
+
+// net.configure: the connection's settings written (Update) and tried at once (activated again on its device). One that does not come
+// up gets the settings it had back, and the reason says so. `output` is "offline" when the connection is up, the internet answered
+// before and does not any more (NetworkManager's CheckConnectivity): the sheet then asks whether to keep them.
+QString configureNetwork(BusCaller &bus, const QVariantMap &op, QString *output, int pollMs);
 
 // Whether an op follows the activation it starts (awaitActivation): it may wait for the user's password, and it is one change
 // at a time on its page (the Backend runs it under its tag's latch, with room for that wait).
