@@ -99,9 +99,10 @@ enum class FilesLaunch {
     Alone, // it runs without the name: no bus, or a Files that does not answer
 };
 
-// A start takes the name, or hands over `urls` to the Files that has it. An answer that does not come within `answerMs` is not waited for.
+// A start takes the name, or hands over `urls` to the Files that has it (with `mayHandOver`: an archive to expand is not something that is
+// only shown). An answer that does not come within `answerMs` is not waited for.
 inline FilesLaunch claimOrHandOver(QDBusConnection &bus, FilesInstance *instance, const QList<QUrl> &urls, const QString &how, const QString &token,
-                                   int answerMs = FilesInstance::kAnswerMs)
+                                   int answerMs = FilesInstance::kAnswerMs, bool mayHandOver = true)
 {
     if (!bus.isConnected())
         return FilesLaunch::Alone;
@@ -110,6 +111,8 @@ inline FilesLaunch claimOrHandOver(QDBusConnection &bus, FilesInstance *instance
     for (int attempt = 0; attempt < 2; ++attempt) {
         if (bus.registerService(FilesInstance::serviceName()))
             return FilesLaunch::Run;
+        if (!mayHandOver)
+            break;
         QDBusMessage call = QDBusMessage::createMethodCall(FilesInstance::serviceName(), FilesInstance::objectPath(), FilesInstance::interfaceName(), QStringLiteral("Show"));
         call.setAutoStartService(false);
         call << QUrl::toStringList(urls, QUrl::FullyEncoded) << how << token;

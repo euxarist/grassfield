@@ -244,10 +244,10 @@ calls("shell/platform/Compositor.qml", "showTileGroup", r"groupFront\(step\.addr
 calls("shell/platform/Compositor.qml", "fillAlone", r"return root\.tile\(toplevel, \"fill\"\)", compositor)
 calls("shell/services/TilingSuggest.qml", "", r"readonly property var lonely: SessionState\.locked \? \[\] : WindowTiling\.lonelyMembers\(")
 calls("shell/platform/Compositor.qml", "runPendingActivation", r"showTileGroup\(p\.toplevel, p\.members\)[\s\S]*activateWithGroup\(p\.toplevel\)", compositor)
-calls("shell/dock/Dock.qml", "", r"Compositor\.groupForward\(Compositor\.addressOf\(plan\[plan\.length - 1\]\)\)")
+calls("shell/dock/Dock.qml", "", r"Compositor\.groupForward\(Compositor\.addressOf\(plan\.refs\[plan\.refs\.length - 1\]\)\)")
 calls("shell/dock/Dock.qml", "", r"Compositor\.unminimizeWithGroup\(item\.toplevel\)")
 calls("shell/switcher/Switcher.qml", "activateTarget", r"Compositor\.activateWithGroup\(main\)")
-calls("shell/menubar/AppMenus.qml", "", r"case \"window\":\s*FocusReturn\.skip\(\);\s*Compositor\.activateWithGroup\(item\.ref\)")
+calls("shell/menubar/AppMenus.qml", "", r"case \"window\":\s*(?://[^\n]*\s*)*FocusReturn\.skip\(\);\s*Popups\.close\(\);\s*Compositor\.activateAfterLayer\(item\.ref, \"grassfield-overlay\"\)")
 calls("shell/overlay/DockMenu.qml", "", r"Compositor\.activateAfterLayer\(item\.ref, \"grassfield-overlay\"\)")
 calls("shell/overlay/DockMenu.qml", "", r"Compositor\.showTileGroupAfterLayer\(item\.ref, \"grassfield-overlay\", item\.members\)")
 calls("shell/overview/Overview.qml", "closeAnd", r"if \(target\.kind === \"window\" && !locked\)\s*Compositor\.groupForward\(target\.address\)")
@@ -431,9 +431,10 @@ expect("polkit sheet: a request replacing the one being typed into, ending unans
        # sink, whether or not its window has the keyboard; its focusField does nothing while the input is disabled.
        and re.search(r"inputEnabled:\s*!root\.sinkingKeys\s*onActiveFocusChanged:\s*if\s*\(activeFocus\s*&&\s*root\.sinkingKeys\)\s*keySink\.forceActiveFocus\(\)", agent) is not None
        and re.search(r"root\.userFocused\s*=\s*true;\s*root\.sinkingKeys\s*=\s*false;", agent) is not None)
-expect("polkit sheet: the sink lets go only on a click past the guard, the lock, the screen saver, or the linger's click or timers (six sinkingKeys = false, one = typing)",
-       len(re.findall(r"\bsinkingKeys\s*=\s*false\b", agent)) == 6 and len(re.findall(r"\bsinkingKeys\s*=(?!=)", agent)) == 7
-       and re.search(r"function onLockedChanged\(\):\s*void\s*\{\s*if\s*\(!SheetSession\.locked\)\s*\{\s*dialogModel\.noteUnlock\(\);\s*return;\s*\}\s*root\.sinkingKeys\s*=\s*false;", agent) is not None)
+expect("polkit sheet: the sink lets go only on a click past the guard, the lock, the screen saver, or the linger's click or timers (six sinkingKeys = false, one = typing); a held request that comes back on screen gives it the keys (one = true, holdKeys)",
+       len(re.findall(r"\bsinkingKeys\s*=\s*false\b", agent)) == 6 and len(re.findall(r"\bsinkingKeys\s*=(?!=)", agent)) == 8
+       and re.fullmatch(r"\s*if\s*\(dialogModel\.active\s*&&\s*root\.heldByLock\s*&&\s*!root\.userFocused\)\s*root\.sinkingKeys\s*=\s*true;\s*", code(function(agent, "holdKeys") or "")) is not None
+       and re.search(r"function onLockedChanged\(\):\s*void\s*\{\s*if\s*\(!SheetSession\.locked\)\s*\{\s*dialogModel\.noteUnlock\(\);\s*root\.holdKeys\(\);\s*return;\s*\}\s*root\.sinkingKeys\s*=\s*false;", agent) is not None)
 expect("polkit sheet: the linger ends after heldAfterUnlockMs without a key or sinkLingerMaxMs, both started when it starts, neither touching a request's sink",
        len(re.findall(r"Timer\s*\{\s*id:\s*sink(?:Idle|Cap)\s*interval:\s*dialogModel\.(?:heldAfterUnlockMs|sinkLingerMaxMs)\s*onTriggered:\s*if\s*\(root\.lingering\)\s*root\.sinkingKeys\s*=\s*false\s*\}", agent)) == 2
        and re.search(r"id:\s*sinkIdle\s*interval:\s*dialogModel\.heldAfterUnlockMs\b", agent) is not None
@@ -556,10 +557,10 @@ def nocomments(text):
 allowed_dates = {
     "shell/security/lock/LockView.qml": ["WallClock {\n        id: clock\n    }"],
     "shell/security/polkit/AuthAgent.qml": ["root.requestStartedAt = dialogModel.active ? new Date() : null;"],
-    "shell/security/polkit/AuthDialogModel.qml": ["Qt.formatTime(new Date(arrivedAt), Qt.locale().timeFormat(Locale.ShortFormat))"],
+    "shell/security/polkit/AuthDialogModel.qml": ["Appearance.timeText(new Date(arrivedAt))"],
     # The secret sheets (ADR-0035 D-9, step 9b): the arrival time a held secret sheet prints, stamped once and only formatted.
     "shell/security/secret/SecretAgent.qml": ["request.arrivedAt = new Date();"],
-    "shell/security/secret/SecretSheetModel.qml": ["Qt.formatTime(new Date(arrivedAt), Qt.locale().timeFormat(Locale.ShortFormat))"],
+    "shell/security/secret/SecretSheetModel.qml": ["Appearance.timeText(new Date(arrivedAt))"],
 }
 clock_hits = []
 for base, _, files in os.walk(f"{root}/shell/security"):
@@ -647,8 +648,14 @@ display_check = nocomments(read("shell/security/idle/DisplayCheck.qml"))
 ask = code(function(display_check, "ask") or "")
 look_again_m = re.search(r"Timer\s*\{\s*id:\s*lookAgain\b", displays)
 look_again = block_after(displays, look_again_m.start()) if look_again_m else ""
-expect("monitor queries outside the lock: Displays.qml's Hyprland event handler and its lookAgain Timer, DisplayCheck.qml ask() (" + ", ".join(refresh_hits) + ")",
-       sorted(refresh_hits) == ["shell/platform/Displays.qml", "shell/platform/Displays.qml", "shell/security/idle/DisplayCheck.qml", "shell/security/lock/Lock.qml"]
+# PanelRotation.qml's settled Timer sends one after it turned a monitor, behind the same guard.
+rotation = nocomments(read("shell/platform/PanelRotation.qml"))
+settled_m = re.search(r"Timer\s*\{\s*id:\s*settled\b", rotation)
+settled = block_after(rotation, settled_m.start()) if settled_m else ""
+expect("monitor queries outside the lock: Displays.qml's Hyprland event handler and its lookAgain Timer, PanelRotation.qml's settled Timer, DisplayCheck.qml ask() (" + ", ".join(refresh_hits) + ")",
+       sorted(refresh_hits) == ["shell/platform/Displays.qml", "shell/platform/Displays.qml", "shell/platform/PanelRotation.qml", "shell/security/idle/DisplayCheck.qml",
+                                "shell/security/lock/Lock.qml"]
+       and re.search(r"onTriggered:\s*\{\s*if\s*\(Hyprland\.monitors\.values\.length\s*>\s*0\)\s*Hyprland\.refreshMonitors\(\);\s*\}", settled) is not None
        and len(re.findall(r"\brefreshMonitors\s*\(", handler)) == 1
        and re.search(r"if\s*\(event\.name\s*===\s*\"monitoradded\"[^{]*\"configreloaded\"\)\s*\{\s*Hyprland\.refreshMonitors\(\);", handler) is not None)
 expect("monitor queries outside the lock: lookAgain asks only while the model is not empty",
@@ -735,7 +742,7 @@ expect("fingerprint: the one fingerprint unlock is fingerprintPam's PamResult.Su
        len(re.findall(r"\bcontroller\.fingerprintSucceeded\s*\(", lock)) == 1
        and re.match(r"\s*if\s*\(result === PamResult\.Success\)\s*\{\s*root\.fingerprintOpen\s*=\s*false;\s*fingerprintFastEnd\.stop\(\);\s*fingerprintReach\.stop\(\);\s*controller\.fingerprintSucceeded\(\);\s*\}\s*else if\s*\(result === PamResult\.MaxTries\)\s*\{", fp_done) is not None)
 expect("fingerprint: MaxTries keeps the reader off (fingerprintSpent), no retry armed",
-       re.search(r"else if\s*\(result === PamResult\.MaxTries\)\s*\{\s*root\.fingerprintOpen\s*=\s*false;\s*root\.fingerprintSpent\s*=\s*true;\s*fingerprintFastEnd\.stop\(\);\s*fingerprintReach\.stop\(\);\s*\}\s*else\s*\{\s*root\.fingerprintEnded\(\);\s*\}\s*$", fp_done) is not None
+       re.search(r"else if\s*\(result === PamResult\.MaxTries\)\s*\{\s*root\.fingerprintOpen\s*=\s*false;\s*root\.fingerprintSpent\s*=\s*true;\s*root\.readerState\s*=\s*.stopped.;\s*fingerprintFastEnd\.stop\(\);\s*fingerprintReach\.stop\(\);\s*\}\s*else\s*\{\s*root\.fingerprintEnded\(\);\s*\}\s*$", fp_done) is not None
        and re.search(r"^\s*onError:\s*root\.fingerprintEnded\(\)\s*$", fp_pam, re.M) is not None
        and len(re.findall(r"\bfingerprintSpent\s*=\s*true;", lock)) == 1)
 expect("fingerprint: startFingerprint's first decisions (file, LOCKED, secure, not active, not spent; displays off without a resume pass)",
@@ -755,13 +762,21 @@ expect("fingerprint: an attempt still unreached after Machine.FINGERPRINT_REACH_
        and len(re.findall(r"\broot\.fingerprintReachTimedOut\(\)", lock)) == 1
        and len(re.findall(r"\bfingerprintReach\.stop\(\);", lock)) == 6)
 expect("fingerprint: the reader counts as reached on the first line that is not an error, only for an open attempt",
-       stmts(fp_msg) == ["if (root.fingerprintOpen && !root.fingerprintReached && !fingerprintPam.messageIsError) {",
+       # First what the lock says of the reader (A11-24): a line of error that another line follows, by the same two facts alone.
+       stmts(fp_msg) == ["if (root.fingerprintOpen && root.fingerprintReached) {", "if (fingerprintPam.messageIsError) {", "root.fingerprintError = true;",
+                         "} else if (root.fingerprintError) {", "root.fingerprintError = false;", 'root.readerState = "refused";', "}", "}",
+                         "if (root.fingerprintOpen && !root.fingerprintReached && !fingerprintPam.messageIsError) {",
                          "root.fingerprintReached = true;", "fingerprintReach.stop();", "fingerprintFastEnd.restart();", "}"]
        and re.search(r"Timer\s*\{\s*id:\s*fingerprintFastEnd\s+interval:\s*Machine\.FINGERPRINT_FAST_END_MS\s*\}", lock) is not None
        and len(re.findall(r"\bfingerprintFastEnd\.restart\(\)", lock)) == 1)
 fp_pam_words = re.findall(r"\b(?:message|responseRequired|responseVisible|respond)\b|\bconsole\s*\.", fp_pam)
 expect("fingerprint: nothing of the conversation is read but messageIsError, nothing answered, nothing logged (" + ", ".join(fp_pam_words) + ")",
        fp_pam_m is not None and not fp_pam_words)
+# What the lock says of the reader is display: written in four places, read by the message alone.
+expect("fingerprint: readerState decides nothing but the line shown",
+       len(re.findall(r"\breaderState\s*=(?!=)", lock)) == 4 and len(re.findall(r"\breaderState\b", lock)) == 7
+       and re.search(r'readonly property string readerMessage: root\.readerState === "stopped" \? root\.readerStoppedText : root\.readerState === "refused" \? root\.readerRefusedText : ""\n', lock) is not None
+       and re.search(r'property string readerState: ""\n', lock) is not None)
 fp_paths = fp_start + fp_ended + fp_resume + fp_wake + fp_msg + fp_reach
 fp_controller = sorted(set(re.findall(r"\bcontroller\s*\.\s*\w+", fp_paths)))
 expect("fingerprint: the pacing never unlocks (reads controller.lockState only; no release, marker or lock change: " + ", ".join(fp_controller) + ")",
@@ -770,6 +785,13 @@ expect("fingerprint: the pacing never unlocks (reads controller.lockState only; 
        and re.search(r"\brelease\s*\(|\bwriteMarker\s*\(|sessionLock\s*\.\s*locked\s*=|persist\s*\.\s*intent\s*=|\bunlockRequested\b|\bfingerprintSucceeded\b", fp_paths) is None)
 expect("fingerprint: the displays going off drop the pending attempt, their wake offers the reader",
        stmts(fp_wake) == ["if (root.displaysOff)", "fingerprintRetry.stop();", "else", "root.startFingerprint();"])
+fp_held_m = re.search(r"^\s*onReaderHeldChanged:\s*\{", lock, re.M)
+fp_held = code(block_after(lock, fp_held_m.start())) if fp_held_m else ""
+expect("fingerprint: going to sleep, or another console on the screen (ADR-0096), drops the open attempt and starts none; it only ever holds the reader back",
+       re.search(r"^\s*readonly property bool readerHeld: root\.sleepPending \|\| root\.offScreen$", lock, re.M) is not None
+       and stmts(fp_held) == ["if (root.readerHeld) {", "if (fingerprintPam.active)", "fingerprintPam.abort();", "root.fingerprintEnded();", "fingerprintRetry.stop();",
+                              "} else {", "fingerprintRetry.restart();", "}"]
+       and "if (root.readerHeld)" in stmts(fp_start) and len(re.findall(r"\boffScreen\b", lock)) == 3)
 expect("fingerprint: a resume forgets the misses, drops the attempt open across the sleep and offers the reader once, to a lock only (not after MaxTries, not while unlocked)",
        re.search(r"function resumed\(\): void \{\s*root\.resumes \+= 1;\s*root\.fingerprintAfterResume\(\);\s*\}", lock) is not None
        and stmts(fp_resume)[:3] == ["root.fingerprintMisses = 0;", "if (!Machine.fingerprintOfferedOnResume(fingerprintFile.available, root.fingerprintSpent, controller.lockState))", "return;"]
@@ -777,7 +799,7 @@ expect("fingerprint: a resume forgets the misses, drops the attempt open across 
        and re.search(r"if\s*\(fingerprintPam\.active\)\s*fingerprintPam\.abort\(\);\s*root\.fingerprintResumePass\s*=\s*true;\s*fingerprintRetry\.interval\s*=\s*Machine\.FINGERPRINT_RETRY_MS;\s*fingerprintRetry\.restart\(\);\s*$", fp_resume) is not None)
 fp_release = code(function(lock, "release") or "")
 expect("fingerprint: LOCKED anew clears MaxTries and offers the reader; the unlock resets the pacing",
-       re.search(r"if\s*\(lockState === Machine\.LOCKED\)\s*\{\s*root\.fingerprintSpent\s*=\s*false;\s*root\.startFingerprint\(\);\s*\}", lock) is not None
+       re.search(r"if\s*\(lockState === Machine\.LOCKED\)\s*\{\s*root\.fingerprintSpent\s*=\s*false;\s*root\.readerState\s*=\s*.{2};\s*root\.startFingerprint\(\);\s*\}", lock) is not None
        and all(s in fp_release for s in ("fingerprintRetry.stop();", "fingerprintFastEnd.stop();", "fingerprintReach.stop();", "root.fingerprintOpen = false;",
                                          "root.fingerprintMisses = 0;", "root.fingerprintSpent = false;", "root.fingerprintResumePass = false;"))
        and re.search(r"if\s*\(fingerprintPam\.active\)\s*fingerprintPam\.abort\(\);", fp_release) is not None)
@@ -841,7 +863,7 @@ mut=$tmp/mutant
 for f in shell/shell.qml shell/services/SessionState.qml shell/services/Popups.qml shell/search/Search.qml shell/apps/AppsController.qml \
   shell/overview/Overview.qml shell/notifications/Notifications.qml shell/dock/Dock.qml shell/platform/Compositor.qml shell/switcher/Switcher.qml \
   shell/menubar/MenuBar.qml shell/desktop/HotCornerActions.js shell/security/polkit/AuthAgent.qml shell/security/polkit/AuthDialogModel.qml \
-  shell/desktop/IconsView.qml shell/desktop/DesktopWidgets.qml shell/platform/Displays.qml shell/services/TilingHover.qml \
+  shell/desktop/IconsView.qml shell/desktop/DesktopWidgets.qml shell/platform/Displays.qml shell/platform/PanelRotation.qml shell/services/TilingHover.qml \
   shell/services/TilingSuggest.qml shell/menubar/AppMenus.qml shell/overlay/DockMenu.qml shell/overlay/ExitCover.qml \
   shell/services/Emoji.qml shell/capture/Capture.qml shell/capture/CaptureToolbar.qml shell/services/PopupKinds.js \
   shell/services/LockClient.qml; do
@@ -895,9 +917,9 @@ for case_ in 'shell/dock/Dock.qml#SessionState.refuses("dock keyboard")#false' \
   'shell/overview/Overview.qml#        focusViaPlugin = target.kind !== "skip" && !locked && Capabilities.has("overview-focus") && Compositor.overviewFocus(target);\n        // A window chosen brings its tile group forward (TL29), sent after its focus request as from the other entry points.\n        if (target.kind === "window" && !locked)\n            Compositor.groupForward(target.address);#        if (target.kind === "window" && !locked)\n            Compositor.groupForward(target.address);\n        focusViaPlugin = target.kind !== "skip" && !locked && Capabilities.has("overview-focus") && Compositor.overviewFocus(target);' \
   'shell/overview/Overview.qml#if (restore && !locked)\n            Compositor.unminimizeWithGroup(restore);#if (restore)\n            Compositor.unminimizeWithGroup(restore);' \
   'shell/switcher/Switcher.qml#Compositor.activateWithGroup(main)#Compositor.activate(main)' \
-  'shell/menubar/AppMenus.qml#Compositor.activateWithGroup(item.ref)#Compositor.activate(item.ref)' \
+  'shell/menubar/AppMenus.qml#Compositor.activateAfterLayer(item.ref, "grassfield-overlay")#Compositor.activate(item.ref)' \
   'shell/dock/Dock.qml#Compositor.unminimizeWithGroup(item.toplevel)#Compositor.unminimize(item.toplevel)' \
-  'shell/dock/Dock.qml#            Compositor.groupForward(Compositor.addressOf(plan[plan.length - 1]));#            ;' \
+  'shell/dock/Dock.qml#            Compositor.groupForward(Compositor.addressOf(plan.refs[plan.refs.length - 1]));#            ;' \
   'shell/platform/Compositor.qml#        unminimize(toplevel);\n        groupForward(addressOf(toplevel));#        unminimize(toplevel);' \
   'shell/overlay/DockMenu.qml#Compositor.showTileGroupAfterLayer(item.ref, "grassfield-overlay", item.members)#Compositor.activateAfterLayer(item.ref, "grassfield-overlay")' \
   'shell/platform/Compositor.qml#SessionState.refuses("windows minimize request")#false' \
@@ -1082,11 +1104,13 @@ for case_ in 'shell/dock/Dock.qml#SessionState.refuses("dock keyboard")#false' \
   'shell/security/lock/Lock.qml#if (result === PamResult.Success) {#if (result !== PamResult.MaxTries) {' \
   'shell/security/lock/Lock.qml#        if (root.displaysOff)\n            fingerprintRetry.stop();#        if (root.displaysOff)\n            ;' \
   'shell/security/lock/Lock.qml#        else\n            root.startFingerprint();#        else\n            ;' \
+  'shell/security/lock/Lock.qml#root.sleepPending || root.offScreen#root.sleepPending' \
+  'shell/security/lock/Lock.qml#        if (root.readerHeld)\n#        if (root.sleepPending)\n' \
   'shell/security/lock/Lock.qml#        root.resumes += 1;\n        root.fingerprintAfterResume();#        root.resumes += 1;' \
   'shell/security/lock/Lock.qml#Machine.fingerprintOfferedOnResume(fingerprintFile.available, root.fingerprintSpent, controller.lockState)#Machine.fingerprintOfferedOnResume(fingerprintFile.available, false, controller.lockState)' \
   'shell/security/lock/Lock.qml#        root.fingerprintResumePass = true;\n        fingerprintRetry.interval#        root.fingerprintResumePass = true;\n        root.release();\n        fingerprintRetry.interval' \
   'shell/security/lock/Lock.qml#        fingerprintReach.stop();\n        root.fingerprintOpen = false;\n        root.fingerprintMisses = 0;#        fingerprintReach.stop();\n        root.fingerprintOpen = false;' \
-  'shell/security/lock/Lock.qml#                root.fingerprintSpent = false;\n                root.startFingerprint();#                root.startFingerprint();' \
+  'shell/security/lock/Lock.qml#                root.fingerprintSpent = false;\n                root.readerState#                root.readerState' \
   'shell/security/lock/Lock.qml#        fingerprintReach.restart();\n        if (!fingerprintPam.start())#        if (!fingerprintPam.start())' \
   'shell/security/lock/Lock.qml#            fingerprintPam.abort();\n        root.fingerprintEnded();#            fingerprintPam.abort();' \
   'shell/security/lock/Lock.qml#        if (!root.fingerprintOpen || root.fingerprintReached)\n            return;\n        if (fingerprintPam.active)#        if (!root.fingerprintOpen)\n            return;\n        if (fingerprintPam.active)' \
@@ -1097,6 +1121,7 @@ for case_ in 'shell/dock/Dock.qml#SessionState.refuses("dock keyboard")#false' \
   'shell/security/lock/Lock.qml#        fingerprintFastEnd.stop();\n        fingerprintReach.stop();\n        root.fingerprintOpen = false;\n        root.fingerprintMisses = 0;#        fingerprintFastEnd.stop();\n        root.fingerprintOpen = false;\n        root.fingerprintMisses = 0;' \
   'shell/platform/Displays.qml#    Component.onCompleted: {\n        publishDebounce.restart();#    Component.onCompleted: {\n        Hyprland.refreshMonitors();\n        publishDebounce.restart();' \
   'shell/platform/Displays.qml#            if (Hyprland.monitors.values.length > 0)\n                Hyprland.refreshMonitors();#            Hyprland.refreshMonitors();' \
+  'shell/platform/PanelRotation.qml#            if (Hyprland.monitors.values.length > 0)\n#' \
   'shell/platform/Displays.qml#            if (Hyprland.monitors.values.length > 0)#            if (Hyprland.monitors.values.length >= 0)' \
   'shell/security/idle/DisplayCheck.qml#        if (Hyprland.monitors.values.length === 0) {#        if (false) {' \
   'shell/security/idle/DisplayCheck.qml#        root.askedAt = root.answers;\n        Hyprland.refreshMonitors();#        root.askedAt = root.answers;\n        Hyprland.refreshMonitors();\n        Hyprland.refreshMonitors();' \

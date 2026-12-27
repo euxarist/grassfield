@@ -2,6 +2,7 @@
 
 #include "appscope.h"
 #include "autoappearance.h"
+#include "clockhours.h"
 #include "controlsside.h"
 #include "density.h"
 #include "chromecaps.h"
@@ -534,7 +535,7 @@ void ActivityApp::setGraphMode(const QString &graph, const QString &mode)
 
 QVariantList ActivityApp::dockIcons() const
 {
-    const char *const titles[] = {QT_TRANSLATE_NOOP("ActivityApp", "Show Application Icon"), QT_TRANSLATE_NOOP("ActivityApp", "Show Network Usage"),
+    const char *const titles[] = {QT_TRANSLATE_NOOP("ActivityApp", "Show App Icon"), QT_TRANSLATE_NOOP("ActivityApp", "Show Network Usage"),
                                   QT_TRANSLATE_NOOP("ActivityApp", "Show Disk Activity"), QT_TRANSLATE_NOOP("ActivityApp", "Show CPU Usage"),
                                   QT_TRANSLATE_NOOP("ActivityApp", "Show CPU History")};
     QVariantList list;
@@ -877,6 +878,8 @@ void ActivityApp::readAppearance()
         scale = qBound(1.0, a11y.value(QStringLiteral("textSize")).toDouble(1), 1.3);
         density = grassfield::apps::densityName(root.value(QStringLiteral("density")).toString());
         controlsSide = grassfield::apps::controlsSideName(root);
+        // The hours of every time shown (menubar.clockHours): the next text written has them.
+        grassfield::apps::readClockHours(root);
         const QString d = root.value(QStringLiteral("windows")).toObject().value(QStringLiteral("titlebarDoubleClick")).toString();
         if (d == QLatin1String("minimize") || d == QLatin1String("none"))
             doubleClick = d;
