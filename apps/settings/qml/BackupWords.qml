@@ -134,7 +134,7 @@ QtObject {
         case "battery":
             return qsTr("The battery is low: the backup waits for the power adapter.");
         case "full":
-            return qsTr("There is no space left in this place.");
+            return qsTr("There is no space left in this place. Leave folders out, keep the backups for less time, or add another place.");
         case "homefull":
             return qsTr("There isn’t enough space left on this computer’s disk. Free some, then try again.");
         case "readonly":

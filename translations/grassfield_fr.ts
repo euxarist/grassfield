@@ -4018,8 +4018,8 @@
         <translation>La batterie est faible&#xa0;: la sauvegarde attend l’adaptateur secteur.</translation>
     </message>
     <message>
-        <source>There is no space left in this place.</source>
-        <translation>Il n’y a plus de place à cet emplacement.</translation>
+        <source>There is no space left in this place. Leave folders out, keep the backups for less time, or add another place.</source>
+        <translation>Il n’y a plus de place à cet emplacement. Excluez des dossiers, gardez les sauvegardes moins longtemps ou ajoutez un autre emplacement.</translation>
     </message>
     <message>
         <source>There isn’t enough space left on this computer’s disk. Free some, then try again.</source>
