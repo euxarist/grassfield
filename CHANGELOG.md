@@ -43,6 +43,13 @@ Finding and doing:
   and Get Flatpak are accepted on every Omarchy from 4.6.0 to 4.6.3.
 - Emoji & Characters: French words, accented letters, signs and currencies; what was copied comes back.
 
+The browser and the notebook, installed with this update:
+
+- Sanaga 0.7.0: downloads never replace a file and can be opened from the list; a page's question stays on its tab; what is chosen in a private tab is
+  forgotten with it; a copied password is a secret for clipboard histories; Find reads a whole PDF; menus in the menu bar and Grassfield's window.
+- Notes 1.1.0: notes are never lost (three daily copies, a rescue screen, a sync that asks before a large loss); tables, printing, exports with their
+  pictures; screen readers; menus in the menu bar and Grassfield's window.
+
 A terminal of Grassfield's own:
 
 - Terminal (owner decision Q-60, ADR-0102) opens where foot did: Super+Return, the Dock, Open Terminal Here in Files. Tabs, panes side by
