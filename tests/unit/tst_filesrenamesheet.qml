@@ -33,6 +33,13 @@ TestCase {
         property var batch: null
         property var renamed: null
         property string answer: ""
+        property string mode: "0"
+        function renameMode(): string {
+            return fakeApp.mode;
+        }
+        function keepRenameMode(mode: string): void {
+            fakeApp.mode = mode;
+        }
         function renameBatch(urls: var, folder: var): var {
             fakeApp.batch = batchComponent.createObject(test, {urls: urls});
             for (const url of urls)
@@ -71,6 +78,23 @@ TestCase {
         if (fakeApp.batch)
             fakeApp.batch.destroy();
         fakeApp.batch = null;
+        fakeApp.mode = "0";
+    }
+
+    // The sheet opens on the kind of renaming used last, its field ready; a number alone is no name, and Return then renames nothing.
+    function test_theKindUsedLast() {
+        fakeApp.mode = "2";
+        const sheet = test.open(["a.txt", "b.txt"]);
+        compare(fakeApp.batch.options.mode, 2);
+        fakeApp.batch.changes = 2;
+        verify(!sheet.confirmEnabled);
+        compare(findChild(sheet, "summary").text, "Type the name the items share: Village gives Village 1, Village 2…");
+        keyClick(Qt.Key_Return);
+        compare(fakeApp.renamed, null);
+        test.type("village");
+        compare(fakeApp.batch.options.customFormat, "village", "the keyboard is in the name");
+        verify(sheet.confirmEnabled);
+        sheet.close();
     }
 
     function test_theOptionsAreTheBatchs() {
@@ -96,7 +120,7 @@ TestCase {
         verify(sheet.confirmEnabled);
         compare(summary.text, "2 names change.");
         fakeApp.batch.extensions = 1;
-        verify(summary.text.indexOf("another application") > 0);
+        verify(summary.text.indexOf("another app.") > 0);
         fakeApp.batch.problem = "Two items would both be named “c.txt”.";
         verify(!sheet.confirmEnabled);
         compare(summary.text, fakeApp.batch.problem);

@@ -252,14 +252,18 @@ TestCase {
         property bool removesOldTrash: false
         property var renamed: []
         property var batches: []
+        // The names of RenameSheet (src/renamebatch.h), where a test looks at what is asked of them.
+        property var batch: null
         function renameBatch(urls: var, folder: var): var {
             fakeApp.batches = fakeApp.batches.concat([urls.length]);
-            return null;
+            if (fakeApp.batch)
+                fakeApp.batch.urls = urls;
+            return fakeApp.batch;
         }
         function rename(target: url, newName: string, folder: var): void {
             fakeApp.renamed = fakeApp.renamed.concat([newName]);
-            // "taken": refused at once, as FilesApp does for a name already there.
-            if (newName === "taken")
+            // "taken.txt": refused at once, as FilesApp does for a name already there.
+            if (newName === "taken.txt")
                 fakeApp.renameRefused(target, newName, folder);
         }
         function extensionChange(target: url, newName: string): var {
@@ -489,12 +493,9 @@ TestCase {
         function keepRenameMode(mode: string): void {
             fakeApp.renameMode_ = mode;
         }
-        function renamePreview(urls: var, options: var): var {
-            return urls.map((u, i) => options.customFormat + " " + (options.startAt + i) + ".jpg");
-        }
         property var renamedWith: null
-        function renameItems(urls: var, options: var, folder: var): string {
-            fakeApp.renamedWith = options;
+        function renameTo(urls: var, names: var, folder: var): string {
+            fakeApp.renamedWith = fakeApp.batch.options;
             return "";
         }
         function searchCriterion(attribute: string): var {
@@ -1879,13 +1880,15 @@ TestCase {
         const browser = files.windows[0];
         fakeApp.renameMode_ = "2";
         fakeApp.renamedWith = null;
+        const batch = createTemporaryObject(batchComponent, test);
+        fakeApp.batch = batch;
         browser.renameItems(["file:///a.jpg", "file:///b.jpg", "file:///c.jpg"], browser.tab.folder);
         const sheet = test.shownSheet(browser.contentItem);
         verify(sheet !== null);
         compare(sheet.confirmEnabled, false);
         for (const c of "village")
             keyClick(c);
-        compare(browser.renameOptions.customFormat, "village");
+        compare(batch.options.customFormat, "village");
         compare(sheet.confirmEnabled, true);
         sheet.confirm();
         compare(fakeApp.renamedWith.mode, 2);
@@ -1894,8 +1897,23 @@ TestCase {
         fakeApp.renameMode_ = "0";
         test.shownSheet(browser.contentItem).cancel();
         browser.renameItems(["file:///a.jpg", "file:///b.jpg"], browser.tab.folder);
-        compare(browser.renameOptions.mode, 0, "the kind used last");
+        compare(batch.options.mode, 0, "the kind used last");
         test.shownSheet(browser.contentItem).cancel();
+        fakeApp.batch = null;
+    }
+
+    Component {
+        id: batchComponent
+        ListModel {
+            property var options: ({})
+            property var urls: []
+            property var names: []
+            property int changes: 1
+            property int extensions: 0
+            property int modified: 0
+            property string problem: ""
+            property bool ready: true
+        }
     }
 
     function test_theTagsFieldStaysInItsSheet() {
@@ -2994,17 +3012,17 @@ TestCase {
         fakeApp.renamed = [];
         tab.renameModel = tab.folder;
         tab.renameTarget = item;
-        tab.commitRename("taken");
+        tab.commitRename("taken.txt");
         verify(tab.renameModel === tab.folder, "the field is open again");
         compare(String(tab.renameTarget), item);
-        compare(tab.renameDraft, "taken");
+        compare(tab.renameDraft, "taken.txt");
         wait(20);
         verify(tab.renameModel === tab.folder, "and stays");
-        tab.commitRename("free");
+        tab.commitRename("free.txt");
         verify(tab.renameModel === null, "accepted: the field is gone");
-        compare(fakeApp.renamed, ["taken", "free"]);
+        compare(fakeApp.renamed, ["taken.txt", "free.txt"]);
         // A refusal that comes later (the job failed) for an item no longer listed opens nothing.
-        fakeApp.renameRefused("file:///sandbox/gone.txt", "taken", tab.folder);
+        fakeApp.renameRefused("file:///sandbox/gone.txt", "taken.txt", tab.folder);
         verify(tab.renameModel === null);
     }
 
