@@ -42,6 +42,33 @@ bool matches(const QString &value, const char *pattern)
     return QRegularExpression(QRegularExpression::anchoredPattern(QLatin1String(pattern))).match(value).hasMatch();
 }
 
+QString bracketed(const QString &host)
+{
+    return host.contains(QLatin1Char(':')) ? QLatin1Char('[') + host + QLatin1Char(']') : host;
+}
+
+bool isHost(const QString &host)
+{
+    // Never something ssh or rclone could read as an option.
+    return matches(host, "[A-Za-z0-9]([A-Za-z0-9.-]{0,251}[A-Za-z0-9])?") || matches(host, "[0-9A-Fa-f:]{2,45}");
+}
+
+// The name of an account on a server: anything a person may have, in one line.
+bool isAccount(const QString &name)
+{
+    return !name.isEmpty() && name.size() <= 256 && std::none_of(name.begin(), name.end(), [](QChar c) {
+        return c.category() == QChar::Other_Control || c.category() == QChar::Other_Format || c.category() == QChar::Separator_Line || c.category() == QChar::Separator_Paragraph;
+    });
+}
+
+// A name of rclone's own settings: its rule, without the spaces at the ends and never a leading "-", "." or ":" (an option, a place on
+// this computer, a remote made on the spot).
+bool isRemoteName(const QString &name)
+{
+    static const QRegularExpression rule(QRegularExpression::anchoredPattern(QStringLiteral("[\\p{L}\\p{N}_][\\p{L}\\p{N}_.+@ -]{0,126}")));
+    return rule.match(name).hasMatch() && !name.endsWith(QLatin1Char(' '));
+}
+
 qint64 msOf(const QString &iso)
 {
     return std::max<qint64>(0, nanoseconds(iso) / 1000000);
@@ -110,9 +137,14 @@ QString Destination::location(const QString &where) const
         return QStringLiteral("local:") + (where.isEmpty() ? path : where);
     if (kind == QLatin1String("s3"))
         return QStringLiteral("s3:%1/%2/%3").arg(endpoint, bucket, folder);
+    if (kind == QLatin1String("smb"))
+        return QStringLiteral("rclone:") + QLatin1String(kRemote) + QLatin1Char(':') + share + QLatin1Char('/') + folder;
+    if (kind == QLatin1String("webdav"))
+        return QStringLiteral("rclone:") + QLatin1String(kRemote) + QLatin1Char(':') + folder;
+    if (kind == QLatin1String("rclone"))
+        return QStringLiteral("rclone:") + remote + QLatin1Char(':') + folder;
     // One slash after the host: from the account's home folder there; two: from the root.
-    return QStringLiteral("sftp://%1@%2%3/%4").arg(user, host.contains(QLatin1Char(':')) ? QLatin1Char('[') + host + QLatin1Char(']') : host,
-                                                   port > 0 ? QStringLiteral(":%1").arg(port) : QString(), folder);
+    return QStringLiteral("sftp://%1@%2%3/%4").arg(user, bracketed(host), port > 0 ? QStringLiteral(":%1").arg(port) : QString(), folder);
 }
 
 QString Destination::address() const
@@ -121,6 +153,12 @@ QString Destination::address() const
         return path;
     if (kind == QLatin1String("s3"))
         return QStringLiteral("%1/%2/%3").arg(QUrl(endpoint).host(), bucket, folder);
+    if (kind == QLatin1String("smb"))
+        return QStringLiteral("smb://%1%2/%3/%4").arg(bracketed(host), port > 0 ? QStringLiteral(":%1").arg(port) : QString(), share, folder);
+    if (kind == QLatin1String("webdav"))
+        return endpoint + QLatin1Char('/') + folder;
+    if (kind == QLatin1String("rclone"))
+        return remote + QLatin1Char(':') + folder;
     return QStringLiteral("%1@%2:%3").arg(user, host, folder);
 }
 
@@ -139,6 +177,9 @@ QJsonObject toJson(const Destination &d)
     put("bucket", d.bucket);
     put("region", d.region);
     put("host", d.host);
+    put("share", d.share);
+    put("domain", d.domain);
+    put("remote", d.remote);
     put("user", d.user);
     put("folder", d.folder);
     put("lastResult", d.lastResult);
@@ -172,6 +213,9 @@ Destination destinationFrom(const QJsonObject &o)
     d.bucket = text(o, "bucket");
     d.region = text(o, "region");
     d.host = text(o, "host");
+    d.share = text(o, "share");
+    d.domain = text(o, "domain");
+    d.remote = text(o, "remote");
     d.user = text(o, "user");
     d.folder = text(o, "folder");
     d.port = int(number(o, "port"));
@@ -189,7 +233,7 @@ Destination destinationFrom(const QJsonObject &o)
     d.trouble = number(o, "trouble");
     d.warned = number(o, "warned");
     const bool valid = (d.local() && d.path.startsWith(QLatin1Char('/')) && !d.device.isEmpty())
-        || ((d.kind == QLatin1String("s3") || d.kind == QLatin1String("sftp")) && checkServer(d).isEmpty());
+        || ((d.kind == QLatin1String("s3") || d.kind == QLatin1String("sftp") || d.throughRclone()) && checkServer(d).isEmpty());
     const QString id = text(o, "id");
     if (valid && matches(id, "[0-9a-f]{8}") && matches(d.repository, "[0-9a-f]{64}"))
         d.id = id;
@@ -229,10 +273,74 @@ QString checkServer(Destination &d)
         d.folder = clean(d.folder, false);
         return d.folder.isEmpty() ? QStringLiteral("folder") : QString();
     }
+    if (d.kind == QLatin1String("webdav")) {
+        QString address = d.endpoint.trimmed();
+        if (!address.contains(QLatin1String("://")))
+            address.prepend(QLatin1String("https://"));
+        QUrl url(address, QUrl::StrictMode);
+        const QString scheme = url.scheme();
+        if (scheme == QLatin1String("davs") || scheme == QLatin1String("webdavs"))
+            url.setScheme(QStringLiteral("https"));
+        else if (scheme == QLatin1String("dav") || scheme == QLatin1String("webdav"))
+            url.setScheme(QStringLiteral("http"));
+        if (!url.isValid() || (url.scheme() != QLatin1String("https") && url.scheme() != QLatin1String("http")) || !isHost(url.host()) || !url.userInfo().isEmpty()
+            || url.hasQuery() || url.hasFragment())
+            return QStringLiteral("address");
+        d.endpoint = url.adjusted(QUrl::StripTrailingSlash | QUrl::NormalizePathSegments).toString(QUrl::FullyEncoded);
+        while (d.endpoint.endsWith(QLatin1Char('/')))
+            d.endpoint.chop(1);
+        d.user = d.user.trimmed();
+        if (!isAccount(d.user) || d.user.contains(QLatin1Char(':'))) // the separator of the name and the password
+            return QStringLiteral("user");
+        d.folder = clean(d.folder, false);
+        return d.folder.isEmpty() ? QStringLiteral("folder") : QString();
+    }
+    if (d.kind == QLatin1String("rclone")) {
+        if (!isRemoteName(d.remote))
+            return QStringLiteral("cloud");
+        d.folder = clean(d.folder, false);
+        return d.folder.isEmpty() ? QStringLiteral("folder") : QString();
+    }
     d.host = d.host.trimmed();
     d.user = d.user.trimmed();
-    // Never something ssh could read as an option.
-    if (!matches(d.host, "[A-Za-z0-9]([A-Za-z0-9.-]{0,251}[A-Za-z0-9])?") && !matches(d.host, "[0-9A-Fa-f:]{2,45}"))
+    if (d.kind == QLatin1String("smb")) {
+        // As people have it: smb://server/share, \\server\share, //server/share or server/share, with folders after the share.
+        QString address = d.host;
+        address.replace(QLatin1Char('\\'), QLatin1Char('/'));
+        if (address.startsWith(QLatin1String("smb:"), Qt::CaseInsensitive) || address.startsWith(QLatin1String("cifs:"), Qt::CaseInsensitive))
+            address = address.mid(address.indexOf(QLatin1Char(':')) + 1);
+        QStringList parts = address.split(QLatin1Char('/'), Qt::SkipEmptyParts);
+        QString host = parts.isEmpty() ? QString() : parts.takeFirst();
+        static const QRegularExpression withPort(QRegularExpression::anchoredPattern(QStringLiteral("(\\[[^\\]]*\\]|[^:]*)(?::([0-9]{1,5}))?")));
+        if (const auto m = withPort.match(host); m.hasMatch()) {
+            host = m.captured(1);
+            if (!m.captured(2).isEmpty())
+                d.port = m.captured(2).toInt();
+        }
+        if (host.startsWith(QLatin1Char('[')) && host.endsWith(QLatin1Char(']')))
+            host = host.mid(1, host.size() - 2);
+        if (!isHost(host))
+            return QStringLiteral("address");
+        d.host = host;
+        if (d.port < 0 || d.port > 65535)
+            return QStringLiteral("port");
+        if (!parts.isEmpty())
+            d.share = parts.takeFirst();
+        static const QRegularExpression share(QRegularExpression::anchoredPattern(QStringLiteral("[\\p{L}\\p{N}_][\\p{L}\\p{N}_.@+=,&()$' -]{0,79}")));
+        if (!share.match(d.share).hasMatch() || d.share.endsWith(QLatin1Char(' ')))
+            return QStringLiteral("share");
+        if (!parts.isEmpty()) // the folder of the backups is in the one the address names
+            d.folder = parts.join(QLatin1Char('/')) + QLatin1Char('/') + d.folder;
+        if (const qsizetype at = d.user.indexOf(QLatin1Char('\\')); at > 0) {
+            d.domain = d.user.left(at);
+            d.user = d.user.mid(at + 1);
+        }
+        if (!isAccount(d.user) || d.user.contains(QLatin1Char('\\')) || (!d.domain.isEmpty() && !matches(d.domain, "[A-Za-z0-9][A-Za-z0-9.-]{0,254}")))
+            return QStringLiteral("user");
+        d.folder = clean(d.folder, false);
+        return d.folder.isEmpty() ? QStringLiteral("folder") : QString();
+    }
+    if (!isHost(d.host))
         return QStringLiteral("address");
     if (!matches(d.user, "[A-Za-z0-9_][A-Za-z0-9._-]{0,63}"))
         return QStringLiteral("user");
@@ -244,7 +352,44 @@ QString checkServer(Destination &d)
 
 bool isPlain(const Destination &d)
 {
-    return d.kind == QLatin1String("s3") && d.endpoint.startsWith(QLatin1String("http://"));
+    return (d.kind == QLatin1String("s3") || d.kind == QLatin1String("webdav")) && d.endpoint.startsWith(QLatin1String("http://"));
+}
+
+QList<QPair<QString, QString>> remoteSettings(const Destination &d, const QString &obscured)
+{
+    QList<QPair<QString, QString>> out;
+    const auto put = [&out](const char *key, const QString &value) {
+        if (!value.isEmpty())
+            out << qMakePair(QStringLiteral("RCLONE_CONFIG_%1_%2").arg(QString::fromLatin1(kRemote).toUpper(), QLatin1String(key)), value);
+    };
+    if (d.kind == QLatin1String("smb")) {
+        put("TYPE", QStringLiteral("smb"));
+        put("HOST", d.host);
+        put("PORT", d.port > 0 ? QString::number(d.port) : QString());
+        put("DOMAIN", d.domain);
+    } else if (d.kind == QLatin1String("webdav")) {
+        put("TYPE", QStringLiteral("webdav"));
+        put("URL", d.endpoint);
+        put("VENDOR", QStringLiteral("other")); // a repository needs neither dates nor sums, and its files are small
+    } else {
+        return out;
+    }
+    put("USER", d.user);
+    put("PASS", obscured);
+    return out;
+}
+
+QList<Cloud> parseClouds(const QByteArray &json)
+{
+    QList<Cloud> out;
+    const QJsonArray list = QJsonDocument::fromJson(json).array();
+    for (const QJsonValue &v : list) {
+        const QJsonObject o = v.toObject();
+        const Cloud c{text(o, "name", 128), text(o, "type", 64)};
+        if (isRemoteName(c.name) && matches(c.type, "[a-z0-9_ -]{1,64}"))
+            out << c;
+    }
+    return out;
 }
 
 bool isSnapshotId(const QString &id)
@@ -329,19 +474,35 @@ QString reasonFor(int exitCode, const QString &errors)
         return QStringLiteral("key");
     if (exitCode == 130)
         return QStringLiteral("stopped");
-    if (says({"no space left on device", "disk quota exceeded"}))
+    if (says({"unable to decrypt configuration", "failed to load config file"}))
+        return QStringLiteral("locked");
+    if (says({"didn't find section in config file"}))
+        return QStringLiteral("cloud");
+    if (says({"x509:", "tls: failed to verify certificate"}))
+        return QStringLiteral("certificate");
+    if (says({"no space left on device", "disk quota exceeded", "because the disk was full", "insufficient storage", "storagequotaexceeded", "quotalimitreached"}))
         return QStringLiteral("full");
     if (says({"host key verification failed", "remote host identification has changed"}))
         return QStringLiteral("hostkey");
     if (says({"access denied", "accessdenied", "invalidaccesskeyid", "signaturedoesnotmatch", "permission denied (", "access key id you provided",
-              "signature we calculated"}))
+              "signature we calculated", "attempted logon is invalid", "account is currently disabled", "account has been automatically locked", "account password has expired",
+              "401 unauthorized", "403 forbidden", "couldn't fetch token", "invalid_grant"}))
         return QStringLiteral("login");
+    if (says({"specified share name cannot be found"}))
+        return QStringLiteral("share");
     if (says({"read-only file system", "permission denied"}))
         return QStringLiteral("readonly");
     if (says({"connection refused", "no such host", "could not resolve", "timed out", "timeout", "network is unreachable", "no route to host",
               "connection reset", "connection closed", "server misbehaving", "unable to start the sftp session"}))
         return QStringLiteral("offline");
     return QStringLiteral("failed");
+}
+
+bool isRefusal(const QString &reason)
+{
+    static const QStringList all{QStringLiteral("full"), QStringLiteral("login"), QStringLiteral("share"), QStringLiteral("readonly"), QStringLiteral("certificate"),
+                                 QStringLiteral("hostkey"), QStringLiteral("cloud"), QStringLiteral("locked")};
+    return all.contains(reason);
 }
 
 QStringList excludesFor(const QString &home, const QStringList &destinationFolders, const QStringList &chosen)
@@ -356,14 +517,32 @@ QStringList excludesFor(const QString &home, const QStringList &destinationFolde
     return out;
 }
 
+namespace {
+
+// Another program may save several folders at once: the one that holds them all.
+QString commonFolder(const QJsonArray &paths)
+{
+    QString out;
+    for (const QJsonValue &v : paths) {
+        const QString path = v.toString();
+        if (!path.startsWith(QLatin1Char('/')))
+            return {};
+        if (out.isEmpty())
+            out = path;
+        while (!isWithin(path, out))
+            out.truncate(std::max<qsizetype>(1, out.lastIndexOf(QLatin1Char('/'))));
+    }
+    return out;
+}
+
+} // namespace
+
 QList<Snapshot> parseSnapshots(const QByteArray &json)
 {
     QList<Snapshot> out;
     const QJsonArray list = QJsonDocument::fromJson(json).array();
     for (const QJsonValue &v : list) {
         const QJsonObject o = v.toObject();
-        if (!o.value(QLatin1String("tags")).toArray().contains(QLatin1String(kTag)))
-            continue;
         const QJsonArray paths = o.value(QLatin1String("paths")).toArray();
         Snapshot s;
         s.id = o.value(QLatin1String("id")).toString();
@@ -375,16 +554,29 @@ QList<Snapshot> parseSnapshots(const QByteArray &json)
                 s.owner = whose;
         }
         s.host = o.value(QLatin1String("hostname")).toString();
-        s.root = paths.size() == 1 ? paths.first().toString() : QString();
+        s.root = commonFolder(paths);
         s.time = msOf(o.value(QLatin1String("time")).toString());
         const QJsonObject summary = o.value(QLatin1String("summary")).toObject();
         s.files = number(summary, "total_files_processed");
         s.bytes = number(summary, "total_bytes_processed");
+        s.added = number(summary, "data_added_packed");
         if (isSnapshotId(s.id) && s.root.startsWith(QLatin1Char('/')) && s.time > 0)
             out << s;
     }
     std::sort(out.begin(), out.end(), [](const Snapshot &a, const Snapshot &b) { return a.time < b.time; });
     return out;
+}
+
+QStringList oldest(const QList<Snapshot> &snapshots, const QString &owner)
+{
+    QStringList out;
+    for (const Snapshot &s : snapshots) {
+        if (s.owner == owner)
+            out << s.id;
+    }
+    if (out.size() < 2)
+        return {};
+    return out.mid(0, std::clamp<qsizetype>(out.size() / 4, 1, 1000)); // an argument each: a thousand at a time
 }
 
 QStringList toCopy(const QList<Snapshot> &source, const QList<Snapshot> &destination, const QString &owner, const QString &made, qint64 now)

@@ -69,7 +69,7 @@ restic command. It runs as the person, never as root.
 
 ### 3. Destinations
 
-Four kinds, one or several at once:
+Seven kinds, one or several at once (the last three go through rclone, section 8):
 
 | Kind | Where | Found again by |
 |---|---|---|
@@ -77,6 +77,9 @@ Four kinds, one or several at once:
 | `disk` | an external disk | the file system's identifier (UUID) and the folder on it, wherever it is mounted |
 | `s3` | an S3-compatible server | its address |
 | `sftp` | a computer reached over SSH with a key | its address |
+| `smb` | a folder that a Windows computer or a network drive shares | its address |
+| `webdav` | a WebDAV server: Nextcloud and others | its address |
+| `rclone` | a cloud already set up in the person's own rclone, Google Drive or OneDrive for example | its name there |
 
 - A destination is used only when its repository is there and has the identifier recorded at set-up. A disk that is not
   connected is skipped and waited for; its empty mount point is never written to. Grassfield never formats a disk.
@@ -95,10 +98,9 @@ Four kinds, one or several at once:
   the same name. So `grassfield-backup` never lets it judge: before it removes, tidies or verifies, every lock of the place must be more
   than 30 minutes old (restic renews its own every 5), by its content and, on this computer's places, by its file. Else that step waits for
   the next run. On a folder or a disk exactly these files are then removed; on a server, `restic unlock`.
-- An S3 server without encryption (`http://`) is refused until the person accepts it, for that address. SSH is given neither agent nor port
+- An S3 or WebDAV server without encryption (`http://`) is refused until the person accepts it, for that address. SSH is given neither agent nor port
   forwarding.
-- SMB: restic has no SMB destination. A share that the system has mounted works as a `folder`. `rclone` would add it, and the
-  consumer clouds with it, as one more dependency and one more place that keeps passwords: not now.
+- A share that the system has mounted also works as a `folder`.
 
 ### 4. The key
 
@@ -106,8 +108,9 @@ Four kinds, one or several at once:
   without I, L, O and U, in six groups (150 bits). Every destination set up here uses it.
 - It is kept in the Vault (Secret Service, through libsecret, whose session is encrypted), one item per destination, with the
   server's identifiers. It is never in an argument, an environment variable that we set, a log, `backup.json` or a file, except
-  the recovery sheet. restic reads it from a pipe. The S3 identifiers are the one exception: restic reads them only from its
-  own environment. The folders left out and the items asked for reach restic through a descriptor too, not in its arguments. Neither
+  the recovery sheet. restic reads it from a pipe. The accounts of the servers are the one exception: restic reads the S3
+  identifiers, and rclone the account of a share or a WebDAV server, only from their own environment.
+  The folders left out and the items asked for reach restic through a descriptor too, not in its arguments. Neither
   program leaves a core file, wherever it is started.
 - **The recovery sheet is mandatory.** The first automatic backup waits until the sheet has been saved. The program writes the
   file itself (0600), so the key never goes through Settings. It is refused where the backups are (it would be lost with them, or
@@ -125,6 +128,11 @@ the last 24 hours (two backups of one hour both stay: the second is often a "Bac
 hourly, 7 daily, 5 weekly and 12 monthly ones. Space is given back once a day on this computer's destinations and once a week on
 servers; a full destination is tidied at once and the backup tried again, and a backup that is kept is never removed to make
 room. Each destination is verified once a month.
+
+The person may choose to keep **everything, until the space runs out** (Déjà Dup's choice, taken from it). Nothing is then removed
+as long as there is room. When a place is full, its oldest quarter of this computer's backups goes, and so on until the new one fits.
+The newest backup never goes, nor another computer's. What the new backup needs is measured first (restic's dry run, or what the
+missing copies added): when removing everything would not be enough, nothing is removed and the place is said to be full.
 
 A run waits, without an error, when the battery is under 25 % and not charging, or for the servers when the connection is
 metered. "Back Up Now" does not wait.
@@ -150,6 +158,60 @@ metered. "Back Up Now" does not wait.
 Omarchy's repository holds a plan for a restic backup (`plans/backup.md` at ed8a3fcb), not shipped. The two would not disturb each
 other (separate repositories), but would do the work twice. The day it ships, Settings must see it and offer one of the two;
 nothing can be detected today, and this ADR is amended then.
+
+### 8. Places through rclone
+
+restic has no SMB, WebDAV, Google Drive or OneDrive of its own. It has a backend that starts `rclone serve restic --stdio` as its
+child and speaks to it through pipes. That gives these places with the same format, the same key and the same code as the others.
+
+- **rclone is optional** (`optdepends`; 112 MB installed on 2026-12-26). Without it, these places say so and Settings offers to
+  install it as it installs its other optional parts: Omarchy's `omarchy-pkg-add rclone` in its terminal, behind the sheet that
+  says why. No new way to root.
+- **The secrets.** The password of a share or a WebDAV server is in the Vault, with the key. For rclone it is in the environment
+  of that one restic and its rclone (`RCLONE_CONFIG_GRASSFIELD_*`), never in an argument, a file, a log or `backup.json`. rclone
+  wants it "obscured", a form of its own that protects nothing: `rclone obscure -` makes it, through pipes. For these places rclone
+  reads no settings file at all (`RCLONE_CONFIG=/dev/null`), and no `RCLONE_*` variable of the session reaches it.
+- **What a person or a server writes is never an option.** The remote is always our own fixed name for a share or a WebDAV server, so
+  its address, account and domain are values of the environment, not words of a command. A cloud's name must be one that rclone gives
+  (letters, digits, `_ . + @ -` and spaces, never first a dash, a colon or a slash), so it cannot be an option, a folder of this
+  computer or a remote made on the spot (`:type,option=…:`). Folders keep the rule of the other servers. `rclone.program` is a fixed
+  path, `rclone.args` is never given.
+- **Encryption on the way.** Certificates are checked, and nothing here can turn that off. A WebDAV address in `http://` would show the
+  account's password to the network: it is refused until the person accepts it in the sheet, which says so. The backups themselves are
+  encrypted whatever the way.
+- **A cloud of the person's own rclone** keeps its account in rclone's own settings, which Grassfield reads the names of and never
+  writes. When these settings are locked with a password, an automatic backup cannot use them: said so, not worked around.
+- rclone tries a request three times and waits 15 s for a connection; restic tries again above that. For every server, a run gives up after five minutes without an answer, or
+  a quarter of a minute of refusals (`docs/specs/backup.md` BK26): the next place has its turn.
+
+**Next step, not in this version: "Sign in with Google" and "Sign in with Microsoft".** Without them, Drive and OneDrive ask for
+`rclone config` in a terminal. A button needs an application registered with each company in the owner's name. rclone's own Google
+identifier is being retired and stops working during 2026 (https://rclone.org/drive/#making-your-own-client-id), and another program's
+identifier is not ours to use. What the owner has to register:
+
+| | Google | Microsoft |
+|---|---|---|
+| Where | Google Cloud console: a project "Grassfield", with the Google Drive API enabled | Microsoft Entra admin centre: App registrations, New registration |
+| What people see | the consent screen: the name, the logo, a support address, the home page and the privacy policy on a domain the owner has proved to be his (Search Console), audience External | the name, the logo, the home page and the privacy policy (Branding) |
+| Rights | one scope, `https://www.googleapis.com/auth/drive.file`: only the files Grassfield makes. It is not a sensitive scope, so there is no security audit, only the check of the name and the domain | delegated Microsoft Graph rights `Files.ReadWrite.AppFolder` and `offline_access`: the app's own folder; whether rclone can work with so little is to be checked first |
+| Kind of application | an OAuth client of type "Desktop app" | accounts "in any organizational directory and personal Microsoft accounts"; platform "Mobile and desktop applications" with the redirect `http://localhost`; public client flows allowed, no secret |
+| Before people use it | publishing status "In production": in "Testing", a sign-in ends after 7 days and only listed people can use it | nothing; the publisher's verification takes away a warning in companies |
+| What comes back | a client identifier and its secret, which Google does not treat as confidential for a desktop application | an application (client) identifier |
+
+With `drive.file`, files belong to the identifier that made them: changing it later hides them from Grassfield. They stay visible on
+the Drive site, from which the folder can be downloaded and opened with the recovery sheet.
+
+### 9. No lock-in
+
+A place holds an ordinary restic repository, both ways:
+
+- **Ours elsewhere.** restic opens it with the key of the sheet (the sheet gives the command). So does Déjà Dup 50.2, checked on 2026-12-26 in a
+  container: "Restore From a Previous Backup…", the folder "Grassfield Backups", the recovery key; it lists the backups and marks them "external".
+  It shows their files through `restic mount`; the container has no FUSE, so that last step was checked with the command that it runs, outside
+  its window. The sheet says so in one sentence.
+- **Others' here.** "Use Existing Backups…" takes a repository made by Déjà Dup or by restic itself, with its password as it was typed there: its
+  backups are listed with their computer's name, give Previous Versions and full restores, and are never counted, copied or removed.
+  A backup of several folders is read from the folder that holds them all.
 
 ## Consequences
 

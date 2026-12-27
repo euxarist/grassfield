@@ -97,6 +97,7 @@ cairo, libxkbcommon, libinput, wayland, libxcb, pixman, libdrm, libglvnd, libstd
 | OpenSSL libcrypto 4.1 (package openssl) | linked by `grassfield-settings`: the Diffie-Hellman exchange and AES-128-CBC of the Secret Service's encrypted session when it re-keys the Vault (ADR-0077 section 1b) | Apache-2.0 per pacman |
 | libpwquality 1.4.5 (package libpwquality, optional) | loaded at run time by `grassfield-settings` when installed: `pwquality_check` on a new account password (ADR-0077); not linked | BSD-3-Clause OR GPL-2.0-or-later per pacman |
 | restic 0.20.0 (package restic) | run by `grassfield-backup` (argument vector, a separate process, the key through a pipe): the backups of the home folder, their copies and restores (ADR-0104); not linked | BSD-2-Clause per its repository's LICENSE and pacman |
+| rclone 1.76.1 (package rclone, optional) | started by restic for `grassfield-backup` (`rclone serve restic --stdio`, a separate process, the account in its environment), and by it for `obscure -` and `listremotes`: backups to a shared folder, a WebDAV server or a cloud (ADR-0104 section 8); not linked | MIT per pacman |
 | extra-cmake-modules (build) | CMake modules | pacman "LGPL"; module headers BSD-3-Clause/BSD-2-Clause |
 | uwsm | session launcher | MIT |
 

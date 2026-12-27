@@ -94,6 +94,135 @@ TEST(Destinations, Servers)
     EXPECT_EQ(checkServer(sftp), QStringLiteral("folder"));
 }
 
+TEST(Destinations, SharedFolders)
+{
+    const auto share = [](const char *address, const char *user = "ada", const char *folder = "") {
+        Destination d;
+        d.kind = QStringLiteral("smb");
+        d.host = QString::fromUtf8(address);
+        d.user = QString::fromUtf8(user);
+        d.folder = QString::fromUtf8(folder);
+        return d;
+    };
+    // However people have the address.
+    for (const char *address : {"smb://nas.local/Données", "\\\\nas.local\\Données", "//nas.local/Données/", "nas.local/Données", " SMB://nas.local/Données "}) {
+        Destination d = share(address);
+        EXPECT_EQ(checkServer(d), QString()) << address;
+        EXPECT_EQ(d.location(), QStringLiteral("rclone:grassfield:Données/grassfield-backups")) << address;
+        EXPECT_EQ(d.address(), QStringLiteral("smb://nas.local/Données/grassfield-backups")) << address;
+        const QString first = d.location();
+        EXPECT_EQ(checkServer(d), QString()); // read again from backup.json: the same
+        EXPECT_EQ(d.location(), first);
+    }
+    Destination d = share("smb://192.168.1.4:4455/Home/Backups/Moss", "WORK\\ada", "old");
+    EXPECT_EQ(checkServer(d), QString());
+    EXPECT_EQ(d.location(), QStringLiteral("rclone:grassfield:Home/Backups/Moss/old"));
+    EXPECT_EQ(d.port, 4455);
+    EXPECT_EQ(d.domain, QStringLiteral("WORK"));
+    EXPECT_EQ(d.user, QStringLiteral("ada"));
+    d = share("smb://[fe80::1]/x");
+    EXPECT_EQ(checkServer(d), QString());
+    EXPECT_EQ(d.host, QStringLiteral("fe80::1"));
+    EXPECT_EQ(d.address(), QStringLiteral("smb://[fe80::1]/x/grassfield-backups"));
+
+    for (const auto &[address, why] : {std::pair{"", "address"}, {"smb://", "address"}, {"smb://-x/a", "address"}, {"smb://a b/c", "address"}, {"smb://a:b@nas/c", "address"}, {"http://nas/c", "address"},
+                                       {"smb://nas", "share"}, {"smb://nas/--config=x", "share"}, {"smb://nas/a:b", "share"}, {"smb://nas/a*", "share"}, {"smb://nas/..", "share"},
+                                       {"smb://nas/a/../b", "folder"}, {"smb://nas:99999/a", "port"}}) {
+        d = share(address);
+        EXPECT_EQ(checkServer(d), QLatin1String(why)) << address;
+    }
+    for (const char *user : {"", "a\nb", "A\\B\\c", "-x\\ada"}) {
+        d = share("nas/a", user);
+        EXPECT_EQ(checkServer(d), QStringLiteral("user")) << user;
+    }
+}
+
+TEST(Destinations, WebDav)
+{
+    const auto dav = [](const char *address, const char *user = "ada@example.org", const char *folder = "") {
+        Destination d;
+        d.kind = QStringLiteral("webdav");
+        d.endpoint = QString::fromUtf8(address);
+        d.user = QString::fromUtf8(user);
+        d.folder = QString::fromUtf8(folder);
+        return d;
+    };
+    Destination d = dav("cloud.example.org/remote.php/dav/files/ada%20b/");
+    EXPECT_EQ(checkServer(d), QString());
+    EXPECT_EQ(d.endpoint, QStringLiteral("https://cloud.example.org/remote.php/dav/files/ada%20b"));
+    EXPECT_EQ(d.location(), QStringLiteral("rclone:grassfield:grassfield-backups")); // no address there: it is in the environment
+    EXPECT_EQ(d.address(), QStringLiteral("https://cloud.example.org/remote.php/dav/files/ada%20b/grassfield-backups"));
+    EXPECT_FALSE(isPlain(d));
+    const QString first = d.endpoint;
+    EXPECT_EQ(checkServer(d), QString());
+    EXPECT_EQ(d.endpoint, first);
+    d = dav("davs://cloud.example.org:8443");
+    EXPECT_EQ(checkServer(d), QString());
+    EXPECT_EQ(d.endpoint, QStringLiteral("https://cloud.example.org:8443"));
+    for (const char *plain : {"http://nas/dav", "dav://nas/dav"}) {
+        d = dav(plain);
+        EXPECT_EQ(checkServer(d), QString());
+        EXPECT_TRUE(isPlain(d)) << plain;
+    }
+    for (const char *wrong : {"", "file:///etc", "https://a:b@host/", "https://host/?x=1", "https://host/#x", "https://-x/", "ftp://host/"}) {
+        d = dav(wrong);
+        EXPECT_EQ(checkServer(d), QStringLiteral("address")) << wrong;
+    }
+    for (const char *user : {"", "a:b", "a\nb"}) {
+        d = dav("https://host", user);
+        EXPECT_EQ(checkServer(d), QStringLiteral("user")) << user;
+    }
+    d = dav("https://host", "ada", "../x");
+    EXPECT_EQ(checkServer(d), QStringLiteral("folder"));
+}
+
+TEST(Destinations, Clouds)
+{
+    const auto cloud = [](const QString &remote, const char *folder = "") {
+        Destination d;
+        d.kind = QStringLiteral("rclone");
+        d.remote = remote;
+        d.folder = QString::fromUtf8(folder);
+        return d;
+    };
+    Destination d = cloud(QStringLiteral("Google Drive"), "Backups/moss");
+    EXPECT_EQ(checkServer(d), QString());
+    EXPECT_EQ(d.location(), QStringLiteral("rclone:Google Drive:Backups/moss"));
+    // Never an option, a place on this computer, a remote made on the spot, or settings after the name.
+    for (const char *wrong : {"", "-x", "--config=/x", "/etc", ":local", "a:b", "a,shell_type=x", "a/b", "..", "a\nb", "a\"b", "a "}) {
+        d = cloud(QLatin1String(wrong));
+        EXPECT_EQ(checkServer(d), QStringLiteral("cloud")) << wrong;
+    }
+    const QList<Cloud> list = parseClouds("[{\"name\":\"drive\",\"type\":\"drive\"},{\"name\":\"--x\",\"type\":\"drive\"},{\"name\":\"n\",\"type\":\"\\n\"},{\"name\":\"Mes photos\",\"type\":\"onedrive\"},7]");
+    ASSERT_EQ(list.size(), 2);
+    EXPECT_EQ(list.at(1).name, QStringLiteral("Mes photos"));
+    EXPECT_TRUE(parseClouds("not json").isEmpty());
+}
+
+TEST(Destinations, TheEnvironmentOfRclone)
+{
+    const auto of = [](const Destination &d) {
+        QStringList out;
+        for (const auto &[name, value] : remoteSettings(d, QStringLiteral("OBSCURED")))
+            out << name + QLatin1Char('=') + value;
+        return out;
+    };
+    Destination smb = server("smb");
+    smb.host = QStringLiteral("nas:4455/share");
+    smb.user = QStringLiteral("WORK\\ada");
+    ASSERT_EQ(checkServer(smb), QString());
+    EXPECT_EQ(of(smb), (QStringList{QStringLiteral("RCLONE_CONFIG_GRASSFIELD_TYPE=smb"), QStringLiteral("RCLONE_CONFIG_GRASSFIELD_HOST=nas"), QStringLiteral("RCLONE_CONFIG_GRASSFIELD_PORT=4455"),
+                                    QStringLiteral("RCLONE_CONFIG_GRASSFIELD_DOMAIN=WORK"), QStringLiteral("RCLONE_CONFIG_GRASSFIELD_USER=ada"), QStringLiteral("RCLONE_CONFIG_GRASSFIELD_PASS=OBSCURED")}));
+    Destination dav = server("webdav");
+    dav.endpoint = QStringLiteral("https://nas/dav");
+    ASSERT_EQ(checkServer(dav), QString());
+    EXPECT_EQ(of(dav), (QStringList{QStringLiteral("RCLONE_CONFIG_GRASSFIELD_TYPE=webdav"), QStringLiteral("RCLONE_CONFIG_GRASSFIELD_URL=https://nas/dav"), QStringLiteral("RCLONE_CONFIG_GRASSFIELD_VENDOR=other"),
+                                    QStringLiteral("RCLONE_CONFIG_GRASSFIELD_USER=ada"), QStringLiteral("RCLONE_CONFIG_GRASSFIELD_PASS=OBSCURED")}));
+    // A cloud has its own settings, a server of another kind has none.
+    EXPECT_TRUE(of(server("rclone")).isEmpty());
+    EXPECT_TRUE(of(server("s3")).isEmpty());
+}
+
 TEST(Destinations, KeptAndRead)
 {
     Destination d = server("sftp");
@@ -142,6 +271,24 @@ TEST(Restic, Reasons)
     EXPECT_EQ(reasonFor(1, QStringLiteral("subprocess ssh: ssh: connect to host nas port 22: Connection refused\nunable to start the sftp session")), QStringLiteral("offline"));
     EXPECT_EQ(reasonFor(1, QStringLiteral("open /mnt/x/config: permission denied")), QStringLiteral("readonly"));
     EXPECT_EQ(reasonFor(1, QStringLiteral("something else")), QStringLiteral("failed"));
+    // Trying again is of use for a server that went away only.
+    EXPECT_TRUE(isRefusal(QStringLiteral("full")));
+    EXPECT_TRUE(isRefusal(QStringLiteral("login")));
+    EXPECT_FALSE(isRefusal(QStringLiteral("offline")));
+    EXPECT_FALSE(isRefusal(QStringLiteral("failed")));
+    EXPECT_FALSE(isRefusal(QStringLiteral("busy")));
+    EXPECT_FALSE(isRefusal({}));
+    // What rclone 1.76 says, as restic passes it on.
+    for (const auto &[words, reason] : {
+             std::pair{"couldn't connect SMB: response error: The attempted logon is invalid. This is either due to a bad username or authentication information.", "login"},
+             {"read metadata failed: 401 Unauthorized: 401 Unauthorized", "login"},
+             {"couldn't initialize SMB: response error: {Network Name Not Found} The specified share name cannot be found on the remote server.", "share"},
+             {"tls: failed to verify certificate: x509: certificate signed by unknown authority", "certificate"},
+             {"didn't find section in config file (\"gone\")", "cloud"},
+             {"response error: An operation failed because the disk was full.", "full"},
+             {"unchunked simple update failed: Insufficient Storage: 507 Insufficient Storage", "full"},
+             {"Failed to load config file \"/home/a/.config/rclone/rclone.conf\": unable to decrypt configuration", "locked"}})
+        EXPECT_EQ(reasonFor(1, QStringLiteral("rclone: CRITICAL: Failed to create file system: ") + QLatin1String(words) + QStringLiteral("\nFatal: unable to open repository")), QLatin1String(reason)) << words;
 }
 
 TEST(Restic, PatternsAndExclusions)
@@ -190,7 +337,9 @@ TEST(Restic, SnapshotsAndCopies)
     const QList<Snapshot> source = parseSnapshots('[' + snapshot('2', "2026-12-24T10:00:00.5Z", "one", "/home/a", kTag, me) + ',' + snapshot('1', "2026-12-24T09:00:00Z", "one", "/home/a", kTag, me)
                                                   + ',' + snapshot('3', "2026-12-24T12:00:00+01:00", "one", "/home/a", kTag, "fedcba9876543210") + ','
                                                   + snapshot('4', "2026-12-24T11:00:00Z", "one", "/home/a", "other") + ']');
-    ASSERT_EQ(source.size(), 3); // another program's backup is not ours
+    ASSERT_EQ(source.size(), 4); // another program's backup is there too, and nobody's
+    EXPECT_EQ(source.at(3).owner, QString());
+    EXPECT_EQ(toCopy(source, source.mid(0, 3), mine, hex('2'), source.at(3).time + 1), QStringList());
     EXPECT_EQ(source.at(0).id, hex('1'));
     EXPECT_EQ(source.at(0).owner, mine);
     EXPECT_EQ(source.at(2).time - source.at(0).time, 2 * 3600 * 1000);
@@ -212,9 +361,35 @@ TEST(Restic, SnapshotsAndCopies)
     EXPECT_FALSE(hasBackup({copied}, {}, QString()));
     EXPECT_TRUE(hasBackup({source.at(1)}, {copied}, hex('6')));
     EXPECT_EQ(parseSnapshots('[' + snapshot('7', "2026-12-24T10:00:00Z", "one", "/home/a", kTag, "../x") + ']').at(0).owner, QString());
+    // Several folders at once: the one that holds them all.
+    const auto of = [](const char *paths) {
+        const QList<Snapshot> list = parseSnapshots("[{\"id\":\"" + hex('8').toLatin1() + "\",\"time\":\"2026-12-24T10:00:00Z\",\"paths\":[" + paths + "]}]");
+        return list.isEmpty() ? QString() : list.at(0).root;
+    };
+    EXPECT_EQ(of("\"/home/a/D\",\"/home/a/Dx\""), QStringLiteral("/home/a"));
+    EXPECT_EQ(of("\"/home/a\",\"/home/a/.cache/x\""), QStringLiteral("/home/a"));
+    EXPECT_EQ(of("\"/home/a\",\"/etc\""), QStringLiteral("/"));
+    EXPECT_EQ(of("\"/\""), QStringLiteral("/"));
+    EXPECT_EQ(of("\"home\""), QString());
+    EXPECT_EQ(of(""), QString());
     EXPECT_TRUE(parseSnapshots("not json").isEmpty());
     EXPECT_FALSE(isSnapshotId(QStringLiteral("latest")));
     EXPECT_FALSE(isSnapshotId(hex('a').left(8)));
+}
+
+TEST(Restic, TheOldestGoFirst)
+{
+    QList<Snapshot> all;
+    for (int i = 0; i < 9; ++i) {
+        Snapshot s;
+        s.id = QString::number(i);
+        s.owner = i == 1 ? QStringLiteral("two") : QStringLiteral("one");
+        all << s;
+    }
+    EXPECT_EQ(oldest(all, QStringLiteral("one")), (QStringList{QStringLiteral("0"), QStringLiteral("2")})); // a quarter of its own eight, never another computer's
+    EXPECT_EQ(oldest(all.mid(6), QStringLiteral("one")), QStringList{QStringLiteral("6")});
+    EXPECT_TRUE(oldest(all.mid(8), QStringLiteral("one")).isEmpty()); // the only one stays
+    EXPECT_TRUE(oldest({}, QStringLiteral("one")).isEmpty());
 }
 
 TEST(Restic, Dates)

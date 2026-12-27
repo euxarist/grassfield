@@ -1631,8 +1631,10 @@ other two) and `.start` (`auth_admin`: asked each time). No rule, no unit, no da
 - The answer goes to Settings as JSON; descriptions are shown as plain text on one line, without control or direction characters.
 - Backups themselves (ADR-0104) run as the person, never as root. For the same review: the key's way from the Vault to restic
   (ADR-0104 section 4) and the server's secret key. What the rest of the session can see of them: the names of a version asked for in
-  Files, in restic's arguments, and, for a program of the same person, the environment of a running restic (the S3 identifiers); never
+  Files, in restic's arguments, and, for a program of the same person, the environment of a running restic (the S3 identifiers,
+  the account of a share or a WebDAV server); never
   the backups' key, nor the folders left out. What a restore may write, and never does: ADR-0104 section 6 (`placing.h`).
+  What a typed address or a cloud's name can reach: `apps/backup/src/logic.cpp` `checkServer`, `remoteSettings`; ADR-0104 section 8.
 - Tests: `tests/shell/snapshot_helper.sh`, `tests/unit/settings/`, `tests/unit/tst_settingssnapshots.qml`, `tests/integration/backup_safety.sh`. **Not verified:** pkexec with the
   installed policy, systemd-boot and Limine on a real Omarchy, a start from a snapshot.
 

@@ -9,6 +9,7 @@ namespace grassfield::backup::vault {
 struct Secret {
     QString key;
     QString accessKey, secretKey; // s3
+    QString password;             // smb, webdav
 };
 
 // `mayAsk`: the Vault may ask the person to unlock it; without it a locked Vault is a failure (a scheduled run asks nothing).

@@ -46,6 +46,8 @@ std::optional<State> readState()
     State s;
     s.automatic = o.value(QLatin1String("automatic")).toBool(true);
     s.pausedUntil = qint64(o.value(QLatin1String("pausedUntil")).toDouble());
+    if (o.value(QLatin1String("keep")).toString() == QLatin1String(kKeepAll))
+        s.keep = QLatin1String(kKeepAll);
     s.owner = o.value(QLatin1String("owner")).toString();
     if (!isOwner(s.owner))
         s.owner.clear();
@@ -86,6 +88,7 @@ bool updateState(const std::function<void(State &)> &change)
     for (const Destination &d : std::as_const(state->destinations))
         destinations << toJson(d);
     const QJsonObject o{{QStringLiteral("version"), 1}, {QStringLiteral("automatic"), state->automatic}, {QStringLiteral("pausedUntil"), double(state->pausedUntil)},
+                        {QStringLiteral("keep"), state->keep},
                         {QStringLiteral("excludes"), QJsonArray::fromStringList(state->excludes)}, {QStringLiteral("destinations"), destinations},
                         {QStringLiteral("owner"), state->owner}, {QStringLiteral("unfinished"), QJsonArray::fromStringList(state->unfinished)},
                         {QStringLiteral("waiting"), state->waiting}, {QStringLiteral("lastRestore"), state->lastRestore}};

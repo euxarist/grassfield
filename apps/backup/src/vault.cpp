@@ -46,6 +46,8 @@ QByteArray pack(const Secret &s)
         o.insert(QStringLiteral("accessKey"), s.accessKey);
         o.insert(QStringLiteral("secretKey"), s.secretKey);
     }
+    if (!s.password.isEmpty())
+        o.insert(QStringLiteral("password"), s.password);
     return QJsonDocument(o).toJson(QJsonDocument::Compact);
 }
 
@@ -55,6 +57,7 @@ bool unpack(const QByteArray &json, Secret *s)
     s->key = o.value(QLatin1String("key")).toString();
     s->accessKey = o.value(QLatin1String("accessKey")).toString();
     s->secretKey = o.value(QLatin1String("secretKey")).toString();
+    s->password = o.value(QLatin1String("password")).toString();
     return !s->key.isEmpty();
 }
 

@@ -229,6 +229,27 @@ part_two() {
   is "a file's versions of the other computer, with its name" "$(gb versions "$home/Documents/report.txt" | jq -c '[.versions | length > 1, (map(.from != "") | all)]')" "[true,true]"
   gb remove "$(jq -r .id <<<"$a")" >/dev/null
   is "a place removed: its backups stay" "$(json '.destinations | length') $(snaps "$t/usb" | jq 'length > 1')" "1 true"
+
+  echo "the backups of another program"
+  # As Déjà Dup 50.2 calls restic (seen on 2026-12-26), with a password of the person's own.
+  computer three
+  mkdir -p "$home/Documents"
+  echo theirs >"$home/Documents/letter"
+  theirs() { RESTIC_PASSWORD='my own words 1' "$restic" --json --cleanup-cache "--repo=$t/theirs/restic" "$@"; }
+  theirs init --repository-version=2 >/dev/null
+  theirs backup --host=vm --tag=deja-dup --group-by=host,tags --exclude-caches --exclude-if-present=.deja-dup-ignore "$home" --exclude=/dev '--exclude=/dev/*' "--exclude=!$home" >/dev/null
+  echo "today's" >"$home/Documents/letter"
+  a=$(gb setup <<<"{\"kind\":\"folder\",\"path\":\"$t/theirs/restic\",\"key\":\"my own words 1\"}")
+  id=$(jq -r .id <<<"$a")
+  is "its password opens them" "$(jq -r .existing <<<"$a")" true
+  is "they are listed as another computer's" "$(gb snapshots "$id" | jq -c '[.snapshots[] | [.own, .host]]')" '[[false,"vm"]]'
+  v=$(gb versions "$home/Documents/letter")
+  is "a file's version comes from them" "$(cat "$(gb fetch "$id" "$(jq -r '.versions[0].places[0].snapshot' <<<"$v")" "$home/Documents/letter" | jq -r .file)")" theirs
+  gb run
+  want "$id" "$(gb snapshots "$id" | jq -r '.snapshots[-1].id')" new '[]' >/dev/null
+  gb run-restore 2>/dev/null
+  is "a full restore too" "$(json .lastRestore.reason)$(cat "$(json .lastRestore.folder)/Documents/letter")" theirs
+  is "ours are beside them, and nothing was removed" "$(gb snapshots "$id" | jq -c '[.snapshots[].own]') $(theirs snapshots --tag=deja-dup | jq length)" "[true,false] 1"
 }
 
 # Each half in a process and a folder of its own.

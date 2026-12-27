@@ -1,4 +1,4 @@
-# Sourced by backup.sh and backup_safety.sh: a scratch computer (its home, state, runtime directory and Vault), and the checks. The caller
+# Sourced by backup.sh, backup_safety.sh and backup_places.sh: a scratch computer (its home, state, runtime directory and Vault), and the checks. The caller
 # sets $t (a scratch folder), $bin and $restic.
 # shellcheck shell=bash
 fails=0

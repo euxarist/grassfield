@@ -1,6 +1,7 @@
 // One restic command at a time (ADR-0104 section 2). The keys go through pipes (/dev/fd/3 and /dev/fd/4), never in an argument or the
-// environment; only an S3 server's identifiers are in the environment, where restic wants them. The names of files and folders to take or
-// to leave out go through /dev/fd/5. restic gets a small environment of its own: no RESTIC_* or AWS_* variable of the session reaches it.
+// environment; only an S3 server's identifiers, and the account of a share or a WebDAV server for the rclone that restic starts, are in the
+// environment, where these programs want them. The names of files and folders to take or to leave out go through /dev/fd/5. restic gets a small environment of its own: no RESTIC_*, AWS_* or RCLONE_* variable of
+// the session reaches it.
 #pragma once
 
 #include "logic.h"
@@ -13,6 +14,7 @@
 #include <functional>
 
 class QProcess;
+class QTimer;
 
 namespace grassfield::backup {
 
@@ -48,8 +50,19 @@ public:
     bool cancelled() const { return m_cancelled; }
     static QString program();
 
+    // rclone, for the places that go through it (ADR-0104 section 8): an optional package.
+    static QString rclone();
+    static bool hasRclone();
+    // The clouds of the person's own settings of rclone; `reason` "rclone" (not installed) or "locked".
+    QList<Cloud> clouds(QString *reason);
+
 private:
+    // `password` in the form rclone wants (no protection: its own spelling). It goes in and comes out through pipes.
+    QString obscured(const QString &password);
+
+    QPair<QString, QString> m_obscured; // the last one asked for
     QProcess *m_process = nullptr;
+    QTimer *m_end = nullptr; // of m_process: kills it when it does not stop by itself
     bool m_cancelled = false;
 };
 

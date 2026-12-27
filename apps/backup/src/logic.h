@@ -39,18 +39,22 @@ QString keyInSheet(const QString &text);
 
 struct Destination {
     QString id;   // 8 hexadecimal digits, made at set-up
-    QString kind; // folder, disk, s3, sftp
+    QString kind; // folder, disk, s3, sftp, smb, webdav, rclone
     QString name; // what the person sees
     // folder and disk
     QString path;   // the repository's folder when it was set up
     QString device; // its file system: "uuid:<uuid>", or "source:<source>" for one without (a mounted share)
     QString inside; // the repository's folder from its file system's mount point
-    // s3
+    // s3; webdav: the address in endpoint
     QString endpoint, bucket, region;
-    // sftp
+    // sftp and smb; webdav: the user
     QString host, user;
     int port = 0;
-    QString folder; // s3 and sftp: the folder there
+    // smb
+    QString share, domain;
+    // rclone: the name of a cloud in the person's own settings of rclone
+    QString remote;
+    QString folder; // all but folder and disk: the folder there
 
     QString repository; // restic's own identifier, recorded at set-up
     bool sheet = false; // its key is on a recovery sheet that was saved
@@ -65,6 +69,8 @@ struct Destination {
     qint64 warned = 0;  // when that was said
 
     bool local() const { return kind == QLatin1String("folder") || kind == QLatin1String("disk"); }
+    // Reached through rclone (ADR-0104 section 8).
+    bool throughRclone() const { return kind == QLatin1String("smb") || kind == QLatin1String("webdav") || kind == QLatin1String("rclone"); }
     // For restic -r; `where` is the folder a local one was found in now.
     QString location(const QString &where = QString()) const;
     // For people: the folder, or the server and the folder on it.
@@ -76,10 +82,24 @@ QJsonObject toJson(const Destination &d);
 Destination destinationFrom(const QJsonObject &o);
 
 // The fields of a server the person typed, checked and completed. An empty string, or the reason: "address", "bucket", "user",
-// "folder", "port".
+// "folder", "port", "share", "cloud".
 QString checkServer(Destination &d);
 // A server reached without encryption: whoever is on the way sees what comes and goes, and could change it.
 bool isPlain(const Destination &d);
+
+// --- rclone (ADR-0104 section 8) ----------------------------------------------------------------------------------------------
+
+// The remote that a share or a WebDAV server is for rclone: made of the environment of that one child, in no file.
+inline constexpr char kRemote[] = "grassfield";
+// A WebDAV address without encryption: the account's password would travel in the clear.
+bool isPlain(const Destination &d);
+// What rclone's environment says of a share or a WebDAV server; `obscured`: its password as rclone wants it.
+QList<QPair<QString, QString>> remoteSettings(const Destination &d, const QString &obscured);
+struct Cloud {
+    QString name, type;
+};
+// rclone listremotes --json: only the names that restic can be given.
+QList<Cloud> parseClouds(const QByteArray &json);
 
 // --- restic -------------------------------------------------------------------------------------------------------------------
 
@@ -94,10 +114,16 @@ QByteArray patternLine(const QString &pattern);
 // The lines for these items (relative, in the order of restic's list). Past `most`, folders stand for what they hold: the restore brings
 // more than is needed, and what does not differ is dropped before anything moves.
 QByteArray patternFile(const QStringList &items, int most = 5000);
+// What is kept: "year" (retention()) or "all", until the space runs out.
+inline constexpr char kKeepYear[] = "year";
+inline constexpr char kKeepAll[] = "all";
 QStringList retention();
 // Why restic failed: "missing" (no repository there), "key", "busy", "full", "offline", "login", "hostkey", "readonly",
-// "stopped", or "failed".
+// "stopped", "certificate", "share" (no such shared folder), "cloud" (rclone has no such cloud), "locked" (rclone's settings ask for a
+// password), or "failed".
 QString reasonFor(int exitCode, const QString &errors);
+// Whether trying again is of no use: the server was reached and refused. One that cannot be reached may come back.
+bool isRefusal(const QString &reason);
 QStringList excludesFor(const QString &home, const QStringList &destinationFolders, const QStringList &chosen);
 
 struct Snapshot {
@@ -106,9 +132,12 @@ struct Snapshot {
     QString owner;    // State::owner of who made it, "" when its tags do not say
     qint64 time = 0;
     qint64 files = 0, bytes = 0;
+    qint64 added = 0; // what it added to the repository
 };
-// restic snapshots --json, oldest first, only Grassfield's.
+// restic snapshots --json, oldest first, whoever made them. `root`: the folder saved, or the one that holds them all.
 QList<Snapshot> parseSnapshots(const QByteArray &json);
+// Everything is kept and the space ran out: the oldest quarter of the backups of `owner`, at least one, never its newest.
+QStringList oldest(const QList<Snapshot> &snapshots, const QString &owner);
 // What `source` has and `destination` misses, of `owner`: `made`, the backup just made, and every one newer than the destination's
 // newest. A date in the future (a clock that was wrong) says nothing of what is new.
 QStringList toCopy(const QList<Snapshot> &source, const QList<Snapshot> &destination, const QString &owner, const QString &made, qint64 now);

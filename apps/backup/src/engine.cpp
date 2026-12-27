@@ -23,6 +23,7 @@
 #include <QStandardPaths>
 #include <QSysInfo>
 #include <QTemporaryDir>
+#include <QUrl>
 
 #include <algorithm>
 #include <cerrno>
@@ -51,17 +52,20 @@ constexpr int kServerAnswerMs = 25 * 1000;  // a server that does not answer is 
 constexpr int kLocalAnswerMs = 60 * 1000;   // a sleeping disk needs a moment
 constexpr int kReadMs = 5 * 60 * 1000;      // listing and searching
 constexpr qint64 kLate = 7 * kDay;          // no backup for that long: said once
+constexpr int kRoomRounds = 8;              // a quarter of the backups each: a tenth of them is left after the last
 constexpr int kCapsuleAfterMs = 10 * 1000;  // a short backup shows nothing in the menu bar
 
 constexpr qint64 kOldLock = 30 * 60 * 1000LL; // restic renews the lock of a program at work every five minutes
 constexpr qint64 kNoSpace = 16 * 1024 * 1024; // less than that free on a disk that something could not be written to: it is that disk
 constexpr int kMostNames = 100;             // of what did not come back, in backup.json
 
+const QStringList kRetryLock{QStringLiteral("--retry-lock"), QStringLiteral("5m")};
+
 // Of the backups of `owner` only. In one group: a computer that got another name, or a home that moved, is still the same one.
 QStringList forgetArguments(const QString &owner)
 {
-    return QStringList{QStringLiteral("forget"), QStringLiteral("--tag"), QLatin1String(kTag) + QLatin1Char(',') + QLatin1String(kOwnerTag) + owner, QStringLiteral("--group-by"), QString(),
-                       QStringLiteral("--retry-lock"), QStringLiteral("5m")} + retention();
+    return QStringList{QStringLiteral("forget"), QStringLiteral("--tag"), QLatin1String(kTag) + QLatin1Char(',') + QLatin1String(kOwnerTag) + owner, QStringLiteral("--group-by"), QString()}
+        + kRetryLock + retention();
 }
 
 qint64 nowMs()
@@ -254,10 +258,15 @@ QString Engine::verify(const Repository &repository, int limitMs)
 
 QList<Snapshot> Engine::snapshotsOf(const Repository &repository, QString *reason)
 {
-    const Restic::Result r = m_restic.run(repository, {QStringLiteral("snapshots"), QStringLiteral("--json"), QStringLiteral("--no-lock"),
-                                                       QStringLiteral("--tag"), QLatin1String(kTag)}, kReadMs);
+    // Also those that another program made in the format of restic (ADR-0104 section 9): they are shown and restored, never removed.
+    const Restic::Result r = m_restic.run(repository, {QStringLiteral("snapshots"), QStringLiteral("--json"), QStringLiteral("--no-lock")}, kReadMs);
     *reason = r.reason;
-    return r.ok() ? parseSnapshots(r.out) : QList<Snapshot>();
+    QList<Snapshot> out = r.ok() ? parseSnapshots(r.out) : QList<Snapshot>();
+    for (Snapshot &s : out) {
+        if (isWithin(m_home, s.root))
+            s.root = m_home; // it holds more than the home
+    }
+    return out;
 }
 
 // --- Settings -----------------------------------------------------------------------------------------------------------------
@@ -289,6 +298,7 @@ QJsonObject Engine::state()
     const bool restoring = isRunning(kRestoreUnit);
     QJsonObject out{{QStringLiteral("home"), m_home}, {QStringLiteral("destinations"), destinations}, {QStringLiteral("automatic"), state->automatic},
                     {QStringLiteral("pausedUntil"), double(state->pausedUntil > nowMs() ? state->pausedUntil : 0)}, {QStringLiteral("sheet"), sheets},
+                    {QStringLiteral("keep"), state->keep}, {QStringLiteral("rclone"), Restic::hasRclone()},
                     {QStringLiteral("excludes"), QJsonArray::fromStringList(state->excludes)}, {QStringLiteral("waiting"), state->waiting},
                     {QStringLiteral("lastSuccess"), double(state->lastSuccess())},
                     {QStringLiteral("running"), restoring || isRunning(kBackupUnit)}};
@@ -348,13 +358,14 @@ QJsonObject Engine::setup(const QJsonObject &request)
             if (other.local() && other.device == d.device && other.inside == d.inside)
                 return refuse(QStringLiteral("already"));
         }
-    } else if (d.kind == QLatin1String("s3") || d.kind == QLatin1String("sftp")) {
+    } else if (d.kind == QLatin1String("s3") || d.kind == QLatin1String("sftp") || d.throughRclone()) {
         d.endpoint = field("endpoint");
         d.bucket = field("bucket");
         d.region = field("region");
         d.host = field("host");
         d.user = field("user");
         d.port = request.value(QLatin1String("port")).toInt();
+        d.remote = field("remote");
         d.folder = field("folder");
         if (const QString wrong = checkServer(d); !wrong.isEmpty())
             return refuse(wrong);
@@ -364,11 +375,16 @@ QJsonObject Engine::setup(const QJsonObject &request)
         target.secret.secretKey = field("secretKey").trimmed();
         if (d.kind == QLatin1String("s3") && (target.secret.accessKey.isEmpty() || target.secret.secretKey.isEmpty()))
             return refuse(QStringLiteral("login"));
+        if (d.throughRclone() && !Restic::hasRclone())
+            return refuse(QStringLiteral("rclone"));
+        target.secret.password = field("password");
+        if (target.secret.password.contains(QLatin1Char('\n')) || target.secret.password.contains(QChar(0)))
+            return refuse(QStringLiteral("login"));
         d.name = field("name").simplified().left(64);
         if (d.name.isEmpty())
-            d.name = d.kind == QLatin1String("s3") ? d.bucket : d.host;
+            d.name = d.kind == QLatin1String("s3") ? d.bucket : d.kind == QLatin1String("webdav") ? QUrl(d.endpoint).host() : d.kind == QLatin1String("rclone") ? d.remote : d.host;
         for (const Destination &other : state->destinations) {
-            if (other.location() == d.location())
+            if (other.kind == d.kind && other.location() == d.location() && other.address() == d.address())
                 return refuse(QStringLiteral("already"));
         }
     } else {
@@ -503,9 +519,16 @@ QString Engine::sheetText(const QList<QPair<Destination, QString>> &keys) const
         << tr("Open Settings › General › Backups, choose “Use Existing Backups…”, the place of the backups, then this sheet.") << QString()
         << tr("To get them back on any other computer") << QString()
         << tr("The backups are in the format of restic, a free program (https://restic.net). With it, type:") << QString();
-    for (const auto &[d, key] : keys)
-        out << QStringLiteral("    restic -r '%1' restore latest --target restored").arg(QString(d.local() ? d.path : d.location()).replace(QLatin1Char('\''), QLatin1String("'\\''")));
+    bool aside = false;
+    for (const auto &[d, key] : keys) {
+        aside = aside || d.throughRclone();
+        const QString place = d.local() ? d.path : d.throughRclone() ? QLatin1Char('/') + tr("path of the folder") : d.location();
+        out << QStringLiteral("    restic -r '%1' restore latest --target restored").arg(QString(place).replace(QLatin1Char('\''), QLatin1String("'\\''")));
+    }
     out << QString() << tr("and give the recovery key as the password. For a disk, write the folder where it appears on that computer.") << QString();
+    out << tr("Déjà Dup, another free program, can open them too: choose to restore from a previous backup, then give it the folder of the backups and the recovery key.") << QString();
+    if (aside)
+        out << tr("For a shared folder or a cloud, open its folder on that computer, or copy it to a disk first, and write where it is.") << QString();
     return out.join(QLatin1Char('\n'));
 }
 
@@ -559,6 +582,8 @@ QJsonObject Engine::set(const QJsonObject &request)
     const bool saved = updateState([&](State &s) {
         if (request.contains(QLatin1String("automatic")))
             s.automatic = request.value(QLatin1String("automatic")).toBool();
+        if (request.contains(QLatin1String("keep")))
+            s.keep = QLatin1String(request.value(QLatin1String("keep")).toString() == QLatin1String(kKeepAll) ? kKeepAll : kKeepYear);
         if (request.contains(QLatin1String("pauseHours"))) {
             const int hours = qBound(0, request.value(QLatin1String("pauseHours")).toInt(), 24 * 7);
             s.pausedUntil = hours > 0 ? nowMs() + hours * kHour : 0;
@@ -606,6 +631,18 @@ QJsonObject Engine::snapshots(const QString &destination)
                                {QStringLiteral("own"), !state->owner.isEmpty() && s->owner == state->owner}, {QStringLiteral("files"), double(s->files)}, {QStringLiteral("bytes"), double(s->bytes)}};
     }
     return reason.isEmpty() ? done({{QStringLiteral("snapshots"), out}}) : refuse(reason);
+}
+
+QJsonObject Engine::clouds()
+{
+    QString reason;
+    const QList<Cloud> found = m_restic.clouds(&reason);
+    if (!reason.isEmpty())
+        return refuse(reason);
+    QJsonArray out;
+    for (const Cloud &c : found)
+        out << QJsonObject{{QStringLiteral("name"), c.name}, {QStringLiteral("type"), c.type}};
+    return done({{QStringLiteral("clouds"), out}});
 }
 
 QJsonObject Engine::restore(const QJsonObject &request)
@@ -665,11 +702,12 @@ QJsonObject Engine::versions(const QString &wanted)
                     }
                     continue;
                 }
-                const Restic::Result r = m_restic.run(repository, {QStringLiteral("find"), QStringLiteral("--json"), QStringLiteral("--no-lock"), QStringLiteral("--tag"),
-                                                                   QLatin1String(kTag), QStringLiteral("--path"), root, QStringLiteral("--"), escapePattern(there)}, kReadMs);
+                const Restic::Result r = m_restic.run(repository, {QStringLiteral("find"), QStringLiteral("--json"), QStringLiteral("--no-lock"), QStringLiteral("--"), escapePattern(there)}, kReadMs);
                 if (!r.ok())
                     reason = r.reason;
-                found << parseFind(r.out, there, d.id, all);
+                QList<Snapshot> these;
+                std::copy_if(all.begin(), all.end(), std::back_inserter(these), [&root](const Snapshot &s) { return s.root == root; });
+                found << parseFind(r.out, there, d.id, these);
             }
         }
         places << QJsonObject{{QStringLiteral("id"), d.id}, {QStringLiteral("name"), d.name}, {QStringLiteral("kind"), d.kind}, {QStringLiteral("reason"), reason}};
@@ -870,7 +908,7 @@ void Engine::endProgress(bool finished)
     QFile::remove(runtimeDir() + QStringLiteral("/backup-progress.json"));
 }
 
-QString Engine::backUp(const Repository &repository, const State &state, int *unread, QString *made)
+QStringList Engine::backupArguments(const State &state, QByteArray *left) const
 {
     QStringList folders;
     for (const Destination &d : state.destinations) {
@@ -880,12 +918,17 @@ QString Engine::backUp(const Repository &repository, const State &state, int *un
         }
     }
     QStringList arguments{QStringLiteral("backup"), QStringLiteral("--json"), QStringLiteral("--tag"), QLatin1String(kTag), QStringLiteral("--tag"), QLatin1String(kOwnerTag) + m_owner,
-                          QStringLiteral("--host"), m_host, QStringLiteral("--one-file-system"), QStringLiteral("--exclude-caches"), QStringLiteral("--retry-lock"),
-                          QStringLiteral("5m"), QStringLiteral("--exclude-file"), Restic::patternsPath()};
-    QByteArray left;
+                          QStringLiteral("--host"), m_host, QStringLiteral("--one-file-system"), QStringLiteral("--exclude-caches"), QStringLiteral("--exclude-file"), Restic::patternsPath()};
+    left->clear();
     for (const QString &pattern : excludesFor(m_home, folders, state.excludes))
-        left += patternLine(pattern) + '\n';
-    arguments << QStringLiteral("--") << m_home;
+        *left += patternLine(pattern) + '\n';
+    return arguments + kRetryLock + QStringList{QStringLiteral("--"), m_home};
+}
+
+QString Engine::backUp(const Repository &repository, const State &state, int *unread, QString *made)
+{
+    QByteArray left;
+    const QStringList arguments = backupArguments(state, &left);
     const Restic::Result r = m_restic.run(repository, arguments, 0, [&](const QByteArray &line) {
         if (line.contains("\"snapshot_id\""))
             *made = QJsonDocument::fromJson(line).object().value(QLatin1String("snapshot_id")).toString();
@@ -908,7 +951,7 @@ QString Engine::copyFrom(const Repository &source, const Repository &destination
     if (missing.isEmpty())
         return {};
     progress(QStringLiteral("copy"), destination.destination.name, -1);
-    return m_restic.run(destination, QStringList{QStringLiteral("copy"), QStringLiteral("--retry-lock"), QStringLiteral("5m")} + missing, 0, {}, &source).reason;
+    return m_restic.run(destination, QStringList{QStringLiteral("copy")} + kRetryLock + missing, 0, {}, &source).reason;
 }
 
 bool Engine::clearOldLocks(const Repository &repository, bool *some)
@@ -947,14 +990,58 @@ bool Engine::clearOldLocks(const Repository &repository, bool *some)
 
 // A full destination: what a backup that failed left there goes, and what the retention no longer keeps; never a backup that it keeps.
 // Without this a disk that was once full stays full, since the tidying comes after a backup that worked.
-bool Engine::makeRoom(const Repository &repository)
+bool Engine::makeRoom(const Repository &repository, const QString &keep)
 {
     progress(QStringLiteral("tidy"), repository.destination.name, -1);
     // Something else is at work there: what it writes is not yet part of a backup, and would go.
     if (!clearOldLocks(repository))
         return false;
-    m_restic.run(repository, forgetArguments(m_owner));
+    if (keep != QLatin1String(kKeepAll))
+        m_restic.run(repository, forgetArguments(m_owner));
     return prune(repository);
+}
+
+qint64 Engine::needs(const Repository &repository, const State &state, const Repository *from, const QString &made)
+{
+    QString reason;
+    if (from) {
+        const QList<Snapshot> have = snapshotsOf(*from, &reason);
+        const QList<Snapshot> there = reason.isEmpty() ? snapshotsOf(repository, &reason) : QList<Snapshot>();
+        if (!reason.isEmpty())
+            return -1;
+        const QStringList missing = toCopy(have, there, m_owner, made, nowMs());
+        qint64 bytes = 0;
+        for (const Snapshot &s : have)
+            bytes += missing.contains(s.id) ? s.added : 0;
+        return bytes;
+    }
+    qint64 bytes = -1;
+    QByteArray left;
+    QStringList arguments = backupArguments(state, &left);
+    arguments.insert(1, QStringLiteral("--dry-run"));
+    const Restic::Result r = m_restic.run(repository, arguments, 0, [&bytes](const QByteArray &line) {
+        const QJsonObject o = QJsonDocument::fromJson(line).object();
+        if (o.value(QLatin1String("message_type")) == QLatin1String("summary"))
+            bytes = qint64(o.value(QLatin1String("data_added_packed")).toDouble(-1));
+    }, nullptr, left);
+    return r.ok() ? bytes : -1;
+}
+
+// "Everything, until the space runs out": it ran out, and the oldest go first. Only as long as that can be enough: a file larger than the
+// whole place must not cost the backups that are there.
+bool Engine::dropOldest(const Repository &repository, qint64 needed)
+{
+    const qint64 room = repository.destination.local() ? places::freeBytes(repository.where) + places::folderBytes(repository.where) : repository.destination.bytes;
+    if (needed < 0 || needed >= room)
+        return false;
+    if (!clearOldLocks(repository)) // as makeRoom
+        return false;
+    QString reason;
+    const QStringList ids = oldest(snapshotsOf(repository, &reason), m_owner);
+    if (ids.isEmpty())
+        return false;
+    progress(QStringLiteral("tidy"), repository.destination.name, -1);
+    return m_restic.run(repository, QStringList{QStringLiteral("forget")} + kRetryLock + ids).ok() && prune(repository);
 }
 
 // A command of its own: "forget --prune" does nothing when it forgets nothing, and the remains of a failed backup would stay.
@@ -970,16 +1057,21 @@ bool Engine::prune(const Repository &repository)
                 QFile::remove(files.filePath());
         }
     }
-    return m_restic.run(repository, {QStringLiteral("prune"), QStringLiteral("--retry-lock"), QStringLiteral("5m"), QStringLiteral("--max-repack-size"), QStringLiteral("0")}).ok();
+    return m_restic.run(repository, QStringList{QStringLiteral("prune")} + kRetryLock + QStringList{QStringLiteral("--max-repack-size"), QStringLiteral("0")}).ok();
 }
 
-void Engine::tidy(const Repository &repository, Destination *result, qint64 now)
+void Engine::tidy(const Repository &repository, const QString &keep, Destination *result, qint64 now)
 {
     const bool local = repository.destination.local();
     // The backup is made: what fails here is tried again next time, and is no reason to call it failed. Removing and verifying want the
     // place for themselves: while something else is at work there, they wait for that next time too.
     const bool alone = clearOldLocks(repository);
-    if (const Restic::Result kept = alone ? m_restic.run(repository, forgetArguments(m_owner) + QStringList{QStringLiteral("--json")}) : Restic::Result(); alone && kept.ok()) {
+    if (keep == QLatin1String(kKeepAll)) {
+        QString reason;
+        const QList<Snapshot> all = snapshotsOf(repository, &reason);
+        if (reason.isEmpty())
+            result->backups = int(std::count_if(all.begin(), all.end(), [this](const Snapshot &s) { return s.owner == m_owner; }));
+    } else if (const Restic::Result kept = alone ? m_restic.run(repository, forgetArguments(m_owner) + QStringList{QStringLiteral("--json")}) : Restic::Result(); alone && kept.ok()) {
         int count = 0;
         const QJsonArray groups = QJsonDocument::fromJson(kept.out).array();
         for (const QJsonValue &group : groups)
@@ -988,7 +1080,7 @@ void Engine::tidy(const Repository &repository, Destination *result, qint64 now)
             result->backups = count;
     }
     if (alone && now - result->lastPrune >= (local ? kDay : 7 * kDay)) {
-        if (makeRoom(repository))
+        if (makeRoom(repository, keep))
             result->lastPrune = now;
         if (!local) {
             const Restic::Result size = m_restic.run(repository, {QStringLiteral("stats"), QStringLiteral("--json"), QStringLiteral("--no-lock"), QStringLiteral("--mode"), QStringLiteral("raw-data")}, kReadMs);
@@ -1004,7 +1096,7 @@ void Engine::tidy(const Repository &repository, Destination *result, qint64 now)
             result->lastCheck = now;
         } else {
             progress(QStringLiteral("check"), repository.destination.name, -1);
-            QStringList check{QStringLiteral("check"), QStringLiteral("--retry-lock"), QStringLiteral("5m")};
+            QStringList check = QStringList{QStringLiteral("check")} + kRetryLock;
             if (local)
                 check << (result->damaged ? QStringLiteral("--read-data") : QStringLiteral("--read-data-subset=5%")); // a server would have to send it all back
             const Restic::Result r = m_restic.run(repository, check);
@@ -1102,10 +1194,15 @@ int Engine::run(bool scheduled)
                 bool cleared = false;
                 if (reason == QLatin1String("busy") && clearOldLocks(repository, &cleared) && cleared)
                     reason = once();
-                if (reason == QLatin1String("full") && makeRoom(repository)) {
+                if (reason == QLatin1String("full") && makeRoom(repository, state->keep)) {
                     reason = once();
+                    if (reason == QLatin1String("full") && state->keep == QLatin1String(kKeepAll)) {
+                        const qint64 needed = needs(repository, *state, copy ? &*primary : nullptr, inPrimary);
+                        for (int round = 0; round < kRoomRounds && reason == QLatin1String("full") && dropOldest(repository, needed); ++round)
+                            reason = once();
+                    }
                     if (reason == QLatin1String("full"))
-                        makeRoom(repository); // too large for the disk: its remains do not stay on it
+                        makeRoom(repository, state->keep); // too large for the disk: its remains do not stay on it
                 }
                 if (reason == QLatin1String("failed") && copy) {
                     // Is it what the copy reads, or where it writes? A backup of the home itself tells.
@@ -1137,7 +1234,7 @@ int Engine::run(bool scheduled)
                 result.unread = primary->destination.unread;
             result.lastSuccess = now;
             result.trouble = result.warned = 0;
-            tidy(repository, &result, now);
+            tidy(repository, state->keep, &result, now);
             if (first)
                 primary->destination = result;
             ++made;

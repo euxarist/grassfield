@@ -16,6 +16,7 @@ namespace grassfield::backup {
 struct State {
     bool automatic = true;
     qint64 pausedUntil = 0;
+    QString keep = QLatin1String(kKeepYear); // or kKeepAll
     QStringList excludes; // absolute, in the home
     QList<Destination> destinations;
     QString owner;           // this account of this computer in the tags of its backups (kOwnerTag); made once, at the first set-up

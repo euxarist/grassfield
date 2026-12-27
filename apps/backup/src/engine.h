@@ -34,6 +34,7 @@ public:
     QJsonObject now();
     QJsonObject stop();
     QJsonObject snapshots(const QString &destination);
+    QJsonObject clouds();
     QJsonObject restore(const QJsonObject &request);
     // Files
     QJsonObject versions(const QString &path);
@@ -52,15 +53,20 @@ private:
     bool open(const Destination &d, Ask ask, Repository *repository, QString *reason);
     // Its repository answers with the key and is the one that was set up.
     QString verify(const Repository &repository, int limitMs);
+    // `left`: the lines of what is left out, for Restic::patternsPath().
+    QStringList backupArguments(const State &state, QByteArray *left) const;
     // `made`: the identifier of the backup.
     QString backUp(const Repository &repository, const State &state, int *unread, QString *made);
     // What `destination` misses of `source`, with `made` in any case.
     QString copyFrom(const Repository &source, const Repository &destination, const QString &made);
     // Removes the locks that programs left behind: only when none is of the last half hour, whoever wrote it. False: one is, or it failed.
     bool clearOldLocks(const Repository &repository, bool *some = nullptr);
-    bool makeRoom(const Repository &repository);
+    bool makeRoom(const Repository &repository, const QString &keep);
+    // What the backup that did not fit adds, -1 when it is not known; `from`, `made`: as copyFrom's, or none.
+    qint64 needs(const Repository &repository, const State &state, const Repository *from, const QString &made);
+    bool dropOldest(const Repository &repository, qint64 needed);
     bool prune(const Repository &repository);
-    void tidy(const Repository &repository, Destination *result, qint64 now);
+    void tidy(const Repository &repository, const QString &keep, Destination *result, qint64 now);
     QList<Snapshot> snapshotsOf(const Repository &repository, QString *reason);
     // What a restore did.
     struct Restored {

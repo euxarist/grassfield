@@ -91,6 +91,8 @@ int main(int argc, char **argv)
         return answer(engine.stop());
     if (takes("snapshots", 1))
         return answer(engine.snapshots(args.at(1)));
+    if (takes("clouds", 0))
+        return answer(engine.clouds());
     if (takes("restore", 0))
         return answer(engine.restore(input()));
     if (takes("versions", 1))
@@ -105,7 +107,7 @@ int main(int argc, char **argv)
         return engine.run(args.size() == 2);
     if (takes("run-restore", 0))
         return engine.runRestore();
-    std::fputs("usage: grassfield-backup state | setup | remove ID | sheet FILE | set | now | stop | snapshots ID | restore\n"
+    std::fputs("usage: grassfield-backup state | setup | remove ID | sheet FILE | set | now | stop | snapshots ID | clouds | restore\n"
                "       | versions PATH | list ID SNAPSHOT PATH | fetch ID SNAPSHOT PATH | put | run [--scheduled] | run-restore\n"
                "setup, set, restore and put read a JSON object on the standard input\n", stderr);
     return 2;

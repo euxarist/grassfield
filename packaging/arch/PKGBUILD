@@ -355,6 +355,7 @@ package_grassfield-desktop() {
     'brightnessctl: display brightness OSD and Quick Settings slider'
     'localsearch: file results in Search'
     'plocate: file names in Search when localsearch has no index (ADR-0027)'
+    'rclone: backups to a shared folder, a WebDAV server or a cloud (ADR-0104)'
     'libnotify: notices from the session helpers (log out blocked by an open document, crash, low battery, a screenshot and its Open in Preview)'
     'hyprsunset: Night Light (grassfield-nightshift)'
     'orca: the screen reader (Settings > Accessibility)'

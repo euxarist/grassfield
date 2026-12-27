@@ -22,10 +22,11 @@ What must not be seen in a list of processes comes on its standard input.
 | Verb | For | Does |
 |---|---|---|
 | `state` | Settings, Files | what is set up, where each place is now, the last results, the next run, a run's progress; starts no restic |
-| `setup` (stdin) | Settings | a place: `{kind: folder \| s3 \| sftp, name, path \| endpoint, bucket, region, accessKey, secretKey, plain? \| host, port, user, folder, key?, sheet?, connect?}` |
+| `setup` (stdin) | Settings | a place: `{kind: folder \| s3 \| sftp \| smb \| webdav \| rclone, name, path \| endpoint, bucket, region, accessKey, secretKey, plain? \| host, port, user, folder, key?, sheet?, connect?}`; `smb`: `host` (an address, `smb://server/share/folder`), `user`, `password`; `webdav`: `endpoint`, `user`, `password`; `rclone`: `remote`; `plain`: `http://` is accepted |
 | `remove ID` | Settings | forgets a place; its backups stay there |
 | `sheet FILE` | Settings | writes the recovery sheet |
-| `set` (stdin) | Settings | `{automatic, pauseHours, excludes}` |
+| `set` (stdin) | Settings | `{automatic, pauseHours, excludes, keep: year \| all}` |
+| `clouds` | Settings | the clouds of the person's own rclone: their names and types |
 | `now`, `stop` | Settings | starts, stops the unit |
 | `snapshots ID` | Settings | a place's backups, newest first; `own`: made by this account of this computer, else `host` says whose |
 | `restore` (stdin) | Settings | `{destination, snapshot, mode: new \| place, items}`: starts the restore's unit |
@@ -39,7 +40,9 @@ Reasons, which Settings and Files turn into sentences: `absent` (the disk is not
 `other` (another repository there), `none` (no backups there), `needsKey`, `key`, `vault` (locked, or without the key), `sheet`,
 `offline`, `login`, `hostkey`, `metered`, `full` (the place), `homefull` (this computer's disk), `readonly`, `busy`, `occupied`, `already`, `outside`, `trash`,
 `kept` (the Vault, the settings of the backups or a place would be replaced), `onplace` (a sheet with the backups), `plain` (no encryption, not accepted),
-`stopped`, `interrupted` (killed, or the computer stopped), `program` (restic is not installed), `unit`, `state` (`backup.json` damaged or of a later version), `address`, `bucket`, `user`, `port`, `folder`, `request`, `failed`.
+`stopped`, `interrupted` (killed, or the computer stopped), `program` (restic is not installed), `unit`, `state` (`backup.json` damaged or of a later version), `address`, `bucket`, `user`, `port`, `folder`, `share` (no such
+shared folder), `cloud` (rclone has no such cloud), `certificate` (nobody vouches for the server), `rclone` (not installed), `locked` (rclone's
+settings ask for a password), `request`, `failed`.
 
 ## Requirements
 Setting up
@@ -50,11 +53,18 @@ Setting up
 - BK3. The first place makes the key. The next ones take the same key, so one sheet opens them all.
 - BK4. No automatic backup before the recovery sheet is saved. The program writes it, readable by the person only; its key is in
   no other file. The sheet is the one text of Grassfield that names restic and its commands (an exception to
-  `docs/design-system.md` section 13): it must work without Grassfield. Settings names S3 and SSH once each, under the fields that need
+  `docs/design-system.md` section 13): it must work without Grassfield. Settings names S3, SSH, WebDAV and rclone where the fields need
   them: a provider's page uses these words, and there are no others.
   The sheet is refused in a place, and on a disk that is one (`onplace`): another folder is asked for.
 - BK5. "Use Existing Backups…" takes the key typed (case, spaces and dashes do not matter; O reads as 0, I and L as 1) or the sheet
-  itself.
+  itself. It also opens what restic or Déjà Dup made there, with the password given to them: listed, read and restored, never removed. And
+  Déjà Dup opens what Grassfield made, with the key of the sheet (ADR-0104 section 9, checked with Déjà Dup 50.2).
+
+- BK24. A shared folder, a WebDAV server and a cloud of the person's own rclone go through rclone, an optional package (ADR-0104 section
+  8). Without it, the sheet says so and "Install rclone…" opens the terminal set-up. An address is taken however people have it
+  (`smb://server/share`, `\\server\share`, `davs://…`); folders after the share are kept.
+- BK25. An address without encryption (`http://`) shows the account's password to the network: the sheet says so and waits for its switch.
+  A certificate that cannot be checked is a refusal, with no way around it.
 
 Backing up
 - BK6. Every hour in the Grassfield session, up to 10 minutes late, made up for after a time off.
@@ -66,12 +76,16 @@ Backing up
 - BK9. Left out: `~/.cache`, folders tagged as caches, the Trash, sandboxed apps' caches, the places themselves, other file
   systems, unfinished restores, and the folders the person adds.
 - BK10. Kept per place: everything of the last day, then 24 hourly, 7 daily, 5 weekly and 12 monthly, and the first one of all until there
-  are that many. Only this account's own backups are counted and removed: each has a tag with an identifier made once, kept in
+  are that many. Or everything, when the person chooses "Everything, until the space runs out". Only this account's own backups are counted and removed: each has a tag with an identifier made once, kept in
   `backup.json`. Two computers of one name can share a place. The backups of another one, of an earlier installation, or of this program
-  before it had the identifier are listed ("from “moss”"), restored like the others, and never removed here. A copy of the whole home on a second computer
+  before it had the identifier, or of another program (restic itself, Déjà Dup), are listed ("from “moss”"), restored like the others, and never removed here. A copy of the whole home on a second computer
   brings the identifier with it: the two then count as one.
+- BK26. A server that goes away during a backup has five minutes to come back; then it is `offline`, the other places have their turn, and the
+  next run goes on from what was sent. One that refuses (full, the password, the share) is told after a quarter of a minute of refusals.
+  Stop ends a run within 20 seconds, the server there or not.
 - BK11. A full place is tidied (the remains of a failed backup, what is no longer kept) and tried once more. No kept backup is ever
-  removed to make room. A file that a killed backup was writing goes a day later.
+  removed to make room, unless everything is kept: then this account's oldest go first, a quarter at a time, never the newest, and none at
+  all when that could not be enough. A file that a killed backup was writing goes a day later.
 - BK12. A place of this computer is tidied once a day, a server once a week. Each is verified once a month: all of its lists, and 5 %
   of the data of a folder or a disk. All three wait while a lock of the last 30 minutes is there: another computer is at work.
 - BK13. After 10 seconds the backup shows in In Progress with Stop. A stop leaves what is saved valid and no lock.
@@ -118,6 +132,9 @@ System snapshots (ADR-0105)
   versions, restores, another computer).
 - `tests/integration/backup_safety.sh`: what must never be lost, with the real restic: a restore killed after each rename, stopped or without room,
   names that are not text, damaged items; the locks and the backups of another computer; a wrong clock; what restic and ssh are given.
+- `tests/integration/backup_places.sh`: the same program with a real Samba, a real WebDAV server (rclone's) and a cloud of rclone's own
+  settings: the refusals, backups, copies, versions, a full restore elsewhere, a server gone, a place without room, what is kept, and the
+  passwords looked for in every argument and file. SKIP without rclone or Samba, which the CI does not install.
 - `tests/unit/tst_settingsbackups.qml`: the Settings pane and its sheets over a fake program; `tests/unit/settings/`: the exact verbs, the
   request on the standard input, a dev session that changes nothing.
 - `tests/unit/tst_filesversions.qml`, `tests/unit/files/tst_itemversions.cpp`, `tests/unit/tst_filesbrowser.qml` (the menus): Files' Previous Versions….
@@ -131,15 +148,18 @@ By hand on 2026-12-26, in a container, with restic 0.20.0:
 | An ext4 file system on a loop device: not mounted, mounted elsewhere, full, taken away during a backup, back | waits and writes nothing in the empty folder; found again; tidied and tried again, `full`; `absent`; the next backup works |
 | An S3 server (moto): set-up, copy, direct backup, server gone | works; `offline` in 3 s |
 | An SFTP server (OpenSSH): unknown host, known host with a key, no key | `hostkey`; works; `login` |
+| Déjà Dup 50.2 in its own window: a backup of its own opened here; a backup made here opened there | versions and a full restore; its dates are listed, a file read through the same `restic mount` |
 | gnome-keyring on a private bus: the key kept, read, removed | works; the key is in no file but the sheet |
 | Files' Previous Versions window over the real program: a file, a folder and what it lost, a picture, an item never backed up; beside, then in place | works; a home without a Trash yet was refused (`trash`): fixed, and in the integration test |
 | The snapshot helper with snapper 0.13.2 on a btrfs loop device (bootctl stood in for) | the list, a new one, the clean-up that keeps five; an odd description comes through |
 
-**Not verified:** a real external disk pulled out, a real cloud server, a home of several hundred GB, a locked Vault that asks, the units in a real Grassfield
+**Not verified:** a real external disk pulled out, a real cloud server (S3, Nextcloud, Google Drive, OneDrive), a real Windows computer or network drive, a home of several hundred GB, a locked Vault that asks, the units in a real Grassfield
 session, In Progress, sleep during a backup, and everything of the system snapshots on a real Omarchy.
 
 ## Known limits
-- A share is not mounted by Grassfield: one that the system mounts works as a folder.
+- A share that needs Kerberos, or that has no password at all, has to be mounted by the system: it then works as a folder.
+- Google Drive and OneDrive ask for `rclone config` in a terminal first: a sign-in button needs an application registered in the owner's
+  name (ADR-0104 section 8).
 - An SFTP server needs an SSH key and must already be known to SSH: Settings says so, and does not add it.
 - One home folder per account; each account sets up its own.
 - The rescue key and a restore during an installation belong to the Grassfield image (ADR-0045 OC-15), not to this repository.
