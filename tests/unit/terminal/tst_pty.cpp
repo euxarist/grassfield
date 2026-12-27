@@ -81,7 +81,14 @@ TEST(Pty, NothingOfOursLeaksIntoIt)
     PtyEnd end;
     const QByteArray out = readAll(p, &end);
     EXPECT_TRUE(out.startsWith("4")) << out.constData(); // 0, 1, 2 and the one ls reads the folder with
-    EXPECT_TRUE(out.contains("SigIgn:\t0000000000000000")) << out.constData();
+    // Signals 32 and 33 are the C library's own: sigaction refuses them, so what the test's own parent did to them stays (GitHub's runner
+    // ignores 32).
+    const qsizetype at = out.indexOf("SigIgn:\t");
+    ASSERT_GE(at, 0) << out.constData();
+    constexpr quint64 kLibrarysOwn = (quint64(1) << 31) | (quint64(1) << 32);
+    bool read = false;
+    EXPECT_EQ(out.mid(at + 8, 16).toULongLong(&read, 16) & ~kLibrarysOwn, 0U) << out.constData();
+    EXPECT_TRUE(read) << out.constData();
     EXPECT_TRUE(out.contains("SigBlk:\t0000000000000000")) << out.constData();
 }
 
