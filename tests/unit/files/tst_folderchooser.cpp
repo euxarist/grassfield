@@ -9,6 +9,7 @@
 #include "foldermodel.h"
 #include "fskind.h"
 #include "placesmodel.h"
+#include "tagstore.h"
 
 #include <QCoreApplication>
 #include <QDeadlineTimer>
@@ -665,6 +666,183 @@ TEST(SidebarFavorites, AddToSidebarKeepsFoldersAndRemoveHidesStandardPlaces)
     EXPECT_EQ(places->pinnedCount(), 0) << "listed again in its own place, not as a folder of the user's";
 }
 
+// The widths of the sidebar and of the preview (files.md, "Widths"): kept for the next Files, forgotten when they are the usual ones again.
+TEST(FilesSettings, TheWidthsAreKept)
+{
+    FilesApp app(QList<QUrl>{});
+    EXPECT_EQ(app.sidebarWidth(), 0);
+    int told = 0;
+    QObject::connect(&app, &FilesApp::prefsChanged, &app, [&told] { ++told; });
+    app.setSidebarWidth(230);
+    app.setPreviewWidth(320);
+    app.setPreviewWidth(320);
+    EXPECT_EQ(told, 2);
+    FilesApp another(QList<QUrl>{});
+    EXPECT_EQ(another.sidebarWidth(), 230);
+    EXPECT_EQ(another.previewWidth(), 320);
+    app.setSidebarWidth(0);
+    app.setPreviewWidth(0);
+    EXPECT_FALSE(QSettings(QStringLiteral("Grassfield"), QStringLiteral("Files")).contains(QStringLiteral("view/sidebarWidth")));
+    QSettings(QStringLiteral("Grassfield"), QStringLiteral("Files")).setValue(QStringLiteral("view/previewWidth"), -5);
+    EXPECT_EQ(FilesApp(QList<QUrl>{}).previewWidth(), 0) << "damage";
+    QSettings(QStringLiteral("Grassfield"), QStringLiteral("Files")).remove(QStringLiteral("view/previewWidth"));
+}
+
+// Files' settings (files.md, "Settings"; FP-27, FP-31): the places Files lists itself are shown or not, and stay in the list of places to
+// show; what is chosen is kept, and read again by another Files.
+TEST(FilesSettings, EveryPlaceOfItsOwnCanLeaveTheSidebar)
+{
+    FilesApp app(QList<QUrl>{});
+    auto *places = qobject_cast<PlacesModel *>(app.places());
+    ASSERT_NE(places, nullptr);
+    const auto standard = [places](const QUrl &url) {
+        for (const QVariant &v : places->standardPlaces()) {
+            if (v.toMap().value(QStringLiteral("url")).toUrl() == url)
+                return v.toMap().value(QStringLiteral("shown")).toBool() ? 1 : 0;
+        }
+        return -1;
+    };
+    const auto listed = [places](const QUrl &url) { return places->rowForUrl(url) >= 0; };
+    const QUrl recents(QStringLiteral("grassfield-recents:/"));
+    const QUrl computer = QUrl::fromLocalFile(QStringLiteral("/"));
+    for (const QUrl &url : {recents, QUrl::fromLocalFile(QDir::homePath()), QUrl(QStringLiteral("grassfield-apps:/")), computer}) {
+        SCOPED_TRACE(url.toString().toStdString());
+        EXPECT_EQ(standard(url), 1);
+        ASSERT_TRUE(listed(url));
+        app.setPlaceShown(url, false);
+        EXPECT_FALSE(listed(url));
+        EXPECT_EQ(standard(url), 0) << "still there to show again";
+        app.setPlaceShown(url, false); // once only
+        FilesApp another(QList<QUrl>{});
+        EXPECT_LT(qobject_cast<PlacesModel *>(another.places())->rowForUrl(url), 0) << "kept";
+        app.setPlaceShown(url, true);
+        EXPECT_TRUE(listed(url));
+        EXPECT_EQ(standard(url), 1);
+    }
+    EXPECT_TRUE(QSettings(QStringLiteral("Grassfield"), QStringLiteral("Files")).value(QStringLiteral("sidebar/hidden")).toStringList().isEmpty());
+    // Only those: another folder is not hidden by its address.
+    app.setPlaceShown(QUrl(QStringLiteral("file:///nowhere")), false);
+    EXPECT_TRUE(QSettings(QStringLiteral("Grassfield"), QStringLiteral("Files")).value(QStringLiteral("sidebar/hidden")).toStringList().isEmpty());
+}
+
+TEST(FilesSettings, WhatIsChosenIsKept)
+{
+    FilesApp app(QList<QUrl>{});
+    int changes = 0;
+    QObject::connect(&app, &FilesApp::prefsChanged, &app, [&] { ++changes; });
+    const QUrl home = QUrl::fromLocalFile(app.homePath());
+    EXPECT_EQ(app.newWindowUrl(), home);
+    EXPECT_TRUE(app.restoresWindows());
+    EXPECT_TRUE(app.warnsExtension());
+    EXPECT_FALSE(app.searchesFolder());
+
+    app.setNewWindowUrl(QUrl(QStringLiteral("sftp://user:secret@host/work")));
+    app.setRestoresWindows(false);
+    app.setWarnsExtension(false);
+    app.setSearchesFolder(true);
+    EXPECT_EQ(changes, 4);
+    app.setSearchesFolder(true);
+    EXPECT_EQ(changes, 4) << "the same choice again";
+    {
+        FilesApp another(QList<QUrl>{});
+        EXPECT_EQ(another.newWindowUrl(), QUrl(QStringLiteral("sftp://user@host/work"))) << "without its password";
+        EXPECT_FALSE(another.restoresWindows());
+        EXPECT_FALSE(another.warnsExtension());
+        EXPECT_TRUE(another.searchesFolder());
+    }
+    // The home folder is the absence of a choice; what is not an address is the home folder.
+    app.setNewWindowUrl(home);
+    QSettings stored(QStringLiteral("Grassfield"), QStringLiteral("Files"));
+    EXPECT_FALSE(stored.contains(QStringLiteral("windows/newWindow")));
+    stored.setValue(QStringLiteral("windows/newWindow"), QStringLiteral("not an address"));
+    stored.sync();
+    EXPECT_EQ(FilesApp(QList<QUrl>{}).newWindowUrl(), home);
+    for (const char *key : {"windows/newWindow", "windows/restore", "rename/warnExtension", "search/inFolder"})
+        stored.remove(QLatin1String(key));
+}
+
+// Tags and comments are undone and done again like any other command, one step for all the items (plan of the Files audit, E2.6),
+// and the listing shows and sorts by the comment.
+TEST(FilesAttributes, TagsAndCommentsAreUndone)
+{
+    const QString base = qEnvironmentVariable("GRASSFIELD_TEST_TMP");
+    if (base.isEmpty())
+        GTEST_SKIP() << "GRASSFIELD_TEST_TMP is not set";
+    QTemporaryDir dir(base + QStringLiteral("/attributes-XXXXXX"));
+    ASSERT_TRUE(dir.isValid());
+    QList<QUrl> urls;
+    for (const char *name : {"a.txt", "b.txt", "c.txt"}) {
+        const QString path = dir.filePath(QLatin1String(name));
+        QFile file(path);
+        ASSERT_TRUE(file.open(QIODevice::WriteOnly));
+        urls.append(QUrl::fromLocalFile(path));
+    }
+    if (TagStore::support(urls.first().toLocalFile()) != TagStore::Support::Supported)
+        GTEST_SKIP() << "no user attributes on this file system";
+    ASSERT_TRUE(TagStore::write(urls.at(1).toLocalFile(), {QStringLiteral("Work")}));
+
+    FilesApp app(QList<QUrl>{});
+    int announced = 0;
+    QStringList errors;
+    QObject::connect(&app, &FilesApp::tagsChanged, &app, [&](const QList<QUrl> &changed) { announced += int(changed.size()); });
+    QObject::connect(&app, &FilesApp::operationFailed, &app, [&](const QString &message) { errors.append(message); });
+    app.addTag(urls, QStringLiteral("Red"));
+    EXPECT_EQ(announced, 3);
+    EXPECT_EQ(app.undoText(), QStringLiteral("Undo Add Tag “Red”"));
+    app.undo();
+    EXPECT_EQ(announced, 6);
+    EXPECT_TRUE(app.tagNamesOf(urls.at(0)).isEmpty());
+    EXPECT_EQ(app.tagNamesOf(urls.at(1)), QStringList{QStringLiteral("Work")}) << "the tag it had stays";
+    EXPECT_EQ(app.redoText(), QStringLiteral("Redo Add Tag “Red”"));
+    app.redo();
+    EXPECT_EQ(app.tagNamesOf(urls.at(1)), (QStringList{QStringLiteral("Red"), QStringLiteral("Work")}));
+    app.removeTag({urls.at(1)}, QStringLiteral("Work"));
+    EXPECT_EQ(app.undoText(), QStringLiteral("Undo Remove Tag “Work”"));
+    app.undo();
+    app.undo();
+    EXPECT_EQ(app.tagNamesOf(urls.at(1)), QStringList{QStringLiteral("Work")});
+    app.addTag({urls.at(1)}, QStringLiteral("Work"));
+    EXPECT_FALSE(app.undoText().contains(QStringLiteral("Tag"))) << "nothing changed, nothing to undo";
+
+    // Comments.
+    const QUrl a = urls.first();
+    EXPECT_EQ(app.commentUnavailable(a), QString());
+    EXPECT_FALSE(app.commentUnavailable(QUrl(QStringLiteral("trash:/x"))).isEmpty());
+    EXPECT_FALSE(app.commentUnavailable(QUrl(QStringLiteral("sftp://host/x"))).isEmpty());
+    EXPECT_TRUE(app.setComment(a, QStringLiteral("  À relire\navant lundi \n")));
+    EXPECT_EQ(app.commentOf(a), QStringLiteral("À relire\navant lundi"));
+    EXPECT_EQ(app.undoText(), QStringLiteral("Undo Change Comment"));
+    EXPECT_TRUE(app.setComment(a, QStringLiteral("À relire\navant lundi"))) << "the same one writes nothing";
+    EXPECT_TRUE(app.setComment(urls.at(2), QStringLiteral("a first one")));
+    EXPECT_TRUE(app.setComment(a, QString()));
+    app.undo();
+    EXPECT_EQ(app.commentOf(a), QStringLiteral("À relire\navant lundi"));
+
+    std::unique_ptr<FolderModel> folder(qobject_cast<FolderModel *>(app.createFolderModel(nullptr)));
+    ASSERT_NE(folder, nullptr);
+    folder->setUrl(QUrl::fromLocalFile(dir.path()));
+    ASSERT_TRUE(waitFor([&] { return folder->rowCount() == 3; }));
+    const auto comment = [&](int row) { return folder->data(folder->index(row, 0), FolderModel::CommentRole).toString(); };
+    ASSERT_TRUE(waitFor([&] { return comment(folder->rowForUrl(a)) == QStringLiteral("À relire avant lundi"); })) << "on one line";
+    folder->setSortKey(int(FileLogic::SortKey::Comment));
+    folder->setSortDescending(false);
+    EXPECT_EQ(folder->rowForUrl(urls.at(2)), 0);
+    EXPECT_EQ(folder->rowForUrl(a), 1);
+    EXPECT_EQ(folder->rowForUrl(urls.at(1)), 2) << "without a comment last";
+
+    // Another application wrote since: said, and left as it is.
+    ASSERT_TRUE(TagStore::writeAttr(urls.at(2).toLocalFile(), TagStore::kCommentAttribute, "elsewhere"));
+    ASSERT_TRUE(errors.isEmpty()) << errors.join(QLatin1Char('\n')).toStdString();
+    app.undo();
+    ASSERT_EQ(errors.size(), 1);
+    EXPECT_EQ(app.commentOf(urls.at(2)), QStringLiteral("elsewhere"));
+    // Too long for the file system: refused with a reason, the comment stays.
+    EXPECT_FALSE(app.setComment(a, QString(100000, QLatin1Char('x'))));
+    ASSERT_EQ(errors.size(), 2);
+    EXPECT_TRUE(errors.last().contains(QStringLiteral("too long"))) << errors.last().toStdString();
+    EXPECT_EQ(app.commentOf(a), QStringLiteral("À relire\navant lundi"));
+}
+
 // Cut (owner request 2026-11-07, decision F-18): Cut fades the items (FolderModel's cut role) until Paste moves them through
 // KIO's paste, which empties the clipboard, and Edit > Undo takes the move back; a cut from a GNOME file manager
 // (x-special/gnome-copied-files) is a cut too; a new Copy and Esc (cancelCut) cancel it. Offscreen, the clipboard is the
@@ -983,4 +1161,125 @@ TEST(FolderModelSlowMounts, AttributesAreReadOnlyOnALocalDisk)
     }
     FsKindCache::setProbeForTest({});
     FsKindCache::instance()->forgetForTest();
+}
+
+// Files audit E1.7 (R-6.13.8): the selection says what it weighs. Files only; folders are named as not counted, since their
+// content was not measured. A size that changes under the selection is told again.
+TEST(SelectionSize, AddsUpTheFilesAndSaysWhenFoldersAreLeftOut)
+{
+    QTemporaryDir dir;
+    ASSERT_TRUE(dir.isValid());
+    const auto put = [&dir](const char *name, int bytes) {
+        QFile f(dir.filePath(QString::fromLatin1(name)));
+        ASSERT_TRUE(f.open(QIODevice::WriteOnly));
+        f.write(QByteArray(bytes, 'x'));
+    };
+    put("a.bin", 1500);
+    put("b.bin", 2500);
+    put("empty.txt", 0);
+    ASSERT_TRUE(QDir(dir.path()).mkdir(QStringLiteral("sub")));
+    const auto wait = [](const std::function<bool()> &done) {
+        QDeadlineTimer deadline(10000);
+        while (!done() && !deadline.hasExpired())
+            QCoreApplication::processEvents(QEventLoop::AllEvents, 20);
+        return done();
+    };
+    FolderModel model;
+    int told = 0;
+    QObject::connect(&model, &FolderModel::selectedSizeChanged, &model, [&told] { ++told; });
+    model.setUrl(QUrl::fromLocalFile(dir.path()));
+    ASSERT_TRUE(wait([&] { return !model.loading() && model.count() == 4; }));
+    const auto url = [&dir](const char *name) { return QUrl::fromLocalFile(dir.filePath(QString::fromLatin1(name))); };
+
+    EXPECT_EQ(model.selectedSizeText(), QString()) << "nothing selected";
+    model.selectUrls({url("a.bin")});
+    EXPECT_EQ(model.selectedSizeText(), FileLogic::formatSize(1500));
+    EXPECT_EQ(told, 1);
+    model.selectUrls({url("a.bin"), url("b.bin")});
+    EXPECT_EQ(model.selectedSizeText(), FileLogic::formatSize(4000));
+    model.selectUrls({url("empty.txt")});
+    EXPECT_EQ(model.selectedSizeText(), FileLogic::formatSize(0)) << "an empty file has a size";
+    model.selectUrls({url("sub")});
+    EXPECT_EQ(model.selectedSizeText(), QString()) << "no size is known for a folder: none is given";
+    model.selectAll();
+    EXPECT_EQ(model.selectedCount(), 4);
+    EXPECT_TRUE(model.selectedSizeText().startsWith(FileLogic::formatSize(4000)));
+    EXPECT_NE(model.selectedSizeText(), FileLogic::formatSize(4000)) << "it says that the folder is not counted";
+
+    // The file grows while it is selected (a download): the total follows.
+    model.selectUrls({url("a.bin")});
+    told = 0;
+    put("a.bin", 6000);
+    EXPECT_TRUE(wait([&] { return told > 0 && model.selectedSizeText() == FileLogic::formatSize(6000); })) << model.selectedSizeText().toStdString();
+}
+
+// Select All in a folder of thousands: one pass over the rows, whatever the number of items the types are found for.
+// What the card of several items starts from (E1.6): every selected item counts, not the first ten.
+TEST(SharedInfo, CountsWhatIsSelectedAndNamesTheFoldersToMeasure)
+{
+    QTemporaryDir dir;
+    ASSERT_TRUE(dir.isValid());
+    for (int i = 0; i < 12; i++) {
+        QFile f(dir.filePath(QStringLiteral("f%1.txt").arg(i)));
+        ASSERT_TRUE(f.open(QIODevice::WriteOnly));
+        f.write(QByteArray(100, 'x'));
+    }
+    ASSERT_TRUE(QDir(dir.path()).mkdir(QStringLiteral("sub")));
+    FolderModel model;
+    model.setUrl(QUrl::fromLocalFile(dir.path()));
+    QDeadlineTimer deadline(10000);
+    while ((model.loading() || model.count() < 13) && !deadline.hasExpired())
+        QCoreApplication::processEvents(QEventLoop::AllEvents, 20);
+    ASSERT_EQ(model.count(), 13);
+    EXPECT_TRUE(model.sharedInfo().isEmpty()) << "nothing selected";
+
+    model.selectAll();
+    const QVariantMap all = model.sharedInfo();
+    EXPECT_EQ(all.value(QStringLiteral("count")).toInt(), 13);
+    EXPECT_EQ(all.value(QStringLiteral("urls")).toList().size(), 13);
+    EXPECT_EQ(all.value(QStringLiteral("files")).toInt(), 12);
+    EXPECT_EQ(all.value(QStringLiteral("folders")).toInt(), 1);
+    EXPECT_EQ(all.value(QStringLiteral("bytes")).toLongLong(), 1200);
+    EXPECT_EQ(all.value(QStringLiteral("contents")).toString(), QStringLiteral("1 folder, 12 files"));
+    EXPECT_EQ(all.value(QStringLiteral("where")).toString(), QFileInfo(dir.path()).absoluteFilePath());
+    EXPECT_EQ(all.value(QStringLiteral("kind")).toString(), QString()) << "a folder and text files";
+    EXPECT_FALSE(all.value(QStringLiteral("modified")).toString().isEmpty());
+    const QVariantList measure = all.value(QStringLiteral("measure")).toList();
+    ASSERT_EQ(measure.size(), 1);
+    EXPECT_EQ(measure.first().toUrl(), QUrl::fromLocalFile(dir.filePath(QStringLiteral("sub"))));
+
+    model.selectUrls({QUrl::fromLocalFile(dir.filePath(QStringLiteral("f1.txt"))), QUrl::fromLocalFile(dir.filePath(QStringLiteral("f2.txt")))});
+    const QVariantMap files = model.sharedInfo();
+    EXPECT_FALSE(files.value(QStringLiteral("kind")).toString().isEmpty()) << "two text files share their kind";
+    EXPECT_TRUE(files.value(QStringLiteral("measure")).toList().isEmpty());
+}
+
+TEST(SelectionSize, OneMeasureForManyChanges)
+{
+    QTemporaryDir dir;
+    ASSERT_TRUE(dir.isValid());
+    constexpr int kFiles = 3000;
+    for (int i = 0; i < kFiles; i++) {
+        QFile f(dir.filePath(QStringLiteral("f%1.txt").arg(i)));
+        ASSERT_TRUE(f.open(QIODevice::WriteOnly));
+        f.write("xy");
+    }
+    FolderModel model;
+    model.setUrl(QUrl::fromLocalFile(dir.path()));
+    QDeadlineTimer deadline(20000);
+    while ((model.loading() || model.count() < kFiles) && !deadline.hasExpired())
+        QCoreApplication::processEvents(QEventLoop::AllEvents, 20);
+    ASSERT_EQ(model.count(), kFiles);
+    model.selectAll();
+    int told = 0;
+    QObject::connect(&model, &FolderModel::selectedSizeChanged, &model, [&told] { ++told; });
+    // KDirModel reports each item whose type it found, one by one.
+    for (int row = 0; row < kFiles; row++)
+        emit model.dataChanged(model.index(row, 0), model.index(row, 0));
+    EXPECT_EQ(told, 0) << "not measured again for each row";
+    QDeadlineTimer wait(5000);
+    while (told == 0 && !wait.hasExpired())
+        QCoreApplication::processEvents(QEventLoop::AllEvents, 20);
+    EXPECT_EQ(told, 1);
+    EXPECT_EQ(model.selectedSizeText(), FileLogic::formatSize(2 * kFiles));
 }

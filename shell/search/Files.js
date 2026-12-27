@@ -91,6 +91,11 @@ function isPicture(path) {
     return /\.(png|jpe?g|gif|webp|bmp|svg|avif)$/i.test(path);
 }
 
+// Whether the home folder was read to its end (find-files.py --whole says so last): what is missing from the answer is not there then.
+function readToTheEnd(text) {
+    return /^whole$/m.test(String(text));
+}
+
 // The user's XDG folders that file results favour (Ranking.xdgBonus), from user-dirs.dirs (xdg-user-dirs-update writes it in
 // the user's language: "Téléchargements", "Bilder"...): Desktop, Documents, Download, Music, Pictures and Videos, as canonical
 // absolute paths. `$HOME` is expanded; a folder set to the home itself (xdg-user-dirs' way of turning one off), a relative or

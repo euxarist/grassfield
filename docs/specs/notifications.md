@@ -237,7 +237,7 @@ from the installed qmltypes), Qt 6.11.2, `busctl` (ownership probe), `install`/`
   (`ListView.onRemove`): no input, no focus. The footer glides with a `Behavior on y`. Blur regions follow through `list.motionTick` (bumped at most once per frame, `list.bumpTick`, however many cards moved: 200 sliding cards bumped it 600 times a frame and each bump re-read every region; a faded card's region is skipped without mapping it); a card's region is cut to the list viewport on all four sides and shrinks about its centre with the
   card's opacity, so the blur never outlives the glass. Surface records carry a unique id: Variants ignores and warns about equal values, and
   records of destroyed cards ({item: null}) were equal (163 464 "same value specified twice" lines for a 600-notification burst). The list is
-  `panel.gutter` (= close size / 3) wider and taller than the column so the x can stick out of the card's corner like the banner's.
+  `panel.gutter` (close size / 3 for the x that sticks out of the card's corner like the banner's, and the width of its keyboard ring, which the list would cut) wider and taller than the column.
   Where the keyboard focus goes after a clear is the focus resolver's (below), read from the model AFTER the update. Hover over the group controls is counted per hover handler (card and the x that sticks
   out of it; `CenterLogic.hoverStep`), also decremented when a card is destroyed under the pointer.
   `Notifications.clearAll()` stays as the IPC test hook `clearAll()` only; the UI has no global Clear All. The IPC test hooks `invoke`, `clearAll` and

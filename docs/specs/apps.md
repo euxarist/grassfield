@@ -69,9 +69,11 @@ Browse and launch installed applications. The feature is called "Apps" (code: `a
      icon, its name and what it is; kept from one opening to the next. Every key and gesture is the same.
    - An app that is uninstalled keeps its place in the file, so it is back there when it is installed again.
    Tests: `tests/unit/tst_appsarrangement.qml`, `tests/shell/apps_arrangement` (the real controller).
-14. A14 The menu of an app (audit A13-08): the right button on it, anywhere in the panel and in a search, or the Menu key (Shift+F10) on
-   the selected one: Open, Keep in Dock or Remove from Dock, the moves of A13, Uninstall…, which hands the app to the Store as A12's
-   Remove does (dimmed, with the Store's reason, for an app it will not remove).
+14. A14 The menu of an app (audit A13-08; ADR-0046 D6 amended): the right button on it, anywhere in the panel and in a search, or the Menu
+   key or Shift+F10 on the selected one, a search's first answer too (`Model.opensMenuByKey`: not in the chips or the delete mode; the
+   menu opens under the icon, with the keyboard in it): Open, Keep in Dock or Remove from Dock, Show in Files (the folder of the entry's
+   program, `Apps.revealExecutable`; it closes Apps), the moves of A13, Uninstall…, which hands the app to the Store as A12's
+   Remove does (dimmed, with the Store's reason, for an app it will not remove). Esc or a press outside closes the menu and nothing else.
 15. A15 A search that finds nothing offers two buttons under "No results", Search the Store and Search the Web, as Search does
    (search.md; Tab reaches them, Left and Right go from one to the other; audit A13-06).
 

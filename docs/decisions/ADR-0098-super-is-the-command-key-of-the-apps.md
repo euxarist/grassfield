@@ -1,6 +1,6 @@
 # ADR-0098: Super is the command key of the applications, the Desktops leave Ctrl
 
-Number: ADR-0078 until 26 December 2026 (the notes of 1.0.0-rc15 use that number)
+Number: ADR-0078 until 26 December 2026 (the notes of 1.0.0-rc15 used that number; ADR-0078 is now the sprout from the Dock tile)
 
 Status: Accepted (owner, 2026-12-24: the recommendations Q-B and Q-C of the audit of 24 December, accepted as a whole) ·
 Date: 2026-12-24 · Decider: owner, design by the UI engineer · Amends: ADR-0002 (Keyboard) · Related: ADR-0024 (shortcut
@@ -25,7 +25,8 @@ were forwarded to the application as Ctrl chords. Every other letter reached the
    and with Shift, except the letters of the window: Q (quit), W (close), M (minimize), H (hide). Also the comma (the
    application's settings), minus, equal and 0 (its zoom), beside the digits and arrows that were there. In a terminal, only what the terminal
    itself offers goes through, as Ctrl+Shift (copy, paste, new window, new tab, find); the other letters do nothing there, so
-   Super+S never stops the output and Super+R never opens a history search by accident.
+   Super+S never stops the output and Super+R never opens a history search by accident. Grassfield's Terminal has commands of its own on
+   Super: it receives the others as they are pressed, and types none (ADR-0102, section 9).
 2. **Super with Ctrl is the shell.** Tiling was there already, with the clipboard history, the lock and the emoji panel. The Feed moves
    from Super+N to **Super+Ctrl+H** (its history), the floating or tiling switch from Super+T to **Super+Ctrl+G**.
 3. **The Desktops leave Ctrl.** Super+Alt+Left/Right goes to the previous or next Desktop, Super+Ctrl+1 to 9 to the n-th; with

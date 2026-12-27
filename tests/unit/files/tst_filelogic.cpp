@@ -154,6 +154,11 @@ TEST(SortKeys, NewKeysPutItemsWithoutAValueLast)
     editor.application = QStringLiteral("Editor");
     EXPECT_LT(compareEntries(editor, viewer, SortKey::Application, false, false, c), 0);
     EXPECT_LT(compareEntries(viewer, nothing, SortKey::Application, false, false, c), 0);
+    viewer.comment = QStringLiteral("to send");
+    editor.comment = QStringLiteral("late");
+    EXPECT_LT(compareEntries(editor, viewer, SortKey::Comment, false, false, c), 0);
+    EXPECT_LT(compareEntries(viewer, nothing, SortKey::Comment, true, false, c), 0) << "without a comment last, both ways";
+    EXPECT_FALSE(defaultDescending(SortKey::Comment));
     EXPECT_TRUE(defaultDescending(SortKey::Created));
     EXPECT_TRUE(defaultDescending(SortKey::Opened));
     EXPECT_FALSE(defaultDescending(SortKey::Tags));
@@ -349,13 +354,13 @@ TEST(PathSegments, OutsideHomeStartsAtRoot)
     // A phone's folders (ADR-0103, CN-18): shown by their names, never by the session's folder they are in.
     const auto file = [](const char *path) { return QUrl::fromLocalFile(QString::fromLatin1(path)); };
     const QList<Segment> named{{"Pixel 9", file("/run/user/1000/abc/storage/emulated/0")}, {"SD card", file("/run/user/1000/abc/storage/AB-12")}, {"Pixel 9", file("/run/user/1000/abc")}};
-    const auto shown = [&](const char *path) { return labels(pathSegments(file(path), "/home/ana", "Computer", "Trash", named)); };
+    const auto shown = [&](const char *path) { return labels(pathSegments(file(path), "/home/ana", "Computer", "Trash", "Network", "Shared Folders", named)); };
     EXPECT_EQ(shown("/run/user/1000/abc/storage/emulated/0/DCIM/Camera"), QStringList({"Pixel 9", "DCIM", "Camera"}));
     EXPECT_EQ(shown("/run/user/1000/abc/storage/emulated/0"), QStringList({"Pixel 9"})) << "nothing above it: Enclosing Folder stops here";
     EXPECT_EQ(shown("/run/user/1000/abc/storage/AB-12/Music"), QStringList({"SD card", "Music"}));
     EXPECT_EQ(shown("/run/user/1000/abc/storage"), QStringList({"Pixel 9", "storage"}));
     EXPECT_EQ(shown("/run/user/1000/abcd"), QStringList({"Computer", "run", "user", "1000", "abcd"}));
-    EXPECT_EQ(pathSegments(file("/run/user/1000/abc/storage/emulated/0/DCIM"), "/home/ana", "Computer", "Trash", named).last().url, file("/run/user/1000/abc/storage/emulated/0/DCIM"));
+    EXPECT_EQ(pathSegments(file("/run/user/1000/abc/storage/emulated/0/DCIM"), "/home/ana", "Computer", "Trash", "Network", "Shared Folders", named).last().url, file("/run/user/1000/abc/storage/emulated/0/DCIM"));
 }
 
 TEST(PathSegments, TrashAndOtherSchemes)
@@ -365,6 +370,10 @@ TEST(PathSegments, TrashAndOtherSchemes)
     EXPECT_EQ(labels(t), QStringList({"Trash", "0-old", "sub"}));
     EXPECT_EQ(urls(t), QStringList({"trash:/", "trash:/0-old", "trash:/0-old/sub"}));
     EXPECT_EQ(labels(pathSegments(QUrl("ftp://host/pub/x"), "/home/ana", "Computer", "Trash")), QStringList({"host", "pub", "x"}));
+    // The network and its shares were named "remote:" and "smb:"; a server among them has its own name.
+    EXPECT_EQ(labels(pathSegments(QUrl("remote:/"), "/home/ana", "Computer", "Trash", "Network", "Shared Folders")), QStringList({"Network"}));
+    EXPECT_EQ(labels(pathSegments(QUrl("smb:/"), "/home/ana", "Computer", "Trash", "Network", "Shared Folders")), QStringList({"Shared Folders"}));
+    EXPECT_EQ(labels(pathSegments(QUrl("smb://nas/Films"), "/home/ana", "Computer", "Trash", "Network", "Shared Folders")), QStringList({"nas", "Films"}));
 }
 
 TEST(PathSegments, SpecialCharactersRoundTrip)
@@ -403,6 +412,29 @@ TEST(FileNames, BaseNameLength)
     EXPECT_EQ(baseNameLength(".bashrc", false), 7);
     EXPECT_EQ(baseNameLength(".config.old", false), 7);
     EXPECT_EQ(baseNameLength("photos.2026", true), 11);
+}
+
+// A rename that gives a file another extension asks first (files.md, "Settings"): what counts as one.
+TEST(FileNames, ExtensionChange)
+{
+    const auto change = [](const char *name, const char *newName) {
+        const auto c = extensionChange(QString::fromUtf8(name), QString::fromUtf8(newName));
+        return c ? c->from + QLatin1Char('|') + c->to + QLatin1Char('|') + c->kept : QStringLiteral("-");
+    };
+    EXPECT_EQ(change("letter.txt", "letter.md"), "txt|md|letter.txt");
+    EXPECT_EQ(change("letter.txt", "note.md"), "txt|md|note.txt") << "the new name stays";
+    EXPECT_EQ(change("letter.txt", "letter"), "txt||letter.txt");
+    EXPECT_EQ(change("letter.txt", "letter.v2"), "txt|v2|letter.txt") << "of no known kind, but it looks like an extension";
+    EXPECT_EQ(change("letter.txt", "letter 1.2"), "txt||letter 1.2.txt") << "a number is no extension";
+    EXPECT_EQ(change("backup.tar.gz", "backup.zip"), "tar.gz|zip|backup.tar.gz");
+    EXPECT_EQ(change("letter.txt", ".txt"), "-") << "the extension stays";
+    EXPECT_EQ(change("letter.txt", "note.txt"), "-");
+    EXPECT_EQ(change("photo.JPG", "photo.jpg"), "-") << "only the letters' case";
+    EXPECT_EQ(change("photo.jpg", "photo.jpeg"), "-") << "the same kind";
+    EXPECT_EQ(change("photo.jpg", "photo.png"), "jpg|png|photo.jpg");
+    EXPECT_EQ(change("README", "README.md"), "-") << "there was none";
+    EXPECT_EQ(change("notes v1.2", "notes v1.3"), "-") << "there was none that is known";
+    EXPECT_EQ(change(".txt", "letter"), "-") << "a hidden file's name, not an extension";
 }
 
 TEST(FileNames, UniqueAndDuplicateNames)
@@ -491,6 +523,8 @@ TEST(TrashSound, EmptyTrashAsksTheShellForTheEmptiedSoundOnlyOnSuccess)
     EXPECT_TRUE(useAsWallpaperCall(ipc, QString()).isEmpty());
     EXPECT_TRUE(useAsWallpaperCall({}, QStringLiteral("/home/a/x.jpg")).isEmpty());
     EXPECT_TRUE(trashEmptiedCall({}, true).isEmpty());
+    // Used By…'s Stop an App: the shell's own panel, on the output in use (an empty name).
+    EXPECT_EQ(stopAnAppCall(ipc), QStringList({QStringLiteral("qs")}) + ipc + QStringList({QStringLiteral("menubar"), QStringLiteral("panel"), QStringLiteral("forcequit"), QString()}));
 }
 
 TEST(UnicodeNames, DisplayNameWritesOutBidiControlsAndBreaks)
@@ -513,14 +547,15 @@ TEST(UnicodeNames, DisplayNameWritesOutBidiControlsAndBreaks)
     EXPECT_EQ(displayName(QStringLiteral("say \"hi\" \\ there")), QStringLiteral("say \"hi\" \\ there"));
 }
 
-TEST(NetworkPlace, HidesTheAppleDevicesEntry)
+TEST(NetworkPlace, HidesTheListsOfPhones)
 {
-    // kio-extras remoteview entries in remote:/ (afc-network.desktop links to afc:/).
+    // kio-extras remoteview entries in remote:/ (afc-network.desktop links to afc:/, mtp-network.desktop to mtp:/).
     EXPECT_TRUE(hiddenNetworkEntry(QUrl("remote:/afc-network"), QUrl("afc:/")));
     EXPECT_TRUE(hiddenNetworkEntry(QUrl("remote:/afc-network.desktop"), QUrl()));
     EXPECT_TRUE(hiddenNetworkEntry(QUrl("remote:/something"), QUrl("afc:/")));
     EXPECT_FALSE(hiddenNetworkEntry(QUrl("remote:/smb-network"), QUrl("smb://")));
-    EXPECT_FALSE(hiddenNetworkEntry(QUrl("remote:/mtp-network"), QUrl("mtp:/")));
+    EXPECT_TRUE(hiddenNetworkEntry(QUrl("remote:/mtp-network"), QUrl("mtp:/")));
+    EXPECT_TRUE(hiddenNetworkEntry(QUrl("remote:/mtp-network.desktop"), QUrl()));
     // Only the Network place: a local file of that name stays visible.
     EXPECT_FALSE(hiddenNetworkEntry(QUrl::fromLocalFile("/tmp/afc-network.desktop"), QUrl::fromLocalFile("/tmp/afc-network.desktop")));
 }
@@ -675,9 +710,27 @@ TEST(FileLogicCopyWindow, TheTimeLeftIsRoundedLikeTheFinder)
 
 TEST(FileLogicCopyWindow, TheDetailLineShowsTheBytesAndTheTimeLeft)
 {
-    EXPECT_EQ(copyDetail(41900000, 111600000, 6970000, 37).toStdString(), "41.9 MB of 112 MB – About 10 seconds");
+    EXPECT_EQ(copyDetail(41900000, 111600000, 6970000, 37).toStdString(), "41.9 MB of 112 MB – 6.97 MB/s – About 10 seconds");
     EXPECT_EQ(copyDetail(41900000, 111600000, 0, 37).toStdString(), "41.9 MB of 112 MB") << "no estimate while the speed is unknown";
     EXPECT_EQ(copyDetail(111600000, 111600000, 6970000, 100).toStdString(), "112 MB of 112 MB") << "nothing left, nothing to wait for";
+}
+
+TEST(FileLogicCopyWindow, TheReportSaysWhatWasLeftAndWhatWent)
+{
+    EXPECT_EQ(reportTitle(1, false).toStdString(), "1 item wasn’t copied");
+    EXPECT_EQ(reportTitle(3, false).toStdString(), "3 items weren’t copied");
+    EXPECT_EQ(reportTitle(3, true).toStdString(), "3 items weren’t moved");
+    EXPECT_EQ(reportDetail(117, false, QStringLiteral("Films"), 1, QStringLiteral("Docs")).toStdString(), "“Films” to “Docs” – 117 items copied");
+    EXPECT_EQ(reportDetail(117, true, QStringLiteral("a.txt"), 120, QStringLiteral("Docs")).toStdString(), "120 items to “Docs” – 117 items moved");
+    EXPECT_EQ(reportDetail(0, false, QStringLiteral("a.txt"), 2, QString()).toStdString(), "Nothing was copied");
+    EXPECT_EQ(reportDetail(1, true, QStringLiteral("a.txt"), 2, QString()).toStdString(), "1 item moved");
+}
+
+TEST(FileLogicCopyWindow, APausedCopySaysThatItEndsItsFile)
+{
+    EXPECT_EQ(pausedDetail(41900000, 111600000).toStdString(), "Paused after the current file – 41.9 MB of 112 MB");
+    EXPECT_EQ(pausedDetail(0, 111600000).toStdString(), "Paused") << "it had not begun";
+    EXPECT_EQ(pausedDetail(0, 0).toStdString(), "Paused");
 }
 
 TEST(FileLogicCopyWindow, AJobThatTellsNoAmountYetIsPreparing)

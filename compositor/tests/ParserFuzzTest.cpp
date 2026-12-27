@@ -12,6 +12,7 @@
 #include "core/Appmenu.hpp"
 #include "core/ClientChrome.hpp"
 #include "core/DesktopFocus.hpp"
+#include "core/DragLayouts.hpp"
 #include "core/Json.hpp"
 #include "core/LayerPointer.hpp"
 #include "core/Minimize.hpp"
@@ -426,6 +427,73 @@ TEST(ParserFuzz, StagesRequest) {
         }
         if (a->op == Op::Activate || a->op == Op::Merge) {
             EXPECT_NE(a->stage, 0u) << printable(in);
+        }
+        return true;
+    });
+}
+
+TEST(ParserFuzz, ActiveLayoutsRequest) {
+    using namespace gf::tiling;
+    const std::vector<std::string> corpus = {R"({"outputs":[{"name":"DP-1","layout":"thirds"},{"name":"eDP-1","layout":"user-1"}]})", R"({"outputs":[]})",
+                                             R"({ "later" : [1,2] , "outputs" : [ { "layout" : "left-right" , "x" : {"a":1} , "name" : "HDMI-A-1" } ] })"};
+    fuzz("tiling.parseActiveLayouts", corpus, kMaxActiveBytes, [](const std::string& in) {
+        const auto a = parseActiveLayouts(in);
+        EXPECT_EQ(a.has_value(), parseActiveLayouts(in).has_value());
+        if (!a)
+            return false;
+        EXPECT_LE(a->size(), kMaxActiveOutputs);
+        std::set<std::string> names;
+        for (const auto& e : *a) {
+            EXPECT_TRUE(outputNameOk(e.output)) << printable(in);
+            EXPECT_TRUE(names.insert(e.output).second) << "output twice: " << printable(in);
+            EXPECT_TRUE(!e.layout.empty() && e.layout.size() <= kMaxLayoutId) << printable(in);
+            EXPECT_FALSE(activeLayoutOf(*a, e.output, OutputClass::Small).zones.empty());
+        }
+        return true;
+    });
+}
+
+TEST(ParserFuzz, LayoutStripRequest) {
+    using namespace gf::tiling;
+    const std::vector<std::string> corpus = {
+        R"({"output":"DP-1","box":[400,36,600,96],"layouts":[{"layout":"thirds","box":[412,48,96,72]},{"layout":"quarters","box":[520,48,96,72]}]})",
+        R"({ "layouts" : [ { "box" : [ 1.5 , 2 , 3 , 4 ] , "layout" : "left-right" } ] , "box" : [0,0,100,100] , "output" : "eDP-1" , "x" : null })"};
+    fuzz("tiling.parseStrip", corpus, kMaxStripBytes, [](const std::string& in) {
+        const auto a = parseStrip(in);
+        EXPECT_EQ(a.has_value(), parseStrip(in).has_value());
+        if (!a)
+            return false;
+        EXPECT_TRUE(outputNameOk(a->output)) << printable(in);
+        EXPECT_LE(a->layouts.size(), kMaxStripLayouts);
+        for (const auto& l : a->layouts) {
+            const auto* layout = layoutById(l.layout);
+            EXPECT_NE(layout, nullptr) << printable(in);
+            EXPECT_TRUE(l.box.w >= 1 && l.box.h >= 1) << printable(in);
+            const auto hit = stripZoneAt(*a, l.box.x + l.box.w / 2, l.box.y + l.box.h / 2); // maybe another one's: they may overlap
+            EXPECT_TRUE(hit && zoneIn(*layoutById(hit->layout), *hit)) << printable(in);
+        }
+        return true;
+    });
+}
+
+TEST(ParserFuzz, LayoutsRequest) {
+    using namespace gf::tiling;
+    const std::vector<std::string> corpus = {R"({"layouts":[{"id":"user-1","zones":[[0,0,48,120],[48,0,72,60],[48,60,72,60]]}]})", R"({"layouts":[]})",
+                                             R"({"layouts":[{"id":"user-12","zones":[[0,0,120,120]]},{"id":"user-3","zones":[[0,0,60,120],[60,0,60,120]]}]})",
+                                             R"({ "layouts" : [ { "zones" : [ [0,0,120,60] , [0,60,120,60] ] , "id" : "user-7" , "name" : "x" } ] })"};
+    fuzz("tiling.parseLayouts", corpus, kMaxLayoutsBytes, [](const std::string& in) {
+        const auto a = parseLayouts(in);
+        EXPECT_EQ(a.has_value(), parseLayouts(in).has_value());
+        if (!a)
+            return false;
+        EXPECT_LE(in.size(), kMaxLayoutsBytes);
+        EXPECT_LE(a->size(), kMaxUserLayouts);
+        std::set<std::string> ids;
+        for (const auto& l : *a) {
+            EXPECT_TRUE(userLayoutIdOk(l.id)) << printable(in);
+            EXPECT_TRUE(ids.insert(l.id).second) << "id twice: " << printable(in);
+            EXPECT_TRUE(!l.zones.empty() && l.zones.size() <= kMaxZones) << printable(in);
+            EXPECT_TRUE(tilesArea(l.zones)) << printable(in);
         }
         return true;
     });

@@ -49,6 +49,15 @@ check "signs of a pattern are letters" "$(ask 'a[1]')" "$(f 'Images/a[1].png')"
 check "a file saved after the index" "$(ask 'devis')" "$(f 'Documents/Devis toiture 2026.txt')"
 check "a file that went is not offered" "$(ask 'parti')" ""
 check "nothing for nonsense" "$(ask 'zzqqxx')" ""
+# Deeper than the short walk goes, and no index knows it.
+deep=$home/projets/1/2/3/4/5/6/7/8/9
+mkdir -p "$deep"
+touch "$deep/Contrat été.txt"
+whole() { python3 -I "$script" --whole "$home" "$1" | cut -f1,3 | sed "s|$home/||"; }
+check "the short walk stops before the bottom" "$(ask 'ete contrat')" ""
+check "the whole folder is read to the bottom, by the same rules" "$(whole 'ete contrat')" "$(printf 'f\t%s\nwhole' 'projets/1/2/3/4/5/6/7/8/9/Contrat été.txt')"
+check "nothing there: said with the end of the folder" "$(whole 'zzqqxx')" "whole"
+rm -r "$home/projets/1"
 check "a query that looks like an option" "$(ask '--db')" ""
 
 if ((have_index)); then
@@ -101,6 +110,12 @@ check("the newest first", [os.path.basename(p) for _, p in m.walk(home, [], ["20
 check("the walk leaves what a program made by itself", m.walk(home, [], ["paquet"]), [])
 ticks = iter(range(1000))
 check("the walk stops when its time is over", m.walk(home, [], ["2026"], clock=lambda: next(ticks)), [])
+# The disk to its end (--whole, R-6.13.4): what a program made by itself too, last; its end said only when it was reached.
+found, ended = m.walk_whole(home, [], ["paquet"])
+check("the whole folder has what a program made by itself", [os.path.basename(p) for _, p in found], ["paquet.js"])
+check("...and its end was reached", ended, True)
+ticks = iter(range(1000))
+check("the whole folder stops when its time is over, and says so", m.walk_whole(home, [], ["paquet"], clock=lambda: next(ticks)), ([], False))
 m.WALK_ENTRIES = 1
 check("and after its number of names", m.walk(home, [home + "/Documents"], [""]), [])
 sys.exit(bad)

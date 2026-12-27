@@ -543,6 +543,9 @@ QStringList Backend::shellIpc(const QString &tag, QProcessEnvironment *env)
         if (key.startsWith(QLatin1String("QS_")))
             env->remove(key);
     }
+    // A UTF-8 one: in the C locale Quickshell writes a warning about it on its standard output, before the shell's answer.
+    env->insert(QStringLiteral("LC_ALL"), QStringLiteral("C.UTF-8"));
+    env->insert(QStringLiteral("LANG"), QStringLiteral("C.UTF-8"));
     return ipc;
 }
 
@@ -553,6 +556,35 @@ void Backend::askShellToCheck(const QString &tag)
     if (ipc.isEmpty())
         return;
     start(QStringList{QStringLiteral("qs")} + ipc + QStringList{QStringLiteral("update"), QStringLiteral("check"), QStringLiteral("user")}, tag,
+          grassfield::apps::runmode::kShellIpcMs, Track::None, env);
+}
+
+void Backend::askShellForLayoutEditor(const QString &tag)
+{
+    QProcessEnvironment env;
+    const QStringList ipc = shellIpc(tag, &env);
+    if (ipc.isEmpty())
+        return;
+    start(QStringList{QStringLiteral("qs")} + ipc + QStringList{QStringLiteral("layouts"), QStringLiteral("edit")}, tag, grassfield::apps::runmode::kShellIpcMs, Track::None, env);
+}
+
+void Backend::askShellForModels(const QString &tag)
+{
+    QProcessEnvironment env;
+    const QStringList ipc = shellIpc(tag, &env);
+    if (ipc.isEmpty())
+        return;
+    start(QStringList{QStringLiteral("qs")} + ipc + QStringList{QStringLiteral("search"), QStringLiteral("localModels")}, tag,
+          grassfield::apps::runmode::kShellIpcMs, Track::None, env);
+}
+
+void Backend::askShellForServices(const QString &tag)
+{
+    QProcessEnvironment env;
+    const QStringList ipc = shellIpc(tag, &env);
+    if (ipc.isEmpty())
+        return;
+    start(QStringList{QStringLiteral("qs")} + ipc + QStringList{QStringLiteral("search"), QStringLiteral("askServices")}, tag,
           grassfield::apps::runmode::kShellIpcMs, Track::None, env);
 }
 

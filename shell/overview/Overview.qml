@@ -84,6 +84,15 @@ Scope {
     property string minScreen: ""
     // The minimized window to restore once the overview has closed (a click or Return on a tile of the strip).
     property var restoreAfter: null
+    // The display whose Overview asked for the sets of Mise en place (R-6.14.9): their sheet opens there once the overview has closed.
+    property string setsAfter: ""
+
+    function closeForSets(screenName: string): void {
+        if (stage !== "open")
+            return;
+        closeAnd(null);
+        setsAfter = screenName;
+    }
 
     function show(): void {
         // Nothing opens over the lock screen (GF-116): CTRL+UP, a screen corner, the swipe and IPC alike.
@@ -102,6 +111,7 @@ Scope {
         minFocus = -1;
         minScreen = "";
         restoreAfter = null;
+        setsAfter = "";
         stayOnSpace = 0;
         Compositor.refreshSpaces();
         phase = "idle";
@@ -248,6 +258,31 @@ Scope {
         open: root.open
         onShow: root.show()
         onClose: root.requestClose()
+    }
+    // A swipe down closes the Overview: the compositor plugin's real windows follow the fingers too (follow mode,
+    // progress 0 at their real place, 1 laid out). Gone back (no commit), the open layout retargets from where they are.
+    property real lastFollow: -1
+    Connections {
+        target: root.gesture
+
+        function onProgressChanged() {
+            const p = root.gesture.progress;
+            if (!root.open || root.stage !== "open")
+                return;
+            if (root.live && root.gesture.active && !root.gesture.opening && p >= 0) {
+                root.lastFollow = p;
+                Compositor.overview({
+                    on: true,
+                    durationMs: 0,
+                    curve: root.curve(),
+                    progress: p,
+                    windows: root.layoutWindows(false)
+                });
+            } else if (root.live && !root.gesture.active && p < 0 && root.lastFollow >= 0) {
+                root.lastFollow = -1;
+                root.sendLayout();
+            }
+        }
     }
     readonly property bool layoutHeld: gesture.opening
     onLayoutHeldChanged: {
@@ -445,6 +480,10 @@ Scope {
         layoutsAfter = "";
         if (arrange !== "" && !locked)
             Compositor.openTilingPopover(Compositor.toplevelByAddress(arrange));
+        const sets = setsAfter;
+        setsAfter = "";
+        if (sets !== "" && !locked)
+            Popups.openCentered("windowsets", {}, sets);
     }
 
     // Without the plugin capability the focus, check and retry run in FocusReturn.startFallback (shared with the Exclusive

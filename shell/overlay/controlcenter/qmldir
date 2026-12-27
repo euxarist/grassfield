@@ -11,6 +11,7 @@ BluetoothList 1.0 BluetoothList.qml
 ConnectList 1.0 ConnectList.qml
 SoundList 1.0 SoundList.qml
 AppVolumeList 1.0 AppVolumeList.qml
+StayAwakeList 1.0 StayAwakeList.qml
 NowPlaying 1.0 NowPlaying.qml
 AppearanceSection 1.0 AppearanceSection.qml
 PlateausToggle 1.0 PlateausToggle.qml

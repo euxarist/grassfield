@@ -16,8 +16,8 @@ import "EmojiLogic.js" as Logic
 // closes, the clipboard helper lends the glyph to the clipboard for one paste (apps/clipboard-helper/src/insertion.h: it knows when the
 // window has read it, and gives back what was copied before), FocusReturn gives the keyboard back to the window that was active when
 // the panel opened, and once that window is active again it gets the paste's keys, as a paste from the clipboard history does
-// (ADR-0034 section 4). Without the helper, Omarchy's omarchy-menu-emoji-insert or wtype does it (emoji-insert.sh). A glyph no window
-// took is said (Failures).
+// (ADR-0034 section 4). Without the helper, emoji-insert.sh copies the glyph with wl-copy for the same keys, or types it with wtype
+// (never Shift+Insert, which pastes the primary selection in foot and Chromium). A glyph no window took is said (Failures).
 // The decisions are EmojiLogic.js's, unit-tested (tests/unit/tst_emoji.qml).
 Singleton {
     id: root
@@ -50,7 +50,6 @@ Singleton {
 
     readonly property string omarchyDir: Logic.omarchyPath(Quickshell.env("OMARCHY_PATH"))
     readonly property string dataPath: root.omarchyDir + "/shell/plugins/emojis/emojis.json"
-    readonly property string insertPath: root.omarchyDir + "/bin/omarchy-menu-emoji-insert"
     readonly property string recentsPath: Mode.stateDir + "/emoji-recents.json"
 
     // The window the panel opened over (lower-case hex, "" for none: the desktop or nothing) and whether Hyprland closed it since:
@@ -433,10 +432,11 @@ Singleton {
             Failures.report("emoji", p.emoji, "the previous insertion is still running");
             return;
         }
-        const command = Logic.insertCommand(p.emoji, root.insertPath, Quickshell.shellPath("services/emoji-insert.sh"));
+        const command = Logic.insertCommand(p.emoji, Quickshell.shellPath("services/emoji-insert.sh"));
         if (command.length === 0)
             return;
         inserter.emoji = p.emoji;
+        inserter.target = p.target;
         inserter.command = command;
         inserter.running = true;
     }
@@ -459,16 +459,25 @@ Singleton {
         }
     }
 
-    // emoji-insert.sh: Omarchy's command, else wtype, else nothing (it prints which; the glyph is an argument, never script text).
+    // Without the clipboard helper: emoji-insert.sh, which copies the glyph with wl-copy, else types it with wtype, else does nothing (it
+    // prints which; the glyph is an argument, never script text). Once copied, the window gets the same paste's keys as above, by its
+    // address (ClipboardLogic.pasteRequest checks that it is still the active one).
     Process {
         id: inserter
         property string emoji: ""
+        // The window the glyph goes to.
+        property string target: ""
         stdout: StdioCollector {
             onStreamFinished: {
                 const how = text.trim();
+                if (how === "copied" && !Compositor.dispatchRequest(ClipLogic.pasteRequest(inserter.target))) {
+                    root.lastInsert = "not sent";
+                    Failures.report("emoji", inserter.emoji, "the paste could not be sent");
+                    return;
+                }
                 root.lastInsert = how !== "" ? how : "sent";
                 if (how === "missing")
-                    Failures.report("emoji", inserter.emoji, "neither the clipboard helper, omarchy-menu-emoji-insert nor wtype is installed");
+                    Failures.report("emoji", inserter.emoji, "neither the clipboard helper, wl-copy nor wtype is installed");
                 else
                     console.info("grassfield: emoji inserted through", how !== "" ? how : "an unknown command");
             }

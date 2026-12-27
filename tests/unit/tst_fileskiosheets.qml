@@ -30,7 +30,8 @@ TestCase {
                     id: id,
                     button: answer.button,
                     applyToAll: answer.applyToAll,
-                    alwaysTrust: answer.alwaysTrust
+                    alwaysTrust: answer.alwaysTrust,
+                    password: answer.password
                 }]);
             const next = fakePrompts.waiting.length > 0 ? fakePrompts.waiting[0] : ({});
             fakePrompts.waiting = fakePrompts.waiting.slice(1);
@@ -806,6 +807,36 @@ TestCase {
         compare(fakePrompts.replies, []);
     }
 
+    // An archive under a password: the field has the keyboard, the word goes with Expand only, and the next question starts empty.
+    function test_password(): void {
+        const item = createTemporaryObject(sheetsComponent, test);
+        fakePrompts.current = {id: 40, kind: "password", name: "Voyage.zip", wrong: false};
+        const sheet = sheetOf(item.sheets);
+        tryVerify(() => sheet.shown);
+        compare(sheet.title, "“Voyage.zip” is protected by a password.");
+        verify(sheet.withField && sheet.fieldPassword);
+        verify(!sheet.confirmEnabled);
+        tryVerify(() => !sheet.holdInput);
+        fakePrompts.waiting = [{id: 41, kind: "password", name: "Voyage.zip", wrong: true}, {id: 42, kind: "notice", title: "Done", text: ""}];
+        keyClick("a");
+        keyClick("b");
+        compare(sheet.fieldText, "ab");
+        keyClick(Qt.Key_Return);
+        compare(fakePrompts.replies.length, 1);
+        compare(fakePrompts.replies[0].button, "give");
+        compare(fakePrompts.replies[0].password, "ab");
+        tryVerify(() => sheet.shown);
+        compare(sheet.fieldText, "");
+        compare(sheet.message, "The one you typed isn’t its password.");
+        tryVerify(() => !sheet.holdInput);
+        keyClick("c");
+        keyClick(Qt.Key_Escape);
+        compare(fakePrompts.replies[1].button, "cancel");
+        compare(fakePrompts.replies[1].password, undefined);
+        compare(sheet.fieldText, "");
+        verify(!sheet.withField, "the next question is another one");
+    }
+
     function test_certificate(): void {
         const sheets = test.make();
         const sheet = test.sheetOf(sheets);
@@ -876,6 +907,12 @@ TestCase {
         compare(s.title, "“install.sh” is a script downloaded from the Internet. Are you sure you want to run it in Terminal?");
         compare(s.message, "This script was downloaded from example.org.");
         compare(s.confirmText, "Run");
+        // One of the person's own actions: its file, and what it can do.
+        s = KioSheetsLogic.sheet({id: 94, kind: "openProgram", what: "action", name: "Make Smaller", file: "small.sh", downloaded: true, host: "example.org", allowRun: false, copy: false});
+        compare(s.title, "Are you sure you want to run “Make Smaller”?");
+        verify(s.message.indexOf("“small.sh”") > 0 && s.message.indexOf("Undo") > 0);
+        verify(s.message.endsWith("This script was downloaded from example.org."));
+        compare([s.confirmText, s.confirmId, s.returnCancels], ["Run", "open", true]);
         s = KioSheetsLogic.sheet({id: 95, kind: "openProgram", what: "script", name: "install.sh", downloaded: false});
         compare(s.title, "Are you sure you want to run “install.sh” in Terminal?");
         // Open With: the application that would open (and may run) it is named; Return and Esc still cancel.

@@ -38,6 +38,31 @@ TestCase {
         return items.filter(i => !i.separator).map(i => i.id);
     }
 
+    // Each label written here is what the session binds (tests/unit/data/binds.json, kept by tests/shell/key_layouts.py), and the person's
+    // own keys take its place (R-6.14.11, ADR-0097).
+    function test_shortcutsAreTheSessions() {
+        const xhr = new XMLHttpRequest();
+        xhr.open("GET", Qt.resolvedUrl("data/binds.json"), false);
+        xhr.send();
+        const binds = JSON.parse(xhr.responseText).us;
+        const names = Object.keys(model.actions);
+        compare(names, Object.keys(model.shortcuts));
+        // The keys bound by their place, as a US keyboard has them on it.
+        const printed = {"30": "U", "31": "I", "32": "O", "33": "P", "44": "J", "45": "K"};
+        for (const name of names) {
+            const [action, keys] = model.actions[name];
+            const parts = OwnShortcuts.split(keys);
+            const mask = parts.held.reduce((n, m) => n | OwnShortcuts.MASKS[m], 0);
+            verify(binds.some(b => b.description === action && b.modmask === mask && (b.keycode > 0 ? "code:" + b.keycode : b.key.toUpperCase()) === parts.key.replace(/^CODE/, "code")),
+                name + ": " + action + ", " + keys);
+            compare(model.shortcuts[name], keys.replace(/code:(\d+)/, (all, code) => printed[code]).split(" + ").map(k => Bindings.prettyKey(k)).join("+"), name);
+        }
+        model.own = {hide: "Super+J"};
+        compare(model.appMenu(ctx({})).find(i => i.id === "hide").shortcut, "Super+J");
+        compare(model.shortcuts.minimize, "Super+M");
+        model.own = {};
+    }
+
     function test_appMenuItems() {
         const items = model.appMenu(ctx({}));
         compare(ids(items).join(","), "about,hide,hideOthers,showAll,quit");
@@ -296,6 +321,28 @@ TestCase {
         compare(model.desktopText(null, 0), "Desktop 1");
     }
 
+    // The window tools (docs/specs/window-tools.md): the same rows in the Window menu and the capsule's menu, with the plugin only.
+    function test_keepOnTopIsAWindowRow() {
+        const popover = tools => model.tilingPopover({alt: false, tileable: false, canArrange: true, fullscreen: false, outputs: [], tools: tools}).rows.find(r => r.id === "keepOnTop");
+        const menu = extra => model.windowMenu(ctx(extra)).find(i => i.id === "keepOnTop");
+        for (const row of [popover({canKeep: true, kept: false, miniature: ""}), menu({tools: {canKeep: true, kept: false, miniature: ""}})]) {
+            compare(row.text, "Keep on Top");
+            compare(row.checked, false);
+            verify(row.enabled, "whatever the window's tile");
+        }
+        verify(popover({canKeep: true, kept: true, miniature: ""}).checked && menu({tools: {canKeep: true, kept: true, miniature: ""}}).checked);
+        verify(!popover({canKeep: false, kept: false, miniature: ""}) && !menu({tools: {canKeep: false, kept: false, miniature: ""}}) && !popover(undefined) && !menu({}));
+        verify(!menu({tools: {canKeep: true, kept: false, miniature: ""}, displayOnly: true}).enabled, "no window is key");
+    }
+
+    function test_liveMiniatureSubmenu() {
+        const rows = miniature => model.windowMenu(ctx({tools: {canKeep: false, kept: false, miniature: miniature}})).find(i => i.id === "miniatureMenu").submenu;
+        compare(rows("").map(r => [r.id, r.checked]), [["miniatureWhole", false], ["miniaturePart", false]], "with or without the plugin");
+        compare(rows("part").filter(r => !r.separator).map(r => [r.id, r.checked === true]), [["miniatureWhole", false], ["miniaturePart", true], ["miniatureClose", false]]);
+        verify(rows("whole")[0].checked);
+        compare(model.tilingPopover({alt: false, tileable: false, canArrange: true, fullscreen: false, outputs: [], tools: {canKeep: true, kept: false, miniature: ""}}).rows.map(r => r.id).slice(-2), ["keepOnTop", "miniatureMenu"]);
+    }
+
     function test_tilingPopoverGreysWhatTheWindowCannotDo() {
         const outputs = [{name: "DP-1", model: "", builtIn: false}];
         const no = model.tilingPopover({alt: false, tileable: false, canArrange: true, fullscreen: false, outputs: outputs});
@@ -314,6 +361,47 @@ TestCase {
     }
 
     // The Layouts section (TL27, T1a, T1f): the catalogue of the window's output class, after Fill & Arrange, with tiling-layouts.
+    // The person's own layouts, the active one, the editor (docs/specs/tiling.md TL36-TL38): nothing of them without the plugin's
+    // tiling-layouts, and no Edit Layouts… without tiling-custom-layouts (`canEdit`).
+    function test_ownLayoutsAndTheActiveOne() {
+        const own = [{id: "user-1", name: "Desk", zones: [[0, 0, 4.8, 12], [4.8, 0, 7.2, 12]]}];
+        const offered = own.concat([{id: "thirds", name: "Thirds", zones: Tokens.tilingLayoutThirds}]);
+        const layouts = {own: own, offered: offered, active: "user-1", desktop: 3, screenName: "DP-1", canEdit: true};
+        const ctx = {alt: false, tileable: true, canArrange: true, canLayouts: true, outputClass: "small", fullscreen: false, outputs: [], layouts: layouts};
+        const p = model.tilingPopover(ctx);
+        compare(p.layouts.map(l => l.id), ["user-1", "left-right", "wide-left", "left-quarters", "quarters"]);
+        compare(p.layouts[0].text, "Desk");
+        compare(p.layouts[0].zones, own[0].zones);
+        compare(p.rows.map(r => r.id).slice(0, 2), ["activeLayoutMenu", "editLayouts"]);
+        const sub = p.rows[0].submenu;
+        compare(sub.map(i => i.separator ? "-" : i.id), ["activeLayout", "activeLayout", "-", "arrangeActive", "nextLayout", "layoutForDisplay"]);
+        compare(sub.filter(i => i.checked).map(i => i.layout), ["user-1"]);
+        compare(sub[5].layout, "user-1", "the display takes the desktop's layout");
+        compare(p.rows[1].layout, "user-1", "the editor opens on it");
+        // The plugin's word on a zone too narrow for the window greys it, theirs as the built-in ones.
+        const narrow = model.tilingPopover(Object.assign({}, ctx, {fit: {zones: ["0,0,4.8,12"], places: []}})).layouts[0];
+        compare(narrow.disabledZones, [0]);
+        verify(narrow.enabled);
+        // A window that cannot be tiled arranges nothing; which layout is active can still be chosen.
+        const full = model.tilingPopover(Object.assign({}, ctx, {tileable: false})).rows[0].submenu;
+        verify(!full[3].enabled && full[0].enabled && full[4].enabled);
+        verify(model.tilingPopover(Object.assign({}, ctx, {layouts: Object.assign({}, layouts, {canEdit: false})})).rows.every(r => r.id !== "editLayouts"));
+        verify(model.tilingPopover(Object.assign({}, ctx, {canLayouts: false})).rows.every(r => r.id !== "activeLayoutMenu" && r.id !== "editLayouts"));
+    }
+
+    // The Window menu has them too, between Move & Resize and the displays (TL25).
+    function test_windowMenuHasTheActiveLayout() {
+        const w = {title: "A"};
+        const layouts = {own: [], offered: [{id: "thirds", name: "Thirds", zones: Tokens.tilingLayoutThirds}], active: "thirds", desktop: 3, screenName: "DP-1", canEdit: true};
+        const ctx = {hasApp: true, appName: "App", entry: null, singleMain: false, windows: [{ref: w, title: "A", focused: true, minimized: false}], focusedWindow: w, fullscreen: false, maximized: false,
+            windowSpaceId: 3, othersCount: 0, hiddenCount: 0, spaces: [], newSpaceId: 4, canTile: true, canArrange: true, canLayouts: true, layouts: layouts, outputs: []};
+        const ids = model.windowMenu(ctx).map(i => i.id);
+        const at = ids.indexOf("activeLayoutMenu");
+        verify(at > ids.indexOf("moveResize"));
+        compare(ids[at + 1], "editLayouts");
+        verify(model.windowMenu(Object.assign({}, ctx, {layouts: null})).every(i => i.id !== "activeLayoutMenu"));
+    }
+
     function test_tilingPopoverLayoutsFollowTheOutputClass() {
         const p = cls => model.tilingPopover({alt: false, tileable: true, canArrange: true, canLayouts: true, outputClass: cls, fullscreen: false, outputs: []});
         compare(p("small").layouts.map(l => l.id).join(","), "left-right,wide-left,left-quarters,quarters");

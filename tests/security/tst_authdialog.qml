@@ -252,7 +252,11 @@ TestCase {
         verify(toggle.activeFocus);
         keyClick(Qt.Key_Space);
         verify(details.expanded, "Space opens it");
-        compare(toggle.Accessible.expanded, true);
+        // Accessible.expanded is Qt 6.12 (AlertDetails binds it only where it exists).
+        if ("expanded" in toggle.Accessible)
+            compare(toggle.Accessible.expanded, true);
+        else
+            warn("Accessible.expanded is not checked: this Qt does not have it (it came with 6.12)");
         keyClick(Qt.Key_Return);
         verify(!details.expanded, "Return closes it");
         dialog.inputEnabled = false;

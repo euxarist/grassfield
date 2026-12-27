@@ -53,6 +53,29 @@ and IQ-B3 here changes the palette only, not which controls read it.
   `grassfield-logo.svg` its optical version for 16-24 px (the same slopes; measured perpendicular to them, the band from
   about 1.17 to 1.35 px and the channel from about 0.54 to 1.15 px at 16 px; the base on the 16 px pixel grid). The places, colours and rules of IQ-B1 do not change; the
   brand kit's symbol and lockups follow. Legal clearance of the new shape is the owner's, pending (`docs/legal/visual-review.md` E33).
+  **2026-12-13: the owner replaced the drawing a third time** (« Je suis pour la piste 1 », then « vas-y je valide »):
+  "Horizon", after three rounds of sketches. Two bell-shaped hills, a near one and a farther, taller one, parted by
+  a mist cut, above the rounded horizon line, the line of the Dock's indicators and of progress (Q-53; no window wears it, Q-44). The bells
+  answer two faults found while drawing it: two round domes read as a cloud, and a sun above mountains is the universal
+  "image" icon, so the mark has no sun. The hills keep the cahier's "Deux reliefs" principle (a near and a far plane).
+  One geometry, `branding/brandkit-proposal/build-horizon.py`, writes both files as one filled path each (the mist is a
+  real cut, so the symbolic recolouring and Plymouth's fill swap keep working): `grassfield-logo-full.svg` for 32 px
+  and more (its line on whole pixels at 32 and 64 px), `grassfield-logo.svg` its optical version for 16-24 px (at
+  16 px a mist cut of about 1.3 px, where the full mark's would be 0.55, and a line of 2 whole pixels), and the brand kit's symbols and
+  lockups, the name in Fraunces (ADR-0069; outlined since Q-106); `just check-brand` keeps the committed files equal to it. The places, colours and rules of IQ-B1 do not change. The
+  exploration board (motion, the Plateaux family, the system mockups) is the owner's design canvas, illustrative only.
+  Legal clearance of the new shape is the owner's, pending (`docs/legal/visual-review.md` E33, D1c): a trademark
+  search comes before any public use or announcement.
+  **2026-12-14:** the UI draws the mark with a component, `GrassfieldMark` (the hills from a hills-only SVG of the same
+  geometry, the horizon line a rounded rectangle), so the line is on whole device pixels at every size and scale (one static
+  file put it on 2.5 device pixels at 16 px and 1.25, a grey band), and the menu bar's heavy copy of `grassfield-logo.svg` is
+  retired. No surface draws that file any more (Search's About result shows its pane's symbol); it stays the one-file optical version.
+  **2026-12-26: the owner takes "Horizon" into this version** (owner decision Q-141 of the cahier), together with the website's
+  request that shows it. It supersedes "Deux reliefs" (the amendment of 2026-10-31 above) wherever the mark is drawn; "Deux
+  reliefs" stays the name of the depth principle only (cahier § 5.2). It also supersedes the interim plan that kept the former
+  mark on the website until D1c. Nothing is cleared by it: the trademark search and the legal review (D1c) are still to be
+  done, on this drawing, and they still gate the public 1.0 and any announcement. The horizon line belongs to the mark, the
+  Dock and progress: no window wears one (Q-44).
 - Every illustration is made here or under a compatible licence, documented in `docs/legal` (E39). No Apple asset and
   no Apple trademark name (master-prompt §14).
 - The lock screen (`shell/security/lock`) and idle handling are security modules: only `WlSessionLock`,
@@ -901,7 +924,8 @@ to the text prompt, which this container cannot test); every root step is the ow
 - **ID-11** Settings > About's Grassfield tile uses the brand green, not the pickable Green (B-8).
 - **ID-12** Docs and comments call the logo "the Grassfield mark" (B-4: four names today), as each step touches them.
 - **ID-13** The copy `ui/Grassfield/Ui/icons-bar/grassfield-logo.svg` gets its row in `branding/LICENSES.md` (all rights
-  reserved, the owner's mark): done in this pull request (B-2).
+  reserved, the owner's mark): done in this pull request (B-2). Retired 2026-12-14: the menu bar draws `GrassfieldMark`, whose
+  hills files have their rows instead.
 - **ID-14** An appearance switch crossfades between the artwork's variants (two-slot model, one fixed length); the tone
   switches at the midpoint; Reduce Motion cuts.
 - **ID-15** A hotplugged output's wallpaper surface (step 3) and lock surface (step 4a, security review) start at the
@@ -945,7 +969,7 @@ principle this ADR already named, "everything appears once, in its place", which
 | ID-9 | Unchanged | Already the owner's (IQ-T5) | — |
 | ID-10 | Kept | P-7; its fade takes its duration from `motion.*` with a Reduce Motion form of at most 100 ms (R-7.3) | 6 |
 | ID-11 | Kept, value changed | The About tile uses the brand green, now palette v2 `#27723F` (cahier Q-16, R-5.5.1) | 1 (tokens) |
-| ID-12 | Kept | One name for the mark, "the Grassfield mark" (the "Deux reliefs" symbol, cahier § 1) | — |
+| ID-12 | Kept | One name for the mark, "the Grassfield mark" (the "Horizon" symbol, cahier § 1 and Q-141; "Deux reliefs" before) | — |
 | ID-13 | Unchanged | Done | — |
 | ID-14 | Kept | An appearance switch crossfades; under Reduce Motion it cuts, which keeps R-7.3's limit of 100 ms | — |
 | ID-15 | Kept | P-7 | 6 (lock) |

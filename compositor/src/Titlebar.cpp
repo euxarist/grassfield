@@ -30,6 +30,7 @@
 #include <hyprland/src/layout/supplementary/DragController.hpp>
 #include <hyprland/src/layout/target/Target.hpp>
 #include <hyprland/src/managers/SessionLockManager.hpp>
+#include <hyprland/src/render/pass/BorderPassElement.hpp>
 #include <hyprland/src/managers/eventLoop/EventLoopManager.hpp>
 #include <hyprland/src/managers/eventLoop/EventLoopTimer.hpp>
 #include <hyprland/src/managers/fullscreen/FullscreenController.hpp>
@@ -58,6 +59,7 @@
 #include <set>
 #include <string>
 #include <string_view>
+#include <type_traits>
 #include <utility>
 #include <vector>
 
@@ -195,14 +197,85 @@ namespace {
         return CHyprColor{c.r, c.g, c.b, c.a * alpha};
     }
 
+    tb::Rect toRect(const CBox& b) {
+        return tb::Rect{.x = b.x, .y = b.y, .w = b.w, .h = b.h};
+    }
+
+    // A rect or a texture drawn clipped (Element: CRectPassElement or CTexPassElement), its clip box placed where the renderer
+    // draws its box, when the pass renders (GF-RQ-300, core clipWhereDrawn): in a window's pass drawn into a transformed
+    // window's canvas (the overview, Stages), Hyprland moves the box into the canvas and not the clip box, so the bar's
+    // background and the content's corners were clipped away there. In a monitor's pass the clip is the one given, unless that
+    // pass has render modifiers (Hyprland's renderWorkspace with a translation or a scale): it then moves with the box too.
+    // The pass's simplification gets what Hyprland's own rect would report, without its mix of logical and device units
+    // (core clippedBounds, clippedOpaque): where it draws, and for an opaque rect the band it surely covers.
+    template <typename Element>
+    class CClippedPass final : public gf::compat::CCustomPassElement {
+      public:
+        using Data = decltype(Element::m_data);
+        explicit CClippedPass(Data data) : m_data(std::move(data)) {}
+
+        void drawGf() override {}
+
+        std::vector<UP<IPassElement>> elementsGf() override {
+            std::vector<UP<IPassElement>> out;
+            gf::guarded("titlebar clipped element", [&] {
+                Data       data  = m_data;
+                const auto clip  = tb::clipWhereDrawn(toRect(m_data.clipBox), toRect(m_data.box), toRect(gf::compat::drawnBox(m_data.box)));
+                data.clipBox     = CBox{clip.x, clip.y, clip.w, clip.h};
+                out.emplace_back(makeUnique<Element>(data));
+            });
+            return out;
+        }
+
+        std::optional<CBox> boundingBoxGf() override {
+            std::optional<CBox> out;
+            gf::guarded("titlebar clipped bounds", [&] {
+                const auto mon = gf::compat::renderMonitor();
+                if (!mon)
+                    return;
+                const auto b = tb::clippedBounds(toRect(m_data.box), toRect(m_data.clipBox), mon->m_scale);
+                if (b.w > 0 && b.h > 0)
+                    out = CBox{b.x, b.y, b.w, b.h};
+            });
+            return out;
+        }
+
+        CRegion opaqueRegionGf() override {
+            CRegion out;
+            if constexpr (std::is_same_v<Element, CRectPassElement>) {
+                gf::guarded("titlebar clipped opaque", [&] {
+                    const auto mon = gf::compat::renderMonitor();
+                    if (!mon || m_data.color.a < 1.F || m_data.blur)
+                        return;
+                    for (const auto& o : tb::clippedOpaque(toRect(m_data.box), toRect(m_data.clipBox), mon->m_scale, m_data.round)) {
+                        if (o.w > 0 && o.h > 0)
+                            out.add(CBox{o.x, o.y, o.w, o.h});
+                    }
+                });
+            }
+            return out; // a texture may have transparent pixels: it covers nothing
+        }
+
+        const char* passName() override {
+            return "CGrassfieldClippedPass";
+        }
+
+      private:
+        Data m_data;
+    };
+
     void addRect(const CBox& box, const CHyprColor& color, int round, float roundingPower, const CBox& clip = {}) {
         CRectPassElement::SRectData data;
         data.box           = box;
         data.color         = color;
         data.round         = round;
         data.roundingPower = roundingPower;
-        data.clipBox       = clip;
-        gf::compat::addPassElement(makeUnique<CRectPassElement>(data));
+        if (clip.empty()) {
+            gf::compat::addPassElement(makeUnique<CRectPassElement>(data));
+            return;
+        }
+        data.clipBox = clip; // where the renderer draws it, when the pass renders (CClippedPass)
+        gf::compat::addPassElement(makeUnique<CClippedPass<CRectPassElement>>(std::move(data)));
     }
 
     // A rect over Hyprland's blur of what is already drawn behind it (live blur, not xray: the windows behind count), under
@@ -462,7 +535,7 @@ namespace {
             gf::tiler::dragDone();
         if (snap) {
             if (const auto w = grab.window.lock())
-                gf::tiler::tile(w, snap->place, snap->monitor.lock(), grab.plainPress ? std::optional{grab.pressBox} : std::nullopt);
+                gf::tiler::drop(w, *snap, grab.plainPress ? std::optional{grab.pressBox} : std::nullopt);
         }
         gf::tiler::endMove(grab.window.lock()); // no-op unless the window is still Moving
         if (unfit)
@@ -1063,6 +1136,13 @@ void CGrassfieldTitlebar::drawPreview(const PHLMONITOR& monitor, float alpha) {
     const auto w = window();
     if (!w || !monitor || !g_pHyprRenderer)
         return;
+    if (const auto* zones = gf::tiler::zonesShownFor(w)) { // Shift: every zone of the active layout, the target among them (TL39)
+        if (zones->monitor.lock() == monitor)
+            drawZones(monitor, alpha, *zones);
+        return;
+    }
+    if (m_zoneNumbers.used)
+        m_zoneNumbers = {}; // the zones went: their textures too
     const auto snap = gf::tiler::previewOf(w);
     if (!snap || snap->monitor.lock() != monitor)
         return;
@@ -1079,6 +1159,80 @@ void CGrassfieldTitlebar::drawPreview(const PHLMONITOR& monitor, float alpha) {
     inner.expand(-theme::kTilePreviewRim);
     addBlurredRect(inner.scale(scale).round(), toColor(palette.previewTint, alpha), std::max(0, roundPx - static_cast<int>(std::round(theme::kTilePreviewRim * scale))),
                    power, alpha);
+}
+
+// A zone's number ("1" to "8"), at the size and weight of the Layout Editor's: the ink for a zone the window takes, the title's
+// softer colour for the others. Nothing of a window is in it.
+SP<Render::ITexture> CGrassfieldTitlebar::zoneNumber(size_t zone, bool lit, float scale) {
+    const auto appearance = gf::state().appearance.current;
+    if (!m_zoneNumbers.used || m_zoneNumbers.scale != scale || m_zoneNumbers.appearance != appearance) {
+        m_zoneNumbers            = {};
+        m_zoneNumbers.scale      = scale;
+        m_zoneNumbers.appearance = appearance;
+        m_zoneNumbers.used       = true;
+    }
+    auto& texture = m_zoneNumbers.textures.at(lit ? 1 : 0).at(zone);
+    if (!texture) {
+        const auto palette = theme::titlebarPalette(appearance);
+        const int  size    = static_cast<int>(std::round(theme::kZoneNumberSize * scale));
+        texture            = g_pHyprRenderer->renderText(std::to_string(zone + 1), toColor(lit ? palette.ink : palette.title), size, false, theme::kTitleFontFamily, 4 * size,
+                                                         theme::kTitleFontWeight);
+    }
+    return texture;
+}
+
+// The zones of the active layout during a drag with Shift (docs/design-system.md section 12.24): each one the same blurred plate as
+// the tiling preview, with its number in the middle; those the window takes are one plate, its future place, in the drop ring,
+// and their numbers in the ink. A ring and the ink, never a colour alone (R-8.4).
+void CGrassfieldTitlebar::drawZones(const PHLMONITOR& monitor, float alpha, const gf::tiler::ZonesShown& zones) {
+    const auto   w       = window();
+    const float  scale   = monitor->m_scale;
+    const float  power   = gf::compat::roundingPower(w);
+    const auto   palette = theme::titlebarPalette(gf::state().appearance.current);
+    const int    roundPx = tb::windowCornerPx(static_cast<float>(std::max(0.0, static_cast<double>(gf::compat::rounding(w)))), scale);
+    const int    rimPx   = static_cast<int>(std::round(theme::kTilePreviewRim * scale));
+    const auto   plate   = [&](CBox frame) {
+        frame.translate(-monitor->m_position);
+        CBox inner = frame;
+        inner.expand(-theme::kTilePreviewRim);
+        addRect(frame.scale(scale).round(), toColor(palette.previewRim, alpha), roundPx, power);
+        addBlurredRect(inner.scale(scale).round(), toColor(palette.previewTint, alpha), std::max(0, roundPx - rimPx), power, alpha);
+    };
+    const auto isLit = [&zones](size_t zone) { return (zones.lit & (1U << zone)) != 0; };
+    for (size_t i = 0; i < zones.count; ++i) {
+        if (!isLit(i))
+            plate(zones.frames.at(i));
+    }
+    if (zones.lit != 0) {
+        plate(zones.target);
+        // The drop ring (docs/design-system.md 12.19): outside the plate, its corner concentric.
+        CBox ring = zones.target;
+        ring.translate(-monitor->m_position);
+        ring.expand(theme::kZoneRingGap);
+        const int gapPx = static_cast<int>(std::round(theme::kZoneRingGap * scale));
+        CBorderPassElement::SBorderData data;
+        data.box           = ring.scale(scale).round();
+        data.grad1         = Config::CGradientValueData(toColor(gf::state().accent.accentLine));
+        data.a             = alpha;
+        data.round         = roundPx + gapPx;
+        data.roundingPower = power;
+        data.borderSize    = static_cast<int>(theme::kZoneRing);
+        data.window        = w;
+        gf::compat::addPassElement(makeUnique<CBorderPassElement>(data));
+    }
+    for (size_t i = 0; i < zones.count; ++i) {
+        const auto tex = zoneNumber(i, isLit(i), scale);
+        if (!tex || tex->m_size.x <= 0 || tex->m_size.y <= 0)
+            continue;
+        const double w2 = tex->m_size.x / scale, h2 = tex->m_size.y / scale;
+        CBox         box = zones.frames.at(i);
+        box.translate(-monitor->m_position);
+        CTexPassElement::SRenderData data;
+        data.tex = tex;
+        data.box = CBox{box.x + ((box.w - w2) / 2), box.y + ((box.h - h2) / 2), w2, h2}.scale(scale).round();
+        data.a   = alpha;
+        gf::compat::addPassElement(makeUnique<CTexPassElement>(data));
+    }
 }
 
 void CGrassfieldTitlebar::drawTitlebar(const PHLMONITOR& monitor, float alpha) {
@@ -1131,20 +1285,12 @@ void CGrassfieldTitlebar::drawBar(const PHLMONITOR& monitor, const PHLWINDOW& w,
     // 32.5 px at 1.25 was a 33-px bar corner on a 32-px edge).
     const int  roundPx    = tb::windowCornerPx(static_cast<float>(rounding), scale);
 
-    // Background with rounded top corners: a rounded rect taller than the bar, clipped to the bar.
-    CBox bgBox = bar;
-    if (gf::compat::hasTransformers(w)) {
-        // A transformed window (the overview, a Stages thumbnail, minimize, sprout): Hyprland 0.57 draws it into a canvas of its
-        // own and does not move a rect's clip box there, so the clip fell outside the canvas and the bar had no background: the
-        // wallpaper showed behind the title (audit of 2026-12-24, D5). No clip then: the rect goes on under the surface, only as far
-        // as its bottom corners need.
-        bgBox.h = std::max(bar.h + rounding, 2.0 * rounding);
-        addRect(bgBox.scale(scale).round(), bgColor, roundPx, power);
-    } else {
-        bgBox.h     += 2.0 * rounding;
-        CBox clipBox = bar;
-        addRect(bgBox.scale(scale).round(), bgColor, roundPx, power, clipBox.scale(scale).round());
-    }
+    // Background with rounded top corners: a rounded rect taller than the bar, clipped to the bar, wherever the renderer draws it: the
+    // overview, a Stages thumbnail, minimize and the sprout too (CClippedPass; audit of 2026-12-24, D5).
+    CBox bgBox   = bar;
+    bgBox.h     += 2.0 * rounding;
+    CBox band    = bar;
+    addRect(bgBox.scale(scale).round(), bgColor, roundPx, power, band.scale(scale).round());
 
     // No line under the bar: it is the window's own colour (ADR-0039 Q8, step 21) and runs into the content, one surface.
 
@@ -1284,11 +1430,14 @@ void CGrassfieldTitlebar::drawGlyphs(const CBox& bar, float scale, float alpha, 
 }
 
 void CGrassfieldTitlebar::drawContentCorners(const PHLMONITOR& monitor, const PHLWINDOW& w, const CBox& bar, double rounding, float scale, float alpha) {
-    // Only where the surface's texture maps 1:1 onto its box: no overview or Stages transform, no buffer transform, no
-    // viewport crop. Elsewhere the bar colour drawn before stays (the former look). Not the content of a window hidden
-    // from captures while this display is captured (SEC-01): Hyprland's black box rounds these corners away, so its pixels
-    // there would be in the capture; the bar colour stays (core/CapturePrivacy.hpp).
-    if (!drawnInPlace(w) || !gf::capturePrivacy::mayDrawContent(w, monitor))
+    // Only where the surface's texture maps 1:1 onto its box: no buffer transform, no viewport crop. Elsewhere the bar
+    // colour drawn before stays (the former look). A window in the overview or Stages too: its pass (this decoration and its
+    // surface) is drawn at the window's place, then the transformer moves the result, and the squares' clip follows the
+    // pass into its canvas (CClippedPass, GF-RQ-300). A window whose input is blocked too (a Stages strip window, an
+    // overview miniature): blocking input changes nothing in how its texture maps. Not the content of a window hidden from
+    // captures while this display is captured (SEC-01): Hyprland's black box rounds these corners away, so its pixels there
+    // would be in the capture; the bar colour stays (core/CapturePrivacy.hpp).
+    if (!gf::capturePrivacy::mayDrawContent(w, monitor))
         return;
     const auto view    = w->wlSurface();
     const auto surface = view ? view->resource() : nullptr;
@@ -1318,9 +1467,9 @@ void CGrassfieldTitlebar::drawContentCorners(const PHLMONITOR& monitor, const PH
         CTexPassElement::SRenderData data;
         data.tex     = state.texture;
         data.box     = texBox;
-        data.clipBox = clip.scale(scale).round();
+        data.clipBox = clip.scale(scale).round(); // where the renderer draws it, when the pass renders (CClippedPass)
         data.a       = alpha;
-        gf::compat::addPassElement(makeUnique<CTexPassElement>(data));
+        gf::compat::addPassElement(makeUnique<CClippedPass<CTexPassElement>>(std::move(data)));
     }
 }
 

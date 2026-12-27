@@ -89,13 +89,18 @@ local function has_sibling(window)
   return false
 end
 
--- Picture-in-Picture, utility and tagged windows keep the size they ask for.
+-- Grassfield's own applications name each window's role in its xdg-toplevel tag (ADR-0015). These are the main windows of the ones that open
+-- several; any other tag is a panel, an alert, a memo or the drop-down terminal, which have a place of their own.
+local MAIN_TAGS = { ["browser"] = true, ["viewer"] = true, ["terminal"] = true }
+
+-- Picture-in-Picture, utility and tagged windows keep the size and the place they ask for.
 local function is_auxiliary(window)
   local title = ((window.title or "") .. " " .. (window.initial_title or "")):lower()
   if title:find("picture[- ]in[- ]picture") then
     return true
   end
-  return window.pinned == true or (window.xdg_tag or "") ~= ""
+  local tag = window.xdg_tag or ""
+  return window.pinned == true or (tag ~= "" and not MAIN_TAGS[tag])
 end
 
 local function has_tag(window, name)
@@ -298,6 +303,32 @@ local function memo_place(window)
   return true
 end
 
+-- The drop-down terminal (ADR-0102; docs/specs/terminal.md TM5): a window of the Terminal whose xdg-toplevel tag is
+-- "terminal-dropdown-<percent>" opens against the menu bar of the display in use, in its middle, that many hundredths of the
+-- free area high. Nothing is left free above it: it draws its own bar (windows.lua, gf-client-chrome). It is not pinned: no rule raises a
+-- window on the strength of a name its client chose (ADR-0051 D-6); its keys bring it to the desktop in use instead.
+local DROPDOWN_WIDTH = 0.8
+local DROPDOWN_LEAST = 20
+
+local function dropdown_place(window)
+  if not window or not window.floating or window.fullscreen ~= 0 or window.class ~= "org.grassfield.Terminal" then
+    return
+  end
+  local percent = tonumber((window.xdg_tag or ""):match("^terminal%-dropdown%-(%d%d?%d?)$"))
+  if not percent then
+    return
+  end
+  local area_x, area_y, area_w, area_h = work_area(window.monitor)
+  if not area_x then
+    return
+  end
+  local w = math.floor(area_w * DROPDOWN_WIDTH)
+  local h = math.floor(area_h * math.max(DROPDOWN_LEAST, math.min(100, percent)) / 100)
+  hl.dispatch(hl.dsp.window.resize({ x = w, y = h, exact = true, window = window }))
+  hl.dispatch(hl.dsp.window.move({ x = area_x + math.floor((area_w - w) / 2), y = area_y, window = window }))
+  return true
+end
+
 -- Grassfield Memos' collapse (ADR-0051 D-6): a Wayland client cannot resize its own floating window, and Hyprland 0.56 keeps a
 -- floating window at the size it has when the client only commits a smaller or larger surface (a collapsed memo sat on an empty
 -- rectangle). So a memo that collapses or expands sends its tag again with the size it wants, "...!<w>x<h>"; when that suffix
@@ -427,6 +458,13 @@ hl.on("window.open", function(window)
   elseif err == true then
     settle(window)
     return
+  end
+  ok, err = pcall(dropdown_place, window)
+  if not ok then
+    print("grassfield: placing the drop-down terminal failed: " .. tostring(err))
+  elseif err == true then
+    settle(window)
+    return -- `fit` would take it off the menu bar: a filled window's margin
   end
   ok, err = pcall(memo_place, window)
   if not ok then

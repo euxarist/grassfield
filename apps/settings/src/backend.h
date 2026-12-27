@@ -161,6 +161,11 @@ public:
     Q_INVOKABLE QVariantMap readText(const QString &path) const;
     // Atomic replace (QSaveFile); creates the directory. Returns "" on success, else an error message.
     Q_INVOKABLE QString writeText(const QString &path, const QString &text) const;
+    // Keyboard > Keyboard Shortcuts… (ShortcutChangeSheet.qml): while its field records, the session's own shortcuts wait and their keys reach the
+    // window that has the keyboard (shortcutinhibitor.h, handed over by main.cpp). Whether they wait: false where the compositor does
+    // not offer it, and in tests.
+    Q_INVOKABLE bool holdShortcuts(bool on) const { return m_holdShortcuts && m_holdShortcuts(on); }
+    void setShortcutHolder(std::function<bool(bool)> holder) { m_holdShortcuts = std::move(holder); }
     // Run one of the read-only queries of systemguard.h::isReadOnlyQuery synchronously (no shell, 3 s timeout, C locale).
     // Returns stdout, "" on any failure and for any command outside that list, in dev and real sessions alike. No page calls
     // it since the review of ce69dc6 (About's lspci and pacman -Q are queries: nothing waits on the GUI thread);
@@ -200,6 +205,11 @@ public:
     // (no shell, U10): finished(tag, ok, its one JSON line); in a dev session GRASSFIELD_UPDATE_FIXTURE is the answer,
     // GRASSFIELD_UPDATE_CHECK_CMD the checker, and its cache lies under the dev state (ADR-0033 "Dev sessions").
     Q_INVOKABLE void askShellToCheck(const QString &tag);
+    // The models of this computer that Search can ask (docs/specs/command-palette.md section 3.8): `call search localModels`,
+    // the same way; finished(tag, true, its JSON).
+    Q_INVOKABLE void askShellForModels(const QString &tag);
+    // The services Search can send a question to (docs/specs/ask-services.md section 4): `call search askServices`, the same way.
+    Q_INVOKABLE void askShellForServices(const QString &tag);
     Q_INVOKABLE void runUpdateChecker(const QString &tag);
     // Airplane Mode is the shell's (services/Connectivity.qml: it remembers which radios to bring back): it is asked to switch it,
     // as Quick Settings' tile does. The answer ("ok", "unavailable") comes as finished(tag, ...).
@@ -207,6 +217,9 @@ public:
     // Accessibility > Screen Reader > Install…: Orca, by Grassfield Store's own installer and polkit dialog (grassfield-store-helper,
     // ADR-0037 b.1), one fixed package. False when nothing was started (a dev session, one already running).
     Q_INVOKABLE bool installScreenReader(const QString &tag);
+    // Windows › Edit Layouts… (docs/specs/tiling.md TL37): the shell opens the Layout Editor on the active display (`layouts edit`).
+    // finished(tag, true, "ok") when it did; "locked" or "unavailable" when it did not, and finished(tag, false, ...) without a shell.
+    Q_INVOKABLE void askShellForLayoutEditor(const QString &tag);
     // Whether a live process holds Omarchy's update lock ($XDG_RUNTIME_DIR/omarchy-update.lock, a flock): read from
     // /proc/locks, never by taking the lock (a test would make `omarchy update` say "already running"). The pane does not
     // wait on an `update-running` answer whose lock nobody holds any more (docs/specs/updates.md U41). False when the file is
@@ -442,6 +455,7 @@ private:
 
     QString m_configFile;
     QString m_bindingsFile;
+    std::function<bool(bool)> m_holdShortcuts;
     bool m_dev;
     QString m_wallpaperTool;
     QString m_wallpaperCache;

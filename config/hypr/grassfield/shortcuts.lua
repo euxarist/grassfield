@@ -5,15 +5,24 @@
 -- Read as text, never run (as input.lua's read_table), and only keys can come from it: what an action does stays in bindings.lua. A line
 -- acts on a bind only when both its action and its first keys are that bind's, so one written for another version of Grassfield changes
 -- nothing. A key the person gave to an action is that action's alone: every other bind of the same keys is left out, those of the
--- application in front (forwarding.lua) included. bindings.lua and forwarding.lua ask M.keys for each bind; the shell has them read again
--- when the file changes (shell/platform/SessionConfig.qml). The rules are those of ui/Grassfield/Ui/OwnShortcuts.js, which writes the file.
+-- application in front (forwarding.lua) included. Three actions always keep their own keys (KEPT, cahier des charges R-6.14.11): the
+-- person's are added to them, and no line can switch them off or give their keys to another action. bindings.lua and forwarding.lua ask
+-- M.keys for each bind; the shell has them read again when the file changes (shell/platform/SessionConfig.qml).
+-- The rules are those of ui/Grassfield/Ui/OwnShortcuts.js, which writes the file.
 
 local M = {}
 
 local MODIFIERS = { SUPER = true, CTRL = true, ALT = true, SHIFT = true }
 -- Keys bound by their place, by the name they have in the list (OwnShortcuts.js keyName).
-local PLACES = { ["code:30"] = "U", ["code:31"] = "I", ["code:44"] = "J", ["code:45"] = "K", ["code:46"] = "L", ["code:19"] = "0" }
+local PLACES = { ["code:30"] = "U", ["code:31"] = "I", ["code:44"] = "J", ["code:45"] = "K", ["code:46"] = "L", ["code:32"] = "O", ["code:33"] = "P", ["code:19"] = "0" }
 for n = 1, 9 do PLACES["code:" .. (n + 9)] = tostring(n) end
+
+-- The actions that keep their own keys whatever the file says, and those keys.
+local KEPT = {
+  ["Lock screen"] = { "SUPER + CTRL + Q" },
+  ["Force Quit Applications"] = { "SUPER + ALT + ESCAPE", "CTRL + ALT + DELETE" },
+  ["Stop the screen recording"] = { "SUPER + CTRL + ESCAPE" },
+}
 
 local function split(keys)
   local held, key = {}, nil
@@ -45,12 +54,12 @@ function M.canonical(keys)
 end
 
 -- Keys a person may choose: with Super, or with two of Ctrl, Alt and Shift of which one is not Shift, or a function key. A letter alone
--- could not be typed any more, and Ctrl with a letter belongs to the applications.
+-- could not be typed any more, and Ctrl with a letter belongs to the applications. Ctrl+Alt+F1 to F12 are the system's consoles.
 function M.valid(keys)
   if type(keys) ~= "string" or #keys > 64 then return false end
   local held, key = split(keys)
   if not held or not (key:match("^[%w_]+$") or key:match("^code:%d%d?%d?$")) or key:match("^XF86") then return false end
-  if key:match("^F%d%d?$") then return true end
+  if key:match("^F%d%d?$") then return not (held.CTRL and held.ALT) end
   local others = (held.CTRL and 1 or 0) + (held.ALT and 1 or 0) + (held.SHIFT and 1 or 0)
   return held.SUPER == true or (others >= 2 and (held.CTRL or held.ALT) ~= nil)
 end
@@ -66,6 +75,10 @@ end
 -- {[action .. "\0" .. its first keys, canonical] = keys now ("" for none)} and the set of the keys given.
 function M.read(path)
   local changes, given = {}, {}
+  M.kept = {}
+  for action, own in pairs(KEPT) do
+    for _, keys in ipairs(own) do M.kept[M.canonical(M.chord and M.chord(keys) or keys)] = action end
+  end
   local f = io.open(path or M.path(), "r")
   if not f then return changes, given end
   local text = f:read(65536) or ""
@@ -73,7 +86,7 @@ function M.read(path)
   for line in text:gmatch("[^\n]+") do
     if #line <= 300 then
       local action, first, now = line:match('^%s*{ "([^"\\]*)", "([^"\\]*)", "([^"\\]*)" },%s*$')
-      if action and (now == "" or (M.valid(now) and not given[M.canonical(now)])) then
+      if action and (now == "" or (M.valid(now) and not given[M.canonical(now)] and not M.kept[M.canonical(now)])) then
         changes[action .. "\0" .. M.canonical(first)] = now
         if now ~= "" then given[M.canonical(now)] = true end
       end
@@ -82,31 +95,38 @@ function M.read(path)
   return changes, given
 end
 
--- Reads the file, with `place` for the keyboard in use (nil: keys are told apart by their names).
-function M.setup(place, path)
-  M.place = place
+-- Reads the file, with `place` for the keyboard in use (nil: keys are told apart by their names) and `chord` for the keys a shortcut has
+-- there when its letter is on none of them (keys.lua; nil: the letter).
+function M.setup(place, path, chord)
+  M.place, M.chord = place, chord
   M.changes, M.given = M.read(path)
   return M
 end
 M.setup()
 
+-- Whether these are keys the action always keeps.
+function M.keeps(keys, action)
+  return action ~= nil and M.kept[M.canonical(keys)] == action
+end
+
 -- The keys to bind for an action whose own keys are `keys`: a list, empty when the person switched it off or gave its keys to another.
--- A media key (XF86...) stays beside the keys the person adds to its action.
+-- A media key (XF86...) stays beside the keys the person adds to its action, and so do the keys of KEPT.
 function M.keys(keys, action)
   local now = M.changes[(action or "") .. "\0" .. M.canonical(keys)]
+  local kept = M.keeps(keys, action)
   if now ~= nil then
     local out = {}
-    if keys:match("^XF86") then out[1] = keys end
+    if kept or keys:match("^XF86") then out[1] = keys end
     if now ~= "" then out[#out + 1] = now end
     return out
   end
-  if M.given[M.canonical(keys)] then return {} end
+  if not kept and M.given[M.canonical(keys)] then return {} end
   return { keys }
 end
 
 -- Whether the action still has its own first keys (a second set of keys for it follows them).
 function M.untouched(keys, action)
-  return M.changes[action .. "\0" .. M.canonical(keys)] == nil
+  return M.keeps(keys, action) or M.changes[action .. "\0" .. M.canonical(keys)] == nil
 end
 
 return M

@@ -88,6 +88,11 @@ TestCase {
             function volumes(): var {
                 return [];
             }
+            // Search > Ask: no shell answers.
+            function askShellForServices(tag: string): void {
+            }
+            function askShellForModels(tag: string): void {
+            }
             // Software Update: the shell is asked (the answer comes through the file).
             function askShellToCheck(tag: string): void {
             }
@@ -152,9 +157,10 @@ TestCase {
     // One is made the first time it is asked for and kept; its content, the first time it opens (Sheet.bodyComponent).
     function test_noSheetExistsBeforeItIsAskedFor() {
         const t = make(touchpad);
-        compare(t.win.sheets.length, 61, "35, the six of Users (ADR-0077), the seven of Connect (ADR-0103), eleven of audit 2 (network, proxy, three of VPN, the Trash, licences, a shortcut, two of Fonts, the shared connection), Restore Original Settings… and the damaged file's Reset Everything…");
+        compare(t.win.sheets.length, 62, "35, the six of Users (ADR-0077), the seven of Connect (ADR-0103), the question before a change of input (ADR-0079), eleven of audit 2 (network, proxy, three of VPN, the Trash, licences, a shortcut, two of Fonts, the shared connection), Restore Original Settings… and the damaged file's Reset Everything…");
         verify(t.win.sheets.every(s => s.sheet === null && !s.shown), "none with the window");
         verify(find(t.win.contentItem, i => i.focusBack !== undefined && i.confirmText !== undefined) === null, "none in its content");
+
         const lazy = [];
         for (const door of t.win.sheets) {
             const s = door.made();
@@ -665,7 +671,8 @@ TestCase {
         tryVerify(() => t.win.pageItem.title === "Search", 5000);
         const row = findDeep(t.win.pageItem, i => i.place === "clipboard");
         tryVerify(() => row.marked, 1000, "marked");
-        verify(row.mapToItem(t.win.pageItem, 0, 0).y + row.height <= t.win.pageItem.height, "in view");
+        // The page is longer than the window: it is scrolled once its groups have their places.
+        tryVerify(() => row.mapToItem(t.win.pageItem, 0, 0).y + row.height <= t.win.pageItem.height, 1000, "in view");
         compare(t.win.selectedId, "search");
         tryVerify(() => !row.marked, 5000, "for a moment");
         // Asked again on the page already there, scrolled so that the row is out of view (a tall item stands for a long pane).

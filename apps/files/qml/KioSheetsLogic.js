@@ -260,6 +260,24 @@ function certificate(request) {
     };
 }
 
+// An archive under a password (Files' own question, ArchiveJob): the sheet's field takes it, and the reply carries it.
+function password(request) {
+    return {
+        title: qsTr("“%1” is protected by a password.").arg(request.name),
+        message: request.wrong ? qsTr("The one you typed isn’t its password.") : "",
+        confirmText: qsTr("Expand"),
+        confirmId: "give",
+        destructive: false,
+        showCancel: true,
+        cancelText: qsTr("Cancel"),
+        cancelId: "cancel",
+        returnCancels: false,
+        extras: [],
+        applyToAll: false,
+        password: qsTr("Password")
+    };
+}
+
 function notice(request) {
     return {
         title: request.title,
@@ -348,6 +366,7 @@ function noApplication(request) {
 function openProgram(request) {
     const name = request.name;
     const script = request.what === "script";
+    const action = request.what === "action"; // one of the person's own (ADR-0088)
     const handler = request.handler || "";
     let title;
     if (handler !== "" && script)
@@ -356,6 +375,8 @@ function openProgram(request) {
     else if (handler !== "")
         title = request.downloaded ? qsTr("“%1” is an app downloaded from the Internet. Are you sure you want to open it with %2?").arg(name).arg(handler)
                                    : qsTr("Are you sure you want to open “%1” with %2?").arg(name).arg(handler);
+    else if (action)
+        title = qsTr("Are you sure you want to run “%1”?").arg(name);
     else if (script)
         title = request.downloaded ? qsTr("“%1” is a script downloaded from the Internet. Are you sure you want to run it in Terminal?").arg(name)
                                    : qsTr("Are you sure you want to run “%1” in Terminal?").arg(name);
@@ -363,8 +384,10 @@ function openProgram(request) {
         title = request.downloaded ? qsTr("“%1” is an app downloaded from the Internet. Are you sure you want to open it?").arg(name)
                                    : qsTr("Are you sure you want to open “%1”?").arg(name);
     const lines = [];
+    if (action)
+        lines.push(qsTr("This action is the program “%1” of your Actions folder. It is new, or has changed since it last ran. It can read and change everything you can, and Undo doesn’t take back what it does.").arg(request.file));
     if (request.downloaded && request.host)
-        lines.push(script ? qsTr("This script was downloaded from %1.").arg(request.host) : qsTr("This app was downloaded from %1.").arg(request.host));
+        lines.push(script || action ? qsTr("This script was downloaded from %1.").arg(request.host) : qsTr("This app was downloaded from %1.").arg(request.host));
     if (request.nameUntrusted)
         lines.push(qsTr("Its name contains right-to-left text, which can change the way it is shown: it may not be what its name suggests."));
     if (request.copy)
@@ -374,7 +397,7 @@ function openProgram(request) {
     return {
         title: title,
         message: lines.join(" "),
-        confirmText: handler !== "" ? qsTr("Open with %1").arg(handler) : request.copy ? qsTr("Copy and Open") : script ? qsTr("Run") : qsTr("Open"),
+        confirmText: handler !== "" ? qsTr("Open with %1").arg(handler) : request.copy ? qsTr("Copy and Open") : script || action ? qsTr("Run") : qsTr("Open"),
         confirmId: "open",
         destructive: false,
         showCancel: true,
@@ -454,6 +477,8 @@ function sheet(request) {
         return message(request);
     case "certificate":
         return certificate(request);
+    case "password":
+        return password(request);
     case "notice":
         return notice(request);
     case "folderGone":

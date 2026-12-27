@@ -43,6 +43,8 @@ Item {
     // True while the sheet takes no click and no key (Files' KIO question that just replaced another one: the second click
     // of a double click, or a repeated Return, meant for that one must not answer this one).
     property bool holdInput: false
+    // Its width, where the window has the room: another one for a body that needs it (a list of names).
+    property real panelWidth: Tokens.controlSheetWidth
     // Content between the text and the buttons.
     default property alias body: bodySlot.data
     // A body made the first time the sheet opens, and kept (instead of inline children): a window that declares many sheets

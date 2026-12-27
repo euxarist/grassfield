@@ -14,8 +14,12 @@ TestCase {
             "showThumbnail": ["boolean", true, null],
             "thumbnailSeconds": ["integer", 5, null],
             "thumbnailSide": ["string", "right", ["right", "left"]],
+            "freeze": ["boolean", false, null],
+            "colorFormat": ["string", "hex", ["hex", "rgb", "hsl", "oklch"]],
             "hideDesktopIcons": ["boolean", false, null],
-            "recordCalm": ["boolean", false, null]
+            "recordCalm": ["boolean", false, null],
+            "showClicks": ["boolean", false, null]
+
         })
 
     function schemaProperties() {
@@ -63,18 +67,24 @@ TestCase {
     // The privacy-relevant default ADR-0066 states: nothing is held back unless asked.
     function test_privateDefaults() {
         compare(SettingsContract.DEFAULTS["capture.recordCalm"], false);
+        compare(SettingsContract.DEFAULTS["capture.freeze"], false);
+        compare(SettingsContract.DEFAULTS["capture.showClicks"], false);
+        compare(SettingsContract.DEFAULTS["accessibility.showClicks"], false);
     }
 
     // A key of the contract changes what it says (audit 2, A2b-05): eleven were read by nothing. They are retired, and a file that holds
-    // them still loads every other key.
+    // them still loads every other key. capture.freeze has its reader now (Freeze Screen, ADR-0066 D-1) and is back; two came back with
+    // Ask, which reads them (ADR-0094).
     function test_theKeysNothingReadAreRetired() {
-        for (const key of ["capture.freeze", "capture.systemAudio", "capture.historyRetention", "capture.format", "capture.standardResolution", "capture.fps",
-                           "search.showMenuItems", "search.showSystemState", "search.localModel.enabled", "search.localModel.model", "search.localModel.keepConversations"]) {
+        for (const key of ["capture.systemAudio", "capture.historyRetention", "capture.format", "capture.standardResolution", "capture.fps",
+                           "search.showMenuItems", "search.showSystemState", "search.localModel.keepConversations"]) {
             verify(SettingsContract.ALL_DEFAULTS[key] === undefined, key + " has no default");
             verify(SettingsContract.validate(key, true) !== "", key + " is never written");
         }
-        for (const key of ["freeze", "systemAudio", "historyRetention", "format", "standardResolution", "fps"])
+        for (const key of ["systemAudio", "historyRetention", "format", "standardResolution", "fps"])
             compare(schemaProperties()[key]["x-grassfield"].retired, true, key);
+        compare([SettingsContract.DEFAULTS["search.localModel.enabled"], SettingsContract.DEFAULTS["search.localModel.model"]], [true, ""]);
         compare(SettingsContract.read({capture: {fps: 30, hideDesktopIcons: true}}, "capture.hideDesktopIcons"), true);
+
     }
 }

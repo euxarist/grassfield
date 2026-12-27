@@ -1,6 +1,6 @@
 # Grassfield design system
 
-Version 1.0 · 2026-12-01 · Status: the design reference for lots 0 to 7 of the direction change (ADR-0068).
+Version 1.0 · 2026-12-01 · Status: the design reference for lots 0 to 7 of the direction change (ADR-0068) and lots 8 to 12 (ADR-0079).
 Applies the cahier des charges v2.0 (`docs/cahier-des-charges.md`, French). Where the two disagree, the cahier wins and this file
 is fixed in the same pull request.
 
@@ -359,7 +359,7 @@ New: `sproutFrom` 0.85, `curveSprout` (0.5, 1.86, 0.7, 1), `sproutDuration` 350,
 
 | Gesture | Motion | Timing | Reduce Motion |
 |---|---|---|---|
-| **Sprout** (open from the Dock) | The window grows from its icon, rises, overshoots 2–3 %, settles | 350 ms, `motion.curveSprout` from `motion.sproutFrom` (85 %), top 1 + `sproutOvershoot`: a fixed-length cubic stands for the spring 260 / 0.82 (Hyprland 0.56's spring ignores the duration and overshoots 1.1 % of the travel). Hyprland grows the window from its centre (styles popin, slide, gnomed); growing from the icon needs the plugin: its core holds the geometry (`core/Sprout.hpp`, the point of the window nearest the tile), the glue is to come (`docs/specs/compositor.md`) | 100 ms fade in place |
+| **Sprout** (open from the Dock) | The window grows from its icon, rises, overshoots 2–3 %, settles | 350 ms, `motion.curveSprout` from `motion.sproutFrom` (85 %), top 1 + `sproutOvershoot`: a fixed-length cubic stands for the spring 260 / 0.82 (Hyprland 0.56's spring ignores the duration and overshoots 1.1 % of the travel). Hyprland's styles (popin, slide, gnomed) start from the window itself, so the plugin draws it from the tile (ADR-0078, `docs/specs/compositor.md`), about the point of the window nearest the tile; a window without a visible source fades in at its size | 100 ms fade in place |
 | **Sprout from every source** (owner decision Q-54) | What is born from a place grows from that place: a menu from its title, a status menu and Now Playing from their bar item, a Dock menu or a folder's panel from its tile, the tiling popover from the zoom light. It grows from 85 % about the point of its own box nearest the source's centre, rises past its size and settles, while its ink reaches full; it is drawn and takes input from its first frame (menus stay instant, R-7.7). With no visible source, the fade alone. Walking the bar from one menu to the next swaps them at once | the sprout's 350 ms, curve and overshoot; ink `sprout.fadeDuration` (ref `motion.fast`); `SproutScale`, `SproutPath` | fade within 100 ms, no scale |
 | Launching | No bounce. The icon's line appears pale and pulses until the first window | pulse 1.2 s | static pale line |
 | Progress and waits (owner decision Q-53) | The horizon line (12.22): a known amount glides to its value; work with no count sends a segment across the line; a spring-loaded target's line fills over `drop.springDelay` at the clock's pace | `motion.normal`, standard; `horizon.sweepDuration` (the horizon arc's turn); the wait linear | the value at once; a still full line (the wait's fades in within 100 ms) |
@@ -463,6 +463,13 @@ Apple sound.
   weight of their own, 1.4 px (section 12.3), outside the grid's scale and outside `icon_strokes.py` (they are tokens, not SVG).
   It is drawn in whole device pixels (1 at 1x, 2 at 1.25, 3 at 2x: `PixelGrid.stroke`, ADR-0073), so a straight stroke covers
   whole rows.
+- **The mark** (owner decision Q-141; ADR-0040): "Horizon", two bell-shaped hills, a near one and a farther, taller one, parted
+  by a cut of mist, above a rounded horizon line. One colour, no gradient, no sun, no letter. One geometry
+  (`branding/brandkit-proposal/build-horizon.py`) writes every file and the `mark.*` proportions, and `just check-brand` fails on a
+  file drawn by hand. Two versions: the optical one for 16 to 24 px (wider mist, thicker line), the full one from `mark.fullFrom`
+  (32 px). In the interface it is always `GrassfieldMark`, whose line falls on whole device pixels at every scale. Its places are
+  few (`tests/ci/mark_places.py`): the Grassfield menu, in the bar's text colour; About and Grassfield's own rows of Software
+  Update, in the green of section 2.1 for the ground (light or dark); and the boot screen, in the lock face's text colour. The lock and login screens show none. The line is the mark's: no window wears one (Q-44).
 - **Glyph colour**: monochrome, `text` or `accent`; tiles carry a white glyph at ≥ 3:1 on both ends of their gradient.
 - **Cursors** (`branding/cursors/`, ADR-0014 amendment 2026-12-10): Grassfield's own set on a 32-unit grid, SVG hyprcursor
   plus XCursor at `cursor.sizes`. Habits kept (an arrow up-left, a hand on links, an I-beam, a busy sign); forms Grassfield's
@@ -562,7 +569,8 @@ strip under the bar. The band, when one is needed, is the Mist bar class and ada
 background" setting, a strip over which neither text tone reaches 4.5:1, a full-screen window, Reduce Transparency (Opaque)
 and Increase Contrast. Left: the Grassfield mark, the app name (bold), its menus. Right: the named
 desktop (Inter 13, a small desktop glyph), status glyphs redrawn on the symbol grid at one size (no glyph scaled beside the
-others), the clock. The open item's plate has the menus' highlight radius (7) and one margin, `menubar.highlightPad`, for
+others), the clock. What is at each end of the bar stops `spacing.md` (12) from the screen's edge (`menubar.insetLeft`, `insetRight`;
+R-4.5.2). The open item's plate has the menus' highlight radius (7) and one margin, `menubar.highlightPad`, for
 every item. Compact mode follows density.
 
 **The In Progress capsule** (ADR-0074, owner decision Q-51; `docs/specs/menubar.md`). An ongoing activity's item grows
@@ -624,7 +632,9 @@ wider than tall (section 12.9).
 `density.minHit` around it, even when the disc drawn is smaller.
 
 ### 12.8 Fields and search
-Fields: `fieldFill`, radius 6, placeholder `fieldPlaceholder`; every text entry is `TextField`, `TextArea` (several lines, 2026-12-26), `SearchField`,
+Fields: `fieldFill`, radius 6, placeholder `fieldPlaceholder`; every text entry is `TextField`, `TextArea` (several lines: it grows
+with what it holds, then scrolls; Tab leaves it; Return adds a line and Ctrl+Return keeps it, or, for a message, Return sends it and
+Shift+Return adds the line; radius 12, or 6 in small text in a card), `SearchField`,
 `PasswordField` or `SpinBox` (one fill, `control.fieldHeight`, the focus ring outside; UI audit of 2026-12-12, K5: nine fields
 were made by hand), Files' toolbar search included; `tests/ci/components.py` refuses an editable text role elsewhere. Search field: one component, `SearchField` (a flat field
 `toolbar.searchHeight` 26 tall, its glyph, its clear button), in the windows' sidebars and toolbars, the Apps panel and
@@ -675,7 +685,8 @@ are the sheet shape of `shell/overlay/Dialog.qml`, the same corner and footer. A
 tiling popover from the zoom light. **A destructive button is never the default** (docs/specs/system-dialogs.md section 3): it is drawn with the
 destructive label, Cancel is the filled default and takes Return and Esc, with no exception (Files' copy and move conflict asks
 with Keep Both as its default since 2026-12-24: ADR-0035 Q18, amended). `Sheet` and the shell's confirmation apply it by themselves; a
-sheet's extra button that loses something says so with `destructive: true`. Popovers: radius 18, a tail of 19 × 13. **A
+sheet's extra button that loses something says so with `destructive: true`. Tab and Shift+Tab go round a `Sheet`'s own controls, never
+to those of the window under it. Popovers: radius 18, a tail of 19 × 13. **A
 question that answers itself** is the one other case: Restart, Shut Down and Log Out, just chosen and with a countdown, have the
 action as their default, so that Return does now what waiting would do; Esc cancels, and the question names the commands that still
 run in a terminal (docs/specs/menubar.md). A sheet is 420 px wide (`control.sheetWidth`); one that shows steps side by side asks for
@@ -691,13 +702,22 @@ At the standard text size no page scrolls: a text that does not fit is shortened
 **The popover** is Grassfield.Ui's `Popover` (UI audit of 2026-12-09, T4: the bar's popovers had corners of 12, 18 and 30 and
 two Mist classes): the panel class at the menu's elevation, `radius.popover`, and an optional tail (`popover.tailWidth` ×
 `popover.tailHeight`) on one edge pointing at what opened it, kept clear of the corners, filled with the body's Mist and
-overlapping it by one device pixel. The host's blur region takes `radius` and the tail. Now Playing draws it (no tail: it
+overlapping it by one device pixel. The host's blur region takes `radius` and the tail. Inside an app's window, where nothing is
+blurred behind it, `paper` lays the Mist over the window's paper, so what it covers never shows through (Files' View Options, the
+Viewer's Info). Now Playing draws it (no tail: it
 hangs under the bar), and the In Progress popover with its tail rising to the bar under its item; the sound menu and the
 layout menu are menus of the menu class. Every other floating panel opened from a place or an item draws it too (UI audit of
 2026-12-12, K6): Settings' colour well (its tail on the edge facing the well), the Viewer's Info (its tail at the Info button),
 About This Wallpaper, the tiling suggestions, Emoji & Characters and the weather location (no tail: opened at a point or
 centred in a zone). A tail is never drawn by hand (`tests/ci/components.py`); the Dock menu's tail (a menu), the tooltip's
 pointer and the Dock stack (a Mist panel with a panel's elevation, R-4.2.3) are the written exceptions.
+
+**Glance** is a panel with one header: the name, then previous and next with their count, the contact sheet, full screen, and one capsule
+that opens the item (ADR-0083, ADR-0084). It is never narrower than `preview.glanceMinWidth`, where the capsule holds an application's name in French. In
+full screen the item is on the window's paper, without a black surround; the header and the pointer leave after
+`preview.fullScreenIdleMs` and come back with the first move. **The contact sheet** is a grid of the list's items, a picture of at most
+`preview.sheetPictureSize` over a name, in cells of `preview.sheetCellWidth` × `preview.sheetCellHeight`; the current one is a plate of
+the accent, as in Files' lists. Its three symbols (`sheet`, `fullScreen`, `leaveFullScreen`) follow section 10's grid and stroke.
 
 **One form for every system prompt** (UI audit of 2026-12-09, section 10.5; ADR-0035 9-18 and 5a-4 amended). The polkit sheet,
 the secret sheets and their notices, the safe-mode alert and the portal's permission alerts draw Grassfield.Ui's `AlertFrame`:
@@ -820,6 +840,11 @@ never drawn in the keyboard focus colour. A target that opens under a resting dr
 opens after the one spring delay, `drop.springDelay` 500 ms (`files.springDelay` refers to it); meanwhile the horizon line fills
 under the target, from empty when the drag rests to full when it opens (`HorizonProgress` `waiting`, 12.22, Q-53): along a row's
 name, a column entry's or a place's bottom, an icon's plate, a tab's foot. (UI audit 10.6.)
+**What is dragged** (Files, R-6.13.8): the picture of the item held, at the icon view's size, and, for several items, their
+number in the Dock's counter form (12.4) at the picture's top right corner (`files.dragCountSize`, `files.dragCountOverhang`),
+on the accent: the red of a counter means something waits, and nothing does here. One picture, never a pile. A listing scrolls
+while the drag is held within `files.dragScrollZone` of its edge, the faster the nearer the edge (`files.dragScrollSpeed` at the
+edge itself); under Reduce Motion it moves a page at a time, at once.
 **Everywhere** (the finish plan of 2026-12-12, J5): Files' tabs (their pill), Settings' wallpaper preview and a memo's writing
 area wear it too. A DropArea that is not a target the ring can wear (the insertion slot between Files' tabs, a whole window, the
 bare desktop whose folders wear it) says why above it (`// drop-ring-exempt: <reason>`); `tests/ci/drop_rings.py` (run by
@@ -882,7 +907,8 @@ apps. Grassfield.Ui's `HorizonProgress` draws it; nothing else draws a progress 
   percentage in the Dock's tooltip and name). Disabled, it dims to `material.disabledOpacity`.
 - **Sites**: `ProgressBar` draws it (Files' copy window under the item's name, Settings' updates and wallpaper, the Store's
   operation sheet); the Slider's track (12.7); the Store's page loading along its toolbar's bottom edge (indeterminate); the
-  Dock's progress under a tile's icon (12.4); Files' spring-loaded targets (12.19); the OSD's level (12.11).
+  Dock's progress under a tile's icon (12.4); Files' spring-loaded targets (12.19); the OSD's level (12.11); Glance's card under
+  "Preparing the pages…" (indeterminate, `preview.cardIconSize` wide, ADR-0085).
 - **Pages**: `HorizonPager` shows pages as dashes on the line: one dash of `horizon.pagerDash` per page, the shown page's
   `horizon.pagerDashShown` long and in `accentLine`, the others in the surface's secondary ink, `horizon.pagerThickness` thick
   (the Dock's line under an open app), `horizon.pagerGap` apart; told by the length, never by colour alone. Horizontal under the
@@ -900,6 +926,86 @@ itself. Neither is an alert: nothing waits for an answer.
 A recording's card (Capture) has the recording's first picture with a play mark on it, and under it "Recording · 0:07 · Videos": what it is, how
 long, where it went. The countdown before a capture names the keys that cancel it under its number. In a list that sums what it
 leaves out (Activity's Apps), the sum is the last line, apart from the sort, in the secondary colour, without an icon.
+
+### 12.24 Layouts and zones (R-6.14.2 to R-6.14.4, ADR-0079; lot 8)
+The forms of the custom layouts. Their tokens name this section as their source.
+
+- **A zone on the desktop** (Shift held during a move, the editor): a plate of Highland Mist (panel class) with a window's corner
+  (section 6), as far from its neighbours as tiled windows are (the margins setting), so what one sees is the window's future
+  place. The zone that will take the window wears the drop ring (12.19), and its number goes from the secondary ink to the text
+  colour: a ring, never colour alone.
+- **The Layout Strip**: one plate of Mist (panel class, radius 18) hanging `spacing.sm` under the menu bar, centred, holding the
+  miniatures of the layout menu (`TileGlyph`) larger, one row, the person's layouts first. It comes down on the enter curve and leaves
+  on the exit curve; under Reduce Motion it fades in at most `motion.reducedMax`. It never touches or covers the menu bar.
+- **The Layout Editor**: the wallpaper stays visible, the windows leave. The zones are plates as above; a **divider** is a short
+  round-ended handle in the middle of the gap between two zones, longer under the pointer, with the focus ring at the keyboard
+  and both sizes beside it while it moves. It is not the horizon line, which says a progress or a wait (12.22). The actions sit
+  in one Mist panel at the bottom: the name (a field), Split, Merge, Undo, Cancel, Save. No heading in Fraunces: it is a tool.
+  The zone or divider that the actions act on wears the drop ring's colour and weight; the panel steps to the top of the work area
+  when what is chosen from the keyboard would lie under it, and moves where the pointer drags it. Mist never lies on Mist in one
+  surface: the panel, the New menu and the question stand on an opaque ground of the class's own colour, so no zone's text shows
+  through.
+- **Material opaque, Reduce Transparency, Increase Contrast**: opaque plates with the class's outline.
+- **The test** (R-0.4): the habit is to drop a window in a place; the form is plates of Mist with Grassfield's rings, never a sheet of grey
+  tiles pinned to the screen's top edge.
+
+### 12.25 Window tools (R-6.14.9, ADR-0079; lot 10)
+- **A kept window** wears nothing: Keep on Top is a checked row of the window's menus (`docs/specs/window-tools.md` § 1). No mark on the window,
+  and no line along its top (Q-44).
+- **A live miniature** is a floating card of the panel class (4.3): the window's own picture, opaque, with the panel's corner, its matt edge
+  and its shadow, as the capture thumbnail's. No frame, no title and no controls at rest: under the pointer, Close at its top left and
+  Smaller and Larger at its top right, in two capsules of Mist. It fades in and out on `motion.fast`.
+- **The part picker** is the capture frame's: the veil round the part, its white edge, one line of advice on Mist (menu class) at the
+  window's lower edge, over the frame's top when the frame reaches it.
+- **Mise en place** is two sheets of the shell (12.10): the sets, a name over its apps, and the windows to keep, a box for each with its
+  desktop at the right. In the Overview, a round button beside *Add Desktop*, with the symbol `arrange`.
+- **The test** (R-0.4): the habit is a small picture that stays in view; the form is a card without a bar, a play button or a tail to
+  grab.
+
+### 12.26 The frozen screen, the pointer's marks and the drawing (R-6.14.7, R-6.14.10, ADR-0079; lots 9 and 11)
+Behaviour: `docs/specs/capture-suite.md` 3.1, 3.4 and 3.5.
+- **The loupe** (`capture.loupe*`): a square of device pixels eight times their size, 136 wide, on a plate of the panel class with
+  the floating corner (6.1). A grid of middle grey between the pixels, the pixel looked at framed in the middle, one line of
+  digits under it. Opaque: what it magnifies is a picture in the same window, which no blur reaches.
+- **The Ruler** (`capture.ruler*`): near-white lines with a dark rim on both sides, a bar across each end. Seen on any picture, and
+  never by its colour alone.
+- **The bar of a tool** (Pick Colour, Ruler, Draw on Screen): the capture toolbar's plate at the capture toolbar's place, Close first,
+  then the tools, then what belongs to the tool in hand. A colour is a disc; the one in hand has a ring round it.
+- **A mark of the pointer** is a ring of the accent between two hairlines of the accent's own text colour. **A click opens** it
+  from the pointer (`presentation.clickSize` 48); **finding closes** it on the pointer (`presentation.findFrom` 420 to
+  `findSize` 64, heavier). It never covers the pointer. Reduce Motion: a still ring at its size, then the short fade.
+- **The test** (R-0.4): the habit is a shake that finds the pointer and a mark at each click; the form is a ring that closes on
+  the pointer, which keeps its size, and not a pointer that grows.
+
+### 12.27 Shortcuts (R-6.14.11, R-6.14.12, ADR-0079, ADR-0097; lot 12)
+Behaviour: `docs/specs/shortcuts.md` and `docs/specs/settings.md` "Modifier keys and accents".
+- **Keys are words**: "Super+Ctrl+Left", in the person's language, or the symbols of an Apple keyboard where Shortcuts in menus says so.
+- **The box that records the keys** (Settings, Change…) is a field (12.8) with its focus ring; it shows the keys held, then the ones pressed. The keys to
+  hold can be ticked above it instead. The line under it says what the choice means and names who has the keys; its place is kept, so the
+  buttons do not move.
+- **Keyboard Shortcuts** is a sheet of the shell (12.10): a search field, then the list, `panel.shortcutsWidth` wide. When the app in front shares
+  its shortcuts they have a second list at the left, under the menus' own names, and the sheet is `panel.shortcutsWideWidth` wide. One
+  button, Done.
+- **The test** (R-0.4): the habit is one key that shows the shortcuts; the form is a sheet with a field that filters it, not a plate that
+  lasts as long as a key is held.
+
+### 12.28 Terminal
+Grassfield Terminal (owner decision Q-60, ADR-0102; `docs/specs/terminal.md`) is built from the pieces above: capsule, unified
+toolbar, `SearchField`, alerts, the drop ring, the horizon line. What is its own:
+
+- **Ground**: every window's (`windowBackground`), opaque. Text is never set on the Mist or on the wallpaper, so there is no
+  background opacity setting (R-5.2.1).
+- **The sixteen colours** (`terminal.lightAnsi`, `terminal.darkAnsi`): the palette of section 2 in the places programs give their
+  names to (in the light appearance red is Terre, green the accent, blue Lac). Each passes D1a; each reads at 4.5:1 on its ground,
+  except the ones programs use as a fill (the dark set's black, the light set's two whites). Two of them on one another are
+  brought to 4.5:1 as they are drawn (`terminal.namedContrast`).
+- **The strip**: Files' tabs (`terminal.tab*`, by reference), where a command's progress is the horizon line at the foot of its
+  tab with its percentage, and a bell a counter.
+- **Panes**: a hairline between them. The one with the keyboard has the ground and a full cursor; the others are shaded with
+  `fill` at `terminal.veilOpacity` and have a hollow cursor. Their text is not faded: it keeps its contrast.
+- **The command palette and the pickers**: a panel on an opaque ground (letters behind letters never show), a `SearchField`, rows
+  of the one row rule with their keys at the end.
+- **Symbols**: `split-right`, `split-down`. **Motion**: none of its own; the grid, the cursor and the scrolling never animate.
 
 ## 13. Words
 
@@ -975,6 +1081,12 @@ column are not shown any more. `tests/ci/ui_names.py` (`HOUSE`) refuses those th
 English is spelt as in Britain: colour, centre, grey, favourites, catalogue, licence, behaviour, cancelled, recognise. "Title bar" and "start-up"
 are written so. A name of a button in a sentence stands between « » (“ ” in English): « Choisissez « Annuler » ». Sentences are those a
 person would say: a verb, no noun piled on a noun, nothing a person of twelve would have to look up.
+
+**Proposed with ADR-0079, taken as retained when the owner launched the work (2026-12-25; ADR-0079, Open questions):** Éditeur de dispositions / Layout Editor;
+Bandeau de dispositions / Layout Strip; Garder au premier plan / Keep on Top; Miniature vivante / Live Miniature; Mise en place /
+Mise en Place; Rester éveillé / Stay Awake; Pipette / Pick Colour; Règle / Ruler; Coller comme / Paste As; Utilisé par… / Used By…;
+Retrouver le pointeur / Find Pointer; Annoter l'écran / Draw on Screen; Raccourcis clavier / Keyboard Shortcuts (« aide-mémoire des raccourcis » in the rule R-6.14.11; the sheet has one name).
+
 
 **States and casing.** States are in sentence case. A noun phrase, or a state line among controls (a list or menu row, a
 tile), takes no full stop ("No results", "Wi-Fi is off"). Prose (a view's message, a note, a notice, a detail line, a
@@ -1634,6 +1746,7 @@ although marked fixed (its D2). Its remediation plan is its section 7.
 | Settings | Pane headings and About Grassfield (2026-12-09); sidebar, About, resolution, Mist level, one row anatomy, fluid layout, Desktop & Dock split (2026-12-10); the sidebar, pickers and input sources on the one row rule, the colour well on `Popover`, the accent swatches on `Swatch` (2026-12-12, K1, K6, K12) | About keeps the opaque window, not the Mist panel class (ADR-0040 amendment 2026-12-09) |
 | Files | One close symbol, the toolbar grammar (2026-12-09); the sidebar and every view on the one row rule, the hand-made fields and the toolbar search on the shared fields, the scope bar's hover (2026-12-12, K1, K2, K5); the sidebar and the Open and Save panels on Grassfield's symbols, Group By on the grid, Show Card's cut labels with their tooltip (2026-12-12, T2, T3, T11) | 5.11; the tab close target is 16 px (R-5.4.3); the new sidebar symbols unverified on screen |
 | Store | Headings, button, sidebar, carousels in Grassfield's forms (2026-12-09); its body, sidebar, lockup names and hero text at 13 px (Q-50, 2026-12-12); the sidebar on the one row rule, rows of 32 (2026-12-12, K1); card titles on the scale's 26 with their line height, the hero's lift and the cards' wash drawn from tokens (2026-12-12, T6, T7, T12) | 5.12: the Store without a catalogue (owner decision 5) |
+| Terminal | Built from the shared pieces (2026-12-25, Q-60, ADR-0102, section 12.28): light, dark, French, 1.25, Increase Contrast, Reduce Motion and Reduce Transparency looked at on Xvfb | Its tab strip and Files' are two drawings of one form, to merge in `Grassfield.Ui`; captures on Hyprland; gates P1, P2, P3 on the reference machine |
 | Activity, Memos, Viewer, Screenshot | Toolbar grammar and titles; Memos' titlebar, paper translucency and alerts (2026-12-09); Activity's and the Viewer's sidebars and Preview's thumbnails on the one row rule, the Viewer's Info on `Popover`, Screenshot's colours on `SwatchRow` (2026-12-12, K1, K6, K12) | 5.13: the shared symbol set (Memos' papers from the palette and Activity's three views and summary band done, 2026-12-10) |
 | Grassfield.Ui and tokens | Corners by role, token references (2026-12-09); one pixel grid, `PixelGrid`, with the window's ratio, adopted by the shared controls, the shell and the apps, `tst_pixelgrid` at 1, 1.25 and 2 and `tests/ci/pixel_grid.py` (2026-12-12, ADR-0073, C2, K10); app menus open without a selected row unless from the keyboard, hit targets at least 24 px, the concentric plates of Settings' groups, Glance's close on `CloseGlyph` (2026-12-12, K4, K9, K13, K15); the Popover's body and tail one shape, no row tinted twice (P11), the fields, the toolbar group and rows, the alert and the sheet on device pixels with a `tst_pixelgrid` scene each (P9); one component per role, part 1 (2026-12-12): `SidebarRow`, the one selection rule of sidebars and lists (K1), the floating popovers on `Popover` (K6), the hand-made fields on `TextField`, `SearchField` and `PasswordField` (K5), the overlay's alerts on `AlertFrame` (K7), the grids' keyboard selection on `SelectionRing` (K11), one swatch form, `Swatch` (K12), the off-scale hovers on the hover role (K2), locked by `tests/ci/components.py`; not seen on screen; one button per role, the hand-made buttons on `Button` and `ToolButton` with `tests/ci/buttons.py`, two icon-button sizes (28/20 and 24/16), `StateMessage` for the twelve hand-made states and its Highlands scene for the empty Feed, an empty folder, no search result and the first memo (2026-12-12, K3, K8, K14, Q-55; scenes unverified on Hyprland, each awaiting D1c) | T3, T4, 5.14 (lot B: spacing, opacity and type scales; shared components); typography (2026-12-12, T6, T7, T11, T12): every wrapping text on its role's line height (`line_heights.py`), Fraunces and the families held (`type_roles.py`), the menus and the last fixed sizes under Text Size, no computed colour left in QML; the R12 surfaces' 29 wrapping texts on their role's line height, the lock's date on the scale (26, Inter Display), its initials in the display cut and its fades on `motion.normal` (2026-12-12, R12 review pull request, T6, T7, M11; awaiting that review, not seen on screen); `radius.dialog` retired, system prompts on `AlertFrame` (R12 review pending); scales referenced, SelectionRing, SectionHeader, Popover (2026-12-10); SectionHeader adopted in Settings, Quick Settings, Files and the Store (left: Files' Group By headers, Search's group headers, Emoji categories); In Progress on Popover with its tail; the sound and layout menus stay menus |
 | Icons | Fallback tile, Appearance symbol (2026-12-09); symbols at the optical sizes 16 and 20 only (Q-49), the bar's overflow and Files' path and server buttons on shared symbols (2026-12-12, T1, T2); one chevron in two sizes, symbols that follow Text Size, Files' places on the set (2026-12-12, T2, T3) | 5.15 (owner decision 1); the Text Size growth of symbols unverified on a session at 1.3 |
@@ -1645,4 +1758,4 @@ although marked fixed (its D2). Its remediation plan is its section 7.
 | Highland Mist, time of day (Q-52) | The tint and the elevation shadows follow the wallpaper's phases on the outputs that show the artwork with phases, gated by Increase Contrast, Reduce Transparency and the Opaque level, gliding with the wallpaper (2026-12-12, ADR-0075, section 4.5); A2 and D1a checked on every phase tint | Captures at dawn, evening and night in light and dark (`qs ipc call wallpaper phase <name>` in the nested session); the plugin's tiling preview, the lock and the login screen keep the day tint (ADR-0075 decisions 7 and 8, R12 follow-up) |
 | Session continuity (boot, login, session, lock) | One ground from Plymouth to the desktop, held by `tests/unit/tst_sessionexit.qml` (the boot theme, the login screen's compositor and windows, the default artwork, the session's compositor, the lock's fallbacks; 2026-12-12, finish plan J6) | R12 follow-ups (ADR-0075 PR): the lock surface's colour is black until its screen is known; the login screen always shows the evening artwork and fades to nothing before the session; the lock's and the login screen's Mist keep the day tint. The DRM hand-off between the login screen and the session is not verified (no compositor) |
 | Login, boot and install | SDDM dropped, greetd account picker, written errors, Plymouth from tokens, installer French (2026-12-10) | R12 review; greeter_nested and lock_palette_render need a compositor (not run) |
-| Horizon line and Sprout (Q-53, Q-54) | The horizon line is every progress and wait (2026-12-12): `HorizonProgress` and `HorizonPager` in Grassfield.Ui, the progress bar, the slider's track, the Dock's tile progress with its percentage, the Store's page loading under its toolbar, the Apps panel's pages as dashes, Files' spring-loaded targets; menus, status menus, Now Playing, the Dock's menus and folder panels and the tiling popover sprout from their source, a fade without one, a short fade under Reduce Motion (`SproutScale`, `SproutPath`); `tst_horizonprogress` at 1, 1.25 and 2, `tst_sprout`, `tst_popupkinds` | Captures on Hyprland at 1 and 1.25, light and dark (nested pass not run); the window opened from a Dock tile still grows from its centre (the plugin's glue, `docs/specs/compositor.md`); the desktop's folders open in Files, a window (same glue); the Dock's line over a busy icon unverified; the Store's empty catalogue keeps its spinner beside the line |
+| Horizon line and Sprout (Q-53, Q-54) | The horizon line is every progress and wait (2026-12-12): `HorizonProgress` and `HorizonPager` in Grassfield.Ui, the progress bar, the slider's track, the Dock's tile progress with its percentage, the Store's page loading under its toolbar, the Apps panel's pages as dashes, Files' spring-loaded targets; menus, status menus, Now Playing, the Dock's menus and folder panels and the tiling popover sprout from their source, a fade without one, a short fade under Reduce Motion (`SproutScale`, `SproutPath`); `tst_horizonprogress` at 1, 1.25 and 2, `tst_sprout`, `tst_popupkinds` | Captures on Hyprland at 1 and 1.25, light and dark (nested pass not run); the window opened from a Dock tile grows from it (ADR-0078; nested pass not run); the desktop's folders open in Files, a window, which does not grow from its icon yet; the Dock's line over a busy icon unverified; the Store's empty catalogue keeps its spinner beside the line |

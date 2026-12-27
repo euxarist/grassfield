@@ -33,6 +33,14 @@ TestCase {
         verify(!WindowTiling.parseHover('{"v":"gfc/1","type":"tile-hover","address":"1","state":"leave","splittable":true}').splittable, "leave carries nothing");
     }
 
+    // What the hover event and the state reply say of the same window, together (TL36: the event leaves the own layouts' zones out).
+    function test_bothFitsJoinsTwoAnswers() {
+        compare(WindowTiling.bothFits({zones: ["0,0,4,12"], places: ["left-third"]}, {zones: ["0,0,4,12", "0,0,4.8,12"], places: []}),
+            {zones: ["0,0,4,12", "0,0,4.8,12"], places: ["left-third"]});
+        compare(WindowTiling.bothFits(null, null), WindowTiling.noFit());
+        compare(WindowTiling.bothFits(null, {zones: ["0,0,4,12"], places: []}), {zones: ["0,0,4,12"], places: []});
+    }
+
     function test_parseHoverRefusesAnythingElse() {
         const bad = [
             "", "not json", "null", "[]",
@@ -50,6 +58,22 @@ TestCase {
         ];
         for (const text of bad)
             compare(WindowTiling.parseHover(text), null, text);
+    }
+
+    // TL40: the strip the plugin asks for, with the zone under the pointer that takes the window, and its end.
+    function test_parseLayoutStripReadsOpenAndClosed() {
+        compare(WindowTiling.parseLayoutStrip('{"v":"gfc/1","type":"layout-strip","state":"open","address":"0xAB12","output":"DP-1","layout":"user-2","zone":1,"unfitZones":["0,0,4,12"]}'),
+            {open: true, address: "ab12", output: "DP-1", layout: "user-2", zone: 1, fit: {zones: ["0,0,4,12"], places: []}});
+        compare(WindowTiling.parseLayoutStrip('{"v":"gfc/1","type":"layout-strip","state":"open","address":"1","output":"DP-1","layout":"","zone":-1,"unfitZones":[]}'),
+            {open: true, address: "1", output: "DP-1", layout: "", zone: -1, fit: {zones: [], places: []}});
+        // A zone needs its layout, and the other way round.
+        compare(WindowTiling.parseLayoutStrip('{"v":"gfc/1","type":"layout-strip","state":"open","address":"1","output":"DP-1","layout":"","zone":2}').zone, -1);
+        compare(WindowTiling.parseLayoutStrip('{"v":"gfc/1","type":"layout-strip","state":"open","address":"1","output":"DP-1","layout":"halves","zone":-1}').layout, "");
+        compare(WindowTiling.parseLayoutStrip('{"v":"gfc/1","type":"layout-strip","state":"closed"}'), {open: false});
+        for (const text of ["", "null", '{"v":"gfc/2","type":"layout-strip","state":"closed"}', '{"v":"gfc/1","type":"tile-hover","state":"closed"}', '{"v":"gfc/1","type":"layout-strip","state":"half"}',
+                '{"v":"gfc/1","type":"layout-strip","state":"open","address":"xyz","output":"DP-1"}', '{"v":"gfc/1","type":"layout-strip","state":"open","address":"1","output":""}',
+                '{"v":"gfc/1","type":"layout-strip","state":"open","address":"1"}'])
+            compare(WindowTiling.parseLayoutStrip(text), null, text);
     }
 
     readonly property var screens: [
@@ -547,7 +571,7 @@ TestCase {
         const odd = WindowTiling.parseHover('{"v":"gfc/1","type":"tile-hover","address":"1","state":"open","x":0,"y":0,"w":14,"h":14,"unfitZones":"0,0,6,6","unfitPlaces":{"a":1}}');
         compare(JSON.stringify(odd.fit), JSON.stringify({zones: [], places: []}), "not lists");
         const many = [];
-        for (let i = 0; i < 100; ++i)
+        for (let i = 0; i < 300; ++i)
             many.push("0,0," + i + ",6");
         compare(WindowTiling.fitNames(many).length, WindowTiling.kMaxFitNames, "bounded");
         compare(WindowTiling.fitNames(["x".repeat(WindowTiling.kMaxFitName + 1), "left"]).join(), "left", "an overlong name left out");
@@ -634,6 +658,21 @@ TestCase {
         verify(!WindowTiling.isFilled(null, "a1"), "not known: not");
     }
 
+    // ADR-0094 D-10: where each window is, for Search's Undo.
+    function test_parsePlaces() {
+        const reply = '{"v":"gfc/1","type":"tiling","gen":3,"outputs":[{"name":"GF-REF","windows":['
+            + '{"address":"A1","state":"tiled","place":"left","layout":"","zone":-1,"sides":"","group":0},'
+            + '{"address":"b2","state":"suspended","place":"","layout":"left-right","zone":1,"sides":"","group":4},'
+            + '{"address":"xyz","state":"tiled","place":"fill","layout":""},{"address":"c3","place":3,"layout":""},null]}],"suggestion":null}';
+        const places = WindowTiling.parsePlaces(reply);
+        compare(Object.keys(places), ["a1", "b2"], "a malformed window left out");
+        compare(places.a1, {place: "left", layout: "", zone: -1, group: 0});
+        compare(places.b2, {place: "", layout: "left-right", zone: 1, group: 4});
+        compare(WindowTiling.parsePlaces('{"v":"gfc/1","type":"tiling","gen":1,"outputs":[],"suggestion":null}'), {});
+        for (const bad of ["", "not json", "null", '{"v":"gfc/2","type":"tiling","outputs":[]}', '{"v":"gfc/1","type":"tiling"}'])
+            compare(WindowTiling.parsePlaces(bad), null, bad);
+    }
+
     // #48 nested pass, MINOR D: the first window is selected as the picker opens, and a first Return takes it.
     function test_keptSelectionStartsOnTheFirstTile() {
         const three = ["a", "b", "c"];
@@ -713,5 +752,13 @@ TestCase {
         const screens = [{name: "eDP-1", x: 0, y: 0, width: 1280, height: 720}, {name: "DP-1", x: 1280, y: -100, width: 1920, height: 1080}];
         compare(WindowTiling.pointOn(1300, 0, screens), {screen: "DP-1", x: 20, y: 100});
         compare(WindowTiling.pointOn(-1, 0, screens), null);
+    }
+
+    function test_keptIsTheWholeSet() {
+        compare(WindowTiling.parseKept('{"v":"gfc/1","type":"kept","windows":["0x55AB","d1"]}'), ["55ab", "d1"]);
+        compare(WindowTiling.parseKept('{"v":"gfc/1","type":"kept","windows":[]}'), []);
+        for (const bad of ["", "{}", '{"v":"gfc/1","type":"kept"}', '{"v":"gfc/2","type":"kept","windows":[]}', '{"v":"gfc/1","type":"kept","windows":[5]}', '{"v":"gfc/1","type":"kept","windows":["zz"]}', '{"v":"gfc/1","type":"tiling","windows":[]}'])
+            compare(WindowTiling.parseKept(bad), null, bad);
+
     }
 }

@@ -723,7 +723,9 @@ server “X”." with "Remember this password in my keychain", Cancel / Connect.
   leaves the disk locked); wrong arguments or stdout a terminal: exit 2 before asking; no prompt possible: exit 3. No
   "Remember this password" check box: udiskie's command interface cannot carry the choice back (its cache follows its own
   configuration). The bridge names the helper `disk` ("Disks"), on someone's behalf: any program can run it with a disk name
-  of its own (SC3b).
+  of its own (SC3b). Files uses the same command for a locked volume clicked in its sidebar (Files audit, E1.4): it runs
+  `udiskie-mount --quiet --recursive --password-prompt "…"`, whose standard output goes to `/dev/null` and whose error lines are all it
+  reads. The passphrase goes from the helper to udiskie, never to Files.
 - SC8 NetworkManager (built in step 9c: `bridges/prompter/src/NmAgent.{h,cpp}`, `NmSecrets.{h,cpp}`, decisions 9-27 to 9-35):
   the bridge's secret agent answers `GetSecrets` for `802-11-wireless-security` (WPA/WPA2 `psk`, WPA3 `psk`, WEP
   `wep-key<wep-tx-keyidx>`) and `802-1x` (the password, an EAP method that takes a name and a password, the connection's
@@ -1472,7 +1474,8 @@ owner decision Q-35, `docs/design-system.md` sections 12.9, 12.10 and 13):
   confined child of grassfield-portal (Qt PDF; Landlock: reading under /usr only; a measured seccomp allow-list: no socket,
   program, process, lock, ioctl, nor any act on another process; setsid, the locale's variables only, 512 MiB, one child at a
   time, one thread when it confines itself; an unlisted call answers ENOSYS; raw pixels read back; no preview when the
-  confinement cannot be installed) (6-10, 6-20, 6-25 to 6-27). The sheet may print as soon as the document is kept, its preview
+  confinement cannot be installed) (6-10, 6-20, 6-25 to 6-27). The same confinement holds the reader of a found file for Search
+  (`--document-text`, `docs/specs/text-commands.md` section 7), which the shell starts and which knows nothing of printing. The sheet may print as soon as the document is kept, its preview
   coming apart, and the document's own paper chosen with the first printer's options, or suggested when its size comes after
   them (6-13, 6-28). Print sends the job at once from that file and the sheet goes (6-15); a document that is not a PDF goes to
   x-d-p-gtk as it came, or fails when it came on a pipe, as does one whose sheet does not show in time once part of a pipe was
@@ -1752,6 +1755,9 @@ of 2026-12-09, 5.8: the toolbar recomposed, owner decision Q-35).
     (`capture-text`). All four stay whatever the kind, so the bar keeps its width and nothing moves under the pointer when
     the kind changes: a video is of the whole screen or an area, so One Window and Text in an Area are disabled for a video,
     and both video areas while a recording runs;
+  - **the tools** (ADR-0079 § 3.2 and § 5; `docs/specs/capture-suite.md` § 3.1 and § 3.5): a group of three buttons, Pick Colour
+    (`eyedropper`), Ruler (`ruler`) and Draw on Screen (`draw-screen`), named for a screen reader and in their tooltips. Each closes the
+    toolbar and starts; the first two are disabled while the helper is not idle;
   - **Options**: a single-button group, its caption and a chevron (`capture.toolbarChevronSize`), pressed in while its menu
     is open;
   - the action, Capture or Record (the shared primary `Button`, a push button on the groups' middle line).
@@ -1780,7 +1786,7 @@ of 2026-12-09, 5.8: the toolbar recomposed, owner decision Q-35).
     the platform's window list (`Compositor.windowsOn`), the most recently focused one in Hyprland's focus order (`focusHistoryID`, re-read when the toolbar opens; Hyprland raises the window it focuses, and its order covers XWayland windows, which have no foreign-toplevel handle for the shell's own recency), a full-screen window hiding those
     activated before it, clipped to the display. A click captures that window; a click where no window is does nothing; Esc
     closes. Every display's surface takes the pointer in this mode (input only; the bar stays on the toolbar's display, the keyboard
-    follows the pointer's display: a layer with Exclusive keyboard keeps the pointer on its own display in the compositor). Grassfield's cursor theme has no camera pointer, so the arrow shows. Return and Capture take the window under the
+    follows the pointer's display: a layer with Exclusive keyboard keeps the pointer on its own display in the compositor). The pointer over a display is the camera of Grassfield's cursor theme, drawn by the plugin (docs/specs/capture-suite.md C2b; the crosshair without it); the bar keeps the arrow. Return and Capture take the window under the
     pointer, else the helper's crosshair (the fallback).
   - Capture and Record Entire Screen: a click on any display captures or records that display (every display's surface takes
     the pointer, the keyboard following the pointer's display as in Capture Selected Window); the Capture button still captures every display, Record the toolbar's display.
@@ -1810,6 +1816,15 @@ of 2026-12-09, 5.8: the toolbar recomposed, owner decision Q-35).
   menu bar's and Quick Settings' Calm indicators follow the person's own setting only. A shot started by a key (Shift-Super-3 or 4) with Hide Icons on the Desktop
   on is acknowledged to the helper only once the icons' surface has presented two frames since they were hidden, or after 400 ms. The toolbar's mode Capture Text (after Selected Portion) draws the same frame and
   runs `grassfield-capture text --geometry`; Shift-Super-2 and the keypad's 2 run `grassfield-capture text` (ADR-0066 A4).
+  Options also offers **Freeze the Screen First** (« Figer l’écran d’abord », `capture.freeze`) for a picture of an area or a
+  window: SC9a. It is unavailable while a Delay is set. For a video it offers **Show Clicks** (« Montrer les clics »,
+  `capture.showClicks`), only with the compositor extension: `docs/specs/capture-suite.md` § 3.4.
+- SC9a The frozen screen (ADR-0066 A5 and A6; as built in `docs/specs/capture-suite.md` § 3.1, "The frozen screen, as built").
+  With the option on and no Delay, the toolbar draws no frame and tints no window: Capture runs `selection --freeze` or
+  `window --freeze`, the helper grabs every display, and the choice is made on the pictures, with the loupe. Shift-Super-4
+  and Print do the same (the plain `selection`, without another option): a second press, or Esc, cancels; without a shell to
+  show the pictures they use the live crosshair of SC1. It never opens under the lock or while a security sheet may hold the
+  keyboard, and both close it.
 - SC10 The action hides the toolbar first, then (once its surface has given the keyboard back and gone,
   `focusReturn.releaseHoldMs` and a moment for the window's focus to return) runs `grassfield-capture` with the mode and the
   options (`shell/capture/CaptureModel.js` helperArgs): `screen [--output <the display clicked>] | window --geometry <the
@@ -1947,8 +1962,7 @@ The capture toolbar and recording (ADR-0045 OC-1) differ from macOS 27 here:
   same picture: the crosshair's boxes hold the title bar too. A window gone meanwhile falls back to its box as it is on screen. "On top" is the most
   recently focused window in Hyprland's focus order, not its stacking order (the shell's window list has no stacking): a
   window raised without being focused, or a pinned one, may lose to another. A window's geometry is the window data the shell last read (read again
-  when the toolbar opens and when the mode is chosen): a window that moved meanwhile is tinted where it was. There is no camera
-  pointer (none in Grassfield's cursor theme): the arrow shows.
+  when the toolbar opens and when the mode is chosen): a window that moved meanwhile is tinted where it was.
 - In the Entire Screen modes nothing marks the display under the pointer before the click.
 - Destination has no Mail or Messages.
 - Destination Viewer keeps the file in the Screenshots folder (Preview cannot save a document); macOS keeps it unsaved in Preview.

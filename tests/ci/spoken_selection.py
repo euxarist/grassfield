@@ -24,6 +24,7 @@ ALLOWED = {
     "apps/files/qml/ConnectWindow.qml": "a favourite is chosen with the pointer or its own button; no arrow moves a selection",
     "apps/files/qml/TabBar.qml": "each tab is a control of its own; no arrow moves a selection",
     "apps/settings/qml/LoginItemRow.qml": "each row is a Tab stop (SettingsRow.activatable)",
+    "apps/terminal/qml/TabStrip.qml": "no arrow moves a selection: the keys that change the tab put the keyboard in its pane, which says the tab's title",
     "ui/Grassfield/Ui/HorizonPager.qml": "each page is a control of its own; no arrow moves a selection",
 }
 # Surfaces that draw their selection without `Accessible.selected`: how many of their elements say they are the one reached.

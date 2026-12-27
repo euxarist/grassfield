@@ -54,9 +54,13 @@ Scope {
                 bar.popup(kind);
         }
 
-        // Centered panels without a bar anchor: forcequit (Popups refuses a kind its Overlay does not draw).
+        // Centered panels without a bar anchor: forcequit, shortcuts (Popups refuses a kind its Overlay does not draw). The key of Keyboard
+        // Shortcuts closes it too.
         function panel(kind: string, screen: string): void {
-            Popups.open(kind, screen, 0, 0, "center", {});
+            if (kind === "shortcuts" && Popups.kind === kind)
+                Popups.close();
+            else
+                Popups.open(kind, screen, 0, 0, "center", {});
         }
 
         // Test hook: refused outside a dev session (VisualFixtures.dev), like every read-only hook below (SEC-04).
@@ -321,7 +325,8 @@ Scope {
                 reduceTransparency: Settings.reduceTransparency,
                 reduceMotion: Settings.reduceMotion,
                 calm: Notifications.calm,
-                nightShift: NightShift.available ? (NightShift.on ? "on" : "off") : "hidden"
+                nightShift: NightShift.available ? (NightShift.on ? "on" : "off") : "hidden",
+                stayAwake: StayAwake.choice
             });
         }
     }
@@ -544,7 +549,11 @@ Scope {
             // Now Playing ("Show When Active"): while a player has a session (playing, or paused with a track).
             // World Clock: a globe whose popover gives the time of your cities (WorldClock, docs/specs/menubar.md item 6).
             readonly property bool showWorldClock: Settings.menubarShowWorldClock
+            // System Stats: the processor's recent load in the bar (StatsSampler, docs/specs/menubar.md item 6).
+            readonly property bool showSystemStats: Settings.menubarShowSystemStats
             readonly property bool showNowPlaying: Logic.nowPlayingShown(Settings.menubarShowNowPlaying, Media.available, Media.playing, Media.title)
+            // Agent Usage: the subscriptions Omarchy's agent-usage collectors found; hidden with no records to show.
+            readonly property bool showAgentUsage: Settings.menubarShowAgentUsage && AgentUsage.hasData
             // Screen sharing (ADR-0035 D-6, step 7b): while an app shares the screen through the portal (xdph's streams). Never
             // optional: a privacy indicator does not give way when the status area is crowded.
             readonly property bool showScreenShare: SharePicker.sharing
@@ -744,11 +753,15 @@ Scope {
                 for (let i = 0; i < trays.length; i++)
                     list.push({key: "tray" + i, width: statusIconWidth, optional: true});
                 for (let i = 0; i < ongoingItems.length; i++)
-                    list.push({key: "ongoing" + ongoingItems[i].id, width: ongoingWidth(ongoingItems[i]), optional: true});
+                    list.push({key: "ongoing" + ongoingItems[i].id, width: ongoingWidth(ongoingItems[i]), optional: ongoingItems[i].stays !== true});
                 if (Settings.menubarShowScreenCapture)
                     list.push({key: "capture", width: statusIconWidth, optional: true});
                 if (showNowPlaying)
                     list.push({key: "nowplaying", width: statusIconWidth, optional: true});
+                if (showAgentUsage)
+                    list.push({key: "agentusage", width: statusIconWidth, optional: true});
+                if (showSystemStats)
+                    list.push({key: "systemstats", width: systemStatsButton.implicitWidth, optional: true});
                 if (showWorldClock)
                     list.push({key: "worldclock", width: statusIconWidth, optional: true});
                 if (showRecording)
@@ -757,7 +770,10 @@ Scope {
                     list.push({key: "screenshare", width: statusIconWidth, optional: false});
                 if (showInputUse)
                     list.push({key: "inputuse", width: inputUseButton.implicitWidth, optional: false});
+                if (showStayAwake)
+                    list.push({key: "stayawake", width: statusIconWidth, optional: false});
                 list.push({key: "system", width: (showCalm ? calmButton.implicitWidth : 0) + (StickyKeys.holding ? heldKeysButton.implicitWidth : 0) + (showInput ? inputButton.implicitWidth : 0) + (Settings.menubarShowWifi ? networkButton.implicitWidth : 0) + (Settings.menubarShowSound ? volumeButton.implicitWidth : 0) + (showBattery ? batteryButton.implicitWidth : 0), optional: false});
+
                 if (Settings.menubarShowSearch)
                     list.push({key: "search", width: statusIconWidth, optional: true});
                 list.push({key: "core", width: ccButton.implicitWidth + clockPadding + missedWidth + clockWidth, optional: false});
@@ -822,6 +838,10 @@ Scope {
                     out.push({text: qsTr("Screen Capture"), iconName: "capture-selection", run: () => root.captureRequested(win.outputName)});
                 if (hidden.nowplaying)
                     out.push({text: Media.title !== "" ? qsTr("Now Playing: %1").arg(Media.title) : qsTr("Now Playing"), iconName: "now-playing", run: () => win.openFor("nowplaying", moreButton, "right", {})});
+                if (hidden.agentusage)
+                    out.push({text: qsTr("Agent Usage"), iconName: "gauge", run: () => win.openFor("agentusage", moreButton, "right", {})});
+                if (hidden.systemstats)
+                    out.push({text: qsTr("System Stats"), iconName: "chart-line", run: () => win.openFor("systemstats", moreButton, "right", {})});
                 if (hidden.worldclock)
                     out.push({text: qsTr("World Clock"), iconName: "globe", run: () => win.openFor("worldclock", moreButton, "right", {})});
                 if (hidden.search)
@@ -933,6 +953,17 @@ Scope {
                 if (!showWorldClock && isOpen("worldclock"))
                     Qt.callLater(Popups.close);
             }
+            // System Stats switched off in Settings: its open popover goes with it.
+            onShowSystemStatsChanged: {
+                if (!showSystemStats && isOpen("systemstats"))
+                    Qt.callLater(Popups.close);
+            }
+
+            // Agent Usage went away (its last record went, switched off in Settings): its open popover would list nothing.
+            onShowAgentUsageChanged: {
+                if (!showAgentUsage && isOpen("agentusage"))
+                    Qt.callLater(Popups.close);
+            }
 
             // The input sources went down to one (Settings, or the keyboard list changed): the open Input menu would list one.
             onShowInputChanged: {
@@ -951,17 +982,25 @@ Scope {
                     Qt.callLater(Popups.close);
             }
 
+            // Stay Awake ended (its time, a lock, a low battery): its open menu would turn nothing off.
+            readonly property bool showStayAwake: StayAwake.on
+            onShowStayAwakeChanged: {
+                if (!showStayAwake && isOpen("stayawake"))
+                    Qt.callLater(Popups.close);
+            }
+
             function isOpen(kind: string): bool {
                 return Popups.kind === kind && Popups.screenName === (win.screen ? win.screen.name : "");
             }
 
             // Menu tracking: while one of this bar's menus is open, moving onto another title or status item opens
             // its menu without a click. The clock (the Feed) and Calm's indicator are not menus.
-            readonly property var trackedKinds: ["system", "app", "appfile", "appwindow", "appbridge", "network", "volume", "battery", "controlcenter", "tray", "ongoing", "nowplaying", "worldclock", "screenshare", "inputuse", "statusmore", "input"]
+            readonly property var trackedKinds: ["system", "app", "appfile", "appwindow", "appbridge", "network", "volume", "battery", "controlcenter", "tray", "ongoing", "nowplaying", "agentusage", "systemstats", "worldclock", "screenshare", "inputuse", "stayawake", "statusmore", "input"]
             // A popup of this bar's kinds is open on this output. Menus follow the pointer across the bar (tracking);
             // panels stay open until a click outside, Esc or a click on another item (StatusLogic.hoverTracks).
             readonly property bool barPopup: Popups.active && Popups.screenName === win.outputName && trackedKinds.indexOf(Popups.kind) >= 0
             readonly property bool tracking: win.barPopup && Logic.hoverTracks(Popups.kind)
+
 
             function hoverSwitch(kind: string): void {
                 if (win.tracking && Popups.kind !== kind)
@@ -1140,7 +1179,8 @@ Scope {
             function openFirstStatus(): void {
                 const all = win.navEntries();
                 for (let i = 0; i < all.length; i++) {
-                    if (["input", "network", "volume", "battery", "controlcenter", "nowplaying", "worldclock", "screenshare", "inputuse", "statusmore", "tray", "ongoing"].indexOf(all[i].kind) >= 0) {
+                    if (["input", "network", "volume", "battery", "controlcenter", "nowplaying", "agentusage", "systemstats", "worldclock", "screenshare", "inputuse", "stayawake", "statusmore", "tray", "ongoing"].indexOf(all[i].kind) >= 0) {
+
                         win.openEntry(all[i]);
                         return;
                     }
@@ -1385,6 +1425,10 @@ Scope {
                     if (win.showNowPlaying)
                         openFor("nowplaying", nowPlayingButton, "right", {});
                     break;
+                case "agentusage":
+                    if (win.showAgentUsage)
+                        openFor("agentusage", win.hiddenStatus.agentusage ? moreButton : agentUsageButton, "right", {});
+                    break;
                 case "worldclock":
                     // Asked by Search while the item is off: it comes to the bar, then opens once it has its place.
                     if (!win.showWorldClock) {
@@ -1393,6 +1437,10 @@ Scope {
                     } else {
                         openFor("worldclock", win.hiddenStatus.worldclock ? moreButton : worldClockButton, "right", {});
                     }
+                    break;
+                case "systemstats":
+                    if (win.showSystemStats)
+                        openFor("systemstats", win.hiddenStatus.systemstats ? moreButton : systemStatsButton, "right", {});
                     break;
                 case "screenshare":
                     if (win.showScreenShare)
@@ -1405,6 +1453,11 @@ Scope {
                 case "inputuse":
                     if (win.showInputUse)
                         openFor("inputuse", inputUseButton, "right", {});
+                    break;
+                case "stayawake":
+                    if (win.showStayAwake)
+                        openFor("stayawake", stayAwakeButton, "right", {});
+
                     break;
                 case "input":
                     if (win.showInput)
@@ -1659,11 +1712,11 @@ Scope {
                             opensMenu: true
                             onEntered: win.hoverSwitch("system")
 
-                            Icon {
+                            // The Grassfield mark in the bar's text colour (ADR-0040 IQ-B1 B), its horizon line on whole device
+                            // pixels at every scale (GrassfieldMark), as wide as a status glyph.
+                            GrassfieldMark {
                                 size: win.glyphSize
-                                heavy: true
                                 color: win.barText
-                                name: "grassfield-logo"
                             }
                         }
 
@@ -1805,7 +1858,7 @@ Scope {
                         id: rightRow
                         anchors {
                             right: parent.right
-                            // On the device grid (PixelGrid, P2): the inset is 18.5 less the item padding.
+                            // On the device grid (PixelGrid, P2): the inset less the item padding.
                             rightMargin: PixelGrid.snap(Tokens.menubarInsetRight - Tokens.menubarItemPadding, PixelGrid.ratio(Window.window, Screen.devicePixelRatio))
                             verticalCenter: parent.verticalCenter
                         }
@@ -2054,6 +2107,31 @@ Scope {
                             }
                         }
 
+                        // Stay Awake (R-6.14.8, ADR-0079 section 3.4): while it is on; its menu says until when and turns it off.
+                        // Never hidden by crowding: the session does not lock by itself meanwhile.
+                        BarButton {
+                            id: stayAwakeButton
+                            menuKind: "stayawake"
+                            objectName: "menubar-stayawake"
+                            tint: win.barTint
+                            shadowed: !win.showBackground
+                            shadowColor: win.barShadow
+                            padding: Tokens.menubarStatusItemPadding
+                            visible: win.showStayAwake
+                            accessibleName: qsTr("Stay Awake, %1").arg(StayAwake.stateText)
+                            active: win.isOpen("stayawake")
+                            onActivated: win.popup("stayawake")
+                            opensMenu: true
+                            onEntered: win.hoverSwitch("stayawake")
+
+                            Icon {
+                                size: win.glyphSize
+                                heavy: true
+                                color: win.barText
+                                name: "cup"
+                            }
+                        }
+
                         // Screen Capture (Settings > Menu Bar, off by default): opens
                         // the capture toolbar on this display, as Shift-Super-5. The open toolbar covers the display and takes its clicks
                         // (an Entire Screen mode captures the display clicked), so this item gets no second click: Esc or the toolbar's
@@ -2100,6 +2178,100 @@ Scope {
                                 heavy: true
                                 color: win.barText
                                 name: "now-playing"
+                            }
+                        }
+
+                        // Agent Usage: the AI coding subscriptions' limits and token summary, from Omarchy's records.
+                        // Optional: it gives way when the bar is crowded.
+                        BarButton {
+                            id: agentUsageButton
+                            menuKind: "agentusage"
+                            objectName: "menubar-agentusage"
+                            tint: win.barTint
+                            shadowed: !win.showBackground
+                            shadowColor: win.barShadow
+                            padding: Tokens.menubarStatusItemPadding
+                            visible: win.showAgentUsage && !win.hiddenStatus.agentusage
+                            accessibleName: AgentUsage.alarming ? qsTr("Agent Usage, a limit is nearly reached") : qsTr("Agent Usage")
+                            active: win.isOpen("agentusage")
+                            onActivated: win.popup("agentusage")
+                            opensMenu: true
+                            onEntered: win.hoverSwitch("agentusage")
+                            // Right click: the default agent (omarchy-agent --pick: Omarchy's chooser when none is set); middle click: check the numbers again (Omarchy's bar button).
+                            onAuxPressed: button => {
+                                if (button === "right")
+                                    AgentUsage.launchPicker();
+                                else
+                                    AgentUsage.refresh(true);
+                            }
+
+                            Icon {
+                                size: win.glyphSize
+                                heavy: true
+                                color: win.barText
+                                // An exclamation beside the gauge when a limit, balance or spend is nearly out (R-8.4: a
+                                // shape, never a colour alone; AgentUsageLogic.alarming).
+                                name: AgentUsage.alarming ? "gauge-alert" : "gauge"
+                            }
+                        }
+
+                        // System Stats: the processor's load over the last stats.barGraphWidth samples as a small graph, and its
+                        // figure. Optional: it gives way when the bar is crowded. While it shows, the sampler reads /proc.
+                        BarButton {
+                            id: systemStatsButton
+                            menuKind: "systemstats"
+                            objectName: "menubar-systemstats"
+                            tint: win.barTint
+                            shadowed: !win.showBackground
+                            shadowColor: win.barShadow
+                            padding: Tokens.menubarStatusItemPadding
+                            visible: win.showSystemStats && !win.hiddenStatus.systemstats
+                            accessibleName: StatsSampler.haveSample ? qsTr("System Stats, processor %1%, memory %2%").arg(Math.round(StatsSampler.cpu * 100)).arg(Math.round(StatsSampler.memoryShare * 100)) : qsTr("System Stats")
+                            active: win.isOpen("systemstats")
+                            onActivated: win.popup("systemstats")
+                            opensMenu: true
+                            onEntered: win.hoverSwitch("systemstats")
+
+                            // The sampler runs while at least one bar shows the item, and never behind the lock.
+                            property bool sampling: false
+                            readonly property bool wantsSamples: visible && !SessionState.locked
+                            onWantsSamplesChanged: systemStatsButton.setSampling(systemStatsButton.wantsSamples)
+                            Component.onCompleted: systemStatsButton.setSampling(systemStatsButton.wantsSamples)
+                            Component.onDestruction: systemStatsButton.setSampling(false)
+                            function setSampling(on: bool): void {
+                                if (on === systemStatsButton.sampling)
+                                    return;
+                                systemStatsButton.sampling = on;
+                                StatsSampler.users += on ? 1 : -1;
+                            }
+
+                            HistoryGraph {
+                                width: Tokens.statsBarGraphWidth
+                                height: win.glyphSize
+                                capacity: Tokens.statsBarGraphWidth
+                                values: StatsSampler.cpuUserHistory.map((u, i) => u + (StatsSampler.cpuSystemHistory[i] || 0))
+                                color: win.barText
+                            }
+
+                            Text {
+                                // As wide as "100%": the item keeps its width while the figure changes.
+                                width: Math.max(implicitWidth, statsWidest.advanceWidth)
+                                horizontalAlignment: Text.AlignRight
+                                textFormat: Text.PlainText
+                                text: qsTr("%1%").arg(StatsSampler.haveSample ? Math.round(StatsSampler.cpu * 100) : 0)
+                                color: win.barText
+                                font.family: Appearance.fontFamily
+                                font.pixelSize: Tokens.typographyMenuSize
+                                font.weight: Tokens.typographyMenuWeight
+                                font.features: {"tnum": 1}
+                            }
+
+                            TextMetrics {
+                                id: statsWidest
+                                text: qsTr("%1%").arg(100)
+                                font.family: Appearance.fontFamily
+                                font.pixelSize: Tokens.typographyMenuSize
+                                font.weight: Tokens.typographyMenuWeight
                             }
                         }
 

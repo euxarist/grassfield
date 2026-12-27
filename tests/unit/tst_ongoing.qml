@@ -107,6 +107,37 @@ TestCase {
         compare(Ongoing.ordered(full).length, Ongoing.limits.activities);
     }
 
+    // An agent's agreement (ADR-0094 D-5): there whatever the others do, and no line of the bridge makes one.
+    function test_anAgreementStays() {
+        const own = n => Ongoing.agreementItem({n: n, title: "An agent can change this desktop", subtitle: "A program", actions: [{id: "stop", label: "Stop"}]});
+        const a = own(1), b = own(2);
+        const other = i => parsed({id: "00000000000000c" + i});
+        compare(parsed({own: true, stays: true}).own, undefined);
+        compare(parsed({stays: true}).stays, undefined);
+        verify(Ongoing.isOwnId(a.id) && a.id !== b.id);
+        compare(Ongoing.parse(JSON.parse(line({id: a.id}))), null, "no application can take such an id");
+        compare(Ongoing.agreementItem({n: 1, title: "a\nb", subtitle: "", actions: []}).title, "a b", "one plain line");
+        compare(Ongoing.barText(a, 1700000000000), {kind: "none"}, "no time to say");
+        compare(Ongoing.nextTick([a], 1700000000000, true, false, 1000), 0, "and none to wake for");
+        let s = Ongoing.apply(Ongoing.empty(), a);
+        for (let i = 0; i < 4; i++)
+            s = Ongoing.apply(s, other(i));
+        compare(Ongoing.barItems(s, 3).map(i => i.id), [a.id, "00000000000000c2", "00000000000000c3"], "never pushed out of the bar");
+        s = Ongoing.apply(s, b);
+        compare(Ongoing.barItems(s, 1).map(i => i.id), [a.id, b.id]);
+        compare(Ongoing.ordered(Ongoing.without(s, "")).map(i => i.id), [a.id, b.id], "a bridge that is gone leaves them");
+        // The person's timers come and go beside it, and give way in the bar.
+        const timers = [1, 2, 3].map(n => Ongoing.ownItem({n: n, kind: "timer", title: "Thé", subtitle: "", started: 1, ends: 2, actions: []}));
+        const both = Ongoing.withOwn(s, timers);
+        verify(Ongoing.find(both, a.id) !== null && Ongoing.find(both, timers[0].id) !== null);
+        compare(Ongoing.barItems(both, 3).map(i => i.id), [a.id, b.id, timers[2].id]);
+        verify(Ongoing.find(Ongoing.withOwn(both, []), a.id) !== null, "the last timer's end is not the agreement's");
+        let full = Ongoing.empty();
+        for (let i = 0; i < Ongoing.limits.activities; i++)
+            full = Ongoing.apply(full, parsed({id: ("0000000000000000" + (1000 + i).toString(16)).slice(-16)}));
+        verify(Ongoing.find(Ongoing.apply(full, a), a.id) !== null, "and always has room");
+    }
+
     function test_lockRedaction() {
         const it = parsed({});
         const locked = Ongoing.view(it, true);

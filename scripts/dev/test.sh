@@ -161,6 +161,17 @@ if want headless && compgen -G "tests/unit/tst_*.qml" >/dev/null; then
     ((rc == 0)) || status=1
     record_run headless "tests/unit/tst_pixelgrid.qml at scale $scale" "$rc" "PASS"
   done
+  # The Grassfield mark's horizon line on whole device pixels with the window itself at a fractional and a double scale
+  # (ADR-0040; GrassfieldMark): 1.25 (the owner's panel), 1.5 and 2.
+  for scale in 1.25 1.5 2; do
+    rc=0
+    mark_out=$(QML_XHR_ALLOW_FILE_READ=1 QT_QPA_PLATFORM=offscreen QT_SCALE_FACTOR=$scale /usr/lib/qt6/bin/qmltestrunner -import ui -input tests/unit/tst_grassfieldmark.qml 2>&1) || rc=1
+    echo "$mark_out"
+    if grep -qE '^FAIL' <<<"$mark_out"; then rc=1; fi
+    python3 -I tests/ci/qml_warnings.py <<<"$mark_out" || rc=1
+    ((rc == 0)) || status=1
+    record_run headless "tests/unit/tst_grassfieldmark.qml at scale $scale" "$rc" "PASS"
+  done
 fi
 # Security module logic (lock state machine and controller, polkit dialog model, idle timings).
 # `import qs.<dir>` resolves through a temporary import root holding a `qs` -> shell symlink.
@@ -176,9 +187,10 @@ if want headless && compgen -G "tests/security/tst_*.qml" >/dev/null; then
 fi
 # Quickshell-level tests (real stores and files, reloads, hostile files): each tests/shell/<name>/shell.qml and
 # tests/security/<name>/shell.qml prints PASS/FAIL. Run offscreen and detached from any compositor session.
-# The i18n tests import the Grassfield.I18n plugin and read the compiled catalogs.
+# The i18n tests import the Grassfield.I18n plugin and read the compiled catalogs; Draw on Screen imports Grassfield.Drawing.
 if want headless; then
   ui/i18n/build-direct.sh >/dev/null
+  ui/drawing/build-direct.sh >/dev/null
   scripts/dev/i18n-build.sh >/dev/null
 fi
 for dir in tests/shell/*/ tests/security/*/; do
@@ -257,12 +269,13 @@ done
 # gtest_suite LABEL GTEST_HEADER_NEEDED_NOTE BUILD_CMD BINARY...: builds, runs every binary, records one result.
 # The shard (of 4) of each suite, balanced by the wall time of the first CI run (2026-11-24, build plus both runs, minutes):
 # files 20, store 18, activity 18, portal 10, settings 8, menu-bridge 7, prompter ~5 (cut off), stack-helper 4, wallpaper-tool 3,
-# memos 2, clipboard-helper 2, the rest 1 each (screenshot and timezones, added with the capture suite and the palette, and
-# connect and messages, not measured yet): about 25 minutes a shard. To rebalance, move a suite to another number here
+# memos 2, clipboard-helper 2, the rest 1 each (screenshot, timezones, terminal, connect and messages, added with the capture suite,
+# the palette, the Terminal and Connect, not measured yet): about 25 minutes a shard. To rebalance, move a suite to another number here
 # (every suite should be listed; one that is not goes to its position K mod N) and keep the sums even.
 declare -A gtest_shard4=(
   [tests/unit/files]=0 [tests/unit/preview]=0 [tests/unit/secrets-handover]=0 [tests/unit/portal-settings]=0 [tests/unit/memos]=0
-  [tests/unit/store]=1 [tests/unit/menu-bridge]=1 [tests/unit/timezones]=1 [tests/unit/connect]=1
+  [tests/unit/store]=1 [tests/unit/menu-bridge]=1 [tests/unit/timezones]=1 [tests/unit/drawing]=1
+  [tests/unit/terminal]=1 [tests/unit/connect]=1
   [tests/unit/activity]=2 [tests/unit/prompter]=2 [tests/unit/stack-helper]=2 [tests/unit/messages]=2
   [tests/unit/portal]=3 [tests/unit/settings]=3 [tests/unit/wallpaper-tool]=3 [tests/unit/clipboard-helper]=3 [tests/unit/screenshot]=3
 )
@@ -315,6 +328,10 @@ gtest_suite tests/unit/wallpaper-tool "apps/wallpaper-tool/build-direct.sh --tes
 # here, then again with ASan and UBSan.
 gtest_suite tests/unit/timezones "ui/i18n/build-direct.sh --tests >/dev/null && ui/i18n/build-direct.sh --tests --asan >/dev/null" \
   "QT_QPA_PLATFORM=offscreen .dev/build/timezones-unit-tests --gtest_brief=1" "QT_QPA_PLATFORM=offscreen .dev/build/timezones-unit-tests-asan --gtest_brief=1"
+# Grassfield.Drawing (Draw on Screen, ADR-0079 section 5): the capture editor's drawing code behind the shell's four tools, built
+# here, then again with ASan and UBSan.
+gtest_suite tests/unit/drawing "ui/drawing/build-direct.sh --tests >/dev/null && ui/drawing/build-direct.sh --tests --asan >/dev/null" \
+  ".dev/build/drawing-unit-tests --gtest_brief=1" ".dev/build/drawing-unit-tests-asan --gtest_brief=1"
 # grassfield-stack-helper (ADR-0025) logic: the orders, the window, the scan, the race of a vanishing file, the escaping: built
 # here, then again with ASan and UBSan. The process itself is tests/shell/stack_helper.sh.
 gtest_suite tests/unit/stack-helper "apps/stack-helper/build-direct.sh --tests >/dev/null && apps/stack-helper/build-direct.sh --tests --asan" \
@@ -362,6 +379,12 @@ gtest_suite tests/unit/activity "apps/activity/build-direct.sh --tests >/dev/nul
 # plain paste), the frames read from Hyprland (a fake socket) and the backend. Built twice: plain, then with ASan and UBSan.
 gtest_suite tests/unit/memos "apps/memos/build-direct.sh --tests >/dev/null && apps/memos/build-direct.sh --tests --asan" \
   ".dev/build/memos-unit-tests --gtest_brief=1" ".dev/build/memos-unit-tests-asan --gtest_brief=1"
+# Grassfield Terminal (ADR-0102): the command line, each shell's environment, programs on real pseudo-terminals, and a pane's
+# session on Ghostty's library: titles, folders, progress, notifications, paste, clipboard, search and history from the bytes a
+# program prints, and real bash, zsh and fish with the ghostty-shell-integration package's scripts when they are installed. Built
+# twice: plain, then with ASan and UBSan. Then the app itself, for the test of how it ends (it skips itself where the app is not built).
+gtest_suite tests/unit/terminal "apps/terminal/build-direct.sh --tests >/dev/null && apps/terminal/build-direct.sh --tests --asan && apps/terminal/build-direct.sh >/dev/null" \
+  ".dev/build/terminal-unit-tests --gtest_brief=1" ".dev/build/terminal-unit-tests-asan --gtest_brief=1" "tests/integration/terminal_ends.sh"
 # Grassfield Screenshot (ADR-0066 D-3): the argument rules (local PNG files only), layers.json v1, the atomic replacement, Done and
 # Revert and the history entry. Built twice: plain, then with ASan and UBSan. The packaging is tests/shell/screenshot_package.sh.
 gtest_suite tests/unit/screenshot "apps/screenshot/build-direct.sh --tests >/dev/null && apps/screenshot/build-direct.sh --tests --asan" \

@@ -3,10 +3,10 @@ import QtQuick
 import Grassfield.Ui
 import qs.services
 import qs.widgets
-import "../../SystemStats.js" as Stats
+import "../../../services/StatsLogic.js" as Stats
 
-// System widget: CPU load, memory use and network traffic from /proc (small: CPU; medium: all three), sampled
-// by the shared SystemSampler only while a System widget is visible (WidgetBase.active). The gauges jump to
+// System widget: CPU load, memory use and network traffic from /proc (small: CPU; medium: all three), read
+// by the shell's one sampler (SystemSampler, a view of StatsSampler) only while a System widget is visible (WidgetBase.active). The gauges jump to
 // each new value (no animation): a periodic animation would repaint the surface every sample.
 WidgetBase {
     id: root

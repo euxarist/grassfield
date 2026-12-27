@@ -2,11 +2,14 @@
 """The files Search offers for a query (docs/specs/search.md, S5): names from the nightly index (plocate), names and contents from
 localsearch where it is installed, and what neither knows yet, found by a short walk of the home folder.
 
-usage: find-files.py [--db PLOCATE_DB] [--dir DIR]... HOME QUERY
+usage: find-files.py [--whole] [--db PLOCATE_DB] [--dir DIR]... HOME QUERY
 
 A name answers when it holds every word of the query, in any order, accents and case aside ("resume", "budget rapport"). The walk
 starts with the --dir folders (Desktop, Documents, Downloads...), then the rest of the home folder, the folders changed last first,
 and stops after WALK_SECONDS or WALK_ENTRIES names. Hidden files and folders are left out; a result that is no longer there too.
+
+--whole completes that answer (ADR-0027, amendment 1; R-6.13.4: what exists is found): the home folder alone, read to its end, the folders
+a program fills by itself last, for WHOLE_SECONDS at a low priority. It prints "whole" last when it reached the end.
 
 Prints one line per result: "d" (a folder) or "f", a tab, the time of its last change in seconds, a tab, the path. Search runs it under
 `timeout`, which ends its children with it: nothing is left when the query changes. Nothing is written; no name goes to the journal.
@@ -26,6 +29,9 @@ WALK_SECONDS = 0.25
 WALK_ENTRIES = 30000
 WALK_DEPTH = 7
 SOURCE_SECONDS = 1.5  # the most plocate and localsearch are waited for; what the others found is given all the same
+WHOLE_SECONDS = 2.0
+WHOLE_DEPTH = 32
+WHOLE_KEEP = 1500
 KEEP = 60  # results kept of each source; the ranking (Ranking.js) chooses among them
 INDEX_LINES = 20000
 # Folders a program fills by itself: walked by no one (the ranking puts them last when the index names them).
@@ -94,21 +100,34 @@ def names_from_localsearch(text, home):
 
 def walk(home, dirs, words, clock=time.monotonic):
     """The newest names of the home folder that answer, [(time, path)], within the bounds above."""
-    end = clock() + WALK_SECONDS
+    return read(home, dirs, words, clock, WALK_SECONDS, WALK_ENTRIES, WALK_DEPTH, KEEP, False)[0]
+
+
+def walk_whole(home, dirs, words, clock=time.monotonic):
+    """The same, the whole folder, and whether its end was reached."""
+    return read(home, dirs, words, clock, WHOLE_SECONDS, sys.maxsize, WHOLE_DEPTH, WHOLE_KEEP, True)
+
+
+def read(home, dirs, words, clock, seconds, entries_max, depth_max, keep, generated):
+    end = clock() + seconds
     order = itertools.count()
     queue = []
     device = None
     try:
         device = os.stat(home).st_dev
     except OSError:
-        return []
+        return [], False
     for d in dirs:
         heapq.heappush(queue, (0, 0, next(order), d, 1))
     heapq.heappush(queue, (1, 0, next(order), home, 1))
     named = set(dirs)
     seen = 0
+    ended = True
     hits = []
-    while queue and seen < WALK_ENTRIES and clock() < end:
+    while queue:
+        if seen >= entries_max or clock() >= end:
+            ended = False
+            break
         rank, _, _, folder, depth = heapq.heappop(queue)
         try:
             entries = os.scandir(folder)
@@ -117,7 +136,8 @@ def walk(home, dirs, words, clock=time.monotonic):
         with entries:
             for e in entries:
                 seen += 1
-                if seen >= WALK_ENTRIES or clock() >= end:
+                if seen >= entries_max or clock() >= end:
+                    ended = False
                     break
                 if e.name.startswith(".") or not printable(e.name):
                     continue
@@ -133,9 +153,9 @@ def walk(home, dirs, words, clock=time.monotonic):
                 if hit:
                     hits.append((info.st_mtime, e.path))
                 # Another disk under the home folder (a server's folder) can be slow: only its own Search asks it.
-                if folder_here and depth < WALK_DEPTH and e.path not in named and e.name not in GENERATED and info.st_dev == device:
-                    heapq.heappush(queue, (rank, -info.st_mtime, next(order), e.path, depth + 1))
-    return heapq.nlargest(KEEP, hits)
+                if folder_here and depth < depth_max and e.path not in named and (generated or e.name not in GENERATED) and info.st_dev == device:
+                    heapq.heappush(queue, (2 if e.name in GENERATED else rank, -info.st_mtime, next(order), e.path, depth + 1))
+    return heapq.nlargest(keep, hits), ended
 
 
 def started(argv):
@@ -156,9 +176,26 @@ def answer(child, end):
     return out.decode("utf-8", "surrogateescape")
 
 
+def show(paths):
+    seen = set()
+    for path in paths:
+        if path in seen:
+            continue
+        seen.add(path)
+        try:
+            info = os.stat(path)
+        except OSError:
+            continue
+        print("d" if stat.S_ISDIR(info.st_mode) else "f", int(info.st_mtime), path, sep="\t")
+
+
 def main(argv):
-    db, dirs = "", []
-    while argv and argv[0] in ("--db", "--dir"):
+    db, dirs, whole = "", [], False
+    while argv and argv[0] in ("--whole", "--db", "--dir"):
+        if argv[0] == "--whole":
+            whole = True
+            argv = argv[1:]
+            continue
         if argv[0] == "--db":
             db = argv[1]
         else:
@@ -170,21 +207,20 @@ def main(argv):
     words = words_of(query)
     if not words or not home.startswith("/"):
         return 2
+    dirs = [d for d in dirs if visible(d, home)]
+    if whole:
+        os.nice(10)
+        hits, ended = walk_whole(home, dirs, words)
+        show(path for _, path in hits)
+        if ended:
+            print("whole")
+        return 0
     end = time.monotonic() + SOURCE_SECONDS
     contents = started(["localsearch", "search", "-f", "-l", str(KEEP), "--", query.strip()])
     index = started(["plocate", "-i", "-b", "-l", str(INDEX_LINES)] + (["-d", db] if db else []) + ["--"] + [pattern(w) for w in words])
-    fresh = [path for _, path in walk(home, [d for d in dirs if visible(d, home)], words)]
-    seen = set()
+    fresh = [path for _, path in walk(home, dirs, words)]
     known = names_from_index(answer(index, end), words, home)
-    for path in fresh + names_from_localsearch(answer(contents, end), home) + known:
-        if path in seen:
-            continue
-        seen.add(path)
-        try:
-            info = os.stat(path)
-        except OSError:
-            continue
-        print("d" if stat.S_ISDIR(info.st_mode) else "f", int(info.st_mtime), path, sep="\t")
+    show(fresh + names_from_localsearch(answer(contents, end), home) + known)
     return 0
 
 

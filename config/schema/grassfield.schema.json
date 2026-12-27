@@ -144,6 +144,17 @@
           "type": "boolean",
           "description": "Read the screen aloud: the shell starts the Orca screen reader's own user service with the session and stops it when this is turned off; toggled by Super+F5. Without Orca installed it does nothing (cahier des charges R-8.2).",
           "default": false
+        },
+        "showClicks": {
+          "type": "boolean",
+          "description": "Show Clicks: a ring opens where a pointer button is pressed, all the time (cahier des charges R-6.14.10). Needs the compositor extension.",
+          "default": false
+        },
+        "findPointer": {
+          "type": "boolean",
+          "description": "Find Pointer by a shake: shaking the pointer closes a ring on it (cahier des charges R-6.14.10). Needs the compositor extension; the key and Search find it either way.",
+          "default": true
+
         }
       }
     },
@@ -160,7 +171,7 @@
           "default": [
             "sanaga",
             "grassfield-notes",
-            "foot",
+            "org.grassfield.Terminal",
             "org.grassfield.Settings"
           ],
           "x-grassfield": {
@@ -411,6 +422,14 @@
           "type": "boolean",
           "default": true
         },
+        "tilingShiftDrag": {
+          "type": "boolean",
+          "default": true
+        },
+        "tilingStrip": {
+          "type": "boolean",
+          "default": true
+        },
         "tilingMargins": {
           "type": "boolean",
           "default": true
@@ -426,6 +445,178 @@
         "tilingGroups": {
           "type": "boolean",
           "default": true
+        },
+        "layouts": {
+          "type": "array",
+          "description": "The person's own window layouts (cahier des charges R-6.14.2; ADR-0079 section 2; docs/specs/tiling.md TL36), at most 16: `id` \"user-<n>\", `name` one line of plain text of at most `tiling.layoutNameMax` characters, `zones` 1 to 8 rectangles [x, y, width, height] in 1/120 of the work area that tile it (no overlap, no hole), none under `tiling.minZoneSpan`. Written by the shell only (Save in the Layout Editor); the shell sends the ids and the zones to the compositor plugin, never the names. The shell reads a bad entry, or a second one of an id, as absent.",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "name",
+              "zones"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^user-[1-9][0-9]{0,3}$"
+              },
+              "name": {
+                "type": "string",
+                "minLength": 1
+              },
+              "zones": {
+                "type": "array",
+                "items": {
+                  "type": "array",
+                  "items": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 120
+                  }
+                }
+              }
+            }
+          },
+          "default": [],
+          "x-grassfield": {
+            "settable": false
+          }
+        },
+        "activeLayouts": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "displays": {
+              "type": "array",
+              "description": "The active layout of a display (cahier des charges R-6.14.3; ADR-0079 section 2.3; docs/specs/tiling.md TL38), one entry per display that has its own, at most 64: `display` its identity (model|serial, else model|connector, else the connector, ADR-0044), `layout` a layout of the catalogue or of `windows.layouts`. Without an entry: the first layout of the display's class. Written by the shell only; an entry whose layout is gone reads as absent.",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "display",
+                  "layout"
+                ],
+                "properties": {
+                  "display": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "layout": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                }
+              },
+              "default": [],
+              "x-grassfield": {
+                "settable": false
+              }
+            },
+            "desktops": {
+              "type": "array",
+              "description": "The active layout of a desktop that has its own, before its display's (docs/specs/tiling.md TL38), at most 64: `id` its workspace id, `layout` as in `windows.activeLayouts.displays`. An array for the reason `desktops.names` is one; an entry goes with its desktop, and stays with one that has a name, as that desktop does (ADR-0070). Written by the shell only.",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "id",
+                  "layout"
+                ],
+                "properties": {
+                  "id": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "layout": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                }
+              },
+              "default": [],
+              "x-grassfield": {
+                "settable": false
+              }
+            }
+          }
+        },
+        "sets": {
+          "type": "array",
+          "description": "Mise en place: the person's sets of apps with their places (cahier des charges R-6.14.9; ADR-0079 section 4; docs/specs/window-tools.md § 3), at most 16: `id` \"set-<n>\", `name` one line of plain text of at most `overview.desktopNameMax` characters, `windows` 1 to 24 places, the one at the back first. A place is an app's desktop entry id, its display's identity (ADR-0044), its desktop's number on that display, its frame [x, y, width, height] in thousandths of the display below the menu bar, and its tile when it had one: `place`, or `layout` and `zone`. Never a title, a document, an address or a command line. Written by the shell only; it reads a bad entry as absent.",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "name",
+              "windows"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^set-[1-9][0-9]{0,3}$"
+              },
+              "name": {
+                "type": "string",
+                "minLength": 1
+              },
+              "windows": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "app",
+                    "display",
+                    "desktop",
+                    "frame"
+                  ],
+                  "properties": {
+                    "app": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "display": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "desktop": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 64
+                    },
+                    "frame": {
+                      "type": "array",
+                      "items": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 1000
+                      }
+                    },
+                    "place": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "layout": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "zone": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 7
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": [],
+          "x-grassfield": {
+            "settable": false
+          }
         },
         "stages": {
           "type": "boolean",
@@ -925,6 +1116,11 @@
           "description": "Show the Now Playing item in the menu bar while a media player has a session (playing, or paused with a track loaded). Default true.",
           "default": true
         },
+        "showAgentUsage": {
+          "type": "boolean",
+          "description": "Show the Agent Usage item in the menu bar: the AI coding subscriptions' limits and token summary read from Omarchy's agent-usage records; a click opens its popover. Optional (it gives way when the bar is crowded) and hidden while no records exist. While it is on, Omarchy's updater asks each service for its limits (never while the session is locked or without an agent). Default false.",
+          "default": false
+        },
         "showSearch": {
           "type": "boolean",
           "description": "Show the Search item (magnifier) in the menu bar. Default true.",
@@ -965,6 +1161,11 @@
         "showScreenCapture": {
           "type": "boolean",
           "description": "Show the Screen Capture item in the menu bar: a click, or Return or Space from the keyboard, opens the capture toolbar as Shift-Super-5 does; Esc or the toolbar's Close button dismisses it. Optional (it gives way when the bar is crowded). Default false.",
+          "default": false
+        },
+        "showSystemStats": {
+          "type": "boolean",
+          "description": "Show the System Stats item in the menu bar: the processor's recent load as a small graph with its figure; a click opens its popover (processor, graphics, memory, network, disks and the busiest processes). Optional (it gives way when the bar is crowded). Nothing is read while it is off. Default false.",
           "default": false
         },
         "showWorldClock": {
@@ -1432,10 +1633,20 @@
           "description": "The side of the display the floating thumbnail appears on: the bottom right corner (the default) or the bottom left one."
         },
         "freeze": {
-          "description": "Retired (audit 2, A2b-05): written by 1.0.0-rc15 and earlier with every new file, and read by nothing: no capture freezes the screen. Not a setting: no default, never written. Named here only so that such a file still validates; it keeps the key as it is. It comes back with what uses it (ADR-0066).",
-          "x-grassfield": {
-            "retired": true
-          }
+          "type": "boolean",
+          "default": false,
+          "description": "Options > Freeze the Screen First: the screen shows as a still picture, with a magnifier, while an area or a window is chosen, so that moving content is caught as it was. The keys' area capture follows it too. A Delay wins over it."
+        },
+        "colorFormat": {
+          "type": "string",
+          "enum": [
+            "hex",
+            "rgb",
+            "hsl",
+            "oklch"
+          ],
+          "default": "hex",
+          "description": "Pick Colour: the form the colour is copied in, chosen last in its bar: hexadecimal, rgb(), hsl() or oklch()."
         },
         "hideDesktopIcons": {
           "type": "boolean",
@@ -1459,6 +1670,11 @@
           "type": "boolean",
           "default": false,
           "description": "Options > Calm While Recording: banners are held back while a recording runs (a runtime silence: calm.on is never written). Replaces capture.recordDnd (read from it when absent)."
+        },
+        "showClicks": {
+          "type": "boolean",
+          "default": false,
+          "description": "Options > Show Clicks (recordings): a ring opens where a pointer button is pressed while the screen is recorded, and the recording shows it. Needs the compositor extension."
         },
         "historyRetention": {
           "description": "Retired (audit 2, A2b-05): written by 1.0.0-rc15 and earlier with every new file, and read by nothing: Recent Captures keeps its own time. Not a setting: no default, never written. Named here only so that such a file still validates; it keeps the key as it is. It comes back with what uses it (ADR-0066).",
@@ -1604,10 +1820,60 @@
           }
         },
         "localModel": {
-          "description": "Retired (audit 2, A2b-05): written by 1.0.0-rc15 and earlier with every new file, and read by nothing: Search asks no local model. Not a setting: no default, never written. Named here only so that such a file still validates; it keeps the key as it is. It comes back with what uses it (ADR-0067).",
-          "x-grassfield": {
-            "retired": true
+          "type": "object",
+          "additionalProperties": false,
+          "description": "The model of this computer that Search can ask, through Ollama (ADR-0094; Settings > Search > Ask). It came back with Ask, after it was retired with the settings nothing read (audit 2, A2b-05).",
+          "properties": {
+            "enabled": {
+              "type": "boolean",
+              "default": true,
+              "description": "Search offers to ask the model of this computer when Ollama and a model are installed (Settings > Search > Ask)."
+            },
+            "model": {
+              "type": "string",
+              "default": "",
+              "pattern": "^[^\\u0000-\\u001f\\u007f-\\u009f\\u2028\\u2029\\u202a-\\u202e\\u2066-\\u2069]{0,128}$",
+              "description": "The name of the model in Ollama; empty for the first that Ollama lists (Settings > Search > Ask).",
+              "x-grassfield": {
+                "rule": "plainText"
+              }
+            },
+            "keepConversations": {
+              "description": "Retired (audit 2, A2b-05): written by 1.0.0-rc15 and earlier with every new file, and read by nothing: an answer of Ask lives in memory and ends when Search closes. Not a setting: no default, never written. Named here only so that such a file still validates; it keeps the key as it is. It comes back with what uses it (ADR-0094, conversations that go on: out of the 1.0).",
+              "x-grassfield": {
+                "retired": true
+              }
+            }
           }
+        },
+        "askServices": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "The services on the internet that Search can send a question to, through the person's own agent (ADR-0094 D-2). Each one is off until the person turns it on.",
+          "properties": {
+            "claude": {
+              "type": "boolean",
+              "default": false,
+              "description": "Search offers a row that sends the typed question to Anthropic, through the Claude Code installed on this computer (Settings > Search > Ask). Off: that program is never run."
+            },
+            "codex": {
+              "type": "boolean",
+              "default": false,
+              "description": "Search offers a row that sends the typed question to OpenAI, through the Codex installed on this computer (Settings > Search > Ask). Off: that program is never run."
+            }
+          }
+        }
+      }
+    },
+    "agents": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Act (ADR-0094 D-4, docs/specs/act.md): the person's own agent, through grassfield-mcp.",
+      "properties": {
+        "enabled": {
+          "type": "boolean",
+          "default": false,
+          "description": "The session answers agents (a closed list of tools). Off until the person turns it on; turning it off ends every open channel."
         }
       }
     },

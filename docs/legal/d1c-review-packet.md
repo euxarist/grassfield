@@ -19,8 +19,9 @@ conclusion: the review does.
    centred at the bottom, window controls at the top left by default, Super as the command key with ⌘ symbols on a Mac
    keyboard, keyboard search, Space to preview, floating-first windows, an Overview whose layout is kept (owner decision
    Q-13), app icons on a rounded-square tile (Q-12), the radii of macOS 27 (Q-11, R-4.5.1).
-5. **The forms that differ** (annex A of the cahier, and what lots 1 to 6 built): the capsule instead of three coloured
-   dots; the horizon line of the active window; the fold instead of a genie; the Dock's Horizon line and Mist shelf, line
+5. **The forms that differ** (annex A of the cahier, and what lots 1 to 6 built): the mark "Horizon" (two hills over the
+   horizon line, `branding/icons/symbolic/grassfield-logo-full.svg`; **open**, see the first point below); the
+   capsule instead of three coloured dots; the fold instead of a genie; the Dock's Horizon line and Mist shelf, line
    indicators, veil and pulsing attention instead of magnification, bounce, puff, fanned stacks and a dot; Highland Mist
    (vegetal tint, fixed grain, dew rim, matt edge) instead of glass; Fraunces for headings; palette v2 (Vert Grassfield
    `#27723F`, Vert lumière `#52AE71`, Forêt, Terre) with vegetal grounds; symbols on a 24-unit grid; the Grassfield
@@ -30,6 +31,13 @@ conclusion: the review does.
    identifier; no font alias carrying an Apple font name (R-4.6.2, `tests/shell/fontconfig_session.sh`).
 
 ## Points the review should look at
+- **The mark "Horizon": open.** The owner takes it into this version and on the website (owner decision Q-141, 2026-12-26) before
+  this review; that decision clears nothing. It replaces "Deux reliefs" of 2026-10-31, so nothing said about the former drawing
+  holds for this one. To look at: a trademark search for this figure (two hills above a line, alone and beside the name), and
+  who holds the rights on a drawing computed by a script that an AI assistant wrote, from a direction the owner chose
+  (`branding/LICENSES.md`). The drawing: `branding/icons/symbolic/grassfield-logo-full.svg` and its 16-24 px version
+  `grassfield-logo.svg`, written by `branding/brandkit-proposal/build-horizon.py`; the lockups with the name in Fraunces are in
+  `branding/brandkit-proposal/assets/`. It is shown in the menu bar, About, Software Update, the boot screen and the website.
 - **The radii** follow macOS 27 by an owner decision (Q-11): the only values kept from a measurement on purpose.
 - **The Overview's layout** is kept (Q-13); D1b reopens it if it fails.
 - **Omarchy's own fontconfig** (`50-omarchy.conf`, package `omarchy-settings`) maps `-apple-system` and
@@ -37,12 +45,26 @@ conclusion: the review does.
 - **Screenshot's "pixelate" glyph** (`apps/screenshot/qml/icons/pixelate.svg`) is a checkerboard of five squares that
   can recall the ⌘ symbol at small sizes (flagged in lot 4; not traced from anything).
 - **The Mist shelf form of the Dock**, closer to a shelf Dock: its D1b result comes here.
+- **Custom layouts** (addendum, once lot 8 is built; ADR-0079, owner decision Q-74): the Layout Strip, the zones shown during a drag and the
+  Layout Editor. The habit exists in Windows; the forms are Grassfield's (`docs/design-system.md` section 12.24). A likeness to
+  Windows' own is the question to ask here.
 - **Messages** (`apps/messages`, ADR-0103 lot C6, 2026-12-26): a phone's SMS in a window. The name is the ordinary word, which several systems give to such an app, one of Apple's
   included; the symbol (`message.svg`, two offset plates) is drawn here and is not a speech bubble. The owner keeps the name (Q-135); the review sees it.
 - **Other makers' names in sentences** (Q-136, cahier R-4.8.6, 2026-12-26): Settings › Connect says "iPhone", "Android" and "KDE Connect" of a person's own devices and apps, and "SMS and iMessage" of what an iPhone gives; a notification's button says "Reply in WhatsApp Web" or "Reply in Messenger" and opens that maker's page (lot C7). Words
   only: no logo, no icon of theirs, never the name of a feature or an app of Grassfield.
 - **Token sources**: the count of tokens whose source still cites a macOS measurement only goes down
   (`REFERENCE_CITING_MAX` in `tests/visual/test_token_provenance.py`); the remaining ones are listed by that test.
+- **Claude with a subscription, from Search** (ADR-0094 D-8, owner decisions Q-77 to Q-79): may Grassfield's Search run the
+  person's own, unmodified Claude Code (`claude -p`), signed in with their own subscription, and show the answer? Anthropic's
+  terms (https://code.claude.com/docs/en/legal-and-compliance, read 2026-12-26) forbid third-party developers to "route
+  requests through Free, Pro, Max, or Ultra plan credentials on behalf of their users", and say this does not stop a person
+  from signing in "to the unmodified Claude Code binary with their own Claude subscription". The owner
+  decided on 2026-12-26 (Q-140) that this row of Search, off by default, is merged without waiting for the answer; the question stays
+  open, and a no takes the row out by a later change. An API key instead of a subscription is asked too.
+- **The same question for OpenAI's Codex** signed in with a ChatGPT plan (`codex exec`). OpenAI's pages were read in extracts
+  only: the reviewer needs their full text.
+- **The names of other companies' products** in Settings and on the row ("Claude", "Codex", "Ollama", "Sent to Anthropic"):
+  Anthropic does not allow "Claude Code" as a product or feature name; the feature is called Ask.
 
 ## Status
 The release candidate is 1.0.0-rc15: rc10 (lots 0 to 7, PR #56, with the independent R12 security review), rc11
@@ -58,4 +80,4 @@ default layer for third-party apps and carries its risk to this review: `grassfi
 amendment of 2026-10-23 describes (the Apple-logo files replaced, `packaging/arch/icons-apple-logos.txt`), and
 `docs/legal/licenses-audit.md` lists its licence. Owner decision Q-55 (2026-12-12) adds the empty-state illustrations, small
 Highlands scenes (`ui/Grassfield/Ui/Artwork.js`, the `GrassfieldArtwork` family): each drawing passes this review. Not started: it needs a reviewer and the D1b reports. Prepared on
-2026-12-02 with lots 1 to 6 and brought up to date on 2026-12-13.
+2026-12-02 with lots 1 to 6 and brought up to date on 2026-12-13; the mark, on 2026-12-26.

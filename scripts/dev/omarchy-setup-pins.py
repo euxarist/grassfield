@@ -40,7 +40,8 @@ def fail(msg, code=2):
 
 
 def locks():
-    """{newest migration: package version} of every supported release (its drift lock)."""
+    """{newest migration: package version} of every supported release: its drift lock's, and those a lock names beside its own
+    (`# omarchy-store-also MIGRATION VERSION`: a release the installer accepts, read for the Store's commands only)."""
     out = {}
     for name in sorted(os.listdir(LOCKS)):
         if name.endswith(".lock"):
@@ -49,6 +50,7 @@ def locks():
             version = re.search(r"^# omarchy-package (\S+)$", text, re.M)
             if newest and version:
                 out[newest.group(1)] = version.group(1)
+            out.update(re.findall(r"^# omarchy-store-also ([0-9]+) (\S+)$", text, re.M))
     return out
 
 

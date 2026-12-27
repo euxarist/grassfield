@@ -2,6 +2,7 @@
 
 #include "AppmenuServer.hpp"
 #include "ClientChrome.hpp"
+#include "CapturePointer.hpp"
 #include "CursorRefresh.hpp"
 #include "DesktopFocus.hpp"
 #include "FrameProbe.hpp"
@@ -9,9 +10,12 @@
 #include "Minimize.hpp"
 #include "MonitorPresented.hpp"
 #include "MonitorReapply.hpp"
+#include "KeepOnTop.hpp"
 #include "Overview.hpp"
 #include "OverviewFocus.hpp"
 #include "Plugin.hpp"
+#include "Sprout.hpp"
+#include "PresentationPointer.hpp"
 #include "Surfaces.hpp"
 #include "Stages.hpp"
 #include "Tiling.hpp"
@@ -38,6 +42,7 @@
 #include <algorithm>
 #include <array>
 #include <chrono>
+#include <span>
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
@@ -198,8 +203,24 @@ namespace gf::ipc {
         return tilingArrangeAvailable(); // the pointer listeners are the plugin's own (main.cpp), the drag the tile records'
     }
 
+    bool customLayoutsAvailable() {
+        return tilingArrangeAvailable() && state().luaLayoutsRegistered;
+    }
+
+    bool dragLayoutsAvailable() {
+        return customLayoutsAvailable() && state().luaActiveLayoutsRegistered && state().luaLayoutStripRegistered;
+    }
+
+    bool keepOnTopAvailable() {
+        return state().luaKeepRegistered && keepOnTop::ready();
+    }
+
     bool monitorReapplyAvailable() {
         return state().luaMonitorsReapplyRegistered && monitorReapply::ready();
+    }
+
+    bool sproutAvailable() {
+        return state().luaSproutRegistered && sprouter::ready();
     }
 
     bool monitorPresentedAvailable() {
@@ -214,7 +235,8 @@ namespace gf::ipc {
                                                 frameProbe::ready() && state().hyprctlFramesCommand != nullptr && state().hyprctlFramesStartCommand != nullptr,
                                                 appmenuAvailable(), tilingArrangeAvailable(), tileHoverAvailable(), tilingGroupsAvailable(),
                                                 sharedEdgeAvailable(), tilingSplitAvailable(), toplevelDrag::ready(), monitorReapplyAvailable(),
-                                                monitorPresentedAvailable(), state().luaConfigRegistered);
+                                                monitorPresentedAvailable(), state().luaConfigRegistered, customLayoutsAvailable(), dragLayoutsAvailable(), keepOnTopAvailable(),
+                                                state().luaConfigRegistered, sproutAvailable());
             return gfc::capabilitiesJson(features);
         }
     } // namespace
@@ -376,6 +398,8 @@ namespace gf::ipc {
                         CGrassfieldTitlebar::onAppearanceChanged();
                     return;
                 }
+                if (key.ok && value.ok && presentation::config(key.view(), value.view()))
+                    return;
                 // Window tiling (core/Tiling.hpp): the switches of Desktop & Dock > Windows (tiling.md TL32).
                 if (const auto sw = key.ok && value.ok ? tiling::switchOf(key.view()) : std::nullopt) {
                     const auto on = tiling::parseBool(value.view());
@@ -388,6 +412,8 @@ namespace gf::ipc {
                         case tiling::Switch::Edges: state().tilingDrag.edges = *on; break;
                         case tiling::Switch::MenuBar: state().tilingDrag.menuBar = *on; break;
                         case tiling::Switch::AltDrag: state().tilingDrag.altDrag = *on; break;
+                        case tiling::Switch::ShiftDrag: state().tilingDrag.shiftDrag = *on; break;
+                        case tiling::Switch::Strip: state().tilingDrag.strip = *on; break;
                         case tiling::Switch::Margins:
                             if (state().tilingMargins != *on) {
                                 state().tilingMargins = *on;
@@ -585,6 +611,55 @@ namespace gf::ipc {
             return pushNoOpDispatcher(L);
         }
 
+        // hl.plugin.grassfield.sprout(appIds, x, y, w, h) (feature sprout, ADR-0078): a launch from the Dock tile (x, y, w, h,
+        // layout coordinates); `appIds` up to gfc::kSproutMaxIds ids separated by one space. Untrusted: copied out of Lua with
+        // a fixed limit, each id and the tile validated in core/Sprout (announce), never interpolated. Only trivially
+        // destructible values live in this frame (Lua reports errors with longjmp).
+        struct SSproutCall {
+            SLuaString<gfc::kSproutMaxIds * 256> ids;
+            std::array<double, 4>                rect{};
+            bool                                 rectOk = false;
+        };
+
+        void sproutNoThrow(const SSproutCall& call) noexcept {
+            guarded("hl.plugin.grassfield.sprout", [&] {
+                std::array<std::string_view, gfc::kSproutMaxIds> ids{};
+                std::size_t                                      count = 0;
+                bool                                             ok    = call.ids.ok && call.rectOk && call.ids.size > 0;
+                for (std::string_view rest = call.ids.view(); ok && !rest.empty();) {
+                    const auto space = rest.find(' ');
+                    if (count == ids.size()) {
+                        ok = false;
+                        break;
+                    }
+                    ids[count++] = rest.substr(0, space);
+                    rest         = space == std::string_view::npos ? std::string_view{} : rest.substr(space + 1);
+                }
+                if (!ok || !sprouter::announce(std::span{ids.data(), count}, minimize::Box{call.rect[0], call.rect[1], call.rect[2], call.rect[3]}))
+                    logRequest(Log::WARN, "sprout: rejected (up to {} app ids separated by one space, and a tile on a monitor)", gfc::kSproutMaxIds);
+            });
+        }
+
+        int luaSprout(lua_State* L) {
+            SSproutCall call;
+            call.ids    = readString<gfc::kSproutMaxIds * 256>(L, 1);
+            call.rectOk = true;
+            for (int i = 0; i < 4; ++i) {
+                int isNumber = 0;
+                if (lua_type(L, 2 + i) != LUA_TNUMBER) {
+                    call.rectOk = false;
+                    break;
+                }
+                call.rect[static_cast<size_t>(i)] = lua_tonumberx(L, 2 + i, &isNumber);
+                if (!isNumber) {
+                    call.rectOk = false;
+                    break;
+                }
+            }
+            sproutNoThrow(call);
+            return pushNoOpDispatcher(L);
+        }
+
         // hl.plugin.grassfield.config(key, value): allowlisted settings only.
         int luaConfig(lua_State* L) {
             const auto key   = readString<64>(L, 1);
@@ -757,6 +832,14 @@ namespace gf::ipc {
             return 0;
         }
 
+        // hl.plugin.grassfield.capture_pointer(on) (core/CapturePointer.hpp): the camera pointer while `on` is true and a capture
+        // toolbar is mapped. Untrusted: only Lua's truth of the first argument is read (nil and false are off).
+        int luaCapturePointer(lua_State* L) {
+            const bool on = lua_toboolean(L, 1) != 0;
+            guarded("hl.plugin.grassfield.capture_pointer", [&] { capturePointer::arm(on); });
+            return 0;
+        }
+
         // hl.plugin.grassfield.monitors_reapply(name) (feature monitor-reapply; audit 2026-11-30, 2.1-2.3): the monitor's rule
         // applied again in full and its output really turned on again, on the event loop (MonitorReapply.hpp). `name` nil or
         // "": every monitor; a string: exactly that monitor (an unknown name does nothing). Returns a boolean: true when a
@@ -789,6 +872,48 @@ namespace gf::ipc {
                     return;
                 }
                 tiler::arrangeRequest(payload.view());
+            });
+            return pushNoOpDispatcher(L);
+        }
+
+        // hl.plugin.grassfield.layouts(json): the person's own layouts, the whole set (docs/specs/tiling.md TL36). Untrusted:
+        // copied out of Lua with a fixed limit, parsed strictly (core/Tiling.hpp parseLayouts).
+        int luaLayouts(lua_State* L) {
+            const auto payload = readString<tiling::kMaxLayoutsBytes + 1>(L, 1);
+            guarded("hl.plugin.grassfield.layouts", [&] {
+                if (!payload.ok) {
+                    logRequest(Log::WARN, "layouts: rejected: not a string of at most {} bytes", tiling::kMaxLayoutsBytes);
+                    tiler::layoutsRequest(""); // posts the refusal (reason invalid)
+                    return;
+                }
+                tiler::layoutsRequest(payload.view());
+            });
+            return pushNoOpDispatcher(L);
+        }
+
+        // hl.plugin.grassfield.active_layouts(json): the active layout of the Desktop each output shows (docs/specs/tiling.md TL38,
+        // TL39). Untrusted: copied out of Lua with a fixed limit, parsed strictly (core/DragLayouts.hpp parseActiveLayouts).
+        int luaActiveLayouts(lua_State* L) {
+            const auto payload = readString<tiling::kMaxActiveBytes + 1>(L, 1);
+            guarded("hl.plugin.grassfield.active_layouts", [&] {
+                if (!payload.ok) {
+                    logRequest(Log::WARN, "active_layouts: rejected: not a string of at most {} bytes", tiling::kMaxActiveBytes);
+                    return;
+                }
+                tiler::activeLayoutsRequest(payload.view());
+            });
+            return pushNoOpDispatcher(L);
+        }
+
+        // hl.plugin.grassfield.layout_strip(json): where the shell drew the Layout Strip (TL40). Untrusted likewise (parseStrip).
+        int luaLayoutStrip(lua_State* L) {
+            const auto payload = readString<tiling::kMaxStripBytes + 1>(L, 1);
+            guarded("hl.plugin.grassfield.layout_strip", [&] {
+                if (!payload.ok) {
+                    logRequest(Log::WARN, "layout_strip: rejected: not a string of at most {} bytes", tiling::kMaxStripBytes);
+                    return;
+                }
+                tiler::layoutStripRequest(payload.view());
             });
             return pushNoOpDispatcher(L);
         }
@@ -835,6 +960,21 @@ namespace gf::ipc {
                     return;
                 }
                 tiler::groupFrontRequest(address.view());
+            });
+            return pushNoOpDispatcher(L);
+        }
+
+        // hl.plugin.grassfield.keep(address, request): Keep on Top, "on", "off", "toggle", or "state" (the set is said again, the
+        // address unread). Untrusted: the address is compared with the live windows.
+        int luaKeep(lua_State* L) {
+            const auto address = readString<24>(L, 1);
+            const auto what    = readString<8>(L, 2);
+            guarded("hl.plugin.grassfield.keep", [&] {
+                if (!address.ok || !what.ok) {
+                    logRequest(Log::WARN, "keep: rejected: invalid arguments");
+                    return;
+                }
+                keepOnTop::request(address.view(), what.view());
             });
             return pushNoOpDispatcher(L);
         }
@@ -1005,6 +1145,10 @@ namespace gf::ipc {
         s.luaOverviewFocusRegistered = overviewFocus::ready() && addLua(gfc::kLuaOverviewFocus, luaOverviewFocus);   // only with its listeners
         s.luaTileRegistered          = addLua(gfc::kLuaTile, luaTile);
         s.luaArrangeRegistered       = tiler::ready() && addLua(gfc::kLuaArrange, luaArrange); // only with its listeners
+        s.luaLayoutsRegistered       = tiler::ready() && addLua(gfc::kLuaLayouts, luaLayouts);
+        s.luaActiveLayoutsRegistered = tiler::ready() && addLua(gfc::kLuaActiveLayouts, luaActiveLayouts);
+        s.luaLayoutStripRegistered   = tiler::ready() && addLua(gfc::kLuaLayoutStrip, luaLayoutStrip);
+        s.luaKeepRegistered          = keepOnTop::ready() && addLua(gfc::kLuaKeep, luaKeep); // only with the frames
         s.luaTilePopoverRegistered   = addLua(gfc::kLuaTilePopover, luaTilePopover);
         s.luaMoveToRegistered        = addLua(gfc::kLuaMoveTo, luaMoveTo);
         s.luaGroupFrontRegistered    = tiler::ready() && addLua(gfc::kLuaGroupFront, luaGroupFront); // only with the tile records
@@ -1020,6 +1164,8 @@ namespace gf::ipc {
         s.luaSettleRegistered       = addLua(gfc::kLuaSettle, luaSettle); // without it placement.lua's fit animates, as before
         // Without it the shell recovers a black output with Hyprland's own commands (dpms off and on, a reload).
         s.luaMonitorsReapplyRegistered = monitorReapply::ready() && addLua(gfc::kLuaMonitorsReapply, luaMonitorsReapply);
+        s.luaCapturePointerRegistered  = capturePointer::ready() && addLua(gfc::kLuaCapturePointer, luaCapturePointer); // only with its listener
+        s.luaSproutRegistered          = sprouter::ready() && addLua(gfc::kLuaSprout, luaSprout); // only with its listeners
         bool ok                = s.luaHelloRegistered && s.luaMinimizeRegistered && s.luaRestoreRegistered && s.luaConfigRegistered;
 
         s.hyprctlCommand = HyprlandAPI::registerHyprCtlCommand(s.handle, compat::ctlCommand(std::string{gfc::kHyprctlCommand}, hyprctlGrassfield));
@@ -1074,6 +1220,10 @@ namespace gf::ipc {
         removeLua(s.luaOverviewFocusRegistered, gfc::kLuaOverviewFocus);
         removeLua(s.luaTileRegistered, gfc::kLuaTile);
         removeLua(s.luaArrangeRegistered, gfc::kLuaArrange);
+        removeLua(s.luaLayoutsRegistered, gfc::kLuaLayouts);
+        removeLua(s.luaActiveLayoutsRegistered, gfc::kLuaActiveLayouts);
+        removeLua(s.luaLayoutStripRegistered, gfc::kLuaLayoutStrip);
+        removeLua(s.luaKeepRegistered, gfc::kLuaKeep);
         removeLua(s.luaTilePopoverRegistered, gfc::kLuaTilePopover);
         removeLua(s.luaMoveToRegistered, gfc::kLuaMoveTo);
         removeLua(s.luaGroupFrontRegistered, gfc::kLuaGroupFront);
@@ -1087,6 +1237,8 @@ namespace gf::ipc {
         removeLua(s.luaListFilesRegistered, gfc::kLuaListFiles);
         removeLua(s.luaSettleRegistered, gfc::kLuaSettle);
         removeLua(s.luaMonitorsReapplyRegistered, gfc::kLuaMonitorsReapply);
+        removeLua(s.luaCapturePointerRegistered, gfc::kLuaCapturePointer);
+        removeLua(s.luaSproutRegistered, gfc::kLuaSprout);
         if (s.hyprctlCommand) {
             HyprlandAPI::unregisterHyprCtlCommand(s.handle, s.hyprctlCommand);
             s.hyprctlCommand.reset();

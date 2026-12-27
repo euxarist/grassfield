@@ -30,6 +30,9 @@ Window {
     property string gfChromeRole: "settings"
     // False when the shell says the compositor plugin is absent: the minimize light is greyed (ADR-0015 Q4b).
     property bool canMinimize: true
+    // The plugin says where the clicks are and when the pointer is shaken (Accessibility > Display).
+    property bool canShowClicks: false
+    property bool canFindPointer: false
     // The title of the shown section (the toolbar's title, once the pane's heading has scrolled away; headingInView).
     readonly property string sectionTitle: {
         if (root.notificationApp !== "")
@@ -123,7 +126,10 @@ Window {
 
     function readCapabilities(): void {
         const file = root.backend.readText(root.backend.capabilitiesFile);
-        root.canMinimize = WindowActions.minimizeAvailable(file.exists && file.ok ? file.text : "");
+        const text = file.exists && file.ok ? file.text : "";
+        root.canMinimize = WindowActions.minimizeAvailable(text);
+        root.canShowClicks = WindowActions.featureAvailable(text, "pointer-clicks");
+        root.canFindPointer = WindowActions.featureAvailable(text, "pointer-shake");
     }
 
     // The window goes away, closed (Ctrl+W, its close light: src/main.cpp only hides it, and the app lives on while About This
@@ -291,7 +297,8 @@ Window {
                 arrangeRequested: monitors => {
                     displayArrange.made().mainName = root.pageMade("DisplaysPage.qml")?.mainName ?? "";
                     displayArrange.made().openFor(monitors);
-                }
+                },
+                inputChangeRequested: (output, display, code, input) => inputChange.made().openFor(output, display, code, input)
             }};
         case "appearance":
             return {file: "AppearancePage.qml", given: all};
@@ -303,7 +310,8 @@ Window {
         case "accessibility-zoom":
             return {file: "AccessibilityZoomPage.qml", given: {store: cfg}};
         case "accessibility-display":
-            return {file: "AccessibilityDisplayPage.qml", given: {store: cfg}};
+            return {file: "AccessibilityDisplayPage.qml", given: {store: cfg},
+                follow: {canShowClicks: () => root.canShowClicks, canFindPointer: () => root.canFindPointer}};
         case "accessibility-screen-reader":
             return {file: "AccessibilityScreenReaderPage.qml", given: all};
         case "accessibility-motion":
@@ -316,7 +324,8 @@ Window {
                 setupRequested: setup => terminalSetup.made().openFor(setup)
             }};
         case "desktop":
-            return {file: "DesktopPage.qml", given: settings, on: {screenCornersRequested: () => screenCornersSheet.made().open()}};
+            return {file: "DesktopPage.qml", given: settings, follow: {requestedDisplay: () => root.desktopDisplay},
+                on: {screenCornersRequested: () => screenCornersSheet.made().open()}};
         case "windows":
             return {file: "WindowsPage.qml", given: {store: cfg, system: sys}, on: {logOutRequested: () => logOutSheet.made().open()}};
         case "menubar":
@@ -325,7 +334,7 @@ Window {
                 batteryOptionsRequested: () => batteryOptionsSheet.made().open()
             }};
         case "search":
-            return {file: "SearchPage.qml", given: {store: cfg}, on: {
+            return {file: "SearchPage.qml", given: settings, on: {
                 historyDeleteRequested: () => deleteSearchHistory.made().open(),
                 clipboardClearRequested: () => {
                     clearClipboardHistory.made().alsoPinned = false;
@@ -340,7 +349,7 @@ Window {
             return {file: "LockPage.qml", given: {store: cfg}, follow: {hasBattery: () => root.hasBattery},
                 on: {messageRequested: () => lockMessageSheet.made().open()}};
         case "privacy":
-            return {file: "PrivacyPage.qml", given: machine, on: {
+            return {file: "PrivacyPage.qml", given: machine, follow: {agentsOn: () => cfg.value("agents.enabled") === true}, on: {
                 open: pane => root.select(pane),
                 diskPasswordRequested: () => diskPassword.made().openSheet(),
                 setupRequested: setup => terminalSetup.made().openFor(setup)
@@ -360,6 +369,8 @@ Window {
             return {file: "PrivacyCategoryPage.qml", given: {backend: root.backend, system: sys, key: "remoteDesktop", title: root.titleOf(id)}};
         case "privacy-screen-sharing":
             return {file: "PrivacyCategoryPage.qml", given: {backend: root.backend, system: sys, key: "screencast", title: root.titleOf(id)}};
+        case "privacy-agents":
+            return {file: "AgentsPage.qml", given: {store: cfg}};
         // Fingerprint & Security Key (ADR-0045 OC-6): the pane, the enrolment sheet and the deletion's confirmation.
         case "fingerprint":
             return {file: "FingerprintPage.qml", given: machine, on: {
@@ -389,7 +400,7 @@ Window {
         case "keyboard":
             return {file: "KeyboardPage.qml", given: settings, on: {
                 shortcutsRequested: (binds, signs) => keyboardShortcuts.made().openWith(binds, signs),
-                sourcesRequested: (sources, layouts) => inputSources.made().openWith(sources, layouts),
+                sourcesRequested: (sources, layouts, nextKeys) => inputSources.made().openWith(sources, layouts, nextKeys),
                 setupRequested: setup => terminalSetup.made().openFor(setup)
             }};
         case "general":
@@ -559,7 +570,8 @@ Window {
     // Back and forward through the panes (the toolbar's capsule): NavHistory.js.
     property var navState: ({back: [], forward: [], current: ""})
 
-    // A section id may carry a display: "wallpaper@DP-2" opens Wallpaper on that output (the desktop's Change Wallpaper…).
+    // A section id may carry a display: "wallpaper@DP-2" opens Wallpaper on that output (the desktop's Change Wallpaper…), "desktop@DP-2"
+    // Desktop & Dock (the Dock's own menu).
     // It may name a place on the pane: "search#clipboard" (SearchIndex.places); an app of Notifications may be called anything.
     function paneOf(id: string): string {
         if (id.indexOf(root.notificationAppPrefix) === 0)
@@ -618,6 +630,8 @@ Window {
 
     // The output Wallpaper is asked to show; set again, to the same name too, at each request.
     property string wallpaperDisplay: root.displayOf(root.startSection)
+    // The same for Desktop & Dock (the Dock's own menu, Dock Settings… for that Dock's display).
+    property string desktopDisplay: root.paneOf(root.startSection) === "desktop" ? root.displayOf(root.startSection) : ""
 
     // A sheet is over the window. Its answer goes to the page under it, so the pane does not change meanwhile (the global
     // menu's View items and a request from another process still reach select: the Wi-Fi password typed, or a display trial
@@ -634,6 +648,8 @@ Window {
         root.pendingPlace = root.shownPlace;
         root.wallpaperDisplay = "";
         root.wallpaperDisplay = root.paneOf(id) === "wallpaper" ? root.displayOf(id) : "";
+        root.desktopDisplay = "";
+        root.desktopDisplay = root.paneOf(id) === "desktop" ? root.displayOf(id) : "";
         root.navState = NavHistory.visit(root.navState, shown);
         root.selectedId = shown;
         Qt.callLater(root.openPlace);
@@ -1592,6 +1608,13 @@ Window {
             })
     }
 
+    // The question before a display changes its input (ADR-0079).
+    LazySheet {
+        id: inputChange
+        file: "InputChangeSheet.qml"
+        on: ({change: (output, code) => root.pageMade("DisplaysPage.qml")?.changeInput(output, code)})
+    }
+
     // Privacy & Security > Disk Encryption > Change Password… through UDisks2 (ADR-0045 OC-8).
     LazySheet {
         id: diskPassword
@@ -1817,6 +1840,7 @@ Window {
     LazySheet {
         id: shortcutChange
         file: "ShortcutChangeSheet.qml"
+        given: ({backend: root.backend})
         on: ({chosen: raw => {
                 const failure = keyboardShortcuts.sheet.change(shortcutChange.sheet.entry, raw);
                 if (failure !== "")
@@ -2074,7 +2098,7 @@ Window {
     // Every sheet of the window, made or not.
     readonly property list<LazySheet> sheets: [batteryInfo, wifiPassword, joinNetwork, networkDetails, forgetNetwork, networkAddress, proxySheet, vpnAccount, vpnRename, vpnRemove, bluetoothDevice, forgetDevice,
         connectDevice, connectApp, connectPair, unpairDevice, connectClipboard, connectPhone, connectAddress,
-        displayKeep, displayArrange, printerSheet, removePrinter, addPrinter, keyboardShortcuts, shortcutChange, inputSources, layoutPicker,
+        displayKeep, displayArrange, inputChange, printerSheet, removePrinter, addPrinter, keyboardShortcuts, shortcutChange, inputSources, layoutPicker,
         volumesSheet, emptyTrash, licencesSheet, appPicker, timeSheet, clockSheet, deleteSearchHistory, clearClipboardHistory, screenSaverSheet,
         lockMessageSheet, batteryOptionsSheet, powerOptionsSheet, screenCornersSheet, updateSheet, logOutSheet, restartSheet, finishSheet,
         shareNetwork, diskPassword, fingerprintEnroll, deleteFingerprint, terminalSetup, accountSheet, addAccount, accountPassword,

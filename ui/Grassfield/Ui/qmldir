@@ -42,6 +42,7 @@ SpinBox 1.0 SpinBox.qml
 SegmentedControl 1.0 SegmentedControl.qml
 ComboBox 1.0 ComboBox.qml
 ProgressBar 1.0 ProgressBar.qml
+HistoryGraph 1.0 HistoryGraph.qml
 HorizonProgress 1.0 HorizonProgress.qml
 HorizonPager 1.0 HorizonPager.qml
 SproutScale 1.0 SproutScale.qml
@@ -90,6 +91,7 @@ DropRing 1.0 DropRing.qml
 SelectionRing 1.0 SelectionRing.qml
 SectionHeader 1.0 SectionHeader.qml
 Popover 1.0 Popover.qml
+TextArea 1.0 TextArea.qml
 internal CapsuleButton CapsuleButton.qml
 internal WindowGlyph WindowGlyph.qml
 internal AppIconFallback AppIconFallback.qml
@@ -122,3 +124,4 @@ ShortcutList 1.0 ShortcutList.qml
 TextMenu 1.0 TextMenu.qml
 SearchIndex 1.0 SearchIndex.js
 PointerDevices 1.0 PointerDevices.js
+GrassfieldMark 1.0 GrassfieldMark.qml

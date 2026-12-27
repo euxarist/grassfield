@@ -91,6 +91,7 @@ repositories; Grassfield does not redistribute it today. The ISO (M6) changes th
 | 9 | QtPdf / QtPdfQuick (package qt6-webengine 6.11.2) | QML import `QtQuick.Pdf` in Preview | header SPDX as Qt; Chromium/PDFium notices in `/usr/share/licenses/qt6-webengine/LICENSE.chromium` (BSD-style, "Copyright 2015 The Chromium Authors") | LGPL-3.0 + third-party notices | dependency only; 4.5 |
 | 10 | QtMultimedia 6.11.2 + FFmpeg backend | QML import `QtMultimedia` in Preview; backend `qt6-multimedia-ffmpeg` loads **ffmpeg 9.0.1** | QtMultimedia as Qt; `qt6-multimedia-ffmpeg` as Qt; **ffmpeg: GPL-3.0-only** (pacman) | GPL-3.0 on ffmpeg | needs legal review (4.6) |
 | 11 | KF6 KIO, Solid, CoreAddons, Service 6.29.0 | dynamic linking by `grassfield-files` (`libKF6KIOCore`, `KIOGui`, `KIOWidgets`, `CoreAddons`, `Service`, `Solid`) | headers: LGPL-2.0-or-later (`kio/job.h`, `kio/copyjob.h`, `kio/renamedialog.h`, `kjob.h`, `kservice.h`); "LGPL-2.0-only OR LGPL-3.0-only OR LicenseRef-KDE-Accepted-LGPL" (`kio/openurljob.h`); "LGPL-2.1-only OR LGPL-3.0-only OR LicenseRef-KDE-Accepted-LGPL" (`solid/device.h`); package: LGPL-2.0-only LGPL-3.0-only | LGPL (dynamic linking) | dynamic linking VERIFIED; no notice shipped |
+| 11a | KF6 Archive 6.33.0 | dynamic linking by `grassfield-portal` (ADR-0094 D-13: the text of a .docx or an .odt, in a confined process) | header: LGPL-2.0-or-later (`kzip.h`) | LGPL (dynamic linking) | added 2026-12-26 from the header; no notice shipped |
 | 12 | kio-extras 26.08.0 | run-time KIO workers for network places and thumbnails | LGPL-2.0-or-later | none for the add-on (separate program) | in `depends` of grassfield-desktop since 2026-12-12 (was optdepends; Files' thumbnails need its worker) |
 | 13 | extra-cmake-modules 6.29.0 | build-time CMake modules (Files) | pacman says "LGPL"; module headers say BSD-3-Clause (37 files) and BSD-2-Clause (1) | none (build tool) | metadata/header mismatch noted |
 | 14 | libnotify 0.8.8 | declared in `depends=()`; **no linking or execution found** in shipped code (only a comment in `shell/notifications/History.js:139`; `notify-send` appears in dev scripts) | LGPL-2.1-or-later | none identified | dependency without visible use: keep or drop is an owner choice |
@@ -190,8 +191,9 @@ review, and the revisit option is V2 (a second Quickshell instance for video). N
 VERIFIED: `pacman -Qi quickshell` → 0.3.1-1, LGPL-3.0-only; licence text in `/usr/share/licenses/quickshell/LICENSE`.
 Grassfield does not patch or bundle Quickshell (no patch in the repository; `depends=(… quickshell …)`). The shell is
 QML executed by Quickshell; `Grassfield.I18n` is an MIT QML plugin (`libgrassfield_i18nplugin.so`, NEEDED Qt6Qml,
-Qt6Network, Qt6Core only) loaded into the Quickshell process. needs legal review: obligations, if any, for MIT QML
-code and a QML plugin run inside an LGPL-3.0-only host.
+Qt6Network, Qt6Core only) loaded into the Quickshell process, and since 2026-12-25 `Grassfield.Drawing` is a second one
+(`libgrassfield_drawingplugin.so`, Grassfield's own code, linked with Qt6Core, Qt6Gui and Qt6Qml). needs legal review: obligations, if any,
+for MIT QML code and a QML plugin run inside an LGPL-3.0-only host.
 
 ### 4.8 KDE Frameworks (rows 11 to 13)
 

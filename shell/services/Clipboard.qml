@@ -39,6 +39,8 @@ Singleton {
     signal pinFull(string id)
     // The helper could not write the pin (a full disk, a read-only store): the item stays unpinned (B-09).
     signal pinFailed(string id)
+    // Paste As Indented JSON: the item is not one JSON value (the copy was refused: copyRefused came first).
+    signal notJson(string id)
     signal previewReady(string id, string path, string text)
 
     // Dev: the helper built by apps/clipboard-helper/build-direct.sh (GRASSFIELD_CLIPBOARD_HELPER names another, for tests); the
@@ -120,8 +122,9 @@ Singleton {
             root.helper.write(Logic.line(fields) + "\n");
     }
 
-    function copy(id: string, plainOnly: bool): void {
-        root.send(["C", id, plainOnly ? "1" : "0"]);
+    // `how`: "0" with all its parts, "1" the plain text only, or a form of Paste As (ClipboardLogic.FORMS).
+    function copy(id: string, how: string): void {
+        root.send(["C", id, how]);
     }
     function pin(id: string): void {
         root.send(["PIN", id]);
@@ -246,6 +249,8 @@ Singleton {
                 root.pinFull(f[2] || "");
             else if (f[1] === "pin-failed")
                 root.pinFailed(f[2] || "");
+            else if (f[1] === "not-json")
+                root.notJson(f[2] || "");
             break;
         case "K":
             // Cleared soon after it was copied (B-10): a password manager that still has a window forgot it; so does the history.
@@ -529,7 +534,7 @@ Singleton {
     function copyItem(id: string): void {
         root.cancelPaste("another item copied");
         root.pendingCopy = id;
-        root.copy(id, false);
+        root.copy(id, "0");
         root.copyWait.restart();
     }
 
@@ -537,16 +542,48 @@ Singleton {
     // target (Search opened over the desktop, or the window closed) the item is only copied. Either way Search closes only once
     // the helper owns the item (pasteCopied); a refusal keeps it open (copyRefused).
     function paste(id: string, plain: bool): void {
+        root.pasteHow(id, plain ? "1" : "0");
+    }
+    // Paste As › (ADR-0079 section 3.3): the same paste, of the item's text in another form. The helper makes it (the full text
+    // never leaves it) and refuses a form the item does not have.
+    function pasteAs(id: string, form: string): void {
+        if (Logic.FORMS.indexOf(form) >= 0)
+            root.pasteHow(id, form);
+    }
+    function pasteHow(id: string, how: string): void {
         root.cancelPaste("");
         root.pendingPaste = {
             id: id,
-            plain: plain,
+            plain: how !== "0",
             copied: false,
             target: root.pasteTargetClosed ? "" : root.pasteTarget,
             closed: root.pasteTargetClosed
         };
-        root.copy(id, plain);
+        root.copy(id, how);
         root.copyWait.restart();
+    }
+
+    // Whether a paste has a window to go to.
+    readonly property bool pasteReady: root.pasteTarget !== "" && !root.pasteTargetClosed
+
+    // Pastes the text Search itself has just put on the clipboard (its detail view's Paste) into the target, by the same way and with
+    // the same checks as an item; only the helper's ownership of it cannot be asked, as wl-copy holds that text.
+    function pasteCopiedText(): void {
+        root.cancelPaste("");
+        if (!root.pasteReady)
+            return;
+        root.pendingPaste = {
+            id: "",
+            plain: true,
+            copied: true,
+            own: true,
+            target: root.pasteTarget,
+            closed: false
+        };
+        root.pasteExpired = false;
+        root.pasteDeadline.restart();
+        root.pasteCopied();
+        root.pasteWatch.restart();
     }
 
     // Search closed (Esc, a click outside, a lock, another surface): a paste the helper has not confirmed yet is dropped, so a
@@ -616,7 +653,7 @@ Singleton {
             activeAddress: activeAddress,
             closedSinceOpen: p.closed,
             otherSurfaceOpen: FocusReturn.anyOpen(),
-            ownsItem: root.ownedId === p.id,
+            ownsItem: p.own === true || root.ownedId === p.id,
             expired: root.pasteExpired
         };
     }

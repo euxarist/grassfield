@@ -102,10 +102,12 @@ say "fullscreen_reveal: nested pid $hypr_pid, output $out ${mon_w}x${mon_h}; foo
 # Full screen through the zoom light with Alt held (zoom_restore.sh case 6).
 fs=0
 for _ in 1 2 3; do # once more when Alt or the click came too late (a slow computer)
-  "$root/scripts/dev/keys.sh" -M alt -s 2500 -m alt >>"$log" 2>&1 &
+  rm -f "$work/alt.on" "$work/alt.off"
+  "$root/tests/tools/vkbd/vkbd.sh" down Alt_L mark "$work/alt.on" until "$work/alt.off" up Alt_L >>"$log" 2>&1 &
   keys=$!
-  sleep 0.8
+  for _ in $(seq 1 200); do [[ -e $work/alt.on ]] && break; sleep 0.05; done
   pointer abs $((x0 + GF_TB_ZOOM_X)) $((y0 - GF_TB_MID)) sleep 50 click sleep 700
+  touch "$work/alt.off"
   wait "$keys" 2>/dev/null
   for _ in $(seq 1 20); do
     read -r _ _ _ _ fs _ < <(geom)

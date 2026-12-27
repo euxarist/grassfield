@@ -24,7 +24,7 @@ Singleton {
 
     // The keys a menu writes beside an action of bindings.lua: `own` (its keys as the menu words them) until the person changed it, then
     // theirs, "" for none. `was` is what the file binds.
-    function menuShortcut(action: string, was: string, own: string): string {
+    function menuShortcut(action: string, was: string, own: var): var {
         const now = OwnShortcuts.menuKeys(root.ownShortcuts, action, was);
         return now === null ? own : Bindings.translateKeys(now, t => qsTranslate("Bindings", t)).split(" + ").join("+");
     }

@@ -36,12 +36,17 @@ function fold(s) {
     const hit = folded.get(s);
     if (hit !== undefined)
         return hit;
-    const f = s.toLowerCase().normalize("NFD").replace(COMBINING, "").normalize("NFC").replace(/œ/g, "oe").replace(/æ/g, "ae").replace(/ß/g, "ss")
-        .replace(SEPARATORS, " ").trim();
+    const f = folding(s);
     if (folded.size >= MAX_FOLDED)
         folded = new Map();
     folded.set(s, f);
     return f;
+}
+
+// The same without keeping it, for words that are not Grassfield's own (the menus of an application).
+function folding(s) {
+    return s.toLowerCase().normalize("NFD").replace(COMBINING, "").normalize("NFC").replace(/œ/g, "oe").replace(/æ/g, "ae").replace(/ß/g, "ss")
+        .replace(SEPARATORS, " ").trim();
 }
 
 function words(s) {
@@ -176,9 +181,9 @@ function pages() {
         {id: "appearance", group: 2, title: qsTranslate("Main", "Appearance"), icon: "appearance", keywords: qsTranslate("Main", "dark light theme transparency material motion icons tint terminal"), also: "dark mode mode sombre light mode mode clair night mode mode nuit thème couleur d’accent accent color apparence look style"},
         {id: "desktop", group: 2, title: qsTranslate("Main", "Desktop & Dock"), icon: "desktop", keywords: qsTranslate("Main", "dock form horizon line mist shelf size position autohide hide indicators recent apps end task folders stacks desktop icons items screen corners"), also: "taskbar barre des tâches launcher lanceur bureaux workspaces"},
         // Split from Desktop & Dock (UI audit of 2026-12-09, 5.10): window behaviour, tiling and Plateaus have their own pane.
-        {id: "windows", group: 2, title: qsTranslate("Main", "Windows"), icon: "overview", keywords: qsTranslate("Main", "window minimize animation fold shrink controls capsule left right titlebar title bar double-click tile tiling layouts suggestions margins plateaus window groups compositor extension rebuild"), also: "maximize agrandir snap côte à côte side by side réparer repair"},
-        {id: "displays", group: 2, title: qsTranslate("Main", "Displays"), icon: "display", keywords: qsTranslate("Main", "monitor screen resolution refresh scale arrangement brightness external display ddc"), also: "écran screens moniteurs second screen deuxième écran mirror recopie dupliquer duplicate projector projecteur hdmi luminosité night light veilleuse lumière bleue blue light éclairage nocturne warm colors hz"},
-        {id: "menubar", group: 2, title: qsTranslate("Main", "Menu Bar"), icon: "control-center", keywords: qsTranslate("Main", "menu bar clock date time seconds 24-hour hide status items battery percentage sound calm focus now playing background transparent"), also: "barre du haut top bar horloge"},
+        {id: "windows", group: 2, title: qsTranslate("Main", "Windows"), icon: "overview", keywords: qsTranslate("Main", "window minimize animation fold shrink controls capsule left right titlebar title bar double-click tile tiling layouts layout editor zones suggestions margins plateaus window groups compositor extension rebuild"), also: "maximize agrandir snap côte à côte side by side réparer repair"},
+        {id: "displays", group: 2, title: qsTranslate("Main", "Displays"), icon: "display", keywords: qsTranslate("Main", "monitor screen resolution refresh scale arrangement brightness contrast input source external display ddc"), also: "écran screens moniteurs second screen deuxième écran mirror recopie dupliquer duplicate projector projecteur hdmi luminosité night light veilleuse lumière bleue blue light éclairage nocturne warm colors hz"},
+        {id: "menubar", group: 2, title: qsTranslate("Main", "Menu Bar"), icon: "control-center", keywords: qsTranslate("Main", "menu bar clock date time seconds 24-hour hide status items battery percentage sound calm focus now playing system stats processor memory agent usage limits world clock cities background transparent"), also: "barre du haut top bar horloge"},
         {id: "search", group: 2, title: qsTranslate("Main", "Search"), icon: "search", keywords: qsTranslate("Main", "search results history calculator conversions documents commands clipboard copy paste"), also: "chercher find presse-papiers"},
         {id: "wallpaper", group: 2, title: qsTranslate("Main", "Wallpaper"), icon: "wallpaper", keywords: qsTranslate("Main", "background picture photo image folder slideshow shuffle colour color desktop picture"), also: "fond d’écran arrière-plan papier peint"},
         {id: "notifications", group: 3, title: qsTranslate("Main", "Notifications"), icon: "bell", keywords: qsTranslate("Main", "the feed calm do not disturb previews banners"), also: "alertes alerts messages"},
@@ -191,8 +196,8 @@ function pages() {
         {id: "fingerprint", group: 4, title: qsTranslate("Main", "Fingerprint & Key"), icon: "fingerprint", keywords: qsTranslate("Main", "fingerprint reader enrol finger security key fido2 sudo administrator unlock password"), also: "yubikey biométrie biometrics"},
         // Q-59, ADR-0077: the accounts of the computer.
         {id: "users", group: 4, title: qsTranslate("Main", "Users"), icon: "people", keywords: qsTranslate("Main", "users accounts people person add new remove delete administrator admin standard password picture photo full name login"), also: "compte account famille family avatar"},
-        {id: "keyboard", group: 5, title: qsTranslate("Main", "Keyboard"), icon: "keyboard", keywords: qsTranslate("Main", "shortcuts keys bindings dictation voice typing speech model voxtype"), also: "layout disposition azerty qwerty bépo input source langue du clavier key repeat répétition"},
-        {id: "mouse", group: 5, title: qsTranslate("Main", "Mouse"), icon: "mouse", keywords: qsTranslate("Main", "pointer tracking speed scrolling natural wheel bluetooth"), also: "souris cursor curseur gaucher gauchère left-handed main gauche double-clic double click clic boutons buttons", asks: ["gaucher", "gauchère", "left-handed", "double-clic", "double click"]},
+        {id: "keyboard", group: 5, title: qsTranslate("Main", "Keyboard"), icon: "keyboard", keywords: qsTranslate("Main", "shortcuts keys bindings modifier caps lock swap accents compose dictation voice typing speech model voxtype"), also: "layout disposition azerty qwerty bépo input source langue du clavier key repeat répétition"},
+        {id: "mouse", group: 5, title: qsTranslate("Main", "Mouse"), icon: "mouse", keywords: qsTranslate("Main", "pointer tracking speed scrolling natural wheel bluetooth"), also: "souris cursor curseur gaucher gauchère left-handed main gauche double-clic double click clic boutons buttons bouton du milieu middle click paste coller", asks: ["gaucher", "gauchère", "left-handed", "double-clic", "double click", "bouton du milieu", "middle click"]},
         {id: "trackpad", group: 5, title: qsTranslate("Main", "Trackpad"), icon: "trackpad", keywords: qsTranslate("Main", "touchpad pointer tracking speed scrolling natural tap click secondary right click gestures swipe pinch"), also: "pavé tactile gaucher left-handed", asks: ["gaucher", "gauchère", "left-handed"]},
         {id: "printers", group: 5, title: qsTranslate("Main", "Printers"), icon: "printer", keywords: qsTranslate("Main", "printer printing print queue cups paper size default printer add remove airprint ipp everywhere"), also: "imprimante"},
         {id: "about", parent: "general", title: qsTranslate("Main", "About"), icon: "info", keywords: qsTranslate("Main", "version system hardware processor memory computer name graphics serial"), also: "à propos informations infos ram cpu gpu nom de l’ordinateur hostname"},
@@ -205,7 +210,7 @@ function pages() {
         {id: "fonts", parent: "general", title: qsTranslate("Main", "Fonts"), icon: "document", keywords: qsTranslate("Main", "fonts font typeface install remove terminal monospace letters"), also: "police polices police de caractères typographie installer une police ttf otf caractères écriture", asks: ["police", "polices", "font"]},
         {id: "sharing", parent: "general", title: qsTranslate("Main", "Sharing"), icon: "transfer", keywords: qsTranslate("Main", "sharing remote login ssh server"), also: "partage"},
         {id: "accessibility-zoom", parent: "accessibility", title: qsTranslate("Main", "Zoom"), icon: "zoom-in", keywords: qsTranslate("Main", "accessibility magnify magnifier zoom level larger screen"), also: "loupe"},
-        {id: "accessibility-display", parent: "accessibility", title: qsTranslate("Main", "Display"), icon: "eye", keywords: qsTranslate("Main", "accessibility contrast transparency text size larger pointer cursor size mouse large color colour outline fill"), also: "taille du texte police font big text gros texte gros caractères caractères plus gros taille des caractères lire plus gros écrire plus gros agrandir le texte grandes lettres large print bigger text mal voir curseur contraste"},
+        {id: "accessibility-display", parent: "accessibility", title: qsTranslate("Main", "Display"), icon: "eye", keywords: qsTranslate("Main", "accessibility contrast transparency text size larger pointer cursor size mouse large color colour outline fill find shake show clicks"), also: "taille du texte police font big text gros texte gros caractères caractères plus gros taille des caractères lire plus gros écrire plus gros agrandir le texte grandes lettres large print bigger text mal voir curseur contraste"},
         {id: "accessibility-motion", parent: "accessibility", title: qsTranslate("Main", "Motion"), icon: "motion", keywords: qsTranslate("Main", "accessibility reduce motion animations"), also: "reduced motion animation"},
         {id: "accessibility-alerts", parent: "accessibility", title: qsTranslate("Main", "Alerts"), icon: "flag", keywords: qsTranslate("Main", "accessibility hearing deaf alert sound flash screen edge visual alert"), also: ""},
         {id: "accessibility-keyboard", parent: "accessibility", title: qsTranslate("Main", "Keyboard"), icon: "keyboard", keywords: qsTranslate("Main", "accessibility sticky keys slow keys"), also: "key repeat répétition des touches"},
@@ -216,7 +221,8 @@ function pages() {
         {id: "privacy-screenshots", parent: "privacy", title: qsTranslate("Main", "Screenshots"), icon: "capture-screen", keywords: qsTranslate("Main", "privacy screenshots capture screen at any time apps allow"), also: "capture d’écran screen capture"},
         {id: "privacy-wallpaper", parent: "privacy", title: qsTranslate("Main", "Wallpaper Changes"), icon: "paintbrush", keywords: qsTranslate("Main", "privacy change wallpaper apps allow"), also: ""},
         {id: "privacy-remote-desktop", parent: "privacy", title: qsTranslate("Main", "Remote Desktop"), icon: "remote-desktop", keywords: qsTranslate("Main", "privacy remote desktop control saved choices"), also: ""},
-        {id: "privacy-screen-sharing", parent: "privacy", title: qsTranslate("Main", "Screen Sharing"), icon: "screen-share", keywords: qsTranslate("Main", "privacy screen sharing recording window saved choices"), also: ""}
+        {id: "privacy-screen-sharing", parent: "privacy", title: qsTranslate("Main", "Screen Sharing"), icon: "screen-share", keywords: qsTranslate("Main", "privacy screen sharing recording window saved choices"), also: ""},
+        {id: "privacy-agents", parent: "privacy", title: qsTranslate("Main", "Agents"), icon: "wrench", keywords: qsTranslate("Main", "privacy agents model claude code codex mcp allow"), also: "agent ia intelligence artificielle ai assistant"}
     ];
 }
 
@@ -228,6 +234,7 @@ function places() {
         {id: "network#airplane", parent: "network", title: qsTranslate("Main", "Airplane Mode"), icon: "airplane", keywords: qsTranslate("Main", "airplane flight mode turn radios off"), also: "mode avion vol couper le wifi couper les ondes"},
         {id: "wallpaper#screen-saver", parent: "wallpaper", title: qsTranslate("Main", "Screen Saver"), icon: "sparkle", keywords: qsTranslate("Main", "screen saver pictures clouds clock when inactive"), also: "screensaver économiseur d’écran"},
         {id: "search#clipboard", parent: "search", title: qsTranslate("Main", "Clipboard History"), icon: "clipboard", keywords: qsTranslate("Main", "clipboard history copied items copy paste"), also: "presse-papiers historique copier coller clipboard manager"},
+        {id: "search#ask", parent: "search", title: qsTranslate("Main", "Ask a Model"), icon: "lightbulb", keywords: qsTranslate("Main", "ask question model on this computer ollama claude codex"), also: "poser une question demander à un modèle ia intelligence artificielle ai assistant chatgpt openai anthropic llm"},
         {id: "users#password", parent: "users", title: qsTranslate("Main", "Change My Password"), icon: "lock-fill", keywords: qsTranslate("Main", "change my password login new password"), also: "mot de passe changer modifier mot de passe oublié password", asks: ["mot de passe", "password", "mon mot de passe", "my password"]},
         {id: "users#add", parent: "users", title: qsTranslate("Main", "Add an Account"), icon: "people", keywords: qsTranslate("Main", "add account new user person"), also: "ajouter un compte nouveau compte créer un compte utilisateur new user"},
         {id: "printers#scan", parent: "printers", title: qsTranslate("Main", "Scan a Document"), icon: "printer", keywords: qsTranslate("Main", "scan scanner document paper pdf"), also: "scanner numériser numérisation numériseur scan", asks: ["scanner", "numériser", "scan"]},

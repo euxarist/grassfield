@@ -92,12 +92,14 @@ top-level menus (Left/Right).
   changes), `open` for the focused window (`open-registered` for a pid-only entry, MB17; `close` for the previous
   one) and validates every bridge line again
   (depth, count, string caps). The shown window is Hyprland's active window, or (right after a start) the
-  foreign-toplevel focus mapped to Hyprland's window list; it is kept while a shell popup holds the keyboard.
+  foreign-toplevel focus mapped to Hyprland's window list; it is kept while the shell holds the
+  keyboard (a popup, Search, Apps) or a chosen command waits for its window (`held`). Search lists the same menus (docs/specs/command-palette.md, lane M).
 - **MB12 Menu bar.** For the shown app with a T1/T2 menu: Grassfield menu, the app name (T0 app menu), the app's
   visible top-level menus in its order (disabled ones dimmed, not opened), then the T0 Window menu. The T0 File menu
   (desktop entry actions) gives way to the app's own menus; those actions stay in the Dock menu. A title opens popup
   kind `appbridge` and sends `about-to-show`; opening a first-level submenu sends `about-to-show` once per open menu; a
-  new revision that changes the open submenu reopens it. Items: plain-text labels, the app's shortcut text
+  new revision that changes the open submenu reopens it. Keyboard Shortcuts (menubar.md) reads the same tree and sends
+  `about-to-show` once for each title when it opens. Items: plain-text labels, the app's shortcut text
   (`Control` → `Ctrl`, first shortcut), check mark for checkmark/radio items that are on, disabled items dimmed,
   hidden items left out, separators collapsed, a submenu the app has not filled shown disabled. Choosing an item closes
   the menu, then sends `activate` once the item's window has the keyboard back (macOS runs a menu's action after the menu
