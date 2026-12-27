@@ -55,7 +55,7 @@ fi
 pos=$VS_DEV/state/desktop-icons.json
 before=$(jq -c .positions "$pos" 2>/dev/null || echo "{}")
 echo "slots before: $before"
-vs_pointer abs "${SNAP_FROM_X:-1470}" "${SNAP_FROM_Y:-190}" sleep 300 down sleep 200 drag "${SNAP_TO_X:-1171}" "${SNAP_TO_Y:-373}" sleep 300 up >/dev/null
+vs_pointer abs "${SNAP_FROM_X:-1853}" "${SNAP_FROM_Y:-200}" sleep 300 down sleep 200 drag "${SNAP_TO_X:-1171}" "${SNAP_TO_Y:-373}" sleep 300 up >/dev/null
 vs_park
 sleep 1
 after=$(jq -c .positions "$pos" 2>/dev/null || echo "{}")

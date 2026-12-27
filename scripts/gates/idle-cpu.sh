@@ -1,13 +1,14 @@
 #!/usr/bin/env bash
-# Gate P1: idle CPU of grassfield-shell + grassfield-menu-bridge, in percent of ONE core, from /proc/<pid>/stat
+# Gate P1: idle CPU of grassfield-shell + grassfield-security (the shell's other half, ADR-0041 S2) + grassfield-menu-bridge, in
+# percent of ONE core, from /proc/<pid>/stat
 # (utime + stime; pidstat/sysstat is not installed). Verdict: PASS when the summed mean CPU over the window is at most
 # <baseline> + 0.5 points (master-prompt §10 P1: "baseline + 0.5 pt of one core, 10 min idle"; the baseline is the
 # omarchy-shell's idle CPU, 0 when none is given, the strictest reading).
 #
 #   scripts/gates/idle-cpu.sh [--nested | --real | --pid PID[=label]]... [options]
-#     --nested         this tree's nested session: .dev/shell.pid and .dev/menu-bridge.pid (records verified by start time)
-#     --real           the owner's real session, READ ONLY: the PIDs of `qs -n -c grassfield` and grassfield-menu-bridge
-#                      found with pgrep; nothing is signalled and no compositor, display or socket is touched
+#     --nested         this tree's nested session: .dev/{shell,security,menu-bridge}.pid (records verified by start time)
+#     --real           the owner's real session, READ ONLY: the units' main processes and grassfield-menu-bridge (lib.sh
+#                      gate_real_session); nothing is signalled and no compositor, display or socket is touched
 #     --pid PID[=label]  a process to measure (repeatable); any process of the same user
 #     --baseline-pid PID  the omarchy-shell (or another baseline process) measured at the same time; its mean is the baseline
 #     --baseline PCT   a baseline measured earlier (percent of one core), instead of --baseline-pid
@@ -53,14 +54,12 @@ done
 if ((nested)); then
   # shellcheck source=../dev/pidfile.sh
   . "$root/scripts/dev/pidfile.sh"
-  for rec in shell:grassfield-shell menu-bridge:grassfield-menu-bridge; do
+  for rec in shell:grassfield-shell security:grassfield-security menu-bridge:grassfield-menu-bridge; do
     if p=$(dev_live_pid "$root/.dev/${rec%%:*}.pid"); then pids+=("$p"); labels+=("${rec#*:} (nested)"); else echo "idle-cpu: no live ${rec#*:} of this tree's nested session" >&2; exit 2; fi
   done
 fi
 if ((real)); then
-  while read -r p; do [[ -n $p ]] && { pids+=("$p"); labels+=("grassfield-shell (real session)"); }; done < <(gate_find 'qs -n -c grassfield')
-  while read -r p; do [[ -n $p ]] && { pids+=("$p"); labels+=("grassfield-menu-bridge (real session)"); }; done < <(pgrep -u "$(id -u)" -x grassfield-menu-bridge 2>/dev/null)
-  ((${#pids[@]} > 0)) || { echo "idle-cpu: no grassfield-shell found in this user's processes (is the real session visible from here? the Claude sandbox hides it: run as a bare command)" >&2; exit 2; }
+  gate_real_session idle-cpu || exit 2
 fi
 ((${#pids[@]} > 0)) || { echo "idle-cpu: nothing to measure (--nested, --real or --pid)" >&2; exit 2; }
 hz=$(getconf CLK_TCK)

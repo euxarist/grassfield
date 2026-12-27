@@ -41,6 +41,11 @@ TestCase {
             property var deleted: []
             property var closed: []
             property int newMemos: 0
+            property bool someAway: false
+            property int shownAll: 0
+            function showAll() {
+                shownAll++;
+            }
             function deleteMemo(w) {
                 deleted = deleted.concat([w.memoId]);
                 w.deleting = true;
@@ -124,10 +129,13 @@ TestCase {
         verify(!MemoLogic.keepsHeight(true, 300, 18));
         verify(!MemoLogic.keepsHeight(false, 18, 18));
         verify(MemoLogic.keepsHeight(false, 200, 18));
-        verify(!MemoLogic.closeNeedsConfirm(""));
-        verify(!MemoLogic.closeNeedsConfirm("  \n\t"));
-        verify(!MemoLogic.closeNeedsConfirm(undefined));
-        verify(MemoLogic.closeNeedsConfirm("milk"));
+        verify(!MemoLogic.hasText(""));
+        verify(!MemoLogic.hasText("  \n\t"));
+        verify(!MemoLogic.hasText(undefined));
+        verify(MemoLogic.hasText("milk"));
+        // The live document's text as an ordinary one: new lines (audit of 2026-12-26, A5-52).
+        compare(MemoLogic.plainLines("List\u2029one\u2028two\u00a0x"), "List\none\ntwo\u00a0x");
+        compare(MemoLogic.plainLines(undefined), "");
         compare(MemoLogic.title("  Groceries ", "Memo"), "Groceries");
         compare(MemoLogic.title("", "Memo"), "Memo");
     }
@@ -173,8 +181,8 @@ TestCase {
         verify(!bar.showTitle, "no title over the text while expanded");
         verify(!Appearance.dark, "the paper's light appearance");
         bar.controls.closeWindow();
-        compare(t.manager.deleted, ["a"], "an empty memo goes at once");
-        compare(t.manager.closed, [], "not the compositor's close");
+        compare(t.manager.closed, ["a"], "put away: Main.qml keeps it, or drops it when it is empty");
+        compare(t.manager.deleted, []);
     }
 
     // A Wayland client cannot resize its floating window: a collapse and an expand send the tag again with the size the
@@ -215,10 +223,30 @@ TestCase {
         compare(t.backend.lastUpdate("a", "collapsed"), false);
     }
 
-    function test_emptyMemoClosesAtOnce() {
+    // Close has one meaning (audit of 2026-12-26, S2-13): Ctrl+W, the capsule and the compositor's close put the memo away.
+    function test_everyCloseKeepsTheMemo() {
+        const t = makeMemo({initialHtml: "<p>milk</p>"});
+        keyClick(Qt.Key_W, Qt.ControlModifier);
+        verify(!find(t.win.contentItem, "memoDeleteAlert").visible, "nothing is lost: no question");
+        compare(t.manager.closed, ["a"]);
+        compare(t.manager.deleted, []);
+        const other = makeMemo({initialHtml: "<p>eggs</p>"});
+        find(other.win.contentItem, "memoTitlebar").controls.closeWindow();
+        compare(other.manager.closed, ["a"]);
+        compare(other.manager.deleted, []);
+        compare(other.backend.trashed, []);
+    }
+
+    function test_anEmptyMemoIsDeletedAtOnce() {
         const t = makeMemo();
-        t.win.requestClose();
+        t.win.requestDelete();
         compare(t.manager.deleted, ["a"]);
+    }
+
+    function test_showAllMemosHasAKey() {
+        const t = makeMemo();
+        keyClick(Qt.Key_A, Qt.ControlModifier | Qt.ShiftModifier);
+        compare(t.manager.shownAll, 1);
     }
 
     function test_memoWithTextAsksBeforeDeleting() {
@@ -226,27 +254,99 @@ TestCase {
         compare(t.win.title, "milk");
         const alert = find(t.win.contentItem, "memoDeleteAlert");
         verify(!alert.visible);
-        keyClick(Qt.Key_W, Qt.ControlModifier);
+        keyClick(Qt.Key_Backspace, Qt.ControlModifier | Qt.ShiftModifier);
         verify(alert.visible);
         compare(t.manager.deleted, []);
-        // Escape cancels and keeps the memo.
+        // Escape cancels and keeps the memo; the text has the keyboard again.
         keyClick(Qt.Key_Escape);
         verify(!alert.visible);
         compare(t.manager.deleted, []);
-        // The capsule's close asks again; Delete, destructive, deletes.
-        find(t.win.contentItem, "memoTitlebar").controls.closeWindow();
+        verify(t.win.editor.activeFocus, "back to the text");
+        // Asked again; Delete, the default, sends the text to the Trash first (ADR-0051 D-5, amended on
+        // 2026-12-24).
+        t.win.requestDelete();
         verify(alert.visible);
+        compare(find(alert, "memoDeleteDetail").text, "Its text goes to the Trash.");
         const del = find(t.win.contentItem, "memoConfirmDelete");
-        verify(del.destructive && !del.primary, "Delete loses the text: destructive, never the default");
-        // Return cancels (system-dialogs.md section 3): the memo stays.
+        verify(del.primary && !del.destructive, "nothing is lost: Delete is the default");
+        compare(del.width, find(t.win.contentItem, "memoCancelDelete").width, "the alert's buttons share its width");
+        mouseClick(del);
+        compare(t.backend.trashed, [{title: "milk", text: "milk"}]);
+        compare(t.manager.deleted, ["a"]);
+        // Return takes the default.
+        const other = makeMemo({initialHtml: "<p>eggs</p><p>bread</p>"});
+        other.win.requestDelete();
+        keyClick(Qt.Key_Return);
+        compare(other.manager.deleted, ["a"]);
+        compare(other.backend.trashed, [{title: "eggs", text: "eggs\nbread"}], "an ordinary text, its lines kept (A5-52)");
+    }
+
+    // Asked from a collapsed memo, the question has the keyboard once the memo is open again: nothing is typed behind it (audit
+    // of 2026-12-26, A5-53). The compositor's frames come later, as in a session.
+    function test_theQuestionOfACollapsedMemoHasTheKeyboard() {
+        const t = makeMemo({initialHtml: "<p>milk</p>"});
+        t.win.toggleCollapsed();
+        verify(t.win.collapsed);
+        t.backend.deferFrames = true;
+        t.win.requestDelete();
+        t.backend.emitFrames();
+        verify(!t.win.collapsed);
+        const alert = find(t.win.contentItem, "memoDeleteAlert");
+        verify(alert.visible && alert.activeFocus, "the question has the keyboard");
+        keyClick(Qt.Key_X);
+        keyClick(Qt.Key_B, Qt.ControlModifier);
+        compare(t.win.plainText(), "milk", "nothing goes into the memo behind it");
+        compare(t.backend.formatter.calls.length, 0);
+        keyClick(Qt.Key_Escape);
+        verify(!alert.visible);
+        verify(t.win.editor.activeFocus);
+        keyClick(Qt.Key_X);
+        compare(t.win.plainText().length, 5, "the text again");
+    }
+
+    // The buttons of a memo's questions stay inside it whatever their labels (audit of 2026-12-26, A9-07): stacked when they do
+    // not fit side by side, Cancel first where the other one loses something.
+    function test_theQuestionsButtonsStayInsideTheMemo() {
+        const t = makeMemo({initialHtml: "<p>milk</p>"});
+        t.manager.quitAlertWindow = t.win;
+        const alert = find(t.win.contentItem, "memoQuitAlert");
+        verify(alert.visible && alert.activeFocus);
+        const cancel = find(alert, "memoCancelQuit"), quit = find(alert, "memoQuitAnyway");
+        cancel.text = "Annuler";
+        quit.text = "Quitter quand même";
+        tryVerify(() => find(alert, "memoQuitButtons").stacked, 1000);
+        for (const b of [cancel, quit]) {
+            const at = b.mapToItem(alert, 0, 0);
+            verify(at.x >= 0 && at.x + b.width <= alert.width, b.text + " inside the memo's sides");
+            verify(at.y >= 0 && at.y + b.height <= alert.height, b.text + " inside its height");
+            verify(b.width >= b.implicitWidth, b.text + " whole");
+        }
+        verify(cancel.y < quit.y, "Cancel on top");
+        t.manager.quitAlertWindow = null;
+        verify(t.win.editor.activeFocus);
+    }
+
+    // The text could not go to the Trash: the memo stays, the alert says that Delete now loses it, and Return cancels.
+    function test_aMemoStaysWhenTheTrashRefusesIt() {
+        const t = makeMemo({initialHtml: "<p>milk</p>"});
+        t.backend.trashResult = false;
+        const alert = find(t.win.contentItem, "memoDeleteAlert");
+        const del = find(t.win.contentItem, "memoConfirmDelete");
+        t.win.requestDelete();
+        mouseClick(del);
+        compare(t.manager.deleted, [], "kept");
+        verify(alert.visible && t.win.trashFailed);
+        verify(find(alert, "memoDeleteDetail").text.indexOf("can’t be recovered") >= 0);
+        verify(del.destructive && !del.primary, "it loses the text now: never the default");
         keyClick(Qt.Key_Return);
         verify(!alert.visible);
         compare(t.manager.deleted, []);
-        find(t.win.contentItem, "memoTitlebar").controls.closeWindow();
-        verify(alert.visible);
-        compare(del.width, find(t.win.contentItem, "memoCancelDelete").width, "the alert's buttons share its width");
+        t.win.requestDelete();
+        verify(!t.win.trashFailed, "asked afresh");
         mouseClick(del);
-        compare(t.manager.deleted, ["a"]);
+        mouseClick(del);
+        compare(t.manager.deleted, ["a"], "deleted for good, once told so");
+        compare(t.backend.trashed, []);
     }
 
     function test_aCompositorCloseKeepsTheMemo() {
@@ -312,6 +412,8 @@ TestCase {
         t.win.editor.forceActiveFocus();
         keyClick(Qt.Key_P, Qt.MetaModifier);
         compare(t.backend.printed.length, 1, "Super+P");
+        keyClick(Qt.Key_P, Qt.ControlModifier);
+        compare(t.backend.printed.length, 2, "Super+P as the Grassfield session sends it: Ctrl+P (ADR-0098)");
         compare(t.backend.printed[0].title, "Groceries", "titled by its first line");
         const empty = makeMemo();
         verify(!empty.win.canPrint, "an empty memo");
@@ -435,18 +537,55 @@ TestCase {
         verify(!find(other.win.contentItem, "firstMemoState").visible, "any other memo shows none");
     }
 
+    // The welcome is whole in the memo's own window whatever the language and the text size (audit of 2026-12-24: the French
+    // text was cut at the bottom): the picture gives its place to the words when both do not fit.
+    function test_theFirstMemosWordsAreWhole_data() {
+        return [
+            {tag: "English", text: "Your first memo", detail: "Type here. Memos keeps what you write.", scale: 1, scene: true},
+            {tag: "French", text: "Votre premier mémo", detail: "Écrivez ici. Mémos garde ce que vous écrivez.", scale: 1, scene: true},
+            {tag: "French, larger", text: "Votre premier mémo", detail: "Écrivez ici. Mémos garde ce que vous écrivez.", scale: 1.3, scene: false},
+            {tag: "long", text: "Ihre erste Notiz auf diesem Computer", detail: "Schreiben Sie hier. Memos bewahrt alles auf, was Sie schreiben, bis Sie es löschen.", scale: 1.3, scene: false}
+        ];
+    }
+    function test_theFirstMemosWordsAreWhole(data) {
+        const m = makeMemo({first: true});
+        m.backend.textScale = data.scale;
+        const state = find(m.win.contentItem, "firstMemoState");
+        state.text = data.text;
+        state.detail = data.detail;
+        verify(waitForPolish(m.win, 2000));
+        const detail = find(state, "stateDetail");
+        const bottom = detail.mapToItem(state, 0, detail.height).y;
+        verify(bottom <= state.height, data.tag + ": " + bottom + " in " + state.height);
+        compare(find(state, "stateScene").visible, data.scene);
+        m.backend.textScale = 1;
+    }
+
     function test_mainReopensWhatTheCompositorClosed() {
         const m = makeMain([{id: "a", color: "yellow", html: "<p>x</p>", width: 240, height: 200, collapsed: false, translucent: false},
                             {id: "b", color: "blue", html: "<p>y</p>", width: 240, height: 200, collapsed: false, translucent: false}]);
         m.main.windowClosed(m.main.windows[0]);
         compare(m.main.windows.length, 1);
         compare(m.backend.removed, [], "the memo is kept");
-        m.main.activate();
+        verify(m.main.someAway, "File > Show All Memos can bring it back");
+        m.main.showAll();
         compare(m.main.windows.length, 2);
+        verify(!m.main.someAway);
         compare(m.main.windows.map(w => w.memoId).sort(), ["a", "b"]);
         // New Memo near the front one.
         m.main.newMemo();
         compare(m.main.windows.length, 3);
+        cleanupMain(m);
+    }
+
+    // An empty memo closed holds nothing to keep: it does not come back.
+    function test_mainDropsAnEmptyMemoThatIsClosed() {
+        const m = makeMain([{id: "a", color: "gold", html: "<p>x</p>", width: 240, height: 200, collapsed: false, translucent: false},
+                            {id: "b", color: "lake", html: "", width: 240, height: 200, collapsed: false, translucent: false}]);
+        m.main.windows[1].requestClose();
+        compare(m.backend.removed, ["b"]);
+        verify(!m.main.someAway);
+        compare(m.main.windows.length, 1);
         cleanupMain(m);
     }
 
@@ -486,10 +625,10 @@ TestCase {
     // M3: the first line comes from the live document's plain text (no HTML written and parsed again for it).
     function test_logicFirstLine() {
         compare(MemoLogic.firstLine(""), "");
-        compare(MemoLogic.firstLine("     Groceries  milk"), "Groceries");
-        compare(MemoLogic.firstLine("a b"), "a");
+        compare(MemoLogic.firstLine("\u2029  \u2029 Groceries \u2029milk"), "Groceries");
+        compare(MemoLogic.firstLine("a\u2028b"), "a");
         compare(MemoLogic.firstLine("\n\r\n x \n"), "x");
-        compare(MemoLogic.firstLine("￼ Second"), "Second", "an object placeholder alone is not a line");
+        compare(MemoLogic.firstLine("￼\u2029Second"), "Second", "an object placeholder alone is not a line");
         compare(MemoLogic.firstLine(undefined), "");
     }
 
@@ -553,6 +692,7 @@ TestCase {
         verify(alert && alert.visible);
         compare(find(front.contentItem, "memoQuitReason").text, "The disk is full.");
         // Cancel: the app stays.
+        verify(waitForPolish(front, 2000));
         mouseClick(find(front.contentItem, "memoCancelQuit"));
         compare(m.main.quitAlertWindow, null);
         verify(!alert.visible);
@@ -575,6 +715,7 @@ TestCase {
         compare(m.backend.quits, 0);
         compare(m.main.windows.length, 1, "the memo is shown again");
         verify(m.main.windows[0].confirmingQuit);
+        verify(waitForPolish(m.main.windows[0], 2000));
         mouseClick(find(m.main.windows[0].contentItem, "memoQuitAnyway"));
         compare(m.backend.quits, 1);
         cleanupMain(m);

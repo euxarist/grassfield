@@ -23,6 +23,8 @@ tile_x=${1:-} tile_y=${2:-}
 
 # shellcheck source=../../scripts/dev/pidfile.sh
 . "$root/scripts/dev/pidfile.sh"
+# shellcheck source=settled.sh
+. "$root/tests/compositor/settled.sh"
 dev_nested_target "$dev" || exit 2
 sock=$DEV_NESTED_SOCK sig=$DEV_NESTED_SIG hypr_pid=$DEV_NESTED_PID
 main=$(cat "$dev/main.instance" 2>/dev/null || true)
@@ -85,11 +87,12 @@ pointer abs $((mon_w / 2)) $((mon_h / 3)) sleep 50
 WAYLAND_DISPLAY=$sock setsid "$root/scripts/dev/isolated.sh" foot >/dev/null 2>&1 </dev/null &
 a_pid=$!
 pids+=("$a_pid")
-sleep 1.5
+settled ".pid == $a_pid"
 read -r addr x0 y0 w0 h0 ws0 < <(client "$a_pid")
 [[ -n ${addr:-} ]] || { say "minimize_fallback: setup error: window A not found"; exit 2; }
 hex=${addr#0x}
-to_minimized="^movewindowv2>>$hex,-?[0-9]+,special:minimized\$"
+# Hyprland 0.56 gives a special workspace a negative number, 0.57 its name.
+to_minimized="^movewindowv2>>$hex,(-?[0-9]+|special:minimized),special:minimized\$"
 mon0=$(client_monitor "$a_pid")
 say "  setup: A $addr ${w0}x${h0} at ($x0,$y0) on workspace $ws0 of ${mon0:-?}"
 
