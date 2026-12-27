@@ -557,11 +557,11 @@ TestCase {
         compare(headers.map(h => h.text), ["Sharing & Permissions"]);
         const table = test.items(win.contentItem, "privilege", [])[0];
         tryVerify(() => y(openWith) < y(headers[0]) && y(headers[0]) < y(table));
-        compare(win.firstRows.find(r => r.label === "Size:").value, "10 bytes");
-        compare(win.rows.find(r => r.label === "Name on disk:").value, "");
+        compare(win.card.firstRows.find(r => r.label === "Size:").value, "10 bytes");
+        compare(win.card.rows.find(r => r.label === "Name on disk:").value, "");
         win.info = Object.assign({}, win.info, {size: 120000, sizeText: "120 KB", bytes: "120,000", diskName: "Downloads"});
-        compare(win.firstRows.find(r => r.label === "Size:").value, "120 KB (120,000 bytes)");
-        compare(win.rows.find(r => r.label === "Name on disk:").value, "Downloads");
+        compare(win.card.firstRows.find(r => r.label === "Size:").value, "120 KB (120,000 bytes)");
+        compare(win.card.rows.find(r => r.label === "Name on disk:").value, "Downloads");
         fakeApp.permissionsResult = {valid: false};
     }
 

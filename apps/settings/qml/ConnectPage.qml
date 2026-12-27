@@ -75,7 +75,7 @@ SettingsPage {
     readonly property ListModel alertsModel: ListModel {}
 
     onPhonesChanged: System.syncModel(callersModel, root.phones, "address")
-    onAlertsChanged: System.syncModel(root.alertsModel, root.alerts.phones.map(p => ({address: p.address, name: p.name, allowed: p.on, place: p.state, messages: p.messages, reading: p.messagesState})), "address")
+    onAlertsChanged: System.syncModel(root.alertsModel, root.alerts.phones.map(p => ({address: p.address, name: p.name, allowed: p.on, where: p.state, messages: p.messages, reading: p.messagesState})), "address")
 
     onDevicesChanged: {
         System.syncModel(pairedModel, Connect.paired(root.devices), "device");

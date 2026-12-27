@@ -67,3 +67,15 @@ paths = [
 regexes = [
   '''^\s*"key": "XF86[A-Za-z0-9]+",?\s*$''',
 ]
+
+[[allowlists]]
+description = "The id of an activity in the scenarios of Grassfield Connect's link, the sixteen hexadecimal digits in order"
+targetRules = ["generic-api-key"]
+condition = "AND"
+regexTarget = "line"
+paths = [
+  '''^tests/shell/connect_(link|resume)\.d/run\.py$''',
+]
+regexes = [
+  '''^\s*KEY = "0123456789abcdef"\s*$''',
+]

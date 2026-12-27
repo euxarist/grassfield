@@ -57,6 +57,12 @@ whole() { python3 -I "$script" --whole "$home" "$1" | cut -f1,3 | sed "s|$home/|
 check "the short walk stops before the bottom" "$(ask 'ete contrat')" ""
 check "the whole folder is read to the bottom, by the same rules" "$(whole 'ete contrat')" "$(printf 'f\t%s\nwhole' 'projets/1/2/3/4/5/6/7/8/9/Contrat été.txt')"
 check "nothing there: said with the end of the folder" "$(whole 'zzqqxx')" "whole"
+check "there too, signs of a pattern are letters" "$(whole 'a[1]')|$(whole 'a*1')" "$(printf 'f\tImages/a[1].png\nwhole|whole')"
+check "and a query that looks like an option is a name" "$(whole '-delete')|$(whole '--whole')" "whole|whole"
+ln -s "$tmp/out" "$home/ailleurs"
+touch "$tmp/out/dehors.txt"
+check "a link to a folder is not followed" "$(whole 'dehors')" "whole"
+rm "$home/ailleurs"
 rm -r "$home/projets/1"
 check "a query that looks like an option" "$(ask '--db')" ""
 
@@ -115,6 +121,7 @@ found, ended = m.walk_whole(home, [], ["paquet"])
 check("the whole folder has what a program made by itself", [os.path.basename(p) for _, p in found], ["paquet.js"])
 check("...and its end was reached", ended, True)
 ticks = iter(range(1000))
+check("its bounds: two seconds, 32 folders deep", (m.WHOLE_SECONDS, m.WHOLE_DEPTH), (2.0, 32))
 check("the whole folder stops when its time is over, and says so", m.walk_whole(home, [], ["paquet"], clock=lambda: next(ticks)), ([], False))
 m.WALK_ENTRIES = 1
 check("and after its number of names", m.walk(home, [home + "/Documents"], [""]), [])
