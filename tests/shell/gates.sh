@@ -102,6 +102,18 @@ expect "P1 reports the CPU" "$([[ $out == *"P1: FAIL"* ]] && echo yes)" yes
 expect "P1 short window is inconclusive" "$(rc_of "$root/scripts/gates/idle-cpu.sh" --pid "$idle" --seconds 3 --interval 1 --min-seconds 100)" 2
 expect "P1 without a target is an error" "$(rc_of "$root/scripts/gates/idle-cpu.sh" --seconds 3)" 2
 expect "P1 short window is a proxy, never a pass" "$(rc_of "$root/scripts/gates/idle-cpu.sh" --pid "$idle" --seconds 3 --interval 1 --min-seconds 2)" 2
+# --real finds the session by its units (A11-39: it looked for a command line the service has not had since GF-115, and found
+# nothing). A stand-in systemctl answers for the two units; the third process is grassfield-menu-bridge, by its name.
+stub=$(mktemp -d)
+printf '#!/bin/sh\ncase "$*" in *grassfield-shell.service*) echo %s ;; *grassfield-security.service*) echo %s ;; esac\n' "$idle" "$idle" >"$stub/systemctl"
+chmod 755 "$stub/systemctl"
+out=$(PATH="$stub:$PATH" "$root/scripts/gates/idle-cpu.sh" --real --seconds 3 --interval 1 --min-seconds 2 --gate-seconds 1 2>&1)
+rc=$?
+expect "P1 --real passes on an idle session" "$rc" 0
+expect "P1 --real measures the shell and the security process" "$([[ $out == *"grassfield-shell (real session)"*"grassfield-security (real session)"* ]] && echo yes)" yes
+printf '#!/bin/sh\nexit 1\n' >"$stub/systemctl"
+expect "P1 --real without the session is inconclusive" "$(PATH="$stub:$PATH" rc_of "$root/scripts/gates/idle-cpu.sh" --real --seconds 3)" 2
+rm -rf "$stub"
 # The busy process is allowed when the baseline is as busy.
 expect "P1 baseline" "$(rc_of "$root/scripts/gates/idle-cpu.sh" --pid "$busy" --baseline-pid "$busy" --seconds 3 --interval 1 --min-seconds 2 --gate-seconds 1 --real-session)" 0
 expect "P1 --pid without --real-session is a proxy, never a pass" "$(rc_of "$root/scripts/gates/idle-cpu.sh" --pid "$idle" --seconds 3 --interval 1 --min-seconds 2 --gate-seconds 1)" 2

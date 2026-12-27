@@ -56,16 +56,7 @@ if ((nested)); then
   if p=$(dev_live_pid "$root/.dev/security.pid"); then pids+=("$p"); labels+=("grassfield-security (nested)"); else echo "rss: no live grassfield-security of this tree's nested session (P2 counts both processes)" >&2; exit 2; fi
 fi
 if ((real)); then
-  # The shell is started by path since GF-115 (`qs -n -c grassfield` matched nothing any more), and the security process counts
-  # with it (ADR-0041 S2). Read-only: the units' MainPID, else the exact command lines.
-  for rec in grassfield-shell:/usr/share/grassfield/shell grassfield-security:/usr/share/grassfield/shell/security.qml; do
-    p=$(systemctl --user show -p MainPID --value "${rec%%:*}.service" 2>/dev/null)
-    [[ $p =~ ^[1-9][0-9]*$ ]] || p=$(gate_find "^/usr/bin/qs -n -p ${rec#*:}\$" | head -n 1)
-    if [[ $p =~ ^[1-9][0-9]*$ ]]; then pids+=("$p"); labels+=("${rec%%:*} (real session)"); else echo "rss: no ${rec%%:*} found in this user's processes" >&2; fi
-  done
-  while read -r p; do [[ -n $p ]] && { pids+=("$p"); labels+=("grassfield-menu-bridge (real session)"); }; done < <(pgrep -u "$(id -u)" -x grassfield-menu-bridge 2>/dev/null)
-  ((${#pids[@]} > 0)) || { echo "rss: no grassfield-shell found in this user's processes (run as a bare command)" >&2; exit 2; }
-  [[ " ${labels[*]} " == *"grassfield-security (real session)"* ]] || { echo "rss: the security process was not found: P2 counts both processes (ADR-0041 S2): INCONCLUSIVE" >&2; exit 2; }
+  gate_real_session rss || exit 2
 fi
 ((${#pids[@]} > 0)) || { echo "rss: nothing to measure (--nested, --real or --pid)" >&2; exit 2; }
 

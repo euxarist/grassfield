@@ -84,6 +84,7 @@ namespace {
         Vector2D                  pressPos; // pointer at press (global logical)
         CBox                      startBox; // window layout box at press
         CBox                      pressBox; // the same, never changed by an un-zoom or un-tile (a drop on the Stages strip gives it back)
+        bool                      refloat = false; // pressed on a window in Hyprland's own layout: it floats again when the move starts (A3-10)
         bool                      plainPress = false; // pressed on a window that was neither zoomed nor tiled
         bool                      unmovable  = false; // the window closed or unmapped during the drag (logged once, gate C1)
         bool                      member     = false; // a Split View member (TL33, step 6b): swapped or back in its half at the end
@@ -337,6 +338,20 @@ namespace {
         grab.pressPos = pointer;
     }
 
+    // A move that starts on a window in Hyprland's own layout (Super+Ctrl+G) takes it out: it floats at its size from before, under the
+    // pointer at the same place of its titlebar, as the two above. False when Hyprland refused: nothing moves.
+    bool refloatUnderPointer(SPointerGrab& grab, const PHLWINDOW& w, const SP<Layout::ITarget>& target, const Vector2D& pointer) {
+        const CBox placed = w->geometricBox(Desktop::View::IGeometric::GEOMETRIC_GOAL);
+        if (!gf::tiler::refloat(w))
+            return false;
+        const CBox restored = target->position();
+        const auto box = tb::unzoomedDragBox(tb::Rect{placed.x, placed.y, placed.w, placed.h}, restored.w, restored.h, grab.pressPos.x, grab.pressPos.y, pointer.x, pointer.y);
+        grab.startBox  = CBox{box.x, box.y, box.w, box.h};
+        grab.pressPos  = pointer;
+        grab.refloat   = false;
+        return true;
+    }
+
     // Hyprland's general:snap:enabled, read at each step (a configuration reload may change it).
     bool snapEnabled() {
         const CConfigValue<Config::INTEGER> enabled("general:snap:enabled");
@@ -381,6 +396,8 @@ namespace {
             unzoomUnderPointer(grab, w, target, pointer);
         else if (grab.untile)
             untileUnderPointer(grab, w, target, pointer);
+        else if (grab.refloat && !refloatUnderPointer(grab, w, target, pointer))
+            return;
         CBox box = grab.startBox;
         box.translate(pointer - grab.pressPos);
         // TL19: away from a tiling place the window snaps to the outputs' edges and to the other windows as Hyprland's own
@@ -439,14 +456,17 @@ namespace {
         }
         // Released over the place shown (after the preview delay, TL17): the window takes it (FR47); the preview goes.
         // Released elsewhere, or before the place showed, a tiled window dragged away is Free (tiling.md TL10).
-        const auto snap = grab.dragging && grab.moved ? gf::tiler::previewOf(grab.window.lock()) : std::nullopt;
+        const auto snap  = grab.dragging && grab.moved ? gf::tiler::previewOf(grab.window.lock()) : std::nullopt;
+        const bool unfit = grab.dragging && grab.moved && gf::tiler::dragUnfit(grab.window.lock());
         if (grab.dragging)
             gf::tiler::dragDone();
         if (snap) {
             if (const auto w = grab.window.lock())
-                gf::tiler::tile(w, snap->place, snap->monitor.lock());
+                gf::tiler::tile(w, snap->place, snap->monitor.lock(), grab.plainPress ? std::optional{grab.pressBox} : std::nullopt);
         }
         gf::tiler::endMove(grab.window.lock()); // no-op unless the window is still Moving
+        if (unfit)
+            gf::tiler::tellUnfit();
         // Dropped on another output: the window takes that output's Desktop, as after Hyprland's own move (R13), and fits its
         // work area when it is larger (owner report on 1.0.0-rc6; a tile placed by the release is left alone).
         if (grab.dragging && grab.moved) {
@@ -568,6 +588,12 @@ namespace {
 
     uint64_t addressOf(const PHLWINDOW& w) {
         return reinterpret_cast<uintptr_t>(w.get());
+    }
+
+    // The window's menu at `at` (the compositor's layout): asked from the shell, which draws it.
+    void requestMenu(const PHLWINDOW& w, const Vector2D& at) {
+        gf::ipc::postEvent(gf::events::Key{.channel = gf::events::Channel::TitlebarMenu, .id = 0},
+                           gf::gfc::titlebarMenuJson(std::format("{:x}", addressOf(w)), static_cast<int>(std::lround(at.x)), static_cast<int>(std::lround(at.y))));
     }
 
     // The topmost window under `pos` whose zoom light contains it (TL22, TL24), and that light: the window underPointer found
@@ -773,7 +799,7 @@ bool CGrassfieldTitlebar::titlebarAllowed() const {
 
 bool CGrassfieldTitlebar::shouldShow() const {
     const auto w = window();
-    if (!w || !gf::compat::isFloating(w) || !titlebarAllowed())
+    if (!w || !titlebarAllowed()) // a window in Hyprland's own layout has its controls too (cahier des charges § 6.3; A3-10)
         return false;
     if (const auto& fs = Fullscreen::controller(); fs && fs->getFullscreenModes(w).internal == Fullscreen::FSMODE_FULLSCREEN)
         return false; // away; the pointer at the top edge reveals it (P6, revealable)
@@ -833,7 +859,7 @@ std::optional<CBox> CGrassfieldTitlebar::zoomLightOf(const PHLWINDOW& w) {
         return std::nullopt;
     const auto  role    = gf::compat::xdgTag(w);
     const CBox  surface = w->getWindowMainSurfaceBox();
-    const auto  light   = tb::appZoomButton(role && *role == "info", gf::state().controlsRight, surface.w);
+    const auto  light   = tb::appZoomButton(role && (*role == "info" || *role == "progress"), gf::state().controlsRight, surface.w);
     return CBox{surface.x + light.x, surface.y + light.y, light.w, light.h};
 }
 
@@ -1106,16 +1132,21 @@ void CGrassfieldTitlebar::drawBar(const PHLMONITOR& monitor, const PHLWINDOW& w,
     const int  roundPx    = tb::windowCornerPx(static_cast<float>(rounding), scale);
 
     // Background with rounded top corners: a rounded rect taller than the bar, clipped to the bar.
-    CBox bgBox   = bar;
-    bgBox.h     += 2.0 * rounding;
-    CBox clipBox = bar;
-    addRect(bgBox.scale(scale).round(), bgColor, roundPx, power, clipBox.scale(scale).round());
+    CBox bgBox = bar;
+    if (gf::compat::hasTransformers(w)) {
+        // A transformed window (the overview, a Stages thumbnail, minimize, sprout): Hyprland 0.57 draws it into a canvas of its
+        // own and does not move a rect's clip box there, so the clip fell outside the canvas and the bar had no background: the
+        // wallpaper showed behind the title (audit of 2026-12-24, D5). No clip then: the rect goes on under the surface, only as far
+        // as its bottom corners need.
+        bgBox.h = std::max(bar.h + rounding, 2.0 * rounding);
+        addRect(bgBox.scale(scale).round(), bgColor, roundPx, power);
+    } else {
+        bgBox.h     += 2.0 * rounding;
+        CBox clipBox = bar;
+        addRect(bgBox.scale(scale).round(), bgColor, roundPx, power, clipBox.scale(scale).round());
+    }
 
-    // The hairline under the bar, the apps' toolbar rule: the bar is the window's own colour (ADR-0039 Q8, step 21). One thickness
-    // wherever the window is (gf::rim::bottomLine: whole device pixels on the bar's snapped bottom edge; P7).
-    const auto ruleBox = gf::rim::bottomLine(gf::rim::Box{.x = bar.x, .y = bar.y, .w = bar.w, .h = bar.h}, theme::tokens::kTitlebarRuleWidth, scale);
-    if (ruleBox.h > 0)
-        addRect(CBox{ruleBox.x, ruleBox.y, ruleBox.w, ruleBox.h}, toColor(palette.rule, alpha), 0, power);
+    // No line under the bar: it is the window's own colour (ADR-0039 Q8, step 21) and runs into the content, one surface.
 
     const bool active = Desktop::focusState() && Desktop::focusState()->window() == w;
     const bool fixed  = gf::tiler::fixedSize(w);
@@ -1347,7 +1378,7 @@ bool CGrassfieldTitlebar::onInputOnDeco(const eInputType type, const Vector2D& c
 
 bool CGrassfieldTitlebar::onButtonPress(const Vector2D& coords, const IPointer::SButtonEvent& e, bool touch) {
     const auto w = window();
-    if (!w || e.button != BTN_LEFT)
+    if (!w || (e.button != BTN_LEFT && e.button != BTN_RIGHT))
         return false;
 
     const CBox bar = layoutBox();
@@ -1359,6 +1390,14 @@ bool CGrassfieldTitlebar::onButtonPress(const Vector2D& coords, const IPointer::
     focusAndRaise(w);
 
     auto& input = pointerInput();
+    // The other button, anywhere on the bar: the window's menu, which the shell opens at the pointer (docs/specs/compositor.md FR4d).
+    if (e.button == BTN_RIGHT) {
+        m_clicks.reset();
+        input.presses.claim(e.button, false); // acts now; its release is still the titlebar's
+        requestMenu(w, coords);
+        return true;
+    }
+
     // A finger's press (CIO-06) builds the same gesture in its own record and owns no pointer button.
     auto&      grab  = touch ? input.touchGrab : input.grab;
     const auto claim = [&](bool gesture) {
@@ -1439,7 +1478,8 @@ bool CGrassfieldTitlebar::onButtonPress(const Vector2D& coords, const IPointer::
         grab.pressPos = coords;
         grab.startBox = target->position();
         grab.pressBox   = grab.startBox;
-        grab.plainPress = !grab.unzoom && !grab.untile;
+        grab.refloat    = !grab.unzoom && !gf::compat::isFloating(w);
+        grab.plainPress = !grab.unzoom && !grab.untile && !grab.refloat;
         grab.devices  = pointerDevices();
     }
     claim(target != nullptr);
@@ -1951,8 +1991,13 @@ bool CGrassfieldTitlebar::onRevealedBarButton(const IPointer::SButtonEvent& e) {
         input.revealArmed = nullptr;
         input.revealLight.reset();
         const auto w = deco->window();
+        if (e.button == BTN_RIGHT && w) {
+            focusAndRaise(w);
+            requestMenu(w, pos);
+            return;
+        }
         if (e.button != BTN_LEFT || !w)
-            return; // other buttons do nothing on the bar
+            return; // the middle button does nothing on the bar
         const CBox bar = deco->revealBox();
         const auto hit = tb::hitTest(pos.x - bar.x, pos.y - bar.y, bar.w, barMetrics());
         gf::logRequest(Log::INFO, "revealed titlebar: a press taken -> {}", hitName(hit));

@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import Grassfield.Ui
 import "Calm.js" as Calm
+import "Senders.js" as Senders
 
 // Settings > Calm (cahier des charges section 13, Q-42: Calm and the former Quiet are one mode, « Calme », with its schedule and
 // its exceptions; Q-28 and Q-38 apply to it; docs/specs/settings.md): the mode's switch (calm.on), its schedule (calm.scheduled,
@@ -22,41 +23,40 @@ SettingsPage {
     // The senders the shell has seen and the apps already allowed, once each, by name.
     property var seenApps: []
     readonly property string appsFile: root.backend.configFile.replace(/[^/]*$/, "notification-apps.json")
-    readonly property var apps: NotificationPrefs.appsToList(root.seenApps.concat(NotificationPrefs.normalizeNames(root.allowed)), [])
+    readonly property var apps: NotificationPrefs.appsToList(root.seenApps.concat(NotificationPrefs.normalizeNames(root.allowed)).filter(n => Senders.isApp(n)), [])
 
     function loadApps(): void {
         const f = root.backend.readText(root.appsFile);
-        let names = [];
-        if (f.exists && f.ok) {
-            try {
-                const parsed = JSON.parse(f.text);
-                names = Array.isArray(parsed.apps) ? parsed.apps.filter(n => typeof n === "string") : [];
-            } catch (e) {
-                names = [];
-            }
-        }
-        root.seenApps = names;
+        root.seenApps = f.exists && f.ok ? Senders.names(f.text) : [];
     }
 
-    // An app's icon in the icon theme, guessed from its name (as Notifications does); a name that is not a plain icon name gets
-    // the apps symbol (the senders are untrusted).
+    // The apps' pictures by the names they go by (Senders.pictures), read off the GUI thread.
+    property var pictures: ({})
+
     function iconFor(name: string): string {
-        const id = String(name).trim().toLowerCase().replace(/\s+/g, "-");
-        return /^[a-z0-9][a-z0-9._-]{0,127}$/.test(id) ? id : "";
+        return Senders.iconFor(name, root.pictures);
     }
 
     // A time of the schedule in the region's short form ("10:00 PM", « 22:00 »).
     function timeText(minute: int): string {
-        return new Date(2000, 0, 1, Math.floor(minute / 60), minute % 60).toLocaleTimeString(Qt.locale(), Locale.ShortFormat);
+        return Appearance.timeText(new Date(2000, 0, 1, Math.floor(minute / 60), minute % 60));
     }
 
     Component.onCompleted: {
         root.backend.watch(root.appsFile);
         root.loadApps();
+        if (typeof root.backend.readDesktopEntries === "function")
+            root.backend.readDesktopEntries(root.backend.applicationDirs, "calm.apps");
     }
 
     Connections {
         target: root.backend
+        ignoreUnknownSignals: true
+
+        function onDesktopEntriesRead(tag: string, entries: var): void {
+            if (tag === "calm.apps")
+                root.pictures = Senders.pictures(entries);
+        }
 
         function onFileChanged(p: string): void {
             if (p === root.appsFile)
@@ -81,7 +81,7 @@ SettingsPage {
 
     SettingsGroup {
         caption: qsTr("Schedule")
-        footnote: qsTr("Turned off during its hours, Calm stays off until they start again.")
+        footnote: qsTr("If you turn Calm off during its hours, it stays off until the next ones.")
 
         SettingsRow {
             title: qsTr("Turn on automatically")
@@ -147,21 +147,22 @@ SettingsPage {
         footnote: root.apps.length === 0 ? qsTr("Apps appear here after they send a notification.") : qsTr("The apps turned on here still show their banners and play the notification sound while Calm is on.")
 
         Repeater {
-            model: root.apps
+            model: Senders.rows(root.apps)
 
             delegate: SettingsRow {
                 id: appRow
 
-                required property string modelData
+                // {title, names}: the senders the row stands for (Senders.rows).
+                required property var modelData
 
-                title: appRow.modelData
+                title: appRow.modelData.title
                 useAppIcon: true
-                appIcon: root.iconFor(appRow.modelData)
+                appIcon: root.iconFor(appRow.modelData.names[0])
 
                 Toggle {
-                    accessibleName: qsTr("Allow %1 during Calm").arg(appRow.modelData)
-                    checked: NotificationPrefs.allowedIn(root.allowed, appRow.modelData)
-                    onToggled: c => root.store.set("calm.allowedApps", NotificationPrefs.withAllowed(root.allowed, appRow.modelData, c))
+                    accessibleName: qsTr("Allow %1 during Calm").arg(appRow.modelData.title)
+                    checked: appRow.modelData.names.every(n => NotificationPrefs.allowedIn(root.allowed, n))
+                    onToggled: c => root.store.set("calm.allowedApps", appRow.modelData.names.reduce((list, n) => NotificationPrefs.withAllowed(list, n, c), root.allowed))
                 }
             }
         }

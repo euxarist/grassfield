@@ -152,7 +152,7 @@ TestCase {
         compare(s.title, "Update your system first");
         verify(!find(s, i => i.text !== undefined && String(i.text).indexOf("HTTP 404") >= 0 && i.visible), "the mirror’s answer stays in the log");
         // The system older than the mirror (the integrator's note on PR #36): plain words and one action, Software Update.
-        compare(s.message, "Your system needs to be updated before you can install apps. Update it in Settings > General > Updates, then get the app again.");
+        compare(s.message, "Your system needs to be updated before you can install apps. Update it in Settings › General › Updates, then get the app again.");
         compare(s.confirmText, "Update Now…");
         s.cancel();
 
@@ -220,7 +220,7 @@ TestCase {
         t.win.requestGet(t.backend.find("org.example.Games"));
         t.backend.planReady("org.example.Games", "install", {refusal: "omarchyChanged", packages: [], detail: "install/helpers/gpu.sh"});
         compare(s.title, "“Game Hub” can’t be installed now");
-        compare(s.message, "This setup hasn’t been checked with your version of Omarchy yet. The Store offers it again once its catalog has been.");
+        compare(s.message, "This setup hasn’t been checked with your version of Omarchy yet. The Store offers it again once its catalogue has been.");
         compare(s.confirmText, "OK");
         verify(find(s, i => i.text === "install/helpers/gpu.sh") !== null, "the file that differs, for whoever checks");
         s.close();
@@ -274,7 +274,7 @@ TestCase {
         for (const c of [["repository", "", "“example-app-bin” is in a repository", "A repository has this package, or one that provides it: the Store installs it from there, without building it."],
                          ["notOnAur", "python-pytest", "“example-app-bin” can’t be installed now", "It needs python-pytest, which neither the repositories nor the AUR have."],
                          ["omarchyChanged", "bin/omarchy-pkg-aur-add", "“example-app-bin” can’t be installed now",
-                          "Installing from the AUR hasn’t been checked with your version of Omarchy yet. The Store offers it again once its catalog has been."]]) {
+                          "Installing from the AUR hasn’t been checked with your version of Omarchy yet. The Store offers it again once its catalogue has been."]]) {
             t.win.requestGet(app);
             t.backend.planReady("aur:example-app-bin", "install", {refusal: c[0], packages: [], detail: c[1]});
             compare(s.title, c[2]);
@@ -433,6 +433,108 @@ TestCase {
         compare(running.Accessible.description, "Installing: 2 of 4");
         t.backend.operations = [{id: "op2", app: "org.example.Paint", name: "Paint", kind: "install", state: "authorizing", blocked: false, done: 0, total: 4}];
         compare(find(t.win.page, i => i.stop !== undefined && i.visible).Accessible.description, "Waiting for permission…");
+    }
+
+    // On the app's page the words stand beside the ring (audit 2, A6-09): the download's amount, then the count; Stop while it
+    // downloads, and what happened when it came too late (A11-53).
+    function test_whatTheOperationIsDoing() {
+        const t = make({startPage: "app:org.example.Paint"});
+        tryVerify(() => button(t, "Install Paint") !== null);
+        const op = {id: "op3", app: "org.example.Paint", name: "Paint", kind: "install", path: "helper", state: "authorizing", blocked: false, done: 0, total: 4, progress: -1, stoppable: false};
+        t.backend.operations = [op];
+        const words = find(t.win.page, i => i.objectName === "operationWords" && i.visible);
+        verify(words);
+        compare(words.text, "Waiting for permission…");
+        t.backend.operations = [Object.assign({}, op, {state: "running", stoppable: true})];
+        compare(words.text, "Preparing the installation…");
+        t.backend.operations = [Object.assign({}, op, {state: "running", receivedText: "312 MB", sizeText: "312 MB", progress: 0.7, stoppable: true})];
+        compare(words.text, "Checking what was downloaded…");
+        t.backend.operations = [Object.assign({}, op, {state: "running", receivedText: "45 MB", sizeText: "312 MB", progress: 0.1, stoppable: true})];
+        const ring = find(t.win.page, i => i.stop !== undefined && i.indeterminate !== undefined && i.visible);
+        compare(words.text, "Downloading: 45 MB of 312 MB");
+        verify(words.x >= ring.x + ring.width);
+        verify(!words.truncated);
+        verify(!ring.indeterminate);
+        compare(ring.value, 0.1);
+        compare(ring.Accessible.name, "Stop installing Paint");
+        mouseClick(ring);
+        verify(t.backend.calls.indexOf("stop:op3") >= 0);
+        t.backend.operations = [Object.assign({}, op, {state: "running", stopping: true})];
+        compare(words.text, "Stopping…");
+        t.backend.operations = [Object.assign({}, op, {state: "checking", stopping: true})];
+        compare(words.text, "Stopping…", "not “Finishing the installation…”");
+        t.backend.operations = [Object.assign({}, op, {state: "running", tooLate: true, done: 1})];
+        compare(words.text, "Too late to stop: the installation is finishing…");
+        t.backend.operations = [Object.assign({}, op, {state: "checking", progress: 1})];
+        compare(words.text, "Finishing the installation…");
+    }
+
+    // A disabled button's reason lies over the page, not under its next lines (audit 2, A6-21), and inside the window.
+    function test_theReasonIsOverThePage() {
+        const t = make({startPage: "app:org.example.Paint"});
+        t.backend.blocks = {"org.example.Paint": {get: "offline"}};
+        t.backend.revision++;
+        const tip = find(t.win.contentItem, i => i.objectName === "storeButtonTip" && i.text === "This computer is offline.");
+        verify(tip);
+        compare(tip.parent, t.win.contentItem);
+        verify(tip.x >= 0 && tip.x + tip.width <= t.win.width);
+    }
+
+    // A full disk and a connection cut say so, with what to do (audit 2, A6-19); Details opens at the end of the output.
+    function test_whyItFailed() {
+        const t = make();
+        const notice = find(t.win.contentItem, i => i.objectName === "operationNotice");
+        const lines = [];
+        for (let i = 0; i < 80; i++)
+            lines.push("resolving dependencies " + i);
+        const failed = outcome => ({"org.example.Paint": {kind: "install", name: "Paint", outcome: outcome, present: 0, total: 1, details: lines.concat(["error: the reason"]).join("\n")}});
+        t.backend.results = failed("noSpace");
+        compare(notice.text, "“Paint”: There is not enough room on the disk to install it.");
+        compare(notice.actions.map(a => a.text), ["See Storage", "Try Again", "Details…", "Close"]);
+        notice.acted("storage");
+        verify(t.backend.calls.indexOf("openStorage") >= 0);
+        t.backend.results = failed("connection");
+        compare(notice.text, "“Paint”: The connection was lost during the download. Check it, then try again.");
+        notice.acted("details");
+        const view = find(textSheet(t), i => i.objectName === "textSheetView");
+        verify(view);
+        tryVerify(() => view.contentHeight > view.height && Math.abs(view.contentY - (view.contentHeight - view.height)) < 1);
+        textSheet(t).confirm();
+
+        // Known before the password: the sheet says what is missing, and opens Storage.
+        t.backend.plans = {"org.example.Paint": {refusal: "noSpace", needed: "1.2 GB", room: "300 MB"}};
+        t.win.requestGet(t.backend.app("org.example.Paint"));
+        const s = sheet(t);
+        tryVerify(() => s.plan !== null);
+        compare(s.title, "There isn’t enough room on the disk");
+        compare(s.message, "It needs 1.2 GB, and 300 MB are free. Make room, then try again.");
+        compare(s.confirmText, "See Storage");
+        t.backend.calls = [];
+        s.confirm();
+        compare(t.backend.calls, ["openStorage"]);
+    }
+
+    // The app's translation is said on its sheet, and the installed apps' come from Settings (audit 2, A6-17).
+    function test_translations() {
+        const t = make();
+        t.backend.plans = {"org.example.Paint": {refusal: "", translated: true, packages: [{name: "paint", version: "1-1"}, {name: "paint-fr", version: "1-1"}]},
+                           "store:translations": {refusal: "", packages: [{name: "paint-fr", version: "1-1"}]}};
+        t.win.requestGet(t.backend.app("org.example.Paint"));
+        const s = sheet(t);
+        tryVerify(() => s.plan !== null);
+        compare(s.message, "Its translation into your language comes with it.\n\nThese packages will be installed:");
+        s.cancel();
+        t.win.openPage("translations");
+        tryVerify(() => s.visible && s.plan !== null);
+        compare(s.title, "Install the translations of your apps?");
+        s.confirm();
+        verify(t.backend.calls.indexOf("install:store:translations") >= 0);
+        t.backend.plans = {"store:translations": {refusal: "unavailable", detail: "translated"}};
+        t.win.openPage("translations");
+        tryVerify(() => s.visible && s.plan !== null);
+        compare(s.title, "There is nothing to translate");
+        compare(s.message, "Your apps are already in your language, or have no translation to add.");
+        s.confirm();
     }
 
     // A hand-over ("--page=uninstall:<entry>", from the launcher or Files, or any D-Bus peer: ADR-0046 D1) only OPENS the Store's own
@@ -642,6 +744,42 @@ TestCase {
         const before = t.backend.calls.filter(c => c === "openSoftwareUpdate").length;
         update.activated();
         compare(t.backend.calls.filter(c => c === "openSoftwareUpdate").length, before + 1);
+    }
+
+    // "Update, Then Install" (ADR-0080 s3): one button for both, when the Store can run Software Update's update; what it
+    // does is said first; while it runs the app's button shows it; a run that did not finish leads to Software Update.
+    function test_updateThenInstall() {
+        const t = make({startPage: "app:org.example.Paint"});
+        const s = sheet(t);
+        t.backend.canUpdateFirst = true;
+        for (const refusal of ["outdated", "unfinished"]) {
+            t.win.requestGet(t.backend.find("org.example.Paint"));
+            t.backend.planReady("org.example.Paint", "install", {refusal: refusal, unfinished: [], packages: []});
+            compare(s.confirmText, "Update, Then Install");
+            verify(s.message.indexOf("then installs") > 0, s.message);
+            verify(s.message.indexOf("password") > 0, "both requests are announced");
+            verify(s.showCancel);
+            s.confirm();
+        }
+        compare(t.backend.updatedFor, ["org.example.Paint", "org.example.Paint"]);
+        verify(t.backend.calls.indexOf("openSoftwareUpdate") < 0);
+        verify(t.backend.calls.indexOf("install:org.example.Paint") < 0, "the backend installs once the update is done");
+        // A removal never updates: Software Update, as before.
+        t.win.requestUninstall(t.backend.find("org.example.Photo"));
+        t.backend.planReady("org.example.Photo", "remove", {refusal: "unfinished", unfinished: [], packages: []});
+        compare(s.confirmText, "Update Now…");
+        s.cancel();
+        // An app an earlier install left "outdated": Update Now… asks again with this sheet.
+        t.backend.results = {"org.example.Paint": {kind: "install", name: "Paint", outcome: "outdated", present: 0, total: 1, details: ""}};
+        t.win.updateFor("org.example.Paint", t.backend.results["org.example.Paint"]);
+        verify(s.visible);
+        s.cancel();
+        t.win.updateFor("org.example.Paint", {kind: "install", outcome: "updateTerminal"});
+        verify(t.backend.calls.indexOf("openSoftwareUpdate") >= 0);
+        // The AUR's package is confirmed again, its warning with it.
+        t.backend.confirmAfterUpdate("org.example.Paint");
+        verify(s.visible);
+        s.cancel();
     }
 
     // The product page says how its last operation ended, with Try Again and Details…; the line at the bottom is for the

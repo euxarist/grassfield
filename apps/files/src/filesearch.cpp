@@ -101,7 +101,8 @@ FileSearch::Program FileSearch::named(const QString &text) const
     QStringList arguments{QStringLiteral("-i"), QStringLiteral("-b"), QStringLiteral("-l"), QString::number(kMaxResults)};
     if (!m_settings.plocateDb.isEmpty())
         arguments << QStringLiteral("-d") << m_settings.plocateDb;
-    return {m_settings.plocate, arguments << QStringLiteral("--") << text, false};
+    // One pattern a word: all of them, in any order.
+    return {m_settings.plocate, arguments << QStringLiteral("--") << text.split(QLatin1Char(' '), Qt::SkipEmptyParts), false};
 }
 
 void FileSearch::runPrograms(const QList<Program> &programs, const std::function<void(int, const std::optional<QStringList> &)> &answered)

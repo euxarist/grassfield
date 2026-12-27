@@ -174,6 +174,18 @@ function nextIconSize(sizes, size, steps) {
     return sizes[Math.max(0, Math.min(sizes.length - 1, iconStep(sizes, size) + steps))];
 }
 
+// The columns the list shows: those chosen and, when it is sorted by something that has none among them (`sortKey`), that one in the
+// place of Kind (else of the last one). `instead` holds the chosen column it stands for, which is what is kept. With Name alone, the
+// person wants the names alone.
+function shownListColumns(columns, sortKey) {
+    const id = listColumnIds.find(name => listColumnKeys[name] === sortKey);
+    if (id === undefined || columns.length === 0 || columns.some(c => c.id === id))
+        return columns;
+    const kind = columns.findIndex(c => c.id === "kind");
+    const at = kind < 0 ? columns.length - 1 : kind;
+    return columns.map((c, i) => i === at ? {id: id, instead: c} : c);
+}
+
 // The columns with `id` taken away, or added at the end.
 function toggleListColumn(columns, id) {
     const rest = columns.filter(c => c.id !== id);
