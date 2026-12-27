@@ -99,7 +99,7 @@ fl_check_wait "the gallery and the Center are closed" 5 center_is false
 # 4. remove: Remove Widget from the Calendar's context menu
 read -r kx ky kw kh <<<"$(rect_of calendar)"
 removed=""
-for n in 1 0 2; do # from the end of the menu: Remove Widget, then Edit Widgets... (the move rows above it vary)
+for n in 0 1; do # Remove Widget is the last row (the move rows above it vary)
   vs_pointer abs $((kx + kw / 2)) $((ky + kh / 2)) sleep 300 rclick >/dev/null
   vs_sleep 0.8
   fl_tap End
