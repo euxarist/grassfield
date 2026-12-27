@@ -1,0 +1,30 @@
+LicenseRef-Grassfield-logo
+
+The Grassfield logo ("Horizon": two hills above a line), in every size and form
+of the files listed as "the Grassfield logo" in branding/LICENSES.md
+(BRANDING.md in the packages).
+
+Copyright (c) 2026 Chapdel KAMGA. The logo is the mark of the Grassfield
+project. It is not under the MIT License nor under CC-BY-SA-4.0.
+
+You may, without asking and at no cost:
+
+1. copy and redistribute the logo files, unmodified, as part of the Grassfield
+   software, in source or package form, including on mirrors, in distributions
+   and on installation media;
+2. show the logo, unmodified, to speak of Grassfield: an article, a review, a
+   talk, a list of supported software.
+
+Changes that a distribution needs to build, package or fix the software do not
+end permission 1.
+
+You may not, without written permission:
+
+- modify the logo, or combine it with another mark;
+- use it as the mark of another product, service or organisation, or in a way
+  that suggests that Grassfield made or endorses something it did not;
+- keep it, or the name Grassfield, on a version of the software that you have
+  changed otherwise than as said above and that you distribute under your own
+  responsibility: such a version takes another name and another logo.
+
+THE LOGO FILES ARE PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
