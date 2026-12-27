@@ -76,12 +76,13 @@ function isTerminalClass(cls) {
     return TERMINAL_CLASSES.indexOf(c) >= 0 || TERMINAL_PREFIXES.some(p => c.startsWith(p));
 }
 
-// The helper's answer to an offer: true only while the history is on, neither lock source says locked, no authorization request
-// is open or ended less than AUTH_GRACE_MS ago (authorizingGrace: the service's Timer), and the active window is not a protected
+// The helper's answer to an offer, for the history and for the last copy it keeps with the history off (the helper knows which): true
+// only while neither lock source says locked, no authorization request is open or ended less than AUTH_GRACE_MS ago
+// (authorizingGrace: the service's Timer), and the active window is not a protected
 // password manager (ADR-0034 §2), the list of them known (protectedClasses: parseProtected's result).
-// s: {enabled, locked, helperLocked, authorizing, authorizingGrace, activeClass, protectedClasses}
-function mayRecord(s) {
-    if (!s || s.enabled !== true || s.locked !== false || s.helperLocked !== false || s.authorizing !== false
+// s: {locked, helperLocked, authorizing, authorizingGrace, activeClass, protectedClasses}
+function mayRead(s) {
+    if (!s || s.locked !== false || s.helperLocked !== false || s.authorizing !== false
             || s.authorizingGrace !== false || !Array.isArray(s.protectedClasses))
         return false;
     return !isProtectedClass(s.activeClass, s.protectedClasses);
@@ -143,6 +144,11 @@ function parseLine(text) {
 }
 
 // An "I" line: the item's metadata (never its full text).
+function pixelsOf(text) {
+    const m = /^([1-9]\d{0,4})x([1-9]\d{0,4})$/.exec(String(text === undefined ? "" : text));
+    return m ? {w: Number(m[1]), h: Number(m[2])} : null;
+}
+
 function parseItem(f) {
     if (!f || f[0] !== "I" || f.length < 13 || !/^[0-9a-f]{16}$/.test(f[1]))
         return null;
@@ -159,7 +165,9 @@ function parseItem(f) {
         title: f[9],
         excerpt: f[10],
         thumbnail: f[11],
-        app: f[12]
+        app: f[12],
+        // A picture's own size, {w, h}, null when the helper did not say it.
+        pixels: pixelsOf(f[13])
     };
 }
 

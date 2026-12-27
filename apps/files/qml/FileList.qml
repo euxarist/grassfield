@@ -18,12 +18,15 @@ FocusScope {
     required property var tab
     required property var model
 
+    // The columns chosen for the folder and, when the list is sorted by something that has none of them, that one in the place of Kind: the
+    // order in force can always be read on the list. It is only lent: what is kept for the folder is what was chosen.
+    readonly property var shownColumns: Nav.shownListColumns(root.tab.listColumns ?? Nav.defaultListColumns(false), root.tab.sortKey)
     // The columns' names in a string: the rows' cells are made again when the columns change, never for a width.
-    readonly property string columnKey: (root.tab.listColumns ?? Nav.defaultListColumns(false)).map(c => c.id).join(" ")
+    readonly property string columnKey: root.shownColumns.map(c => c.id).join(" ")
     readonly property var columnIds: root.columnKey === "" ? [] : root.columnKey.split(" ")
     // Their widths; those of the edge being dragged until it is let go, when they are kept for the folder.
     property var draggedWidths: null
-    readonly property var columnWidths: root.draggedWidths ?? (root.tab.listColumns ?? Nav.defaultListColumns(false)).map(c => c.width > 0 ? c.width : root.defaultWidth(c.id))
+    readonly property var columnWidths: root.draggedWidths ?? root.shownColumns.map(c => c.width > 0 ? c.width : root.defaultWidth(c.id))
     readonly property real otherWidth: root.columnWidths.reduce((sum, w) => sum + w, 0)
     // Name takes what the others leave.
     readonly property real nameWidth: Math.max(Tokens.filesListNameMinWidth, list.width - root.otherWidth)
@@ -81,7 +84,7 @@ FocusScope {
         case "size":
             return qsTr("Size");
         case "kind":
-            return qsTr("Kind");
+            return root.trashItself ? qsTr("Was in") : qsTr("Kind");
         case "created":
             return qsTr("Date Created");
         case "opened":
@@ -89,9 +92,10 @@ FocusScope {
         case "tags":
             return qsTr("Tags");
         case "application":
-            return qsTr("Application");
+            return qsTr("App");
         }
-        return qsTr("Date Modified");
+        // The Trash says when each item went there, and from where (FolderModel, ModifiedRole and KindRole).
+        return root.trashItself ? qsTr("Deleted") : qsTr("Date Modified");
     }
 
     // Scrolls sideways as little as it takes to show header `current` (0: Name): the keyboard's, or a column just added.
@@ -104,7 +108,10 @@ FocusScope {
 
     // The columns with new widths: a width equal to the column's own is not kept, so it follows that one.
     function keepWidths(widths: var): void {
-        root.tab.setListColumns(root.columnIds.map((id, i) => {
+        root.tab.setListColumns(root.shownColumns.map((column, i) => {
+            if (column.instead !== undefined)
+                return column.instead;
+            const id = column.id;
             const w = Math.round(widths[i]);
             return w === root.defaultWidth(id) ? {id: id} : {id: id, width: w};
         }));
@@ -225,6 +232,8 @@ FocusScope {
         view: list
         tab: root.tab
     }
+
+    readonly property bool trashItself: String(root.tab.url) === "trash:/"
 
     // Header ------------------------------------------------------------------------------------
     // One stop of the Tab key. There, the arrows go from header to header, Space or Return sorts, Shift and the arrows set the
@@ -637,7 +646,8 @@ FocusScope {
             readonly property bool expanded: root.expands && row.model.expanded === true
             // The one row rule (SidebarRow, docs/design-system.md section 12.9; UI audit of 2026-12-12, K1): the accent while the
             // window is key, with the focus or not; the inactive selection while it is not.
-            readonly property bool emphasized: plate.accented
+            // A row being renamed has no plate: its field (the accent's own green over it) and the field's ring would not show.
+            readonly property bool emphasized: plate.accented && !row.renaming
 
             // Reused (reuseItems): in the pool a row is hidden but kept; what it held for its old row ends there, as when it
             // was destroyed: a rename it showed is canceled (a field taken out of the view cancels, RenameField), a band
@@ -663,10 +673,11 @@ FocusScope {
 
             width: list.contentWidth
             height: Tokens.filesListRowHeight
+            z: row.renaming ? 1 : 0 // the field's ring over the rows beside it
             opacity: row.dimmed ? Tokens.materialDisabledOpacity : row.hidden || row.cut ? Tokens.filesHiddenOpacity : 1
             Accessible.role: Accessible.Row
             Accessible.name: DisplayName.text(row.name)
-            Accessible.description: root.columnIds.map(id => row.cellText(id)).filter(t => t !== "").join(", ")
+            Accessible.description: root.columnIds.map(id => row.cellText(id)).concat(root.columnIds.includes("tags") ? "" : rowDots.names).filter(t => t !== "").join(", ")
             Accessible.selectable: true
             Accessible.selected: row.selected
             Accessible.expandable: root.expands && row.isDir
@@ -683,6 +694,7 @@ FocusScope {
 
             SidebarRow {
                 id: plate
+                visible: !row.renaming
                 anchors.fill: parent
                 anchors.leftMargin: Tokens.spacingXs
                 anchors.rightMargin: Tokens.spacingXs
@@ -790,6 +802,7 @@ FocusScope {
                 height: parent.height - Tokens.spacingXs / 2
                 sourceComponent: RenameField {
                     originalName: row.name
+                    draft: root.tab.renameDraft ?? ""
                     baseLength: root.tab.app.baseNameLength(row.name, row.isDir)
                     onCommitted: name => root.tab.commitRename(name)
                     onCanceled: root.tab.cancelRename()
@@ -858,6 +871,7 @@ FocusScope {
                     const mods = event.modifiers & (Qt.ShiftModifier | Qt.ControlModifier);
                     const nameEnd = rowDots.visible ? rowDots.x + rowDots.width : nameText.x + Math.min(nameText.paintedWidth, nameText.width);
                     mouse.bandStart = event.x > nameEnd + Tokens.spacingSm;
+                    mouse.onName = !mouse.bandStart;
                     if (mouse.bandStart) {
                         mouse.pressModifiers = mods;
                         root.bandPress(mouse, event.x, event.y, mods);
@@ -893,8 +907,15 @@ FocusScope {
                     mouse.bandStart = false;
                     root.banding = false;
                 }
+                // Open with one click (Settings > Mouse): a plain click on the name or the icon that was no drag opens; with Shift or
+                // Control, or beside the name, it selects.
+                property bool onName: false
+                onClicked: event => {
+                    if (root.tab.app.openWithOneClick && mouse.onName && event.button === Qt.LeftButton && (event.modifiers & (Qt.ShiftModifier | Qt.ControlModifier)) === 0)
+                        root.tab.activate(row.index, root.model, event.modifiers);
+                }
                 onDoubleClicked: event => {
-                    if (event.button === Qt.LeftButton)
+                    if (event.button === Qt.LeftButton && !(root.tab.app.openWithOneClick && mouse.onName))
                         root.tab.activate(row.index, root.model, event.modifiers);
                 }
                 drag.onActiveChanged: {

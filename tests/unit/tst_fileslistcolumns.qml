@@ -95,6 +95,23 @@ TestCase {
                             application: "Notes"});
     }
 
+    // Sorted by something the list has no column for: its column is lent the place of Kind, and what is kept is what was chosen.
+    function test_theSortIsAlwaysRead() {
+        fakeTab.sortKey = Nav.listColumnKeys.created;
+        compare(view.columnIds, ["modified", "size", "created"]);
+        view.widen(0, 20);
+        compare(fakeTab.listColumns.map(c => c.id), ["modified", "size", "kind"]);
+        verify(fakeTab.listColumns[0].width > 0 && fakeTab.listColumns[2].width === undefined);
+        fakeTab.sortKey = Nav.listColumnKeys.size;
+        compare(view.columnIds, ["modified", "size", "kind"]);
+        fakeTab.listColumns = [{id: "size"}];
+        fakeTab.sortKey = Nav.listColumnKeys.tags;
+        compare(view.columnIds, ["tags"], "without Kind, the last one");
+        fakeTab.listColumns = [];
+        compare(view.columnIds, [], "the names alone");
+        fakeTab.sortKey = 0;
+    }
+
     function init() {
         test.width = 900;
         fakeTab.listColumns = test.three;

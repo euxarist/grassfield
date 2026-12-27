@@ -28,6 +28,7 @@
 #include <gtest/gtest.h>
 
 #include <sys/stat.h>
+#include <unistd.h>
 
 namespace
 {
@@ -92,11 +93,20 @@ protected:
         // Other tests of this binary may have left commands in KIO's history: what counts is what changes.
         m_kioUndoBefore = KIO::FileUndoManager::self()->isUndoAvailable();
         m_serialBefore = KIO::FileUndoManager::self()->currentCommandSerialNumber();
+        m_firstSerial = KIO::FileUndoManager::self()->newCommandSerialNumber();
+    }
+    // The next command KIO would undo is one of this test's: another test's may be there already, or come late (KIO records a
+    // command when its job is over, with the number it had when it began).
+    bool kioRecorded() const
+    {
+        const auto *kio = KIO::FileUndoManager::self();
+        return kio->isUndoAvailable() && kio->currentCommandSerialNumber() > m_firstSerial;
     }
     QString d(const char *name = "") const { return m_dir.filePath(QString::fromLatin1(name)); }
     QTemporaryDir m_dir;
     bool m_kioUndoBefore = false;
     quint64 m_serialBefore = 0;
+    quint64 m_firstSerial = 0;
 };
 } // namespace
 
@@ -393,6 +403,31 @@ TEST_F(FileOps, NewFolderWithSelectionIsOneUndoStep)
     EXPECT_FALSE(present(d("New Folder With Items 3")));
 }
 
+// The window's Undo and Redo follow undoChanged: after one Undo both are said to be possible again (a scenario found Redo dead, and a
+// second Undo with it).
+TEST_F(FileOps, TheWindowHearsThatAnUndoIsOver)
+{
+    FilesApp app(QList<QUrl>{});
+    bool undoSaid = false;
+    bool redoSaid = false;
+    QObject::connect(&app, &FilesApp::undoChanged, &app, [&] {
+        undoSaid = app.canUndo();
+        redoSaid = app.canRedo();
+    });
+    app.newFolder(url(m_dir.path()), nullptr);
+    ASSERT_TRUE(waitFor([&] { return present(d("untitled folder")); }));
+    app.rename(url(d("untitled folder")), QStringLiteral("Projects"), nullptr);
+    ASSERT_TRUE(waitFor([&] { return present(d("Projects")) && app.undoText().contains(QLatin1String("Projects")); }));
+    app.undo();
+    ASSERT_TRUE(waitFor([&] { return present(d("untitled folder")); }));
+    EXPECT_TRUE(waitFor([&] { return redoSaid; }, 5000)) << "Redo";
+    EXPECT_TRUE(undoSaid) << "Undo again: the new folder itself";
+    app.redo();
+    EXPECT_TRUE(waitFor([&] { return present(d("Projects")); }));
+    // The item has its name before the command is back in KIO's history: over only then, or it lands in the next test's.
+    EXPECT_TRUE(waitFor([&] { return kioRecorded(); }));
+}
+
 TEST_F(FileOps, RenameNItemsIsAllOrNothingAndOneUndoStep)
 {
     FilesApp app(QList<QUrl>{});
@@ -449,7 +484,8 @@ TEST_F(FileOps, UndoFollowsTheOrderOfTheCommandsWhoeverRecordedThem)
     // A single rename (a KIO job, recorded by KIO), then a batch (Files' own command), then a link (Make Link).
     app.rename(url(d("one.txt")), QStringLiteral("uno.txt"), nullptr);
     ASSERT_TRUE(waitFor([&] { return present(d("uno.txt")); }));
-    ASSERT_TRUE(waitFor([&] { return KIO::FileUndoManager::self()->isUndoAvailable(); }));
+    // Recorded, this one: KIO's history is the process's, and what the tests before left there can be undone at once.
+    ASSERT_TRUE(waitFor([&] { return app.undoText().contains(QLatin1String("uno.txt")); }));
     QVariantMap add;
     add.insert(QStringLiteral("mode"), 1);
     add.insert(QStringLiteral("addText"), QStringLiteral("-x"));
@@ -608,7 +644,7 @@ TEST_F(FileOps, ARollbackThatFailedToSaysWhatStayedChangedAndKeepsItUndoable)
     const QString why = app.renameItems({url(d("a.txt")), url(d("b.txt")), url(d("c.txt"))}, add, nullptr);
     BatchOps::setStepHook({});
     ::chmod(QFile::encodeName(m_dir.path()).constData(), 0700);
-    EXPECT_TRUE(why.contains(QStringLiteral("These stayed changed"))) << why.toStdString();
+    EXPECT_TRUE(why.contains(QStringLiteral("These kept the change"))) << why.toStdString();
     EXPECT_TRUE(why.contains(QStringLiteral("a-x.txt"))) << "it names the item";
     EXPECT_FALSE(why.contains(QStringLiteral("Nothing was changed")));
     EXPECT_EQ(read(d("a-x.txt")), QByteArray("a"));
@@ -701,6 +737,50 @@ TEST_F(FileOps, APastedCopyShowsItsAmountsInTheCopyWindow)
     EXPECT_TRUE(told.messages.isEmpty());
 }
 
+// Compress has a row of the progress window like a copy, and its Stop (cancelJob) ends it: no error, no half-made archive, no
+// hidden staging file and no bsdtar left (audit of 2026-12-24, T7: nothing called the archives' cancel).
+TEST_F(FileOps, StoppingACompressLeavesNothing)
+{
+    if (QStandardPaths::findExecutable(QStringLiteral("bsdtar")).isEmpty())
+        GTEST_SKIP() << "bsdtar is not installed";
+    FilesApp app(QList<QUrl>{});
+    Told told(app);
+    app.setProgressDelayForTests(1);
+    // Bytes that do not compress away at once: the job is still running when it is stopped.
+    QByteArray block(8 * 1024 * 1024, Qt::Uninitialized);
+    quint32 seed = 1;
+    for (char &c : block)
+        c = char((seed = seed * 1664525u + 1013904223u) >> 24);
+    for (int i = 0; i < 24; ++i)
+        write(d("src/big/f") + QString::number(i), block);
+    app.compress({url(d("src/big"))}, nullptr);
+    ASSERT_TRUE(waitFor([&] { return !app.jobs().isEmpty(); }));
+    const QVariantMap row = app.jobs().constFirst().toMap();
+    EXPECT_TRUE(row.value(QStringLiteral("title")).toString().contains(QStringLiteral("big.zip"))) << row.value(QStringLiteral("title")).toString().toStdString();
+    EXPECT_EQ(row.value(QStringLiteral("percent")).toInt(), -1) << "bsdtar tells no amounts: the bar sweeps";
+    EXPECT_TRUE(row.value(QStringLiteral("detail")).toString().isEmpty());
+    app.cancelJob(row.value(QStringLiteral("id")).toInt());
+    EXPECT_TRUE(app.jobs().isEmpty());
+    EXPECT_TRUE(app.activity().isEmpty());
+    const auto left = [&] { return QDir(d("src")).entryList(QDir::AllEntries | QDir::Hidden | QDir::NoDotAndDotDot); };
+    EXPECT_TRUE(waitFor([&] { return left() == QStringList{QStringLiteral("big")}; })) << left().join(QLatin1Char(' ')).toStdString();
+    EXPECT_TRUE(told.messages.isEmpty()) << "a stop is no error";
+    // Killed and reaped: no bsdtar is left among this process's children, running or a zombie.
+    const auto archiving = [] {
+        QFile children(QStringLiteral("/proc/self/task/%1/children").arg(::gettid()));
+        if (!children.open(QIODevice::ReadOnly))
+            return false; // a kernel that does not list them
+        for (const QByteArray &pid : children.readAll().simplified().split(' ')) {
+            QFile comm(QStringLiteral("/proc/%1/comm").arg(QString::fromLatin1(pid)));
+            if (comm.open(QIODevice::ReadOnly) && comm.readAll().trimmed() == "bsdtar")
+                return true;
+        }
+        return false;
+    };
+    EXPECT_TRUE(waitFor([&] { return !archiving(); }));
+    EXPECT_TRUE(waitFor([&] { return left() == QStringList{QStringLiteral("big")}; })) << left().join(QLatin1Char(' ')).toStdString();
+}
+
 // A drop that is no move: on the folder the item is in (the release over the source's own column), or of a folder on itself or
 // into its own tree. Nothing is moved or copied, no job runs, and a folder dropped into itself says why.
 TEST_F(FileOps, ADropOnTheSourcesOwnPlaceMovesNothing)
@@ -781,6 +861,28 @@ TEST_F(FileOps, SendWithLocalSendRefusesOtherVectorsAndADevSession)
     EXPECT_TRUE(told.messages.first().contains(QStringLiteral("development session"))) << told.messages.first().toStdString();
     hadDev ? qputenv("GRASSFIELD_DEV", devBefore) : qunsetenv("GRASSFIELD_DEV");
     hadSession ? qputenv("GRASSFIELD_SESSION", sessionBefore) : qunsetenv("GRASSFIELD_SESSION");
+}
+
+TEST_F(FileOps, WhatAnotherApplicationNamesIsShownAndNeverExpanded)
+{
+    write(d("photos.zip"), "PK");
+    const auto archivesOf = [](const FilesApp &app) {
+        int n = 0;
+        for (const QVariant &window : app.startWindows())
+            n += int(window.toMap().value(QStringLiteral("archives")).value<QList<QUrl>>().size());
+        return n;
+    };
+    // Opened with Files by hand: expanded, as a double-click does.
+    FilesApp opened({url(d("photos.zip"))});
+    EXPECT_EQ(archivesOf(opened), 1);
+    // "Show in folder" of another application (ADR-0082: --folders, --select): its folder, the archive selected.
+    FilesApp shown({url(d("photos.zip"))});
+    shown.setShowOnly(true);
+    EXPECT_EQ(archivesOf(shown), 0);
+    ASSERT_EQ(shown.startWindows().size(), 1);
+    const QVariantMap window = shown.startWindows().constFirst().toMap();
+    EXPECT_EQ(window.value(QStringLiteral("folder")).toUrl(), url(m_dir.path()));
+    EXPECT_EQ(window.value(QStringLiteral("select")).value<QList<QUrl>>(), QList<QUrl>{url(d("photos.zip"))});
 }
 
 // Owner report 2026-11-22 ("make WordCraft the default for Word files"): Change All… in the Grassfield session writes the session's

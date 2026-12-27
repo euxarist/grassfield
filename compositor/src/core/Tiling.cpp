@@ -640,6 +640,20 @@ namespace gf::tiling {
         return r;
     }
 
+    Rect broughtInside(const Rect& frame, const Rect& area, const Constraints& limits) {
+        if (!(area.w > 0) || !(area.h > 0))
+            return frame;
+        Rect r = frame;
+        if (r.w > area.w)
+            r.w = std::max(std::floor(area.w), std::ceil(limits.minW));
+        if (r.h > area.h)
+            r.h = std::max(std::floor(area.h), std::ceil(limits.minH + limits.band));
+        // The far edges first: a window larger than the area keeps its titlebar's start in it.
+        r.x = std::max(area.x, std::min(r.x, area.x + area.w - r.w));
+        r.y = std::max(area.y, std::min(r.y, area.y + area.h - r.h));
+        return Rect{std::round(r.x), std::round(r.y), r.w, r.h};
+    }
+
     bool fitsOnMove(const std::optional<DeskPlace>& from, std::string_view toOutput, bool toSpecial) {
         return !toSpecial && from && !from->special && !from->output.empty() && !toOutput.empty() && from->output != toOutput;
     }
@@ -1368,6 +1382,7 @@ namespace gf::tiling {
             case Reason::Forgotten: return "forgotten";
             case Reason::Relaid: return "relaid";
             case Reason::Invalid: return "invalid";
+            case Reason::Unfit: return "unfit";
             case Reason::Locked: return "locked";
             case Reason::Unavailable: return "unavailable";
         }
@@ -1639,7 +1654,7 @@ namespace gf::tiling {
 
     // gfc1-reply: grassfield-tiling
     // The state, the reply of `hyprctl grassfield-tiling` (tests/ci/gfc_parity.py checks it against the ADR's reply line).
-    std::string stateJson(uint64_t generation, std::span<const StateOutput> outputs, const Suggestion* suggestion, std::span<const SplitDesk> splits, std::span<const uint64_t> unfit, std::span<const uint64_t> fixed, std::span<const WindowFit> unfitZones) {
+    std::string stateJson(uint64_t generation, std::span<const StateOutput> outputs, const Suggestion* suggestion, std::span<const SplitDesk> splits, std::span<const uint64_t> unfit, std::span<const uint64_t> fixed, std::span<const WindowFit> unfitZones, std::span<const WindowParent> parents) {
         std::string out{R"({"v":")"};
         out += gf::gfc::jsonEscape(gf::gfc::kVersion);
         out += std::format(R"(","type":"tiling","gen":{},"outputs":[)", generation);
@@ -1689,6 +1704,9 @@ namespace gf::tiling {
             appendNames(out, unfitZones[i].places);
             out += '}';
         }
+        out += R"(],"parents":[)";
+        for (size_t i = 0; i < parents.size(); ++i)
+            out += std::format(R"({}{{"address":"{:x}","parent":"{:x}","modal":{}}})", i == 0 ? "" : ",", parents[i].address, parents[i].parent, parents[i].modal);
         out += ']';
         if (!suggestion) {
             out += R"(,"suggestion":null})";

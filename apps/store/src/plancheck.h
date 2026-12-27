@@ -40,6 +40,7 @@ enum class Refusal {
     Unfinished, // pacman -Qu lists packages: the last system update did not finish
     Outdated,   // the plan upgrades an installed package, does not resolve, or its first file is gone from the mirror
     Offline,    // an install needs the network
+    NoSpace,    // what it downloads and installs does not fit on the disk
     Dependency, // (uninstall) other installed packages need it
     Protected,  // (uninstall) the plan takes a protected package along; (AUR) it would build one
     OmarchyChanged, // (setup, AUR) the installed Omarchy lacks the recipe, or a pinned file differs from the catalog's pin
@@ -50,6 +51,7 @@ enum class Refusal {
 
 struct InstallPlan {
     Refusal refusal = Refusal::None;
+    QStringList asked; // the names it was asked for: the app's, then its translation and dictionary (translations.h)
     QList<PlannedPackage> packages; // what pacman would add, the app's own first
     // (AUR) what yay would build from the AUR, the app's own first (repo "aur", the AUR's version), and whether a
     // dependency the AUR gave could not be read (the plan may then miss a package the build pulls in).
@@ -60,6 +62,7 @@ struct InstallPlan {
     QStringList unfinished; // Unfinished: pacman -Qu's lines
     QStringList upgrades;   // Outdated: the installed packages the plan would upgrade
     QString protectedPackage; // Protected (AUR): the name of the deny list it would build
+    qint64 needed = 0, room = 0; // NoSpace: what it needs and what is free, in bytes
     QStringList access;     // (Flatpak) what its metadata lets it reach (flatpak.h flatpakAccess)
     QList<FlatpakGrant> permissions; // (Flatpak) the same, grant by grant (flatpakpermissions.h), and how many more
     int morePermissions = 0;
@@ -68,6 +71,7 @@ struct InstallPlan {
 
 struct RemovePlan {
     Refusal refusal = Refusal::None;
+    QStringList asked; // the names to remove: the app's, and its installed translations, which need it
     QList<PlannedPackage> packages; // what pacman -Rns would remove (name, version)
     QStringList dependents;         // Dependency: the installed packages that need it
     QString protectedPackage;       // Protected: the first one the plan would take along
@@ -82,9 +86,17 @@ struct PlanTools {
     // The HTTP statuses of HEAD requests for a plan's files, in order (fetch.h headStatuses: all at once, one deadline);
     // unset: the mirror is not asked.
     std::function<QList<int>(const QList<QUrl> &)> heads;
-    // "" unless the system's sync databases are older than the mirror's (databasesBehind): then what Software Update said,
-    // and every install is refused as Outdated before anything downloads.
+    // "" unless the system's sync databases are older than the mirror's (databasesBehind): then what Software Update said.
+    // An install goes on only when the mirror says that it still has every file of its plan (`heads`); else Outdated,
+    // before anything downloads (ADR-0080 s2).
     QString behind;
+    // The bytes free where pacman installs and where it keeps what it downloads (its cache), and whether both are one disk;
+    // unset, or a negative number: not checked.
+    struct Room {
+        qint64 system = -1, cache = -1;
+        bool oneDisk = true;
+    };
+    std::function<Room()> room;
 };
 
 // Whether the system's sync databases are older than the mirror's, by Software Update's own answer (ADR-0033's
@@ -93,8 +105,9 @@ struct PlanTools {
 // answer counts, whatever its state (up-to-date, available or not-set-up, the three that list the system's updates; after a
 // failed check, the one the shell keeps as `previous`), when it lists other updates or an Omarchy release (Grassfield's own
 // release is not the mirror's) and came after pacman last synced the databases (`lastSync`: an answer from before a sync
-// says nothing of the databases now). The mirror then no longer has the old files (the owner's rc1-7: 404s mid-download),
-// so an install would fail: the system is updated first, never its databases alone (a partial upgrade, S4). "" when not
+// says nothing of the databases now). The mirror then no longer has some of the old files (the owner's rc1-7: 404s
+// mid-download): it is asked for each file of a plan, and when one is gone the system is updated first, never its databases
+// alone (a partial upgrade, S4). "" when not
 // behind or not known; else a line for the log.
 QString databasesBehind(const QByteArray &softwareUpdate, const QDateTime &lastSync);
 // When pacman last completed a sync of the databases: the newest status-change time (ctime) of its sync databases
@@ -109,17 +122,48 @@ QDateTime lastSync(const QString &syncDir);
 // lets a file be: "Exceeded the maximum allowed file size"), as grassfield-store-helper logs them: the databases were older
 // than the mirror (S5).
 bool downloadGone(const QString &log);
+// The disk was full, or a download failed for another reason than a missing file (no name, no answer, a connection cut), as
+// pacman (LC_ALL=C) and flatpak write them.
+bool diskFull(const QString &log);
+bool downloadFailed(const QString &log);
 
 // A setup's recipe and the catalog's pins (ADR-0037 g), checked against the installed Omarchy at `root`.
 struct SetupCheck {
     QString root;   // ${OMARCHY_PATH:-/usr/share/omarchy}
     QString recipe; // omarchy-install-… or omarchy-remove-…
-    QList<std::pair<QString, QString>> pins; // (path in Omarchy's folder, SHA-256)
+    QList<std::pair<QString, QString>> pins; // (path in Omarchy's folder, SHA-256): the recipe's (recipePins)
 };
 
 // The first pinned file that is missing or differs from its pin in Omarchy's folder `root` (its path, in pin order), ""
 // when every one matches; "(no pins)" for an empty list (nothing says the files are the ones read).
 QString omarchyDifference(const QString &root, const QList<std::pair<QString, QString>> &pins);
+
+// What Grassfield read of a supported Omarchy release for the commands the Store runs (ADR-0080): the files each command
+// reaches, and every such file's SHA-256. /usr/share/grassfield/store/omarchy-setups.json, written by
+// scripts/dev/omarchy-setup-pins.py. "" of what is not in the rules is dropped (a broken file: no release).
+struct OmarchyRelease {
+    QString omarchy; // the package's version, 4.6.3-1
+    QHash<QString, QStringList> commands;
+    QHash<QString, QString> files;
+};
+QList<OmarchyRelease> parseOmarchyReleases(const QByteArray &json);
+
+// The pins one command runs under: those of the first source whose files for it all match the installed Omarchy at `root`,
+// a release of `releases` (newest first), else the catalog's, narrowed to what the command reaches (the files a verified
+// script names, transitively: usedPins). `differs`: "" when they match; else the first file that does not ("" pins then).
+// `known`: some source names the command and what it calls first (requiredPins).
+struct RecipePins {
+    QList<std::pair<QString, QString>> pins;
+    QString differs;
+    bool known = false;
+};
+RecipePins recipePins(const QString &root, const QString &recipe, const QList<std::pair<QString, QString>> &catalog,
+                      const QList<OmarchyRelease> &releases);
+// Of `pins`, the ones `recipe` reaches in the installed Omarchy at `root`: its own file; then, for each pinned script that
+// matches its pin, the pinned files its lines name (an `omarchy-*` command, a path of Omarchy's folder, every pinned file
+// under a folder it names, a helper sourced from its own folder). A line that is only a comment names nothing, and a script
+// that does not match is kept, and not read: what differs is found by omarchyDifference.
+QList<std::pair<QString, QString>> usedPins(const QString &root, const QString &recipe, const QList<std::pair<QString, QString>> &pins);
 
 // The files of Omarchy's folder the catalog must pin for a recipe, one of the AUR's two commands or Get Flatpak's
 // omarchy-pkg-add: its own, and for omarchy-pkg-aur-add and omarchy-pkg-add the omarchy-pkg-missing they call first

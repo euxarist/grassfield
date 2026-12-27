@@ -24,7 +24,7 @@ TestCase {
     function words(extra) {
         const t = {subtitleSystem: "System command", subtitleWindow: "Window", appearance: "Toggle Appearance", appearanceWords: ["theme"],
             appearanceDark: "Dark", appearanceLight: "Light", saver: "Start Screen Saver", saverWords: ["screensaver"], trashEmpty: "Empty Trash", trashEmptyWords: [], trashOpen: "Open Trash", trashOpenWords: [],
-            showDesktop: "Show Desktop", showDesktopWords: [], volumeUp: "Volume Up", volumeUpWords: [], volumeDown: "Volume Down", volumeDownWords: [],
+            showDesktop: "Show Desktop", showDesktopWords: [], emoji: "Emoji & Characters", emojiWords: ["emoji"], volumeUp: "Volume Up", volumeUpWords: [], volumeDown: "Volume Down", volumeDownWords: [],
             mute: "Mute", unmute: "Unmute", muteWords: [], stateMuted: "Muted", stateNotMuted: "Sound on", play: "Play", pause: "Pause", playWords: [],
             statePlaying: "Playing", statePaused: "Paused", nextTrack: "Next Track", nextTrackWords: [], previousTrack: "Previous Track", previousTrackWords: [],
             tileWord: "window", tileFmt: "Move Window: %1", arrangeFmt: "Arrange Windows: %1", places: places, layouts: layouts,
@@ -44,7 +44,7 @@ TestCase {
     }
 
     function sysAct() {
-        return {appearance: rec("appearance"), startSaver: rec("startSaver"), emptyTrash: rec("ask-empty-trash"), openTrash: rec("openTrash"), showDesktop: rec("showDesktop"),
+        return {appearance: rec("appearance"), startSaver: rec("startSaver"), emptyTrash: rec("ask-empty-trash"), openTrash: rec("openTrash"), showDesktop: rec("showDesktop"), emoji: rec("emoji"),
             volume: rec("volume"), media: rec("media")};
     }
 
@@ -89,7 +89,7 @@ TestCase {
 
     function test_systemEachIdCallsItsFunction() {
         const r = reg(Builtin.systemCommands(words(), sysState(), sysAct(), refuses));
-        const want = {"sys.saver": "startSaver", "sys.appearance": "appearance:false", "sys.trash.empty": "ask-empty-trash", "sys.trash.open": "openTrash", "sys.desktop": "showDesktop",
+        const want = {"sys.saver": "startSaver", "sys.appearance": "appearance:false", "sys.trash.empty": "ask-empty-trash", "sys.trash.open": "openTrash", "sys.desktop": "showDesktop", "sys.emoji": "emoji",
             "sys.volume.up": "volume:up", "sys.volume.down": "volume:down", "sys.volume.mute": "volume:mute", "sys.media.toggle": "media:toggle",
             "sys.media.next": "media:next", "sys.media.previous": "media:previous"};
         for (const id of Object.keys(want)) {
@@ -138,6 +138,7 @@ TestCase {
         locked = true;
         const r = reg(Builtin.systemCommands(words(), sysState(), sysAct(), refuses)
             .concat(Builtin.windowCommands(words(), ctx(), winAct(), refuses))
+            .concat(Builtin.toolCommands(toolWords(), toolState(), toolAct(), refuses))
             .concat(Builtin.toggleCommands(words(), togState(), togAct(), refuses)));
         for (const e of r.entries)
             runId(r, e.id);
@@ -145,6 +146,59 @@ TestCase {
         locked = false;
         runId(r, "set.wifi");
         compare(calls, ["wifi:false"]);
+    }
+
+    // ---- the small tools (A11-41) ----
+
+    function toolState(extra) {
+        return Object.assign({canHibernate: true, trackpad: {present: true, off: false}}, extra || {});
+    }
+    function toolAct() {
+        return {timer: rec("timer"), cities: rec("cities"), hibernate: rec("hibernate"), trackpad: rec("trackpad")};
+    }
+    function toolWords() {
+        return words({cities: "World Clock", citiesWords: ["time in other cities"], hibernate: "Hibernate", hibernateWords: [], trackpadOn: "Turn Trackpad On", trackpadOff: "Turn Trackpad Off", trackpadWords: [], timer: "New Timer or Reminder", timerWords: [], timerHint: "Or type it here"});
+    }
+
+    function test_timerField() {
+        const r = reg(Builtin.toolCommands(toolWords(), toolState(), toolAct(), refuses));
+        for (const q of ["timer", "minuteur", "rappel", "reminder"])
+            compare(Commands.match(r, q)[0].cmd.id, "sys.timer", q);
+        verify(runId(r, "sys.timer"));
+        compare(calls, ["timer"]);
+    }
+
+    // Hibernate: only where the computer can, and "veille" alone is Sleep's.
+    function test_hibernate() {
+        const r = reg(Builtin.toolCommands(toolWords(), toolState(), toolAct(), refuses));
+        for (const q of ["hibernate", "veille prolongée", "hiberner"])
+            verify(Commands.match(r, q)[0].cmd.id === "sys.hibernate" && Commands.ordered(Commands.match(r, q)[0].cmd, q, false), q);
+        verify(!Commands.ordered(Commands.find(r, "sys.hibernate"), "veille", false));
+        verify(runId(r, "sys.hibernate"));
+        compare(calls, ["hibernate"]);
+        verify(!runId(reg(Builtin.toolCommands(toolWords(), toolState({canHibernate: false}), toolAct(), refuses)), "sys.hibernate"));
+    }
+
+    function test_cities() {
+        const r = reg(Builtin.toolCommands(toolWords(), toolState(), toolAct(), refuses));
+        for (const q of ["world clock", "fuseaux horaires", "other cities"])
+            verify(Commands.match(r, q)[0].cmd.id === "sys.cities" && Commands.ordered(Commands.match(r, q)[0].cmd, q, false), q);
+        verify(!Commands.ordered(Commands.find(r, "sys.cities"), "time", false) && !Commands.ordered(Commands.find(r, "sys.cities"), "heure", false));
+        verify(runId(r, "sys.cities"));
+        compare(calls, ["cities"]);
+    }
+
+    // The trackpad: naming it never turns it off, asking for it does; only where there is one.
+    function test_trackpad() {
+        const on = reg(Builtin.toolCommands(toolWords(), toolState(), toolAct(), refuses));
+        verify(!Commands.ordered(Commands.find(on, "set.trackpad"), "trackpad", false) && Commands.ordered(Commands.find(on, "set.trackpad"), "couper le pavé tactile", true));
+        runId(on, "set.trackpad");
+        const off = reg(Builtin.toolCommands(toolWords(), toolState({trackpad: {present: true, off: true}}), toolAct(), refuses));
+        compare(Commands.find(off, "set.trackpad").title, "Turn Trackpad On");
+        verify(Commands.ordered(Commands.match(off, "touchpad")[0].cmd, "touchpad", false), "off, one word brings it back");
+        runId(off, "set.trackpad");
+        compare(calls, ["trackpad:true", "trackpad:false"]);
+        verify(!runId(reg(Builtin.toolCommands(toolWords(), toolState({trackpad: {present: false, off: false}}), toolAct(), refuses)), "set.trackpad"));
     }
 
     // ---- S3 ----
@@ -242,6 +296,27 @@ TestCase {
     }
 
     // The query and the title are compared without punctuation, and a no-break space is a space.
+    // "heure" and "demain" are words of the timed rows' titles and ask for no Calm (audit S1-27); Calm's own words do.
+    function test_timeWordsDoNotTurnCalmOn() {
+        const fr = {calmTurnOn: "Activer Calme", calmHour: "Calme pendant 1 heure", calmTomorrow: "Calme jusqu’à demain", calmName: "calme", calmWords: ["silencieux", "ne pas déranger"]};
+        const r = reg(Builtin.toggleCommands(words(fr), togState(), togAct(), refuses));
+        const ordered = q => Commands.match(r, q).filter(h => Commands.ordered(h.cmd, q, false)).map(h => h.cmd.id);
+        compare(ordered("heure"), []);
+        compare(ordered("1 heure"), []);
+        compare(ordered("demain"), []);
+        verify(Commands.match(r, "heure").length > 0, "the row is still listed");
+        compare(ordered("calme 1 heure"), ["set.calm.hour"]);
+        compare(ordered("silence demain")[0], "set.calm.tomorrow");
+        compare(ordered("calme")[0], "set.calm");
+    }
+
+    // Emoji & Characters is found by its everyday names (audit A13-05).
+    function test_emojiIsFound() {
+        const r = reg(Builtin.systemCommands(words(), sysState(), sysAct(), refuses));
+        for (const q of ["emoji", "émoji", "emojis", "smiley", "symbole", "symbol", "caractères spéciaux", "accents"])
+            compare(Commands.match(r, q)[0].cmd.id, "sys.emoji", q);
+    }
+
     function test_windowCommandsMatchWithoutPunctuationAndNbsp() {
         const r = reg(Builtin.windowCommands(words(), ctx(), winAct(), refuses));
         for (const w of ["move window left", "move window: left", "Move  Window:Left", "window left"])
