@@ -173,7 +173,7 @@ namespace gf::overview {
                     const auto p = in.number();
                     if (!p || !std::isfinite(*p) || *p < 0 || *p > 1)
                         return Error{"progress is not a number in 0..1"};
-                    request.progress = *p;
+                    request.progress = p;
                 } else if (!in.skipValue())
                     return Error{std::format("malformed value of {}", *key)};
             } while (in.take(','));
