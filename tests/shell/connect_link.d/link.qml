@@ -39,7 +39,7 @@ ShellRoot {
         when: false
     }
 
-    // A notification as Quickshell gives it, from an application that has a name of this computer's too.
+    // A notification as Quickshell gives it, that names an application of this computer.
     component Notice: QtObject {
         property int id: 7
         property bool tracked: false
@@ -52,7 +52,7 @@ ShellRoot {
         property real expireTimeout: -1
         property string image: ""
         property bool resident: true
-        property string desktopEntry: ""
+        property string desktopEntry: "org.grassfield.Preview"
         property bool hasInlineReply: false
         property string inlineReplyPlaceholder: ""
         property var hints: ({})

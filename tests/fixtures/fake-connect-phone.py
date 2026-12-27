@@ -11,7 +11,7 @@ Asked for its files it answers with a server that does not exist (user, port, pa
 that its owner has not allowed it. Asked for its SMS it answers with two conversations, one of 40 messages, and a message that is sent through
 it comes back as sent. It has two contacts.
 
-The variable GF_PHONE_PAUSE makes it stop for so many seconds in the middle of each file it receives. With GF_PHONE_GRASSFIELD=1 it is
+The variable GF_PHONE_PAUSE makes it stop for so many seconds in the middle of each file it receives or sends. With GF_PHONE_GRASSFIELD=1 it is
 another computer with Grassfield Connect.
 
 One command a line: pair | accept | unpair | battery N | notify | call | file NAME open|quiet | send TYPE JSON | say JSON | quit
@@ -70,7 +70,12 @@ def identity(folder):
 def serve(listener, context, content):
     raw, _ = listener.accept()
     with context.wrap_socket(raw, server_side=True) as link:
-        link.sendall(content)
+        link.sendall(content[:len(content) // 2])
+        time.sleep(float(os.environ.get("GF_PHONE_PAUSE", 0)))
+        try:
+            link.sendall(content[len(content) // 2:])
+        except OSError:
+            print("cut", flush=True)
     listener.close()
 
 
