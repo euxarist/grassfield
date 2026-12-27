@@ -85,7 +85,9 @@ ShellRoot {
         // Control: unlocked, each surface opens.
         search.show("");
         check("control: search opens unlocked", search.open);
-        search.hide();
+        SessionState.securityKeyboard = true;
+        check("a security sheet that may hold the keyboard closes search", !search.open);
+        SessionState.securityKeyboard = false;
         apps.show();
         check("control: apps opens unlocked", apps.open);
         apps.hide();
