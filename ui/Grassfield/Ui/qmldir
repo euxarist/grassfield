@@ -14,6 +14,7 @@ PasswordField 1.0 PasswordField.qml
 LockMessage 1.0 LockMessage.qml
 ShakeCue 1.0 ShakeCue.qml
 LockFace 1.0 LockFace.js
+ClockHours 1.0 ClockHours.js
 Icon 1.0 Icon.qml
 Glide 1.0 Glide.qml
 NavChevron 1.0 NavChevron.qml
@@ -81,6 +82,7 @@ UnifiedToolbar 1.0 UnifiedToolbar.qml
 RimmedCapsule 1.0 RimmedCapsule.qml
 ToolbarGroup 1.0 ToolbarGroup.qml
 AlertFrame 1.0 AlertFrame.qml
+AppVolumeRow 1.0 AppVolumeRow.qml
 AlertButtons 1.0 AlertButtons.qml
 AlertDetails 1.0 AlertDetails.qml
 DropRing 1.0 DropRing.qml
@@ -92,7 +94,10 @@ internal CapsuleButton CapsuleButton.qml
 internal WindowGlyph WindowGlyph.qml
 internal AppIconFallback AppIconFallback.qml
 internal FieldFrame FieldFrame.qml
+internal HoverInk HoverInk.qml
+internal HitRoom HitRoom.qml
 internal StateScene StateScene.qml
+internal TextMenuPopup TextMenuPopup.qml
 AutoAppearance 1.0 AutoAppearance.js
 NotificationPrefs 1.0 NotificationPrefs.js
 SettingsContract 1.0 SettingsContract.js
@@ -110,3 +115,10 @@ Swatch 1.0 Swatch.qml
 IconDecodePrewarm 1.0 IconDecodePrewarm.qml
 TypeAhead 1.0 TypeAhead.js
 MistPhase 1.0 MistPhase.js
+Bindings 1.0 Bindings.js
+InputMethods 1.0 InputMethods.js
+OwnShortcuts 1.0 OwnShortcuts.js
+ShortcutList 1.0 ShortcutList.qml
+TextMenu 1.0 TextMenu.qml
+SearchIndex 1.0 SearchIndex.js
+PointerDevices 1.0 PointerDevices.js

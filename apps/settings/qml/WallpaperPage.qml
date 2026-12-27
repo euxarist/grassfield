@@ -1,9 +1,11 @@
 pragma ComponentBehavior: Bound
+import QtCore
 import QtQuick
 import QtQuick.Dialogs
 import QtQuick.Effects
 import Grassfield.Ui
 import "Displays.js" as Displays
+import "General.js" as General
 
 // Settings > Wallpaper (ADR-0016) (docs/audits/settings-parity-2026-10-26.md § Wallpaper): a preview
 // of the current wallpaper beside a group with its name, its status and the options that apply to it, then sections of
@@ -45,6 +47,8 @@ SettingsPage {
             shuffle: root.store.value("wallpaper.shuffle"),
             videoOnBattery: root.store.value("wallpaper.videoOnBattery"),
             online: {provider: root.store.value("wallpaper.online.provider")},
+            artwork: root.store.value("wallpaper.artwork"),
+            artworkVariant: root.store.value("wallpaper.artworkVariant"),
             outputs: root.store.value("wallpaper.outputs")
         })
     // The settings that apply to the chosen display (the top level for All Displays).
@@ -61,11 +65,10 @@ SettingsPage {
     readonly property bool shuffle: root.eff.shuffle
     readonly property bool videoOnBattery: root.store.value("wallpaper.videoOnBattery")
     readonly property string provider: root.store.value("wallpaper.online.provider")
-    // The Grassfield artworks (ADR-0040 step 2): which one the artwork source draws and which variant shows (stored values,
-    // normalised: an unknown one reads as the default).
-    readonly property var artworkCfg: WallpaperConfig.normalize({artwork: root.store.value("wallpaper.artwork"), artworkVariant: root.store.value("wallpaper.artworkVariant")})
-    readonly property string artwork: root.artworkCfg.artwork
-    readonly property string artworkVariant: root.artworkCfg.artworkVariant
+    // The Grassfield artworks (ADR-0040 step 2): which one the artwork source draws and which variant shows, on the chosen
+    // display (an unknown stored value reads as the default).
+    readonly property string artwork: root.eff.artwork
+    readonly property string artworkVariant: root.eff.artworkVariant
     // The four artworks, each tile drawn in the current appearance (so each shows the look it will have).
     readonly property var artworkModel: [{id: "grassfield", text: qsTr("Grassfield")}, {id: "meadow", text: qsTr("Meadow")}, {id: "rows", text: qsTr("Field Rows")}, {id: "ridgeline", text: qsTr("Ridgeline")}]
     // The choice of variant: Time of Day for the Grassfield artwork only.
@@ -138,62 +141,62 @@ SettingsPage {
     }
 
     readonly property var intervalModel: WallpaperConfig.INTERVAL_NAMES.map(id => ({id: id, text: root.intervalText(id)}))
-    readonly property var fitModel: [{id: "fill", text: qsTr("Fill Screen")}, {id: "fit", text: qsTr("Fit to Screen")}, {id: "stretch", text: qsTr("Stretch to Fill Screen")}, {id: "center", text: qsTr("Center")}, {id: "tile", text: qsTr("Tile")}]
+    readonly property var fitModel: [{id: "fill", text: qsTr("Fill Screen")}, {id: "fit", text: qsTr("Fit to Screen")}, {id: "stretch", text: qsTr("Stretch to Fill Screen")}, {id: "center", text: qsTr("Centre")}, {id: "tile", text: qsTr("Tile")}]
     readonly property var colorNames: [qsTr("Blue"), qsTr("Purple"), qsTr("Pink"), qsTr("Red"), qsTr("Orange"), qsTr("Yellow"), qsTr("Green"), qsTr("Graphite")]
 
     // The sentence for a failure id of the shell or the helper. The name is the user's, shown as plain text.
     function reasonText(id: string, name: string): string {
         switch (id) {
         case "not-found":
-            return qsTr("The picture \"%1\" can't be found.").arg(name);
+            return qsTr("The picture “%1” can’t be found.").arg(name);
         case "unreadable":
-            return qsTr("The picture \"%1\" can't be read.").arg(name);
+            return qsTr("The picture “%1” can’t be read.").arg(name);
         case "unsupported":
-            return qsTr("This picture format isn't supported.");
+            return qsTr("This picture format isn’t supported.");
         case "too-large":
             return qsTr("This picture is too large.");
         case "not-regular":
-            return qsTr("This item can't be used as a wallpaper.");
+            return qsTr("This item can’t be used as a wallpaper.");
         case "folder-unavailable":
-            return qsTr("The folder \"%1\" isn't available.").arg(name);
+            return qsTr("The folder “%1” isn’t available.").arg(name);
         case "folder-empty":
             return qsTr("No pictures in this folder.");
         case "all-failed":
             return qsTr("None of the pictures in this folder can be shown.");
         case "helper-missing":
-            return qsTr("Wallpapers can't be prepared: the helper is missing.");
+            return qsTr("Wallpapers can’t be prepared: the helper is missing.");
         case "timeout":
             return qsTr("Preparing the picture took too long.");
         case "outside-dev":
-            return qsTr("In a development session only pictures inside the project's .dev folder can be used.");
+            return qsTr("In a development session only pictures inside the project’s .dev folder can be used.");
         case "invalid-path":
-            return qsTr("This path can't be used.");
+            return qsTr("This path can’t be used.");
         case "video-unsupported":
-            return qsTr("The video \"%1\" can't be played.").arg(name);
+            return qsTr("The video “%1” can’t be played.").arg(name);
         case "video-too-long":
             return qsTr("This video is too long for a wallpaper (10 minutes at most).");
         case "transcode-failed":
-            return qsTr("The video \"%1\" couldn't be prepared.").arg(name);
+            return qsTr("The video “%1” couldn’t be prepared.").arg(name);
         case "ffmpeg-missing":
-            return qsTr("Video wallpapers can't be prepared: ffmpeg is missing.");
+            return qsTr("Video wallpapers can’t be prepared: ffmpeg is missing.");
         case "cancelled":
             return qsTr("Preparing the video was cancelled.");
         case "video-crashed":
             return qsTr("The video wallpaper was stopped; a still is shown.");
         case "network":
-            return qsTr("The picture of the day can't be downloaded right now.");
+            return qsTr("The picture of the day can’t be downloaded right now.");
         case "skipped":
-            return qsTr("Today's entry is not a picture; yesterday's picture is shown.");
+            return qsTr("Today’s entry is not a picture; yesterday’s picture is shown.");
         case "bad-response":
-            return qsTr("The picture of the day can't be read.");
+            return qsTr("The picture of the day can’t be read.");
         }
-        return qsTr("The wallpaper can't be shown.");
+        return qsTr("The wallpaper can’t be shown.");
     }
 
     // "26/10/22 09:41" in the user's locale, "" when the date does not parse.
     function formatUpdated(iso: string): string {
         const d = new Date(iso || "");
-        return isNaN(d.getTime()) ? "" : Qt.locale().toString(d, Locale.ShortFormat);
+        return isNaN(d.getTime()) ? "" : Appearance.dateTimeText(d);
     }
 
     // The source page as it reads: no scheme, percent-escapes decoded (WallpaperConfig.displayUrl).
@@ -256,7 +259,7 @@ SettingsPage {
         if (root.source === "online") {
             // Nothing cached yet: the artwork shows, and the page says why.
             if (root.status.state === "waiting")
-                return root.online.phase === "fetching" ? qsTr("Downloading today's picture…") : qsTr("Waiting for a connection");
+                return root.online.phase === "fetching" ? qsTr("Downloading today’s picture…") : qsTr("Waiting for a connection");
             // Today's entry cannot be used (a video, a licence): the previous picture stays, and the page says so.
             if (root.online.failure === "skipped")
                 return root.reasonText("skipped", "");
@@ -299,12 +302,11 @@ SettingsPage {
     function writeFields(entries: var): bool {
         if (root.currentDisplay === null)
             return root.store.setMany(entries);
-        const perDisplay = ["source", "path", "color", "fit", "interval", "shuffle"];
         const fields = {};
         const next = {};
         for (const k of Object.keys(entries)) {
             const name = k.substring("wallpaper.".length);
-            if (perDisplay.indexOf(name) >= 0)
+            if (WallpaperConfig.OUTPUT_KEYS.indexOf(name) >= 0)
                 fields[name] = entries[k];
             else
                 next[k] = entries[k];
@@ -323,8 +325,7 @@ SettingsPage {
         root.store.set("wallpaper.outputs", WallpaperConfig.withOutput(root.stored.outputs, root.currentDisplay, null));
     }
 
-    // An artwork tile: the artwork source and which artwork (wallpaper.artwork is not per display: it applies everywhere the
-    // artwork shows).
+    // An artwork tile: the artwork source and which artwork, for the chosen display.
     function useArtwork(name: string): void {
         root.choose({"wallpaper.source": "builtin", "wallpaper.artwork": name}, "", "");
     }
@@ -463,6 +464,20 @@ SettingsPage {
         root.recents = next;
         root.backend.writeText(root.backend.wallpaperRecentFile, JSON.stringify(next, null, 2) + "\n");
     }
+
+    // What was added here is taken out here (audit 2, A2b-18). Only the list forgets it: the file stays, and so does the wallpaper when
+    // it is the one on the desktop.
+    function forget(entry: var): void {
+        const next = root.recents.filter(e => !(e.kind === entry.kind && e.path === entry.path));
+        root.recents = next;
+        root.backend.writeText(root.backend.wallpaperRecentFile, JSON.stringify(next, null, 2) + "\n");
+    }
+
+    function reveal(entry: var): void {
+        root.backend.launch("show a wallpaper in Files", General.revealArgv(entry.path));
+    }
+
+    readonly property string home: String(root.backend.homeDir ?? "")
 
     // ---- the helper: listing and thumbnails, two at a time ----
     property var thumbQueue: []
@@ -793,6 +808,9 @@ SettingsPage {
                     layer.enabled: true
                     layer.effect: MultiEffect {
                         maskEnabled: true
+                        // The mask's edge is smoothed, not cut at a threshold (audit 2, A2b-16: steps in the corners at 1.5).
+                        maskThresholdMin: 0.5
+                        maskSpreadAtMin: 1
                         maskSource: previewMask
                     }
 
@@ -852,31 +870,10 @@ SettingsPage {
                 y: header.narrow ? preview.y + preview.height + Tokens.settingsWallpaperButtonsGap : Tokens.settingsWallpaperHeaderTop
                 width: header.narrow ? header.width : header.width + header.outset - x
 
-                // The wallpaper's name (and what the shell says about it), with how it fills the screen, or its colour.
+                // The wallpaper's name and what the shell says about it, with the whole width for them (audit 2, A2b-15), or its colour.
                 SettingsRow {
                     title: root.headline
                     subtitle: root.caption
-
-                    // The artwork's variant: Time of Day, Automatic, Light or Dark (ADR-0040 section 2, IQ-W1 C).
-                    ComboBox {
-                        visible: root.source === "builtin"
-                        inline: true
-                        accessibleName: qsTr("Appearance of the wallpaper")
-                        model: root.variantModel
-                        // Time of Day on another artwork reads as Automatic (WallpaperConfig.artworkVariantFor).
-                        value: root.variantModel.some(m => m.id === root.artworkVariant) ? root.artworkVariant : "automatic"
-                        onPicked: id => root.store.set("wallpaper.artworkVariant", id)
-                    }
-
-                    ComboBox {
-                        visible: root.source === "file" || root.source === "folder" || root.source === "online" || root.source === "video"
-                        inline: true
-                        accessibleName: qsTr("Fit")
-                        // A video is filled or fitted only; the other modes are for pictures.
-                        model: root.source === "video" ? root.fitModel.filter(m => m.id === "fill" || m.id === "fit") : root.fitModel
-                        value: root.fit
-                        onPicked: id => root.writeFields({"wallpaper.fit": id})
-                    }
 
                     ColorWell {
                         visible: root.source === "color"
@@ -884,6 +881,36 @@ SettingsPage {
                         color: root.color
                         presets: Tokens.iconModeTintColors.map((c, i) => ({color: c, name: root.colorNames[i]}))
                         onEdited: c => root.writeFields({"wallpaper.color": c})
+                    }
+                }
+
+                // The artwork's variant: Time of Day, Automatic, Light or Dark (ADR-0040 section 2, IQ-W1 C).
+                SettingsRow {
+                    visible: root.source === "builtin"
+                    title: qsTr("Appearance")
+
+                    ComboBox {
+                        inline: true
+                        accessibleName: qsTr("Appearance of the wallpaper")
+                        model: root.variantModel
+                        // Time of Day on another artwork reads as Automatic (WallpaperConfig.artworkVariantFor).
+                        value: root.variantModel.some(m => m.id === root.artworkVariant) ? root.artworkVariant : "automatic"
+                        onPicked: id => root.writeFields({"wallpaper.artworkVariant": id})
+                    }
+                }
+
+                // How it fills the screen.
+                SettingsRow {
+                    visible: root.source === "file" || root.source === "folder" || root.source === "online" || root.source === "video"
+                    title: qsTr("Fit")
+
+                    ComboBox {
+                        inline: true
+                        accessibleName: qsTr("Fit")
+                        // A video is filled or fitted only; the other modes are for pictures.
+                        model: root.source === "video" ? root.fitModel.filter(m => m.id === "fill" || m.id === "fit") : root.fitModel
+                        value: root.fit
+                        onPicked: id => root.writeFields({"wallpaper.fit": id})
                     }
                 }
 
@@ -1064,8 +1091,12 @@ SettingsPage {
                             thumb: e.kind === "file" ? (root.thumbs[e.path] || "") : "",
                             thumbed: e.kind === "file",
                             failed: e.kind === "file" && root.thumbFailed[e.path] === true,
-                            selected: root.source === e.kind && root.path === e.path
+                            selected: root.source === e.kind && root.path === e.path,
+                            removable: true,
+                            revealable: General.revealable(e.path, root.home)
                         })))
+            onRemoveRequested: index => root.forget(addedSection.items[index - addedSection.adds.length])
+            onRevealRequested: index => root.reveal(addedSection.items[index - addedSection.adds.length])
             onActivated: index => {
                 if (index === 0)
                     fileDialog.open();
@@ -1084,7 +1115,9 @@ SettingsPage {
             id: videosSection
             title: qsTr("Videos")
             readonly property var items: root.recents.filter(e => e.kind === "video")
-            model: [{kind: "add", icon: "video-add", label: qsTr("Add Video…")}].concat(items.map(e => ({kind: "video", label: root.displayName(e.path), thumb: root.thumbs[e.path] || "", thumbed: true, failed: root.thumbFailed[e.path] === true, selected: root.source === "video" && root.path === e.path})))
+            model: [{kind: "add", icon: "video-add", label: qsTr("Add Video…")}].concat(items.map(e => ({kind: "video", label: root.displayName(e.path), thumb: root.thumbs[e.path] || "", thumbed: true, failed: root.thumbFailed[e.path] === true, selected: root.source === "video" && root.path === e.path, removable: true, revealable: General.revealable(e.path, root.home)})))
+            onRemoveRequested: index => root.forget(videosSection.items[index - 1])
+            onRevealRequested: index => root.reveal(videosSection.items[index - 1])
             onActivated: index => {
                 if (index === 0)
                     videoDialog.open();
@@ -1139,7 +1172,7 @@ SettingsPage {
                         wrapMode: Text.Wrap
                         lineHeightMode: Text.FixedHeight
                         lineHeight: Tokens.typographyBodyLineHeight
-                        text: root.disclosedProvider === "apod" ? qsTr("Grassfield will download NASA's Astronomy Picture of the Day once a day. It contacts api.nasa.gov and apod.nasa.gov, and only while you are online on a connection that is not metered. These services see your IP address and the day you ask for; the shared demonstration key is used, so no account is involved. A picture that has a copyright holder is shown with its credit. Nothing is contacted until you choose Use Picture of the Day.") : qsTr("Grassfield will download the Wikimedia Commons Picture of the Day once a day. It contacts commons.wikimedia.org, thumb.wikimedia.org and upload.wikimedia.org, and only while you are online on a connection that is not metered. These services see your IP address and the picture you ask for. Nothing is contacted until you choose Use Picture of the Day.")
+                        text: root.disclosedProvider === "apod" ? qsTr("Grassfield will download NASA’s Astronomy Picture of the Day once a day. It contacts api.nasa.gov and apod.nasa.gov, and only while you are online on a connection that is not metered. These services see your IP address and the day you ask for; the shared demonstration key is used, so no account is involved. A picture that has a copyright holder is shown with its credit. Nothing is contacted until you choose Use Picture of the Day.") : qsTr("Grassfield will download the Wikimedia Commons Picture of the Day once a day. It contacts commons.wikimedia.org, thumb.wikimedia.org and upload.wikimedia.org, and only while you are online on a connection that is not metered. These services see your IP address and the picture you ask for. Nothing is contacted until you choose Use Picture of the Day.")
                         color: Appearance.colors.text
                         font.family: Appearance.fontFamily
                         font.pixelSize: Tokens.typographyBodySize
@@ -1286,12 +1319,16 @@ SettingsPage {
         }
     }
 
+    // Where the pickers open: the pictures are in the Pictures folder (audit 2, A13-15: they opened on Documents).
+    readonly property url picturesUrl: StandardPaths.writableLocation(StandardPaths.PicturesLocation)
+
     // The pickers are Qt Quick Dialogs: in the session they go through the desktop portal to Grassfield's Open panel (ADR-0054,
     // config/hypr/grassfield/qttheme.lua); where the session kept the gtk3 platform theme (no platform-theme plugin for the Qt that
     // runs), GTK 3's chooser opens instead. Esc closes them and changes nothing.
     FolderDialog {
         id: folderDialog
         title: qsTr("Choose a folder of pictures")
+        currentFolder: root.picturesUrl
         onAccepted: {
             const p = root.urlToPath(selectedFolder);
             if (p !== "")
@@ -1302,6 +1339,7 @@ SettingsPage {
     FileDialog {
         id: videoDialog
         title: qsTr("Choose a video")
+        currentFolder: StandardPaths.writableLocation(StandardPaths.MoviesLocation)
         nameFilters: [qsTr("Videos (%1)").arg(WallpaperConfig.VIDEO_SUFFIXES.map(s => "*." + s).join(" "))]
         onAccepted: {
             const p = root.urlToPath(selectedFile);
@@ -1313,6 +1351,7 @@ SettingsPage {
     FileDialog {
         id: fileDialog
         title: qsTr("Choose a picture")
+        currentFolder: root.picturesUrl
         nameFilters: [qsTr("Pictures (%1)").arg(root.suffixes.map(s => "*." + s).join(" "))]
         onAccepted: {
             const p = root.urlToPath(selectedFile);

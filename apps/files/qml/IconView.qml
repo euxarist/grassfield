@@ -654,6 +654,7 @@ FocusScope {
         Accessible.name: DisplayName.text(cell.name)
         Accessible.selectable: true
         Accessible.selected: cell.selected
+        Accessible.description: dots.names
         Accessible.onPressAction: root.tab.activate(cell.row, root.model, Qt.NoModifier)
 
         // The views reuse their cells (reuseItems): PreviewRequest asks for the row's thumbnail and drops it. A cell that goes to the
@@ -774,6 +775,7 @@ FocusScope {
             width: cell.width - Tokens.spacingXs
             sourceComponent: RenameField {
                 originalName: cell.name
+                draft: root.tab.renameDraft ?? ""
                 baseLength: root.tab.app.baseNameLength(cell.name, cell.isDir)
                 horizontalAlignment: TextInput.AlignHCenter
                 onCommitted: name => root.tab.commitRename(name)
@@ -832,8 +834,13 @@ FocusScope {
                     root.model.select(cell.row, 0, true);
                 collapseOnRelease = false;
             }
+            // Open with one click (Settings > Mouse): a plain click that was no drag opens; with Shift or Control it selects.
+            onClicked: event => {
+                if (root.tab.app.openWithOneClick && event.button === Qt.LeftButton && (event.modifiers & (Qt.ShiftModifier | Qt.ControlModifier)) === 0)
+                    root.tab.activate(cell.row, root.model, event.modifiers);
+            }
             onDoubleClicked: event => {
-                if (event.button === Qt.LeftButton)
+                if (event.button === Qt.LeftButton && !root.tab.app.openWithOneClick)
                     root.tab.activate(cell.row, root.model, event.modifiers);
             }
             drag.onActiveChanged: {

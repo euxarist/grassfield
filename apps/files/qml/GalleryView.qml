@@ -253,6 +253,7 @@ FocusScope {
                     height: parent.height
                     sourceComponent: RenameField {
                         originalName: page.name
+                        draft: root.tab.renameDraft ?? ""
                         baseLength: root.tab.app.baseNameLength(page.name, page.isDir)
                         horizontalAlignment: TextInput.AlignHCenter
                         onCommitted: name => root.tab.commitRename(name)
@@ -352,6 +353,7 @@ FocusScope {
             Accessible.name: DisplayName.text(cell.name)
             Accessible.selectable: true
             Accessible.selected: cell.selected
+            Accessible.description: cellDots.names
             Accessible.onPressAction: root.tab.activate(cell.index, root.model, Qt.NoModifier)
 
             // Reused (reuseItems): a cell put in the pool drops its thumbnail's request; taken again (its required properties
@@ -425,6 +427,7 @@ FocusScope {
 
             // Colour tags at the thumbnail's bottom right corner.
             TagDots {
+                id: cellDots
                 colors: cell.tagColors
                 anchors.right: stripIcon.right
                 anchors.bottom: stripIcon.bottom
