@@ -310,6 +310,7 @@ Window {
                             Accessible.role: Accessible.ListItem
                             Accessible.name: leftRow.modelData.reason === "" ? DisplayName.text(leftRow.modelData.name) : qsTr("%1, %2").arg(DisplayName.text(leftRow.modelData.name)).arg(leftRow.modelData.reason)
                             Accessible.selected: leftRow.current
+                            Accessible.focused: leftRow.current
 
                             Rectangle {
                                 anchors.fill: parent

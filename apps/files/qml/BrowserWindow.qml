@@ -578,10 +578,6 @@ Window {
             if (browserWin.active || last === browserWin || (last && last.transientParent === browserWin))
                 browserWin.showBanner(message, details);
         }
-        function onNoticed(message: string): void {
-            if (browserWin.manager.lastActiveWindow === browserWin)
-                browserWin.showNotice(message);
-        }
     }
 
     function folderName(url: url): string {
