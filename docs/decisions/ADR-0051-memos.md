@@ -72,9 +72,13 @@ table, a cell, a paragraph or a run; the text kept), so a hand-edited file loads
   menu's Quit sends one to every window, a key binding to one) cannot be told from a user's per-window close, so it keeps the
   memo: the window goes, the memo opens again at the next launch or activation; when no memo window is left the app quits.
   The last memo deleted quits the app too (a later launch opens a new memo, as macOS does with no note).
+- **Amended on 2026-12-26** (audit of 2026-12-26, S2-13): one gesture had two meanings, since Super+W is the compositor's close
+  (the memo was kept, without a word) and Ctrl+W the app's (it was deleted). Close now always puts the memo away and keeps it;
+  an empty memo goes. "Delete Memo…" (File, Ctrl+Shift+Backspace) is the command that deletes, with the alert above, and
+  File > Show All Memos (Ctrl+Shift+A) opens the closed ones again.
 - The middle button pastes the primary selection, plain text like every paste.
 - Global menus (T1, the other apps' pattern: Qt.labs.platform MenuBar only while the registrar exists, each memo window its
-  own): File (New Memo Ctrl+N, Close Ctrl+W), Edit (Undo, Redo, Cut, Copy, Paste, Select All), Font (Bold Ctrl+B, Italic
+  own): File (New Memo Ctrl+N, Show All Memos, Print…, Close Ctrl+W, Delete Memo…), Edit (Undo, Redo, Cut, Copy, Paste, Select All), Font (Bold Ctrl+B, Italic
   Ctrl+I, Underline Ctrl+U, Bigger Ctrl++, Smaller Ctrl+-, Bulleted List), Color (the six, Ctrl+1 to Ctrl+6), and Note
   (Translucent Ctrl+Alt+T, Collapse Ctrl+Alt+C, a check mark on the first; Stickies' own name for that menu, so that the
   French menu "Note" never reads as the app menu "Mémos"). macOS puts both in its Window menu, and a third item, Float on Top
@@ -165,3 +169,22 @@ appearance, its paper being light in both. Translucent applies to the paper alon
 docs/specs/system-dialogs.md section 3 requires), with full-width buttons. The six papers are drawn
 from Grassfield's palette since owner decision Q-33 (Gold, Sage, Lichen, Lake, Earth, Light, in that order); memos saved
 with the former names migrate on load.
+
+## Amendment 2026-12-24: a deleted memo's text goes to the Trash (D-5)
+
+**Change.** The audit of 2026-12-24 noted that the close box of a memo destroys its text after one alert: the button people use to
+put a window away was the one that loses what they wrote. The owner accepted the audit's recommendations the same day.
+
+**Decision.** Close keeps its meaning (it deletes the memo; Quit keeps every memo) and an empty memo still goes at once. For a memo
+with text, Delete first writes the plain text to the user's Trash as a text file named after its first line, recorded as deleted
+from Documents, and the memo goes only once that file is written. The alert says so, and Delete is its default. When the Trash
+cannot take the file the memo stays, and a second Delete, then destructive and never the default, removes it for good.
+
+**Options rejected.** A trash of Memos' own (a second place to look for deleted things, and a second lifetime to explain);
+keeping the memo closed but stored (nothing in the app lists closed memos); the styled text as HTML (a file few people can
+read; the text is what is worth getting back).
+
+**Consequences.** Memos writes outside its own store for the first time: only new files (`O_EXCL`, no link followed, 0600) in the home
+Trash (`$XDG_DATA_HOME/Trash`), never in a dev session (ADR-0019). The memo's text is then in a file any program of the user can
+read until the Trash is emptied, as every deleted document is; the store itself is 0600 and readable by the same programs. No
+memo text goes to the journal.

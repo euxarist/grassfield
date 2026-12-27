@@ -20,11 +20,12 @@ unset GRASSFIELD_SESSION
 
 # ---- derive: the two commands swapped, every other line as it is ----------------------------------------------------
 expect_swapped() { # <fixture>: the derived file is the fixture with the two commands replaced, plus a two-line header
-  local want got
+  local want got all
   want=$(sed -e 's|^command = "/usr/share/omarchy/default/splash/greeter|command = "/usr/lib/grassfield/greetd/greeter|' \
     -e 's|^command = "/usr/share/omarchy/default/splash/login-session"$|command = "/usr/lib/grassfield/greetd/login-session"|' "$1")
-  got=$(derive "$1" | tail -n +3)
-  [[ $got == "$want" ]] && derive "$1" | head -n 2 | grep -q '^# Written by grassfield-greetd-start'
+  all=$(derive "$1") # read once: a pipe closed early by head would fail the whole line (pipefail) when the computer is busy
+  got=$(tail -n +3 <<<"$all")
+  [[ $got == "$want" && $(head -n 2 <<<"$all") == *"# Written by grassfield-greetd-start"* ]]
 }
 for f in omarchy-autologin omarchy-no-autologin omarchy-no-general omarchy-reset; do
   desc="derive $f: only the greeter and autologin commands change (vt, text_mode, service, users kept)"
@@ -225,13 +226,54 @@ desc="greeter: Omarchy's layout helper, when present, orders the layouts (a Lati
 printf '#!/bin/sh\necho XKBLAYOUT=us,ru\necho XKBVARIANT=,phonetic\n' >"$g/usr/share/omarchy/default/splash/layouts"; chmod +x "$g/usr/share/omarchy/default/splash/layouts"
 out=$(greeter "$me")
 check bash -c 'grep -qx "GRASSFIELD_GREETER_XKBLAYOUT=us,ru" <<<"$1" && grep -qx "GRASSFIELD_GREETER_XKBVARIANT=,phonetic" <<<"$1"' _ "$out"
+# A1-01: Omarchy keeps the system's locale in English and each person's language in files of their own; the login screen asks
+# AccountsService, where grassfield-login-language writes it. busctl is a stand-in.
+mkdir -p "$tmp/acc" "$g/usr/share/X11/xkb/rules" "$g/usr/share/grassfield/shell/platform"
+cat >"$tmp/acc/busctl" <<'SH'
+#!/bin/sh
+echo "$*" >>"$ACC_LOG"
+[ -n "$ACC_LANG" ] || exit 1
+case "$*" in *FindUserByName*) echo 'o "/org/freedesktop/Accounts/User1000"' ;; *Language) printf 's "%s"\n' "$ACC_LANG" ;; esac
+SH
+chmod +x "$tmp/acc/busctl"
+printf '! model\n  pc105   Generic\n\n! layout\n  us              English (US)\n  fr              French\n\n! variant\n  oss             fr: French (alt.)\n' >"$g/usr/share/X11/xkb/rules/evdev.lst"
+printf 'import sys\nfor n in sys.argv[2:]: print({"French": "Français", "French (alt.)": "Français (variante)", "English (US)": "Anglais (US)"}.get(n, n) if sys.argv[1] == "fr_FR" else n)\n' >"$g/usr/share/grassfield/shell/platform/layout-names.py"
+printf '#!/bin/sh\necho XKBLAYOUT=fr,us\necho XKBVARIANT=oss,\n' >"$g/usr/share/omarchy/default/splash/layouts"
+export ACC_LOG=$tmp/acc/log
+lgreeter() { : >"$ACC_LOG"; ACC_LANG="$1" PATH="$tmp/acc:$PATH" LANG=en_US.UTF-8 bash -c 'GRASSFIELD_GREETER_ROOT=$1 GRASSFIELD_GREETER_DRY_RUN=1 XDG_RUNTIME_DIR=$2 bash "$3" "$4"' _ "$g" "$tmp/rt" "$pk/greeter" "$me"; }
+desc="greeter: the account's own language wins over the system's locale, and names the keyboard layouts"
+out=$(lgreeter fr_FR.UTF-8)
+check bash -c 'grep -qx "LANG=fr_FR.UTF-8" <<<"$1" && grep -q "^GRASSFIELD_GREETER_LANGUAGES=.*$2:fr_FR" <<<"$1" && grep -q "^GRASSFIELD_GREETER_XKBNAMES=fr_FR|Français (variante)|Anglais (US)" <<<"$1"' _ "$out" "$me"
+desc="greeter: no answer from AccountsService: the system's locale, asked once, never waited for again"
+out=$(lgreeter "")
+check bash -c 'grep -qx "LANG=en_US.UTF-8" <<<"$1" && grep -qx "GRASSFIELD_GREETER_LANGUAGES=" <<<"$1" && [[ $(wc -l <"$2") == 1 ]]' _ "$out" "$ACC_LOG"
+desc="greeter: a language that is not a locale name reaches nothing"
+out=$(lgreeter 'fr_FR";reboot;"')
+check bash -c 'grep -qx "LANG=en_US.UTF-8" <<<"$1" && grep -qx "GRASSFIELD_GREETER_LANGUAGES=" <<<"$1"' _ "$out"
+desc="grassfield-login-language: the language of Omarchy's file, else the session's, written once; the file is read, never run"
+ll() { : >"$ACC_LOG"; env -u XDG_CONFIG_HOME HOME="$tmp/llhome" ACC_LANG="$1" LANG="$2" PATH="$tmp/acc:$PATH" bash "$root/packaging/bin/grassfield-login-language" >/dev/null 2>&1; { grep -o 'SetLanguage s .*' "$ACC_LOG" || true; } | tail -n 1; }
+mkdir -p "$tmp/llhome/.config/uwsm/env.d"
+f=$tmp/llhome/.config/uwsm/env.d/50-omarchy-language
+a=$(ll en_US.UTF-8 de_DE.UTF-8); printf '# The session language\nexport LANG=fr_FR.UTF-8\ntouch %s/ran\n' "$tmp" >"$f"; b=$(ll en_US.UTF-8 de_DE.UTF-8); c=$(ll fr_FR.UTF-8 de_DE.UTF-8)
+printf 'export LANG="$(touch %s/ran)"\n' "$tmp" >"$f"; d=$(ll en_US.UTF-8 C.UTF-8)
+check bash -c '[[ "$1|$2|$3|$4" == "SetLanguage s de_DE.UTF-8|SetLanguage s fr_FR.UTF-8||" && ! -e $5/ran ]]' _ "$a" "$b" "$c" "$d" "$tmp"
 desc="greeter: a layout value that is not an XKB name never reaches Hyprland or the UI"
 printf '#!/bin/sh\necho "XKBLAYOUT=us\\";os.execute(\\"x\\")--"\n' >"$g/usr/share/omarchy/default/splash/layouts"
 out=$(greeter "$me")
 check bash -c 'grep -qx "GRASSFIELD_GREETER_XKBLAYOUT=" <<<"$1"' _ "$out"
 desc="greeter: without GRASSFIELD_DEV=1 the fixture root and the dry run are ignored (it would start Hyprland: a stub here)"
-mkdir -p "$tmp/hbin"; printf '#!/bin/sh\necho "stub Hyprland $*"\n' >"$tmp/hbin/Hyprland"; printf '#!/bin/sh\nshift; exec "$@"\n' >"$tmp/hbin/systemd-cat"; chmod +x "$tmp/hbin/Hyprland" "$tmp/hbin/systemd-cat"
+mkdir -p "$tmp/hbin"; printf '#!/bin/sh\nif [ "$1" = --verify-config ]; then echo asked >>"%s/judged"; [ -e "%s/refuse" ] && exit 1; echo "config ok"; exit 0; fi\necho "stub Hyprland $*"\n' "$tmp" "$tmp" >"$tmp/hbin/Hyprland"; mkdir -p "$tmp/rt"; printf '#!/bin/sh\nshift; exec "$@"\n' >"$tmp/hbin/systemd-cat"; chmod +x "$tmp/hbin/Hyprland" "$tmp/hbin/systemd-cat"
 check bash -c '[[ $(env -u GRASSFIELD_DEV GRASSFIELD_GREETER_ROOT=$1 GRASSFIELD_GREETER_DRY_RUN=1 XDG_RUNTIME_DIR=$2/rt PATH="$3:$PATH" bash "$4" "$5") == "stub Hyprland --config /usr/share/grassfield/greeter/greeter.lua" ]]' _ "$g" "$tmp" "$tmp/hbin" "$pk/greeter" "$me"
+desc="greeter: Hyprland is asked first whether it loads the configuration (not judged on this computer yet); refused, no login screen starts"
+check bash -c '[[ -s $1/judged ]] && : >"$1/refuse" && ! o=$(env -u GRASSFIELD_DEV XDG_RUNTIME_DIR=$1/rt PATH="$2:$PATH" bash "$3" "$4" 2>/dev/null) && [[ -z $o ]] && [[ -z $(ls "$1/rt") ]]' _ "$tmp" "$tmp/hbin" "$pk/greeter" "$me"
+desc="greeter: judged already, it is not asked again until Hyprland, the configuration or a package changes"
+mkdir -p "$g/run/grassfield-greetd" "$g/usr/share/grassfield/greeter" "$g/var/lib/pacman/local"; cp "$pk/greeter.lua" "$g/usr/share/grassfield/greeter/"; rm -f "$tmp/refuse"
+hg() { : >"$tmp/judged"; GRASSFIELD_GREETER_ROOT=$g XDG_RUNTIME_DIR=$tmp/rt PATH="$tmp/hbin:$PATH" bash "$pk/greeter" "$me" >/dev/null 2>&1; wc -l <"$tmp/judged"; }
+a=$(hg); GRASSFIELD_GREETD_ROOT=$g PATH="$tmp/hbin:$PATH" sh "$start" verify || a=refused; b=$(hg); touch -d '2001-01-01' "$g/var/lib/pacman/local"; c=$(hg)
+check test "$a $b $c" = "1 0 1"
+desc="verify: a configuration Hyprland does not load is refused, and nothing says that it was judged"
+: >"$tmp/refuse"; rc=0; GRASSFIELD_GREETD_ROOT=$g PATH="$tmp/hbin:$PATH" sh "$start" verify || rc=$?; rm "$tmp/refuse"
+check test "$rc $([[ -e $g/run/grassfield-greetd/verified ]] && echo judged)" = "1 "
 desc="greeter: a user name that is no account, or no name at all, gives the first person's account (as Omarchy's greeter)"
 first=$(getent passwd | awk -F: '$3 >= 1000 && $3 < 60000 && $7 !~ /(nologin|false)$/ { print $1; exit }')
 o1=$(greeter 'nobody-here-x'); o2=$(greeter 'a;b'); o3=$(greeter)
@@ -272,6 +314,6 @@ fi
 
 # ---- the session the greeter and autologin start -------------------------------------------------------------------------
 desc="login-session: runs grassfield-login by its absolute path and nothing else"
-check bash -c '[[ $(grep -v "^#" "$1" | grep -c "exec ") == 2 ]] && ! grep -v "^#" "$1" | grep "exec " | grep -v "/usr/lib/grassfield/grassfield-login$" | grep -q .' _ "$pk/login-session"
+check bash -c '[[ $(grep -v "^#" "$1" | grep -c "exec ") == 2 ]] && ! grep -v "^#" "$1" | grep "exec " | grep -v "/usr/lib/grassfield/grassfield-login start$" | grep -q .' _ "$pk/login-session"
 
 exit $fail

@@ -14,7 +14,7 @@ import "Store.js" as Store
 // download), installed in the user's own folder without a password, and for a removal that its data stays and the runtimes
 // no other app needs go with it (SD27); for "Install Flatpak…" (SD24, from the settings), what Flatpak is, that Omarchy
 // installs it in its terminal, which asks for the password, and when Flathub's apps reach the launcher, then pacman's plan.
-// A plan that cannot run says why instead, and offers Software Update when the system must be updated first; Esc
+// A plan that cannot run says why instead, and offers to update the system, then install, when it must be updated first; Esc
 // or Cancel close it and nothing runs. A Flatpak's update (step 4) asks only when it lets an app reach more than before, or
 // when that could not be read (SD25 for an update): otherwise it starts at once, with nothing to ask. Update All
 // never asks: what asks for more waits for its own Update (ADR-0049), whose sheet says what changes, grant by grant.
@@ -36,9 +36,16 @@ Sheet {
     readonly property bool aur: root.app.kind === "aur"
     readonly property bool flatpak: root.app.kind === "flatpak"
     readonly property bool getFlatpak: root.app.kind === "getFlatpak"
+    // The translations the installed apps lack (Settings > General > Language & Region hands over here).
+    readonly property bool translations: root.app.kind === "translations"
+    readonly property bool noRoom: root.refusal === "noSpace"
     readonly property var setupInfo: root.app.setup || ({})
+    readonly property string updateNote: root.aur ? qsTr("You are asked for your password for the update. The Store then shows what the AUR builds, for you to confirm.")
+                                                  : qsTr("You are asked for your password for the update, then for the app. You can go on using this computer meanwhile.")
     readonly property string refusal: root.plan ? (root.plan.refusal || "") : ""
     readonly property bool updateFirst: root.refusal === "unfinished" || root.refusal === "outdated"
+    // The Store updates the system itself, then installs (ADR-0080 s3): an install only, with Software Update's runner there.
+    readonly property bool updateThen: root.updateFirst && !root.removing && !root.updating && root.backend.canUpdateFirst === true
     // The AUR's packages yay builds (marked so), then what pacman adds from the repositories.
     readonly property var packages: root.plan ? (root.plan.built || []).map(p => ({name: p.name, version: p.version, size: qsTr("AUR")}))
                                                 .concat(root.plan.packages || []) : []
@@ -98,6 +105,8 @@ Sheet {
             return root.refusal === "" ? qsTr("Update “%1”?").arg(root.appName) : qsTr("“%1” can’t be updated now").arg(root.appName);
         if (root.refusal === "" && root.getFlatpak)
             return qsTr("Install Flatpak?");
+        if (root.refusal === "" && root.translations)
+            return qsTr("Install the translations of your apps?");
         if (root.refusal === "")
             return root.handedOver ? qsTr("Delete “%1”?").arg(root.appName)
                  : root.removing ? qsTr("Uninstall “%1”?").arg(root.appName) : qsTr("Install “%1”?").arg(root.appName);
@@ -110,6 +119,12 @@ Sheet {
             return qsTr("Another installation or an update is running");
         case "offline":
             return qsTr("This computer is offline");
+        case "noSpace":
+            return qsTr("There isn’t enough room on the disk");
+        case "unavailable":
+            if (root.translations)
+                return qsTr("There is nothing to translate");
+            break;
         case "dependency":
             return qsTr("“%1” can’t be uninstalled").arg(root.appName);
         case "protected":
@@ -139,7 +154,7 @@ Sheet {
                     parts.push(qsTr("It can no longer reach:") + "\n" + lines.less.join("\n"));
             }
             if ((root.plan.unknown || []).length > 0)
-                parts.push(qsTr("What this update lets %1 reach could not be read.").arg((root.plan.unknown || []).join(", ")));
+                parts.push(qsTr("Can’t tell what “%1” can reach after this update.").arg((root.plan.unknown || []).join(", ")));
             parts.push(root.app.id === "store:flatpak-updates" ? qsTr("They’re updated in your own folder, for you alone, without administrator rights.")
                                                                : qsTr("It’s updated in your own folder, for you alone, without administrator rights."));
             return parts.join("\n\n");
@@ -196,15 +211,26 @@ Sheet {
                 parts.push(qsTr("These packages will be installed:"));
                 return parts.join("\n\n");
             }
-            return root.removing ? qsTr("These packages will be removed. Your files and settings stay.") : qsTr("These packages will be installed:");
+            if (root.translations)
+                return qsTr("They will be in your language the next time you open them.") + "\n\n" + qsTr("These packages will be installed:");
+            return root.removing ? qsTr("These packages will be removed. Your files and settings stay.")
+                 : (root.plan.translated === true ? qsTr("Its translation into your language comes with it.") + "\n\n" : "") + qsTr("These packages will be installed:");
         case "unfinished":
-            return qsTr("The last system update did not finish: some packages are newer in the repositories than on this computer. Finish the update in Settings > General > Updates, then try again.");
+            if (root.updateThen)
+                return qsTr("Some packages are newer in the repositories than on this computer, and installing one of them alone could break the others. Grassfield updates your system first, as Settings does, then installs “%1”.").arg(root.appName)
+                    + "\n\n" + root.updateNote;
+            return qsTr("The last system update did not finish: some packages are newer in the repositories than on this computer. Finish the update in Settings › General › Updates, then try again.");
         case "outdated":
-            return qsTr("Your system needs to be updated before you can install apps. Update it in Settings > General > Updates, then get the app again.");
+            if (root.updateThen)
+                return qsTr("The version of “%1” your system knows is no longer in the repositories. Grassfield updates your system first, as Settings does, then installs it.").arg(root.appName)
+                    + "\n\n" + root.updateNote;
+            return qsTr("Your system needs to be updated before you can install apps. Update it in Settings › General › Updates, then get the app again.");
         case "busy":
             return qsTr("Try again when it has finished.");
         case "offline":
             return qsTr("Installing an app needs a connection to the internet.");
+        case "noSpace":
+            return qsTr("It needs %1, and %2 are free. Make room, then try again.").arg(root.plan.needed || "").arg(root.plan.room || "");
         case "dependency":
             return qsTr("Other apps need it: %1.").arg((root.plan.dependents || []).join(", "));
         case "protected":
@@ -228,13 +254,13 @@ Sheet {
             return qsTr("Update");
         if (root.refusal === "")
             return root.handedOver ? qsTr("Delete") : root.removing ? qsTr("Uninstall") : root.aur ? qsTr("Install from the AUR") : qsTr("Install");
-        return root.updateFirst ? qsTr("Update Now…") : qsTr("OK");
+        return root.updateThen ? qsTr("Update, Then Install") : root.updateFirst ? qsTr("Update Now…") : root.noRoom ? qsTr("See Storage") : qsTr("OK");
     }
     destructive: root.removing && root.refusal === ""
     // An AUR install is never the default: a click, or Tab and Space, on "Install from the AUR".
     // A removal is destructive: Cancel is the default (docs/specs/system-dialogs.md section 3).
     returnCancels: (root.aur && !root.removing && root.refusal === "") || (root.handedOver && root.refusal === "") || (root.removing && root.refusal === "")
-    showCancel: root.refusal === "" || root.updateFirst
+    showCancel: root.refusal === "" || root.updateFirst || root.noRoom
     confirmEnabled: root.plan !== null
 
     onAccepted: {
@@ -245,8 +271,11 @@ Sheet {
                 root.backend.uninstall(root.app.id);
             else
                 root.backend.install(root.app.id);
+        } else if (root.noRoom) {
+            root.backend.openStorage();
         } else if (root.updateFirst) {
-            root.backend.openSoftwareUpdate();
+            if (!root.updateThen || !root.backend.updateThenInstall(root.app.id))
+                root.backend.openSoftwareUpdate();
         }
     }
 
@@ -273,7 +302,7 @@ Sheet {
         Repeater {
             model: [
                 [qsTr("Source"), Store.sourceLabel(root.app.kind, root.app.repo)],
-                [qsTr("Licence"), root.getFlatpak ? "" : root.app.license || qsTr("Licence not stated")],
+                [qsTr("Licence"), root.getFlatpak || root.translations ? "" : root.app.license || qsTr("Licence not stated")],
                 // An AUR package's sizes are its build's, unknown before it: those of the repositories' part only.
                 // flatpak gives the most each ref downloads (its "<"): a total no larger than this.
                 [root.aur ? qsTr("Download from the repositories") : root.flatpak ? qsTr("Download, at most") : qsTr("Download"),
@@ -364,7 +393,7 @@ Sheet {
         width: parent.width
         visible: text !== ""
         textFormat: Text.PlainText
-        text: root.plan && !root.updating && ["", "unavailable", "notOnAur", "repository", "outdated"].indexOf(root.refusal) < 0
+        text: root.plan && !root.updating && ["", "unavailable", "notOnAur", "repository", "outdated", "noSpace"].indexOf(root.refusal) < 0
               ? (root.refusal === "unfinished" ? (root.plan.unfinished || []).slice(0, 6).join("\n") : (root.plan.detail || "")) : ""
         wrapMode: Text.WrapAnywhere
         lineHeightMode: Text.FixedHeight

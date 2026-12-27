@@ -37,8 +37,12 @@ setting() { # <jq filter assigning the value>
   local tmp
   mkdir -p "$(dirname "$cfg")"
   [[ -s $cfg ]] || echo '{"version":1}' >"$cfg"
-  tmp=$(mktemp "$cfg.XXXXXX") && jq "$1" "$cfg" >"$tmp" && mv "$tmp" "$cfg"
-  sleep 1.2
+  # Again when the shell, writing what it was asked just before, wrote over it (a slow computer writes late).
+  for _ in 1 2 3 4 5; do
+    tmp=$(mktemp "$cfg.XXXXXX") && jq "$1" "$cfg" >"$tmp" && mv "$tmp" "$cfg"
+    sleep 1.5
+    [[ $(jq -cS "$1" "$cfg") == "$(jq -cS . "$cfg")" ]] && break
+  done
 }
 tile_index() { vs_ipc dock tiles | jq -r --arg k "$1" 'index($k)'; }
 popup() { vs_ipc dock popup; }
@@ -195,10 +199,12 @@ if want fit; then
   [[ -n $fit && $fit -lt $now ]]; check "24 apps: the tiles shrink below the setting ($fit < $now)" $?
   w=$("$VS_ROOT/scripts/nestctl" monitors -j | jq -r '[.[] | select(.name == "'"$VS_OUTPUT"'") | .width][0]')
   n=$(vs_ipc dock tiles | jq 'length')
-  seps=$(vs_ipc dock tiles | jq '[.[] | select(. == "separator")] | length')
-  # the shelf as the Dock lays it out: icons, separators (spacing x 2 + 1 px), the gaps between all tiles, padding at both ends
-  shelf=$(( (n - seps) * fit + seps * 9 + (n - 1) * 4 + 20 ))
-  [[ $shelf -le $w ]]; check "the shelf fits the output ($shelf <= $w px, $n tiles)" $?
+  # The horizon line under the tiles is as long as the shelf: read in the capture, both ends inside the output.
+  "$VS_ROOT/scripts/dev/shot.sh" dock-fit-line "$VS_OUTPUT" >/dev/null
+  read -r x0 x1 < <(magick "$VS_DEV/shots/dock-fit-line.png" -gravity South -crop "${w}x40+0+0" +repage -colorspace Gray -depth 8 txt:- | awk -F'[,:() ]+' '
+    /^[0-9]+,[0-9]+:/ { if ($3 > 200) { n[$2]++; if (!($2 in a) || $1 < a[$2]) a[$2] = $1; if ($1 > b[$2]) b[$2] = $1 } }
+    END { for (y in n) if (n[y] > m) { m = n[y]; r = y } print a[r] + 0, b[r] + 0 }')
+  [[ $x0 -gt 0 && $x1 -gt $((w / 2)) && $x1 -lt $((w - 1)) ]]; check "the shelf fits the output (from $x0 to $x1 of $w px, $n tiles)" $?
   VS_SETTLE=1 vs_capture dock-fit >/dev/null
   cp "$VS_SHOTS/dock-fit.en.png" "$out/fit.png" 2>/dev/null
   vs_kill_clients
