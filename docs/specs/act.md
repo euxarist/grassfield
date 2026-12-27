@@ -100,7 +100,7 @@ from its own, whatever the program says.
 - **Don't Allow** is the default. It is also what Esc, a click outside, another popup in its place, the lock, and 30 s without an answer mean. **Allow
   Once**: this call. **Allow Until It Ends**: every tool, on this channel. There is no "Always".
 - **Return and Space answer Don't Allow** until the person moves the focus (Tab goes down the buttons, and round). Esc always refuses.
-- **What is typed for another window counts for nothing**, when the panel appears or at any time after (`shell/overlay/AnswerGuard.qml`, with
+- **What is typed for another window counts for nothing**, when the panel appears or at any time after (`ui/Grassfield/Ui/AnswerGuard.qml`, with
   `panel.alertArmMs`, 500 ms). Nothing answers or moves in the first 500 ms, nor within 500 ms of a key typed meanwhile. Later, any key that is not the
   panel's own (Tab, an arrow, Return, Space, Esc) starts that time again and puts the focus back on Don't Allow. So does a Return or a Space within
   500 ms of the key that moved the focus: the focus rests a moment on a button before its key counts. A click counts 500 ms after the last key.

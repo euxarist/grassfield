@@ -6,8 +6,8 @@ import "../../apps/files/qml"
 
 // grassfield-portal's permission alert (apps/files/qml/AccessAlert.qml; ADR-0035 D-5, docs/specs/system-dialogs.md section 2,
 // AC1-AC3) offscreen, over a stand-in Access (the answers it gets): the buttons and their labels, the default button only
-// where AC2 sets one, Esc and the window closed, the choices, no answer before the alert is armed, and the hold rule
-// for an alert that gets the keyboard late (AC3).
+// where AC2 sets one, Return and Space only on a button the person reached, what was typed for another window, Esc and the window
+// closed, the choices, no answer before the alert is armed, and the hold rule for an alert that gets the keyboard late (AC3).
 TestCase {
     id: test
     name: "AccessAlert"
@@ -96,6 +96,22 @@ TestCase {
         return test.find(alert.contentItem, i => i instanceof Button && i.text === text);
     }
 
+    // The keyboard brought to `control` with Tab.
+    function reach(alert: var, control: var): void {
+        for (let i = 0; i < 8 && !control.activeFocus; i++)
+            keyClick(Qt.Key_Tab);
+        verify(control.activeFocus, "Tab reaches " + control.text);
+    }
+
+    // Long enough after the last key for the next one to count.
+    function rest(alert: var): void {
+        wait(alert.armMs + 100);
+    }
+
+    function noButtonHasTheKeyboard(alert: var): bool {
+        return !test.button(alert, "Allow").activeFocus && !test.button(alert, "Don’t Allow").activeFocus;
+    }
+
     function cleanup(): void {
         fakeManager.testAnswer = "";
     }
@@ -115,9 +131,17 @@ TestCase {
         verify(test.button(given, "Grant Access") !== null);
     }
 
-    function test_return_grants_where_the_grant_button_is_the_default(): void {
+    // The button drawn as the default is not Return's by itself: only once the person brought the keyboard to it.
+    function test_return_grants_only_on_the_grant_button(): void {
         const alert = test.openAlert({});
         verify(test.button(alert, "Allow").primary);
+        for (const key of [Qt.Key_Return, Qt.Key_Enter]) {
+            keyClick(key);
+            test.rest(alert);
+        }
+        compare(fakeHost.answers.length, 0, "Return on the alert answers nothing");
+        test.reach(alert, test.button(alert, "Allow"));
+        test.rest(alert);
         keyClick(Qt.Key_Return);
         tryVerify(() => fakeHost.answers.length === 1);
         compare(fakeHost.answers[0].grant, true);
@@ -136,6 +160,7 @@ TestCase {
         keyClick(Qt.Key_Tab);
         keyClick(Qt.Key_Tab);
         verify(test.button(alert, "Allow").activeFocus || test.button(alert, "Don’t Allow").activeFocus, "Tab reaches the buttons");
+        test.rest(alert);
         keyClick(Qt.Key_Space);
         tryVerify(() => fakeHost.answers.length === 1);
     }
@@ -180,13 +205,60 @@ TestCase {
     }
 
     // ADR-0035 5a-5 (review of step 5a, M2): the keyboard starts on the alert, never on a button: Space typed for another window
-    // never grants; Return grants where Allow is the default.
+    // never grants.
     function test_space_never_grants_from_the_start(): void {
         const alert = test.openAlert({});
         verify(!test.button(alert, "Allow").activeFocus && !test.button(alert, "Don’t Allow").activeFocus, "no button has the keyboard");
         keyClick(Qt.Key_Space);
         wait(50);
         compare(fakeHost.answers.length, 0, "Space answers nothing");
+    }
+
+    // What is typed for another window once the alert is armed answers nothing either, and leaves no button with the keyboard: a key
+    // that is not the alert's, whatever follows it, and a Return or a Space on the heels of Tab.
+    function test_what_is_typed_for_another_window_answers_nothing_data(): var {
+        return [
+            {tag: "words, Return", keys: [Qt.Key_L, Qt.Key_S, Qt.Key_Return]},
+            {tag: "Tab, Tab, Return", keys: [Qt.Key_Tab, Qt.Key_Tab, Qt.Key_Return]},
+            {tag: "Tab, Tab, Space", keys: [Qt.Key_Tab, Qt.Key_Tab, Qt.Key_Space]},
+            {tag: "Tab, Return", keys: [Qt.Key_Tab, Qt.Key_Return]},
+            {tag: "a word, Tab, Tab, Return", keys: [Qt.Key_C, Qt.Key_D, Qt.Key_Tab, Qt.Key_Tab, Qt.Key_Return]}
+        ];
+    }
+
+    function test_what_is_typed_for_another_window_answers_nothing(data: var): void {
+        const alert = test.openAlert({});
+        for (const key of data.keys)
+            keyClick(key);
+        verify(!alert.armed, "its time starts again");
+        verify(test.noButtonHasTheKeyboard(alert), "the keyboard is on the alert");
+        for (const key of [Qt.Key_Return, Qt.Key_Space]) {
+            test.rest(alert);
+            keyClick(key);
+        }
+        compare(fakeHost.answers.length, 0, "nothing answered, then or later");
+        verify(alert.visible);
+        test.rest(alert);
+        keyClick(Qt.Key_Escape);
+        tryVerify(() => fakeHost.answers.length === 1);
+        compare(fakeHost.answers[0].grant, false, "Esc is Don’t Allow all the same");
+    }
+
+    // A key typed for another window takes the keyboard from the button it was on.
+    function test_a_key_of_another_window_takes_the_button_back(): void {
+        const alert = test.openAlert({});
+        test.reach(alert, test.button(alert, "Allow"));
+        test.rest(alert);
+        keyClick(Qt.Key_X);
+        verify(!alert.armed && test.noButtonHasTheKeyboard(alert));
+        test.rest(alert);
+        keyClick(Qt.Key_Return);
+        compare(fakeHost.answers.length, 0);
+        test.reach(alert, test.button(alert, "Don’t Allow"));
+        test.rest(alert);
+        keyClick(Qt.Key_Space);
+        tryVerify(() => fakeHost.answers.length === 1);
+        compare(fakeHost.answers[0].grant, false, "Don’t Allow reached with Tab");
     }
 
     // Keys typed on while the alert is not armed start its time again: typing for another window never arms it.
@@ -248,6 +320,8 @@ TestCase {
         mouseRelease(alert.contentItem, 10, 10);
         verify(!alert.keysHeld);
         tryVerify(() => alert.armed, 2000, "armed again after the click");
+        test.reach(alert, test.button(alert, "Allow"));
+        test.rest(alert);
         keyClick(Qt.Key_Return);
         tryVerify(() => fakeHost.answers.length === 1);
     }
@@ -273,6 +347,8 @@ TestCase {
         verify(!alert.keysHeld, "the click ended the hold");
         compare(fakeHost.answers.length, 0, "and answered nothing");
         tryVerify(() => alert.armed, 2000, "armed again after the click");
+        test.reach(alert, grant);
+        test.rest(alert);
         keyClick(Qt.Key_Return);
         tryVerify(() => fakeHost.answers.length === 1);
         compare(fakeHost.answers[0].grant, true);
@@ -305,6 +381,8 @@ TestCase {
         verify(!alert.keysHeld, "that click ended the hold");
         compare(fakeHost.answers.length, 0, "and answered nothing");
         tryVerify(() => alert.armed, 2000);
+        test.reach(alert, test.button(alert, "Allow"));
+        test.rest(alert);
         keyClick(Qt.Key_Return);
         tryVerify(() => fakeHost.answers.length === 1);
     }
@@ -462,6 +540,25 @@ TestCase {
         mouseClick(grant, grant.width / 2, grant.height / 2);
         tryVerify(() => fakeHost.answers.length === 1);
         compare(fakeHost.answers[0].choices, [{id: "remember", value: "false"}, {id: "level", value: "city"}]);
+    }
+
+    // A box follows the same rule, and is as the application gave it once something typed for another window came.
+    function test_the_choices_follow_the_same_rule(): void {
+        const alert = test.openAlert({choices: [{id: "remember", label: "Remember", options: [], initial: "false"}]});
+        const box = test.find(alert.contentItem, i => i instanceof CheckBox && i.text === "Remember");
+        test.reach(alert, box);
+        keyClick(Qt.Key_Space);
+        verify(!box.checked && alert.choiceValues.remember === "false", "a Space on the heels of Tab ticks nothing");
+        test.rest(alert);
+        test.reach(alert, box);
+        test.rest(alert);
+        keyClick(Qt.Key_Space);
+        verify(box.checked && alert.choiceValues.remember === "true", "after a moment it does");
+        keyClick(Qt.Key_Return);
+        compare(fakeHost.answers.length, 0, "Return on a box is no answer");
+        test.rest(alert);
+        keyClick(Qt.Key_X);
+        verify(!box.checked && alert.choiceValues.remember === "false", "as it opened");
     }
 
     function test_the_frontends_text_and_the_dialog_role(): void {

@@ -66,6 +66,12 @@ ShellRoot {
             return "ok";
         }
 
+        // A sheet that asks for a password takes the keyboard, or gives it back.
+        function sheet(on: string): string {
+            SessionState.securityKeyboard = on === "on";
+            return "ok";
+        }
+
         function popup(kind: string): string {
             Popups.openCentered(kind, {}, "");
             return Popups.kind;

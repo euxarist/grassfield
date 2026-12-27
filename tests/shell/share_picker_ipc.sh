@@ -10,6 +10,7 @@
 #   4 the stand-in ends while the panel is open: the panel and the request go within 1 s;
 #   5 another popup in the panel's place: cancelled (nothing reaches xdph), the stand-in ends;
 #   6 the session locks while the panel is open: cancelled; a request while locked: "locked", nothing shows;
+#  6b so with a sheet that asks for a password: cancelled when it takes the keyboard; a request meanwhile is "busy", nothing shows;
 #   7 requests not of the stand-in's form (an id that is not 128-bit hex, a socket elsewhere): "refused", nothing shows.
 #   8 a request whose socket is not there (a stand-in that gave up): accepted, the connection fails, no panel ever shows,
 #     and its socket is gone;
@@ -288,6 +289,16 @@ desc="6 a request while locked: locked, nothing shows"
 check test "$(ipc picker request "$(printf '%032x' 3)" "$runtime/grassfield/picker/$(printf '%032x' 4).sock")" == locked
 check test "$(state '%(open)s')" == False
 ipc probe lock off >/dev/null
+share
+shown_within || true
+desc="6b a sheet that asks for a password takes the keyboard while the panel is open: cancelled, the panel goes, nothing reaches xdph"
+check test "$(ipc probe sheet on)" == ok
+check bash -c 'for ((i = 0; i < 60; i++)); do kill -0 "$1" 2>/dev/null || break; sleep 0.05; done; ! kill -0 "$1" 2>/dev/null && [[ ! -s $2/standin.out && ! -e $2/stock.ran ]]' _ "$standin" "$tmp"
+check test "$(state '%(open)s %(shown)s %(popup)s')" == "False False "
+desc="6b a request meanwhile: busy, nothing shows"
+check test "$(ipc picker request "$(printf '%032x' 3)" "$runtime/grassfield/picker/$(printf '%032x' 4).sock")" == busy
+check test "$(state '%(open)s')" == False
+ipc probe sheet off >/dev/null
 
 # 7.
 desc="7 requests not of the stand-in's form are refused and nothing shows: an id that is not 128-bit hex, a socket elsewhere, a name that is not 128-bit hex"

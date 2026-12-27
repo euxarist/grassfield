@@ -689,7 +689,9 @@ sheet's extra button that loses something says so with `destructive: true`. Tab 
 to those of the window under it. Popovers: radius 18, a tail of 19 × 13. **A
 question that answers itself** is the one other case: Restart, Shut Down and Log Out, just chosen and with a countdown, have the
 action as their default, so that Return does now what waiting would do; Esc cancels, and the question names the commands that still
-run in a terminal (docs/specs/menubar.md). A sheet is 420 px wide (`control.sheetWidth`); one that shows steps side by side asks for
+run in a terminal (docs/specs/menubar.md). **A question that comes by itself** and lets something happen (a permission, a screen to share,
+a program to run, an agent's change) is pressed by Return and Space only on the button the person reached, whichever is filled, and what
+is typed for another window leaves it as it opened (`AnswerGuard`: docs/specs/system-dialogs.md, common rule 3). A sheet is 420 px wide (`control.sheetWidth`); one that shows steps side by side asks for
 more (`Sheet.panelWidth`, Connect's guides: `settings.guideSheetWidth`) and narrows with its window. While it is open Tab and Shift+Tab
 go round its own controls, never to the window under it.
 

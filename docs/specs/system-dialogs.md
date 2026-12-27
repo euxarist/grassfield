@@ -32,6 +32,11 @@ measurements.
    the default; the copy/move conflict sheet of Files (section 9) follows it since 2026-12-24 (ADR-0035 Q18, amended): its
    default is Keep Both. Focus enters the surface when it maps and returns to the window that asked when it closes (the platform's
    focus-return path, ADR-0012).
+   **A question that comes by itself and lets something happen** (a permission, section 2; a screen to share, section 3; a program to run or a
+   server to trust, section 9; an agent's change, `docs/specs/act.md`) follows one rule, `ui/Grassfield/Ui/AnswerGuard.qml`: Return and Space
+   let it happen only on what the person reached with a key, `panel.alertArmMs` (500 ms) after; no click or key counts in the first 500 ms, nor
+   within 500 ms of a key pressed meanwhile; and a key that is not the question's own (Tab, an arrow, Return, Space, Esc) was typed for another
+   window, whenever it comes: the question is again as when it opened, and its 500 ms start again (ADR-0035, amendment of 2026-12-27).
 4. **Accessibility.** `Accessible.role: Accessible.Dialog`, `Accessible.name` = the title, `Accessible.description` = the
    message; every control has a role and a name; secure fields expose no text (A1).
 5. **i18n.** Every visible string in `qsTr()` (en + fr, `just check` i18n gate I1); strings that come from an application
@@ -242,7 +247,8 @@ parent and the look (A-FC2, A-FC3 nested, A-FC5) are the integrator's nested pas
   Camera?"; "Allow Apps to …" when it cannot name it), title/subtitle/body as given (plain text, capped), the labels given (else "Don’t Allow"/"Allow"), `choices` as radio groups or check boxes; returns response
   0 (grant) or 1 (deny) and the choices.
 - AC2 no default button on Camera and Screenshot alerts (the frontend's icon or title tells which: `camera-web-symbolic`,
-  `applets-screenshooter-symbolic`); other alerts default to the grant label as the frontend's wording intends.
+  `applets-screenshooter-symbolic`); other alerts draw the grant label as the default, as the frontend's wording intends, but Return does not
+  press it by itself: only once the person reached it (common rule 3).
 - AC3 over the lock (ADR-0035 5a-3, replacing "refused with response 2", which the frontend keeps as "no"): an alert asked while
   the session is locked opens under the lock and waits; the lock hides it and keeps the keyboard from it; after the unlock it
   takes keys only after a click (the hold rule). Nothing is answered for the user.
@@ -272,9 +278,10 @@ Built in step 5a (`grassfield-portal`'s Access, `apps/files/qml/AccessAlert.qml`
   neither is the default); one alert at a time, the others waiting in order; the frontend's own wording in Grassfield's language
   (5a-4, 5a-9).
 - AC2 for the camera and screen capture (the frontend's icon names them; xdg-desktop-portal 1.22.1 asks nothing about the
-  microphone); Return grants the other questions, as AC2 says; Esc and the window closed are "Don’t Allow" (5a-6); the keyboard
-  starts on the alert, never on a button, and no click, key or close answers for 500 ms each time the alert becomes the active
-  window (a key meanwhile starts that time again), and an alert back after more than 1.5 s away (the lock, another window) takes
+  microphone); Return and Space press the button that has the keyboard, on every alert; Esc and the window closed are "Don’t Allow" (5a-6);
+  the keyboard starts on the alert, never on a button, and no click, key or close answers for 500 ms each time the alert becomes the active
+  window (a key meanwhile starts that time again), and what is typed for another window later answers nothing, puts the keyboard back on
+  the alert and gives the choices the values the application gave (common rule 3), and an alert back after more than 1.5 s away (the lock, another window) takes
   keys only after a click, as at a late first activation; that click, armed or not, only ends the hold, and the hint stands in
   the buttons' place meanwhile (5a-5).
 - AC3 as above; a request that ends without the user's answer ends with a D-Bus error, so the frontend keeps nothing (5a-3).
@@ -373,7 +380,8 @@ it), Esc cancels; while sharing, the menu bar shows the screen-recording indicat
 - SP3 the stand-in validates before printing: the id; the grammar; a `window:` handle present in `XDPH_WINDOW_SHARING_LIST`; a
   `screen:`/`region:` output listed by `hyprctl -j monitors`, a region inside that output's logical size. Anything else prints
   nothing.
-- SP4 one picker at a time: a request while a picker is open gets `busy` (cancelled).
+- SP4 one picker at a time: a request while a picker is open gets `busy` (cancelled). So does one while a sheet that asks for a password has the
+  keyboard, or its keys may still come (`SessionState.securityKeyboard`).
 - SP5 locked (owner decision Q15): the stand-in checks the lock itself (Hyprland's `solitaryBlockedBy` LOCK on any monitor, or
   the shell's crash-recovery marker read as the shell reads it, `shell/security/LockMachine.js`: only `unlocked` or
   `unlocked sleeps=<n>` is unlocked, and only while `<n>` is the machine's count of suspends or that count cannot be read) and
@@ -439,19 +447,20 @@ it), Esc cancels; while sharing, the menu bar shows the screen-recording indicat
   - Arrows move in the grid, Return shares, Esc cancels, Cmd-1 and Cmd-2 switch the tabs, and a double-click shares.
   - Nothing answers keys or clicks for `panel.alertArmMs` after the panel shows, or after the last key pressed meanwhile (7-8);
     Esc and Cancel always cancel.
-  - What is typed for another window later counts for nothing either (`shell/overlay/AnswerGuard.qml`, as the request of an agent,
-    `docs/specs/act.md` section 4): a key that is not the panel's own (Tab, an arrow, Return, Space, Esc, Cmd-1 to Cmd-3), or a Return or a Space
+  - What is typed for another window later counts for nothing either (common rule 3): a key that is not the panel's own (Tab, an arrow, Return, Space, Esc, Cmd-1 to Cmd-3), or a Return or a Space
     within `panel.alertArmMs` of the key that moved the choice or the focus, starts that time again. The panel is then as when it opened: nothing chosen,
-    the focus on its tiles.
+    Remember this choice unticked, the focus on its tiles. The box follows the same rule: a Space right after the Tab that reached it ticks nothing.
 - **Cancelled:**
   - when another popup takes the panel's place or a click lands outside it (7-5);
   - when the session locks;
+  - when a sheet that asks for a password takes the keyboard: the app can ask again;
   - when the stand-in's end closes (it gave up, or xdph ended: the stand-in notices xdph's end of stdout closing).
 - **Not in 7a:** Selection, the recording indicator and the greying of protected windows came in step 7b, below.
 - **Tests:**
   - `tests/shell/share_picker.sh`: A-SP1, A-SP2, A-SP2b and A-SP3 against fakes, with a copy of xdph 1.4.1's parser.
   - `tests/shell/share_picker_ipc.sh`: the stand-in and the real service under Quickshell, offscreen, for busy, the wait lines, the stand-in's end, another popup, the lock and refused forms; case 13: a failed connection (no socket file, a refused one, a stand-in that gave up because the shell's answer took over 1 s) does not stop the next request from showing its panel, and no request's socket is left once it ended; cases 1 and 2: the panel (loaded as the Overlay loads it) opens with Remember this choice unticked and unarmed, and is armed after `panel.alertArmMs` with Remember still unticked, though xdph passed `--allow-token` (review of PR #83, MINOR 1).
-  - `tests/shell/share_picker_panel`: the panel with real keys and clicks: what is typed for another window shares nothing and chooses nothing.
+  - `tests/shell/share_picker_panel`: the panel with real keys and clicks: what is typed for another window shares nothing, chooses nothing and ticks nothing; a
+    password sheet takes the panel away.
   - `tests/unit/tst_sharepicker.qml`.
   - A-SP4 to A-SP6 (nested, Chromium) are the integrator's.
 
@@ -1675,7 +1684,9 @@ Other… opens the Choose Application panel. No progress window opens for Undo.
   that stopped part way): no item is lost by habit, and the sheet says what becomes of a replaced item: to the Trash, from which Undo brings it back, or gone where nothing can keep it (ADR-0035 Q18,
   amended on 2026-12-24); a question takes no input for the double-click interval after it shows, a key's auto-repeat answers nothing,
   and a question opens with the keyboard on the sheet,
-  not on a button clicked before (4a-18); a long text scrolls inside the sheet, the buttons stay on screen (4a-19); names
+  not on a button clicked before (4a-18); a question that lets a program run or trusts a server (a program to open, a certificate, a worker's
+  warning) follows common rule 3's AnswerGuard too, "Always trust" included, which is unticked again when a key was typed for another window;
+  a long text scrolls inside the sheet, the buttons stay on screen (4a-19); names
   inside KIO's texts show their direction controls (4a-20).
 
 ### Acceptance criteria
