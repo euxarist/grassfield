@@ -18,6 +18,10 @@ The Store, by its categories (ADR-0102; the owner's choices to confirm are Q-129
 - An installation, a removal or an update that ends well is said for a moment at the foot of the window.
 - Lists of apps are lighter: icons of 48, no rules between them.
 
+Corrected:
+
+- A link keeps its last letter at every text size ("Fermer" was shown "Ferme" at the largest one).
+
 ## 1.0.0-rc16 (release candidate, 2026-12-26)
 
 The second, complete audit of 25 December (docs/testing/ui-audit-2026-12-25.md: 514 findings, and the state of each). The choices it took are in
