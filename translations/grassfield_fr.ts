@@ -1777,6 +1777,10 @@
         <translation>Adresse (https://…)</translation>
     </message>
     <message>
+        <source>Connect without encryption</source>
+        <translation>Se connecter sans chiffrement</translation>
+    </message>
+    <message>
         <source>Bucket</source>
         <translation>Compartiment (bucket)</translation>
     </message>
@@ -3192,6 +3196,11 @@
         <translation>Sauvegarde</translation>
     </message>
     <message>
+        <source>%1, from “%2”</source>
+        <comment>a date, another computer</comment>
+        <translation>%1, de «&#xa0;%2&#xa0;»</translation>
+    </message>
+    <message>
         <source>In a new folder</source>
         <translation>Dans un nouveau dossier</translation>
     </message>
@@ -3258,6 +3267,10 @@
     <message>
         <source>Full</source>
         <translation>Plein</translation>
+    </message>
+    <message>
+        <source>This computer’s disk is full</source>
+        <translation>Le disque de cet ordinateur est plein</translation>
     </message>
     <message>
         <source>Waiting for a connection that isn’t metered</source>
@@ -3356,6 +3369,10 @@
         <translation>Il n’y a plus de place à cet emplacement.</translation>
     </message>
     <message>
+        <source>There isn’t enough space left on this computer’s disk. Free some, then try again.</source>
+        <translation>Il ne reste pas assez de place sur le disque de cet ordinateur. Libérez-en, puis réessayez.</translation>
+    </message>
+    <message>
         <source>This place cannot be written to.</source>
         <translation>Il est impossible d’écrire à cet emplacement.</translation>
     </message>
@@ -3408,10 +3425,6 @@
         <translation>Ce dossier n’est pas valide.</translation>
     </message>
     <message>
-        <source>The current files could not be set aside, so nothing was replaced.</source>
-        <translation>Les fichiers actuels n’ont pas pu être mis de côté&#xa0;: rien n’a été remplacé.</translation>
-    </message>
-    <message>
         <source>Something went wrong. Try again in a moment.</source>
         <translation>Un problème est survenu. Réessayez dans un instant.</translation>
     </message>
@@ -3431,6 +3444,34 @@
     <message>
         <source>yesterday, %1</source>
         <translation>hier, %1</translation>
+    </message>
+    <message>
+        <source>This address isn’t encrypted: someone on the way could see and change what is sent. Use https://, or accept it below.</source>
+        <translation>Cette adresse n’est pas chiffrée&#xa0;: quelqu’un sur le trajet pourrait voir et modifier ce qui est envoyé. Utilisez https://, ou acceptez-le ci-dessous.</translation>
+    </message>
+    <message>
+        <source>The backups are there: the sheet would be lost with them. Choose another disk or folder.</source>
+        <translation>Les sauvegardes s’y trouvent&#xa0;: la fiche serait perdue avec elles. Choisissez un autre disque ou dossier.</translation>
+    </message>
+    <message>
+        <source>The computer or the program stopped before the end.</source>
+        <translation>L’ordinateur ou le programme s’est arrêté avant la fin.</translation>
+    </message>
+    <message>
+        <source>The files are in “%1”, in your home folder.</source>
+        <translation>Les fichiers sont dans «&#xa0;%1&#xa0;», dans votre dossier personnel.</translation>
+    </message>
+    <message>
+        <source>The versions that were replaced are in “%1”, in your home folder.</source>
+        <translation>Les versions remplacées sont dans «&#xa0;%1&#xa0;», dans votre dossier personnel.</translation>
+    </message>
+    <message>
+        <source>Last restore: %1</source>
+        <translation>Dernière restauration&#xa0;: %1</translation>
+    </message>
+    <message>
+        <source>The last restore did not finish. %1</source>
+        <translation>La dernière restauration n’est pas allée au bout. %1</translation>
     </message>
     <message>
         <source>Copying</source>
@@ -3603,13 +3644,39 @@
         <source>Restore…</source>
         <translation>Restaurer…</translation>
     </message>
-    <message>
-        <source>The last restore did not finish. %1</source>
-        <translation>La dernière restauration n’est pas allée au bout. %1</translation>
+    <message numerus="yes">
+        <source>%n items did not come back</source>
+        <translation>
+            <numerusform>%n élément n’est pas revenu</numerusform>
+            <numerusform>%n éléments ne sont pas revenus</numerusform>
+        </translation>
     </message>
     <message>
-        <source>Last restore: %1</source>
-        <translation>Dernière restauration&#xa0;: %1</translation>
+        <source>They could not be read from the backup, or something else is in their place now. What is there was left as it is.</source>
+        <translation>Ils n’ont pas pu être lus dans la sauvegarde, ou autre chose est à leur place maintenant. Ce qui s’y trouve n’a pas été touché.</translation>
+    </message>
+    <message numerus="yes">
+        <source>and %n more</source>
+        <translation>
+            <numerusform>et %n autre</numerusform>
+            <numerusform>et %n autres</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Hide</source>
+        <translation>Masquer</translation>
+    </message>
+    <message>
+        <source>Show</source>
+        <translation>Afficher</translation>
+    </message>
+    <message>
+        <source>Hide the items that did not come back</source>
+        <translation>Masquer les éléments qui ne sont pas revenus</translation>
+    </message>
+    <message>
+        <source>Show the items that did not come back</source>
+        <translation>Afficher les éléments qui ne sont pas revenus</translation>
     </message>
     <message>
         <source>Snapshots keep the system as it was before an update, on this same disk. They hold none of your files and are not a backup.</source>
@@ -22211,6 +22278,18 @@
         <translation>En cours d’utilisation</translation>
     </message>
     <message>
+        <source>Used by the next start</source>
+        <translation>Utilisé au prochain démarrage</translation>
+    </message>
+    <message>
+        <source>Cancel…</source>
+        <translation>Annuler…</translation>
+    </message>
+    <message>
+        <source>The next start uses the current system again</source>
+        <translation>Le prochain démarrage utilise de nouveau le système actuel</translation>
+    </message>
+    <message>
         <source>Start From It…</source>
         <translation>Démarrer…</translation>
     </message>
@@ -26085,6 +26164,14 @@
         <translation>Il est impossible d’écrire dans ce dossier.</translation>
     </message>
     <message>
+        <source>There isn’t enough space on this computer’s disk.</source>
+        <translation>Il n’y a pas assez de place sur le disque de cet ordinateur.</translation>
+    </message>
+    <message>
+        <source>The Vault or the settings of the backups are in this folder, so it can only come back beside the current one.</source>
+        <translation>Le Coffre ou les réglages des sauvegardes sont dans ce dossier. Il ne peut donc revenir qu’à côté de l’actuel.</translation>
+    </message>
+    <message>
         <source>The current version can’t go to the Trash, so nothing was replaced.</source>
         <translation>La version actuelle ne peut pas aller à la Corbeille&#xa0;: rien n’a été remplacé.</translation>
     </message>
@@ -26200,6 +26287,11 @@
     <message>
         <source>Kept in: %1</source>
         <translation>Gardée dans&#xa0;: %1</translation>
+    </message>
+    <message>
+        <source>From “%1”</source>
+        <comment>another computer</comment>
+        <translation>De «&#xa0;%1&#xa0;»</translation>
     </message>
     <message>
         <source>The versions in “%1” aren’t shown. %2</source>
@@ -28744,8 +28836,42 @@
         </translation>
     </message>
     <message>
+        <source>No recent backup in “%1”</source>
+        <translation>Pas de sauvegarde récente dans «&#xa0;%1&#xa0;»</translation>
+    </message>
+    <message numerus="yes">
+        <source>This disk was not connected for %n days.</source>
+        <translation>
+            <numerusform>Ce disque n’a pas été connecté depuis %n&#xa0;jour.</numerusform>
+            <numerusform>Ce disque n’a pas été connecté depuis %n&#xa0;jours.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Nothing was saved there for %n days. Settings › General › Backups says why.</source>
+        <translation>
+            <numerusform>Rien n’y a été enregistré depuis %n&#xa0;jour. Réglages › Général › Sauvegardes dit pourquoi.</numerusform>
+            <numerusform>Rien n’y a été enregistré depuis %n&#xa0;jours. Réglages › Général › Sauvegardes dit pourquoi.</numerusform>
+        </translation>
+    </message>
+    <message>
         <source>Backups</source>
         <translation>Sauvegardes</translation>
+    </message>
+    <message>
+        <source>The restore was interrupted</source>
+        <translation>La restauration a été interrompue</translation>
+    </message>
+    <message>
+        <source>Your files did not change.</source>
+        <translation>Vos fichiers n’ont pas changé.</translation>
+    </message>
+    <message>
+        <source>Some files are back. The versions they replaced are in “%1”, in your home folder.</source>
+        <translation>Une partie des fichiers est revenue. Les versions qu’ils ont remplacées sont dans «&#xa0;%1&#xa0;», dans votre dossier personnel.</translation>
+    </message>
+    <message>
+        <source>Some files may be back. None was replaced.</source>
+        <translation>Une partie des fichiers est peut-être revenue. Aucun n’a été remplacé.</translation>
     </message>
     <message>
         <source>Restored (%1)</source>
@@ -28757,9 +28883,20 @@
         <comment>name of a folder, %1 a date</comment>
         <translation>Remplacé par une restauration (%1)</translation>
     </message>
+    <message numerus="yes">
+        <source>%n items did not come back: Settings › General › Backups says which ones.</source>
+        <translation>
+            <numerusform>%n élément n’est pas revenu&#xa0;: Réglages › Général › Sauvegardes dit lequel.</numerusform>
+            <numerusform>%n éléments ne sont pas revenus&#xa0;: Réglages › Général › Sauvegardes dit lesquels.</numerusform>
+        </translation>
+    </message>
     <message>
         <source>Restore finished</source>
         <translation>Restauration terminée</translation>
+    </message>
+    <message>
+        <source>Your files did not change. Settings › General › Backups says why.</source>
+        <translation>Vos fichiers n’ont pas changé. Réglages › Général › Sauvegardes dit pourquoi.</translation>
     </message>
     <message>
         <source>The files are in “%1”, in your home folder.</source>
@@ -28776,10 +28913,6 @@
     <message>
         <source>The restore did not finish</source>
         <translation>La restauration n’est pas allée au bout</translation>
-    </message>
-    <message>
-        <source>Settings › General › Backups says why.</source>
-        <translation>Réglages › Général › Sauvegardes dit pourquoi.</translation>
     </message>
 </context>
 <context>
