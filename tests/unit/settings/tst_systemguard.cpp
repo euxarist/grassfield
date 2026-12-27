@@ -66,6 +66,33 @@ QStringList thumb(const QString &tool, const QString &width, const QString &out,
 
 } // namespace
 
+// Keyboard > Input Sources (ADR-0097): fcitx5 is given the input methods to have, or asked to keep them; nothing else through busctl.
+TEST(SystemGuard, InputMethodCalls)
+{
+    const QStringList controller{QStringLiteral("busctl"), QStringLiteral("--user"), QStringLiteral("call"), QStringLiteral("org.fcitx.Fcitx5"),
+                                 QStringLiteral("/controller"), QStringLiteral("org.fcitx.Fcitx.Controller1")};
+    const auto call = [&](std::initializer_list<const char *> rest) {
+        QStringList argv = controller;
+        for (const char *word : rest)
+            argv << QString::fromUtf8(word);
+        return argv;
+    };
+    EXPECT_TRUE(isAllowedAction(call({"Save"})));
+    EXPECT_TRUE(isAllowedAction(call({"SetInputMethodGroupInfo", "ssa(ss)", "Default", "fr", "1", "keyboard-fr", ""})));
+    EXPECT_TRUE(isAllowedAction(call({"SetInputMethodGroupInfo", "ssa(ss)", "Mon groupe", "fr-bepo", "2", "keyboard-fr", "", "hangul", "us"})));
+    EXPECT_FALSE(isAllowedAction(call({"Exit"})));
+    EXPECT_FALSE(isAllowedAction(call({"Save", "x"})));
+    EXPECT_FALSE(isAllowedAction(call({"SetInputMethodGroupInfo", "ssa(ss)", "Default", "fr", "0"})));
+    EXPECT_FALSE(isAllowedAction(call({"SetInputMethodGroupInfo", "ssa(ss)", "Default", "fr", "2", "keyboard-fr", ""})));
+    EXPECT_FALSE(isAllowedAction(call({"SetInputMethodGroupInfo", "ssa(ss)", "Default", "fr", "1", "keyboard-fr", "", "mozc", ""})));
+    EXPECT_FALSE(isAllowedAction(call({"SetInputMethodGroupInfo", "ssa(ss)", "Default", "fr", "1", "--host=x", ""})));
+    EXPECT_FALSE(isAllowedAction(call({"SetInputMethodGroupInfo", "ssa(ss)", "--host=x", "fr", "1", "mozc", ""})));
+    EXPECT_FALSE(isAllowedAction({QStringLiteral("busctl"), QStringLiteral("--user"), QStringLiteral("list")}));
+    QStringList system = call({"Save"});
+    system[1] = QStringLiteral("--system");
+    EXPECT_FALSE(isAllowedAction(system));
+}
+
 TEST(WallpaperGuard, AcceptsTheVectorsThePageUses)
 {
     EXPECT_TRUE(isWallpaperQuery({kTool, QStringLiteral("formats")}, installed()));
@@ -185,10 +212,108 @@ TEST(WallpaperGuard, NamesTheHelperByItsFileName)
 // Default Apps > Terminal asks xdg-terminal-exec which terminal it would open (it starts nothing); no other form of it is a query.
 TEST(QueryGuard, OnlyXdgTerminalExecPrintIdIsAQuery)
 {
+    // Updates asks how many of Omarchy's migrations are left; the same program with no argument shows the notice of the login.
+    EXPECT_TRUE(isReadOnlyQuery({QStringLiteral("/usr/lib/grassfield/grassfield-migrate-notify"), QStringLiteral("--pending")}));
+    EXPECT_FALSE(isReadOnlyQuery({QStringLiteral("/usr/lib/grassfield/grassfield-migrate-notify")}));
+    EXPECT_FALSE(isReadOnlyQuery({QStringLiteral("grassfield-migrate-notify"), QStringLiteral("--pending")}));
     EXPECT_TRUE(isReadOnlyQuery({QStringLiteral("xdg-terminal-exec"), QStringLiteral("--print-id")}));
     EXPECT_FALSE(isReadOnlyQuery({QStringLiteral("xdg-terminal-exec")}));
     EXPECT_FALSE(isReadOnlyQuery({QStringLiteral("xdg-terminal-exec"), QStringLiteral("--print-id"), QStringLiteral("rm")}));
     EXPECT_FALSE(isReadOnlyQuery({QStringLiteral("xdg-terminal-exec"), QStringLiteral("-e"), QStringLiteral("sh")}));
+}
+
+// Displays > Colour profile (audit 2, A11-41): one more line of displays.conf.
+TEST(SystemGuard, ColourProfileLine)
+{
+    EXPECT_TRUE(isDisplayLine(QStringLiteral("#icc\tdesc:BOE 0x0BCA\t/home/awa/.local/share/icc/Écran (1).icc")));
+    EXPECT_TRUE(isDisplayLine(QStringLiteral("#icc\toutput:eDP-1\t/home/awa/a.ICM")));
+    for (const char *line : {"#icc\tdesc:BOE", "#icc\tBOE\t/a.icc", "#icc\tdesc:BOE\ta.icc", "#icc\tdesc:BOE\t/a/../b.icc", "#icc\tdesc:BOE\t/etc/passwd", "#icc\tdesc:BOE\t/a.icc\tx"})
+        EXPECT_FALSE(isDisplayLine(QString::fromUtf8(line))) << line;
+}
+
+// General > Fonts (audit 2, A11-41): Omarchy's two lists are questions, its command an action with one family's name.
+TEST(SystemGuard, MonospaceFont)
+{
+    EXPECT_TRUE(isReadOnlyQuery({QStringLiteral("omarchy-font-list")}));
+    EXPECT_TRUE(isReadOnlyQuery({QStringLiteral("omarchy-font-current")}));
+    EXPECT_FALSE(isReadOnlyQuery({QStringLiteral("omarchy-font-list"), QStringLiteral("x")}));
+    const auto set = [](const char *family) { return isAllowedAction({QStringLiteral("omarchy-font-set"), QString::fromUtf8(family)}); };
+    for (const char *family : {"JetBrainsMono Nerd Font", "Maple Mono NF CN", "源ノ角ゴシック Code", "M+ 1m", "Fira Code (v6)", "D'Nealian Mono"})
+        EXPECT_TRUE(set(family)) << family;
+    for (const char *family : {"", "--help", "a\nb", "a\"b", "a$(b)", "a/b", "a;b", " a"})
+        EXPECT_FALSE(set(family)) << family;
+    EXPECT_FALSE(isAllowedAction({QStringLiteral("omarchy-font-set")}));
+}
+
+// Updates > Firmware (audit 2, A11-41): what fwupd knows is a question, bringing its list up to date an action, and nothing else of it
+// passes; installing is Omarchy's command in its terminal.
+TEST(SystemGuard, SharedConnectionRules)
+{
+    const QString terminal = QStringLiteral("omarchy-launch-floating-terminal-with-presentation"), mark = QStringLiteral(" comment grassfield-shared-connection");
+    const QString dhcp = QStringLiteral("sudo ufw allow in on wlan0 proto udp to any port 67"), names = QStringLiteral("sudo ufw allow in on wlan0 from 10.42.0.0/16 to any port 53"),
+                  through = QStringLiteral("sudo ufw route allow in on wlan0 out on enp3s0 from 10.42.0.0/16");
+    const auto away = [](QString rule) { return rule.replace(QStringLiteral("allow"), QStringLiteral("delete allow")); };
+    const auto launch = [&](const QStringList &rules) { return isLaunch({terminal, rules.join(QStringLiteral(" && "))}); };
+    EXPECT_TRUE(launch({dhcp + mark, names + mark, through + mark}));
+    EXPECT_TRUE(launch({away(dhcp), away(names), away(through)}));
+    EXPECT_TRUE(launch({away(through), dhcp + mark, names + mark, through + mark}));
+    // Every rule names its ways and carries the mark by which it is found again.
+    EXPECT_FALSE(launch({dhcp}));
+    EXPECT_FALSE(launch({through}));
+    EXPECT_FALSE(launch({QStringLiteral("sudo ufw route allow from 10.42.0.0/16") + mark}));
+    EXPECT_FALSE(launch({QStringLiteral("sudo ufw route allow in on wlan0 from 10.42.0.0/16") + mark}));
+    EXPECT_FALSE(launch({QStringLiteral("sudo ufw route allow in on wlan0 out on enp3s0 from 0.0.0.0/0") + mark}));
+    EXPECT_FALSE(launch({QStringLiteral("sudo ufw route allow in on wlan0 out on enp3s0 from 10x42.0.0/16") + mark}));
+    EXPECT_FALSE(launch({QStringLiteral("sudo ufw allow in on wlan0 proto udp to any port 22") + mark}));
+    for (const char *name : {"eth0;reboot", "$(reboot)", "`reboot`", "-f", "eth 0", "eth0\nreboot", "aaaaaaaaaaaaaaaa", "", "../x"})
+        EXPECT_FALSE(launch({QStringLiteral("sudo ufw route allow in on wlan0 out on ") + QString::fromUtf8(name) + QStringLiteral(" from 10.42.0.0/16") + mark})) << name;
+    EXPECT_FALSE(launch({dhcp + mark, QStringLiteral("reboot")}));
+    EXPECT_FALSE(launch({dhcp + mark + QStringLiteral("\n")}));
+    EXPECT_FALSE(launch({}));
+    EXPECT_FALSE(isLaunch({terminal, QStringLiteral("sudo ufw disable")}));
+}
+
+TEST(SystemGuard, FirmwareAndSnapshots)
+{
+    const QStringList read{QStringLiteral("fwupdmgr"), QStringLiteral("get-updates"), QStringLiteral("--json"), QStringLiteral("--no-metadata-check"), QStringLiteral("--no-unreported-check")};
+    const QStringList refresh{QStringLiteral("fwupdmgr"), QStringLiteral("refresh"), QStringLiteral("--force"), QStringLiteral("--json")};
+    EXPECT_TRUE(isReadOnlyQuery(read));
+    EXPECT_FALSE(isReadOnlyQuery(refresh));
+    EXPECT_FALSE(isReadOnlyQuery({QStringLiteral("fwupdmgr"), QStringLiteral("get-updates")}));
+    EXPECT_TRUE(isAllowedAction(refresh));
+    EXPECT_FALSE(isAllowedAction(read));
+    for (const char *verb : {"update", "install", "downgrade", "modify-config", "disable-remote"})
+        EXPECT_FALSE(isAllowedAction({QStringLiteral("fwupdmgr"), QString::fromLatin1(verb)})) << verb;
+    EXPECT_GE(actionTimeoutMs(refresh, 15000), 60000);
+    EXPECT_TRUE(runsAlone(refresh)) << "the page says that it looks, and a second click starts nothing";
+    const QString terminal = QStringLiteral("omarchy-launch-floating-terminal-with-presentation");
+    for (const char *command : {"omarchy-update-firmware", "omarchy-snapshot create", "omarchy-snapshot list", "omarchy-snapshot restore"})
+        EXPECT_TRUE(isLaunch({terminal, QString::fromLatin1(command)})) << command;
+    // Storage > Backup: that app and that page, nothing else of the Store.
+    EXPECT_TRUE(isLaunch({QStringLiteral("deja-dup")}));
+    EXPECT_TRUE(isLaunch({QStringLiteral("grassfield-store"), QStringLiteral("--page=app:org.gnome.DejaDup")}));
+    EXPECT_TRUE(isLaunch({QStringLiteral("simple-scan")}));
+    EXPECT_TRUE(isLaunch({QStringLiteral("grassfield-store"), QStringLiteral("--page=app:net.thunderbird.Thunderbird")}));
+    EXPECT_FALSE(isLaunch({QStringLiteral("remmina"), QStringLiteral("-c")}));
+    EXPECT_FALSE(isLaunch({QStringLiteral("deja-dup"), QStringLiteral("--backup")}));
+    EXPECT_FALSE(isLaunch({QStringLiteral("grassfield-store"), QStringLiteral("--page=uninstall:foot")}));
+    EXPECT_FALSE(isLaunch({terminal, QStringLiteral("omarchy-snapshot boot 12")}));
+    EXPECT_FALSE(isLaunch({terminal, QStringLiteral("omarchy-snapshot create; reboot")}));
+}
+
+// Keyboard, Mouse and Trackpad read the session's own keys and input options, with these very words and no others.
+TEST(QueryGuard, TheKeysAndTheInputOptionsOfTheSessionAreQueries)
+{
+    const QString options = QStringLiteral("getoption input:kb_layout;getoption input:kb_variant;getoption input:repeat_rate;getoption input:repeat_delay;"
+                                           "getoption input:sensitivity;getoption input:natural_scroll;getoption input:left_handed;getoption input:touchpad:natural_scroll;"
+                                           "getoption input:touchpad:tap_to_click;getoption input:touchpad:clickfinger_behavior");
+    EXPECT_TRUE(isReadOnlyQuery({QStringLiteral("hyprctl"), QStringLiteral("binds"), QStringLiteral("-j")}));
+    EXPECT_TRUE(isReadOnlyQuery({QStringLiteral("hyprctl"), QStringLiteral("-j"), QStringLiteral("--batch"), options}));
+    EXPECT_FALSE(isReadOnlyQuery({QStringLiteral("hyprctl")}));
+    EXPECT_FALSE(isReadOnlyQuery({QStringLiteral("hyprctl"), QStringLiteral("binds")}));
+    EXPECT_FALSE(isReadOnlyQuery({QStringLiteral("hyprctl"), QStringLiteral("-j"), QStringLiteral("--batch"), options + QStringLiteral(";dispatch exit")}));
+    EXPECT_FALSE(isReadOnlyQuery({QStringLiteral("hyprctl"), QStringLiteral("-j"), QStringLiteral("--batch"), QStringLiteral("dispatch exit")}));
+    EXPECT_FALSE(isReadOnlyQuery({QStringLiteral("hyprctl"), QStringLiteral("dispatch"), QStringLiteral("exit")}));
 }
 
 // Wi-Fi and Bluetooth are read over D-Bus now: the only queries left are Sound's, the About pane's.
@@ -198,9 +323,16 @@ TEST(QueryGuard, NoNetworkOrBluetoothCommandIsAQuery)
     // The node names (the Type column), and nothing else of wpctl's: not another option, not a device's details.
     EXPECT_TRUE(isReadOnlyQuery({QStringLiteral("wpctl"), QStringLiteral("status"), QStringLiteral("-n")}));
     EXPECT_FALSE(isReadOnlyQuery({QStringLiteral("wpctl"), QStringLiteral("status"), QStringLiteral("-k")}));
+    // The level of one app, by its number alone.
+    EXPECT_TRUE(isReadOnlyQuery({QStringLiteral("wpctl"), QStringLiteral("get-volume"), QStringLiteral("82")}));
+    for (const char *bad : {"", "@DEFAULT_SINK@", "-1", "8 2", "1234567890"})
+        EXPECT_FALSE(isReadOnlyQuery({QStringLiteral("wpctl"), QStringLiteral("get-volume"), QLatin1String(bad)})) << bad;
+    EXPECT_FALSE(isReadOnlyQuery({QStringLiteral("wpctl"), QStringLiteral("get-volume")}));
     EXPECT_FALSE(isReadOnlyQuery({QStringLiteral("wpctl"), QStringLiteral("status"), QStringLiteral("-n"), QStringLiteral("-n")}));
     EXPECT_FALSE(isReadOnlyQuery({QStringLiteral("wpctl"), QStringLiteral("-n"), QStringLiteral("status")}));
     EXPECT_FALSE(isReadOnlyQuery({QStringLiteral("wpctl"), QStringLiteral("inspect"), QStringLiteral("52")}));
+    EXPECT_TRUE(isReadOnlyQuery({QStringLiteral("omarchy-audio-output-sink")}));
+    EXPECT_FALSE(isReadOnlyQuery({QStringLiteral("omarchy-audio-output-sink"), QStringLiteral("x")}));
     EXPECT_TRUE(isReadOnlyQuery({QStringLiteral("lspci")}));
     EXPECT_TRUE(isReadOnlyQuery({QStringLiteral("pacman"), QStringLiteral("-Q"), QStringLiteral("hyprland")}));
     EXPECT_FALSE(isReadOnlyQuery({QStringLiteral("wpctl"), QStringLiteral("set-volume"), QStringLiteral("52"), QStringLiteral("0.5")}));
@@ -374,15 +506,45 @@ TEST(PrinterGuard, TheReadsAreExactAndChangeNothing)
         return out;
     };
     for (const QStringList &ok : {q({"lpstat", "-l", "-p"}), q({"lpstat", "-d"}), q({"lpstat", "-v"}), q({"lpstat", "-a"}), q({"lpstat", "-l", "-e"}),
-                                  q({"lpoptions", "-p", "GF_Office", "-l"})})
+                                  q({"lpoptions", "-p", "GF_Office", "-l"}), q({"lpq", "-l", "-P", "GF_Office"})})
         EXPECT_TRUE(isReadOnlyQuery(ok)) << ok.join(QLatin1Char(' ')).toStdString();
     for (const QStringList &no : {q({"lpstat"}), q({"lpstat", "-p", "-l"}), q({"lpstat", "-t"}), q({"lpstat", "-h", "evil.example", "-p"}), q({"lpstat", "-e"}), q({"lpstat", "-e", "-l"}),
                                   q({"lpoptions", "-l"}), q({"lpoptions", "-p", "GF_Office"}), q({"lpoptions", "-d", "GF_Office"}), q({"lpoptions", "-p", "-x", "-l"}),
-                                  q({"lpoptions", "-p", "GF_Office", "-o", "PageSize=A4"}), q({"lpadmin", "-x", "GF_Office"}), q({"lp", "/etc/passwd"}), q({"cancel", "-a"})})
+                                  q({"lpoptions", "-p", "GF_Office", "-o", "PageSize=A4"}), q({"lpadmin", "-x", "GF_Office"}), q({"lp", "/etc/passwd"}), q({"cancel", "-a"}),
+                                  q({"lpq"}), q({"lpq", "-a", "-l"}), q({"lpq", "-l", "-P", "-h"}), q({"lpq", "-l", "-P", "GF_Office", "+5"})})
         EXPECT_FALSE(isReadOnlyQuery(no)) << no.join(QLatin1Char(' ')).toStdString();
     EXPECT_FALSE(isActionProgram(QStringLiteral("lpstat")));
     EXPECT_FALSE(isActionProgram(QStringLiteral("lpadmin")));
-    EXPECT_FALSE(isActionProgram(QStringLiteral("lp")));
+}
+
+// A computer without a printer (A2a-32): lpstat's exit status 1 with "No destinations added." is an empty list; CUPS not running,
+// another error, another program or another status is a failure.
+TEST(PrinterGuard, NoDestinationsIsAnEmptyAnswer)
+{
+    const QStringList list{QStringLiteral("lpstat"), QStringLiteral("-l"), QStringLiteral("-p")};
+    EXPECT_TRUE(isEmptyAnswer(list, 1, "lpstat: No destinations added.\n"));
+    EXPECT_FALSE(isEmptyAnswer(list, 1, "lpstat: Scheduler is not running.\n"));
+    EXPECT_FALSE(isEmptyAnswer(list, 1, ""));
+    EXPECT_FALSE(isEmptyAnswer(list, 2, "lpstat: No destinations added.\n"));
+    EXPECT_FALSE(isEmptyAnswer({QStringLiteral("lpq")}, 1, "lpq: No destinations added.\n"));
+    EXPECT_FALSE(isEmptyAnswer({}, 1, "lpstat: No destinations added.\n"));
+}
+
+// A printer's sheet (A2a-33): CUPS's own test page to one queue, one waiting document cancelled; nothing else prints or cancels.
+TEST(PrinterGuard, TheTestPageAndOneJobOnly)
+{
+    const auto q = [](std::initializer_list<const char *> args) {
+        QStringList out;
+        for (const char *a : args)
+            out << QString::fromLatin1(a);
+        return out;
+    };
+    for (const QStringList &ok : {q({"lp", "-d", "GF_Office", "/usr/share/cups/data/testprint"}), q({"cancel", "GF_Office-1"}), q({"cancel", "HP-2-31"})})
+        EXPECT_TRUE(isAllowedAction(ok)) << ok.join(QLatin1Char(' ')).toStdString();
+    for (const QStringList &no : {q({"lp"}), q({"lp", "/etc/passwd"}), q({"lp", "-d", "GF_Office", "/etc/passwd"}), q({"lp", "-d", "-h", "/usr/share/cups/data/testprint"}),
+                                  q({"lp", "-d", "GF_Office", "/usr/share/cups/data/testprint", "/etc/passwd"}), q({"cancel"}), q({"cancel", "-a"}), q({"cancel", "GF_Office"}),
+                                  q({"cancel", "GF_Office-0"}), q({"cancel", "-1"}), q({"cancel", "GF_Office-1", "GF_Office-2"}), q({"cancel", "a b-1"})})
+        EXPECT_FALSE(isAllowedAction(no)) << no.join(QLatin1Char(' ')).toStdString();
 }
 
 TEST(PrinterGuard, OnlyTheUsersDefaultsAreActions)
@@ -436,10 +598,11 @@ TEST(ActionGuard, WpctlTakesThePagesThreeFormsOnly)
         return out;
     };
     for (const QStringList &ok : {w({"set-default", "52"}), w({"set-volume", "52", "0.00"}), w({"set-volume", "52", "0.75"}), w({"set-volume", "52", "1.00"}),
+                                  w({"set-volume", "52", "1.05"}), w({"set-volume", "52", "1.50"}),
                                   w({"set-mute", "52", "0"}), w({"set-mute", "52", "1"})})
         EXPECT_TRUE(isAllowedAction(ok)) << ok.join(QLatin1Char(' ')).toStdString();
     for (const QStringList &no : {w({}), w({"set-default"}), w({"set-default", "@DEFAULT_AUDIO_SINK@"}), w({"set-default", "-1"}), w({"set-default", "52", "x"}),
-                                  w({"set-volume", "52", "1.5"}), w({"set-volume", "52", "5%+"}), w({"set-volume", "52", ".5"}), w({"set-volume", "52", "0.5"}),
+                                  w({"set-volume", "52", "1.5"}), w({"set-volume", "52", "1.51"}), w({"set-volume", "52", "2.00"}), w({"set-volume", "52", "5%+"}), w({"set-volume", "52", ".5"}), w({"set-volume", "52", "0.5"}),
                                   w({"set-volume", "1234567890", "0.50"}), w({"set-mute", "52", "toggle"}), w({"set-mute", "52", "FAILCASE"}),
                                   w({"set-profile", "52", "1"}), w({"clear-default"}), w({"settings", "--delete"}), w({"status"})})
         EXPECT_FALSE(isAllowedAction(no)) << no.join(QLatin1Char(' ')).toStdString();
@@ -484,6 +647,12 @@ TEST(DisplayFiles, LinesAreCheckedFieldByField)
                                line(QStringLiteral("desc:A"), QStringLiteral("1920x1080@60"), QStringLiteral("0x0"), QStringLiteral("auto"), QStringLiteral("0")),
                                line(QStringLiteral("desc:A"), QStringLiteral("1920x1080@60"), QStringLiteral("0x0"), QStringLiteral("1"), QStringLiteral("8"))})
         EXPECT_FALSE(isDisplayLine(bad)) << qPrintable(bad);
+    // A display turned off or made a mirror (ADR-0081).
+    for (const char *use : {"#use\toff\tdesc:Dell U2720Q 7XX", "#use\toff\toutput:eDP-1", "#use\tmirror\tdesc:LG TV\toutput:eDP-1"})
+        EXPECT_TRUE(isDisplayLine(QString::fromLatin1(use))) << use;
+    for (const char *use : {"#use", "#use\toff", "#use\toff\t", "#use\toff\tdesc:", "#use\toff\tdesc:A\tdesc:B", "#use\ton\tdesc:A", "#use\tmirror\tdesc:A",
+                            "#use\tmirror\tdesc:A\tdesc:A", "#use\toff\toutput:DP-1\"", "# use\toff\tdesc:A", "#use\toff\tdesc:A\n"})
+        EXPECT_FALSE(isDisplayLine(QString::fromLatin1(use))) << use;
     EXPECT_TRUE(isDisplayTrialId(QStringLiteral("a1B2")));
     for (const char *bad : {"", "a-b", "a b", "x\n", "123456789012345678901234567890123"})
         EXPECT_FALSE(isDisplayTrialId(QString::fromLatin1(bad))) << bad;
@@ -515,10 +684,25 @@ TEST(QueryGuard, OmarchyThemeListOnly)
     EXPECT_TRUE(isReadOnlyQuery({QStringLiteral("omarchy-theme-list")}));
     EXPECT_FALSE(isReadOnlyQuery({QStringLiteral("omarchy-theme-list"), QStringLiteral("--all")}));
     EXPECT_FALSE(isReadOnlyQuery({QStringLiteral("/usr/bin/omarchy-theme-list")}));
+    // Grassfield's helper only lists for Settings: what changes the theme is the shell's to run.
+    const QString helper = QStringLiteral("/usr/lib/grassfield/grassfield-terminal-theme");
+    EXPECT_TRUE(isReadOnlyQuery({helper, QStringLiteral("list")}));
+    for (const char *change : {"light", "dark", "own"})
+        EXPECT_FALSE(isReadOnlyQuery({helper, QString::fromLatin1(change)})) << change;
+    EXPECT_FALSE(isReadOnlyQuery({helper}));
+    EXPECT_FALSE(isReadOnlyQuery({QStringLiteral("grassfield-terminal-theme"), QStringLiteral("list")}));
     EXPECT_FALSE(isReadOnlyQuery({QStringLiteral("omarchy-theme-set"), QStringLiteral("Tokyo Night")}));
     EXPECT_FALSE(isReadOnlyQuery({QStringLiteral("omarchy-theme-current")}));
     EXPECT_FALSE(isAllowedAction({QStringLiteral("omarchy-theme-set"), QStringLiteral("Tokyo Night")}));
     EXPECT_FALSE(isLaunch({QStringLiteral("omarchy-theme-set"), QStringLiteral("Tokyo Night")}));
+}
+
+// Language & Region hands the apps' translations over to the Store's own sheet: that page, no other.
+TEST(ActionGuard, TheStoreForTheTranslationsOnly)
+{
+    EXPECT_TRUE(isLaunch({QStringLiteral("grassfield-store"), QStringLiteral("--page=translations")}));
+    EXPECT_FALSE(isLaunch({QStringLiteral("grassfield-store")}));
+    EXPECT_FALSE(isLaunch({QStringLiteral("grassfield-store"), QStringLiteral("--page=uninstall:gimp.desktop")}));
 }
 
 TEST(ActionGuard, OmarchyLanguageMayWaitForItsPrompt)
@@ -533,14 +717,66 @@ TEST(ActionGuard, OmarchyLanguageMayWaitForItsPrompt)
     EXPECT_EQ(actionTimeoutMs({}, 15000), 15000);
 }
 
+// VPN > Add from File… (A2a-09): the kind by what the file says, a name Linux takes for the interface, nmcli's answer.
+TEST(VpnFile, KindNameAndUuid)
+{
+    const QByteArray wg("# office\r\n [Interface] \r\nPrivateKey = yAnz5TF+lXXJte14tji3zlMNq+hd2rYUIgJBgB3fBmk=\r\nAddress = 10.9.0.2/32\r\n");
+    EXPECT_EQ(vpnFileKind(wg), QStringLiteral("wireguard"));
+    EXPECT_EQ(vpnFileKind("[Interface]\nAddress = 10.9.0.2/32\n"), QString()) << "no key: nothing to connect with";
+    EXPECT_EQ(vpnFileKind("client\ndev tun\nremote vpn.example.org 1194\n<ca>\n</ca>\n"), QStringLiteral("openvpn"));
+    EXPECT_EQ(vpnFileKind("dear client, the remote office is open\n"), QString());
+    EXPECT_EQ(vpnFileKind(""), QString());
+    EXPECT_EQ(vpnInterfaceName(QStringLiteral("wg0")), QStringLiteral("wg0"));
+    EXPECT_EQ(vpnInterfaceName(QString::fromUtf8("Mon VPN du bureau à Douala")), QStringLiteral("Mon-VPN-du-bure"));
+    EXPECT_EQ(vpnInterfaceName(QString::fromUtf8("Été (2)")), QStringLiteral("Ete-2"));
+    EXPECT_EQ(vpnInterfaceName(QStringLiteral("--..")), QStringLiteral("vpn"));
+    EXPECT_EQ(vpnInterfaceName(QStringLiteral("default")), QStringLiteral("vpn"));
+    EXPECT_EQ(importedUuid(QStringLiteral("Connection 'my (old) wg' (0f1e2d3c-4b5a-6978-8796-a5b4c3d2e1f0) successfully added.\n")),
+              QStringLiteral("0f1e2d3c-4b5a-6978-8796-a5b4c3d2e1f0"));
+    EXPECT_EQ(importedUuid(QStringLiteral("Error: failed to import")), QString());
+}
+
+// Network > Proxy (A2a-10): values that go into a shell file and dconf's text as they are.
+TEST(ProxyGuard, OnlyPlainValues)
+{
+    for (const char *yes : {"proxy.example.org", "10.0.0.1", "proxy", "a-b.c"})
+        EXPECT_TRUE(isProxyHost(QString::fromLatin1(yes))) << yes;
+    for (const char *no : {"", "-a", "a b", "a'b", "http://proxy", "proxy:3128", "a..b", "a$(id)"})
+        EXPECT_FALSE(isProxyHost(QString::fromLatin1(no))) << no;
+    EXPECT_TRUE(isProxyPort(3128));
+    EXPECT_FALSE(isProxyPort(0));
+    EXPECT_FALSE(isProxyPort(65536));
+    EXPECT_TRUE(isProxyScript(QStringLiteral("http://wpad.example.org/proxy.pac?x=1")));
+    for (const char *no : {"", "ftp://x/p.pac", "file:///etc/passwd", "http://a:b@x/p.pac", "http://x/p.pac' ; id", "http://x/$(id)", "http://x/`id`", "http://x/a b"})
+        EXPECT_FALSE(isProxyScript(QString::fromLatin1(no))) << no;
+    for (const char *yes : {"localhost", "*.example.org", ".example.org", "10.0.0.0/8", "::1", "fe80::/10", "192.168.1.4"})
+        EXPECT_TRUE(isProxyException(QString::fromLatin1(yes))) << yes;
+    for (const char *no : {"", "*", "a b", "a'b", "$x", "a,b"})
+        EXPECT_FALSE(isProxyException(QString::fromLatin1(no))) << no;
+    EXPECT_TRUE(isReadOnlyQuery({QStringLiteral("gsettings"), QStringLiteral("list-recursively"), QStringLiteral("org.gnome.system.proxy")}));
+    EXPECT_FALSE(isReadOnlyQuery({QStringLiteral("gsettings"), QStringLiteral("list-recursively")}));
+    EXPECT_FALSE(isReadOnlyQuery({QStringLiteral("gsettings"), QStringLiteral("set"), QStringLiteral("org.gnome.system.proxy"), QStringLiteral("mode"), QStringLiteral("none")}));
+}
+
+// Storage > Trash > Empty… (A2a-39): exactly GLib's command for it.
+TEST(ActionGuard, GioEmptiesTheTrashAndNothingElse)
+{
+    const QString gio = QStringLiteral("gio");
+    EXPECT_TRUE(isAllowedAction({gio, QStringLiteral("trash"), QStringLiteral("--empty")}));
+    EXPECT_FALSE(isAllowedAction({gio}));
+    EXPECT_FALSE(isAllowedAction({gio, QStringLiteral("trash"), QStringLiteral("/home/u/x")}));
+    EXPECT_FALSE(isAllowedAction({gio, QStringLiteral("open"), QStringLiteral("/home/u/x")}));
+    EXPECT_FALSE(isAllowedAction({gio, QStringLiteral("trash"), QStringLiteral("--empty"), QStringLiteral("/home/u/x")}));
+}
+
 TEST(ActionGuard, OnlyTheNamedProgramsRun)
 {
     // xdg-open opens the attribution links of the wallpaper page (by bare name, never a path or a shell); omarchy-language is
     // Language & Region's (one code, ActionGuard.OmarchyLanguageTakesOneCodeOnly).
-    for (const char *ok : {"wpctl", "xdg-open", "omarchy-language", "omarchy-powerprofiles-set", "lpoptions", "pw-play"})
+    for (const char *ok : {"wpctl", "xdg-open", "omarchy-language", "omarchy-powerprofiles-set", "lpoptions", "lp", "cancel", "pw-play"})
         EXPECT_TRUE(isActionProgram(QString::fromLatin1(ok))) << ok;
     // nmcli and bluetoothctl are gone: Wi-Fi and Bluetooth are D-Bus calls (systembus.h), never commands.
-    for (const char *no : {"", "sh", "bash", "/usr/bin/xdg-open", "xdg-open ", "gio", "rm", "env", "nmcli", "bluetoothctl"})
+    for (const char *no : {"", "sh", "bash", "/usr/bin/xdg-open", "xdg-open ", "gvfs-open", "rm", "env", "nmcli", "bluetoothctl"})
         EXPECT_FALSE(isActionProgram(QString::fromLatin1(no))) << no;
 }
 
@@ -593,7 +829,11 @@ TEST(LaunchGuard, OnlyUpdateNowAndTheSessionEnd)
     EXPECT_TRUE(isLaunch({launcher, QStringLiteral("omarchy-migrate")}));
     EXPECT_TRUE(isLaunch({end, QStringLiteral("logout")}));
     EXPECT_TRUE(isLaunch({end, QStringLiteral("restart")}));
-    // The runner takes no argument and is never found on PATH; its root helper is never Settings' to start.
+    // Its two other forms (docs/specs/updates.md U47, U48), each alone.
+    EXPECT_TRUE(isLaunch({runner, QStringLiteral("--without-grassfield")}));
+    EXPECT_TRUE(isLaunch({runner, QStringLiteral("--startup-files")}));
+    EXPECT_FALSE(isLaunch({runner, QStringLiteral("--startup-files"), QStringLiteral("--without-grassfield")}));
+    // The runner takes nothing else and is never found on PATH; its root helper is never Settings' to start.
     EXPECT_FALSE(isLaunch({runner, QStringLiteral("0123456789abcdef0123456789abcdef")}));
     EXPECT_FALSE(isLaunch({QStringLiteral("grassfield-update-run")}));
     EXPECT_FALSE(isLaunch({QStringLiteral("/usr/lib/grassfield/grassfield-update-helper"), QStringLiteral("run"),
@@ -700,6 +940,44 @@ TEST(ActionGuard, DiagnosticReportExactly)
     EXPECT_FALSE(isReadOnlyQuery({report}));
     EXPECT_FALSE(isLaunch({report}));
     EXPECT_EQ(actionTimeoutMs({report}, 15000), 90000);
+    // General > At the Next Login: this person's own choice, one of the two sessions, and its one question; never `start`.
+    const QString login = QStringLiteral("/usr/lib/grassfield/grassfield-login");
+    EXPECT_TRUE(isReadOnlyQuery({login, QStringLiteral("get")}));
+    EXPECT_TRUE(isAllowedAction({login, QStringLiteral("set"), QStringLiteral("grassfield")}));
+    EXPECT_TRUE(isAllowedAction({login, QStringLiteral("set"), QStringLiteral("omarchy")}));
+    for (const QStringList &no : {QStringList{login}, QStringList{login, QStringLiteral("start")}, QStringList{login, QStringLiteral("set")},
+                                  QStringList{login, QStringLiteral("set"), QStringLiteral("other")}, QStringList{login, QStringLiteral("set"), QStringLiteral("omarchy"), QStringLiteral("x")},
+                                  QStringList{QStringLiteral("grassfield-login"), QStringLiteral("set"), QStringLiteral("omarchy")}})
+        EXPECT_FALSE(isAllowedAction(no) || isReadOnlyQuery(no));
+    // Trackpad: off or on, never a toggle nor another device (A11-41).
+    const QString trackpad = QStringLiteral("omarchy-device-touchpad");
+    EXPECT_TRUE(isAllowedAction({trackpad, QStringLiteral("on")}));
+    EXPECT_TRUE(isAllowedAction({trackpad, QStringLiteral("off")}));
+    EXPECT_FALSE(isAllowedAction({trackpad}));
+    EXPECT_FALSE(isAllowedAction({trackpad, QStringLiteral("toggle")}));
+    EXPECT_FALSE(isAllowedAction({trackpad, QStringLiteral("on"), QStringLiteral("x")}));
+    // Displays > Night Light: the shell's own helper, on or off, and its one question.
+    const QString night = QStringLiteral("grassfield-nightshift");
+    EXPECT_TRUE(isReadOnlyQuery({night, QStringLiteral("status")}));
+    EXPECT_TRUE(isAllowedAction({night, QStringLiteral("on")}));
+    EXPECT_TRUE(isAllowedAction({night, QStringLiteral("off")}));
+    for (const QStringList &no : {QStringList{night}, QStringList{night, QStringLiteral("toggle")}, QStringList{night, QStringLiteral("on"), QStringLiteral("x")}})
+        EXPECT_FALSE(isAllowedAction(no) || isReadOnlyQuery(no));
+    // Windows > Repair: one exact command, followed until it ends, longer than the tool's own limits; its question is read-only.
+    const QString rebuild = QStringLiteral("/usr/lib/grassfield/grassfield-compositor-rebuild");
+    EXPECT_TRUE(isAllowedAction({rebuild, QStringLiteral("--session")}));
+    for (const QStringList &no : {QStringList{rebuild}, QStringList{rebuild, QStringLiteral("--vetted")}, QStringList{rebuild, QStringLiteral("--session"), QStringLiteral("x")},
+                                  QStringList{QStringLiteral("grassfield-compositor-rebuild"), QStringLiteral("--session")}})
+        EXPECT_FALSE(isAllowedAction(no));
+    EXPECT_TRUE(isReadOnlyQuery({rebuild, QStringLiteral("--status")}));
+    EXPECT_FALSE(isReadOnlyQuery({rebuild, QStringLiteral("--session")}));
+    EXPECT_TRUE(runsAlone({rebuild, QStringLiteral("--session")}));
+    EXPECT_FALSE(runsAlone({report}));
+    EXPECT_GT(actionTimeoutMs({rebuild, QStringLiteral("--session")}, 15000), 2 * 900 * 1000);
+    const QString terminal = QStringLiteral("omarchy-launch-floating-terminal-with-presentation");
+    EXPECT_TRUE(isLaunch({terminal, QStringLiteral("omarchy-pkg-add cmake gcc make pkgconf hyprwayland-scanner lua wayland-protocols")}));
+    EXPECT_FALSE(isLaunch({terminal, QStringLiteral("omarchy-pkg-add cmake")}));
+    EXPECT_FALSE(isLaunch({terminal, QStringLiteral("omarchy-pkg-add cmake gcc make pkgconf hyprwayland-scanner lua wayland-protocols; id")}));
     EXPECT_EQ(actionTimeoutMs({report}, 120000), 120000);
     EXPECT_EQ(actionTimeoutMs({QStringLiteral("wpctl"), QStringLiteral("set-mute"), QStringLiteral("1"), QStringLiteral("0")}, 15000), 15000);
     EXPECT_FALSE(asksForPassword({report}));
@@ -718,6 +996,14 @@ TEST(LaunchGuard, RevealInFilesOnlyAFolderOfTheHome)
     for (const char *no : {"/home/uu/Downloads", "/home/u/../v", "/home/u/./x", "/home/u//x", "/home/u/x/", "/etc", "Downloads", "",
                            "/home/u/a\nb", "/home/u/a‮b", "-x", "/"})
         EXPECT_FALSE(isRevealInFiles({files, dd, QString::fromUtf8(no)}, home)) << no;
+    // A file of the home, selected in its folder (A2a-35); the Trash, and nothing else that is not a path.
+    const QString select = QStringLiteral("--select");
+    EXPECT_TRUE(isRevealInFiles({files, select, dd, QString::fromUtf8("/home/u/Téléchargements/grassfield-report-1.txt")}, home));
+    for (const char *no : {"/home/u", "/etc/passwd", "/home/u/../v/x", "trash:/", "-x", ""})
+        EXPECT_FALSE(isRevealInFiles({files, select, dd, QString::fromUtf8(no)}, home)) << no;
+    EXPECT_FALSE(isRevealInFiles({files, dd, select, QStringLiteral("/home/u/x")}, home));
+    EXPECT_TRUE(isRevealInFiles({files, dd, QStringLiteral("trash:/")}, home));
+    EXPECT_FALSE(isRevealInFiles({files, dd, QStringLiteral("trash:/0-x")}, home));
     EXPECT_FALSE(isRevealInFiles({files, QStringLiteral("/home/u/Downloads")}, home));
     EXPECT_FALSE(isRevealInFiles({QStringLiteral("grassfield-files"), dd, QStringLiteral("/home/u/Downloads")}, home));
     EXPECT_FALSE(isRevealInFiles({files, QStringLiteral("--info"), QStringLiteral("/home/u/Downloads")}, home));
@@ -735,6 +1021,10 @@ TEST(ActionGuard, XdgOpenOnlyOpensOneCleanHttpsLink)
     EXPECT_TRUE(isAllowedAction({open, QStringLiteral("https://commons.wikimedia.org/wiki/File:Example.jpg")}));
     EXPECT_TRUE(isAllowedAction({open, QStringLiteral("https://creativecommons.org/licenses/by-sa/4.0/")}));
     // Local files and entries run whatever handler claims them; other schemes, credentials, options, extra words: no.
+    // A network's sign-in page: this one plain http address (a captive portal cannot answer an https one), nothing near it.
+    EXPECT_TRUE(isAllowedAction({QStringLiteral("xdg-open"), QStringLiteral("http://ping.archlinux.org/nm-check.txt")}));
+    EXPECT_FALSE(isAllowedAction({QStringLiteral("xdg-open"), QStringLiteral("http://ping.archlinux.org/nm-check.txt?x")}));
+    EXPECT_FALSE(isAllowedAction({QStringLiteral("xdg-open"), QStringLiteral("http://ping.archlinux.org/")}));
     for (const char *no : {"file:///etc/passwd", "/home/u/app.desktop", "app.desktop", "http://example.org/", "ftp://example.org/",
                            "javascript:alert(1)", "https://", "https://user:pw@example.org/", "--help", "-",
                            "https://example.org/a b", "https://example.org/\na", "https://exa\u202emple.org/", ""})

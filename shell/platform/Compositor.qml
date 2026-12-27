@@ -9,6 +9,7 @@ import Grassfield.Ui
 import qs.lib
 import qs.platform.shortcuts
 import qs.services // layering-exception: GF-087
+import "LayerWait.js" as LayerWait
 import "Minimized.js" as Minimized
 import "QuickLook.js" as QuickLook
 import "ShowDesktop.js" as ShowDesktop
@@ -17,7 +18,6 @@ import "SpaceGeometry.js" as SpaceGeometry
 import "showdesktop"
 import "StagesFront.js" as StagesFront
 import "WindowTiling.js" as WindowTiling
-import "../lib/DesktopNames.js" as DesktopNames
 
 // Compositor state and actions for the shell (master-prompt 5.2: the only place, together
 // with Capabilities, that talks to the compositor). Event-driven; never polls hyprctl.
@@ -26,6 +26,8 @@ Singleton {
 
     // Live toplevel list (foreign-toplevel protocol: reliable app ids, no title matching).
     readonly property var toplevels: ToplevelManager.toplevels
+    // Hyprland's request socket, for a HyprQuery made outside this folder; "" without Hyprland.
+    readonly property string requestPath: Hyprland.requestSocketPath || ""
     readonly property var focusedToplevel: ToplevelManager.activeToplevel
     readonly property string focusedAppId: focusedToplevel ? focusedToplevel.appId : ""
 
@@ -43,14 +45,17 @@ Singleton {
     // A quick look is open (focused or not, a shell popup may hold the keyboard) and the desktop is what it belongs to.
     readonly property bool quickLookFromDesktop: front === "desktop" && (quickLookFocused || quickLookOpen)
     readonly property var frontToplevel: {
-        if (!quickLookFocused)
+        // A window that names no app (Chromium's own little ones: the video out of a page, the bar "Stop sharing") is part of the one in
+        // front before it: the menu bar said "Desktop" over it, and the app's menus were gone (audit of 2026-12-25, A4-42).
+        const nameless = !!focusedToplevel && focusedToplevel.appId === "";
+        if (!quickLookFocused && !nameless)
             return focusedToplevel;
         if (front === "desktop")
-            return null;
+            return nameless ? focusedToplevel : null;
         const list = toplevels ? toplevels.values : [];
-        return regularToplevel && list.indexOf(regularToplevel) >= 0 ? regularToplevel : null;
+        return regularToplevel && list.indexOf(regularToplevel) >= 0 ? regularToplevel : nameless ? focusedToplevel : null;
     }
-    readonly property string frontAppId: frontToplevel ? frontToplevel.appId : ""
+    readonly property string frontAppId: frontToplevel ? appIdOf(frontToplevel) : ""
 
     // Last Stages state (StagesFront.parse of the reply StagesLink fetched: the `stages` event is only a change notice) or
     // null (Stages off, not active, or its state unknown). Set by applyStagesState only.
@@ -80,7 +85,7 @@ Singleton {
     // The output of the active window ("" with none): a window on a display wins over where the pointer happens to be.
     readonly property string activeWindowScreenName: Hyprland.activeToplevel && Hyprland.activeToplevel.workspace && Hyprland.activeToplevel.workspace.monitor
         ? Hyprland.activeToplevel.workspace.monitor.name : ""
-    // Where a surface opens when nobody named an output (SUPER+N, IPC, keyboard): the active display (Q-22: the active window's
+    // Where a surface opens when nobody named an output (Super+Ctrl+H, IPC, keyboard): the active display (Q-22: the active window's
     // output, else the pointer's), the first output only as a last resort (ScreenChoice.js). Every such surface uses this rule.
     readonly property string activeScreenName: ScreenChoice.pick("", ScreenChoice.active(activeWindowScreenName, focusedScreenName, Screens.names), Screens.names)
 
@@ -169,15 +174,73 @@ Singleton {
         });
     }
 
+    // The processes a copy may come from (Clipboard): {x11: the one of the X11 window in front, 0 for none, windows: every one that
+    // has a window}.
+    function copySources(): var {
+        const front = hyprlandToplevel(focusedToplevel);
+        const data = front ? front.lastIpcObject : null;
+        return {
+            x11: data && data.xwayland === true && data.pid ? data.pid : 0,
+            windows: Array.from(new Set(knownWindows().map(w => w.pid).filter(p => p > 0)))
+        };
+    }
+
     // The toplevel handles Hyprland reported, in knownWindows()' order (AM61: the windows `activity quit` closes).
     function knownToplevels(): var {
         const all = Hyprland.toplevels ? Hyprland.toplevels.values : [];
         return all.map(t => t.wayland);
     }
 
+    function normalAddress(address: string): string {
+        return Minimized.normalizeAddress(address);
+    }
+
+    // ---- The windows a window opened: file panels, questions, dialogs (docs/specs/dock.md 3b, docs/specs/menubar.md) ----
+    // Such a window belongs to the application that opened it, whatever application id it carries (a file panel is drawn by
+    // Files' own process, a question of LibreOffice by another part of it): the Dock, the menu bar, the menus and the switcher
+    // read appIdOf. The plugin tells who opened what (TilingLink.parents); without it a window counts for itself.
+
+    // The window at the root of `toplevel`'s openers, itself when no window opened it.
+    function ownerOf(toplevel: var): var {
+        const address = addressOf(toplevel);
+        const owner = WindowTiling.ownerAddress(TilingLink.parents, address);
+        return owner === "" || owner === address ? toplevel : toplevelByAddress(owner) ?? toplevel;
+    }
+
+    function appIdOf(toplevel: var): string {
+        const owner = ownerOf(toplevel);
+        return owner ? owner.appId : "";
+    }
+
+    // A window that opened a moment ago and may still turn out to be another window's.
+    function arriving(toplevel: var): bool {
+        return TilingLink.arriving[addressOf(toplevel)] === true;
+    }
+
+    // The window that must stand over `toplevel`: the panel or question it waits for, null for none.
+    function panelOf(toplevel: var): var {
+        const address = WindowTiling.panelAddress(TilingLink.parents, addressOf(toplevel));
+        return address !== "" ? toplevelByAddress(address) : null;
+    }
+
+    // A window that is never put away by itself: the panel another window waits for, or a file panel (its xdg-toplevel tag).
+    function isPanel(toplevel: var): bool {
+        const own = TilingLink.parents[addressOf(toplevel)];
+        if (own && own.modal)
+            return true;
+        const top = hyprlandToplevel(toplevel);
+        return !!top && !!top.lastIpcObject && top.lastIpcObject.xdgTag === "file-panel";
+    }
+
+    // Activate a toplevel; the panel it waits for comes with it, in front of it and with the keyboard.
+    function activate(toplevel: var): void {
+        activateAlone(toplevel);
+        activateAlone(panelOf(toplevel));
+    }
+
     // Activate (focus, un-minimize) a toplevel through the protocol. A window parked by hide()
     // is first moved back to the focused workspace.
-    function activate(toplevel: var): void {
+    function activateAlone(toplevel: var): void {
         if (!toplevel)
             return;
         // Show Desktop ends: every window goes back first, then the chosen one gets the focus (both requests go through the
@@ -192,7 +255,14 @@ Singleton {
             return;
         }
         const top = hyprlandToplevel(toplevel);
-        if (top && top.workspace && (top.workspace.name === hiddenWorkspace || top.workspace.name === minimizedWorkspace) && root.focusedWorkspace)
+        const parkedOn = top && top.workspace ? top.workspace.name : "";
+        if (parkedOn === hiddenWorkspace) {
+            // Back to the desktop it was hidden from, then to the front there: both on the same channel, in this order.
+            dispatchRequest(moveRequest(top.address, root.homeOf(top.address)));
+            dispatchRequest(Minimized.focusWindowRequest(top.address));
+            return;
+        }
+        if (parkedOn === minimizedWorkspace && root.focusedWorkspace)
             dispatchRequest(moveRequest(top.address, String(root.focusedWorkspace.id)));
         toplevel.activate();
     }
@@ -200,14 +270,15 @@ Singleton {
     // Activate once a shell layer surface is gone. Hyprland refuses to focus a window while an Exclusive layer surface exists
     // (the switcher waits for `closelayer` for the same reason), and a popup menu that is closing still has its surface for a
     // moment: a window chosen from a menu is activated, its tile group coming forward with it (TL29), when the compositor
-    // reports `namespace` unmapped, or after Tokens.dockMenuLayerWait if that event never comes. One pending request at a
-    // time (the latest wins).
+    // reports `namespace` unmapped, or after Tokens.dockMenuLayerWait if that event never comes and the surface is not known to be mapped. One pending request at a
+    // time (the latest wins). `unlessFront`: nothing when a window of that application is in front by then (a notification's own
+    // action opened the one it is about).
     property var pendingActivation: null
 
-    function activateAfterLayer(toplevel: var, namespace: string): void {
+    function activateAfterLayer(toplevel: var, namespace: string, unlessFront = false): void {
         if (!toplevel)
             return;
-        pendingActivation = {toplevel: toplevel, namespace: namespace, members: null};
+        pendingActivation = {toplevel: toplevel, namespace: namespace, members: null, unlessFront: unlessFront};
         layerWaitTimer.restart();
     }
 
@@ -219,6 +290,26 @@ Singleton {
         layerWaitTimer.restart();
     }
 
+    // The same for the Dock menu's Window Layout…: the window comes forward, then its tiling popover opens over it (openTilingPopover).
+    function arrangeAfterLayer(toplevel: var, namespace: string): void {
+        if (!toplevel)
+            return;
+        pendingActivation = {toplevel: toplevel, namespace: namespace, members: null, layouts: true};
+        layerWaitTimer.restart();
+    }
+
+    // The same for anything that opens a window or a panel (a notice of the shell clicked in the Feed).
+    function runAfterLayer(namespace: string, run: var): void {
+        pendingActivation = {toplevel: null, namespace: namespace, members: null, run: run};
+        layerWaitTimer.restart();
+    }
+
+    // The same for a menu's "Bring All to Front": every shown window of an app, the most recent one last.
+    function bringAllAfterLayer(appId: string, namespace: string): void {
+        pendingActivation = {toplevel: null, namespace: namespace, members: null, appId: appId};
+        layerWaitTimer.restart();
+    }
+
     function runPendingActivation(): void {
         const p = pendingActivation;
         pendingActivation = null;
@@ -226,17 +317,40 @@ Singleton {
         // The lock engaged while the menu's surface went away (integrator review of cd74af2): nothing moves behind it.
         if (!p || SessionState.refuses("menu activation"))
             return;
-        if (p.members)
+        if (p.unlessFront && root.focusedToplevel && appIdOf(root.focusedToplevel) === appIdOf(p.toplevel))
+            return;
+        if (p.run)
+            p.run();
+        else if (p.appId)
+            bringAllToFront(p.appId);
+        else if (p.members)
             showTileGroup(p.toplevel, p.members);
         else
             activateWithGroup(p.toplevel);
+        if (p.layouts === true)
+            openTilingPopover(p.toplevel);
+    }
+
+    // The surfaces mapped now, by namespace (openlayer and closelayer events). Whether something that waits for one of them to go
+    // waits once more when its timer fires for the `round`th time (LayerWait.js).
+    property var openLayers: Object.create(null)
+    function waitsForLayer(namespace: string, round: int): bool {
+        return LayerWait.waitsMore(root.openLayers, namespace, round);
     }
 
     Timer {
         id: layerWaitTimer
+        property int round: 0
         interval: Tokens.dockMenuLayerWait
-        onTriggered: root.runPendingActivation()
+        onTriggered: {
+            if (root.waitsForLayer(root.pendingActivation ? root.pendingActivation.namespace : "", ++layerWaitTimer.round))
+                layerWaitTimer.start();
+            else
+                root.runPendingActivation();
+        }
     }
+
+    onPendingActivationChanged: layerWaitTimer.round = 0
 
     onLayerClosed: namespace => {
         if (pendingActivation && pendingActivation.namespace === namespace)
@@ -260,11 +374,24 @@ Singleton {
         return true;
     }
 
-    // Hide (the app menu's Hide): park the window on a special workspace nobody toggles.
+    // Hide (the app menu's Hide): park the window on a special workspace nobody toggles. The desktop it leaves is remembered: it
+    // comes back there (audit of 2026-12-24, U7: Show All piled every window up on the desktop in front).
     function hide(toplevel: var): void {
         const top = hyprlandToplevel(toplevel);
-        if (top)
-            dispatchRequest(moveRequest(top.address, hiddenWorkspace));
+        if (!top)
+            return;
+        const from = spaceOf(toplevel);
+        if (from > 0)
+            root.hiddenFrom.set(Minimized.normalizeAddress(top.address), from);
+        dispatchRequest(moveRequest(top.address, hiddenWorkspace));
+    }
+
+    // The desktop each hidden window was hidden from (address -> workspace id), forgotten when the window closes. In memory: after a
+    // restart of the shell a hidden window comes back to the desktop in front.
+    property var hiddenFrom: new Map()
+
+    function homeOf(address: string): string {
+        return Minimized.homeWorkspace(root.hiddenFrom, address, root.focusedWorkspace ? root.focusedWorkspace.id : 0);
     }
 
     // ---- Minimize (ADR-0002, master-prompt 5.6) ----
@@ -347,6 +474,12 @@ Singleton {
             console.info("grassfield: minimize refused: a window in full screen or on a Split View Desktop");
             return false;
         }
+        // A panel stays with the window that waits for it, and that window with its panel: put away, the panel would leave a
+        // window that answers nothing, and nobody would know why.
+        if (isPanel(toplevel) || panelOf(toplevel) !== null) {
+            console.info("grassfield: minimize refused: a panel, or the window that waits for it");
+            return false;
+        }
         const top = hyprlandToplevel(toplevel);
         const address = top ? Minimized.normalizeAddress(top.address) : "";
         if (address === "")
@@ -354,7 +487,7 @@ Singleton {
         // Rectangle of the tile this window gets (appended after the existing minimized tiles),
         // computed before the list changes.
         const tile = dockRect(windowScreenName(top) || focusedScreenName, root.minimized.filter(r => !r.intoApp).length, true, toplevel, intoApp);
-        root.minimized = Minimized.add(root.minimized, {toplevel: toplevel, address: address, appId: toplevel.appId, title: toplevel.title, screen: windowScreenName(top), intoApp: intoApp});
+        root.minimized = Minimized.add(root.minimized, {toplevel: toplevel, address: address, appId: appIdOf(toplevel), title: toplevel.title, screen: windowScreenName(top), intoApp: intoApp});
         if (Capabilities.has("minimize"))
             dispatchRequest(pluginWindowCall("minimize", address, tile));
         else
@@ -481,9 +614,14 @@ Singleton {
     // Blur follows the transparency (GF-125): the compositor holds one blur size and pass count for all surfaces, so the
     // shell sends the pair of the current transparency (Appearance.compositorBlur*). Sent at start, on every change
     // (debounced: a slider drag is one request per settle) and after a config reload, which restores the config's own
-    // 18 / 3 (right at the default transparency).
+    // 18 / 2 (right at the default transparency and effects). 0 passes: the Reduced effects, no blur.
     readonly property int blurSize: Appearance.compositorBlurSize
     readonly property int blurPasses: Appearance.compositorBlurPasses
+    readonly property bool blurOff: Settings.materialLowered && Appearance.effectiveTransparency === 0
+    onBlurOffChanged: {
+        root.blurRejected = false;
+        blurDebounce.restart();
+    }
     // A change of the value is a new request: it is tried again even after an error answer (once per change, never in a loop;
     // a config reload does not retry a refused request).
     onBlurSizeChanged: {
@@ -548,12 +686,12 @@ Singleton {
     }
 
     function pushBlur(): void {
-        const call = Minimized.blurCall(root.blurSize, root.blurPasses);
+        const call = Minimized.blurCall(root.blurSize, root.blurPasses, root.blurOff);
         const path = Hyprland.requestSocketPath || "";
         if (root.blurRejected || call === "" || path === "")
             return;
         root.blurPushes++;
-        console.info("grassfield-shell: push blur size " + root.blurSize + " passes " + root.blurPasses);
+        console.info("grassfield-shell: push blur size " + root.blurSize + " passes " + root.blurPasses + (root.blurOff ? " off" : ""));
         requestSocket.createObject(root, {"path": path, "line": "dispatch " + call, "what": "blur"});
     }
 
@@ -576,6 +714,21 @@ Singleton {
         if (root.groundKnown)
             groundDebounce.restart();
     }
+    // The desktops the person named (their workspace ids; Desktops.qml): Hyprland keeps them while they are empty, so a name never
+    // goes with the last window (cahier des charges § 6.4: named and persistent; audit of 2026-12-24, U6). Pushed at start, when a
+    // name comes or goes, and after a reload, which drops the rules.
+    property var keptDesktops: []
+    readonly property string keptDesktopsCall: Minimized.keptDesktopsCall(keptDesktops)
+    property bool keptRejected: false
+    onKeptDesktopsCallChanged: pushKeptDesktops()
+
+    function pushKeptDesktops(): void {
+        const path = Hyprland.requestSocketPath || "";
+        if (root.keptRejected || root.keptDesktopsCall === "" || path === "")
+            return;
+        requestSocket.createObject(root, {"path": path, "line": "dispatch " + root.keptDesktopsCall, "what": "desktops"});
+    }
+
     function pushGround(): void {
         const call = Minimized.groundCall(root.ground);
         const path = Hyprland.requestSocketPath || "";
@@ -599,7 +752,7 @@ Singleton {
         Socket {
             id: sock
             property string line: ""
-            // What the request sets ("blur", "edge", "shadow", "ground"), and the ground it sent: a refusal stops the pushes of that one only.
+            // What the request sets ("blur", "edge", "shadow", "ground", "desktops"), and the ground it sent: a refusal stops the pushes of that one only.
             property string what: "blur"
             property string value: ""
             property string reply: ""
@@ -625,6 +778,9 @@ Singleton {
                     } else if (sock.what === "ground" && !root.groundRejected) {
                         root.groundRejected = true;
                         console.info("grassfield-shell: Hyprland rejected the ground request (" + sock.reply.trim() + "); the background stays as configured until the next change");
+                    } else if (sock.what === "desktops" && !root.keptRejected) {
+                        root.keptRejected = true;
+                        console.info("grassfield-shell: Hyprland rejected the named desktops request (" + sock.reply.trim() + "); an empty named desktop goes, its name comes back with it");
                     } else if (sock.what === "blur" && !root.blurRejected) {
                         root.blurRejected = true;
                         console.info("grassfield-shell: Hyprland rejected the blur request (" + sock.reply.trim() + "); the blur stays as configured until the next change");
@@ -696,6 +852,7 @@ Singleton {
             root.pushGround();
             root.pushEdge();
             root.pushShadow();
+            root.pushKeptDesktops();
         }
     }
 
@@ -957,6 +1114,7 @@ Singleton {
             return;
         activate(toplevel);
         groupForward(addressOf(toplevel));
+        activateAlone(panelOf(toplevel));
     }
 
     // Restore a minimized window (unminimize: a Dock tile, the Overview's strip), its tile group coming forward with it.
@@ -1024,6 +1182,12 @@ Singleton {
 
     // The plugin's tile-hover event (WindowTiling.parseHover): {address, state: "enter" | "leave" | "open", light, tileable}.
     signal tileHover(var hover)
+
+    // The other button on a window's titlebar (WindowTiling.parseTitlebarMenu): {address, x, y}. AppMenus opens the Window menu there.
+    signal titlebarMenu(var menu)
+    function pointOn(x: real, y: real): var {
+        return WindowTiling.pointOn(x, y, root.screenList());
+    }
 
     // The outputs where a full-screen window's titlebar is revealed at the top edge (the plugin's titlebar-reveal event,
     // WindowTiling.revealsAfter; ADR-0036 D65): the menu bar there comes and goes with it. Empty without the plugin.
@@ -1207,8 +1371,10 @@ Singleton {
             root.minimize(top.wayland);
     }
 
+    // Hide: the windows of the app that are on show. Its minimized ones stay in the Dock, as Hide Others leaves them (docs/specs/dock.md
+    // requirement 11: a minimized window keeps its tile until it is opened), so they do not come back with the app.
     function hideApp(appId: string): void {
-        toplevelsFor(appId).forEach(t => hide(t));
+        toplevelsFor(appId).filter(t => !isMinimized(t)).forEach(t => hide(t));
     }
 
     // Windows parked on special:hidden by hide(): [{address, toplevel}].
@@ -1222,11 +1388,9 @@ Singleton {
         return out;
     }
 
-    // "Show All": brings every hidden window back to the focused workspace.
+    // "Show All": brings every hidden window back to the desktop it was hidden from (homeOf).
     function showAll(): void {
-        if (!root.focusedWorkspace)
-            return;
-        hiddenWindows(0).forEach(w => dispatchRequest(moveRequest(Minimized.normalizeAddress(w.address), String(root.focusedWorkspace.id))));
+        hiddenWindows(0).forEach(w => dispatchRequest(moveRequest(Minimized.normalizeAddress(w.address), root.homeOf(w.address))));
     }
 
     // ---- Show Desktop (Super+F3, GF-106) ----
@@ -1247,7 +1411,7 @@ Singleton {
     function toplevelData(): var {
         const all = Hyprland.toplevels ? Hyprland.toplevels.values : [];
         return all.map(t => {
-            const at = t.lastIpcObject && Array.isArray(t.lastIpcObject.at) ? t.lastIpcObject.at : [0, 0];
+            const at = Minimized.listOf(t.lastIpcObject ? t.lastIpcObject.at : null, [0, 0]);
             return {
                 address: t.address,
                 workspace: t.workspace ? t.workspace.id : 0,
@@ -1293,8 +1457,12 @@ Singleton {
         return showDesktopFlow.endForActivation();
     }
 
-    // Super+F3.
+    // Super+F3. With Plateaus on the press moves nothing (a plateau cannot be rebuilt window by window): it is said, in the
+    // on-screen card (Osd), since a key that is listed and stays silent looks broken (audit of 2026-12-25).
+    signal showDesktopRefused
     function showDesktop(): void {
+        if (Settings.windowsStages && showDesktopFlow.records.length === 0)
+            root.showDesktopRefused();
         showDesktopFlow.press();
     }
 
@@ -1329,7 +1497,7 @@ Singleton {
         const keep = appId.toLowerCase();
         const all = root.toplevels ? root.toplevels.values : [];
         for (let i = 0; i < all.length; i++) {
-            if (all[i].appId.toLowerCase() !== keep && !isMinimized(all[i]))
+            if (appIdOf(all[i]).toLowerCase() !== keep && !isMinimized(all[i]))
                 hide(all[i]);
         }
     }
@@ -1339,7 +1507,7 @@ Singleton {
         const keep = appId.toLowerCase();
         const hidden = hiddenWindows(revision).map(w => w.toplevel);
         const all = root.toplevels ? root.toplevels.values : [];
-        return all.filter(t => t.appId.toLowerCase() !== keep && !isMinimized(t) && hidden.indexOf(t) < 0).length;
+        return all.filter(t => appIdOf(t).toLowerCase() !== keep && !isMinimized(t) && hidden.indexOf(t) < 0).length;
     }
 
     // Regular workspace id of a toplevel, 0 if unknown (special workspaces report <= 0).
@@ -1457,6 +1625,12 @@ Singleton {
                 root.hideApp(root.focusedAppId);
         }
 
+        // Super+Q: every window of the application in front is asked to close, as the app menu's Quit does.
+        function quit(): void {
+            if (root.focusedAppId !== "" && !SessionState.refuses("windows quit"))
+                root.toplevelsFor(root.focusedAppId).forEach(t => root.close(t));
+        }
+
         // SUPER+F3 (Super as ⌘, CLAUDE.md §2): Show Desktop.
         function showDesktop(): void {
             root.showDesktop();
@@ -1469,6 +1643,24 @@ Singleton {
             const pool = root.toplevelsFor(root.focusedAppId).filter(t => !root.isMinimized(t));
             if (pool.length > 1)
                 root.activate(root.nextAfter(pool, root.focusedToplevel));
+        }
+    }
+
+    IpcHandler {
+        target: "desktops"
+        // A key binding calls it: it answers the key in-process (platform/shortcuts, CIO-01).
+        Component.onCompleted: Shortcuts.attach(this)
+
+        // Super+Ctrl+1..9 and Super+Alt+Left/Right: "1" to "9", "previous" or "next".
+        function go(where: string): void {
+            if (!SessionState.refuses("desktops go"))
+                root.goToDesktop(where, false);
+        }
+
+        // The same with Shift: the window in front goes along.
+        function send(where: string): void {
+            if (!SessionState.refuses("desktops send"))
+                root.goToDesktop(where, true);
         }
     }
 
@@ -1492,11 +1684,6 @@ Singleton {
     // windows only carry geometry after a refresh). Overview sets it while open.
     property bool refreshOnEvents: false
 
-    // A desktop (a workspace of id > 0) was made or removed by Hyprland (`createworkspacev2`, `destroyworkspacev2`): the named
-    // desktops follow (services/Desktops.qml drops the name of that id; ADR-0070).
-    signal desktopAdded(int id)
-    signal desktopRemoved(int id)
-
     Timer {
         id: refreshTimer
         interval: 60
@@ -1514,6 +1701,9 @@ Singleton {
                 const hover = WindowTiling.parseHover(event.data);
                 if (hover)
                     root.tileHover(hover);
+                const menu = WindowTiling.parseTitlebarMenu(event.data);
+                if (menu)
+                    root.titlebarMenu(menu);
                 const notice = WindowTiling.parseNotice(event.data);
                 if (notice)
                     root.tilingNotice(notice);
@@ -1534,6 +1724,8 @@ Singleton {
             }
             if (root.interruptingEvents.indexOf(event.name) >= 0)
                 root.interrupted(event.name);
+            if (event.name === "openlayer" || event.name === "closelayer")
+                root.openLayers = LayerWait.track(root.openLayers, event.name, event.data);
             if (event.name === "closelayer") {
                 root.layerClosed(event.data);
                 return;
@@ -1563,17 +1755,9 @@ Singleton {
             else if (event.name === "closewindow") {
                 const closed = Minimized.normalizeAddress(event.data);
                 root.lastWorkspace.delete(closed);
+                root.hiddenFrom.delete(closed);
                 if (closed !== "")
                     root.windowClosed(closed);
-            }
-            if (event.name === "createworkspacev2" || event.name === "destroyworkspacev2") {
-                const desktop = DesktopNames.eventId(event.data);
-                if (desktop > 0) {
-                    if (event.name === "createworkspacev2")
-                        root.desktopAdded(desktop);
-                    else
-                        root.desktopRemoved(desktop);
-                }
             }
             switch (event.name) {
             case "openwindow":
@@ -1656,7 +1840,8 @@ Singleton {
     }
 
     // The desktops of an output as the menus and the menu bar name them, without window records (ADR-0070): the same order and
-    // numbers as spacesOn ([{id, active, split, number, appIds}]); `appIds` only for a Split View desktop (named after its apps).
+    // numbers as spacesOn ([{id, active, split, number, windows, appIds}]); `windows` counts them, `appIds` only for a Split View desktop
+    // (named after its apps).
     // Reactive on `revision` (topologyRevision) and on TilingLink.splits.
     function desktopsOn(screenName: string, revision: int): var {
         const out = [];
@@ -1678,6 +1863,7 @@ Singleton {
                     active: d.active,
                     split: d.split,
                     number: d.number,
+                    windows: d.workspace.toplevels ? d.workspace.toplevels.values.length : 0,
                     appIds: d.split ? root.appIdsOf(d.workspace) : []
                 }));
     }
@@ -1701,7 +1887,7 @@ Singleton {
     }
 
     // Mapped windows of an output on any regular workspace, monitor-relative geometry:
-    // [{address, toplevel, appId, title, x, y, w, h, workspaceId, fullscreen, tags}]. `toplevel` is the
+    // [{address, toplevel, appId, title, x, y, w, h, workspaceId, fullscreen, focusHistory, tags}]. `toplevel` is the
     // foreign-toplevel handle (null until matched), usable as a capture source.
     function windowsAcross(screenName: string): var {
         const out = [];
@@ -1719,7 +1905,7 @@ Singleton {
             out.push({
                 address: top.address,
                 toplevel: top.wayland,
-                appId: top.wayland ? top.wayland.appId : (data["class"] ? data["class"] : ""),
+                appId: top.wayland ? appIdOf(top.wayland) : (data["class"] ? data["class"] : ""),
                 title: top.title,
                 x: data.at[0] - mon.x,
                 y: data.at[1] - mon.y,
@@ -1727,8 +1913,10 @@ Singleton {
                 h: data.size[1],
                 workspaceId: data.workspace.id,
                 fullscreen: data.fullscreen === 2,
+                // 0 for the focused window, counting up into the past; -1 when unknown.
+                focusHistory: typeof data.focusHistoryID === "number" ? data.focusHistoryID : -1,
                 // Hyprland's window tags (rule-set ones print with a trailing "*"): Overview reads grassfield-client-chrome.
-                tags: Array.isArray(data.tags) ? data.tags : []
+                tags: Minimized.listOf(data.tags, [])
             });
         }
         return out;
@@ -1777,12 +1965,23 @@ Singleton {
         const all = Hyprland.workspaces ? Hyprland.workspaces.values : [];
         for (let i = 0; i < all.length; i++)
             max = Math.max(max, all[i].id);
-        return max + 1;
+        // Never the place of a named desktop, there or not: a new desktop has no name yet.
+        return Math.max(max, ...root.keptDesktops) + 1;
     }
 
     function focusSpace(id: int): void {
         if (id > 0)
             dispatchRequest(Minimized.focusRequest(Math.floor(id)));
+    }
+
+    // The keys of the Desktops on the display in use (WindowTiling.desktopTarget): `where` is "previous", "next" or "1" to "9"; with
+    // `withWindow` the window in front goes along and the view follows it.
+    function goToDesktop(where: string, withWindow: bool): void {
+        const target = WindowTiling.desktopTarget(desktopsOn(focusedScreenName, topologyRevision), where, withWindow);
+        if (!target || (withWindow && !focusedToplevel))
+            return;
+        const id = target.id > 0 ? target.id : nextSpaceId();
+        dispatchRequest(withWindow ? Minimized.sendRequest(id) : Minimized.focusRequest(id));
     }
 
     // The window with the keyboard now, as {address, workspaceId} (null when none, or when Hyprland's data has no
@@ -1973,6 +2172,8 @@ Singleton {
             "focused": toplevel === root.focusedToplevel,
             "fullscreen": !!toplevel.fullscreen,
             "split": root.inSplit(toplevel),
+            // A panel, or the window that waits for one: never put away by a click on the Dock (Launch.clickPlan).
+            "panel": root.isPanel(toplevel) || root.panelOf(toplevel) !== null,
             "stamp": recency.has(toplevel) ? recency.get(toplevel) : 0
         };
     }
@@ -1995,8 +2196,8 @@ Singleton {
         const parkedList = minimizedAddresses().map(a => Minimized.normalizeAddress(a));
         const windows = all.map(t => {
             const d = t.lastIpcObject || {};
-            const at = Array.isArray(d.at) ? d.at : [NaN, NaN];
-            const size = Array.isArray(d.size) ? d.size : [NaN, NaN];
+            const at = Minimized.listOf(d.at, [NaN, NaN]);
+            const size = Minimized.listOf(d.size, [NaN, NaN]);
             const address = Minimized.normalizeAddress(t.address);
             return {
                 address: address,
@@ -2031,13 +2232,13 @@ Singleton {
     }
 
     // Running toplevels belonging to an app id (case-insensitive, as desktop entry ids and
-    // Wayland app ids differ in case for some toolkits).
+    // Wayland app ids differ in case for some toolkits), the panels and dialogs its windows opened included (appIdOf).
     function toplevelsFor(appId: string): var {
         const wanted = appId.toLowerCase();
         const out = [];
         const all = root.toplevels ? root.toplevels.values : [];
         for (let i = 0; i < all.length; i++) {
-            if (all[i].appId.toLowerCase() === wanted)
+            if (appIdOf(all[i]).toLowerCase() === wanted)
                 out.push(all[i]);
         }
         return out;

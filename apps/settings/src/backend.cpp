@@ -8,6 +8,7 @@
 #include <numeric>
 
 #include "runmode.h"
+#include "shellcall.h"
 // The session's default applications: Files' one writer (DefaultApps::writeSessionDefaults), shared (owner report 2026-11-22).
 #include "files/src/applicationslogic.h"
 
@@ -17,6 +18,7 @@
 #include <QFile>
 #include <QFileInfo>
 #include <QGuiApplication>
+#include <QJsonArray>
 #include <QJsonDocument>
 #include <mutex>
 #include <QThreadPool>
@@ -25,21 +27,28 @@
 #include <QElapsedTimer>
 #include <QProcess>
 #include <QProcessEnvironment>
+#include <QRandomGenerator>
 #include <QRegularExpression>
 #include <QSaveFile>
 #include <QScreen>
 #include <QSet>
 #include <QStandardPaths>
 #include <QStorageInfo>
+#include <QTemporaryDir>
 #include <QTimeZone>
+#include <QUuid>
 #include <QDateTime>
 #include <QLocale>
 #include <QTimer>
 
 #include "busjobs.h"
+#include "colorprofiles.h"
+#include "fontfiles.h"
+#include "mocatalog.h"
 #include "accounts.h"
 #include "qtbuscaller.h"
 #include "systemguard.h"
+#include "../../../ui/i18n/translationloader.h"
 
 
 #ifndef GRASSFIELD_DEV_BINDINGS
@@ -57,6 +66,7 @@ constexpr int kPrivilegedJobMs = 370000; // three calls that may each wait for t
 // A join followed until it is up (systembus.h awaitActivation): a polkit dialog for a new profile (120 s), the session's password
 // sheet while NetworkManager asks for secrets (150 s), the activation itself (30 s) and a failed join's Delete (120 s).
 constexpr int kJoinJobMs = 440000;
+constexpr int kNetworkPollMs = 250;
 constexpr int kUpdateCheckMs = 200000;   // the checker stops itself after 180 s (SIGTERM, then SIGKILL 5 s later): U1
 // fprintd's enrolment (ADR-0045 OC-0.7): it ends itself after a minute without a status from the reader (the person left), and
 // the job gets room for Claim and EnrollStart, which may each wait for the polkit dialog (120 s), and for a slow enrolment.
@@ -94,12 +104,19 @@ QString toolMessage(const QByteArray &err, const QByteArray &out)
     return QString();
 }
 
+// The person closed the password request (pkexec's exit 126, "Request dismissed", and what Grassfield's own tools say of it): no
+// failure to report, whatever the page. SystemService.cancelMark; nothing is shown for it.
+const QString kCancelled = QStringLiteral("\u0001cancelled");
+
 // The written reason for a tool that ended with an error, from what it said (UI audit 2026-12-09, section 10.6: one written,
 // translated sentence per kind of failure): refused by the system (polkit, permissions), or not done.
 QString writtenToolFailure(const QString &message)
 {
     static const QRegularExpression refused(QStringLiteral("not authori[sz]ed|not allowed|permission denied|access denied|authentication failed|dismissed"), // i18n-ignore: a match on the tool's English
                                             QRegularExpression::CaseInsensitiveOption);
+    static const QRegularExpression dismissed(QStringLiteral("request dismissed|password request was dismissed"), QRegularExpression::CaseInsensitiveOption); // i18n-ignore: a match on the tool's English
+    if (dismissed.match(message).hasMatch())
+        return kCancelled;
     if (refused.match(message).hasMatch())
         return QCoreApplication::translate("SystemBus", "not allowed: the system refused the request");
     return QCoreApplication::translate("SystemBus", "the system did not complete it");
@@ -157,9 +174,9 @@ Backend::Backend(QObject *parent)
     connect(m_keepTimer, &QTimer::timeout, this, [this] {
         if (settleDisplayKeep() || m_keepId.isEmpty())
             return;
+        // The answer may still come (a slow or busy computer): it is taken then, and said (audit 2, A2a-16).
+        m_keepLate = true;
         const QString id = m_keepId;
-        m_keepId.clear();
-        m_keepLines.clear();
         emit displayKeepSettled(id, QStringLiteral("silent"), QString());
     });
     connect(this, &Backend::fileChanged, this, [this](const QString &path) {
@@ -267,15 +284,16 @@ void Backend::start(const QStringList &argv, const QString &tag, int timeoutMs, 
             p->deleteLater();
         }
     });
-    connect(p, &QProcess::finished, this, [this, p, tag, settle, reduce, program](int code, QProcess::ExitStatus status) {
+    connect(p, &QProcess::finished, this, [this, p, tag, settle, reduce, program, argv](int code, QProcess::ExitStatus status) {
         settle();
-        const bool ok = status == QProcess::NormalExit && code == 0;
         const QByteArray out = p->readAllStandardOutput();
+        const QByteArray errors = p->readAllStandardError();
+        const bool ok = status == QProcess::NormalExit && (code == 0 || grassfield::settings::isEmptyAnswer(argv, code, errors));
         if (!ok) {
             if (p->property("timedOut").toBool()) {
                 fail(tag, QCoreApplication::translate("SystemBus", "timed out"), program + QStringLiteral(": stopped after its time limit")); // i18n-ignore: a log line
             } else {
-                const QString message = toolMessage(p->readAllStandardError(), out);
+                const QString message = toolMessage(errors, out);
                 const QString said = message.isEmpty() ? QStringLiteral("exit status %1").arg(code) : message; // i18n-ignore: a log line
                 fail(tag, writtenToolFailure(message), program + QStringLiteral(": ") + said);
             }
@@ -405,8 +423,8 @@ bool Backend::act(const QString &what, const QStringList &argv, const QString &t
         qWarning().noquote() << "refused an action with an unknown program:" << what;
         return false;
     }
-    // One at a time per tag when it may wait for a password (a page shown again cannot start a second prompt).
-    const bool latch = grassfield::settings::asksForPassword(argv);
+    // One at a time per tag when it may wait for a password (a page shown again cannot start a second prompt) or takes minutes.
+    const bool latch = grassfield::settings::runsAlone(argv);
     if (latch && !beginAction(tag, what))
         return false;
     start(argv, tag, grassfield::settings::actionTimeoutMs(argv, timeoutMs), latch ? Track::Action : Track::None);
@@ -456,12 +474,29 @@ bool Backend::updateRunner() const
         && QFileInfo(QStringLiteral("/usr/bin/pkexec")).isExecutable();
 }
 
+QVariantMap Backend::userFolders() const
+{
+    const auto path = [](QStandardPaths::StandardLocation where) { return QDir::cleanPath(QStandardPaths::writableLocation(where)); };
+    return {{QStringLiteral("documents"), path(QStandardPaths::DocumentsLocation)},
+            {QStringLiteral("downloads"), path(QStandardPaths::DownloadLocation)},
+            {QStringLiteral("desktop"), path(QStandardPaths::DesktopLocation)},
+            {QStringLiteral("pictures"), path(QStandardPaths::PicturesLocation)},
+            {QStringLiteral("music"), path(QStandardPaths::MusicLocation)},
+            {QStringLiteral("videos"), path(QStandardPaths::MoviesLocation)},
+            {QStringLiteral("trash"), path(QStandardPaths::GenericDataLocation) + QStringLiteral("/Trash")}};
+}
+
 QString Backend::softwareUpdateFile() const
 {
     return grassfield::apps::runmode::stateDir() + QStringLiteral("/software-update.json");
 }
 
-void Backend::askShellToCheck(const QString &tag)
+void Backend::openEmojiPanel()
+{
+    grassfield::apps::openEmojiPanel();
+}
+
+QStringList Backend::shellIpc(const QString &tag, QProcessEnvironment *env)
 {
     const QStringList ipc = grassfield::apps::runmode::shellIpcArgs();
     if (ipc.isEmpty()) {
@@ -472,16 +507,81 @@ void Backend::askShellToCheck(const QString &tag)
             fail(tag, QCoreApplication::translate("SystemBus", "this development session has no shell to ask"), refusal);
             emit finished(tag, false, QString());
         });
-        return;
+        return {};
     }
     // The running shell is named by its directory (-p), never by a configuration Quickshell would look up from QS_*.
-    QProcessEnvironment env = cLocaleEnvironment();
-    for (const QString &key : env.keys()) {
+    *env = cLocaleEnvironment();
+    for (const QString &key : env->keys()) {
         if (key.startsWith(QLatin1String("QS_")))
-            env.remove(key);
+            env->remove(key);
     }
+    return ipc;
+}
+
+void Backend::askShellToCheck(const QString &tag)
+{
+    QProcessEnvironment env;
+    const QStringList ipc = shellIpc(tag, &env);
+    if (ipc.isEmpty())
+        return;
     start(QStringList{QStringLiteral("qs")} + ipc + QStringList{QStringLiteral("update"), QStringLiteral("check"), QStringLiteral("user")}, tag,
           grassfield::apps::runmode::kShellIpcMs, Track::None, env);
+}
+
+void Backend::askShellAirplane(bool on, const QString &tag)
+{
+    QProcessEnvironment env;
+    const QStringList ipc = shellIpc(tag, &env);
+    if (ipc.isEmpty())
+        return;
+    start(QStringList{QStringLiteral("qs")} + ipc + QStringList{QStringLiteral("network"), QStringLiteral("airplane"), on ? QStringLiteral("on") : QStringLiteral("off")}, tag, // i18n-ignore: the call's own words
+          grassfield::apps::runmode::kShellIpcMs, Track::None, env);
+}
+
+bool Backend::installScreenReader(const QString &tag)
+{
+    const QString what = QStringLiteral("install the screen reader"); // i18n-ignore: a log line
+    if (m_dev) {
+        qInfo().noquote() << "dev guard:" << what << "suppressed";
+        emit suppressed(what);
+        return false;
+    }
+    if (!beginAction(tag, what))
+        return false;
+    auto *p = new QProcess(this);
+    p->setProcessEnvironment(cLocaleEnvironment());
+    const auto over = [this, p, tag](const QString &reason, const QString &detail) {
+        endAction(tag);
+        if (!reason.isEmpty())
+            fail(tag, reason, detail);
+        emit finished(tag, reason.isEmpty() && p->exitStatus() == QProcess::NormalExit && p->exitCode() == 0, QString());
+        p->deleteLater();
+    };
+    connect(p, &QProcess::errorOccurred, this, [over, p](QProcess::ProcessError e) {
+        if (e == QProcess::FailedToStart)
+            over(QCoreApplication::translate("SystemBus", "a program it needs is missing"), p->errorString());
+    });
+    // The helper's exit codes (its header); its own messages are in its log. No time limit: pacman runs in a system unit of its own and
+    // ends by itself.
+    connect(p, &QProcess::finished, this, [over](int code, QProcess::ExitStatus status) {
+        const QString detail = QStringLiteral("grassfield-store-helper: exit status %1").arg(code); // i18n-ignore: a log line
+        if (status != QProcess::NormalExit)
+            over(QCoreApplication::translate("SystemBus", "the installation was interrupted"), detail);
+        else if (code == 0 || code == 126) // done, or the password dialog was dismissed: the person knows
+            over(QString(), detail);
+        else if (code == 127)
+            over(QCoreApplication::translate("SystemBus", "the password was not accepted"), detail);
+        else if (code == 3)
+            over(QCoreApplication::translate("SystemBus", "another installation is still in progress"), detail);
+        else if (code == 4 || code == 5)
+            over(QCoreApplication::translate("SystemBus", "the system needs its updates first: open Updates and install them"), detail);
+        else
+            over(QCoreApplication::translate("SystemBus", "the package could not be downloaded or installed"), detail);
+    });
+    // The operation's name: 32 lowercase hexadecimal digits, made for this run (the helper refuses one used before).
+    p->start(QStringLiteral("/usr/bin/pkexec"), {QStringLiteral("/usr/lib/grassfield/grassfield-store-helper"), QStringLiteral("install"),
+                                                 QUuid::createUuid().toString(QUuid::Id128), QStringLiteral("orca")}, QIODevice::ReadOnly);
+    return true;
 }
 
 QString Backend::updateCheckerProgram()
@@ -657,7 +757,8 @@ void Backend::busQuery(const QString &what, const QString &tag)
     static const QStringList known{QStringLiteral("wifi.state"),    QStringLiteral("bt.state"),      QStringLiteral("host.state"),    QStringLiteral("time.state"),
                                    QStringLiteral("time.zones"),    QStringLiteral("locale.state"),  QStringLiteral("user.units"),    QStringLiteral("net.state"),
                                    QStringLiteral("power.state"),   QStringLiteral("privacy.state"), QStringLiteral("sharing.state"), QStringLiteral("disk.state"),
-                                   QStringLiteral("fprint.state"),  QStringLiteral("accounts.state")};
+                                   QStringLiteral("fprint.state"),  QStringLiteral("accounts.state"), QStringLiteral("hotspot.state"),
+                                   QStringLiteral("hotspot.secret")};
     if (!known.contains(what)) {
         qWarning().noquote() << "refused a bus query that is not known:" << what;
         emit finished(tag, false, QString());
@@ -689,6 +790,8 @@ void Backend::busQuery(const QString &what, const QString &tag)
             : what == QLatin1String("time.zones")                ? timeZones(bus)
             : what == QLatin1String("locale.state")              ? localeState(bus)
             : what == QLatin1String("net.state")                 ? networkState(bus)
+            : what == QLatin1String("hotspot.state")             ? hotspotState(bus)
+            : what == QLatin1String("hotspot.secret")            ? hotspotSecret(bus)
             : what == QLatin1String("power.state")               ? powerState(bus)
             : what == QLatin1String("privacy.state")             ? privacyState(bus)
             : what == QLatin1String("sharing.state")             ? sharingState(bus)
@@ -759,14 +862,187 @@ bool Backend::busAct(const QString &what, const QVariantMap &op, const QString &
         }, kPrivilegedJobMs, true, true);
         return true;
     }
+    // An address of one's own (A2a-10): the answer says when the internet no longer answers with it.
+    if (op.value(QStringLiteral("op")).toString() == QLatin1String("net.configure")) {
+        runBus(tag, [op](BusCaller &bus, QString *output) { return configureNetwork(bus, op, output, kNetworkPollMs); }, kJoinJobMs, false, true);
+        return true;
+    }
     const QStringList own = userUnitDirs();
     runBus(tag, [op, own](BusCaller &bus, QString *) { return runAction(bus, op, own); }, joins ? kJoinJobMs : latch ? kPrivilegedJobMs : kActionJobMs,
            sessionAction(op), latch);
     return true;
 }
 
+namespace {
+constexpr int kVpnImportMs = 130000; // NetworkManager may ask for the administrator's password (polkit) before it saves the profile
+constexpr qint64 kMaxVpnFile = 1024 * 1024;
+} // namespace
+
+QString Backend::importVpn(const QString &path, const QString &tag)
+{
+    using namespace grassfield::settings;
+    if (m_dev) {
+        qInfo().noquote() << "dev guard: import a VPN suppressed";
+        emit suppressed(QStringLiteral("import a VPN")); // i18n-ignore: a log line
+        return QCoreApplication::translate("SystemBus", "nothing is changed in a development session");
+    }
+    const QFileInfo info(path);
+    QFile file(path);
+    if (!path.startsWith(QLatin1Char('/')) || !info.isFile() || info.size() > kMaxVpnFile || !file.open(QIODevice::ReadOnly))
+        return QCoreApplication::translate("SystemBus", "the file cannot be read");
+    const QByteArray text = file.read(kMaxVpnFile);
+    const QString kind = vpnFileKind(text);
+    if (kind.isEmpty())
+        return QCoreApplication::translate("SystemBus", "it is not a WireGuard or OpenVPN configuration file");
+    QString source = info.absoluteFilePath();
+    // WireGuard's file gives its name to the network interface: "Bureau de Douala.conf" is copied under a name that can.
+    std::shared_ptr<QTemporaryDir> scratch;
+    const QString name = vpnInterfaceName(info.completeBaseName());
+    if (kind == QLatin1String("wireguard") && info.fileName() != name + QStringLiteral(".conf")) {
+        const QString runtime = qEnvironmentVariable("XDG_RUNTIME_DIR");
+        scratch = std::make_shared<QTemporaryDir>((runtime.isEmpty() ? QDir::tempPath() : runtime) + QStringLiteral("/grassfield-vpn-XXXXXX"));
+        source = scratch->filePath(name + QStringLiteral(".conf"));
+        QFile copy(source);
+        if (!scratch->isValid() || !copy.open(QIODevice::WriteOnly | QIODevice::NewOnly, QFileDevice::ReadOwner | QFileDevice::WriteOwner) || copy.write(text) != text.size())
+            return QCoreApplication::translate("SystemBus", "the file cannot be read");
+    }
+    if (!beginAction(tag, QStringLiteral("import a VPN"))) // i18n-ignore: a log line
+        return QCoreApplication::translate("SystemBus", "another change is still in progress");
+    // The scratch copy lives as long as the answer it is needed for (`reduce` goes with the process).
+    start({QStringLiteral("nmcli"), QStringLiteral("connection"), QStringLiteral("import"), QStringLiteral("type"), kind, QStringLiteral("file"), source}, tag, kVpnImportMs,
+          Track::Action, cLocaleEnvironment(), [scratch](const QByteArray &out) { return importedUuid(QString::fromUtf8(out)); });
+    return QString();
+}
+
+QPair<QString, QString> Backend::proxyTexts(const QVariantMap &proxy)
+{
+    using namespace grassfield::settings;
+    const QString mode = proxy.value(QStringLiteral("mode")).toString();
+    const QString host = proxy.value(QStringLiteral("host")).toString();
+    const int port = proxy.value(QStringLiteral("port")).toInt();
+    const QString script = proxy.value(QStringLiteral("script")).toString();
+    const QStringList exceptions = proxy.value(QStringLiteral("exceptions")).toStringList();
+    if (exceptions.size() > 64 || !std::all_of(exceptions.cbegin(), exceptions.cend(), isProxyException))
+        return {};
+    // Values without a quote or a backslash (systemguard.h): they stand in both files as they are.
+    if (mode == QLatin1String("none"))
+        return {QStringLiteral("[/]\nmode='none'\n"), QString()};
+    if (mode == QLatin1String("auto") && isProxyScript(script)) // Chromium reads auto_proxy; curl and git know no such file.
+        return {QStringLiteral("[/]\nmode='auto'\nautoconfig-url='%1'\n").arg(script), QStringLiteral("export auto_proxy='%1'\n").arg(script)}; // i18n-ignore: a name, not a text
+    if (mode != QLatin1String("manual") || !isProxyHost(host) || !isProxyPort(port))
+        return {};
+    QStringList quoted, plain;
+    for (const QString &e : exceptions) {
+        quoted << QLatin1Char('\'') + e + QLatin1Char('\'');
+        plain << (e.startsWith(QLatin1Char('*')) ? e.mid(1) : e); // ".example.org": the environment's form of "*.example.org"
+    }
+    QString dconf = QStringLiteral("[/]\nmode='manual'\nignore-hosts=%1\n").arg(quoted.isEmpty() ? QStringLiteral("@as []") : QLatin1Char('[') + quoted.join(QStringLiteral(", ")) + QLatin1Char(']'));
+    for (const char *kind : {"http", "https"})
+        dconf += QStringLiteral("\n[%1]\nhost='%2'\nport=%3\n").arg(QLatin1String(kind), host).arg(port);
+    QString env;
+    for (const char *name : {"http_proxy", "https_proxy", "HTTP_PROXY", "HTTPS_PROXY"})
+        env += QStringLiteral("export %1='http://%2:%3/'\n").arg(QLatin1String(name), host).arg(port);
+    for (const char *name : {"no_proxy", "NO_PROXY"})
+        env += QStringLiteral("export %1='%2'\n").arg(QLatin1String(name), plain.join(QLatin1Char(',')));
+    return {dconf, env};
+}
+
+QString Backend::setProxy(const QVariantMap &proxy, const QString &tag)
+{
+    if (m_dev) {
+        qInfo().noquote() << "dev guard: set the proxy suppressed";
+        emit suppressed(QStringLiteral("set the proxy")); // i18n-ignore: a log line
+        return QCoreApplication::translate("SystemBus", "nothing is changed in a development session");
+    }
+    const auto [dconf, env] = proxyTexts(proxy);
+    if (dconf.isEmpty())
+        return QCoreApplication::translate("SystemBus", "invalid request");
+    const QString path = xdgConfigDir() + QStringLiteral("/uwsm/env.d/60-grassfield-proxy");
+    if (env.isEmpty()) {
+        if (QFile::exists(path) && !QFile::remove(path))
+            return QCoreApplication::translate("SystemBus", "the file cannot be written");
+    } else if (!writeText(path, QStringLiteral("# Grassfield: Settings > Network > Proxy writes this file.\n") + env).isEmpty()) { // i18n-ignore: a comment in a file
+        return QCoreApplication::translate("SystemBus", "the file cannot be written");
+    }
+    auto *p = new QProcess(this);
+    p->setProcessEnvironment(cLocaleEnvironment());
+    connect(p, &QProcess::errorOccurred, this, [this, p, tag](QProcess::ProcessError e) {
+        if (e != QProcess::FailedToStart)
+            return;
+        fail(tag, QCoreApplication::translate("SystemBus", "a program it needs is missing"), QStringLiteral("dconf")); // i18n-ignore: a program's name
+        emit finished(tag, false, QString());
+        p->deleteLater();
+    });
+    connect(p, &QProcess::finished, this, [this, p, tag](int code, QProcess::ExitStatus status) {
+        const bool ok = status == QProcess::NormalExit && code == 0;
+        if (!ok)
+            fail(tag, QCoreApplication::translate("SystemBus", "the system did not complete it"), toolMessage(p->readAllStandardError(), QByteArray()));
+        emit finished(tag, ok, QString());
+        p->deleteLater();
+    });
+    p->start(QStringLiteral("dconf"), {QStringLiteral("load"), QStringLiteral("/system/proxy/")});
+    p->write(dconf.toUtf8());
+    p->closeWriteChannel();
+    return QString();
+}
+
+namespace {
+const QString kFingerprintHelper = QStringLiteral("/usr/bin/omarchy-setup-security-fingerprint-enroll");
+}
+
+bool Backend::fingerprintSetup() const
+{
+    return QFileInfo(kFingerprintHelper).isExecutable()
+        && QFileInfo::exists(QStringLiteral("/usr/share/polkit-1/actions/org.omarchy.setup-security-fingerprint-enroll.policy"));
+}
+
+bool Backend::setUpFingerprint(const QString &finger, const QString &tag)
+{
+    const QString what = QStringLiteral("set up the fingerprint"); // i18n-ignore: a log line
+    if (m_dev) {
+        qInfo().noquote() << "dev guard:" << what << "suppressed";
+        emit suppressed(what);
+        return false;
+    }
+    if (!grassfield::settings::isFingerName(finger) || !fingerprintSetup() || !beginAction(tag, what))
+        return false;
+    auto *p = new QProcess(this);
+    m_fingerprintSetup = p;
+    p->setProcessEnvironment(cLocaleEnvironment());
+    connect(p, &QProcess::readyReadStandardOutput, this, [this, p, tag] {
+        // One event per line; nothing the helper prints is longer than a name and a number.
+        while (p->canReadLine())
+            emit progress(tag, QString::fromLatin1(p->readLine(256)).trimmed());
+    });
+    const auto over = [this, p, tag](bool ok, const QString &reason) {
+        endAction(tag);
+        if (!ok)
+            fail(tag, reason, QString::fromUtf8(p->readAllStandardError()).trimmed().right(kMaxDetail));
+        emit finished(tag, ok, QString());
+        p->deleteLater();
+    };
+    connect(p, &QProcess::errorOccurred, this, [over](QProcess::ProcessError e) {
+        if (e == QProcess::FailedToStart)
+            over(false, QCoreApplication::translate("SystemBus", "a program it needs is missing"));
+    });
+    connect(p, &QProcess::finished, this, [over](int code, QProcess::ExitStatus status) {
+        // 126: the password dialog was dismissed; 130: cancelled. The page's own word for a stop.
+        const bool stopped = status == QProcess::NormalExit && (code == 126 || code == 130);
+        const bool refused = status == QProcess::NormalExit && code == 127;
+        over(status == QProcess::NormalExit && code == 0,
+             stopped ? QStringLiteral("enroll-stopped") // i18n-ignore: a state the page reads, not shown
+                 : refused ? QCoreApplication::translate("SystemBus", "the password was not accepted")
+                           : QString());
+    });
+    p->start(QStringLiteral("/usr/bin/pkexec"), {kFingerprintHelper, QStringLiteral("enroll"), finger}, QIODevice::ReadWrite);
+    return true;
+}
+
 void Backend::stopEnroll()
 {
+    // Omarchy's set-up: a line on its input, or the end of it, cancels (root's process takes no signal of ours).
+    if (m_fingerprintSetup)
+        m_fingerprintSetup->closeWriteChannel();
     if (m_enrollStop)
         m_enrollStop->store(true);
 }
@@ -857,6 +1133,78 @@ QVariantList Backend::volumes() const
     return out;
 }
 
+namespace {
+// One gettext catalogue in the app's language ("fr_FR", then "fr"), {English: translated}, read once: {} in English, or without one.
+const QVariantMap &systemCatalog(const QString &domain)
+{
+    static QHash<QString, QVariantMap> read;
+    const QString name = grassfield::i18n::uiLocale().name();
+    const QString key = name + QLatin1Char('/') + domain;
+    if (const auto it = read.constFind(key); it != read.cend())
+        return *it;
+    QVariantMap found;
+    if (name != QLatin1String("C") && !name.startsWith(QLatin1String("en"))) {
+        for (const QString &lang : {name, name.section(QLatin1Char('_'), 0, 0)}) {
+            QFile f(QStringLiteral("/usr/share/locale/%1/LC_MESSAGES/%2.mo").arg(lang, domain));
+            constexpr qint64 kMaxCatalog = 4 * 1024 * 1024;
+            if (found.isEmpty() && f.size() <= kMaxCatalog && f.open(QIODevice::ReadOnly))
+                found = grassfield::settings::readMoCatalog(f.read(kMaxCatalog));
+        }
+    }
+    return *read.insert(key, found);
+}
+
+// A country's name in the app's language: iso-codes' everyday name for its two letters ("Tanzania", not "Tanzania, United Republic
+// of"), translated by its own catalogue; Qt's (English) without iso-codes.
+QString countryName(QLocale::Territory territory)
+{
+    static const QHash<QString, QString> names = [] {
+        QHash<QString, QString> out;
+        QFile f(QStringLiteral("/usr/share/iso-codes/json/iso_3166-1.json"));
+        if (!f.open(QIODevice::ReadOnly))
+            return out;
+        for (const QJsonValue &v : QJsonDocument::fromJson(f.read(1024 * 1024)).object().value(QStringLiteral("3166-1")).toArray()) {
+            const QJsonObject o = v.toObject();
+            const QString common = o.value(QStringLiteral("common_name")).toString();
+            out.insert(o.value(QStringLiteral("alpha_2")).toString(), common.isEmpty() ? o.value(QStringLiteral("name")).toString() : common);
+        }
+        return out;
+    }();
+    const QString plain = QLocale::territoryToString(territory);
+    const QString english = names.value(QLocale::territoryToCode(territory));
+    const QString own = systemCatalog(QStringLiteral("iso_3166-1")).value(english).toString();
+    return !own.isEmpty() ? own : plain;
+}
+} // namespace
+
+QStringList Backend::interfaceLanguages() const
+{
+    QStringList out{QStringLiteral("en")}; // i18n-ignore: a language code
+    for (const QString &file : QDir(grassfield::i18n::translationsDir()).entryList({QStringLiteral("grassfield_*.qm")}, QDir::Files))
+        out << file.mid(11).chopped(3); // i18n-ignore: "grassfield_" and ".qm"
+    out.removeDuplicates();
+    return out;
+}
+
+QStringList Backend::languageNames(const QStringList &english) const
+{
+    const QVariantMap names = systemCatalog(QStringLiteral("iso_639-3"));
+    QStringList out;
+    for (const QString &name : english) {
+        // ISO 639 knows the language, not its variant; it says "Greek, Modern (1453-)" for Greek.
+        const QString plain = name.section(QLatin1String(" ("), 0, 0);
+        const QString own = names.value(plain).toString();
+        QString shown = (!own.isEmpty() ? own : names.value(plain + QStringLiteral(", Modern (1453-)")).toString()).section(QLatin1String(" ("), 0, 0); // i18n-ignore: iso-codes' name
+        if (shown.endsWith(QLatin1String(" moderne")))
+            shown.chop(8);
+        // French writes a language's name in lower case, iso-codes at the start of a line.
+        if (grassfield::i18n::uiLocale().language() == QLocale::French && !shown.isEmpty())
+            shown[0] = shown.at(0).toLower();
+        out << shown;
+    }
+    return out;
+}
+
 QVariantMap Backend::zoneInfo(const QString &zone) const
 {
     // Names of a time zone in the UI language (Date & Time: "Central European Summer Time", "France", "UTC+02:00"); pure, no
@@ -865,13 +1213,13 @@ QVariantMap Backend::zoneInfo(const QString &zone) const
     if (zone.isEmpty() || !tz.isValid())
         return {};
     const QDateTime now = QDateTime::currentDateTime();
-    const QLocale locale;
+    const QLocale locale = grassfield::i18n::uiLocale();
     const QLocale::Territory territory = tz.territory();
     return {{"longName", tz.displayName(now, QTimeZone::LongName, locale)},
             {"shortName", tz.displayName(now, QTimeZone::ShortName, locale)},
             {"offset", tz.displayName(now, QTimeZone::OffsetName, locale)},
             {"offsetSeconds", tz.offsetFromUtc(now)},
-            {"territory", territory == QLocale::AnyTerritory ? QString() : QLocale::territoryToString(territory)}};
+            {"territory", territory == QLocale::AnyTerritory ? QString() : countryName(territory)}};
 }
 
 int Backend::zoneOffsetAt(const QString &zone, double ms) const
@@ -882,11 +1230,32 @@ int Backend::zoneOffsetAt(const QString &zone, double ms) const
     return tz.offsetFromUtc(QDateTime::fromMSecsSinceEpoch(qint64(ms)));
 }
 
+QVariantMap Backend::layoutNames() const
+{
+    // The app's language ("fr_FR", then "fr"); English is the source, so it has nothing to translate.
+    const QString name = grassfield::i18n::uiLocale().name();
+    if (name == QLatin1String("C") || name.startsWith(QLatin1String("en")))
+        return {};
+    // xkeyboard-config 2.45 and later name the catalogue after the major version, and keep the plain name beside it.
+    for (const QString &lang : {name, name.section(QLatin1Char('_'), 0, 0)}) {
+        for (const QLatin1String domain : {QLatin1String("xkeyboard-config-2"), QLatin1String("xkeyboard-config")}) { // i18n-ignore: catalogue names
+            QFile f(QStringLiteral("/usr/share/locale/%1/LC_MESSAGES/%2.mo").arg(lang, domain));
+            constexpr qint64 kMaxCatalog = 4 * 1024 * 1024;
+            if (f.size() > kMaxCatalog || !f.open(QIODevice::ReadOnly))
+                continue;
+            const QVariantMap found = grassfield::settings::readMoCatalog(f.read(kMaxCatalog));
+            if (!found.isEmpty())
+                return found;
+        }
+    }
+    return {};
+}
+
 QVariantList Backend::regionLocales() const
 {
-    // The default locale is the UI language (translationloader.h). A region's name carries the script only when it is not
+    // The regions of the UI language, never of the default locale's (which follows the region chosen). A region's name carries the script only when it is not
     // the one the language and territory imply ("sr_Latn_RS", but "fr_CH").
-    const QLocale ui;
+    const QLocale ui = grassfield::i18n::uiLocale();
     QList<QLocale> found;
     QStringList names;
     for (const QLocale &l : QLocale::matchingLocales(ui.language(), QLocale::AnyScript, QLocale::AnyTerritory)) {
@@ -908,6 +1277,11 @@ QVariantList Backend::regionLocales() const
     for (int i : order)
         out << QVariantMap{{"name", names[i]}, {"territory", found[i].nativeTerritoryName()}};
     return out;
+}
+
+void Backend::applyRegion(const QString &formats) const
+{
+    grassfield::i18n::applyRegion(QJsonObject{{QStringLiteral("region"), QJsonObject{{QStringLiteral("formats"), formats}}}});
 }
 
 bool Backend::omarchyLanguage() const
@@ -1071,6 +1445,64 @@ QString Backend::setDefaultTerminal(const QString &desktopId) const
     return writeText(path, text);
 }
 
+QString Backend::newPassword() const
+{
+    static const QString letters = QStringLiteral("abcdefghjkmnpqrstuvwxyz23456789"); // i18n-ignore: letters of a password
+    QString out;
+    for (int i = 0; i < 12; ++i) {
+        if (i > 0 && i % 4 == 0)
+            out += QLatin1Char('-');
+        out += letters.at(QRandomGenerator::system()->bounded(int(letters.size())));
+    }
+    return out;
+}
+
+QVariantMap Backend::installColorProfile(const QString &path)
+{
+    if (m_dev) {
+        emit suppressed(QStringLiteral("copy a colour profile")); // i18n-ignore: a log line
+        return {{QStringLiteral("path"), QString()}, {QStringLiteral("error"), QCoreApplication::translate("SystemBus", "nothing is changed in a development session")}};
+    }
+    QString error;
+    const QString copy = grassfield::settings::colorprofiles::install(path, QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation) + QStringLiteral("/icc"), &error);
+    return {{QStringLiteral("path"), copy}, {QStringLiteral("error"), error}};
+}
+
+QString Backend::fontsDir() const
+{
+    return QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation) + QStringLiteral("/fonts");
+}
+
+void Backend::readFonts(const QString &path, const QString &tag)
+{
+    using namespace grassfield::settings;
+    const QStringList files = path.isEmpty() ? fontfiles::filesIn(fontsDir()) : path.startsWith(QLatin1Char('/')) && QFileInfo(path).isFile() ? QStringList{path} : QStringList();
+    if (files.isEmpty()) {
+        // No font of one's own; or a file that is not there, which says nothing.
+        QMetaObject::invokeMethod(this, [this, tag, path] { emit finished(tag, path.isEmpty(), QString()); }, Qt::QueuedConnection);
+        return;
+    }
+    start(QStringList{QStringLiteral("fc-scan"), QStringLiteral("--format"), QStringLiteral("%{file}\t%{family[0]}\t%{style[0]}\n")} + files, tag, 15000, Track::None);
+}
+
+QString Backend::installFont(const QString &path)
+{
+    if (m_dev) {
+        emit suppressed(QStringLiteral("install a font")); // i18n-ignore: a log line
+        return QCoreApplication::translate("SystemBus", "nothing is changed in a development session");
+    }
+    return grassfield::settings::fontfiles::install(path, fontsDir());
+}
+
+QString Backend::removeFont(const QString &path)
+{
+    if (m_dev) {
+        emit suppressed(QStringLiteral("remove a font")); // i18n-ignore: a log line
+        return QCoreApplication::translate("SystemBus", "nothing is changed in a development session");
+    }
+    return grassfield::settings::fontfiles::remove(path, fontsDir());
+}
+
 QString Backend::removeAutostart(const QString &path) const
 {
     if (!autostartWriteAllowed(path))
@@ -1084,6 +1516,11 @@ QString Backend::removeAutostart(const QString &path) const
 QString Backend::qtVersion() const
 {
     return QString::fromLatin1(qVersion());
+}
+
+QString Backend::entryLanguage() const
+{
+    return grassfield::i18n::entryLocale().name();
 }
 
 QString Backend::appVersion() const
@@ -1217,7 +1654,9 @@ QString Backend::displayLinesProblem(const QStringList &lines) const
     for (const QString &line : lines) {
         if (!grassfield::settings::isDisplayLine(line))
             return QCoreApplication::translate("SystemBus", "a display line is not well formed");
-        const QString desc = line.section(QLatin1Char('\t'), 1, 1);
+        const bool use = line.startsWith(QLatin1Char('#')); // a display has one line of each kind at most
+        const QString desc = line.startsWith(QLatin1String("#icc\t")) ? QStringLiteral("#icc ") + line.section(QLatin1Char('\t'), 1, 1)
+            : use ? QLatin1Char('#') + line.section(QLatin1Char('\t'), 2, 2) : line.section(QLatin1Char('\t'), 1, 1);
         if (seen.contains(desc))
             return QCoreApplication::translate("SystemBus", "a display appears twice");
         seen.insert(desc);
@@ -1278,7 +1717,7 @@ QString Backend::markDisplayTrial(const QString &state, const QString &id) const
 
 QString Backend::keepDisplayTrial(const QString &id, const QStringList &lines, int answerMs)
 {
-    if (!m_keepId.isEmpty())
+    if (!m_keepId.isEmpty() && !m_keepLate)
         return QCoreApplication::translate("SystemBus", "another change is still being kept");
     const QString problem = displayLinesProblem(lines);
     if (!problem.isEmpty())
@@ -1288,6 +1727,7 @@ QString Backend::keepDisplayTrial(const QString &id, const QStringList &lines, i
         return mark;
     m_keepId = id;
     m_keepLines = lines;
+    m_keepLate = false;
     const QString state = displaysStateFile();
     if (!state.isEmpty())
         watch(state);
@@ -1313,6 +1753,7 @@ bool Backend::settleDisplayKeep()
     const QStringList lines = m_keepLines;
     m_keepId.clear();
     m_keepLines.clear();
+    m_keepLate = false;
     m_keepTimer->stop();
     // Kept: the next login reads it. Taken back first (a Keep after the shell's deadline): nothing is written.
     const QString error = state == QLatin1String("kept") ? writeDisplaysConf(lines) : QString();

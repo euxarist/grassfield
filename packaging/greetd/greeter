@@ -10,10 +10,18 @@
 #                                                          are two or more
 #   GRASSFIELD_GREETER_XKBLAYOUT, GRASSFIELD_GREETER_XKBVARIANT   the keyboard layouts of /etc/vconsole.conf, for Hyprland
 #                                                          (greeter.lua) and the UI's layout button, index for index
-#   LANG                                                   /etc/locale.conf's, when greetd gave none (French strings)
+#   GRASSFIELD_GREETER_LANGUAGES                           the language each of those accounts chose, "login:fr_FR" lines, from
+#                                                          AccountsService (packaging/bin/grassfield-login-language writes it):
+#                                                          the UI changes to it with the account
+#   GRASSFIELD_GREETER_XKBNAMES                            the layouts' names in each of those languages, "fr_FR<TAB>Français<TAB>…"
+#                                                          lines, index for index with the layouts
+#   LANG                                                   the language of the account named in $1; without one /etc/locale.conf's,
+#                                                          when greetd gave none. Omarchy keeps the system's locale in English and
+#                                                          the language per person, so that file alone greeted everyone in English
 #
 # If this exits, or Hyprland or the UI dies, greetd ends (its greeter ended without a session) and systemd starts it again;
-# grassfield-greetd-start gives the third start in 300 s Omarchy's login screen for the rest of the boot.
+# grassfield-greetd-start gives the third start in 300 s Omarchy's login screen for the rest of the boot. On consoles 7 to 9 (ADR-0096)
+# nothing starts it again: a person's locked session is shown instead.
 #
 # Test hooks: GRASSFIELD_GREETER_DRY_RUN=1 prints the environment it would export and the command, instead of running it;
 # GRASSFIELD_GREETER_ROOT prefixes /etc and /usr/share/omarchy (fixtures). They act only in a development process (ADR-0019:
@@ -23,6 +31,8 @@ set -u
 if [[ $(id -u) == 0 || ${GRASSFIELD_DEV:-} != 1 || ${GRASSFIELD_SESSION:-} == 1 ]]; then
   unset GRASSFIELD_GREETER_ROOT GRASSFIELD_GREETER_DRY_RUN GRASSFIELD_GREETER_OUTPUT GRASSFIELD_DEV
 fi
+# Nothing typed ahead shows on the console until Hyprland has it.
+[[ ${GRASSFIELD_GREETER_DRY_RUN:-} == 1 ]] || "${0%/*}/quiet-console"
 root=${GRASSFIELD_GREETER_ROOT:-}
 name_pattern='^[a-z_][a-z0-9_-]*[$]?$'
 
@@ -84,6 +94,45 @@ if [[ -z ${LANG:-} && -r $root/etc/locale.conf ]]; then
   [[ -n $lang ]] && export LANG=$lang
 fi
 
+# The language of each account, asked of AccountsService (readable by everyone, started by the bus). Bounded, and given up at the
+# first question it does not answer: the login screen never waits for it.
+lang_pattern='^[a-z]{2,3}(_[A-Z]{2})?([.@][A-Za-z0-9-]{1,16})*$'
+ask_accounts() { timeout -k 1 4 busctl --system --timeout=3 "$@" 2>/dev/null; }
+languages='' own=''
+while IFS=: read -r login _; do
+  [[ -n $login ]] || continue
+  path=$(ask_accounts call org.freedesktop.Accounts /org/freedesktop/Accounts org.freedesktop.Accounts FindUserByName s "$login") || break
+  [[ $path =~ ^o\ \"(/org/freedesktop/Accounts/User[0-9]+)\"$ ]] || continue
+  value=$(ask_accounts get-property org.freedesktop.Accounts "${BASH_REMATCH[1]}" org.freedesktop.Accounts.User Language) || break
+  value=${value#s \"} value=${value%\"}
+  [[ $value =~ $lang_pattern ]] || continue
+  languages+="$login:${value%%[.@]*}"$'\n'
+  [[ $login == "$user" ]] && own=$value
+done < <(printf '%s\n' "$user:" "$accounts" | awk -F: '!seen[$1]++')
+[[ -n $own ]] && export LANG=$own
+export GRASSFIELD_GREETER_LANGUAGES=${languages%$'\n'}
+
+# The layouts' names, in the languages the screen can take: XKB's own, from its rules list, translated by its own catalogs (the
+# program Search and Settings name the layouts with). Any failure leaves the names out: the UI then reads the list itself.
+names=''
+rules=$root/usr/share/X11/xkb/rules/evdev.lst
+translate=$root/usr/share/grassfield/shell/platform/layout-names.py
+if [[ -n $layout && -r $rules && -r $translate ]]; then
+  mapfile -t described < <(awk -v layouts="$layout" -v variants="$variant" '
+    /^!/ { section = $2; next }
+    section == "layout" { code = $1; sub(/^[ \t]*[^ \t]+[ \t]+/, ""); layout[code] = $0 }
+    section == "variant" { code = $1; of = $2; sub(/:$/, "", of); sub(/^[ \t]*[^ \t]+[ \t]+[^ \t]+[ \t]+/, ""); variant[of "/" code] = $0 }
+    END { n = split(layouts, l, ","); split(variants, v, ","); for (i = 1; i <= n; i++) print ((l[i] "/" v[i]) in variant) ? variant[l[i] "/" v[i]] : (l[i] in layout) ? layout[l[i]] : l[i] }' "$rules")
+  while read -r language; do
+    mapfile -t translated < <(timeout -k 1 5 python3 -I "$translate" "$language" "${described[@]}" 2>/dev/null)
+    ((${#translated[@]} == ${#described[@]} && ${#translated[@]} > 0)) || continue
+    names+=$language
+    for name in "${translated[@]}"; do names+=$'\t'${name//[[:cntrl:]]/ }; done
+    names+=$'\n'
+  done < <({ printf '%s\n' "${LANG:-}" | sed 's/[.@].*//'; cut -d: -f2 <<<"$languages"; } | awk 'NF && /^[a-z]/ && !seen[$0]++ && n++ < 8')
+fi
+export GRASSFIELD_GREETER_XKBNAMES=${names%$'\n'}
+
 runtime=${XDG_RUNTIME_DIR:-/run/user/$(id -u)}
 export XDG_CACHE_HOME=$runtime/cache XDG_STATE_HOME=$runtime/state XDG_DATA_HOME=$runtime/data
 
@@ -100,10 +149,33 @@ cmd=(Hyprland --config /usr/share/grassfield/greeter/greeter.lua)
 if [[ ${GRASSFIELD_GREETER_DRY_RUN:-} == 1 ]]; then
   env | grep -E '^(GRASSFIELD_GREETER_(USER|NAME|XKBLAYOUT|XKBVARIANT)|LANG|AQ_SPLASH_ADOPT)=' | sort
   # The accounts on one line (their newlines as ;), after the sorted list.
+  printf 'GRASSFIELD_GREETER_LANGUAGES=%s\n' "${GRASSFIELD_GREETER_LANGUAGES//$'\n'/;}"
+  printf 'GRASSFIELD_GREETER_XKBNAMES=%s\n' "$(tr '\t\n' '|;' <<<"$GRASSFIELD_GREETER_XKBNAMES")"
   printf 'GRASSFIELD_GREETER_ACCOUNTS=%s\n' "${GRASSFIELD_GREETER_ACCOUNTS//$'\n'/;}"
   echo "${cmd[*]}"
   exit 0
 fi
+# The configuration loads on the Hyprland that is about to run it (R12 review, round 2; grassfield-greetd-start's verify_greeter says
+# why): judged at greetd's start, and here again when Hyprland, the configuration or a package changed since, as after an update made in
+# the session that just ended. Refused: this ends, and greetd with it (above).
+share=/usr/share/grassfield/greeter
+fingerprint() { stat -L -c '%i %s %Y' "$(command -v Hyprland)" "$root$share/greeter.lua" "$root/var/lib/pacman/local" 2>/dev/null; }
+judged=$(cat "$root/run/grassfield-greetd/verified" 2>/dev/null)
+if [[ -z $judged || $judged != "$(fingerprint)" ]]; then
+  vdir=$(mktemp -d "$runtime/verify.XXXXXX") || exit 1
+  answer=$(timeout -k 5 30 env -i PATH="$PATH" HOME=/ XDG_RUNTIME_DIR="$vdir" Hyprland --verify-config --config "$root$share/greeter.lua" 2>&1)
+  code=$?
+  rm -rf "$vdir"
+  if ((code)) || ! grep -qx 'config ok' <<<"$answer"; then
+    echo "grassfield-greeter: Hyprland does not load $share/greeter.lua: no login screen on it" >&2
+    exit 1
+  fi
+fi
+# The computer's power and restart keys switch nothing off while a login screen runs (ADR-0096: somebody's session may be open on another
+# console): logind leaves them alone, as Omarchy's own setting makes it do for the power button. It ends with this process. Without it the
+# login screen comes all the same.
+setpriv --pdeathsig TERM -- systemd-inhibit --what=handle-power-key:handle-reboot-key --mode=block --who=Grassfield --why="Login screen" \
+  sleep infinity </dev/null >/dev/null 2>&1 &
 # Hyprland itself, not start-hyprland (whose restart after a crash is a safe mode that ignores --config: no greeter). Its
 # output goes to the journal, not onto the console greetd started it on.
 if command -v systemd-cat >/dev/null 2>&1; then

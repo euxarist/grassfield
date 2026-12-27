@@ -10,7 +10,7 @@
 
 const MAX_LENGTH = 4000;
 const ALLOWED = {b: true, i: true, u: true};
-const ENTITIES = {amp: "&", lt: "<", gt: ">", quot: "\"", apos: "'", nbsp: " "};
+const ENTITIES = {amp: "&", lt: "<", gt: ">", quot: "\"", apos: "'", nbsp: "\u00a0"};
 
 function decode(text) {
     return text.replace(/&(#x[0-9a-fA-F]+|#[0-9]+|[a-zA-Z]+);/g, (whole, name) => {
@@ -24,8 +24,9 @@ function decode(text) {
     });
 }
 
+// A space that does not break (French writes one before ":" and "»") is written out: Text.StyledText takes a bare one for an ordinary space.
 function escapeText(text) {
-    return text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    return text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/[\u00a0\u202f]/g, "&nbsp;");
 }
 
 function attribute(tag, name) {
@@ -196,5 +197,5 @@ function sanitize(body) {
 
 // Plain text (no markup) for accessibility names and logs.
 function plain(body) {
-    return sanitize(body).replace(/<br>/g, "\n").replace(/<\/?[biu]>/g, "").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&");
+    return sanitize(body).replace(/<br>/g, "\n").replace(/<\/?[biu]>/g, "").replace(/&nbsp;/g, "\u00a0").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&");
 }

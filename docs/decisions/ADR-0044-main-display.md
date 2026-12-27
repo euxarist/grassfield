@@ -55,7 +55,7 @@ A new key of grassfield.json (contract version 1, additive; schema, generated `S
    first output.
 A bad stored list reads as no choice (the entries that are fine are kept; nothing is rewritten).
 
-### D-4 Settings > Displays: "Use as"
+### D-4 Settings > Displays: "Use as" (mirroring, not offered here, came with ADR-0081)
 With more than one display, each display's group has a "Use as" pop-up: "Main display" or "Extended display". The main
 display offers only "Main display" (it stays main until another display is made main, as in macOS); choosing "Main display"
 on another display makes it main. Arrange… draws the main display's tile with the solid menu bar. Mirroring is not offered
@@ -167,3 +167,10 @@ display, else the pointer's) as the place where the OSD, the banners, the Feed a
 follow the main display: `shell/notifications/Banners.qml` targets `Compositor.activeScreenName` (`ScreenChoice.active`,
 `tests/unit/tst_screenchoice.qml`). The main display keeps everything else this ADR gives it (the menu bar's apps, the Dock
 when a single Dock is chosen, the desktop icons).
+
+## Amendment 2026-12-25: the one Dock follows the active display (owner decisions Q-21 and Q-22)
+
+The amendment above kept a single Dock on the main display, while R-4.2.7 says that it follows the active display. The cahier wins:
+with "Show the Dock on all displays" off, the Dock starts on the main display and then moves to the active one when that changes
+(`Geometry.followScreen`, `docs/specs/dock.md` requirement 24), waiting while someone is using it. The pointer that reaches the Dock's
+edge on another display still brings it there. The main display keeps the menu bar's apps and the desktop icons.
