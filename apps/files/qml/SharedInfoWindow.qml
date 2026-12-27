@@ -99,7 +99,7 @@ Window {
     readonly property var rows: [
         {label: qsTr("Kind:"), value: root.info.kind},
         {label: qsTr("Size:"), value: root.size},
-        {label: qsTr("Where:"), value: root.info.applications === true ? "" : root.info.where !== "" ? DisplayName.text(root.info.where) : qsTr("Several folders")},
+        {label: root.info.trashed === true ? qsTr("Was in:") : qsTr("Where:"), value: root.info.applications === true ? "" : root.info.where !== "" ? DisplayName.text(root.info.where) : qsTr("Several folders")},
         {label: qsTr("Created:"), value: root.info.created},
         {label: qsTr("Modified:"), value: root.info.modified}
     ]
