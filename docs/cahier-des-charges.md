@@ -26,6 +26,7 @@
 - **Décision du 9 décembre 2026 (§ 13, Q-19)** : la barre de menus reste transparente par défaut (§ 6.1).
 - **Mises à jour du 26 décembre 2026** : deux règles suivent ce qui a été décidé et livré depuis. Le niveau Opaque est à 100 % (§ 5.2, Q-62 ; il était écrit à 0,97). « Quoi de neuf » est une alerte, son titre est en Inter gras (R-5.3.2, § 6.11 ; il était écrit en Fraunces).
 - **Décisions des 24 et 26 décembre 2026 (§ 13)** : Q-61 à Q-65, Q-83 (Q-60 jusque-là) et Q-84 à Q-128, à confirmer.
+- **27 décembre 2026** : la commande `grassland` (§ 6.17, § 13, Q-143 à Q-146).
 - **Nouvelles règles** : R-0.5 et R-0.6 (documents, langue), R-4.1.8 (fenêtre active), R-4.2.8 (attention sans saut), R-4.8.5 (lexique), § 4.9 (icônes), § 5.5 (couleurs), R-7.7 (gestes), R-8.5 et R-8.6 (textes longs, sombre complet), § 6.9 à 6.12 (écrans ajoutés).
 - **Valeurs chiffrées** : recette de la Brume, échelle typographique, mouvements, Dock et capsule. Elles sont dans `docs/design-system.md` et `design-tokens.json`.
 - **Test D1a défini précisément** (§ 11) et déjà passé par les jetons livrés : 181 couleurs, aucune à moins de ΔE 9.
@@ -91,7 +92,7 @@ Grassfield n'est pas défini par ce qu'il n'est pas. Son identité vient de son 
 ## 2. Objectifs principaux
 
 1. Une sensation de **qualité premium** dès les premières secondes.
-2. Rester **familier** pour qui vient de macOS, par les habitudes et non par l'apparence.
+2. Rester **familier** pour qui vient de macOS, par les habitudes et non par l'apparence. Dans le terminal, rester familier pour qui vient de Fedora (§ 6.17).
 3. Une **identité visuelle et comportementale distinctive**, qui réduit le risque de trade dress et renforce la marque.
 4. Tirer parti de Hyprland, Quickshell et Qt Quick : tiling discret, performance, modularité.
 5. Rester **ouvert, modulaire et non dogmatique**.
@@ -382,6 +383,21 @@ Après une mise à jour, une fenêtre présente les notes signées de `grassfiel
 - Les widgets sont en Brume (classe panneau), en trois tailles.
 - Les widgets tiers ne sont pas dans la v1.
 
+### 6.17 Les logiciels depuis le terminal : `grassland` (ADR-0107)
+
+*Ajouté* : une seule commande pour chercher, installer, mettre à jour et supprimer, quelle que soit la source. Le détail est dans `docs/specs/grassland.md`.
+
+- **R-6.17.1** **Les gestes de `dnf`.** Qui vient de Fedora garde ses mots, ses options et ses questions. Aucune commande de `dnf` ne répond « commande inconnue » : ce que le système fait autrement est expliqué, avec la commande à taper.
+- **R-6.17.2** **La source se voit et se choisit.** Chaque source dit sa version, sa taille et ce qu'il faut savoir. Une seule est recommandée. Deux copies ne sont la même app que par leur identifiant, jamais par leur nom seul.
+- **R-6.17.3** **Tous les paquets des dépôts configurés** s'installent, pas seulement les apps.
+- **R-6.17.4** **L'AUR n'est jamais choisi à la place de la personne** : éteint d'origine, jamais recommandé, jamais pris par `-y`, et chaque installation se confirme.
+- **R-6.17.5** **Le système reste entier.** Aucune mise à jour partielle ; les paquets du système, d'Omarchy et de Grassfield ne se suppriment pas.
+- **R-6.17.6** **Rien ne change sans un oui**, après un plan lisible. Ce qui est annulable s'annule ; ce qui ne l'est pas le dit avant.
+- **R-6.17.7** **Les mots de Fedora mènent au bon paquet** (`httpd` donne `apache`), et la commande dit toujours ce qu'elle a compris.
+- **R-6.17.8** **Un seul moteur** : la commande et le Store partagent leurs sources, leurs réglages et leurs vérifications.
+- **R-6.17.9** **Rien hors de la session Grassfield** : l'aide pour une commande absente et la réponse à `dnf` ne touchent pas à la session Omarchy.
+- **R-6.17.10** La forme suit les règles communes : français complet, aucune information par la couleur seule, la ligne d'horizon pour la progression, toujours avec un nombre.
+
 ---
 
 ## 7. Comportements et interactions
@@ -457,6 +473,7 @@ Après une mise à jour, une fenêtre présente les notes signées de `grassfiel
 - **Pour la 1.0** :
   - le contrôle parental (décision Q-15 : après la 1.0) ;
   - les widgets tiers ;
+  - la commande `grassland` (§ 6.17 ; proposée pour la 1.1, Q-146) ;
   - l'assistant de premier démarrage dans le shell (il relève de l'ISO).
 
 ---
@@ -628,10 +645,14 @@ La 1.0 publique attend la fin du changement de direction et un test D1 réussi. 
 | Q-126 | 26 déc. | Pavé tactile, hibernation | Éteint par sa touche, le pavé **revient seul** quand la dernière souris s'en va. « Hiberner » n'est proposé que s'il est configuré, et agit aussitôt, comme « Mettre en veille ». *Appliquée, à confirmer ; pour revenir : `Touchpad.qml`, `Power.canHibernate`.* |
 | Q-127 | 26 déc. | Le partage de connexion et le pare-feu | L'accès ouvert dans le pare-feu **reste ouvert** quand on arrête le partage ; une ligne le dit et permet de le fermer. Le mot de passe du réseau partagé se lit en clair sur sa feuille : on le lit à un invité. *Appliquée, à confirmer ; pour revenir : Réglages › Wi-Fi ; `HotspotGroup.qml`.* |
 | Q-128 | 26 déc. | Ce qu'on copie et l'app qu'on ferme | Ce qu'on a copié **reste après la fermeture de son app**, en mémoire seulement, jusqu'à la copie suivante ou la fin de la session, même historique éteint. Une copie marquée comme un mot de passe n'est jamais gardée. « Effacer l'historique » vide aussi cette copie. *Appliquée, à confirmer ; pour revenir : `wanted` dans `shell/services/Clipboard.qml` (ADR-0101).* |
+| Q-143 | 27 déc. | Une commande pour les logiciels | **`grassland`**, qui fonctionne comme `dnf` : elle montre les versions des différentes sources avec leurs détails, et la personne choisit. pacman n'est plus tapé (ADR-0107). |
+| Q-144 | 27 déc. | Ce que `grassland` installe | **Tous les paquets**, pas seulement les apps. *Proposé, à confirmer : par un programme root séparé, lancé par `sudo`, qui garde les protections du Store (revue R12).* |
+| Q-145 | 27 déc. | Au-delà de `dnf` | **Tous les ajouts proposés** : diagnostic, exporter et importer, « pourquoi ce paquet », changer de source, aide pour une commande absente, traduction d'office, apps web, autorisations, redémarrage nécessaire, canal, failles connues, sortie JSON. |
+| Q-146 | 27 déc. | Sources et sortie de `grassland` | *Proposé, à confirmer :* Arch recommandé ; Flathub éteint et proposé une fois ; AUR éteint et jamais recommandé ; sortie en **1.1**, sans retarder la 1.0. |
 
 Toutes les questions de direction sont tranchées.
 
-Q-84 à Q-128 ont été prises par délégation pendant les corrections du second audit (`docs/testing/ui-audit-2026-12-25.md`). Le propriétaire les confirme ou en revient une par une ; la liste courte, la plus importante d'abord, est dans `docs/testing/decisions-2026-12-26.md`. Les numéros Q-66 à Q-82 sont ceux d'autres demandes ouvertes.
+Q-84 à Q-128 ont été prises par délégation pendant les corrections du second audit (`docs/testing/ui-audit-2026-12-25.md`). Le propriétaire les confirme ou en revient une par une ; la liste courte, la plus importante d'abord, est dans `docs/testing/decisions-2026-12-26.md`. Les numéros Q-66 à Q-82 et Q-129 à Q-142 sont ceux d'autres demandes ouvertes, comme les sections 6.13 à 6.16.
 
 ---
 

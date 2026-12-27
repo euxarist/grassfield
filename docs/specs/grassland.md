@@ -1,0 +1,174 @@
+# `grassland` spec (plan) · apps-engineer, platform-engineer, security-engineer · ADR-0107 (Proposed)
+
+Status: plan only. Nothing here is built. Reasons, measures and steps: `docs/decisions/ADR-0107-grassland.md`. Rules: cahier des charges § 6.17. The sources, the plan
+checks and the installs are the Store's (`docs/specs/store.md`); the system's update is the one of `docs/specs/updates.md`. The number in brackets is the ADR's step.
+
+## Purpose and non-goals
+
+Purpose: a person who comes from Fedora installs, updates, looks for and removes software with the gestures they have, sees where each thing comes from, and chooses.
+
+Non-goals: any third-party repository; `.rpm` and `.deb` files; a full-screen interface (the Store); system settings (Settings); replacing pacman for whoever wants it.
+
+## The form
+
+- **GL1.** [1] `grassland [options] <command> [names]`, with `dnf`'s global options where they mean something: `-y`, `--assumeno`, `-q`, `--refresh`, `--from-repo=`, `-x`, `--downloadonly`, `--color=`, `--help`,
+  `--version`. An option of `dnf` with no meaning here is named and refused, never ignored in silence.
+- **GL2.** [1] Texts are English in the source and complete in French, in the person's language. A question takes `y`, `yes`, `o` and `oui` in both. The capital letter is the default: No whenever something changes.
+- **GL3.** [1] Without a terminal to answer in, a question is a no: nothing changes, exit 1. `-y` answers yes to "Continue?" and takes the recommended source. It never answers for the AUR, for a name found by
+  likeness, or for a Flatpak that asks for more access: those stop, exit 1, and say which command to type.
+- **GL4.** [1] No information by colour alone; `NO_COLOR` and a pipe give plain text. Third-party text loses its control and bidirectional characters. A table fits 80 columns, in French too.
+- **GL5.** [2] Progress is one line that fills, the horizon line, always with a number. In a pipe it is one line of text per stage.
+- **GL6.** [1] Exit codes: 0 done; 1 refused, failed or answered no, or something found that needs the person (`doctor`, `needs-restarting`); 2 a command that is not understood; 100 `check-upgrade` when there are updates (as `dnf` documents it); 130 stopped by Ctrl+C before anything changed.
+- **GL7.** [1] `--json` on the commands that read prints one document, `"version": 1`, and nothing else on the standard output. Fields are added, never renamed.
+- **GL8.** [1] It refuses to run as root and says why: Flatpaks and settings belong to the person; it asks for the password itself.
+- **GL9.** [1] A search answers in one second or less once its index is in the cache. Flathub's list (12 MB compressed) is indexed, not read again each time.
+- **GL10.** [1] In a dev session (ADR-0019) it reads the fixtures of the Store and starts no `sudo`, pkexec, flatpak or Omarchy command.
+
+## Finding and choosing
+
+- **GL11.** [1] A name is looked for in this order, the first that answers wins: Arch's package of that exact name; the same in lower case; Fedora's table and rules [6]; what a package provides; an app by its id or its name. When several
+  packages provide it (`mariadb-server`), it asks. Nothing found: the nearest names, never chosen for the person.
+- **GL12.** [1] `install` shows a table: number, source, version, size to download, what to know (recommended; isolated; verified; already installed). A source that is off or offline is one line under the table, with the command that turns it on.
+- **GL13.** [1] Copies are one app when their ids are equal (with or without `.desktop`), when their entries are, or when the signed catalogue says so. Never by name alone.
+- **GL14.** [1] Recommended: the source already installed, else Arch's repositories and Omarchy's, else Flathub. Never the AUR. Omarchy's setups are listed when the catalogue has one, and never recommended here [7].
+- **GL15.** [2] The plan follows the choice: what is added, with sizes and totals, then "Continue? [y/N]". For a Flatpak, what it can reach comes first [3].
+
+Example (measured on 2026-12-27; the words are a draft):
+
+```
+$ grassland install firefox
+ Source       Version    Download
+ 1  Arch      162.0.2    88 MiB     recommended
+ 2  Flathub   162.0.2    126 MiB    isolated, verified
+Source [1]:
+Continue? [y/N]:
+```
+
+## Arch's packages
+
+- **GL16.** [2] The checks run as the person first, then again as root: no update left unfinished, pacman's lock and Omarchy's update lock free, a plan that changes no installed package, files the mirror still has, enough room.
+- **GL17.** [2] `/usr/lib/grassfield/grassland-helper <verb> <operation id> [names]`, started by `sudo` (planned; R12). Verbs: `install`, `remove`, `reinstall`, `mark`, `autoremove`, `clean`, `unlock` [5]. It accepts exact names of the
+  configured repositories, never a file, an address, a pattern or an option. It takes the same lock as `grassfield-store-helper`, so the two never run together.
+- **GL18.** [2] An app comes with its translation and its dictionary, by the Store's rule (ADR-0037, amendment of 25 December 2026). `--no-translation` leaves them out.
+- **GL19.** [2] `remove` lists what goes: the package, what nothing else needs, and, as `dnf` does, what needs it. Each name is checked against the packages never removed, and given to the root program by name: never a blind cascade.
+  The system's, Omarchy's and Grassfield's packages are refused with the reason, as in the Store.
+- **GL20.** [2] A package already there as a dependency and asked for by name becomes the person's own, so `autoremove` keeps it.
+- **GL21.** [2] Ctrl+C stops a download, and nothing has changed. Once pacman changes packages, the command says that it goes on to the end; closing the terminal does not stop it.
+
+## Flathub and web apps
+
+- **GL22.** [3] `repo enable flathub` installs `flatpak` when it is missing, adds Flathub to the person's own installation, and writes `store.sources.flathub` with the Store's rules (SD20). It is offered once, at the first `install` a person can answer.
+- **GL23.** [3] Install, remove and update are the Store's (`docs/specs/store.md`): as the person, no password, unused runtimes taken away, the app's data kept and its place said.
+- **GL24.** [3] An update that lets an app reach more is asked for on its own. `permissions <app>` lists what an app can reach in ADR-0049's words, for a Flatpak; for any other package it says that it is not isolated.
+- **GL25.** [3] `switch <app> --to <source>` installs the new copy, checks it, then removes the former. It says before that settings, history and bookmarks stay with the former copy, gives both places, and deletes neither. A failure keeps the former copy. The
+  default browser follows only after a yes.
+- **GL26.** [3] `webapp <address>` accepts https only, shows the name and icon it will use, and calls `omarchy-webapp-install` with an icon file every time: the site's own, else Grassfield's generic one. `remove` takes a web app's name too.
+
+## Updates
+
+- **GL27.** [4] `upgrade`: the system, then Flathub's apps, then the AUR's when it is on. `update` and `up` are the same command.
+- **GL28.** [4] In a Grassfield session it starts `/usr/lib/grassfield/grassfield-update-run` and follows its state; the password sheet is the desktop's. When that run needs a terminal, and everywhere else, it asks, then runs `omarchy update` here.
+- **GL29.** [4] `upgrade <names>`: Flatpaks are updated alone. For a package of a repository it says that Arch updates the whole system together, and offers that.
+- **GL30.** [4] An install the system is too old for offers "Update, then install" (ADR-0080), and says that two passwords will be asked for.
+- **GL31.** [4] `needs-restarting` says "restart", "log out" or "nothing to do", with the reason, from the marks Updates reads (U14). Exit 1 when something is needed.
+- **GL32.** [4] `channel` prints Grassfield's channel; `channel stable` and `channel beta` call `grassfield-channel-set`, with `--sudo` outside the session.
+
+## Care
+
+- **GL33.** [1] `why <package>`: installed by the person or needed by what, from which source, when, its size, and what would leave with it.
+- **GL34.** [5] `doctor` reads everything, then gives one line per fault with its remedy, and asks before each. Exit 1 while a fault remains.
+
+  | Fault | Remedy it offers |
+  |---|---|
+  | An update that did not finish | `grassland upgrade` |
+  | pacman's lock, held by no process | `unlock`: the root program checks again that no process holds it, removes it, then checks pacman's database. The Store still never removes it |
+  | Grassfield's repository missing, doubled or unreachable | `grassfield-channel-set repair`, or updating without it (U47) |
+  | A mirror that does not answer | says which; tries again |
+  | Less room than an update needs | `clean`, `autoremove`, the largest packages |
+  | Files missing from an installed package | `reinstall` |
+  | A Flatpak without its runtime, a damaged installation | `flatpak repair --user` |
+  | Packages from no repository, or gone from the AUR | lists them; removes nothing by itself |
+  | Something else | `grassfield-report`, which the person reads before sharing |
+
+- **GL35.** [5] `audit` runs `arch-audit` when installed and gives, per package: the flaw's number, how serious it is, and whether an update repairs it. Not installed: offers to install it. It says that it covers Arch's packages, not Flathub's or the AUR's.
+- **GL36.** [5] `history` reads pacman's log and Flatpak's history: number, day, what, how many. `history info N` lists the names. `history undo N` takes back an install or a removal through the ordinary plan, with today's versions, and says so. For an update it
+  sends to the system's snapshots: packages are never brought back one by one.
+- **GL37.** [2] `clean` removes downloaded packages that are not installed any more. `clean all` empties the cache, after a question that says it is also what a repair reads.
+
+## Fedora's habits
+
+- **GL38.** [6] The table of names is data of the package (planned), one Fedora name to one Arch name or several with a question, each checked against Arch's repositories. Rules: `<name>-devel` is `<name>` (the headers are in it), `python3-<name>` is
+  `python-<name>`, `kernel-devel` is the headers of the kernel in use, a group `@name` is the package or packages the table gives (`@development-tools`: `base-devel`). The answer says it: "httpd is called apache on Arch."
+- **GL39.** [6] `export` writes a file the person can read: the packages they chose with their source, the Flatpaks, the web apps. No version, nothing of Omarchy's or Grassfield's own, no user name or path; it says that web apps show the sites one uses.
+  `import` shows what is there already, what is new and what no longer exists, then installs source by source. Each AUR package is asked for on its own; a source is never turned on in silence.
+- **GL40.** [6] A command that is not there, in an interactive bash or fish of a Grassfield session: "ffmpeg is not installed. To install it: grassland install ffmpeg". One line, from data on this computer, no network, no question, never in a script, exit 127 as before.
+- **GL41.** [6] `dnf` in a Grassfield session shows the command with `grassland` and offers to run it. When the real `dnf` is installed, it runs instead, with nothing added.
+- **GL42.** [6] Completion for bash, zsh and fish, from data on this computer; a manual page in English and French; `grassland help <command>` with two examples each.
+
+## The AUR and Omarchy's setups
+
+- **GL43.** [7] `repo enable aur` explains in three sentences what the AUR is, and asks. Off: nothing is asked of its site and no result mentions it.
+- **GL44.** [7] Every AUR install shows who maintains the package, whether that is still who created it, its last change, its votes, whether it is out of date or orphaned, what will be built, and offers the build script. The question's default is No and `-y` does not answer it.
+  An orphaned package, or one that changed hands or changed in the last days, says so first.
+- **GL45.** [7] It runs `grassfield-store-run` in this terminal, with the Store's pins, refusals and codes (ADR-0037 b.2). The same path runs Omarchy's setups (`--from-repo=setup`).
+
+## Every command of `dnf`
+
+Read from `dnf5` 5.2.18 (Fedora 43). "Explained" is one or two sentences and the command to type instead, exit 1.
+
+| `dnf` | Here |
+|---|---|
+| `install` `in`, `remove` `rm`, `reinstall` `rei`, `search` `se`, `list` `ls`, `info` `if`, `provides`, `mark`, `autoremove`, `clean` | the same gesture |
+| `upgrade` `up` `update`, `check-upgrade` `check-update` | GL27 to GL29 |
+| `repo` `repolist` `repoinfo` | `list`, `info`, and `enable` or `disable` for Flathub and the AUR |
+| `history` | `list`, `info`, `undo`; `redo`, `rollback` and `store` explained |
+| `group` `grp`, `environment` | `list`, `info`, `install`, from the table of names |
+| `needs-restarting` | GL31 |
+| `check` | `doctor` |
+| `advisory` `updateinfo` | `audit` |
+| `leaves`, `repoquery` `rq` | `leaves` lists what nothing needs; `repoquery` takes `-l`, `--requires`, `--whatrequires`; its other options explained |
+| `swap` | one package for another, in one plan; `switch` for another source |
+| `replay` | `import` |
+| `download`, `changelog` | the package file in this folder; the app's release notes when its data has them |
+| `makecache` `mc` | explained: the lists are refreshed with the system |
+| `copr` | explained: the AUR is the nearest, and why it is off |
+| `config-manager`, `versionlock`, `module`, `do` | explained |
+| `downgrade` `dg`, `distro-sync` `dsync`, `upgrade-minimal` | explained: the snapshots |
+| `system-upgrade`, `offline`, `offline-upgrade`, `offline-distrosync` | explained: there is no next version to go to, the system moves on with each update |
+| `builddep` `build-dep`, `debuginfo-install`, `repoclosure`, `repomanage`, `reposync` | explained: tools for making packages |
+
+Grassfield's own: `why`, `doctor`, `audit`, `switch`, `permissions`, `webapp`, `channel`, `export`, `import`.
+
+## Refusals
+
+| Case | What happens |
+|---|---|
+| Another installation or an update runs | waits up to one minute, says for what, then exit 1 |
+| The last update did not finish | nothing is installed; offers `upgrade` |
+| A plan would change an installed package | nothing; "update, then install" |
+| A file (`./x.rpm`, `./x.deb`, `./x.pkg.tar.zst`) or an address | explained; looks for the app of that name |
+| A package that is never removed | refused, with whose it is |
+| Offline | what is on this computer still answers (`list`, `info`, `why`, `history`); the rest says it is offline |
+| `sudo` refuses, or a wrong password | nothing changed; exit 1 |
+
+## Tests
+
+| What | How | Step |
+|---|---|---|
+| Names, matching, ranking, plans, refusals | unit tests on the Store's fixtures | 1, 2, 6 |
+| Every line of the table above answers, exit code included | a fixture of the names of `dnf --help`; no name may give "unknown command" | 1, then 6 |
+| The root program: arguments, refusals, the list never removed, a cut terminal | a shell test on the whole script and an Arch container with the real pacman and `sudo`, as `tests/integration/store_helper.sh` | 2, 5 |
+| Flatpak, `switch`, web apps | the container of `tests/integration/store_flatpak.sh` | 3 |
+| Partial upgrades | a container whose lists are newer than its system: every command refuses | 4 |
+| `doctor` | one container made faulty per line of its table | 5 |
+| French, 80 columns, no colour, no terminal, `--json` | the outputs compared with files kept in the repository | each |
+
+**The trial** [8], five people who use Fedora, no help, no documentation: install Firefox from the source of their choice; install `httpd`; find which package gives the command `convert`; update the computer; remove an app; say why a package is there; undo an install; move an app from Arch
+to Flathub. Passed when four of the five do all eight, and nobody has typed `pacman`.
+
+## Known limits
+
+- One package of a repository cannot be updated alone, and a former version cannot be installed alone: it is how Arch works.
+- Data does not follow an app from one source to another.
+- The lists of the repositories are as old as the last system update: a very recent package appears after `upgrade`.
+- The missing-command help needs `bash-completion` in bash; zsh takes one line in the person's own file, which `grassland help zsh` gives.
