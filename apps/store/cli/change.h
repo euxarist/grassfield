@@ -91,7 +91,8 @@ PageFacts pageFacts(const QByteArray &html, const QUrl &page);
 struct Update {
     QString name, installed, available, source;
     bool unread = false; // the AUR has it, in a form that is not read here: `available` is "?"
-    bool operator==(const Update &o) const { return name == o.name && installed == o.installed && available == o.available && source == o.source; }
+    QString raw{}; // the version as the AUR wrote it, when it is unread: compared, never shown
+    bool operator==(const Update &o) const { return name == o.name && installed == o.installed && available == o.available && source == o.source && raw == o.raw; }
 };
 // The system's, by Grassfield's own checker or by checkupdates: both read a fresh copy of the lists. "" or why they could not be read.
 QString systemUpdates(QList<Update> &updates);

@@ -374,6 +374,40 @@ TEST_F(Aur, WhenItStopsAnswering)
     EXPECT_EQ(asked, QString());
 }
 
+TEST_F(Aur, AnUnreadNeedHidesNoOther)
+{
+    aurOn();
+    const auto needs = [this](const QStringList &depends) {
+        QJsonObject tool = at("3.0-1");
+        tool.insert(QStringLiteral("Depends"), QJsonArray::fromStringList(depends));
+        return tool;
+    };
+    // Beside it, in either order.
+    for (const QStringList &depends : {QStringList{QStringLiteral("grassfield-extra"), QStringLiteral("some-lib")}, QStringList{QStringLiteral("some-lib"), QStringLiteral("grassfield-extra")}}) {
+        packages({{QStringLiteral("some-aur-tool"), needs(depends)}, {QStringLiteral("some-lib"), at("1@2-1")}, {QStringLiteral("grassfield-extra"), at("1-1")}});
+        EXPECT_EQ(answer("upgrade some-aur-tool", "n\ny\n"), exits::Failed) << qPrintable(depends.join(QLatin1Char(' ')) + said + wrong);
+        EXPECT_TRUE(wrong.contains(QStringLiteral("grassfield-extra is part of Grassfield"))) << qPrintable(said + wrong);
+        EXPECT_EQ(asked, QString());
+        asked.clear();
+    }
+    // What another need brings.
+    QJsonObject other = at("1-1");
+    other.insert(QStringLiteral("Depends"), QJsonArray{QStringLiteral("grassfield-extra")});
+    packages({{QStringLiteral("some-aur-tool"), needs({QStringLiteral("some-lib"), QStringLiteral("other-lib")})}, {QStringLiteral("some-lib"), at("1@2-1")}, {QStringLiteral("other-lib"), other}, {QStringLiteral("grassfield-extra"), at("1-1")}});
+    EXPECT_EQ(answer("upgrade some-aur-tool", "n\ny\n"), exits::Failed) << qPrintable(said + wrong);
+    EXPECT_TRUE(wrong.contains(QStringLiteral("grassfield-extra is part of Grassfield"))) << qPrintable(said + wrong);
+    EXPECT_EQ(asked, QString());
+}
+
+TEST_F(Aur, AnUnreadVersionThatMovesIsAnotherOne)
+{
+    aurOn();
+    packages({{QStringLiteral("some-aur-tool"), at("3.0@1-1")}});
+    EXPECT_EQ(answer("upgrade some-aur-tool", "n\ny\n", {}, [&] { packages({{QStringLiteral("some-aur-tool"), at("9.9@1-1")}}); }), exits::Failed) << qPrintable(said + wrong);
+    EXPECT_TRUE(wrong.contains(QStringLiteral("no longer what was shown"))) << qPrintable(wrong);
+    EXPECT_EQ(asked, QString());
+}
+
 TEST_F(Aur, AnOmarchySetup)
 {
     grassfield::store::CatalogApp app;

@@ -122,7 +122,7 @@ std::optional<QList<Update>> aurUpdates(const QStringList &names)
             if (newer(p->version, own))
                 updates.append({name, own->version, p->version, QStringLiteral("aur")});
         } else if (answer.unread.contains(name) && newer(answer.unread.value(name), own)) {
-            updates.append({name, own->version, QStringLiteral("?"), QStringLiteral("aur"), true});
+            updates.append({name, own->version, QStringLiteral("?"), QStringLiteral("aur"), true, answer.unread.value(name)});
         }
     }
     return updates;

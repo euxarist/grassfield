@@ -623,6 +623,9 @@ InstallPlan checkAurBuild(const QStringList &names, const std::function<AurAnswe
     InstallPlan plan;
     QStringList pending = names, repoNames;
     QSet<QString> seen(names.cbegin(), names.cend());
+    // One the AUR lacks, or that is not read here: told at the end. What the others bring is read first, and may be refused for more.
+    Refusal gap = Refusal::None;
+    QString gapDetail;
     for (int round = 0; round < kRounds && !pending.isEmpty(); ++round) {
         const AurAnswer answer = info(pending);
         if (!answer.ok) {
@@ -634,9 +637,11 @@ InstallPlan checkAurBuild(const QStringList &names, const std::function<AurAnswe
         for (const QString &n : pending) {
             const auto it = std::find_if(answer.packages.cbegin(), answer.packages.cend(), [&n](const AurPackage &p) { return p.name == n; });
             if (it == answer.packages.cend() && !answer.unread.contains(n)) {
-                plan.refusal = Refusal::NotOnAur;
-                plan.detail = n;
-                return plan;
+                if (gap == Refusal::None) {
+                    gap = Refusal::NotOnAur;
+                    gapDetail = n;
+                }
+                continue;
             }
             if (!names.contains(n) && protection(n, deny) != Protection::None) {
                 plan.refusal = Refusal::Protected;
@@ -644,9 +649,11 @@ InstallPlan checkAurBuild(const QStringList &names, const std::function<AurAnswe
                 return plan;
             }
             if (it == answer.packages.cend()) {
-                plan.refusal = Refusal::Failed;
-                plan.detail = QStringLiteral("aur.archlinux.org: the version of %1 cannot be read").arg(n);
-                return plan;
+                if (gap == Refusal::None) {
+                    gap = Refusal::Failed;
+                    gapDetail = QStringLiteral("aur.archlinux.org: the version of %1 cannot be read").arg(n);
+                }
+                continue;
             }
             PlannedPackage built;
             built.name = it->name;
@@ -730,6 +737,8 @@ InstallPlan checkAurBuild(const QStringList &names, const std::function<AurAnswe
         plan.downloadSize = repo.downloadSize;
         plan.installedSize = repo.installedSize;
     }
+    plan.refusal = gap;
+    plan.detail = gapDetail;
     return plan;
 }
 

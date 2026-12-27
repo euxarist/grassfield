@@ -347,7 +347,7 @@ QImage loadIsolated(const QString &path, const QStringList &roots, const QSize &
     child.setProcessEnvironment(env);
     child.setProgram(program);
     child.setArguments(arguments);
-    child.setProcessChannelMode(QProcess::SeparateChannels);
+    child.setStandardErrorFile(QProcess::nullDevice()); // nobody reads its messages: kept, they would fill the memory, past the deadline
     // Runs in the forked child before exec: only async-signal-safe calls. No core file (a killed decoder is no crash of Files),
     // limits on memory and CPU time, and it dies with Files.
     child.setChildProcessModifier([] {

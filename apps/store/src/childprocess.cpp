@@ -5,6 +5,7 @@
 
 #include <csignal>
 #include <sys/prctl.h>
+#include <sys/wait.h>
 #include <unistd.h>
 
 namespace grassfield::store {
@@ -15,9 +16,12 @@ constexpr qint64 kMaxErr = 64 * 1024;
 constexpr qint64 kGraceMs = 5000; // from SIGTERM to SIGKILL
 constexpr qint64 kKillWaitMs = 2000;
 
+// Never once it was waited for: its number could already name someone else's group. QProcess waits for it before it reads (and says)
+// its last output.
 void signalGroup(qint64 pid, int sig)
 {
-    if (pid > 0)
+    siginfo_t still = {};
+    if (pid > 0 && ::waitid(P_PID, id_t(pid), &still, WEXITED | WNOHANG | WNOWAIT) == 0)
         ::kill(-pid_t(pid), sig);
 }
 

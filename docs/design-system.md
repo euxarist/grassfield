@@ -889,7 +889,7 @@ only (section 2.1), with a light, a dark and an Increase Contrast form. One scen
 folder), no search result (a cairn on empty hills), the empty Feed (a low sun), the first memo (a sprout). Decorative: the
 sentence says everything and assistive technologies skip the picture; still, so no motion. Not in a leading message, a narrow
 column or while busy. Familiar in the habit (an empty view that is drawn, not blank), Grassfield's in the form (its own
-Highlands, its own palette). Each drawing passes the legal review of gate D1c before a public release.
+Highlands, its own palette). Each is the project's own drawing (gate D1c is closed, Q-155).
 - **Two items of one name** (Files' question about a taken name): both are shown, one under the other, each with its icon, its date and
   its size, the newer one marked in words. **A read-only folder** has the lock symbol after its name, in the secondary colour, named for the
   screen reader. **A window that shows work in the background** (Files' In Progress) opens without the keyboard, in the lower right
@@ -901,7 +901,7 @@ evening in dark) with a phone before it, cut by the lower edge: a body without a
 symbols and lines that stand for words, the row the sentence speaks of filled in the brand green. Brand palette only, with its
 Increase Contrast form; no word, no maker's phone, no maker's screen. Decorative and still, as a scene: the sentence says
 everything. A QR code takes a picture's place and has a name for assistive technologies; it is black on white in both appearances,
-four pixels a module at most, always a whole number of device pixels. These drawings pass gate D1c too.
+four pixels a module at most, always a whole number of device pixels. These drawings are the project's own too.
 
 ### 12.21 Section header
 `SectionHeader` (Grassfield.Ui) is the one caption of a group of rows (UI audit of 2026-12-09, 8.4: one section anatomy):
