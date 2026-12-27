@@ -219,7 +219,7 @@ TEST(CanonicalUrl, TheTrashHasOneAddress)
     EXPECT_EQ(NavLogic::sidebarUrl(QUrl(QStringLiteral("trash:///"))), trash);
 }
 
-// "show in folder" (grassfield-files --select) opens one window a folder, the items selected; plain locations open
+// ADR-0082: "show in folder" (grassfield-files --select) opens one window a folder, the items selected; plain locations open
 // one window each, as they did.
 TEST(NavLogic, StartWindows)
 {

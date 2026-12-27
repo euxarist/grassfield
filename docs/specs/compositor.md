@@ -83,9 +83,11 @@ rendering DBusMenu menus (that is `grassfield-menu-bridge` and the shell, step B
   the window border and shadow wrap titlebar + content. Hyprland 0.56.2 rounds the surface's four corners with one
   radius, so under the surface the plugin fills the two cut top corners with the bar colour, then draws the content's
   own texture there, unrounded, clipped to the two corner squares. That texture is drawn only where it maps 1:1 onto
-  the surface box (no overview or Stages transform, no buffer transform, no viewport crop, the squares inside the
-  texture), and not for a window hidden from captures while its display is captured (FR59); otherwise the bar colour
-  stays. Known limits (R13 of F2a, 2026-10-22): XWayland windows keep a thin 1-px
+  the surface box (no buffer transform, no viewport crop, the squares inside the texture), and not for a window hidden
+  from captures while its display is captured (FR59); otherwise the bar colour stays. A window in the overview or
+  Stages keeps its whole bar and these corners: its pass is drawn at its place, then transformed (HV3). A window whose
+  input is blocked gets them too (before GF-RQ-300 a transformed or input-blocked window kept the bar colour there):
+  blocking input changes nothing in how the texture maps. Known limits (R13 of F2a, 2026-10-22): XWayland windows keep a thin 1-px
   arc at the join (radius 12 and 26, scale 1 and 2; the patch is drawn, the anti-aliased edge of the rounded surface
   still blends with what is behind it, cause not proven); a translucent window (foot at alpha 0.5) shows lighter
   corner squares and the curve (before F2a: dark squares).
@@ -236,10 +238,10 @@ rendering DBusMenu menus (that is `grassfield-menu-bridge` and the shell, step B
   registered; with it, `tiling-arrange` when `arrange`, `hyprctl grassfield-tiling` and the tiling listeners registered and
   `tile-hover` when `tile_popover` and `move_to` registered (`docs/specs/tiling.md` TL6, TL22-TL26), and with
   `tiling-arrange` `tiling-layouts`, `tiling-groups` (when `group_front` registered), `tiling-shared-edge` and
-  `tiling-split` (when `split` and `unsplit` registered; TL27-TL33); `appearance` (FR53) with `config`; `client-chrome` (ADR-0015 P2) when the per-window toplevel listeners
+  `tiling-split` (when `split` and `unsplit` registered; TL27-TL33), and `tiling-custom-layouts` (when `layouts` registered; TL36), then `tiling-drag-layouts` (when `active_layouts` and `layout_strip` registered too; TL39, TL40); `appearance` (FR53) with `config`; `client-chrome` (ADR-0015 P2) when the per-window toplevel listeners
   registered; `frame-times` (FR54) when the presentation listeners and `hyprctl grassfield-frames` registered;
   `keyboard-focus` (FR20) with `appmenu`; `monitor-reapply` (FR60) when `monitors_reapply` registered; `monitor-presented`
-  (FR62) when its monitor listeners and `hyprctl grassfield-presented` registered; `stages` only while its flag is on
+  (FR62) when its monitor listeners and `hyprctl grassfield-presented` registered; `pointer-clicks` (FR64) and `pointer-shake` (FR65), together, with `config`; `stages` only while its flag is on
   (FR33) (`["decorations","minimize","config","appmenu","overview","desktop-focus","desktop-focus-v2","stages-available","cursor-refresh","overview-focus","minimize-effect","window-tiling","layer-pointer","appearance","client-chrome","frame-times","keyboard-focus"]`
   when everything works and the flag is off).
 - **FR10** `hyprctl grassfield` returns the capabilities JSON plus one field, `"version"` (the product version of the plugin, from the VERSION file; GF-013), as its last member. The `capabilities` event is unchanged (no `version`): its wire format is fixed by the unit tests.
@@ -869,6 +871,23 @@ rendering DBusMenu menus (that is `grassfield-menu-bridge` and the shell, step B
   Alt, Super and AltGr, never Caps Lock or Num Lock. Looked at from the event loop after a key, after the
   keyboard's own modifiers signal (an input method's keyboard sends them after the key) and after the configuration is read; it
   reads the keyboard's modifiers, never which key was pressed. Without the option nothing runs; the bar shows it (`StickyKeys.qml`).
+- **FR64** The places of the clicks (ADR-0066 slice D1, ADR-0079 section 5; feature `pointer-clicks`, config `pointerClicks`): while the
+  shell asks for it, each press of a pointer button posts `pointer-click` `{x, y}`, the pointer's place in layout coordinates. Places
+  only: never a key, nor which button or window; a release and a motion say nothing. Off at load and at unload, silent while
+  the session is locked (an undecidable lock counts as locked), and bounded (8 at once, then one per 50 ms; the rest is
+  dropped). Observed in the plugin's first pointer button listener, before anything may cancel the press, and never cancelled.
+  Code: `PresentationPointer.*` (glue), `core/PointerClicks.*` (when, how many, the place).
+- **FR65** A shake of the pointer (ADR-0079 section 5; feature `pointer-shake`, config `pointerShake`): while the shell asks for it, a
+  shake posts `pointer-shake` `{x, y}`, the pointer's place then. A shake is five strokes in a row, back and forth on one axis, each of
+  100 px or more, within a second; a stroke ends when the pointer comes back by 12 px. Nothing counts while a button is held (a
+  drawing, a selection, a drag, also one the plugin holds itself) or while the session is locked, and the next shake is told 1.5 s
+  later at the earliest. The state is a few numbers per axis: no path is kept, none is sent. Off at load and at unload. Read in
+  the plugin's pointer motion listener. Code: `PresentationPointer.*` (glue), `core/PointerShake.*` (the shake).
+- **FR66** Capture pointer (verb `capture_pointer`, core/CapturePointer.hpp): while the shell arms it and a capture toolbar
+  surface (layer `grassfield-capture`) is mapped, the pointer is `grassfield-camera` of the cursor theme, set with Hyprland's
+  shape override at its lowest group (Hyprland's own drags still change it while they last). Disarmed by `false`, by the
+  close of a toolbar surface (a shell that quits with it armed never leaves it on) and by unload. A theme without the shape
+  (a custom-colour theme built before) shows Hyprland's default arrow.
 
 ## Acceptance criteria (each mapped to a test or scenario; level L0/L1/L2)
 
@@ -935,8 +954,11 @@ not bound for the virtual keyboard in nested: foot received `ESC TAB`). Fixed bu
 | FR60 | unit `MonitorReapply.*` (the selection: every monitor with an output for nil or "", exactly the named one, an unknown or malformed name selecting none and never every monitor, the forced DPMS on only for an output Hyprland believes on, the per-monitor event, the feature and the verb names; the CRTC re-check only for a DRM output left disabled while Hyprland has it on, once per DRM device) | L0 | 2026-12-01: unit PASS, ASan/UBSan PASS (Hyprland 0.56.2 build; the 0.57.2 API it uses read in v0.57.2's sources, not built; the CRTC re-check's members not checked against 0.57.2); the reapply itself NOT RUN (no DRM output in the agent sandbox): read in Hyprland 0.56.2's and aquamarine 0.15.1's sources |
 | FR61 | unit `Instances.*` (another active copy found, the first copy alone, an inactive copy (answer or description) not blocking, an older active copy without the answer counting, this library and other plugins ignored); `Notices.*` (the notice in French and English) | L0 | 2026-12-01: unit PASS; a second load NOT RUN (no nested session in the agent sandbox) |
 | FR62 | unit `MonitorPresented.*` (unknown until a change or a frame, a change resets, only a frame really presented while the monitor is on counts, the reply: a boolean per valid name in order, unknown monitors, malformed and repeated names left out, the feature and the command); `tests/security/display_check.sh` (black: a monitor listed on without a presented frame re-applied alone; blind: a plugin without the feature, nothing sent) | L0 / L1 | 2026-12-01: unit PASS, ASan/UBSan PASS (Hyprland 0.56.2 build); display_check.sh PASS (5 runs), and its `black` run FAILS on the display check before this change; the listeners on a real output NOT RUN (no DRM output, no nested session in the agent sandbox): read in Hyprland 0.56.2's (`Monitor.cpp` onConnect, setDPMS, applyMonitorRule) and aquamarine 0.15.1's (`DRM.cpp` handlePF, invalidateFrame) sources |
-| FR59 | unit `CapturePrivacy.*` (17: capture state from Hyprland's counts, a protected window drawn only while not captured and only with the listeners, whole redraws when a capture begins and ends and at a load during one, the end of a share redrawing only a display whose capture ended and never for a window share, a capture dying before its first copy, the frame-by-frame grim scenario of 2026-11-09, the miniature's plate on whole pixels at 1, 1.25, 1.5 and 2 and over the subsurfaces, start() registering once even after a call that failed midway, the source scanner itself, every plugin function that draws a window's pixels or title asking in its own body with the functions and their uses pinned, and a new draw site of each of the 8 kinds the scan knows (texture, surface state, its texture or buffer, the title, `renderWindow`, `CSurfacePassElement`, the mirror texture) caught, guarded or not); nested `tests/security/lock_privacy.sh` step screenshare (no green px of the Bitwarden fixture's box, plugin loaded) and `tests/compositor/capture_privacy.sh` (still: no cyan px and a flat bar; overview, Stages strip and slow-motion minimize captured: no cyan px, the green twin's controls) | L0 / L1 | 2026-11-09, integrator's bare nested run of e21c2071 (Hyprland 0.56.2-4): `lock_privacy.sh` 38/38 with the plugin (the 98 px gone) and 38/38 without, `chrome.sh` 19/19, `genie.sh` 42/42. After the review of e21c2071 (end redraw filtered, end check, title, subsurfaces, per-function scan): unit PASS; `capture_privacy.sh` NOT RUN (the agent sandbox cannot start a nested session): pending the integrator's run |
 | FR63 | unit `StickyKeys.*` (the option among the others, the modifiers kept and said once, the event), `Quiet.*` (no log line on the key path); `tests/unit/tst_stickykeys.qml`; `tests/shell/sticky_keys.sh` (the option itself, in libxkbcommon) | L0 | |
+| FR64 | unit `PointerClicks.*` (nothing until asked, nothing while locked, a place that is no number or far outside, a flood cut to the budget with a key of its own for each click, the event's text, the feature); nested `tests/visual/capture-suite.sh` phase `marks` | L0 / L1 | 2026-12-25: unit PASS; nested NOT RUN (no GPU in the agent sandbox) |
+| FR65 | unit `PointerShake.*` (a shake along x or y seen within a second; a slow sweep, a tremble, two strokes, a line, a drag and a held button are none; at most one per 1.5 s; the event and the feature); nested `tests/visual/capture-suite.sh` phase `marks` | L0 / L1 | 2026-12-25: unit PASS; nested NOT RUN (no GPU in the agent sandbox) |
+| FR66 | unit `CapturePointer.*` (shown only while armed with a toolbar mapped; hidden when disarmed or the toolbar goes); the window pick in the real session (camera over a display, arrow over the bar, arrow back at close) | L0 / L2 | 2026-12-16: unit PASS, ASan/UBSan PASS (GCC 16, 691/691); the plugin build NOT RUN here (this machine has a Hyprland newer than 0.57, which the whole plugin does not build against); the window pick in the owner's real session: the camera over a window seen; the arrow over the bar and at close NOT VERIFIED |
+| FR59 | unit `CapturePrivacy.*` (17: capture state from Hyprland's counts, a protected window drawn only while not captured and only with the listeners, whole redraws when a capture begins and ends and at a load during one, the end of a share redrawing only a display whose capture ended and never for a window share, a capture dying before its first copy, the frame-by-frame grim scenario of 2026-11-09, the miniature's plate on whole pixels at 1, 1.25, 1.5 and 2 and over the subsurfaces, start() registering once even after a call that failed midway, the source scanner itself, every plugin function that draws a window's pixels or title asking in its own body with the functions and their uses pinned, and a new draw site of each of the 8 kinds the scan knows (texture, surface state, its texture or buffer, the title, `renderWindow`, `CSurfacePassElement`, the mirror texture) caught, guarded or not); nested `tests/security/lock_privacy.sh` step screenshare (no green px of the Bitwarden fixture's box, plugin loaded) and `tests/compositor/capture_privacy.sh` (still: no cyan px and a flat bar; overview, Stages strip and slow-motion minimize captured: no cyan px, the green twin's controls) | L0 / L1 | 2026-11-09, integrator's bare nested run of e21c2071 (Hyprland 0.56.2-4): `lock_privacy.sh` 38/38 with the plugin (the 98 px gone) and 38/38 without, `chrome.sh` 19/19, `genie.sh` 42/42. After the review of e21c2071 (end redraw filtered, end check, title, subsurfaces, per-function scan): unit PASS; `capture_privacy.sh` NOT RUN (the agent sandbox cannot start a nested session): pending the integrator's run |
 | HV1-HV5 (Hyprland 0.56 and 0.57) | build against 0.56.2 (installed) and 0.57.2 (`compositor/hypr-sysroot.sh`, CI job); unit suite on both builds; clang-tidy on the 0.56 build | L0 | 2026-11-19: both builds clean (0 errors, 0 warnings), unit 634/634 on each; tidy see docs/compat.md; runtime on 0.57 NOT VERIFIED |
 
 ## Interfaces / contracts (versions)
@@ -977,7 +999,12 @@ not bound for the virtual keyboard in nested: foot received `ESC TAB`). Fixed bu
 | shell → plugin | `hl.plugin.grassfield.monitors_reapply(name)` (feature `monitor-reapply`): `name` nil or `""` = every monitor, else exactly that monitor (1-64 of `[A-Za-z0-9._-]`) | returns a boolean (`true`: a reapply was scheduled; `false`: an unknown or malformed name, nothing done); FR60, "Monitor reapply" |
 | plugin → shell | socket2 event `grassfield` (one per monitor whose rule monitors_reapply applied again) | `{"v":"gfc/1","type":"monitor-reapplied","monitor":"<name>","dpms":true\|false}` (FR60) |
 | plugin → shell | socket2 event `grassfield` (what Sticky Keys holds changed) | `{"v":"gfc/1","type":"keys-held","latched":["shift"],"locked":["ctrl"]}`, names `ctrl alt shift super altgr` (FR63) |
+| shell → plugin | `hl.plugin.grassfield.capture_pointer(on)` while the capture toolbar's window pick has the pointer on a display, off the bar | the camera pointer, or the pointer back; no reply; FR65 |
 | security → plugin | `hyprctl -j grassfield-presented` (request socket: the line `j/grassfield-presented`; feature `monitor-presented`) | `{"v":"gfc/1","type":"presented","monitors":{"<name>":true\|false,…}}` (FR62, "Monitor presented") |
+| shell → plugin | `hl.plugin.grassfield.config("pointerClicks", "true"\|"false")` (feature `pointer-clicks`) | whether the clicks' places are posted (FR64) |
+| plugin → shell | socket2 event `grassfield` (one per press, while asked for) | `{"v":"gfc/1","type":"pointer-click","x":N,"y":N}` (FR64) |
+| shell → plugin | `hl.plugin.grassfield.config("pointerShake", "true"\|"false")` (feature `pointer-shake`) | whether a shake of the pointer is told (FR65) |
+| plugin → shell | socket2 event `grassfield` (one per shake, while asked for) | `{"v":"gfc/1","type":"pointer-shake","x":N,"y":N}` (FR65) |
 | query | `hyprctl grassfield` | capabilities JSON |
 
 The shell sends every verb guarded (`local p = hl.plugin and hl.plugin.grassfield; if p and p.<verb> then
@@ -1120,6 +1147,36 @@ FR58, ADR-0036 amendment 2026-11-08 (the decision, its errors, its ABI risk), UR
   listeners of `initiateDrag` and its motion's reference surface, `setPointerFocus`'s drag branch, the listener order,
   `dropDrag`'s drop at any release with the source kept until `wl_data_offer.finish` runs `completeDrag`, the senders of a
   lone `dnd_finished` (`~CWLDataOfferResource`, `XWM.cpp` `XdndFinished`) and `dropDrag`'s silent end for an XWayland target.
+
+## Keep on Top
+
+R-6.14.9, ADR-0079 section 4.1; what the person sees is `docs/specs/window-tools.md` § 1. Code: `KeepOnTop.*` (glue),
+`core/KeepOnTop.*` (the order, the event; unit-tested). Contract: verb `keep`, event `kept`, feature `keep-on-top` (ADR-0007,
+amendment of 2026-12-25).
+
+**Mechanism.** Hyprland stacks its windows in one list and has no level above it but `pin`, which shows a window on every
+workspace. Any raise, by Hyprland or by the plugin, may put an ordinary window over a kept one. The plugin does not hook the
+raises: on `render.preChecks`, which Hyprland emits before it ticks its animations and builds a frame, it reads the order of each
+workspace that holds a kept window and, when it is wrong, raises the kept ones again (`WindowState::raise`). The order is
+therefore right in every frame that is built. With no kept window the listener returns at once; with some it reads one list per
+frame and changes nothing while the order is right.
+
+- **Above what.** The ordinary floating windows of its own workspace, zoomed ones included. Never above a full-screen window (the
+  workspace is left alone while it has one), nor above a layer surface (the Dock, the menu bar, the lock).
+- **Its dialogs** (up to 8 parents up) go with it. A sheet or a dialog of the ordinary window in front stays above the kept ones: it
+  must be answered. So does an X11 menu or tooltip (override-redirect), whether or not its app names a parent for it, and a
+  question of the system, which may name none: Hyprland's own (`CWindow::priorityFocus()`, in 0.56 and 0.57), and the portal's,
+  known by the xdg tags `access-alert` and `file-panel` or by the app id of GTK's portal and of the screen share picker
+  (`core/KeepOnTop` `asks()`).
+- **Not kept while**: zoomed itself (it fills the work area: it is then an ordinary window), hidden, in the strip of the
+  Plateaus, on a special workspace (minimized, hidden). A window pinned by Hyprland is left to Hyprland.
+- **Pointer.** After a raise the window under the pointer may be another one: Hyprland's own pointer pass runs again, after the
+  frame.
+- **The set** is the plugin's: at most 32 windows, each until it closes or unmaps; it goes with the plugin. `keep` is refused while
+  the session is locked.
+
+Tests: `compositor/tests/KeepOnTopTest.cpp`; nested `tests/compositor/keep_on_top.sh`, whose step 3 looks for a frame with the wrong
+order. **Not run yet** (no nested session where it was written): ADR-0079 keeps the tool out of the 1.0 if that step fails.
 
 ## Monitor reapply
 
@@ -1377,28 +1434,33 @@ plugin observes `input.mouse.button` and never cancels it, for presses and relea
   release), and the plugin would have to re-implement it; nothing is gained because the default path
   already keeps both events from clients.
 
-## Sprout from the Dock tile (owner decision Q-54): planned, core only
+## Sprout from the Dock tile (owner decision Q-54; ADR-0078)
 
-A window opened from its Dock tile should grow from that tile (cahier des charges R-7.2 and section 13, Q-54; docs/design-system.md
-section 8), as the shell's menus and panels already grow from their source (`docs/specs/menubar.md` 2e). Today Hyprland's
-`windowsIn` styles take no origin, so a new window has no visible source and only fades in at its size (Q-54: `popin 100%` on
-the fade's curve, `config/hypr/grassfield/looknfeel.lua`; it grew from its own centre past its size until 2026-12-18). State of the work:
+A window opened from its Dock tile grows from that tile (cahier des charges R-7.2 and section 13, Q-54; docs/design-system.md
+section 8), as the shell's menus and panels grow from their source (`docs/specs/menubar.md` 2e). Hyprland's `windowsIn` styles
+take no origin, so the plugin draws it:
 
-- **Done, core** (`src/core/Sprout.hpp`, `compositor/tests/SproutTest.cpp`, pure C++): the launch bookkeeping (`announce`: an app id
-  checked like a desktop entry's, a tile that is a valid animation target as the fold's, a newer launch of the same app replacing
-  the older, at most `kMaxPending`; `take`: the first window of that app within `kLaunchWindowMs`), the origin (the tile's centre
-  brought inside the window's box: a window above a bottom Dock grows from its bottom edge over the tile), the drawn box at a scale
-  and the scale along `motion.curveSprout` from `motion.sproutFrom` (tokens exported to `ThemeTokens.hpp`). The same geometry as
-  the shell's `SproutPath`.
-- **To do, glue** (not written: it needs an ADR, as it crosses the shell, gfc/1 and the plugin, and a build against Hyprland):
-  a request `hl.plugin.grassfield.sprout(appId, x, y, w, h)` behind a capability `sprout` (the shell sends it from
-  `Dock.launchItem` with the tile's global rectangle, as `Compositor.dockRect` does for the fold, and never under Reduce Motion;
-  `tests/ci/gfc_parity.py` holds both sides); on `openWindow`, a window whose class takes a pending launch gets a window
-  transformer (`src/WindowTransform.hpp` `drawFitted`) that draws it at `boxAt(surface, origin, scaleAt(t))` for
-  `motion.sproutDuration`, with Hyprland's own popin turned off for that window. The desktop's folders open in Files, a window:
-  the same path would let the desktop announce the icon it opened from.
+- **Shell** (`Dock.launchItem`, `Compositor.announceLaunch`, `Minimized.sproutCall`; `tests/unit/tst_minimized.qml`): just before
+  a launch from a tile, with the feature `sprout` and Reduce Motion off, `hl.plugin.grassfield.sprout(appIds, x, y, w, h)`: the
+  tile's icon in global layout coordinates (`Dock.appTileRect`) and up to four ids the window's class may have
+  (`Minimized.sproutIds`: the desktop entry's id without ".desktop", its StartupWMClass, the last part of a reverse-DNS id).
+- **Core** (`src/core/Sprout.hpp`, `compositor/tests/SproutTest.cpp`, pure C++): the launch bookkeeping (`announce`: plain ids
+  compared without case, a tile that is a valid animation target as the fold's, a newer launch of the same app replacing the
+  older, at most `kMaxPending`; `take`: the first window of that app within `kLaunchWindowMs`, the launch's other ids going with
+  it), the origin (the tile's centre brought inside the window's box: a window above a bottom Dock grows from its bottom edge
+  over the tile), the drawn box at a scale and the scale along `motion.curveSprout` from `motion.sproutFrom` (tokens exported to
+  `ThemeTokens.hpp`). The same geometry as the shell's `SproutPath`.
+- **Glue** (`src/Sprout.cpp`): on `window.open`, a window whose class takes a pending launch (not full screen, not in a Stages
+  strip) gets a window transformer (`src/WindowTransform.hpp` `drawFitted`) that draws its surface box at `boxAt(surface,
+  origin, scaleAt(t))` for `motion.sproutDuration`; each frame damages the old and new boxes, and the transformer leaves when
+  the time is up or the window closes. Hyprland's popin is settled for that window (its fade runs). Feature `sprout` while
+  the verb is registered and the listeners are up (`tests/ci/gfc_parity.py` holds both sides).
 
-Not verified: everything on a compositor (no Hyprland in the development container); `just check` with the plugin built.
+A window that does not come from a tile (a keyboard launch, a second window, a dialog), and an app whose window class is none
+of the ids, has no visible source: it fades in at its size (`windowsIn` `popin 100%` on the fade's curve, `config/hypr/grassfield/looknfeel.lua`). The desktop's folders open in Files, a window: the same verb would let the desktop
+announce the icon it opened from.
+
+Not verified: the look on a real output at 1x and 1.25; Hyprland 0.56 (built against 0.57 headers only).
 
 ## Hyprland versions: 0.56 and 0.57 (one source, `src/HyprCompat.hpp`)
 
@@ -1431,12 +1493,21 @@ unchanged: 0.57's `__hyprland_api_get_client_hash` builds the same string with `
   map the input texture through `in.box` and still return one of their monitor-sized buffers (its box: the monitor's
   pixels), drawn with the monitor's pixel space set (`RPT_EXPORT`, `CCanvasScope`) and the context's state put back; 0.57
   removes a detached transformer through its `active()` flag. A transform that has no buffer draws nothing in 0.57 (0.56
-  cleared the window's buffer). The scratch buffers' "still fits" test compares the frame size (0.57 shrinks the blur
+  cleared the window's buffer). 0.57 draws the window's pass into the canvas with a render modifier that translates by
+  minus the canvas's origin, applied to each element's box but never to its clip box (`IElementRenderer::drawRect` and
+  `drawTex`): the titlebar's clipped elements (the bar's background, the content's corners) are queued as a
+  `CClippedPass` that, when the pass renders, places the clip box where the renderer draws the box (core
+  `clipWhereDrawn`). In a monitor's pass the clip is the one given, unless that pass has render modifiers (Hyprland's
+  `renderWorkspace` with a translation or a scale, `Renderer.cpp`): the clip then moves and scales with the box, where it
+  used to stay put. Without it every window in the overview lost its bar's background (GF-RQ-300; audit of 2026-12-24, D5). The element reports
+  to the pass's simplification where it draws and, for the bar's opaque background, the band it surely covers (core
+  `clippedBounds`, `clippedOpaque`; logical, before render modifiers, as Hyprland's own rects). The scratch buffers' "still fits" test compares the frame size (0.57 shrinks the blur
   buffer to 1x1 while blur is off).
 - **HV4** Known differences on 0.57 (the data is gone, not a choice): an X11 window's resize increments are no longer
   readable (only min and max sizes are exposed), so X11 tiles are not snapped to them; an X11 window of fixed size counts as
   floated by Hyprland (0.57's `suggestsFloat` trait includes the size test) and is never tiled, where 0.56 refused it by
-  its size. A layer's "mapped" is 0.57's `mapped()` (0.56's `m_mapped` plus its surface checks).
+  its size. A layer's "mapped" is 0.57's `mapped()` (0.56's `m_mapped` plus its surface checks). 0.57 no longer says which output
+  a workspace left: a display that comes back on another connector does not get its Desktops back there (`tiling.md` TL41, 2).
 - **HV5** Runtime on 0.57 is NOT VERIFIED (docs/compat.md): no 0.57 session has run the plugin. What only a session can show
   is listed in docs/compat.md "Hyprland 0.57".
 
@@ -1968,10 +2039,6 @@ is drawn as Hyprland does.
   asks, or SUPER+drag) the window passes under the menu bar and is moved down at the release (about 23 px for Chromium's
   strip); macOS holds the title bar below the menu bar for the whole drag. Hyprland 0.56.2 offers no hook during its drag.
   Keyboard moves and resizes are not held.
-- A transformed window (the overview, a Stages thumbnail, minimize, sprout) draws its bar's background without a clip box, on under
-  the surface as far as its corners need: Hyprland 0.57 draws such a window into a canvas of its own and leaves a rect's clip box
-  where it was, so the bar lost its background there (audit of 2026-12-24, D5). A window whose surface is translucent shows that
-  overlap under its top corners.
 - One title bar per window (P9): the protocol tells "a bar of its own" only for a GTK header bar or any GTK client-side frame
   (KDE client request: Firefox's own frame) and a client that bound a decoration manager without asking for anything and
   draws its own frame (Qt's frameless window with its shadow margins: Telegram). A client that asks xdg client_side and
@@ -2127,7 +2194,8 @@ is drawn as Hyprland does.
   Overview and Apps surfaces follow it, the shell opens or closes at a committed end.
 - Forwarded chords (`forwarding.lua`) decide terminal / Files by the keyboard's holder, `hl.plugin.grassfield.keyboard_holder()`
   ("window:<class>", "layer:<namespace>", "none"); without the plugin a mapped exclusive layer holds the keys. Search open over a terminal
-  gets Ctrl+Left for Alt+Left.
+  gets Ctrl+Left for Alt+Left. Grassfield's Terminal (ADR-0102) receives the letters and signs it alone has commands for with Super held, and F1.
+  In every terminal Super+Backspace is Ctrl+U.
 - The config forks nothing on a reload: the plugin's `file_identity`, `read_file` and `list_files` (core/FileProbe: lstat, a
   non-blocking regular-file read, a plain sorted listing) replace `stat`, `[ -f ] && timeout head` and `find | sort`;
   `voxtype` is looked up on PATH by Lua. The loader's `--vetted` check of a user build runs once per build and instance: its

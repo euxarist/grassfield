@@ -36,10 +36,12 @@ T.AbstractButton {
     property bool marked: false
     // Read-only value shown before the controls (About, Keyboard), or before the chevron of a navigation row.
     property string valueText: ""
-    // A monochrome symbol of the shared set before the title, in `symbolColor` (the window's secondary ink; About's and
-    // Updates' Grassfield rows use the brand green of the appearance, as the pane heading's mark).
+    // A monochrome symbol of the shared set before the title, in `symbolColor` (the window's secondary ink).
     property string symbol: ""
     property color symbolColor: Appearance.windowSecondary
+    // A symbol of the pane's own in the symbol's column, instead of `symbol`, declared as a Component: Updates' Grassfield rows
+    // draw the Grassfield mark (a GrassfieldMark) in the brand green. Dimmed with the row as a symbol is.
+    property Component symbolComponent: null
     // An app's own picture before the title (Notifications' apps, Login Items): the icon name, "" for the apps symbol.
     property bool useAppIcon: false
     property string appIcon: ""
@@ -87,7 +89,7 @@ T.AbstractButton {
     readonly property Toggle soleSwitch: slot.visibleChildren.length === 1 ? slot.visibleChildren[0] as Toggle : null
     // The separator above every row but the first takes its pixel.
     readonly property real separator: root.Positioner.index > 0 ? PixelGrid.stroke(Tokens.appsBorderWidth, root.pixelRatio) : 0
-    readonly property bool hasSymbol: root.symbol !== ""
+    readonly property bool hasSymbol: root.symbol !== "" || root.symbolComponent !== null
     // A picture (an app's icon, a printer) makes the row the tall step; a leading mark no wider than a symbol (Wi-Fi's check) does not.
     readonly property bool hasPicture: root.useAppIcon || root.leadingWidth > Tokens.settingsRowSymbolSize
     readonly property bool hasMark: root.leadingWidth > 0 && !root.hasPicture
@@ -257,12 +259,22 @@ T.AbstractButton {
         Icon {
             id: symbolIcon
             objectName: "rowSymbol"
-            visible: root.hasSymbol && !root.hasPicture
+            visible: root.hasSymbol && !root.hasPicture && root.symbolComponent === null
             x: root.labelX - Tokens.spacingMd - Appearance.symbolSize(Tokens.settingsRowSymbolSize) + (Appearance.symbolSize(Tokens.settingsRowSymbolSize) - width) / 2
             y: Math.round(parent.leadMiddle - height / 2)
             name: root.symbol
             size: Tokens.settingsRowSymbolSize
             color: root.selected ? Appearance.colors.selectionText : root.symbolColor
+            opacity: root.dimmed ? Tokens.materialDisabledOpacity : 1
+        }
+
+        Loader {
+            id: symbolItem
+            objectName: "rowSymbolItem"
+            active: root.symbolComponent !== null && !root.hasPicture
+            x: root.labelX - Tokens.spacingMd - Appearance.symbolSize(Tokens.settingsRowSymbolSize) + (Appearance.symbolSize(Tokens.settingsRowSymbolSize) - width) / 2
+            y: Math.round(parent.leadMiddle - height / 2)
+            sourceComponent: root.symbolComponent
             opacity: root.dimmed ? Tokens.materialDisabledOpacity : 1
         }
 

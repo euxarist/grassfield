@@ -71,6 +71,8 @@ public:
     bool replacesAll(QObject *job) const { return m_replaceAll.contains(job); }
     void setReplacesAll(QObject *job);
     Q_INVOKABLE void reply(int id, const QVariantMap &reply);
+    // `answer` a moment later, or once `owner` goes on when it is a paused job; never if it has ended.
+    void answerLater(QObject *owner, const std::function<void()> &answer);
     QVariantMap current() const;
     // The Choose Application panels (KIO's question when a type has no application, and Open With > Other…).
     ApplicationChooser *applications() const;
@@ -80,6 +82,9 @@ public:
 
 signals:
     void currentChanged();
+    // `job` leaves an item where it is: the person said Skip, for this one or for all. `reason` is why it failed, "" when it was in the way
+    // of one with its name. `source` and `name` are empty when KIO does not say which one it is.
+    void skipped(KJob *job, const QUrl &source, const QString &name, const QString &reason);
     // A copy to a volume that was pulled out left `path` unfinished on it, between these two times.
     void halfWritten(const QString &path, const QDateTime &from, const QDateTime &to);
 
@@ -201,7 +206,7 @@ private:
 
 // Undo and redo (KIO's FileUndoManager) report through their own interface (KIO's shows KMessageBox): an error goes to the
 // window's error line, and a copy changed since it was made is not deleted by an undo (KIO asks, synchronously; Grassfield
-// keeps the file and says so). No progress window either. The jobs an undo starts get Grassfield's delegate from the
+// keeps the file and says so). No progress window either (install). The jobs an undo starts get Grassfield's delegate from the
 // default factory.
 class GrassfieldUndoUi : public KIO::FileUndoManager::UiInterface
 {
@@ -223,7 +228,7 @@ namespace KioDialogs
 // job Files starts would not reach; undo and redo ask through Grassfield's interface; KIO's job tracker opens no progress
 // window (KWidgetJobTracker). All of it is KIO's again once `prompts` is destroyed. Returns `prompts`.
 KioPrompts *install(KioPrompts *prompts, const std::function<void(const QString &message, const QString &detail)> &reportError);
-// The questions of the delegates in use (null before install).
+// The questions of the delegates in use: those of the first FilesApp, or of a test that installed its own before (null before install).
 KioPrompts *prompts();
 // The delegate for a job Files starts (explicit, so it does not depend on the default factory).
 KJobUiDelegate *createDelegate(KJobUiDelegate::Flags flags = KJobUiDelegate::AutoHandlingDisabled);

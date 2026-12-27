@@ -1,0 +1,168 @@
+#!/bin/bash -p
+# grassfield-snapshot-helper: the program of Grassfield's polkit actions org.grassfield.snapshots.list, .create, .start and .cancel, one
+# for each verb (ADR-0105, owner decision Q-130; docs/specs/backup.md BK19 to BK23). SECURITY REVIEW REQUIRED (R12): it runs as root.
+# Started only as `pkexec /usr/lib/grassfield/grassfield-snapshot-helper <verb>` by Settings (Backend::snapshots):
+#   list      the snapshots of snapper's `root` configuration
+#   create    one more, described "Grassfield Settings", then snapper's own clean-up of the numbered ones (Omarchy keeps five);
+#             with systemd-boot it waits, at most GS_ENTRY_WAIT seconds, for the start-up entry that Omarchy's snapper plugin builds
+#   boot N    systemd-boot only: the next start, once, uses the entry of snapshot N, checked before
+#   cancel    the next start uses the current system again, when it was to use a snapshot's entry; anything else that waits for the
+#             next start is left as it is
+# The answer is one JSON object: {"ok":true,"starter":"systemd-boot|limine|none","armed":N,"startable":[N...],"snapshots":<snapper's
+# own JSON>}, "made":N besides after `create`; {"ok":true,"armed":N} after `boot` and `cancel`, where 0 is the current system;
+# {"ok":false,"reason":"<word>"} with exit 1. Reasons: config (snapper has no `root` configuration), snapper (it failed, or did not
+# answer in time), starter (not systemd-boot, or its partition is not there), entry (snapshot N cannot be started), restore (one of
+# Omarchy's restores waits for the next start), failed. A wrong command line is exit 2.
+# It restores nothing, deletes no snapshot by number and writes no file. It runs no Omarchy script (ADR-0033 c): what Omarchy
+# knows of the start-up is read as data, from files that must be root's own, and anything not recognised there means "cannot be
+# started from here".
+# Its only input is its argument vector. -p keeps bash from reading BASH_ENV or importing a function; then, while its
+# environment holds anything at all, it runs itself again under `env -i` (grassfield-channel-helper says why).
+if IFS= read -r -d '' _ 2>/dev/null </proc/$$/environ; then
+  exec /usr/bin/env -i /usr/bin/bash -p /usr/lib/grassfield/grassfield-snapshot-helper "$@"
+fi
+while read -r gs_var; do unset -v "$gs_var" 2>/dev/null; done < <(compgen -e)
+unset -v gs_var
+PATH=/usr/bin
+export LC_ALL=C.UTF-8
+umask 077
+cd / || exit 1
+GS_STORE=/var/lib/omarchy/boot
+GS_PLUGIN=/usr/lib/snapper/plugins/20-omarchy-boot
+GS_LIMINE=/usr/bin/limine-entry-tool
+GS_CONFIG=/etc/snapper/configs/root
+GS_SNAPSHOTS=/.snapshots
+GS_ENTRY_WAIT=120
+# What systemd-boot reads for one start only (systemd's Boot Loader Interface): four bytes, then the entry in UTF-16.
+GS_ONESHOT=/sys/firmware/efi/efivars/LoaderEntryOneShot-4a67b082-0a4c-41cf-b6c7-440b29bb8c4f
+
+usage() {
+  echo "usage: grassfield-snapshot-helper list|create|boot N|cancel (run by Settings through pkexec)" >&2
+  exit 2
+}
+
+refuse() { # a reason of the list above, and a line for the journal
+  printf '{"ok":false,"reason":"%s"}\n' "$1"
+  echo "grassfield-snapshot-helper: $2" >&2
+  exit 1
+}
+
+# One of Omarchy's files as data: a plain file of root's that no one else can write, its first 64 KiB; nothing otherwise.
+root_file() {
+  local mode
+  [[ -f $1 && ! -L $1 && -O $1 ]] || return 0
+  mode=$(/usr/bin/stat -c %a -- "$1") || return 0
+  (((8#$mode & 8#022) == 0)) || return 0
+  /usr/bin/head -c 65536 -- "$1" | /usr/bin/tr -d '\0'
+}
+
+snapper() { # seconds, then snapper's arguments
+  local bound=$1
+  shift
+  /usr/bin/timeout -k 10 "$bound" /usr/bin/snapper "$@" 2>/dev/null </dev/null
+}
+
+# What starts the computer: the phases of Omarchy's switch to systemd-boot, else its snapper plugin, else Limine's tool
+# (omarchy-boot-backend's rule).
+starter() {
+  case $(root_file "$GS_STORE/state" | /usr/bin/sed -n 's/^phase=//p' | /usr/bin/tail -n 1) in
+    active | promoted) echo systemd-boot ;;
+    staged | trial | trial-failed) if [[ -x $GS_LIMINE ]]; then echo limine; else echo none; fi ;;
+    *) if [[ -f $GS_PLUGIN ]]; then echo systemd-boot; elif [[ -x $GS_LIMINE ]]; then echo limine; else echo none; fi ;;
+  esac
+}
+
+# The published entry of each snapshot: "N ENTRY" lines, only for a snapshot that is there and an entry whose file is on the
+# start-up partition.
+entries() {
+  local boot profile entry file
+  boot=$(/usr/bin/timeout -k 5 20 /usr/bin/bootctl --print-boot-path 2>/dev/null </dev/null) || return 0
+  [[ $boot == /* && -d $boot ]] || return 0
+  while IFS=$'\t' read -r profile entry _; do
+    [[ $profile =~ ^snapshot-([1-9][0-9]{0,8})$ ]] || continue
+    profile=${BASH_REMATCH[1]}
+    [[ $entry =~ ^[A-Za-z0-9][A-Za-z0-9._+-]{0,199}(@[A-Za-z0-9][A-Za-z0-9._+-]{0,99})?$ ]] || continue
+    case $entry in
+      *@*.conf) continue ;;
+      *.conf) file=$boot/loader/entries/$entry ;;
+      *) file=$boot/EFI/Linux/${entry%%@*} && [[ $file == *.efi ]] || continue ;;
+    esac
+    [[ -f $file && -s $file && -d $GS_SNAPSHOTS/$profile/snapshot ]] && echo "$profile $entry"
+  done < <(root_file "$GS_STORE/entries")
+  return 0
+}
+
+# The snapshot that the next start uses, 0 when it is none of them.
+armed() {
+  local entry= number name
+  [[ ! -r $GS_ONESHOT ]] || entry=$(/usr/bin/head -c 2048 -- "$GS_ONESHOT" 2>/dev/null | /usr/bin/tail -c +5 | /usr/bin/tr -d '\0')
+  while [[ -n $entry ]] && read -r number name; do
+    [[ $name == "$entry" ]] && echo "$number" && return
+  done < <(entries)
+  echo 0
+}
+
+answer() { # [the snapshot just made]
+  local json kind startable= next=0
+  json=$(snapper 60 --utc --iso --jsonout -c root list --columns number,date,description) || refuse snapper "snapper list failed"
+  [[ $json == '{'*'}' ]] || refuse snapper "snapper list gave no list"
+  kind=$(starter)
+  if [[ $kind == systemd-boot ]]; then
+    startable=$(entries | /usr/bin/cut -d' ' -f1 | /usr/bin/sort -run | /usr/bin/paste -sd,)
+    next=$(armed)
+  fi
+  printf '{"ok":true,"starter":"%s","armed":%s,%s"startable":[%s],"snapshots":%s}\n' "$kind" "$next" "${1:+\"made\":$1,}" "$startable" "$json"
+}
+
+create() {
+  local number state
+  number=$(snapper 600 -c root create -c number -d "Grassfield Settings" -p) || refuse snapper "snapper create failed"
+  [[ $number =~ ^[1-9][0-9]{0,8}$ ]] || refuse snapper "snapper create gave no number"
+  snapper 600 -c root cleanup number >/dev/null || echo "grassfield-snapshot-helper: snapper cleanup failed" >&2
+  if [[ $(starter) == systemd-boot ]]; then
+    for ((i = 0; i < GS_ENTRY_WAIT; i++)); do
+      entries | /usr/bin/grep -q "^$number " && break
+      state=$(/usr/bin/systemctl is-active omarchy-boot-sync.service 2>/dev/null </dev/null)
+      ((i < 3)) || [[ $state == activating || $state == active || $state == reloading ]] || break
+      /usr/bin/sleep 1
+    done
+  fi
+  answer "$number"
+}
+
+next_start_is_free() {
+  [[ $(starter) == systemd-boot ]] || refuse starter "the computer is not started by systemd-boot"
+  case $(root_file "$GS_STORE/restore/journal" | /usr/bin/sed -n 's/^STATE=//p' | /usr/bin/tail -n 1) in
+    pending | swapping | swapped) refuse restore "a restore waits for the next start" ;;
+  esac
+}
+
+boot() {
+  local entry
+  next_start_is_free
+  entry=$(entries | /usr/bin/sed -n "s/^$1 //p" | /usr/bin/head -n 1)
+  [[ -n $entry ]] || refuse entry "snapshot $1 has no start-up entry"
+  /usr/bin/timeout -k 5 20 /usr/bin/bootctl set-oneshot "$entry" >/dev/null </dev/null || refuse failed "bootctl set-oneshot failed"
+  printf '{"ok":true,"armed":%s}\n' "$1"
+}
+
+cancel() {
+  next_start_is_free
+  if [[ $(armed) != 0 ]]; then
+    /usr/bin/timeout -k 5 20 /usr/bin/bootctl set-oneshot "" >/dev/null </dev/null || refuse failed "bootctl set-oneshot failed"
+  fi
+  printf '{"ok":true,"armed":0}\n'
+}
+
+case "$#:${1-}" in
+  1:list | 1:create | 1:cancel) ;;
+  2:boot) [[ $2 =~ ^[1-9][0-9]{0,8}$ ]] || usage ;;
+  *) usage ;;
+esac
+[[ -x /usr/bin/snapper && -f $GS_CONFIG ]] || refuse config "snapper has no root configuration"
+case $1 in
+  list) answer ;;
+  create) create ;;
+  boot) boot "$2" ;;
+  cancel) cancel ;;
+esac

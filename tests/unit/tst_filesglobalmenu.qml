@@ -24,6 +24,10 @@ TestCase {
         function isDirAt(row: int): bool {
             return folderItem.dirs[row] === true;
         }
+        function glanceList(): var {
+            const urls = selectedUrls();
+            return urls.length === 0 ? {} : {urls: urls, places: urls, current: 0, several: urls.length > 1, total: urls.length};
+        }
         function selectedUrls(): var {
             return folderItem.rows.map(r => "file:///sandbox/item" + r);
         }
@@ -42,6 +46,7 @@ TestCase {
         property int tagRevision: 0
         // Everything the menu binds to, so that a real binding error is never hidden among fixture warnings (GF-073).
         property bool canUndo: false
+        property var templates: []
         property bool canRedo: false
         property bool canPaste: false
         property bool galleryInfo: false
@@ -57,6 +62,10 @@ TestCase {
         property var places: ({trashEmpty: true})
         function folderStyleUnavailable(urls: var): string {
             return "";
+        }
+        property int factsRevision: 0
+        function factsOf(target: url, stamp: string): var {
+            return [];
         }
         function tagsUnavailable(urls: var): string {
             return "";
@@ -74,6 +83,17 @@ TestCase {
             return fakeApp.links.includes(String(target)) ? "file:///sandbox/original" : "";
         }
         // Applications that could open the files: always one, so that only the menu's own rule can empty the list.
+        property bool archivesAsFolders: false
+        property bool showsGit: true
+        property bool hasGit: true
+        // The folder of the selected archive ("": it is no archive).
+        property string archive: ""
+        function archiveFolder(url: url): url {
+            return fakeApp.archive;
+        }
+        function itemOf(folder: url): url {
+            return folder;
+        }
         function applicationsFor(urls: var): var {
             return [{storageId: "editor", name: "Editor"}];
         }
@@ -98,11 +118,30 @@ TestCase {
         property var app: fakeApp
         property var manager: fakeManager
         property bool tabBarVisible: false
-        property var tab: ({canBack: false, canForward: false, segments: [], sortKey: 2, sortDescending: true, groupBy: 8, selection: () => []})
+        property var tab: ({canBack: false, canForward: false, segments: [], sortKey: 2, sortDescending: true, groupBy: 8, selection: () => [], pickedFolders: () => folderItem.rows.every(r => folderItem.isDirAt(r)) ? folderItem.selectedUrls() : [],
+            listShown: false, iconsShown: true, canEnlargeIcons: true, canReduceIcons: true, listColumns: [{id: "tags"}], listColumnChoices: [{id: "size", text: "Size"}, {id: "tags", text: "Tags"}],
+            toggleListColumn: id => fakeWin.toggled = id, resetListColumns: () => fakeWin.toggled = "default"})
+        property string toggled: ""
         property var folder: folderItem
         property var tabs: []
         property int currentIndex: 0
+        // Two folders (BrowserWindow.facing).
+        property var facing: null
+        property var asked: []
+        function toggleTwoFolders(): void {
+            fakeWin.asked = fakeWin.asked.concat(["two"]);
+        }
+        function compareShown(): void {
+            fakeWin.asked = fakeWin.asked.concat(["compare"]);
+        }
+        function findDuplicates(): void {
+            fakeWin.asked = fakeWin.asked.concat(["duplicates"]);
+        }
+        function goToOtherFolder(): void {
+            fakeWin.asked = fakeWin.asked.concat(["other"]);
+        }
         property bool canEject: false
+        property bool ejectUnmounts: false
         property int ejected: 0
         function ejectVolume(): bool {
             fakeWin.ejected++;
@@ -197,6 +236,167 @@ TestCase {
 
     // Open With > Other… (ADR-0035 5c-1): for files, whatever the applications for them; it asks the tab for the Choose
     // Application panel. Not for a folder, not in Applications.
+    // File > Quick Actions: the selected pictures', as in the item menu (BrowserTab.quickActions).
+    function test_quickActions() {
+        const tab = fakeWin.tab;
+        const ran = [];
+        fakeWin.tab = Object.assign({}, tab, {
+            quickActionItems: (f, withFolder) => (f.selectedUrls().includes("file:///sandbox/item3") ? [{id: "rotateLeft", text: "Rotate Left"}, {id: "rotateRight", text: "Rotate Right"}, {separator: true}] : []).concat(withFolder ? [{id: "actionsFolder", text: "Open Actions Folder"}] : []),
+            runAction: (id, f) => ran.push(id)
+        });
+        const bar = createTemporaryObject(menuComponent, test);
+        verify(bar);
+        const menu = findMenu(bar, "Quick Actions");
+        verify(menu !== null);
+        select([0], {0: false});
+        compare(Array.from(menu.items).map(i => i.text), ["Open Actions Folder"], "where the person's own go is always there");
+        // One item to one item: the count stays 1.
+        folderItem.rows = [3];
+        folderItem.selectedCount = 0;
+        folderItem.selectedCount = 1;
+        verify(menu.enabled);
+        compare(Array.from(menu.items).map(i => i.text), ["Rotate Left", "Rotate Right", "", "Open Actions Folder"]);
+        verify(menu.items[2].separator);
+        findAny(bar, "Rotate Right").triggered();
+        compare(ran, ["rotateRight"]);
+        select([], {});
+        verify(menu.enabled);
+        findAny(bar, "Open Actions Folder").triggered();
+        compare(ran, ["rotateRight", "actionsFolder"]);
+        fakeWin.tab = tab;
+    }
+
+    // File > Open as Folder, for one archive; Expand when opening it shows what it holds.
+    function test_anArchive() {
+        const bar = createTemporaryObject(menuComponent, test);
+        verify(bar);
+        select([0], {0: false});
+        verify(!findAny(bar, "Open as Folder").enabled);
+        fakeApp.archive = "zip:/docs/Trip.zip";
+        verify(findAny(bar, "Open as Folder").enabled);
+        select([0], {0: true});
+        verify(!findAny(bar, "Open as Folder").enabled, "a folder");
+        select([0], {0: false});
+        fakeApp.archivesAsFolders = true;
+        verify(findAny(bar, "Expand").enabled);
+        fakeApp.archivesAsFolders = false;
+        fakeApp.archive = "";
+    }
+
+    // View > Two Folders and Go > Other Folder.
+    function test_twoFolders() {
+        fakeWin.asked = [];
+        const bar = createTemporaryObject(menuComponent, test);
+        verify(bar);
+        const two = findAny(bar, "Two Folders");
+        const other = findAny(bar, "Other Folder");
+        verify(two.enabled && !two.checked && !other.enabled, "one folder");
+        fakeWin.facing = {};
+        verify(two.checked && other.enabled);
+        two.triggered();
+        other.triggered();
+        compare(fakeWin.asked, ["two", "other"]);
+        verify(two.checked, "the mark says what is shown");
+        fakeWin.facing = null;
+        verify(!two.checked && !other.enabled);
+        // View > Compare Folders…: two folders shown, or two selected.
+        fakeWin.facing = {};
+        const comparison = findAny(bar, "Compare Folders…");
+        verify(comparison.enabled);
+        comparison.triggered();
+        compare(fakeWin.asked, ["two", "other", "compare"]);
+        fakeWin.facing = null;
+        verify(!comparison.enabled);
+        test.select([1, 2], {1: true, 2: true});
+        verify(comparison.enabled);
+        test.select([1, 2], {1: true});
+        verify(!comparison.enabled, "a folder and a file");
+        test.select([], {});
+    }
+
+    // View > Find Duplicates…: in the folder shown, whatever is selected; not in the Trash.
+    function test_findDuplicates() {
+        const bar = createTemporaryObject(menuComponent, test);
+        const item = findAny(bar, "Find Duplicates…");
+        fakeWin.asked = [];
+        verify(item.enabled);
+        item.triggered();
+        compare(fakeWin.asked, ["duplicates"]);
+        folderItem.isTrash = true;
+        verify(!item.enabled);
+        folderItem.isTrash = false;
+        verify(item.enabled);
+    }
+
+    // Edit > Copy and Move to the Other Folder; File > Open Beside.
+    function test_betweenTwoFolders() {
+        const tab = fakeWin.tab;
+        const ran = [];
+        fakeWin.tab = Object.assign({}, tab, {otherFolder: null, itemsEditable: m => m.writable, sendSelection: move => ran.push(move), runAction: id => ran.push(id)});
+        const bar = createTemporaryObject(menuComponent, test);
+        const copy = findAny(bar, "Copy to the Other Folder");
+        const move = findAny(bar, "Move to the Other Folder");
+        const beside = findAny(bar, "Open Beside");
+        select([1], {1: true});
+        verify(!copy.enabled && !move.enabled, "one folder, or one that takes nothing");
+        verify(beside.enabled);
+        fakeWin.tab = Object.assign({}, fakeWin.tab, {otherFolder: folderItem});
+        verify(copy.enabled && move.enabled);
+        folderItem.writable = false;
+        verify(copy.enabled && !move.enabled, "what can't leave its folder is copied");
+        folderItem.writable = true;
+        verify(move.enabled);
+        copy.triggered();
+        move.triggered();
+        beside.triggered();
+        compare(ran, [false, true, "beside"]);
+        select([], {});
+        verify(!copy.enabled && !move.enabled && !beside.enabled);
+        fakeWin.tab = tab;
+    }
+
+    // File > Open in New Tab and Open in New Window, for one folder; File > New File, an empty file and the person's templates.
+    function test_newWindowAndNewFile() {
+        const tab = fakeWin.tab;
+        const ran = [];
+        fakeWin.tab = Object.assign({}, tab, {
+            targetFolder: folderItem,
+            newFileItems: () => [{id: "newFile:", text: "Text File"}, {separator: true}].concat(fakeApp.templates.map(t => ({id: "newFile:" + t.file, text: t.name}))),
+            runAction: (id, f) => ran.push([id, f])
+        });
+        const bar = createTemporaryObject(menuComponent, test);
+        verify(bar);
+        const inTab = findAny(bar, "Open in New Tab");
+        const inWindow = findAny(bar, "Open in New Window");
+        select([], {});
+        verify(!inTab.enabled && !inWindow.enabled, "nothing selected");
+        select([0], {0: false});
+        verify(!inWindow.enabled, "a file");
+        folderItem.dirs = {1: true};
+        folderItem.rows = [1];
+        folderItem.selectedCount = 0;
+        folderItem.selectedCount = 1;
+        verify(inTab.enabled && inWindow.enabled, "one folder");
+        select([1, 2], {1: true, 2: true});
+        verify(!inTab.enabled && !inWindow.enabled, "two folders");
+        select([1], {1: true});
+        inTab.triggered();
+        inWindow.triggered();
+        const menu = findMenu(bar, "New File");
+        verify(menu !== null && menu.enabled);
+        compare(Array.from(menu.items).map(i => i.separator ? "-" : i.text), ["Text File", "-"]);
+        fakeApp.templates = [{file: "Letter & Co.odt", name: "Letter & Co"}];
+        compare(Array.from(menu.items).map(i => i.separator ? "-" : i.text), ["Text File", "-", "Letter && Co"], "read again when the templates change");
+        findAny(bar, "Letter && Co").triggered();
+        compare(ran.map(r => r[0]), ["newTab", "newWindow", "newFile:Letter & Co.odt"]);
+        folderItem.writable = false;
+        verify(!menu.enabled, "a folder that can't be written in");
+        folderItem.writable = true;
+        fakeApp.templates = [];
+        select([], {});
+        fakeWin.tab = tab;
+    }
+
     function test_openWithOther() {
         const bar = createTemporaryObject(menuComponent, test);
         verify(bar);
@@ -315,6 +515,9 @@ TestCase {
         compare(item.enabled, true);
         item.triggered();
         compare(fakeWin.ejected, 1);
+        fakeWin.ejectUnmounts = true;
+        compare(item.text, "Unmount", "a volume that does not leave its drive");
+        fakeWin.ejectUnmounts = false;
         fakeWin.canEject = false;
     }
 
@@ -453,6 +656,24 @@ TestCase {
 
     // An item's name in a label (Edit > Copy “name”, File > Compress “name”) goes through the window's menuName, which shortens
     // a long one in its middle: the menu bar draws the label it is sent as it is (owner report 2026-11-07).
+    // View > List Columns (files.md F4): in the list view only, the shown columns checked.
+    function test_listColumns() {
+        const bar = createTemporaryObject(menuComponent, test);
+        verify(bar !== null);
+        const menu = bar.listColumnsMenu;
+        compare(menu.title, "List Columns");
+        compare(menu.enabled, false, "another view");
+        fakeWin.tab = Object.assign({}, fakeWin.tab, {listShown: true});
+        compare(menu.enabled, true);
+        const items = Array.from(menu.items);
+        compare(items.filter(i => i.checkable).map(i => i.text + ":" + i.checked), ["Size:false", "Tags:true"]);
+        items[0].triggered();
+        compare(fakeWin.toggled, "size");
+        items[items.length - 1].triggered();
+        compare(fakeWin.toggled, "default");
+        fakeWin.tab = Object.assign({}, fakeWin.tab, {listShown: false});
+    }
+
     function test_theNameInALabelIsTheShortenedOne() {
         const bar = createTemporaryObject(menuComponent, test);
         verify(bar);

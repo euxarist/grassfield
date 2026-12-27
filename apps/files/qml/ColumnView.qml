@@ -1,7 +1,6 @@
 pragma ComponentBehavior: Bound
 import QtQuick
 import Grassfield.Ui
-import "IconSource.js" as IconSource
 import "Nav.js" as Nav
 
 // Column view: one column per folder from the first path segment to the tab's location, each with its
@@ -25,6 +24,8 @@ FocusScope {
     // names it (the location a panel starts in: the binding stayed null, so the panel read another listing's selection;
     // integrator nested pass of f9a25ce, follow-up 1).
     property int columnsMade: 0
+    // An edge is held (PaneEdge).
+    property bool sizing: false
     readonly property Item activeItem: {
         // columnsMade is read inside the expression: a bare `void x;` statement may be dropped by the engine and the
         // binding then never re-evaluates (FilesColumns failed on Qt 6.12.1 in CI).
@@ -80,7 +81,7 @@ FocusScope {
     // mouse handler): the columns stay as they are until it has ended, as the tab keeps the view (BrowserTab.dragView),
     // else a spring-loaded folder could free the column the drag came from under the running drag. The location the drag
     // ends at is shown then.
-    property bool dragging: false
+    property bool dragging: dragSource.running
     property bool syncPending: false
 
     function syncAfterDrag(): void {
@@ -90,36 +91,18 @@ FocusScope {
         root.sync();
     }
 
-    // Drag source shared by all columns (the system drag starts when Drag.active turns true): the selection of the column
-    // the drag started in.
-    Item {
-        id: dragProxy
-        visible: false
-        width: Tokens.filesIconSize
-        height: Tokens.filesIconSize
-        Drag.dragType: Drag.Automatic
-        // No link: Wayland drag and drop has none (a drop proposing it is refused); Files makes an alias itself
-        // for Option-Cmd (FilesApp.drop).
-        Drag.supportedActions: Qt.CopyAction | Qt.MoveAction
-        Drag.proposedAction: Qt.MoveAction
-        // The icon at the icon view's size, held at its middle (the other views' drag image).
-        Drag.imageSourceSize: Qt.size(Tokens.filesIconSize, Tokens.filesIconSize)
-        Drag.hotSpot.x: Tokens.filesIconSize / 2
-        Drag.hotSpot.y: Tokens.filesIconSize / 2
-        Drag.onDragFinished: dropAction => {
-            dragProxy.Drag.active = false;
-            root.dragging = false;
-            root.tab.dragFinished(dropAction);
-            Qt.callLater(root.syncAfterDrag);
-        }
+    // The drag of a column's selection, shared by all columns: that of the column it starts in.
+    DragSource {
+        id: dragSource
+        tab: root.tab
+        onEnded: Qt.callLater(root.syncAfterDrag)
     }
 
-    function startDrag(model: var, iconName: string): void {
-        dragProxy.Drag.mimeData = root.tab.app.dragData(model.selectedUrls());
-        dragProxy.Drag.imageSource = IconSource.url(iconName);
-        root.dragging = true;
-        root.tab.dragStarted();
-        dragProxy.Drag.active = true;
+    // The columns scroll sideways under a drag held at the end of their strip; each scrolls its own rows (FileColumn).
+    DragScroll {
+        view: flick
+        tab: root.tab
+        sideways: true
     }
 
     // Keep the columns that still match the location, replace the rest.
@@ -149,7 +132,8 @@ FocusScope {
             root.activeColumn = columnsModel.count - 1;
         root.internalNav = false;
         Qt.callLater(root.scrollToEnd);
-        Qt.callLater(root.focusView);
+        if (root.tab?.besideKeyboard !== true)
+            Qt.callLater(root.focusView);
     }
 
     function scrollToEnd(): void {
@@ -217,7 +201,8 @@ FocusScope {
         // The preview column a file selection opens is scrolled into view, as Finder does: selecting a file keeps the
         // location, so no sync (which scrolls to the end) follows, and in a narrow window the column stayed past the right
         // edge (nested pass of 2026-10-31). The strip widens once its Row has laid the column out.
-        onContentWidthChanged: if (previewColumn.active) root.scrollToEnd()
+        // Not while an edge moves: it would run away from the pointer.
+        onContentWidthChanged: if (previewColumn.active && !root.sizing) root.scrollToEnd()
         flickableDirection: Flickable.HorizontalFlick
         boundsBehavior: Flickable.StopAtBounds
         acceptedButtons: Qt.NoButton
@@ -240,12 +225,29 @@ FocusScope {
             Loader {
                 id: previewColumn
                 active: root.previewInfo !== null && root.tab.app.columnPreview
-                width: active ? Tokens.filesPreviewPaneWidth : 0
+                width: active ? root.tab.paneWidth : 0
                 height: strip.height
                 sourceComponent: PreviewPane {
                     tab: root.tab
                     model: root.activeModel
                     filled: false
+                }
+
+                // At its right, as every column: the strip starts at the left, so it grows that way.
+                PaneEdge {
+                    objectName: "previewColumnEdge"
+                    visible: previewColumn.active
+                    x: parent.width - width
+                    height: parent.height
+                    name: qsTr("Width of the preview")
+                    value: root.tab.paneWidth
+                    from: Tokens.filesPreviewPaneMinWidth
+                    to: root.tab.paneRoom
+                    onSizingChanged: root.sizing = sizing
+                    onMoved: width => root.tab.draggedPaneWidth = width
+                    onChosen: width => root.tab.keepPaneWidth(width)
+                    onReset: root.tab.keepPaneWidth(0)
+                    onDismissed: root.focusView()
                 }
             }
         }
@@ -259,8 +261,31 @@ FocusScope {
         property var model: null
         readonly property bool active: root.activeColumn === col.index
 
-        width: Tokens.filesColumnWidth
+        // The folder's own width (files.md, "Widths"), or the one its edge has while it moves; never wider than the view.
+        readonly property real ownWidth: root.tab.viewsRevision >= 0 ? root.tab.columnWidthOf(col.url) : 0
+        property real draggedWidth: 0
+
+        function keepWidth(width: real): void {
+            root.tab.app.setFolderView(col.url, {columnWidth: Math.round(width)});
+            col.draggedWidth = 0;
+        }
+
+        function neededBy(row: var): real {
+            return row ? row.neededWidth : 0;
+        }
+
+        // As wide as the names in view.
+        function fitWidth(): void {
+            let width = Tokens.filesColumnMinWidth;
+            for (let i = 0; i < lv.count; i++)
+                width = Math.max(width, col.neededBy(lv.itemAtIndex(i)));
+            col.keepWidth(Math.min(flick.width, Math.ceil(width)));
+        }
+
+        width: Math.max(Tokens.filesColumnMinWidth, Math.min(col.draggedWidth || col.ownWidth, flick.width))
         height: strip.height
+        // Its edge lies over the next column.
+        z: columnsModel.count - col.index
         Accessible.role: Accessible.List
         Accessible.name: col.model ? col.model.title : ""
 
@@ -319,6 +344,11 @@ FocusScope {
                     drop.accept(Qt.CopyAction);
                 }
             }
+        }
+
+        DragScroll {
+            view: lv
+            tab: root.tab
         }
 
         MouseArea {
@@ -419,6 +449,9 @@ FocusScope {
                 required property url url
                 required property string iconName
                 required property string emblem
+                required property string thumbnail
+                required property bool canPreview
+                required property bool isPicture
                 required property bool selected
                 required property bool isDir
                 required property string folderColor
@@ -430,27 +463,45 @@ FocusScope {
                 required property bool dimmed
                 required property var tagColors
 
+                required property var model
+                // What Git says of the item ("" nothing).
+                readonly property string gitSign: entry.model.gitSign ?? ""
+                readonly property string gitText: entry.model.gitText ?? ""
+
                 readonly property bool renaming: root.tab.isRenaming(col.model, entry.url)
                 // The one selection rule (docs/design-system.md section 12.9, SidebarRow; UI audit of 2026-12-12, K1): the accent in
                 // the column the keyboard works in while the window is key; the path's folders in the other columns, and every
                 // selection of a window in the background, the inactive selection.
-                readonly property bool emphasized: entry.selected && !entry.renaming && col.active && Appearance.looksKey(entry.Window.window, entry.Window.active)
+                readonly property bool emphasized: entry.selected && !entry.renaming && col.active && root.tab?.besideKeyboard !== true && Appearance.looksKey(entry.Window.window, entry.Window.active)
 
                 // Reused (reuseItems): in the pool a row is hidden but kept; a rename it showed is canceled (a field taken out
                 // of the view cancels, RenameField) and a click's pending collapse is dropped. Taken again, its required
                 // properties are the new row's.
+                ListView.onReused: request.leavePool()
                 ListView.onPooled: {
+                    request.enterPool();
                     if (entry.renaming)
                         root.tab.cancelRename();
                     entryMouse.collapseOnRelease = false;
                 }
+                readonly property bool pooled: request.pooled
+                readonly property PreviewRequest thumbnailRequest: PreviewRequest {
+                    id: request
+                    model: col.model
+                    row: entry.index
+                    url: entry.url
+                    canPreview: entry.canPreview && entry.isPicture
+                }
+
+                // What the row needs to show its whole name.
+                readonly property real neededWidth: entryName.x + entryName.implicitWidth + Tokens.spacingXs + entry.width - (entryGit.visible ? entryGit.x : entryDots.visible ? entryDots.x : chevron.x)
 
                 width: lv.width
                 height: Tokens.filesColumnRowHeight
                 z: entry.renaming ? 1 : 0 // the field's ring over the rows beside it
                 opacity: entry.dimmed ? Tokens.materialDisabledOpacity : entry.hidden || entry.cut ? Tokens.filesHiddenOpacity : 1
                 Accessible.role: Accessible.ListItem
-                Accessible.name: DisplayName.text(entry.name)
+                Accessible.name: entry.gitText === "" ? DisplayName.text(entry.name) : qsTr("%1, %2", "an item and what Git says of it").arg(DisplayName.text(entry.name)).arg(entry.gitText)
                 Accessible.selectable: true
                 Accessible.selected: entry.selected
                 Accessible.description: entryDots.names
@@ -492,6 +543,7 @@ FocusScope {
                     size: Tokens.filesListIconSize
                     overAccent: entry.emphasized
                     iconName: entry.iconName
+                    thumbnail: entry.isPicture ? entry.thumbnail : ""
                     isDir: entry.isDir
                     folderColor: entry.folderColor
                     folderGlyph: entry.folderGlyph
@@ -499,11 +551,12 @@ FocusScope {
                 }
 
                 ElidedText {
+                    id: entryName
                     textFormat: Text.PlainText
                     visible: !entry.renaming
                     anchors.left: entryIcon.right
                     anchors.leftMargin: Tokens.spacingSm
-                    anchors.right: entryDots.visible ? entryDots.left : chevron.left
+                    anchors.right: entryGit.visible ? entryGit.left : entryDots.visible ? entryDots.left : chevron.left
                     anchors.rightMargin: Tokens.spacingXs
                     anchors.verticalCenter: parent.verticalCenter
                     text: DisplayName.text(entry.name)
@@ -543,6 +596,21 @@ FocusScope {
                     ringColor: entry.emphasized ? Appearance.colors.selection : Appearance.windowFill
                 }
 
+                // What Git says, before them.
+                Loader {
+                    id: entryGit
+                    active: entry.gitSign !== ""
+                    visible: active && !entry.renaming
+                    anchors.right: entryDots.visible ? entryDots.left : chevron.left
+                    anchors.rightMargin: Tokens.spacingXs
+                    anchors.verticalCenter: parent.verticalCenter
+                    sourceComponent: GitSign {
+                        sign: entry.gitSign
+                        name: entry.gitText
+                        color: entry.emphasized ? Appearance.colors.selectionText : Appearance.windowSecondary
+                    }
+                }
+
                 Icon {
                     id: chevron
                     visible: entry.isDir
@@ -574,7 +642,7 @@ FocusScope {
                     anchors.fill: parent
                     enabled: !entry.renaming
                     acceptedButtons: Qt.LeftButton | Qt.RightButton
-                    drag.target: col.model && col.model.isApplications ? null : dragProxy
+                    drag.target: col.model && col.model.isApplications ? null : dragSource
                     drag.threshold: Tokens.filesDragThreshold
                     // Pressed on a row of a selection of several: the selection stays for a drag, a click without one
                     // selects the row at the release (Finder).
@@ -608,10 +676,12 @@ FocusScope {
                         const mods = event.modifiers & (Qt.ShiftModifier | Qt.ControlModifier);
                         if (entry.selected && mods === 0 && col.model.selectedCount > 1) {
                             entryMouse.collapseOnRelease = true;
+                            dragSource.prepare(col.model, entry);
                             return;
                         }
                         col.model.select(entry.index, mods, true);
                         root.userSelected(col.index);
+                        dragSource.prepare(col.model, entry);
                     }
                     onReleased: {
                         if (entryMouse.collapseOnRelease && !entryMouse.drag.active) {
@@ -624,7 +694,7 @@ FocusScope {
                     drag.onActiveChanged: {
                         if (entryMouse.drag.active) {
                             entryMouse.collapseOnRelease = false;
-                            root.startDrag(col.model, entry.iconName);
+                            dragSource.start(col.model);
                         }
                     }
                     // Open with one click (Settings > Mouse): a file opens; a folder shows its column at the first click as always.
@@ -690,12 +760,30 @@ FocusScope {
             }
         }
 
+        // Its edge is a stop of Tab in the column the keyboard works in.
+        PaneEdge {
+            objectName: "columnEdge"
+            x: col.width
+            height: col.height
+            activeFocusOnTab: col.active
+            name: qsTr("Width of the column %1").arg(DisplayName.text(col.model ? col.model.title : ""))
+            value: col.width
+            from: Tokens.filesColumnMinWidth
+            to: flick.width
+            onSizingChanged: root.sizing = sizing
+            onMoved: width => col.draggedWidth = width
+            onChosen: width => col.keepWidth(width)
+            onReset: col.fitWidth()
+            onDismissed: col.focusList()
+        }
+
         // A column that could not be listed says why, centred in it, in the views' shared state form (FolderState, U33).
         FolderState {
             objectName: "columnState"
             anchors.fill: lv
             visible: lv.count === 0 && col.model !== null && !col.model.loading && col.model.error !== ""
             model: col.model
+            keyboard: root.tab
         }
     }
 }

@@ -12,13 +12,13 @@ reason for any value.
   bidirectional formatting character, at most `overview.desktopNameMax` 40 characters, at most 64 names). One label everywhere,
   `services/Desktops.qml` `labelOf`: the name, else "Desktop N" by position on its display, else for a Split View desktop its
   apps ("%1 and %2", one app's name alone, else Full Screen; not renamable). A name follows its desktop's id when others are
-  added, removed or reordered; it goes when Hyprland removes the desktop (`destroyworkspacev2`) or makes a new one of that id
-  (`createworkspacev2`), both reported by `Compositor.desktopRemoved` / `desktopAdded`. Shell restarts and reloads keep the
-  names of the desktops that exist; a display's first desktops, made before the shell starts, keep theirs across sessions.
+  added, removed or reordered; it stays until the person takes it away, and Hyprland keeps the desktop meanwhile, empty or not, from
+  one session to the next (`Compositor.keptDesktops`; ADR-0070, amendment of 24 December). `Compositor.desktopRemoved` and `desktopAdded`
+  (`destroyworkspacev2`, `createworkspacev2`) tell the active layouts that a desktop without a name went (`tiling.md` TL38).
 - **The row** (`OverviewWindow.qml`, keyed by desktop: `ScriptModel` on the workspace id, "plus" for the add button, so a
   desktop that comes or goes adds or removes its own tile and an open name field survives a refresh): a full-width band of
   Highland Mist, class `overlay` (lot 4), the miniatures centred with their names under them (Inter 13; the current desktop's
-  in `typography.titleWeight`, a cue besides the line), the add button at the right edge. The **current desktop wears the
+  in `typography.titleWeight`, a cue besides the line), the add button at the right edge and the button of Mise en place beside it (`arrange`; `docs/specs/window-tools.md` WT22). The **current desktop wears the
   horizon line**: `window.activeLineHeight` (2) of `colors.accentLine` along the miniature's top edge, clipped by its corners,
   never animated (R-4.1.8's line). The **selection ring** (the keyboard's place, a drop target, the chosen window, a focused
   minimized tile, the name field's border) is Grassfield.Ui's `SelectionRing` (docs/design-system.md section 12.13; the drop
@@ -249,7 +249,8 @@ it for its own motion blur and only ever touches its `CMotionBlurTransformer` en
   whole frame damage instead of its own bounding box).
 - The plugin's `transform()` draws the received buffer into a second pooled work buffer, scaled and moved so that the
   window's surface box lands on its layout rect (the minimize snapshot math, `core textureBox`), and returns it. The
-  decorations (titlebar, border, shadow) scale with the window.
+  decorations (titlebar, border, shadow) scale with the window. The whole titlebar, background included: on 0.57 the
+  clip boxes of its clipped elements follow the pass into the transform's canvas (compositor.md HV3, GF-RQ-300).
 - The client is never resized nor configured: `hyprctl clients` at/size identical before, during and after (check
   "sizes"). Its buffers are sampled every frame: a terminal printing the time every 200 ms changes inside its layout
   rect between two frames while an idle one does not (check "live": 2233 px vs 0 px). Frame callbacks keep flowing
@@ -389,6 +390,7 @@ Code: `compositor/src/core/Overview.*` (payload parser and validation, interpola
    - `on:true` again while open (a window opened or closed, a window dragged to a Desktop) retargets: listed windows
      animate from where they are drawn, windows left out go back to their place at once.
    - Use the same `durationMs` and curve for the shell's own label and chrome animation.
+   - **Follow mode** (the three-finger swipe down from an open overview): `{"on":true,"durationMs":0,"curve":[…],"progress":p}` with `p` in [0, 1] draws each transformed window at once between its real place (0) and its layout rect (1), eased by the curve, so the real windows follow the fingers; `windows` may be omitted, or sent to update the layout rects. No animation and no event. The next `on:false` (commit) or `on:true` without `progress` (gone back) retargets smoothly from where the windows are drawn.
 4. **Close.** `{"on":false,"durationMs":350}` (curve optional), before or together with the focus action. The plugin
    also closes on its own when a window chosen by the user takes the keyboard from the chrome (v1 releases the grab,
    then activates the clicked window), when the keyboard leaves the chrome, when the chrome goes away (at once), on a workspace

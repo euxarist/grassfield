@@ -19,7 +19,7 @@ const NAMES = {
     // The key above Tab, bound by keycode so that it works on every layout (grave on US, a different symbol on AZERTY).
     "code:49": QT_TRANSLATE_NOOP("Bindings", "Key above Tab"),
     "plus": "+", "colon": ":", "period": ".", "semicolon": ";", "grave": "`", "apostrophe": "'",
-    "PRINT": QT_TRANSLATE_NOOP("Bindings", "Print Screen"),
+    "PRINT": QT_TRANSLATE_NOOP("Bindings", "Print Screen"), "INSERT": QT_TRANSLATE_NOOP("Bindings", "Insert"),
     // The keys a person may give to an action (OwnShortcuts.js).
     "HOME": QT_TRANSLATE_NOOP("Bindings", "Home"), "END": QT_TRANSLATE_NOOP("Bindings", "End"),
     "PAGE_UP": QT_TRANSLATE_NOOP("Bindings", "Page Up"), "PAGE_DOWN": QT_TRANSLATE_NOOP("Bindings", "Page Down"),
@@ -38,6 +38,7 @@ const GROUPS = [
         "Switch application",
         "Switch to the previous application",
         QT_TRANSLATE_NOOP("Bindings", "Terminal"),
+        QT_TRANSLATE_NOOP("Bindings", "Show or hide the drop-down terminal"),
         QT_TRANSLATE_NOOP("Bindings", "Apps"),
         QT_TRANSLATE_NOOP("Bindings", "Search"),
         QT_TRANSLATE_NOOP("Bindings", "Files"),
@@ -111,6 +112,9 @@ const GROUPS = [
         QT_TRANSLATE_NOOP("Bindings", "Arrange the windows right and in quarters"),
         QT_TRANSLATE_NOOP("Bindings", "Arrange the windows top and in quarters"),
         QT_TRANSLATE_NOOP("Bindings", "Arrange the windows bottom and in quarters"),
+        QT_TRANSLATE_NOOP("Bindings", "Arrange the windows in the active layout"),
+        QT_TRANSLATE_NOOP("Bindings", "Use the next layout on this desktop"),
+        QT_TRANSLATE_NOOP("Bindings", "Use the previous layout on this desktop"),
         QT_TRANSLATE_NOOP("Bindings", "Move the window to the display on the left"),
         QT_TRANSLATE_NOOP("Bindings", "Move the window to the display on the right")
     ]},
@@ -150,6 +154,7 @@ const GROUPS = [
         QT_TRANSLATE_NOOP("Bindings", "Screenshot and recording options"),
         QT_TRANSLATE_NOOP("Bindings", "Capture text from the screen"),
         QT_TRANSLATE_NOOP("Bindings", "Stop the screen recording"),
+        QT_TRANSLATE_NOOP("Bindings", "Bring the pointer back"),
         QT_TRANSLATE_NOOP("Bindings", "Lock screen"),
         QT_TRANSLATE_NOOP("Bindings", "Focus the menu bar"),
         QT_TRANSLATE_NOOP("Bindings", "Focus the status menus"),
@@ -160,6 +165,7 @@ const GROUPS = [
         QT_TRANSLATE_NOOP("Bindings", "Zoom in"),
         QT_TRANSLATE_NOOP("Bindings", "Zoom out"),
         QT_TRANSLATE_NOOP("Bindings", "Turn the colour filter on or off"),
+        QT_TRANSLATE_NOOP("Bindings", "Find the pointer"),
         QT_TRANSLATE_NOOP("Bindings", "Mute"),
         QT_TRANSLATE_NOOP("Bindings", "Volume up"),
         QT_TRANSLATE_NOOP("Bindings", "Volume down"),
@@ -360,7 +366,6 @@ function actions(list, tr, label) {
 // one row, only the rows holding every word of `query` (in the action, its keys or its group, as shown). `tr` translates a
 // text of the "Bindings" context, `label` writes a shortcut ("Super+Shift+N") in the device's style. [{group, title, keys: [text]}].
 function rows(list, query, tr, label) {
-    const words = plain(query).split(/\s+/).filter(w => w !== "");
     const out = [];
     const groups = GROUPS.concat([{id: "other", title: "", items: null}]);
     for (const g of groups) {
@@ -369,11 +374,17 @@ function rows(list, query, tr, label) {
             const keys = keysOf(list, description, tr, label);
             if (keys.length === 0)
                 continue;
-            const row = {group: tr(g.title), title: tr(uiName(description)), keys: keys};
-            const text = plain([row.group, row.title].concat(keys).join(" "));
-            if (words.every(w => text.indexOf(w) >= 0))
-                out.push(row);
+            out.push({group: tr(g.title), title: tr(uiName(description)), keys: keys});
         }
     }
-    return out;
+    return matching(out, query);
+}
+
+// The rows ({group, title, keys: [...]}) whose group, name or keys hold every word of `query`, whatever the case and the accents.
+function matching(rows, query) {
+    const words = plain(query).split(/\s+/).filter(w => w !== "");
+    return rows.filter(row => {
+        const text = plain([row.group, row.title].concat(row.keys).join(" "));
+        return words.every(w => text.indexOf(w) >= 0);
+    });
 }

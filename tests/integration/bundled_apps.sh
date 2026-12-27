@@ -2,11 +2,11 @@
 # The bundled apps (ADR-0055), data only, nothing started:
 #   A  grassfield-desktop depends on grassfield-sanaga and grassfield-notes (the packages' names, ADR-0033 b.6)
 #   B  the Dock's default pins are one list in the schema, the generated defaults, the Dock model and the store:
-#      sanaga, grassfield-notes, foot, org.grassfield.Settings; the earlier default still reads as it
+#      sanaga, grassfield-notes, org.grassfield.Terminal, org.grassfield.Settings; the earlier defaults still read as it
 #   C  the contract desktop entries (sanaga.desktop: text/html, xhtml, http, https; grassfield-notes.desktop: text/markdown,
 #      text/x-markdown) name their binary and never a launcher that resolves the default browser again (omarchy-launch-browser,
 #      xdg-open, omarchy-browser: the fork storm of 2026-10-30)
-# C reads the entries of the PINNED commits (sanaga 67b0296, grassfield-notes 0fcc1fd), vendored byte for byte in
+# C reads the entries of the PINNED commits (sanaga b0c90f0, grassfield-notes eeb95be), vendored byte for byte in
 # tests/fixtures/bundled-apps/ and named by the pin: never the HEAD of a sibling checkout, which moves. A re-pin replaces the file
 # and the name. When GRASSFIELD_SANAGA_GIT / GRASSFIELD_NOTES_GIT name a clone of the sibling repository, the vendored file is
 # also compared with `git show <pin>:packaging/<file>` there (run it bare, from a clone that has the pin).
@@ -27,7 +27,7 @@ done
 [[ $words == *" hyprland="* || $words == *" hyprland>"* || $words == *" hyprland<"* ]] && bad "A hyprland is constrained" || ok "A hyprland is never constrained"
 
 # B
-want='sanaga,grassfield-notes,foot,org.grassfield.Settings'
+want='sanaga,grassfield-notes,org.grassfield.Terminal,org.grassfield.Settings'
 schema=$(python3 -I -c 'import json,sys; d=json.load(open(sys.argv[1])); print(",".join(d["properties"]["dock"]["properties"]["pinned"]["default"]))' "$root/config/schema/grassfield.schema.json")
 defaults=$(python3 -I -c 'import json,sys; print(",".join(json.load(open(sys.argv[1]))["dock"]["pinned"]))' "$root/config/defaults/grassfield.json")
 model=$(sed -n 's/^const DEFAULT_PINNED = \[\(.*\)\];/\1/p' "$root/shell/dock/DockModel.js" | tr -d '" ')
@@ -66,8 +66,8 @@ verify_pin() { # vendored file, clone dir, pin, path in the repository
     bad "C the vendored $(basename "$vendored") differs from $path at $pin in $clone (or the clone lacks the pin)"
   fi
 }
-check_entry "$fixtures/sanaga-67b0296.desktop.pinned" sanaga.desktop "text/html application/xhtml+xml x-scheme-handler/http x-scheme-handler/https"
-check_entry "$fixtures/grassfield-notes-0fcc1fd.desktop.pinned" grassfield-notes.desktop "text/markdown text/x-markdown"
-verify_pin "$fixtures/sanaga-67b0296.desktop.pinned" "${GRASSFIELD_SANAGA_GIT:-}" 67b0296 packaging/sanaga.desktop
-verify_pin "$fixtures/grassfield-notes-0fcc1fd.desktop.pinned" "${GRASSFIELD_NOTES_GIT:-}" 0fcc1fd packaging/grassfield-notes.desktop
+check_entry "$fixtures/sanaga-b0c90f0.desktop.pinned" sanaga.desktop "text/html application/xhtml+xml x-scheme-handler/http x-scheme-handler/https"
+check_entry "$fixtures/grassfield-notes-eeb95be.desktop.pinned" grassfield-notes.desktop "text/markdown text/x-markdown"
+verify_pin "$fixtures/sanaga-b0c90f0.desktop.pinned" "${GRASSFIELD_SANAGA_GIT:-}" b0c90f0 packaging/sanaga.desktop
+verify_pin "$fixtures/grassfield-notes-eeb95be.desktop.pinned" "${GRASSFIELD_NOTES_GIT:-}" eeb95be packaging/grassfield-notes.desktop
 exit "$fail"

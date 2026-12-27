@@ -5,7 +5,10 @@
 // Its own process (scripts/dev/test.sh), offscreen, with HOME and the XDG directories in a scratch directory and no
 // session bus or display: KIO's local file worker does the copies there.
 #include "../../../ui/i18n/inputsecrets.h"
+#include "phones.h"
+#include "picturecopy.h"
 #include "kioprompts.h"
+#include "workers.h"
 
 #include <QApplication>
 #include <QDateTime>
@@ -20,6 +23,7 @@
 #include <QStandardPaths>
 #include <QTemporaryDir>
 #include <QTimer>
+#include <QWindow>
 
 #include <KFileUtils>
 #include <KIO/CopyJob>
@@ -193,6 +197,67 @@ TEST_F(KioDialogsTest, ReplaceWritesTheNewItem)
     EXPECT_EQ(names(QStringLiteral("to")), QStringList{QStringLiteral("a.txt")});
 }
 
+// Skip for all (docs/specs/files.md, "Transfers"): asked once, each item is named, and a file that fails is still asked about.
+TEST_F(KioDialogsTest, SkippingAllNamesEachItemAndStillAsksAboutAFailure)
+{
+    for (const char *name : {"a.txt", "b.txt", "c.txt"}) {
+        write(QStringLiteral("from/") + QLatin1String(name), "new");
+        write(QStringLiteral("to/") + QLatin1String(name), "old");
+    }
+    write(QStringLiteral("from/closed.txt"), "secret");
+    write(QStringLiteral("from/z.txt"), "z");
+    ASSERT_TRUE(QFile::setPermissions(path(QStringLiteral("from/closed.txt")), QFileDevice::WriteOwner));
+    // Root reads it all the same (the CI's container).
+    QFile closed(path(QStringLiteral("from/closed.txt")));
+    const bool fails = !closed.open(QIODevice::ReadOnly);
+    QStringList skipped, reasons;
+    const auto c = QObject::connect(s_prompts, &KioPrompts::skipped, [&](KJob *, const QUrl &source, const QString &name, const QString &reason) {
+        EXPECT_EQ(source, url(QStringLiteral("from/") + name));
+        skipped << name;
+        reasons << reason;
+    });
+    answer({{QStringLiteral("button"), QStringLiteral("skip")}, {QStringLiteral("applyToAll"), true}});
+    QList<QUrl> sources;
+    for (const char *name : {"a.txt", "b.txt", "c.txt", "closed.txt", "z.txt"})
+        sources << url(QStringLiteral("from/") + QLatin1String(name));
+    EXPECT_TRUE(run(withGrassfieldsDelegate(KIO::copy(sources, url(QStringLiteral("to")), KIO::HideProgressInfo))));
+    QObject::disconnect(c);
+    EXPECT_EQ(lastError, 0);
+    EXPECT_EQ(m_asked.size(), fails ? 2 : 1);
+    ASSERT_EQ(skipped.size(), fails ? 4 : 3);
+    EXPECT_EQ(skipped.mid(0, 3).join(QLatin1Char(' ')).toStdString(), "a.txt b.txt c.txt");
+    if (fails) {
+        EXPECT_EQ(skipped.at(3).toStdString(), "closed.txt");
+        EXPECT_EQ(reasons.at(3).toStdString(), "Can’t be read");
+        // z.txt may be there by then: the question says nothing of the others.
+        const QString said = m_asked.at(1).value(QStringLiteral("text")).toString();
+        EXPECT_TRUE(said.contains(QStringLiteral("closed.txt")) && !said.contains(QStringLiteral("Nothing was copied"))) << said.toStdString();
+    }
+    EXPECT_EQ(read(QStringLiteral("to/b.txt")), QByteArray("old"));
+    EXPECT_EQ(read(QStringLiteral("to/z.txt")), QByteArray("z")) << "what follows is copied";
+}
+
+// The folders and the files in the way have each their answer.
+TEST_F(KioDialogsTest, SkippingAllFoldersLeavesTheFilesToTheirOwnQuestion)
+{
+    for (const char *name : {"one", "two"}) {
+        QDir().mkpath(path(QStringLiteral("from/") + QLatin1String(name)));
+        QDir().mkpath(path(QStringLiteral("to/") + QLatin1String(name)));
+        write(QStringLiteral("from/") + QLatin1String(name) + QStringLiteral("/in.txt"), "new");
+    }
+    write(QStringLiteral("from/a.txt"), "new");
+    write(QStringLiteral("to/a.txt"), "old");
+    int left = 0;
+    const auto c = QObject::connect(s_prompts, &KioPrompts::skipped, [&left] { ++left; });
+    answer({{QStringLiteral("button"), QStringLiteral("skip")}, {QStringLiteral("applyToAll"), true}});
+    EXPECT_TRUE(run(withGrassfieldsDelegate(KIO::copy({url(QStringLiteral("from/one")), url(QStringLiteral("from/two")), url(QStringLiteral("from/a.txt"))}, url(QStringLiteral("to")), KIO::HideProgressInfo))));
+    QObject::disconnect(c);
+    EXPECT_EQ(m_asked.size(), 2);
+    EXPECT_EQ(left, 3);
+    EXPECT_TRUE(names(QStringLiteral("to/one")).isEmpty());
+    EXPECT_EQ(read(QStringLiteral("to/a.txt")), QByteArray("old"));
+}
+
 TEST_F(KioDialogsTest, KeepBothNamesTheNewItemAsKioWould)
 {
     write(QStringLiteral("from/a.txt"), "new");
@@ -301,6 +366,35 @@ TEST_F(KioDialogsTest, TheSheetsAnswerReachesTheJob)
     EXPECT_EQ(s_prompts->current(), shown);
     s_prompts->reply(shown.value(QStringLiteral("id")).toInt(), {{QStringLiteral("button"), QStringLiteral("replace")}});
     EXPECT_TRUE(s_prompts->current().isEmpty());
+    ASSERT_TRUE(waitFor([&finished] {
+        return finished;
+    }));
+    EXPECT_EQ(lastError, 0);
+    EXPECT_EQ(read(QStringLiteral("to/a.txt")), QByteArray("new"));
+}
+
+// A paused copy (docs/specs/files.md, "Transfers"): its question can be answered, and the answer is given when it goes on.
+TEST_F(KioDialogsTest, TheAnswerToAPausedCopyWaitsWithIt)
+{
+    write(QStringLiteral("from/a.txt"), "new");
+    write(QStringLiteral("to/a.txt"), "old");
+    KIO::CopyJob *job = withGrassfieldsDelegate(KIO::copy(url(QStringLiteral("from/a.txt")), url(QStringLiteral("to")), KIO::HideProgressInfo));
+    bool finished = false;
+    QObject::connect(job, &KJob::result, [&finished] {
+        finished = true;
+    });
+    ASSERT_TRUE(waitFor([] {
+        return !s_prompts->current().isEmpty();
+    }));
+    ASSERT_TRUE(job->suspend());
+    s_prompts->reply(s_prompts->current().value(QStringLiteral("id")).toInt(), {{QStringLiteral("button"), QStringLiteral("replace")}});
+    EXPECT_TRUE(s_prompts->current().isEmpty());
+    QEventLoop pause;
+    QTimer::singleShot(200, &pause, &QEventLoop::quit);
+    pause.exec();
+    EXPECT_FALSE(finished);
+    EXPECT_EQ(read(QStringLiteral("to/a.txt")), QByteArray("old"));
+    ASSERT_TRUE(job->resume());
     ASSERT_TRUE(waitFor([&finished] {
         return finished;
     }));
@@ -761,6 +855,16 @@ TEST_F(KioDialogsTest, UndoKeepsACopyChangedSince)
     EXPECT_TRUE(s_reported.first().contains(QStringLiteral("a.txt"))) << s_reported.first().toStdString();
     EXPECT_EQ(read(QStringLiteral("to/a.txt")), QByteArray("new"));
     EXPECT_NE(dynamic_cast<GrassfieldUndoUi *>(KIO::FileUndoManager::self()->uiInterface()), nullptr);
+    // The undo is over: it no longer keeps the application running once its last window is closed.
+    QWindow window;
+    window.show();
+    QTimer::singleShot(0, &window, &QWindow::close);
+    QTimer tooLong;
+    tooLong.setSingleShot(true);
+    QObject::connect(&tooLong, &QTimer::timeout, &tooLong, [] { QCoreApplication::exit(1); });
+    tooLong.start(5000);
+    EXPECT_EQ(QCoreApplication::exec(), 0);
+    Workers::startAgainForTests();
 }
 
 TEST_F(KioDialogsTest, UndoOfALinkOpensNoProgressWindow)
@@ -941,6 +1045,12 @@ TEST(InputSecrets, AHiddenLineEditTellsAnInputMethodNothing)
 
 int main(int argc, char **argv)
 {
+    // The child that makes copies of pictures is this very binary (PictureJob runs QCoreApplication::applicationFilePath()).
+    if (PictureCopy::isChildInvocation(argc, argv))
+        return PictureCopy::childMain(argc, argv);
+    // And the one that lists the phones (Phones).
+    if (Phones::isChildInvocation(argc, argv))
+        return Phones::childMain(argc, argv);
     ::testing::InitGoogleTest(&argc, argv);
     // A scratch home: KIO's worker, FileUndoManager and Qt write nothing of the session that runs the tests. Grassfield's own
     // GRASSFIELD_STATE_HOME and GRASSFIELD_CONFIG_HOME win over the XDG folders (runmode.h; the dev shells set them to .dev

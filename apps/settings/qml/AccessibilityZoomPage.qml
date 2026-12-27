@@ -8,6 +8,17 @@ SettingsPage {
 
     required property var store
 
+    // The keys, as the person has them (Keyboard > Keyboard Shortcuts…).
+    ShortcutKeys {
+        id: shortcutKeys
+        backend: root.store.backend
+    }
+    readonly property list<string> keys: [
+        shortcutKeys.keys("Turn screen zoom on or off", "SUPER + ALT + 8", qsTr("Super+Alt+8")),
+        shortcutKeys.keys("Zoom in", "SUPER + ALT + EQUAL", qsTr("Super+Alt+=")),
+        shortcutKeys.keys("Zoom out", "SUPER + ALT + MINUS", qsTr("Super+Alt+-"))
+    ]
+
     title: qsTr("Zoom")
 
     // The same steps as the keys (Super + Alt + = and -): 1.5 to 5 in halves; a hand-edited level outside them as it is.
@@ -23,7 +34,8 @@ SettingsPage {
     }
 
     SettingsGroup {
-        footnote: qsTr("Super + Alt + 8 turns zoom on or off, Super + Alt + = and Super + Alt + - change the level. The screen is magnified around the pointer.")
+        footnote: (root.keys.indexOf("") < 0 ? qsTr("%1 turns zoom on or off, %2 and %3 change the level.").arg(root.keys[0]).arg(root.keys[1]).arg(root.keys[2]) + " " : "")
+            + qsTr("The screen is magnified around the pointer.")
 
         SettingsRow {
             title: qsTr("Zoom")

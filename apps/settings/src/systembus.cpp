@@ -1,6 +1,7 @@
 #include "systembus.h"
 
 #include "accounts.h"
+#include "connectbus.h"
 #include "systemguard.h"
 
 #include <QByteArray>
@@ -143,10 +144,18 @@ const QString kDBusName = QStringLiteral("org.freedesktop.DBus");
 const QString kDBusPath = QStringLiteral("/org/freedesktop/DBus");
 // A portal that does not answer costs this much, once per read (review of 4ca0246, L4).
 constexpr int kPortalReadMs = 1000;
-const QList<QPair<QString, QString>> &privacyPortals()
+// The property that says a portal can do something. A RemoteDesktop portal without a device to give (0) counts as missing: Connect's
+// backend is named in the session (ADR-0103, lot C6) and runs only while another device may move the pointer.
+struct PrivacyPortal {
+    QString key;
+    QString iface;
+    QString property;
+};
+const QList<PrivacyPortal> &privacyPortals()
 {
-    static const QList<QPair<QString, QString>> portals{{QStringLiteral("background"), QStringLiteral("org.freedesktop.portal.Background")},
-                                                        {QStringLiteral("remoteDesktop"), QStringLiteral("org.freedesktop.portal.RemoteDesktop")}};
+    static const QList<PrivacyPortal> portals{
+        {QStringLiteral("background"), QStringLiteral("org.freedesktop.portal.Background"), QStringLiteral("version")},
+        {QStringLiteral("remoteDesktop"), QStringLiteral("org.freedesktop.portal.RemoteDesktop"), QStringLiteral("AvailableDeviceTypes")}};
     return portals;
 }
 // The saved selections of screen sharing and remote desktop: page key -> store table.
@@ -647,6 +656,9 @@ bool isReadOnlyCall(const QString &service, const QString &iface, const QString 
     // Users (ADR-0077): AccountsService's accounts and their properties, logind's signed-in users. Every change is an action.
     if (isAccountsReadCall(service, iface, member))
         return true;
+    // Connect (ADR-0103): what its service says of itself and of the devices.
+    if (isConnectReadCall(service, iface, member))
+        return true;
     // The General pane's services: their properties, the list of time zones and the user's unit files.
     if (service == kHostService || service == kTimeService || service == kSyncService || service == kLocaleService) {
         if (iface == kProps)
@@ -664,10 +676,11 @@ bool isReadOnlyCall(const QString &service, const QString &iface, const QString 
     // The bus: only whether the desktop portal runs.
     if (service == kDBusName)
         return iface == kDBusName && member == QLatin1String("NameHasOwner") && args.size() == 1 && args.at(0).toString() == kPortal;
-    // The desktop portal: only the version of the two portals Privacy & Security asks about.
+    // The desktop portal: only the property of the two portals that Privacy & Security asks about.
     if (service == kPortal)
-        return iface == kProps && member == QLatin1String("Get") && args.size() == 2 && args.at(1).toString() == QLatin1String("version")
-            && std::any_of(privacyPortals().cbegin(), privacyPortals().cend(), [&](const QPair<QString, QString> &p) { return args.at(0).toString() == p.second; });
+        return iface == kProps && member == QLatin1String("Get") && args.size() == 2
+            && std::any_of(privacyPortals().cbegin(), privacyPortals().cend(),
+                           [&](const PrivacyPortal &p) { return args.at(0).toString() == p.iface && args.at(1).toString() == p.property; });
     // The permission store: its tables and entries.
     if (service == kPermStore)
         return iface == kPermStore
@@ -1435,10 +1448,10 @@ StateResult privacyState(BusCaller &bus)
     QJsonObject portals;
     const BusReply owned = bus.call(kDBusName, kDBusPath, kDBusName, QStringLiteral("NameHasOwner"), {kPortal}, kPortalReadMs);
     const bool running = owned.ok && !owned.args.isEmpty() && owned.args.first().toBool();
-    for (const auto &[key, iface] : running ? privacyPortals() : QList<QPair<QString, QString>>{}) {
-        const BusReply v = bus.call(kPortal, kPortalPath, kProps, QStringLiteral("Get"), {iface, QStringLiteral("version")}, kPortalReadMs);
+    for (const auto &[key, iface, property] : running ? privacyPortals() : QList<PrivacyPortal>{}) {
+        const BusReply v = bus.call(kPortal, kPortalPath, kProps, QStringLiteral("Get"), {iface, property}, kPortalReadMs);
         if (v.ok) {
-            portals.insert(key, true);
+            portals.insert(key, unwrap(v.args.value(0)).toUInt() > 0);
         } else if (v.error.contains(QLatin1String("InvalidArgs")) || v.error.contains(QLatin1String("UnknownInterface"))
                    || v.error.contains(QLatin1String("UnknownProperty")) || v.error.contains(QLatin1String("UnknownObject"))) {
             portals.insert(key, false);
@@ -1609,7 +1622,8 @@ bool sessionAction(const QVariantMap &op)
 {
     const QString name = op.value(QStringLiteral("op")).toString();
     // One's own password (ADR-0077 section 1b): passwd(1), then the Vault on the session bus.
-    return name.startsWith(QLatin1String("user.")) || name.startsWith(QLatin1String("privacy.")) || name == QLatin1String("account.setOwnPassword");
+    return name.startsWith(QLatin1String("user.")) || name.startsWith(QLatin1String("privacy.")) || name == QLatin1String("account.setOwnPassword")
+        || isConnectAction(op);
 }
 
 bool privilegedAction(const QVariantMap &op)
@@ -1702,6 +1716,9 @@ bool validAction(const QVariantMap &op)
     // Users (ADR-0077): accounts.h.
     if (isAccountAction(op))
         return validAccountAction(op);
+    // Connect (ADR-0103): connectbus.h.
+    if (isConnectAction(op))
+        return validConnectAction(op);
     return false;
 }
 
@@ -2173,6 +2190,10 @@ QString runAction(BusCaller &bus, const QVariantMap &op, const QStringList &ownD
     // Users (ADR-0077): AccountsService asks polkit itself for each change (accounts.h).
     if (isAccountAction(op))
         return runAccountAction(bus, op, systemAccountsHost());
+
+    // Connect (ADR-0103): Grassfield's own service on the session bus (connectbus.h).
+    if (isConnectAction(op))
+        return runConnectAction(bus, op);
 
     // General (ADR-0030): the service asks the polkit agent (interactive = true) and answers once the user did.
     if (name == QLatin1String("host.setName")) {

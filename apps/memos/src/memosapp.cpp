@@ -19,6 +19,7 @@
 #include <QJsonObject>
 #include <QMetaObject>
 #include <QQuickTextDocument>
+#include <QRegularExpression>
 #include <QStandardPaths>
 #include <QTime>
 #include <QWindow>
@@ -30,6 +31,23 @@ namespace {
 QString configFile()
 {
     return grassfield::apps::runmode::configDir() + QStringLiteral("/grassfield.json");
+}
+
+// Settings › Mouse › Middle-click paste, in the file the session's configuration reads (config/hypr/grassfield/input.lua).
+QString mouseFile()
+{
+    return grassfield::apps::runmode::configDir() + QStringLiteral("/mouse-trackpad.lua");
+}
+
+// One key of that generated file, read as text and never run; true without it.
+bool middleClickPasteIn(const QString &path)
+{
+    QFile f(path);
+    if (!f.open(QIODevice::ReadOnly) || f.size() >= 64 * 1024)
+        return true;
+    static const QRegularExpression pair(QStringLiteral("^\\s*middle_click_paste\\s*=\\s*(true|false)\\b"), QRegularExpression::MultilineOption);
+    const QRegularExpressionMatch match = pair.match(QString::fromUtf8(f.readAll()));
+    return !match.hasMatch() || match.captured(1) == QLatin1String("true");
 }
 
 } // namespace
@@ -66,10 +84,15 @@ MemosApp::MemosApp(const QString &storeDir, std::function<QHash<QString, Frame>(
         m_watcher.addPath(dir);
     if (QFileInfo::exists(file))
         m_watcher.addPath(file);
+    if (QFileInfo::exists(mouseFile()))
+        m_watcher.addPath(mouseFile());
     const auto reread = [this] {
         const QString f = configFile();
         if (QFileInfo::exists(f) && !m_watcher.files().contains(f))
             m_watcher.addPath(f);
+        const QString mouse = mouseFile();
+        if (QFileInfo::exists(mouse) && !m_watcher.files().contains(mouse))
+            m_watcher.addPath(mouse);
         readAppearance();
     };
     connect(&m_watcher, &QFileSystemWatcher::fileChanged, this, reread);
@@ -477,6 +500,7 @@ void MemosApp::readAppearance()
     QString accent = QStringLiteral("multicolor");
     QString highlight = QStringLiteral("automatic");
     QString shortcutSetting;
+    const bool middlePaste = middleClickPasteIn(mouseFile());
     QFile f(configFile());
     if (f.open(QIODevice::ReadOnly) && f.size() < 1024 * 1024) {
         const QJsonObject root = QJsonDocument::fromJson(f.readAll()).object();
@@ -503,7 +527,7 @@ void MemosApp::readAppearance()
     }
     const QString shortcuts = grassfield::apps::shortcutStyle(shortcutSetting, m_macDevice);
     if (dark != m_dark || reduce != m_reduceMotion || contrast != m_increaseContrast || opaque != m_reduceTransparency || scale != m_textScale || density != m_density || controlsSide != m_controlsSide || accent != m_accentColor
-        || highlight != m_accentHighlight || shortcuts != m_shortcutStyle) {
+        || highlight != m_accentHighlight || shortcuts != m_shortcutStyle || middlePaste != m_middleClickPaste) {
         m_dark = dark;
         m_reduceMotion = reduce;
         m_increaseContrast = contrast;
@@ -514,6 +538,7 @@ void MemosApp::readAppearance()
         m_accentColor = accent;
         m_accentHighlight = highlight;
         m_shortcutStyle = shortcuts;
+        m_middleClickPaste = middlePaste;
         emit appearanceChanged();
     }
 }

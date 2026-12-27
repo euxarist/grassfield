@@ -44,6 +44,10 @@ printf 'GRASSFIELD_REPO_BASE=%s\nGRASSFIELD_REPO_MIRRORS=\nGRASSFIELD_REPO_BASE_
 python3 -I "$root/packaging/install/render.py" --conf "$root/packaging/pacman/repository.conf" --template "$TPL" \
   --out "$W/render/shipped" --version-file "$W/version-pre" >"$W/o" 2>&1
 expect 'render accepts the shipped repository.conf (real host, owner key)' "$?" 0
+# The checksum people compare is written by hand in docs/install.md, once in each language.
+python3 -I "$root/packaging/install/render.py" --conf "$root/packaging/pacman/repository.conf" --template "$TPL" --out "$W/render/release" >"$W/o" 2>&1
+expect 'docs/install.md gives the checksum of this script, in both languages' \
+  "$(grep -c -F "$(sha256sum "$W/render/release/grassfield-install.sh" | cut -d' ' -f1)" "$root/docs/install.md")" 2
 sed 's#^GRASSFIELD_REPO_BASE=.*#GRASSFIELD_REPO_BASE=https://packages.grassfield.invalid#' "$W/good.conf" >"$W/placeholder.conf"
 python3 -I "$root/packaging/install/render.py" --conf "$W/placeholder.conf" --template "$TPL" \
   --out "$W/render/placeholder" >"$W/o" 2>&1
@@ -799,6 +803,66 @@ expect 'rebuild failed and the previous theme refused: exit 1' "$rc" 1
 has 'that case says the previous theme could NOT be set back' 'could NOT be set back' "$W/out"
 hasnt 'that case never says the boot theme is active' 'boot theme active' "$W/out"
 expect 'that case ran one rebuild only' "$(grep -c '^limine-mkinitcpio' "$S/calls")" 1
+
+# Omarchy's own command (4.6), for the boot loaders Omarchy manages. On a computer installed with it (systemd-boot) there is no Limine
+# and no preset: `mkinitcpio -P` fails there ("No presets found"), so it must not be what runs.
+mk_omarchy_boot() { # <what omarchy-boot-backend prints>
+  stub omarchy-boot-backend <<EOF
+#!/bin/bash
+[[ \${1:-} == --managed || \$# == 0 ]] || exit 2
+echo $1
+EOF
+  stub omarchy-boot-rebuild <<'EOF'
+#!/bin/bash
+echo "omarchy-boot-rebuild $*" >>"$GF_STUB/calls"
+[[ -f $GF_STUB/rebuild_fail ]] && exit 1
+exit 0
+EOF
+}
+fresh; rm -f "$BIN/limine-mkinitcpio"; mk_omarchy_boot systemd-boot; run '' --yes
+expect 'systemd-boot: exits 0' "$rc" 0
+has 'systemd-boot: Omarchy'"'"'s own rebuild was run' 'sudo omarchy-boot-rebuild' "$S/calls"
+hasnt 'systemd-boot: mkinitcpio -P was not' 'mkinitcpio -P' "$S/calls"
+has 'systemd-boot: the boot theme is active' 'boot theme active' "$W/out"
+fresh; rm -f "$BIN/limine-mkinitcpio"; touch "$S/rebuild_fail"; run '' --yes
+expect 'systemd-boot, both rebuilds fail: stops with exit 1' "$rc" 1
+has 'systemd-boot, both rebuilds fail: the exact retry command' 'sudo omarchy-boot-rebuild' "$W/out"
+has 'systemd-boot, both rebuilds fail: names the boot menu generically' 'your boot menu' "$W/out"
+fresh; mk_omarchy_boot limine; run '' --yes
+has 'Limine managed by Omarchy: its own rebuild was run' 'sudo omarchy-boot-rebuild' "$S/calls"
+hasnt 'Limine managed by Omarchy: limine-mkinitcpio is not run beside it' 'sudo limine-mkinitcpio' "$S/calls"
+fresh; mk_omarchy_boot none; run '' --yes
+has 'Omarchy manages no boot loader here: limine-mkinitcpio, as before' 'sudo limine-mkinitcpio' "$S/calls"
+hasnt 'Omarchy manages no boot loader here: its rebuild, which would build nothing, is not run' 'omarchy-boot-rebuild' "$S/calls"
+# The start screen is Omarchy's own splash (its hook in place of Plymouth's): nothing draws a Plymouth theme, so none is set, no boot image is
+# rebuilt, and nothing says that a new start screen comes. The drop-ins' hooks win, as for mkinitcpio.
+mk_splash() { # <the drop-in's splash hook>
+  mkdir -p "$R/etc/mkinitcpio.conf.d"
+  echo 'HOOKS=(base udev plymouth block filesystems)' >"$R/etc/mkinitcpio.conf"
+  # shellcheck disable=SC2016
+  echo "_s=$1"'; HOOKS=(base udev "$_s" block encrypt filesystems)' >"$R/etc/mkinitcpio.conf.d/00-omarchy-hooks.conf"
+}
+fresh; rm -f "$BIN/limine-mkinitcpio"; mk_omarchy_boot systemd-boot; mk_splash omarchy-splash; run '' --yes
+expect 'Omarchy'"'"'s splash: exits 0' "$rc" 0
+has 'Omarchy'"'"'s splash: it is said' "this computer's is Omarchy's own" "$W/out"
+hasnt 'Omarchy'"'"'s splash: no boot theme is set' 'plymouth-set-default-theme grassfield' "$S/calls"
+hasnt 'Omarchy'"'"'s splash: no boot image is rebuilt' 'boot-rebuild' "$S/calls"
+hasnt 'Omarchy'"'"'s splash: nor by mkinitcpio' 'mkinitcpio' "$S/calls"
+hasnt 'Omarchy'"'"'s splash: no new start screen is promised' 'new boot screen' "$W/out"
+expect 'Omarchy'"'"'s splash: the boot theme is left' "$(cat "$S/plymouth")" omarchy
+fresh; mk_omarchy_boot systemd-boot; mk_splash omarchy-splash; run '' --dry-run --yes
+has 'Omarchy'"'"'s splash: the plan has nothing to do for the start screen' 'nothing to do: the start screen of this computer' "$W/out"
+hasnt 'Omarchy'"'"'s splash: the short plan promises no start screen' 'startup screen takes' "$W/out"
+fresh; mk_omarchy_boot systemd-boot; mk_splash plymouth; run '' --yes
+has 'Plymouth'"'"'s hook in the drop-in: the boot theme is set' 'sudo plymouth-set-default-theme grassfield' "$S/calls"
+has 'Plymouth'"'"'s hook in the drop-in: the short plan names the start screen' 'startup screen takes' "$W/out"
+has 'Plymouth'"'"'s hook in the drop-in: the new start screen is announced' 'new boot screen' "$W/out"
+mk_splash omarchy-splash; : >"$S/calls"; run '' --uninstall --yes
+expect 'uninstall under Omarchy'"'"'s splash: exits 0' "$rc" 0
+expect 'uninstall under Omarchy'"'"'s splash: the previous theme is named again' "$(cat "$S/plymouth")" omarchy
+hasnt 'uninstall under Omarchy'"'"'s splash: no boot image is rebuilt' 'boot-rebuild' "$S/calls"
+hasnt 'uninstall under Omarchy'"'"'s splash: nor by mkinitcpio' 'mkinitcpio' "$S/calls"
+rm -f "$BIN/omarchy-boot-backend" "$BIN/omarchy-boot-rebuild"; mk_rebuild
 
 # ---- 9. snapshot ---------------------------------------------------------------------------------------------------
 fresh; echo 1 >"$S/snap_rc"; echo root,/ >"$S/snapper_configs"; run '' --yes

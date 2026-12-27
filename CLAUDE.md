@@ -4,7 +4,7 @@ For everyone who builds Grassfield: maintainers, contributors and agents. Read i
 purpose. Copy it as `AGENTS.md` for tools that read that name.
 
 Grassfield is a desktop session for Omarchy 4: Hyprland 0.56.x/0.57.x with a Lua config, one Quickshell 0.3.x shell, Qt 6
-Quick apps, an optional compositor plugin. Version 1.0.0-rc16 (the direction change, lots 0 to 7, the UI audit remediation, the December finish campaign and the two usage audits of December); the public 1.0 waits for gates D1b and D1c.
+Quick apps, an optional compositor plugin. Version 1.0.0-rc16 (the direction change, lots 0 to 7, the UI audit remediation, the December finish campaign, the two usage audits of December, lots 8 to 12: ADR-0079, and lot 13, Ask, Say and Act: ADR-0094); the public 1.0 waits for gates D1b and D1c.
 
 ## 1. What decides
 
@@ -33,7 +33,8 @@ Grassfield's own.
 ## 3. Never
 
 - An Apple asset, font, symbol, sound, wallpaper, icon or artwork, traced or copied; SF Pro, SF Symbols or a clone.
-- An Apple product name in a visible string or in a new identifier (`tests/ci/ui_names.py`). Use the words of
+- An Apple product name for something of Grassfield's, in a visible string or in a new identifier (`tests/ci/ui_names.py`).
+  Someone else's device or service keeps its real name in a sentence about it (iPhone, WhatsApp; R-4.8.6). Use the words of
   `docs/design-system.md` section 13 (Regard, Afficher la fiche, Le Fil, Silence, Plateaux…).
 - Traffic lights (three coloured dots), a Genie minimize, Dock magnification (not even as an option), a launch bounce, an
   attention hop, a "poof", fanned stacks, a running dot.
@@ -63,7 +64,7 @@ Grassfield's own.
 
 ## 5. How work is done
 
-- **One pull request per lot or per focused change.** Lots 0 to 7 are in the cahier, section 12. Do not mix lots.
+- **One pull request per lot or per focused change.** Lots 0 to 13 are in the cahier, section 12. Do not mix lots.
 - **Before code**, for anything that crosses modules, adds a dependency, a service, a language or a top-level directory:
   an ADR in `docs/decisions/` (next free number after the last file there).
 - **Run before opening the pull request**: `just check-quick` (or `just check` when `compositor/` changed), `just test`,
@@ -92,7 +93,8 @@ Grassfield's own.
 | C1, Q1, Q3 | soak, zero lint warnings, coverage ≥ 70 % | `docs/testing/gates.md` |
 | R12 | security review | `shell/security/` and the other flagged paths |
 
-The public 1.0 ships only with lots 0 to 7 merged and D1a, D1b, D1c and every existing gate passing.
+The public 1.0 ships only with lots 0 to 13 merged and D1a, D1b, D1c and every existing gate passing. A slice of lot 13
+that misses its threshold or its security review is left out instead of holding the release (Q-82, ADR-0094).
 
 ## 7. Definition of done
 
@@ -109,7 +111,7 @@ pass; the spec is updated; the captures are attached; it meets the finish standa
 >   a reason. When a screen has no precedent here, follow the cahier and the design system.
 > - **Tokens only**, each with a source that cites a Grassfield decision. `just check-literals` fails on a literal.
 > - **Highland Mist** is the only translucent material. Blur is real (the compositor's effect or layer rules).
-> - **No Apple assets, no Apple names** (`tests/ci/ui_names.py`, ADR-0003).
+> - **No Apple assets, no Apple names for what is Grassfield's** (`tests/ci/ui_names.py`, ADR-0003, cahier R-4.8.6).
 > - **Every visible string is translatable**; English is the source, French the first translation.
 > - **Accessibility and motion**: Reduce Motion, Increase Contrast and Reduce Transparency honoured; contrast roles tested
 >   (`just check-contrast`); colour gates D1a and A2.

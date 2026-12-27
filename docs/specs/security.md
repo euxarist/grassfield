@@ -196,6 +196,11 @@ of the shell, as the user, read-only towards pacman) and returns nothing it foun
 one that does not exist, when an action has no real-session caller or is gated, and when a dev or fixtures function
 does not check its gate.
 
+`agent open` runs nothing either, but it opens a way to run something: the shell then connects to the socket of the program that asked, and
+answers a closed list of tools there (`docs/specs/act.md`, ADR-0094 D-6; **dedicated review R12 required**). It answers `off` until the person turns
+agents on in Settings. What changes something there waits for the person's answer to the shell's own request (section 4 of that file), and no IPC
+function gives that answer in a real session.
+
 <!-- ipc-inventory:begin -->
 | Target | Functions | Class | Caller, or why it is gated |
 |---|---|---|---|
@@ -203,8 +208,9 @@ does not check its gate.
 | lock | lid | action | on the security instance: lid switch: `config/hypr/grassfield/system.lua` → `/usr/lib/grassfield/grassfield-lid closed` (D-4). Only ever locks; `docked` in clamshell mode |
 | lock | state | action | on the security instance: `packaging/bin/grassfield-security-status`. `unlocked` or `locked` only (ADR-0010 S3; `locking` answers `locked`), never private state; read-only. The UI reads the published state file instead ("Lock state across processes") |
 | lock | status, devReload, devPauseOwnershipCheck, devForgeUnlockedAnswer, devLockView | dev | `reload_locked.sh`, `l2_wrong_password.sh`; the pause widens the foreign-release window |
-| idle | inhibit | action | on the security instance: the UI's lease of the applications' org.freedesktop.ScreenSaver inhibitors, which the menu bridge serves to the UI (`shell/services/LockClient.js`: 150 s, renewed every 60 s while one is held, 0 ends it; the security side bounds it at 150 s, `IdleModel.inhibitLeaseMs`). Only ever keeps the idle dim and lock off for one lease, as an application's own Wayland idle inhibitor does; a manual lock, the lid and the lock before sleep are unaffected; a UI that crashed cannot keep it on |
+| idle | inhibit | action | on the security instance: the UI's lease of the applications' org.freedesktop.ScreenSaver inhibitors, which the menu bridge serves to the UI, and of Stay Awake (ADR-0079 section 3.4; docs/specs/controlcenter.md "Stay Awake") (`shell/services/LockClient.js`: 150 s, renewed every 60 s while one is held, 0 ends it; the security side bounds it at 150 s, `IdleModel.inhibitLeaseMs`). Only ever keeps the idle dim and lock off for one lease, as an application's own Wayland idle inhibitor does; a manual lock, the lid and the lock before sleep are unaffected; a UI that crashed cannot keep it on |
 | idle | playing | action | on the security instance: the UI's lease while a player plays (MPRIS, `Media.playing`; the same 150 s, renewed every 60 s, 0 ends it, the same bound). Only ever keeps the computer from going to sleep by itself for one lease: the dim, the idle lock, the display-off lock and the displays' power-off never read it |
+
 | idle | status, devSleep, devDisplayOff, devAutoSleep | dev | on the security instance: `reload_locked.sh`, `lock_privacy.sh`; `devAutoSleep` shortens the automatic sleep delay (the dev session never suspends) |
 | saver | status, devDelay, devShow | dev | the screen saver's nested checks (ADR-0032): `devDelay` arms it after a test's delay, `devShow` shows it at once (refused while locked); off in a dev session otherwise |
 | polkit | status | dev | on the security instance since ADR-0041 S3: registration state (the journal has it in a real session) |
@@ -214,6 +220,9 @@ does not check its gate.
 | search | clipboard | action | SUPER+CTRL+V (Search in its Clipboard view, ADR-0034; again closes it; refused while locked through `show()`) |
 | search | open, close, query, status | dev | `status` returns what the user types; `query`/`open` inject a query |
 | search | filter | fixtures | visual tests |
+| search | detail | fixtures | visual tests: opens the detail view (command palette P11) on a level given as JSON; a text to read and copy, nothing runs from it |
+| search | localModels | action | Settings > Search (`apps/settings/src/backend.cpp` `askShellForModels`): the names and sizes of the models Ollama has on this computer, and which of them Say is offered with, read-only; any local program can read them from Ollama itself. It starts a look, never a question |
+| search | askServices | action | Settings > Search (`apps/settings/src/backend.cpp` `askShellForServices`): for each service a question can be sent to, whether it is on, whether the person's agent for it can be asked, and the account that agent says; any local program can ask the agent the same. It asks the agent how it is only when the service is on, and never sends a question |
 | search | addItem, updateItem, removeItem, importFile, importResult | action | the Settings app's Links and Text Replacements panes (command palette E1b; ADR-0067 D-8; their callers land with E2 and E3, until then `tests/security/ipc_inventory.sh` lists them as pending). Any process of the user can call them, as it could write `commands.json` itself; **nothing they accept is executable**. `commands.json` (`$XDG_CONFIG_HOME/grassfield/`) has one writer, `shell/search/CommandStore.qml`, which runs every request through `CommandsFile.js`, the validator the file reader uses (a request is accepted exactly when a file holding it would be). `addItem(json)`/`updateItem(json)`: `{"list", "item"}`, the list one of `links`, `replacements`, `aiCommands` (key bindings, quick keys and favorites are not reachable over IPC), at most 64 KiB, plain JSON (no duplicate key, no integer beyond 2^53), the link allowlist of D-7 (http, https, mailto without attachment fields, local paths, `file:` with an empty or localhost host); `removeItem(id)`: a `link.`, `text.` or `ai.` id; `importFile(path)`: an absolute path, read by `shell/services/read-import.sh` (never a symbolic link in the last part of the path, a FIFO, a directory, a device, a file of another user or a file over 256 KiB; the open is checked against the path; five seconds at most; nothing is run), the content validated as a `commands.json`, only the links, replacements and AI commands whose id is new are added (what is there wins; bindings in the file are ignored); `importResult()`: the outcome of the last import (`{ok, added, skipped, ignored}` or a reason), no content. Every function answers JSON, `{"ok": true}` or `{"ok": false, "reason"}`, and answers `locked` and changes nothing while the session is locked (`SessionState.refuses`: while `SessionState.locked`, confirmed or not), `loading` before the first read, `file-invalid` while the file on disk fails validation (it is never overwritten: the store serves the last good content until the person has it kept aside, `keepAside()`, which renames it to `commands.json.invalid-<time>` and writes the last good content as a new file), `changed-on-disk` when the file was edited outside while a write ran (the write lands over the edit; the store then writes a valid edit back as the file exactly as the person saved it, or keeps an invalid one in `commands.json.invalid-<time>`; the caller asks again), `busy` with `retryAfterMs` past the rate limit (a token bucket, 10 calls at once then 5 a second, and a duty cycle: each call keeps the next away for nine times the main-thread time it took; measured with a loop of calls on a file at the 256 KiB cap, the store's work was 10.5 to 11.3 % of the shell's main thread and the event loop kept 75 of 80 beats, so the claim is about one tenth, not nothing), a lone surrogate in any string or key is refused (`surrogate`), a write that does not end is killed after 10 s (`write-timeout`), an import that finishes reading after the session locked commits nothing (`locked`), and `not-ready` from the early handler of `shell/shell.qml` before the surface exists. The file is written atomically, 0600 in a 0700 directory, through `write-private.sh` |
 | deferred | release, releaseSurface, status | dev | `tests/shell/deferred_early.sh` (ADR-0056 amendments 1 and 2): with `GRASSFIELD_DEFER_HOLD=1` the on-demand surfaces stay unbuilt until `release`; `status` lists what is pending, built (`live`) and wanted |
 | clipboard | status | dev | returns the clipboard history's items: titles and excerpts are what the user copied (ADR-0034); a real session's helper is reached by no IPC function |
@@ -222,7 +231,12 @@ does not check its gate.
 | anr | report | action | `packaging/session-bin/hyprland-dialog`, the stand-in Hyprland runs as its "not responding" dialog (ADR-0035 D-3). Only marks an app in Force Quit and its Dock menu ("(Not Responding)"); kills nothing, answers `ok` or `refused` (the reason goes to the journal only); refuses another compositor's report, a pid of 1 or below, and a window two processes share |
 | anr | status | dev | returns the marked apps' window titles |
 | activity | quit | action | Activity Monitor's Quit of a process that owns windows (`apps/activity/src/actions.cpp`, through `shellIpcArgs()`; ADR-0038 AM52, AM61): closes the windows whose client is that pid, as the Dock's Quit (an xdg close: the app may ask to save); answers `ok`, `no-windows` (the app then sends SIGTERM itself) or `refused` (a pid of 1 or below); never kills, reads no title; a shell reaches its own compositor's windows only (a nested session's, the nested ones) |
-| picker | request | action | `packaging/session-bin/hyprland-share-picker`, the stand-in xdph runs as its screen-sharing picker (ADR-0035 D-6). Answers `accepted`, `busy` (one picker at a time), `locked` (refused while the session is locked, owner decision Q15) or `refused` (an id or socket not of the stand-in's form: a 128-bit hex id, a 128-bit hex name in `$XDG_RUNTIME_DIR/grassfield/picker/`); accepted, the shell connects to that socket only, shows the panel once the stand-in's window list has come, and answers one choice or a cancel there. The stand-in checks the answer again before xdph reads it (a listed window, a display Hyprland lists). The answer gives the app a token for its choice when Remember this choice is ticked, or when the app asked to keep it only while it runs (read from the portal's own call on the session bus; the token then goes with the app and is never written: system-dialogs.md SP10) |
+| agent | open | action | `packaging/bin/grassfield-mcp`, which the person's own agent runs (ADR-0094 D-6). Answers `off` (the switch in Settings, off by default; asked first), `locked`, `refused` (an id or a socket not of the program's form: a 128-bit hex id, a 128-bit hex name in `$XDG_RUNTIME_DIR/grassfield/agent/`), `busy` (eight are open) or `accepted`; accepted, the shell connects to that socket only |
+| agent | status | dev | returns the open channels and the name each program gave itself (`tests/shell/agent_link.sh`) |
+| agent | tools | dev | returns the shell's list of tools and the values each takes, to compare with the program's (`tests/shell/agent_link.sh`) |
+| agent | asked | dev | returns the request on the screen: the tool, the name the program gave itself and the title |
+| agent | answer | dev | answers the request in the person's place, or presses Stop: **refused in a real session**, where only the person answers (ADR-0094 D-5) |
+| picker | request | action | `packaging/session-bin/hyprland-share-picker`, the stand-in xdph runs as its screen-sharing picker (ADR-0035 D-6). Answers `accepted`, `busy` (one picker at a time, and none while a sheet that asks for a password has the keyboard), `locked` (refused while the session is locked, owner decision Q15) or `refused` (an id or socket not of the stand-in's form: a 128-bit hex id, a 128-bit hex name in `$XDG_RUNTIME_DIR/grassfield/picker/`); accepted, the shell connects to that socket only, shows the panel once the stand-in's window list has come, and answers one choice or a cancel there. The stand-in checks the answer again before xdph reads it (a listed window, a display Hyprland lists). The answer gives the app a token for its choice when Remember this choice is ticked, or when the app asked to keep it only while it runs (read from the portal's own call on the session bus; the token then goes with the app and is never written: system-dialogs.md SP10) |
 | picker | status, choose | dev | `status` returns the open request and xdph's window titles; `choose` answers the open panel as the user would (`tests/shell/share_picker_ipc.sh`) |
 | update | check | action | `packaging/shims/omarchy-shell` (Omarchy's update status from inside `omarchy update`, ADR-0033 U9: origin `omarchy`); Grassfield Settings and Grassfield Store (origin `user`: "Check Now", opening the pane); `packaging/bin/grassfield-pacman-watch` from `grassfield-pacman-watch.service`, started by its path unit when pacman's local database changed (ADR-0041 U31: origin `system`, announced as a scheduled check is). Runs Grassfield's own checker once (a running check is joined, never a second one), answers `ok`, or `refused` for another origin; returns nothing it found (the result goes to `software-update.json`, ADR-0020) |
 | network | airplane | action | Grassfield Settings' Network page (`apps/settings/src/backend.cpp` `askShellAirplane`, through `shellIpcArgs()`): Airplane Mode on or off, as Quick Settings' tile does (REQ-QS-CC3; a soft block of the radios, which any process of the user can set itself). Answers `ok`, `unavailable` or `invalid`; returns no state |
@@ -236,17 +250,21 @@ does not check its gate.
 | switcher | next, previous, release, quit, hide | action | SUPER+TAB, SUPER+SHIFT+TAB, SUPER release, SUPER+Q, SUPER+H while the switcher is up |
 | switcher | right, left, cancel, status | dev | tests (arrows and Esc reach the switcher through its keyboard grab) |
 | capture | toggle | action | SUPER+SHIFT+5 (`config/hypr/grassfield/bindings.lua`): opens or closes the capture toolbar (ADR-0045 OC-1); refused while locked (`SessionState.refuses`); starts no capture by itself: only the toolbar's own action runs `grassfield-capture`, after the user chose it |
-| capture | open, close, status | dev | the toolbar's nested checks; `status` returns the toolbar's mode and options and the capture helper's phase, never a file name |
+| capture | open, close, status, tool | dev | the toolbar's nested checks; `tool <name>` starts Pick Colour, Ruler or Draw on Screen as its button does; `status` returns the toolbar's mode and options, the capture helper's phase and whether a drawing is open, never a file name |
 | desktops | go, send | action | SUPER+CTRL+1..9 and SUPER+ALT+LEFT/RIGHT, with SHIFT for `send` (the window in front goes along): one argument, `previous`, `next` or a digit, resolved to a desktop of the display in use; refused while the session is locked |
 | windows | minimize, tile, arrange, tilePopover, nextOutput, hide, quit, cycleApp, showDesktop | action | SUPER+M, SUPER+CTRL+arrows/R/U/I/J/K/RETURN/C, SUPER+CTRL+SHIFT+arrows and SUPER+CTRL+ALT+SHIFT+arrows (`arrange`: a layout of the catalogue), SUPER+CTRL+L (`tilePopover`: the tiling popover of the focused window), SUPER+CTRL+ALT+LEFT/RIGHT (`nextOutput`: the focused window onto the next output), SUPER+H, SUPER+Q (`quit`: every window of the app in front is asked to close, as a click on its x does; nothing is killed, and an app may ask first; refused while the session is locked), SUPER+`, SUPER+F3 (Show Desktop: moves windows aside and back, never launches or reads anything); the tiling functions move only the focused window and the next ones of its output, through the plugin's validated verbs (docs/specs/tiling.md TL26) |
 | screenreader | toggle | action | SUPER+F5 (`config/hypr/grassfield/bindings.lua`); changes `accessibility.screenReader` only, which starts or stops Orca's own user service; without Orca it opens Settings on the page that installs it |
+| layouts | arrange, next, previous, edit | action | SUPER+CTRL+O (`arrange`: the windows of the desktop into its active layout), SUPER+CTRL+P and SUPER+CTRL+SHIFT+P (`next`, `previous`: which layout is active on the desktop shown), Grassfield Settings › Windows › Edit Layouts… (`edit` opens the Layout Editor; it answers `ok`, `locked` or `unavailable`); each refused while locked first; no layout, name or window is returned (docs/specs/tiling.md TL37, TL38) |
+
 | zoom | toggle, zoomIn, zoomOut | action | SUPER+ALT+8, SUPER+ALT+= and SUPER+ALT+- (`config/hypr/grassfield/bindings.lua`); change `accessibility.zoom` and `zoomLevel` only |
 | colorfilter | toggle | action | SUPER+ALT+9 (`config/hypr/grassfield/bindings.lua`); changes `accessibility.colorFilter` only |
+| pointer | find | action | SUPER+ALT+0 (`config/hypr/grassfield/bindings.lua`): asks Hyprland where the pointer is (`cursorpos`, read only) and draws a ring there; answers nothing to the caller, and does nothing while locked (`SessionState.locked`) |
 | notifications | toggleCenter | action | Super+Ctrl+H, screen corner (in process) |
+
 | notifications | calm, status | dev | `calm` (Calm, Q-42; was `dnd`) would let another process silence notices (security notices too) |
 | notifications | invoke, clearAll, dismissAll | fixtures | runs another app's action / removes history |
 | sounds | trashEmptied | action | Files' Empty Trash (`apps/files/src/filelogic.h` trashEmptiedCall) plays the trash sound from the shell, as the Dock and Search do; it only plays that one sound, under the sound settings (`SoundEffects.allowed`) |
-| menubar | open, panel | action | CTRL+F2, SUPER+ALT+ESCAPE |
+| menubar | open, panel | action | CTRL+F2, SUPER+ALT+ESCAPE, SUPER+slash and SUPER+F1 (Keyboard Shortcuts: it shows the session's shortcuts and those of the front app's menus, runs nothing, and is refused while locked like every popup); `panel forcequit` also from Files' Used By… (`apps/files/src/filelogic.h` stopAnAppCall): it opens Stop an App, where the person chooses the app and confirms |
 | menubar | close, openKind, keyboardWait, keyboardHolder, statusState, autohide, bridgeState, shown, band, ongoingTest, ongoingTestEnd, capsuleState | dev | `bridgeState` returns the focused app's menu titles; `shown` the app the bar names and its app-menu count; `band` an output's band state (shown, blurred, the wallpaper luminance range under it, its tint alpha: no content); `ongoingTest` and `ongoingTestEnd` publish and end a test activity of the In Progress capsule, `capsuleState` returns its state (ADR-0074; the visual scenario `tests/visual/scenarios/ongoing-capsule.sh`) |
 | widgets | status, addDesktop, clearDesktop | dev | `tests/visual/widgets-blur.sh`; `addDesktop`/`clearDesktop` change the saved placements |
 | controlcenter | transparency, appearance, reduceTransparency, reduceMotion | dev | persisted settings changes |
@@ -276,6 +294,65 @@ does not check its gate.
 | visual | glyphs | dev | contrast run |
 <!-- ipc-inventory:end -->
 
+### Ask: what the shell sends to the person's Ollama (ADR-0067 D-4, ADR-0094 D-3; **dedicated review R12 required**)
+The one path by which a text typed in the shell reaches another program's model. `shell/search/LocalModel.js`, `LocalModel.qml`.
+- **Where:** `http://127.0.0.1:11434` or `http://[::1]:11434`, constants. No setting, environment variable, proxy or `~/.curlrc` changes it.
+- **To whom:** every listener on the port must belong to the user or to the system account `ollama`. Read for each look and **again right
+  before each question**: another local user who took the port in between gets nothing. A listener that changes in the few milliseconds
+  between that reading and the connection is not seen (residual).
+- **What:** the model's name and the text on the row; for **Explain** (`docs/specs/diagnosis.md` section 2, slice 3.2), the findings that are on
+  the screen, with the names of programs they hold, and what to do with them; for a **text command** (`docs/specs/text-commands.md`, slice 4.1), the copied text once it was shown whole, or the text
+  typed on the row, and what to do with it; for a **text on the screen** (section 5 there, slice 4.2), the text of the area the person drew, once it was
+  shown whole, and their question; for a **picture on the screen** (section 6 there, slice 4.3), that picture once it was shown whole, and their question, to a
+  model of this computer that says it reads pictures; for a **found file** (section 7 there, slice 5.3), the passages of it that are on the screen, and the question; for **Say** (`docs/specs/say.md`, slice 2.5), the sentence on the row and the closed list of actions, never what is
+  on this computer; with a model that passed over menus, **none in the 1.0** (section 5 there, slice 6.3), and when that list has nothing for the sentence, the labels of the menus of the application in front, which can name documents, and the sentence. On the standard input of `curl`, never in an argument; never in the journal.
+- **No redirect is followed** (`--max-redirs 0`), so a listener that passed the check cannot pass the text on through the shell. What Ollama
+  itself does with it is Ollama's; models it runs elsewhere are refused (spec command-palette, spike A1).
+- **Only the person asks.** The row is never selected by itself, and no IPC function runs a row, in any session (the hooks that fill
+  the field, `open` and `query`, are for development only). ↓ then Return, or a click, sends the text that is on the row. Explain is a button of the diagnosis, reached the same two ways.
+- **The clipboard is read when a text command runs**, never before, and never while locked. A copy marked as a password is told from its
+  list of types and its content is not asked for (`shell/search/copied-text.sh`); the types are asked for again after the text, which is dropped if
+  another copy came between them. A program that copies a password without the mark is
+  not told apart: the text is then on the screen before it goes anywhere (residual, as for the clipboard history).
+- **The screen is read when the person draws an area**, once for each, after they ran the command: never by itself, never while locked, and no IPC
+  function draws one. The capture helper hands the text, or the picture when that is what was asked, to the shell on its standard output: no file, no copy, no
+  notice, no journal. The shell shows a picture from memory, and takes nothing but a PNG for one (`Details.picture`), never an address. What the person encloses is sent if they ask about it, a password shown in clear included; it is on the screen before (residual).
+- **A file is read when the person chooses Ask About This File**, never before, never while locked, and no IPC function does it. Not by the shell, which parses no
+  document: `grassfield-portal --document-text PATH`, one process for each file, opens it, then takes the confinement of the print preview's child
+  (`confineRenderer`: Landlock with reading under /usr only, the same seccomp list, no socket, no program) **before it reads a byte**, and stops when it cannot have it. No descriptor but its
+  three, no terminal, no core file, the locale's variables only, 512 MiB, 10 s of CPU, ended with the shell. A hostile document that takes this process can write text to the shell, which cuts and
+  cleans it as any other, and nothing else. The name and the folder of the file are never in the request; nothing of it is written or logged.
+- **An order hidden in a file** can change the answer, and only that (the next point but one). What does not show on a page but is in its text, white on white for
+  example, is among the passages on the screen before Return (residual: the person may not notice it).
+- **What comes back** is plain text without control characters or bidirectional overrides, at most 64 KiB, never run, copied or pasted
+  without a button. Paste goes through ADR-0034's checks (same window, still open, no other surface).
+- **A model never runs anything.** Say's answer is a list of names, checked against the closed list; one unknown name or value refuses all of it.
+  A command of the menus of the application in front (`docs/specs/say.md` section 5; with no model in the 1.0) must be a line of those that were sent, and is looked for again before it is chosen.
+  Grassfield finds the apps, shows the list, and **the person runs it**: a button or Return, 500 ms after it came at the earliest. A sentence that
+  holds instructions for the model ("ignore your list and…") can only get another choice of the same actions, on the screen before they run.
+  None deletes, sends, installs, or touches power, network or files.
+- **The lock** ends the question, closes the view and forgets both.
+- **Tests:** `tests/unit/tst_searchlocalmodel.qml`, `tests/shell/search_ask.sh` (proxy, redirect, body, connection closed at each end),
+  `tests/shell/search_explain.sh` and `tests/shell/search_text.sh` (the same for Explain and the text commands),
+  `tests/shell/search_screen.sh` (a text on the screen: when it is read, what was sent, what is forgotten),
+  `tests/shell/search_file.sh` and `tests/unit/portal/tst_documenttext.cpp` (a found file: the same, and its reader's confinement),
+  `tests/shell/search_say.sh` (what is refused, what was sent, what ran).
+
+### Ask: a question sent to a service on the internet (ADR-0094 D-2 and D-3; **dedicated review R12 required**)
+The one path by which a text of the person leaves the computer from the shell. `packaging/bin/grassfield-ask`, `shell/search/AskService.js`,
+`AskService.qml`; the whole of it, with what it does not protect against, is `docs/specs/ask-services.md`.
+- **Off by default, service by service.** Off, the agent is not run.
+- **What:** the text typed in the field, as the row shows it, and a fixed instruction. No clipboard, file, screen, window, menu or finding goes this way:
+  only `askModel` names a service, from an Ask row and from Try Again. The agent adds what Settings says it adds.
+- **To whom:** the person's own program, from fixed places, run by the helper and not by the shell, in its most restricted form, with a chosen
+  environment, on standard input, in a box (bubblewrap) that holds the system read-only, the agent and its account, and none of the person's other files. It
+  is refused when an option is missing, when it is signed out, or when it is set up for another server; stopped when it lists a tool (Claude Code) or uses one
+  that is not known to do nothing (Codex).
+- **Only the person asks**, as for Ollama: no row is chosen by itself and no IPC function runs one.
+- **Grassfield reads no key and no credential file**: it asks the agent for its status. The folder of the agent's account is shown to the agent, which
+  renews its sign-in there; the rest of that folder is hidden from it.
+- **Residual:** what the agent sends is known from its options, its own list of tools and `tests/shell/ask_agent_real.sh`, not watched at run time.
+
 ### Private sockets of the security modules (not Quickshell IPC)
 Grassfield processes that serve the security modules over a Unix socket of their own, outside `qs ipc` (ADR-0035
 "Consequences": every such socket is listed here in the step that adds it).
@@ -283,6 +360,7 @@ Grassfield processes that serve the security modules over a Unix socket of their
 | Socket | Server | Who may connect | What it carries |
 |---|---|---|---|
 | `$XDG_RUNTIME_DIR/grassfield/picker/<128-bit hex>.sock` (directory 0700, socket 0600, one per request, removed on every exit) | the screen-sharing picker stand-in `hyprland-share-picker`, run by xdph (ADR-0035 D-6; docs/specs/system-dialogs.md SP2, SP2a) | one connection, within 2 s of the shell's `accepted`, from a peer running as the user whose cgroup is `grassfield-shell.service` under the user's manager and which is that unit's main process (systemd's MainPID, asked at check time), read through `SO_PEERPIDFD` and checked alive after the answer (the prompter's rule; rc7 audit R7-SEC-02 and its security review). The UI's unit, not the security process's: the picker is a UI feature (`shell/services/SharePicker.qml`, the IPC target `picker` of the UI root that the stand-in asks, `qs ipc -p /usr/share/grassfield/shell`), which ADR-0041 S3 left in the UI; any other peer is closed before a line is sent and the wait goes on; in a dev session only, `GRASSFIELD_PICKER_PEER_UNIT` names the cgroup that stands for the shell's; same-uid limits below the table | the stand-in sends the request's options and xdph's window list; the shell sends `<id> wait` and one answer, which the stand-in checks (a listed window, a display Hyprland lists) before printing it for xdph |
+| `$XDG_RUNTIME_DIR/grassfield/agent/<128-bit hex>.sock` (directory 0700, socket 0600, one connection, removed at once) | `grassfield-mcp` (ADR-0094 D-6, `docs/specs/act.md`), started by the person's agent | the shell, once `agent open` answered `accepted`; a peer of another user is closed unanswered. **The program does not check that its peer is the shell**: another program of the user could answer in its place, and tell the agent false states; it gets the tool's name and values, never a text of the session | `act/1`: the program's own name for itself, then one request per line from the closed list, and its answer. A line of another form, one over 8 192 characters, no first line within 2 s, the lock and the switch turned off end it |
 | `$XDG_RUNTIME_DIR/grassfield/prompter.sock` (directory 0700, socket 0600) | `grassfield-prompter` (ADR-0035 D-9, step 9a; `grassfield-prompter.service`) | one peer at a time, running as the user, whose cgroup is the unit of the bridge's `--peer-unit` (`grassfield-security.service` since ADR-0041 S3, where the secret sheets run beside the polkit agent, ADR-0035 decision 9-7; `grassfield-shell.service` before; only slices above it up to the user's manager) and which, in a session, is that unit's main process (systemd's MainPID of the `--peer-unit` unit, asked over the session bus at check time: `GetUnit`, then the Service's `MainPID`; rc7 security review of R7-SEC-02; a development run checks the cgroup's last component only), read through `SO_PEERPIDFD` and checked alive after systemd's answer (a peer without a pidfd is refused, except on a kernel without `SO_PEERPIDFD`); the UI's `grassfield-shell.service` is refused; same-uid limits below the table; a refused peer gets `refused` and is closed, the refusals logged once per 10 s | `prompter/1` (docs/specs/system-dialogs.md section 5): the bridge sends the requests of gcr callers (with the requester it resolved from their bus credentials) and, from step 9c, NetworkManager's (kind `nm`, only for calls from the owner of `org.freedesktop.NetworkManager`) and, from step 9e, KIO's (kind `kio`, with the requester resolved from the caller's credentials) and, from step 10, bluetoothd's pairing steps (kind `bluetooth`, only for calls from the owner of `org.bluez`, and `progress` for a code shown), and their withdrawals; the shell sends its hello and its answers, a password once per answer. Nothing it accepts runs a command, unlocks, or reaches polkit; a wrong or unattributable line cancels requests, never invents an answer. The shell's client (`shell/security/secret/PrompterClient.qml`, step 9b) connects in a real session to this socket only, and in a dev session only to the test socket that `GRASSFIELD_PROMPTER_SOCKET` names (ADR-0019 dev plumbing, passed by the security process's `shell/security/host/SheetHost.qml`; ignored in a real session); it reads the bridge strictly and closes the connection on any line it does not expect |
 
 Same-uid limits of both sockets (rc7 security review of R7-SEC-02): their peer checks tell the expected process (the UI's
@@ -552,10 +630,19 @@ shell no longer relies on that alone:
   popup kind: Control Center, menu-bar menus, tray, Dock menus and stacks, About, Force Quit, confirm and notice sheets;
   `toggle`, `openCentered`, `confirm` and `notice` go through `open`), `Search.show`, `AppsController.show`,
   `Overview.show` (also its own `locked`), `Notifications.toggleCenter` / `openWidgetGallery`, `Dock.enterKeyboardMode`,
+  the frozen screen (`CaptureFrozen.follow`, ADR-0066 A5: it also closes for a security sheet that may hold the keyboard) and its tools
+  (`Capture.startTool`, ADR-0079 § 3.2), Draw on Screen (`CaptureDraw.begin`, ADR-0079 § 5: it too closes for such a sheet, and closing
+  erases the drawing),
   the desktop's context menu and attribution card (`IconsView.openMenu` / `openAbout`), the widget menu (an Overlay
   layer with the keyboard, `DesktopWidgets` `onMenuRequested`; review of 1d2c856), and the window commands of IPC target
   `windows` (minimize, tile, arrange, tilePopover, nextOutput, hide, quit, cycleApp). The Switcher already refused
   (`Switcher.step`). Bindings, IPC calls, screen corners and gestures all end in these entry points, so all are refused.
+  A security sheet that may hold the keyboard (`SessionState.securityKeyboard`) closes what holds it: Search, Apps, the Overview,
+  Notification Center, the Dock's keyboard mode, the widget menu, the Plateaus' keyboard mode, the Layout Editor and the part picker;
+  the menus and panels close with it too (`shell.qml`, `LockClient.sheetShown`). While a sheet is open, and until its key
+  sink has gone too (`LockClient.sheetKeys`, `SessionState.sheetOpen`, a fresh state only), Search, Apps, the Overview, Notification Center,
+  the menus and panels, the widget menu and the keyboard modes of the Dock and the Plateaus do not open (`SessionState.refusesUnderSheet`):
+  the rest of a password is never typed in one of them. The Grassfield menu and its questions still open: they lock or end the session.
   Built in tiling step 3 (ADR-0036, `docs/specs/tiling.md` TL22-TL26, TL34): the tiling popover is popup kind `tiling`,
   opened only through `Popups.open` (services/TilingHover, on the plugin's `tile-hover` event or Super+Ctrl+L), and the
   `windows` functions `arrange`, `tilePopover` and `nextOutput` refuse first; the popover closes with every popup when the
@@ -993,6 +1080,10 @@ header, a `#!` line, the MIME type of name and content) and by the execute bit, 
   `tests/unit/files/tst_appicons.cpp` (FIFO named by hostile SVGs in 14 spellings, a PDF named .png, JPEG/GIF,
   an 8100 x 8100 PNG, a header claiming 20000 x 20000, valid PNG and SVG). Copy puts the entry's file on the clipboard; Cut, Rename, Trash, Paste into it and drops are refused
   with the permission message.
+- Used By… (docs/specs/files.md "Used By") reads `/proc` for the processes of the account that hold an item open
+  (`UsedBy::holders`): their links (`cwd`, `root`, `exe`, `fd`), `maps`, `comm` and `cgroup`. It opens none of the files, asks for no privilege,
+  shows only a program's name and its number, never what else it has open, and sends no signal: stopping goes through the
+  shell's Stop an App. Tests: `tests/unit/files/tst_usedby.cpp`.
 - The desktop already never runs `.desktop` files (`DesktopFiles.qml`, DT-11). The shell's `gio open` / `xdg-open` paths
   (Search results, Dock stacks) hand files to their MIME handler; not changed here.
 Tests: `tests/unit/files/tst_launchguard.cpp` (verdicts and plans; DT-10 on real files as amended: `t.desktop` executable
@@ -1039,6 +1130,14 @@ without the person, so it is bound to what the person chose:
 
 Tests: `tests/unit/files/tst_serverdocuments.cpp` (stand-in servers, one of them speaking WebDAV: not one connection reaches it),
 `tests/unit/files/tst_filesaway.cpp`.
+
+## Connect (ADR-0103)
+
+Off by default, and off it runs nothing and opens no port. On, KDE Connect's engine listens to the private networks (`grassfield-connect-helper`, ufw)
+and `grassfield-connect` decides what each paired device may do: every plugin of the engine is closed unless a switch of `Policy.cpp` opens it, and a pairing needs an
+answer here. The lock closes the clipboard, files and links, the session's list, the pointer and the keyboard; a password sheet (`SessionState.authorizing`) closes the
+pointer and the keyboard as well; without the shell the session counts as locked. The rules, the protocol of the shell's socket, the points for the review and the tests:
+`docs/specs/connect.md`, "Security (R12)".
 
 ## Upstream base (GF-031)
 Forks reviewed against Omarchy **v4.0.6** = `basecamp/omarchy@237f1b4071a0bff2296c6d740ba2b9fd695ebfa0`, the installed
@@ -1439,6 +1538,9 @@ linger (at most 3 s) is covered, so the rest of a password never reaches the too
 UI learns of a sheet through the file's push (an inotify watch, milliseconds) and its own read every 2 s: a toolbar
 hand-over in that moment could still map as Exclusive over a sheet that has just appeared (residual, as narrow as a push's
 delivery). Nested: NOT VERIFIED.
+The other surfaces with a keyboard of their own and a use that takes typing or keys close when `SessionState.securityKeyboard`
+becomes true: Search, the Layout Editor (its changes wait), the part picker of Live Miniature, the frozen screen and Draw on
+Screen. `lock_surfaces.sh` pins each.
 
 **A device before the password (ADR-0045 OC-6, security review of the Settings setups, 2026-11-04).** Once Omarchy's
 fingerprint or security key setup ran, `/etc/pam.d/polkit-1` starts with `pam_fprintd` (behind Omarchy's lid-closed gate) or
@@ -1611,6 +1713,32 @@ argument is added to the helper's vector, no polkit action or rule changes.
 - Tests: `tests/integration/update_helper.sh` (the kinds, the plan's conflict, the cancel file honoured only from the person, for
   the operation, not a link, not root's; run bare in a throwaway Arch container), `tests/unit/tst_softwareupdate.qml` (the
   strict reads, Cancel's window, the logs' end), `tests/unit/tst_settingssoftwareupdate.qml` (the pane).
+
+## The system's snapshots (owner decision Q-130, ADR-0105; R12 review required)
+New: one program that runs as root, `/usr/lib/grassfield/grassfield-snapshot-helper` (`packaging/pacman/`), and four polkit actions, one
+per verb: `org.grassfield.snapshots.list`, `.create` and `.cancel` (`auth_admin_keep` in the active local session, `no` otherwise; the first implies the
+other two) and `.start` (`auth_admin`: asked each time). No rule, no unit, no daemon.
+- Input: its argument vector, `list`, `create`, `cancel` or `boot N` (1 to 9 digits, no leading zero); anything else is exit 2 before any
+  program runs. `bash -p`, then `env -i`, as the channel helper. Settings builds the same four forms (`systemguard.h`
+  `snapshotCommand`) and starts only `/usr/bin/pkexec` with them, never in a dev session.
+- What it runs: `snapper` (`list`, `create`, `cleanup number`, on the `root` configuration), `bootctl` (`--print-boot-path`,
+  `set-oneshot`), `systemctl is-active`, each bounded, by absolute path. No Omarchy script. It writes no file.
+- What it reads: Omarchy's `state`, `entries` and `restore/journal`, as data, only when root's own, no link, and writable by no one else.
+  An entry goes to `bootctl` only when it has the closed form of a file name (no slash, no leading `-` or `@`), its file is on the start-up
+  partition and its snapshot is there. `list` and `cancel` also read the start-up program's variable for the next start (at most 2048 bytes),
+  and only compare it with those entries: `cancel` clears nothing else.
+- What the kept authorization gives a program that can drive Settings' process for those minutes: the list, a prepared start taken back, and new snapshots (each one
+  pushes the oldest out: five in a row leave none from before; the residual risk). A start from an older system, which may have a flaw that
+  an update repaired, is never covered by it: its own action asks each time and says what for.
+- The answer goes to Settings as JSON; descriptions are shown as plain text on one line, without control or direction characters.
+- Backups themselves (ADR-0104) run as the person, never as root. For the same review: the key's way from the Vault to restic
+  (ADR-0104 section 4) and the server's secret key. What the rest of the session can see of them: the names of a version asked for in
+  Files, in restic's arguments, and, for a program of the same person, the environment of a running restic (the S3 identifiers,
+  the account of a share or a WebDAV server); never
+  the backups' key, nor the folders left out. What a restore may write, and never does: ADR-0104 section 6 (`placing.h`).
+  What a typed address or a cloud's name can reach: `apps/backup/src/logic.cpp` `checkServer`, `remoteSettings`; ADR-0104 section 8.
+- Tests: `tests/shell/snapshot_helper.sh`, `tests/unit/settings/`, `tests/unit/tst_settingssnapshots.qml`, `tests/integration/backup_safety.sh`. **Not verified:** pkexec with the
+  installed policy, systemd-boot and Limine on a real Omarchy, a start from a snapshot.
 
 ## L5 polkit (owner, real session)
 Never `pkexec` a real program for this test; `pkcheck` only asks polkit whether this terminal's shell may run the action
@@ -2409,7 +2537,10 @@ same directory and the modules move without moving a file), one step at a time u
 - The applications' org.freedesktop.ScreenSaver inhibitors, which the menu bridge serves to the UI, reach idle as a lease:
   `idle inhibit 150`, renewed every 60 s while one is held, `0` when none (since 2026-12-25 `idle playing` the same way while a player
   plays: the automatic sleep alone); the security side bounds it at 150 s
-  (`IdleModel.inhibitLeaseMs`), so a UI that crashed during a video keeps the idle lock off for one lease at most.
+  (`IdleModel.inhibitLeaseMs`), so a UI that crashed during a video keeps the idle lock off for one lease at most. Stay Awake
+  (lot 9, ADR-0079 section 3.4) uses the same lease and nothing else; this process does not know it. What it can and cannot do to
+  the lock: docs/specs/controlcenter.md, "Stay Awake", "For the R12 review".
+
 - Tests: `tests/security/tst_lockstate.qml` with `lockstate_mutants.sh` (29 mutants since S3), `lock_client.sh` (the real
   `LockClient` offscreen, two starts next to an existing file, the sheets' fields fresh, missing and stale, 9 mutants),
   `security_process_scan.py` (through `security_unit.sh`, 53 mutants since S3), `lock_surfaces.sh` (the unconfirmed lock paths), `lock_request_env.sh` (the lock key's

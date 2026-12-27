@@ -196,8 +196,11 @@ public:
 
     // Discover (the catalog's, else the built-in one) and the catalog's other sections, in order.
     Q_INVOKABLE QVariantList sections() const;
-    // {id, title, symbol, count}, the catalog's (else the built-in ones), those without apps left out.
+    // {id, title, symbol, count, icons}, the catalog's (else the built-in ones), those without apps left out; icons: up to three
+    // of its apps', for its card (discover.h).
     Q_INVOKABLE QVariantList categories() const;
+    // "Recently Updated" (discover.h): summaries with their version and day; empty when no app's data gives a recent release.
+    Q_INVOKABLE QVariantList recentApps() const;
     // A category's apps, by name; kind "" for all, else only that source.
     Q_INVOKABLE QVariantList categoryApps(const QString &id, const QString &kind = QString()) const;
     Q_INVOKABLE QVariantList search(const QString &query) const;
@@ -346,6 +349,9 @@ signals:
     void packageInfo(const QString &name, const QVariantMap &facts); // "package" is a reserved word in QML
     void planReady(const QString &app, const QString &kind, const QVariantMap &plan);
     void operationsChanged();
+    // An operation ended well and the system read since shows it. app: as operations() names it (kFlatpakUpdatesApp and
+    // kTranslationsApp too); kind: install, remove, update or installFlatpak…; name: as the operation was given it.
+    void operationDone(const QString &app, const QString &kind, const QString &name);
     void confirmAfterUpdate(const QString &app);
     void aurResults(const QString &term, const QVariantList &apps, const QString &problem);
     void aurInfo(const QString &id);

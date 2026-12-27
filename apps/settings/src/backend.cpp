@@ -46,6 +46,7 @@
 #include "fontfiles.h"
 #include "mocatalog.h"
 #include "accounts.h"
+#include "connectbus.h"
 #include "qtbuscaller.h"
 #include "systemguard.h"
 #include "../../../ui/i18n/translationloader.h"
@@ -87,6 +88,26 @@ QProcessEnvironment cLocaleEnvironment()
     env.insert(QStringLiteral("LANG"), QStringLiteral("C"));
     env.remove(QStringLiteral("LANGUAGE"));
     return env;
+}
+
+const QString kConnectSet = QStringLiteral("/usr/lib/grassfield/grassfield-connect-set");
+
+// The written reason for grassfield-connect-set's exit status (ADR-0103 D5; its header lists them).
+QString writtenConnectFailure(int code)
+{
+    switch (code) {
+    case 3:
+        return QCoreApplication::translate("SystemBus", "another installation is running");
+    case 4:
+        return QCoreApplication::translate("SystemBus", "the last system update did not finish: update the system first");
+    case 5:
+        return QCoreApplication::translate("SystemBus", "KDE Connect cannot be installed on this system as it is: update the system first");
+    case 6:
+        return QCoreApplication::translate("SystemBus", "not allowed: the system refused the request");
+    case 7:
+        return QCoreApplication::translate("SystemBus", "KDE Connect cannot be installed without the Grassfield Store: install one or the other first");
+    }
+    return QCoreApplication::translate("SystemBus", "the system did not complete it");
 }
 
 // The tool's own words about a failure: the first non-empty line of stderr, else of stdout (bluetoothctl reports errors there).
@@ -179,6 +200,7 @@ Backend::Backend(QObject *parent)
         const QString id = m_keepId;
         emit displayKeepSettled(id, QStringLiteral("silent"), QString());
     });
+    m_elevator = QStringLiteral("/usr/bin/pkexec");
     connect(this, &Backend::fileChanged, this, [this](const QString &path) {
         if (!m_keepId.isEmpty() && path == displaysStateFile())
             settleDisplayKeep();
@@ -189,12 +211,14 @@ Backend::Backend(QObject *parent)
         m_devRoot = QFileInfo(dev).dir().absolutePath();
         m_wallpaperTool = QCoreApplication::applicationDirPath() + QStringLiteral("/grassfield-wallpaper");
         m_wallpaperCache = dev + QStringLiteral("/cache/wallpapers");
+        m_backupTool = QCoreApplication::applicationDirPath() + QStringLiteral("/grassfield-backup");
         const QString pictures = grassfield::apps::runmode::devValue("PICTURES_DIR");
         m_picturesDir = pictures.isEmpty() ? dev + QStringLiteral("/wallpapers") : pictures;
         // Under .dev, where the dev guard lets a wallpaper be (the package installs them under /usr/share).
         m_wallpaperPhotosDir = dev + QStringLiteral("/photos");
     } else {
         m_wallpaperTool = QStringLiteral("/usr/lib/grassfield/grassfield-wallpaper");
+        m_backupTool = QStringLiteral("/usr/lib/grassfield/grassfield-backup");
         const QString xdg = qEnvironmentVariable("XDG_CACHE_HOME");
         m_wallpaperCache = (xdg.isEmpty() ? QDir::homePath() + QStringLiteral("/.cache") : xdg) + QStringLiteral("/grassfield/wallpapers");
         const QString pictures = grassfield::apps::runmode::devValue("PICTURES_DIR");
@@ -293,9 +317,12 @@ void Backend::start(const QStringList &argv, const QString &tag, int timeoutMs, 
             if (p->property("timedOut").toBool()) {
                 fail(tag, QCoreApplication::translate("SystemBus", "timed out"), program + QStringLiteral(": stopped after its time limit")); // i18n-ignore: a log line
             } else {
-                const QString message = toolMessage(errors, out);
+                // grassfield-connect-set speaks last, after pacman and its own helper.
+                const bool connect = program == kConnectSet;
+                const QByteArray err = errors.trimmed();
+                const QString message = toolMessage(connect ? err.mid(err.lastIndexOf('\n') + 1) : errors, out);
                 const QString said = message.isEmpty() ? QStringLiteral("exit status %1").arg(code) : message; // i18n-ignore: a log line
-                fail(tag, writtenToolFailure(message), program + QStringLiteral(": ") + said);
+                fail(tag, connect ? writtenConnectFailure(code) : writtenToolFailure(message), program + QStringLiteral(": ") + said);
             }
         }
         emit finished(tag, ok, reduce ? reduce(out) : QString::fromUtf8(out));
@@ -334,6 +361,10 @@ void Backend::query(const QStringList &argv, const QString &tag, int timeoutMs, 
         if (!argv.isEmpty())
             qWarning().noquote() << "dev guard: refused a command that is not a read-only query:" << argv.first();
         emit finished(tag, false, QString());
+        return;
+    }
+    if (argv == QStringList{kConnectSet} && !connectFixture().isEmpty()) {
+        answerFrom(tag, connectFixture(), QStringLiteral("way"));
         return;
     }
     // Only by opt-in: a caller that counts its requests needs one answer each (counter-review of PR #6: a thumbnail asked for
@@ -467,6 +498,127 @@ bool Backend::reportTool() const
     return QFileInfo(QStringLiteral("/usr/lib/grassfield/grassfield-report")).isExecutable();
 }
 
+bool Backend::backupTool() const
+{
+    return !backupFixture().isEmpty() || (QFileInfo(m_backupTool).isExecutable() && (m_dev || QFileInfo(QStringLiteral("/usr/bin/restic")).isExecutable()));
+}
+
+QString Backend::backupFixture()
+{
+    return grassfield::apps::runmode::devValue("BACKUP_FIXTURE");
+}
+
+bool Backend::backup(const QString &verb, const QStringList &args, const QVariantMap &request, const QString &tag)
+{
+    using namespace grassfield::settings;
+    const bool query = isBackupQuery(verb);
+    if (m_dev && !query) {
+        qInfo().noquote() << "dev guard: backup" << verb << "suppressed"; // i18n-ignore: a log line
+        emit suppressed(verb);
+        return false;
+    }
+    if (!isBackupCall(verb, args, !request.isEmpty())) {
+        qWarning().noquote() << "refused a backup call that is not one of Settings':" << verb; // i18n-ignore: a log line
+        return false;
+    }
+    if (const QString fixture = backupFixture(); !fixture.isEmpty()) {
+        const QVariantMap r = readText(fixture);
+        const bool ok = r.value(QStringLiteral("ok")).toBool();
+        const QString text = r.value(QStringLiteral("text")).toString();
+        QTimer::singleShot(0, this, [this, tag, ok, text] { emit finished(tag, ok, text); });
+        return true;
+    }
+    if (!query && !beginAction(tag, verb))
+        return false;
+    askProgram(m_backupTool, QStringList{verb} + args, request.isEmpty() ? QByteArray() : QJsonDocument(QJsonObject::fromVariantMap(request)).toJson(QJsonDocument::Compact), verb, tag,
+               !query, backupTimeoutMs(verb));
+    return true;
+}
+
+void Backend::askProgram(const QString &program, const QStringList &args, const QByteArray &input, const QString &verb, const QString &tag, bool pending, int timeoutMs)
+{
+    // Not start(): the answer is JSON whatever the exit status, a refusal is a reason of its own that the page words, and the program
+    // writes the recovery sheet and names folders in the session's language, so it keeps the environment.
+    auto *p = new QProcess(this);
+    const auto answer = [this, p, tag, pending](bool ok, const QString &out) {
+        if (pending)
+            endAction(tag);
+        emit finished(tag, ok, out);
+        p->deleteLater();
+    };
+    auto *timer = new QTimer(p);
+    timer->setSingleShot(true);
+    connect(timer, &QTimer::timeout, p, [p] { p->kill(); });
+    connect(p, &QProcess::errorOccurred, this, [answer, verb](QProcess::ProcessError e) {
+        if (e != QProcess::FailedToStart)
+            return;
+        qWarning().noquote() << "settings: the program of" << verb << "could not start"; // i18n-ignore: a log line
+        answer(false, QStringLiteral("{\"ok\":false,\"reason\":\"program\"}"));
+    });
+    connect(p, &QProcess::finished, this, [this, p, answer, verb](int code, QProcess::ExitStatus status) {
+        const QByteArray out = p->readAllStandardOutput();
+        const QByteArray said = p->readAllStandardError().trimmed().left(2048); // the program's own line for the journal: a reason, never a key
+        // pkexec's own statuses: the person closed the dialog, or polkit said no.
+        if (p->program() == m_elevator && status == QProcess::NormalExit && (code == 126 || code == 127)) {
+            answer(false, code == 126 ? QStringLiteral("{\"ok\":false,\"reason\":\"cancelled\"}") : QStringLiteral("{\"ok\":false,\"reason\":\"denied\"}"));
+            return;
+        }
+        if (!said.isEmpty())
+            qWarning().noquote() << "settings:" << verb << QString::fromUtf8(said);
+        answer(status == QProcess::NormalExit && code == 0, QString::fromUtf8(out));
+    });
+    p->start(program, args);
+    if (!input.isEmpty())
+        p->write(input);
+    p->closeWriteChannel();
+    timer->start(timeoutMs);
+}
+
+bool Backend::snapshotTool() const
+{
+    if (!snapshotFixture().isEmpty())
+        return true;
+    const auto runs = [](const QString &path) { return QFileInfo(path).isExecutable(); };
+    return runs(QStringLiteral("/usr/bin/pkexec")) && runs(QStringLiteral("/usr/lib/grassfield/grassfield-snapshot-helper")) && runs(QStringLiteral("/usr/bin/snapper"))
+        && QFileInfo::exists(QStringLiteral("/etc/snapper/configs/root"));
+}
+
+QString Backend::snapshotFixture()
+{
+    return grassfield::apps::runmode::devValue("SNAPSHOT_FIXTURE");
+}
+
+int Backend::runningSnapshot() const
+{
+    return grassfield::settings::runningSnapshotOf(readText(QStringLiteral("/proc/cmdline")).value(QStringLiteral("text")).toString());
+}
+
+bool Backend::snapshots(const QString &verb, int number, const QString &tag)
+{
+    const QStringList argv = grassfield::settings::snapshotCommand(verb, number);
+    if (argv.isEmpty()) {
+        qWarning().noquote() << "refused a snapshot call that is not one of Settings':" << verb; // i18n-ignore: a log line
+        return false;
+    }
+    if (m_dev) {
+        if (verb == QLatin1String("list") && !snapshotFixture().isEmpty()) {
+            const QVariantMap r = readText(snapshotFixture());
+            QTimer::singleShot(0, this, [this, tag, r] { emit finished(tag, r.value(QStringLiteral("ok")).toBool(), r.value(QStringLiteral("text")).toString()); });
+            return true;
+        }
+        qInfo().noquote() << "dev guard: snapshot" << verb << "suppressed"; // i18n-ignore: a log line
+        emit suppressed(verb);
+        return false;
+    }
+    if (!beginAction(tag, verb))
+        return false;
+    // The time a person has to give the password. Past it the program is root's: Settings cannot end it, and it answers by itself,
+    // since each of its steps is bounded.
+    constexpr int kPromptMs = 130000;
+    askProgram(m_elevator, argv.mid(1), QByteArray(), verb, tag, true, kPromptMs);
+    return true;
+}
+
 bool Backend::updateRunner() const
 {
     return QFileInfo(QStringLiteral("/usr/lib/grassfield/grassfield-update-run")).isExecutable()
@@ -515,6 +667,9 @@ QStringList Backend::shellIpc(const QString &tag, QProcessEnvironment *env)
         if (key.startsWith(QLatin1String("QS_")))
             env->remove(key);
     }
+    // A UTF-8 one: in the C locale Quickshell writes a warning about it on its standard output, before the shell's answer.
+    env->insert(QStringLiteral("LC_ALL"), QStringLiteral("C.UTF-8"));
+    env->insert(QStringLiteral("LANG"), QStringLiteral("C.UTF-8"));
     return ipc;
 }
 
@@ -525,6 +680,35 @@ void Backend::askShellToCheck(const QString &tag)
     if (ipc.isEmpty())
         return;
     start(QStringList{QStringLiteral("qs")} + ipc + QStringList{QStringLiteral("update"), QStringLiteral("check"), QStringLiteral("user")}, tag,
+          grassfield::apps::runmode::kShellIpcMs, Track::None, env);
+}
+
+void Backend::askShellForLayoutEditor(const QString &tag)
+{
+    QProcessEnvironment env;
+    const QStringList ipc = shellIpc(tag, &env);
+    if (ipc.isEmpty())
+        return;
+    start(QStringList{QStringLiteral("qs")} + ipc + QStringList{QStringLiteral("layouts"), QStringLiteral("edit")}, tag, grassfield::apps::runmode::kShellIpcMs, Track::None, env);
+}
+
+void Backend::askShellForModels(const QString &tag)
+{
+    QProcessEnvironment env;
+    const QStringList ipc = shellIpc(tag, &env);
+    if (ipc.isEmpty())
+        return;
+    start(QStringList{QStringLiteral("qs")} + ipc + QStringList{QStringLiteral("search"), QStringLiteral("localModels")}, tag,
+          grassfield::apps::runmode::kShellIpcMs, Track::None, env);
+}
+
+void Backend::askShellForServices(const QString &tag)
+{
+    QProcessEnvironment env;
+    const QStringList ipc = shellIpc(tag, &env);
+    if (ipc.isEmpty())
+        return;
+    start(QStringList{QStringLiteral("qs")} + ipc + QStringList{QStringLiteral("search"), QStringLiteral("askServices")}, tag,
           grassfield::apps::runmode::kShellIpcMs, Track::None, env);
 }
 
@@ -605,6 +789,30 @@ QString Backend::accountsFixture()
     return grassfield::apps::runmode::devValue("ACCOUNTS_FIXTURE");
 }
 
+QString Backend::connectFixture()
+{
+    return grassfield::apps::runmode::devValue("CONNECT_FIXTURE");
+}
+
+// A dev session's canned answer (ADR-0019 dev plumbing): read here, answered on the next turn of the event loop like a bus
+// answer. `key`: that member of the file's object, as text.
+void Backend::answerFrom(const QString &tag, const QString &file, const QString &key)
+{
+    const QVariantMap r = readText(file);
+    bool ok = r.value(QStringLiteral("ok")).toBool();
+    QString text = r.value(QStringLiteral("text")).toString().trimmed();
+    if (!key.isEmpty()) {
+        const QJsonValue v = QJsonDocument::fromJson(text.toUtf8()).object().value(key);
+        ok = ok && !v.isUndefined();
+        text = v.isObject() ? QString::fromUtf8(QJsonDocument(v.toObject()).toJson(QJsonDocument::Compact)) : v.toString();
+    }
+    QTimer::singleShot(0, this, [this, tag, ok, text] {
+        if (!ok)
+            emit failed(tag, QCoreApplication::translate("SystemBus", "the answer file cannot be read"));
+        emit finished(tag, ok, ok ? text : QString());
+    });
+}
+
 void Backend::runUpdateChecker(const QString &tag)
 {
     using namespace grassfield::apps;
@@ -658,12 +866,18 @@ void Backend::runBus(const QString &tag, std::function<QString(grassfield::setti
 
 namespace {
 constexpr int kBusChangeMs = 1500;
+constexpr int kConnectChangeMs = 200; // its service gathers its own changes for 100 ms already, and one reading is one call
 const QString kPropertiesIface = QStringLiteral("org.freedesktop.DBus.Properties");
 const QString kObjectManagerIface = QStringLiteral("org.freedesktop.DBus.ObjectManager");
 } // namespace
 
 void Backend::followBus(const QString &what)
 {
+    if (what == QLatin1String("connect")) {
+        m_followed.insert(what);
+        followConnect();
+        return;
+    }
     if (what != QLatin1String("nm") && what != QLatin1String("bt") && what != QLatin1String("power") && what != QLatin1String("accounts"))
         return;
     m_followed.insert(what);
@@ -706,6 +920,35 @@ void Backend::subscribeBus()
     emit busSignalsChanged();
 }
 
+void Backend::followConnect()
+{
+    if (m_connectSignals || m_connectSubscribing)
+        return;
+    m_connectSubscribing = true;
+    m_bus->sessionJobs.start([](grassfield::settings::BusCaller &, QString *) { return QString(); },
+                             [this](const QString &reason, const QString &) {
+                                 m_connectSubscribing = false;
+                                 QDBusConnection bus(m_bus->sessionConnection.name());
+                                 if (!reason.isEmpty() || !bus.isConnected())
+                                     return;
+                                 const QString service = QStringLiteral("org.grassfield.Connect1"), dbus = QStringLiteral("org.freedesktop.DBus");
+                                 const bool ok = bus.connect(service, QStringLiteral("/org/grassfield/Connect1"), service, QStringLiteral("Changed"), this,
+                                                             SLOT(connectSignal(QDBusMessage)))
+                                     && bus.connect(dbus, QStringLiteral("/org/freedesktop/DBus"), dbus, QStringLiteral("NameOwnerChanged"), {service}, QString(), this,
+                                                    SLOT(connectSignal(QDBusMessage)));
+                                 if (!ok)
+                                     return;
+                                 m_connectSignals = true;
+                                 emit connectSignalsChanged();
+                             },
+                             kQueryJobMs);
+}
+
+void Backend::connectSignal(const QDBusMessage &)
+{
+    busChange(QStringLiteral("connect"));
+}
+
 void Backend::nmSignal(const QDBusMessage &)
 {
     busChange(QStringLiteral("nm"));
@@ -734,7 +977,7 @@ void Backend::busChange(const QString &what)
     if (!timer) {
         timer = new QTimer(this);
         timer->setSingleShot(true);
-        timer->setInterval(kBusChangeMs);
+        timer->setInterval(what == QLatin1String("connect") ? kConnectChangeMs : kBusChangeMs);
         connect(timer, &QTimer::timeout, this, [this, what] {
             // Changes came meanwhile: one more, and the window starts again.
             if (m_changedMeanwhile.remove(what)) {
@@ -758,26 +1001,22 @@ void Backend::busQuery(const QString &what, const QString &tag)
                                    QStringLiteral("time.zones"),    QStringLiteral("locale.state"),  QStringLiteral("user.units"),    QStringLiteral("net.state"),
                                    QStringLiteral("power.state"),   QStringLiteral("privacy.state"), QStringLiteral("sharing.state"), QStringLiteral("disk.state"),
                                    QStringLiteral("fprint.state"),  QStringLiteral("accounts.state"), QStringLiteral("hotspot.state"),
-                                   QStringLiteral("hotspot.secret")};
+                                   QStringLiteral("hotspot.secret"), QStringLiteral("connect.state")};
     if (!known.contains(what)) {
         qWarning().noquote() << "refused a bus query that is not known:" << what;
         emit finished(tag, false, QString());
         return;
     }
-    // A dev session's canned battery (ADR-0019 dev plumbing): read here, answered on the next turn of the event loop like a bus
-    // answer. The pages check it as they check UPower's (Power.js parseState).
+    // A dev session's canned battery (ADR-0019 dev plumbing). The pages check it as they check UPower's (Power.js parseState).
     // So does a dev session's canned list of accounts (GRASSFIELD_ACCOUNTS_FIXTURE, ADR-0077: the visual tests show Users without
     // AccountsService, and never the owner's own accounts). The page checks it as AccountsService's (Users.js parseState).
     const QString fixture = what == QLatin1String("power.state") ? powerFixture() : what == QLatin1String("accounts.state") ? accountsFixture() : QString();
     if (!fixture.isEmpty()) {
-        const QVariantMap r = readText(fixture);
-        const bool ok = r.value(QStringLiteral("ok")).toBool();
-        const QString text = r.value(QStringLiteral("text")).toString().trimmed();
-        QTimer::singleShot(0, this, [this, tag, ok, text] {
-            if (!ok)
-                emit failed(tag, QCoreApplication::translate("SystemBus", "the answer file cannot be read"));
-            emit finished(tag, ok, ok ? text : QString());
-        });
+        answerFrom(tag, fixture);
+        return;
+    }
+    if (what == QLatin1String("connect.state") && !connectFixture().isEmpty()) {
+        answerFrom(tag, connectFixture(), QStringLiteral("state"));
         return;
     }
     const QStringList own = userUnitDirs();
@@ -797,12 +1036,13 @@ void Backend::busQuery(const QString &what, const QString &tag)
             : what == QLatin1String("sharing.state")             ? sharingState(bus)
             : what == QLatin1String("disk.state")                ? diskState(bus)
             : what == QLatin1String("fprint.state")              ? fingerprintState(bus)
+            : what == QLatin1String("connect.state")             ? connectState(bus)
                                                                  : userUnits(bus, own);
         if (!r.ok)
             return r.error.isEmpty() ? QCoreApplication::translate("SystemBus", "no answer") : r.error;
         *output = QString::fromUtf8(QJsonDocument(r.json).toJson(QJsonDocument::Compact));
         return QString();
-    }, kQueryJobMs, what == QLatin1String("user.units") || what == QLatin1String("privacy.state"));
+    }, kQueryJobMs, what == QLatin1String("user.units") || what == QLatin1String("privacy.state") || what == QLatin1String("connect.state"));
 }
 
 QStringList Backend::userUnitDirs() const

@@ -7,12 +7,154 @@ import Grassfield.Ui
 // search.historyResetAt), Search Results: the kinds of results Search shows, each with its switch (search.show*), and the
 // clipboard history (ADR-0034 step 3, docs/specs/clipboard.md CB-13): Results from Clipboard, how long the history is
 // available, Keep clipboard history after logging out, and Clear Clipboard History… (clipboardClearRequested: Main asks, then
-// writes search.clipboard.clearedAt, and pinnedClearedAt too when the pinned items go). The shell follows the keys live
+// writes search.clipboard.clearedAt, and pinnedClearedAt too when the pinned items go). Ask (ADR-0094 slice 1.3): its switch and the
+// model a question goes to, among those the shell finds on this computer. The services on the internet (ADR-0094 D-2, slice 8.1), each off until it is
+// turned on here, with the account its agent says and what that agent adds. The shell follows the keys live
 // (shell/search/Search.qml, shell/services/Clipboard.qml).
 SettingsPage {
     id: root
 
     required property var store
+    // Asks the shell for the models (backend.h askShellForModels); null in a test that does not need them.
+    property var backend: null
+
+    // The models Search can ask: {state, models: [{name, size, say}], sayWith} as the shell says it (LocalModel.qml `summary`); state "" while
+    // it has not answered, or when no shell can be asked.
+    property var found: ({state: "", models: [], sayWith: ""})
+    readonly property bool askOn: root.store.value("search.localModel.enabled") === true
+    // The one a question goes to, chosen as the shell does: the setting while it is installed, else the first.
+    readonly property var model: root.found.models.find(m => m.name === root.store.value("search.localModel.model")) ?? root.found.models[0] ?? null
+    property int asks: 0
+
+    function findModels(): void {
+        root.asks = 0;
+        root.askAgain();
+    }
+
+    // The services of the shell (shell/search/AskService.js): `name` is the row's, `to` who receives the question, `agent` the program that puts it. Names of
+    // others: never translated. `says` is what is sent and added, measured (docs/specs/ask-services.md section 2).
+    readonly property var services: [
+        {
+            id: "claude", name: "Claude", to: "Anthropic", agent: "Claude Code",
+            says: qsTr("Sends what you typed to Anthropic, with the Claude Code installed on this computer and the account you use there. Claude Code adds the date, the system’s version, the shell, the path of an empty folder and a number that identifies this computer.")
+        },
+        {
+            id: "codex", name: "Codex", to: "OpenAI", agent: "Codex",
+            says: qsTr("Sends what you typed to OpenAI, with the Codex installed on this computer and the account you use there. Codex adds the system’s version and a number that identifies this computer.")
+        }
+    ]
+    // How each is, by its id, as the shell says it (AskService.qml `summary`): {on, state, account}; nothing while no shell has answered.
+    property var told: ({})
+    property int serviceAsks: 0
+    // The switches that are on, for one signal when any changes.
+    readonly property string servicesOn: root.services.filter(s => root.serviceOn(s.id)).map(s => s.id).join(" ")
+
+    function serviceOn(id: string): bool {
+        return root.store.value("search.askServices." + id) === true;
+    }
+
+    // There once the agent is on this computer, or while its switch is on.
+    function serviceShown(id: string): bool {
+        const state = root.told[id]?.state ?? "";
+        return root.serviceOn(id) || state !== "" && state !== "looking" && state !== "absent";
+    }
+
+    function findServices(): void {
+        root.serviceAsks = 0;
+        root.askServicesAgain();
+    }
+
+    function askServicesAgain(): void {
+        if (root.backend === null)
+            return;
+        root.serviceAsks++;
+        root.backend.askShellForServices("search.services");
+    }
+
+    // What the row says of the account, "" when there is nothing to say.
+    function serviceWords(service: var): string {
+        const now = root.told[service.id];
+        if (!now)
+            return "";
+        const words = {
+            ready: now.account !== "" ? qsTr("Signed in as %1", "%1: an account, as Claude Code says it").arg(now.account) : qsTr("Signed in"),
+            absent: qsTr("%1 isn’t installed on this computer. The row appears in Search once it is, and signed in.", "%1: a program's name").arg(service.agent),
+            "signed-out": qsTr("%1 is signed out. The row appears in Search once you sign in to it.", "%1: a program's name").arg(service.agent),
+            old: qsTr("This version of %1 can’t be limited to a question, so Search doesn’t use it.", "%1: a program's name").arg(service.agent),
+            elsewhere: qsTr("%1 is set up to send elsewhere than to %2, so Search doesn’t use it.", "%1: a program's name; %2: a company's").arg(service.agent).arg(service.to),
+            error: qsTr("%1 doesn’t say how it is, so Search doesn’t use it.", "%1: a program's name").arg(service.agent)
+        };
+        // Codex says how it is signed in, and not as whom.
+        if (now.state === "ready" && service.id === "codex" && now.account !== "")
+            return now.account === "API" ? qsTr("Signed in with an API key") : qsTr("Signed in with %1", "%1: a service's name, for example ChatGPT").arg(now.account);
+        return words[now.state] ?? "";
+    }
+
+    function askAgain(): void {
+        if (root.backend === null || !root.askOn)
+            return;
+        root.asks++;
+        root.backend.askShellForModels("search.models");
+    }
+
+    // Asked once when the pane is shown, then each time the switch is turned on.
+    property bool shown: false
+    Component.onCompleted: {
+        root.shown = true;
+        root.findModels();
+        root.findServices();
+    }
+    onServicesOnChanged: {
+        if (root.shown)
+            root.findServices();
+    }
+    onAskOnChanged: {
+        if (root.shown)
+            root.findModels();
+    }
+
+    Connections {
+        target: root.backend
+
+        function onFinished(tag: string, ok: bool, output: string): void {
+            if (tag !== "search.models" && tag !== "search.services")
+                return;
+            let answer = null;
+            try {
+                answer = ok ? JSON.parse(output) : null;
+            } catch (e) {}
+            if (tag === "search.services") {
+                const told = {};
+                for (const s of root.services) {
+                    const one = Array.isArray(answer) ? answer.find(a => a?.id === s.id) : undefined;
+                    if (one)
+                        told[s.id] = {on: one.on === true, state: String(one.state ?? ""), account: String(one.account ?? "")};
+                }
+                root.told = told;
+                // It is still looking, or has not read the switch yet.
+                if (Object.keys(told).some(id => told[id].state === "looking" || told[id].on !== root.serviceOn(id)) && root.serviceAsks < Tokens.settingsModelRetryMax)
+                    serviceTimer.restart();
+                return;
+            }
+            const models = Array.isArray(answer?.models) ? answer.models.filter(m => typeof m?.name === "string" && m.name !== "" && m.size > 0) : [];
+            root.found = {state: String(answer?.state ?? ""), models: models, sayWith: String(answer?.sayWith ?? "")};
+            // It is still looking, or has not read the switch yet.
+            if ((root.found.state === "looking" || root.found.state === "off") && root.asks < Tokens.settingsModelRetryMax)
+                askTimer.restart();
+        }
+    }
+
+    Timer {
+        id: askTimer
+        interval: Tokens.settingsModelRetryMs
+        onTriggered: root.askAgain()
+    }
+
+    Timer {
+        id: serviceTimer
+        interval: Tokens.settingsModelRetryMs
+        onTriggered: root.askServicesAgain()
+    }
 
     readonly property bool clipboardOn: root.store.value("search.clipboard.enabled") === true
 
@@ -33,7 +175,7 @@ SettingsPage {
 
     title: qsTr("Search")
     // What the pane holds, under its heading (the one pane header form; UI audit of 2026-12-09, 5.10).
-    headingDetail: qsTr("Search finds apps, documents, settings and answers on this computer, and runs system commands. What you type never leaves this computer.")
+    headingDetail: qsTr("Search finds apps, documents, settings and answers on this computer, and runs system commands. What you type stays on this computer, unless you choose to search the web or to ask a service you turned on here.")
 
     // One kind of result: its symbol, its name and its switch (a row of the one anatomy, SettingsRow).
     component ResultRow: SettingsRow {
@@ -105,9 +247,95 @@ SettingsPage {
             symbol: "power"
         }
     }
-    // The clipboard group comes last (W-39): the switch "Results from Clipboard" and a history of 30 minutes,
-    // 8 hours or 7 days (M-9). The pinned items stay while the history is off, so Clear stays available.
+
     SettingsGroup {
+        caption: qsTr("Ask", "the results' group whose row asks a model")
+        captionDetail: qsTr("When you choose it, Search puts what you typed, or what it shows you, to a model that runs on this computer with Ollama. Nothing else is sent, and it stays on this computer.")
+
+        SettingsRow {
+            place: "ask"
+            title: qsTr("Ask a model from Search")
+
+            Toggle {
+                accessibleName: qsTr("Ask a model from Search")
+                checked: root.askOn
+                onToggled: c => root.store.set("search.localModel.enabled", c)
+            }
+        }
+
+        SettingsRow {
+            visible: root.askOn && root.model !== null
+            title: qsTr("Model")
+            // Ollama loads the whole model to answer, and keeps it a few minutes.
+            subtitle: root.model === null ? "" : qsTr("Takes at least %1 of memory while it answers and for a few minutes after.").arg(Qt.locale().formattedDataSize(root.model.size, 1, Locale.DataSizeSIFormat))
+
+            ComboBox {
+                inline: true
+                accessibleName: qsTr("Model")
+                model: root.found.models.map(m => ({id: m.name, text: m.name}))
+                value: root.model?.name ?? ""
+                onPicked: id => root.store.set("search.localModel.model", id)
+            }
+        }
+
+        // Say (ADR-0094 D-10): only with a model that passed its measure (docs/specs/say.md section 3).
+        SettingsRow {
+            visible: root.askOn && root.model !== null && root.found.sayWith !== ""
+            title: qsTr("Say what you want done")
+            subtitle: root.model?.say === true ? qsTr("Write it in Search, for example “dark mode and Files on the left”. You see the actions first, and nothing runs before you choose Run.")
+                : qsTr("Not with this model: it did not pass the test for this, or was not tested. %1 passed.", "%1: a model's name").arg(root.found.sayWith)
+        }
+
+        SettingsRow {
+            visible: root.askOn && root.model === null && (root.found.state === "absent" || root.found.state === "present")
+            title: qsTr("No model found")
+            subtitle: root.found.state === "present" ? qsTr("Ollama has no model that runs on this computer. The row appears in Search once it has one.") : qsTr("Ollama isn’t running on this computer. The row appears in Search once it is.")
+        }
+    }
+
+    // The services on the internet (ADR-0094 D-2, docs/specs/ask-services.md): for each, its switch, then its account.
+    SettingsGroup {
+        visible: root.services.some(s => root.serviceShown(s.id))
+        caption: qsTr("Ask a Service on the Internet", "the results' group whose rows send a question to a service")
+        captionDetail: qsTr("Search shows a row that says who receives your question. It is sent only when you choose that row, and nothing from this computer is added to it but what is said here.")
+
+        Repeater {
+            model: [].concat(...root.services.map(s => [{service: s, account: false}, {service: s, account: true}]))
+
+            delegate: SettingsRow {
+                id: serviceRow
+
+                required property var modelData
+                readonly property var service: modelData.service
+                readonly property bool on: root.serviceOn(service.id)
+
+                visible: modelData.account ? on && subtitle !== "" : root.serviceShown(service.id)
+                title: modelData.account ? qsTr("%1 account", "%1: a service's name, for example Claude").arg(service.name) : service.name
+                subtitle: modelData.account ? root.serviceWords(service) : service.says
+
+                Toggle {
+                    visible: !serviceRow.modelData.account
+                    accessibleName: qsTr("Ask %1 from Search", "%1: a service's name, for example Claude").arg(serviceRow.service.name)
+                    checked: serviceRow.on
+                    onToggled: c => root.store.set("search.askServices." + serviceRow.service.id, c)
+                }
+            }
+        }
+    }
+
+    ActiveAgain {
+        onReturned: {
+            root.findModels();
+            root.findServices();
+        }
+    }
+
+    // The clipboard group comes last (W-39), under its own caption since Ask came before it: the switch "Results from Clipboard"
+    // and a history of 30 minutes, 8 hours or 7 days (M-9). The pinned items stay while the history is off, so Clear stays
+    // available.
+    SettingsGroup {
+        caption: qsTr("Clipboard")
+
         SettingsRow {
             place: "clipboard"
             title: qsTr("Results from Clipboard")

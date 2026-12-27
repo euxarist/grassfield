@@ -763,7 +763,7 @@ FocusScope {
             root.openNames(root.selectedVolumes.concat(root.selectedNames));
             event.accepted = true;
         } else if (event.key === Qt.Key_Space && !ctrl) {
-            // Glance at the selected files (Space again closes it; folders are skipped by Glance itself).
+            // Glance at the selected files (Space again closes it).
             if (root.currentGroup !== "")
                 root.toggleGroup(root.currentGroup);
             else if (root.selectedPaths.length > 0)

@@ -41,6 +41,8 @@ Singleton {
     readonly property bool onScreenKeyboard: store.onScreenKeyboard
     readonly property bool visualAlert: store.visualAlert
     readonly property bool screenReader: store.screenReader
+    readonly property bool showClicks: store.showClicks
+    readonly property bool findPointer: store.findPointer
     readonly property var dockPinned: store.dockPinned
     readonly property int dockSize: store.dockSize
     readonly property string dockPosition: store.dockPosition
@@ -169,6 +171,8 @@ Singleton {
     readonly property bool windowsTilingEdges: store.windowsTilingEdges
     readonly property bool windowsTilingMenuBar: store.windowsTilingMenuBar
     readonly property bool windowsTilingOptionDrag: store.windowsTilingOptionDrag
+    readonly property bool windowsTilingShiftDrag: store.windowsTilingShiftDrag
+    readonly property bool windowsTilingStrip: store.windowsTilingStrip
     readonly property bool windowsTilingMargins: store.windowsTilingMargins
     readonly property bool windowsTilingLayouts: store.windowsTilingLayouts
     readonly property bool windowsTilingSuggestions: store.windowsTilingSuggestions
@@ -195,6 +199,11 @@ Singleton {
     readonly property real searchHistoryResetAt: store.searchHistoryResetAt
     readonly property bool searchShowScripts: store.searchShowScripts
     readonly property var searchScriptFolders: store.searchScriptFolders
+    readonly property bool searchLocalModelEnabled: store.searchLocalModelEnabled
+    readonly property string searchLocalModelModel: store.searchLocalModelModel
+    readonly property bool searchAskServicesClaude: store.searchAskServicesClaude
+    readonly property bool searchAskServicesCodex: store.searchAskServicesCodex
+    readonly property bool agentsEnabled: store.agentsEnabled
     readonly property int screenSaverIdleMinutes: store.screenSaverIdleMinutes
     readonly property string screenSaverKind: store.screenSaverKind
     readonly property string screenSaverFolder: store.screenSaverFolder
@@ -211,8 +220,12 @@ Singleton {
     readonly property bool captureShowThumbnail: store.captureShowThumbnail
     readonly property int captureThumbnailSeconds: store.captureThumbnailSeconds
     readonly property string captureThumbnailSide: store.captureThumbnailSide
+    readonly property bool captureFreeze: store.captureFreeze
+    readonly property string captureColorFormat: store.captureColorFormat
     readonly property bool captureHideDesktopIcons: store.captureHideDesktopIcons
     readonly property bool captureRecordCalm: store.captureRecordCalm
+    readonly property bool captureShowClicks: store.captureShowClicks
+
 
     readonly property bool desktopShowIcons: store.desktopShowIcons
     readonly property string desktopIconSize: store.desktopIconSize
@@ -221,11 +234,16 @@ Singleton {
     readonly property bool desktopGroupKinds: store.desktopGroupKinds
     // Named desktops (cahier des charges § 6.4; ADR-0070): {workspace id: name}. Read and written through the Desktops service.
     readonly property var desktopNames: store.desktopNames
+    readonly property var windowLayouts: store.windowLayouts
+    readonly property var windowSets: store.windowSets
+    readonly property var activeLayoutsDisplays: store.activeLayoutsDisplays
+    readonly property var activeLayoutsDesktops: store.activeLayoutsDesktops
     // The remembered choices of the main display (ui/Grassfield/Ui/DisplayRole.js); services/MainDisplay.qml resolves them.
     readonly property var displaysMain: store.displaysMain
     readonly property bool menubarShowBackground: store.menubarShowBackground
     readonly property string menubarAutoHide: store.menubarAutoHide
     readonly property bool menubarShowNowPlaying: store.menubarShowNowPlaying
+    readonly property bool menubarShowAgentUsage: store.menubarShowAgentUsage
     readonly property bool menubarShowSearch: store.menubarShowSearch
     readonly property bool menubarShowWifi: store.menubarShowWifi
     readonly property bool menubarShowSound: store.menubarShowSound
@@ -235,6 +253,7 @@ Singleton {
     readonly property bool menubarShowScreenCapture: store.menubarShowScreenCapture
     readonly property bool menubarShowWorldClock: store.menubarShowWorldClock
     readonly property var menubarWorldClockZones: store.menubarWorldClockZones
+    readonly property bool menubarShowSystemStats: store.menubarShowSystemStats
     readonly property bool menubarShowDesktop: store.menubarShowDesktop
     readonly property string menubarClockDate: store.menubarClockDate
     readonly property bool menubarClockShowAmPm: store.menubarClockShowAmPm
@@ -333,6 +352,11 @@ Singleton {
         store.setColorFilter(value);
     }
 
+    function setShowClicks(value: bool): void {
+        store.setShowClicks(value);
+
+    }
+
     function setZoomLevel(value: real): void {
         store.setZoomLevel(value);
     }
@@ -407,6 +431,22 @@ Singleton {
 
     function setDesktopNames(names: var): void {
         store.setDesktopNames(names);
+    }
+
+    function setWindowLayouts(layouts: var): void {
+        store.setWindowLayouts(layouts);
+    }
+
+    function setWindowSets(sets: var): void {
+        store.setWindowSets(sets);
+    }
+
+    function setActiveLayoutsDisplays(displays: var): void {
+        store.setActiveLayoutsDisplays(displays);
+    }
+
+    function setActiveLayoutsDesktops(desktops: var): void {
+        store.setActiveLayoutsDesktops(desktops);
     }
 
     function setDockStackOptions(options: var): void {

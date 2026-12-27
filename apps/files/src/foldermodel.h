@@ -16,18 +16,22 @@
 #include "operationerror.h"
 #include "applicationslogic.h"
 #include "filelogic.h"
+#include "foldercount.h"
 #include "folderstylelogic.h"
+#include "listingmodel.h"
 #include "previewqueue.h"
 
 #include <KFileItem>
 
+#include <atomic>
 #include <memory>
+#include <optional>
+#include <vector>
 
 class FolderStyleStore;
+class GitWatch;
 class KDirLister;
-class KDirModel;
 class KJob;
-class ItemListModel;
 class OrgKdeKDirNotifyInterface;
 class SearchRunner;
 class FileSearchRunner;
@@ -42,7 +46,8 @@ namespace KIO
 class PreviewJob;
 }
 
-// One folder listing for QML: KIO's KDirModel (fed by a KDirLister) behind a sort/filter proxy.
+// One folder listing for QML: a KDirLister's items (ListingModel) behind a sort/filter proxy. In the list view a folder can be
+// expanded in place: what it holds is listed by a KDirLister of its own and follows it (docs/specs/files.md F4).
 // Adds flat roles for QML delegates, Finder-style sorting (FileLogic::compareEntries), a name filter,
 // a URL-keyed selection that survives re-sorting, thumbnails through KIO::PreviewJob, tags (user.xdg.tags,
 // TagStore) and free space through KIO::fileSystemFreeSpace. It never touches files: operations live in FilesApp.
@@ -69,10 +74,14 @@ class FolderModel : public QSortFilterProxyModel
     Q_PROPERTY(QVariantList groups READ groups NOTIFY groupsChanged)
     // The rows come in groups: Group By, or a Choose Application panel's recommended applications first (`recommendedFirst`).
     Q_PROPERTY(bool grouped READ grouped NOTIFY groupsChanged)
+    Q_PROPERTY(bool expandable READ expandable WRITE setExpandable NOTIFY expandableChanged)
     Q_PROPERTY(bool showHidden READ showHidden WRITE setShowHidden NOTIFY showHiddenChanged)
     Q_PROPERTY(QString filterText READ filterText WRITE setFilterText NOTIFY filterTextChanged)
     Q_PROPERTY(int count READ count NOTIFY countChanged)
     Q_PROPERTY(int selectedCount READ selectedCount NOTIFY selectionChanged)
+    // What the selection weighs, written ("4.2 MB"); it says when folders are left out ("4.2 MB without the folders"), since
+    // their content was not measured. "" when no size is known: folders alone, applications, nothing selected.
+    Q_PROPERTY(QString selectedSizeText READ selectedSizeText NOTIFY selectedSizeChanged)
     Q_PROPERTY(int currentRow READ currentRow NOTIFY currentRowChanged)
     Q_PROPERTY(bool loading READ loading NOTIFY loadingChanged)
     Q_PROPERTY(qint64 freeSpace READ freeSpace NOTIFY freeSpaceChanged)
@@ -80,6 +89,8 @@ class FolderModel : public QSortFilterProxyModel
     // What KIO said when the listing failed (its errorString(), a developer's text), "" otherwise: the view's Show Details only;
     // `error` is the written sentence (KioPromptLogic::folderError).
     Q_PROPERTY(QString errorDetail READ errorDetail NOTIFY errorChanged)
+    // The project of the folder shown, when it is in a Git repository: its branch and how many changes. "" otherwise.
+    Q_PROPERTY(QString gitSummary READ gitSummary NOTIFY gitChanged)
     // Asking again may bring the folder (a server, a phone, a disk).
     Q_PROPERTY(bool errorRetries READ errorRetries NOTIFY errorChanged)
     Q_PROPERTY(bool isTrash READ isTrash NOTIFY urlChanged)
@@ -88,17 +99,21 @@ class FolderModel : public QSortFilterProxyModel
     Q_PROPERTY(int previewSize READ previewSize WRITE setPreviewSize NOTIFY previewSizeChanged)
     // Edge of the large thumbnails (gallery view preview, role largeThumbnail), in pixels.
     Q_PROPERTY(int largePreviewSize READ largePreviewSize WRITE setLargePreviewSize NOTIFY previewSizeChanged)
-    // A tag search location (see the class comment); searchLimited: a bound of TagSearch stopped it early.
+    // A tag search location (see the class comment).
     Q_PROPERTY(bool isSearch READ isSearch NOTIFY urlChanged)
     // Recents (Recents::locationUrl): a search-like flat list of the recently used files; isSearch is true too.
     Q_PROPERTY(bool isRecents READ isRecents NOTIFY urlChanged)
-    Q_PROPERTY(bool searchLimited READ searchLimited NOTIFY loadingChanged)
-    // A search location (SearchLogic, ADR-0027): the matches of a text and criteria in this computer or a folder; isSearch is
-    // true too. searchBackend: FileSearch::Backend of the last search (0 the file index, 1 plocate's names, 2 a walk);
-    // searchContentsUnavailable: a Contents row could not be answered (no file index).
+    // What the answer of a search (tag or text) lacks and what to do, "" when it is complete or still running: the views say it
+    // (FolderState, SearchNotice). searchContentsUnavailable: it was not answered at all (a Contents row without the file index), which
+    // FolderState says by itself, with the button that installs the index (DocumentIndex).
+    Q_PROPERTY(QString searchLack READ searchLack NOTIFY loadingChanged)
+    Q_PROPERTY(bool searchContentsUnavailable READ searchContentsUnavailable NOTIFY loadingChanged)
+    // The index would have read what this search did not (all of it, or the documents that are no text).
+    Q_PROPERTY(bool searchIndexHelps READ searchIndexHelps NOTIFY loadingChanged)
+    // A search location (SearchLogic, ADR-0027): the matches of a text and criteria in the home folder or another; isSearch is
+    // true too. searchBackend: FileSearch::Backend of the last search (0 the file index, 1 plocate's names, 2 a walk).
     Q_PROPERTY(bool isFileSearch READ isFileSearch NOTIFY urlChanged)
     Q_PROPERTY(int searchBackend READ searchBackend NOTIFY loadingChanged)
-    Q_PROPERTY(bool searchContentsUnavailable READ searchContentsUnavailable NOTIFY loadingChanged)
     // The Open and Save panels (grassfield-portal, ADR-0035 D-4): {globs, mimeTypes, foldersOnly, single}, empty in Files.
     // Files the panel cannot take (a folder panel: every file; else those its filter, FileLogic::passesFilter, refuses) are
     // dimmed (role "dimmed") and never selected; `single` keeps at most one item selected. Folders are
@@ -143,6 +158,23 @@ public:
         DimmedRole,
         // Cut and not pasted yet (FilesApp, from the clipboard): the views draw it faded (decision F-18).
         CutRole,
+        // The list view's other columns (files.md F4): dates as ModifiedTextRole writes them, the application that opens the item, and
+        // the tags' names in one line.
+        CreatedTextRole,
+        OpenedTextRole,
+        ApplicationRole,
+        TagsTextRole,
+        // The item's comment on one line.
+        CommentRole,
+        // A picture or a film: what a thumbnail still tells apart at the size of a row's icon. A document's is a blank sheet there.
+        IsPictureRole,
+        // The folders expanded in place: how deep a row is, whether its folder is expanded, and still being listed.
+        DepthRole,
+        ExpandedRole,
+        ExpandingRole,
+        // What Git says of the item (gitlogic.h): the symbol of its sign and its name, "" for nothing.
+        GitSignRole,
+        GitTextRole,
     };
     Q_ENUM(Roles)
 
@@ -167,12 +199,16 @@ public:
     void setFilterText(const QString &text);
     int count() const { return rowCount(); }
     int selectedCount() const { return int(m_selected.size()); }
+    QString selectedSizeText() const;
     int currentRow() const;
     bool loading() const { return m_loading; }
     qint64 freeSpace() const { return m_freeSpace; }
     QString error() const { return m_error; }
     QString errorDetail() const { return m_errorDetail; }
     bool errorRetries() const { return m_errorRetries; }
+    QString gitSummary() const;
+    // Whether what Git says of the items is asked for at all (FilesApp: a setting, and Files' own windows only).
+    void setReadsGit(bool on);
     bool isTrash() const { return m_url.scheme() == QLatin1String("trash"); }
     bool writable() const;
     QString title() const;
@@ -182,14 +218,18 @@ public:
     void setLargePreviewSize(int size);
     bool isSearch() const;
     bool isRecents() const;
-    bool searchLimited() const { return m_searchLimited; }
+    QString searchLack() const;
+    bool searchContentsUnavailable() const;
+    bool searchIndexHelps() const;
     bool isFileSearch() const;
     int searchBackend() const { return m_searchBackend; }
-    bool searchContentsUnavailable() const { return m_searchContentsUnavailable; }
     // The folder a search stands for: a tag search's folder; a search's folder, or the root of "this computer".
     QUrl searchBase() const;
     QVariantMap chooser() const { return m_chooser; }
     void setChooser(const QVariantMap &chooser);
+    // Set by the view that can show folders expanded in place; true where the location has any to expand.
+    bool expandable() const;
+    void setExpandable(bool on);
     bool isApplications() const { return ApplicationsLogic::isLocationUrl(m_url); }
 
     // Where folder looks are read from (FilesApp's store; null: no folder is customised).
@@ -209,6 +249,9 @@ public:
     // File systems were mounted or unmounted at `points` (PlacesModel::mountsChanged): a local folder shown on one of them,
     // above one (the mount point is the folder or one of its ancestors) or holding one right inside it is listed again.
     void mountsChanged(const QStringList &points);
+    // Phones came or went (PlacesModel::phonesChanged): the shown folder of one is asked for again when its phone is among `gone`, or
+    // when it could not be read before.
+    void phonesChanged(const QList<QUrl> &gone);
     // How often a folder nothing notifies Files about (a server, a network or FUSE mount) is updated while it is shown.
     static constexpr int kRefreshMs = 10000;
 
@@ -222,6 +265,13 @@ public:
     Q_INVOKABLE void clearSelection();
     Q_INVOKABLE void selectUrls(const QList<QUrl> &urls);
     Q_INVOKABLE QList<QUrl> selectedUrls() const;
+    // What a Glance goes through (GlanceLink, ADR-0084): the selection, or for one item what the window shows around it, in its order.
+    // {urls, places: where each lies on this computer, a trashed item's file, facts: what is known of those that are not on it ({name, mimeType, folder,
+    // size, changed}), current, several, total: how many are selected}; at most
+    // glancewire::kMaxItems, {} without a selection.
+    Q_INVOKABLE QVariantMap glanceList() const;
+    // The keyboard goes to `url` and the view to it; the selection stays.
+    Q_INVOKABLE void lookAt(const QUrl &url);
     Q_INVOKABLE bool isSelected(int row) const;
     // Selected rows in view order (for Get Info and the context menu).
     Q_INVOKABLE QList<int> selectedRows() const;
@@ -233,14 +283,19 @@ public:
     // longer the one they were written for (`today`: the tests' day).
     void lookAtDay(const QDate &today = QDate::currentDate());
     Q_INVOKABLE bool isDirAt(int row) const;
-    // What the row is sorted by, as text, for a key that no column of the list shows (FileLogic::SortKey: Created, Opened, Tags,
-    // Application); "" for the others.
-    Q_INVOKABLE QString sortTextAt(int row, int key) const;
     Q_INVOKABLE int rowForUrl(const QUrl &url) const;
+    // The folder at `row` shown expanded, what it holds under it, or no longer; ignored where nothing expands (expandable).
+    Q_INVOKABLE void setExpanded(int row, bool on);
+    Q_INVOKABLE bool isExpanded(int row) const;
+    // The row of the expanded folder that holds `row`, -1 for an item of the listed folder itself.
+    Q_INVOKABLE int holderRow(int row) const;
     // Type-to-select: first row at or after `from` (wrapping) whose name starts with `prefix`, or -1.
     Q_INVOKABLE int findPrefix(const QString &prefix, int from) const;
     // Get Info data of a row, or of the listed folder itself (row -1).
     Q_INVOKABLE QVariantMap info(int row) const;
+    // The selection's one card (E1.6; SharedLogic): the urls, how many files and folders, the size of the files, the folders
+    // still to measure (`measure`), what they have in common and the first and last dates.
+    Q_INVOKABLE QVariantMap sharedInfo() const;
     // A picture's size in pixels as "W × H" (the preview pane's Dimensions), "" until known or when it can't be known. Never
     // read here: the first call asks ImageSize::Reader (a worker thread; a local regular file only, never a FIFO, a device
     // or a network share), and the row's dataChanged (DimensionsRole) tells when the answer is in.
@@ -280,16 +335,23 @@ signals:
     void filterTextChanged();
     void countChanged();
     void selectionChanged();
+    void selectedSizeChanged();
     void currentRowChanged();
     void loadingChanged();
     void freeSpaceChanged();
     void errorChanged();
+    void gitChanged();
     void rootChanged();
     void previewSizeChanged();
     void groupsChanged();
     void chooserChanged();
+    void expandableChanged();
+    // The folder `name` could not be expanded: `sentence` says why.
+    void expandFailed(const QString &name, const QString &sentence);
     // The view should scroll to `row`, and start inline renaming when `rename` is true.
     void revealRequested(int row, bool rename);
+    // The place of the folder shown answers under another address (a phone's, by its name): it is the one shown now, nothing is listed again.
+    void sentTo(const QUrl &from, const QUrl &to);
     // The listed folder was deleted or the listing redirected elsewhere.
     void redirected(const QUrl &url);
     // The removable volume mounted at `root`, which held the shown folder, was ejected or pulled out.
@@ -324,6 +386,7 @@ private:
     void applySelection(QSet<QUrl> next);
     // A file the panel cannot take (see chooser).
     bool dimmed(const KFileItem &item) const;
+    QUrl placeAt(int row) const;
     void setCurrent(const QUrl &url);
     // The Trash, not a folder inside it: only its own items have a place and a date of deletion.
     bool isTrashItself() const { return isTrash() && (m_url.path().isEmpty() || m_url.path() == QLatin1String("/")); }
@@ -332,6 +395,15 @@ private:
     void setError(const QString &error, const QString &detail = QString(), bool retries = false);
     // The volume the shown folder was on is there no more: true, and said (volumeGone).
     bool volumeLeft();
+    // The repository of the folder shown is looked for (again when `anew`), off the GUI thread; its signs follow.
+    void followGit(bool anew = false);
+    void setGit(const std::shared_ptr<GitWatch> &watch, const QString &folder);
+    // Items came, went or changed: Git is asked again, once the listing they are part of has ended.
+    void itemsMoved(const QList<QUrl> &urls);
+    // Where Git has `item`, from the top of the repository; "" when it is not in it.
+    QString gitPathOf(const KFileItem &item) const;
+    // Whether the folder shown is on a server (what KIO calls the internet): nothing tells when it changes.
+    bool onServer() const;
     void checkExpected();
     void dropExpiredExpectations();
     // A selection made in the listing (not by checkExpected) ends expectAlone's wish.
@@ -346,17 +418,16 @@ private:
     bool previewSupported(const KFileItem &item) const;
 
     // The item behind a source index and the source index of a url, for whichever source is active (the folder's
-    // KDirModel or the search results).
+    // rows or the search results).
     KFileItem sourceItem(const QModelIndex &source) const;
     QModelIndex sourceIndexForUrl(const QUrl &url) const;
     // Tags of an item (cached per url; read from user.xdg.tags of its local path).
     QStringList tagsOf(const KFileItem &item) const;
+    // The item's comment (user.xdg.comment), read when a view shows or sorts by it, under the same rules as its tags.
+    QString commentOf(const KFileItem &item) const;
     // What sorting by `key` and grouping by m_groupBy read of an item (only those fields are filled).
     FileLogic::SortEntry sortEntry(const KFileItem &item, FileLogic::SortKey key) const;
-    // sortEntry for the active key, kept per url until the item, the key, the grouping or the folder changes (lessThan).
-    mutable QHash<QUrl, FileLogic::SortEntry> m_sortCache;
-    const FileLogic::SortEntry &sortedFacts(const KFileItem &item, FileLogic::SortKey key) const;
-    // The item's cached group and sort facts go (it changed, went or was renamed).
+    // The item's cached group goes (it changed, went or was renamed).
     void forgetSorted(const QUrl &url) const;
     // An item's group (cached per url until the item, the folder, the grouping or the day changes).
     FileLogic::Group groupFor(const KFileItem &item) const;
@@ -388,6 +459,9 @@ private:
     };
     static constexpr int kMaxDimensions = 256;
     QHash<QString, Dimensions> m_dimensions;
+    // What the Size column says of a folder: how many items it holds ("--" until it is counted, and where it can't be).
+    QString folderSizeText(const KFileItem &item) const;
+    FolderCounts *m_folderCounts = nullptr;
     std::unique_ptr<ImageSize::Reader> m_sizeReader;
     void dimensionsReady(const QString &path, QSize pixels);
 
@@ -413,7 +487,39 @@ private:
     bool m_refreshRemote = false;
     void updateRefreshTimer();
     void refreshRemote();
-    KDirModel *m_dirModel = nullptr;
+    ListingModel *m_folder = nullptr;
+    // The rows shown: the folder's or the results.
+    ListingModel *rows() const;
+    // `lister` feeds the listed folder's rows, or those of a folder expanded in it.
+    void listInto(KDirLister *lister, ListingModel::Branch *branch);
+    void addRows(const KFileItemList &items, ListingModel::Branch *branch);
+    // The items of a listing under way wait here (gather) and are shown together (fill): each time the list is filled, the view
+    // draws its rows again.
+    QHash<ListingModel::Branch *, KFileItemList> m_gathered;
+    QTimer m_gatherTimer;
+    QElapsedTimer m_gatherSince;
+    int m_gatherWaitMs = 0;
+    void gather(const KFileItemList &items, ListingModel::Branch *branch);
+    void fill();
+    // What a sort of the whole list compares, made once for each source row while it runs (SortKeys) and dropped after it.
+    struct SortKey {
+        FileLogic::SortEntry entry;
+        FileLogic::Group group;
+        QCollatorSortKey name;
+    };
+    class SortKeys;
+    std::vector<SortKey> m_sortKeys;
+    int compareRows(int left, int right) const;
+    void sortAgain();
+    void deleteRows(const KFileItemList &items);
+    void refreshRows(const QList<QPair<KFileItem, KFileItem>> &items);
+    bool m_expandable = false;
+    // Expanded again once they are listed again (reload).
+    QSet<QUrl> m_expandAgain;
+    void openBranch(ListingModel::Branch *branch, bool probed = false);
+    void refuseBranch(ListingModel::Branch *branch, const QString &sentence);
+    void collapse(ListingModel::Branch *branch);
+    void collapseAll();
     QUrl m_url;
     int m_sortKey = 0;
     int m_groupBy = 0;
@@ -448,7 +554,18 @@ private:
     OperationError::Place m_place; // the removable volume it is on, as it was when it was read
     bool m_leaving = false; // volumeGone is on its way
     bool m_listedOnce = false; // the shown folder was read, at least once since it is shown
+    bool m_readsGit = false;
+    std::shared_ptr<GitWatch> m_git;
+    QMetaObject::Connection m_gitAnswers;
+    QString m_gitFolder; // the folder shown, canonical, once it is known to be in the repository of m_git
+    QString m_gitAskedFor; // the folder whose repository was looked for last
+    quint64 m_gitAsked = 0;
+    bool m_gitStale = false; // items moved while a listing was under way
+    std::shared_ptr<std::atomic_bool> m_archiveCheck;
     QSet<QUrl> m_selected;
+    // Measured when it is asked for, once per change of the selection; m_selectedSizeTimer gathers the changes of the items.
+    mutable std::optional<QString> m_selectedSize;
+    QTimer m_selectedSizeTimer;
     QUrl m_current;
     QUrl m_anchor;
     QHash<QUrl, QDeadlineTimer> m_expected;
@@ -469,6 +586,7 @@ private:
 
     // Tags read for shown rows (url -> stored tags), and tags not yet reported through tagsSeen.
     mutable QHash<QUrl, QStringList> m_tags;
+    mutable QHash<QUrl, QString> m_comments;
     mutable QSet<QString> m_seenPending;
     // Folder looks read for shown rows (url -> style, empty for folders without one).
     const FolderStyleStore *m_styleStore = nullptr;
@@ -489,11 +607,14 @@ private:
     bool onDisk(const KFileItem &item) const;
     void probeAnswered(const QString &dir);
     void refuseStaging();
+    // An archive opened as a folder is looked at first (ArchiveGate), then listed.
+    void enterArchive();
+    void lookAtArchive();
     void revalidateStyles();
     mutable QTimer m_seenTimer;
 
     // Tag search: the matches (source model while searching), the running search and KIO's change notifications.
-    ItemListModel *m_results = nullptr;
+    ListingModel *m_results = nullptr;
     // The shown applications by item url (Get Info, Kind) and the watch on the applications directories.
     QHash<QUrl, ApplicationsLogic::Entry> m_apps;
     // The list is built on a thread of its own (a slow or hostile applications folder never freezes the window); only the
@@ -505,9 +626,8 @@ private:
     SearchRunner *m_search = nullptr;
     FileSearchRunner *m_fileSearch = nullptr;
     OrgKdeKDirNotifyInterface *m_notify = nullptr;
-    bool m_searchLimited = false;
+    int m_searchLacks = 0; // FileSearch::Lack
     int m_searchBackend = 0;
-    bool m_searchContentsUnavailable = false;
 
     QVariantMap m_chooser;
     QStringList m_chooserGlobs;

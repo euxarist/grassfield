@@ -2,7 +2,6 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQml.Models
 import Grassfield.Ui
-import "IconSource.js" as IconSource
 import "Nav.js" as Nav
 
 // Icon view: a grid of thumbnails or type icons with names below. Click selects (Shift extends,
@@ -21,7 +20,13 @@ FocusScope {
     required property var tab
     required property var model
 
-    readonly property int columns: Math.max(1, Math.floor(grid.width / Tokens.filesIconCellWidth))
+    // The icons' size (BrowserTab.iconSize; the usual one for a host without it). A cell keeps the same room around its icon and for
+    // its name, and is never narrower than the usual one: a name reads as well under a small icon.
+    readonly property int iconSize: root.tab.iconSize ?? Tokens.filesIconSize
+    readonly property int cellWidthLeast: Math.max(Tokens.filesIconCellWidth, root.iconSize + Tokens.filesIconCellWidth - Tokens.filesIconSize)
+    readonly property int cellHeight: root.iconSize + Tokens.filesIconCellHeight - Tokens.filesIconSize
+
+    readonly property int columns: Math.max(1, Math.floor(grid.width / root.cellWidthLeast))
     readonly property real cellWidth: Math.floor(grid.width / root.columns)
     readonly property int pageRows: Math.max(1, Math.floor(grid.height / grid.cellHeight))
     readonly property bool grouped: root.model !== null && (root.model.groupBy > 0 || root.model.grouped === true)
@@ -33,7 +38,7 @@ FocusScope {
     // The groups as Nav.groupedIconMove sees them: a collapsed group is one line of all its items.
     readonly property var navGroups: root.groups.map(g => ({first: g.first, count: g.count, columns: root.expanded[g.title] === true ? root.columns : g.count}))
     // The top of each group in the grouped layout, then its whole height.
-    readonly property var groupTops: Nav.groupedIconTops(root.navGroups, Tokens.filesIconGroupHeight, Tokens.filesIconCellHeight)
+    readonly property var groupTops: Nav.groupedIconTops(root.navGroups, Tokens.filesIconGroupHeight, root.cellHeight)
     // The flickable that holds the items now.
     readonly property Flickable flick: root.grouped ? groupedView : grid
     // The content has moved up under the toolbar (the window draws the toolbar's hairline then).
@@ -57,7 +62,7 @@ FocusScope {
 
     // Where `row` sits in the grouped layout (Nav.groupedIconCell), null for none.
     function groupedCell(row: int): var {
-        return Nav.groupedIconCell(row, root.cellWidth, Tokens.filesIconCellHeight, Tokens.filesIconGroupHeight, root.navGroups);
+        return Nav.groupedIconCell(row, root.cellWidth, root.cellHeight, Tokens.filesIconGroupHeight, root.navGroups);
     }
 
     // Scrolls `row` into view, as little as it takes (in the grouped layout: down the page, then along its group's line;
@@ -71,7 +76,7 @@ FocusScope {
         if (cell === null)
             return;
         const top = cell.line === 0 ? cell.y - Tokens.filesIconGroupHeight : cell.y;
-        const bottom = cell.y + Tokens.filesIconCellHeight;
+        const bottom = cell.y + root.cellHeight;
         const y = Math.min(top, Math.max(groupedView.contentY, bottom - groupedView.height));
         groupedView.contentY = Math.max(0, Math.min(y, groupedView.contentHeight - groupedView.height));
         const section = sections.itemAt(cell.group);
@@ -120,11 +125,80 @@ FocusScope {
                 return root.mapToItem(null, Tokens.spacingLg, Tokens.spacingLg);
             const section = sections.itemAt(cell.group);
             const scroll = section && !section.full ? section.scroll : 0;
-            return groupedView.contentItem.mapToItem(null, cell.x - scroll + root.cellWidth / 2, cell.y + Tokens.filesIconSize);
+            return groupedView.contentItem.mapToItem(null, cell.x - scroll + root.cellWidth / 2, cell.y + root.iconSize);
         }
         const col = row % root.columns;
         const r = Math.floor(row / root.columns);
-        return grid.mapToItem(null, (col + 0.5) * grid.cellWidth, r * grid.cellHeight - grid.contentY + grid.originY + Tokens.filesIconSize);
+        return grid.mapToItem(null, (col + 0.5) * grid.cellWidth, r * grid.cellHeight - grid.contentY + grid.originY + root.iconSize);
+    }
+
+    // Where the row's cell starts, and its middle.
+    function rowTop(row: int): real {
+        if (root.grouped) {
+            const cell = root.groupedCell(row);
+            return cell === null ? 0 : cell.y;
+        }
+        return Math.floor(row / root.columns) * root.cellHeight;
+    }
+
+    function rowMiddle(row: int): real {
+        return root.rowTop(row) + root.cellHeight / 2;
+    }
+
+    function rowAt(x: real, y: real): int {
+        if (root.grouped) {
+            const rows = Nav.groupedIconCells(x, y + groupedView.contentY, x, y + groupedView.contentY, root.cellWidth, root.cellHeight, Tokens.filesIconGroupHeight, root.bandGroups());
+            return rows.length > 0 ? rows[0] : -1;
+        }
+        const row = Math.floor((y + grid.contentY - grid.originY) / root.cellHeight) * root.columns + Math.min(root.columns - 1, Math.floor(x / root.cellWidth));
+        return row >= 0 && row < grid.count ? row : -1;
+    }
+
+    // Runs `change`, which gives the icons another size (BrowserTab.setIconSize), round one item, so what one was looking at stays in
+    // view: the one under the pointer (the wheel), else the current one while it is in view, else the first one in view. A view at its
+    // top stays there (the wheel aside) while the item still fits in it.
+    property int pointed: -1
+
+    function resize(change: var): void {
+        const top = root.flick.contentY - root.flick.originY;
+        const current = root.model ? root.model.currentRow : -1;
+        const seen = current >= 0 && root.rowMiddle(current) > top && root.rowMiddle(current) < top + root.flick.height;
+        const row = root.pointed >= 0 ? root.pointed : seen ? current : root.rowAt(0, root.grouped ? Tokens.filesIconGroupHeight : 0);
+        const place = r => root.pointed >= 0 || seen ? root.rowMiddle(r) : root.rowTop(r);
+        const kept = row < 0 ? 0 : place(row) - top;
+        change();
+        if (!root.grouped)
+            grid.forceLayout();
+        if (row < 0)
+            return;
+        const last = Math.max(0, root.flick.contentHeight - root.flick.height);
+        const stays = root.pointed < 0 && top <= 0 && root.rowTop(row) + root.cellHeight <= root.flick.height;
+        root.flick.contentY = root.flick.originY + (stays ? 0 : Math.max(0, Math.min(last, place(row) - kept)));
+    }
+
+    // Ctrl and the wheel: one size for each notch. Over the items, whose view would scroll; any other wheel goes through.
+    Item {
+        z: 1
+        anchors.fill: parent
+
+        WheelHandler {
+            id: zoomWheel
+            acceptedModifiers: Qt.ControlModifier
+            acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
+            target: null
+            property real turned: 0
+            onWheel: event => {
+                zoomWheel.turned += event.angleDelta.y;
+                // A notch is 120 eighths of a degree (Qt); a trackpad sends parts of one.
+                const steps = Math.trunc(zoomWheel.turned / 120);
+                if (steps === 0)
+                    return;
+                zoomWheel.turned -= steps * 120;
+                root.pointed = root.rowAt(event.x - root.flick.x, event.y - root.flick.y);
+                root.tab.zoomIcons(steps);
+                root.pointed = -1;
+            }
+        }
     }
 
     Connections {
@@ -149,32 +223,15 @@ FocusScope {
         }
     }
 
-    // Drag source shared by all cells (the system drag starts when Drag.active turns true).
-    Item {
-        id: dragProxy
-        width: Tokens.filesIconSize
-        height: Tokens.filesIconSize
-        visible: false
-        Drag.dragType: Drag.Automatic
-        // A thumbnail has its own size, up to twice the icon's: the picture dragged is the icon seen.
-        Drag.imageSourceSize: Qt.size(Tokens.filesIconSize, Tokens.filesIconSize)
-        // No link: Wayland drag and drop has none (a drop proposing it is refused); Files makes an alias itself
-        // for Option-Cmd (FilesApp.drop).
-        Drag.supportedActions: Qt.CopyAction | Qt.MoveAction
-        Drag.proposedAction: Qt.MoveAction
-        Drag.hotSpot.x: Tokens.filesIconSize / 2
-        Drag.hotSpot.y: Tokens.filesIconSize / 2
-        Drag.onDragFinished: dropAction => {
-            dragProxy.Drag.active = false;
-            root.tab.dragFinished(dropAction);
-        }
+    // The drag of the selection, shared by all cells, and the listing that scrolls under a drag held at its edge.
+    DragSource {
+        id: dragSource
+        tab: root.tab
     }
 
-    function startDrag(iconName: string, thumbnail: string): void {
-        dragProxy.Drag.mimeData = root.tab.app.dragData(root.model.selectedUrls());
-        dragProxy.Drag.imageSource = thumbnail !== "" ? thumbnail : IconSource.url(iconName);
-        root.tab.dragStarted();
-        dragProxy.Drag.active = true;
+    DragScroll {
+        view: root.flick
+        tab: root.tab
     }
 
     // Background: empty-space clicks, rubber band selection, context menu and drops into this folder.
@@ -230,7 +287,7 @@ FocusScope {
             band.width = Math.abs(x - origin.x);
             band.contentTop = Math.min(y, origin.y);
             band.height = Math.abs(y - origin.y);
-            const rows = root.grouped ? Nav.groupedIconCells(origin.x, origin.y, x, y, root.cellWidth, Tokens.filesIconCellHeight, Tokens.filesIconGroupHeight, root.bandGroups())
+            const rows = root.grouped ? Nav.groupedIconCells(origin.x, origin.y, x, y, root.cellWidth, root.cellHeight, Tokens.filesIconGroupHeight, root.bandGroups())
                                       : Nav.cellsInRect(origin.x, origin.y, x, y, grid.cellWidth, grid.cellHeight, root.columns, grid.count);
             const cells = rows.join(",");
             if (cells !== bandCells) {
@@ -257,7 +314,7 @@ FocusScope {
         // The overlay scroll bar floats over the icons, no lane of its own (UI audit 2026-11-05 U32).
         visible: !root.grouped
         cellWidth: root.cellWidth
-        cellHeight: Tokens.filesIconCellHeight
+        cellHeight: root.cellHeight
         model: root.grouped ? null : root.model
         clip: true
         focus: !root.grouped
@@ -266,7 +323,7 @@ FocusScope {
         // Mouse drags select and drag files instead of flicking; the wheel still scrolls.
         acceptedButtons: Qt.NoButton
         boundsBehavior: Flickable.StopAtBounds
-        cacheBuffer: Tokens.filesIconCellHeight * 2
+        cacheBuffer: root.cellHeight * 2
         // Cells scrolled out are kept in a pool and given the rows scrolled in (IconCell's pooled/reused protocol): a fast
         // scroll through a large folder makes no new cell once the pool holds a page.
         reuseItems: true
@@ -326,7 +383,7 @@ FocusScope {
 
                 y: root.groupTops[section.index] ?? 0
                 width: groupedView.width
-                height: Tokens.filesIconGroupHeight + (section.full ? Math.ceil(section.itemCount / root.columns) : 1) * Tokens.filesIconCellHeight
+                height: Tokens.filesIconGroupHeight + (section.full ? Math.ceil(section.itemCount / root.columns) : 1) * root.cellHeight
                 Accessible.role: Accessible.Grouping
                 Accessible.name: section.title
 
@@ -478,7 +535,7 @@ FocusScope {
                             id: sectionRow
                             y: Tokens.filesIconGroupHeight
                             width: parent.width
-                            height: Tokens.filesIconCellHeight
+                            height: root.cellHeight
                             visible: !section.full
                             orientation: ListView.Horizontal
                             model: !section.full && section.near ? range : null
@@ -516,7 +573,7 @@ FocusScope {
                             height: sectionGrid.shownBottom - sectionGrid.shownTop
                             visible: section.full
                             cellWidth: root.cellWidth
-                            cellHeight: Tokens.filesIconCellHeight
+                            cellHeight: root.cellHeight
                             model: section.full && section.near ? range : null
                             interactive: false
                             acceptedButtons: Qt.NoButton
@@ -582,70 +639,57 @@ FocusScope {
         // A file the Open or Save panel cannot take (FolderModel.chooser).
         required property bool dimmed
         required property var tagColors
+        required property var model
+        // What Git says of the item ("" nothing).
+        readonly property string gitSign: cell.model.gitSign ?? ""
+        readonly property string gitText: cell.model.gitText ?? ""
 
         readonly property bool renaming: root.tab.isRenaming(root.model, cell.url)
         // The one selection rule of a window's rows and items (docs/design-system.md section 12.9, SidebarRow; UI audit of
         // 2026-12-12, K1): the accent while the window is key, with the focus or not; the inactive selection while it is not.
-        readonly property bool focused: Appearance.looksKey(cell.Window.window, cell.Window.active)
+        readonly property bool focused: root.tab?.besideKeyboard !== true && Appearance.looksKey(cell.Window.window, cell.Window.active)
         // Room taken by the tag dots left of the name.
         readonly property real dotsRoom: dots.visible ? dots.width + Tokens.spacingXs : 0
 
         width: root.cellWidth
-        height: Tokens.filesIconCellHeight
+        height: root.cellHeight
         opacity: cell.dimmed ? Tokens.materialDisabledOpacity : cell.hidden || cell.cut ? Tokens.filesHiddenOpacity : 1
         Accessible.role: Accessible.ListItem
-        Accessible.name: DisplayName.text(cell.name)
+        Accessible.name: cell.gitText === "" ? DisplayName.text(cell.name) : qsTr("%1, %2", "an item and what Git says of it").arg(DisplayName.text(cell.name)).arg(cell.gitText)
         Accessible.selectable: true
         Accessible.selected: cell.selected
         Accessible.description: dots.names
         Accessible.onPressAction: root.tab.activate(cell.row, root.model, Qt.NoModifier)
 
-        // The views reuse their cells (reuseItems). In the pool a cell is hidden but kept: it drops its row's thumbnail request
-        // (scrolled away before it was started) and ends a rename it showed (a field taken out of the view cancels, as
-        // RenameField says; the pool keeps the field and its keyboard otherwise). Taken again, its required properties are
-        // already the new row's when `reused` comes: it asks that row's thumbnail once (not again for the changes of
-        // canPreview while it is filled). A drag's or a click's state is the old row's: dropped.
-        property bool pooled: false
-        // Not before the cell is complete: its roles are set one by one as it is made, canPreview possibly before the row
-        // (every cell asked row 0's thumbnail as well as its own).
-        property bool completed: false
-
-        function askPreview(): void {
-            if (cell.completed && !cell.pooled && cell.canPreview && root.model)
-                root.model.requestPreview(cell.row);
+        // The views reuse their cells (reuseItems): PreviewRequest asks for the row's thumbnail and drops it. A cell that goes to the
+        // pool ends a rename it showed (a field taken out of the view cancels, as RenameField says; the pool keeps the field and its
+        // keyboard otherwise). A drag's or a click's state is the old row's: dropped.
+        readonly property bool pooled: request.pooled
+        readonly property PreviewRequest thumbnailRequest: PreviewRequest {
+            id: request
+            model: root.model
+            row: cell.row
+            url: cell.url
+            canPreview: cell.canPreview
         }
 
         function enterPool(): void {
-            cell.pooled = true;
-            if (root.model)
-                root.model.cancelPreview(cell.url);
+            request.enterPool();
             if (cell.renaming)
                 root.tab.cancelRename();
             mouse.collapseOnRelease = false;
         }
 
-        function leavePool(): void {
-            cell.pooled = false;
-            cell.askPreview();
-        }
-
-        Component.onCompleted: {
-            cell.completed = true;
-            cell.askPreview();
-        }
-        onCanPreviewChanged: cell.askPreview()
         GridView.onPooled: cell.enterPool()
-        GridView.onReused: cell.leavePool()
+        GridView.onReused: request.leavePool()
         ListView.onPooled: cell.enterPool()
-        ListView.onReused: cell.leavePool()
-        // Scrolled away before its thumbnail was started: drop the request (a pooled cell did when it went in).
-        Component.onDestruction: if (root.model && !cell.pooled) root.model.cancelPreview(cell.url)
+        ListView.onReused: request.leavePool()
 
         Rectangle {
             id: backdrop
             anchors.horizontalCenter: icon.horizontalCenter
             anchors.verticalCenter: icon.verticalCenter
-            width: Tokens.filesIconSize + 2 * Tokens.filesIconBackdropPadding
+            width: root.iconSize + 2 * Tokens.filesIconBackdropPadding
             height: width
             radius: Tokens.radiusControl
             color: Appearance.withAlpha(Appearance.colors.fill, Tokens.materialFillOpacity)
@@ -677,13 +721,26 @@ FocusScope {
             id: icon
             anchors.horizontalCenter: parent.horizontalCenter
             y: Tokens.spacingSm
-            size: Tokens.filesIconSize
+            size: root.iconSize
+            file: String(cell.url)
             iconName: cell.iconName
             isDir: cell.isDir
             folderColor: cell.folderColor
             folderGlyph: cell.folderGlyph
             thumbnail: cell.thumbnail
             emblem: cell.emblem
+        }
+
+        // What Git says, at the picture's top right corner.
+        Loader {
+            active: cell.gitSign !== ""
+            anchors.right: icon.right
+            anchors.top: icon.top
+            sourceComponent: GitSign {
+                plate: true
+                sign: cell.gitSign
+                name: cell.gitText
+            }
         }
 
         Rectangle {
@@ -771,7 +828,7 @@ FocusScope {
             height: nameBox.y + nameBox.height - y
             enabled: !cell.renaming
             acceptedButtons: Qt.LeftButton | Qt.RightButton
-            drag.target: root.model.isApplications ? null : dragProxy
+            drag.target: root.model.isApplications ? null : dragSource
             drag.threshold: Tokens.filesDragThreshold
             property bool collapseOnRelease: false
 
@@ -786,6 +843,7 @@ FocusScope {
                 collapseOnRelease = cell.selected && mods === 0;
                 if (!cell.selected || mods !== 0)
                     root.model.select(cell.row, mods, true);
+                dragSource.prepare(root.model, cell);
             }
             onReleased: {
                 if (collapseOnRelease && !drag.active)
@@ -804,7 +862,7 @@ FocusScope {
             drag.onActiveChanged: {
                 if (drag.active) {
                     collapseOnRelease = false;
-                    root.startDrag(cell.iconName, cell.thumbnail);
+                    dragSource.start(root.model);
                 }
             }
         }

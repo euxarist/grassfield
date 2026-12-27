@@ -31,11 +31,11 @@ browser keeps it.
   The desktop `depends` never names `sanaga` itself.
 - **D-3 Pinned commit and checksum.** grassfieldhq/grassfield-packages builds each package from one pinned commit of the sibling
   repository, the source archive of that commit verified by a SHA-256 recorded in the PKGBUILD; a build with a different
-  checksum fails. Both go into the same signed channel as grassfield-desktop (ADR-0033). Today's pins: sanaga `67b0296` (0.6.0, 2026-11-23),
-  grassfield-notes `0fcc1fd` (the system clipboard and the editing audit, 2026-11-23).
+  checksum fails. Both go into the same signed channel as grassfield-desktop (ADR-0033). Today's pins: sanaga `b0c90f0` (0.7.0, 2026-12-27),
+  grassfield-notes `eeb95be` (1.1.0, 2026-12-27); before them, `67b0296` (0.6.0) and `0fcc1fd` (1.0.0), of 2026-11-23.
   Each recipe also installs, beside the program's `LICENSE` in `/usr/share/licenses/<package>/`, the notices of what is built into the
   program and is not its own. Sanaga carries Inter and Noto, whose licence (OFL 1.1) asks for its notice in every copy: its recipe
-  installs `assets/FONTS-LICENSE.md` when the source has it (it does at `67b0296`, and Sanaga's own recipe installs it from its next version on; usage audit
+  installs `assets/FONTS-LICENSE.md` when the source has it (it does at `b0c90f0`, where Sanaga's own recipe installs it too; usage audit
   of 24 December, A10-03):
   `if [[ -f assets/FONTS-LICENSE.md ]]; then install -Dm644 -t "$pkgdir/usr/share/licenses/$pkgname/" assets/FONTS-LICENSE.md; fi`.
 - **D-4 Updates are Software Update's.** The apps update with the OS: a new pin is a new package version in the channel, shown
@@ -132,7 +132,8 @@ browser keeps it.
 - **D-7 Dock and Apps panel.** The default Dock is Sanaga, Notes, Terminal, Settings (`dock.pinned`; Files and Apps are fixed
   tiles before them): the browser first as in macOS, Notes among the productivity apps, the lists of the earlier releases
   (`["chromium","foot","org.grassfield.Settings"]`, and the first one) read as the new default and are not rewritten; any other
-  list is the user's. Both entries are ordinary applications (no `NoDisplay`), so the Apps panel lists them. Their icons
+  list is the user's. Since ADR-0102 "Terminal" is Grassfield's own (`org.grassfield.Terminal`): the list with `foot` in its
+  place is one of those earlier defaults. Both entries are ordinary applications (no `NoDisplay`), so the Apps panel lists them. Their icons
   (`sanaga`, `grassfield-notes`) are hicolor icons installed by the two packages and are drawn in the user's icon mode like any
   third-party icon.
 

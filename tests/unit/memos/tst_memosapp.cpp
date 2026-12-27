@@ -159,6 +159,26 @@ TEST(MemosApp, OpensCreatesNearTheFrontMemoAndSavesAfterTheDebounce)
     EXPECT_EQ(fx.written().at(0).toObject().value(QStringLiteral("x")).toInt(), 10);
 }
 
+// Settings › Mouse › Middle-click paste, in the file the session reads: on without it, followed while the memos are open, read as text.
+TEST(MemosApp, TheMiddleButtonFollowsSettings)
+{
+    Fixture fx;
+    const auto put = [&fx](const char *text) {
+        QFile f(fx.config.path() + QStringLiteral("/mouse-trackpad.lua"));
+        ASSERT_TRUE(f.open(QIODevice::WriteOnly | QIODevice::Truncate));
+        f.write(text);
+    };
+    MemosApp app(fx.data.path(), fx.reader());
+    EXPECT_TRUE(app.middleClickPaste());
+    put("return {\n  tap_to_click = true,\n  middle_click_paste = false,\n}\n");
+    EXPECT_TRUE(waitFor([&] { return !app.middleClickPaste(); }));
+    put("return {\n  middle_click_paste = true,\n}\n");
+    EXPECT_TRUE(waitFor([&] { return app.middleClickPaste(); }));
+    put("return {\n  -- middle_click_paste = false,\n}\n");
+    MemosApp again(fx.data.path() + QStringLiteral("/again"), fx.reader());
+    EXPECT_TRUE(again.middleClickPaste());
+}
+
 TEST(MemosApp, StoredMemosComeBackCleanedInOrder)
 {
     Fixture fx;

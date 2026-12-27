@@ -26,13 +26,17 @@ hl.on("hyprland.start", function()
   --   `systemctl --user start` then returns once it has let go of org.freedesktop.secrets (at most 10 s), so no app the person opens
   --   from the Dock can reach KWallet there. Without one there is nothing to wait for, and it does its work beside the others.
   -- - The Settings portal backend (ADR-0035 D-8): an app that reads the portal before it is up starts it by D-Bus activation.
+  -- - "Show in folder" from other applications (ADR-0082, owner decision Q-67): grassfield-file-manager.service owns
+  --   org.freedesktop.FileManager1 for the session, so Files answers and not Folio, an open window of which would take the name first.
   local units = "grassfield-shell.service grassfield-security.service grassfield-menu-bridge.service grassfield-prompter.service"
-    .. " grassfield-secrets-handover.service grassfield-portal-settings.service"
+    .. " grassfield-secrets-handover.service grassfield-portal-settings.service grassfield-file-manager.service"
   -- What nobody looks at as they log in comes a few seconds later, so that it takes no processor time from the menu bar and the Dock:
   -- - session services that Omarchy's own session provides through its shell or its autostart (02 §5.3): crash and low-battery
   --   notifications, the pending-migrations notice, removable media (udiskie; a stick already there is mounted then). Each skips itself
   --   where it does not apply (no battery);
   -- - grassfield-server-documents.service (ADR-0093): the documents of servers an earlier session could not send back; not started without;
+  -- - grassfield-backup.timer (owner decision Q-129, ADR-0104): the hourly backup of the home folder, which does nothing until backups are
+  --   set up in Settings;
   -- - grassfield-pacman-watch.path (ADR-0041 step 2b, U31): watches pacman's local database and asks the shell for a check once a
   --   transaction's burst settled: a package installed from a terminal is seen without waiting for the next scheduled check;
   -- - grassfield-shell-watchdog.timer (ADR-0041 step 6a, SQ-5 A): starts one long-lived probe that reads the beats the shell and the
@@ -40,7 +44,7 @@ hl.on("hyprland.start", function()
   -- - grassfield-login-language (its .path, and the service once at each login): tells AccountsService the language this person chose,
   --   which the login screen reads: it runs before anyone has logged in, as another user.
   local later = "grassfield-crash-watch.service grassfield-battery-watch.service grassfield-migrate-notify.service grassfield-automount.service grassfield-server-documents.service"
-    .. " grassfield-pacman-watch.path grassfield-shell-watchdog.timer grassfield-login-language.path grassfield-login-language.service"
+    .. " grassfield-pacman-watch.path grassfield-backup.timer grassfield-shell-watchdog.timer grassfield-login-language.path grassfield-login-language.service"
   hl.exec_cmd("{ " .. import_env .. "; }; if pgrep -u \"$(id -u)\" -x ksecretd >/dev/null; then systemctl --user start grassfield-secrets-handover.service; fi; "
     .. "systemctl --user start --no-block " .. units .. "; sleep 5; systemctl --user start --no-block " .. later)
 

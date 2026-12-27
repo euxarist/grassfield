@@ -200,11 +200,14 @@ function M.sign(mods, signs)
   return out
 end
 
--- Keys bound by place for their position under the hand ({30, 31, 44, 45} for U, I, J, K): by place when none of them is taken, else by
--- `letters`. A list of key names in the same order.
+-- Keys bound by place for their position under the hand ({30, 31, 44, 45} for U, I, J, K): by place when none of them is taken or has a
+-- digit (left-handed Dvorak has 6 where P is), else by `letters`. A list of key names in the same order.
 function M.places(mods, codes, letters)
   for _, code in ipairs(codes) do
     if taken_on(mods .. " + code:" .. code) ~= "none" then return letters end
+    for _, layout in ipairs(M.layouts) do
+      if layout and (layout.plain[code] or ""):match("^%d$") then return letters end
+    end
   end
   local out = {}
   for i, code in ipairs(codes) do out[i] = "code:" .. code end

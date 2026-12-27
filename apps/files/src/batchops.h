@@ -1,17 +1,19 @@
 #pragma once
 
+#include <QByteArray>
 #include <QList>
 #include <QString>
 
 #include <functional>
 
 // Several local file operations that are ONE command for the user (Rename N Items, Make Alias of several items, New Folder
-// with Selection): applied all together or not at all, and reverted or applied again as one undo or redo step (the Finder
+// with Selection, a tag put on several items, a comment): applied all together or not at all, and reverted or applied again as one undo or redo step (the Finder
 // records one step per command; KIO's FileUndoManager records one per job, so Files keeps these commands itself and orders
 // them against KIO's by serial number, FilesApp::undo). Qt Core and system calls only; unit tested.
 //
 // Nothing is ever replaced: a rename uses RENAME_NOREPLACE, a link and a folder fail when the name exists, a folder is only
-// removed empty and a link only when it still points where it did. A case-only rename on a file system that ignores case is a
+// removed empty and a link only when it still points where it did, and an attribute is only written over the value the step
+// knows (ESTALE when another application changed it since). A case-only rename on a file system that ignores case is a
 // rename in place, through a hidden name, only when the new name is the very item and no other entry (audit F19).
 namespace BatchOps
 {
@@ -23,10 +25,14 @@ struct Step {
         Unlink, // removes the link `to` when it still points to `from`
         Mkdir,  // a folder named `to`
         Rmdir,  // removes the folder `to` when it is empty
+        Attribute, // the extended attribute `attribute` of `to` goes from `before` to `after` (empty: the item has none)
     };
     Kind kind = Kind::Rename;
-    QString from;
-    QString to;
+    QString from = {};
+    QString to = {};
+    QByteArray attribute = {};
+    QByteArray before = {};
+    QByteArray after = {};
 };
 using Steps = QList<Step>;
 
@@ -43,6 +49,10 @@ struct Failure {
 
 // The steps that revert `steps`: each inverted, in reverse order.
 Steps inverse(const Steps &steps);
+
+// Where each item `steps` renames started and where it ends: the names it only passed through (two items that take each
+// other's name) are left out.
+QList<QPair<QString, QString>> moves(const Steps &steps);
 
 // Applies the steps in order. When one fails, the ones done are reverted (in reverse order) and false is returned with
 // `failure` naming the step; nothing is left half done unless a revert itself fails: `failure.applied` then holds the steps

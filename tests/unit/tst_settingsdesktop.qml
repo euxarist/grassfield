@@ -86,6 +86,36 @@ TestCase {
         return {store: store, page: page};
     }
 
+    Component {
+        id: layoutBackend
+        QtObject {
+            property var asked: []
+            signal finished(string tag, bool ok, string output)
+            function askShellForLayoutEditor(tag: string): void {
+                asked = asked.concat([tag]);
+            }
+        }
+    }
+
+    // Windows › Edit Layouts… (docs/specs/tiling.md TL37): the shell opens the editor; the row says why when it does not.
+    function test_editLayoutsAsksTheShell() {
+        const t = make(true);
+        const backend = createTemporaryObject(layoutBackend, testCase);
+        t.page.system = {backend: backend, busy: tag => false};
+        const button = find(t.page, i => i.text === "Edit Layouts…" && typeof i.clicked === "function");
+        verify(button, "the button is there");
+        button.clicked();
+        compare(backend.asked, ["windows.layouts"]);
+        backend.finished("windows.layouts", true, "ok\n");
+        compare(t.page.editorProblem, "");
+        backend.finished("windows.layouts", true, "unavailable\n");
+        verify(t.page.editorProblem.indexOf("extension") > 0);
+        backend.finished("windows.layouts", false, "");
+        verify(t.page.editorProblem !== "" && t.page.editorProblem.indexOf("extension") < 0);
+        button.clicked();
+        compare(t.page.editorProblem, "", "asked again: the last answer goes");
+    }
+
     function find(item, pred) {
         if (!item)
             return null;
@@ -324,7 +354,8 @@ TestCase {
     // double-click action offers Fill first.
     function test_windowsRows() {
         const t = make(true);
-        const rows = [["Drag windows to left or right edge of screen to tile", "windows.tilingEdges"], ["Drag windows to menu bar to fill screen", "windows.tilingMenuBar"], ["Hold Alt key while dragging windows to tile", "windows.tilingOptionDrag"], ["Tiled windows have margins", "windows.tilingMargins"], ["Show layouts when hovering over the zoom button", "windows.tilingLayouts"], ["Suggest windows to fill the rest of a layout", "windows.tilingSuggestions"], ["Bring tile groups forward together", "windows.tilingGroups"], ["Rebuild the window extension after Hyprland updates", "windows.rebuildExtension"]];
+        const rows = [["Drag windows to left or right edge of screen to tile", "windows.tilingEdges"], ["Drag windows to menu bar to fill screen", "windows.tilingMenuBar"], ["Hold Alt key while dragging windows to tile", "windows.tilingOptionDrag"], ["Hold Shift key while dragging windows to show the layout’s zones", "windows.tilingShiftDrag"], ["Show layouts when dragging windows to top of screen", "windows.tilingStrip"], ["Tiled windows have margins", "windows.tilingMargins"], ["Show layouts when hovering over the zoom button", "windows.tilingLayouts"], ["Suggest windows to fill the rest of a layout", "windows.tilingSuggestions"], ["Bring tile groups forward together", "windows.tilingGroups"], ["Rebuild the window extension after Hyprland updates", "windows.rebuildExtension"]];
+
         let above = -1;
         for (const [name, key] of rows) {
             const toggle = named(t.page.contentItem, name);
@@ -360,6 +391,7 @@ TestCase {
             verify(mac);
             mac.toggled(false);
             compare(last(t.store), {"windows.tilingOptionDrag": false});
+            verify(named(t.page.contentItem, "Hold ⇧ key while dragging windows to show the layout’s zones"));
             Appearance.shortcutStyle = "pc";
             verify(named(t.page.contentItem, "Hold Alt key while dragging windows to tile"));
             verify(!named(t.page.contentItem, "Hold ⌥ key while dragging windows to tile"));

@@ -593,10 +593,9 @@ function openFolderArgv(category) {
     return ["/usr/bin/grassfield-files", "--", category.id === "trash" ? "trash:/" : category.path];
 }
 
-// The apps Settings leads to, for what Grassfield has no app of its own (audit 2, A11-41; Storage > Backup, Printers > Scan, Users, Sharing):
+// The apps Settings leads to, for what Grassfield has no app of its own (audit 2, A11-41; Printers > Scan, Users, Sharing):
 // the program, and its id in the Store (each pair is in systemguard.cpp's isLaunch).
 const HELPER_APPS = {
-    backup: {program: "deja-dup", id: "org.gnome.DejaDup"},
     scan: {program: "simple-scan", id: "org.gnome.SimpleScan"},
     mail: {program: "thunderbird", id: "net.thunderbird.Thunderbird"},
     remote: {program: "remmina", id: "org.remmina.Remmina"}

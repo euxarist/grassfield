@@ -68,8 +68,8 @@ way to the login screen from the lock (the list is in [`SECURITY.md`](SECURITY.m
 | `config/hypr/` | The Hyprland session (Lua): `session.lua` (real session), `dev.lua` (nested session) |
 | `shell/` | The shell: menu bar, Dock, Overview, Search, Quick Settings, the Feed. `shell/security/` is a second process: the lock, idle, the password sheets |
 | `ui/` | `Grassfield.Ui`: tokens, material, components |
-| `apps/` | Settings, Files, Viewer (`preview`), Capture (`screenshot`), Memos, Activity, the Store, and the small programs that help them |
-| `bridges/` | The global menu (DBusMenu, appmenu) and the system's password prompts |
+| `apps/` | Settings, Files, Viewer (`preview`), Capture (`screenshot`), Memos, Messages, Activity, the Store, and the small programs that help them |
+| `bridges/` | The global menu (DBusMenu, appmenu), the system's password prompts, and Grassfield Connect (phones and other computers) |
 | `compositor/` | The optional Hyprland plugin: title bars, the fold, tiling, Plateaus |
 | `packaging/` | Arch packages, the install script, the login and boot screens, systemd user units, root helpers |
 | `branding/` | Icons, cursors, sounds, the brand kit |
@@ -107,7 +107,7 @@ rewrite the history of a branch someone has already reviewed.
   a reason. When a screen has no precedent here, follow the cahier and the design system.
 - **Tokens only**, each with a source that cites a Grassfield decision. `just check-literals` fails on a literal.
 - **Highland Mist** is the only translucent material. Blur is real (the compositor's effect or layer rules).
-- **No Apple assets, no Apple names** (`tests/ci/ui_names.py`, ADR-0003).
+- **No Apple assets, no Apple names for what is Grassfield's** (`tests/ci/ui_names.py`, ADR-0003, cahier R-4.8.6).
 - **Every visible string is translatable**; English is the source, French the first translation.
 - **Accessibility and motion**: Reduce Motion, Increase Contrast and Reduce Transparency honoured; contrast roles tested
   (`just check-contrast`); colour gates D1a and A2.

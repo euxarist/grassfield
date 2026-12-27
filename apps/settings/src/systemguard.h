@@ -26,7 +26,8 @@ bool devSession();
 //   lsblk -J -o NAME,TYPE,FSTYPE,MOUNTPOINTS                                                    Privacy & Security > Disk Encryption
 // Never omarchy-language (Language & Region runs it only in a real session where it is installed: ADR-0030), never
 // timeout -k 2 12 omarchy-brightness-display-ddc <connector> (Displays reads an external display's level only in a real session: a dev session
-// never asks the owner's displays; it writes Omarchy's cache under $XDG_RUNTIME_DIR and probes the i2c buses, ADR-0045 OC-4),
+// never asks the owner's displays; it writes Omarchy's cache under $XDG_RUNTIME_DIR and probes the i2c buses, ADR-0045 OC-4) nor
+// the same around /usr/lib/grassfield/grassfield-display-ddc (their contrast and input source, ADR-0079),
 // never omarchy-network-qr (isPrivateQuery). Backend::query and Backend::run both use it.
 bool isReadOnlyQuery(const QStringList &argv);
 
@@ -64,10 +65,29 @@ bool isWallpaperQuery(const QStringList &argv, const WallpaperContext &ctx);
 bool namesWallpaperTool(const QString &program);
 
 // Programs the pages may run as actions in a real session (wpctl for Sound, xdg-open for links, omarchy-language for Language
-// & Region, omarchy-powerprofiles-set for Battery, brightnessctl and timeout (around omarchy-brightness-display-ddc only) for Displays, lpoptions for
+// & Region, omarchy-powerprofiles-set for Battery, brightnessctl and timeout (around omarchy-brightness-display-ddc and grassfield-display-ddc only) for Displays, lpoptions for
 // Printers: the user's own CUPS defaults, lp and cancel for its test page and the waiting documents; /usr/lib/grassfield/grassfield-channel-set for Software Update; pw-play for Sound's alert previews). Anything else is refused: Wi-Fi, Bluetooth, the General pane's system
 // changes and adding or removing a printer are D-Bus calls (Backend::busAct).
 bool isActionProgram(const QString &program);
+
+// General > Backups (ADR-0104): the verbs of /usr/lib/grassfield/grassfield-backup that Settings runs, with exactly their arguments:
+//   state | now | stop            nothing
+//   snapshots <id> | remove <id>  a place's identifier, 8 hexadecimal digits
+//   sheet <file>                  a clean absolute path
+//   setup | set | restore         nothing: the request is JSON on the standard input (`withRequest`), so no key is in a list of processes
+// Files' verbs (versions, list, fetch, put) and the units' (run, run-restore) are refused.
+bool isBackupCall(const QString &verb, const QStringList &args, bool withRequest);
+// `state` alone changes nothing and asks nothing: the one verb of a dev session.
+bool isBackupQuery(const QString &verb);
+// How long Settings waits for the answer: a server's set-up, or a person who unlocks the Vault.
+int backupTimeoutMs(const QString &verb);
+
+// General > Backups > System Snapshots… (ADR-0105; R12): the whole command line of a verb of the root helper, through pkexec and the
+// polkit actions org.grassfield.snapshots.*: `list`, `create` and `cancel` take no number (0), `boot` a snapshot's, 1 to 999999999.
+// Empty for anything else.
+QStringList snapshotCommand(const QString &verb, int number);
+// The snapshot the running system started from, read from /proc/cmdline (`rootflags=…subvol=…/.snapshots/N/snapshot`); 0 for none.
+int runningSnapshotOf(const QString &cmdline);
 
 // Settings > Sound's alert preview (ADR-0047 B-4), exactly ui/Grassfield/Ui/SoundEffects.js previewArgv's form:
 //   pw-play --media-role Notification --volume <0.000-1.000> [--target <PipeWire node name>] --
@@ -105,7 +125,8 @@ bool isPrinterUri(const QString &uri);
 // local file or a .desktop entry, to whatever handler claims it), for omarchy-language exactly one language code, for brightnessctl
 // exactly `-q -d <backlight> set <0-100>%`, for timeout exactly `-k 2 12 omarchy-brightness-display-ddc <connector> <0-100>%`
 // (Omarchy's DDC/CI command, an external display's brightness, ADR-0045 OC-4, which keeps the level within 1..100; coreutils'
-// timeout ends its whole process group, ddcutil included, within 14 s: security review LOW 3), for wpctl exactly `set-default <id>`, `set-volume <id> <0.00-1.00>` or
+// timeout ends its whole process group, ddcutil included, within 14 s: security review LOW 3) or, around
+// /usr/lib/grassfield/grassfield-display-ddc, `<connector> contrast <0-100>%` or `<connector> input <01-FF>` (ADR-0079), for wpctl exactly `set-default <id>`, `set-volume <id> <0.00-1.00>` or
 // `set-mute <id> 0|1`, for lpoptions exactly `-d <queue>` or `-p <queue> -o PageSize=<keyword>` (the user's
 // ~/.cups/lpoptions; Settings never runs as root, where CUPS would write /etc/cups/lpoptions), for lp exactly
 // `-d <queue> /usr/share/cups/data/testprint` (CUPS's own test page), for cancel exactly one job id (cupsd lets a person cancel
@@ -163,7 +184,8 @@ bool isRevealInFiles(const QStringList &argv, const QString &home);
 //                                                                       fingerprint --terminal|--disable, omarchy-security-
 //                                                                       fido2, omarchy-security-fido2 --disable, omarchy-
 //                                                                       security-sshd (4.6), omarchy-pkg-add networkmanager-
-//                                                                       openvpn (VPN), sudo ufw enable (Network > Firewall)
+//                                                                       openvpn (VPN), sudo ufw enable (Network > Firewall),
+//                                                                       omarchy-snapshot restore (ADR-0105)
 //   omarchy-voxtype-model                                               Keyboard > Dictation > Language Model… (it opens Omarchy's
 //                                                                       floating terminal itself)
 //   grassfield-store --page=translations                                Language & Region > Install… (the apps' translations):

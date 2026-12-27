@@ -13,7 +13,8 @@ import Quickshell.Io
 //
 // kind: "" or one of PopupKinds.kinds: "system" | "app" | "appfile" | "appwindow" | "appbridge" | "tray" | "nowplaying" | "volume"
 //       | "network" | "battery" | "controlcenter" | "dock" | "dockstack" | "forcequit" | "confirm" | "appabout" | "notice" | "tiling"
-//       | "tilingSuggest" | "sharePicker" | "screenshare" | "input" | "emoji" | "barnav"; open() refuses any other kind.
+//       | "tilingSuggest" | "sharePicker" | "screenshare" | "stayawake" | "input" | "windowsets" | "windowsetsave" | "emoji" | "shortcuts"
+//       | "barnav" | "agentRequest"; open() refuses any other kind.
 Singleton {
     id: root
 
@@ -195,6 +196,8 @@ Singleton {
         // and its confirmation (Lock Screen, Log Out, Restart, Shut Down) are refused only while the lock is confirmed: while
         // the UI reads locked only because the security process is down, Lock Screen must still reach it (ADR-0041 S2).
         if (PopupKinds.endsOrLocks(popupKind, payload) ? SessionState.refusesConfirmed("popup " + popupKind) : SessionState.refuses("popup " + popupKind))
+            return;
+        if (!PopupKinds.endsOrLocks(popupKind, payload) && SessionState.refusesUnderSheet("popup " + popupKind))
             return;
         // Only a kind the Overlay draws: another would map an empty overlay that takes the keyboard (review of ce69dc6).
         if (!PopupKinds.known(popupKind)) {

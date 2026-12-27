@@ -1,0 +1,27 @@
+#!/usr/bin/python3 -I
+# A stand-in for the person's agent, copied under its name, "claude" or "codex" (tests/shell/ask_agent.sh, search_ask_service.sh). It does what the file
+# "says-<name>" beside it holds ({"told": what it answers about itself, by its arguments, "events", "wait", "code"}, and "by": the same for one question),
+# and writes what it got: its name, its arguments, its environment, its folder and its standard input.
+import json
+import os
+import sys
+import time
+
+here, name = os.path.split(os.path.realpath(__file__))
+with open(os.path.join(here, "says-" + name), encoding="utf-8") as f:
+    says = json.load(f)
+got = {"name": name, "args": sys.argv[1:], "env": dict(os.environ), "cwd": os.getcwd()}
+told = says["told"].get(" ".join(sys.argv[1:][-2:]))
+if told is None:
+    got["text"] = sys.stdin.read()
+    says.update(says.get("by", {}).get(got["text"].strip(), {}))
+with open(os.path.join(here, "got"), "a", encoding="utf-8") as f:
+    f.write(json.dumps(got) + "\n")
+if told is not None:
+    # Codex says whether it is signed in on its standard error.
+    print(told, file=sys.stderr if sys.argv[1:] == ["login", "status"] else sys.stdout)
+else:
+    for event in says["events"]:
+        print(event if isinstance(event, str) else json.dumps(event), flush=True)
+    time.sleep(says.get("wait", 0))
+    sys.exit(says.get("code", 0))

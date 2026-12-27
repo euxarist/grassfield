@@ -1,0 +1,18 @@
+#!/usr/bin/python3 -I
+# A stand-in for bubblewrap (tests/shell/ask_agent.sh, search_ask_service.sh): writes its arguments beside itself, then runs the command after "--" with
+# the environment it was given and no other. There is no box: the program is run at its real place. tests/shell/ask_agent_box.sh makes the real one.
+import json
+import os
+import sys
+
+here = os.path.dirname(os.path.realpath(__file__))
+args = sys.argv[1:]
+cut = args.index("--")
+options, command = args[:cut], args[cut + 1:]
+with open(os.path.join(here, "boxes"), "a", encoding="utf-8") as f:
+    f.write(json.dumps({"options": options, "command": command}) + "\n")
+env = {options[i + 1]: options[i + 2] for i, a in enumerate(options) if a == "--setenv"}
+for i, a in enumerate(options):
+    if a == "--ro-bind" and (command[0] + "/").startswith(options[i + 2] + "/"):
+        os.execve(options[i + 1] + command[0][len(options[i + 2]):], command, env)
+sys.exit("nothing to run")

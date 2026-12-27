@@ -21,6 +21,25 @@ TestCase {
         width: 640
         height: 480
 
+        Button {
+            id: behind
+            push: true
+            text: "Behind"
+        }
+
+        Sheet {
+            id: chooser
+            title: "Choose"
+            showCancel: false
+            bodyComponent: Component {
+                SegmentedControl {
+                    objectName: "choice"
+                    model: [{id: "a", text: "A"}, {id: "b", text: "B"}]
+                    value: "a"
+                }
+            }
+        }
+
         Sheet {
             id: sheet
             title: "Replace the file?"
@@ -95,6 +114,31 @@ TestCase {
         Toggle {
             id: looseToggle
             onToggled: value => looseToggle.checked = value
+        }
+    }
+
+    // A window with controls before and after its sheet, as a browser window has.
+    Component {
+        id: busyWindow
+        Item {
+            property alias sheet: over
+            width: 640
+            height: 480
+
+            Button {
+                text: "Before"
+            }
+            Sheet {
+                id: over
+                title: "Change the extension?"
+                cancelText: "Keep"
+                confirmText: "Use"
+                extraButtons: [{id: "more", text: "More"}]
+            }
+            Button {
+                y: 400
+                text: "After"
+            }
         }
     }
 
@@ -399,6 +443,46 @@ TestCase {
         compare(dialog.height - bottom, dialog.pad, "the stack ends one padding above the bottom edge");
     }
 
+    // Tab and Shift+Tab go round the sheet's own controls, from the first key: they went to the window's controls under the dim, and with
+    // `keepsKeyboard` nowhere at all.
+    function test_tabGoesRoundTheSheetsControls_data() {
+        return [{tag: "a sheet", keeps: false}, {tag: "a sheet that keeps the keyboard", keeps: true}];
+    }
+
+    function test_tabGoesRoundTheSheetsControls(data) {
+        const win = createTemporaryObject(busyWindow, host);
+        win.sheet.keepsKeyboard = data.keeps;
+        const round = (key, first) => {
+            win.sheet.open();
+            const seen = [];
+            for (let i = 0; i < 4; i++) {
+                keyClick(key);
+                wait(0);
+                const item = tc.Window.window.activeFocusItem;
+                seen.push(item.text);
+                verify(item.visualFocus, "its ring shows");
+            }
+            win.sheet.close();
+            return seen;
+        };
+        compare(round(Qt.Key_Tab), ["More", "Keep", "Use", "More"]);
+        compare(round(Qt.Key_Backtab), ["Use", "Keep", "More", "Use"]);
+        // A key on the button the keyboard is on is that button's.
+        win.sheet.open();
+        const extra = createTemporaryObject(extraSpy, host, {target: win.sheet});
+        keyClick(Qt.Key_Tab);
+        keyClick(Qt.Key_Space);
+        compare(extra.count, 1);
+        win.sheet.close();
+    }
+
+    Component {
+        id: extraSpy
+        SignalSpy {
+            signalName: "extra"
+        }
+    }
+
     // The grain never moves (docs/design-system.md section 8; UI audit 2026-12-09 T5.7): while the panel travels as an image, its
     // own grain is held and the grain is drawn beside the image (MistGrain, in window coordinates), then the panel's comes back.
     function named(item, name) {
@@ -455,5 +539,31 @@ TestCase {
         verify(sheet.leaving !== null, "a leaving image");
         verify(tc.untyped(sheet.leaving).panelY < atRest - 1, "it leaves from above the place at rest, where it was: " + tc.untyped(sheet.leaving).panelY + " < " + atRest);
         tryVerify(() => sheet.leaving === null, 3000);
+    }
+
+    // The keyboard goes round the open sheet, never to the window under it (docs/design-system.md 12.10): what has it after each key.
+    function walk(keys: var): var {
+        return keys.map(k => {
+            keyClick(k, k === Qt.Key_Backtab ? Qt.ShiftModifier : Qt.NoModifier);
+            const at = tc.untyped(tc.Window.window.activeFocusItem);
+            return at.objectName !== "" ? at.objectName : at.text;
+        });
+    }
+
+    function test_theKeyboardStaysInTheSheet(): void {
+        behind.forceActiveFocus();
+        sheet.open();
+        compare(tc.walk([Qt.Key_Tab, Qt.Key_Tab, Qt.Key_Tab, Qt.Key_Tab]), ["Keep Both", "Cancel", "Replace", "Keep Both"]);
+        compare(tc.walk([Qt.Key_Backtab, Qt.Key_Backtab]), ["Replace", "Cancel"]);
+        verify(tc.untyped(tc.Window.window.activeFocusItem).visualFocus, "with its ring");
+        sheet.close();
+        // Straight back from the open sheet: its last button.
+        sheet.open();
+        compare(tc.walk([Qt.Key_Backtab]), ["Replace"]);
+        sheet.close();
+        chooser.open();
+        compare(tc.walk([Qt.Key_Tab, Qt.Key_Tab, Qt.Key_Tab]), ["choice", "OK", "choice"]);
+        keyClick(Qt.Key_Escape);
+        verify(!chooser.visible);
     }
 }

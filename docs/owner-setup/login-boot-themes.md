@@ -32,6 +32,10 @@ behind, delete it (`sudo rm /etc/sddm.conf.d/zz-grassfield-theme.conf`); `grassf
 
 ## 2. The boot theme (Plymouth)
 
+**Omarchy 4.6 draws the start screen with its own splash**, which takes Plymouth's place in the boot image (the hook `omarchy-splash` of
+`/etc/mkinitcpio.conf.d/00-omarchy-hooks.conf`, used when sway, seatd and Quickshell are installed). A Plymouth theme then shows only while the
+computer shuts down or restarts, and step 2's rebuild changes nothing. The installation script checks it and leaves such a computer as it is.
+
 1. See the current theme and Omarchy's way of applying one:
    ```bash
    plymouth-set-default-theme
@@ -39,7 +43,7 @@ behind, delete it (`sudo rm /etc/sddm.conf.d/zz-grassfield-theme.conf`); `grassf
    ```
    Open the script that comes back (Omarchy's Plymouth refresh) and note the command it runs after
    `plymouth-set-default-theme` to rebuild the boot image (VERIFY: on Limine installs it is expected to be
-   `sudo limine-mkinitcpio`, elsewhere `sudo mkinitcpio -P`). Use exactly that command below, written here as
+   `sudo omarchy-boot-rebuild` where it exists, else `sudo limine-mkinitcpio`, else `sudo mkinitcpio -P`). Use exactly that command below, written here as
    `<rebuild>`.
 2. Make Grassfield's the boot theme:
    ```bash

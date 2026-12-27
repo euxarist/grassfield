@@ -4,8 +4,8 @@ import Grassfield.Ui
 import "Store.js" as Store
 import "StoreNav.js" as StoreNav
 
-// Grassfield Store (ADR-0037, spec SR1-SR12, SR23, SR24): the sidebar (search, Discover, the catalog's sections, Categories,
-// Updates, the local user's row for Installed) and the page on the right, with Back and Forward in the toolbar. App windows
+// Grassfield Store (ADR-0037, spec SR1-SR12, SR23, SR24): the sidebar (search, Discover, the catalog's sections, the
+// categories, Updates and Installed) and the page on the right, with Back and Forward in the toolbar. App windows
 // are opaque (master-prompt 5.5). Step 2 reads only: no app is installed, removed or opened from here yet.
 Window {
     id: root
@@ -14,13 +14,13 @@ Window {
     required property var backend
     // The registrar is there (kept up to date by src/main.cpp): the window exports its menus to the global menu bar.
     required property bool globalMenu
-    // --page: the page to open first (discover, section:<id>, categories, category:<id>, app:<id>, search:<words>,
-    // installed, updates).
+    // --page: the page to open first (discover, section:<id>, category:<id>, app:<id>, search:<words>, installed, updates; categories, a
+    // page the Store no longer has, is Discover, which shows them).
     property string startPage: ""
     // ADR-0015: this window draws its own chrome (the lights over the sidebar, the toolbar over the page).
     property string gfChromeRole: "store"
     readonly property alias searchField: sidebar.search
-    // The page shown and its kind (section, categories, category, app, search, installed, updates); the tests read them.
+    // The page shown and its kind (section, category, app, search, installed, updates, type); the tests read them.
     readonly property alias page: pageLoader.item
     readonly property alias pageKind: pageLoader.page
 
@@ -35,16 +35,28 @@ Window {
     // ---- Data, read again at each new snapshot (StoreBackend::dataChanged).
     property var sections: []
     property var categories: []
+    property var recent: []
 
-    readonly property var sidebarItems: root.sections.map(s => ({
+    // The sidebar's three groups (SR1, ADR-0107): what the catalogue offers, the categories, this computer. Discover is there before
+    // the first snapshot too: the rows and the keys do not move when it comes.
+    readonly property var sidebarItems: (root.sections.length > 0 ? root.sections : [{id: "discover", symbol: "discover", builtIn: true}]).map(s => ({
                 key: "section:" + s.id,
                 page: "section",
                 id: s.id,
+                group: "",
                 title: s.builtIn ? qsTr("Discover") : s.title,
                 icon: Store.symbolIcon(s.symbol)
-            })).concat([{key: "categories", page: "categories", id: "", title: qsTr("Categories"), icon: "grid"},
-                {key: "updates", page: "updates", id: "", title: qsTr("Updates"), icon: "arrow-down-circle", count: root.backend.updates.count || 0},
-                {key: "installed", page: "installed", id: "", title: qsTr("Installed"), icon: "checkmark"}])
+            })).concat(root.categories.map(c => ({
+                key: "category:" + c.id,
+                page: "category",
+                id: c.id,
+                group: "categories",
+                title: c.title,
+                icon: Store.symbolIcon(c.symbol)
+            })), [{key: "updates", page: "updates", id: "", group: "computer", title: qsTr("Updates"), icon: "arrow-down-circle", count: root.backend.updates.count || 0},
+                {key: "installed", page: "installed", id: "", group: "computer", title: qsTr("Installed"), icon: "checkmark"}])
+    // Those with a key, Ctrl+1 to Ctrl+3 (owner decision Q-144): the same whatever the catalogue adds between them.
+    readonly property var keyItems: root.sidebarItems.filter(i => i.key === "section:discover" || i.key === "updates" || i.key === "installed")
 
     // A new snapshot (SU-06): the page shown is not made again; its data bindings read the backend again (dataRevision),
     // and its lists change in place (AppGrid's keyed model), so nothing under the pointer is re-created and the scroll stays.
@@ -53,6 +65,7 @@ Window {
     function reload(): void {
         root.sections = root.backend.sections();
         root.categories = root.backend.categories();
+        root.recent = root.backend.recentApps();
         root.dataRevision++;
         if (pageLoader.page === "search" && pageLoader.item)
             root.requestSearch((pageLoader.item as SearchPage).query, true);
@@ -102,7 +115,7 @@ Window {
 
     function openCategory(id: string): void {
         sidebar.search.text = "";
-        root.visit({page: "category", id: id, tab: "categories"});
+        root.visit({page: "category", id: id, tab: "category:" + id});
     }
 
     function openInstalled(): void {
@@ -320,6 +333,26 @@ Window {
         interval: Tokens.storeNoticeLifetime
         onTriggered: root.transientNotice = ""
     }
+    // An operation that ended well (SR19, Q-146): said for a moment at the foot of the window. With the window closed, the backend's
+    // notification says it.
+    property string said: ""
+    function say(text: string): void {
+        root.said = text;
+        sayTimer.restart();
+    }
+    Timer {
+        id: sayTimer
+        interval: Tokens.storeNoticeLifetime
+        onTriggered: root.said = ""
+    }
+    Connections {
+        target: root.backend
+        function onOperationDone(app: string, kind: string, name: string): void {
+            if (root.visible)
+                root.say(Store.doneText(app, kind, name));
+        }
+    }
+
     // Whether there is a list of apps to show and to search, and why not: the catalog's few apps are not Arch's list, so a search
     // that finds nothing says "not found" only once that list is here. "" (it is), loading, offline, unavailable.
     readonly property string listState: root.backend.appData.origin !== "none" ? ""
@@ -351,8 +384,8 @@ Window {
         // The page reads this copy, not `current`: a page being replaced never sees the next page's entry.
         pageLoader.entry = c;
         pageLoader.sourceComponent = null;
-        pageLoader.sourceComponent = c.page === "section" ? sectionPage : c.page === "categories" ? categoriesPage
-            : c.page === "category" ? categoryPage : c.page === "app" ? productPage : c.page === "search" ? searchPage
+        pageLoader.sourceComponent = c.page === "section" ? sectionPage : c.page === "category" ? categoryPage
+            : c.page === "app" ? productPage : c.page === "search" ? searchPage
             : c.page === "installed" ? installedPage : c.page === "updates" ? updatesPage : c.page === "type" ? typePage : null;
         if (pageLoader.item && scroll > 0)
             (pageLoader.item as ScrollPage).restoreScroll(scroll);
@@ -364,8 +397,10 @@ Window {
         const colon = page.indexOf(":");
         const kind = colon < 0 ? page : page.substring(0, colon);
         const arg = colon < 0 ? "" : page.substring(colon + 1);
-        if (kind === "section" || kind === "categories" || kind === "updates")
+        if (kind === "section" || kind === "updates")
             root.pick(kind === "section" ? "section:" + arg : kind);
+        else if (kind === "discover" || kind === "categories")
+            root.pick("section:discover");
         else if (kind === "category")
             root.openCategory(arg);
         else if (kind === "app")
@@ -532,9 +567,9 @@ Window {
         run: () => root.backend.quitWhenIdle()
     }
 
-    // Ctrl+1 … Ctrl+9: the sidebar's items in order.
+    // Ctrl+1, Ctrl+2, Ctrl+3: Discover, Updates, Installed.
     Repeater {
-        model: 9
+        model: 3
 
         delegate: Item {
             id: digit
@@ -542,9 +577,9 @@ Window {
 
             Shortcut {
                 sequence: "Ctrl+" + (digit.index + 1)
-                enabled: !root.childIsKey && digit.index < root.sidebarItems.length
-                onActivated: root.pick(root.sidebarItems[digit.index].key)
-                onActivatedAmbiguously: root.pick(root.sidebarItems[digit.index].key)
+                enabled: !root.childIsKey && digit.index < root.keyItems.length
+                onActivated: root.pick(root.keyItems[digit.index].key)
+                onActivatedAmbiguously: root.pick(root.keyItems[digit.index].key)
             }
         }
     }
@@ -703,7 +738,7 @@ Window {
                 if (!root.backend.online)
                     return c.inUse ? qsTr("This computer is offline. The catalogue is from %1.").arg(c.date) : qsTr("This computer is offline.");
                 // No catalog, Discover from Arch's app data alone (ADR-0037 "Offline"); an empty page says it itself.
-                if (!c.inUse && root.sections.length > 0 && (root.sections[0].blocks || []).length > 0)
+                if (!c.inUse && root.categories.length > 0)
                     return qsTr("The Grassfield catalogue isn’t available: Arch’s apps are shown.");
                 return "";
             }
@@ -712,6 +747,17 @@ Window {
             onWantedChanged: if (wanted === "")
                 closed = ""
             onActed: closed = wanted
+        }
+
+        // What was just done, over the foot of the page, above the notices (docs/design-system.md section 12.23).
+        SaidCapsule {
+            objectName: "said"
+            z: 1
+            text: root.said
+            maximumWidth: parent.width - 2 * Tokens.storeContentMargin
+            x: Math.round((parent.width - width) / 2)
+            y: Math.min(parent.height - Tokens.storeSaidBottom, operationNotice.visible ? operationNotice.y - Tokens.spacingSm : Infinity,
+                        offlineNotice.visible ? offlineNotice.y - Tokens.spacingSm : Infinity) - height
         }
 
         // A page loading (the catalogue, a refresh, a search that runs): the horizon line along the toolbar's bottom edge (owner
@@ -814,6 +860,8 @@ Window {
             appData: root.backend.appData
             online: root.backend.online
             onOpened: id => root.openApp(id)
+            categories: root.categories
+            recent: root.recent
             onCategoryRequested: id => root.openCategory(id)
             onRetry: root.backend.refresh()
             onSoftwareUpdateRequested: root.backend.openSoftwareUpdate()
@@ -821,17 +869,9 @@ Window {
     }
 
     Component {
-        id: categoriesPage
-        CategoriesPage {
-            categories: root.categories
-            onCategoryRequested: id => root.openCategory(id)
-        }
-    }
-
-    Component {
         id: categoryPage
         CategoryPage {
-            categoryTitle: (root.categories.find(c => c.id === pageLoader.entry.id) || {title: ""}).title
+            category: root.categories.find(c => c.id === pageLoader.entry.id) || ({})
             apps: root.dataRevision >= 0 ? root.backend.categoryApps(pageLoader.entry.id) : []
             kind: pageLoader.entry.kind || ""
             onOpened: id => root.openApp(id)

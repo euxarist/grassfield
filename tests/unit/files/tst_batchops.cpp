@@ -2,12 +2,14 @@
 // all together or not at all, revert as one step, and never replace anything. Real files under GRASSFIELD_TEST_TMP (a
 // directory inside .dev/; skipped without it).
 #include "batchops.h"
+#include "tagstore.h"
 
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
 #include <QTemporaryDir>
 
+#include <cerrno>
 #include <memory>
 
 #include <gtest/gtest.h>
@@ -235,6 +237,27 @@ TEST(BatchOps, ARevertThatFailsToo_ReportsWhatStayedDone)
     EXPECT_TRUE(f.applied.isEmpty());
 }
 
+TEST(BatchOps, WhereTheItemsOfACommandEnd)
+{
+    using Kind = BatchOps::Step::Kind;
+    using Moves = QList<QPair<QString, QString>>;
+    // a and b take each other's name, through a name of passage; the folder and the link made on the way are not moves.
+    const BatchOps::Steps steps{{Kind::Mkdir, {}, QStringLiteral("/d")},
+                                {Kind::Rename, QStringLiteral("/a"), QStringLiteral("/t")},
+                                {Kind::Rename, QStringLiteral("/b"), QStringLiteral("/a")},
+                                {Kind::Rename, QStringLiteral("/t"), QStringLiteral("/b")},
+                                {Kind::Link, QStringLiteral("/b"), QStringLiteral("/l")},
+                                {Kind::Rename, QStringLiteral("/c"), QStringLiteral("/d/c")}};
+    const Moves there{{QStringLiteral("/a"), QStringLiteral("/b")}, {QStringLiteral("/b"), QStringLiteral("/a")}, {QStringLiteral("/c"), QStringLiteral("/d/c")}};
+    EXPECT_EQ(BatchOps::moves(steps), there);
+    const Moves back = BatchOps::moves(BatchOps::inverse(steps));
+    ASSERT_EQ(back.size(), 3);
+    for (const auto &move : there)
+        EXPECT_TRUE(back.contains({move.second, move.first})) << move.first.toStdString();
+    // Gone and come back: nothing moved.
+    EXPECT_TRUE(BatchOps::moves({{Kind::Rename, QStringLiteral("/a"), QStringLiteral("/t")}, {Kind::Rename, QStringLiteral("/t"), QStringLiteral("/a")}}).isEmpty());
+}
+
 TEST(BatchOps, WithoutRenameNoreplaceTheNameIsLookedAtFirst)
 {
     QString why;
@@ -316,4 +339,46 @@ TEST(BatchOps, AHardLinkUnderTheNewNameIsATakenName)
         EXPECT_TRUE(QFileInfo::exists(d + QStringLiteral("/b")));
     }
     forceNoReplaceFallback(false);
+}
+
+// A tag or a comment written on several items is one command (plan of the Files audit, E2.6): it goes back whole, and never over
+// what another application wrote since.
+TEST(BatchOps, AttributesGoBackUnlessTheyChangedSince)
+{
+    QString why;
+    auto dir = sandbox(&why);
+    if (!dir)
+        GTEST_SKIP() << why.toStdString();
+    const QString a = dir->path() + QStringLiteral("/a");
+    const QString b = dir->path() + QStringLiteral("/b");
+    write(a, "a");
+    write(b, "b");
+    const char *name = TagStore::kCommentAttribute;
+    if (!TagStore::writeAttr(b, name, "old"))
+        GTEST_SKIP() << "no user attributes on this file system";
+    const auto valueOf = [name](const QString &path) {
+        QByteArray value;
+        TagStore::readAttr(path, name, &value);
+        return value;
+    };
+    const Steps steps{{Step::Kind::Attribute, {}, a, name, {}, "new"}, {Step::Kind::Attribute, {}, b, name, "old", "new"}};
+    Failure f;
+    ASSERT_TRUE(apply(steps, &f));
+    EXPECT_EQ(valueOf(a), "new");
+    EXPECT_EQ(valueOf(b), "new");
+    ASSERT_TRUE(apply(inverse(steps), &f));
+    EXPECT_EQ(valueOf(a), "") << "it had none";
+    EXPECT_EQ(valueOf(b), "old");
+
+    ASSERT_TRUE(apply(steps, &f));
+    ASSERT_TRUE(TagStore::writeAttr(a, name, "somebody else's"));
+    EXPECT_FALSE(apply(inverse(steps), &f));
+    EXPECT_EQ(f.path, a);
+    EXPECT_EQ(f.error, ESTALE);
+    EXPECT_TRUE(f.applied.isEmpty());
+    EXPECT_EQ(valueOf(a), "somebody else's");
+    EXPECT_EQ(valueOf(b), "new") << "all or nothing";
+    ASSERT_TRUE(QFile::remove(b));
+    EXPECT_FALSE(apply(inverse(steps), &f));
+    EXPECT_EQ(f.error, ENOENT);
 }

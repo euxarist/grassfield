@@ -303,6 +303,17 @@ TestCase {
         compare(LockState.uiSheet(true, false, closed, "other"), true, "an unknown field reads open");
     }
 
+    // Nothing with a keyboard of its own opens until the sheet's key sink has gone too; never because no state is read.
+    function test_sheetKeysPublished() {
+        const read = (authorizing, keys) => LockState.parse(LockState.format("unlocked", 1, 1, false, {}, authorizing, keys, 0));
+        compare(LockState.sheetKeysPublished(true, false, read(true, true)), true);
+        compare(LockState.sheetKeysPublished(true, false, read(false, true)), true, "the sink alone");
+        compare(LockState.sheetKeysPublished(true, false, read(false, false)), false);
+        compare(LockState.sheetKeysPublished(true, true, read(true, true)), false, "stale");
+        compare(LockState.sheetKeysPublished(false, false, read(true, true)), false, "unknown");
+        compare(LockState.sheetKeysPublished(true, false, null), false);
+    }
+
     // The UI's menus close when a sheet is published open in a fresh state, never on a missing or stale one.
     function test_sheetPublished() {
         const open = LockState.parse(LockState.format("unlocked", 1, 1, false, {}, true, false));

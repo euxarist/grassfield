@@ -6,6 +6,7 @@ singleton Pointer 1.0 Pointer.qml
 PointerTheme 1.0 PointerTheme.qml
 singleton FocusReturn 1.0 FocusReturn.qml
 KeyboardRelease 1.0 KeyboardRelease.qml
+KeyboardGrab 1.0 KeyboardGrab.qml
 PanelMotion 1.0 PanelMotion.qml
 RepaintOnResize 1.0 RepaintOnResize.qml
 UpdateNotice 1.0 UpdateNotice.qml
@@ -20,7 +21,9 @@ singleton Zoom 1.0 Zoom.qml
 ZoomFollow 1.0 ZoomFollow.qml
 singleton ColorFilter 1.0 ColorFilter.qml
 singleton PanelRotation 1.0 PanelRotation.qml
+singleton PointerReports 1.0 PointerReports.qml
 singleton Displays 1.0 Displays.qml
 singleton SessionConfig 1.0 SessionConfig.qml
 HyprQuery 1.0 HyprQuery.qml
 SessionKeys 1.0 SessionKeys.qml
+PointerFollow 1.0 PointerFollow.qml

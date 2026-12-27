@@ -4,7 +4,8 @@ import Grassfield.Ui
 // A page of the Store: its Fraunces heading at the height of Settings' pane headings (store.pageHeadingTop, R-5.3.2), then
 // its content 40 pt in from both edges, scrolled under the toolbar (a fade of the window's colour there once it moves). The
 // keys scroll it: Page Up and Down, Home and End, and the arrows when nothing inside takes them; an item the keyboard
-// focuses (Tab, Shift+Tab) is scrolled into view.
+// focuses (Tab, Shift+Tab) is scrolled into view. A page may have an action on its title's line (`titleActions`) and a band of
+// colour from the window's top down behind its first content (`bandColor`, `bandHeight`: an app's page).
 FocusScope {
     id: root
 
@@ -26,10 +27,10 @@ FocusScope {
         if (max >= root.pendingScroll)
             root.pendingScroll = -1;
     }
-    // The item with the keyboard focus, when it is in this page's content: shown whole, below the toolbar.
+    // The item with the keyboard focus, when it is in this page's content or on its title's line: shown whole, below the toolbar.
     function reveal(item: Item): void {
         let p = item;
-        while (p && p !== column)
+        while (p && p !== column && p !== header)
             p = p.parent;
         if (!p)
             return;
@@ -52,6 +53,12 @@ FocusScope {
 
     // The room the notices over the bottom of the page take (Main.qml): the page's end scrolls clear of them.
     property real bottomInset: 0
+
+    // What stands at the right end of the title's line.
+    property alias titleActions: actions.data
+    // The band: opaque or a wash over the window's paper; the toolbar's edge takes it while it is under it.
+    property color bandColor: "transparent"
+    property real bandHeight: 0
 
     property alias flickable: flick
     default property alias content: column.data
@@ -99,6 +106,14 @@ FocusScope {
             windowCorner: true
         }
 
+        Rectangle {
+            objectName: "pageBand"
+            width: flick.width
+            height: root.bandHeight
+            visible: root.bandHeight > 0
+            color: root.bandColor
+        }
+
         Item {
             id: header
             width: flick.width
@@ -110,8 +125,16 @@ FocusScope {
                 visible: root.title !== ""
                 x: Tokens.storeContentMargin
                 y: Tokens.storePageHeadingTop
-                width: root.contentWidth
+                width: root.contentWidth - (actions.width > 0 ? actions.width + Tokens.spacingLg : 0)
                 text: root.title
+            }
+
+            Row {
+                id: actions
+                anchors.right: parent.right
+                anchors.rightMargin: Tokens.storeContentMargin
+                anchors.verticalCenter: pageTitle.verticalCenter
+                spacing: Tokens.spacingSm
             }
         }
 
@@ -137,6 +160,24 @@ FocusScope {
             GradientStop {
                 position: 1
                 color: Appearance.withAlpha(Appearance.colors.windowBackground, 0)
+            }
+        }
+
+        // The band's own colour there, as long as the band is under the toolbar.
+        Rectangle {
+            objectName: "bandEdge"
+            anchors.fill: parent
+            opacity: Math.max(0, Math.min(1, (root.bandHeight - flick.contentY) / height))
+            visible: opacity > 0
+            gradient: Gradient {
+                GradientStop {
+                    position: 0
+                    color: root.bandColor
+                }
+                GradientStop {
+                    position: 1
+                    color: Appearance.withAlpha(root.bandColor, 0)
+                }
             }
         }
     }

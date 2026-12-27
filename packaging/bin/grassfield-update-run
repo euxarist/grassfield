@@ -166,15 +166,18 @@ said=$dir/software-update-run.pkexec
 /usr/bin/pkexec "$HELPER" "$verb" "$op" "${pending[@]}" </dev/null >/dev/null 2>|"$said" 9>&- &
 pk=$!
 # pkexec's state: `ended` (it exited: a zombie until waited for), `answered` (its real uid is root's: pkexec switches to
-# root only once polkit said yes, then runs the helper in its place) or `asking`. /proc/<pid>/status is readable by all.
+# root only once polkit said yes, then runs the helper in its place) or `asking`. /proc/<pid>/status is readable by all; it is read
+# in one go: bash's own `read` goes back in the file at each line, whose text moves when the process changes its name, and a pkexec that
+# still asks could then look ended.
 pk_state() {
-  local key value rest state="" uid=""
+  local key value rest state="" uid="" status
+  status=$(head -c 8192 -- "/proc/$pk/status" 2>/dev/null)
   while read -r key value rest; do
     case $key in
       State:) state=$value ;;
       Uid:) uid=$value ;;
     esac
-  done 2>/dev/null <"/proc/$pk/status"
+  done <<<"$status"
   if [[ -z $state || $state == Z || $state == X ]]; then
     echo ended
   elif [[ $uid == 0 ]]; then

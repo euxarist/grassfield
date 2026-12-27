@@ -27,6 +27,7 @@ checked in `/usr/lib/qt6/qml/QtQuick/plugins.qmltypes`), so a binding follows a 
 1. **One function module**, `Grassfield.Ui/PixelGrid.js` (public, `docs/specs/ui-api.md`): `ratio(window, fallback)`,
    `hairline(r)`, `stroke(width, r)`, `devicePixels(v, r)`, `snap(v, r)`, `snapDown`, `snapUp`, `strokeCentre(v, width, r)` (a pixel's centre for an
    odd stroke, an edge for an even one), `wholeRatio(r)` and `onGrid(v, r)`. Pure functions, no state, no new dependency.
+   Added later: `axisRatio(extent, r)`, the device pixels along one side of a window whose length is not a whole number of them.
 2. **The ratio is the window's.** A component binds
    `property real pixelRatio: PixelGrid.ratio(Window.window, Screen.devicePixelRatio)`; the screen's ratio is only the
    fallback before the item is in a window (a Window object passes itself: `PixelGrid.ratio(root, …)`; the `Window` attached

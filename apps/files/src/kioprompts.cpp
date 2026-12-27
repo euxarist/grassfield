@@ -117,6 +117,35 @@ QVariantList describeChain(const QVariantMap &sslErrorData)
 
 KioPrompts *s_prompts = nullptr;
 
+// What the person said Skip to for all of a job's items: the files in the way, the folders in the way, those that failed. Kept by the job. KIO
+// has its own Skip All, which skips without a word: Files answers each question itself, so that the report at the end can name each item
+// (docs/specs/files.md, "Transfers"), and so that a file that fails is still asked about when only those in the way were to be skipped.
+enum SkipAll { SkipFiles = 1, SkipFolders = 2, SkipFailed = 4 };
+const char kSkipAll[] = "grassfieldSkipAll";
+
+SkipAll skipKind(KIO::RenameDialog_Options options)
+{
+    return options.testFlag(KIO::RenameDialog_DestIsDirectory) ? SkipFolders : SkipFiles;
+}
+
+bool skipsAll(const KJob *job, SkipAll kind)
+{
+    return job && job->property(kSkipAll).toInt() & kind;
+}
+
+void skipAll(KJob *job, SkipAll kind)
+{
+    if (job)
+        job->setProperty(kSkipAll, job->property(kSkipAll).toInt() | kind);
+}
+
+// KIO offers Skip while several items are left, so the last one of a hundred could only stop the job. Skip has its place in any job of several.
+bool ofSeveral(KJob *job)
+{
+    const auto *copy = qobject_cast<KIO::CopyJob *>(job);
+    return copy && (copy->totalAmount(KJob::Files) > 1 || copy->srcUrls().size() > 1);
+}
+
 // Asks through Files' prompts; once they are gone (Files quitting while a job still runs), the safe answer ("stop": Stop,
 // Cancel, Don't Delete), after the call returns and only while the owner exists.
 void askOrStop(const QPointer<KioPrompts> &prompts, const QVariantMap &request, QObject *owner, const KioPrompts::Answer &answer)
@@ -264,12 +293,23 @@ void KioPrompts::reply(int id, const QVariantMap &reply)
             emit currentChanged();
         // After the caller returns: KIO connects to some answers only once it has asked (the certificate's,
         // usernotificationhandler.cpp:136-140), and a sheet may answer as it opens (a kind it does not know).
-        QTimer::singleShot(0, this, [p, reply] {
+        const auto give = [p, reply] {
             if (!p.owned || (p.owner && !*p.ended))
                 p.answer(reply);
-        });
+        };
+        answerLater(p.owner, give);
         return;
     }
+}
+
+void KioPrompts::answerLater(QObject *owner, const std::function<void()> &answer)
+{
+    // A copy the person paused (docs/specs/files.md, "Transfers") would go on with its answer: the answer waits with it.
+    if (auto *job = qobject_cast<KJob *>(owner); job && job->isSuspended()) {
+        connect(job, &KJob::resumed, this, [this, answer] { QTimer::singleShot(0, this, answer); }, Qt::SingleShotConnection);
+        return;
+    }
+    QTimer::singleShot(0, this, answer);
 }
 
 void KioPrompts::withdraw(int id)
@@ -330,6 +370,19 @@ void GrassfieldAskUserAction::askUserRename(KJob *job,
                                             const QDateTime &mtimeDest)
 {
     m_alwaysTrust.reset();
+    if (ofSeveral(job))
+        options |= KIO::RenameDialog_Skip;
+    const SkipAll kind = skipKind(options);
+    if (m_prompts && skipsAll(job, kind)) {
+        m_prompts->answerLater(job, [self = QPointer<GrassfieldAskUserAction>(this), alive = QPointer<KJob>(job), src] {
+            if (!self || !alive)
+                return;
+            if (self->m_prompts)
+                Q_EMIT self->m_prompts->skipped(alive, src, src.adjusted(QUrl::StripTrailingSlash).fileName(), QString());
+            Q_EMIT self->askUserRenameResult(KIO::Result_Skip, QUrl(), alive);
+        });
+        return;
+    }
     Conflict conflict{job, src, dest, options, knownSize(sizeSrc), knownSize(sizeDest), mtimeSrc, mtimeDest};
     // KIO knows nothing of the one that comes when it is moved in one piece, or out of the Trash.
     if (conflict.srcSize < 0 && !conflict.srcModified.isValid()) {
@@ -425,7 +478,9 @@ void GrassfieldAskUserAction::answerConflict(const Conflict &conflict, ConflictC
             // The one in the way goes to the Trash, and the copy finds its place free. Where the Trash can't take it nothing was
             // touched, and the question comes again, saying so.
             book->keep(conflict.job, conflict.dest, [self = QPointer<GrassfieldAskUserAction>(this), conflict, replace](bool kept) {
-                if (kept)
+                if (kept && self && self->m_prompts)
+                    self->m_prompts->answerLater(conflict.job, replace); // paused meanwhile: it waits
+                else if (kept)
                     replace();
                 else if (self && conflict.job)
                     self->askConflict(conflict, false);
@@ -435,10 +490,16 @@ void GrassfieldAskUserAction::answerConflict(const Conflict &conflict, ConflictC
         if (book)
             book->lose(conflict.job, conflict.dest);
         // After this returns: KIO connects to the answer only once it has asked.
-        QTimer::singleShot(0, this, replace);
+        m_prompts->answerLater(conflict.job, replace);
         return;
     }
-    const KIO::RenameDialog_Result result = conflictResult(options, choice, applyToAll);
+    const KIO::RenameDialog_Result result = conflictResult(options, choice, applyToAll && choice != ConflictChoice::Skip);
+    if (result == KIO::Result_Skip) {
+        if (applyToAll)
+            skipAll(conflict.job, skipKind(options));
+        if (m_prompts)
+            Q_EMIT m_prompts->skipped(conflict.job, conflict.src, conflict.src.adjusted(QUrl::StripTrailingSlash).fileName(), QString());
+    }
     QUrl newUrl;
     if (result == KIO::Result_Rename || result == KIO::Result_AutoRename) {
         // KIO's own suggestion (RenameDialog's "Suggest New Name", and what it names the next ones under Apply to All).
@@ -452,6 +513,8 @@ void GrassfieldAskUserAction::answerConflict(const Conflict &conflict, ConflictC
 void GrassfieldAskUserAction::askUserSkip(KJob *job, KIO::SkipDialog_Options options, const QString &errorText)
 {
     m_alwaysTrust.reset();
+    if (ofSeveral(job))
+        options |= KIO::SkipDialog_MultipleItems;
     const SkipButtons b = skipButtons(options);
     // KIO gives its sentence alone, in its words and with the whole address: what it is about is found again in it, and said in ours.
     const QString said = plainText(errorText);
@@ -463,24 +526,53 @@ void GrassfieldAskUserAction::askUserSkip(KJob *job, KIO::SkipDialog_Options opt
     const OperationError::Recognized what = OperationError::recognize(errorText);
     QString text;
     QString title;
+    QString name = what.subject.section(QLatin1Char('/'), -1);
+    QString reason = OperationError::shortReason(what.error, places.to);
     if (b.rename) {
-        const QString name = OperationError::nameIn(said, folder);
+        name = OperationError::nameIn(said, folder);
+        reason = tr("Its name can’t be used there");
         title = name.isEmpty() ? QString() : tr("“%1” can’t have this name there.").arg(FileLogic::displayName(name));
         text = OperationError::refusedName(name, places.to);
     } else if (what.error == 0 && options.testFlag(KIO::SkipDialog_Hide_Retry)) {
-        text = OperationError::refusedLink(OperationError::nameIn(said, folder), places.to);
+        name = OperationError::nameIn(said, folder);
+        reason = OperationError::shortReason(KIO::ERR_SYMLINKS_NOT_SUPPORTED, places.to);
+        text = OperationError::refusedLink(name, places.to);
     } else {
         OperationError::Facts facts = OperationError::factsOf(job, places.to, places.from);
         facts.moving = copy && copy->operationMode() == KIO::CopyJob::Move;
-        facts.item = what.subject.section(QLatin1Char('/'), -1);
+        facts.item = name;
         facts.retry = b.retry;
-        facts.done = 0; // it is not over
+        facts.done = facts.files; // it is not over: nothing to say of the others ("Nothing was copied" was, with half of them there)
         text = OperationError::sentence(what.error, facts);
     }
     qInfo().noquote() << "grassfield-files: an operation asks:" << said;
     const bool gone = places.to.gone();
-    const QString half = gone && what.subject.startsWith(places.to.root + QLatin1Char('/')) ? what.subject : QString();
+    // Only what the copy writes: on one volume KIO may name the person's own file, which is never to be removed.
+    const QUrl about = QUrl::fromLocalFile(what.subject);
+    const QList<QUrl> given = copy ? copy->srcUrls() : QList<QUrl>();
+    const bool written = copy && gone && what.subject.startsWith(places.to.root + QLatin1Char('/')) && (copy->destUrl() == about || copy->destUrl().isParentOf(about))
+        && std::none_of(given.cbegin(), given.cend(), [&about](const QUrl &url) { return url.adjusted(QUrl::StripTrailingSlash) == about || url.isParentOf(about); });
+    const QString half = written ? what.subject : QString();
     const QDateTime stopped = QDateTime::currentDateTime();
+    if (!half.isEmpty() && m_prompts)
+        Q_EMIT m_prompts->halfWritten(half, places.since, stopped);
+    // The item of the person's, to show it in its folder: KIO may have named the one it was writing.
+    QUrl source = what.subject.startsWith(QLatin1Char('/')) ? QUrl::fromLocalFile(what.subject) : QUrl();
+    if (copy && (!source.isValid() || copy->destUrl().isParentOf(source))) {
+        const QList<QUrl> sources = copy->srcUrls();
+        const auto it = std::find_if(sources.cbegin(), sources.cend(), [&name](const QUrl &url) { return url.adjusted(QUrl::StripTrailingSlash).fileName() == name; });
+        source = it == sources.cend() ? QUrl() : *it;
+    }
+    if (m_prompts && skipsAll(job, SkipFailed)) {
+        m_prompts->answerLater(job, [self = QPointer<GrassfieldAskUserAction>(this), alive = QPointer<KJob>(job), source, name, reason] {
+            if (!self || !alive)
+                return;
+            if (self->m_prompts)
+                Q_EMIT self->m_prompts->skipped(alive, source, name, reason);
+            Q_EMIT self->askUserSkipResult(KIO::Result_Skip, alive);
+        });
+        return;
+    }
     const QVariantMap request{
         {kKind, QStringLiteral("skip")},
         {QStringLiteral("title"), title},
@@ -491,9 +583,7 @@ void GrassfieldAskUserAction::askUserSkip(KJob *job, KIO::SkipDialog_Options opt
         {QStringLiteral("skip"), b.skip},
         {QStringLiteral("applyToAll"), b.applyToAll},
     };
-    if (!half.isEmpty() && m_prompts)
-        Q_EMIT m_prompts->halfWritten(half, places.since, stopped);
-    askOrStop(m_prompts, request, job, [self = QPointer<GrassfieldAskUserAction>(this), job, options](const QVariantMap &reply) {
+    askOrStop(m_prompts, request, job, [self = QPointer<GrassfieldAskUserAction>(this), job, options, source, name, reason](const QVariantMap &reply) {
         if (!self)
             return;
         const QString button = reply.value(kButton).toString();
@@ -501,7 +591,15 @@ void GrassfieldAskUserAction::askUserSkip(KJob *job, KIO::SkipDialog_Options opt
             : button == QLatin1String("rename")                   ? SkipChoice::Rename
             : button == QLatin1String("retry")                    ? SkipChoice::Retry
                                                                   : SkipChoice::Stop;
-        Q_EMIT self->askUserSkipResult(skipResult(options, choice, reply.value(QStringLiteral("applyToAll")).toBool()), job);
+        const bool all = reply.value(QStringLiteral("applyToAll")).toBool();
+        const KIO::SkipDialog_Result result = skipResult(options, choice, all && choice != SkipChoice::Skip);
+        if (result == KIO::Result_Skip) {
+            if (all)
+                skipAll(job, SkipFailed);
+            if (self->m_prompts)
+                Q_EMIT self->m_prompts->skipped(job, source, name, reason);
+        }
+        Q_EMIT self->askUserSkipResult(result, job);
     });
 }
 
@@ -692,10 +790,9 @@ void GrassfieldJobUiDelegate::slotWarning(KJob *, const QString &message)
 GrassfieldUndoUi::GrassfieldUndoUi(const std::function<void(const QString &, const QString &)> &reportError)
     : m_reportError(reportError)
 {
-    // An undo's progress would go to KIO's job tracker, which, with no KDE job server on the bus (a Grassfield session),
-    // opens KIO's progress window (KWidgetJobTracker, src/widgets/kdynamicjobtracker.cpp:103-195). Files' own jobs hide it
-    // the same way (KIO::HideProgressInfo).
-    setShowProgressInfo(false);
+    // An undo's job goes to KIO's job tracker, which install() replaces by one that opens no progress window: it learns of the
+    // job there (UndoTracker).
+    setShowProgressInfo(true);
 }
 
 void GrassfieldUndoUi::jobError(KIO::Job *job)
@@ -710,6 +807,34 @@ bool GrassfieldUndoUi::copiedFileWasModified(const QUrl &, const QUrl &dest, con
                       .arg(itemName(dest)), QString());
     return false;
 }
+
+namespace
+{
+// KIO's job tracker while Files runs: it shows nothing (ADR-0035 4a-12), and ends the job of an undo that stopped. KIO forgets that
+// job (FileUndoManagerPrivate::stopUndoOrRedo, 6.33) when copiedFileWasModified says no, and a job left alive holds the
+// application: Files would keep running, without a window, until the end of the session.
+class UndoTracker : public KJobTrackerInterface
+{
+public:
+    explicit UndoTracker(QObject *parent)
+        : KJobTrackerInterface(parent)
+    {
+        connect(KIO::FileUndoManager::self(), &KIO::FileUndoManager::undoJobFinished, this, [this] {
+            if (m_undo)
+                m_undo->deleteLater();
+        });
+    }
+    void registerJob(KJob *job) override
+    {
+        if (job->inherits("KIO::UndoJob"))
+            m_undo = job;
+        KJobTrackerInterface::registerJob(job);
+    }
+
+private:
+    QPointer<KJob> m_undo;
+};
+} // namespace
 
 namespace KioDialogs
 {
@@ -726,7 +851,7 @@ KioPrompts *install(KioPrompts *prompts, const std::function<void(const QString 
     // KIO's progress window when no KDE job server answers on the bus (kdynamicjobtracker.cpp:103-195): one that tracks
     // nothing instead (ADR-0035 4a-12; KIO's own setter, marked internal, jobtracker.h:28).
     KJobTrackerInterface *previousTracker = KIO::getJobTracker();
-    KIO::setJobTracker(new KJobTrackerInterface(prompts));
+    KIO::setJobTracker(new UndoTracker(prompts));
     QObject::connect(prompts, &QObject::destroyed, [previous, factory, previousTracker] {
         KIO::setDefaultJobUiDelegateFactory(previous);
         delete factory;

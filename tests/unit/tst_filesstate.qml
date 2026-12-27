@@ -32,6 +32,8 @@ TestCase {
         property bool isFileSearch: false
         property bool searchBlank: false
         property bool searchContentsUnavailable: false
+        property bool searchIndexHelps: false
+        property string searchLack: ""
         property int reloaded: 0
         function reload(): void {
             fakeModel.reloaded++;
@@ -56,6 +58,8 @@ TestCase {
         fakeModel.isFileSearch = false;
         fakeModel.searchBlank = false;
         fakeModel.searchContentsUnavailable = false;
+        fakeModel.searchIndexHelps = false;
+        fakeModel.searchLack = "";
         fakeModel.reloaded = 0;
     }
 
@@ -70,6 +74,11 @@ TestCase {
         compare(state.text, "What are you looking for?");
         compare(state.detail, "Type a word, or choose a rule above.");
         compare(state.actionText, "");
+        // Answered, but not from everywhere: what it lacks is under No results.
+        fakeModel.searchBlank = false;
+        fakeModel.searchLack = "The search stopped before the end.";
+        compare(state.text, "No results");
+        compare(state.detail, fakeModel.searchLack);
     }
 
     function test_theIndexIsOfferedWhereItIsMissing(): void {
@@ -93,5 +102,19 @@ TestCase {
         fakeModel.searchContentsUnavailable = false;
         compare(state.text, "No results");
         compare(state.detail, "Your documents are being read for the first time. Search again in a few minutes.");
+    }
+
+    // Without the index a search in a folder read its text files: what it did not read is said, and the index is offered there too.
+    function test_theIndexIsOfferedWhereItWouldReadMore(): void {
+        const state = createTemporaryObject(stateComponent, test);
+        fakeModel.isFileSearch = true;
+        fakeModel.searchIndexHelps = true;
+        fakeModel.searchLack = "Only text files were read.";
+        compare(state.text, "No results");
+        compare(state.detail, "Only text files were read.");
+        compare(state.actionText, "Turn On Document Search…");
+        fakeModel.searchContentsUnavailable = true;
+        fakeModel.searchLack = "Until then, text files can be searched in a folder.";
+        verify(state.detail.endsWith("nothing is sent. Until then, text files can be searched in a folder."), state.detail);
     }
 }

@@ -11,8 +11,10 @@
 #include <QVariant>
 
 #include <functional>
+#include <optional>
 
 class QCollator;
+class QCollatorSortKey;
 
 // Pure presentation logic of Grassfield Files (Qt Core only, no KIO): sort keys, size and date
 // formatting, path bar segmentation and file name rules. Unit tested in tests/unit/files/.
@@ -21,8 +23,8 @@ namespace FileLogic
 
 // The Finder's Sort By keys that Linux can serve (docs/specs/files.md, FP-40): Date Added has no source on Linux files.
 // Date is the modification date; Opened is the last access time (kept by the file system, coarse under relatime).
-enum class SortKey { Name = 0, Kind = 1, Date = 2, Size = 3, Created = 4, Opened = 5, Tags = 6, Application = 7 };
-constexpr int kSortKeyCount = 8;
+enum class SortKey { Name = 0, Kind = 1, Date = 2, Size = 3, Created = 4, Opened = 5, Tags = 6, Application = 7, Comment = 8 };
+constexpr int kSortKeyCount = 9;
 
 // The Finder's Group By (FP-39), without Date Added.
 enum class GroupBy { None = 0, Name = 1, Kind = 2, Application = 3, Opened = 4, Modified = 5, Created = 6, Size = 7, Tags = 8 };
@@ -40,6 +42,8 @@ struct SortEntry {
     QStringList tags;
     // The name of the application that opens it by default, empty when none.
     QString application;
+    // Its comment, on one line; empty when none.
+    QString comment;
     // Its MIME type followed by every type it inherits from (the Kind groups).
     QStringList mimeTypes;
 };
@@ -47,7 +51,9 @@ struct SortEntry {
 // Negative when a sorts before b. With foldersFirst, folders precede files in both directions.
 // `descending` reverses the primary key only; ties are broken by name (ascending), then by code points. Items without
 // the key's value (no tag, no application, an unknown date) come last in either direction.
-int compareEntries(const SortEntry &a, const SortEntry &b, SortKey key, bool descending, bool foldersFirst, const QCollator &collator);
+// `nameA`, `nameB`: the names' keys in the collator (QCollator::sortKey), when a whole list is sorted: comparing two is far cheaper.
+int compareEntries(const SortEntry &a, const SortEntry &b, SortKey key, bool descending, bool foldersFirst, const QCollator &collator,
+                   const QCollatorSortKey *nameA = nullptr, const QCollatorSortKey *nameB = nullptr);
 
 // What a drop of files does (Finder, with Cmd as Ctrl and Option as Alt, decision F-1): Option copies, Cmd moves, both
 // make aliases (symbolic links); without a modifier a drop on the same volume moves and on another volume copies.
@@ -98,10 +104,17 @@ QString remainingText(qulonglong seconds);
 // that would mean nothing: in the first 3 seconds, before 2 %, or beyond a day.
 qulonglong averageSpeed(qulonglong processed, qulonglong total, qint64 elapsedMs);
 
+// "128 of 340", "41.9 MB of 111.6 MB".
+QString amountOf(const QString &done, const QString &all);
 // The line under the bar: "41.9 MB of 111.6 MB – About 10 seconds" (no estimate while the speed is unknown), "Preparing…"
 // while the job tells no amount yet (it is still looking through the folders to copy), else "" (a job that only counts:
 // `percent` of 0..100, -1 when none).
 QString copyDetail(qulonglong processed, qulonglong total, qulonglong bytesPerSecond, int percent);
+// A paused copy or move (docs/specs/files.md, "Transfers").
+QString pausedDetail(qulonglong processed, qulonglong total);
+// The report of a copy or a move that left items where they were: "3 items weren’t copied", "“Films” to “Docs” – 117 items copied".
+QString reportTitle(int left, bool move);
+QString reportDetail(int done, bool move, const QString &firstItem, int count, const QString &destination);
 
 // The bar's fill in percent: the bytes when the total is known, else the job's own percent; -1 when neither (the bar then
 // has no fill but a sweep: indeterminate).
@@ -113,6 +126,7 @@ QString formatDate(const QDateTime &when, const QDateTime &now, const QLocale &l
 struct Segment {
     QString label;
     QUrl url;
+    bool operator==(const Segment &other) const { return label == other.label && url == other.url; }
 };
 
 // The name a folder is shown under: one of the person's own folders (user-dirs.dirs: Downloads, Pictures...) that still has its
@@ -128,8 +142,10 @@ QString kindText(const QString &mimeType, const QString &comment, const QLocale 
 // Path bar and column view segments from the first visible ancestor to `url`:
 // inside the home folder the first segment is the home folder (labelled with its name; the folders under shownFolderName),
 // other local paths start at the root (`rootLabel`), trash:/ starts with `trashLabel`,
-// other schemes start at "<scheme>:/".
-QList<Segment> pathSegments(const QUrl &url, const QString &homePath, const QString &rootLabel, const QString &trashLabel);
+// remote:/ and smb:/ with their label when one is given, a server with its name, other schemes at "<scheme>:/".
+// `named`: folders shown by a name of their own, as the start of the path of what is in them (a phone's, ConnectDevices).
+QList<Segment> pathSegments(const QUrl &url, const QString &homePath, const QString &rootLabel, const QString &trashLabel,
+                            const QString &networkLabel = QString(), const QString &sharesLabel = QString(), const QList<Segment> &named = {});
 
 // A file name as shown in a message or a label: line breaks become a return symbol and the bidirectional override,
 // embedding and isolate controls are written out ("<U+202E>"). The twin of ui/Grassfield/Ui/DisplayName.js (GF-105).
@@ -189,6 +205,8 @@ QStringList trashEmptiedCall(const QStringList &shellIpc, bool succeeded);
 // The call that makes a picture the wallpaper ("Use as Wallpaper"; shell/desktop/Wallpaper.qml `wallpaper use`), from the same
 // `shellIpc`; empty without a path or without a shell.
 QStringList useAsWallpaperCall(const QStringList &shellIpc, const QString &path);
+// The command that opens the shell's Stop an App, on the output in use (`shellIpc` as above, not empty).
+QStringList stopAnAppCall(const QStringList &shellIpc);
 // Whether GNOME file managers' clipboard list (x-special/gnome-copied-files: "cut" or "copy" on its first line, then the URLs)
 // says the items were cut (decision F-18: a cut made in Nautilus pastes as a move in Files, and fades meanwhile).
 bool gnomeCopiedFilesCut(const QByteArray &list);
@@ -209,6 +227,19 @@ bool passesFilter(const QString &name, const QStringList &mimeTypes, const QStri
 // A name a single file can take: not empty, not "." or "..", no '/', no NUL, at most 255 UTF-8 bytes.
 bool isValidFileName(const QString &name);
 
+// A rename that gives a file another extension than the one its kind is known by: `from` and `to` without the dot ("tar.gz"), `to` empty
+// when none is left, and `kept`, the new name with the extension it had. Nothing when the extension stays, whatever its case, when the
+// file had none of a known kind ("notes v1.2"), or when both name the same kind (jpg, jpeg).
+struct ExtensionChange {
+    QString from;
+    QString to;
+    QString kept;
+};
+std::optional<ExtensionChange> extensionChange(const QString &name, const QString &newName);
+
+// The folder an item is in, as a card says it: a path, or the address of a folder elsewhere.
+QString placeOf(const QUrl &url);
+
 // Characters to preselect when renaming: the name without its last extension; whole name for folders
 // and for dot files without another dot.
 int baseNameLength(const QString &name, bool isDir);
@@ -219,8 +250,9 @@ QString uniqueName(const QString &base, const std::function<bool(const QString &
 // Name of a duplicate: "report copy.txt", then "report copy 2.txt"... `copyWord` is the translated "copy".
 QString duplicateName(const QString &name, bool isDir, const QString &copyWord, const std::function<bool(const QString &)> &exists);
 
-// Entries of KIO's Network place (remote:/) that Files does not show: the kio-extras "afc:" link to Apple mobile
-// devices (an Apple trademark in its name, master-prompt §14). `item` is the entry's URL, `target` its link target.
+// Entries of KIO's Network place (remote:/) that Files does not show: kio-extras' lists of phones, "mtp:" and "afc:" (the second with an
+// Apple trademark in its name, master-prompt §14). A phone is no network: it has its own place in the sidebar (phones.h). `item` is the
+// entry's URL, `target` its link target.
 bool hiddenNetworkEntry(const QUrl &item, const QUrl &target);
 
 // The browser window size kept for the next window (ADR-0026 part 1, QSettings window/width and window/height): a side

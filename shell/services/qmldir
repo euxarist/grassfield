@@ -13,6 +13,9 @@ singleton Journal 1.0 Journal.qml
 singleton ShellHealth 1.0 ShellHealth.qml
 singleton Entrance 1.0 Entrance.qml
 singleton Trash 1.0 Trash.qml
+singleton Miniatures 1.0 Miniatures.qml
+singleton WindowTools 1.0 WindowTools.qml
+singleton WindowSets 1.0 WindowSets.qml
 singleton Failures 1.0 Failures.qml
 singleton Audio 1.0 Audio.qml
 singleton AppVolumes 1.0 AppVolumes.qml
@@ -23,6 +26,7 @@ singleton Rfkill 1.0 Rfkill.qml
 singleton Battery 1.0 Battery.qml
 singleton SessionState 1.0 SessionState.qml
 singleton LockClient 1.0 LockClient.qml
+singleton StayAwake 1.0 StayAwake.qml
 singleton NightShift 1.0 NightShift.qml
 singleton TerminalTheme 1.0 TerminalTheme.qml
 singleton Drawing 1.0 Drawing.qml
@@ -37,6 +41,7 @@ singleton FixedTime 1.0 FixedTime.qml
 singleton VisualFixtures 1.0 VisualFixtures.qml
 singleton DesktopState 1.0 DesktopState.qml
 singleton Desktops 1.0 Desktops.qml
+singleton Layouts 1.0 Layouts.qml
 singleton BarTone 1.0 BarTone.qml
 singleton Backdrop 1.0 Backdrop.qml
 singleton WallpaperState 1.0 WallpaperState.qml
@@ -48,6 +53,8 @@ singleton WallTicker 1.0 WallTicker.qml
 DisplayArrival 1.0 DisplayArrival.qml
 singleton Clipboard 1.0 Clipboard.qml
 singleton Touchpad 1.0 Touchpad.qml
+singleton Connect 1.0 Connect.qml
+singleton SessionResume 1.0 SessionResume.qml
 singleton TilingHover 1.0 TilingHover.qml
 singleton TilingSuggest 1.0 TilingSuggest.qml
 singleton NotResponding 1.0 NotResponding.qml
@@ -59,3 +66,7 @@ singleton Emoji 1.0 Emoji.qml
 singleton CaptureState 1.0 CaptureState.qml
 singleton AppEnergy 1.0 AppEnergy.qml
 singleton VisualAlert 1.0 VisualAlert.qml
+singleton AgentUsage 1.0 AgentUsage.qml
+AgentUsageRecord 1.0 AgentUsageRecord.qml
+singleton StatsSampler 1.0 StatsSampler.qml
+singleton PointerMarks 1.0 PointerMarks.qml

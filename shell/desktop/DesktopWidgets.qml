@@ -113,6 +113,12 @@ Variants {
                 if (SessionState.locked)
                     scope.closeMenu();
             }
+
+            // A security sheet that may hold the keyboard comes: the menu gives it back.
+            function onSecurityKeyboardChanged(): void {
+                if (SessionState.securityKeyboard)
+                    scope.closeMenu();
+            }
         }
 
         function applyMenu(action: string): void {
@@ -317,7 +323,7 @@ Variants {
                         scale: win.dragging && !Appearance.reduceMotion ? Tokens.widgetLiftScale : 1
                         onPressed: scope.keepActive()
                         onMenuRequested: (px, py) => {
-                            if (SessionState.refuses("widget menu"))
+                            if (SessionState.refuses("widget menu") || SessionState.refusesUnderSheet("widget menu"))
                                 return;
                             const p = tile.mapToItem(null, px, py);
                             scope.menuAt = Qt.point(p.x + win.windowOrigin.x, p.y + win.windowOrigin.y);

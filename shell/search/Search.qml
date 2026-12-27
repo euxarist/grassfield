@@ -8,15 +8,21 @@ import qs.notifications
 import qs.platform
 import qs.platform.shortcuts
 import qs.services
-import qs.overlay
 import "../platform/ScreenChoice.js" as ScreenChoice
 import "Actions.js" as Actions
+import "Ask.js" as Ask
+import "AskService.js" as Services
 import "Calc.js" as Calc
 import "Commands.js" as Commands
 import "ClipboardView.js" as ClipView
+import "Details.js" as Details
+import "TextCommands.js" as Texts
+import "Why.js" as WhyJs
 import "Files.js" as Files
+import "Find.js" as Find
 import "Filters.js" as Filters
 import "KeyedRows.js" as KeyedRows
+import "Menus.js" as MenusJs
 import "Ranking.js" as Ranking
 import "Scripts.js" as ScriptsJs
 import "Units.js" as Units
@@ -28,7 +34,9 @@ import "../apps/Model.js" as Model // layering-exception: GF-087
 //
 // Providers: apps (DesktopEntries + Ranking.js), calculator (Calc.js), conversion (Units.js),
 // commands (Power service), files (find-files.py: the nightly index, localsearch and a short walk of the home folder, in a process of
-// its own that ends with the query; stale answers ignored) and recent documents (recently-used.xbel, read only).
+// its own that ends with the query; stale answers ignored) and recent documents (recently-used.xbel, read only). Ask, the last row,
+// puts what was typed to the person's own Ollama (LocalModel.qml, ADR-0094), or to a service they turned on, through their own agent (AskService.qml,
+// off by default). The web row gives the browser what was typed; nothing else of Search leaves the shell.
 // The Clipboard view (ADR-0034, docs/specs/clipboard.md CB-5 to CB-12, CB-15) shows the clipboard history instead: the items
 // of the Clipboard service, filtered by the helper's search, pasted, copied, pinned, deleted or previewed (ClipboardView.js).
 // Untrusted strings (desktop entries, file names, copied text) are only ever rendered as plain text.
@@ -77,9 +85,16 @@ Scope {
     // The files of the query, best first: [{path, dir, stamp}]; `filesAnswered`: the query they answer.
     property var fileHits: []
     property string filesAnswered: ""
-    // Filter chips under the field: the chip ids the unfiltered results offer, and the selected one ("" = all).
+    // Nothing was found: no row, or Ask alone, which is an offer and no result. The "No Results" notice stands above it.
+    readonly property bool nothingFound: items.length === 0 || isOffer(items[0])
     // File search still running or about to start: the "No Results" notice waits for it.
     readonly property bool filesPending: fileTimer.running || liveSearches.length > 0
+    // A row that offers to put the words to a model.
+    function isOffer(it: var): bool {
+        return it.groupId === "say" || it.groupId === "ask";
+    }
+
+    // Filter chips under the field: the chip ids the unfiltered results offer, and the selected one ("" = all).
     property var chips: []
     property string filter: ""
     // Chips need something to choose between; a lone category is the list itself.
@@ -89,8 +104,8 @@ Scope {
     property bool actionsOpen: false
     property var actionsItem: null
     property var actionList: []
-    // "field", "chips", "more" (the Clipboard view's More button), "notNow" and "allow" (the first-use prompt's buttons): where
-    // the keyboard ring is while the field keeps the text focus.
+    // "field", "chips", "more" (the Clipboard view's More button), "notNow" and "allow" (the first-use prompt's buttons), "detail"
+    // (a button of the detail view, `detailAction`): where the keyboard ring is while the field keeps the text focus.
     property string zone: "field"
     property int chipIndex: -1
 
@@ -112,6 +127,13 @@ Scope {
     property string clipPreviewPath: ""
     property string clipPreviewText: ""
     property bool clipPreviewReady: false
+
+    // The detail view (P11, Details.js): the levels open over each other, the one shown, the button its ring is on (-1: none) and
+    // whether its copy button says "Copied". It shows beside the results until the query changes, Esc, or Search closes.
+    property var details: []
+    readonly property var detail: Details.top(details)
+    property int detailAction: -1
+    property bool detailCopied: false
 
     // The panel's field shows `query` again (the view changed it).
     signal queryReset
@@ -151,8 +173,8 @@ Scope {
     readonly property string home: Quickshell.env("HOME")
     // Dev/test knobs: file results are limited to this root ($HOME; in a dev session GRASSFIELD_SEARCH_ROOT or the dev apps-home's
     // files folder, Apps.searchRoot) and plocate can use
-    // another database, so tests do not depend on the owner's index.
-    readonly property string filesRoot: Apps.searchRoot
+    // another database, so tests do not depend on the owner's index (a test sets its own root).
+    property string filesRoot: Apps.searchRoot
     readonly property string plocateDb: Mode.devValue("SEARCH_PLOCATE_DB")
     // Dev session: the dev apps-home, never the owner's recent files.
     readonly property string dataHome: Apps.dataHome
@@ -176,6 +198,7 @@ Scope {
             fileTimer.stop();
             cancelFiles();
             fileHits = [];
+            find = null;
         }
     }
 
@@ -207,7 +230,7 @@ Scope {
         // Nothing opens over the lock screen (GF-116): SUPER+SPACE, the menu bar item and IPC alike. Refused only while the lock
         // is confirmed: while the UI reads locked only because the security process is down, Search opens, so that its Lock
         // Screen command reaches it (ADR-0041 S2, the opus review of 77a0ceb3, MAJOR-1).
-        if (SessionState.refusesConfirmed("search"))
+        if (SessionState.refusesConfirmed("search") || SessionState.refusesUnderSheet("search"))
             return;
         openStartMs = Date.now();
         // The Night Light command reads its state as Control Center does when it opens (grassfield-nightshift has no event).
@@ -217,7 +240,14 @@ Scope {
         // The window a paste may go to: the one active now, never the desktop (FocusReturn remembers the same one).
         const target = DesktopState.holdsKeyboard ? null : Compositor.activeWindow();
         Clipboard.watchTarget(target ? target.address : "");
+        localModel.look();
+        // Off, nothing of it is asked but by Settings.
+        for (const s of askServices)
+            if (s.enabled)
+                s.look();
         screenName = focusedScreenName();
+        // A text on the screen that is being chosen is given up.
+        about.cancel();
         // Opened again during the fade-out of a Clipboard view: it opens on the results, as after the release.
         released();
         setQuery(text);
@@ -228,6 +258,9 @@ Scope {
         open = false;
         // The notice, sticky or not, stays while the panel fades out (the panel keeps its height) and ends in released().
         closeActions();
+        // A question ends with Search, and its text is forgotten; what came stays on the view while it fades out.
+        dropQuestion();
+        texts.forget();
         // A paste the helper has not confirmed yet ends with Search: a late confirmation pastes nothing (ADR-0034 §4).
         Clipboard.searchClosed();
         leaveChips();
@@ -242,14 +275,27 @@ Scope {
         if (open)
             return;
         closePreview();
+        keeper.cancel();
+        const asked = asking;
+        closeDetails();
         clipNotice = "";
         noticeSticky = false;
+        if (asked)
+            showQuery("");
+        about.gone();
         if (!clipboardView)
             return;
         view = "";
         // Its rows go with it: Search opened again right after would show them under its own empty field.
         query = "";
         compute();
+    }
+
+    // The session locks: Search closes and drops what was typed and what was read, at once.
+    function closeForLock(): void {
+        hide();
+        setQuery("");
+        closeDetails();
     }
 
     function toggle(): void {
@@ -270,12 +316,20 @@ Scope {
         clearStickyNotice();
         filter = "";
         closeActions();
+        // A question about the text on the screen is typed beside that text.
+        if (asking)
+            showDetails(details.slice(0, 1));
+        else
+            closeDetails();
         leaveChips();
         fileHits = [];
         filesAnswered = "";
         cancelFiles();
+        const locale = Qt.locale();
+        find = showDocuments && filesCommand.length > 0 ? Find.read(text, {now: new Date(), weekStart: locale.firstDayOfWeek % 7, monthFirst: locale.dateFormat(Locale.ShortFormat).startsWith("M"),
+            south: Find.south(locale.name)}) : null;
         compute();
-        if (wantsFiles(text.trim()))
+        if (!naming && !asking && wantsFiles(text.trim()))
             fileTimer.restart();
         else
             fileTimer.stop();
@@ -285,10 +339,7 @@ Scope {
 
     function rebuildApps(): void {
         const out = [];
-        const list = DesktopEntries.applications.values;
-        for (const e of list) {
-            if (!Apps.isListed(e))
-                continue;
+        for (const e of Apps.listed()) {
             // Name, generic name, comment and keywords in the shell's language (Apps.localized).
             out.push({id: e.id, name: Apps.displayName(e), genericName: Apps.displayGenericName(e), comment: Apps.displayComment(e),
                 keywords: Apps.displayKeywords(e), icon: e.icon, entry: e});
@@ -317,6 +368,14 @@ Scope {
         }, lockAvailable),
         // S1, S3, S6: system extras, window commands for the window Search opened over, and the Control Center toggles.
         builtins.entries,
+        // The lists of actions the person kept (ADR-0094 D-13).
+        keeper.entries,
+        // The diagnosis (ADR-0094 D-11): it opens beside the results.
+        why.entries,
+        // The text commands (ADR-0094 D-12), with a model: they open beside the results.
+        texts.entries,
+        // The same on a text of the screen, that the person draws around.
+        about.entries,
         // X2: the user's script commands, listed once they can run (scriptRunner).
         scripts.entries
     ])
@@ -332,7 +391,192 @@ Scope {
     BuiltinCommands {
         id: builtins
         screenName: root.screenName
+        apps: root.appRecords
+        pages: root.settingsPageList
         onStartSaver: root.startScreenSaver()
+        onKeep: keeper.begin("")
+    }
+
+    Menus {
+        id: menus
+        on: root.open && root.showCommands
+        window: builtins.windowAddress
+        onChanged: root.recompute()
+    }
+
+    // What is not of the field changed: the rows are made again, and the selection stays where it is.
+    function recompute(): void {
+        if (!open || clipboardView || naming || asking)
+            return;
+        fileHitsOnly = true;
+        compute();
+        fileHitsOnly = false;
+    }
+
+    Kept {
+        id: keeper
+        store: commandStoreItem
+        describe: builtins.describe
+        front: builtins.windowAddress
+        onAsked: text => root.showQuery(text)
+        onTold: text => root.say(text, true)
+    }
+
+    // A command changed (kept, renamed, deleted, or edited in the file): the rows follow, and the selection stays on its row.
+    Connections {
+        target: commandStoreItem
+
+        function onChanged(): void {
+            root.recompute();
+        }
+    }
+
+    // While the person names the list of actions they keep, the field holds the name and the only row is what Return does.
+    readonly property bool naming: keeper.naming !== null
+
+    // While a part of the screen or a file is shown, the field asks about it, and the only row is that question.
+    readonly property bool asking: about.holding || askingFile
+    readonly property bool askingPicture: about.picture !== ""
+    readonly property bool askingFile: fileAbout.holding
+    // The results' group meanwhile. Translated before it is needed, as the field's names (SearchPanel.qml).
+    readonly property var aboutTitles: ({file: qsTr("This File", "the results' group while the field asks about a file"), picture: qsTr("This Picture", "the results' group while the field asks about a part of the screen"),
+        text: qsTr("This Text", "the results' group while the field asks about a text read on the screen")})
+
+    // The field shows `text`, as if it had been typed there.
+    function showQuery(text: string): void {
+        query = text;
+        closeDetails();
+        clearStickyNotice();
+        filter = "";
+        closeActions();
+        leaveChips();
+        fileTimer.stop();
+        fileHits = [];
+        cancelFiles();
+        compute();
+        queryReset();
+    }
+
+    function cancelNaming(): void {
+        keeper.cancel();
+        showQuery("");
+    }
+
+    Why {
+        id: why
+        onShown: level => {
+            root.dropQuestion();
+            root.openDetail(level);
+        }
+        onChanged: patch => root.updateDetail(why.levelId, patch)
+        model: root.localModel.model
+        onAsked: text => root.putQuestion({text: text, quick: true}, why.levelId, text => why.wording(text), (how, text) => why.worded(how, text, root.endText(how, text === "")))
+        onLeft: root.hide()
+    }
+
+    readonly property alias textCommands: texts
+    readonly property alias screenText: about
+    TextCommands {
+        id: texts
+        model: root.localModel.model
+        place: root.localPlace
+        onShown: level => {
+            root.dropQuestion();
+            root.openDetail(level);
+        }
+        onChanged: (id, patch) => root.updateDetail(id, patch)
+        onAsked: request => root.putQuestion(request, texts.answerId, text => root.updateDetail(texts.answerId, {text: text, message: ""}), (why, text) => root.answerEnded(texts.answerId, why, text))
+    }
+
+    About {
+        id: about
+        model: root.localModel.model
+        place: root.localPlace
+        reader: root.localModel.reader
+        readerPlace: root.placeWords.arg(reader)
+        query: root.query
+        title: texts.title
+        onLeft: root.hide()
+        onOpened: root.show("")
+        onShown: level => {
+            root.dropQuestion();
+            root.openDetail(level);
+            if (level.id === textId)
+                root.compute();
+        }
+        onChanged: patch => root.updateDetail(textId, patch)
+        onAsked: request => root.putQuestion(request, answerId, text => root.updateDetail(about.answerId, {text: text, message: ""}), (why, text) => {
+            root.answerEnded(about.answerId, why, text);
+            about.answered(why);
+        })
+        onTold: message => root.updateDetail(answerId, {message: message})
+        onCommand: (what, to, text) => texts.ask(what, to, text)
+    }
+
+    readonly property alias fileText: fileAbout
+    FileAbout {
+        id: fileAbout
+        model: root.localModel.model
+        place: root.localPlace
+        query: root.query
+        title: texts.title
+        onOpened: {
+            root.showQuery("");
+        }
+        onShown: level => {
+            root.dropQuestion();
+            root.openDetail(level);
+            if (level.id === textId)
+                root.compute();
+        }
+        onChanged: (id, patch) => {
+            root.updateDetail(id, patch);
+            // A file that cannot be read is not asked about.
+            if (failed)
+                root.compute();
+        }
+        onAsked: request => root.putQuestion(request, answerId, text => root.updateDetail(fileAbout.answerId, {text: text, message: ""}), (why, text) => {
+            root.answerEnded(fileAbout.answerId, why, text);
+            fileAbout.answered(text);
+        })
+        onCommand: (what, to, text) => texts.ask(what, to, text)
+        onWanted: path => root.activate(root.mkPath("file", path, false, ""), false)
+    }
+
+    Say {
+        id: saying
+        model: root.localModel.model
+        place: root.localPlace
+        apps: root.appRecords
+        pages: root.settingsPageList
+        front: builtins.windowAddress
+        describe: builtins.describe
+        menuApp: menus.app
+        menuCommands: menus.commands
+        choose: command => menus.choose(MenusJs.key(command))
+        onShown: level => {
+            root.dropQuestion();
+            root.openDetail(level);
+        }
+        onChanged: patch => root.updateDetail(saying.levelId, patch)
+        onAsked: request => root.putQuestion(request, saying.levelId, () => {}, (how, text, answer) => saying.answered(how, answer, root.endText(how, false)))
+        onQuestion: text => root.askModel(text, "")
+        onKeep: text => keeper.begin(text)
+        onLeft: root.hide()
+    }
+
+    // Its level closed: nothing goes on being measured, and no text is kept.
+    onDetailsChanged: {
+        if (about.holding && !details.some(l => l.id === about.textId))
+            about.forget();
+        if (fileAbout.path !== "" && !details.some(l => l.id === fileAbout.textId))
+            fileAbout.forget();
+        if (saying.sentence !== "" && !details.some(l => l.id === saying.levelId))
+            saying.forget();
+        if (why.running && !details.some(l => l.id === why.levelId))
+            why.stop();
+        if (texts.current !== null && !details.some(l => l.id === texts.textId || l.id === texts.answerId))
+            texts.forget();
     }
 
     Scripts {
@@ -354,7 +598,8 @@ Scope {
     }
 
     function mkCommand(c: var): var {
-        return {kind: "command", key: "cmd:" + c.id, title: c.title, subtitle: c.subtitle, glyph: c.glyph, command: c.id, actions: c.actions, ordered: Commands.ordered(c, query.trim(), SearchIndex.asksForAction(query.trim()))};
+        return {kind: "command", key: "cmd:" + c.id, title: c.title, subtitle: c.subtitle, glyph: c.glyph, command: c.id, window: c.window ?? "", actions: c.actions, stays: c.stays === true,
+            ordered: Commands.ordered(c, query.trim(), SearchIndex.asksForAction(query.trim()))};
     }
 
     function mkSetting(h: var): var {
@@ -364,19 +609,40 @@ Scope {
             glyph: h.page.icon, page: h.page.id};
     }
 
+    // Where a text goes, in words, on every row that sends one.
+    readonly property string placeWords: qsTr("On this computer, with %1", "where a question goes; %1 is a model's name")
+    readonly property string localPlace: placeWords.arg(localModel.model)
+
+    // The rows of a text command: on the text typed in the field, which the row shows, or on the copied one, which its view shows first.
+    function mkText(t: var): var {
+        const name = t.text === "" ? texts.copiedTitle(t.what, t.to) : texts.title(t.what, t.to !== "" ? t.to : texts.ownLanguage);
+        return {kind: "text", key: "text", title: t.text === "" ? name : qsTr("%1: %2", "a command, then the text it is done to").arg(name).arg(t.text), subtitle: localPlace, glyph: texts.glyphs[t.what], what: t.what, to: t.to, text: t.text};
+    }
+
+    // The rows that ask (ADR-0094): what is sent, word for word, and where it goes. `service`: an AskService, null for the model of this computer.
+    function mkAsk(text: string, service: var): var {
+        const id = service?.service.id ?? "";
+        return {kind: "ask", key: id === "" ? "ask" : "ask:" + id, to: id, title: text, subtitle: service ? servicePlace(service.service) : localPlace, glyph: "lightbulb"};
+    }
+
+    readonly property string serviceWords: qsTr("Sent to %1, with %2", "where a question goes; %1 is a company's name, %2 its model's")
+
+    function servicePlace(service: var): string {
+        return serviceWords.arg(service.to).arg(service.name);
+    }
+
     // The icon the desktop and Files show for the same file (its type in the shared MIME database; audit A4-24), and a picture's own
     // look over it (SearchPanel). `stamp`: the time of its last change.
     function mkPath(kind: string, path: string, dir: bool, stamp: string): var {
         const type = dir ? "folder" : Apps.typeIcon(path);
         return {kind: kind, key: kind + ":" + path, title: Files.baseName(path), subtitle: Files.tildePath(Files.dirName(path), filesRoot),
             iconSource: ThemeIcons.appIcon(type !== "" ? type : "text-x-generic", "text-x-generic"), dir: dir,
-            picture: !dir && Files.isPicture(path) ? path : "", stamp: stamp, path: path};
+            picture: !dir && Files.isPicture(path) ? path : "", stamp: stamp, path: path, asks: !dir && fileAbout.reads(path)};
     }
 
-    // The pages of the Help (its sheet opens on the one chosen).
-    HelpPages {
-        id: guide
-    }
+    // The pages of the Help (its sheet opens on the one chosen): shell.qml gives them, a feature does not import another that
+    // leads back to it.
+    property var helpPages: []
 
     function mkHelp(h: var): var {
         return {kind: "help", key: "help:" + h.page, title: h.title, subtitle: h.subtitle, glyph: h.icon, page: h.page, ordered: h.asked};
@@ -386,7 +652,9 @@ Scope {
     function elsewhere(words: string): var {
         const store = {kind: "elsewhere", key: "elsewhere:store", title: qsTr("Search the Store"), subtitle: qsTr("Apps to install"), iconSource: "", appIcon: "org.grassfield.Store", place: "store", ordered: false};
         const web = {kind: "elsewhere", key: "elsewhere:web", title: qsTr("Search the Web"), subtitle: qsTr("In your browser"), glyph: "globe", place: "web", ordered: false};
-        return Apps.hasStore() ? [store, web] : [web];
+        // What is missing may be there all the same (R-6.13.4): a search in one folder reads it to its end.
+        const files = {kind: "elsewhere", key: "elsewhere:files", title: qsTr("Search in a Folder with Files"), subtitle: qsTr("The search stopped before the end of the disk"), iconSource: "", appIcon: "org.grassfield.Files", place: "files", ordered: false};
+        return (filesStopped ? [files] : []).concat(Apps.hasStore() ? [store] : [], [web]);
     }
 
     // "minuteur 10 min", "reminder 3 pm call Awa" (Countdowns.read): the row Return sets it with.
@@ -406,6 +674,23 @@ Scope {
             computeClip();
             return;
         }
+        if (naming) {
+            typedCommand = null;
+            chips = [];
+            groups = [{id: "keep", title: qsTr("New Command"), items: [keeper.row(query)]}];
+            setResults(groups[0].items.map(it => Object.assign({groupId: "keep"}, it)), [{item: groups[0].items[0], itemIndex: 0, groupId: "keep"}]);
+            selected = 0;
+            return;
+        }
+        if (asking) {
+            typedCommand = null;
+            chips = [];
+            const title = aboutTitles[askingFile ? "file" : askingPicture ? "picture" : "text"];
+            groups = [{id: "about", title: title, items: [askingFile ? fileAbout.row() : about.row()]}];
+            setResults(groups[0].items.map(it => Object.assign({groupId: "about"}, it)), [{item: groups[0].items[0], itemIndex: 0, groupId: "about"}]);
+            selected = query.trim() === "" ? -1 : 0;
+            return;
+        }
         const q = query.trim();
         // Each kind of result only when Settings > Search shows it.
         const calc = showCalculator && q !== "" ? Calc.answer(q, Qt.locale()) : null;
@@ -415,15 +700,31 @@ Scope {
 
         let apps = showApps && q !== "" ? Ranking.rank(appRecords, q, usage, 8) : [];
         let cmds = showCommands && q !== "" ? Commands.match(commandRegistry, q) : [];
+        // A value the query names ("volume 40") comes before every row that only shares its words.
+        typedCommand = showCommands && q !== "" ? builtins.typed(q) : null;
+        if (typedCommand !== null)
+            cmds.unshift({cmd: typedCommand, score: Infinity});
+        // A sentence that asks why the computer is slow: the diagnosis comes first, whatever its words are.
+        const diagnosis = showCommands && WhyJs.asks(q) ? Commands.find(commandRegistry, "sys.why") : null;
+        if (diagnosis !== null)
+            cmds = [{cmd: diagnosis, score: Infinity}].concat(cmds.filter(c => c.cmd.id !== diagnosis.id));
+        // A text command said in words: on the copied text ("summarize this") it is the best answer, on a typed one it is with Ask.
+        const text = localModel.model !== "" ? Texts.typed(query) : null;
+        const copied = showCommands && text !== null && text.text === "";
+        if (copied)
+            cmds = cmds.filter(c => c.cmd.id !== "text." + text.what);
         let pages = showSettings && q !== "" ? SearchIndex.matchPages(settingsPageList, q) : [];
         // The Help answers a query that asks for it, and the words nothing else here answers.
-        let help = showCommands && q !== "" ? Commands.helpPages(guide.pages, q, {help: qsTr("Help")}) : [];
+        let help = showCommands && q !== "" ? Commands.helpPages(root.helpPages, q, {help: qsTr("Help")}) : [];
         // A forgiven typo answers only when nothing answers as typed: never next to a real match of another kind, a document's name
         // among them ("readme" is readme.txt, not the screen reader).
-        const named = apps.length > 0 && apps[0].score >= Commands.MIN_SCORE || cmds.some(c => !c.typo) || pages.some(p => !p.typo);
+        const named = copied || apps.length > 0 && apps[0].score >= Commands.MIN_SCORE || cmds.some(c => !c.typo) || pages.some(p => !p.typo);
         if (named && help.length > 0 && !help[0].asked)
             help = [];
-        const real = named || help.length > 0 || Files.anyNamed((showDocuments ? fileHits : []).concat(showRecents ? recentList : []).map(f => f.path), lq);
+        // What may have the very words of a sentence about a file (`finding`): a forgiven typo has not.
+        otherResults = named || apps.length > 0 || help.length > 0;
+        let inMenus = menus.rows(q);
+        const real = named || help.length > 0 || inMenus.length > 0 || Files.anyNamed((showDocuments ? fileHits : []).concat(showRecents ? recentList : []).map(f => f.path), lq);
         if (real) {
             cmds = cmds.filter(c => !c.typo);
             pages = pages.filter(p => !p.typo);
@@ -460,9 +761,9 @@ Scope {
         const asked = SearchIndex.asksForAction(q);
         const ordered = c => Commands.ordered(c.cmd, q, asked);
         cmds = cmds.filter(c => ordered(c)).concat(cmds.filter(c => !ordered(c)));
-        // Best Result: best app or command, else a document. Never when an inline answer exists.
-        let top = null;
-        if (q !== "" && !calc && !unit && countdown === null) {
+        // Best Result: best app or command, else a command of the application's menus, else a document. Never when an inline answer exists.
+        let top = copied ? mkText(text) : null;
+        if (top === null && q !== "" && !calc && !unit && countdown === null) {
             const appScore = apps.length > 0 ? apps[0].score : 0;
             const cmdScore = cmds.length > 0 && ordered(cmds[0]) ? cmds[0].score : 0;
             const pageScore = pages.length > 0 ? pages[0].score : 0;
@@ -470,6 +771,9 @@ Scope {
             if (helpScore > Math.max(appScore, cmdScore, pageScore)) {
                 top = mkHelp(help[0]);
                 help = help.slice(1);
+            } else if (inMenus.length > 0 && MenusJs.first(inMenus[0].score, appScore, Math.max(cmdScore, pageScore, helpScore))) {
+                top = inMenus[0];
+                inMenus = inMenus.slice(1);
             } else if (appScore > 0 && appScore >= cmdScore && appScore >= pageScore) {
                 top = mkApp(apps[0]);
                 apps = apps.slice(1);
@@ -506,15 +810,20 @@ Scope {
             g.push({id: "settings", title: qsTr("Settings"), items: pages.map(h => mkSetting(h))});
         if (help.length > 0)
             g.push({id: "help", title: qsTr("Help"), items: help.map(h => mkHelp(h))});
+        if (inMenus.length > 0)
+            g.push({id: "menus", title: menus.title, items: inMenus});
         if (docs.length > 0)
             g.push({id: "files", title: qsTr("Documents"), items: docs});
+        // After the files it found. Without a date or a phrase, only once there is one.
+        if (finding && !calc && !unit && countdown === null && (find.sure ? findState !== "failed" : foundFiles.length > 0))
+            g.push({id: "find", title: findWords.title, items: [mkFind()]});
         if (recents.length > 0)
             // The lexicon's word for recent items (R-4.8.5: Récents / Recents).
             g.push({id: "recent", title: qsTr("Recents"), items: recents});
 
         // Nothing on this computer, once the files have answered too: the header says so and the two rows under it take the words
         // elsewhere (audit A13-06). None is selected: Return after a slip of the finger opens nothing.
-        if (g.length === 0 && q !== "" && (!wantsFiles(q) || filesAnswered === q))
+        if (g.length === 0 && q !== "" && (!wantsFiles(q) || filesAnswered === q) && findState !== "searching")
             g.push({id: "elsewhere", title: qsTr("No Results for “%1”").arg(q), items: elsewhere(q)});
 
         // Chips come from the unfiltered results; a chip that no longer has results is dropped with its filter.
@@ -525,13 +834,24 @@ Scope {
             filter = "";
         g = Filters.apply(g, filter, filter !== "" ? chipLabels[filter] : "");
 
+        // Say, then Ask, always last: a chip narrows to results, and a sentence is none.
+        const sentence = askable && filter === "" ? Ask.question(query) : "";
+        // What it sets are commands. A sentence that is a command already needs no model to become one.
+        const local = localModel.model !== "";
+        const said = showCommands && diagnosis === null && text === null && countdown === null ? saying.row(sentence) : null;
+        if (said !== null)
+            g.push({id: "say", title: qsTr("Say", "the results' group whose row turns a sentence into actions"), items: [said]});
+        if (sentence !== "")
+            g.push({id: "ask", title: qsTr("Ask", "the results' group whose row asks a model"), items: (text !== null && text.text !== "" ? [mkText(text)] : []).concat(local ? [mkAsk(sentence, null)] : [], askServices.filter(s => s.ready).map(s => mkAsk(sentence, s)))});
+
         const flat = [];
         const rowList = [];
         let sel = -1;
         const prevKey = selected >= 0 && selected < items.length ? items[selected].key : "";
         for (const grp of g) {
             for (const it of grp.items) {
-                if (prevKey !== "" && it.key === prevKey && fileHitsOnly)
+                // The filters' row was first only until a file is found: then the file is.
+                if (prevKey !== "" && it.key === prevKey && fileHitsOnly && !(prevKey === "find" && selected === 0))
                     sel = flat.length;
                 rowList.push({item: it, itemIndex: flat.length, groupId: grp.id});
                 flat.push(Object.assign({groupId: grp.id}, it));
@@ -539,8 +859,9 @@ Scope {
         }
         groups = g;
         setResults(flat, rowList);
-        // The first row Return may run: none when all that is left is a command nobody asked for.
-        selected = sel >= 0 ? sel : flat.findIndex(it => it.ordered !== false);
+        // The first row Return may run: none when all that is left is a command nobody asked for. Say and Ask are never chosen for the
+        // person: Return right after typing opens a result, and sends nothing when there is none.
+        selected = sel >= 0 ? sel : flat.findIndex(it => it.ordered !== false && !isOffer(it));
         if (keyStartMs > 0)
             console.info("grassfield-shell: search keystroke->results", Date.now() - keyStartMs, "ms,", flat.length, "results");
     }
@@ -548,10 +869,13 @@ Scope {
     // True while only async file results changed: keep the user's selection.
     property bool fileHitsOnly: false
 
-    // ---- files (find-files.py) -----------------------------------------------------------
+    // ---- files (find-files.py: the indexes and a short walk, then the disk to its end: ADR-0027, amendment 1) --
 
     property int fileSeq: 0
     property var liveSearches: []
+    // What the running search has found so far, and whether the disk was not read to its end (its 2 s).
+    property var filesFound: []
+    property bool filesStopped: false
 
     // Whether the file search answers this query (trimmed): two letters, and Settings > Search shows documents.
     function wantsFiles(q: string): bool {
@@ -560,7 +884,8 @@ Scope {
 
     Timer {
         id: fileTimer
-        interval: 100
+        // Reading what files hold is work: only once the sentence is written.
+        interval: root.find !== null && root.find.holds !== "" ? 600 : 100
         onTriggered: root.startFiles()
     }
 
@@ -569,6 +894,8 @@ Scope {
 
         Process {
             id: proc
+            // The second one of a query: the disk, read to its end (find-files.py --whole).
+            property bool whole: false
             property int seq: 0
             property string term: ""
             stdout: StdioCollector {
@@ -577,12 +904,12 @@ Scope {
         }
     }
 
-    // One process a query, ended with it: `timeout` passes its end on to plocate and localsearch, which it runs, and bounds them all
-    // on a computer too busy for the bounds of its own.
-    function spawnSearch(seq: int, term: string): void {
+    // One process at a time for a query, ended with it: `timeout` passes its end on to plocate and localsearch, which it runs, and bounds
+    // them all on a computer too busy for the bounds of its own.
+    function spawnSearch(seq: int, term: string, whole: bool): void {
         const argv = ["timeout", "-k", "1", "8", "python3", "-I", Quickshell.shellPath("search/find-files.py")]
-            .concat(plocateDb !== "" ? ["--db", plocateDb] : [], ...xdgDirs.map(d => ["--dir", d]), [filesRoot, term]);
-        const p = searchProc.createObject(root, {seq: seq, term: term, command: argv}) as Process;
+            .concat(whole ? ["--whole"] : [], plocateDb !== "" ? ["--db", plocateDb] : [], ...xdgDirs.map(d => ["--dir", d]), [filesRoot, term]);
+        const p = searchProc.createObject(root, {seq: seq, term: term, whole: whole, command: argv}) as Process;
         // Reassigned, not pushed: a mutated array does not notify, and filesPending must see the search start.
         liveSearches = liveSearches.concat([p]);
         p.running = true;
@@ -593,7 +920,10 @@ Scope {
         if (!wantsFiles(term))
             return;
         fileSeq++;
-        spawnSearch(fileSeq, term);
+        filesFound = [];
+        filesStopped = false;
+        spawnSearch(fileSeq, term, false);
+        startFind();
     }
 
     function cancelFiles(): void {
@@ -603,6 +933,158 @@ Scope {
                 p.running = false;
         }
         liveSearches = [];
+        findTimer.stop();
+        foundFiles = [];
+        findLacks = [];
+        findState = "";
+    }
+
+    // ---- find: a sentence about a file (docs/specs/search.md "Find") -----------------------
+
+    // What the query says of a file (Find.read), null for none; the files found, and the search: "" (not started), "searching", "done", "failed".
+    property var find: null
+    property var foundFiles: []
+    property string findState: ""
+    property var findLacks: []
+    // An app, a command or a page may have the very words of a sentence without a date ("video editor").
+    property bool otherResults: false
+    readonly property bool finding: find !== null && (find.sure || !otherResults)
+    // Files, whose search it is: the development build in a dev session (GRASSFIELD_FILES_CMD), none without one.
+    property var filesCommand: Mode.dev ? Mode.devValue("FILES_CMD").split(" ").filter(w => w !== "") : ["grassfield-files"]
+
+    // Texts in a binding, evaluated once, not at each use in the functions.
+    readonly property var findWords: ({
+            holds: qsTr("contains “%1”", "what a file holds, among the filters of a search"),
+            kinds: {
+                pdf: qsTr("PDF"),
+                image: qsTr("Images"),
+                movie: qsTr("Videos"),
+                music: qsTr("Music"),
+                spreadsheet: qsTr("Spreadsheets"),
+                presentation: qsTr("Presentations"),
+                archive: qsTr("Archives"),
+                folder: qsTr("Folders"),
+                document: qsTr("Text documents", "a kind of file, among the filters of a search")
+            },
+            modified: qsTr("Modified %1", "a file; %1 is a date in words: yesterday, last week, in June 2026, since 3 June 2026"),
+            opened: qsTr("Opened %1", "a file; %1 is a date in words: yesterday, last week, in June 2026, since 3 June 2026"),
+            created: qsTr("Created %1", "a file; %1 is a date in words: yesterday, last week, in June 2026, since 3 June 2026"),
+            today: qsTr("today", "after Modified, Opened or Created"),
+            yesterday: qsTr("yesterday", "after Modified, Opened or Created"),
+            thisWeek: qsTr("this week", "after Modified, Opened or Created"),
+            thisMonth: qsTr("this month", "after Modified, Opened or Created"),
+            thisYear: qsTr("this year", "after Modified, Opened or Created"),
+            lastWeek: qsTr("last week", "after Modified, Opened or Created"),
+            lastMonth: qsTr("last month", "after Modified, Opened or Created"),
+            lastYear: qsTr("last year", "after Modified, Opened or Created"),
+            day: qsTr("on %1", "after Modified, Opened or Created; %1 is a day: 3 June 2026"),
+            "in": qsTr("in %1", "after Modified, Opened or Created; %1 is a month or a year: June 2026, 2026"),
+            since: qsTr("since %1", "after Modified, Opened or Created; %1 is a day: 3 June 2026"),
+            before: qsTr("before %1", "after Modified, Opened or Created; %1 is a day: 3 June 2026"),
+            after: qsTr("after %1", "after Modified, Opened or Created; %1 is a day: 3 June 2026"),
+            range: qsTr("from %1 to %2", "after Modified, Opened or Created; two days: 3 June 2026"),
+            searching: qsTr("Searching…"),
+            found: qsTr("Show in Files, where each filter can be changed"),
+            none: qsTr("No file found. Show in Files to change the filters"),
+            stopped: qsTr("Stopped before the end. Show in Files to search in one folder"),
+            contents: qsTr("What files hold can’t be read here. Show in Files to change the filters"),
+            title: qsTr("Search in Files")
+        })
+
+    Component {
+        id: findProc
+
+        Process {
+            id: finder
+            property int seq: 0
+            property string stage: "find"
+            property int lines: 0
+            // A program that cannot start ends without having started, and says no exit.
+            property bool didStart: false
+            onStarted: didStart = true
+            onRunningChanged: {
+                if (!running && !didStart)
+                    root.findEnded(finder, -1);
+            }
+            stdout: SplitParser {
+                onRead: line => {
+                    if (finder.seq === root.fileSeq && ++finder.lines <= Find.MAX_LINES)
+                        root.findLine(Find.line(line));
+                }
+            }
+            onExited: code => root.findEnded(finder, code)
+        }
+    }
+
+    // Lines come one by one, by the hundred: the rows follow a few times a second.
+    Timer {
+        id: findTimer
+        interval: 100
+        onTriggered: root.mergeFiles()
+    }
+
+    function startFind(): void {
+        foundFiles = [];
+        findLacks = [];
+        findState = "";
+        if (!finding)
+            return;
+        const p = findProc.createObject(root, {seq: fileSeq, command: filesCommand.concat(["--search", Find.location(find)]), environment: Apps.openEnvironment()}) as Process;
+        liveSearches = liveSearches.concat([p]);
+        findState = "searching";
+        p.running = true;
+    }
+
+    function findLine(said: var): void {
+        if (said === null)
+            return;
+        if (said.lacks !== undefined) {
+            findLacks = said.lacks;
+            findState = "done";
+            return;
+        }
+        const path = Files.homePath(said.path, filesRoot);
+        if (path === "")
+            return;
+        foundFiles.push({path: path, when: said.when});
+        if (!findTimer.running)
+            findTimer.start();
+    }
+
+    function findEnded(proc: var, code: int): void {
+        liveSearches = liveSearches.filter(p => p !== proc);
+        proc.destroy(200);
+        if (proc.seq !== fileSeq)
+            return;
+        if (findState !== "done")
+            findState = "failed";
+        findTimer.stop();
+        mergeFiles();
+    }
+
+    // The files whose name holds the query as it is written, then those of the sentence.
+    function mergeFiles(): void {
+        const ctx = {home: filesRoot, xdgDirs: xdgDirs, usage: usage, now: Date.now()};
+        const byPath = {};
+        for (const f of filesFound)
+            byPath[f.path] = f;
+        // More candidates than are shown: the ranking (junk names, generated folders, depth, XDG folders, usage) keeps the best.
+        const literal = Ranking.rankFiles(filesFound.map(f => f.path), query.trim(), ctx, Tokens.searchMaxFiles);
+        const found = find !== null && foundFiles.length > 0 ? Find.order(foundFiles, find, ctx, Tokens.searchMaxFiles) : [];
+        const folders = find !== null && find.kind === "folder";
+        fileHits = literal.concat(found.filter(p => literal.indexOf(p) < 0)).slice(0, Tokens.searchMaxFiles).map(p => byPath[p] ?? {path: p, dir: folders, stamp: ""});
+        fileHitsOnly = true;
+        compute();
+        fileHitsOnly = false;
+    }
+
+    // The filters in words, and what Return does: Files with the same search, where each one is a row to change.
+    function mkFind(): var {
+        const locale = Qt.locale();
+        const told = findState !== "done" ? findWords.searching : findLacks.indexOf("contents") >= 0 ? findWords.contents : foundFiles.length > 0 ? findWords.found
+            : findLacks.indexOf("items") >= 0 ? findWords.stopped : findWords.none;
+        return {kind: "find", key: "find", title: Find.describe(find, findWords, d => locale.toString(d, "d MMMM yyyy"), d => locale.toString(d, "MMMM yyyy")), subtitle: told, glyph: "search",
+            location: Find.location(find)};
     }
 
     function filesFinished(proc: var, text: string): void {
@@ -611,17 +1093,17 @@ Scope {
         if (proc.seq !== fileSeq)
             return;
         const t0 = Date.now();
-        // More candidates than are shown: the ranking (junk names, generated folders, depth, XDG folders, usage) keeps the best.
-        const found = Files.parseFound(text, filesRoot);
-        const byPath = {};
-        for (const f of found)
-            byPath[f.path] = f;
-        fileHits = Ranking.rankFiles(found.map(f => f.path), proc.term, {home: filesRoot, xdgDirs: xdgDirs, usage: usage, now: t0}, Tokens.searchMaxFiles).map(p => byPath[p]);
-        filesAnswered = proc.term;
-        fileHitsOnly = true;
-        compute();
-        fileHitsOnly = false;
-        console.info("grassfield-shell: search files via index", found.length, "results, merge", Date.now() - t0, "ms");
+        const known = new Set(filesFound.map(f => f.path));
+        filesFound = filesFound.concat(Files.parseFound(text, filesRoot).filter(f => !known.has(f.path)));
+        // The first answer shows at once; what no index knows and the short walk did not reach is read then, to the end of the disk.
+        if (!proc.whole) {
+            spawnSearch(proc.seq, proc.term, true);
+        } else {
+            filesStopped = !Files.readToTheEnd(text);
+            filesAnswered = proc.term;
+        }
+        mergeFiles();
+        console.info("grassfield-shell: search files via", proc.whole ? "the disk" : "index", filesFound.length, "results, merge", Date.now() - t0, "ms");
     }
 
     // ---- activation ----------------------------------------------------------------------
@@ -656,12 +1138,33 @@ Scope {
             return;
         case "command":
             // A script command stays open: nothing runs until the runner is connected (X7), and Search says why under the rows.
-            if (isScript(item.command)) {
+            // The diagnosis and the text commands answer here.
+            if (isScript(item.command) || item.command === "sys.why" || item.command.startsWith("text.")) {
                 runCommand(item.command);
                 return;
             }
+            if (item.stays) {
+                runCommand(item.command);
+                return;
+            }
+            // All of a kept list can run, or none of it does: Search says what is missing.
+            const missing = keeper.obstacle(item.command);
+            if (missing !== "") {
+                say(missing, true);
+                return;
+            }
+            // The window the row is about comes forward, not the one Search opened over.
+            if (item.window !== "")
+                FocusReturn.choose(item.window);
             hide();
             runCommand(item.command);
+            return;
+        case "menu":
+            const refused = menus.choose(item.menu);
+            if (refused === "")
+                hide();
+            else
+                say(refused, false);
             return;
         case "setting":
             hide();
@@ -684,13 +1187,47 @@ Scope {
             return;
         case "elsewhere":
             hide();
-            if (item.place === "store")
+            if (item.place === "files")
+                Apps.openDetached(["gio", "open", filesRoot]);
+            else if (item.place === "store")
                 Apps.searchStore(query.trim());
             else
                 Apps.searchWeb(query.trim());
             return;
+        case "keep":
+            const name = keeper.save(query);
+            if (name !== "") {
+                showQuery(name);
+                say(qsTr("Kept. Type its name here to run it again"), true);
+            }
+            return;
+        case "find":
+            hide();
+            Apps.whenScopeKnown(() => Quickshell.execDetached({
+                    "command": Apps.scoped(root.filesCommand.concat([item.location])),
+                    "environment": Apps.launchEnvironment()
+                }));
+            return;
         case "clip":
             clipPaste(item, false);
+            return;
+        case "say":
+            saying.start(item.title);
+            return;
+        case "about":
+            if (askingFile)
+                fileAbout.action("ask");
+            else
+                about.action("ask");
+            return;
+        case "ask":
+            askModel(item.title, item.to);
+            return;
+        case "text":
+            if (item.text === "")
+                texts.open(item.what, item.to);
+            else
+                texts.ask(item.what, item.to, item.text);
             return;
         }
     }
@@ -736,8 +1273,14 @@ Scope {
         }), true);
     }
 
+    // The command made for the query itself (BuiltinCommands.qml `typed`), null for none: not in the registry.
+    property var typedCommand: null
+
     function runCommand(id: string): void {
-        Commands.run(commandRegistry, id, [], "row");
+        if (typedCommand !== null && typedCommand.id === id)
+            typedCommand.run([], "row");
+        else
+            Commands.run(commandRegistry, id, [], "row");
     }
 
     // Click on a chip: select it, or clear the filter when it is the selected one.
@@ -804,7 +1347,7 @@ Scope {
     // ---- the Actions panel (P3b) ----------------------------------------------------------
 
     // The words the actions are named with (translated here so that lupdate finds them; Actions.js orders them).
-    readonly property var actionWords: ({open: qsTr("Open"), run: qsTr("Run"), copy: qsTr("Copy"), reveal: qsTr("Show in Files"),
+    readonly property var actionWords: ({open: qsTr("Open"), run: qsTr("Run"), choose: qsTr("Choose"), copy: qsTr("Copy"), reveal: qsTr("Show in Files"), ask: qsTr("Ask About This File…"),
         keyReturn: keyNames.enter, keyCtrlReturn: keyNames.ctrlEnter})
 
     // The one table of the key names Search shows (Actions, the Clipboard view's menu, the hint under an answer), translated like every
@@ -844,13 +1387,329 @@ Scope {
             a.run();
         } else if (id.startsWith("x:")) {
             // An entry's own action goes through the registry's gate (availability), like Run.
-            hide();
+            if (a.stays !== true)
+                hide();
             Commands.runAction(commandRegistry, item.command, id.slice(2), "row");
         } else if (id === "reveal") {
             activate(item, true);
+        } else if (id === "ask") {
+            fileAbout.choose(item.path, query);
         } else {
             activate(item, false);
         }
+    }
+
+    // ---- the detail view (P11) ------------------------------------------------------------
+
+    // Shows a level (Details.js) beside the results. Refused, and says so, while Search is closed or shows the clipboard, whose
+    // preview stands in the same place. Whoever opened it fills it with updateDetail.
+    function openDetail(level: var): bool {
+        if (!open || clipboardView)
+            return false;
+        const next = Details.push(details, level);
+        if (next === details)
+            return false;
+        closeActions();
+        leaveChips();
+        showDetails(next);
+        return true;
+    }
+
+    // Changes the open level `id`; nothing happens once it closed.
+    function updateDetail(id: string, patch: var): void {
+        details = Details.update(details, id, patch);
+        if (detail !== null && detailAction >= detail.actions.length)
+            ringDetail(-1);
+    }
+
+    // Esc, Backspace in the empty field: one level back.
+    function leaveDetail(): void {
+        // Esc over the text of the screen: the question that is typed goes first, then Search. Over a file: then back to where it was found.
+        if (asking && details.length === 1 && query !== "") {
+            showQuestion("");
+            return;
+        }
+        if (about.holding && details.length === 1) {
+            hide();
+            return;
+        }
+        const from = details.length === 1 ? fileAbout.from : "";
+        showDetails(Details.pop(details));
+        if (from !== "")
+            showQuestion(from);
+    }
+
+    function showQuestion(text: string): void {
+        setQuery(text);
+        queryReset();
+    }
+
+    function closeDetails(): void {
+        if (details.length > 0)
+            showDetails([]);
+    }
+
+    function showDetails(next: var): void {
+        ringDetail(-1);
+        detailCopied = false;
+        if (question !== null && !next.some(l => l.id === question.level))
+            dropQuestion();
+        if (!next.some(l => l.id === "ask"))
+            askedText = "";
+        details = next;
+    }
+
+    // The keyboard ring on the button `index` of the detail view, or back in the field (-1).
+    function ringDetail(index: int): void {
+        detailAction = index;
+        if (index >= 0)
+            zone = "detail";
+        else if (zone === "detail")
+            zone = "field";
+    }
+
+    // A button of the detail view, by its pointer or its keys. An action the level does not show does nothing.
+    function runDetailAction(id: string): void {
+        if (detail === null || !detail.actions.some(a => a.id === id))
+            return;
+        switch (id) {
+        case "copy":
+            copyDetail(false);
+            return;
+        case "paste":
+            copyDetail(true);
+            return;
+        case "stop":
+            if (question !== null)
+                question.handle.stop();
+            return;
+        }
+        if (detail.id === why.levelId)
+            why.action(id);
+        else if (detail.id === texts.textId || detail.id === texts.answerId)
+            texts.action(id);
+        else if (detail.id === about.textId || detail.id === about.answerId)
+            about.action(id);
+        else if (detail.id === fileAbout.textId || detail.id === fileAbout.answerId)
+            fileAbout.action(id);
+        else if (detail.id === saying.levelId)
+            saying.action(id);
+        else if (id === "again")
+            askModel(askedText, askedTo);
+    }
+
+    // Copies the text and keeps the view open, as the Clipboard view's Copy does (CB-8); `paste`: then closes Search and pastes it into
+    // the window it opened over. The text goes to wl-copy on its standard
+    // input: it may be long, and the arguments of a process can be read by others. In a scope of its own, as for the calculator.
+    function copyDetail(paste: bool): void {
+        if (detail === null || detail.text === "" || detailCopy.running)
+            return;
+        detailCopy.level = detail.id;
+        detailCopy.paste = paste;
+        detailCopy.pending = detail.text;
+        detailCopy.command = Apps.helperScoped(["wl-copy", "--type", "text/plain;charset=utf-8"], "Grassfield Search copy");
+        detailCopy.stdinEnabled = true;
+        detailCopy.running = true;
+    }
+
+    Process {
+        id: detailCopy
+
+        property string level: ""
+        property string pending: ""
+        property bool paste: false
+
+        onStarted: {
+            write(pending);
+            pending = "";
+            stdinEnabled = false; // the end of the text: wl-copy takes the clipboard, then serves it from the background
+        }
+        onExited: exitCode => {
+            pending = "";
+            if (root.detail === null || root.detail.id !== level)
+                return;
+            if (exitCode === 0) {
+                root.detailCopied = true;
+                detailCopiedTimer.restart();
+                if (paste && root.open)
+                    Clipboard.pasteCopiedText();
+            } else {
+                root.updateDetail(level, {message: qsTr("The text could not be copied")});
+            }
+        }
+    }
+
+    Timer {
+        id: detailCopiedTimer
+        interval: Tokens.searchClipCopiedMs
+        onTriggered: root.detailCopied = false
+    }
+
+    // ---- Ask (ADR-0094) --------------------------------------------------------------------
+
+    // The person's own Ollama. The Ask row follows it: found a moment after Search opened, it joins the results.
+    readonly property LocalModel localModel: LocalModel {
+        // Once everything that names the model has followed it: the rows' words and the text commands.
+        onModelChanged: Qt.callLater(root.modelChanged)
+    }
+
+    // The services a question can be sent to (AskService.js), each off until the person turns it on.
+    readonly property AskService claude: AskService {
+        service: Services.SERVICES[0]
+        enabled: Settings.searchAskServicesClaude
+        onReadyChanged: Qt.callLater(root.modelChanged)
+    }
+    readonly property AskService codex: AskService {
+        service: Services.SERVICES[1]
+        enabled: Settings.searchAskServicesCodex
+        onReadyChanged: Qt.callLater(root.modelChanged)
+    }
+    readonly property var askServices: [claude, codex]
+    readonly property bool askable: localModel.model !== "" || askServices.some(s => s.ready)
+
+    function modelChanged(): void {
+        if (!open || clipboardView)
+            return;
+        fileHitsOnly = true; // the selection stays where it is
+        compute();
+        fileHitsOnly = false;
+    }
+
+    // The question being answered: {handle, answer, level (the view it writes in), shown(text), ended(why, text, answer)}, null when none is. A new question, its view closed, Search closed and the lock
+    // each end it, and nothing it still sends is read.
+    property var question: null
+    // The text of the last one, for Try Again (the view's title is shortened), and the service it went to, "" for the model of this computer.
+    property string askedText: ""
+    property string askedTo: ""
+
+    function dropQuestion(): void {
+        const q = question;
+        question = null;
+        askPaint.stop();
+        if (q !== null && q.handle !== null)
+            q.handle.stop();
+    }
+
+    // Shows the view of a question of the person's and puts it where its row said (`to`), never elsewhere. Only from an Ask row and from Try Again, each
+    // showing the text and where it goes.
+    function askModel(text: string, to: string): void {
+        const service = askServices.find(s => s.service.id === to) ?? null;
+        if (to !== "" ? !service?.enabled : localModel.model === "")
+            return;
+        if (SessionState.refuses("search"))
+            return;
+        dropQuestion();
+        if (!openDetail({
+            id: "ask",
+            title: text,
+            subtitle: mkAsk(text, service).subtitle,
+            state: "waiting",
+            message: qsTr("Waiting for an answer…"),
+            actions: [{id: "stop", text: qsTr("Stop")}]
+        }))
+            return;
+        askedText = text;
+        askedTo = to;
+        putQuestion({text: text, service: service}, "ask", text => root.updateDetail("ask", {text: text, message: ""}), (why, text) => root.answerEnded("ask", why, text, service));
+    }
+
+    // Puts `request` ({text, quick, room}, LocalModel.js) to the model of this computer, or its text alone to `request.service`; its answer goes to the
+    // open level `level`: `shown` as it comes, `ended` once, with how it ended (`endText` says it), the text as it is read and the answer as it came.
+    function putQuestion(request: var, level: string, shown: var, ended: var): void {
+        const q = {handle: null, answer: "", level: level, shown: shown, ended: ended};
+        dropQuestion();
+        question = q;
+        const on = {
+            piece: piece => {
+                if (root.question !== q)
+                    return;
+                q.answer += piece;
+                if (q.answer.length > Details.MAX_TEXT)
+                    root.questionEnded("long");
+                else if (!askPaint.running)
+                    askPaint.start();
+            },
+            end: why => {
+                if (root.question === q)
+                    root.questionEnded(why);
+            }
+        };
+        const handle = request.service ? request.service.ask(request.text, on) : localModel.ask(request, on);
+        // It may have ended at once (Ollama gone since the row was drawn).
+        if (question === q)
+            q.handle = handle;
+    }
+
+    // The words of the answer come one by one: they are drawn a few times a second, not each time.
+    Timer {
+        id: askPaint
+        interval: Tokens.motionFast
+        onTriggered: {
+            const text = root.question !== null ? Ask.shown(root.question.answer, true) : "";
+            if (text !== "")
+                root.question.shown(text);
+        }
+    }
+
+    // The answer ended, `why` as LocalModel.js says it, or "long" (more than the view holds).
+    function questionEnded(why: string): void {
+        const answer = question.answer;
+        const ended = question.ended;
+        dropQuestion();
+        ended(why, Ask.shown(answer), answer);
+    }
+
+    // How an answer ended, in words, "" when there is nothing to say.
+    function endText(why: string, empty: bool): string {
+        const told = {
+            done: empty ? qsTr("The model gave no answer") : "",
+            stopped: qsTr("Stopped"),
+            long: qsTr("The answer is too long: this is its start"),
+            absent: qsTr("Ollama isn’t running on this computer any more"),
+            model: qsTr("This model isn’t installed any more"),
+            room: qsTr("This is too long for this model"),
+            memory: qsTr("There isn’t enough free memory for this model"),
+            silent: qsTr("The model stopped answering"),
+            cut: qsTr("The answer was interrupted")
+        };
+        return told[why] ?? qsTr("The model could not answer");
+    }
+
+    // The same for a question sent to a service. It says who refused, and never offers another destination.
+    function serviceEndText(why: string, empty: bool, service: var): string {
+        const told = {
+            done: empty ? qsTr("The model gave no answer") : "",
+            stopped: qsTr("Stopped"),
+            long: qsTr("The answer is too long: this is its start"),
+            absent: qsTr("%1 isn’t installed on this computer any more", "%1: a program's name").arg(service.agent),
+            "signed-out": qsTr("%1 is signed out: sign in to it, then try again", "%1: a program's name").arg(service.agent),
+            old: qsTr("This version of %1 can’t be limited to a question, so nothing was sent", "%1: a program's name").arg(service.agent),
+            unbounded: qsTr("%1 could not be limited to a question, so it was stopped", "%1: a program's name").arg(service.agent),
+            elsewhere: qsTr("%1 is set up to send elsewhere than to %2, so nothing was sent", "%1: a program's name; %2: a company's").arg(service.agent).arg(service.to),
+            account: qsTr("%1 refused the account of %2", "%1: a company's name; %2: a program's").arg(service.to).arg(service.agent),
+            limit: qsTr("Your account at %1 has reached its limit for now", "%1: a company's name").arg(service.to),
+            network: qsTr("%1 could not be reached", "%1: a company's name").arg(service.to),
+            timeout: qsTr("The answer took too long")
+        };
+        return told[why] ?? qsTr("%1 could not answer", "%1: a model's name").arg(service.name);
+    }
+
+    // The answer of the level `level` ended. What came is kept, whatever the end. `service`: the one it was sent to, null for the model of this computer.
+    function answerEnded(level: string, why: string, text: string, service: var): void {
+        const actions = [];
+        if (text !== "") {
+            actions.push({id: "copy", text: qsTr("Copy")});
+            if (Clipboard.pasteReady)
+                actions.push({id: "paste", text: qsTr("Paste")});
+        }
+        if (text === "" || why !== "done" && why !== "long")
+            actions.push({id: "again", text: qsTr("Try Again")});
+        updateDetail(level, {
+            text: text,
+            state: why === "done" && text !== "" || why === "stopped" || why === "long" ? "done" : "failed",
+            message: service ? serviceEndText(why, text === "", service.service) : endText(why, text === ""),
+            actions: actions
+        });
     }
 
     // ---- the Clipboard view (ADR-0034) ----------------------------------------------------
@@ -878,8 +1737,10 @@ Scope {
         cancelFiles();
         fileHits = [];
         leaveChips();
+        closeDetails();
         filter = "";
         clearStickyNotice();
+        keeper.cancel();
         view = "clipboard";
         query = "";
         clipMatch = null;
@@ -946,6 +1807,13 @@ Scope {
         if (!item || !item.clip)
             return;
         Clipboard.paste(item.clip.id, plain && ClipView.hasPlainVariant(item.clip));
+    }
+
+    // Paste As ›: the item's text in another form (ClipView.forms), copied and pasted as clipPaste does (CB-16).
+    function clipPasteAs(item: var, form: string): void {
+        if (!item || !item.clip || ClipView.forms(item.clip).indexOf(form) < 0)
+            return;
+        Clipboard.pasteAs(item.clip.id, form);
     }
 
     // The copy button, Ctrl+C, the menu's Copy: copies only; Search stays open and the row says "Copied" once the helper owns
@@ -1088,6 +1956,14 @@ Scope {
             noticeTimer.restart();
         }
 
+        // Paste As Indented JSON on a text that only began like JSON: why, in place of the refusal's general words.
+        function onNotJson(id: string): void {
+            if (!root.open || !root.clipboardView)
+                return;
+            root.clipNotice = qsTr("The item is not valid JSON");
+            noticeTimer.restart();
+        }
+
         // The two pin notices speak with one voice, the copy notice's (UI audit 2026-12-09, 10.4).
         function onPinFull(id: string): void {
             root.clipNotice = qsTr("The item could not be pinned: pinned items are full");
@@ -1116,10 +1992,8 @@ Scope {
         // Either lock source (this shell's lock or another program's, the helper's notifier): Search closes and drops what was
         // typed, as below (PV-9). This handler may run before SessionState's, which then finds Search closed.
         function onLockedChanged(): void {
-            if (Clipboard.locked && root.open) {
-                root.hide();
-                root.setQuery("");
-            }
+            if (Clipboard.locked && root.open)
+                root.closeForLock();
         }
     }
 
@@ -1203,18 +2077,20 @@ Scope {
         target: SessionState
 
         function onLockedChanged(): void {
-            if (SessionState.locked && root.open) {
+            if (SessionState.locked && root.open)
+                root.closeForLock();
+        }
+
+        // A security sheet that may hold the keyboard comes: Search gives it back.
+        function onSecurityKeyboardChanged(): void {
+            if (SessionState.securityKeyboard && root.open)
                 root.hide();
-                root.setQuery("");
-            }
         }
 
         // Search opened while the lock was unconfirmed (the security process down) closes once the lock is confirmed.
         function onLockConfirmedChanged(): void {
-            if (SessionState.locked && SessionState.lockConfirmed && root.open) {
-                root.hide();
-                root.setQuery("");
-            }
+            if (SessionState.locked && SessionState.lockConfirmed && root.open)
+                root.closeForLock();
         }
     }
 
@@ -1293,6 +2169,13 @@ Scope {
             root.toggleFilter(id);
         }
 
+        // Opens the detail view on a level given as JSON (Details.js), for the visual tests.
+        function detail(json: string): void {
+            if (!VisualFixtures.active)
+                return;
+            root.openDetail(JSON.parse(json));
+        }
+
         // The Settings app's requests for commands.json (E1b; docs/specs/security.md "IPC surface"). The payload is JSON of at most
         // 64 KiB: {"list": "links" | "replacements" | "aiCommands", "item": {...}}.
         function addItem(json: string): string {
@@ -1318,6 +2201,17 @@ Scope {
             return root.commandImportResult();
         }
 
+        // Settings > Search: whether a model of this computer was found, and which (LocalModel.qml `summary`). Nothing is asked of it.
+        function localModels(): string {
+            return JSON.stringify(root.localModel.summary());
+        }
+
+        // The same for the services a question can be sent to: whether each is on, and how the person's agent for it is (AskService.qml `summary`). Nothing
+        // is sent.
+        function askServices(): string {
+            return JSON.stringify(root.askServices.map(s => s.summary()));
+        }
+
         // JSON of the visible groups.
         function status(): string {
             if (!VisualFixtures.dev)
@@ -1338,6 +2232,7 @@ Scope {
                 noticeRect: root.noticeRect,
                 copied: root.clipCopiedKey,
                 preview: root.clipPreview ? root.clipPreview.id : "",
+                detail: root.detail ? root.detail.id : "",
                 groups: root.groups.map(g => ({id: g.id, title: g.title, items: g.items.map(i => ({kind: i.kind, title: i.title, subtitle: i.subtitle}))}))
             });
         }

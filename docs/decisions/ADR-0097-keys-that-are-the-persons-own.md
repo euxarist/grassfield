@@ -21,11 +21,12 @@ those names, which write no kanji, and Omarchy's own switch and sign belong to i
    front and over any new default. The same rules are in `ui/Grassfield/Ui/OwnShortcuts.js`, which writes the file and gives the list in
    Settings, from the binds the compositor really has (`hyprctl binds -j`); the shell's sheet (Super+/) and menus show the keys as they
    are.
-   - The keys are ticked (Super, Ctrl, Alt, Shift) and the last one typed alone. Hyprland takes most shortcuts before an application sees
-     them, so one that is in use could not be read; a key map that would hold them back could stay stuck if Settings ended; and ticking
-     is what a person who types with one finger can do.
+   - The keys are pressed together in the box, or ticked (Super, Ctrl, Alt, Shift) and the last one typed alone, which a person who types with
+     one finger can do. Hyprland takes most shortcuts before an application sees them, so one that is in use could not be read: while
+     the box records, Settings asks the compositor to leave the session's shortcuts aside for its window (amendment of 26 December below).
    - Super, or Ctrl and Alt together, or a function key. A conflict is said before anything is written; the action that had the keys is
      left without, visibly. Copy, Paste and the other commands of the applications, the switchers and the Desktops' numbers keep theirs.
+   - Lock, Stop an App and the end of a recording always keep their keys (R-6.14.11): the person's are added to them.
 2. **Sticky Keys: an xkb option of Grassfield,** `grassfield:sticky_keys`, in an extension folder of xkeyboard-config
    (`/usr/share/xkeyboard-config.d/grassfield`, read by libxkbcommon 1.13 after whatever rules are in use, Omarchy's in `/etc/xkb`
    included). It changes what the modifier keys do by what they type, so it is the same on every layout, AltGr included.
@@ -45,3 +46,20 @@ those names, which write no kanji, and Omarchy's own switch and sign belong to i
 - Super+I, which Omarchy's command names at its end, is the application's here (ADR-0098): the sheet says Ctrl+Space before the terminal opens.
 - A new action of Grassfield can be changed as soon as its description is in a group of `Bindings.js`; one bound without `bind()`, or whose
   keys must stay, goes in `OwnShortcuts.FIXED`.
+
+## Amendment 2026-12-26: with ADR-0079 section 6
+
+ADR-0079 (lot 12) had written the same thing in another way: a file of the same name with one name and one chord per line, a reader and a list
+of its own, and a recorder in the list of Settings. **Owner decision: one format, one reader, one writer, one screen, the ones of this ADR**, and from
+lot 12 what this ADR had not:
+
+- **The recording of the keys** (`ShortcutChangeSheet.qml`, `src/shortcutinhibitor.h`; Q-76): `zwp_keyboard_shortcuts_inhibit_manager_v1`, asked for the
+  window of Settings while the box has the keyboard, for ten seconds at most. It cannot stay stuck, which was this ADR's reason to have none: the request goes with the window, with the focus and
+  with the program. The ticks stay, as another way and where the compositor does not answer.
+- **The three actions that never lose their keys**, in `shortcuts.lua` itself and not only in Settings.
+- **The keys of the captures** can change: `system.lua` binds them through `bindings.lua`'s `bind`.
+- **The shortcuts of the application in front**, by the menu bridge, beside the list of Super+/.
+- **Caps Lock and Super** change places with Ctrl and Alt by xkb's own options (`settings.md`, "Modifier keys and accents").
+
+Lot 12's file was never released. The two formats share the name `shortcuts.lua`: a machine that ran its branch may have one, whose
+lines (`name = "CHORD",`) mean nothing here and change nothing; the next change made in Settings writes the file anew.

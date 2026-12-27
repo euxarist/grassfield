@@ -1,7 +1,7 @@
 .pragma library
 
 // Back and forward through the Store's pages (the toolbar's capsule, Ctrl+[ and Ctrl+], Alt+Left and Alt+Right; spec SR3).
-// A page is {page, id, query, tab}: page is section, categories, category, app, search, installed or updates; tab the
+// A page is {page, id, query, tab}: page is section, category, app, search, installed, updates or type; tab the
 // sidebar row it belongs to. Each page left keeps its scroll position (`scroll`), restored when it comes back. Pure: every
 // function returns a new state.
 

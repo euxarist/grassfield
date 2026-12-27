@@ -32,6 +32,13 @@ measurements.
    the default; the copy/move conflict sheet of Files (section 9) follows it since 2026-12-24 (ADR-0035 Q18, amended): its
    default is Keep Both. Focus enters the surface when it maps and returns to the window that asked when it closes (the platform's
    focus-return path, ADR-0012).
+   **A question that comes by itself and lets something happen** (a permission, section 2; a screen to share, section 3; a program to run or a
+   server to trust, section 9; an agent's change, `docs/specs/act.md`; the clipboard for a program of the Terminal, `docs/specs/terminal.md`) follows one rule, `ui/Grassfield/Ui/AnswerGuard.qml`: Return and Space
+   let it happen only on what the person reached with a key, `panel.alertArmMs` (500 ms) after; no click or key counts in the first 500 ms, nor
+   within 500 ms of a key pressed meanwhile; and a key that is not the question's own (Tab, an arrow, Return, Space, Esc) was typed for another
+   window, whenever it comes: the question is again as when it opened, and its 500 ms start again. Esc refuses at once, always. A modifier alone, Insert
+   and Caps Lock (a screen reader's keys) are for no window. On a sheet of Files or the Terminal, Return on the sheet itself, once its 500 ms are over,
+   cancels (ADR-0035, amendment of 2026-12-27).
 4. **Accessibility.** `Accessible.role: Accessible.Dialog`, `Accessible.name` = the title, `Accessible.description` = the
    message; every control has a role and a name; secure fields expose no text (A1).
 5. **i18n.** Every visible string in `qsTr()` (en + fr, `just check` i18n gate I1); strings that come from an application
@@ -242,10 +249,11 @@ parent and the look (A-FC2, A-FC3 nested, A-FC5) are the integrator's nested pas
   Camera?"; "Allow Apps to …" when it cannot name it), title/subtitle/body as given (plain text, capped), the labels given (else "Don’t Allow"/"Allow"), `choices` as radio groups or check boxes; returns response
   0 (grant) or 1 (deny) and the choices.
 - AC2 no default button on Camera and Screenshot alerts (the frontend's icon or title tells which: `camera-web-symbolic`,
-  `applets-screenshooter-symbolic`); other alerts default to the grant label as the frontend's wording intends.
+  `applets-screenshooter-symbolic`); other alerts draw the grant label as the default, as the frontend's wording intends, but Return does not
+  press it by itself: only once the person reached it (common rule 3).
 - AC3 over the lock (ADR-0035 5a-3, replacing "refused with response 2", which the frontend keeps as "no"): an alert asked while
   the session is locked opens under the lock and waits; the lock hides it and keeps the keyboard from it; after the unlock it
-  takes keys only after a click (the hold rule). Nothing is answered for the user.
+  takes keys only after a click or Tab (the hold rule; Esc refuses all the same). Nothing is answered for the user.
 
 ### Acceptance criteria
 - A-OW1 (L0) fake frontend: every option in, the answer out; a desktop id that is not installed is not listed.
@@ -272,11 +280,13 @@ Built in step 5a (`grassfield-portal`'s Access, `apps/files/qml/AccessAlert.qml`
   neither is the default); one alert at a time, the others waiting in order; the frontend's own wording in Grassfield's language
   (5a-4, 5a-9).
 - AC2 for the camera and screen capture (the frontend's icon names them; xdg-desktop-portal 1.22.1 asks nothing about the
-  microphone); Return grants the other questions, as AC2 says; Esc and the window closed are "Don’t Allow" (5a-6); the keyboard
-  starts on the alert, never on a button, and no click, key or close answers for 500 ms each time the alert becomes the active
-  window (a key meanwhile starts that time again), and an alert back after more than 1.5 s away (the lock, another window) takes
-  keys only after a click, as at a late first activation; that click, armed or not, only ends the hold, and the hint stands in
-  the buttons' place meanwhile (5a-5).
+  microphone); Return and Space press the button that has the keyboard, on every alert; Esc and the window closed are "Don’t Allow" (5a-6);
+  the keyboard starts on the alert, never on a button, and no click, close or key but Esc answers for 500 ms each time the alert becomes the active
+  window (a key meanwhile starts that time again), and what is typed for another window later answers nothing, puts the keyboard back on
+  the alert and gives the choices the values the application gave (common rule 3); a choice that comes too early is not taken and leaves the others
+  as they are; and an alert back after more than 1.5 s away (the lock, another window) takes
+  the other keys only after a click, armed or not, Tab once it is armed, or a screen reader's press, as at a late first activation; each only ends
+  the hold, and the hint that says so stands in the buttons' place meanwhile (5a-5).
 - AC3 as above; a request that ends without the user's answer ends with a D-Bus error, so the frontend keeps nothing (5a-3).
   FC7's forward: an alert that has not drawn in 3 s (12 s more once its window is there), or a process without a display, goes to x-d-p-gtk's Access.
 - Evidence: `tests/unit/portal/tst_access.cpp`, `tests/unit/tst_accessalert.qml`, and `tests/integration/portal_filechooser.sh`
@@ -373,7 +383,8 @@ it), Esc cancels; while sharing, the menu bar shows the screen-recording indicat
 - SP3 the stand-in validates before printing: the id; the grammar; a `window:` handle present in `XDPH_WINDOW_SHARING_LIST`; a
   `screen:`/`region:` output listed by `hyprctl -j monitors`, a region inside that output's logical size. Anything else prints
   nothing.
-- SP4 one picker at a time: a request while a picker is open gets `busy` (cancelled).
+- SP4 one picker at a time: a request while a picker is open gets `busy` (cancelled). So does one while a sheet that asks for a password has the
+  keyboard, or its keys may still come (`SessionState.securityKeyboard`).
 - SP5 locked (owner decision Q15): the stand-in checks the lock itself (Hyprland's `solitaryBlockedBy` LOCK on any monitor, or
   the shell's crash-recovery marker read as the shell reads it, `shell/security/LockMachine.js`: only `unlocked` or
   `unlocked sleeps=<n>` is unlocked, and only while `<n>` is the machine's count of suspends or that count cannot be read) and
@@ -439,14 +450,20 @@ it), Esc cancels; while sharing, the menu bar shows the screen-recording indicat
   - Arrows move in the grid, Return shares, Esc cancels, Cmd-1 and Cmd-2 switch the tabs, and a double-click shares.
   - Nothing answers keys or clicks for `panel.alertArmMs` after the panel shows, or after the last key pressed meanwhile (7-8);
     Esc and Cancel always cancel.
+  - What is typed for another window later counts for nothing either (common rule 3): a key that is not the panel's own (Tab, an arrow, Return, Space, Esc, Cmd-1 to Cmd-3), or a Return or a Space
+    within `panel.alertArmMs` of the key that moved the choice or the focus, starts that time again. The panel is then as when it opened: nothing chosen,
+    Remember this choice unticked, the focus on its tiles. The box follows the same rule: a Space right after the Tab that reached it ticks nothing.
 - **Cancelled:**
   - when another popup takes the panel's place or a click lands outside it (7-5);
   - when the session locks;
+  - when a sheet that asks for a password takes the keyboard: the app can ask again;
   - when the stand-in's end closes (it gave up, or xdph ended: the stand-in notices xdph's end of stdout closing).
 - **Not in 7a:** Selection, the recording indicator and the greying of protected windows came in step 7b, below.
 - **Tests:**
   - `tests/shell/share_picker.sh`: A-SP1, A-SP2, A-SP2b and A-SP3 against fakes, with a copy of xdph 1.4.1's parser.
   - `tests/shell/share_picker_ipc.sh`: the stand-in and the real service under Quickshell, offscreen, for busy, the wait lines, the stand-in's end, another popup, the lock and refused forms; case 13: a failed connection (no socket file, a refused one, a stand-in that gave up because the shell's answer took over 1 s) does not stop the next request from showing its panel, and no request's socket is left once it ended; cases 1 and 2: the panel (loaded as the Overlay loads it) opens with Remember this choice unticked and unarmed, and is armed after `panel.alertArmMs` with Remember still unticked, though xdph passed `--allow-token` (review of PR #83, MINOR 1).
+  - `tests/shell/share_picker_panel`: the panel with real keys and clicks: what is typed for another window shares nothing, chooses nothing and ticks nothing; a
+    password sheet takes the panel away.
   - `tests/unit/tst_sharepicker.qml`.
   - A-SP4 to A-SP6 (nested, Chromium) are the integrator's.
 
@@ -723,7 +740,9 @@ server “X”." with "Remember this password in my keychain", Cancel / Connect.
   leaves the disk locked); wrong arguments or stdout a terminal: exit 2 before asking; no prompt possible: exit 3. No
   "Remember this password" check box: udiskie's command interface cannot carry the choice back (its cache follows its own
   configuration). The bridge names the helper `disk` ("Disks"), on someone's behalf: any program can run it with a disk name
-  of its own (SC3b).
+  of its own (SC3b). Files uses the same command for a locked volume clicked in its sidebar (Files audit, E1.4): it runs
+  `udiskie-mount --quiet --recursive --password-prompt "…"`, whose standard output goes to `/dev/null` and whose error lines are all it
+  reads. The passphrase goes from the helper to udiskie, never to Files.
 - SC8 NetworkManager (built in step 9c: `bridges/prompter/src/NmAgent.{h,cpp}`, `NmSecrets.{h,cpp}`, decisions 9-27 to 9-35):
   the bridge's secret agent answers `GetSecrets` for `802-11-wireless-security` (WPA/WPA2 `psk`, WPA3 `psk`, WEP
   `wep-key<wep-tx-keyidx>`) and `802-1x` (the password, an EAP method that takes a name and a password, the connection's
@@ -1472,7 +1491,8 @@ owner decision Q-35, `docs/design-system.md` sections 12.9, 12.10 and 13):
   confined child of grassfield-portal (Qt PDF; Landlock: reading under /usr only; a measured seccomp allow-list: no socket,
   program, process, lock, ioctl, nor any act on another process; setsid, the locale's variables only, 512 MiB, one child at a
   time, one thread when it confines itself; an unlisted call answers ENOSYS; raw pixels read back; no preview when the
-  confinement cannot be installed) (6-10, 6-20, 6-25 to 6-27). The sheet may print as soon as the document is kept, its preview
+  confinement cannot be installed) (6-10, 6-20, 6-25 to 6-27). The same confinement holds the reader of a found file for Search
+  (`--document-text`, `docs/specs/text-commands.md` section 7), which the shell starts and which knows nothing of printing. The sheet may print as soon as the document is kept, its preview
   coming apart, and the document's own paper chosen with the first printer's options, or suggested when its size comes after
   them (6-13, 6-28). Print sends the job at once from that file and the sheet goes (6-15); a document that is not a PDF goes to
   x-d-p-gtk as it came, or fails when it came on a pipe, as does one whose sheet does not show in time once part of a pipe was
@@ -1667,7 +1687,9 @@ Other… opens the Choose Application panel. No progress window opens for Undo.
   that stopped part way): no item is lost by habit, and the sheet says what becomes of a replaced item: to the Trash, from which Undo brings it back, or gone where nothing can keep it (ADR-0035 Q18,
   amended on 2026-12-24); a question takes no input for the double-click interval after it shows, a key's auto-repeat answers nothing,
   and a question opens with the keyboard on the sheet,
-  not on a button clicked before (4a-18); a long text scrolls inside the sheet, the buttons stay on screen (4a-19); names
+  not on a button clicked before (4a-18); a question that lets a program run or trusts a server (a program to open, a certificate, a worker's
+  warning) follows common rule 3's AnswerGuard too, "Always trust" included, which is unticked again when a key was typed for another window;
+  a long text scrolls inside the sheet, the buttons stay on screen (4a-19); names
   inside KIO's texts show their direction controls (4a-20).
 
 ### Acceptance criteria
@@ -1752,6 +1774,9 @@ of 2026-12-09, 5.8: the toolbar recomposed, owner decision Q-35).
     (`capture-text`). All four stay whatever the kind, so the bar keeps its width and nothing moves under the pointer when
     the kind changes: a video is of the whole screen or an area, so One Window and Text in an Area are disabled for a video,
     and both video areas while a recording runs;
+  - **the tools** (ADR-0079 § 3.2 and § 5; `docs/specs/capture-suite.md` § 3.1 and § 3.5): a group of three buttons, Pick Colour
+    (`eyedropper`), Ruler (`ruler`) and Draw on Screen (`draw-screen`), named for a screen reader and in their tooltips. Each closes the
+    toolbar and starts; the first two are disabled while the helper is not idle;
   - **Options**: a single-button group, its caption and a chevron (`capture.toolbarChevronSize`), pressed in while its menu
     is open;
   - the action, Capture or Record (the shared primary `Button`, a push button on the groups' middle line).
@@ -1780,7 +1805,7 @@ of 2026-12-09, 5.8: the toolbar recomposed, owner decision Q-35).
     the platform's window list (`Compositor.windowsOn`), the most recently focused one in Hyprland's focus order (`focusHistoryID`, re-read when the toolbar opens; Hyprland raises the window it focuses, and its order covers XWayland windows, which have no foreign-toplevel handle for the shell's own recency), a full-screen window hiding those
     activated before it, clipped to the display. A click captures that window; a click where no window is does nothing; Esc
     closes. Every display's surface takes the pointer in this mode (input only; the bar stays on the toolbar's display, the keyboard
-    follows the pointer's display: a layer with Exclusive keyboard keeps the pointer on its own display in the compositor). Grassfield's cursor theme has no camera pointer, so the arrow shows. Return and Capture take the window under the
+    follows the pointer's display: a layer with Exclusive keyboard keeps the pointer on its own display in the compositor). The pointer over a display is the camera of Grassfield's cursor theme, drawn by the plugin (docs/specs/capture-suite.md C2b; the crosshair without it); the bar keeps the arrow. Return and Capture take the window under the
     pointer, else the helper's crosshair (the fallback).
   - Capture and Record Entire Screen: a click on any display captures or records that display (every display's surface takes
     the pointer, the keyboard following the pointer's display as in Capture Selected Window); the Capture button still captures every display, Record the toolbar's display.
@@ -1810,6 +1835,15 @@ of 2026-12-09, 5.8: the toolbar recomposed, owner decision Q-35).
   menu bar's and Quick Settings' Calm indicators follow the person's own setting only. A shot started by a key (Shift-Super-3 or 4) with Hide Icons on the Desktop
   on is acknowledged to the helper only once the icons' surface has presented two frames since they were hidden, or after 400 ms. The toolbar's mode Capture Text (after Selected Portion) draws the same frame and
   runs `grassfield-capture text --geometry`; Shift-Super-2 and the keypad's 2 run `grassfield-capture text` (ADR-0066 A4).
+  Options also offers **Freeze the Screen First** (« Figer l’écran d’abord », `capture.freeze`) for a picture of an area or a
+  window: SC9a. It is unavailable while a Delay is set. For a video it offers **Show Clicks** (« Montrer les clics »,
+  `capture.showClicks`), only with the compositor extension: `docs/specs/capture-suite.md` § 3.4.
+- SC9a The frozen screen (ADR-0066 A5 and A6; as built in `docs/specs/capture-suite.md` § 3.1, "The frozen screen, as built").
+  With the option on and no Delay, the toolbar draws no frame and tints no window: Capture runs `selection --freeze` or
+  `window --freeze`, the helper grabs every display, and the choice is made on the pictures, with the loupe. Shift-Super-4
+  and Print do the same (the plain `selection`, without another option): a second press, or Esc, cancels; without a shell to
+  show the pictures they use the live crosshair of SC1. It never opens under the lock or while a security sheet may hold the
+  keyboard, and both close it.
 - SC10 The action hides the toolbar first, then (once its surface has given the keyboard back and gone,
   `focusReturn.releaseHoldMs` and a moment for the window's focus to return) runs `grassfield-capture` with the mode and the
   options (`shell/capture/CaptureModel.js` helperArgs): `screen [--output <the display clicked>] | window --geometry <the
@@ -1947,8 +1981,7 @@ The capture toolbar and recording (ADR-0045 OC-1) differ from macOS 27 here:
   same picture: the crosshair's boxes hold the title bar too. A window gone meanwhile falls back to its box as it is on screen. "On top" is the most
   recently focused window in Hyprland's focus order, not its stacking order (the shell's window list has no stacking): a
   window raised without being focused, or a pinned one, may lose to another. A window's geometry is the window data the shell last read (read again
-  when the toolbar opens and when the mode is chosen): a window that moved meanwhile is tinted where it was. There is no camera
-  pointer (none in Grassfield's cursor theme): the arrow shows.
+  when the toolbar opens and when the mode is chosen): a window that moved meanwhile is tinted where it was.
 - In the Entire Screen modes nothing marks the display under the pointer before the click.
 - Destination has no Mail or Messages.
 - Destination Viewer keeps the file in the Screenshots folder (Preview cannot save a document); macOS keeps it unsaved in Preview.

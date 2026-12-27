@@ -24,6 +24,17 @@ FocusScope {
     property var chooser: null
 
     property url url
+    // A tab of last time that nobody has looked at yet: it has its place and its title, and lists nothing (BrowserWindow.openTabs).
+    property bool asleep: false
+    // Where it comes back at the next start: a search is not run again by itself, its folder is shown (ADR-0086 B 5).
+    readonly property url place: {
+        if (!root.fileSearch)
+            return root.url;
+        if (String(root.searchOrigin) !== "")
+            return root.searchOrigin;
+        const folder = root.searchQuery.folder ?? "";
+        return String(folder) !== "" ? folder : root.app.newWindowUrl;
+    }
     property var history: []
     property int historyIndex: -1
     // The view and the arrangement of the shown folder (its own when chosen for it, else the defaults: Nav.viewFor,
@@ -47,6 +58,7 @@ FocusScope {
     // Inline rename target: an item of `renameModel` (a url survives re-sorting). Kept in a url-typed
     // property so it stringifies like the delegates' url roles (percent-encoded).
     property url renameTarget
+    property bool renamesFolder: false
     property var renameModel: null
     // The refused name the rename field opens again on ("": none; renameRefused).
     property string renameDraft: ""
@@ -58,6 +70,10 @@ FocusScope {
     readonly property bool scrolled: root.view !== null && root.view !== undefined && root.view.scrolled === true
     // The listing the selection actions apply to: the focused column in the column view.
     readonly property var activeFolder: root.viewMode === "columns" && root.view && root.view.activeModel ? root.view.activeModel : root.folder
+    // One of two folders shown face to face (BrowserWindow.panes), and the one of them without the keyboard: its selection looks as in a
+    // window that is not the key one.
+    readonly property bool halfWindow: root.win?.panes?.includes(root) === true
+    readonly property bool besideKeyboard: root.halfWindow && root.win.facing === root
     // Where Paste, Move Item Here and New Folder put items: the folder the title shows (the Finder's rule, audit F11). In the
     // column view that is the last column, not the focused one: with folder F selected the title reads F, and Paste goes into F.
     readonly property var targetFolder: root.viewMode === "columns" && root.view && root.view.titleModel ? root.view.titleModel : root.folder
@@ -116,10 +132,19 @@ FocusScope {
         m.sortDescending = root.sortDescending;
         m.foldersFirst = root.app.foldersFirst;
         m.showHidden = root.app.showHidden;
-        m.previewSize = Tokens.filesIconSize * Tokens.filesThumbnailOversample;
+        m.previewSize = (root.iconsShown ? root.iconSize : Tokens.filesIconSize) * Tokens.filesThumbnailOversample;
         m.largePreviewSize = Tokens.filesGalleryPreviewSize * Tokens.filesThumbnailOversample;
         if (root.chooser)
             m.chooser = root.chooser.filter;
+    }
+
+    // Folders expand in place in the list view only (files.md F4); leaving it, they close.
+    Binding {
+        target: root.folder
+        when: root.folder !== null
+        property: "expandable"
+        value: root.listShown
+        restoreMode: Binding.RestoreNone
     }
 
     // The panel's filter changed (its Format pop-up): every listing of the tab dims again.
@@ -156,6 +181,13 @@ FocusScope {
         function onVolumeGone(volume: url): void {
             root.leaveVolume(volume);
         }
+        // The same folder under the address it answers with: the tab, its history and the sidebar have that one.
+        function onSentTo(from: url, to: url): void {
+            const history = root.history.slice();
+            history[root.historyIndex] = to;
+            root.history = history;
+            root.url = to;
+        }
     }
 
     Component.onCompleted: {
@@ -183,8 +215,18 @@ FocusScope {
                 sortDescending: root.sortDescending, groupBy: root.groupBy};
     }
 
+    // Shown for the first time since the last start: its folder is listed now.
+    function wake(): void {
+        if (!root.asleep)
+            return;
+        root.asleep = false;
+        root.navigate(root.url, false);
+    }
+
+    // View Options keeps the keyboard while the view changes under it.
+    // Not into the folder beside the current one: its listing may end while the person works in the other.
     function focusView(): void {
-        if (root.view)
+        if (root.view && !root.besideKeyboard && !(root.win && root.win.viewOptionsShown === true))
             root.view.focusView();
     }
 
@@ -212,9 +254,10 @@ FocusScope {
         }
         root.applyFolderView(target);
         root.url = target;
-        root.folder.url = target;
+        if (!root.asleep)
+            root.folder.url = target;
         // Go > Recent Folders (FilesApp keeps folders and servers only).
-        if (!root.chooser)
+        if (!root.chooser && !root.asleep)
             root.app.noteFolder(target);
         if (record && !(root.historyIndex >= 0 && root.app.sameUrl(root.history[root.historyIndex], target))) {
             const h = Nav.pushHistory(root.history, root.historyIndex, target);
@@ -238,8 +281,146 @@ FocusScope {
         const trash = String(target) === "trash:/";
         const sort = Nav.sortFor(stored, recents ? root.app.recentsSortKey : trash ? 2 : root.app.sortKey, recents ? root.app.defaultDescending(root.app.recentsSortKey) : trash ? true : root.app.sortDescending, key => root.app.defaultDescending(key));
         root.setArrangement(sort.key, sort.descending);
-        root.groupBy = stored.groupBy !== undefined ? stored.groupBy : 0;
+        root.groupBy = Nav.groupFor(stored, recents, root.app.defaultView);
+        root.listColumns = Nav.listColumnsFor(stored, recents, root.app.defaultView);
+        root.iconSize = Nav.iconSizeFor(stored, root.app.defaultView, Tokens.filesIconSizes, Tokens.filesIconSize);
         root.applyGroups();
+    }
+
+    // The icon view's size (files.md F3): the shown folder's own, kept for it (F-3).
+    property int iconSize: Tokens.filesIconSize
+    readonly property bool iconsShown: viewLoader.kind === "icons"
+    onIconSizeChanged: root.applyIconSize()
+    onIconsShownChanged: root.applyIconSize()
+
+    function applyIconSize(): void {
+        if (root.folder)
+            root.applyPrefs(root.folder);
+    }
+
+    function setIconSize(size: int): void {
+        if (size === root.iconSize)
+            return;
+        if (root.view && root.view.resize)
+            root.view.resize(() => root.iconSize = size);
+        else
+            root.iconSize = size;
+        root.app.setFolderView(root.url, {iconSize: size});
+    }
+
+    // The icons `steps` sizes larger (smaller below 0): a notch of the wheel with Ctrl, Ctrl++ and Ctrl+-.
+    function zoomIcons(steps: int): void {
+        if (root.iconsShown)
+            root.setIconSize(Nav.nextIconSize(Tokens.filesIconSizes, root.iconSize, steps));
+    }
+
+    // Ctrl+0: the size a folder without its own has.
+    function resetIconSize(): void {
+        if (root.iconsShown)
+            root.setIconSize(Nav.iconSizeFor(null, root.app.defaultView, Tokens.filesIconSizes, Tokens.filesIconSize));
+    }
+
+    readonly property bool canEnlargeIcons: root.iconsShown && root.iconSize < Tokens.filesIconSizes[Tokens.filesIconSizes.length - 1]
+    readonly property bool canReduceIcons: root.iconsShown && root.iconSize > Tokens.filesIconSizes[0]
+
+    // View Options (ViewOptions.qml). A list that is not a folder (a search, Recents, Applications) opens in a way of its own: it is no
+    // model for the folders.
+    readonly property bool canBeDefault: root.folder !== null && !root.folder.isSearch && !root.folder.isApplications && !root.app.isRecents(root.url)
+
+    // It looks as the folders without options of their own already do.
+    readonly property bool isDefault: {
+        const usual = root.app.defaultView;
+        return root.viewMode === root.app.viewMode && root.sortKey === root.app.sortKey && root.sortDescending === root.app.sortDescending
+            && root.groupBy === Nav.groupFor(null, false, usual) && root.iconSize === Nav.iconSizeFor(null, usual, Tokens.filesIconSizes, Tokens.filesIconSize)
+            && Nav.sameColumns(root.listColumns, Nav.listColumnsFor(null, false, usual))
+            && root.columnWidth === Nav.columnWidthFor(null, usual, Tokens.filesColumnWidth, Tokens.filesColumnMinWidth);
+    }
+
+    // The folders without options of their own open as this one from now on (FP-86).
+    function useAsDefault(): void {
+        root.app.setDefaultView({mode: root.viewMode, sortKey: root.sortKey, sortDescending: root.sortDescending, groupBy: root.groupBy,
+                                 iconSize: root.iconSize, columns: root.listColumns, columnWidth: root.columnWidth});
+    }
+
+    // This folder has no options of its own any more: it shows the default ones.
+    function followDefault(): void {
+        root.app.forgetFolderView(root.url);
+        root.viewMode = Nav.normalizeViewMode(root.app.viewMode);
+        const recents = root.app.isRecents(root.url);
+        root.setArrangement(recents ? root.app.recentsSortKey : root.app.sortKey, recents ? root.app.defaultDescending(root.app.recentsSortKey) : root.app.sortDescending);
+        root.groupBy = Nav.groupFor(null, recents, root.app.defaultView);
+        root.listColumns = Nav.listColumnsFor(null, recents, root.app.defaultView);
+        root.iconSize = Nav.iconSizeFor(null, root.app.defaultView, Tokens.filesIconSizes, Tokens.filesIconSize);
+        root.applyGroups();
+    }
+
+    // The widths (files.md, "Widths"). The preview pane has one, in every view and window; a column of the column view has its folder's
+    // own, kept for it (F-3).
+    property real draggedPaneWidth: 0
+    readonly property real paneRoom: root.width - Tokens.filesViewMinWidth
+    readonly property real paneWidth: Nav.paneWidth(root.draggedPaneWidth || root.app.previewWidth, Tokens.filesPreviewPaneWidth, Tokens.filesPreviewPaneMinWidth, root.paneRoom)
+
+    function keepPaneWidth(width: real): void {
+        root.app.previewWidth = width;
+        root.draggedPaneWidth = 0;
+    }
+
+    // What a folder keeps of its view has changed, here or in another window.
+    property int viewsRevision: 0
+    readonly property real columnWidth: root.viewsRevision >= 0 ? root.columnWidthOf(root.url) : 0
+
+    Connections {
+        target: root.app
+        ignoreUnknownSignals: true
+        function onFolderViewChanged(): void {
+            root.viewsRevision++;
+        }
+    }
+
+    function columnWidthOf(url: url): real {
+        return Nav.columnWidthFor(root.app.folderView(url), root.app.defaultView, Tokens.filesColumnWidth, Tokens.filesColumnMinWidth);
+    }
+
+    // The list view's columns beside Name, in order (files.md F4): the shown folder's own, kept for it (F-3).
+    property var listColumns: Nav.defaultListColumns(false)
+    readonly property bool listShown: viewLoader.kind === "list"
+
+    function setListColumns(columns: var): void {
+        root.listColumns = columns;
+        root.app.setFolderView(root.url, {columns: columns});
+    }
+
+    function toggleListColumn(id: string): void {
+        const before = root.listColumns.length;
+        root.setListColumns(Nav.toggleListColumn(root.listColumns, id));
+        // An added column is the last one: a window too narrow for it scrolls to it.
+        if (root.listColumns.length > before && root.view && root.view.showColumn)
+            Qt.callLater(root.view.showColumn, root.listColumns.length);
+    }
+
+    function resetListColumns(): void {
+        root.setListColumns(Nav.listColumnsFor(null, root.app.isRecents(root.url), root.app.defaultView));
+    }
+
+    function hasListColumn(id: string): bool {
+        return root.listColumns.some(c => c.id === id);
+    }
+
+    // The columns one can show, in the order of their menu, with the words of Sort By.
+    readonly property var listColumnChoices: [
+        {id: "modified", text: root.isTrash ? qsTr("Deleted") : qsTr("Date Modified")}, {id: "size", text: qsTr("Size")}, {id: "kind", text: root.isTrash ? qsTr("Was in") : qsTr("Kind")},
+        {id: "created", text: qsTr("Date Created")}, {id: "opened", text: qsTr("Date Last Opened")}, {id: "tags", text: qsTr("Tags")},
+        {id: "application", text: qsTr("App")}, {id: "comment", text: qsTr("Comment")}
+    ]
+
+    function listColumnItems(): var {
+        return root.listColumnChoices.map(c => ({id: "column:" + c.id, text: c.text, checked: root.hasListColumn(c.id)}))
+            .concat([{separator: true}, {id: "defaultColumns", text: qsTr("Default Columns")}]);
+    }
+
+    // The menu of the list's header, at window coordinates; the keyboard goes back to `from`.
+    function listColumnMenu(x: real, y: real, from: Item, keyboard: bool): void {
+        root.win.menuLayer.open(root.listColumnItems(), x, y, id => root.runAction(id, root.folder), from, keyboard);
     }
 
     // The listing groups as the tab says, in the views that show groups (never the column view's own listings).
@@ -274,8 +455,9 @@ FocusScope {
 
     // After going up or back, select the folder we came from, so the keyboard carries on from there.
     function selectChild(previous: url): void {
-        if (root.app.isDirectChild(root.url, previous))
-            root.folder.expect(previous, false);
+        const item = root.app.itemOf(previous);
+        if (root.app.isDirectChild(root.url, item))
+            root.folder.expect(item, false);
     }
 
     function back(): void {
@@ -302,40 +484,6 @@ FocusScope {
         root.selectChild(previous);
     }
 
-    // Items this tab was opened to show (Files --select): selected once their folder is listed. One that is not there,
-    // or that is hidden, is said: another application asked for it, the person may wait for it.
-    property var wantedItems: []
-    function showItems(urls: var): void {
-        root.wantedItems = urls;
-        for (const url of urls)
-            root.folder.expect(url, false);
-        root.checkWanted();
-    }
-
-    function checkWanted(): void {
-        if (root.wantedItems.length === 0 || !root.folder || root.folder.loading)
-            return;
-        const missing = root.folder.error === "" ? root.wantedItems.filter(url => root.folder.rowForUrl(url) < 0) : [];
-        // A folder slower to list than an expectation lasts: asked again, now that its rows are there.
-        for (const url of root.wantedItems)
-            if (missing.indexOf(url) < 0 && !root.folder.isSelected(root.folder.rowForUrl(url)))
-                root.folder.expect(url, false);
-        root.wantedItems = [];
-        if (missing.length === 0)
-            return;
-        const name = decodeURIComponent(String(missing[0]).replace(/\/+$/, "").replace(/^.*\//, ""));
-        // The banner, not the status bar: the window has just opened, and the message must last until it is looked at.
-        root.win.showBanner(name.startsWith(".") && !root.app.showHidden ? qsTr("“%1” is hidden: Show Hidden Files shows it.").arg(DisplayName.text(name))
-                                                                         : qsTr("“%1” isn’t in this folder.").arg(DisplayName.text(name)));
-    }
-
-    Connections {
-        target: root.wantedItems.length > 0 ? root.folder : null
-        function onLoadingChanged(): void {
-            root.checkWanted();
-        }
-    }
-
     // A view chosen for the shown folder: it opens in that view from now on (F-3).
     function setViewMode(mode: string): void {
         const m = Nav.normalizeViewMode(mode);
@@ -349,6 +497,8 @@ FocusScope {
         if (leavingColumns) {
             const sort = Nav.sortFor(root.app.folderView(root.url), root.app.sortKey, root.app.sortDescending, key => root.app.defaultDescending(key));
             root.setArrangement(sort.key, sort.descending);
+            root.listColumns = Nav.listColumnsFor(root.app.folderView(root.url), root.app.isRecents(root.url), root.app.defaultView);
+            root.iconSize = Nav.iconSizeFor(root.app.folderView(root.url), root.app.defaultView, Tokens.filesIconSizes, Tokens.filesIconSize);
         }
         Qt.callLater(root.focusView);
     }
@@ -362,10 +512,12 @@ FocusScope {
 
     // View > Show Preview (Shift+Cmd+P): the gallery's pane, the column view's preview column, or the pane beside the icon
     // and list views (three settings, as each view keeps its own in the Finder).
-    readonly property bool previewShown: viewLoader.kind === "gallery" ? root.app.galleryInfo : viewLoader.kind === "columns" ? root.app.columnPreview : root.app.previewPane
+    readonly property bool previewShown: root.halfWindow && viewLoader.kind !== "columns" ? false : viewLoader.kind === "gallery" ? root.app.galleryInfo : viewLoader.kind === "columns" ? root.app.columnPreview : root.app.previewPane
 
     function togglePreview(): void {
-        if (viewLoader.kind === "gallery")
+        if (root.halfWindow && viewLoader.kind !== "columns")
+            root.win.showNotice(qsTr("With two folders the preview has no room. The selection card shows the same (Ctrl+Alt+I)."));
+        else if (viewLoader.kind === "gallery")
             root.app.galleryInfo = !root.app.galleryInfo;
         else if (viewLoader.kind === "columns")
             root.app.columnPreview = !root.app.columnPreview;
@@ -374,7 +526,7 @@ FocusScope {
     }
 
     // The search field (SearchCapsule). A panel filters the shown folder by name. Files searches (ADR-0027, Finder-Search):
-    // typing shows a search location, This Computer by default, once typing rests (Tokens.filesSearchDelay); each new
+    // typing shows a search location, the home folder by default, once typing rests (Tokens.filesSearchDelay); each new
     // text replaces the search in the history rather than adding to it. Emptying the field goes back to the folder the
     // search started from, unless the search has rows of its own (or is a saved search, a smart folder).
     function setSearch(text: string): void {
@@ -414,7 +566,14 @@ FocusScope {
         }
         if (!q && root.searchText.trim() === "")
             return;
-        root.showSearch({text: root.searchText, folder: q ? q.folder : "", criteria: criteria});
+        root.showSearch({text: root.searchText, folder: q ? q.folder : root.startScope(), criteria: criteria});
+    }
+
+    // Where a search typed in this folder looks first: the home folder, or the folder when Files' settings say so and it can be looked
+    // in. The scope bar changes it for the search shown.
+    function startScope(): url {
+        const here = String(root.url).startsWith("file:") && !root.app.sameUrl(root.url, "file://" + encodeURI(root.app.homePath));
+        return root.app.searchesFolder && here ? root.url : "";
     }
 
     // Shows `query` ({text, folder, criteria}): in place of the shown search, or as a new location after a folder.
@@ -458,7 +617,7 @@ FocusScope {
         }
     }
 
-    // The scope bar: "" searches This Computer, a folder URL searches that folder and below.
+    // The scope bar: "" searches the home folder, a folder URL searches that folder and below.
     function setSearchScope(folder: var): void {
         const q = root.searchQuery;
         if (!q.valid)
@@ -466,13 +625,15 @@ FocusScope {
         root.showSearch({text: root.searchText, folder: folder, criteria: q.criteria});
     }
 
-    // The folder the scope bar offers beside This Computer: the search's own, else the folder it started from.
+    // The folder the scope bar offers beside the home folder: the search's own, else the folder it started from; none when that is
+    // the home folder.
     readonly property url searchScopeFolder: {
         if (!root.searchQuery.valid)
             return "";
         if (String(root.searchQuery.folder) !== "")
             return root.searchQuery.folder;
-        return String(root.searchOrigin).startsWith("file:") ? root.searchOrigin : "";
+        const origin = String(root.searchOrigin);
+        return origin.startsWith("file:") && decodeURIComponent(origin) !== "file://" + root.app.homePath ? root.searchOrigin : "";
     }
 
     // The + and - of the filter rows: a row added below `index` (-1: first), a row removed, a row changed.
@@ -524,6 +685,12 @@ FocusScope {
     // Opening ------------------------------------------------------------------------------------
 
     // A double-click. Cmd-double-click on a folder opens it in a new tab (Finder).
+    // What a row opens as a folder: a folder, or an archive when the settings ask for it (ADR-0089); "" for a file.
+    function folderAt(model: var, row: int): string {
+        const url = model.urlAt(row);
+        return model.isDirAt(row) ? String(url) : !root.chooser && root.app.archivesAsFolders ? String(root.app.archiveFolder(url)) : "";
+    }
+
     function activate(row: int, model: var, modifiers: int): void {
         if (row < 0)
             return;
@@ -546,10 +713,11 @@ FocusScope {
             root.app.launchApplication(model.urlAt(row));
             return;
         }
-        if (model.isDirAt(row) && (modifiers & Qt.ControlModifier))
-            root.win.newTab(model.urlAt(row), null);
-        else if (model.isDirAt(row))
-            root.navigate(model.urlAt(row), true);
+        const folder = root.folderAt(model, row);
+        if (folder !== "" && (modifiers & Qt.ControlModifier))
+            root.win.newTab(folder, null);
+        else if (folder !== "")
+            root.navigate(folder, true);
         else
             root.app.open([model.urlAt(row)]);
     }
@@ -576,11 +744,12 @@ FocusScope {
         const files = [];
         let firstDir = null;
         for (let i = 0; i < rows.length; i++) {
-            if (m.isDirAt(rows[i])) {
+            const folder = root.folderAt(m, rows[i]);
+            if (folder !== "") {
                 if (firstDir === null)
-                    firstDir = m.urlAt(rows[i]);
+                    firstDir = folder;
                 else
-                    root.win.newTab(m.urlAt(rows[i]), null);
+                    root.win.newTab(folder, null);
             } else {
                 files.push(m.urlAt(rows[i]));
             }
@@ -700,12 +869,59 @@ FocusScope {
             root.app.moveHere(m.url, m);
     }
 
+    // The folder shown beside this one (BrowserWindow.facing), when items can be put in it.
+    readonly property var otherFolder: {
+        const other = root.win?.facing;
+        const into = other && other !== root ? other.targetFolder : null;
+        return into && into.writable && !into.isTrash ? into : null;
+    }
+
+    // The two folders selected, to compare them; none when it is anything else.
+    function pickedFolders(): var {
+        const m = root.activeFolder;
+        const rows = m && m.selectedCount === 2 ? m.selectedRows() : [];
+        return rows.length === 2 && rows.every(r => m.isDirAt(r)) ? m.selectedUrls() : [];
+    }
+
+    // Edit > Copy to the Other Folder (Shift+F5), Move to the Other Folder (Shift+F6).
+    function sendSelection(move: bool): void {
+        const m = root.activeFolder;
+        if (!m || m.selectedCount === 0)
+            return;
+        if (root.otherFolder === null)
+            root.win.showNotice(qsTr("Nothing can be put in the other folder."));
+        else if (move && !root.itemsEditable(m))
+            root.win.showNotice(qsTr("What is in this folder can’t be moved."));
+        else
+            root.app.transfer(root.selection(), root.otherFolder.url, root.otherFolder, move);
+    }
+
     function newFolder(into: var): void {
         const m = into ? into : root.targetFolder;
         if (m && m.writable)
             root.app.newFolder(m.url, m);
         else if (root.readOnly)
             root.sayReadOnly();
+    }
+
+    // New File: an empty text file (`template` empty) or a copy of a template, in the folder shown (docs/specs/files.md, "New files").
+    function newFile(template: string, into: var): void {
+        const m = into ? into : root.targetFolder;
+        if (m && m.writable)
+            root.app.newFile(m.url, template, m);
+    }
+
+    // The entries of New File, in the background menu and the File menu.
+    function newFileItems(): var {
+        const items = [{id: "newFile:", text: qsTr("Text File")}];
+        const templates = root.app.templates;
+        if (templates.length > 0)
+            items.push({separator: true});
+        for (const one of templates)
+            items.push({id: "newFile:" + one.file, text: DisplayName.text(one.name)});
+        if (root.app.hasTemplatesFolder)
+            items.push({separator: true}, {id: "templatesFolder", text: qsTr("Open Templates Folder")});
+        return items;
     }
 
     function duplicateSelection(): void {
@@ -747,6 +963,12 @@ FocusScope {
     }
 
     function renameSelection(): void {
+        // Several items: their sheet, with the same key.
+        if (root.activeFolder && root.activeFolder.selectedCount > 1) {
+            if (!root.chooser && root.itemsEditable(root.activeFolder))
+                root.win.renameItems(root.selection(), root.activeFolder);
+            return;
+        }
         if (root.activeFolder && root.activeFolder.isApplications && root.activeFolder.selectedCount === 1) {
             // F2 on an application: the refusal Finder gives for an item you cannot rename, not silence.
             root.app.rename(root.activeFolder.urlAt(root.activeFolder.selectedRows()[0]), "", root.activeFolder);
@@ -766,6 +988,7 @@ FocusScope {
         root.renameDraft = "";
         root.renameModel = model;
         root.renameTarget = model.urlAt(row);
+        root.renamesFolder = model.isDirAt(row);
     }
 
     function isRenaming(model: var, url: url): bool {
@@ -776,6 +999,11 @@ FocusScope {
         const m = root.renameModel;
         const target = root.renameTarget;
         root.renameModel = null;
+        const change = m && !root.renamesFolder && root.app.warnsExtension ? root.app.extensionChange(target, name) : {};
+        if (change.from !== undefined) {
+            root.win.askExtension(change, keep => root.app.rename(target, keep ? change.kept : name, m));
+            return;
+        }
         // FilesApp.rename ignores an unchanged name; a refused one opens the field again (renameRefused), at once or once the
         // job has failed.
         if (m)
@@ -804,16 +1032,34 @@ FocusScope {
         Qt.callLater(root.renameEnded);
     }
 
-    function getInfo(): void {
+    // What a card says of the selection: one item, several in one card (R-6.13.8), or the folder when nothing is selected.
+    function cardInfo(): var {
         const m = root.activeFolder;
         const rows = m.selectedRows();
-        if (rows.length === 0) {
-            root.win.showInfo(m.info(-1));
-            return;
-        }
-        // One window per item (bounded).
-        for (let i = 0; i < Math.min(rows.length, 10); i++)
-            root.win.showInfo(m.info(rows[i]));
+        return rows.length > 1 ? m.sharedInfo() : m.info(rows.length === 1 ? rows[0] : -1);
+    }
+
+    function getInfo(): void {
+        root.win.showInfo(root.cardInfo(), false);
+    }
+
+    // Previous Versions… (ADR-0104): of the one item selected, else of the folder shown. "" where the backups have nothing (not on
+    // this computer, outside the home folder, in the Trash) and while no backup is set up.
+    function versionsTarget(model: var): var {
+        const m = model ?? root.activeFolder;
+        if (!m || root.chooser || m.isTrash || m.isApplications || !root.app.versions || !root.app.versions.available())
+            return null;
+        const rows = m.selectedRows();
+        if (rows.length > 1 || (rows.length === 0 && m.isSearch))
+            return null;
+        const info = m.info(rows.length === 1 ? rows[0] : -1);
+        return info && info.url !== undefined && root.app.versions.pathOf(info.url) !== "" ? info : null;
+    }
+
+    function showVersions(): void {
+        const info = root.versionsTarget(root.activeFolder);
+        if (info)
+            root.win.showVersions(info);
     }
 
     // Whether Customize Folder applies to the selection (local folders only).
@@ -832,10 +1078,67 @@ FocusScope {
         root.win.customizeFolders(m.selectedUrls(), rows.length === 1 ? info.name : qsTr("%n Folders", "", rows.length), info.iconName);
     }
 
+    // The Glance that is open shows this tab's selection (ADR-0084): it follows it, and the selection follows its arrows.
+    readonly property bool glancing: (root.app.glanceOwner ?? null) === root
+
     function glance(): void {
-        const urls = root.selection();
-        if (urls.length > 0)
-            root.app.glance(urls);
+        // An application has no content to look at: its card says what it is (R-6.13.5).
+        if (root.activeFolder && root.activeFolder.isApplications) {
+            root.getInfo();
+            return;
+        }
+        const list = root.activeFolder ? root.activeFolder.glanceList() : {};
+        if ((list.places ?? []).length === 0)
+            return;
+        if (list.several && list.total > list.places.length && root.win.showNotice)
+            root.win.showNotice(qsTr("Glance shows %1 of the %2 items selected.").arg(list.places.length).arg(list.total));
+        root.app.glance(list, root);
+    }
+
+    // Space and Ctrl+Y: the same key closes what it opened.
+    function toggleGlance(): void {
+        if (root.glancing)
+            root.app.closeGlance();
+        else
+            root.glance();
+    }
+
+    function followGlance(): void {
+        if (root.glancing && root.activeFolder && !root.activeFolder.isApplications)
+            root.app.followGlance(root.activeFolder.glanceList());
+    }
+
+    Connections {
+        target: root.activeFolder
+        enabled: root.glancing
+
+        // Once for a move that clears a selection and makes another.
+        function onSelectionChanged(): void {
+            Qt.callLater(root.followGlance);
+        }
+    }
+
+    Connections {
+        target: root.app
+        enabled: root.glancing
+        ignoreUnknownSignals: true
+
+        // The window may show another folder by now: its selection is left alone.
+        function onGlanceMoved(url: url, several: bool): void {
+            const model = root.activeFolder;
+            if (!model || model.rowForUrl(url) < 0)
+                return;
+            if (several)
+                model.lookAt(url);
+            else
+                model.selectUrls([url]);
+        }
+
+        function onGlanceOpens(url: url): void {
+            const row = root.activeFolder ? root.activeFolder.rowForUrl(url) : -1;
+            if (row >= 0)
+                root.activate(row, root.activeFolder, Qt.NoModifier);
+        }
     }
 
     // File > Show Original (⌘R): the item a selected alias (a symbolic link) points to, selected in its folder.
@@ -852,6 +1155,40 @@ FocusScope {
         const parent = s.substring(0, s.lastIndexOf("/"));
         root.navigate(Qt.url(parent === "file://" ? "file:///" : parent), true);
         root.folder.expect(target, false);
+    }
+
+    // Items this tab was opened to show (Files --select, ADR-0082): selected once their folder is listed. One that is not there,
+    // or that is hidden, is said: another application asked for it, the person may wait for it.
+    property var wantedItems: []
+    function showItems(urls: var): void {
+        root.wantedItems = urls;
+        for (const url of urls)
+            root.folder.expect(url, false);
+        root.checkWanted();
+    }
+
+    function checkWanted(): void {
+        if (root.wantedItems.length === 0 || !root.folder || root.folder.loading)
+            return;
+        const missing = root.folder.error === "" ? root.wantedItems.filter(url => root.folder.rowForUrl(url) < 0) : [];
+        // A folder slower to list than an expectation lasts: asked again, now that its rows are there.
+        for (const url of root.wantedItems)
+            if (missing.indexOf(url) < 0 && !root.folder.isSelected(root.folder.rowForUrl(url)))
+                root.folder.expect(url, false);
+        root.wantedItems = [];
+        if (missing.length === 0)
+            return;
+        const name = Nav.fileName(missing[0]);
+        // The banner, not the status bar: the window has just opened, and the message must last until it is looked at.
+        root.win.showBanner(name.startsWith(".") && !root.app.showHidden ? qsTr("“%1” is hidden: Show Hidden Files shows it.").arg(DisplayName.text(name))
+                                                                         : qsTr("“%1” isn’t in this folder.").arg(DisplayName.text(name)));
+    }
+
+    Connections {
+        target: root.wantedItems.length > 0 ? root.folder : null
+        function onLoadingChanged(): void {
+            root.checkWanted();
+        }
     }
 
     // File > New Folder with Selection (⌃⌘N): the selected items moved into a new folder, then renamed in place.
@@ -1057,9 +1394,13 @@ FocusScope {
                 event.accepted = true;
             }
             return;
+        // Space opens Glance, but belongs to the name while one is being typed ("Photo 7"; TypeAhead.accepts, R-6.13.9).
         case Qt.Key_Space:
             if (!ctrl) {
-                root.glance();
+                if (TypeAhead.accepts(event.text, ctrl, root.typing()))
+                    root.typeahead(model, event.text);
+                else if (!event.isAutoRepeat) // a key held down would open and close it
+                    root.toggleGlance();
                 event.accepted = true;
             }
             return;
@@ -1099,6 +1440,11 @@ FocusScope {
         }
     }
 
+    // A name is being typed: a letter came less than Tokens.filesTypeaheadResetMs ago.
+    function typing(): bool {
+        return root.typeBuffer !== "" && Date.now() - root.typeTime <= Tokens.filesTypeaheadResetMs;
+    }
+
     function typeahead(model: var, text: string): void {
         const now = Date.now();
         const fresh = now - root.typeTime > Tokens.filesTypeaheadResetMs;
@@ -1116,7 +1462,10 @@ FocusScope {
     // Context menus ------------------------------------------------------------------------------
 
     function contextMenuForKeyboard(model: var): void {
-        const row = model.currentRow;
+        // The menu is about the selection: Select All in a folder just opened has no current item, and one taken out of the selection
+        // with Ctrl may still be the current one.
+        const rows = model.selectedRows();
+        const row = rows.length > 0 && !rows.includes(model.currentRow) ? rows[0] : model.currentRow;
         const p = root.view && root.view.rowPosition ? root.view.rowPosition(model, row) : Qt.point(root.width / 2, root.height / 3);
         root.contextMenu(model, row, p.x, p.y, true);
     }
@@ -1135,6 +1484,46 @@ FocusScope {
 
     // Whether the last item menu was opened from the keyboard (Share… then opens the Share menu with a row selected).
     property bool menuByKeyboard: false
+
+    // What can be done to the selected pictures without opening them (docs/specs/files.md "Quick actions"): the item menu's submenu, the
+    // preview pane's strip and the File menu. Empty for anything else, and in an Open or Save panel, which changes no file.
+    function quickActions(model: var): var {
+        if (root.chooser || !model || model.isTrash || model.isApplications || model.selectedCount === 0)
+            return [];
+        const urls = model.selectedUrls();
+        const actions = [];
+        if (model.selectedRows().every(r => model.isDirAt(r)) && root.app.duplicatesRefusal(urls) === "")
+            actions.push({id: "findDuplicates", icon: "copy", text: qsTr("Find Duplicates…")});
+        if (root.app.rotatableImages(urls).length === urls.length) {
+            actions.push({id: "rotateLeft", icon: "rotate-left", text: qsTr("Rotate Left")});
+            actions.push({id: "rotateRight", text: qsTr("Rotate Right")});
+        }
+        if (root.app.canAnnotate(urls))
+            actions.push({id: "annotateCopy", icon: "paintbrush", text: qsTr("Annotate a Copy")});
+        if (root.app.copiablePictures(urls).length === urls.length) {
+            actions.push({id: "convertPictures", icon: "picture-add", text: qsTr("Convert or Resize…")});
+            actions.push({id: "createPdf", text: qsTr("Create PDF")});
+        }
+        // Then the person's own (ADR-0088).
+        for (const own of root.app.userActions(urls, model))
+            actions.push({id: "action:" + own.file, icon: "gear", text: DisplayName.text(own.name), own: true});
+        return actions;
+    }
+
+    // The same as the entries of a menu: a line before the person's own, and their folder.
+    function quickActionItems(model: var, withFolder: bool): var {
+        const actions = root.quickActions(model);
+        const first = actions.findIndex(action => action.own === true);
+        const items = actions.map(action => ({id: action.id, text: action.text}));
+        if (first > 0)
+            items.splice(first, 0, {separator: true});
+        if (withFolder || first >= 0) {
+            if (items.length > 0)
+                items.push({separator: true});
+            items.push({id: "actionsFolder", text: qsTr("Open Actions Folder")});
+        }
+        return items;
+    }
 
     function itemMenu(model: var): var {
         const rows = model.selectedRows();
@@ -1164,6 +1553,9 @@ FocusScope {
         }
         const items = [];
         items.push({id: "open", text: qsTr("Open")});
+        // An archive: what Open does not do (Files Settings > Archives).
+        if (count === 1 && String(root.app.archiveFolder(model.selectedUrls()[0])) !== "")
+            items.push(root.app.archivesAsFolders ? {id: "expand", text: qsTr("Expand"), enabled: !model.isSearch} : {id: "openAsFolder", text: qsTr("Open as Folder")});
         const allFiles = rows.every(r => !model.isDirAt(r));
         if (allFiles) {
             // Finder's submenu: the default application first, "(default)", then the type's other applications, then Other…, the
@@ -1193,6 +1585,8 @@ FocusScope {
         }
         if (count === 1 && model.isDirAt(first)) {
             items.push({id: "newTab", text: qsTr("Open in New Tab")});
+            items.push({id: "newWindow", text: qsTr("Open in New Window")});
+            items.push({id: "beside", text: qsTr("Open Beside")});
             // The Finder's Services item, first-class here (owner report 2026-11-22): dimmed for a folder not on this computer.
             items.push({id: "terminal", text: qsTr("Open Terminal Here"), shortcut: qsTr("Ctrl+Alt+T"), enabled: root.terminalTarget(model) !== ""});
         }
@@ -1206,23 +1600,32 @@ FocusScope {
         items.push({id: "trash", text: root.withoutTrash ? qsTr("Delete…") : qsTr("Move to Trash"), shortcut: qsTr("Ctrl+Backspace"), enabled: editable});
         items.push({separator: true});
         items.push({id: "info", text: qsTr("Show Card"), shortcut: qsTr("Ctrl+I")});
+        // Only where backups are set up (Settings > General > Backups): elsewhere it would lead nowhere.
+        if (root.versionsTarget(model))
+            items.push({id: "versions", text: qsTr("Previous Versions…")});
         if (rows.every(r => model.isDirAt(r)))
             items.push({id: "customize", text: qsTr("Customize Folder…"), enabled: root.app.folderStyleUnavailable(model.selectedUrls()) === ""});
         // Finder's order: Rename (Rename N Items… for several), Compress, Duplicate, Make Alias, Glance.
         if (count > 1)
-            items.push({id: "renameItems", text: qsTr("Rename %n Items…", "", count), enabled: editable});
+            items.push({id: "renameItems", text: qsTr("Rename %n Items…", "", count), shortcut: qsTr("F2"), enabled: editable});
         else
             items.push({id: "rename", text: qsTr("Rename"), shortcut: qsTr("F2"), enabled: count === 1 && editable});
         const local = model.selectedUrls().every(u => String(u).startsWith("file:"));
         // An archive that a double-click leaves to another application (a comic, a disc).
         if (count === 1 && root.app.canExpand !== undefined && root.app.canExpand(model.selectedUrls()[0]) && !root.app.isArchive(model.selectedUrls()[0]))
             items.push({id: "expand", text: qsTr("Expand"), enabled: !model.isSearch});
+        if (root.chooser === null && count === 2 && rows.every(r => model.isDirAt(r)))
+            items.push({id: "compare", text: qsTr("Compare Folders…"), shortcut: qsTr("Shift+F3")});
         items.push({id: "compress", text: count === 1 ? qsTr("Compress “%1”") : qsTr("Compress %n Items", "", count), name: count === 1 ? name : "", enabled: local && !model.isSearch});
+        items.push({id: "compressAs", text: qsTr("Compress As…"), enabled: local && !model.isSearch});
         items.push({id: "duplicate", text: qsTr("Duplicate"), shortcut: qsTr("Ctrl+D"), enabled: model.writable});
         items.push({id: "alias", text: qsTr("Make Link"), shortcut: qsTr("Super+Ctrl+A"), enabled: local && model.writable});
         if (count === 1 && String(root.app.linkTarget(model.selectedUrls()[0])) !== "")
             items.push({id: "showOriginal", text: qsTr("Show Original"), shortcut: qsTr("Ctrl+R")});
         items.push({id: "glance", text: count === 1 ? qsTr("Glance at “%1”") : qsTr("Glance at %n Items", "", count), name: count === 1 ? name : "", shortcut: qsTr("Space")});
+        const quick = root.quickActionItems(model, false);
+        if (quick.length > 0)
+            items.push({id: "quickActions", text: qsTr("Quick Actions"), submenu: quick});
         if (count > 1 && model.writable && !model.isSearch)
             items.push({id: "newFolderWithItems", text: qsTr("New Folder with Selection (%n Items)", "", count), shortcut: qsTr("Super+Ctrl+N")});
         items.push({separator: true});
@@ -1234,8 +1637,14 @@ FocusScope {
         items.push({id: "copy", text: count === 1 ? qsTr("Copy “%1”") : qsTr("Copy %n Items", "", count), name: count === 1 ? name : "", shortcut: qsTr("Ctrl+C"),
                     alternate: {id: "copyPath", text: count === 1 ? qsTr("Copy the Path of “%1”") : qsTr("Copy the Paths of %n Items", "", count), name: count === 1 ? name : "",
                                 shortcut: qsTr("Ctrl+Alt+C")}});
+        // Two folders: straight into the other one.
+        if (root.win?.facing) {
+            const into = DisplayName.text(root.win.facing.title);
+            items.push({id: "copyToOther", text: qsTr("Copy to “%1”"), name: into, shortcut: qsTr("Shift+F5"), enabled: root.otherFolder !== null});
+            items.push({id: "moveToOther", text: qsTr("Move to “%1”"), name: into, shortcut: qsTr("Shift+F6"), enabled: editable && root.otherFolder !== null});
+        }
         // Share…, after Copy (ADR-0045 OC-13): it opens the toolbar Share button's
-        // menu where this menu was; none when there is nothing to share with (LocalSend not installed).
+        // menu where this menu was; none when there is nothing to share with (no paired device in reach, LocalSend not installed).
         if (root.shareMenu(model).length > 0)
             items.push({id: "share", text: qsTr("Share…")});
         // Colour tags (a row of colour dots under the edit items).
@@ -1258,11 +1667,15 @@ FocusScope {
             }
         } else {
             items.push({id: "newFolder", text: qsTr("New Folder"), shortcut: qsTr("Ctrl+Shift+N"), enabled: model.writable});
+            items.push({id: "newFile", text: qsTr("New File"), enabled: model.writable, submenu: root.newFileItems()});
             // A terminal in the folder shown (owner report 2026-11-22), dimmed where the folder is not on this computer.
             items.push({id: "terminalHere", text: qsTr("Open Terminal Here"), shortcut: qsTr("Ctrl+Alt+T"), enabled: root.terminalTarget(model) !== ""});
             items.push({separator: true});
         }
         items.push({id: "info", text: qsTr("Show Card"), shortcut: qsTr("Ctrl+I")});
+        // Of the folder shown: how a file that was deleted from it comes back.
+        if (root.versionsTarget(model))
+            items.push({id: "versions", text: qsTr("Previous Versions…")});
         items.push({separator: true});
         const n = root.app.clipboardCount;
         const pastable = root.app.canPaste && model.writable;
@@ -1279,8 +1692,16 @@ FocusScope {
         items.push({id: "useGroups", text: qsTr("Use Groups"), shortcut: qsTr("Super+Ctrl+0"), checked: root.groupBy > 0});
         items.push(root.groupSubmenu());
         items.push(root.sortSubmenu());
+        if (root.listShown)
+            items.push({id: "listColumns", text: qsTr("List Columns"), submenu: root.listColumnItems()});
         items.push({id: "hidden", text: qsTr("Show Hidden Files"), shortcut: qsTr("Ctrl+H"), checked: root.app.showHidden});
         items.push({id: "preview", text: root.previewShown ? qsTr("Hide Preview") : qsTr("Show Preview"), shortcut: qsTr("Ctrl+Shift+P")});
+        items.push({id: "selectionCard", text: root.win.selectionCard ? qsTr("Hide Selection Card") : qsTr("Show Selection Card"), shortcut: qsTr("Ctrl+Alt+I")});
+        items.push({separator: true});
+        items.push({id: "viewOptions", text: qsTr("View Options"), shortcut: qsTr("Ctrl+J")});
+        if (root.app.jobs.length + (root.app.reports?.length ?? 0) > 0)
+            items.push({id: "transfers", text: qsTr("Show Transfers")});
+        items.push({id: "settings", text: qsTr("Files Settings…"), shortcut: qsTr("Ctrl+,")});
         return items;
     }
 
@@ -1321,6 +1742,7 @@ FocusScope {
             {id: "sort:4", text: qsTr("Date Created"), checked: k === 4},
             {id: "sort:3", text: qsTr("Size"), checked: k === 3},
             {id: "sort:6", text: qsTr("Tags"), checked: k === 6},
+            {id: "sort:8", text: qsTr("Comment"), checked: k === 8},
             {separator: true},
             {id: "sortDescending", text: qsTr("Descending"), checked: root.sortDescending},
             {id: "foldersFirst", text: qsTr("Keep Folders on Top"), checked: root.app.foldersFirst}
@@ -1328,12 +1750,13 @@ FocusScope {
     }
 
     // The Share menu of the selection (the toolbar's Share button, and the item menu's Share…; ADR-0045 OC-13,
-    // ShareLogic.js): "Send with LocalSend…" first, the nearby-device way, when LocalSend is installed
-    // (looked up now: installed or removed while Files runs counts), enabled for local files and folders only.
+    // ShareLogic.js): the paired devices in reach (Grassfield Connect, ADR-0103), then "Send with LocalSend…" when LocalSend is
+    // installed (looked up now: installed or removed while Files runs counts), enabled for local files and folders only.
     function shareMenu(model: var): var {
         const urls = model ? model.selectedUrls() : [];
         const where = model ? {isTrash: model.isTrash, isApplications: model.isApplications} : null;
-        return ShareLogic.menuItems(root.app.localSendAvailable(), ShareLogic.canSend(urls, where), qsTr("Send with LocalSend…"), root.app.devSession);
+        return ShareLogic.menuItems(root.app.connectDevices, root.app.localSendAvailable(), ShareLogic.canSend(urls, where),
+                                    {device: qsTr("Send to “%1”"), localSend: qsTr("Send with LocalSend…")}, root.app.devSession);
     }
 
     // Share…: the Share menu opens where the item menu was (the menu layer keeps that anchor: the pointer,
@@ -1344,6 +1767,13 @@ FocusScope {
             return;
         const layer = root.win.menuLayer;
         layer.open(items, layer.anchorX, layer.anchorY, id => root.runAction(id, model), root.view, root.menuByKeyboard);
+    }
+
+    // The selection to a paired device (FilesApp.sendToDevice reports a failure; how it goes is in the menu bar).
+    function sendToDevice(device: string, model: var): void {
+        const where = {isTrash: model.isTrash, isApplications: model.isApplications};
+        if (ShareLogic.canSend(model.selectedUrls(), where))
+            root.app.sendToDevice(device, ShareLogic.localPaths(model.selectedUrls()));
     }
 
     // The selection to LocalSend (FilesApp.sendWithLocalSend checks the vector again and reports a failure). A development
@@ -1390,6 +1820,8 @@ FocusScope {
         items.push({id: "useGroups", text: qsTr("Use Groups"), shortcut: qsTr("Super+Ctrl+0"), checked: root.groupBy > 0});
         items.push(root.groupSubmenu());
         items.push(root.sortSubmenu());
+        if (root.listShown)
+            items.push({id: "listColumns", text: qsTr("List Columns"), submenu: root.listColumnItems()});
         items.push({id: "hidden", text: qsTr("Show Hidden Files"), shortcut: qsTr("Ctrl+H"), checked: root.app.showHidden});
         items.push({id: "preview", text: root.previewShown ? qsTr("Hide Preview") : qsTr("Show Preview"), shortcut: qsTr("Ctrl+Shift+P")});
         return items;
@@ -1408,6 +1840,26 @@ FocusScope {
             root.app.chooseApplication(model.selectedUrls());
             return;
         }
+        if (id.startsWith("newFile:")) {
+            root.newFile(id.substring(8), model);
+            return;
+        }
+        if (id === "templatesFolder") {
+            const templates = root.app.openTemplatesFolder();
+            if (templates.toString() !== "")
+                root.navigate(templates, true);
+            return;
+        }
+        if (id.startsWith("action:")) {
+            root.app.runUserAction(id.substring(7), model.selectedUrls(), root.url);
+            return;
+        }
+        if (id === "actionsFolder") {
+            const actions = root.app.openActionsFolder();
+            if (actions.toString() !== "")
+                root.navigate(actions, true);
+            return;
+        }
         if (id.startsWith("view:")) {
             root.setViewMode(id.substring(5));
             return;
@@ -1416,6 +1868,18 @@ FocusScope {
             const urls = model.selectedUrls();
             if (urls.length > 0)
                 root.app.toggleColorTag(urls, parseInt(id.substring(4)));
+            return;
+        }
+        if (ShareLogic.deviceOf(id) !== "") {
+            root.sendToDevice(ShareLogic.deviceOf(id), model);
+            return;
+        }
+        if (id.startsWith("column:")) {
+            root.toggleListColumn(id.substring(7));
+            return;
+        }
+        if (id === "defaultColumns") {
+            root.resetListColumns();
             return;
         }
         if (id.startsWith("sort:")) {
@@ -1432,6 +1896,27 @@ FocusScope {
             break;
         case "newTab":
             root.win.newTab(model.selectedUrls()[0], null);
+            break;
+        case "newWindow":
+            root.win.manager.newWindow(model.selectedUrls()[0], null);
+            break;
+        case "transfers":
+            root.win.manager.showTransfers();
+            break;
+        case "compare":
+            root.win.compareFolders(model.selectedUrls()[0], model.selectedUrls()[1]);
+            break;
+        case "findDuplicates":
+            root.win.findDuplicates();
+            break;
+        case "beside":
+            root.win.openBeside(model.selectedUrls()[0]);
+            break;
+        case "copyToOther":
+            root.sendSelection(false);
+            break;
+        case "moveToOther":
+            root.sendSelection(true);
             break;
         case "addToSidebar":
             root.addToSidebar();
@@ -1450,6 +1935,9 @@ FocusScope {
             break;
         case "info":
             root.getInfo();
+            break;
+        case "versions":
+            root.showVersions();
             break;
         case "customize":
             root.customizeSelection();
@@ -1487,14 +1975,34 @@ FocusScope {
         case "renameItems":
             root.win.renameItems(model.selectedUrls(), model);
             break;
-        case "expand":
-            root.app.expand(model.selectedUrls()[0], model);
-            break;
         case "compress":
             root.app.compress(model.selectedUrls(), model);
             break;
         case "wallpaper":
             root.app.useAsWallpaper(model.selectedUrls()[0]);
+            break;
+        case "compressAs":
+            root.win.compressAs(model.selectedUrls(), model);
+            break;
+        case "expand":
+            root.app.expand(model.selectedUrls()[0], model);
+            break;
+        case "openAsFolder":
+            root.navigate(root.app.archiveFolder(model.selectedUrls()[0]), true);
+            break;
+        case "rotateLeft":
+        case "rotateRight":
+            root.app.rotateImages(model.selectedUrls(), id === "rotateRight");
+            break;
+        case "annotateCopy":
+            root.app.annotateCopy(model.selectedUrls()[0], model);
+            break;
+        case "convertPictures":
+            if (root.win)
+                root.win.convertPictures(model.selectedUrls(), model);
+            break;
+        case "createPdf":
+            root.app.createPdf(model.selectedUrls(), model);
             break;
         case "alias":
             root.app.makeAlias(model.selectedUrls(), model);
@@ -1524,6 +2032,15 @@ FocusScope {
         case "preview":
             root.togglePreview();
             break;
+        case "selectionCard":
+            root.win.toggleSelectionCard();
+            break;
+        case "settings":
+            root.win.manager.openSettings(root.win);
+            break;
+        case "viewOptions":
+            root.win.toggleViewOptions(root.menuByKeyboard ? Qt.ShortcutFocusReason : Qt.PopupFocusReason);
+            break;
         case "sortDescending":
             root.setSortDescending(!root.sortDescending);
             break;
@@ -1545,6 +2062,7 @@ FocusScope {
         anchors.bottom: parent.bottom
         anchors.right: previewPane.active ? previewPane.left : parent.right
         focus: true
+        active: !root.asleep
         readonly property string kind: Nav.shownView(root.dragView, root.viewMode, root.folder !== null && root.folder.isSearch)
         sourceComponent: viewLoader.kind === "list" ? listComponent : viewLoader.kind === "columns" ? columnComponent : viewLoader.kind === "gallery" ? galleryComponent : iconComponent
         onLoaded: Qt.callLater(root.focusView)
@@ -1581,7 +2099,7 @@ FocusScope {
     // The preview pane beside the icon and list views (the gallery and the column view have their own), made while shown.
     Loader {
         id: previewPane
-        active: (viewLoader.kind === "icons" || viewLoader.kind === "list") && root.app.previewPane
+        active: (viewLoader.kind === "icons" || viewLoader.kind === "list") && root.app.previewPane && !root.halfWindow
         anchors.right: parent.right
         height: parent.height
         sourceComponent: PreviewPane {
@@ -1589,6 +2107,24 @@ FocusScope {
             tab: root
             model: root.activeFolder
         }
+    }
+
+    // The edge of the pane, and of the gallery's, which stands in the same place.
+    PaneEdge {
+        objectName: "previewPaneEdge"
+        z: 1
+        visible: previewPane.active || (viewLoader.kind === "gallery" && root.view !== null && root.view.showInfo === true)
+        x: parent.width - root.paneWidth
+        height: parent.height
+        mirrored: true
+        name: qsTr("Width of the preview")
+        value: root.paneWidth
+        from: Tokens.filesPreviewPaneMinWidth
+        to: root.paneRoom
+        onMoved: width => root.draggedPaneWidth = width
+        onChosen: width => root.keepPaneWidth(width)
+        onReset: root.keepPaneWidth(0)
+        onDismissed: root.focusView()
     }
 
     Component {

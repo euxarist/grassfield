@@ -45,8 +45,10 @@
 #include <array>
 #include <chrono>
 #include <cmath>
+#include <cstddef>
 #include <cstdint>
 #include <format>
+#include <iterator>
 #include <optional>
 #include <string>
 #include <unordered_map>
@@ -71,6 +73,23 @@ namespace gf::tiler {
             tiling::CDwell      dwell;
             bool                hyprland = false; // one of Hyprland's moves (ended by Hyprland, tiled after it)
             bool                unfit    = false; // over a place the window does not fit
+            std::optional<ZonesShown>        zones;     // with Shift: the active layout's zones, drawn in place of the preview (TL39)
+            tiling::CStripDwell              strip;     // the Layout Strip (TL40)
+            std::optional<tiling::Strip>     stripBoxes; // where the shell drew it, once it answered
+            std::optional<tiling::Placement> stripZone;  // the zone of it the shell was last told of
+            bool                             stripTold = false; // the shell was told it is open
+        };
+
+        // TL41: an output that came back on another connector (`from`: its former name, still written on its Desktops).
+        struct SReturn {
+            std::string from;
+            std::string to;
+        };
+
+        // An output just connected: its work area is not known before the shell's menu bar is on it, or `due` passed (no shell).
+        struct SFreshOutput {
+            std::string name;
+            uint64_t    due = 0;
         };
 
         // The release of one of Hyprland's moves, handled once Hyprland ended the drag (TL16).
@@ -188,11 +207,17 @@ namespace gf::tiler {
             std::unordered_map<uint64_t, SAway> away;          // windows brought inside after their output went away
             std::vector<PHLWINDOWREF>         arrived;         // windows of a Desktop that moved to another output (settleArrived)
             SMoveFrom                         moveFrom;        // the output one of Hyprland's moves began on (fitted at its release; no window: none)
+            std::vector<tiling::ActiveLayout> active;          // the active layout of the Desktop each output shows, as the shell sent them (TL38)
 
             bool                             ready = false;
             bool                             relayoutPending = false;
             bool                             gatherPending   = false; // an output went away: windows left off every output come back (D67)
-            bool                             recheck = false;  // a key may have changed Alt: the drag's place is read again
+            std::vector<tiling::Display>     gone;      // the outputs that went away, the latest last (TL41)
+            std::vector<SReturn>             returns;   // outputs back under another connector: their Desktops follow (TL41)
+            std::vector<SFreshOutput>        fresh;     // outputs just connected: nothing is placed on them before their menu bar (TL41)
+            SP<CEventLoopTimer>              freshTimer; // their deadline (code of this library: removed in stop())
+            bool                             recheck = false;  // a key may have changed Alt or Shift: the drag's place is read again
+            bool                             escOwed = false;  // the release of the Esc that sent the Layout Strip up is cancelled too
             uint32_t                         pressMs = 0;
             bool                              edgeReleaseOwed = false; // the release of the handle's cancelled press is cancelled too
             bool                              edgeCursor      = false; // the handle's cursor is set (Hyprland's special-action override)
@@ -510,9 +535,10 @@ namespace gf::tiler {
             if (where.sides != 0) // TL20: the sides an edge double-click extended go to this area's edges, the others stay
                 return tiling::extendFrame(tiling::frameOf(toRect(w->layoutTarget()->position()), gf::chrome::bandOf(w)), where.sides, constraintsOf(w), area);
             const auto* layout = tiling::layoutById(where.layout);
-            if (!layout || where.zone < 0 || where.zone >= static_cast<int>(layout->zones.size()))
+            const auto  zone   = layout ? tiling::zoneIn(*layout, where) : std::nullopt;
+            if (!zone)
                 return std::nullopt;
-            return fitted({layout->zones[static_cast<size_t>(where.zone)]}, {w}, area).front();
+            return fitted({*zone}, {w}, area).front();
         }
 
         bool heldByHyprlandDrag(const PHLWINDOW& w); // below, with the drags
@@ -612,6 +638,11 @@ namespace gf::tiler {
             CatchUp,    // the deferred ones that can be placed now; the others keep waiting
         };
 
+        // `m` was just connected and its menu bar is not up yet: its work area is not the one its windows will have.
+        bool awaitsMenuBar(const PHLMONITOR& m) {
+            return m && std::ranges::any_of(st().fresh, [&m](const SFreshOutput& f) { return f.name == m->m_name; });
+        }
+
         // Places Tiled windows again from their placement on the work area now. Groups of an arrangement are fitted
         // together; halves come last (TL7 reads the others' new frames).
         void relayout(ERelayout why) {
@@ -645,6 +676,13 @@ namespace gf::tiler {
                 const auto w  = windowById(r.id);
                 const bool ok = placeable(w);
                 PHLMONITOR m  = ok && margins ? monitorByName(r.output) : nullptr;
+                if (ok && why == ERelayout::OutputGone) {
+                    // Its Desktop's output, not the one under the window: Hyprland moves windows by the raw offset between the two
+                    // outputs, so a window can lie on a neighbour of the output its Desktop is on.
+                    m = w->m_workspace->m_monitor.lock();
+                    if (!m || !m->m_enabled)
+                        continue; // no display left: still marked, placed once its Desktop has one again (TL41)
+                }
                 if (!m && ok)
                     m = monitorOf(w);
                 if (!m) {
@@ -654,6 +692,8 @@ namespace gf::tiler {
                         waiting.push_back(r.id);
                     continue;
                 }
+                if (why == ERelayout::OutputGone && awaitsMenuBar(m))
+                    continue; // still marked: placed with the others of that output once its menu bar is there (TL41)
                 items.push_back(SItem{.id = r.id, .w = w, .m = m, .where = r.where, .group = r.group, .workspace = gf::compat::workspaceId(w->m_workspace)});
             }
             for (const auto id : suspended)
@@ -681,10 +721,11 @@ namespace gf::tiler {
                 for (auto& other : items) {
                     if (other.done || other.group != first.group || other.where.layout != first.where.layout || other.m != first.m || other.workspace != first.workspace)
                         continue;
-                    if (other.where.zone < 0 || other.where.zone >= static_cast<int>(layout->zones.size()))
+                    const auto zone = tiling::zoneIn(*layout, other.where);
+                    if (!zone)
                         continue;
                     members.push_back(&other);
-                    zones.push_back(layout->zones[static_cast<size_t>(other.where.zone)]);
+                    zones.push_back(*zone);
                     windows.push_back(other.w);
                 }
                 if (members.empty())
@@ -941,6 +982,8 @@ namespace gf::tiler {
         void scheduleAfter();     // below: its callback is afterEvents
         void gatherStrays();      // below, with onMonitorRemoved
         void settleArrived(const PHLWINDOW& w); // below, with onDesktopMoved
+        void giveBack(const SReturn& r); // below, with onMonitorAdded
+        void armFreshTimer();
         void holdUnderMenuBars(); // below, with scheduleAfter
 
         uint64_t nowMs() {
@@ -952,14 +995,159 @@ namespace gf::tiler {
             return (gf::compat::heldModifiers() & gf::compat::kModAlt) != 0;
         }
 
+        bool shiftHeld() {
+            return (gf::compat::heldModifiers() & gf::compat::kModShift) != 0;
+        }
+
+        // The zones of the active layout show for a drag now (TL39): Shift wins over Alt.
+        bool showsZones() {
+            return state().tilingDrag.shiftDrag && gf::ipc::dragLayoutsAvailable() && shiftHeld();
+        }
+
         // A preview frame appears or goes: it is drawn again.
         void damage(const std::optional<Snap>& snap) {
             if (snap && g_pHyprRenderer)
                 g_pHyprRenderer->damageBox(snap->frame);
         }
 
+        // The zones of a drag with Shift likewise, with the ring round the one the release takes.
+        void damage(const std::optional<ZonesShown>& zones) {
+            if (!zones || !g_pHyprRenderer)
+                return;
+            for (size_t i = 0; i < zones->count; ++i)
+                g_pHyprRenderer->damageBox(zones->frames.at(i));
+            if (zones->lit != 0) {
+                CBox ring = zones->target;
+                g_pHyprRenderer->damageBox(ring.expand(theme::kZoneRing + theme::kZoneRingGap));
+            }
+        }
+
+        bool sameZones(const std::optional<ZonesShown>& a, const std::optional<ZonesShown>& b) {
+            if (!a || !b)
+                return a.has_value() == b.has_value();
+            return a->monitor == b->monitor && a->count == b->count && a->lit == b->lit && a->target == b->target &&
+                std::equal(a->frames.begin(), a->frames.begin() + static_cast<std::ptrdiff_t>(a->count), b->frames.begin());
+        }
+
         std::optional<Snap> shownOf(const SDrag& d) {
             return d.dwell.shown() ? d.candidate : std::nullopt;
+        }
+
+        // A place, or a layout with its zones, for the log.
+        std::string describe(const tiling::Placement& where) {
+            if (where.place)
+                return std::string{tiling::nameOf(*where.place)};
+            std::string zones;
+            for (unsigned i = 0; i < tiling::kMaxZones; ++i) {
+                if ((tiling::zoneSet(where) & (1U << i)) != 0)
+                    zones += std::format("{}{}", zones.empty() ? "" : "+", i);
+            }
+            return std::format("{} zone {}", where.layout, zones);
+        }
+
+        // The active layout of the Desktop `m` shows (TL38), as the shell sent it.
+        const tiling::Layout& activeLayout(const PHLMONITOR& m) {
+            const CBox box = m->logicalBox();
+            return tiling::activeLayoutOf(st().active, m->m_name, tiling::classify(box.w, box.h));
+        }
+
+        // The zones `where` of a layout as a drag's place on `m`: their frame; nullopt when the window does not fit them (D69).
+        std::optional<Snap> zoneSnap(const tiling::Constraints& limits, const tiling::Placement& where, const tiling::Area& area, const PHLMONITOR& m, bool suggest,
+                                     bool* unfit) {
+            const auto* layout = tiling::layoutById(where.layout);
+            const auto  zone   = layout ? tiling::zoneIn(*layout, where) : std::nullopt;
+            if (!zone)
+                return std::nullopt;
+            if (!tiling::fitsZone(limits, *zone, area)) {
+                if (unfit)
+                    *unfit = true; // said at the release, as for any place
+                return std::nullopt;
+            }
+            const std::array<tiling::Zone, 1>        zones{*zone};
+            const std::array<tiling::Rect, 1>        frames{tiling::zoneFrame(*zone, area)};
+            const std::array<tiling::Constraints, 1> bounds{limits};
+            return Snap{.where = where, .frame = toCBox(tiling::fitFrames(zones, frames, bounds, area).front()), .monitor = m, .suggest = suggest};
+        }
+
+        // ---- the Layout Strip (TL40) ----
+
+        constexpr gf::events::Key kStripEvent{.channel = gf::events::Channel::LayoutStrip, .id = 0};
+
+        // The strip goes: the shell is told, its boxes are forgotten.
+        void stripClosed(SDrag& d) {
+            d.stripBoxes.reset();
+            d.stripZone.reset();
+            if (std::exchange(d.stripTold, false))
+                gf::ipc::postEvent(kStripEvent, tiling::layoutStripJson(tiling::StripState::Closed));
+        }
+
+        // The drag of `w` is at `pointer`: whether the strip is down now (core CStripDwell). Never with Shift or Alt held (their own
+        // zones show), for a window that cannot be tiled, over an open special workspace, nor while locked.
+        void stripMotion(SDrag& d, const PHLWINDOW& w, const Vector2D& pointer, uint64_t now) {
+            const auto& options = state().tilingDrag;
+            const bool  off     = !options.strip || !gf::ipc::dragLayoutsAvailable() || showsZones() || (options.altDrag && altHeld()) || gf::deferredFocus::sessionLocked();
+            const auto  m       = off ? nullptr : monitorAt(pointer);
+            bool        inBand  = false;
+            bool        onStrip = false;
+            if (m) {
+                const CBox           box = m->logicalBox();
+                const tiling::Output output{toRect(box), box.y + m->m_reservedArea.top(), edgeFree(m, true), edgeFree(m, false)};
+                inBand = tiling::inStripBand(pointer.y, output.menuBarBottom, tiling::placeForPointer(pointer.x, pointer.y, output, options));
+                if (d.strip.open() && d.strip.output() == m->m_name) {
+                    if (d.stripBoxes) {
+                        CBox strip = toCBox(d.stripBoxes->box);
+                        onStrip    = strip.expand(tiling::kMargin).containsPoint(pointer);
+                    } else // the shell has not answered yet: the room the strip will take, so a pointer on its way there does not lose it
+                        onStrip = pointer.y >= output.menuBarBottom && pointer.y < output.menuBarBottom + (2 * tiling::kStripBand);
+                }
+            }
+            // The window is read only where the strip could be: a drag elsewhere costs nothing more (WM-13).
+            const bool here = (inBand || onStrip) && !showsSpecial(m) && placeable(w);
+            d.strip.update(here ? std::string_view{m->m_name} : std::string_view{}, inBand, onStrip, now);
+            if (!d.strip.open())
+                stripClosed(d);
+        }
+
+        // The shell is told of the strip once it is down, then of each zone the pointer comes to on it.
+        void stripTell(SDrag& d, const PHLWINDOW& w, const std::optional<Snap>& next) {
+            if (!d.strip.open())
+                return;
+            const auto zone = next && next->suggest ? std::optional{next->where} : std::nullopt;
+            if (d.stripTold && zone == d.stripZone)
+                return;
+            d.stripTold = true;
+            d.stripZone = zone;
+            gf::ipc::postEvent(kStripEvent, tiling::layoutStripJson(tiling::StripState::Open, idOf(w), d.strip.output(), zone, unfitZones(w)));
+        }
+
+        // ---- the zones with Shift (TL39) ----
+
+        std::optional<ZonesShown> zonesNow(const PHLWINDOW& w, const Vector2D& pointer, const std::optional<Snap>& next) {
+            if (!showsZones() || !w || gf::deferredFocus::sessionLocked() || !placeable(w))
+                return std::nullopt;
+            const auto m = monitorAt(pointer);
+            if (!m || showsSpecial(m))
+                return std::nullopt;
+            const auto& layout = activeLayout(m);
+            const auto  area   = areaFor(m);
+            ZonesShown  out;
+            out.monitor = m;
+            out.count   = std::min(layout.zones.size(), tiling::kMaxZones);
+            for (size_t i = 0; i < out.count; ++i)
+                out.frames.at(i) = toCBox(tiling::zoneFrame(layout.zones[i], area));
+            if (next && next->where.layout == layout.id) {
+                out.lit    = tiling::zoneSet(next->where);
+                out.target = next->frame;
+            }
+            return out;
+        }
+
+        // The session locked during a drag: nothing of it shows behind the lock screen.
+        void dragLocked() {
+            auto& d = st().drag;
+            damage(std::exchange(d.zones, std::nullopt));
+            d.strip.reset();
+            stripClosed(d);
         }
 
         // The preview delay passed with the pointer at rest: the drag's place is read again and shows if the pointer is
@@ -1083,7 +1271,7 @@ namespace gf::tiler {
                 return;
             }
             if (rel.snap) {
-                if (!tile(w, rel.snap->place, rel.snap->monitor.lock(), from.window.lock() == w ? from.box : std::nullopt)) {
+                if (!drop(w, *rel.snap, from.window.lock() == w ? from.box : std::nullopt)) {
                     endMove(w); // refused (D69: its minimum grew since the preview): Free where it was dropped,
                     fitToOutput(w, "dropped where its tile was refused"); // below the menu bar (the top clamp left it to the tile)
                 }
@@ -1353,6 +1541,8 @@ namespace gf::tiler {
                 return;
             if (s.resizing.lock() && !hyprlandDragging())
                 finishResize();
+            for (const auto& r : std::exchange(s.returns, {}))
+                giveBack(r); // its Desktops' events mark what they hold (onDesktopMoved)
             if (std::exchange(s.relayoutPending, false))
                 relayout(ERelayout::OutputGone);
             if (s.gatherPending && !gf::deferredFocus::sessionLocked()) { // behind the lock screen: at the unlock (D55, D67)
@@ -1525,11 +1715,11 @@ namespace gf::tiler {
                 const auto   frame = tiling::frameOf(toRect(target->position()), band);
                 if (!tiling::strayFrame(frame, outputs))
                     continue;
-                auto m = ws->m_monitor.lock();
-                if ((!m || !m->m_enabled) && Desktop::focusState())
-                    m = Desktop::focusState()->monitor();
-                if (!m || !m->m_enabled)
+                const auto m = ws->m_monitor.lock();
+                if (!m || !m->m_enabled) {
+                    st().gatherPending = true; // no display left: looked at again once its Desktop has one (TL41)
                     continue;
+                }
                 const auto surface = toCBox(tiling::surfaceOf(tiling::gatheredFrame(frame, toRect(m->logicalBoxMinusReserved())), band));
                 g_layoutManager->setTargetGeom(surface, target);
                 logRequest(Log::INFO, "window {:x} was off every output after an output went away: gathered on {} at {:.0f},{:.0f}", idOf(w), m->m_name, surface.x,
@@ -1591,6 +1781,15 @@ namespace gf::tiler {
             scheduleAfter();
         }
 
+        // How many outputs that went away are remembered, and how long a connected one waits for its menu bar.
+        constexpr size_t   kMaxGone       = 16;
+        constexpr uint64_t kMenuBarWaitMs = 3000;
+
+        tiling::Display displayOf(const PHLMONITOR& m) {
+            const auto& o = m->m_output;
+            return tiling::Display{.name = m->m_name, .identity = o ? tiling::displayIdentity(m->m_name, o->make, o->model, o->serial) : tiling::displayIdentity(m->m_name, {}, {}, {})};
+        }
+
         // TL11: Hyprland moves the windows of a removed output to another one (its workspaces); the tiled ones are placed
         // into the same zone there once it did. Not checked meanwhile (markRelayout). D67: then the floating windows left
         // off every output are gathered (gatherStrays).
@@ -1609,7 +1808,95 @@ namespace gf::tiler {
             }
             if (any)
                 s.relayoutPending = true;
+            // TL41: what it was, for when it returns.
+            const auto gone = displayOf(m);
+            std::erase_if(s.gone, [&gone](const tiling::Display& d) { return d.name == gone.name; });
+            s.gone.push_back(gone);
+            if (s.gone.size() > kMaxGone)
+                s.gone.erase(s.gone.begin());
+            std::erase_if(s.fresh, [&gone](const SFreshOutput& f) { return f.name == gone.name; });
+            std::erase_if(s.returns, [&gone](const SReturn& r) { return r.to == gone.name; });
         }
+
+        // ---- a display that returns (TL41) ----
+
+        // The deadline of a menu bar that does not come (no shell running) passed: what waits is placed without it.
+        void freshDue() {
+            auto&      s   = st();
+            const auto now = nowMs();
+            std::erase_if(s.fresh, [now](const SFreshOutput& f) { return f.due <= now; });
+            s.relayoutPending = true;
+            scheduleAfter();
+            armFreshTimer();
+        }
+
+        void armFreshTimer() {
+            auto& s = st();
+            if (!g_pEventLoopManager || (s.fresh.empty() && !s.freshTimer))
+                return;
+            if (!s.freshTimer) {
+                s.freshTimer = makeShared<CEventLoopTimer>(
+                    std::nullopt, [](const SP<CEventLoopTimer>& /*self*/, void* /*data*/) { gf::guarded("tiling returned output", [] { freshDue(); }); }, nullptr);
+                g_pEventLoopManager->addTimer(s.freshTimer);
+            }
+            if (s.fresh.empty()) {
+                s.freshTimer->updateTimeout(std::nullopt);
+                return;
+            }
+            const auto next = std::ranges::min(s.fresh, {}, &SFreshOutput::due).due;
+            const auto now  = nowMs();
+            s.freshTimer->updateTimeout(std::chrono::milliseconds(next > now ? next - now : 1));
+        }
+
+        // An output is connected. Hyprland already gave it back the Desktops of an output of its name; the same display on another
+        // connector gets its own after this event (giveBack). What was tiled on them is placed again once its menu bar is up.
+        void onMonitorAdded(const PHLMONITOR& m) {
+            auto& s = st();
+            if (!m)
+                return;
+            std::erase_if(s.fresh, [&m](const SFreshOutput& f) { return f.name == m->m_name; });
+            s.fresh.push_back(SFreshOutput{.name = m->m_name, .due = nowMs() + kMenuBarWaitMs});
+            armFreshTimer();
+            const auto                   now = displayOf(m);
+            std::vector<tiling::Display> connected;
+            for (const auto& other : monitors())
+                connected.push_back(displayOf(other));
+            if (const auto i = tiling::returnsAs(s.gone, now, connected)) {
+                s.returns.push_back(SReturn{.from = s.gone[*i].name, .to = now.name});
+                for (auto& [id, away] : s.away) { // the floating windows brought inside another display go back to it too (settleArrived)
+                    if (away.output == s.gone[*i].name)
+                        away.output = now.name;
+                }
+                s.gone.erase(s.gone.begin() + static_cast<std::ptrdiff_t>(*i));
+                scheduleAfter();
+            }
+            std::erase_if(s.gone, [&now](const tiling::Display& d) { return d.name == now.name; });
+        }
+
+        // The Desktops still written as those of `r.from` follow their display onto `r.to`, which shows the one it showed. A Desktop
+        // that has its display again, by the person's hand or Hyprland's, stays there; one Hyprland already moved onto `r.to` (the
+        // only display left and came back: a Desktop without one goes to the first that comes) only counts for what it shows.
+        void giveBack(const SReturn& r) {
+            const auto m = monitorByName(r.to);
+            if (!m || !m->m_enabled || !State::workspaceState())
+                return;
+            const auto shown = gf::compat::rememberedWorkspace(r.from);
+            size_t     count = 0;
+            bool       show  = false;
+            for (const auto& ws : State::workspaceState()->workspacesCopy()) {
+                if (!ws || gf::compat::isSpecial(ws) || gf::compat::lastMonitorOf(ws) != r.from)
+                    continue;
+                if (!gf::compat::giveBackWorkspace(ws, m))
+                    return;
+                ++count;
+                show = show || ws == shown;
+            }
+            if (show)
+                m->changeWorkspace(shown, false, true, true);
+            if (count > 0)
+                logRequest(Log::INFO, "{} is the display that left {}: {} Desktop(s) given back", r.to, r.from, count);
+        }
+
         // ---- shared edge (TL30) ----
 
         // A record the shared edge looks at on `m` (a Tiled group member on the Desktop `m` shows), with what it reads of
@@ -1744,13 +2031,13 @@ namespace gf::tiler {
         // border icon of resize_on_border), set while the pointer rests on a handle and during its drag.
         void edgeCursor(std::optional<bool> vertical) {
             auto& s = st();
-            if (!Pointer::Cursor::overrideController)
+            if (!GF_CURSOR_OVERRIDE)
                 return;
             if (vertical) {
-                Pointer::Cursor::overrideController->setOverride(*vertical ? "ew-resize" : "ns-resize", Pointer::Cursor::CURSOR_OVERRIDE_SPECIAL_ACTION);
+                GF_CURSOR_OVERRIDE->setOverride(*vertical ? "ew-resize" : "ns-resize", Pointer::Cursor::CURSOR_OVERRIDE_SPECIAL_ACTION);
                 s.edgeCursor = true;
             } else if (std::exchange(s.edgeCursor, false)) {
-                Pointer::Cursor::overrideController->unsetOverride(Pointer::Cursor::CURSOR_OVERRIDE_SPECIAL_ACTION);
+                GF_CURSOR_OVERRIDE->unsetOverride(Pointer::Cursor::CURSOR_OVERRIDE_SPECIAL_ACTION);
             }
         }
 
@@ -2038,12 +2325,17 @@ namespace gf::tiler {
         l.push_back(ev.window.moveToWorkspace.listen(
             [](const PHLWINDOW& w, const PHLWORKSPACE& ws) { gf::guarded("tiling window.moveToWorkspace", [&] { onMoveToWorkspace(w, ws); }); }));
         l.push_back(ev.monitor.removed.listen([](const PHLMONITOR& m) { gf::guarded("tiling monitor.removed", [&] { onMonitorRemoved(m); }); }));
+        l.push_back(ev.monitor.added.listen([](const PHLMONITOR& m) { gf::guarded("tiling monitor.added", [&] { onMonitorAdded(m); }); }));
         l.push_back(ev.workspace.moveToMonitor.listen(
             [](const PHLWORKSPACE& ws, const PHLMONITOR& m) { gf::guarded("tiling workspace.moveToMonitor", [&] { onDesktopMoved(ws, m); }); }));
         l.push_back(ev.layer.opened.listen([](const PHLLS& ls) {
             gf::guarded("tiling layer.opened", [&] {
                 if (ls && ls->m_namespace == kMenuBarNamespace) {
                     st().holdPending = true; // read once Hyprland gave the output its reserved area (after events)
+                    if (const auto m = ls->m_monitor.lock(); m && std::erase_if(st().fresh, [&m](const SFreshOutput& f) { return f.name == m->m_name; }) > 0) {
+                        st().relayoutPending = true; // TL41: what waited for it
+                        armFreshTimer();
+                    }
                     scheduleAfter();
                 }
             });
@@ -2051,6 +2343,7 @@ namespace gf::tiler {
         if (g_pSessionLockManager) {
             l.push_back(g_pSessionLockManager->m_events.lock.listen([] {
                 gf::guarded("tiling session lock", [] {
+                    dragLocked();
                     edgeLocked();
                     splitsLocked();
                 });
@@ -2080,6 +2373,7 @@ namespace gf::tiler {
             s.previewDueMs = 0;
         }
         s.recheck = false;
+        s.escOwed = false;
         s.press.reset();
         s.moveRelease.reset();
         s.moveFrom = {};
@@ -2092,6 +2386,14 @@ namespace gf::tiler {
         s.resizing.reset();
         s.relayoutPending = false;
         s.gatherPending   = false;
+        s.gone.clear();
+        s.returns.clear();
+        s.fresh.clear();
+        if (s.freshTimer) {
+            if (g_pEventLoopManager)
+                g_pEventLoopManager->removeTimer(s.freshTimer);
+            s.freshTimer.reset();
+        }
         s.resuming.clear();
         // Step 6e (D73, D75; the review of #99): the unload ends every Split View. A member dragged by its revealed bar goes back
         // in its half first (the titlebars drop their gesture after this stop, when the tiler places nothing any more); then
@@ -2113,6 +2415,8 @@ namespace gf::tiler {
         }
         s.book.clear(); // windows keep their boxes; groups are forgotten
         s.suggestion.reset();
+        tiling::setUserLayouts({}); // the shell sends them to the next load
+        s.active.clear();
         // TL30: a drag of a shared edge ends with the boxes the windows have (the book is cleared just above: no notice for
         // it); the release it owes is still cancelled by nobody once the listener is gone, and Hyprland never saw its press.
         if (s.edgeTimer) {
@@ -2141,8 +2445,11 @@ namespace gf::tiler {
     // again).
     std::optional<Snap> snapFor(const PHLWINDOW& w, const Vector2D& pointer, bool* unfit) {
         const auto& options = state().tilingDrag;
-        const bool  alt     = options.altDrag && altHeld();
-        if (!w || (!options.edges && !options.menuBar && !alt))
+        const bool  shift   = showsZones(); // wins over Alt (TL39)
+        const bool  alt     = !shift && options.altDrag && altHeld();
+        const auto& drag    = st().drag;
+        const bool  strip   = !shift && drag.strip.open() && drag.stripBoxes && drag.window.lock() == w;
+        if (!w || (!options.edges && !options.menuBar && !alt && !shift && !strip))
             return std::nullopt;
         const auto limits = constraintsOf(w);
         if (!placeable(w, &limits))
@@ -2153,6 +2460,14 @@ namespace gf::tiler {
         const CBox box = m->logicalBox();
         const tiling::Output output{toRect(box), box.y + m->m_reservedArea.top(), edgeFree(m, true), edgeFree(m, false)};
         const auto           area  = areaFor(m);
+        if (shift) {
+            const auto& layout = activeLayout(m);
+            return zoneSnap(limits, tiling::placementOf(layout.id, tiling::zonesAt(pointer.x, pointer.y, layout, area.box)), area, m, false, unfit);
+        }
+        if (strip && drag.stripBoxes->output == m->m_name && toCBox(drag.stripBoxes->box).containsPoint(pointer)) {
+            const auto zone = tiling::stripZoneAt(*drag.stripBoxes, pointer.x, pointer.y);
+            return zone ? zoneSnap(limits, *zone, area, m, true, unfit) : std::nullopt;
+        }
         const auto           place = tiling::dragPlace(pointer.x, pointer.y, output, area.box, options, alt);
         // TL7: the tiled neighbours are those of the Desktop the drop lands on. Over another output the window is still on
         // its own Desktop until the release (followOutput): that output's shown Desktop then.
@@ -2160,7 +2475,7 @@ namespace gf::tiler {
         if (!place)
             return std::nullopt;
         if (*place == tiling::Place::Center)
-            return Snap{*place, toCBox(tiling::centerFrame(toRect(w->layoutTarget()->position()), limits.band, area)), m};
+            return Snap{.where = {.place = place, .layout = {}}, .frame = toCBox(tiling::centerFrame(toRect(w->layoutTarget()->position()), limits.band, area)), .monitor = m};
         auto& near = st().neighbourScratch;
         if (isHalf(*place))
             neighbourFramesInto(idOf(w), m->m_name, desk, near);
@@ -2175,7 +2490,7 @@ namespace gf::tiler {
         const std::array<tiling::Zone, 1>        zones{tiling::zoneOf(*place).value_or(tiling::Zone{})};
         const std::array<tiling::Rect, 1>        frames{start};
         const std::array<tiling::Constraints, 1> bounds{limits};
-        return Snap{*place, toCBox(tiling::fitFrames(zones, frames, bounds, area).front()), m};
+        return Snap{.where = {.place = place, .layout = {}}, .frame = toCBox(tiling::fitFrames(zones, frames, bounds, area).front()), .monitor = m};
     }
 
     std::optional<Snap> dragMotion(const PHLWINDOW& w, const Vector2D& pointer) {
@@ -2188,30 +2503,45 @@ namespace gf::tiler {
             d.window = w;
         }
         const auto before = shownOf(d);
-        d.unfit           = false;
-        auto       next   = snapFor(w, pointer, &d.unfit);
-        const auto m      = next ? next->monitor.lock() : nullptr;
         const auto now    = nowMs();
-        const auto place  = next ? std::optional{next->place} : std::nullopt;
-        d.dwell.update(place, m ? std::string_view{m->m_name} : std::string_view{}, now, tiling::showsAtOnce(place, m && topFree(m), altHeld()));
+        stripMotion(d, w, pointer, now); // first: its zones are places while it is down
+        d.unfit          = false;
+        auto       next  = snapFor(w, pointer, &d.unfit);
+        const auto m     = next ? next->monitor.lock() : nullptr;
+        const auto place = next ? next->where.place : std::nullopt;
+        const auto where = next ? std::optional{next->where} : std::nullopt;
+        stripTell(d, w, next);
+        auto zones = zonesNow(w, pointer, next);
+        if (!sameZones(d.zones, zones)) {
+            damage(d.zones);
+            damage(zones);
+            d.zones = std::move(zones);
+        }
+        // Zones show at once: with Shift every one is on screen, on the strip the shell lights the one under the pointer.
+        const bool atOnce = (where && !where->layout.empty()) || tiling::showsAtOnce(place, m && topFree(m), altHeld());
+        d.dwell.update(where, m ? std::string_view{m->m_name} : std::string_view{}, now, atOnce);
         d.candidate      = std::move(next);
         const auto after = shownOf(d);
-        const bool same  = before && after ? before->place == after->place && before->frame == after->frame : before.has_value() == after.has_value();
+        const bool same  = before && after ? before->where == after->where && before->frame == after->frame : before.has_value() == after.has_value();
         if (!same) {
             damage(before);
             damage(after);
         }
         // The line tests wait for before they capture the preview (tests/compositor/tiling.sh): it shows now.
-        if (after && (!before || before->place != after->place))
-            logRequest(Log::DEBUG, "tiling preview {:x}: {} on {}", idOf(w), tiling::nameOf(after->place), m ? m->m_name : std::string{});
-        if (const auto wait = d.dwell.remaining(now))
-            armPreviewTimer(*wait);
+        if (after && (!before || before->where != after->where))
+            logRequest(Log::DEBUG, "tiling preview {:x}: {} on {}", idOf(w), describe(after->where), m ? m->m_name : std::string{});
+        const auto wait      = d.dwell.remaining(now);
+        const auto stripWait = d.strip.remaining(now);
+        if (wait || stripWait)
+            armPreviewTimer(std::min(wait.value_or(tiling::kPreviewDelay), stripWait.value_or(tiling::kPreviewDelay)));
         return after;
     }
 
     void dragDone() {
         auto& s = st();
         damage(shownOf(s.drag));
+        damage(s.drag.zones);
+        stripClosed(s.drag);
         s.drag = {};
         if (s.previewTimer)
             s.previewTimer->updateTimeout(std::nullopt);
@@ -2234,12 +2564,29 @@ namespace gf::tiler {
         return shownOf(s.drag);
     }
 
-    void onKey() {
+    const ZonesShown* zonesShownFor(const PHLWINDOW& w) {
+        const auto& s = st();
+        return w && s.drag.zones && s.drag.window.lock() == w ? &*s.drag.zones : nullptr;
+    }
+
+    bool onKey(uint32_t keycode, bool pressed) {
         auto& s = st();
-        if (!s.ready || !s.drag.window.lock())
-            return;
-        s.recheck = true; // Hyprland applies the key after this listener: Alt is read once it did
+        if (!s.ready)
+            return false;
+        if (!pressed && s.escOwed && gf::compat::isEscape(keycode)) {
+            s.escOwed = false;
+            return true;
+        }
+        if (!s.drag.window.lock())
+            return false;
+        const bool dismiss = pressed && s.drag.strip.open() && gf::compat::isEscape(keycode);
+        if (dismiss) { // TL40: back up until the pointer has left the band; the drag goes on
+            s.drag.strip.dismiss();
+            s.escOwed = true;
+        }
+        s.recheck = true; // Hyprland applies the key after this listener: Alt and Shift are read once it did
         scheduleAfter();
+        return dismiss;
     }
 
     bool tile(const PHLWINDOW& w, tiling::Place place, const PHLMONITOR& monitor, const std::optional<CBox>& before) {
@@ -2273,6 +2620,75 @@ namespace gf::tiler {
         logRequest(Log::DEBUG, "tile {:x}: {} on {}", idOf(w), tiling::nameOf(place), m->m_name);
         notify(tiling::Reason::Placed);
         return true;
+    }
+
+    bool drop(const PHLWINDOW& w, const Snap& snap, const std::optional<CBox>& before) {
+        if (snap.where.place)
+            return tile(w, *snap.where.place, snap.monitor.lock(), before);
+        if (!placeable(w) || !g_layoutManager)
+            return false;
+        auto& s = st();
+        catchUp();
+        const auto  m      = snap.monitor.lock();
+        const auto* layout = tiling::layoutById(snap.where.layout);
+        const auto  zone   = layout ? tiling::zoneIn(*layout, snap.where) : std::nullopt;
+        if (!m || !m->m_enabled || showsSpecial(m) || !zone)
+            return false; // its output went away, or the person's layout changed during the drag: the drop only moves the window
+        const auto target    = w->layoutTarget();
+        const CBox current   = target->position();
+        const auto band      = gf::chrome::bandOf(w);
+        const auto onDesktop = monitorOf(w) == m ? std::optional<int64_t>{gf::compat::workspaceId(w->m_workspace)} : std::nullopt; // as tile()
+        const auto area      = areaFor(m, onDesktop);
+        if (!tiling::fitsZone(constraintsOf(w), *zone, area)) {
+            logRequest(Log::INFO, "drop {:x}: refused: its minimum does not fit {} on {} (TL8, D69)", idOf(w), describe(snap.where), m->m_name);
+            notify(tiling::Reason::Unfit);
+            return false;
+        }
+        const CBox surface = toCBox(tiling::surfaceOf(fitted({*zone}, {w}, area).front(), band));
+        g_layoutManager->setTargetGeom(surface, target);
+        followOutput(w);
+        const int64_t workspace = w->m_workspace ? gf::compat::workspaceId(w->m_workspace) : 0;
+        const auto    mate      = tiling::layoutMate(s.book.records(), snap.where, m->m_name, workspace, idOf(w), stripWindows());
+        const auto    group     = mate ? s.book.joinGroup(*mate) : 0;
+        s.book.placed(idOf(w), toRect(before.value_or(current)), toRect(surface), band, snap.where, m->m_name, workspace, group);
+        settleSplit(workspace);
+        s.suggestion = snap.suggest && state().tilingSuggestions ? suggestionFor(idOf(w), m) : std::nullopt;
+        logRequest(Log::DEBUG, "drop {:x}: {} on {}{}", idOf(w), describe(snap.where), m->m_name,
+                   s.suggestion ? std::format(", {} zone(s) to suggest", s.suggestion->zones.size()) : "");
+        notify(tiling::Reason::Placed);
+        return true;
+    }
+
+    void activeLayoutsRequest(std::string_view json) {
+        auto set = tiling::parseActiveLayouts(json);
+        if (!set) {
+            logRequest(Log::WARN, "active_layouts: rejected: {}", set.error());
+            return;
+        }
+        auto& s = st();
+        if (*set == s.active)
+            return;
+        s.active = std::move(*set);
+        if (s.drag.zones) { // another layout under a drag with Shift: its zones are read again
+            s.recheck = true;
+            scheduleAfter();
+        }
+    }
+
+    void layoutStripRequest(std::string_view json) {
+        auto strip = tiling::parseStrip(json);
+        if (!strip) {
+            logRequest(Log::WARN, "layout_strip: rejected: {}", strip.error());
+            return;
+        }
+        auto& s = st();
+        if (!s.drag.strip.open() || strip->output != s.drag.strip.output()) {
+            logRequest(Log::DEBUG, "layout_strip: ignored: no strip is open on {}", strip->output);
+            return; // it went while the shell was drawing it
+        }
+        s.drag.stripBoxes = std::move(*strip);
+        s.recheck         = true; // the pointer may rest on a zone already
+        scheduleAfter();
     }
 
     tiling::ZoomStep zoom(const PHLWINDOW& w, bool toggleHyprland) {
@@ -3063,6 +3479,42 @@ namespace gf::tiler {
         st().suggestion.reset();
     }
 
+    void layoutsRequest(std::string_view json) {
+        auto& s   = st();
+        auto  set = tiling::parseLayouts(json);
+        if (!set) {
+            logRequest(Log::WARN, "layouts: rejected: {}", set.error());
+            notify(tiling::Reason::Invalid);
+            return;
+        }
+        const std::vector<tiling::Layout> before(tiling::userLayouts().begin(), tiling::userLayouts().end());
+        if (*set == before)
+            return; // the shell sends the set again after each capabilities event
+        reconcile(); // a window moved by other means meanwhile is Free: never placed again
+        std::vector<uint64_t> relay, suspended, freed;
+        for (const auto& r : s.book.records()) {
+            switch (tiling::layoutChange(r.where, before, *set)) {
+                case tiling::LayoutChange::None: break;
+                case tiling::LayoutChange::Relay: (r.state == tiling::TileState::Suspended ? suspended : relay).push_back(r.id); break;
+                case tiling::LayoutChange::Free: freed.push_back(r.id); break;
+            }
+        }
+        logRequest(Log::INFO, "layouts: {} of the person's; {} window(s) placed again, {} left where they are", set->size(), relay.size() + suspended.size(), freed.size());
+        tiling::setUserLayouts(std::move(*set));
+        for (const auto id : freed)
+            s.book.forget(id);
+        if (!freed.empty())
+            notify(tiling::Reason::Forgotten);
+        for (const auto id : suspended)
+            s.book.markRelayout(id, true); // when it comes back
+        for (const auto id : relay)
+            s.book.markDeferred(id, true); // now, or once it can be (an inactive stage)
+        if (s.suggestion && !tiling::layoutById(s.suggestion->layout))
+            s.suggestion.reset();
+        if (!relay.empty())
+            relayout(ERelayout::CatchUp);
+    }
+
     void marginsChanged() {
         relayout(ERelayout::Margins);
     }
@@ -3143,6 +3595,7 @@ namespace gf::tiler {
                 const auto&   area      = areaOf(m, workspace);
                 neighbourFramesInto(idOf(w), m->m_name, workspace, neighbours);
                 auto zones  = tiling::unfitZones(limits, area);
+                std::ranges::move(tiling::unfitUserZones(limits, area), std::back_inserter(zones)); // TL36: the person's layouts
                 auto places = tiling::unfitPlaces(limits, area, neighbours);
                 if (!zones.empty() || !places.empty())
                     fits.push_back(tiling::WindowFit{.address = idOf(w), .zones = std::move(zones), .places = std::move(places)});

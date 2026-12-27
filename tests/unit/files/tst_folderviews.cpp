@@ -88,7 +88,7 @@ TEST(FolderViews, KeysIgnoreATrailingSlashAndDotSegments)
 
 TEST(FolderViews, InvalidFieldsReadAsUnset)
 {
-    const auto e = FolderViews::parse(QJsonDocument::fromJson(R"({"url":"file:///a","mode":"cover","sortKey":8,"descending":"yes"})").object());
+    const auto e = FolderViews::parse(QJsonDocument::fromJson(R"({"url":"file:///a","mode":"cover","sortKey":9,"descending":"yes"})").object());
     EXPECT_TRUE(e.isEmpty());
     const auto f = FolderViews::parse(QJsonDocument::fromJson(R"({"mode":"list","sortKey":2.5,"descending":false})").object());
     EXPECT_EQ(f.mode, QStringLiteral("list"));
@@ -102,6 +102,23 @@ TEST(FolderViews, MergeKeepsFieldsThatAreNotSet)
     EXPECT_EQ(FolderViews::merged(base, entry(QString(), 0)), entry(QStringLiteral("list"), 0, 1));
     EXPECT_EQ(FolderViews::merged(base, entry(QStringLiteral("gallery"))), entry(QStringLiteral("gallery"), 2, 1));
     EXPECT_EQ(FolderViews::merged(base, entry(QStringLiteral("bogus"), 9, 4)), base);
+}
+
+// The list view's columns (files.md F4): known ones, once each, in their order; a width out of range is the column's own.
+TEST(FolderViews, ColumnsAreReadAndKept)
+{
+    using Column = FolderViews::Column;
+    const auto read = [](const char *json) { return FolderViews::parse(QJsonDocument::fromJson(json).object()); };
+    const auto e = read(R"({"columns":[{"id":"kind"},{"id":"size","width":120},{"id":"kind","width":5},{"id":"comments"},7,{"id":"tags","width":-3},{"id":"created","width":1e9}]})");
+    ASSERT_TRUE(e.columns);
+    EXPECT_EQ(*e.columns, (QList<Column>{{QStringLiteral("kind"), 0}, {QStringLiteral("size"), 120}, {QStringLiteral("tags"), 0}, {QStringLiteral("created"), 0}}));
+    EXPECT_FALSE(read(R"({"columns":"size"})").columns);
+    // None is a choice (Name alone), not a folder without settings.
+    EXPECT_FALSE(read(R"({"columns":[]})").isEmpty());
+    EXPECT_EQ(FolderViews::parse(FolderViews::serialize(QStringLiteral("file:///a"), e)), e);
+    const auto merged = FolderViews::merged(e, entry(QStringLiteral("list"), 2, 1));
+    EXPECT_EQ(merged.columns, e.columns) << "a view chosen later keeps them";
+    EXPECT_EQ(merged.sortKey, 2);
 }
 
 TEST(FolderViews, RoundTripAndMostRecentLast)
@@ -739,7 +756,84 @@ TEST(FolderViews, GroupingAndTheNewSortKeysRoundTrip)
     EXPECT_EQ(again.entry(QStringLiteral("file:///b")).groupBy, 0);
     EXPECT_EQ(again.entry(QStringLiteral("file:///b")).sortKey, -1);
     // Out of range: unset.
-    EXPECT_EQ(FolderViews::parse(QJsonObject{{QStringLiteral("groupBy"), 9}, {QStringLiteral("sortKey"), 8}}).groupBy, -1);
-    EXPECT_EQ(FolderViews::parse(QJsonObject{{QStringLiteral("sortKey"), 8}}).sortKey, -1);
+    EXPECT_EQ(FolderViews::parse(QJsonObject{{QStringLiteral("groupBy"), 9}, {QStringLiteral("sortKey"), 9}}).groupBy, -1);
+    EXPECT_EQ(FolderViews::parse(QJsonObject{{QStringLiteral("sortKey"), 9}}).sortKey, -1);
+    EXPECT_EQ(FolderViews::parse(QJsonObject{{QStringLiteral("sortKey"), 8}}).sortKey, 8) << "the comment";
     EXPECT_EQ(FolderViews::parse(QJsonObject{{QStringLiteral("groupBy"), 1.5}}).groupBy, -1);
+}
+
+// The icon view's size (files.md F3), kept like the rest; a size no view could have had is damage.
+TEST(FolderViews, IconSizesAreReadAndKept)
+{
+    const auto read = [](double size) { return FolderViews::parse(QJsonObject{{QStringLiteral("iconSize"), size}}).iconSize; };
+    EXPECT_EQ(read(128), 128);
+    EXPECT_EQ(read(FolderViews::kMinIconSize), FolderViews::kMinIconSize);
+    EXPECT_EQ(read(FolderViews::kMaxIconSize), FolderViews::kMaxIconSize);
+    for (const double bad : {0.0, -4.0, 4.0, 96.5, 100000.0})
+        EXPECT_EQ(read(bad), -1) << bad;
+    FolderViews::Entry e = entry(QStringLiteral("icons"), 2, 1);
+    e.iconSize = 96;
+    EXPECT_FALSE(e.isEmpty());
+    EXPECT_EQ(FolderViews::parse(FolderViews::serialize(QStringLiteral("file:///a"), e)), e);
+    EXPECT_EQ(FolderViews::merged(e, entry(QStringLiteral("list"))).iconSize, 96) << "a view chosen later keeps it";
+    FolderViews::Entry wild;
+    wild.iconSize = 9000;
+    EXPECT_EQ(FolderViews::merged(e, wild).iconSize, 96);
+}
+
+// The width of the folder's column (files.md, "Widths").
+TEST(FolderViews, ColumnWidthsAreReadAndKept)
+{
+    const auto read = [](double width) { return FolderViews::parse(QJsonObject{{QStringLiteral("columnWidth"), width}}).columnWidth; };
+    EXPECT_EQ(read(300), 300);
+    EXPECT_EQ(read(FolderViews::kMaxColumnWidth), FolderViews::kMaxColumnWidth);
+    for (const double bad : {0.0, -4.0, 200.5, 100000.0})
+        EXPECT_EQ(read(bad), -1) << bad;
+    FolderViews::Entry e;
+    e.columnWidth = 300;
+    EXPECT_FALSE(e.isEmpty());
+    EXPECT_EQ(FolderViews::parse(FolderViews::serialize(QStringLiteral("file:///a"), e)), e);
+    EXPECT_EQ(FolderViews::merged(e, entry(QStringLiteral("list"))).columnWidth, 300) << "a view chosen later keeps it";
+    FolderViews::Entry other;
+    other.columnWidth = 0;
+    EXPECT_EQ(FolderViews::merged(e, other).columnWidth, 300);
+}
+
+// View Options > Follow the Default: nothing of the folder's own stays, in memory at once and in the file at the next write.
+TEST(FolderViews, AForgottenFolderHasNothingOfItsOwn)
+{
+    auto dir = sandbox();
+    if (!dir)
+        GTEST_SKIP() << "GRASSFIELD_TEST_TMP (a directory under .dev/) is not set";
+    const QString file = dir->filePath(QStringLiteral("files-views.json"));
+    const QString a = QStringLiteral("file:///a"), b = QStringLiteral("file:///b");
+    FolderViews views(file);
+    views.load();
+    ASSERT_EQ(views.set(a, entry(QStringLiteral("list"), 2, 1)), kWritten);
+    ASSERT_EQ(views.set(b, entry(QStringLiteral("gallery"))), kWritten);
+    // A click just before, not written yet, goes too.
+    views.keep(a, entry(QString(), 3));
+    views.forget(a);
+    EXPECT_TRUE(views.entry(a).isEmpty());
+    EXPECT_TRUE(views.hasPending());
+    ASSERT_EQ(views.flush(), kWritten);
+    EXPECT_TRUE(views.entry(a).isEmpty());
+    FolderViews again(file);
+    again.load();
+    EXPECT_EQ(again.count(), 1);
+    EXPECT_TRUE(again.entry(a).isEmpty());
+    EXPECT_EQ(again.entry(b), entry(QStringLiteral("gallery")));
+
+    // What is chosen after it starts from nothing.
+    views.forget(b);
+    views.keep(b, entry(QString(), 3));
+    EXPECT_EQ(views.entry(b), entry(QString(), 3));
+    ASSERT_EQ(views.flush(), kWritten);
+    again.refresh();
+    EXPECT_EQ(again.entry(b), entry(QString(), 3)) << "the view it had does not come back";
+    EXPECT_EQ(again.count(), 1);
+    // Forgetting a folder that has nothing is no error.
+    views.forget(QStringLiteral("file:///never"));
+    EXPECT_EQ(views.flush(), kWritten);
+    EXPECT_EQ(views.count(), 1);
 }

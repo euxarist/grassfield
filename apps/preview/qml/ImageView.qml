@@ -4,7 +4,7 @@ import Grassfield.Ui
 import "TextInImages.js" as TextInImages
 
 // Image view: fit or zoomed, rotation by quarter turns (written in the file where nothing is lost by it, as in Files: a JPEG, a PNG, a
-// BMP the person may write; else the view alone turns, and says so), a part of it kept as a copy (CropLayer, docs/specs/preview.md P15),
+// BMP the person may write; else the view alone turns, and says so), a part of it kept as a copy (CropLayer, docs/specs/preview.md P20),
 // pages of multi-page TIFF through the image provider, animation (GIF, WebP) through AnimatedImage.
 // Select Text in Images (ADR-0045 OC-2, docs/specs/preview.md P13): the text a still image holds can be selected and copied
 // (TextLayer over the picture, Copy and Select All of the Edit menu, Ctrl+C and Ctrl+A, the context menu's Copy Text and

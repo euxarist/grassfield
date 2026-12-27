@@ -14,6 +14,7 @@ TestCase {
 
     property int clearedCount: 0
     property int modified: 0
+    property int areaAccepted: 0
 
     Column {
         spacing: 8
@@ -24,10 +25,29 @@ TestCase {
             placeholderText: "Type"
         }
 
+        TextArea {
+            id: area
+            width: 160
+            accessibleName: "Message"
+            placeholderText: "Write"
+            acceptsReturn: true
+            maximumHeight: 3 * Tokens.typographyBodyLineHeight + 2 * Tokens.spacingSm
+            onAccepted: tc.areaAccepted++
+        }
+
         SearchField {
             id: search
             accessibleName: "Find"
             onCleared: tc.clearedCount++
+        }
+
+        TextArea {
+            id: notes
+            width: 200
+            minimumHeight: 48
+            maximumHeight: 80
+            accessibleName: "Notes"
+            onAccepted: tc.areaAccepted++
         }
 
         SpinBox {
@@ -114,6 +134,38 @@ TestCase {
         Appearance.increaseContrast = true;
         compare((field.background as Rectangle).border.width, 1);
         Appearance.increaseContrast = false;
+    }
+
+    // SearchField.escapeClears off (Search): the host sees Escape first, with the text still there.
+    Item {
+        id: escapeHost
+        y: 200
+        property string seen: ""
+        SearchField {
+            id: hosted
+            accessibleName: "Hosted"
+            escapeClears: false
+            Keys.onPressed: event => {
+                if (event.key === Qt.Key_Escape) {
+                    escapeHost.seen = hosted.text;
+                    event.accepted = true;
+                }
+            }
+        }
+    }
+
+    function test_searchEscapeLeftToTheHost() {
+        compare(search.escapeClears, true, "on by default: the existing fields clear");
+        hosted.text = "abc";
+        hosted.forceActiveFocus();
+        keyClick(Qt.Key_Escape);
+        compare(escapeHost.seen, "abc", "the host has the key, the text is not cleared under it");
+        compare(hosted.text, "abc");
+        hosted.escapeClears = true;
+        keyClick(Qt.Key_Escape);
+        compare(hosted.text, "", "back on: it clears");
+        hosted.escapeClears = false;
+        field.forceActiveFocus();
     }
 
     function test_searchEscapeClearsFirstThenPropagates() {
@@ -380,5 +432,80 @@ TestCase {
         Appearance.dark = true;
         verify(Qt.colorEqual(frame.color, frame.fieldFill), "in the dark appearance too");
         Appearance.dark = false;
+    }
+
+    // TextArea with acceptsReturn (a message): as tall as its text up to a limit, Return is the host's or a line's.
+    function test_aFieldOfSeveralLines() {
+        const one = area.height;
+        verify(one >= Tokens.controlFieldHeight);
+        area.editor.forceActiveFocus();
+        keyClick(Qt.Key_A);
+        keyClick(Qt.Key_Return, Qt.ShiftModifier);
+        keyClick(Qt.Key_B);
+        compare(area.text, "a\nb");
+        verify(area.height > one, "it grows with its text");
+        const two = area.height;
+        area.text = "1\n2\n3\n4\n5\n6";
+        verify(area.height > two && area.height <= 3 * Tokens.typographyBodyLineHeight + 2 * Tokens.spacingSm + 1, "up to its limit: " + area.height);
+        area.editor.cursorPosition = area.text.length;
+        const c = area.editor.cursorRectangle, shown = area.editor.mapToItem(area, 0, c.y);
+        verify(shown.y >= 0 && shown.y + c.height <= area.height, "the cursor stays in sight");
+        tc.areaAccepted = 0;
+        keyClick(Qt.Key_Return);
+        compare(tc.areaAccepted, 1);
+        compare(area.text.split("\n").length, 6);
+        area.acceptsReturn = false;
+        keyClick(Qt.Key_Return);
+        compare(tc.areaAccepted, 1);
+        compare(area.text.split("\n").length, 7);
+        area.acceptsReturn = true;
+        compare(area.editor.Accessible.role, Accessible.EditableText);
+        compare(area.editor.Accessible.name, "Message");
+        verify(area.editor.Accessible.multiLine);
+        area.enabled = false;
+        verify(area.editor.readOnly, "never written to while disabled");
+        area.enabled = true;
+        area.text = "";
+        compare(area.height, one);
+    }
+
+    // The field of several lines: it grows from its least height to its greatest, then scrolls with its text cursor; Return is a
+    // line, Tab goes on, Ctrl+Return says the text is ready.
+    function test_theFieldOfSeveralLines() {
+        const edit = notes.editor;
+        tc.areaAccepted = 0;
+        notes.text = "";
+        compare(notes.height, 48);
+        notes.focusField(Qt.TabFocusReason);
+        verify(notes.fieldFocused);
+        keyClick(Qt.Key_A);
+        keyClick(Qt.Key_Return);
+        keyClick(Qt.Key_B);
+        compare(notes.text, "a\nb");
+        compare(tc.areaAccepted, 0);
+        keyClick(Qt.Key_Return, Qt.ControlModifier);
+        compare(tc.areaAccepted, 1);
+        compare(notes.text, "a\nb", "no line more");
+        notes.text = "1\n2\n3\n4\n5\n6\n7\n8\n9";
+        compare(notes.height, 80);
+        const flick = edit.parent.parent as Flickable;
+        edit.cursorPosition = notes.length;
+        verify(flick.contentY > 0, "it scrolled to the text cursor");
+        verify(edit.cursorRectangle.y + edit.cursorRectangle.height <= flick.contentY + flick.height + 0.5);
+        edit.cursorPosition = 0;
+        compare(flick.contentY, 0);
+        keyClick(Qt.Key_Tab);
+        verify(!notes.fieldFocused);
+        verify(spin.activeFocus || spin.contentItem.activeFocus, "the control after it");
+        keyClick(Qt.Key_Tab, Qt.ShiftModifier);
+        verify(notes.fieldFocused);
+        notes.enabled = false;
+        verify(edit.readOnly, "a field that is not enabled only reads");
+        notes.enabled = true;
+        notes.readOnly = true;
+        notes.focusField(Qt.TabFocusReason);
+        keyClick(Qt.Key_X);
+        compare(notes.length, 17);
+        notes.readOnly = false;
     }
 }

@@ -20,6 +20,7 @@
 --   gesture_spaces       boolean        swipe left or right with three fingers between Spaces (bindings.lua)
 --   gesture_overview     boolean        swipe up and down with three fingers for the Overview
 --   gesture_apps         boolean        pinch with the thumb and three fingers for Apps
+--   middle_click_paste   boolean        the middle button pastes the text last selected (misc.middle_click_paste)
 --
 -- Settings > Keyboard writes keyboard.lua next to it, the same kind of chunk; only the keys it holds are applied:
 --   repeat_rate          integer 0..100     repeats per second (0: keys do not repeat)
@@ -32,6 +33,8 @@
 --   wins                 true               (in either file) these values also come after the user's own input.lua: Settings > Keyboard, Mouse and
 --                                           Trackpad, "Use This Page", offered when the two differ (apply_last)
 --   windows_keys         true               Super+L, D, E, I, P, V, Shift+S and the arrows as on Windows (bindings.lua)
+--   modifier_caps        "swap_ctrl" | "ctrl" | "escape"   what the Caps Lock key does (M.modifier_options)
+--   modifier_super       "swap_alt"         the left Alt and Super keys change places
 -- A Latin layout always comes first (M.latin_first, Omarchy's guard: the bindings resolve against the first layout).
 -- With two layouts or more, bindings.lua binds Ctrl+Space (previous input source) and Ctrl+Option+Space (next) for ALL keyboards;
 -- no xkb group option is set (an xkb group option would switch only the keyboard being typed on).
@@ -54,6 +57,7 @@ M.defaults = {
   gesture_spaces = true,
   gesture_overview = true,
   gesture_apps = true,
+  middle_click_paste = true,
 }
 
 local function config_file(name)
@@ -250,13 +254,81 @@ function M.settings(path)
   if type(saved.sensitivity) == "number" and saved.sensitivity >= -1 and saved.sensitivity <= 1 then
     out.sensitivity = saved.sensitivity
   end
-  for _, k in ipairs({ "natural_scroll", "mouse_natural_scroll", "left_handed", "tap_to_click", "gesture_spaces", "gesture_overview", "gesture_apps" }) do
+  for _, k in ipairs({ "natural_scroll", "mouse_natural_scroll", "left_handed", "tap_to_click", "gesture_spaces", "gesture_overview", "gesture_apps", "middle_click_paste" }) do
     if type(saved[k]) == "boolean" then out[k] = saved[k] end
   end
   if saved.secondary_click == "two_finger" or saved.secondary_click == "corner" then
     out.secondary_click = saved.secondary_click
   end
   return out
+end
+
+-- Modifier keys (Settings > Keyboard; cahier des charges R-6.14.11, ADR-0079 section 6): the two choices as xkb options, from this
+-- list alone, added after the options the session already has. Those are the person's, or Omarchy's, and stay as they are: only the
+-- Compose key moves when it is on Caps Lock and Caps Lock gets another role, and never goes. An option that already gives these keys
+-- a role wins: the choice is then left out and Settings says which one it is. Settings' Keyboard.js holds the same rules
+-- (tests/fixtures/modifier-vectors.json).
+local CAPS_ROLES = { swap_ctrl = true, ctrl = "ctrl:nocaps", escape = "caps:escape" }
+local COMPOSE_ON_CAPS = { ["compose:caps"] = true, ["omarchy:shift_caps_compose"] = true }
+
+-- These name the keys without giving one a role: a light, both Shifts together, the server's own keys.
+local function no_role(token)
+  return token:match("^shift:") or token:match("^grp_led:") or token:match("^terminate:")
+end
+
+local function takes_caps(token)
+  return not no_role(token) and not COMPOSE_ON_CAPS[token]
+    and (token:find("caps", 1, true) or token:find("ctrl", 1, true) or token == "lv3:switch") and true or false
+end
+
+-- The left Alt and Super: an option about the right-hand keys ("lv3:ralt_switch") leaves them alone.
+local function takes_super(token)
+  if no_role(token) or token:match("^%w+:r") then return false end
+  local name = token:gsub("%-altgr$", "")
+  return (name:find("alt", 1, true) or name:find("win", 1, true)) and true or false
+end
+
+-- The options with the choices added; then, for each, the option that already has its keys, else "".
+function M.modifier_options(current, caps, super)
+  local kept, compose, caps_by, super_by = {}, nil, "", ""
+  for field in ((current or "") .. ","):gmatch("([^,]*),") do
+    local token = field:match("^%s*(.-)%s*$")
+    if token ~= "" then
+      kept[#kept + 1] = token
+      if COMPOSE_ON_CAPS[token] then compose = token end
+      if caps_by == "" and takes_caps(token) then caps_by = token end
+      if super_by == "" and takes_super(token) then super_by = token end
+    end
+  end
+  if CAPS_ROLES[caps] and caps_by == "" then
+    for i = #kept, 1, -1 do
+      if COMPOSE_ON_CAPS[kept[i]] then table.remove(kept, i) end
+    end
+    if caps == "swap_ctrl" and compose == "compose:caps" then
+      -- Caps Lock was Compose: that is what the left Ctrl becomes.
+      kept[#kept + 1] = "ctrl:nocaps"
+      kept[#kept + 1] = "compose:lctrl"
+    else
+      kept[#kept + 1] = caps == "swap_ctrl" and "ctrl:swapcaps" or CAPS_ROLES[caps]
+      if compose then kept[#kept + 1] = "compose:rctrl" end
+    end
+  end
+  if super == "swap_alt" and super_by == "" then
+    kept[#kept + 1] = "altwin:swap_lalt_lwin"
+  end
+  return table.concat(kept, ","), caps_by, super_by
+end
+
+-- Called once the person's own input.lua was read (session.lua, dev.lua): its options are the ones added to.
+function M.apply_modifiers(keyboard_path)
+  local saved = read_table(keyboard_path or M.keyboard_path())
+  if not saved or not (CAPS_ROLES[saved.modifier_caps] or saved.modifier_super == "swap_alt") then return end
+  local ok, current = pcall(hl.get_config, "input.kb_options")
+  if not ok or type(current) ~= "string" then current = "" end
+  local options = M.modifier_options(current, saved.modifier_caps, saved.modifier_super)
+  if options ~= current then
+    hl.config({ input = { kb_options = options } })
+  end
 end
 
 -- The options of the Mouse and Trackpad choices.
@@ -273,14 +345,25 @@ local function pointer(s)
   }
 end
 
+-- The middle button's paste is no input option. Off, Hyprland keeps no primary selection, so no app has another's to paste (one may still
+-- paste its own). On is Hyprland's default: said only over the person's own configuration (`last`), which decides otherwise.
+local function middle_click(s, last)
+  if last or not s.middle_click_paste then hl.config({ misc = { middle_click_paste = s.middle_click_paste } }) end
+end
+
 -- Once the user's own input.lua was read (omarchy.lua): the choices whose file says that they come last (A11-60).
 function M.apply_last(path, keyboard_path, definition)
   local saved = read_table(path or M.path())
-  if saved and saved.wins == true then hl.config({ input = pointer(M.settings(path)) }) end
+  if saved and saved.wins == true then
+    local s = M.settings(path)
+    hl.config({ input = pointer(s) })
+    middle_click(s, true)
+  end
   local keyboard = read_table(keyboard_path or M.keyboard_path())
   if keyboard and keyboard.wins == true then
     local k = M.keyboard(keyboard_path)
     k.kb_options = M.sticky_options(keyboard_path, definition)
+
     hl.config({ input = k })
   end
 end
@@ -322,6 +405,7 @@ function M.apply(path, keyboard_path, definition)
     },
   })
   hl.config({ input = pointer(s) })
+  middle_click(s, false)
   return s
 end
 

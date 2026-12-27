@@ -3,8 +3,9 @@ import QtQuick
 import Grassfield.Ui
 import "TabsLogic.js" as TabsLogic
 
-// Grassfield Files: owns the browser windows (Ctrl+N opens another) and feeds the shared appearance.
-// The app quits when its last window closes.
+// Grassfield Files: owns the browser windows (Ctrl+N opens another) and feeds the shared appearance. One process holds them all: a later
+// start of Files reaches this one (show, ADR-0086).
+// The app quits when its last window closes and its copies are done.
 QtObject {
     id: root
 
@@ -12,7 +13,7 @@ QtObject {
     required property var app
     // The registrar is there (kept up to date by src/main.cpp): each window exports its menus to the global menu bar.
     required property bool globalMenu
-    // --info: only the Get Info window of each location (the desktop's Get Info), no browser window.
+    // --info: only the Get Info window of each location (the desktop's Get Info), no browser window; until one is asked for.
     property bool infoOnly: false
     // --info requests still waiting for their listing, and Get Info windows opened: with none opened at the end the app
     // quits by itself (it has no window that could close).
@@ -53,15 +54,55 @@ QtObject {
     // A browser window at `url`, or holding `tab` (a tab of another window) when given. It opens at the size of the
     // last window resized or closed (ADR-0026 part 1).
     function newWindow(url: url, tab: var): var {
-        const props = {app: root.app, manager: root, startUrl: url, adoptTab: tab ? tab : null};
-        if (root.app.windowWidth > 0 && root.app.windowHeight > 0) {
-            props.width = Math.max(root.app.windowWidth, Tokens.filesWindowMinWidth);
-            props.height = Math.max(root.app.windowHeight, Tokens.filesWindowMinHeight);
+        return root.createWindow({startUrl: url, adoptTab: tab ? tab : null}, root.app.windowWidth, root.app.windowHeight);
+    }
+
+    // A window of last time (WindowsMemory.qml): its tabs, the one shown, its size.
+    function restoreWindow(kept: var): var {
+        const own = kept.width > 0 && kept.height > 0;
+        return root.createWindow({startUrl: kept.tabs[kept.current].url, startTabs: kept.tabs, startIndex: kept.current, startFacing: kept.facing ?? -1}, own ? kept.width : root.app.windowWidth,
+                                 own ? kept.height : root.app.windowHeight);
+    }
+
+    function createWindow(props: var, width: int, height: int): var {
+        props.app = root.app;
+        props.manager = root;
+        if (width > 0 && height > 0) {
+            props.width = Math.max(width, Tokens.filesWindowMinWidth);
+            props.height = Math.max(height, Tokens.filesWindowMinHeight);
         }
         const w = root.windowComponent.createObject(root, props);
         if (!w)
             console.warn("grassfield-files: cannot create a window:", root.windowComponent.errorString());
         return w;
+    }
+
+    // Files' settings (FilesSettings.qml): one window, over the browser that asked for it last.
+    property var settings: null
+    property Component settingsComponent: Component {
+        FilesSettings {}
+    }
+
+    function openSettings(browser: var): void {
+        if (root.settings && root.settings.browser !== browser)
+            root.settings.close();
+        else if (root.settings) {
+            root.settings.requestActivate();
+            return;
+        }
+        const w = browser.openOwnWindow(root.settingsComponent, {app: root.app, browser: browser});
+        root.settings = w;
+        if (w)
+            w.closing.connect(() => {
+                if (root.settings === w)
+                    root.settings = null;
+            });
+    }
+
+    // The windows and tabs that come back at the next start.
+    property WindowsMemory memory: WindowsMemory {
+        app: root.app
+        manager: root
     }
 
     // Tabs a drag spring-loaded into a folder (BrowserTab.springHover): when a drag Files started ends, they stay where
@@ -102,6 +143,8 @@ QtObject {
             root.promptWindow = null;
             if (root.jobsRunning && !(root.progressWindow && root.progressWindow.visible))
                 root.progressDelay.restart();
+            if (root.reports > 0)
+                root.showProgress();
             Qt.callLater(root.endProgress);
             return;
         }
@@ -236,7 +279,11 @@ QtObject {
     }
 
     function forgetWindow(win: var): void {
+        const index = root.windows.indexOf(win);
+        const kept = win.kept ?? null;
         root.windows = root.windows.filter(w => w !== win);
+        if (index >= 0)
+            root.memory.closed(kept, index);
         // Its Choose Application panels go with it, unanswered (Close All, Merge All Windows; review of step 5c, NIT).
         for (const id of Object.keys(root.applicationPanels)) {
             if (root.applicationPanels[id].over === win)
@@ -355,7 +402,7 @@ QtObject {
     }
 
     property Component infoComponent: Component {
-        InfoWindow {}
+        CardWindow {}
     }
 
     // The progress window (FP-68): shown once a copy, move, deletion or archive has run for Tokens.filesProgressShowDelay (a
@@ -376,6 +423,25 @@ QtObject {
         }
     }
     onWorkingChanged: root.endProgress()
+    // A copy that left items where they were says so in the same window, even one so quick that it never showed.
+    readonly property int reports: root.app.reports.length
+    property int reportsSeen: 0
+    onReportsChanged: {
+        const more = root.reports > root.reportsSeen;
+        root.reportsSeen = root.reports;
+        if (root.reports === 0)
+            root.endProgress();
+        if (!more)
+            return;
+        // The window does not take the keyboard from what the person does now: when it is behind, the browser window says it too.
+        const behind = !(root.progressWindow && root.progressWindow.active);
+        // Not over a question: it comes back after the answer.
+        if (!root.promptWindow)
+            root.showProgress();
+        const win = root.windows.indexOf(root.lastActiveWindow) >= 0 ? root.lastActiveWindow : root.windows[0];
+        if (behind && win)
+            win.showNotice(root.app.reports[root.reports - 1].title);
+    }
     property Timer progressDelay: Timer {
         interval: Tokens.filesProgressShowDelay
         // Not over a question: the work waits for the answer, and the window took the keyboard from it (seen on screen: Return went
@@ -421,18 +487,40 @@ QtObject {
         Qt.callLater(root.endProgress);
     }
 
-    // Nothing runs and nothing waits for an answer: the progress window goes. With no browser window left it is closed, not
+    // Nothing runs, waits for an answer or is to be read: the progress window goes. With no browser window left it is closed, not
     // hidden, so that Files quits with it.
     function endProgress(): void {
-        if (!root.progressWindow || !root.progressWindow.visible || root.working || root.failures.length > 0 || root.promptWindow === root.progressWindow)
+        if (!root.progressWindow || !root.progressWindow.visible || root.working || root.reports > 0 || root.failures.length > 0 || root.promptWindow === root.progressWindow)
             return;
         if (root.windows.length > 0 || root.infoOnly)
             root.progressWindow.hide();
         else
             root.progressWindow.close();
     }
+
+    // View > Show Transfers: the window closed while a copy runs comes back, and one behind the others comes forward.
+    function showTransfers(): void {
+        const w = root.showProgress();
+        if (w)
+            w.requestActivate();
+    }
+    // A paused copy is shown (it may be paused from the menu bar), and goes on when no window of Files is left to show it: Files would stay
+    // in the session, unseen, for a copy that never ends.
+    readonly property bool jobPaused: root.app.jobs.some(job => job.state === "paused")
+    onJobPausedChanged: {
+        // Not over a question: the window comes back after the answer.
+        if (root.jobPaused && !root.promptWindow && !(root.progressWindow && root.progressWindow.visible))
+            root.showProgress();
+    }
+    readonly property bool unseen: root.windows.length === 0 && !(root.progressWindow && root.progressWindow.visible)
+    onUnseenChanged: {
+        if (root.unseen && root.jobPaused)
+            root.app.resumeJobs();
+    }
     property Component progressComponent: Component {
-        ProgressWindow {}
+        ProgressWindow {
+            onShowRequested: item => root.show([item], "select")
+        }
     }
 
     // The Get Info window of one location, with the info of its row in the parent folder's listing (the same object a
@@ -458,7 +546,7 @@ QtObject {
                     console.warn("grassfield-files: no info for", request.target);
                 }
                 root.infoPending--;
-                if (root.infoPending === 0 && root.infoShown === 0)
+                if (root.infoOnly && root.infoPending === 0 && root.infoShown === 0)
                     Qt.quit();
                 request.destroy();
             }
@@ -502,18 +590,64 @@ QtObject {
         }
     }
 
+    function showInfo(urls: var): void {
+        root.infoPending += urls.length;
+        for (let i = 0; i < urls.length; i++)
+            root.infoRequest.createObject(root, {target: urls[i]});
+    }
+
+    // What a later start of Files asks to show (src/filesinstance.h): `how` is "windows" (a window for each folder; without any, a new one,
+    // or those of last time when they still wait),
+    // "select" (each item selected in its folder) or "info" (its card). Shown, never opened.
+    function show(urls: var, how: string): void {
+        if (how === "info") {
+            root.showInfo(urls);
+            return;
+        }
+        root.infoOnly = false;
+        let last = urls.length === 0 ? root.memory.restore() ?? root.newWindow(root.app.newWindowUrl, null) : null;
+        if (urls.length > 0)
+            root.memory.hold();
+        for (const start of root.app.windowsFor(urls, how === "select")) {
+            const there = start.select.length > 0 ? root.tabShowing(start.folder) : null;
+            last = there ? there.win : root.newWindow(start.folder, null);
+            if (!last)
+                continue;
+            if (there)
+                last.selectTab(last.tabs.indexOf(there));
+            if (start.select.length > 0)
+                last.tab.showItems(start.select);
+        }
+        if (last)
+            last.requestActivate();
+    }
+
+    // The tab that lists `folder`: of the window used last first.
+    function tabShowing(folder: url): var {
+        const last = root.windows.indexOf(root.lastActiveWindow) >= 0 ? [root.lastActiveWindow] : [];
+        for (const win of last.concat(root.windows)) {
+            for (const tab of [win.tab].concat(win.tabs)) {
+                if (tab && root.app.sameUrl(tab.url, folder))
+                    return tab;
+            }
+        }
+        return null;
+    }
+
     Component.onCompleted: {
         const urls = root.app.initialUrls;
         if (root.infoOnly) {
-            root.infoPending = urls.length;
-            for (let i = 0; i < urls.length; i++)
-                root.infoRequest.createObject(root, {target: urls[i]});
+            root.showInfo(urls);
             if (urls.length === 0)
                 Qt.quit();
             return;
         }
-        if (urls.length === 0)
-            root.newWindow(root.app.newWindowUrl, null);
+        if (urls.length === 0) {
+            if (!root.memory.restore())
+                root.newWindow(root.app.newWindowUrl, null);
+            return;
+        }
+        root.memory.hold();
         for (const start of root.app.startWindows) {
             const w = root.newWindow(start.folder, null);
             if (w && start.select.length > 0)

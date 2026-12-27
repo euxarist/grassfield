@@ -1,0 +1,563 @@
+#!/usr/bin/python3 -I
+# grassfield-ask: puts one question to a model of a service, through the agent the person already has and signed in to (ADR-0094 D-2
+# and D-3, docs/specs/ask-services.md). Standard library only. The shell never starts an agent itself: it starts this helper, which runs
+# the person's own, unmodified program once, in a transient user unit, in its most restricted form, and gives back its words.
+#
+#   grassfield-ask --find AGENT        says on one line whether the agent is installed, without running it: {"state", "account": ""}
+#   grassfield-ask --status AGENT      says on one line whether the agent can be asked, by asking the agent: {"state", "account"}
+#   grassfield-ask AGENT               reads the question on stdin (UTF-8, at most 256 KiB), prints events on stdout
+#
+# AGENT: "claude" (Claude Code) or "codex" (Codex).
+# "state": "found" (--find only); "ready"; "absent" (not installed); "signed-out"; "old" (an option this helper needs is missing);
+#   "elsewhere" (it is set up to send to another service than its own); "error". "account": who the agent says it is signed in as, "" when it does not.
+# The events, one JSON object a line: {"t": "<words of the answer>"}, then one {"end": why}, exit status 0 for "done", 1 for anything else:
+#   "done"; "stopped" (this helper was asked to end); one of the states above but "found" and "ready", nothing was sent then; "unbounded" (the agent
+#   listed or used a tool all the same: it was stopped, and the question may have left); "account" (the service refused the account);
+#   "limit" (its limit of use is reached); "network"; "timeout"; "long" (more than an answer holds); "failed".
+#
+# What makes a question only a question. Each was seen with Claude Code 2.1.358 and Codex 0.180.0 against stand-ins (tests/shell/ask_agent_real.sh):
+#   - the agent runs in a box (bubblewrap, `box`) where the files of the person are not: the system's folders, read-only, the agent's own program
+#     and the folder of its account, in which all but the account is hidden (its instructions, settings, skills, past conversations);
+#   - it gets no tool, no MCP server, no hook (each agent's `options`). Claude Code lists its tools before it asks: one in that list ends the question.
+#     Codex keeps the names of some, that answer nothing: the use of any other ends the question;
+#   - a question is never a command of the agent. For Claude Code, a text that starts with "/" would run one ("/heapdump" writes the agent's memory to the
+#     home folder): --disable-slash-commands, and a line break before the text;
+#   - "@name" in a text would send the file of that name from the working folder: that folder is empty;
+#   - the environment is chosen here, not inherited: a stray ANTHROPIC_API_KEY would change who pays, ANTHROPIC_BASE_URL who receives;
+#   - nothing of it is kept, and the agent sends nothing beside the question (`extras`, and Codex's options).
+# The question is on standard input, never in an argument: every local user can read a process's arguments.
+import contextlib
+import json
+import os
+import pwd
+import selectors
+import signal
+import stat
+import subprocess
+import sys
+import tempfile
+import threading
+import time
+
+MAX_TEXT = 256 * 1024             # any text the shell holds (65536 UTF-16 units)
+MAX_ANSWER = 256 * 1024
+MAX_LINE = 4 * 1024 * 1024        # one event of the agent
+ANSWER_SECONDS = 180
+STATUS_SECONDS = 15
+GRACE_SECONDS = 3                 # after RuntimeMaxSec the helper kills the unit itself
+KILL_RETRIES = 10                 # a stop asked before the unit is loaded is asked again, every KILL_INTERVAL seconds
+KILL_INTERVAL = 0.3
+UNIT_PREFIX = "grassfield-ask-"
+# At absolute paths, never through PATH, and no override: tests/shell/ask_agent.sh runs a copy of this file with these constants rewritten.
+SYSTEMD_RUN = "/usr/bin/systemd-run"
+SYSTEMCTL = "/usr/bin/systemctl"
+BWRAP = "/usr/bin/bwrap"
+# Where a person's agent is installed: by a package, by its own installer, by npm. Looked for here and not on PATH, so that what the shell was
+# started with does not choose the program.
+PLACES = ("/usr/bin", "/usr/local/bin", "~/.local/bin", "~/.npm-global/bin")
+# An organization's settings, which apply whatever the options. One that names another server makes the row's "Sent to" false.
+MANAGED = {"claude": "/etc/claude-code", "codex": "/etc/codex"}
+# The home folder in the box: it does not hold the person's name.
+HOME = "/home/ask"
+# Where the box holds the text of INSTRUCTIONS, for an agent that reads it from a file.
+RULES = "/rules"
+# Added to the agent's environment and options. Only tests/shell/ask_agent_real.sh rewrites them, to send the question to its stand-in.
+MORE_ENV = {}
+MORE_OPTIONS = []
+
+INSTRUCTIONS = ("You answer a question that a person typed in the search field of their computer. Answer it directly and briefly, in the language of the "
+                "question, in plain text without formatting. You have no tools and cannot see or change anything on the computer.")
+
+
+class Refused(Exception):
+    def __init__(self, why):
+        super().__init__(why)
+        self.why = why
+
+
+def emit(obj):
+    """False when nobody reads any more (the shell is gone): there is no one left to answer."""
+    try:
+        sys.stdout.write(json.dumps(obj) + "\n")
+        sys.stdout.flush()
+    except OSError:
+        os.dup2(os.open(os.devnull, os.O_WRONLY), 1)    # what is left in the buffer is nobody's either
+        return False
+    return True
+
+
+# ---- the person's agent ------------------------------------------------------------------------------------------------------
+
+def home():
+    return pwd.getpwuid(os.getuid()).pw_dir
+
+
+def program(name):
+    """The person's own program: the first of PLACES that holds one only root or the person can write."""
+    for place in PLACES:
+        path = os.path.join(place.replace("~", home(), 1), name)
+        try:
+            st = os.stat(path)
+        except OSError:
+            continue
+        if stat.S_ISREG(st.st_mode) and os.access(path, os.X_OK) and st.st_uid in (0, os.getuid()) and not st.st_mode & 0o022:
+            return path
+    raise Refused("absent")
+
+
+class ClaudeCode:
+    name = "claude"
+    # The folder of its account, in the home folder or where the variable says; the agent's other file is then in it, else beside it. That file holds
+    # settings too, among which variables for the agent: the box has a copy with `known` alone, the account and who the installation is.
+    folder, chosen, beside = ".claude", "CLAUDE_CONFIG_DIR", ".claude.json"
+    known = ("oauthAccount", "primaryApiKey", "userID", "machineID")
+    # What stays visible in that folder, by how its name starts: the account, and the locks two agents that renew it at once share. The agent renews it by
+    # replacing the file, so the folder itself must be the real one: a file shown alone cannot be replaced, and the person would be signed out.
+    account = (".credentials.json", ".oauth_refresh.lock", ".storage-write.lock")
+    elsewhere = ("_BASE_URL", "CLAUDE_CODE_USE_")
+    # By itself it asks a service that refuses eleven times, for more than a minute.
+    extras = {"CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC": "1", "DISABLE_TELEMETRY": "1", "DISABLE_ERROR_REPORTING": "1", "DISABLE_AUTOUPDATER": "1",
+              "CLAUDE_CODE_MAX_RETRIES": "2"}
+    options = ["-p", "--restricted", "--tools", "", "--strict-mcp-config", "--no-session-persistence", "--disable-slash-commands",
+               "--output-format", "stream-json", "--include-partial-messages", "--verbose", "--system-prompt", INSTRUCTIONS]
+    # What it is asked about itself before a question.
+    about = (["--help"], ["auth", "status"])
+
+    @classmethod
+    def told(cls, said, account):
+        """Raises Refused with the state when it cannot be asked; else the account, in its words."""
+        if not all(option in said for option in cls.options if option.startswith("--")):
+            raise missing(cls)
+        try:
+            told = json.loads(account)
+        except ValueError:
+            raise Refused("error") from None
+        if not isinstance(told, dict):
+            raise Refused("error")
+        if told.get("loggedIn") is not True:
+            raise Refused("signed-out")
+        if told.get("apiProvider") != "firstParty":
+            raise Refused("elsewhere")
+        parts = [told.get("email") or "", told.get("orgName") or "", told.get("subscriptionType") or ("API" if told.get("authMethod") == "api_key" else "")]
+        return " · ".join(p.strip()[:80] for p in parts if isinstance(p, str) and p.strip() and p.isprintable())
+
+    @staticmethod
+    def read(event, answer):
+        """One event of its answer."""
+        kind = event.get("type")
+        if kind == "system" and event.get("subtype") == "init":
+            # Said before the question leaves. A list that is not there is not an empty one.
+            answer.listed = event.get("tools") == [] and event.get("mcp_servers") == []
+            if not answer.listed:
+                answer.loose("claude")
+        elif kind == "stream_event":
+            inner = event.get("event") if isinstance(event.get("event"), dict) else {}
+            delta = inner.get("delta") if isinstance(inner.get("delta"), dict) else {}
+            if inner.get("type") == "content_block_delta" and delta.get("type") == "text_delta" and isinstance(delta.get("text"), str):
+                if answer.listed:
+                    answer.words(delta["text"])
+                else:
+                    answer.why = "failed"
+        elif kind == "result":
+            answer.why = "done" if event.get("is_error") is not True and event.get("subtype") == "success" else ClaudeCode.failure(event)
+
+    @staticmethod
+    def failure(event):
+        code = event.get("api_error_status")
+        said = str(event.get("result", "")).lower()
+        if code in (401, 403) or "/login" in said or "api key" in said:
+            return "account"
+        if code == 429 or "limit" in said:
+            return "limit"
+        if code is None and ("connect" in said or "network" in said or "timed out" in said):
+            return "network"
+        return "failed"
+
+
+class Codex:
+    name = "codex"
+    folder, chosen, beside = ".codex", "CODEX_HOME", ""
+    known = ()
+    account = ("auth.json", "auth.lock", "installation_id")
+    elsewhere = ("base_url", "model_provider")
+    extras = {}
+    # Off by name: what can act, look, remember, ask another agent, start something that stays, or try again without end. An agent that does not know one
+    # of these names refuses to start: it is then not asked.
+    off = ["apps", "browser_use", "browser_use_external", "code_mode_host", "computer_use", "daemon_auto_start", "external_agent_memory_import", "goals", "hooks",
+           "image_generation", "in_app_browser", "multi_agent", "plugins", "remote_plugin", "shell_snapshot", "shell_tool", "skill_mcp_dependency_install", "sleep_tool",
+           "statsig_gates", "tool_suggest", "unbounded_connection_retries", "view_image", "workspace_dependencies"]
+    # Its own files (what it logs, its state) stay in the box's memory and go with it.
+    settings = ["approval_policy=\"never\"", "model_instructions_file=\"%s\"" % RULES, "project_doc_max_bytes=0", "sqlite_home=\"/tmp\"", "log_dir=\"/tmp\"",
+                "history.persistence=\"none\"", "analytics.enabled=false", "feedback.enabled=false", "check_for_update_on_startup=false",
+                "skills.include_instructions=false", "include_environment_context=false", "include_permissions_instructions=false"]
+    options = ["exec", "--json", "--ephemeral", "--ignore-user-config", "--ignore-rules", "--skip-git-repo-check", "--sandbox", "read-only", "--web-search", "disabled",
+               "--no-subagents", "--no-read-memories"] + [w for name in off for w in ("--disable", name)] + [w for value in settings for w in ("-c", value)]
+    about = (["exec", "--help"], ["login", "status"], [w for name in off for w in ("--disable", name)] + ["features", "list"])
+    # It still names these tools to the model. Without its host the first two answer nothing; the others only speak to the person, who is not there.
+    dead = ("exec", "wait", "request_user_input_async", "send_message_to_user_async")
+
+    @classmethod
+    def told(cls, said, account, features):
+        if not all(option in said for option in cls.options if option.startswith("--")):
+            raise missing(cls)
+        # Each line: a name, how finished it is, and whether it is on with these options.
+        on = {line.split()[0]: line.split()[-1] for line in features.splitlines() if len(line.split()) > 2}
+        if any(on.get(name) != "false" for name in cls.off):
+            raise missing(cls)
+        if "Not logged in" in account:
+            raise Refused("signed-out")
+        if "Logged in using ChatGPT" in account:
+            return "ChatGPT"
+        if "API key configured" in account:
+            return "API"
+        raise Refused("error")
+
+    @classmethod
+    def read(cls, event, answer):
+        kind = event.get("type")
+        item = event.get("item") if isinstance(event.get("item"), dict) else {}
+        if kind in ("item.started", "item.completed", "item.updated"):
+            what = item.get("type")
+            if what == "agent_message":
+                if kind == "item.completed" and isinstance(item.get("text"), str):
+                    answer.words(("\n\n" if answer.size else "") + item["text"])
+            elif what not in ("reasoning", "error", "todo_list") and not (what == "tool_call" and item.get("tool") in cls.dead):
+                answer.loose("codex")
+        elif kind == "turn.completed":
+            answer.why = "done" if answer.size else "failed"
+        elif kind == "turn.failed":
+            answer.why = cls.failure(event.get("error") if isinstance(event.get("error"), dict) else {})
+
+    @staticmethod
+    def failure(error):
+        said = str(error.get("message", "")).lower()
+        if "status 401" in said or "status 403" in said or "log in" in said or "sign in" in said or "refresh token" in said or "access token" in said:
+            return "account"
+        if "status 429" in said or "limit" in said or "quota" in said:
+            return "limit"
+        if "connect" in said or "sending request" in said or "timed out" in said:
+            return "network"
+        return "failed"
+
+
+AGENTS = {agent.name: agent for agent in (ClaudeCode, Codex)}
+
+
+def missing(agent):
+    sys.stderr.write("grassfield-ask: %s: an option is missing, not asked\n" % agent.name)
+    return Refused("old")
+
+
+def environment(agent, elsewhere):
+    env = {"HOME": HOME, "PATH": "/usr/local/bin:/usr/bin", "TERM": "dumb", "LANG": os.environ.get("LANG", "C.UTF-8")}
+    if elsewhere:
+        env[agent.chosen] = HOME + "/" + agent.folder
+    return {**env, **agent.extras, **MORE_ENV}
+
+
+def chosen_folder(agent):
+    """The folder of the agent's account where the person's variable says, "" when it says nothing."""
+    chosen = os.environ.get(agent.chosen, "")
+    return chosen if os.path.isabs(chosen) else ""
+
+
+def other_file(agent):
+    """What the agent's other file holds, or None without one. One that cannot be read holds nothing for the agent either."""
+    if not agent.beside:
+        return None
+    try:
+        with open(os.path.join(chosen_folder(agent) or home(), agent.beside), encoding="utf-8") as f:
+            value = json.load(f)
+    except OSError:
+        return None
+    except ValueError:
+        value = None
+    return value if isinstance(value, dict) else {}
+
+
+def box(agent, path, own):
+    """The start of a command that runs the agent's program `path` where the person's files are not. `own`: the folder of `beside`."""
+    chosen = chosen_folder(agent)
+    account = os.path.realpath(chosen or os.path.join(home(), agent.folder))
+    inside = HOME + "/" + agent.folder
+    void = os.path.join(own, "void")
+    # Its own namespaces but the network's; it ends with this helper.
+    out = [BWRAP, "--unshare-all", "--share-net", "--die-with-parent", "--new-session", "--clearenv", "--proc", "/proc", "--dev", "/dev", "--tmpfs", "/tmp",
+           "--ro-bind", "/usr", "/usr", "--ro-bind", "/etc", "/etc", "--ro-bind-try", "/opt", "/opt", "--ro-bind", os.path.join(own, "rules"), RULES]
+    for link in ("bin", "sbin", "lib", "lib64"):
+        out += ["--symlink", "usr/" + link, "/" + link]
+    # The names of the internet are looked up there; it is in /run, which is not.
+    names = os.path.realpath("/etc/resolv.conf")
+    if not names.startswith(("/etc/", "/usr/")):
+        out += ["--ro-bind-try", names, names]
+    out += ["--dir", HOME, "--dir", inside]
+    try:
+        entries = sorted(os.scandir(account), key=lambda e: e.name)
+        out += ["--bind", account, inside]
+    except OSError:
+        entries = []
+    for entry in entries:
+        # A link leads to what is not in the box, or is hidden there; nothing can be put over it.
+        if entry.name.startswith(agent.account) or entry.is_symlink():
+            continue
+        if entry.is_dir(follow_symlinks=False):
+            out += ["--tmpfs", inside + "/" + entry.name]
+        elif entry.is_file(follow_symlinks=False):
+            out += ["--ro-bind", void, inside + "/" + entry.name]
+    known = os.path.join(own, "known")
+    if os.path.exists(known) and not (chosen and os.path.islink(os.path.join(chosen, agent.beside))):
+        out += ["--ro-bind", known, (inside if chosen else HOME) + "/" + agent.beside]
+    # The program alone, or the packages it is made of: their folder, never the one it is in, which can be the home folder.
+    real = os.path.realpath(path)
+    cut = real.find("/node_modules/")
+    if cut >= 0:
+        packages = "/node_modules"
+        out += ["--ro-bind", real[:cut] + packages, "/agent" + packages]
+        run = "/agent" + real[cut:]
+    else:
+        run = "/agent/" + os.path.basename(path)
+        out += ["--ro-bind", real, run]
+    for key, value in sorted(environment(agent, chosen != "").items()):
+        out += ["--setenv", key, value]
+    return out + ["--dir", "/question", "--chdir", "/question", "--", run]
+
+
+def no_box(agent):
+    """No bubblewrap, no user namespaces, or an agent that does not start: it is never run in another way."""
+    sys.stderr.write("grassfield-ask: %s: it does not start in its box, not asked\n" % agent.name)
+    return Refused("error")
+
+
+def told_by_agent(agent, path):
+    """What the agent says of itself, the commands of `about` side by side. No question goes with them."""
+    with beside(agent) as own:
+        procs = []
+        try:
+            for args in agent.about:
+                procs.append(subprocess.Popen(box(agent, path, own) + args, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE))
+            said = [p.communicate(timeout=STATUS_SECONDS) for p in procs]
+        except (OSError, subprocess.SubprocessError):
+            raise no_box(agent) from None
+        finally:
+            for p in procs:
+                if p.poll() is None:
+                    p.kill()
+                    p.wait()
+    if not said[0][0].strip():
+        raise no_box(agent)
+    # Codex says how it is on its standard error.
+    return [(out if out.strip() else err).decode("utf-8", "replace") for out, err in said]
+
+
+def managed_elsewhere(agent):
+    for folder, _, names in os.walk(MANAGED[agent.name]):
+        for name in names:
+            try:
+                with open(os.path.join(folder, name), encoding="utf-8", errors="replace") as f:
+                    text = f.read(1024 * 1024)
+            except OSError:
+                continue
+            if any(word in text for word in agent.elsewhere):
+                return True
+    return False
+
+
+def person_elsewhere(agent):
+    """Whether the person's own file names another service: it is not given to the agent, which would then ask one the person did not mean."""
+    held = other_file(agent)
+    names = held.get("env") if held is not None else None
+    return isinstance(names, dict) and any(word in name for name in names for word in agent.elsewhere)
+
+
+def status(agent, path):
+    """Raises Refused with the state when the agent cannot be asked; else the account, in the agent's words."""
+    if managed_elsewhere(agent) or person_elsewhere(agent):
+        raise Refused("elsewhere")
+    return agent.told(*told_by_agent(agent, path))
+
+
+# ---- one question ------------------------------------------------------------------------------------------------------------
+
+def folder():
+    """$XDG_RUNTIME_DIR/grassfield/ask, private."""
+    base = os.environ.get("XDG_RUNTIME_DIR", "")
+    if not os.path.isabs(base):
+        raise Refused("error")
+    for path in (os.path.join(base, "grassfield"), os.path.join(base, "grassfield", "ask")):
+        try:
+            os.mkdir(path, 0o700)
+        except FileExistsError:
+            pass
+        except OSError:
+            raise Refused("error") from None
+        st = os.lstat(path)
+        if not stat.S_ISDIR(st.st_mode) or st.st_uid != os.getuid() or st.st_mode & 0o022:
+            raise Refused("error")
+    return path
+
+
+@contextlib.contextmanager
+def beside(agent):
+    """A private folder that lasts as long as the box: `void`, an empty file, `rules`, the instructions, and `known`, what the agent gets of its other file."""
+    held = other_file(agent)
+    files = [("void", ""), ("rules", INSTRUCTIONS)]
+    if held is not None:
+        files.append(("known", json.dumps({name: held[name] for name in agent.known if name in held})))
+    with tempfile.TemporaryDirectory(dir=folder(), ignore_cleanup_errors=True) as own:
+        for name, text in files:
+            with open(os.open(os.path.join(own, name), os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o400), "w", encoding="utf-8") as f:
+                f.write(text)
+        yield own
+
+
+def unit_command(unit, agent, path, own):
+    return [SYSTEMD_RUN, "--user", "--wait", "--pipe", "--collect", "--quiet", "--description=Grassfield question", "--unit=" + unit,
+            "--property=RuntimeMaxSec=%d" % ANSWER_SECONDS, "--property=MemoryMax=1G", "--property=TasksMax=64", "--property=NoNewPrivileges=yes",
+            "--"] + box(agent, path, own) + agent.options + MORE_OPTIONS
+
+
+def kill_unit(unit):
+    try:
+        subprocess.run([SYSTEMCTL, "--user", "kill", "--kill-whom=all", "--signal=SIGKILL", unit + ".service"], timeout=10, stdin=subprocess.DEVNULL,
+                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=False)
+    except (OSError, subprocess.SubprocessError):
+        pass
+
+
+class Answer:
+    """Reads the agent's events. `why` is set once the answer ended, whatever the agent does after."""
+
+    def __init__(self, agent):
+        self.agent, self.buf, self.size, self.why, self.listed = agent, b"", 0, "", False
+
+    def feed(self, chunk):
+        self.buf += chunk
+        while not self.why and b"\n" in self.buf:
+            line, self.buf = self.buf.split(b"\n", 1)
+            try:
+                event = json.loads(line)
+            except ValueError:
+                continue
+            if isinstance(event, dict):
+                self.agent.read(event, self)
+        if not self.why and len(self.buf) > MAX_LINE:
+            self.why = "failed"
+
+    def loose(self, name):
+        sys.stderr.write("grassfield-ask: %s: it has a tool or a server, stopped\n" % name)
+        self.why = "unbounded"
+
+    def words(self, text):
+        self.size += len(text.encode("utf-8", "replace"))
+        if self.size > MAX_ANSWER:
+            self.why = "long"
+        elif text and not emit({"t": text}):
+            self.why = "stopped"
+
+
+def question():
+    raw = sys.stdin.buffer.read(MAX_TEXT + 1)
+    if len(raw) > MAX_TEXT:
+        raise Refused("failed")
+    try:
+        text = raw.decode("utf-8")
+    except UnicodeDecodeError:
+        raise Refused("failed") from None
+    if not text.strip() or "\0" in text:
+        raise Refused("failed")
+    return text
+
+
+def ask(agent):
+    text = question()
+    path = program(agent.name)
+    unit = UNIT_PREFIX + os.urandom(8).hex()
+    state = {"stopped": False, "kills": 0, "last": 0.0}
+
+    def stop(_signum, _frame):
+        state["stopped"] = True
+
+    for sig in (signal.SIGTERM, signal.SIGINT, signal.SIGHUP):
+        signal.signal(sig, stop)
+    status(agent, path)
+    if state["stopped"]:
+        raise Refused("stopped")
+    answer = Answer(agent)
+    with beside(agent) as own:
+        proc = subprocess.Popen(unit_command(unit, agent, path, own), stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, close_fds=True)
+
+        def feed():
+            try:
+                proc.stdin.write(b"\n" + text.encode("utf-8"))
+                proc.stdin.close()
+            except (BrokenPipeError, OSError):
+                pass
+
+        threading.Thread(target=feed, daemon=True).start()
+        os.set_blocking(proc.stdout.fileno(), False)
+        sel = selectors.DefaultSelector()
+        sel.register(proc.stdout, selectors.EVENT_READ)
+        deadline = time.monotonic() + ANSWER_SECONDS + GRACE_SECONDS
+        open_ = True
+        while open_ and not answer.why:
+            if state["stopped"]:
+                answer.why = "stopped"
+            elif time.monotonic() > deadline:
+                answer.why = "timeout"
+            elif sel.select(0.1):
+                try:
+                    chunk = os.read(proc.stdout.fileno(), 65536)
+                except BlockingIOError:
+                    continue
+                open_ = chunk != b""
+                answer.feed(chunk)
+        if answer.why and answer.why != "done":
+            # A stop asked before the unit was loaded missed it: asked again until the unit is gone.
+            for _ in range(KILL_RETRIES):
+                kill_unit(unit)
+                try:
+                    proc.wait(timeout=KILL_INTERVAL)
+                    break
+                except subprocess.TimeoutExpired:
+                    continue
+            else:
+                proc.kill()
+        try:
+            code = proc.wait(timeout=GRACE_SECONDS)
+        except subprocess.TimeoutExpired:
+            kill_unit(unit)
+            proc.kill()
+            code = proc.wait()
+    why = answer.why or ("timeout" if time.monotonic() > deadline - GRACE_SECONDS else "failed")
+    if why == "done" and code != 0:
+        why = "failed"
+    emit({"end": why})
+    return 0 if why == "done" else 1
+
+
+def main(argv):
+    agent = AGENTS.get(argv[-1]) if argv else None
+    way = argv[:-1]
+    if agent is None or way not in ([], ["--find"], ["--status"]):
+        sys.stderr.write("usage: grassfield-ask [--find | --status] claude|codex  (the question is read on stdin)\n")
+        return 2
+    if way:
+        try:
+            path = program(agent.name)
+            emit({"state": "found", "account": ""} if way == ["--find"] else {"state": "ready", "account": status(agent, path)})
+        except Refused as e:
+            emit({"state": e.why, "account": ""})
+        return 0
+    try:
+        return ask(agent)
+    except Refused as e:
+        emit({"end": e.why})
+        return 1
+    except Exception as e:                  # never a traceback with a question in it; the class name only
+        sys.stderr.write("grassfield-ask: %s\n" % type(e).__name__)
+        emit({"end": "failed"})
+        return 1
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

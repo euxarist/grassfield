@@ -3696,3 +3696,31 @@ nothing by itself (the items inside are asked about one by one, by this rule), a
 `Sheet.destructiveDefault`, made for Q18, is removed; an entry of `Sheet.extraButtons` may say `destructive: true`.
 
 **Consequences.** One more click to replace an item. The answers to KIO are unchanged (KD2).
+
+## Amendment 2026-12-27: Return presses only what the person reached (AC2, 5a-5, 7-8, 4a-18)
+
+**Change.** 5a-5 let nothing answer a permission alert for 500 ms, then Return granted where "Allow" is the default. The request of an agent
+(ADR-0094 D-5) took a stricter rule for a question that comes by itself: what is typed for another window counts for nothing at any time, not only
+when the question appears. The other questions of that kind now follow the same one, in one component, `ui/Grassfield/Ui/AnswerGuard.qml`: the
+permission alert, the screen-sharing picker (7-8), and Files' questions that let a program run or trust a server (openProgram, foreignProgram with an
+application, certificate, a worker's warning) and the Terminal's, when a program wants to read the clipboard.
+
+**Decision.** Return and Space press the button that has the keyboard, 500 ms after Tab brought it there, and no button has it when the question
+opens. A key that is not the question's own leaves it as it opened, choices included, and starts its 500 ms again.
+- *Where the keyboard goes back.* Options: (a) on the button that refuses, as the agent's request; (b) on the alert itself, where it starts
+  (5a-5). **Choice: (b)** for the permission alert and Files' and the Terminal's sheets. The frontend keeps a "no" as it keeps a "yes" (5a-3), so a
+  Return typed for another window must give neither to the alert, and "Don't Allow" waits as "Allow" does. A sheet keeps nothing: Return on the sheet
+  itself, once its 500 ms are over, cancels it, as Cancel is its default button; before that it does nothing.
+- *Esc refuses at once, always*, in the first 500 ms too, and while an alert back after a long time away holds its keys (5a-5): the one key that
+  means the same in every question.
+- *The hold ends with the keyboard too.* 5a-5 took a click alone; a person without a pointer could not answer the alert at all. Tab, 500 ms after the last
+  key, or a screen reader's press ends it, as the click does: it only ends it, no button has the keyboard, and the 500 ms start again.
+- *A choice is not an answer.* One made within 500 ms of the key that reached its box or its list is not taken, and that is all: the other choices and
+  the focus stay as they are. Rows picked in an open list count at once.
+- *A screen reader's own keys*, Insert and Caps Lock, are no keys of another window (Shift+Insert and Ctrl+Insert are).
+- *The default button.* "Allow" stays drawn as the default where AC2 says so, and Return no longer presses it by itself. A drawing without a
+  filled button there is the owner's to choose.
+- *Every other question of Files* (a name that exists, a deletion, a password) keeps its rule: it follows what the person just did.
+
+**Consequences.** One or two Tabs, then Return, to allow with the keyboard; a click as before. The picker is withdrawn, and none opens, while a sheet
+that asks for a password has the keyboard.

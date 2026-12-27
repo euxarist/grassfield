@@ -287,15 +287,17 @@ TEST(SystemGuard, FirmwareAndSnapshots)
     EXPECT_GE(actionTimeoutMs(refresh, 15000), 60000);
     EXPECT_TRUE(runsAlone(refresh)) << "the page says that it looks, and a second click starts nothing";
     const QString terminal = QStringLiteral("omarchy-launch-floating-terminal-with-presentation");
-    for (const char *command : {"omarchy-update-firmware", "omarchy-snapshot create", "omarchy-snapshot list", "omarchy-snapshot restore"})
+    for (const char *command : {"omarchy-update-firmware", "omarchy-snapshot restore"})
         EXPECT_TRUE(isLaunch({terminal, QString::fromLatin1(command)})) << command;
-    // Storage > Backup: that app and that page, nothing else of the Store.
-    EXPECT_TRUE(isLaunch({QStringLiteral("deja-dup")}));
-    EXPECT_TRUE(isLaunch({QStringLiteral("grassfield-store"), QStringLiteral("--page=app:org.gnome.DejaDup")}));
+    // The list and a new one go through the reviewed helper (ADR-0105), never a terminal.
+    for (const char *command : {"omarchy-snapshot create", "omarchy-snapshot list"})
+        EXPECT_FALSE(isLaunch({terminal, QString::fromLatin1(command)})) << command;
+    // The apps Settings leads to: that app and that page, nothing else of the Store.
     EXPECT_TRUE(isLaunch({QStringLiteral("simple-scan")}));
     EXPECT_TRUE(isLaunch({QStringLiteral("grassfield-store"), QStringLiteral("--page=app:net.thunderbird.Thunderbird")}));
     EXPECT_FALSE(isLaunch({QStringLiteral("remmina"), QStringLiteral("-c")}));
-    EXPECT_FALSE(isLaunch({QStringLiteral("deja-dup"), QStringLiteral("--backup")}));
+    EXPECT_FALSE(isLaunch({QStringLiteral("deja-dup")})) << "Grassfield's own backups took its place (ADR-0104)";
+    EXPECT_FALSE(isLaunch({QStringLiteral("simple-scan"), QStringLiteral("--help")}));
     EXPECT_FALSE(isLaunch({QStringLiteral("grassfield-store"), QStringLiteral("--page=uninstall:foot")}));
     EXPECT_FALSE(isLaunch({terminal, QStringLiteral("omarchy-snapshot boot 12")}));
     EXPECT_FALSE(isLaunch({terminal, QStringLiteral("omarchy-snapshot create; reboot")}));
@@ -314,6 +316,23 @@ TEST(QueryGuard, TheKeysAndTheInputOptionsOfTheSessionAreQueries)
     EXPECT_FALSE(isReadOnlyQuery({QStringLiteral("hyprctl"), QStringLiteral("-j"), QStringLiteral("--batch"), options + QStringLiteral(";dispatch exit")}));
     EXPECT_FALSE(isReadOnlyQuery({QStringLiteral("hyprctl"), QStringLiteral("-j"), QStringLiteral("--batch"), QStringLiteral("dispatch exit")}));
     EXPECT_FALSE(isReadOnlyQuery({QStringLiteral("hyprctl"), QStringLiteral("dispatch"), QStringLiteral("exit")}));
+}
+
+// Keyboard > Modifier Keys asks Hyprland for the keyboard options it runs with; every other word of hyprctl's changes something or
+// reads what the pane does not need.
+TEST(QueryGuard, OnlyTheKeyboardOptionsAreAskedOfHyprctl)
+{
+    const auto hyprctl = [](const QStringList &args) { return QStringList{QStringLiteral("hyprctl")} + args; };
+    const QString options = QStringLiteral("input:kb_options");
+    EXPECT_TRUE(isReadOnlyQuery(hyprctl({QStringLiteral("-j"), QStringLiteral("getoption"), options})));
+    EXPECT_FALSE(isReadOnlyQuery(hyprctl({})));
+    EXPECT_FALSE(isReadOnlyQuery(hyprctl({QStringLiteral("getoption"), options})));
+    EXPECT_FALSE(isReadOnlyQuery(hyprctl({QStringLiteral("-j"), QStringLiteral("getoption"), QStringLiteral("input:kb_layout")})));
+    EXPECT_FALSE(isReadOnlyQuery(hyprctl({QStringLiteral("-j"), QStringLiteral("getoption"), options, QStringLiteral("x")})));
+    EXPECT_FALSE(isReadOnlyQuery(hyprctl({QStringLiteral("-j"), QStringLiteral("eval"), options})));
+    EXPECT_FALSE(isReadOnlyQuery(hyprctl({QStringLiteral("--batch"), QStringLiteral("getoption"), options})));
+    EXPECT_FALSE(isReadOnlyQuery(hyprctl({QStringLiteral("reload")})));
+
 }
 
 // Wi-Fi and Bluetooth are read over D-Bus now: the only queries left are Sound's, the About pane's.
@@ -494,6 +513,39 @@ TEST(ActionGuard, DdcBrightnessTakesOneConnectorAndAPercentage)
     EXPECT_FALSE(isReadOnlyQuery(bounded({"DP-1"})));
     EXPECT_FALSE(isReadOnlyQuery({d, QStringLiteral("DP-1")}));
     EXPECT_FALSE(isReadOnlyQuery(cmd("DP-1", "50%")));
+}
+
+// Displays > Contrast and Input source (ADR-0079 section 3): the installed grassfield-display-ddc under the same bound, one
+// connector, and a whole percentage or one of the display's own input codes. Its reads are no dev-guard queries either.
+TEST(ActionGuard, DisplayContrastAndInputTakeTheInstalledToolOnly)
+{
+    const QString tool = QStringLiteral("/usr/lib/grassfield/grassfield-display-ddc");
+    const auto bounded = [](const QString &program, std::initializer_list<const char *> rest) {
+        QStringList out{QStringLiteral("timeout"), QStringLiteral("-k"), QStringLiteral("2"), QStringLiteral("12"), program};
+        for (const char *a : rest)
+            out << QString::fromLatin1(a);
+        return out;
+    };
+    for (const char *ok : {"0%", "7%", "50%", "100%"})
+        EXPECT_TRUE(isAllowedAction(bounded(tool, {"DP-1", "contrast", ok}))) << ok;
+    for (const char *ok : {"01", "0F", "11", "1B", "F0"})
+        EXPECT_TRUE(isAllowedAction(bounded(tool, {"HDMI-A-1", "input", ok}))) << ok;
+    for (const char *no : {"", "5", "+5%", "5%-", "101%", "0F", "50%\n"})
+        EXPECT_FALSE(isAllowedAction(bounded(tool, {"DP-1", "contrast", no}))) << no;
+    for (const char *no : {"", "00", "0f", "F", "0x11", "111", "50%", "0F\n", "0F 11"})
+        EXPECT_FALSE(isAllowedAction(bounded(tool, {"DP-1", "input", no}))) << no;
+    for (const char *no : {"", "-x", "--help", "../DP-1", "DP1"})
+        EXPECT_FALSE(isAllowedAction(bounded(tool, {no, "input", "11"}))) << no;
+    EXPECT_FALSE(isAllowedAction(bounded(tool, {"DP-1", "power", "11"})));
+    EXPECT_FALSE(isAllowedAction(bounded(tool, {"DP-1", "input"})));
+    EXPECT_FALSE(isAllowedAction(bounded(tool, {"DP-1", "50%"})));
+    EXPECT_FALSE(isAllowedAction(bounded(tool, {"DP-1", "input", "11", "12"})));
+    // Only the installed file, only under the bound, and the brightness command takes no third word.
+    EXPECT_FALSE(isAllowedAction(bounded(QStringLiteral("grassfield-display-ddc"), {"DP-1", "input", "11"})));
+    EXPECT_FALSE(isAllowedAction(bounded(QStringLiteral("omarchy-brightness-display-ddc"), {"DP-1", "contrast", "50%"})));
+    EXPECT_FALSE(isAllowedAction({tool, QStringLiteral("DP-1"), QStringLiteral("input"), QStringLiteral("11")}));
+    EXPECT_FALSE(isReadOnlyQuery(bounded(tool, {"DP-1", "contrast"})));
+    EXPECT_FALSE(isReadOnlyQuery(bounded(tool, {"DP-1", "input"})));
 }
 
 // Printers (ADR-0030): the CUPS reads are exact; the user's defaults are the only lpoptions actions.
@@ -1258,4 +1310,71 @@ TEST(DefaultAppsGuard, OnlyTheListAndTheRecordAndInDevOnlyUnderDev)
     EXPECT_FALSE(isDefaultAppsWrite(inCfg + QStringLiteral("/grassfield-mimeapps.list"), inCfg, inState, QString(), true)) << "no worktree";
     QDir(root + QStringLiteral("/.dev/dab-cfg")).removeRecursively();
     QDir(root + QStringLiteral("/.dev/dab-state")).removeRecursively();
+}
+
+// ADR-0105 (R12): the root helper gets a closed set of command lines, through pkexec only.
+TEST(Snapshots, TheRootHelpersCommandLines)
+{
+    const QStringList helper{QStringLiteral("/usr/bin/pkexec"), QStringLiteral("/usr/lib/grassfield/grassfield-snapshot-helper")};
+    EXPECT_EQ(snapshotCommand(QStringLiteral("list"), 0), helper + QStringList{QStringLiteral("list")});
+    EXPECT_EQ(snapshotCommand(QStringLiteral("create"), 0), helper + QStringList{QStringLiteral("create")});
+    EXPECT_EQ(snapshotCommand(QStringLiteral("cancel"), 0), helper + QStringList{QStringLiteral("cancel")});
+    EXPECT_EQ(snapshotCommand(QStringLiteral("boot"), 12), helper + (QStringList{QStringLiteral("boot"), QStringLiteral("12")}));
+    for (const int n : {0, -1, 1000000000})
+        EXPECT_TRUE(snapshotCommand(QStringLiteral("boot"), n).isEmpty()) << n;
+    EXPECT_TRUE(snapshotCommand(QStringLiteral("list"), 3).isEmpty());
+    EXPECT_TRUE(snapshotCommand(QStringLiteral("cancel"), 3).isEmpty());
+    for (const QString &verb : {QString(), QStringLiteral("restore"), QStringLiteral("delete"), QStringLiteral("--help"), QStringLiteral("list "), QStringLiteral("LIST")}) {
+        EXPECT_TRUE(snapshotCommand(verb, 0).isEmpty()) << verb.toStdString();
+        EXPECT_TRUE(snapshotCommand(verb, 3).isEmpty()) << verb.toStdString();
+    }
+    // Never through the general lists: pkexec is no action and no launch.
+    EXPECT_FALSE(isAllowedAction(helper + QStringList{QStringLiteral("list")}));
+    EXPECT_FALSE(isLaunch(helper + QStringList{QStringLiteral("list")}));
+    const QString terminal = QStringLiteral("omarchy-launch-floating-terminal-with-presentation");
+    EXPECT_TRUE(isLaunch({terminal, QStringLiteral("omarchy-snapshot restore")}));
+    EXPECT_FALSE(isLaunch({terminal, QStringLiteral("omarchy-snapshot")}));
+    EXPECT_FALSE(isLaunch({terminal, QStringLiteral("omarchy-snapshot restore 3")}));
+}
+
+TEST(Snapshots, TheOneTheComputerRunsFrom)
+{
+    EXPECT_EQ(runningSnapshotOf(QStringLiteral("quiet root=/dev/mapper/root rootflags=subvol=@/.snapshots/12/snapshot rw noresume\n")), 12);
+    EXPECT_EQ(runningSnapshotOf(QStringLiteral("rootflags=compress=zstd,subvol=/@/.snapshots/7/snapshot")), 7);
+    EXPECT_EQ(runningSnapshotOf(QStringLiteral("rootflags=subvol=/@/.snapshots/7/snapshot,ro x")), 7);
+    for (const QString &line : {QString(), QStringLiteral("root=/dev/sda2 rootflags=subvol=@ rw"), QStringLiteral("rootflags=subvol=@/.snapshots/0/snapshot"),
+             QStringLiteral("rootflags=subvol=@/.snapshots/7/snapshots"), QStringLiteral("myrootflags=subvol=@/.snapshots/7/snapshot"),
+             QStringLiteral("rootflags=subvol=@ note=/.snapshots/7/snapshot")})
+        EXPECT_EQ(runningSnapshotOf(line), 0) << line.toStdString();
+}
+
+TEST(Backups, OnlySettingsOwnVerbsWithExactlyTheirArguments)
+{
+    const QString id = QStringLiteral("0a1b2c3d");
+    for (const QString &verb : {QStringLiteral("state"), QStringLiteral("now"), QStringLiteral("stop"), QStringLiteral("clouds")}) {
+        EXPECT_TRUE(isBackupCall(verb, {}, false));
+        EXPECT_FALSE(isBackupCall(verb, {}, true));
+        EXPECT_FALSE(isBackupCall(verb, {id}, false));
+    }
+    for (const QString &verb : {QStringLiteral("setup"), QStringLiteral("set"), QStringLiteral("restore")}) {
+        EXPECT_TRUE(isBackupCall(verb, {}, true));
+        EXPECT_FALSE(isBackupCall(verb, {}, false)) << "without its request";
+        EXPECT_FALSE(isBackupCall(verb, {QStringLiteral("secret")}, true)) << "nothing of a request on the command line";
+    }
+    for (const QString &verb : {QStringLiteral("snapshots"), QStringLiteral("remove")}) {
+        EXPECT_TRUE(isBackupCall(verb, {id}, false));
+        for (const QString &bad : {QString(), QStringLiteral("0A1B2C3D"), QStringLiteral("--help12"), QStringLiteral("0a1b2c3d\n"), QStringLiteral("0a1b2c3d4")})
+            EXPECT_FALSE(isBackupCall(verb, {bad}, false)) << bad.toStdString();
+    }
+    EXPECT_TRUE(isBackupCall(QStringLiteral("sheet"), {QStringLiteral("/run/media/u/Key/Fiche de récupération.txt")}, false));
+    for (const QString &bad : {QStringLiteral("sheet.txt"), QStringLiteral("/"), QStringLiteral("/home/u/../v/x"), QStringLiteral("/home/u/a\nb"), QStringLiteral("-")})
+        EXPECT_FALSE(isBackupCall(QStringLiteral("sheet"), {bad}, false)) << bad.toStdString();
+    // Files' and the units' verbs.
+    for (const QString &verb : {QStringLiteral("run"), QStringLiteral("run-restore"), QStringLiteral("put"), QStringLiteral("versions"), QStringLiteral("fetch"), QStringLiteral("list"), QString()}) {
+        EXPECT_FALSE(isBackupCall(verb, {}, false));
+        EXPECT_FALSE(isBackupCall(verb, {id}, false));
+        EXPECT_FALSE(isBackupCall(verb, {}, true));
+    }
+    EXPECT_TRUE(isBackupQuery(QStringLiteral("state")));
+    EXPECT_FALSE(isBackupQuery(QStringLiteral("snapshots"))) << "it may ask for the Vault";
 }

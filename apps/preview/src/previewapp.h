@@ -16,9 +16,16 @@
 #include <QWindow>
 
 #include <atomic>
+#include <functional>
+#include <memory>
+#include <optional>
 
 class QProcess;
+class FolderStyleStore;
 
+#include "archivecontents.h"
+#include "glancewire.h"
+#include "officepreview.h"
 #include "previewlogic.h"
 #include "shortcutstyle.h"
 
@@ -28,10 +35,13 @@ class PreviewApp : public QObject
 {
     Q_OBJECT
     Q_PROPERTY(bool glance READ glance CONSTANT)
-    // The list is the folder of the one file that was opened (browsing with the arrow keys), not what the command line named.
-    Q_PROPERTY(bool browsing READ browsing CONSTANT)
-    // Index in `files` of the file that was opened.
+    // The list is what is around the one file that was opened (browsing with the arrow keys), not what the command line or a
+    // selection in Files named.
+    Q_PROPERTY(bool browsing READ browsing NOTIFY filesChanged)
+    // Index in `files` of the file that was opened, or that Files asked for (setItems).
     Q_PROPERTY(int startIndex READ startIndex NOTIFY filesChanged)
+    // --page: the page the opened document shows first, from 1; 0 without it.
+    Q_PROPERTY(int startPage READ startPage CONSTANT)
     // Starts as the opened file alone; the folder is listed in a worker thread and replaces it when done.
     Q_PROPERTY(QVariantList files READ files NOTIFY filesChanged)
     // The folder is still being listed (the arrows and "n of N" wait for it).
@@ -58,6 +68,10 @@ class PreviewApp : public QObject
     Q_PROPERTY(QString accentHighlight READ accentHighlight NOTIFY appearanceChanged)
     // keyboard.shortcutStyle resolved for this device: "mac" (keycap symbols in menus) or "pc" (text), shortcutstyle.h.
     Q_PROPERTY(QString shortcutStyle READ shortcutStyle NOTIFY appearanceChanged)
+    // icons.mode, icons.tint and icons.folderColor, as Files reads them: a card's icons look as they do there.
+    Q_PROPERTY(QString iconMode READ iconMode NOTIFY appearanceChanged)
+    Q_PROPERTY(QString iconTint READ iconTint NOTIFY appearanceChanged)
+    Q_PROPERTY(QString folderColor READ folderColor NOTIFY appearanceChanged)
     // preview.textInImages of grassfield.json (default true): Select Text in Images (ADR-0045 OC-2), off when it is false.
     Q_PROPERTY(bool textInImages READ textInImages NOTIFY appearanceChanged)
     // The computer runs on its battery (no power adapter online): Select Text in Images waits longer before it reads an
@@ -67,19 +81,32 @@ class PreviewApp : public QObject
     Q_PROPERTY(int snippetRevision READ snippetRevision NOTIFY snippetsChanged)
 
 public:
-    PreviewApp(const QStringList &paths, const QStringList &errors, bool glance, int startIndex = 0, bool browsing = false, QObject *parent = nullptr);
+    // `away`: what is known of the paths that are the keys of items not on this computer (glancewire::Away).
+    PreviewApp(const QStringList &paths, const QStringList &errors, bool glance, int startIndex = 0, bool browsing = false, QObject *parent = nullptr,
+               const QList<grassfield::apps::glancewire::Away> &away = {});
     ~PreviewApp() override;
 
     bool listing() const { return m_listing; }
     // List the folder of the only file in a worker thread (GUI thread never blocks); the list replaces the file when ready.
     void startBrowse(preview::BrowseKinds kinds);
+    // What a Glance opened by Files goes through (ADR-0084), in place of the folder: `paths`, `wanted` shown ("": what is shown stays).
+    // The files' kinds are read on a worker; an item of the list there is shows at once (asked()).
+    void setItems(const QStringList &paths, const QString &wanted, bool browsing);
+    // What Files knows of items that are not on this computer. One that is there now takes the place its key had, and shows if the key did.
+    void setAway(const QList<grassfield::apps::glancewire::Away> &items);
+    // Asks Files for a copy of file `index`, an item of another place (`wanted` in what inspect says).
+    Q_INVOKABLE void fetch(int index);
+    // Glance shows file `index` now: said to Files when its own arrows went there (looked()).
+    Q_INVOKABLE void look(int index);
     // Stop a running listing (window closing).
     void cancelBrowse();
 
     bool glance() const { return m_glance; }
     bool browsing() const { return m_browsing; }
     int startIndex() const { return m_startIndex; }
-    // [{path, name, url, kind}]
+    int startPage() const { return m_startPage; }
+    void setStartPage(int page) { m_startPage = page; } // before any QML
+    // [{path, name, url, kind, token, icon}]
     QVariantList files() const { return m_files; }
     QStringList errors() const { return m_errors; }
     QVariantMap refusal() const;
@@ -96,6 +123,9 @@ public:
     QString accentColor() const { return m_accentColor; }
     QString accentHighlight() const { return m_accentHighlight; }
     QString shortcutStyle() const { return m_shortcutStyle; }
+    QString iconMode() const { return m_iconMode; }
+    QString iconTint() const { return m_iconTint; }
+    QString folderColor() const { return m_folderColor; }
     bool textInImages() const { return m_textInImages; }
     bool onBattery() const { return m_onBattery; }
     int snippetRevision() const { return m_snippets.size(); }
@@ -108,6 +138,12 @@ public:
     QString pathForToken(int token) const;
 
     // {ok, error, kind, name, url, size(Text), width, height, frames, animated, text, chunks, type, modified, folder}
+    // An item that is not on this computer has its card, with `away`; `wanted`: its content could show, fetch() asks for it; `coming`: it is on
+    // its way, `progress` from 0 to 1, or below 0.
+    // Without `ok`, what the item's card says (ItemCard.qml, ADR-0083): icon (image://typeicon), weight (its size as Files writes it),
+    // changed (its date), action and mimeType (preview::Opener), and for a folder items and first ([{name, kind, token, icon}]).
+    // `office`: a document whose pages requestPages() can make (its first `mostPages`); it has its card until they are there.
+    // `archive`: what it holds is asked with requestContents(); it has its card until it is there.
     // `chunks`: a long text in pieces of whole lines (TextView lays out only the pieces on screen, P7).
     // Synchronous (the tests; Glance's first file before its window is sized).
     Q_INVOKABLE QVariantMap inspect(int index) const;
@@ -115,6 +151,14 @@ public:
     // decoded for it, 2 MiB of text, a slow mount: never on the window's thread any more). Returns its number; the answer
     // comes as inspected(). A request made while an older one waits makes the older one start nothing.
     Q_INVOKABLE int requestInspect(int index);
+    // The pages of an office document (`office` in what inspect says), made by LibreOffice in its sandbox (ADR-0085). Returns its number;
+    // the answer comes as pagesReady(), unless another request or cancelPages() takes its place.
+    Q_INVOKABLE int requestPages(int index);
+    Q_INVOKABLE void cancelPages();
+    // What an archive holds (`archive` in what inspect says), listed in the sandbox (archivecontents.h, ADR-0089). Its number; the answer comes as
+    // contentsReady(), unless another request or cancelContents() takes its place.
+    Q_INVOKABLE int requestContents(int index);
+    Q_INVOKABLE void cancelContents();
     // The first lines of a text file for its sidebar thumbnail (at most 12 lines of 40 characters, control characters
     // replaced); "" for any other kind, an unreadable file or an empty one. Synchronous (tests).
     Q_INVOKABLE QString textSnippet(int index) const;
@@ -129,10 +173,22 @@ public:
     // Fits the pictures of a rendered Markdown document in `document` (TextEdit.textDocument) to `maxWidth`, changing only
     // their formats (preview::fitMarkdownImages): a resize never parses the text again and keeps the selection.
     Q_INVOKABLE int fitMarkdownImages(QQuickTextDocument *document, qreal maxWidth) const;
+    // The name of the application that opens this type by default ("" when none does, and for the Viewer itself: it could not show the
+    // item). KService, as Files asks it.
+    Q_INVOKABLE QString applicationFor(const QString &mimeType) const;
+    // {color, glyph}: a folder's own look (Customize Folder), "" fields for none.
+    Q_INVOKABLE QVariantMap folderStyle(int token) const;
+    // What folder `index` holds, summed up on a worker thread; returns its number, the answer comes as weighed(). A new request, and
+    // cancelWeigh(), end the one that runs.
+    Q_INVOKABLE int requestWeight(int index);
+    Q_INVOKABLE void cancelWeigh();
+    // Hands item `index` to Files with preview::Opener's action, which decides by its own check (ADR-0083): Glance opens nothing itself.
+    // Whether Files started.
+    Q_INVOKABLE bool openItem(int index, const QString &action);
     // Start the full viewer (Glance "Open with Preview"); detached. When the list is the folder of one file (browsing)
     // only file `current` is passed (the viewer browses its folder again); otherwise every file, the viewer starting at
     // `current`.
-    Q_INVOKABLE void openInPreview(int current = 0) const;
+    Q_INVOKABLE void openInPreview(int current = 0);
 
     // Select Text in Images (ADR-0045 OC-2, docs/specs/preview.md P13). Starts one recognition in the background
     // (preview::recognitionCommand: "languages", "text" with tesseract's -l value, or "qr") and returns its number; the
@@ -176,7 +232,7 @@ public:
     Q_INVOKABLE void copyImage(int index, int turns = 0);
     // File > Move to Trash: the freedesktop.org Trash (QFile::moveToTrash), as Files; the file leaves the list. Nothing in a dev session.
     Q_INVOKABLE bool trashFile(int index);
-    // File > Open With…: the session's application panel, through the portal. File > Show in Files: its folder.
+    // File > Open With…: the session's application panel, through the portal. File > Show in Files: selected in its folder.
     Q_INVOKABLE void openWith(int index);
     Q_INVOKABLE void showInFiles(int index);
     // File > Send with LocalSend…: as Files' Share, there while LocalSend is installed.
@@ -204,12 +260,27 @@ signals:
     void saved(const QString &name, int index);
     // `what`: "copy", "trash", "rotate", "save", "open"; `name`: the file's.
     void actionFailed(const QString &what, const QString &name);
+    // Files asks for file `index` of the list there is.
+    void asked(int index);
+    void looked(const QString &path);
+    // What Files is asked for an item that is not on this computer (glancewire::Report::ask).
+    void asks(const QString &path, const QString &what);
+    // More is known of file `index`, an item that is not on this computer: inspect says it at once.
+    void awayChanged(int index);
+    // The window was made for the card of an item that is not on this computer, and one that is shows now: inspectFirst says its size.
+    void firstArrived();
     void listingChanged();
     // The answer of recognition `request` of `tool`: the tool's exit code (-1 when it could not start, crashed, ran past
     // preview::kRecognitionTimeoutMs, wrote more than preview::kRecognitionOutputMax, or the image could not be decoded)
     // and its standard output as UTF-8.
     void recognized(int request, const QString &tool, int exitCode, const QString &output);
     void inspected(int request, const QVariantMap &info);
+    // `pages`: the PDF of the document's first pages; "" with `error` when they could not be made.
+    void pagesReady(int request, const QString &pages, const QString &error);
+    // `contents`: what ArchiveContents::done says; empty with `error` when the archive can't be read.
+    void contentsReady(int request, const QVariantMap &contents, const QString &error);
+    // `text`: the folder's size, as Files writes it; `complete` false: at least that (preview::kMeasureLimitMs).
+    void weighed(int request, const QString &text, bool complete);
     void snippetsChanged();
     void powerChanged();
     // A print of the file named `name` could not reach the print sheet (printFile()).
@@ -217,6 +288,15 @@ signals:
 
 private:
     QVariantMap inspectPath(const QString &path) const;
+    QVariantMap inspectContent(const QString &path, preview::Kind kind) const;
+    QVariantMap inspectAway(const grassfield::apps::glancewire::Away &item) const;
+    QVariantMap fileEntry(const QString &path, bool byName = false) const;
+    QVariantList filesFor(const QStringList &paths, const QString &opened = {}, const QVariantList &known = {}, const std::function<bool()> &stale = {}) const;
+    // The item that is not on this computer whose key, or whose copy, is `path`.
+    std::optional<grassfield::apps::glancewire::Away> awayAt(const QString &path) const;
+    QStringList placed(const QStringList &paths) const;
+    void settleFirst();
+    void describeItem(const QString &path, preview::Kind kind, QVariantMap &out) const;
     void readAppearance();
     void applyBrowse(const preview::Browse &browse, const QVariantList &files);
     void startTool(int request, const QString &tool, const preview::Recognition &command, const QByteArray &image);
@@ -229,7 +309,8 @@ private:
     // The displays are asked to stay on, or let go, as m_awakeWanted and m_awakeShown say.
     void applyAwake();
 
-    mutable QMutex m_lock; // guards m_paths (written on the GUI thread, read by the image provider) and the tokens
+    mutable QMutex m_lock; // guards m_paths (written on the GUI thread, read by the image provider), m_away and the tokens
+    QHash<QString, grassfield::apps::glancewire::Away> m_away; // by key
     QStringList m_paths;
     mutable QHash<QString, int> m_tokens;
     mutable QStringList m_tokenPaths;
@@ -240,7 +321,11 @@ private:
     bool m_glance = false;
     bool m_browsing = false;
     int m_startIndex = 0;
+    int m_startPage = 0;
     QString m_firstPath;
+    QString m_shown; // the item Glance shows (look())
+    QThreadPool m_itemsPool;
+    std::atomic_int m_lastItems{0};
     bool m_listing = false;
     std::atomic_bool m_cancel{false};
     QThread *m_worker = nullptr;
@@ -258,6 +343,9 @@ private:
     QString m_accentHighlight = QStringLiteral("automatic");
     const bool m_macDevice = grassfield::apps::macDeviceHere();
     QString m_shortcutStyle = QStringLiteral("pc");
+    QString m_iconMode = QStringLiteral("default");
+    QString m_iconTint = QStringLiteral("accent");
+    QString m_folderColor = QStringLiteral("theme");
     bool m_textInImages = true;
     QFileSystemWatcher m_watcher;
     // Recognitions: the last number given, those whose image a worker is decoding, the tools running, the decoders still
@@ -280,6 +368,8 @@ private:
     int m_recognitionDecodes = 0;
     // Inspections and snippets: one worker each (one at a time: the newest inspection is the one that counts), the last
     // inspection asked, the snippets read and those on their way (by token).
+    OfficePreview m_office;
+    ArchiveContents m_archive;
     QThreadPool m_inspectPool;
     QThreadPool m_snippetPool;
     // The writes (a turn, a copy saved) and the picture copied: one at a time, and all of them done before the app goes.
@@ -290,8 +380,20 @@ private:
     bool m_awakeShown = false;
     qint64 m_awakeCookie = 0;
     std::atomic_int m_lastInspect{0};
+    QThreadPool m_weighPool;
+    std::atomic_int m_lastWeigh{0};
+    mutable std::unique_ptr<FolderStyleStore> m_folderStyles;
     QHash<int, QString> m_snippets;
     QSet<int> m_snippetsAsked;
+};
+
+// image://typeicon/<name>/<name>…: the first of these names the current icon theme has (preview::iconNames). On the window's thread,
+// the only one QIcon may be used on: a card has at most six, and the list of an archive as many as it has kinds of files in sight.
+class TypeIconProvider : public QQuickImageProvider
+{
+public:
+    TypeIconProvider();
+    QImage requestImage(const QString &id, QSize *size, const QSize &requestedSize) override;
 };
 
 // image://preview/<frame>/<file token>: decoded with the allocation and size caps, EXIF rotation applied.

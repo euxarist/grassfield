@@ -34,6 +34,10 @@ TestCase {
         const cmds = Filters.apply(groups, "commands", "Commands");
         compare(cmds.length, 1);
         compare(cmds[0].items.length, 1);
+        // The commands of the application's menus are commands.
+        const menus = {id: "menus", title: "In Kate", items: [{kind: "menu", key: "menu:a"}]};
+        compare(Filters.chipsOf([menus]), ["commands"]);
+        compare(Filters.apply(groups.concat([menus]), "commands", "Commands")[0].items.map(i => i.key), ["cmd:sleep", "menu:a"]);
     }
 
     function test_chipKeysMoveAndToggle() {

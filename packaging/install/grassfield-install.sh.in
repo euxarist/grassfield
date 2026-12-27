@@ -68,6 +68,8 @@ PBAK='' CBAK=''
 SEC_ADDED=0 CONF_STATE=none KEY_PRE=0 KEY_ADDED=0 SYNC_PRE=0 PRE_PKGS=''
 DBPATH=$GF_ROOT/var/lib/pacman
 THEMES_FAILED=0
+# The start screen is the Grassfield theme now (drawn by Plymouth).
+BOOT_THEME=0
 
 # ---- messages: English and French, by locale ------------------------------------------------------------------------
 # The French is written here with plain spaces; what is shown has the no-break ones French puts before : ; ? ! » and after «, so that
@@ -738,7 +740,7 @@ plan_install() {
     say " $n. After a restart, the login screen is Grassfield's; it still opens Omarchy (--session omarchy)." \
       " $n. Après un redémarrage, l’écran de connexion est celui de Grassfield ; il ouvre encore Omarchy (--session omarchy)."
   fi
-  if ((THEMES)); then
+  if ((THEMES)) && boot_theme_shows; then
     n=$((n + 1))
     say " $n. The computer's startup screen takes Grassfield's look." " $n. L’écran de démarrage de l’ordinateur prend l’apparence de Grassfield."
   fi
@@ -767,9 +769,12 @@ plan_install_details() {
     " 6. session        grassfield-login set $SESSION (la prochaine ouverture de session démarre $SESSION ; rien ne tourne maintenant)"
   say "    login screen  greetd shows Grassfield's login screen from the next restart, and its autologin (if Omarchy set one) starts grassfield-login: grassfield-desktop's $GF_GREETD_DROPIN derives greetd's configuration from Omarchy's /etc/greetd/config.toml at each start, which is never edited (nothing to do in step 7)" \
       "    écran de connexion  greetd affiche l’écran de connexion de Grassfield dès le prochain redémarrage, et sa connexion automatique (si Omarchy en a une) démarre grassfield-login : $GF_GREETD_DROPIN de grassfield-desktop dérive la configuration de greetd de /etc/greetd/config.toml d’Omarchy à chaque démarrage, sans jamais le modifier (rien à faire à l’étape 7)"
-  if ((THEMES)); then
-    say " 7. themes (root) boot screen: plymouth-set-default-theme grassfield, then Omarchy's own boot-image rebuild (limine-mkinitcpio, else mkinitcpio -P); the previous boot theme is remembered. /boot (the ESP) is NOT in the snapshot and no image is copied or restored: if the rebuild fails the previous theme is set back and the rebuild is run again; recovery is Omarchy's rebuild or Limine's menu" \
-      " 7. thèmes (root) écran de démarrage : plymouth-set-default-theme grassfield puis la reconstruction de l’image de démarrage d’Omarchy (limine-mkinitcpio, sinon mkinitcpio -P) ; l’ancien thème est mémorisé. /boot (l’ESP) n’est PAS dans l’instantané et aucune image n’est copiée ni restaurée : si la reconstruction échoue l’ancien thème est remis et la reconstruction relancée ; la reprise passe par la reconstruction d’Omarchy ou le menu de Limine"
+  if ((THEMES)) && ! boot_theme_shows; then
+    say " 7. themes        nothing to do: the start screen of this computer is Omarchy's own, and it stays as it is" \
+      " 7. thèmes        rien à faire : l’écran de démarrage de cet ordinateur est celui d’Omarchy, et il reste comme il est"
+  elif ((THEMES)); then
+    say " 7. themes (root) boot screen: plymouth-set-default-theme grassfield, then Omarchy's own boot-image rebuild ($(boot_builder)); the previous boot theme is remembered. /boot (the ESP) is NOT in the snapshot and no image is copied or restored: if the rebuild fails the previous theme is set back and the rebuild is run again; recovery is Omarchy's rebuild or $(boot_menu_name)" \
+      " 7. thèmes (root) écran de démarrage : plymouth-set-default-theme grassfield puis la reconstruction de l’image de démarrage d’Omarchy ($(boot_builder)) ; l’ancien thème est mémorisé. /boot (l’ESP) n’est PAS dans l’instantané et aucune image n’est copiée ni restaurée : si la reconstruction échoue l’ancien thème est remis et la reconstruction relancée ; la reprise passe par la reconstruction d’Omarchy ou $(boot_menu_name)"
   fi
   say "Log: $LOG" "Journal : $LOG"
   say "Undo: $(rerun_command --uninstall)" "Annuler : $(rerun_command --uninstall)"
@@ -802,8 +807,8 @@ plan_uninstall_details() {
     ' 2. Désactiver          grassfield-channel-set off (retire [grassfield], son fichier, les clés Grassfield, le lien avec la mise à jour d’Omarchy)'
   say ' 3. session            grassfield-login set omarchy, then your choice file is deleted' \
     ' 3. session             grassfield-login set omarchy, puis votre fichier de choix est supprimé'
-  say " 4. themes (root)      if the boot theme is Grassfield's: back to the remembered one (else omarchy) and Omarchy's boot-image rebuild$([[ -e $GF_SDDM_DROPIN ]] && printf '; %s (the SDDM theme drop-in of an earlier version) removed' "$GF_SDDM_DROPIN")" \
-    " 4. thèmes (root)       si le thème de démarrage est celui de Grassfield : retour à celui mémorisé (sinon omarchy) et reconstruction de l’image de démarrage d’Omarchy$([[ -e $GF_SDDM_DROPIN ]] && printf ' ; %s (le fichier du thème SDDM d’une version précédente) supprimé' "$GF_SDDM_DROPIN")"
+  say " 4. themes (root)      if the boot theme is Grassfield's: back to the remembered one (else omarchy)$(! boot_theme_shows || echo " and Omarchy's boot-image rebuild")$([[ -e $GF_SDDM_DROPIN ]] && printf '; %s (the SDDM theme drop-in of an earlier version) removed' "$GF_SDDM_DROPIN")" \
+    " 4. thèmes (root)       si le thème de démarrage est celui de Grassfield : retour à celui mémorisé (sinon omarchy)$(! boot_theme_shows || echo ' et reconstruction de l’image de démarrage d’Omarchy')$([[ -e $GF_SDDM_DROPIN ]] && printf ' ; %s (le fichier du thème SDDM d’une version précédente) supprimé' "$GF_SDDM_DROPIN")"
   say " 5. remove (root)      pacman -Rns of the installed ones among: ${GF_ALL_PKGS[*]} (their pre_remove removes [grassfield] and the key too)" \
     " 5. retrait (root)      pacman -Rns de ceux installés parmi : ${GF_ALL_PKGS[*]} (leur pre_remove retire aussi [grassfield] et la clé)"
   if [[ $LOGIN_DM == greetd ]]; then
@@ -1037,20 +1042,43 @@ do_session() {
     note "could not set the session: run  grassfield-login set $SESSION" "session non réglée : lancez  grassfield-login set $SESSION"
 }
 
-# Omarchy's own way to rebuild the boot image after a Plymouth theme change (omarchy-plymouth-set): limine-mkinitcpio when
-# present, else mkinitcpio -P.
-#
+# What rebuilds the boot images on this computer. Omarchy's own command (4.6) for the boot loaders Omarchy manages, systemd-boot on a
+# computer installed with it, Limine on an older one; without it, limine-mkinitcpio, else mkinitcpio -P. On systemd-boot there is no
+# preset for `mkinitcpio -P` to build. grassfield-update-helper's startup-files picks the same way.
+boot_builder() {
+  local managed
+  if command -v omarchy-boot-rebuild >/dev/null && command -v omarchy-boot-backend >/dev/null; then
+    managed=$(omarchy-boot-backend --managed 2>/dev/null) || managed=""
+    if grep -qxE 'limine|systemd-boot' <<<"$managed"; then echo omarchy-boot-rebuild; return 0; fi
+  fi
+  if command -v limine-mkinitcpio >/dev/null; then echo limine-mkinitcpio
+  elif command -v mkinitcpio >/dev/null; then echo 'mkinitcpio -P'; fi
+}
+
 # limine-mkinitcpio exits 0 even when a kernel's image could not be rebuilt and only says so in its output (Omarchy's
 # migration 1791621765 greps its log for it), so the output is checked as well as the exit status.
 rebuild_boot_image() {
   local rc=0 log=$TMP/rebuild.log
+  local -a builder
+  read -ra builder <<<"$(boot_builder)" || true
   : >"$log"
-  if command -v limine-mkinitcpio >/dev/null; then as_root limine-mkinitcpio 2>&1 | tee "$log" || rc=$?
-  elif command -v mkinitcpio >/dev/null; then as_root mkinitcpio -P 2>&1 | tee "$log" || rc=$?
-  else return 2; fi
+  ((${#builder[@]})) || return 2
+  as_root "${builder[@]}" 2>&1 | tee "$log" || rc=$?
   ((rc == 0)) || return 1
   ! grep -q 'mkinitcpio failed for kernel' "$log"
 }
+
+# Whether Plymouth draws the start screen: the hooks of mkinitcpio's configuration, its file and then its drop-ins in order. Since Omarchy
+# 4.6.0 its own splash takes Plymouth's place in the boot image; Plymouth only draws shutting down and restarting then. No hook to read: as
+# before.
+plymouth_draws_the_start() {
+  local hooks
+  # shellcheck disable=SC2016
+  hooks=$("$BASH" -c 'shopt -s nullglob; . "$1/etc/mkinitcpio.conf"; for f in "$1"/etc/mkinitcpio.conf.d/*.conf; do . "$f"; done; echo " ${HOOKS[*]:-} "' _ "$GF_ROOT" 2>/dev/null </dev/null) || true
+  [[ $hooks != *[a-z]* || $hooks == *' plymouth '* ]]
+}
+# A Plymouth theme is seen at start only when Plymouth draws it and a command can put it in the boot image.
+boot_theme_shows() { plymouth_draws_the_start && [[ -n $(boot_builder) ]]; }
 
 # /boot is the ESP (vfat), outside the btrfs snapshot, and Limine records each installed image's BLAKE2 checksum in
 # limine.conf: copying old images back would leave old bytes under new checksums (boot refused). So no image is ever copied.
@@ -1083,8 +1111,13 @@ switch_boot_theme() {
   return 2
 }
 
-boot_retry_command() { if command -v limine-mkinitcpio >/dev/null; then echo 'sudo limine-mkinitcpio'; else echo 'sudo mkinitcpio -P'; fi; }
-boot_menu_name() { if command -v limine-mkinitcpio >/dev/null; then t "Limine's menu" 'le menu de Limine'; else t 'your boot menu' 'votre menu de démarrage'; fi; }
+boot_retry_command() { local b; b=$(boot_builder); echo "sudo ${b:-mkinitcpio -P}"; }
+boot_menu_name() {
+  local loader=""
+  if command -v omarchy-boot-backend >/dev/null; then loader=$(omarchy-boot-backend 2>/dev/null) || loader=""
+  elif command -v limine-mkinitcpio >/dev/null; then loader=limine; fi
+  if [[ $loader == limine ]]; then t "Limine's menu" 'le menu de Limine'; else t 'your boot menu' 'votre menu de démarrage'; fi
+}
 
 boot_stop() { # <2|4>: the rebuild failed twice, or failed and the previous theme could not be set back
   local state_en state_fr after_en after_fr theme_en theme_fr
@@ -1122,8 +1155,14 @@ do_themes() {
     note 'no plymouth or no Grassfield boot theme: boot theme skipped' 'pas de plymouth ou pas de thème de démarrage Grassfield : thème de démarrage ignoré'
     return 0
   fi
+  if ! boot_theme_shows; then
+    note "start screen: this computer's is Omarchy's own, it stays as it is" \
+      'écran de démarrage : celui de cet ordinateur est celui d’Omarchy, il reste comme il est'
+    return 0
+  fi
   cur=$(plymouth_current)
   if [[ $cur == grassfield ]]; then
+    BOOT_THEME=1
     note 'boot theme already active' 'thème de démarrage déjà actif'
     return 0
   fi
@@ -1131,7 +1170,8 @@ do_themes() {
   local src=0
   switch_boot_theme grassfield "${cur:-omarchy}" || src=$?
   case $src in
-    0) ok "boot theme active (previous: ${cur:-none}); if the disk-password screen ever shows no field, press Esc for the text prompt" \
+    0) BOOT_THEME=1
+      ok "boot theme active (previous: ${cur:-none}); if the disk-password screen ever shows no field, press Esc for the text prompt" \
       "thème de démarrage actif (précédent : ${cur:-aucun}) ; si l’écran du mot de passe du disque n’affiche aucun champ, appuyez sur Échap pour l’invite texte" ;;
     1) THEMES_FAILED=1
       note 'the boot theme was NOT changed: the rebuild failed, the previous theme was set back and a second rebuild was clean' \
@@ -1155,7 +1195,7 @@ end_install() {
     say '  1. Your next login still starts Omarchy. To try Grassfield: grassfield-login set grassfield, restart, log in.' \
       '  1. Votre prochaine connexion démarre encore Omarchy. Pour essayer Grassfield : grassfield-login set grassfield, redémarrez, connectez-vous.'
   fi
-  if ((THEMES && !THEMES_FAILED)); then
+  if ((BOOT_THEME)); then
     say '  The first start shows the new boot screen: type the disk password as usual (Esc shows the text prompt).' \
       '  Le premier démarrage affiche le nouvel écran de démarrage : saisissez le mot de passe du disque comme d’habitude (Échap affiche l’invite texte).'
   fi
@@ -1193,7 +1233,9 @@ revert_themes() {
     return 0
   fi
   local src=0
-  switch_boot_theme "$prev" grassfield || src=$?
+  # Under Omarchy's own splash the theme draws only shutting down and restarting, from the disk: no boot image to rebuild.
+  if boot_theme_shows; then switch_boot_theme "$prev" grassfield || src=$?
+  else plymouth_set "$prev" || src=3; fi
   case $src in
     0)
       rm -f -- "$STATE_DIR/plymouth-previous"

@@ -169,7 +169,7 @@ TestCase {
     function test_controlsList() {
         const t = make(true);
         waitForRendering(t.page);
-        const keys = [["Desktop Name", "menubar.showDesktop"], ["Search", "menubar.showSearch"], ["Wi-Fi", "menubar.showWifi"], ["Battery", "menubar.showBattery"], ["Calm", "menubar.showCalm"], ["Sound", "menubar.showSound"], ["Now Playing", "menubar.showNowPlaying"], ["World Clock", "menubar.showWorldClock"]];
+        const keys = [["Desktop Name", "menubar.showDesktop"], ["Search", "menubar.showSearch"], ["Wi-Fi", "menubar.showWifi"], ["Battery", "menubar.showBattery"], ["Calm", "menubar.showCalm"], ["Sound", "menubar.showSound"], ["Now Playing", "menubar.showNowPlaying"], ["Agent Usage", "menubar.showAgentUsage"], ["System Stats", "menubar.showSystemStats"], ["World Clock", "menubar.showWorldClock"]];
         for (const [title, key] of keys) {
             const box = named(t.page.contentItem, "Show " + title + " in the menu bar");
             verify(box, title);
@@ -177,16 +177,19 @@ TestCase {
             const row = rowOf(box);
             verify(row && row.check, title + ": a check row");
             compare(box.mapToItem(row, 0, 0).x, Tokens.settingsRowInset);
-            // World Clock says where its weather comes from, under its name.
-            if (key === "menubar.showWorldClock") {
-                verify(row.subtitle.indexOf("wttr.in") >= 0, row.subtitle);
+            // World Clock says where its weather comes from, under its name; Agent Usage that each service is asked while it is
+            // on, System Stats what its graph and its click show.
+            const said = {"menubar.showWorldClock": "wttr.in", "menubar.showAgentUsage": "Each service is asked", "menubar.showSystemStats": "processor"}[key];
+            if (said !== undefined) {
+                verify(row.subtitle.indexOf(said) >= 0, title + ": " + row.subtitle);
                 verify(row.height > Tokens.settingsRowHeight + 1);
             } else {
                 compare(row.height, Tokens.settingsRowHeight + 1);
             }
             verify(row.symbol !== "", title + ": its symbol, on no tile");
-            // World Clock is off until it is asked for: it takes room, and its weather asks a service on the Internet.
-            const on = key !== "menubar.showWorldClock";
+            // These three are off until they are asked for: they take room, and each asks or measures something while it is on
+            // (ADR-0106).
+            const on = said === undefined;
             compare(box.checked, on, title);
             mouseClick(box);
             compare(last(t.store), {[key]: !on}, title);

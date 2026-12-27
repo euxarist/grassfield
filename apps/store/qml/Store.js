@@ -47,6 +47,145 @@ function symbolIcon(symbol) {
     return SYMBOLS[symbol] || "apps";
 }
 
+// ---- The categories' cards (docs/design-system.md sections 2.5 and 12.29, ADR-0107).
+
+// A category's ground by its symbol: its key in color.category; a category that is none of the nine takes the brand's slate.
+var GROUNDS = {
+    "category-productivity": "productivity",
+    "category-graphics": "graphics",
+    "category-photo-video": "photoVideo",
+    "category-music-audio": "musicAudio",
+    "category-developer-tools": "developerTools",
+    "category-games": "games",
+    "category-internet": "internet",
+    "category-education": "education",
+    "category-utilities": "utilities"
+};
+
+function groundColour(tokens, symbol) {
+    return tokens.colorCategory[GROUNDS[symbol]] || tokens.colorBrand.slate;
+}
+
+// What one does with the apps of a category, in one sentence; "" for a category of the catalogue's own.
+function categoryText(symbol) {
+    switch (symbol) {
+    case "category-productivity":
+        return qsTr("Write, count, get organised.");
+    case "category-graphics":
+        return qsTr("Retouch a photo, draw, paint, develop your pictures.");
+    case "category-photo-video":
+        return qsTr("Edit, convert, watch, broadcast.");
+    case "category-music-audio":
+        return qsTr("Listen, record, compose, mix.");
+    case "category-developer-tools":
+        return qsTr("Write code, compare, debug.");
+    case "category-games":
+        return qsTr("Races, strategy, puzzles.");
+    case "category-internet":
+        return qsTr("Mail, transfers, remote desktops.");
+    case "category-education":
+        return qsTr("Learn, calculate, watch the sky.");
+    case "category-utilities":
+        return qsTr("Back up, protect, look after the computer.");
+    }
+    return "";
+}
+
+function appsCount(n) {
+    return n === 1 ? qsTr("1 app") : qsTr("%n apps", "", n);
+}
+
+// The hills of a ground, three landscapes: the crest at the left edge, then two curves, each its two control points and its
+// end (x, y), the last x being the right edge; shares of the ground's width and height. The drawing's own numbers.
+var HILLS = [
+    {far: [0.568, 0.162, 0.447, 0.278, 0.530, 0.440, 0.424, 0.602, 0.318, 0.764, 0.295, 0.455],
+     near: [0.788, 0.185, 0.667, 0.394, 0.742, 0.579, 0.674, 0.764, 0.606, 0.880, 0.629, 0.697]},
+    {far: [0.485, 0.139, 0.568, 0.324, 0.364, 0.509, 0.447, 0.694, 0.530, 0.833, 0.568, 0.394],
+     near: [0.742, 0.208, 0.773, 0.347, 0.644, 0.556, 0.712, 0.764, 0.780, 0.856, 0.780, 0.667]},
+    {far: [0.644, 0.185, 0.379, 0.347, 0.394, 0.486, 0.530, 0.625, 0.667, 0.787, 0.606, 0.508],
+     near: [0.720, 0.162, 0.758, 0.440, 0.674, 0.602, 0.727, 0.764, 0.780, 0.903, 0.712, 0.758]}
+];
+
+function farHill(landscape) {
+    return HILLS[landscape % HILLS.length].far;
+}
+
+// The near hill, moved down so that no part of it is above `crest` (a share of the height): a curve never leaves the hull of its
+// points, so the text above that line never lies on it (gate A2).
+function nearHill(landscape, crest) {
+    const c = HILLS[landscape % HILLS.length].near;
+    const heights = [0, 2, 4, 6, 8, 10, 11];
+    const top = Math.min.apply(null, heights.map(i => c[i]));
+    return c.map((v, i) => heights.indexOf(i) < 0 ? v : crest + (v - top) * (1 - crest) / (1 - top));
+}
+
+// The columns of the cards: as many as fit at their least width, two at least, for the large one to have its place.
+function mosaicColumns(width, least, gap, most) {
+    return Math.max(2, Math.min(most, Math.floor((width + gap) / (least + gap))));
+}
+
+// The cards in their order: Graphics first, the large one (else the first category), then the others in the catalogue's.
+function mosaicOrder(categories) {
+    const list = categories || [];
+    const large = Math.max(0, list.findIndex(c => c.symbol === "category-graphics"));
+    return list.slice(large, large + 1).concat(list.filter((c, i) => i !== large));
+}
+
+// Where each of `n` cards goes, on `columns` columns: the first on two by two at the top left, the others in the free places, row
+// by row. Nine cards fill two, three or four columns.
+function mosaicCells(n, columns) {
+    const cells = n > 0 ? [{column: 0, row: 0, span: 2}] : [];
+    for (let row = 0; cells.length < n; row++) {
+        for (let column = 0; column < columns && cells.length < n; column++) {
+            if (row >= 2 || column >= 2)
+                cells.push({column: column, row: row, span: 1});
+        }
+    }
+    return cells;
+}
+
+// The card an arrow leads to from card `index`: left and right the one beside it, up and down the nearest one of the next row; -1 when
+// there is none that way.
+function mosaicStep(cells, index, dx, dy) {
+    const from = cells[index];
+    if (!from)
+        return -1;
+    let best = -1, distance = Infinity;
+    cells.forEach((c, i) => {
+        if (i === index)
+            return;
+        // How far it is that way (0 or more once past this card's edge), and how much it is to the side.
+        const ahead = dx > 0 ? c.column - (from.column + from.span) : dx < 0 ? from.column - (c.column + c.span)
+                    : dy > 0 ? c.row - (from.row + from.span) : from.row - (c.row + c.span);
+        const aside = dx !== 0 ? Math.max(0, c.row - from.row - from.span + 1, from.row - c.row - c.span + 1)
+                               : Math.max(0, c.column - from.column - from.span + 1, from.column - c.column - c.span + 1);
+        if (ahead < 0 || (dx !== 0 && aside > 0))
+            return;
+        const far = ahead * 100 + aside * 10 + (dx !== 0 ? c.row : c.column);
+        if (far < distance) {
+            distance = far;
+            best = i;
+        }
+    });
+    return best;
+}
+
+// Discover's blocks (SR4, ADR-0107): the catalogue's own cards when it opens with some, then the categories, then what was updated
+// recently, then the rest.
+function discoverBlocks(blocks, categories, recent) {
+    const own = blocks || [];
+    let lead = 0;
+    while (lead < own.length && (own[lead].kind === "hero" || own[lead].kind === "cards"))
+        lead++;
+    const added = [];
+    if ((categories || []).length > 0)
+        added.push({kind: "categories", categories: categories});
+    if ((recent || []).length > 0)
+        added.push({kind: "row", title: qsTr("Recently Updated"), apps: recent.map(a => Object.assign({}, a, {
+            summary: qsTr("Version %1 · %2").arg(a.version).arg(a.date)}))});
+    return own.slice(0, lead).concat(added, own.slice(lead));
+}
+
 // The button of an app (SR13): its operation's ring while one runs or waits ("progress"), else Get, Update (a Flatpak with
 // an update, step 4), Open (installed with a launcher) or Installed (installed without one). `actions`: the backend's
 // (installed, launcher, update), when there is one.
@@ -666,9 +805,62 @@ function groupTitle(group) {
     return "";
 }
 
-// The state line of Updates (SR24): an update running, a check asked, the last system update unfinished (S12), else what
-// Software Update's last check says. `u`: StoreBackend::updates.
-function updatesStatus(u) {
+// What the four cards of an app's page say (SR11, ADR-0107), by its source; "" for what is not known (yet). `facts`: pacman's or
+// flatpak's, `aur`: the AUR's.
+function factCards(app, facts, aur) {
+    const f = facts || {};
+    const a = aur || {};
+    const source = {key: "source", label: qsTr("Source"), value: sourceLabel(app.kind, app.repo)};
+    const version = {key: "version", label: qsTr("Version"), value: f.version || a.version || ""};
+    // "Not stated" only once the source has answered and says none; the AUR's search gives a version and no licence, its full answer
+    // (aurRead) both.
+    const answered = app.kind === "webapp" || f.version !== undefined || app.aurRead === true;
+    const licence = {key: "licence", label: qsTr("Licence"), value: app.license || f.licenses || (answered ? qsTr("Not stated") : "")};
+    switch (app.kind) {
+    case "webapp":
+        return [source, {key: "opens", label: qsTr("Opens In"), value: qsTr("Your browser")},
+                {key: "address", label: qsTr("Address"), value: hostOf(app.webUrl)}, licence];
+    case "aur":
+        return [source, version, {key: "votes", label: qsTr("Votes"), value: a.votes !== undefined ? String(a.votes) : ""}, licence];
+    case "setup":
+        // Several packages, of which the facts are the first's: how many, never one's size as if it were the whole's.
+        if ((app.packages || []).length > 1)
+            return [source, {key: "count", label: qsTr("Packages"), value: String(app.packages.length)}, version, licence];
+        break;
+    }
+    // An installed Flatpak has no download any more: what it takes on the disk.
+    if (!f.downloadSize && f.installedSize)
+        return [source, version, {key: "installedSize", label: qsTr("Installed Size"), value: f.installedSize}, licence];
+    return [source, version, {key: "download", label: qsTr("Download"), value: f.downloadSize || ""}, licence];
+}
+
+// How an operation that ended well is said, for a moment, at the foot of the window (SR19): the app by its name; the Flatpak group and the
+// translations in words of their own.
+function doneText(app, kind, name) {
+    if (app === "store:flatpak-updates")
+        return qsTr("Your Flatpak apps are updated");
+    if (app === "store:translations")
+        return qsTr("The translations are installed");
+    return kind === "remove" ? qsTr("“%1” is uninstalled").arg(name) : kind === "update" ? qsTr("“%1” is updated").arg(name)
+                                                                                         : qsTr("“%1” is installed").arg(name);
+}
+
+// The state of the system's updates in two lines (SR24): what there is, and when it was last checked ("" when that is not the
+// matter). `u`: StoreBackend::updates.
+function updatesState(u) {
+    const settled = u && !u.running && !u.checking && !(u.unfinished > 0) && (u.state === "up-to-date" || u.state === "available");
+    if (!settled)
+        return {title: updatesProblem(u), detail: ""};
+    const apps = (u.apps || []).length;
+    const title = apps === 1 ? qsTr("1 app has an update.") : apps > 1 ? qsTr("%n apps have an update.", "", apps)
+        : systemAction(u) === "update" ? qsTr("The system has an update.")
+        : (u.count || 0) > 0 ? qsTr("The system is up to date.") : qsTr("Your apps are up to date.");
+    return {title: title, detail: u.checkedAt ? qsTr("Last checked %1.").arg(u.checkedAt) : ""};
+}
+
+// Why there is nothing to say of the updates yet: an update running, a check asked, the last system update unfinished (S12), a
+// check that failed, updates blocked or not set up.
+function updatesProblem(u) {
     if (!u)
         return qsTr("Grassfield has not checked for updates yet.");
     if (u.running)
@@ -678,12 +870,6 @@ function updatesStatus(u) {
     if (u.unfinished > 0)
         return qsTr("The last system update did not finish.");
     switch (u.state) {
-    case "up-to-date":
-        if ((u.count || 0) > 0)
-            return u.checkedAt !== "" ? qsTr("Last checked %1.").arg(u.checkedAt) : "";
-        return u.checkedAt !== "" ? qsTr("Your apps are up to date. Last checked %1.").arg(u.checkedAt) : qsTr("Your apps are up to date.");
-    case "available":
-        return u.checkedAt !== "" ? qsTr("Last checked %1.").arg(u.checkedAt) : "";
     case "update-running":
     case "busy":
         return qsTr("Update in progress");

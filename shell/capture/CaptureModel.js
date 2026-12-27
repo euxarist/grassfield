@@ -164,6 +164,23 @@ function helperArgs(mode, options, output, geometry, window) {
     return args;
 }
 
+// Options > Freeze the Screen First (capture.freeze; ADR-0066 D-1, slice A5): a picture of an area or of a window is chosen on the
+// frozen screen. A Delay wins over it (what the countdown waits for has not happened yet; the helper refuses both), and the other
+// modes have nothing to choose, or film the live screen.
+function freezes(mode, options) {
+    const o = options || {};
+    return o.freeze === true && timerSeconds(o.timer) === 0 && (mode === "selection" || mode === "window");
+}
+
+// The helper's arguments for it (`selection --freeze`, or `window --freeze`): the choice comes later (CaptureState.choose).
+function freezeArgs(mode, options) {
+    const o = options || {};
+    const args = [mode === "window" ? "window" : "selection", "--freeze", "--save", location(mode, o.location)];
+    if (o.showPointer === true)
+        args.push("--pointer");
+    return args;
+}
+
 // Capture Previous Area (Options): the last frame of the display in focus again, with no toolbar frame: `selection --previous` (the
 // helper reads capture.lastSelection itself, ADR-0066 C8; no entry gives its crosshair). The Save to, timer and pointer follow
 // the options.
@@ -423,7 +440,7 @@ function clip(r, bounds) {
 }
 
 // The toggles of the Options menu: their key in capture.* and the value when the setting is not a boolean (the schema's default).
-var TOGGLES = {showPointer: false, showThumbnail: true, rememberSelection: true, hideDesktopIcons: false, recordCalm: false};
+var TOGGLES = {showPointer: false, freeze: false, showThumbnail: true, rememberSelection: true, hideDesktopIcons: false, recordCalm: false, showClicks: false};
 
 function toggled(options, key) {
     const v = (options || {})[key];
@@ -432,11 +449,12 @@ function toggled(options, key) {
 
 // The Options menu (PopupMenu rows), each a section with its header and a check on the current choice: Save to and Timer (not for
 // Capture Text, whose text goes to the clipboard), Microphone for a recording, then Options: Show Floating Thumbnail, Remember Last
-// Selection (the frame modes), Show Mouse Pointer (not for Capture Text), Hide Desktop Icons, Calm While Recording (a recording), and
+// Selection (the frame modes), Show Mouse Pointer (not for Capture Text), Freeze Screen (an area, a window), Hide Desktop Icons, Calm While Recording and Show Clicks (a recording), and
 // the Capture Previous Area action (Capture Selected Portion; unavailable while the last frame is not remembered). `labels` holds
 // the translated texts (the QML's qsTr), by key: saveTo screenshots videos desktop documents clipboard preview timer none three
-// five ten microphone micNone micDefault options showThumbnail rememberSelection showPointer hideDesktopIcons recordCalm
-// previousArea folder otherFolder (`folder`: the name of the folder chosen with Other Folder…; `screenshots` names a screenshot's default folder, `videos` a recording's: one choice, `location:screenshots`).
+// five ten microphone micNone micDefault options showThumbnail rememberSelection showPointer freeze hideDesktopIcons recordCalm
+// showClicks previousArea folder otherFolder (`folder`: the name of the folder chosen with Other Folder…; `screenshots` names a screenshot's default folder, `videos` a recording's: one choice, `location:screenshots`).
+
 function menuModel(mode, options, labels) {
     const o = options || {};
     const l = labels || {};
@@ -478,9 +496,15 @@ function menuModel(mode, options, labels) {
         toggle("rememberSelection", l.rememberSelection);
     if (!text)
         toggle("showPointer", l.showPointer);
+    // Not with a Delay: the frozen screen is the picture (freezes).
+    if (mode === "selection" || mode === "window")
+        rows.push({id: "freeze:toggle", text: l.freeze, checked: toggled(o, "freeze"), enabled: timerSeconds(o.timer) === 0});
     toggle("hideDesktopIcons", l.hideDesktopIcons);
     if (record)
         toggle("recordCalm", l.recordCalm);
+    // Only with the compositor extension, which says where the clicks are (ADR-0066 D-8); on already for every click, it has nothing to add.
+    if (record && o.canShowClicks === true)
+        rows.push({id: "showClicks:toggle", text: l.showClicks, checked: toggled(o, "showClicks") || o.clicksAlways === true, enabled: o.clicksAlways !== true});
     if (mode === "selection")
         rows.push({separator: true}, {id: "previous:run", text: l.previousArea, enabled: toggled(o, "rememberSelection")});
     return rows;

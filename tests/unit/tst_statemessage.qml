@@ -125,6 +125,17 @@ TestCase {
         compare(actionSpy.count, 1, "the button triggers the action");
     }
 
+    // A message made while its place is hidden (a pane whose state is not read yet) has its buttons when it is shown.
+    function test_buttonsOfAMessageShownLater() {
+        const item = make({visible: false, text: "Nothing here", actionText: "Choose…", details: "raw"});
+        verify(!find(item, "stateAction").visible);
+        item.visible = true;
+        verify(find(item, "stateAction").visible);
+        verify(find(item, "stateDisclose").visible);
+        item.actionText = "";
+        verify(!find(item, "stateAction").visible);
+    }
+
     function test_detailsOnlyOnRequest() {
         const m = make({text: "The change could not be made.", alert: true, details: "wpctl: Connection refused"});
         compare(m.Accessible.role, Accessible.AlertMessage, "a failure is an alert");
@@ -140,6 +151,21 @@ TestCase {
         compare(raw.textFormat, TextEdit.PlainText, "plain text");
         m.details = "another failure";
         verify(!m.detailsShown, "a new failure closes the details of the last one");
+    }
+
+    // A state that fails while it shows (a folder that can't be listed): its buttons came only with a message made with them, since a
+    // button is never visible in a row that is not.
+    function test_buttonsThatComeLater() {
+        const m = make({text: "This folder is empty."});
+        m.text = "The server isn’t responding.";
+        m.details = "Connection refused";
+        verify(find(m, "stateDisclose").visible, "Show Details");
+        m.details = "";
+        verify(!find(m, "stateDisclose").visible);
+        m.actionText = "Try Again";
+        verify(find(m, "stateAction").visible, "Try Again");
+        m.actionText = "";
+        verify(!find(m, "stateAction").visible);
     }
 
     function test_glyph() {

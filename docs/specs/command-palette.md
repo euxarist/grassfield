@@ -71,12 +71,13 @@ Grassfield.Ui (docs/specs/search.md); the line numbers below are those of that c
 | Search surface | `shell/search/SearchPanel.qml` (1175 lines) | • Layer `grassfield-search`, Overlay, keyboard Exclusive while shown, `BackgroundEffect` blur region (:56-:63).<br>• Keys (:478-:538): ↑/↓, Tab/Shift+Tab between groups, Return opens, **Ctrl+Return reveals** (⌘↩ is Super+Return, bound to Terminal: `config/hypr/grassfield/bindings.lua:248`), Esc clears then closes; ⌘4 opens the Clipboard view.<br>• Row menu (secondary click, Menu key, Shift+F10) and More menu (:236-:330, :1140-:1170) exist **for clipboard rows only** (`rowMenuModel` returns nothing for other kinds, :237).<br>• Preview pane beside the results (clipboard items). |
 | Pure logic | `shell/search/Ranking.js` (494: `textScore` :87, `rank` :210, usage :228-:260, `rankFiles` :479), `Calc.js` (233: own tokenizer and parser, `answer` :225, no eval), `Units.js` (131: `answer` :113; length, mass, temperature, data sizes; no currency), `Numbers.js`, `Files.js`, `Filters.js` (chips), `KeyedRows.js`, `SettingsPages.js` (`match` :40), `ClipboardView.js` (`keyAction` :74, `opensView` :119, `menuIds` :135) | Unit tests: `tests/unit/tst_search{calc,units,ranking,filters,rows,settings}.qml`, `tst_clipboard.qml`, `tst_settingssearch.qml`; shell tests `tests/shell/search_chips`, `search_clipboard`, `search_locale`. |
 | Clipboard history | `shell/services/Clipboard.qml` (IPC :644; `paste` :494, `pasteOwned` :516), `apps/clipboard-helper/` | ADR-0034: native ext-data-control helper, pins, retention, never records `x-kde-passwordManagerHint` copies (PV-1); **targeted paste**: one Hyprland Lua function checks the remembered window address and sends Ctrl+V (Ctrl+Shift+V in terminals), key up armed first (ADR-0034:196-:215, PV-14). The helper **never reads the primary selection** (ADR-0034:118). |
-| Emoji & Characters (Q-25) | `shell/services/Emoji.qml` (IPC `emoji` :345), `EmojiLogic.js`, `shell/overlay/EmojiPanel.qml` | Ctrl+Super+Space popover; inserts through `omarchy-menu-emoji-insert` (sensitive copy + Shift+Insert) or `wtype` (docs/specs/clipboard.md ES-7). Opens at the pointer: the shell has no caret position. |
+| Emoji & Characters (Q-25) | `shell/services/Emoji.qml` (IPC `emoji` :345), `EmojiLogic.js`, `shell/overlay/EmojiPanel.qml` | Ctrl+Super+Space popover; lends the glyph to the clipboard (`wl-copy --sensitive` without the clipboard helper) and pastes it with Ctrl+V (Ctrl+Shift+V in a terminal) through the clipboard history's paste request, or types it with `wtype` (docs/specs/clipboard.md ES-7). Opens at the pointer: the shell has no caret position. |
 | In-process key requests | `shell/platform/shortcuts/Shortcuts.js:17-:41`, `Shortcuts.qml` | Key bindings reach shell IPC handlers in process (`gfkey/1 <target> <function> [args]` on socket2), with a fixed table of allowed requests and argument kinds (`word`: `^[A-Za-z][A-Za-z0-9-]{0,31}$`). `search: {toggle, clipboard}` today. |
 | Key bindings | `config/hypr/grassfield/bindings.lua:251` (Super+Space), `:253` (Super+Ctrl+V), `:304` (XF86Search); `forwarding.lua:117` (Super+1…9 sent as Ctrl+1…9) | Hotkeys per command would be new binds here or in a generated file (ADR-0067 D-2). |
 | Window commands | `shell/platform/Compositor.qml:1361-` IPC `windows`: `minimize`, `tile(place)`, `arrange(layout)`, `tilePopover`, `nextOutput(direction)`, `hide`, `showDesktop`, `cycleApp` | The tiling places and layouts of docs/specs/tiling.md (TL4, TL23); the plugin verbs `tile`, `arrange`, `move_to` (tiling.md:695-:711). |
 | Global menus | `shell/platform/MenuBridge.qml` (`items` :57, `menus` :61, `aboutToShow(dbusId)` :144, `activate(dbusId, keyboardHeld)` :157); `bridges/menu-bridge/` (menu/1 protocol, docs/specs/menu-bridge.md:307-) | The focused window's DBusMenu tree, submenus filled on about-to-show. T0 apps (no exported menu) have none. No menu-item search and no Help-menu search exist (docs/specs/menubar.md:80 lists the T0 Help menu as missing). |
 | System services the commands can call | `shell/services/`: `Power.qml`, `SessionState.qml`, `Trash.qml` (`open` :34, `emptyNow` :40), `NightShift.qml` (`setOn` :27), `Rfkill.qml` (`setBlocked` :37), `BluetoothState.qml`, `Connectivity.qml`, `Battery.qml`, `Audio.qml`, `Brightness.qml`, `Media.qml`, `Settings.qml` (`notificationsDnd`, `dark`, `reduceMotion`, `dockAutohide`, `windowsStages`…), `SettingsApp.qml` (`openSection`), `Apps.qml` (`launch`, `openDetached`), `CaptureState.qml`; `shell/overlay/ForceQuitPanel.qml`; `shell/platform/Displays.qml`, `QuickLook.js` (Glance) | The functions Control Center, the menu bar and the keys already call. |
+| Terminal | `apps/terminal/` (docs/specs/terminal.md, ADR-0102) | The session's default terminal. Its own actions are in its own palette (Ctrl+Shift+P); `grassfield-terminal` opens a window, `--drop-down` the drop-down terminal. |
 | Memos | `apps/memos/` (docs/specs/memos.md, ADR-0051) | Desktop notes app (macOS 27's notes model). |
 | Calendar | `shell/widgets/Calendar.js` | A month grid for the widget only. **No event store exists** on the system Grassfield targets (no EDS, Akonadi or .ics reader). |
 | Settings | `config/schema/grassfield.schema.json:1124` (`search.*`); Settings > Search (search.md:103-:112); Settings > Keyboard (settings.md:95: "Text Replacements" not built) | — |
@@ -88,7 +89,7 @@ Grassfield.Ui (docs/specs/search.md); the line numbers below are those of that c
 |---|---|---|---|
 | systemd-run | yes | systemd | Script runner unit: limits, timeout, cleanup (ADR-0067 D-3). |
 | bubblewrap 0.13.1 | yes | **grassfield-desktop `depends`** (packaging/arch/PKGBUILD:285; used by `packaging/session-bin/chromium:84`) | Script namespaces (network, hidden private stores). |
-| hyprpicker | yes | Omarchy base (`omarchy-base.packages:64`) | Pick Color. Looked up at use time. |
+| hyprpicker | yes | Omarchy base (`omarchy-base.packages:64`) | Not used: Pick Colour is Grassfield's own (ADR-0079, `docs/specs/capture-suite.md` § 3.1). |
 | wtype | yes | Omarchy base (:158) | Not used by the palette (the targeted paste is). |
 | localsearch, plocate | yes | Omarchy base / optdepends (PKGBUILD:300-:301) | File results, unchanged. |
 | tesseract | yes | Omarchy base | Not used by the palette. |
@@ -104,7 +105,8 @@ Nothing in this plan changes the compositor plugin: expansion while typing was r
 **Effort:** S is one slice of at most a day; M is 2 to 3 slices; L is 4 or more slices, or a compositor or security gate.
 "Slices" names the §4 slices that build the row. Several S rows may share one slice.
 
-**Rules for every row:** nothing leaves the machine (D-net); no command runs while the session is locked (Search already
+**Rules for every row:** nothing leaves the machine (D-net) unless the person chose the service that receives it (amended by
+ADR-0094 D-2, not built yet); no command runs while the session is locked (Search already
 refuses: `SessionState.refuses`); new private files are 0600 in a 0700 folder through `shell/services/write-private.sh`; no
 text from a result, a script, a menu or a model is ever drawn as rich text (`Text.PlainText`, PV-8).
 
@@ -121,7 +123,7 @@ text from a result, a script, a menu or a model is ever drawn as rich text (`Tex
 | N7 | Global hotkey per command [R3] | yes | no | Settings > Keyboard lists fixed bindings | **Keyboard Shortcut** action: records a chord, refused when it collides with `bindings.lua`/`forwarding.lua` or Omarchy's; the shell writes `commands-keys.lua` (`k<n> = "<chord>"` only), which `commands.lua` reads as text and never runs; the bind sends `gfkey/1 search run <slot>` (ADR-0067 D-2). Listed in Settings > Keyboard > Keyboard Shortcuts. | M | The socket payload is a slot word; no user text reaches Hyprland; scripts still pass the approval gate. | N2 | P7, P8a, P8b |
 | N8 | Arguments on commands, filled inline [R16][R6] | yes (up to 3) | yes: "fill in its fields in the search field" [A2] | none | Argument chips inside the capsule after the title (macOS model), Tab between them, Return runs; types text, password (dots, never stored or logged), dropdown. | M | Password values: memory only, cleared on close. | N2 | P9, P10 |
 | N9 | Navigation: Esc clears then closes, Backspace on empty goes back, pop to root after idle [R1] | yes | Esc returns from an action to search [A2] | Esc clears then closes; Backspace leaves the Clipboard view | Same stack model for detail views (script output, answers, AI): Esc or Backspace on empty pops one level. Pop to root: Search already forgets its query on close; nothing to add. | S | — | P11 | P11 |
-| N10 | Detail view (long output, previews) [R16 fullOutput] | yes | preview pane (Quick Look [A1]) | the clipboard preview pane | One **detail pane** in the panel's right half (the clipboard preview's geometry, tokens `search.detail*`, not built yet): plain text, monospace option, ANSI colour subset, Copy, scroll. | M | ANSI parser strips everything but SGR colours; no links. | — | P11, P12 |
+| N10 | Detail view (long output, previews) [R16 fullOutput] | yes | preview pane (Quick Look [A1]) | the clipboard preview pane | One **detail pane** in the panel's right half (the clipboard preview's geometry, tokens `search.clipPreview*`): plain text, monospace option, ANSI colour subset, Copy, scroll. | M | ANSI parser strips everything but SGR colours; no links. | — | P11, P12 |
 | N11 | Browse views ⌘1 Apps, ⌘2 Files, ⌘3 Actions, ⌘4 Clipboard [P1]; `/` kind filter [P1] | — | ⌘3 confirmed [A2]; others PRESS | ⌘4 (Clipboard), chips | ⌘1, ⌘2, ⌘3 select the matching chip view (forwarded Super+digit → Ctrl+digit, forwarding.lua:117). `/` filter: not planned (the chips already filter). | S | — | N2 | P13 |
 | N12 | Fallback commands when nothing matches [R18 quick-ai] (page UNCONFIRMED) | yes | Return asks Siri AI [A1] | "No Results for …" | The no-results notice gains rows: **Search Files for "…"** (content search), **Ask Local Model** (when present, D-4), **Create Link / Text Replacement from "…"**. No web search (D-net). | S | — | P11 | P14 |
 | N13 | Import / export settings (encrypted .rayconfig) [R19] | yes | no | none | **Export Commands…** and **Import…** in Settings > Search: one JSON file (quick keys, shortcuts, favorites, links, text replacements; no clipboard, no AI history, no script trust). Importing Raycast's documented snippet and quicklink JSON (R5, R4) maps fields; .rayconfig is encrypted and proprietary: not planned. | S | Imported links and snippets are data; imported scripts are never trusted (D-3). | X, T | E5 |
@@ -137,11 +139,11 @@ text from a result, a script, a menu or a model is ever drawn as rich text (`Tex
 | B2 | Quit All Apps, Quit All Except Frontmost, Restart Frontmost App, Hide Others [R12]; Force Quit; Kill Process (UNCONFIRMED) | yes | no | Force Quit panel | **Quit All Applications…** (asks, the Log Out dialog's list), **Hide Others**, **Force Quit…** opens the existing panel. Kill Process: through Activity Monitor (not a palette list). | S | Quit asks first. | S2 |
 | B3 | Window management: halves, thirds, quarters, center, maximize, next display, custom layouts [R8] | yes | Window menu tiling | `windows tile/arrange/nextOutput` IPC | Every TL4 place, TL23 arrangement and layout, "Move to <display>", Minimize, Full Screen, for the window active when Search opened. Hidden (not offered) when the plugin lacks the feature (tiling.md degraded rules), as macOS Spotlight hides what it cannot do; an unavailable command is never listed. | S | Acts only on the remembered window address (FocusReturn), dropped if it closed. | S3 |
 | B4 | Switch Windows (with minimize, close in ⌘K) [R20] | yes | no | Overview, switcher | **Windows** provider: open windows by title and app, Return focuses (un-minimizes), Actions: Close, Minimize, Move to Space, Move to display. | S | Titles never stored. | S4 |
-| B5 | Search Menu Bar Items of the frontmost app [R20] | yes (needs Accessibility) | Help menu (⇧⌘? [A4]); its menu search UNCONFIRMED on Apple pages | none | **Menu items** group for the window Search opened over, from `MenuBridge` (walk submenus with `aboutToShow`, capped); path "Edit › Find › Find Next", shortcut, toggle state; Return activates after focus returns. Also the T0 Help menu's search later (menubar.md:80). | M | Not stored, not logged, not in usage; only T1/T2 apps; the walk is capped in items, depth and time. | M1, M2, M3 |
+| B5 | Search Menu Bar Items of the frontmost app [R20] | yes (needs Accessibility) | Help menu (⇧⌘? [A4]); its menu search UNCONFIRMED on Apple pages | none | **Menu items** group for the window Search opened over, from `MenuBridge` (what it holds, without a walk: M1 report); path "Edit › Find › Find Next", shortcut, toggle state; Return activates after focus returns. Also the T0 Help menu's search later (menubar.md:80). | M | Not stored, not logged, not in usage; only T1/T2 apps. **Done.** | M1, M2, M3 |
 | B6 | Spaces and displays commands | Previous/Next Space [R8] | Mission Control keys | stages, overview | **Go to Space n**, **Move Window to Space n**, **New Space**, **Overview**, **Display Settings**, **Mirror Displays** (when two), **Use as Main Display**: through `Displays.qml` and the stages/overview IPC. | S | — | S5 |
 | B7 | Grassfield settings toggles | Toggle Appearance, Bluetooth [R12] | Control Center | Control Center | **Wi-Fi**, **Bluetooth**, **Airplane Mode**, **Do Not Disturb** (with "for 1 hour", "until tomorrow"), **Night Light**, **Dark Mode**, **Reduce Motion**, **Reduce Transparency**, **Dock Hiding**, **Stages**, **Menu Bar Hiding**, **Microphone mute**: one row each reading its state ("Turn Wi-Fi Off"), through the Control Center functions. | M | Same functions as Control Center; no new privileges. | S6, S7 |
 | B8 | System state answers | no | partly (calculator-like inline answers) | none | Inline answers: "battery" (charge, time left, health), "wifi" (network, local IP), "ip" (local addresses only, D-net), "disk" (free space per mount), "memory", "uptime", "version" (Grassfield, Omarchy, kernel), "displays". | S | No public IP (D-net). | S8 |
-| B9 | Colour picker (UNCONFIRMED in [R*]) | UNCONFIRMED | Digital Color Meter (app) | none | **Pick Color**: `hyprpicker` (at use time), copies hex; Actions: copy as rgb(), hsl(), QML; the last 20 colours kept (0600). | S | hyprpicker freezes the screen: refused under the lock. | S9 |
+| B9 | Colour picker (UNCONFIRMED in [R*]) | UNCONFIRMED | Digital Color Meter (app) | none | **Pick Colour** and **Ruler**, the frozen screen's tools (ADR-0079 § 3.2; `docs/specs/capture-suite.md` § 3.1), in place of `hyprpicker`; the form copied (hexadecimal, RGB, HSL, `oklch()`) is chosen in the tool's bar. No history of colours. | S | Refused under the lock; not listed while a capture or a recording runs. | S9 |
 | B10 | Focus sessions blocking apps and sites [R15] | yes | Focus modes | Do Not Disturb, menu bar Focus | **Do Not Disturb for…** (B7). App and site blocking: not planned (no site control without a proxy; app blocking would fight the user). | — | — | S6 |
 | B11 | Timers, reminders; Hibernate; the trackpad; other cities (audit of 2026-12-25, A11-41) | UNCONFIRMED | Reminders app | **Built** (`BuiltinCommands.toolCommands`) | "timer 10 min", "rappel 15 h appeler Awa" answered as they are typed (`docs/specs/search.md`), **New Timer or Reminder** (the Feed's field), **Hibernate** (only where the computer can), **Turn Trackpad Off / On** (`docs/specs/shortcuts.md` KS10), **World Clock** (`docs/specs/menubar.md`) | S | Refused under the lock. | A11-41 |
 | B12 | Calendar, My Schedule, join meeting [R13] | yes | Calendar | month grid widget only | Not planned: no event store on the system (§1.1). Would need a calendar data source (owner decision on a dependency) first. | — | — | — |
@@ -152,6 +154,9 @@ text from a result, a script, a menu or a model is ever drawn as rich text (`Tex
 
 **Built by S1, S3 and S6, and what is left (integrator decisions, 2026-11-23):**
 - **Start Screen Saver** is built (`Saver.start()`, in process: Search signals, `shell.qml` connects it; no new IPC function). **Sleep Displays is not offered**: displays-off lives in the security idle module (`shell/security/idle`), so it is a separate security-engineer slice (a function the UI may call, then the command), outside S1.
+- **Stay Awake** (lot 9, ADR-0079 section 3.4; docs/specs/controlcenter.md "Stay Awake"): `set.awake` turns it on until it is turned off,
+  or off (its subtitle says until when); `set.awake.halfhour`, `set.awake.hour` and `set.awake.twohours` turn it on for that long,
+  offered while it is off. Like every built-in command, nothing runs while the session is locked.
 - **Calm for 1 hour / until tomorrow** (Do Not Disturb before lot 5; Calm, the one mode, since Q-42; the commands `set.calm`, `set.calm.hour`, `set.calm.tomorrow`; "quiet", "do not disturb" and "focus" stay keywords) keeps its deadline in `$stateDir/calm-until.json` (0600), read back at start; a deadline in the past turns Calm off, one in the future is re-armed (`shell/notifications/CalmMode.js`, tokens `notification.calmForMs`, `calmTomorrowHour` = 8, `calmCheckMs`). The deadline is not a settings key (no schema change); a settings key would let the Settings app show "until 3:00 PM" and is a follow-up if wanted.
 - **Follow-up, window commands:** "Move to <display>" per named output (names as Settings > Displays gives them; today only Next and Previous Display), and the Layouts section's zones (Left Third, Middle Third, Right Third, the quarter columns: `placeInZone`, capability `tiling-layouts`). Neither is in S3.
 
@@ -198,10 +203,17 @@ text from a result, a script, a menu or a model is ever drawn as rich text (`Tex
 
 ### 2.7 Local AI (owner decision D-net: local model only, opt-in by its presence)
 
+**Amended by ADR-0094 (2026-12-26, owner decisions Q-77 to Q-82; what is built is in its table of slices).** The rows below stay the plan
+for Ollama. Remote providers (Claude Code, then Codex) join the same row through `grassfield-ask`, off by default, with the
+destination written on the row. An agent acting on the system is not part of Search: ADR-0094 D-4. The visible name is **Ask**
+(« Demander »); "Ask Local Model" in the rows below reads Ask, with "On this computer" as its destination. **Say** (« Dire »,
+D-10; `docs/specs/say.md`) is a second row: a local model picks actions in a closed list, Search shows them and Return runs them. Row X6 stays true:
+the model returns names, it runs nothing.
+
 | # | Feature [source] | Raycast | macOS 27 | Grassfield today | Proposal | Effort | Security note | Slices |
 |---|---|---|---|---|---|---|---|---|
 | A1 | Local models through Ollama [R18 local-models, changelog 1.99.0] | yes (also a remote Ollama host) | — | none | Detection of Ollama on **loopback only** (127.0.0.1 or ::1, port 11434), the listener's uid checked in `/proc/net/tcp(6)` (the user or the packaged `ollama` system account), proxies ignored (tested); remote hosts refused; models that run remotely through Ollama refused (spike A1: see "Spike A1" below). | S | ADR-0067 D-4 data rules; opus review. | A1 |
-| A2 | Quick AI: question in the root search, Tab [R18 quick-ai] | yes (Pro) | Return sends the question to Siri AI [A1] | none | **Ask Local Model** row at the end of the results (and the fallback, N12) when a model is present; Return streams the answer into the detail pane (macOS 27 model: Return asks). Tab stays Actions (N3). | M | Sends only the typed text. | A2, A3 |
+| A2 | Quick AI: question in the root search, Tab [R18 quick-ai] | yes (Pro) | Return sends the question to Siri AI [A1] | **Built** (A2, section 3.8) | **Ask** row at the end of the results (and the fallback, N12) when a model is present; Return on it streams the answer into the detail pane. It is never chosen for the person (section 3.8). Tab stays Actions (N3). | M | Sends only the typed text. | A2, A3 |
 | A3 | AI Chat, continue a quick answer in a chat [R18] | yes | — | none | Follow-up questions in the same detail pane (a conversation), Actions: Copy Answer, Paste Answer, New Conversation. Kept in memory only unless "Keep conversations" is on (7 days, 0600). A separate chat window: not planned. | M | History off by default. | A4, A5 |
 | A4 | AI Commands with `{selection}`, `{argument}`, output "Replace Selection" [R18 ai-commands] | yes | Writing Tools | none | Built-in prompts **Summarize**, **Improve Writing**, **Translate to…**, **Explain**, on `{clipboard}` or a typed argument; user-defined ones (name, prompt, placeholders). `{selection}` later and only through a visible "Selected text" chip showing what will be sent (D-4). Output: Copy or Paste (the targeted paste), never automatic. | M | Placeholders resolved only on the user's run; the exact text sent is visible. | A6, A7 |
 | A5 | Model choice, settings | yes | — | — | Settings > Search > Local Model: on/off (on when present, owner), model, keep conversations, Clear. | S | — | E4 |
@@ -242,6 +254,16 @@ proof; the Actions list names no ⌘K. Rows with Actions today: app, setting (Op
 entry brings, destructive ones last), calculator (Copy), file and recent (Open, Show in Files); the clipboard rows keep the CB-8
 menu. The kind-specific actions of P4 to P7 (Open With, Copy Path, Quit, favorites, quick keys, shortcut) arrive with their slices.
 
+**Dictation** (ADR-0094 D-10, slice 2.6). Search opens with Super+Space, Dictation starts with Ctrl-Super-X, and the words come into the
+field as if they were typed: nothing in Search listens. **Dictation never runs a result.** Voxtype can press Return after what it
+typed (`auto_submit`, or a line's end in `append_text`), and that Return would run the first result unread. So Return does nothing in
+the field and in the Actions while Voxtype says that it is transcribing or streaming, and `search.dictationRestMs` after; the person's
+next Return works as usual. `shell/search/Dictation.qml` reads that in Voxtype's own state file (`$XDG_RUNTIME_DIR/voxtype/state`,
+its default and Omarchy's), only while Search is open, and changes nothing in the tool or its settings. Known limits: another
+dictation tool, or a Voxtype whose `state_file` is moved or disabled, is not recognized, and its Return acts like the person's.
+Omarchy's default Voxtype model (`base.en`) hears English only: for French, choose another model in Settings › Keyboard › Dictation
+and set `language` in Voxtype's file.
+
 ### 3.3 Actions panel
 - A glass list of the `menu` class (the PopupMenu used by the clipboard row menu, SearchPanel.qml:1165) anchored to the
   selected row's right side, with a filter field at its top when it has more than 7 actions (Raycast's searchable panel [R2];
@@ -264,8 +286,8 @@ language (the localized name is a keyword of each); Page Up/Down scroll to the g
 
 ### 3.4 Layout, glass and tokens (ADR-0024; master-prompt §5.5)
 - The capsule and panel are unchanged (search.md: 520 wide, rows 63, Inter 17/15). The detail pane takes the clipboard
-  preview's place and width (tokens `search.detail*`, not built yet, derived from the existing `search.clipPreview*` and `search.clipPage*`), so the window grows the way
-  the Clipboard view already does.
+  preview's place and width (its tokens, `search.clipPreview*`: one geometry for both, never shown together), so the window grows the way the Clipboard view
+  already does (section 3.7).
 - Argument chips sit inside the capsule after the command title: the filter chips' geometry and fill (`search.fieldInset`, `search.chipBottom`, `colors.chipFill`), a placeholder in the
   secondary text colour, a password chip with dots.
 - Rows: Quick Key shown as a key cap at the row's right (the menu shortcut style), an inline script output as the subtitle, a
@@ -279,7 +301,8 @@ language (the localized name is a keyword of each); Page Up/Down scroll to the g
 
 ### 3.5 Accessibility
 Each row has an accessible name with its kind ("Wi-Fi, command, On"); the Actions list is a menu (role menu, items with their
-shortcut); argument chips are text fields with their placeholder as name; the detail pane is a read-only text area.
+shortcut); argument chips are text fields with their placeholder as name; the detail pane is a pane named by its title, its text a static
+text, announced when it comes (section 3.7).
 
 ### 3.6 Known limitations (planned behaviour)
 - A password argument reaches a script on its stdin, not as `$n` (ADR-0067 D-3): a Raycast script that reads a password
@@ -292,6 +315,62 @@ shortcut); argument chips are text fields with their placeholder as name; the de
 - Scripts need Landlock ABI 6 or later; on an older kernel no script runs at the Confined and Allow network levels.
 - With Allow access to my session a script has the user's full rights apart from the files rule and the limits.
 - The `ollama` service account name of the Arch package is UNCONFIRMED (see "Spike A1" below).
+
+### 3.7 Detail view (P11, built)
+A text a row opened, beside the results: `Details.js` (pure: the stack, the keys, the scrolling), `DetailPane.qml` (draws one level),
+`Search.qml` (`openDetail`, `updateDetail`, `leaveDetail`, `closeDetails`, `runDetailAction`). Ask (section 3.8) is its first user; the
+visual tests open it over the fixtures' IPC `search detail`.
+- **A level** is `{id, title, subtitle, picture, text, state, message, actions}`. The picture is a PNG held in memory, shown whole over the text. The text is always plain, at most 64 KiB, without control
+  characters or bidirectional overrides. `state` is `waiting` (the horizon line runs over its words, Q-53), `done` or `failed` (the
+  message is an alert in words, never a colour).
+- **Levels stack.** Opening a level that is already open takes its place and closes what covered it. An update for a level that closed is
+  dropped, so a late answer never comes back on the screen.
+- **Keys** (the field keeps the text focus). Esc, or Backspace in the empty field: one level back; on a button, Esc goes back to the field
+  first. Return: the level's first action, and nothing while an answer is awaited (a second Return, or one held down, would stop the
+  question it has just asked). Tab and Shift+Tab walk the buttons (on two lines in a narrow view). Ctrl+C copies the text when nothing is selected in
+  the field. ↑ ↓, Page Up/Down, Ctrl+Home/End scroll the text. Any other key types, and a new query closes every level.
+- **Closing.** The Clipboard view and a lock close it at once; when Search closes, it stays through the panel's fade, then it is dropped.
+- **Copy** gives the text to `wl-copy` on its standard input (a process's arguments can be read by others) and keeps Search open; the
+  button says "Copied" for `search.clipCopiedMs`. The clipboard history may keep it, as any copied text.
+- **Place.** `ClipboardView.previewPlace`: as tall as its text; beside the panel, from the panel's height up to
+  `search.maxHeightFraction` of the screen; under the panel on a narrow display, at most the room there. Past that the text scrolls. Highland Mist of the overlay class, one more blur region.
+- **Tests:** `tests/unit/tst_searchdetails.qml`, `tests/unit/tst_detailpane.qml`, `tests/shell/search_details`.
+
+### 3.8 Ask (A2, built; ADR-0094 D-1 and D-3)
+Puts what was typed to the person's own Ollama and shows the answer in the detail view. `Ask.js` (pure: the question a query makes, how an
+answer is read), `LocalModel.js` (pure: the request, the answer's lines, its ends), `LocalModel.qml` (the listener's identity, the
+processes), `Search.qml` (`mkAsk`, `askModel`, `answerEnded`).
+- **The row.** Group "Ask", always the last one (Say stands just before it, `docs/specs/say.md`), when Ollama is found and the query has at least 2 characters. Its title is the text that
+  will be sent, word for word; its subtitle is where it goes: "On this computer, with llama3.2:3b". A chip hides it: a chip narrows to
+  results. When Ollama is found a moment after Search opened, the row joins and the selection does not move.
+- **It is never chosen for the person.** The first result is selected as before; when Ask is the only row, none is. Return right after
+  typing therefore never sends anything: ↓ then Return does, or a click.
+- **The answer** comes word by word (drawn at most every `motion.fast`), with Stop. Then Copy, Paste when Search opened over a window
+  (the targeted paste of ADR-0034, after Search closed), and Try Again when it did not end by itself. What came before a stop or a
+  failure is kept. A model writes Markdown, and the view draws plain text only: headings, bold and code fences lose their marks, bullets
+  become "•"; a reasoning (`thinking`, or `<think>` in the text) is not shown.
+- **Ends in words:** stopped, too long (64 KiB), Ollama gone, model removed, not enough memory, silent for 3 minutes, interrupted, no
+  answer, anything else. Ollama's own error text is not shown nor written in the journal.
+- **It ends** with Stop, a new query, its view closed, Search closed and the lock. The connection closes, which makes Ollama stop. Nothing is
+  kept: the question and its answer go with the view.
+- **What is sent:** the model's name and the text (Say's request is another one, with its closed list). No instruction, date, language, name, file, window or clipboard is added.
+- **Settings > Search > Ask** (slice 1.3, E4): the switch (`search.localModel.enabled`, on: it does nothing without a model); the model
+  (`search.localModel.model`; empty, or removed since, means the first by name) among those found; and the memory it takes, at least the
+  size Ollama gives for it, since it loads the whole model. Off, the shell asks Ollama nothing. The pane asks the running shell
+  (`search localModels`, which looks and answers `{state, models, sayWith}`) when it is shown, when its window is active again and when the
+  switch is turned on, again every `settings.modelRetryMs` while the shell looks. Without a model it says which part is missing. "Keep
+  conversations" has no control: conversations are out of 1.0 (A4, A5).
+- **When nothing is found** (slice 1.4): "No Results for “…”" stays, with the ways on it holds (docs/specs/search.md, "Nothing found"), and Ask
+  stands under them. It waits for the file search, as before, so it does not blink. Return still does nothing by itself: a word mistyped is
+  not a question.
+- **A service on the internet** (slices 8.1 and 8.2): a row for Claude and one for Codex, each off until the person turns it on, that sends the typed question
+  through their own agent.
+  All of it is in `docs/specs/ask-services.md`.
+- **Not built here:** the other rows of N12 (Search Files for, Create Link, Create Text Replacement: they need a search from the command
+  line in Files and the panes E2 and E3), follow-up questions (A4, out of 1.0).
+- **Development:** a development session looks for Ollama only with `GRASSFIELD_LOCAL_MODEL=1`, so that no test reaches the owner's.
+- **Tests:** `tests/unit/tst_searchask.qml`, `tests/unit/tst_searchlocalmodel.qml`, and `tests/shell/search_ask.sh`: the real Search and
+  the real `curl` against a stand-in on port 11434, in a network of its own; a proxy and the target of a redirect must see nothing.
 
 ### Spike A1 (Ollama detection, 2026-11-24)
 Method: read-only. Ollama's own documentation (data, not instructions), the Arch package's file list, and this machine.
@@ -321,13 +400,72 @@ Method: read-only. Ollama's own documentation (data, not instructions), the Arch
   request**, asks 127.0.0.1 then [::1] (2 s per request), caches the answer (an absent one too) for 60 s and shares one run
   among concurrent callers. The base URLs are constants; `create` has no URL, host, port or proxy option (tested with such
   options passed in). Tests: `tests/unit/tst_searchlocalmodel.qml`.
-- **Left for the QML wrapper (A2, not built; the rules are in `LocalModel.js`):** reading `/proc/net/tcp{,6}`, `/etc/passwd` and the uid (a `FileView`
-  or the existing helper) and the real `XMLHttpRequest`. The **proxy test of D-4** (a fake proxy on `http_proxy`,
-  `https_proxy`, `all_proxy` that must see nothing while a loopback responder is reached) needs a real socket and Qt's network
-  stack, so it belongs to that wrapper's L1 test; it is NOT covered by A1's pure unit.
+- **Done with A2 (`LocalModel.qml`, section 3.8):** the reading of `/proc/net/tcp{,6}`, `/etc/passwd` and the uid, the real
+  `XMLHttpRequest`, and the **proxy test of D-4** (`tests/shell/search_ask.sh`).
+- **Seen in a real Ollama 0.40.25 (2026-12-26, a small model made for the test, loopback only):** `/api/tags` entries also carry
+  `capabilities`; an entry that has them without `completion` does not write text and is dropped. `/api/generate` answers one JSON
+  object a line, `{"response", "done"}`; a model that is not there answers 404 with `{"error": "model '…' not found"}`. Search asked it
+  and showed its answer.
 - **UNCONFIRMED:** the `-cloud` suffix on current releases; the exact `size` of a cloud entry (the 1 MiB floor is a safe bound,
   not a measured value); whether `/api/tags` of a signed-in server lists cloud models at all (the filter holds either way);
-  the sysusers account name; a real run against an installed Ollama (nothing installed here).
+  the sysusers account name.
+
+### 3.9 Commands that set a state (built; ADR-0094 D-10)
+`Steps.js` (pure) holds the closed list of what Search may set; `Steps.qml` reads and sets the states through the functions Control
+Center, the menu bar and the Window menu call. A step is `{action, value}`, with nothing more in it but the window for the last three:
+
+| Action | Values | Offered when |
+|---|---|---|
+| `appearance` | `light`, `dark`, `auto` | always |
+| `volume` | a whole number from 0 to 100 (per cent) | there is an output |
+| `mute` | `on`, `off` | there is an output |
+| `media` | `play`, `pause`, `next`, `previous` | something can play |
+| `calm` | `on`, `off`, `hour`, `tomorrow` | always |
+| `nightlight` | `on`, `off` | Night Light works on this computer |
+| `open` | the id of a desktop entry | always; refused when there is no such entry |
+| `settings` | a page or a place of Settings (`SearchIndex.js`) | always |
+| `place` | a place of the Window menu (`Minimized.tilePlaces`) | the plugin tiles |
+| `arrange` | an arrangement of the Window menu (`Minimized.arrangeLayouts`) | the plugin arranges |
+| `minimize` | `on` | always |
+
+A window is named in one way: `window`, its address, or `app`, the id of a desktop entry, which means the window of that app used last (a
+minimized one only when all are). It is looked up when the step runs: a window that closed is dropped, never replaced by another.
+
+- **It sets, it never toggles.** A step whose state is already there changes nothing, so running it twice is running it once. Another
+  track is always another one; Calm for a time starts that time again.
+- **One place applies a step** (`Steps.apply`): it refuses a step outside the list, an action the machine cannot do, and everything while
+  the session is locked. The rows go through it: a row that says "Mute" mutes, and one that says "Unmute" unmutes. Toggle Appearance keeps
+  its name and sets the other appearance than the one on the screen.
+- **New rows:** Dark Appearance, Light Appearance, Automatic Appearance (ids `sys.appearance.dark`, `.light`, `.auto`), each offered when
+  it is not the setting already. "dark mode" and "light mode" find these, no longer the toggle.
+- **A level typed:** "volume 40", "set the volume to 40 %" gives Set Volume to 40% (`sys.volume.set`), the first of the commands. The
+  query must hold one whole number from 0 to 100, a word for the volume, and nothing else than a few link words, so a file named "volume 2
+  notes" is still found first. "volume +10" is a change, not a level: no row. The row depends on the query, so it is not in the catalogue.
+- **A level is heard:** a level above 0 gives a muted output its sound back, as in Control Center (`Audio.setVolume`), and its undo makes it
+  silent again. Two exceptions: a list that mutes stays silent whatever level it sets after, and one step down asked by an agent
+  (`docs/specs/act.md`) leaves a muted output silent, as the volume key does.
+- **A window named by its app:** "files left", "put Files on the left", "minimize files" act on that app's window instead of the one Search
+  opened over (`win.named`). Every word must be understood: the place in the words of the Window menu, the start of the name of one open
+  app, and link words around them. Two apps that match as well, an app without a window or a word too many give no row. A window that is
+  placed comes forward when Search closes (`FocusReturn.choose`).
+- **Which app a word means** (`Steps.js findApp`): Search's own ranking, without what was picked before, so the answer does not depend on
+  habits. Two apps first together are never settled by a guess.
+- **A list** (`Steps.run`) runs its steps in order. One step outside the closed list refuses the whole list. A step that cannot be done is
+  told (`ended`) and the next ones go on. When the list opens an app and then places its window, it waits for that window, at most
+  `search.stepWindowWaitMs`. A new list ends one that waits. Each row above is a list of one step.
+- **Undo** (`sys.undo`): "Undo", or "Undo All" after several steps, says under it what it puts back, and is offered only when something
+  can be. It keeps, in memory and for the last list only, the state read just before each step:
+  - it goes back in reverse order; a state set twice goes back to what it was ahead of the first time;
+  - what the person changed since stays as they left it;
+  - Calm that had an end gets that end back, unless its time has passed;
+  - a window goes back to its place, or to its size and place from before it was tiled (the plugin's `previous`); after an arrangement, so
+    do the other windows it took, as long as they are still in it. A window that was in an arrangement goes back to its zone, but its former
+    neighbours no longer come forward with it. The places come from the plugin's reply (`TilingLink.places`), read just before each step and
+    before the undo; when it does not answer, there is nothing to put back;
+  - an app or a page that opened and a track that was skipped have no undo. Neither do the commands outside the closed list (Wi-Fi, Trash,
+    power).
+- **Tests:** `tests/unit/tst_searchsteps.qml`, `tests/unit/tst_searchbuiltin.qml`, `tests/unit/tst_windowtiling.qml`, `tests/shell/search_steps.sh` (the real services),
+  `tests/shell/audio_dev_guard.sh`.
 
 ## 4. Slice plan
 
@@ -349,15 +487,16 @@ slice runs `just check-quick`, the tests it touches, `just check-inventory` for 
 | P4 | File and app actions: Open With ›, Show in Files, Glance, Copy Path, Move to Trash (path checks), Quit, Hide, desktop actions. | P3b | Unit: argv per action, a link or folder refused for Trash; L1: Open With submenu screenshot. |
 | P5 | Quick Keys: store, matcher (exact, prefix, rest as argument), Add Quick Key… sheet. | P3b, E1b | Unit: match order vectors from [R1]; invalid keys refused; L1 screenshot of the key cap. |
 | P6 | Favorites strip (empty field, reorder by drag and by Actions Move Up/Down) and Reset Ranking; usage file gains `cmd:` keys (version 3, v2 migrated). | P3b | Unit `tst_searchranking.qml`: v2→v3 migration, reset per id, menu ids never recorded; L1 empty-field screenshot with and without favorites. |
-| P7 | Keyboard Shortcut… recorder: chord capture, collision check against the parsed `bindings.lua`/`forwarding.lua` (`Bindings.js`) and Omarchy's, slots `k1`…`k99`. | P3b | Unit: collisions refused, slot allocation, the chord's label. |
+| P7 | Keyboard Shortcut… recorder: chord capture, collision check against the session's own shortcuts (`OwnShortcuts.holder`; the recorder is the one of Settings, `ShortcutChangeSheet.qml`), slots `k1`…`k99`. | P3b | Unit: collisions refused, slot allocation, the chord's label. |
 | P8a (not built) | `commands.lua` in `config/hypr/grassfield`: reads `commands-keys.lua` with `input.lua`'s `read_table` (never run), validates chords, skips taken ones, binds `gfkey/1 search run k<n>`; one `require` in `bindings.lua`. | — | Lua test (as `tests/shell/session_input.sh`): hostile files (code, long lines, escapes, unknown modifiers, taken chords) bind nothing; a valid pair binds the event. |
 | P8b (not built) | The shell (`CommandStore`) writes `commands-keys.lua` from `commands.json`; `SessionConfig.qml` watches it; `Shortcuts.js` `search: {run: ["word"]}`; IPC `run(slot)` through `Commands.run` (origin `hotkey`); Settings > Keyboard > Keyboard Shortcuts lists them. | P7, P8a, E1b | Unit `tst_shortcuts.qml`: `run` accepted with a slot word only; the generator writes only `k<n> = "<chord>"` whatever the titles (fuzz 1 000 cases); a script behind a slot still meets the approval gate and its confirmation; `tests/security/ipc_inventory.sh` updated. L1 nested: a bound chord runs Toggle Dark Mode. |
+
 | P9 | Argument chips model (pure): types, required/optional, dropdown data, percent-encoding. | P1 | Unit: [R16] ARGUMENTS vectors; password values absent from every log and model dump. |
 | P10 | Argument chips UI in the capsule, Tab between them, Return runs. | P9 | L1 screenshot with three chips at 1.25; unit key map. |
 | P11 | Detail view stack (push/pop, Esc/Backspace), plain text pane, Copy. | P3b | Unit: stack transitions; L1 screenshot. |
 | P12 | ANSI SGR subset parser (pure) and monospace streaming view (caps 1 MiB, 2 000 lines). | P11 | Unit: SGR colours mapped to tokens, every other escape stripped (OSC 8 links, cursor moves), caps. |
 | P13 | ⌘1, ⌘2, ⌘3 browse views on the chips. | P2 | Unit `ClipboardView.opensView`-style key tests on AZERTY scan codes; L1. |
-| P14 | Fallback rows on no results (Search Files for, Ask Local Model when present, Create Link / Text Replacement). | P11, (A2 for the AI row) | Unit: rows per state; L1 screenshot. |
+| P14 | Fallback rows on no results (Search Files for, Create Link / Text Replacement; Ask: **built**, section 3.8). | P11, (A2 for the AI row) | Unit: rows per state; L1 screenshot. |
 
 **Lane S: built-in commands** (`shell/search/Commands*.js` providers, calling `shell/services/*`)
 
@@ -371,7 +510,7 @@ slice runs `just check-quick`, the tests it touches, `just check-inventory` for 
 | S6 | Toggles batch 1: Wi-Fi, Bluetooth, Airplane, Do Not Disturb (+ for 1 hour / until tomorrow), Night Light (B7, B10). | P2 | Unit: title follows state ("Turn Wi-Fi Off"); calls the Control Center functions; DND expiry restores. |
 | S7 | Toggles batch 2: Dark Mode, Reduce Motion, Reduce Transparency, Dock Hiding, Menu Bar Hiding, Stages, Microphone. | S6 | Unit as S6; `tests/ci/ui_names.py` passes on the new strings. |
 | S8 | System state answers (B8). | P2 | Unit: answer text from fake services, en/fr; no network call (grep test: no `http` in the provider). |
-| S9 | Pick Color (hyprpicker at use time) and colour history. | P3b | Unit: argv, hex parsing, formats; absent tool hides the row; refused under the lock. |
+| S9 | Pick Colour and Ruler (the capture toolbar's requests). **Built** with ADR-0079 lot 9 (`BuiltinCommands.js` `captureCommands`), and Draw on Screen with lot 11 (§ 3.5 of the capture spec; listed while the helper is busy too). | ADR-0066 A5, A6 | Unit: each command asks for its tool; not offered while the helper is busy; refused under the lock. |
 | S10 | Timers (B11). | S1 | Unit: parse "10 min", "1h30", "10 minutes thé"; notification at end (fake clock); Cancel. |
 | S11 | New Memo, Memos provider read of the store (ADR-0051 format, read-only, size caps). | P2 | Unit with a fixture store; malformed store gives no rows. |
 | S12 | Search Memos rows and open. | S11 | L1 screenshot. |
@@ -381,9 +520,58 @@ slice runs `just check-quick`, the tests it touches, `just check-inventory` for 
 
 | # | Slice | Depends on | Acceptance tests |
 |---|---|---|---|
-| M1 | Spike: walk a real DBusMenu tree through `aboutToShow` in nested (Qt app, Chromium, Firefox), measure items and time, check side effects; decide shell-side walk vs a bridge `layout` request (menu/1 additive). Report in the spec. | — | Spike report with numbers; no code merged unless trivial. |
-| M2 | Menu items provider: capped walk (depth 4, 500 items, 300 ms, 50 rows shown), path labels, shortcut, toggle state; Return activates after FocusReturn. | M1, P2 | Unit with a fake MenuBridge tree: caps, disabled items, separators skipped, labels mnemonic-stripped (`_File`); activation only for the remembered window. |
-| M3 | Privacy and degradation: no record in usage, no log of labels; T0 apps show nothing; bridge absent shows nothing. | M2 | Unit; grep test on logs. L1 nested with a Qt test app. |
+| M1 | **Done** (2026-12-26, report below). Spike: walk a real DBusMenu tree through `aboutToShow` in nested (Qt app, Chromium, Firefox), measure items and time, check side effects; decide shell-side walk vs a bridge `layout` request (menu/1 additive). Report in the spec. | — | Spike report with numbers; no code merged unless trivial. |
+| M2 | **Done** (2026-12-26, "M2 and M3 as built" below). Menu items provider: the tree `MenuBridge` holds, without a walk (M1); a title of the bar that came empty is asked once; path labels, shortcut, toggle state; Return activates after FocusReturn. | M1, P2 | Unit with a fake MenuBridge tree: caps, disabled items, separators skipped; nothing is asked of a submenu; activation only for the remembered window. |
+| M3 | **Done** (2026-12-26). Privacy and degradation: no record in usage, no log of labels; T0 apps show nothing; bridge absent shows nothing. | M2 | Unit; grep test on logs in `tests/shell/search_menu.sh`. L1 nested with a Qt test app. |
+
+**M1 report (2026-12-26): what applications give, and what a walk adds.** Real applications on a private bus, each in a window of a headless compositor,
+with `grassfield-menu-bridge` owning the registrar. For each: `GetLayout(0, -1, [])` as the bridge sends it, then `AboutToShow` on every submenu until
+nothing new came, then the layout again. "Commands" are the visible items with a label that open nothing.
+
+| Application | Commands given at once | Submenus given empty | After a walk of everything | Time of the walk | What the walk did |
+|---|---|---|---|---|---|
+| Kate (a text open) | 315 (38 disabled) | 10: Open With, encodings, color themes, sessions, highlighting… | 1,356 | 708 ms | wrote KDE's cache of applications in the home folder |
+| Konsole | 125 (11) | 1: Switch Profile | 126 | 50 ms | nothing seen |
+| Okular (a PDF open) | 94 (16) | none | 94 | 37 ms | nothing seen |
+| Chromium | 43 (8) | none | 43 | 10 ms | nothing seen |
+| qBittorrent | 32 (4) | none | 32 | 41 ms | nothing seen |
+| Electron 45, its own default menu | **0** | its 4 titles | 18 | 12 ms | nothing seen |
+
+"Nothing seen": no new window, no file changed in the home folder. The time of the first `GetLayout` was 2 to 134 ms; the bridge spends it when the window takes the
+focus, before Search opens. Other work ran on the computer meanwhile, so the times are high.
+
+**Decisions**
+1. **No walk.** Search reads the tree that `MenuBridge` already holds. Five applications out of six give their commands there; what a walk adds to Kate is
+   1,041 rows of lists (encodings, languages), which nobody looks for in Search, for 0.7 s and a file written.
+2. **One exception:** a title of the menu bar that came empty is asked once, when the person types, as the menu bar asks when it opens it. An Electron
+   application gives nothing before. A submenu inside a menu is never asked.
+3. **No `layout` request in menu/1.** The bridge does not change.
+
+Not measured: a Hyprland session with the plugin (these windows had their menus read at their D-Bus address), an application whose labels are in French, and VLC, which does not
+start as root. Without a menu to read: Firefox (its preference is off by default) and GTK 4 applications.
+
+**M2 and M3 as built** (`shell/search/Menus.{js,qml}`). Type "word wrap" over Kate: **In Kate** lists Dynamic Word Wrap, "View › Word Wrap · On". Return chooses it.
+- **Which menus**: those of the window that was active when Search opened, and no other. Without menus to read (GTK 4, Firefox, no plugin, no bridge) nothing shows.
+- **A row** is the command's label, with its place in full, its first shortcut, and On or Off when it is a check mark (a choice among several says On when it is the
+  one in use). Hidden and disabled commands are left out. The icon is the application's.
+- **What goes with the words**: a word of the label begins with them, or all the words begin words of its place and its label ("edit find"). From two letters; five rows
+  at most, the Best Result among them. Inside a word nothing counts: "on" would bring every "Icon".
+- **Best Result** (`Menus.first`): Return must do the same thing whatever window is in front, so an application found by its name comes first, and a command or a Settings
+  page whose name begins with the words too. Else the best score: "save" over an editor is its Save, not Start Screen Saver.
+- **An application that fills a menu when it opens** (Electron): its empty titles are asked once for each opening of Search, from the second letter, 20 at most. Its
+  commands come a moment later. A submenu is never asked.
+- **Choosing**: the command is looked for again by its place and label in the menus as they are then, since an application can number them again. When it is gone or
+  disabled, Search says so and stays. Else Search closes and `MenuBridge.activate` sends the choice once the window has the keyboard back.
+- **While Search is open** the menu bar keeps the application's menus, as under a menu of its own (`MenuBridge.held`, docs/specs/menu-bridge.md MB11).
+- **Nothing is kept**: a label can name a document. It is not in the ranking's history, not in the journal, not in what Keep saves. These rows give it to no model, and Say to none in the 1.0 (docs/specs/say.md section 5). Settings › Search ›
+  Commands turns these rows off with the others.
+- **Time**: 1,356 commands (Kate with every menu filled) are read in 23 ms when they change, then 7 ms for each key. Kate gives 315.
+
+Tried with the real Search and the real bridge over Kate and an Electron application, in a headless compositor without the plugin: the window and its menus' address were given by hand.
+Not verified: a Hyprland session, where the keyboard's return to the window is measured by `docs/specs/menu-bridge.md` MB12 for the menu bar.
+
+**Tests:** `tests/unit/tst_searchmenus.qml`; `tests/shell/search_menu.sh` (the real Search and `MenuBridge` with a stand-in for the bridge: what it was told, in order, and the labels
+looked for in the log and in the shell's folders).
 
 **Lane T: text** (`shell/search/Placeholders.js`, `Links.js`, `TextReplacements.js`; `apps/clipboard-helper/` for T11; `apps/settings/` pane)
 
@@ -430,11 +618,11 @@ slice runs `just check-quick`, the tests it touches, `just check-inventory` for 
 | # | Slice | Depends on | Acceptance tests |
 |---|---|---|---|
 | A1 | Spike + detection: loopback only, `/api/version` and `/api/tags`, cached 60 s, cloud/remote models excluded (method established in the spike from Ollama's API docs), absent → nothing shown. | — | Unit with a fake responder (XHR mocked): a non-loopback URL is impossible to configure; remote models dropped; timeouts. Spike notes in the spec. Opus review with A2. |
-| A2 | Ask Local Model row + streaming answer into the detail pane (NDJSON over XHR), Stop, Copy, Paste. | A1, P11 | Unit: stream parser (partial lines, errors); the request body contains exactly the typed text; aborted on close and on lock. **Moved here from A1 (ADR-0067 D-4):** the proxy test (`http_proxy`, `https_proxy`, `all_proxy` set to a fake proxy that must see nothing while a loopback responder is reached). **The listener check is re-run right before each POST** (the 60 s detection cache is a time-of-check window). L1 with a fake local server (sandbox-local). |
-| A3 | Answer actions and the fallback row. | A2, P14 | Unit. |
+| A2 | **Built** (section 3.8). Ask row + streaming answer into the detail pane (NDJSON, over `curl`: ADR-0067 D-4 amended), Stop, Copy, Paste. | A1, P11 | Unit: stream parser (partial lines, errors); the request body contains exactly the typed text; aborted on close and on lock. **Moved here from A1 (ADR-0067 D-4):** the proxy test (`http_proxy`, `https_proxy`, `all_proxy` set to a fake proxy that must see nothing while a loopback responder is reached). **The listener check is re-run right before each POST** (the 60 s detection cache is a time-of-check window). L1 with a fake local server (sandbox-local). |
+| A3 | **Built** (section 3.8). Answer actions and the fallback row. | A2, P14 | Unit. |
 | A4 | Conversation in the pane (follow-ups), memory only. | A2 | Unit: context window cap, New Conversation clears. |
 | A5 | Keep conversations (7 days, 0600 store, Clear). | A4, E4 | Unit: retention pruning, modes, clear. |
-| A6 | Built-in AI commands (Summarize, Improve Writing, Translate to…, Explain) on `{clipboard}` or an argument, with the "text to send" chip shown before sending. | A2, T1 | Unit: prompts built from templates; nothing sent until Return on the chip view. Opus review. |
+| A6 | **Built** (`docs/specs/text-commands.md`). Built-in AI commands (Summarize, Improve Writing, Translate to…, Explain) on `{clipboard}` or an argument, with the "text to send" chip shown before sending. | A2, T1 | Unit: prompts built from templates; nothing sent until Return on the chip view. Opus review. |
 | A7 | User-defined AI commands (name, prompt, placeholders) in `commands.json`. | A6 | Unit: placeholders resolved only at run; export excludes nothing secret (no history). |
 
 **Lane E: settings and schema** (`config/schema/grassfield.schema.json`, `apps/settings/`)
@@ -445,10 +633,10 @@ slice runs `just check-quick`, the tests it touches, `just check-inventory` for 
 | E1b | `CommandStore.qml`, the one writer of `commands.json` (atomic, 0600, `write-private.sh`), and the `search` IPC item functions for the Settings app (`addItem`, `updateItem`, `removeItem`, `importFile`), refused while locked; `docs/specs/security.md` IPC surface. | E1a | Unit: validation through the IPC path, the 64 KiB cap, refusal under the lock, the file's mode, two quick requests both kept; `tests/security/ipc_inventory.sh`. Review note (X1/E1a): a commands.json that fails validation is kept aside and never overwritten; the store keeps serving the last good copy and writes only after the person agrees. |
 | E2 | Settings > Search: Scripts folders (Add Folder…, Open Folder), show Menu Items, show System State, Links list entry. | E1a | `tst_settingssearch.qml` extended; L1 screenshot. |
 | E3 | Settings > Keyboard > Text Replacements (macOS pane: table Replace / With, +, −). | E1b, T4 | Unit for the model; L1 screenshot en and fr. |
-| E4 | Settings > Search > Local Model (on/off, model, keep conversations, Clear). | E1a, A1 | Unit; L1. |
+| E4 | **Built** without the conversations (section 3.8). Settings > Search > Ask (on/off, model, memory). | E1a, A1 | Unit; L1. |
 | E5 | Export Commands… / Import… (and Raycast snippet and quicklink JSON import). | E1b, T2, T4 | Unit: round trip; Raycast fixtures map; approvals and history never exported. |
 
-**The `commands.json` v1 format (E1a; `shell/search/CommandsFile.js`, tests `tst_commandsfile.qml`).** `{"v": 1}` plus six optional lists, each at most 2 000 items, the file at most 256 KiB (262 144 bytes; a bigger file is refused as `too-big` like any other and never truncated), read with the JsonSafety rules; any unknown key, wrong type, out-of-bounds value or duplicate refuses the whole file (the result carries the path and a reason, never a partly accepted file):
+**The `commands.json` v1 format (E1a; `shell/search/CommandsFile.js`, tests `tst_commandsfile.qml`).** `{"v": 1}` plus seven optional lists (the seventh, `kept`: `docs/specs/keep.md`), each at most 2 000 items, the file at most 256 KiB (262 144 bytes; a bigger file is refused as `too-big` like any other and never truncated), read with the JsonSafety rules; any unknown key, wrong type, out-of-bounds value or duplicate refuses the whole file (the result carries the path and a reason, never a partly accepted file):
 - `quickKeys` `{key, command}`: key `^[a-z0-9][a-z0-9 ]{0,15}$` without a trailing space, unique.
 - `shortcuts` `{slot, chord, command}`: slot `k1`..`k99`, unique; chord = one to four distinct modifiers of `Super Ctrl Alt Shift` then a key `^[A-Za-z0-9_]{1,32}$` or `code:<n>`, unique ignoring case.
 - `favorites`: command ids, unique. Command ids match `^[a-z][a-z0-9.-]{0,63}$`.

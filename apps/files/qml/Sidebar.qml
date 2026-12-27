@@ -4,7 +4,7 @@ import Grassfield.Ui
 import "TagColors.js" as TagColors
 
 // Sidebar: Favorites (standard folders that exist, then the folders the user added), Locations (system volume, Solid
-// volumes with eject, Network when a KIO network worker is installed, Trash) and Tags (the tags in use: a click lists the
+// volumes and the phones Grassfield Connect can open, with eject, Network when a KIO network worker is installed, Trash) and Tags (the tags in use: a click lists the
 // items with that tag in the shown folder and below, a drop tags the dropped items, the context menu removes the tag from
 // the sidebar). Items accept drops. Favorites can be edited as in the Finder (FP-27, owner report 2026-11-07): folders
 // dragged between its rows are added where the insertion line shows, a folder of the user's own is dragged to another
@@ -102,10 +102,15 @@ FocusScope {
     function openPlaceMenu(entry: PlaceRow, x: real, y: real, keyboard: bool): void {
         if (!root.editable || !entry.removable)
             return;
-        root.tab.win.menuLayer.open([{id: "newTab", text: qsTr("Open in New Tab")}, {separator: true},
+        root.tab.win.menuLayer.open([{id: "newTab", text: qsTr("Open in New Tab")}, {id: "newWindow", text: qsTr("Open in New Window")},
+                                     {id: "beside", text: qsTr("Open Beside")}, {separator: true},
                                      {id: "unlist", text: qsTr("Remove from Sidebar")}], x, y, id => {
             if (id === "newTab")
                 root.tab.win.newTab(entry.url, null);
+            else if (id === "newWindow")
+                root.tab.win.manager.newWindow(entry.url, null);
+            else if (id === "beside")
+                root.tab.win.openBeside(entry.url);
             else if (id === "unlist")
                 root.app.removeFromSidebar(entry.url);
         }, list, keyboard);
@@ -146,15 +151,18 @@ FocusScope {
         }
     }
 
-    // Eject (File > Eject, Ctrl+E, and Eject in the sidebar item's context menu): the volume of the row the
-    // keyboard is on while the sidebar has the focus, else the one whose folder is shown; -1 when that is not an ejectable,
-    // idle volume. The toolbar buttons are out of the Tab chain, so this is the keyboard path to the eject button.
+    // Eject, or Unmount for a volume that does not leave its drive (File > Eject, Ctrl+E, and the sidebar item's context menu):
+    // the volume of the row the keyboard is on while the sidebar has the focus, else the one whose folder is shown; -1 when that
+    // is not a mounted, idle volume (the system's own is never one). The toolbar buttons are out of the Tab chain, so this is the keyboard path to the eject button.
     property int ejectRow: -1
+    // ejectRow only unmounts: the menus say so.
+    property bool ejectUnmounts: false
 
     function updateEject(): void {
         const row = list.activeFocus ? root.keyRow : root.currentRow;
         const item = row >= 0 ? list.itemAtIndex(row) as PlaceRow : null;
-        root.ejectRow = item && item.ejectable && !item.busy ? row : -1;
+        root.ejectRow = item && (item.ejectable || item.unmountable) && !item.busy ? row : -1;
+        root.ejectUnmounts = root.ejectRow >= 0 && item.unmountable;
     }
 
     // Unmounts (and ejects) the volume of ejectRow; false when there is none.
@@ -278,16 +286,19 @@ FocusScope {
 
     ListView {
         id: list
+        // FocusRing.outset
+        property real pixelRatio: PixelGrid.ratio(Window.window, Screen.devicePixelRatio)
+        readonly property real ringRoom: PixelGrid.stroke(Tokens.controlFocusOutline, list.pixelRatio) + PixelGrid.stroke(Tokens.controlFocusGap, list.pixelRatio)
         anchors.fill: parent
-        anchors.topMargin: Math.max(root.topInset, Tokens.windowSidebarPanelInset) + Tokens.spacingSm - Tokens.controlFocusOutline
-        // Room for the focus ring outside the rows, on every side (the list clips): the rows stand where they did.
-        anchors.leftMargin: Tokens.windowSidebarPanelInset + Tokens.filesSidebarInset - Tokens.controlFocusOutline
-        anchors.rightMargin: Tokens.filesSidebarInset - Tokens.controlFocusOutline
+        anchors.topMargin: Math.max(root.topInset, Tokens.windowSidebarPanelInset) + Tokens.spacingSm - list.ringRoom
+        // Room for the whole focus ring outside the rows, its gap too, on every side (the list clips): the rows stand where they did.
+        anchors.leftMargin: Tokens.windowSidebarPanelInset + Tokens.filesSidebarInset - list.ringRoom
+        anchors.rightMargin: Tokens.filesSidebarInset - list.ringRoom
         anchors.bottomMargin: Tokens.windowSidebarPanelInset
-        topMargin: Tokens.controlFocusOutline
-        bottomMargin: Tokens.controlFocusOutline
-        leftMargin: Tokens.controlFocusOutline
-        rightMargin: Tokens.controlFocusOutline
+        topMargin: list.ringRoom
+        bottomMargin: list.ringRoom
+        leftMargin: list.ringRoom
+        rightMargin: list.ringRoom
         model: root.places
         clip: true
         focus: true
@@ -336,7 +347,7 @@ FocusScope {
         section.delegate: Item {
             id: header
             required property string section
-            width: ListView.view.width - 2 * Tokens.controlFocusOutline
+            width: ListView.view.width - 2 * list.ringRoom
             // Recents has no heading.
             height: header.section === "recents" ? 0 : Tokens.filesSidebarHeaderHeight
             visible: header.section !== "recents"
@@ -361,19 +372,10 @@ FocusScope {
                 }
             }
 
-            Text {
-                textFormat: Text.PlainText
-                anchors.left: parent.left
-                anchors.leftMargin: Tokens.spacingSm
-                anchors.bottom: parent.bottom
-                anchors.bottomMargin: Tokens.spacingXs
+            // The apps' one sidebar header (docs/design-system.md section 12.9).
+            SidebarHeader {
+                anchors.fill: parent
                 text: header.section === "favorites" ? qsTr("Favourites") : header.section === "tags" ? qsTr("Tags") : qsTr("Locations")
-                color: Appearance.windowSecondary
-                font.family: Appearance.fontFamily
-                font.pixelSize: Tokens.typographyCaptionSize
-                font.weight: Tokens.typographyTitleWeight
-                Accessible.role: Accessible.Heading
-                Accessible.name: text
             }
         }
 
@@ -386,7 +388,7 @@ FocusScope {
             readonly property real lineY: root.insertGap >= 0 ? root.gapY(root.insertGap) : -1
             visible: lineY >= 0
             x: Tokens.spacingXs
-            width: list.width - 2 * Tokens.controlFocusOutline - 2 * Tokens.spacingXs
+            width: list.width - 2 * list.ringRoom - 2 * Tokens.spacingXs
             height: Tokens.filesDropBorder
             radius: height / 2
             y: lineY - height / 2
@@ -405,12 +407,17 @@ FocusScope {
         required property string kind
         required property bool mounted
         required property bool ejectable
+        required property bool unmountable
+        required property bool locked
         required property bool busy
         required property string tag
         required property int tagColor
         // A standard folder whose disk does not answer (PlacesModel): listed, dimmed, as the Finder shows a server that went
         // away.
         required property bool unavailable
+
+        // Eject reads the row: it is asked again once the row is there.
+        Component.onCompleted: Qt.callLater(root.updateEject)
 
         readonly property bool current: entry.index === root.currentRow
         readonly property bool keyed: list.activeFocus && entry.index === root.keyRow
@@ -420,7 +427,8 @@ FocusScope {
         // A Favorites place that Remove from Sidebar takes away (a folder of the user's own, a standard folder, Applications).
         readonly property bool removable: entry.section === "favorites" && (entry.pinned || entry.kind === "folder" || entry.kind === "applications")
         // The place takes a drop into it (the items move or copy there; a tag tags them).
-        readonly property bool takesItems: entry.mounted && entry.kind !== "network" && entry.kind !== "recents" && entry.kind !== "savedSearch" && !(entry.isTag && root.choosing)
+        // Not a phone: its own folders do, once open; at its top there are only its memories.
+        readonly property bool takesItems: entry.mounted && entry.kind !== "network" && entry.kind !== "phone" && entry.kind !== "recents" && entry.kind !== "savedSearch" && !(entry.isTag && root.choosing)
 
         // The row's menu at window coordinates (a right click, the Menu key).
         function openMenu(x: real, y: real, keyboard: bool): void {
@@ -438,22 +446,28 @@ FocusScope {
                     else if (id === "delete")
                         root.app.removeSavedSearch(entry.tag);
                 }, list, keyboard);
-            } else if (entry.ejectable && !entry.busy) {
-                // A removable volume: Eject (the same action as the button on the row).
-                root.tab.win.menuLayer.open([{id: "eject", text: qsTr("Eject")}], x, y, id => {
+            } else if ((entry.ejectable || entry.unmountable) && !entry.busy) {
+                // A removable volume: Eject (the same action as the button on the row). Any other but the system's: Unmount.
+                root.tab.win.menuLayer.open([{id: "eject", text: entry.ejectable ? qsTr("Eject") : qsTr("Unmount")}], x, y, id => {
                     if (id === "eject")
                         root.places.eject(entry.index);
+                }, list, keyboard);
+            } else if (entry.locked && !entry.busy) {
+                // An encrypted volume: a click asks for its password too.
+                root.tab.win.menuLayer.open([{id: "unlock", text: qsTr("Unlock…")}], x, y, id => {
+                    if (id === "unlock")
+                        root.openEntry(entry);
                 }, list, keyboard);
             } else if (entry.removable) {
                 root.openPlaceMenu(entry, x, y, keyboard);
             }
         }
 
-        width: ListView.view.width - 2 * Tokens.controlFocusOutline
+        width: ListView.view.width - 2 * list.ringRoom
         height: Tokens.filesSidebarItemHeight
         opacity: entry.unavailable ? Tokens.materialDisabledOpacity : 1
         Accessible.role: Accessible.ListItem
-        Accessible.name: DisplayName.text(entry.name)
+        Accessible.name: entry.locked ? qsTr("%1, locked").arg(DisplayName.text(entry.name)) : DisplayName.text(entry.name)
         Accessible.selectable: true
         Accessible.selected: entry.current
         Accessible.onPressAction: root.openEntry(entry)
@@ -516,7 +530,7 @@ FocusScope {
             textFormat: Text.PlainText
             anchors.left: glyph.right
             anchors.leftMargin: Tokens.spacingSm
-            anchors.right: eject.visible ? eject.left : parent.right
+            anchors.right: eject.visible ? eject.left : opening.visible ? opening.left : lock.visible ? lock.left : parent.right
             anchors.rightMargin: Tokens.spacingXs
             anchors.verticalCenter: parent.verticalCenter
             text: DisplayName.text(entry.name)
@@ -524,6 +538,32 @@ FocusScope {
             font.family: Appearance.fontFamily
             font.pixelSize: Tokens.typographyBodySize
             font.weight: Tokens.typographyMenuWeight
+        }
+
+        // A volume or a phone being opened: a phone answers in a second or ten (docs/specs/files.md FP-20b).
+        Spinner {
+            id: opening
+            objectName: "filesPlaceOpening"
+            visible: entry.busy && !entry.ejectable
+            anchors.right: parent.right
+            anchors.rightMargin: Tokens.spacingSm
+            anchors.verticalCenter: parent.verticalCenter
+            width: Tokens.filesSidebarEjectSize
+            height: width
+            Accessible.name: qsTr("Opening %1").arg(DisplayName.text(entry.name))
+        }
+
+        // Locked: the sign beside the name, at the place of the eject button.
+        Icon {
+            id: lock
+            objectName: "lockGlyph"
+            visible: entry.locked
+            anchors.right: parent.right
+            anchors.rightMargin: (Tokens.filesSidebarItemHeight - width) / 2
+            anchors.verticalCenter: parent.verticalCenter
+            name: "lock"
+            size: Tokens.filesSidebarEjectSize
+            color: plate.symbolColor
         }
 
         ToolButton {

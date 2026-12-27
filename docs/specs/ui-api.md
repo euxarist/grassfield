@@ -120,6 +120,7 @@ add HorizonProgress
 add HorizonPager
 add SproutScale
 add SproutPath
+add HistoryGraph
 add MistPhase
 add Bindings
 add ShortcutList
@@ -128,6 +129,11 @@ add SearchIndex
 add PointerDevices
 add InputMethods
 add OwnShortcuts
+add GrassfieldMark
+add TextArea
+add AnswerGuard
+add SidebarHeader
+add SaidCapsule
 ```
 
 ## Property changes of public types
@@ -264,6 +270,10 @@ Properties added to a public type (not machine-checked: the block above tracks t
   comment), which amends the line above that says no shipped field does. `UninstallLogic.jiggleAngle()` removed (the delete
   mode stands still). Test: `tests/unit/tst_shellforms.qml`.
 
+- 2026-12-26 `SearchField.escapeClears` (bool, default `true`): `false` leaves Escape to the host with the text untouched. Search sets
+  it: Esc on a chip, in the detail view or in the clipboard's preview cleared the text before Search saw the key. Test:
+  `tests/unit/tst_controlstext.qml`.
+
 - 2026-12-10 `ToolButton` takes the focus by Tab (`focusPolicy: Qt.TabFocus`, was `Qt.NoFocus`): every toolbar button is in
   the Tab chain, a click still does not take the focus (audit T6). `FocusRing` gains `outset` (readonly real,
   `control.focusOutline` + `control.focusGap`): the ring stands 2 px off the shape. Tests: `tst_controlsbuttons`,
@@ -383,12 +393,22 @@ Properties added to a public type (not machine-checked: the block above tracks t
   (`hasSource`, `form`, `origin`, `drawnRect`, `startScale`, `fadeDuration`, `scaleAt`). Used by the shell's Overlay. Test:
   `tests/unit/tst_sprout.qml`.
 
+- 2026-12-18 add HistoryGraph (the System Stats status item, docs/specs/menubar.md item 6): a line graph of `values` (oldest
+  first) over `maximum`, the newest at the right edge and `capacity` samples (default `stats.historySamples`) across the
+  width, stroked in `color` (default `colors.text`) at `stats.graphStroke` over a fill at `fillOpacity` (default
+  `stats.barGraphFillOpacity`); read-only `points`, `inset`. Decorative for the screen reader: its caller says the value.
+  Test: `tests/unit/tst_historygraph.qml`.
+
 - 2026-12-12 `MistPhase` (ADR-0075, owner decision Q-52: the Mist follows the time of day) and on `Appearance`: `dayPhase`
   (string, default `""`), `mistPhased` (`{output: true}`, default `{}`), `mistPhaseNow` (the glided `{light, dark, shadow}`),
   `mistPhaseShown(output)`, `mistTintOn(output, darkTone)`, `shadowOn(output)`; `mistFloor()` and `mistTint()` take an optional
   tint, `mistBand()` and `barBand()` an optional output (their result carries `tint`). `Material.tintColor` defaults to
   `Appearance.mistTintOn(screenName, Appearance.dark)` and its shadow to `Appearance.shadowOn(screenName)`. Existing users
   unchanged while the host sets neither (the apps). Test: `tests/unit/tst_mistphase.qml`.
+- 2026-12-15 `MenuItem`: a disabled row reports pointer moves through `hovered` and never `clicked`; `PopupMenu.hoverRow`
+  treats a disabled row like the gap between rows, and `PopupMenu` keeps a press on itself (disabled rows, separators,
+  headers, padding) so it never reaches the host's click-outside area (PR #99). Existing users unchanged (the volume
+  menu's rows are never disabled). Test: `tests/unit/tst_popupmenu.qml`.
 
 - 2026-12-24 `add SearchIndex` (JS; usage audit of 2026-12-24, T3): the one vocabulary and matcher of the searches that find a
   setting. `pages()` (every page of Grassfield Settings: id, group or parent, title, icon, keywords, `also`), `available(list,
@@ -413,9 +433,46 @@ Properties added to a public type (not machine-checked: the block above tracks t
   characters are ignored). `LockMessage.hint` (string, default "": a line that is not an error, under the message and the Caps Lock hint;
   the fingerprint reader). Tests: `tests/security/tst_passwordfield.qml`, `tst_lockmachine.qml`.
 
+- 2026-12-14 add GrassfieldMark (ADR-0040, "Horizon"): the Grassfield mark drawn so that its horizon line is on whole device
+  pixels at every size and scale: the hills from a hills-only SVG (`mark/grassfield-mark-hills*.svg`, written by
+  `branding/brandkit-proposal/build-horizon.py`) decoded at whole device pixels, the line a rounded Rectangle whose top and
+  thickness are whole device pixels, a mist gap of at least one device pixel, the ink moved onto the window's device grid
+  wherever the host puts the mark (it watches its ancestors' moves and re-parenting up to the window's root, so a
+  mark built before its page is placed, a Loader's item in a Settings row, follows the page's later moves). Properties: `size` (the mark's logical width), `color`
+  (default `Appearance.glyphTint`), `followsText` (default `false`: Text Size as a symbol, `Appearance.symbolSize`),
+  `accessibleName` (default `""`: ignored by assistive technology), `version` (`"auto"` by default: the full version from a
+  drawn width of `mark.fullFrom`, the optical one below; `"optical"` or `"full"` force one: About forces the optical one, its
+  size following Text Size across `mark.fullFrom`), `pixelRatio`; read-only `isGrassfieldMark`, `scaledSize`, `full`, `widthPixels`, `hillsPixels`, `gapPixels`,
+  `linePixels`, `heightPixels`, `lineItem`, `hillsItem`; `align()`. The mark's places draw it (`tests/ci/mark_places.py`);
+  Search's About result keeps `Icon` (its results name a symbol). Test: `tests/unit/tst_grassfieldmark.qml` (at 1, 1.25, 1.5
+  and 2).
+- 2026-12-26 add TextArea (docs/specs/files.md "Comments"; ADR-0103 lot C6; `docs/specs/ui.md`, Text fields): a text field of several
+  lines, the form of `TextField`: `text`, `length`, `readOnly`, `placeholderText`, `accessibleName`, `accessibleDescription`, `editor`
+  (its TextEdit, read-only alias), `fieldFocused`, `focusField(reason)`, `small` (small text, for a card), `pixelRatio`. It grows from
+  `minimumHeight` to `maximumHeight`, then scrolls; Tab goes to the next control. `accepted()` is Ctrl+Return, Return adds a line; with
+  `acceptsReturn` (default false; a message) Return is `accepted()` and Shift+Return adds the line. Users: the comment of a card in
+  Files, the message of Messages. Test: `tests/unit/tst_controlstext.qml`.
+
+- 2026-12-26 `Sheet.panelWidth` (real, default `control.sheetWidth`): a sheet that shows steps side by side asks for more; it still narrows
+  with its window. Test: `tests/unit/tst_connectapp.qml`.
+
+- 2026-12-27 add AnswerGuard (docs/specs/system-dialogs.md, common rule 3; ADR-0035, amendment of 2026-12-27): which keys and clicks answer
+  a question that comes by itself. `armMs` (default `panel.alertArmMs`), `active` (default true; false for a panel that starts it itself),
+  `armed` (read it), `start()`, `stop()`, `early()`, `answers()`, `chooses()` (a choice, which answers nothing by itself), `refuses(event)`,
+  `moved()`, `reached(control)`, signal `strayed()`. It moved from `shell/overlay`. `Sheet.guard` (AnswerGuard, default null) and
+  `Sheet.counts()`: a sheet that follows it; its confirm and extra buttons then wait, Cancel and Esc do not. Users: the permission alert and
+  Files' questions before a program runs, the Terminal's clipboard question, the shell's request of an agent and screen-sharing picker.
+  Tests: `tests/unit/tst_accessalert.qml`, `tst_fileskiosheets.qml`, `tst_terminalwindow.qml`; `tests/shell/agent_request`,
+  `share_picker_panel`.
+- 2026-12-27 `SidebarHeader` added: the header over a sidebar's group of rows (docs/design-system.md section 12.9): `text`; in capitals
+  on screen, in its own case for a screen reader. Used by Files' and the Store's sidebars; Files drew it in sentence case, against
+  section 12.9 (ADR-0107). `SaidCapsule` added, moved from the Viewer: `text` ("" hides it) and `maximumWidth`; the Viewer and the Store.
+  Tests: `tests/unit/tst_sidebarheader.qml`, `tst_glassclasses.qml`.
+
 ## Compiled types of `Grassfield.I18n`
-`Grassfield.Ui` is QML and JS only; the one compiled plugin the shell loads is `Grassfield.I18n` (`ui/i18n`), so a compiled
-public type lives there. Not machine-checked (the block above tracks the qmldir). Append-only, one line each.
+`Grassfield.Ui` is QML and JS only; the one compiled plugin the shell loads at its start is `Grassfield.I18n` (`ui/i18n`), so a compiled
+public type lives there. (`Grassfield.Drawing`, `ui/drawing`, is Draw on Screen's own and loaded on its first use:
+`docs/specs/capture-suite.md` § 3.5.) Not machine-checked (the block above tracks the qmldir). Append-only, one line each.
 
 - 2026-11-24 `add TimeZones singleton` (`ui/i18n/timezones.h`): zones and cities from the system tzdata (`QTimeZone`, city
   table from `zone1970.tab`, read-only, parsed once, a missing file leaves the zones Qt lists), and DST-correct conversion of

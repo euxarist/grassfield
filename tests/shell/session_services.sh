@@ -161,13 +161,13 @@ check test "$a $b $c $("$tmp/ns" status)" = "off off off on"
 # --- screenshots, autostart, units, packaging ---------------------------------------------------------------------------
 sys=$root/config/hypr/grassfield/system.lua
 desc="screenshots: Super+Shift+3 (by keycode) runs Grassfield's capture of the screen, Super+Shift+4 and Print a selection, never Omarchy's tool (ADR-0035 D-10)"
-check bash -c 'grep -q "SUPER + SHIFT + code:12\", capture(\"screen\")" "$1" && grep -q "SUPER + SHIFT + code:13\", capture(\"selection\")" "$1" && grep -q "hl.bind(\"PRINT\", capture(\"selection\")" "$1" && grep -q "exec_cmd(\"/usr/lib/grassfield/grassfield-capture \" .. mode)" "$1" && ! grep -q "omarchy-capture" "$1"' _ "$sys"
+check bash -c 'grep -q "^bind(\"SUPER + SHIFT + code:12\", \"Screenshot of the screen\", capture(\"screen\"))" "$1" && grep -q "^bind(\"SUPER + SHIFT + code:13\", \"Screenshot of a selection\", capture(\"selection\"))" "$1" && grep -q "^bind(\"PRINT\", \"Screenshot of a selection\", capture(\"selection\"))" "$1" && grep -q "exec_cmd(\"/usr/lib/grassfield/grassfield-capture \" .. mode)" "$1" && ! grep -q "omarchy-capture" "$1"' _ "$sys"
 desc="Capture Text: Super+Shift+2 and the keypad's 2 (keycodes 11 and 88) run grassfield-capture text, each bound once, in the real session only (ADR-0066 A4)"
-check bash -c 'grep -q "hl.bind(\"SUPER + SHIFT + code:11\", capture(\"text\")" "$2" && grep -q "hl.bind(\"SUPER + SHIFT + code:88\", capture(\"text\")" "$2" && ! grep -Eq "code:(11|88)\"" "$1" && for k in 11 88; do [ "$(grep -c "code:$k\"" "$2")" = 1 ] || exit 1; done' _ "$root/config/hypr/grassfield/bindings.lua" "$sys"
+check bash -c 'grep -q "^bind(\"SUPER + SHIFT + code:11\", \"Capture text from the screen\", capture(\"text\"))" "$2" && grep -q "^also(\"SUPER + SHIFT + code:88\", \"SUPER + SHIFT + code:11\", \"Capture text from the screen\", capture(\"text\"))" "$2" && ! grep -Eq "code:(11|88)\"" "$1" && for k in 11 88; do [ "$(grep -c "(\"SUPER + SHIFT + code:$k\"" "$2")" = 1 ] || exit 1; done' _ "$root/config/hypr/grassfield/bindings.lua" "$sys"
 desc="capture toolbar: Super+Shift+5 (by keycode) opens the shell's toolbar, bound once (bindings.lua, not system.lua); Ctrl+Super+Esc runs grassfield-capture stop in the real session (ADR-0045 OC-1)"
-check bash -c 'grep -q "bind(\"SUPER + SHIFT + code:14\", \"Screenshot and recording options\", shell(\"capture\", \"toggle\"))" "$1" && ! grep -q "code:14" "$2" && grep -q "hl.bind(\"SUPER + CTRL + ESCAPE\", capture(\"stop\")" "$2" && ! grep -q "ESCAPE" <(grep -v "SUPER + ALT + ESCAPE\|CTRL + SHIFT + ESCAPE" "$1")' _ "$root/config/hypr/grassfield/bindings.lua" "$sys"
+check bash -c 'grep -q "bind(\"SUPER + SHIFT + code:14\", \"Screenshot and recording options\", shell(\"capture\", \"toggle\"))" "$1" && ! grep -q "code:14" "$2" && grep -q "^bind(\"SUPER + CTRL + ESCAPE\", \"Stop the screen recording\", capture(\"stop\"))" "$2" && ! grep -q "ESCAPE" <(grep -v "SUPER + ALT + ESCAPE\|CTRL + SHIFT + ESCAPE\|SUPER + SHIFT + ESCAPE" "$1")' _ "$root/config/hypr/grassfield/bindings.lua" "$sys"
 desc="screenshots and the capture toolbar: the numeric keypad's 3, 4 and 5 (keycodes 89, 83 and 84, the same with NumLock on or off) do what the top row's do, each bound once, outside Settings' list of literal bind() lines"
-check bash -c 'grep -q "hl.bind(\"SUPER + SHIFT + code:89\", capture(\"screen\")" "$2" && grep -q "hl.bind(\"SUPER + SHIFT + code:83\", capture(\"selection\")" "$2" && grep -q "also(\"SUPER + SHIFT + code:84\", \"SUPER + SHIFT + code:14\", \"Screenshot and recording options\", shell(\"capture\", \"toggle\"))" "$1" && ! grep -q "code:84" "$2" && ! grep -Eq "code:(83|89)" "$1" && ! grep -Eq "^bind\(\"[^\"]*code:(83|84|89)" "$1" && for k in 83 84 89; do [ "$(grep -c "code:$k\"" "$1" "$2" | awk -F: "{ s += \$2 } END { print s }")" = 1 ] || exit 1; done' _ "$root/config/hypr/grassfield/bindings.lua" "$sys"
+check bash -c 'grep -q "^also(\"SUPER + SHIFT + code:89\", \"SUPER + SHIFT + code:12\", \"Screenshot of the screen\", capture(\"screen\"))" "$2" && grep -q "^also(\"SUPER + SHIFT + code:83\", \"SUPER + SHIFT + code:13\", \"Screenshot of a selection\", capture(\"selection\"))" "$2" && grep -q "also(\"SUPER + SHIFT + code:84\", \"SUPER + SHIFT + code:14\", \"Screenshot and recording options\", shell(\"capture\", \"toggle\"))" "$1" && ! grep -q "code:84" "$2" && ! grep -Eq "code:(83|89)" "$1" && ! grep -Eq "^bind\(\"[^\"]*code:(83|84|89)" "$1" && for k in 83 84 89; do [ "$(grep -c "code:$k\"" "$1" "$2" | awk -F: "{ s += \$2 } END { print s }")" = 1 ] || exit 1; done' _ "$root/config/hypr/grassfield/bindings.lua" "$sys"
 # Hyprland's code:N is the xkb keycode (evdev + 8): the installed keymap data must give these keys those numbers.
 xkb_codes=/usr/share/X11/xkb/keycodes/evdev
 if [[ -r $xkb_codes ]]; then
@@ -179,7 +179,7 @@ fi
 desc="screenshots: slurp's crosshair layer (namespace selection) is never faded out, so no picture shows it (ADR-0035 D-10)"
 check grep -q 'hl.layer_rule({ name = "gf-capture-selection-no-anim", match = { namespace = "^selection\$" }, no_anim = true })' "$root/config/hypr/grassfield/windows.lua"
 desc="capture toolbar: the countdown plate's layer goes without a fade, and both capture layers are blurred (ADR-0045 OC-1)"
-check bash -c 'grep -q "hl.layer_rule({ name = \"gf-capture-countdown-no-anim\", match = { namespace = \"^grassfield-capture-countdown\$\" }, no_anim = true })" "$1" && grep -q "|stages|capture|capture-countdown|capture-thumbnail)\\$\" }, blur = true" "$1"' _ "$root/config/hypr/grassfield/windows.lua"
+check bash -c 'grep -q "hl.layer_rule({ name = \"gf-capture-countdown-no-anim\", match = { namespace = \"^grassfield-capture-countdown\$\" }, no_anim = true })" "$1" && grep -q "|stages|capture|capture-countdown|capture-thumbnail|miniature|miniature-part)\\$\" }, blur = true" "$1"' _ "$root/config/hypr/grassfield/windows.lua"
 desc="floating thumbnail: its cards map and unmap without a fade, so none is left in the next picture (ADR-0066 A2)"
 check grep -q 'hl.layer_rule({ name = "gf-capture-thumbnail-no-anim", match = { namespace = "^grassfield-capture-thumbnail\$" }, no_anim = true })' "$root/config/hypr/grassfield/windows.lua"
 desc="capture toolbar: its own layer maps without a fade, so the keyboard hand-over between displays does not blink the bar (ADR-0045 OC-1)"
@@ -217,7 +217,7 @@ LUA
   FINALIZE_RC=1 run_auto
   check grep -q -- "--no-block grassfield-shell.service grassfield-security.service" "$tmp/auto/log"
   desc="autostart: every unit of ours that starts by itself is in it, once"
-  check bash -c '[[ $(sed -n "s/.*--no-block //p" "$1" | tr " " "\n" | sort | uniq -d | wc -l) == 0 && $(sed -n "s/.*--no-block //p" "$1" | wc -w) == 15 ]]' _ "$tmp/auto/log"
+  check bash -c '[[ $(sed -n "s/.*--no-block //p" "$1" | tr " " "\n" | sort | uniq -d | wc -l) == 0 && $(sed -n "s/.*--no-block //p" "$1" | wc -w) == 17 ]]' _ "$tmp/auto/log"
   desc="autostart: every unit it names is installed"
   missing=""
   for u in $(sed -n 's/.*--no-block //p' "$tmp/auto/log"); do [[ -f $pk/systemd/$u ]] || missing+=" $u"; done
@@ -238,6 +238,21 @@ desc="grassfield-secrets-handover.service: none of the options that would put it
 check bash -c '! grep -qE "^(PrivateUsers|PrivateTmp|PrivateDevices|PrivateNetwork|NetworkNamespacePath|PrivateIPC|IPCNamespacePath|PrivateMounts|PrivatePIDs|MountAPIVFS|BindLogSockets|BindPaths|BindReadOnlyPaths|TemporaryFileSystem|RootDirectory|RootImage|ExtensionDirectories|ExtensionImages|ProtectSystem|ProtectHome|ProtectProc|ProcSubset|ProtectKernelTunables|ProtectKernelModules|ProtectKernelLogs|ProtectControlGroups|ProtectClock|ProtectHostname|ReadWritePaths|ReadOnlyPaths|InaccessiblePaths|ExecPaths|NoExecPaths)=" "$1"' _ "$u"
 desc="grassfield-secrets-handover.service: Type=notify with a 10 s start limit, no [Install], runs the helper where CMake installs it"
 check bash -c 'grep -qx "Type=notify" "$1" && grep -qx "NotifyAccess=main" "$1" && grep -qx "TimeoutStartSec=10" "$1" && ! grep -q "^\[Install\]" "$1" && grep -qx "ExecStart=/usr/lib/grassfield/grassfield-secrets-handover" "$1" && grep -q "RUNTIME DESTINATION lib/grassfield" "$2" && grep -q "cmake --install \"\$srcdir/secrets-handover-build\"" "$3"' _ "$u" "$root/apps/secrets-handover/CMakeLists.txt" "$pk/arch/PKGBUILD"
+# The backups (owner decision Q-129, ADR-0104): an hourly timer and a oneshot; the units' names are what the In Progress host reads, and
+# neither is a template (launchers make transient units of that prefix).
+t=$pk/systemd/grassfield-backup.timer
+desc="grassfield-backup.timer: hourly, made up for after a time off, not at the session's start, session only, started by the autostart, installed by the PKGBUILD with its two units"
+check bash -c 'grep -qx "OnCalendar=hourly" "$1" && grep -qx "Persistent=true" "$1" && grep -qx "RandomizedDelaySec=10min" "$1" && grep -qx "ConditionEnvironment=GRASSFIELD_SESSION=1" "$1" &&
+  grep -qx "Unit=app-org.grassfield.Settings@backup.service" "$1" && sed -n "/^  local later = /,/^  hl.exec_cmd/p" "$2/config/hypr/grassfield/autostart.lua" | grep -q " grassfield-backup.timer " &&
+  for f in grassfield-backup.timer app-org.grassfield.Settings@backup.service app-org.grassfield.Settings@restore.service; do grep -qF "packaging/systemd/$f" "$2/packaging/arch/PKGBUILD" || exit 1; done &&
+  ! ls "$2/packaging/systemd" | grep -q "@\.service$"' _ "$t" "$root"
+for unit in "backup:run --scheduled" "restore:run-restore"; do
+  desc="app-org.grassfield.Settings@${unit%%:*}.service: a oneshot behind everything else, session only, no core file, no Qt D-Bus message dump, a stop that reaches the program alone"
+  check bash -c 'for l in "Type=oneshot" "ExecStart=/usr/lib/grassfield/grassfield-backup $2" "ConditionEnvironment=GRASSFIELD_SESSION=1" "Slice=background.slice" "IOSchedulingClass=idle" "LimitCORE=0" \
+    "UnsetEnvironment=QDBUS_DEBUG" "NoNewPrivileges=yes" "KillMode=mixed" "TimeoutStartSec=infinity"; do grep -qx -- "$l" "$1" || exit 1; done; ! grep -q "^\[Install\]" "$1"' _ "$pk/systemd/app-org.grassfield.Settings@${unit%%:*}.service" "${unit#*:}"
+done
+desc="app-org.grassfield.Settings@restore.service: gives a folder back its rights (a shared folder's set-group-ID is one), which RestrictSUIDSGID= refuses; the backup, which writes none, keeps it"
+check bash -c '! grep -q "^RestrictSUIDSGID=" "$1/app-org.grassfield.Settings@restore.service" && grep -qx "RestrictSUIDSGID=yes" "$1/app-org.grassfield.Settings@backup.service"' _ "$pk/systemd"
 # ADR-0041 step 2b (U31): pacman's local database watched by a path unit; its oneshot service waits for a transaction's
 # burst to settle and asks the shell for a check (`update check system`); both start with the session and skip themselves
 # outside it; nothing runs as root.
@@ -307,7 +322,7 @@ check bash -c 'grep -qx "Type=notify" "$1" && grep -qx "NotifyAccess=main" "$1" 
 desc="grassfield-prompter.service: the security process's unit is an argument (--peer-unit grassfield-security.service: the secret sheets run beside the polkit agent since ADR-0041 S3, ADR-0035 decision 9-7), the socket directory is kept for the menu bridge, no [Install]"
 check bash -c 'grep -qx "ExecStart=/usr/lib/grassfield/grassfield-prompter --peer-unit grassfield-security.service" "$1" && grep -qx "RuntimeDirectory=grassfield" "$1" && grep -qx "RuntimeDirectoryPreserve=yes" "$1" && grep -qx "UMask=0077" "$1" && ! grep -q "^\[Install\]" "$1" && ! grep -q "^Environment=" "$1"' _ "$u"
 desc="grassfield-prompter: installed where its unit runs it, built, tested and packaged by the PKGBUILD, which declares gcr-4 and libsecret (step 9e)"
-check bash -c 'grep -q "RUNTIME DESTINATION lib/grassfield" "$1" && grep -q "packaging/systemd/grassfield-prompter.service DESTINATION lib/systemd/user" "$1" && grep -q "cmake --install \"\$srcdir/prompter-build\"" "$2" && grep -q "\"\$srcdir/prompter-build/prompter-unit-tests\"" "$2" && grep -qE "^  depends=\(.* gcr-4 libsecret( [^)]*)?\)" "$2" && grep -qE "^ +quickshell gcr-4 libsecret\)" "$2"' _ "$root/bridges/prompter/CMakeLists.txt" "$pk/arch/PKGBUILD"
+check bash -c 'grep -q "RUNTIME DESTINATION lib/grassfield" "$1" && grep -q "packaging/systemd/grassfield-prompter.service DESTINATION lib/systemd/user" "$1" && grep -q "cmake --install \"\$srcdir/prompter-build\"" "$2" && grep -q "\"\$srcdir/prompter-build/prompter-unit-tests\"" "$2" && grep -qE "^  depends=\(.* gcr-4 libsecret( [^)]*)?\)" "$2" && grep -qE "^ +quickshell gcr-4 libsecret( [^)]*)?\)" "$2"' _ "$root/bridges/prompter/CMakeLists.txt" "$pk/arch/PKGBUILD"
 # ADR-0035 decision 10-1 (opus review of step 10, MAJOR): Omarchy's bt-agent never runs beside the bridge's pairing agent.
 # Its drop-in skips it in this session and stops it with the session that started it (Omarchy's unit has no PartOf=, and
 # the user manager can outlive a logout); the bridge's unit stops one still running before it starts, one way only

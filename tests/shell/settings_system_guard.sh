@@ -188,7 +188,9 @@ out=$(run 0) || true
 res=$(grep -E 'RESULT' <<<"$out" || true)
 echo "$res"
 check "real: the 3 wpctl actions run, the failing one and the 8 D-Bus actions (no bus here) report" "$(has 'dev=false ok=3 refused=9' "$res")"
-check "real: a failing tool's reason is a written sentence, not its stderr" "$(has 'reasons=b.act=the system services cannot be reached|failing=the system did not complete it|' "$res")"
+# (the tool and the bus answer each in its own time: the reasons are read whatever their order)
+reasons=$(sed -n 's/.* reasons=\(.*\) details=.*/\1/p' <<<"$res" | tr '|' '\n' | sort -u)
+check "real: a failing tool's reason is a written sentence, not its stderr" "$([[ $reasons == $'b.act=the system services cannot be reached\nfailing=the system did not complete it' ]] && echo 0 || echo 1)"
 check "real: the tool's stderr line, named by its program, goes to Show Details only (failureDetail)" "$(has 'details=failing=wpctl: Error: simulated failure' "$res")"
 # The app runs with GRASSFIELD_LANG=en (see run()): the reasons are the English source strings whatever catalog is installed on the
 # machine (outside a dev session the app loads /usr/share/grassfield/translations). The tools still see C: forceCLocale.

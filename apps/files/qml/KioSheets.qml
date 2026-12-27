@@ -21,6 +21,7 @@ Item {
     // The question this window shows ({} for none), and the sheet for it (KioSheetsLogic.js).
     property var request: ({})
     readonly property var spec: KioSheetsLogic.sheet(root.request)
+    readonly property bool asksPassword: root.spec !== null && root.spec.password !== undefined
     property int shownId: -1
     // The question the choices below belong to: a question hidden a moment (another sheet, a menu) keeps them.
     property int choicesFor: -1
@@ -35,11 +36,16 @@ Item {
         if (id < 0)
             return;
         root.shownId = -1;
-        root.prompts.reply(id, {
+        const reply = {
             button: button,
             applyToAll: root.applyToAll,
             alwaysTrust: root.alwaysTrust
-        });
+        };
+        // A password goes with the button that gives it, and nowhere else: the field is emptied.
+        if (root.asksPassword && button === root.spec.confirmId)
+            reply.password = sheet.fieldText;
+        sheet.setField("");
+        root.prompts.reply(id, reply);
     }
 
     // The safe answer, as Esc gives it (the progress window closes with a question up).
@@ -61,6 +67,7 @@ Item {
             root.choicesFor = id;
         }
         root.request = current;
+        sheet.setField("");
         if (id >= 0 && root.spec === null) {
             // A kind this version doesn't know: stop the operation rather than leave it waiting.
             root.shownId = id;
@@ -97,9 +104,21 @@ Item {
         }
     }
 
+    // For a question that lets a program run or trusts a server (KioSheetsLogic's `consent`).
+    AnswerGuard {
+        id: consent
+        active: false
+        onStrayed: root.alwaysTrust = false
+    }
+
     Sheet {
         id: sheet
         keepsKeyboard: true
+        guard: root.spec !== null && root.spec.consent === true ? consent : null
+        withField: root.asksPassword
+        fieldPassword: true
+        placeholder: root.asksPassword ? root.spec.password : ""
+        confirmEnabled: !root.asksPassword || sheet.fieldText !== ""
         title: root.spec ? root.spec.title : ""
         message: root.spec ? root.spec.message : ""
         confirmText: root.spec ? root.spec.confirmText : ""
@@ -214,7 +233,12 @@ Item {
             visible: root.detailsShown && root.request && root.request.kind === "certificate"
             text: qsTr("Always trust “%1”").arg(root.request && root.request.host ? root.request.host : "")
             checked: root.alwaysTrust
-            onToggled: root.alwaysTrust = checked
+            onToggled: {
+                if (sheet.counts())
+                    root.alwaysTrust = checked;
+                else
+                    checked = Qt.binding(() => root.alwaysTrust);
+            }
         }
     }
 }

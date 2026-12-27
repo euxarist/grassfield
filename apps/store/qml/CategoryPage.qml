@@ -2,11 +2,13 @@ import QtQuick
 import Grassfield.Ui
 import "Store.js" as Store
 
-// One category (spec SR8): its apps by name, and a source filter (All, then each source present) when there is more than one.
+// One category (spec SR8): its ground with its name and sentence (CategoryBanner), its apps by name, and a source filter (All,
+// then each source present) when there is more than one.
 ScrollPage {
     id: root
 
-    property string categoryTitle: ""
+    // {id, title, symbol, icons} (StoreBackend::categories).
+    property var category: ({})
     property var apps: []
     property string kind: ""
 
@@ -16,9 +18,18 @@ ScrollPage {
     readonly property var kinds: Store.kindsIn(root.apps)
     readonly property var shown: root.kind === "" ? root.apps : root.apps.filter(a => a.kind === root.kind)
 
-    title: root.categoryTitle
+    // The page's title is the banner's.
+    title: ""
+    headerHeight: Tokens.storePageHeadingTop
     Accessible.role: Accessible.Pane
-    Accessible.name: root.title
+    Accessible.name: root.category.title || ""
+
+    CategoryBanner {
+        width: root.contentWidth
+        title: root.category.title || ""
+        symbol: root.category.symbol || ""
+        icons: root.category.icons || []
+    }
 
     SegmentedControl {
         visible: root.kinds.length > 1

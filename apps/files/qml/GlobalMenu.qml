@@ -31,6 +31,8 @@ Platform.MenuBar {
     readonly property bool writable: bar.folder !== null && bar.folder.writable
     // Where Paste, Move Item Here and New Folder put items: the title's folder (BrowserTab.targetFolder, audit F11).
     readonly property var target: bar.tab ? bar.tab.targetFolder : null
+    // Two folders: the other one takes items (BrowserTab.otherFolder).
+    readonly property bool otherFolder: bar.tab?.otherFolder !== undefined && bar.tab.otherFolder !== null
     readonly property bool targetWritable: bar.target !== null && bar.target !== undefined && bar.target.writable
     // Items can be renamed, cut and trashed (BrowserTab.itemsEditable: a writable folder or a tag search).
     readonly property bool editable: bar.folder !== null && !bar.inTrash && (bar.folder.writable || bar.folder.isSearch)
@@ -50,6 +52,15 @@ Platform.MenuBar {
     // Open With list, and Open With then acted on the new selection: review of 72272e4).
     // Shortened in its middle when long (BrowserWindow.menuName): the menu bar keeps its menus' width.
     readonly property string firstName: bar.folder && bar.folder.selectedCount === 1 ? bar.label(bar.win.menuName(DisplayName.text(bar.folder.nameAt(bar.folder.selectedRows()[0])))) : ""
+    // Open in New Tab and Open in New Window: one folder selected, as in the item menu.
+    readonly property bool oneFolder: {
+        const f = bar.folder;
+        return f && f.selectedCount === 1 && !f.isTrash && f.isDirAt(f.selectedRows()[0]);
+    }
+    readonly property bool oneArchive: {
+        const f = bar.folder;
+        return f && f.selectedCount === 1 && !f.isTrash && !f.isApplications && !f.isDirAt(f.selectedRows()[0]) && String(bar.app.archiveFolder(f.selectedUrls()[0])) !== "";
+    }
     // Open With: for a selection of files (re-read when the selection changes), the applications for them and Other…, the
     // Choose Application panel (ADR-0035 5c-1).
     readonly property bool openWithFiles: {
@@ -70,6 +81,18 @@ Platform.MenuBar {
         // With Terminal for an executable script (FilesApp::applicationsFor).
         return bar.app.applicationsFor(f.selectedUrls(), true);
     }
+
+    // File > Quick Actions: what can be done to the selected items and the folder of the person's own actions (BrowserTab.quickActionItems), read
+    // again on every selection and when that folder changes.
+    readonly property var quickActions: {
+        const f = bar.folder;
+        void (f ? f.selectedCount : 0);
+        void bar.app.hasUserActions;
+        return bar.tab && bar.tab.quickActionItems ? bar.tab.quickActionItems(f, true) : [];
+    }
+
+    // File > New File, made again when the templates change.
+    readonly property var newFileItems: bar.app.templates !== undefined && bar.tab && bar.tab.newFileItems ? bar.tab.newFileItems() : []
 
     // What Add to Sidebar would add (BrowserTab.sidebarCandidates), read again on every selection and Favorites change.
     readonly property var sidebarCandidates: {
@@ -99,13 +122,22 @@ Platform.MenuBar {
         return !!f && f.selectedCount === 1 && String(bar.app.linkTarget(f.selectedUrls()[0])) !== "";
     }
 
+    // Previous Versions… (BrowserTab.versionsTarget), read again on every selection and on every folder shown.
+    readonly property bool versionsEnabled: {
+        const f = bar.folder;
+        void (f ? f.selectedCount : 0);
+        void (f ? f.url : "");
+        return bar.tab !== null && bar.tab.versionsTarget !== undefined && bar.tab.versionsTarget(f) !== null;
+    }
+
     // View > Sort By and Group By (their check marks follow the shown folder's arrangement; tst_filesglobalmenu reads them).
     readonly property var sortMenu: sortByMenu
     readonly property var groupMenu: groupByMenu
+    readonly property var listColumnsMenu: listColumnsPart
     readonly property var sortKeys: [
         {key: 0, text: qsTr("Name")}, {key: 1, text: qsTr("Kind")}, {key: 7, text: qsTr("App")},
         {key: 5, text: qsTr("Date Last Opened")}, {key: 2, text: qsTr("Date Modified")}, {key: 4, text: qsTr("Date Created")},
-        {key: 3, text: qsTr("Size")}, {key: 6, text: qsTr("Tags")}
+        {key: 3, text: qsTr("Size")}, {key: 6, text: qsTr("Tags")}, {key: 8, text: qsTr("Comment")}
     ]
     readonly property var groupKeys: [
         {key: 0, text: qsTr("None")}, {key: 1, text: qsTr("Name")}, {key: 2, text: qsTr("Kind")}, {key: 3, text: qsTr("App")},
@@ -133,6 +165,27 @@ Platform.MenuBar {
             shortcut: "Ctrl+Shift+N"
             enabled: bar.keysHere && bar.targetWritable && !bar.inTrash
             onTriggered: bar.tab.newFolder(null)
+        }
+        // New File: an empty text file, then the person's templates (BrowserTab.newFileItems).
+        Platform.Menu {
+            id: newFileMenu
+            title: qsTr("New File")
+            enabled: bar.keysHere && bar.targetWritable && !bar.inTrash
+
+            Instantiator {
+                model: bar.newFileItems
+
+                delegate: Platform.MenuItem {
+                    required property var modelData
+
+                    separator: modelData.separator === true
+                    text: modelData.separator ? "" : bar.label(modelData.text)
+                    onTriggered: bar.tab.runAction(modelData.id, bar.tab.targetFolder)
+                }
+
+                onObjectAdded: (index, object) => newFileMenu.insertItem(index, object as Platform.MenuItem)
+                onObjectRemoved: (index, object) => newFileMenu.removeItem(object as Platform.MenuItem)
+            }
         }
         Platform.MenuItem {
             text: bar.count > 1 ? qsTr("New Folder with Selection (%n Items)", "", bar.count) : qsTr("New Folder with Selection")
@@ -177,6 +230,27 @@ Platform.MenuBar {
             shortcut: "Ctrl+O"
             enabled: bar.selectionKeysHere && bar.count > 0
             onTriggered: bar.tab.openSelection()
+        }
+        // An archive: what Open does not do.
+        Platform.MenuItem {
+            text: bar.app.archivesAsFolders ? qsTr("Expand") : qsTr("Open as Folder")
+            enabled: bar.keysHere && bar.oneArchive
+            onTriggered: bar.tab.runAction(bar.app.archivesAsFolders ? "expand" : "openAsFolder", bar.folder)
+        }
+        Platform.MenuItem {
+            text: qsTr("Open in New Tab")
+            enabled: bar.keysHere && bar.oneFolder
+            onTriggered: bar.tab.runAction("newTab", bar.folder)
+        }
+        Platform.MenuItem {
+            text: qsTr("Open in New Window")
+            enabled: bar.keysHere && bar.oneFolder
+            onTriggered: bar.tab.runAction("newWindow", bar.folder)
+        }
+        Platform.MenuItem {
+            text: qsTr("Open Beside")
+            enabled: bar.keysHere && bar.oneFolder
+            onTriggered: bar.tab.runAction("beside", bar.folder)
         }
         Platform.Menu {
             id: openWithMenu
@@ -227,7 +301,8 @@ Platform.MenuBar {
             onTriggered: bar.win.manager.closeAllWindows()
         }
         Platform.MenuItem {
-            text: qsTr("Eject")
+            // A volume that does not leave its drive is unmounted.
+            text: bar.win.ejectUnmounts === true ? qsTr("Unmount") : qsTr("Eject")
             shortcut: "Ctrl+E"
             enabled: bar.keysHere && bar.win.canEject === true
             onTriggered: bar.win.ejectVolume()
@@ -238,6 +313,12 @@ Platform.MenuBar {
             shortcut: "Ctrl+I"
             enabled: bar.selectionKeysHere && bar.tab !== null
             onTriggered: bar.tab.getInfo()
+        }
+        // Of the item selected, else of the folder shown; dimmed while no backup is set up (Settings > General > Backups).
+        Platform.MenuItem {
+            text: qsTr("Previous Versions…")
+            enabled: bar.keysHere && bar.versionsEnabled
+            onTriggered: bar.tab.showVersions()
         }
         Platform.MenuItem {
             text: qsTr("Tags…")
@@ -251,14 +332,19 @@ Platform.MenuBar {
         }
         Platform.MenuItem {
             text: bar.count > 1 ? qsTr("Rename %n Items…", "", bar.count) : qsTr("Rename")
-            shortcut: bar.count > 1 ? "" : "F2"
+            shortcut: "F2"
             enabled: bar.selectionKeysHere && bar.count > 0 && bar.editable
-            onTriggered: bar.count > 1 ? bar.win.renameItems(bar.tab.selection(), bar.folder) : bar.tab.renameSelection()
+            onTriggered: bar.tab.renameSelection()
         }
         Platform.MenuItem {
             text: bar.count > 1 ? qsTr("Compress %n Items", "", bar.count) : bar.count === 1 ? qsTr("Compress “%1”").arg(bar.firstName) : qsTr("Compress")
             enabled: bar.keysHere && bar.count > 0 && !bar.inTrash && bar.folder !== null && !bar.folder.isSearch && String(bar.folder.url).startsWith("file:")
             onTriggered: bar.app.compress(bar.tab.selection(), bar.folder)
+        }
+        Platform.MenuItem {
+            text: qsTr("Compress As…")
+            enabled: bar.keysHere && bar.count > 0 && !bar.inTrash && bar.folder !== null && !bar.folder.isSearch && String(bar.folder.url).startsWith("file:")
+            onTriggered: bar.win.compressAs(bar.tab.selection(), bar.folder)
         }
         Platform.MenuItem {
             text: qsTr("Duplicate")
@@ -291,6 +377,26 @@ Platform.MenuBar {
             shortcut: "Ctrl+Y"
             enabled: bar.selectionKeysHere && bar.count > 0 && !bar.inTrash && !bar.inApplications
             onTriggered: bar.tab.glance()
+        }
+        Platform.Menu {
+            id: quickMenu
+            title: qsTr("Quick Actions")
+            enabled: bar.keysHere && bar.quickActions.length > 0
+
+            Instantiator {
+                model: bar.quickActions
+
+                delegate: Platform.MenuItem {
+                    required property var modelData
+
+                    separator: modelData.separator === true
+                    text: modelData.separator ? "" : bar.label(modelData.text)
+                    onTriggered: bar.tab.runAction(modelData.id, bar.folder)
+                }
+
+                onObjectAdded: (index, object) => quickMenu.insertItem(index, object as Platform.MenuItem)
+                onObjectRemoved: (index, object) => quickMenu.removeItem(object as Platform.MenuItem)
+            }
         }
         // The colour tags of the selection (the window's item menu shows them as a row of colour dots).
         Platform.Menu {
@@ -346,6 +452,14 @@ Platform.MenuBar {
             enabled: bar.keysHere
             onTriggered: bar.win.focusSearch()
         }
+        // The app menu is the shell's (ADR-0008, decision F-10), so Files' settings are here.
+        Platform.MenuSeparator {}
+        Platform.MenuItem {
+            text: qsTr("Settings…")
+            shortcut: "Ctrl+,"
+            enabled: bar.keysHere
+            onTriggered: bar.win.manager.openSettings(bar.win)
+        }
     }
 
     Platform.Menu {
@@ -399,6 +513,19 @@ Platform.MenuBar {
             enabled: bar.selectionKeysHere && bar.app.canPaste && bar.targetWritable
             onTriggered: bar.tab.moveHere(null)
         }
+        // Two folders (BrowserWindow.facing): straight into the other one.
+        Platform.MenuItem {
+            text: qsTr("Copy to the Other Folder")
+            shortcut: "Shift+F5"
+            enabled: bar.selectionKeysHere && bar.count > 0 && bar.otherFolder
+            onTriggered: bar.tab.sendSelection(false)
+        }
+        Platform.MenuItem {
+            text: qsTr("Move to the Other Folder")
+            shortcut: "Shift+F6"
+            enabled: bar.selectionKeysHere && bar.count > 0 && bar.otherFolder && bar.tab.itemsEditable(bar.folder)
+            onTriggered: bar.tab.sendSelection(true)
+        }
         Platform.MenuItem {
             text: qsTr("Select All")
             shortcut: "Ctrl+A"
@@ -439,6 +566,32 @@ Platform.MenuBar {
             onChosen: bar.tab.setViewMode("gallery")
         }
         Platform.MenuSeparator {}
+        // The window of the copies and moves (ProgressWindow), closed meanwhile.
+        Platform.MenuItem {
+            text: qsTr("Show Transfers")
+            enabled: (bar.app.jobs?.length ?? 0) + (bar.app.reports?.length ?? 0) > 0
+            onTriggered: bar.win.manager.showTransfers()
+        }
+        // Two folders face to face (BrowserWindow.toggleTwoFolders).
+        MenuCheckItem {
+            text: qsTr("Two Folders")
+            shortcut: "F3"
+            enabled: bar.keysHere && bar.tab !== null
+            on: bar.win.facing !== undefined && bar.win.facing !== null
+            onChosen: bar.win.toggleTwoFolders()
+        }
+        // The two folders shown, or the two selected (BrowserWindow.compareShown).
+        Platform.MenuItem {
+            text: qsTr("Compare Folders…")
+            shortcut: "Shift+F3"
+            enabled: bar.selectionKeysHere && ((bar.win.facing !== undefined && bar.win.facing !== null) || (bar.count === 2 && bar.tab.pickedFolders().length === 2))
+            onTriggered: bar.win.compareShown()
+        }
+        Platform.MenuItem {
+            text: qsTr("Find Duplicates…")
+            enabled: bar.keysHere && bar.tab !== null && bar.folder !== null && !bar.folder.isTrash && !bar.folder.isApplications && !bar.folder.isSearch
+            onTriggered: bar.win.findDuplicates()
+        }
         Platform.MenuItem {
             text: bar.app.sidebarShown ? qsTr("Hide Sidebar") : qsTr("Show Sidebar")
             shortcut: "Ctrl+Meta+S"
@@ -448,8 +601,14 @@ Platform.MenuBar {
         Platform.MenuItem {
             text: bar.tab !== null && bar.tab.previewShown ? qsTr("Hide Preview") : qsTr("Show Preview")
             shortcut: "Ctrl+Shift+P"
-            enabled: bar.keysHere && bar.tab !== null
+            enabled: bar.keysHere && bar.tab !== null && !(bar.tab.halfWindow === true && bar.tab.viewMode !== "columns")
             onTriggered: bar.tab.togglePreview()
+        }
+        Platform.MenuItem {
+            text: bar.win.selectionCard ? qsTr("Hide Selection Card") : qsTr("Show Selection Card")
+            shortcut: "Ctrl+Alt+I"
+            enabled: bar.selectionKeysHere && bar.tab !== null
+            onTriggered: bar.win.toggleSelectionCard()
         }
         Platform.MenuSeparator {}
         MenuCheckItem {
@@ -502,6 +661,54 @@ Platform.MenuBar {
                 on: bar.app.foldersFirst
                 onChosen: bar.app.foldersFirst = !bar.app.foldersFirst
             }
+        }
+        // The list view's columns (files.md F4): the same menu as a right-click on its header.
+        Platform.Menu {
+            id: listColumnsPart
+            title: qsTr("List Columns")
+            enabled: bar.keysHere && bar.tab !== null && bar.tab.listShown
+
+            Instantiator {
+                model: bar.tab !== null ? bar.tab.listColumnChoices : []
+                delegate: MenuCheckItem {
+                    required property var modelData
+                    text: modelData.text
+                    on: bar.tab !== null && bar.tab.listColumns.some(c => c.id === modelData.id)
+                    onChosen: bar.tab.toggleListColumn(modelData.id)
+                }
+                onObjectAdded: (index, object) => listColumnsPart.insertItem(index, object)
+                onObjectRemoved: (index, object) => listColumnsPart.removeItem(object)
+            }
+            Platform.MenuSeparator {}
+            Platform.MenuItem {
+                text: qsTr("Default Columns")
+                onTriggered: bar.tab.resetListColumns()
+            }
+        }
+        // The icon view's size and the shown folder's options (files.md F3).
+        Platform.MenuItem {
+            text: qsTr("Larger Icons")
+            shortcut: "Ctrl++"
+            enabled: bar.keysHere && bar.tab !== null && bar.tab.canEnlargeIcons
+            onTriggered: bar.tab.zoomIcons(1)
+        }
+        Platform.MenuItem {
+            text: qsTr("Smaller Icons")
+            shortcut: "Ctrl+-"
+            enabled: bar.keysHere && bar.tab !== null && bar.tab.canReduceIcons
+            onTriggered: bar.tab.zoomIcons(-1)
+        }
+        Platform.MenuItem {
+            text: qsTr("Default Icon Size")
+            shortcut: "Ctrl+0"
+            enabled: bar.keysHere && bar.tab !== null && bar.tab.iconsShown
+            onTriggered: bar.tab.resetIconSize()
+        }
+        Platform.MenuItem {
+            text: bar.win.viewOptionsShown ? qsTr("Hide View Options") : qsTr("Show View Options")
+            shortcut: "Ctrl+J"
+            enabled: bar.keysHere && bar.tab !== null
+            onTriggered: bar.win.toggleViewOptions(Qt.PopupFocusReason)
         }
         MenuCheckItem {
             text: qsTr("Show Hidden Files")
@@ -583,6 +790,12 @@ Platform.MenuBar {
             shortcut: "Meta+Up"
             enabled: bar.keysHere && bar.tab !== null && bar.tab.segments.length > 1
             onTriggered: bar.tab.up()
+        }
+        Platform.MenuItem {
+            text: qsTr("Other Folder")
+            shortcut: "F6"
+            enabled: bar.keysHere && bar.win.facing !== undefined && bar.win.facing !== null
+            onTriggered: bar.win.goToOtherFolder()
         }
         Platform.MenuSeparator {}
         // The sidebar places (Favorites, then Locations), opened like a sidebar click (an unmounted volume is mounted).

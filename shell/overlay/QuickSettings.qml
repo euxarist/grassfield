@@ -9,20 +9,22 @@ import qs.services
 import qs.overlay.controlcenter
 import "controlcenter/Model.js" as Model
 import "../services/BrightnessLogic.js" as BrightnessLogic
+import "../services/ConnectLogic.js" as ConnectLogic
 import "../menubar/StatusLogic.js" as StatusLogic
 
 // Quick Settings (cahier des charges § 6.7, R-7.7; docs/design-system.md sections 4.3, 8 and 12.12; spec controlcenter.md): ONE
 // panel of Highland Mist (the panel class) under its menu bar item, the tiles laid on it as its near plane (cahier § 5.2, "Deux
 // reliefs"). From the top:
 //  * the toggles, on the 4-column grid of quicksettings.cell and quicksettings.gap: Wi-Fi, Bluetooth, Calm (calm.on, the one
-//    mode of Q-42), Appearance, Airplane Mode, Plateaus, Night Light and Low Power Mode, a tile of two cells each, its name and
-//    its state in words;
+//    mode of Q-42), Appearance, Connect (with a paired device), Airplane Mode, Plateaus, Night Light, Low Power Mode and Stay Awake, a
+//    tile of two cells each, its name and its state in words;
 //    a toggle with nothing behind it is not shown and the others close up (a Flow, declared in row order, so Tab follows rows);
+
 //  * the levels: one tile of rows for the display, the keyboard backlight and the sound (mute, volume, the devices);
 //  * Now Playing, a strip across the panel;
 //  * the battery's line and the dev guard's note, as text on the panel.
-// Opening Wi-Fi, Bluetooth, Sound or Appearance shows its detail in place, in the same panel (back button in its header); Esc
-// goes back, then closes. Values come live from the services.
+// Opening Wi-Fi, Bluetooth, Connect, Sound, Appearance or Stay Awake shows its detail in place, in the same panel (back button in
+// its header); Esc goes back, then closes. Values come live from the services.
 // Motion (R-7.3, R-7.7, section 8; PanelMotion): the panel comes in from the screen's right edge over motion.panel on the panel
 // curve, its slight overshoot included, and leaves back towards that edge over motion.normal on the exit curve; the Overlay keeps
 // it loaded and drawn through the exit, with no input (Overlay.qml, leaving). Under Reduce Motion it fades in and out where it
@@ -30,7 +32,7 @@ import "../menubar/StatusLogic.js" as StatusLogic
 FocusScope {
     id: root
 
-    // "", "wifi", "bluetooth", "sound" or "appearance".
+    // "", "wifi", "bluetooth", "connect", "sound", "appearance" or "stayawake".
     property string expanded: ""
     // The detail this panel was opened on, "" for none (Popups' payload: {section, network}).
     readonly property string wanted: Popups.kind === "controlcenter" && root.titleOf(Popups.data.section ?? "") !== "" ? Popups.data.section : ""
@@ -113,7 +115,7 @@ FocusScope {
         expanded = "";
         const reason = focusReason();
         Qt.callLater(() => {
-            const target = id === "wifi" ? wifi.row : id === "bluetooth" ? bluetooth.row : id === "sound" ? soundChevron : appearance.row;
+            const target = id === "wifi" ? wifi.row : id === "bluetooth" ? bluetooth.row : id === "connect" && connectTile.visible ? connectTile.row : id === "sound" ? soundChevron : id === "stayawake" ? stayAwake.row : appearance.row;
             target.forceActiveFocus(reason);
         });
     }
@@ -130,10 +132,14 @@ FocusScope {
             return qsTr("Wi-Fi");
         case "bluetooth":
             return qsTr("Bluetooth");
+        case "connect":
+            return qsTr("Connect");
         case "sound":
             return qsTr("Sound");
         case "appearance":
             return qsTr("Appearance");
+        case "stayawake":
+            return qsTr("Stay Awake");
         }
         return "";
     }
@@ -350,6 +356,8 @@ FocusScope {
                     width: parent.width
                     spacing: root.gap
                     visible: root.expanded === ""
+                    // The grid's cells the shown toggles before Stay Awake take (each tile's own condition, never its `visible`).
+                    readonly property int cells: 2 * [wifi, bluetooth, calm, appearance, airplane, plateaus, nightLight, onScreenKeyboard, rotationLock, lowPower].filter(t => t.available).length
 
                     ToggleTile {
                         id: wifi
@@ -409,6 +417,27 @@ FocusScope {
                         onExpandToggled: root.toggleSection("appearance")
                     }
 
+                    // The paired phones and computers (ADR-0103): there with the first of them, as Connect is off for most people.
+                    // Not a switch: Connect is turned on and off in Settings.
+                    ToggleTile {
+                        id: connectTile
+                        readonly property var here: ConnectLogic.summary(Connect.devices)
+                        iconName: "phone"
+                        switches: false
+                        title: qsTr("Connect")
+                        subtitle: here.count === 0 ? qsTr("Not connected") : here.count === 1 ? here.name : qsTr("%1 devices").arg(here.count)
+                        available: Connect.devices.length > 0
+                        expandable: true
+                        expanded: root.expanded === "connect"
+                        // The last one was unpaired, or the service went: nothing is left to show.
+                        onAvailableChanged: {
+                            if (!available && expanded)
+                                root.collapse();
+                        }
+                        onToggled: root.toggleSection("connect")
+                        onExpandToggled: root.toggleSection("connect")
+                    }
+
                     ToggleTile {
                         id: airplane
                         iconName: "airplane"
@@ -466,6 +495,22 @@ FocusScope {
                         toggleOn: Battery.lowPower
                         available: Battery.present
                         onToggled: Battery.setLowPower(!Battery.lowPower)
+                    }
+
+                    // Stay Awake (R-6.14.8, ADR-0079 section 3.4): the disk turns it on until it is turned off, or off; its detail has
+                    // the durations. While it is on the menu bar shows its item. Last, it closes the grid: as wide as what its row has
+                    // left, or a row of its own (Model.closingCols).
+                    ToggleTile {
+                        id: stayAwake
+                        cols: Model.closingCols(toggles.cells)
+                        iconName: "cup"
+                        title: qsTr("Stay Awake")
+                        subtitle: StayAwake.stateText
+                        toggleOn: StayAwake.on
+                        expandable: true
+                        expanded: root.expanded === "stayawake"
+                        onToggled: StayAwake.setOn(!StayAwake.on)
+                        onExpandToggled: root.toggleSection("stayawake")
                     }
                 }
 
@@ -668,7 +713,7 @@ FocusScope {
                     visible: root.expanded === "" && StatusLogic.nowPlayingShown(true, Media.available, Media.playing, Media.title)
                 }
 
-                // The opened detail, in place: Wi-Fi and Bluetooth lists, sound devices, Appearance and Material.
+                // The opened detail, in place: Wi-Fi and Bluetooth lists, sound devices, Appearance and Material, Stay Awake's durations.
                 Column {
                     id: detail
                     objectName: "detail"
@@ -726,12 +771,14 @@ FocusScope {
                             id: headerToggle
                             anchors.right: parent.right
                             anchors.verticalCenter: parent.verticalCenter
-                            visible: root.expanded === "wifi" || root.expanded === "bluetooth"
-                            checked: root.expanded === "wifi" ? Connectivity.wifiEnabled : BluetoothState.enabled
-                            accessibleName: root.expanded === "wifi" ? qsTr("Wi-Fi") : qsTr("Bluetooth")
+                            visible: root.expanded === "wifi" || root.expanded === "bluetooth" || root.expanded === "stayawake"
+                            checked: root.expanded === "wifi" ? Connectivity.wifiEnabled : root.expanded === "stayawake" ? StayAwake.on : BluetoothState.enabled
+                            accessibleName: root.titleOf(root.expanded)
                             onToggled: value => {
                                 if (root.expanded === "wifi")
                                     Connectivity.toggleWifi(value);
+                                else if (root.expanded === "stayawake")
+                                    StayAwake.setOn(value);
                                 else
                                     BluetoothState.setEnabled(value);
                             }
@@ -761,6 +808,13 @@ FocusScope {
 
                     Loader {
                         width: parent.width
+                        active: root.expanded === "connect"
+                        visible: active
+                        sourceComponent: ConnectList {}
+                    }
+
+                    Loader {
+                        width: parent.width
                         active: root.expanded === "sound"
                         visible: active
                         sourceComponent: SoundList {}
@@ -771,6 +825,13 @@ FocusScope {
                         active: root.expanded === "appearance"
                         visible: active
                         sourceComponent: AppearanceSection {}
+                    }
+
+                    Loader {
+                        width: parent.width
+                        active: root.expanded === "stayawake"
+                        visible: active
+                        sourceComponent: StayAwakeList {}
                     }
                 }
 

@@ -10,6 +10,8 @@
 #include <QStandardPaths>
 #include <QCollator>
 #include <QCoreApplication>
+#include <QMimeDatabase>
+#include <QRegularExpression>
 
 #include <algorithm>
 #include <climits>
@@ -106,8 +108,13 @@ int tagRank(const QString &tag)
 }
 } // namespace
 
-int compareEntries(const SortEntry &a, const SortEntry &b, SortKey key, bool descending, bool foldersFirst, const QCollator &collator)
+int compareEntries(const SortEntry &a, const SortEntry &b, SortKey key, bool descending, bool foldersFirst, const QCollator &collator, const QCollatorSortKey *nameA,
+                   const QCollatorSortKey *nameB)
 {
+    const auto names = [&] {
+        const int c = nameA && nameB ? nameA->compare(*nameB) : collator.compare(a.name, b.name);
+        return c != 0 ? c : QString::compare(a.name, b.name);
+    };
     if (foldersFirst && a.isDir != b.isDir)
         return a.isDir ? -1 : 1;
     int primary = 0;
@@ -144,16 +151,18 @@ int compareEntries(const SortEntry &a, const SortEntry &b, SortKey key, bool des
             return m;
         primary = collator.compare(a.application, b.application);
         break;
+    case SortKey::Comment:
+        if (const int m = missingLast(a.comment.isEmpty(), b.comment.isEmpty()))
+            return m;
+        primary = collator.compare(a.comment, b.comment);
+        break;
     case SortKey::Name:
-        primary = collator.compare(a.name, b.name);
-        if (primary == 0)
-            primary = QString::compare(a.name, b.name);
+        primary = names();
         return descending ? -primary : primary;
     }
     if (primary != 0)
         return descending ? -primary : primary;
-    const int byName = collator.compare(a.name, b.name);
-    return byName != 0 ? byName : QString::compare(a.name, b.name);
+    return names();
 }
 
 KindCategory kindCategoryOf(const QStringList &mimeTypes, bool isDir)
@@ -385,14 +394,46 @@ qulonglong averageSpeed(qulonglong processed, qulonglong total, qint64 elapsedMs
     return speed == 0 || (total - std::min(processed, total)) / speed > 24 * 3600 ? 0 : speed;
 }
 
+QString amountOf(const QString &done, const QString &all)
+{
+    return tr("%1 of %2").arg(done, all);
+}
+
 QString copyDetail(qulonglong processed, qulonglong total, qulonglong bytesPerSecond, int percent)
 {
     if (total == 0)
         return percent > 0 ? QString() : tr("Preparing…");
-    QString detail = tr("%1 of %2").arg(formatSize(qint64(processed)), formatSize(qint64(total)));
+    QString detail = amountOf(formatSize(qint64(processed)), formatSize(qint64(total)));
     if (bytesPerSecond > 0 && total > processed)
-        detail += QStringLiteral(" – ") + remainingText((total - processed) / bytesPerSecond);
+        detail += QStringLiteral(" – ") + tr("%1/s").arg(formatSize(qint64(bytesPerSecond))) + QStringLiteral(" – ") + remainingText((total - processed) / bytesPerSecond);
     return detail;
+}
+
+QString reportTitle(int left, bool move)
+{
+    if (left == 1)
+        return move ? tr("1 item wasn’t moved") : tr("1 item wasn’t copied");
+    return move ? tr("%n items weren’t moved", "", left) : tr("%n items weren’t copied", "", left);
+}
+
+QString reportDetail(int done, bool move, const QString &firstItem, int count, const QString &destination)
+{
+    const QString counted = done == 0 ? (move ? tr("Nothing was moved") : tr("Nothing was copied"))
+        : done == 1                   ? (move ? tr("1 item moved") : tr("1 item copied"))
+                                      : (move ? tr("%n items moved", "", done) : tr("%n items copied", "", done));
+    if (destination.isEmpty())
+        return counted;
+    const QString folder = displayName(destination);
+    const QString route = count > 1 ? tr("%n items to “%1”", "", count).arg(folder) : tr("“%1” to “%2”").arg(displayName(firstItem), folder);
+    return route + QStringLiteral(" – ") + counted;
+}
+
+QString pausedDetail(qulonglong processed, qulonglong total)
+{
+    // KIO ends the file it copies, then stops: said, or the disk would be thought free at once.
+    if (processed > 0 && total > processed)
+        return tr("Paused after the current file – %1 of %2").arg(formatSize(qint64(processed)), formatSize(qint64(total)));
+    return tr("Paused");
 }
 
 int copyPercent(qulonglong processed, qulonglong total, int percent)
@@ -478,7 +519,8 @@ QString formatDate(const QDateTime &when, const QDateTime &now, const QLocale &l
     return tr("%1 at %2").arg(locale.toString(when.date(), QLocale::ShortFormat), time);
 }
 
-QList<Segment> pathSegments(const QUrl &url, const QString &homePath, const QString &rootLabel, const QString &trashLabel)
+QList<Segment> pathSegments(const QUrl &url, const QString &homePath, const QString &rootLabel, const QString &trashLabel, const QString &networkLabel,
+                            const QString &sharesLabel, const QList<Segment> &named)
 {
     QList<Segment> out;
     QString path = url.path();
@@ -493,7 +535,17 @@ QList<Segment> pathSegments(const QUrl &url, const QString &homePath, const QStr
         QString home = homePath;
         while (home.size() > 1 && home.endsWith(QLatin1Char('/')))
             home.chop(1);
-        if (!home.isEmpty() && home != QLatin1String("/") && (path == home || path.startsWith(home + QLatin1Char('/')))) {
+        for (const Segment &folder : named) {
+            const QString at = folder.url.toLocalFile();
+            if (at.size() > base.size() && (path == at || path.startsWith(at + QLatin1Char('/')))) {
+                base = at;
+                first = folder.url;
+                out = {folder};
+            }
+        }
+        if (!out.isEmpty()) {
+            // The deepest of them starts the path.
+        } else if (!home.isEmpty() && home != QLatin1String("/") && (path == home || path.startsWith(home + QLatin1Char('/')))) {
             base = home;
             first = QUrl::fromLocalFile(home);
             out.append({home.section(QLatin1Char('/'), -1), first});
@@ -513,6 +565,10 @@ QList<Segment> pathSegments(const QUrl &url, const QString &homePath, const QStr
             label = trashLabel;
         else if (!url.host().isEmpty())
             label = url.host();
+        else if (url.scheme() == QLatin1String("remote") && !networkLabel.isEmpty())
+            label = networkLabel;
+        else if (url.scheme() == QLatin1String("smb") && !sharesLabel.isEmpty())
+            label = sharesLabel;
         else
             label = url.scheme() + QLatin1Char(':');
         out.append({label, first});
@@ -702,6 +758,11 @@ QStringList trashEmptiedCall(const QStringList &shellIpc, bool succeeded)
     return QStringList{QStringLiteral("qs")} + shellIpc + QStringList{QStringLiteral("sounds"), QStringLiteral("trashEmptied")};
 }
 
+QStringList stopAnAppCall(const QStringList &shellIpc)
+{
+    return QStringList{QStringLiteral("qs")} + shellIpc + QStringList{QStringLiteral("menubar"), QStringLiteral("panel"), QStringLiteral("forcequit"), QString()};
+}
+
 QString foldForMatch(const QString &text)
 {
     return grassfield::apps::foldText(text);
@@ -830,6 +891,32 @@ bool isValidFileName(const QString &name)
     return name.toUtf8().size() <= 255;
 }
 
+std::optional<ExtensionChange> extensionChange(const QString &name, const QString &newName)
+{
+    const QMimeDatabase db;
+    const QString from = db.suffixForFileName(name);
+    if (from.isEmpty() || name.size() <= from.size() + 1 || newName.endsWith(QLatin1Char('.') + from, Qt::CaseInsensitive))
+        return std::nullopt;
+    QString to = db.suffixForFileName(newName);
+    if (to.isEmpty()) {
+        // Of no known kind: an extension when it looks like one ("letter.abc"), not the end of a number ("notes v1.2").
+        static const QRegularExpression looksLikeOne(QStringLiteral("\\.([A-Za-z][A-Za-z0-9]{0,9})$"));
+        to = looksLikeOne.match(newName).captured(1);
+    } else if (db.mimeTypeForFile(name, QMimeDatabase::MatchExtension) == db.mimeTypeForFile(newName, QMimeDatabase::MatchExtension)) {
+        return std::nullopt;
+    }
+    if (newName.size() <= to.size() + 1)
+        to.clear(); // ".txt" is a name, not an extension
+    const QString stem = to.isEmpty() ? newName : newName.chopped(to.size() + 1);
+    return ExtensionChange{from, to, stem + QLatin1Char('.') + from};
+}
+
+QString placeOf(const QUrl &url)
+{
+    const QUrl folder = url.adjusted(QUrl::RemoveFilename | QUrl::StripTrailingSlash);
+    return folder.isLocalFile() ? folder.toLocalFile() : folder.toDisplayString();
+}
+
 int baseNameLength(const QString &name, bool isDir)
 {
     if (isDir)
@@ -871,9 +958,10 @@ bool hiddenNetworkEntry(const QUrl &item, const QUrl &target)
 {
     if (item.scheme() != QLatin1String("remote"))
         return false;
-    // kio-extras' remoteview entry afc-network.desktop (URL=afc:/): matched by its target, or by its name when a
-    // listing does not carry the target.
-    return target.scheme() == QLatin1String("afc") || item.fileName().startsWith(QLatin1String("afc-network"));
+    // kio-extras' remoteview entries for the phones (afc-network.desktop, mtp-network.desktop: URL=afc:/, URL=mtp:/): matched by their
+    // target, or by their name when a listing does not carry the target.
+    return target.scheme() == QLatin1String("afc") || target.scheme() == QLatin1String("mtp") || item.fileName().startsWith(QLatin1String("afc-network"))
+        || item.fileName().startsWith(QLatin1String("mtp-network"));
 }
 
 int keptWindowSide(const QVariant &value)

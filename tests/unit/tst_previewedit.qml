@@ -5,7 +5,7 @@ import Grassfield.Ui
 import "../../apps/preview/qml"
 import "../../apps/preview/qml/Crop.js" as Crop
 
-// What is done with the picture shown in the Viewer (docs/specs/preview.md P15 and P16; audit of 2026-12-26, A5-46, A11-48, A8-29,
+// What is done with the picture shown in the Viewer (docs/specs/preview.md P20 and P21; audit of 2026-12-26, A5-46, A11-48, A8-29,
 // S2-09): the crop's rectangle and its keys, the copy's sheet, the Trash and the next file, the turn, the menu with the keyboard, the
 // displays kept on; and a PDF protected by a password, its search and its arrows (A5-47, A5-45). The files themselves are the
 // backend's (tests/unit/preview/tst_previewapp.cpp).

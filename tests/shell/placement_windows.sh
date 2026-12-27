@@ -68,6 +68,12 @@ windows = {}
 local places = {}
 for _ = 1, 6 do places[#places + 1] = string.format("%d,%d", table.unpack(open({ class = "foot", at = { 290, 85 }, size = { 700, 500 } }).at)) end
 print("cascade " .. table.concat(places, " "))
+-- Grassfield's own windows say their role in their tag: the main ones cascade, a panel stays where it is.
+for role, class in pairs({ terminal = "Terminal", browser = "Files", viewer = "Preview", info = "Files", ["terminal-settings"] = "Terminal" }) do
+  windows, places = {}, {}
+  for _ = 1, 2 do places[#places + 1] = string.format("%d,%d", table.unpack(open({ class = "org.grassfield." .. class, xdg_tag = role, at = { 290, 85 }, size = { 700, 500 } }).at)) end
+  print("role " .. role .. " " .. table.concat(places, " "))
+end
 windows = {}
 open({ at = { 290, 85 }, size = { 700, 500 } })
 print("other desktop " .. box(open({ at = { 290, 85 }, size = { 700, 500 }, workspace = { id = 2 } })))
@@ -133,6 +139,8 @@ expect "a window that draws its own bar, too large: the filled window's margins,
 expect "a window with the plugin's bar: 32 px above it, the margins at the sides and the foot" "$(of 'plugin bar')" "8,56 1264x576"
 expect "a window that fits may stand at the screen's edge" "$(of small)" "0,300 400x300"
 expect "windows opened at the same place go down and to the right, then start again at the top left" "$(of cascade)" "290,85 322,117 8,56 40,88 72,120 40,56"
+for role in terminal browser viewer; do expect "a second window of the role $role too" "$(of "role $role")" "290,85 322,117"; done
+for role in info terminal-settings; do expect "a panel of the role $role keeps its place" "$(of "role $role")" "290,85 290,85"; done
 expect "a window on another Desktop is not in the way" "$(of 'other desktop')" "290,85 700x500"
 expect "nor one of another plateau, which stands in the strip" "$(of plateau)" "290,85 700x500"
 expect "Files' progress window: the lower right corner of its browser window, not its middle" "$(of copying)" "404,424 480x120"

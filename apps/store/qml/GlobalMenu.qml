@@ -91,13 +91,13 @@ Platform.MenuBar {
         }
     }
 
-    // View lists the sidebar's items with their shortcuts, then Back, Forward and Refresh.
+    // View lists the sidebar's items, the three of Main.qml's keyItems first with their shortcuts, then Back, Forward and Refresh.
     Platform.Menu {
         id: viewMenu
         title: qsTr("View")
 
         Instantiator {
-            model: bar.win.sidebarItems
+            model: bar.win.keyItems.concat(bar.win.sidebarItems.filter(i => bar.win.keyItems.indexOf(i) < 0))
 
             delegate: Platform.MenuItem {
                 required property var modelData
@@ -105,7 +105,7 @@ Platform.MenuBar {
 
                 // A single & marks a mnemonic in Qt menus: a literal one is doubled.
                 text: modelData.title.replace(/&/g, "&&")
-                shortcut: index < 9 ? "Ctrl+" + (index + 1) : ""
+                shortcut: index < bar.win.keyItems.length ? "Ctrl+" + (index + 1) : ""
                 enabled: bar.keysHere
                 onTriggered: bar.win.pick(modelData.key)
             }

@@ -51,6 +51,8 @@ constexpr int kLeavingMs = 10 * 1000;
 
 // The type the helper adds to what it serves, holding the item id: its own selection is known by it.
 extern const char kMarkerType[];
+// Added to the marker on the last copy of an application that is gone, offered again (ADR-0101): it is there, it is not a new copy.
+extern const char kKeptType[];
 // The type of what an insertion lends to the clipboard and of what it gives back (insertion.h): neither is a new copy, so the history
 // passes over them.
 extern const char kPassingType[];
@@ -150,6 +152,10 @@ Kept keep(const Plan &plan, const QHash<QByteArray, ReadResult> &results);
 
 // Text helpers (exposed for tests).
 bool decodePlain(const QByteArray &type, const QByteArray &data, QString *out);
+// The text of an HTML part: UTF-8, or UTF-16 with its byte order mark; false when it is neither.
+bool decodeHtml(const QByteArray &html, QString *out);
+// What an entity stands for, from its name ("amp", "#39", "#x2019").
+QString htmlEntity(const QString &name, bool *known);
 QString stripHtml(const QByteArray &html, bool *ok);
 bool parseUriList(const QByteArray &data, QStringList *paths);
 QString titleOf(const QString &text);

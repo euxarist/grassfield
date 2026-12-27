@@ -16,6 +16,7 @@ QtObject {
     property string accentColor: "multicolor"
     property string accentHighlight: "automatic"
     property string shortcutStyle: "pc"
+    property bool middleClickPaste: true
 
     property var stored: []
     property var memos: []

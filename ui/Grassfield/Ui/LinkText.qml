@@ -16,8 +16,9 @@ Item {
 
     readonly property bool hovered: mouse.containsMouse
 
-    // The natural width comes from TextMetrics (one line), not from the wrapping Text, whose implicitWidth changes as it wraps.
-    implicitWidth: Math.ceil(metrics.advanceWidth)
+    // The natural width comes from a text on one line, not from the wrapping one, whose implicitWidth changes as it wraps. Not from
+    // TextMetrics: a layout can need a pixel more than the font's advance, and the last letter would go to the next line.
+    implicitWidth: Math.ceil(oneLine.implicitWidth)
     implicitHeight: label.implicitHeight
     activeFocusOnTab: true
     Accessible.role: Accessible.Link
@@ -39,8 +40,10 @@ Item {
 
     FocusGuard {}
 
-    TextMetrics {
-        id: metrics
+    Text {
+        id: oneLine
+        visible: false
+        textFormat: Text.PlainText
         font: label.font
         text: root.text
     }

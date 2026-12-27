@@ -679,4 +679,22 @@ TestCase {
         swatches.currentIndex = -1;
         swatches.model = [{id: "a", color: "#ff0000", name: "Red", state: 0}, {id: "b", color: "#00ff00", name: "Green", state: 0}];
     }
+
+    // A link is as wide as its words: the last letter never goes to a next line that is not shown ("Ferme" for "Fermer" at
+    // Text Size 1.3: a layout can need a pixel more than the font's advance).
+    function test_linkKeepsItsLastLetter() {
+        const text = link.text, lines = link.maximumLineCount;
+        link.maximumLineCount = 1;
+        for (const scale of [1, 1.15, 1.3]) {
+            Appearance.textScale = scale;
+            for (const word of ["Fermer", "Close", "Retry", "R\u00e9essayer", "Tout afficher", "Try Again", "Details\u2026", "www.krita.org"]) {
+                link.text = word;
+                const label = Array.from(link.children).find(c => c.wrapMode === Text.WrapAnywhere);
+                tryVerify(() => !label.truncated && label.lineCount === 1, 1000, word + " at " + scale);
+            }
+        }
+        Appearance.textScale = 1;
+        link.text = text;
+        link.maximumLineCount = lines;
+    }
 }

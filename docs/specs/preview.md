@@ -7,7 +7,10 @@ is **Glance** (fr « Regard », « Regard sur « %1 » »). The desktop entry ke
 identifiers (R-4.8.3): the app id and desktop file `org.grassfield.Preview`, the binary `grassfield-preview`, `apps/preview/`,
 `PreviewApp`, and the menu ids `quickLook`.
 
-## macOS reference behavior (described in words)
+Goal: the cahier des charges § 6.13 (R-6.13.5: Glance answers for every item; R-6.13.6: a received file is not trusted). What is
+missing, and the plan, are in the audit of 2026-12-25, `docs/testing/files-audit-2026-12-25.md` (E1.3, E2.3, E3.5, E3.6).
+
+## macOS reference behavior (described in words; history, not a reason: ADR-0068)
 - Preview is one window with a toolbar (sidebar toggle, zoom out/in, fit, rotate, page navigation, search), a
   sidebar (page thumbnails of a document, the list of files when several were opened) and the document. The title is
   the file name. Zoom, rotation and page are properties of the view only.
@@ -23,7 +26,7 @@ identifiers (R-4.8.3): the app id and desktop file `org.grassfield.Preview`, the
   when it is hidden; unreadable neighbours are skipped; an unreadable opened file shows an error in its place.
 
 ## Purpose and non-goals
-View files, and do with a picture what one does while looking at it (P15, P16): copy it, throw it away, open or send it elsewhere,
+View files, and do with a picture what one does while looking at it (P20, P21): copy it, throw it away, open or send it elsewhere,
 turn it, save a part of it or another size as a copy. The viewer is "Preview" (code `grassfield-preview`, app id
 `org.grassfield.Preview`); the quick look is called "Glance" (app id `org.grassfield.Preview.Glance`; never the Apple
 name). Non-goals for v1 (Known limitations): annotations, markup, forms, editing a PDF or a text,
@@ -31,7 +34,7 @@ network streams, image adjustments, syntax highlighting, Glance as a persistent
 single instance.
 
 ## Behavior
-1. P1 Command line: `grassfield-preview [--glance] [--] <path-or-file-url>…`. Arguments are validated in
+1. P1 Command line: `grassfield-preview [--glance] [--page <n>] [--] <path-or-file-url>…` (`--page`: the page a PDF opens at, from 1; `--follow`, given by Files only and absent from `--help`: P16). Arguments are validated in
    `src/previewlogic.cpp`: a path (relative ones against the current directory) or a `file:` URL (empty host or
    `localhost`, no query or fragment). Any other scheme (`http`, `ftp`, `smb`, `data`…), a remote file host, a
    directory, a device, a FIFO or a missing file is refused. The technical words go to stderr; the window says it in the person's
@@ -54,7 +57,7 @@ single instance.
    under it (D3; a PDF past its first page).
 3. P3 Images (`ImageView.qml`): any format Qt can decode (`qt6-imageformats`, SVG through `qt6-svg`); fit (shrinks
    only) or zoom (0.05 to 16, Ctrl+wheel, pinch, + / - / 0 for 100 %, Ctrl+9 for Fit); rotation by quarter turns
-   (Ctrl+R / Ctrl+L, P15); EXIF orientation applied; multi-page TIFF steps through pages (PgUp/PgDn, toolbar);
+   (Ctrl+R / Ctrl+L, P20); EXIF orientation applied; multi-page TIFF steps through pages (PgUp/PgDn, toolbar);
    animated GIF and WebP play through `AnimatedImage`; under Reduce Motion they wait on their first frame with a play
    control (a glass capsule at the bottom, Play / Pause), as macOS with "Auto-play animated images" off: Reduce Motion is
    for the chrome, the content is the viewer's to play; the play ends with the setting's change or another file (ADR-0039
@@ -122,14 +125,18 @@ single instance.
    hidden or closed; an app that is killed loses it with its bus connection. A sound alone holds nothing.
 7. P7 Glance (`qml/Glance.qml`): same binary with `--glance`. A normal toplevel with app id
    `org.grassfield.Preview.Glance`, sized for the content of the first file on the screen it is shown on (image:
-   native size scaled down to fit `preview.glanceScreenFraction` of the screen for the content area; PDF, text, video
-   and audio their token sizes, capped the same way; the header comes on top; `PreviewApp.inspectFirst` gives the kind
+   native size scaled down to fit `preview.glanceScreenFraction` of the screen for the content area; PDF, text, video,
+   audio, a folder and a card (P15) their token sizes, capped the same way; the header comes on top; `PreviewApp.inspectFirst` gives the kind
    and a picture's size only, so no text is read and no Markdown rendered on the window's thread before it maps: the
    content is inspected on the worker), header with the file name, "n of N" and
-   "Open with Viewer". Qt only learns the output after mapping: the window is sized for Qt's first screen, then once
+   the buttons: previous and next, the contact sheet and full screen (P17), and "Open with Viewer" while the content shows, the item's own
+   otherwise (P15). The window is never smaller than `preview.glanceMinWidth` × `preview.glanceMinHeight`, where this header fits in
+   French with an application's name, and a card under it. Qt only learns the output after mapping: the window is sized for Qt's first screen, then once
    for the screen it entered, requested as a fixed size (minimum = maximum, which Hyprland applies to floating windows,
    centred) and released after `motion.normal` (1200x800 PNG on 1920x1080: 1134x796).
-   Space, Esc and Ctrl+W close it; Left/Right move through the files (wrapping, fitted into the same window);
+   Space and Ctrl+W close it, and Esc once nothing is left to go back from (P17); Left/Right move through the files, fitted into the same
+   window, and stop at the ends; Up/Down do too where nothing scrolls (a picture, a film, a sound, a card); a long text, a document and an
+   archive's list have the keyboard as soon as they show;
    + / - / 0 zoom; Ctrl+O or the button opens the full viewer (`grassfield-preview -- <files>`, detached) and quits.
    The Hyprland rule `gf-glance` (`config/hypr/grassfield/windows.lua`) floats and centers it and tags it
    `grassfield-client-chrome` so the compositor plugin draws no titlebar; it keeps Hyprland's border and shadow and, in the
@@ -138,12 +145,14 @@ single instance.
    (no lights, no title of its own), so a drag on its empty space moves the window (the compositor's interactive move),
    as a Quick Look panel moves by its title bar; a drag from its controls does not; a double-click does nothing (a panel:
    no zoom, no minimize).
-8. P8 Triggers: Files (Space, item menu "Glance at …", `docs/specs/files.md` F12) and desktop icons (Space toggles
-   it, `docs/specs/desktop.md`; OFF in desktop keyboard safe mode, back with the macOS-model redesign). There is no single-instance logic in the app: a second launch is a second window.
+8. P8 Triggers: Files (Space, item menu "Glance at …", `docs/specs/files.md` F12) and desktop icons, folders included (Space toggles
+   it, `docs/specs/desktop.md`; OFF in desktop keyboard safe mode, back with the macOS-model redesign). There is no single-instance logic in the app: a second launch is a second window. Files
+   and the desktop each hold the one they opened (Files: P16).
    (Off in safe mode.) The desktop toggles through `shell/services/GlanceApp.qml`, which owns the process and closes it when Space is
    pressed again (a layer surface keeps the keyboard focus when a window maps, so the Glance cannot always close
    itself there: click it to use the arrow keys).
-9. P9 Untrusted input: only local regular files; `QImageReader::setAllocationLimit(256)` for every decoder (also QML
+9. P9 Untrusted input: only items of this computer; only regular files are opened (a folder is listed, a pipe or a device gets its card); no
+   file under `/proc`, `/sys` or `/dev`; `QImageReader::setAllocationLimit(256)` for every decoder (also QML
    `Image`/`AnimatedImage`); images over 16384 px per side or 256 MiB at 4 bytes per pixel are refused before decoding
    with a notice; PNG headers are sniffed so that a huge image gets the right message; the file is never opened for
    writing and never executed; no network access; text is `PlainText`, except a Markdown document's rendered view (P5:
@@ -151,20 +160,20 @@ single instance.
 10. P10 Global menu (T1, master-prompt 5.7, ADR-0008): the viewer (not a Glance) exports File (Close Window), Edit
     (Copy of the picture, of a text file or of the text of an image (P13), Select All, Find…, Find Next Ctrl+G, Find Previous Ctrl+Shift+G), View (Show/Hide
     Sidebar, Actual Size, Zoom to Fit, Zoom In, Zoom Out), Go (pages, previous/next file) and Tools (Rotate Left/Right)
-    through DBusMenu (`qml/GlobalMenu.qml`; File and Tools also hold the actions of P15 and P16) when `com.canonical.AppMenu.Registrar` is on the session bus at start
+    through DBusMenu (`qml/GlobalMenu.qml`; File and Tools also hold the actions of P20 and P21) when `com.canonical.AppMenu.Registrar` is on the session bus at start
     (`apps/globalmenu.h`); otherwise nothing is created and the bar keeps T0. "Use as Wallpaper" is in File and in a
     picture's context menu (audit 2, A13-15: the running shell takes the picture, as from Files). The toolbar stays. The file view is
     clipped (PDF pages never draw over the toolbar).
 
 11. P11 Browsing the folder (Track B2): when one image is opened (a Glance: one file of any kind Preview can show), the
-    other files of its folder can be browsed. The list follows the Grassfield Files order (same comparison: numeric,
+    other items of its folder can be browsed. The list follows the Grassfield Files order (same comparison: numeric,
     case-insensitive names; the folder's own key, direction and groups in `files-views.json`, the state file where Files keeps each
     folder's view, else by name as Files opens a folder; read only; audit of 2026-12-26, S2-11: it read a setting Files no longer
-    writes). Only regular readable
-    visible files of a wanted kind by file name (images for the viewer; every previewable kind for a Glance; symlinks to
-    files followed, broken ones skipped); the opened file is always in the list at its sorted position, hidden or
-    unreadable or not. The whole folder, up to 20,000 files (`kMaxBrowsed`; audit of 2026-12-26, S2-10: it was a window of 200 around
-    the opened file, whose count passed for the folder's and where the slideshow stopped).
+    writes). Only readable visible files that are images by their name for the viewer; every visible item, folders first where Files puts
+    them first, for a Glance (hidden ones too when Files shows them); symlinks followed, broken ones skipped; the opened file is always in
+    the list at its sorted position, hidden or unreadable or not. The whole folder, up to 20,000 items (`kMaxBrowsed`; audit of
+    2026-12-26, S2-10: it was a window of 200 around the opened file, whose count passed for the folder's and where the slideshow
+    stopped). A Glance opened from Files goes through Files' own list instead (P16).
     Left/Right (and Page Up/Page Down on images, the toolbar arrows) move without wrapping; the subtitle shows
     "n of N"; the sidebar lists the files as thumbnails (decoded at their size by `image://preview/thumb/<index>`), Selection is a ring in the accent colour around the thumbnail (macOS Preview), never a solid plate over it; a text file shows its first lines (`PreviewApp.textSnippet`, 12 lines of 40 characters) on white paper (GF-101).
     starts closed for a folder and open for several named files; Info (Ctrl+I) shows kind, size, dimensions, date and
@@ -242,7 +251,59 @@ single instance.
     the alert "Can’t print" ("“name” couldn’t be sent to the print sheet. Try again in a moment.", OK), its reason in the
     journal.
 
-15. P15 The picture itself (audit of 2026-12-26, A5-46, A11-48). For a still picture shown from a file, not in a Glance:
+15. P15 An item whose content does not show (R-6.13.5, ADR-0083): a folder, a type without a preview, an office document whose pages are not
+    ready or cannot be made (P18), a file too large, damaged or
+    unreadable, a link whose target is gone. `ItemCard.qml` takes the place of the view, in Glance and in the Viewer: the item's icon as
+    Files draws it (`ItemPicture.qml`: the icon theme, the icon appearance, a folder's own colour and symbol), its name, its kind and
+    size, its date, and why there is no preview. A folder says how many items it holds, what they weigh (`preview::folderWeight`, on a
+    worker, within 10 s, then "more than") and shows the first five in Files' order. Everything it reads is on the inspection's worker;
+    KService and QIcon stay on the window's thread.
+    **The button** (Glance's header, Ctrl+O; in the Viewer, on the card) is named by `preview::openerOf`, from the same `LaunchGuard` as
+    Files: "Open with <application>", "Open with Files" (an archive), "Open in Files" (a folder), "Show in Files" (a program, a launcher,
+    a type no application opens); none for a trashed folder, archive or program. It runs `grassfield-files --open`, `--select` or the
+    folder: **Glance opens nothing itself**, and Files decides again when it is pressed. If Files cannot start, the card says so.
+
+16. P16 Glance and Files follow each other (R-6.13.5, ADR-0084). With `--follow`, `GlanceInput` reads one JSON line at a time on the
+    standard input (`apps/glancewire.h`: the items the arrows go through, the one to show, a serial number) and writes the item it went to,
+    with the last serial read, on the standard output. The items are Files' own list: its order, its groups, a search's results, what is
+    unfolded in place. Each path is checked as on the command line (P9) and read once shown; a line over 2 MiB or that is not the message
+    is ignored. New items around the one shown change neither the picture nor its zoom. When Files goes (its tab closed, its end), Glance
+    closes with it; if it never heard Files (a launcher that keeps a program's input), it lists the folder itself as before (P11, P12).
+    **An item that is not on this computer** (E3.6) is among them by a key, `away:<n>`, with its name, its type, its size and its date; its address is
+    never said. Its card shows at once. If its type is one Glance shows, and its size one it reads (P9, P18), Glance asks for it (`ask: "get"`); Files answers
+    how far it is, then where the copy is, which takes the key's place in the list and is checked as any path. The card says "Getting a copy to show…"
+    with the horizon line, or why it can't be had. A folder's card has the number of items and the first five, not their weight. The button asks Files to
+    open the item itself. A window made for a card takes the size of the first content that comes.
+17. P17 Full screen and the contact sheet, with or without Files. **Full screen**: F, F11 or the header's button. The header and the
+    pointer leave after `preview.fullScreenIdleMs` without a move and come back at the first one, or with a key that shows something in
+    the header; the header slides (Reduce Motion: a fade, `motion.reducedMax`) and stays while the sheet shows or a control in it has
+    the keyboard. **Contact sheet** (`qml/ContactSheet.qml`): G, Ctrl+Return or the header's button. Every item of the list, a picture and
+    a name, on the item shown; the window takes at least `preview.sheetWidth` × `preview.sheetHeight`. The arrows, Home, End, Page Up and
+    Page Down move, Return or a click shows the item, and Files' selection follows. A picture is decoded by the thumbnail decoder (P9);
+    another file has the thumbnail Files already made, read from the shared cache (`preview::cachedThumbnail`: only if it is of this
+    version of the file, never made here), else its icon.
+    **Esc goes back one step**: the sheet, full screen, then the window. **Space always closes.**
+18. P18 Office documents (R-6.13.5, R-6.13.6, decision Q-69, ADR-0085): texts, sheets, presentations and drawings (OpenDocument, Microsoft
+    Office of both generations, templates and macro-enabled files included, RTF; the list is `preview::office::formatOf`). The card shows at
+    once, with "Preparing the pages…" and the horizon line; the first `kMaxPages` (50) pages then take its place, in the PDF view, and a line
+    under them says so when there are that many. The button stays the item's own ("Open with LibreOffice Writer"), and it does not print
+    from here. `OfficePreview` makes the pages: LibreOffice in bubblewrap (`src/officesandbox.cpp`, `apps/confine.cpp`), one document at a time, 150 ms after the
+    arrows have stopped on it, killed when they leave it; the last four PDFs are kept, in a folder of the session's runtime directory that goes with
+    the process. **Bounds**: 20 s, 64 MiB for the document and for its pages, 1.5 GiB of memory and 96 tasks for the whole, 1 GiB of data and
+    20 s of processor for each process, 256 MiB of files in memory. **It sees** `/usr`, the fonts, LibreOffice's configuration and the document
+    under a name of ours: no other file, no network, no bus, no display. Macros, Python, active content and links to other files are off.
+    The document must be what its name says (its first bytes; LibreOffice is told which filter reads it and never chooses): a damaged one,
+    one with a password, a web page named `.xls` keep their card, with a sentence. **Never outside the sandbox**: without LibreOffice,
+    bubblewrap, user namespaces, a scope of the user's systemd (a dev run does without the scope), or on a processor without a list of refused
+    calls (x86-64 and ARM64 have one), the card says that the content does not show.
+19. P19 Archives (R-6.13.5, R-6.13.6, ADR-0089): the archives Files expands, and rar, cab, disc images, cpio, rpm, jar, apk and comic books. The
+    card shows at once with "Reading the archive…", then `ArchiveView.qml` takes its place: how many files and folders it holds and what they weigh
+    once expanded, then its items in their folders, folders first, by name, each with its size. The list scrolls with the keys; the button is
+    "Open with Files". `ArchiveContents` asks `bsdtar` for the list, in the sandbox of P18 without a scope: it sees `/usr` and the archive, writes nowhere, and expands
+    nothing. **Bounds**: 8 s, 12 MiB of list, 50 000 items read and 2 000 shown, 512 MiB of data and 10 s of processor; past one of them the end of the list
+    says there is more. A damaged archive shows what could be read, and says so. One under a password shows its names if they aren't
+    hidden too.
+20. P20 The picture itself (audit of 2026-12-26, A5-46, A11-48). For a still picture shown from a file, not in a Glance:
     - **Rotate** (Ctrl+R, Ctrl+L, Tools, the toolbar) turns the file, as Files' quick action does, with the same code
       (`apps/files/src/imagerotate.h`: a JPEG by its orientation mark, a PNG, WebP or TIFF without a loss, through a second file
       that takes the first one's place once it is whole). One word had two meanings in the two apps, and a picture turned here came
@@ -258,8 +319,8 @@ single instance.
       first free number: no file is ever written over, the picture itself is only read, and a copy that fails (a full disk, a
       folder one may not write in) leaves nothing behind and says so. It is then shown, next in the list.
     - The picture's menu opens with the right button, the Menu key and Shift+F10 (A8-29).
-16. P16 The file (audit of 2026-12-26, A5-46), in File: **Open With…** (the session's own chooser, through the OpenURI portal),
-    **Show in Files** (its folder), **Send with LocalSend…** (Omarchy's sharing app, when it is installed) and **Move to Trash** (Delete
+21. P21 The file (audit of 2026-12-26, A5-46), in File: **Open With…** (the session's own chooser, through the OpenURI portal),
+    **Show in Files** (selected in its folder: `grassfield-files --select`, as the card's button of P15), **Send with LocalSend…** (Omarchy's sharing app, when it is installed) and **Move to Trash** (Delete
     or Ctrl+Backspace, as in Files): the next file is shown at once, the way one sorts photos; after the last one the one before, and
     the window closes when none is left. A Trash that refuses the file keeps it and says so. None of them acts in a development
     session (ADR-0019), nor while a slideshow runs.
@@ -281,8 +342,20 @@ single instance.
 | P5 Markdown view: rendered then source, selection and copy of the text, pictures fitted, theme colours, web links only | `tests/unit/tst_previewmarkdown.qml` | L0 |
 | P7 the Glance header moves the window, not from a control, no double-click action; a drag from any app toolbar control never moves its window | `tests/unit/tst_previewglance.qml`, `tests/unit/tst_windowcontrols.qml` | L0 |
 | Moving the viewer (image, Markdown) by its toolbar and the Glance (Markdown, image) by its header; Markdown rendered, light and dark | `tests/visual/preview-move.sh` (nested at 1.25, standalone) | L1 |
-| P15, P16 the crop's frame and its keys, the copy's sheet, Delete and the next file, a turn, the picture's menu by the keyboard, the displays kept on; P4 the password, the matches, the arrows | `tests/unit/tst_previewedit.qml` | L0 |
-| P15, P16 a turn written, a copy never over another file, nothing left by a failed one, the Trash, the clipboard; P3, P5 a large or cut JPEG, a long, empty or missing file; P6 the inhibitor given back in every case (against a stand-in of the session's service) | `tests/unit/preview/tst_previewapp.cpp`, `tst_previewlogic.cpp` | L0 |
+| P15 the button of each item, nothing that runs offered, the Trash, a folder's items and weight (the same sum as KIO's), the command given to Files | `tests/unit/preview/tst_itemcard.cpp`, `tst_previewapp.cpp` (AnItemWithoutAPreviewHasItsCard) (gtest) | L0 |
+| P15 the card's lines and name, the button's words, a folder's sum arriving, Files that does not start | `tests/unit/tst_previewglance.qml`, `tst_previewviewer.qml` | L0 |
+| P16 the lines given and refused, the bound, a path refused, an old report dropped, the end of Files with and without a first message; one Glance for Files, its crash said, the items around one, the selection that follows | `tests/unit/preview/tst_glanceinput.cpp`, `tst_previewapp.cpp`, `tests/unit/files/tst_glancelink.cpp`, `tst_largefolder.cpp` (gtest), `tests/unit/tst_filesbrowser.qml` | L0 |
+| P17 full screen, its header that leaves and comes back, the contact sheet, Esc one step at a time, Space, Up and Down | `tests/unit/tst_previewglance.qml` | L0 |
+| P17 a thumbnail of the shared cache: of this version only, never of another file | `tests/unit/preview/tst_itemcard.cpp` (gtest) | L0 |
+| P18 the command of the sandbox, the settings, the first bytes, the list of refused calls installed in a child and tried, the descriptors and the bounds of the command, the deadline, the size, cancel, the pages kept and removed | `tests/unit/preview/tst_officepreview.cpp` (gtest) | L0 |
+| P18 the walls (no file, variable or network of the user's, nothing written but 256 MiB in memory, no namespace, no capability) and LibreOffice behind them | `tests/unit/preview/tst_officepreview.cpp` (TheWallsHold, LibreOfficeMakesThePages; skipped without bubblewrap, user namespaces or LibreOffice) | L0 |
+| P18 the card, its line, the pages in its place, the button, a late answer, leaving | `tests/unit/tst_previewglance.qml` | L0 |
+| P19 how a listing is read (names with any byte, links, devices, folders left out, twice the same, a cut one, the bounds), real archives of five formats, one cut, one empty, one under a password, the walls, a listing that never ends | `tests/unit/preview/tst_archivecontents.cpp` (gtest; the real ones skipped without bubblewrap or user namespaces) | L0 |
+| P19 the card, the list in its place, what is missing said, the keys, leaving; P7 a long text that scrolls with the keys | `tests/unit/tst_previewglance.qml` | L0 |
+| P18 the memory of the scope (`MemoryMax`) in a real session | on the owner's machine | L2 (owner) |
+| P16 through `uwsm-app` (does the pipe hold?), P17 full screen under Hyprland, both with Orca | on the owner's machine | L2 (owner) |
+| P20, P21 the crop's frame and its keys, the copy's sheet, Delete and the next file, a turn, the picture's menu by the keyboard, the displays kept on; P4 the password, the matches, the arrows | `tests/unit/tst_previewedit.qml` | L0 |
+| P20, P21 a turn written, a copy never over another file, nothing left by a failed one, the Trash, the clipboard; P3, P5 a large or cut JPEG, a long, empty or missing file; P6 the inhibitor given back in every case (against a stand-in of the session's service) | `tests/unit/preview/tst_previewapp.cpp`, `tst_previewlogic.cpp` | L0 |
 | lint | `scripts/dev/qmllint.sh` (covers `apps/**`) and `check-textformat.py` | L0 |
 | config | `Hyprland --verify-config` for `dev.lua` and `session.lua` with `GRASSFIELD_CONFIG_DIR` | L0 |
 | P2-P7 | nested screenshots: image + zoom, multi-page TIFF, GIF, PDF with thumbnails, text, binary notice, the first part of a 3 MB text, video, audio, Glance from Files and from a desktop icon, multi-file Glance, light and dark | L1 |
@@ -298,9 +371,11 @@ single instance.
 - Settings: `preview.textInImages` (boolean, default true; read with the appearance from `grassfield.json`, watched).
 - Commands (P13, looked up at use time, optional): `tesseract` with its traineddata (`tesseract-data-eng`, and the
   session language's), `zbarimg` (`zbar`); `xdg-open` for a QR code's link.
-- D-Bus: `org.freedesktop.portal.Desktop` `org.freedesktop.portal.Print.Print` (P14) and `org.freedesktop.portal.OpenURI.OpenFile` (P16)
+- D-Bus: `org.freedesktop.portal.Desktop` `org.freedesktop.portal.Print.Print` (P14) and `org.freedesktop.portal.OpenURI.OpenFile` (P21)
   on the session bus, never from a dev session; `org.freedesktop.ScreenSaver` `Inhibit` and `UnInhibit` (P6).
 - Files read: `files-views.json` in Files' state folder (P11, read only).
+- Commands (P15): `grassfield-files` (next to the program, else on the PATH; `GRASSFIELD_FILES_CMD` in a dev session).
+- Commands (P18): `/usr/bin/systemd-run`, `/usr/bin/bwrap`, `/usr/bin/soffice` (optional), by their full path; none in a shell.
 - Environment: `GRASSFIELD_PREVIEW_QML` (dev QML dir), `GRASSFIELD_PREVIEW_CMD` (callers: program and arguments of
   the dev build; `--glance` in it is ignored), `GRASSFIELD_CONFIG_HOME` (appearance file), `QT_QUICK_CONTROLS_STYLE`
   (default Basic, for QtPdf's views).
@@ -308,14 +383,14 @@ single instance.
 
 ## Dependencies (verified 2026-10-17)
 Qt 6.11.2 (Core, Gui, Qml, Quick; runtime QML modules QtQuick.Pdf from `qt6-webengine`, QtMultimedia from
-`qt6-multimedia`, image plugins from `qt6-imageformats`/`qt6-svg`), gtest (tests only). No new package in the repo
-environment. P13 uses `tesseract`, `tesseract-data-eng` and `zbar`, Omarchy base packages (`install/omarchy-base.packages`
+`qt6-multimedia`, image plugins from `qt6-imageformats`/`qt6-svg`), KDE Frameworks 6 KService (P15, the default application; 2 ms at the
+start), gtest (tests only). P13 uses `tesseract`, `tesseract-data-eng` and `zbar`, Omarchy base packages (`install/omarchy-base.packages`
 of v4.0.6), at run time only and only when installed (no package dependency of Grassfield). Build: `apps/preview/build-direct.sh` (g++), `CMakeLists.txt` for the package (not built here, cmake
 is not installed).
 
 ## States (UI audit 2026-12-09, section 10.6)
-Every notice in place of a view (`Message.qml`) is the shared state form (StateMessage, docs/specs/ui.md, States): its first line,
-the line under it, the shared Spinner while a PDF loads ("Loading…"). A media file that cannot be played says a written sentence
+An item that cannot show has its card (P15). Every other notice in place of a view (`Message.qml`) is the shared state form
+(StateMessage, docs/specs/ui.md, States): its first line, the line under it, the shared Spinner while a PDF loads ("Loading…"). A media file that cannot be played says a written sentence
 for the kind of error (format, permission, unreachable, unreadable); a decoder that refuses an image says "This image cannot be
 decoded."; the media framework's or the decoder's own words go to the journal, and the media failure's behind Show Details.
 
@@ -324,13 +399,16 @@ decoded."; the media framework's or the decoder's own words go to the journal, a
   (no footnotes, math, diagrams, emoji shortcodes, heading anchors); raw HTML in a document shows as text; a remote
   picture shows its alternative text (never fetched); a link to another file or an anchor does nothing; no syntax
   highlighting in code blocks; the source view's choice is not remembered between files.
-- No annotations or page editing; a crop and a copy (P15) are of still pictures only. A copy holds the pixels alone, not the date and
+- No annotations or page editing; a crop and a copy (P20) are of still pictures only. A copy holds the pixels alone, not the date and
   place a camera wrote (they stay in the picture). Print (P14) prints the whole file shown: the sheet's Pages chooses
   among its pages; the sheet opens on its own (no parent window is passed to the portal), not attached to the Viewer's window.
   A picture prints at most 4096 px per side, a text file up to 2 MiB (a longer one is not printed). Print through the real
   portal in a nested session is not verified yet.
 - A Glance is sized for its first file; later files of a multi-file Glance are fitted into that window. Moving it
   to another output keeps its size.
+- An office document looks as LibreOffice prints it: a sheet comes in the pages it would print, a presentation without its animations, and a
+  font the document asks for and the machine lacks is replaced. A `.docx` cut short may show what LibreOffice could repair, without a word.
+- The contact sheet shows the list the arrows go through (P11, P16).
 - Glance opened from the desktop (OFF in desktop keyboard safe mode, back with the macOS-model redesign) does not
   take the keyboard focus (layer-shell on-demand focus): Space on the desktop closes it; click it before using
   the arrow keys.

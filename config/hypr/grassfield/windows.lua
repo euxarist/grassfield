@@ -12,8 +12,9 @@ hl.window_rule({ name = "gf-float-all", match = { class = ".*" }, float = true }
 -- tag is a dynamic effect, the suppression a static one read at map. Firefox left the third-party list for the plugin's
 -- reading of its negotiation (ADR-0015 amendment 2026-11-08), and Chromium and Google Chrome for gf-csd-chrome (amendment
 -- 2026-12-09); both keep their exemption: their own zoom control sends the request when they draw their own frame.
--- tests/shell/client_chrome_rules.sh checks that both negations are built from those lists.
-hl.window_rule({ name = "gf-no-maximize-event", match = { class = "negative:^(org\\.grassfield\\.(Files|Settings|Preview|Store|Activity|Memos|Screenshot)|chromium|google-chrome|google-chrome-beta|google-chrome-unstable|brave-browser|brave-browser-beta|brave-browser-nightly|microsoft-edge|microsoft-edge-beta|microsoft-edge-dev|vivaldi|vivaldi-stable|helium|md\\.obsidian\\.Obsidian|org\\.gnome\\.Evince|org\\.gnome\\.Nautilus|sanaga|com\\.anthropic\\.Claude|grassfield-notes|firefox|firefox_firefox|org\\.mozilla\\.firefox)$" }, suppress_event = "maximize" })
+-- tests/shell/client_chrome_rules.sh checks that both negations are built from those lists. The first also leaves out the windows
+-- tagged `terminal` or `terminal-settings` (gf-client-chrome-terminal below), whose class may be any.
+hl.window_rule({ name = "gf-no-maximize-event", match = { class = "negative:^(org\\.grassfield\\.(Files|Settings|Preview|Store|Activity|Memos|Screenshot|Terminal|Messages)|chromium|google-chrome|google-chrome-beta|google-chrome-unstable|brave-browser|brave-browser-beta|brave-browser-nightly|microsoft-edge|microsoft-edge-beta|microsoft-edge-dev|vivaldi|vivaldi-stable|helium|md\\.obsidian\\.Obsidian|org\\.gnome\\.Evince|org\\.gnome\\.Nautilus|sanaga|com\\.anthropic\\.Claude|grassfield-notes|firefox|firefox_firefox|org\\.mozilla\\.firefox)$", xdg_tag = "negative:^terminal(-settings)?$" }, suppress_event = "maximize" })
 hl.window_rule({ name = "gf-no-maximize-event-untagged", match = { class = "negative:^(chromium|google-chrome|google-chrome-beta|google-chrome-unstable|brave-browser|brave-browser-beta|brave-browser-nightly|microsoft-edge|microsoft-edge-beta|microsoft-edge-dev|vivaldi|vivaldi-stable|helium|md\\.obsidian\\.Obsidian|org\\.gnome\\.Evince|org\\.gnome\\.Nautilus|sanaga|com\\.anthropic\\.Claude|grassfield-notes|firefox|firefox_firefox|org\\.mozilla\\.firefox)$", xdg_tag = "negative:.+" }, suppress_event = "maximize" })
 
 -- Client chrome (ADR-0015): Grassfield apps that draw their own lights and toolbar are tagged
@@ -23,7 +24,12 @@ hl.window_rule({ name = "gf-no-maximize-event-untagged", match = { class = "nega
 -- shell read the same tag name: keep it in step with shell/overview/ClientChrome.js. Never `decorate = false`: it also
 -- drops Hyprland's border and shadow.
 -- Grassfield Memos (ADR-0051) draws a memo's strip instead of lights; its tag is the memo's (`memo:<id>...`, any tag matches).
-hl.window_rule({ name = "gf-client-chrome", match = { class = "^org\\.grassfield\\.(Files|Settings|Preview|Store|Activity|Memos|Screenshot)$", xdg_tag = ".+" }, tag = "+grassfield-client-chrome" })
+hl.window_rule({ name = "gf-client-chrome", match = { class = "^org\\.grassfield\\.(Files|Settings|Preview|Store|Activity|Memos|Screenshot|Terminal|Messages)$", xdg_tag = ".+" }, tag = "+grassfield-client-chrome" })
+
+-- Grassfield Terminal (ADR-0102): whoever starts a command in a terminal may name the window's application id
+-- (xdg-terminal-exec --app-id: Omarchy's menus and tools do), so the xdg tag alone says that the window draws its own chrome,
+-- as the panels' below. The worst a claim gets is a window without the plugin's titlebar.
+hl.window_rule({ name = "gf-client-chrome-terminal", match = { xdg_tag = "^terminal(-settings)?$" }, tag = "+grassfield-client-chrome" })
 
 -- Third-party apps that draw their own window controls (GF-056; ADR-0015 amendment 2026-10-25). A window has one
 -- set of controls, close, minimize, zoom, top-left; an app that draws its own title bar gets no second bar from the
@@ -155,7 +161,7 @@ hl.window_rule({ name = "gf-glance", match = { class = "^org\\.grassfield\\.Prev
 
 -- Grassfield shell surfaces (layer-shell namespaces start with "grassfield-").
 -- Blur behind them comes from BackgroundEffect when available; this rule is the fallback (§5.5).
-hl.layer_rule({ name = "gf-shell-blur", match = { namespace = "^grassfield-(menubar|dock|overlay|overview|search|switcher|banners|notification-center|apps|osd|polkit|secret|widgets|widgets-menu|stages|capture|capture-countdown|capture-thumbnail)$" }, blur = true, ignore_alpha = 0.01 })
+hl.layer_rule({ name = "gf-shell-blur", match = { namespace = "^grassfield-(menubar|dock|overlay|overview|search|switcher|banners|notification-center|apps|osd|polkit|secret|widgets|widgets-menu|layouts|layout-strip|stages|capture|capture-countdown|capture-thumbnail|miniature|miniature-part)$" }, blur = true, ignore_alpha = 0.01 })
 -- The desktop's context menu is an xdg popup of the icons layer; Hyprland 0.56.2 left it unblurred with
 -- BackgroundEffect alone. Only its popups blur (never the icons layer itself), limited to the menu's own pixels.
 hl.layer_rule({ name = "gf-desktop-menu-blur", match = { namespace = "^grassfield-desktop-icons$" }, blur_popups = true, ignore_alpha = 0.01 })
@@ -185,6 +191,12 @@ hl.layer_rule({ name = "gf-wallpaper-no-anim", match = { namespace = "^grassfiel
 -- 10 (the other way round left the icons under the wallpaper); tests/visual/desktop-hotplug.sh checks it.
 hl.layer_rule({ name = "gf-wallpaper-order", match = { namespace = "^grassfield-wallpaper$" }, order = 10 })
 hl.layer_rule({ name = "gf-desktop-icons-order", match = { namespace = "^grassfield-desktop-icons$" }, order = -10 })
+-- The Layout Editor (docs/specs/tiling.md TL37) fades itself. Its ground, the wallpaper it draws over the windows, lies under the menu bar
+-- and the Dock of the same layer (the lower order is stacked above, as measured for the icons).
+hl.layer_rule({ name = "gf-layouts-no-anim", match = { namespace = "^grassfield-layouts(-ground)?$" }, no_anim = true })
+hl.layer_rule({ name = "gf-layouts-ground-order", match = { namespace = "^grassfield-layouts-ground$" }, order = 10 })
+-- A live miniature (docs/specs/window-tools.md § 2) fades itself and moves with the pointer; the part picker shows and goes at once.
+hl.layer_rule({ name = "gf-miniature-no-anim", match = { namespace = "^grassfield-miniature(-part)?$" }, no_anim = true })
 -- The exit cover fades itself (ADR-0040 ID-10, one owner of motion: ID-4); the compositor adds no fade in or out.
 hl.layer_rule({ name = "gf-exit-cover-no-anim", match = { namespace = "^grassfield-exit-cover$" }, no_anim = true })
 -- The screenshot crosshair (slurp's layer, namespace "selection") goes at once: grim takes the picture as slurp ends, and a
@@ -200,3 +212,11 @@ hl.layer_rule({ name = "gf-capture-toolbar-no-anim", match = { namespace = "^gra
 -- The floating thumbnail's cards (ADR-0066 A2) are unmapped before the next picture is taken (the shooting acknowledgement):
 -- a fade would leave a card in that picture.
 hl.layer_rule({ name = "gf-capture-thumbnail-no-anim", match = { namespace = "^grassfield-capture-thumbnail$" }, no_anim = true })
+-- The frozen screen (ADR-0066 A5) is the screen as it was: it covers the live one and gives it back at once, never through a fade.
+-- It is opaque, so it has no blur of its own (gf-shell-blur leaves it out).
+hl.layer_rule({ name = "gf-capture-frozen-no-anim", match = { namespace = "^grassfield-capture-frozen$" }, no_anim = true })
+-- Draw on Screen (ADR-0079 section 5) leaves at once, and the picture it freezes appears at once. No blur: it would show round the
+-- highlighter's strokes (its bar is opaque).
+hl.layer_rule({ name = "gf-capture-draw-no-anim", match = { namespace = "^grassfield-capture-draw$" }, no_anim = true })
+-- The pointer's marks (Show Clicks, ADR-0079 section 5) open and fade themselves: one owner of motion.
+hl.layer_rule({ name = "gf-pointer-marks-no-anim", match = { namespace = "^grassfield-pointer-marks$" }, no_anim = true })

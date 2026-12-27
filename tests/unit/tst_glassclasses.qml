@@ -116,7 +116,9 @@ TestCase {
             // with its tail (docs/design-system.md section 12.10).
             {tag: "Quick Settings", path: "shell/overlay/QuickSettings.qml", classes: ["panel"], elevation: "menu"},
             {tag: "Now Playing popover", path: "shell/overlay/NowPlayingPopover.qml", classes: []},
+            {tag: "Agent Usage popover", path: "shell/overlay/AgentUsagePopover.qml", classes: []},
             {tag: "World Clock popover", path: "shell/overlay/WorldClockPopover.qml", classes: []},
+            {tag: "System Stats popover", path: "shell/overlay/SystemStatsPopover.qml", classes: []},
             {tag: "In Progress popover", path: "shell/overlay/OngoingPopover.qml", classes: []},
             // The weather location, About This Wallpaper, the tiling suggestions, Emoji & Characters, the Viewer's Info and the
             // colour well draw the one popover too (UI audit of 2026-12-12, K6; test_thePopoversAreThePopover in tst_popover).
@@ -135,6 +137,10 @@ TestCase {
             {tag: "Le Fil's list", path: "shell/notifications/NotificationList.qml", classes: ["notification", "notification"]},
             {tag: "capture countdown", path: "shell/capture/CaptureCountdown.qml", classes: ["panel", "panel"]},
             {tag: "capture thumbnail", path: "shell/capture/CaptureThumbnailCard.qml", classes: ["panel", "panel", "panel", "panel"]},
+            {tag: "frozen screen's tools", path: "shell/capture/FrozenToolBar.qml", classes: ["panel"]},
+            {tag: "Draw on Screen's bar", path: "shell/capture/DrawBar.qml", classes: ["panel"]},
+            {tag: "capture loupe", path: "shell/capture/FrozenLoupe.qml", classes: ["menu"]},
+
             {tag: "capture toolbar", path: "shell/capture/CaptureToolbar.qml", classes: ["menu", "panel"]},
             {tag: "Dock", path: "shell/dock/Dock.qml", classes: ["dock", "dock"]},
             {tag: "tooltip", path: "ui/Grassfield/Ui/Tooltip.qml", classes: ["menu"]},
@@ -142,7 +148,7 @@ TestCase {
             {tag: "sheet", path: "ui/Grassfield/Ui/Sheet.qml", classes: ["panel"], elevation: "alert"},
             {tag: "sidebar", path: "ui/Grassfield/Ui/SidebarPanel.qml", classes: ["sidebar"]},
             {tag: "Viewer's Info", path: "apps/preview/qml/Viewer.qml", classes: []},
-            {tag: "what the Viewer says it did", path: "apps/preview/qml/SaidCapsule.qml", classes: ["panel"]},
+            {tag: "what an app says it did", path: "ui/Grassfield/Ui/SaidCapsule.qml", classes: ["panel"]},
             {tag: "Viewer's play control", path: "apps/preview/qml/ImageView.qml", classes: ["panel"]},
             {tag: "Viewer's code chip", path: "apps/preview/qml/CodeChip.qml", classes: ["panel"]},
             {tag: "colour well", path: "apps/settings/qml/ColorWell.qml", classes: []},

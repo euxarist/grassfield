@@ -12,6 +12,7 @@
 #include <QSaveFile>
 #include <QSet>
 
+#include <algorithm>
 #include <cerrno>
 #include <fcntl.h>
 #include <sys/stat.h>
@@ -20,6 +21,11 @@
 namespace
 {
 const QStringList kModes = {QStringLiteral("icons"), QStringLiteral("list"), QStringLiteral("columns"), QStringLiteral("gallery")};
+
+// The list view's columns (Nav.js listColumnIds names the same ones).
+const QStringList kColumns = {QStringLiteral("modified"), QStringLiteral("size"), QStringLiteral("kind"), QStringLiteral("created"),
+                              QStringLiteral("opened"), QStringLiteral("tags"), QStringLiteral("application"),
+                              QStringLiteral("comment")};
 
 // A whole number in [0, count).
 bool isIndex(const QJsonValue &value, int count)
@@ -79,6 +85,32 @@ QString FolderViews::keyFor(const QUrl &url)
     return url.adjusted(QUrl::StripTrailingSlash | QUrl::NormalizePathSegments).toString(QUrl::FullyEncoded);
 }
 
+QList<FolderViews::Column> FolderViews::columnsFrom(const QVariantList &list)
+{
+    QList<Column> columns;
+    for (const QVariant &value : list) {
+        const QVariantMap map = value.toMap();
+        const QString id = map.value(QStringLiteral("id")).toString();
+        if (!kColumns.contains(id) || std::any_of(columns.cbegin(), columns.cend(), [&id](const Column &c) { return c.id == id; }))
+            continue;
+        const int width = map.value(QStringLiteral("width")).toInt();
+        columns.append({id, width > 0 && width <= kMaxColumnWidth ? width : 0});
+    }
+    return columns;
+}
+
+QVariantList FolderViews::columnsTo(const QList<Column> &columns)
+{
+    QVariantList list;
+    for (const Column &c : columns) {
+        QVariantMap map{{QStringLiteral("id"), c.id}};
+        if (c.width > 0)
+            map.insert(QStringLiteral("width"), c.width);
+        list.append(map);
+    }
+    return list;
+}
+
 FolderViews::Entry FolderViews::parse(const QJsonObject &object)
 {
     Entry e;
@@ -94,6 +126,15 @@ FolderViews::Entry FolderViews::parse(const QJsonObject &object)
     const QJsonValue group = object.value(QStringLiteral("groupBy"));
     if (isIndex(group, FileLogic::kGroupByCount))
         e.groupBy = group.toInt();
+    const QJsonValue size = object.value(QStringLiteral("iconSize"));
+    if (isIndex(size, kMaxIconSize + 1) && size.toInt() >= kMinIconSize)
+        e.iconSize = size.toInt();
+    const QJsonValue width = object.value(QStringLiteral("columnWidth"));
+    if (isIndex(width, kMaxColumnWidth + 1) && width.toInt() > 0)
+        e.columnWidth = width.toInt();
+    const QJsonValue columns = object.value(QStringLiteral("columns"));
+    if (columns.isArray())
+        e.columns = columnsFrom(columns.toArray().toVariantList());
     return e;
 }
 
@@ -109,6 +150,12 @@ QJsonObject FolderViews::serialize(const QString &key, const Entry &entry)
         o.insert(QStringLiteral("descending"), entry.descending == 1);
     if (entry.groupBy >= 0)
         o.insert(QStringLiteral("groupBy"), entry.groupBy);
+    if (entry.iconSize >= 0)
+        o.insert(QStringLiteral("iconSize"), entry.iconSize);
+    if (entry.columnWidth > 0)
+        o.insert(QStringLiteral("columnWidth"), entry.columnWidth);
+    if (entry.columns)
+        o.insert(QStringLiteral("columns"), QJsonArray::fromVariantList(columnsTo(*entry.columns)));
     return o;
 }
 
@@ -123,6 +170,12 @@ FolderViews::Entry FolderViews::merged(const Entry &base, const Entry &fields)
         e.descending = fields.descending;
     if (fields.groupBy >= 0 && fields.groupBy < FileLogic::kGroupByCount)
         e.groupBy = fields.groupBy;
+    if (fields.iconSize >= kMinIconSize && fields.iconSize <= kMaxIconSize)
+        e.iconSize = fields.iconSize;
+    if (fields.columnWidth > 0 && fields.columnWidth <= kMaxColumnWidth)
+        e.columnWidth = fields.columnWidth;
+    if (fields.columns)
+        e.columns = fields.columns;
     return e;
 }
 
@@ -249,7 +302,7 @@ FolderViews::Entry FolderViews::entry(const QString &key) const
 {
     const Entry stored = parse(m_entries.value(key));
     const auto pending = m_pending.constFind(key);
-    return pending == m_pending.constEnd() ? stored : merged(stored, *pending);
+    return pending == m_pending.constEnd() ? stored : merged(pending->forgotten ? Entry() : stored, pending->fields);
 }
 
 FolderViews::WriteResult FolderViews::set(const QString &key, const Entry &fields, QString *error)
@@ -266,7 +319,21 @@ void FolderViews::keep(const QString &key, const Entry &fields)
     const Entry valid = merged(Entry(), fields);
     if (key.isEmpty() || valid.isEmpty())
         return;
-    m_pending.insert(key, merged(m_pending.value(key), valid));
+    Pending &pending = m_pending[key];
+    pending.fields = merged(pending.fields, valid);
+    queue(key);
+}
+
+void FolderViews::forget(const QString &key)
+{
+    if (key.isEmpty())
+        return;
+    m_pending.insert(key, {Entry(), true});
+    queue(key);
+}
+
+void FolderViews::queue(const QString &key)
+{
     m_pendingOrder.removeOne(key);
     m_pendingOrder.append(key);
     // The pending folders are bounded like the file: the oldest would be dropped from it anyway.
@@ -311,8 +378,15 @@ FolderViews::WriteResult FolderViews::flush(QString *error, int waitMs)
         return WriteResult::Refused;
     }
     for (const QString &key : std::as_const(m_pendingOrder)) {
+        const Pending pending = m_pending.value(key);
+        if (pending.forgotten) {
+            m_entries.remove(key);
+            m_order.removeOne(key);
+            if (pending.fields.isEmpty())
+                continue;
+        }
         QJsonObject stored = m_entries.value(key);
-        const Entry next = merged(parse(stored), m_pending.value(key));
+        const Entry next = merged(parse(stored), pending.fields);
         const QJsonObject known = serialize(key, next);
         for (auto it = known.begin(); it != known.end(); ++it)
             stored.insert(it.key(), it.value());
