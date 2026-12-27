@@ -192,6 +192,9 @@ Window {
             layer.enabled: true
             layer.effect: MultiEffect {
                 maskEnabled: true
+                // The mask's edge is smoothed, not cut at a threshold (audit 2, A2b-16: steps in the corners at 1.5).
+                maskThresholdMin: 0.5
+                maskSpreadAtMin: 1
                 maskSource: artMask
             }
             Accessible.ignored: true
@@ -271,7 +274,7 @@ Window {
             value: root.facts.memory
         }
         FactRow {
-            label: qsTr("Graphics")
+            label: qsTr("Graphics card")
             value: root.facts.graphics
         }
 

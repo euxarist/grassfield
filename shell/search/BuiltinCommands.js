@@ -30,20 +30,23 @@ function _entry(spec, refuses) {
         kind: spec.kind,
         provider: "builtin",
         available: spec.available !== false,
+        cuts: spec.cuts === true,
+        own: spec.own,
         run: guarded(refuses, spec.run)
     };
 }
 
 // ---- S1: system commands --------------------------------------------------------------------------------------------
 
-// Toggle Appearance, Empty and Open Trash, Show Desktop, volume and media. `st`: {dark, trashEmpty, audioReady, muted,
-// mediaAvailable, playing}; `act`: {appearance(dark), emptyTrash, openTrash, showDesktop, volume(direction), media(verb)}.
+// Toggle Appearance, Empty and Open Trash, Show Desktop, Emoji & Characters, volume and media. `st`: {dark, trashEmpty, audioReady, muted,
+// mediaAvailable, playing}; `act`: {appearance(dark), emptyTrash, openTrash, showDesktop, emoji,
+// volume(direction), media(verb)}.
 // Empty Trash is the Dock menu's confirmation (act.emptyTrash asks, then Power.run("emptytrash")): never a silent delete.
 // Sleep Displays is not offered: it needs the security side (idle module), a slice of its own (spec B1).
 function systemCommands(t, st, act, refuses) {
     const sys = (id, title, words, wordsEn, glyph, run, available, subtitle) =>
         _entry({id: id, title: title, subtitle: subtitle !== undefined ? subtitle : t.subtitleSystem, words: words, wordsEn: wordsEn,
-            glyph: glyph, kind: KIND_SYSTEM, run: run, available: available}, refuses);
+            glyph: glyph, kind: KIND_SYSTEM, run: run, available: available, cuts: id === "sys.volume.mute" && !st.muted}, refuses);
     return [
         sys("sys.appearance", t.appearance, t.appearanceWords, ["appearance", "dark mode", "light mode", "theme"], "paintbrush",
             () => act.appearance(!st.dark), true, st.dark ? t.appearanceDark : t.appearanceLight),
@@ -55,6 +58,8 @@ function systemCommands(t, st, act, refuses) {
             () => act.openTrash(), true),
         sys("sys.desktop", t.showDesktop, t.showDesktopWords, ["show desktop"], "display",
             () => act.showDesktop(), true),
+        sys("sys.emoji", t.emoji, t.emojiWords, ["emoji", "emoji and characters", "smiley", "symbol", "special characters", "accents", "émoji", "symbole", "caractères spéciaux"],
+            "face-smiling", () => act.emoji(), true),
         sys("sys.volume.up", t.volumeUp, t.volumeUpWords, ["volume up", "louder"], "volume-3",
             () => act.volume("up"), st.audioReady),
         sys("sys.volume.down", t.volumeDown, t.volumeDownWords, ["volume down", "quieter"], "volume-1",
@@ -107,17 +112,51 @@ function windowCommands(t, ctx, act, refuses) {
     return out;
 }
 
+// "heure", "monde" or "time" alone name no wish to see other cities.
+const CITIES_WORDS = ["world", "zone", "zones", "cities", "fuseau", "fuseaux", "decalage", "mondiale", "villes"];
+const HIBERNATE_WORDS = ["hibernate", "hibernation", "hiberner", "prolongee"];
+
+// The verbs a toggle answers to besides its title's ("couper le wifi", "disable bluetooth"), in both languages: the ones of what it
+// would do now.
+const OFF_VERBS = ["turn off", "switch off", "disable", "stop", "cut", "disconnect", "couper", "coupe", "désactiver", "désactive", "éteindre", "éteins", "arrêter", "arrête", "déconnecter"];
+const ON_VERBS = ["turn on", "switch on", "enable", "activer", "active", "allumer", "allume", "rallumer", "remettre", "rétablir"];
+
+// ---- the session's small tools ------------------------------------------------------------------------------------------
+
+// The Feed's field for a timer or a reminder. A length typed with its word ("minuteur 10 min") is no command: Search answers it itself
+// (Search.qml, Countdowns.read). Hibernate, only where it can. The trackpad off or on. The time in other cities (the menu
+// bar's World Clock). `st`: {canHibernate, trackpad: {present, off}}; `act`: {timer(), hibernate(), trackpad(off), cities()}.
+function toolCommands(t, st, act, refuses) {
+    const tool = (id, title, words, wordsEn, glyph, run, available, subtitle, own) =>
+        _entry({id: id, title: title, subtitle: subtitle !== undefined ? subtitle : t.subtitleSystem, words: words, wordsEn: wordsEn, glyph: glyph,
+            kind: KIND_SYSTEM, run: run, available: available, own: own}, refuses);
+    return [
+        tool("sys.timer", t.timer, t.timerWords, ["timer", "reminder", "alarm", "countdown", "remind me", "minuteur", "minuterie", "rappel", "réveil", "alarme", "compte à rebours"], "clock",
+            () => act.timer(), true, t.timerHint),
+        tool("sys.cities", t.cities, t.citiesWords, ["world clock", "time zones", "time in other cities", "fuseaux horaires", "décalage horaire", "heure dans le monde"], "globe",
+            () => act.cities(), true, t.citiesHint, CITIES_WORDS),
+        tool("sys.hibernate", t.hibernate, t.hibernateWords, ["hibernate", "hibernation", "veille prolongée", "hiberner"], "moon",
+            () => act.hibernate(), st.canHibernate, undefined, HIBERNATE_WORDS),
+        Object.assign(tool("set.trackpad", st.trackpad.off ? t.trackpadOn : t.trackpadOff, t.trackpadWords, ["trackpad", "touchpad", "pavé tactile"].concat(st.trackpad.off ? ON_VERBS : OFF_VERBS), "trackpad",
+            () => act.trackpad(!st.trackpad.off), st.trackpad.present, st.trackpad.off ? t.stateOff : t.stateOn), {kind: KIND_SETTING, cuts: !st.trackpad.off})
+    ];
+}
+
+// The words that ask for Calm (folded): "heure" and "demain" are in the titles of its timed rows and ask for nothing.
+const CALM_WORDS = ["calm", "calme", "quiet", "silence", "silencieux", "disturb", "deranger", "dnd", "focus", "concentration"];
+
 // ---- S6: toggles ----------------------------------------------------------------------------------------------------
 
 // Wi-Fi, Bluetooth, Airplane Mode, Calm (and for 1 hour, until tomorrow), Night Light. One row each, reading its
 // state in the title ("Turn Wi-Fi Off") and the subtitle ("On"). `st`: {wifi: {available, on}, bluetooth: {...}, airplane:
 // {...}, calm: {on, until (ms, 0 none), untilText}, nightLight: {...}}; `act`: {wifi(on), bluetooth(on), airplane(on), dnd(on),
 // calmFor(kind), nightLight(on)}: the functions Control Center calls. An entry whose service is missing is unavailable
-// (no Bluetooth toggle without an adapter).
+// (no Bluetooth toggle without an adapter). A toggle that is on `cuts` (its run turns the thing off), as Airplane Mode does when it
+// is off.
 function toggleCommands(t, st, act, refuses) {
-    const tog = (id, on, titleOn, titleOff, words, wordsEn, glyph, run, available, subtitle) =>
+    const tog = (id, on, titleOn, titleOff, words, wordsEn, glyph, run, available, subtitle, own) =>
         _entry({id: id, title: on ? titleOn : titleOff, subtitle: subtitle !== undefined ? subtitle : (on ? t.stateOn : t.stateOff), words: words,
-            wordsEn: wordsEn, glyph: glyph, kind: KIND_SETTING, run: run, available: available}, refuses);
+            wordsEn: wordsEn.concat(on ? OFF_VERBS : ON_VERBS), glyph: glyph, kind: KIND_SETTING, run: run, available: available, cuts: id === "set.airplane" ? !on : on, own: own}, refuses);
     // The localized name is a keyword of every variant: whatever a language puts first in a title ("Turn ... On", "Silence
     // jusqu'à demain"), the toggle ranks before the timed ones, as in English.
     const calmWords = (t.calmName ? [t.calmName] : []).concat(t.calmWords || []);
@@ -132,9 +171,9 @@ function toggleCommands(t, st, act, refuses) {
         tog("set.calm", st.calm.on, t.calmTurnOff, t.calmTurnOn, calmWords, ["calm", "quiet", "do not disturb", "dnd", "focus", "silence", "notifications"],
             "moon", () => act.calm(!st.calm.on), st.calm.available, calmSub),
         tog("set.calm.hour", false, "", t.calmHour, calmWords, ["calm for 1 hour", "quiet for 1 hour", "do not disturb for 1 hour", "dnd", "focus"],
-            "moon", () => act.calmFor("hour"), st.calm.available && !st.calm.on, t.stateOff),
+            "moon", () => act.calmFor("hour"), st.calm.available && !st.calm.on, t.stateOff, CALM_WORDS),
         tog("set.calm.tomorrow", false, "", t.calmTomorrow, calmWords, ["calm until tomorrow", "quiet until tomorrow", "do not disturb until tomorrow", "dnd", "focus"],
-            "moon", () => act.calmFor("tomorrow"), st.calm.available && !st.calm.on, t.stateOff),
+            "moon", () => act.calmFor("tomorrow"), st.calm.available && !st.calm.on, t.stateOff, CALM_WORDS),
         tog("set.nightlight", st.nightLight.on, t.nightLightTurnOff, t.nightLightTurnOn, t.nightLightWords, ["night light", "warm", "blue light"],
             "sun", () => act.nightLight(!st.nightLight.on), st.nightLight.available)
     ];

@@ -386,6 +386,9 @@ TestCase {
                 return "file://" + t;
             return String(base).replace(/\/+$/, "") + "/" + t;
         }
+        function dragData(urls: var): var {
+            return {"text/uri-list": urls.join("\r\n")};
+        }
         function uriList(urls: var): string {
             return "";
         }
@@ -1050,6 +1053,26 @@ TestCase {
         tryVerify(() => panel.sheetShown);
         const sheet = test.findSheet(panel.contentItem, true);
         compare(sheet.fieldText, "/");
+        // The path goes on after what was typed: its next letter replaced it (A5-40).
+        keyClick("h");
+        keyClick("o");
+        compare(sheet.fieldText, "/ho");
+    }
+
+    // Opened up by its button, the panel asks for its whole size as its limits (Hyprland holds a floating window inside them and
+    // keeps its size otherwise), then only for its smallest one; the same on the way back (A5-39).
+    function test_opened_up_it_takes_its_whole_size(): void {
+        const panel = test.openPanel({kind: "save", currentName: "a.txt", currentFolder: "file:///home/u/Documents"});
+        compare(panel.expanded, false);
+        compare(panel.minimumWidth, Tokens.filesPanelCompactWidth);
+        verify(panel.maximumWidth > Tokens.filesPanelWidth, "free to grow by its corner");
+        panel.expanded = true;
+        compare(Qt.size(panel.minimumWidth, panel.minimumHeight), Qt.size(Tokens.filesPanelWidth, Tokens.filesPanelHeight));
+        tryCompare(panel, "minimumHeight", Tokens.filesPanelMinHeight);
+        compare(panel.minimumWidth, Tokens.filesPanelMinWidth);
+        panel.expanded = false;
+        compare(Qt.size(panel.maximumWidth, panel.maximumHeight), Qt.size(Tokens.filesPanelCompactWidth, panel.compactHeight));
+        tryVerify(() => panel.maximumWidth > Tokens.filesPanelWidth);
     }
 
     // The late-focus clock starts at the first frame, not when the window is made visible: a fresh process can take seconds
@@ -1133,8 +1156,8 @@ TestCase {
         const panel = test.openPanel(test.appRequest({}));
         const tab = test.findTab(panel.contentItem);
         tryVerify(() => tab.isApplications, 2000, "it lists the applications");
-        compare(panel.title, "Choose Application");
-        compare(panel.message, "Choose an application to open the document “notes.txt”.");
+        compare(panel.title, "Choose an App");
+        compare(panel.message, "Choose an app to open the document “notes.txt”.");
         compare(panel.filterIndex, 0, "the recommended ones");
         compare(panel.formatEntries.length, 0, "no Enable pop-up");
         compare(test.find(panel.contentItem, it => it.accessibleName === "Enable"), null);
@@ -1209,13 +1232,13 @@ TestCase {
         const m = tab.folder;
         tryVerify(() => test.rowOf(m, "org.example.Other") >= 0 && !m.get(test.rowOf(m, "org.example.Other")).dimmed, 2000, "the new candidate");
         compare(test.rowOf(m, "org.gnome.TextEditor"), -1, "no longer recommended: not listed");
-        compare(panel.message, "Choose an application to open the document “notes.txt”.");
+        compare(panel.message, "Choose an app to open the document “notes.txt”.");
     }
 
     // Cancel answers AppChooser with response 1; a link (no document name) is named by its address.
     function test_choose_application_cancel_and_a_link(): void {
         const panel = test.openPanel(test.appRequest({filename: "", uri: "magnet:?xt=1"}));
-        compare(panel.message, "Choose an application to open “magnet:?xt=1”.");
+        compare(panel.message, "Choose an app to open “magnet:?xt=1”.");
         panel.cancel();
         compare(fakeAppHost.answers.length, 1);
         compare(fakeAppHost.answers[0].response, 1);
@@ -1243,15 +1266,15 @@ TestCase {
     function test_the_message_keeps_the_names_end(): void {
         const long = "a-very-long-document-name-that-goes-on-and-on-".repeat(6) + "end.txt";
         const panel = test.openPanel(test.appRequest({filename: long}));
-        compare(panel.message, "Choose an application to open the document “" + long + "”.", "the whole sentence (its accessible name)");
+        compare(panel.message, "Choose an app to open the document “" + long + "”.", "the whole sentence (its accessible name)");
         verify(panel.shownMessage.endsWith("end.txt”."), panel.shownMessage);
-        verify(panel.shownMessage.startsWith("Choose an application to open the document “a-very"), panel.shownMessage);
+        verify(panel.shownMessage.startsWith("Choose an app to open the document “a-very"), panel.shownMessage);
         verify(panel.shownMessage.indexOf("…") > 0, "cut in the middle");
         verify(panel.shownMessage.length < panel.message.length);
         const uri = test.openPanel(test.appRequest({filename: "", uri: "https://example.org/My%20Notes/a%E2%80%AEb.txt"}));
-        compare(uri.message, "Choose an application to open “https://example.org/My Notes/a<U+202E>b.txt”.", "decoded, and a bidi control written out");
+        compare(uri.message, "Choose an app to open “https://example.org/My Notes/a<U+202E>b.txt”.", "decoded, and a bidi control written out");
         const malformed = test.openPanel(test.appRequest({filename: "", uri: "https://example.org/100%"}));
-        compare(malformed.message, "Choose an application to open “https://example.org/100%”.", "a malformed escape stays as it is");
+        compare(malformed.message, "Choose an app to open “https://example.org/100%”.", "a malformed escape stays as it is");
     }
 
     // Choose Application is one list whatever Files' own view (UI audit 2026-12-09 10.4): the list view, the last choice selected in

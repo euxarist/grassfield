@@ -1,6 +1,6 @@
 # ADR-0076: The compositor plugin draws the window shadow
 
-Status: Proposed · Date: 2026-12-12 · Decider: owner (the finish plan of 12 December, group S2: "ADR d'abord, le plugin prend une
+Status: Accepted as built (shipped in 1.0.0-rc15; 2026-12-26, by the lead's delegation, to be confirmed by the owner). Before: Proposed · Date: 2026-12-12 · Decider: owner (the finish plan of 12 December, group S2: "ADR d'abord, le plugin prend une
 part du rendu de Hyprland"), design by the compositor engineer · Related: ADR-0068 (lot 4: the window shadow on Grassfield's
 elevation scale), ADR-0024 (the dark inner rim the plugin draws, the model for this decoration), ADR-0073 (one device pixel
 grid), ADR-0009 (the plugin's Hyprland versions), cahier des charges R-4.1.8, R-4.5.2, `docs/design-system.md` section 7,
@@ -73,3 +73,19 @@ resets the window-rule priority only.
 - **`color_inactive` transparent, the plugin drawing the reduced shadow**: without the plugin no inactive window would have a
   shadow (gate C2 broken), and the shell would need to know whether the plugin is loaded. Rejected.
 - **A per-window range from Hyprland**: none exists in 0.56.2 or 0.57.2.
+
+## Amendment 2026-12-24 (audit of 24 December, D3): a soft edge
+
+On light hills the shadow read as a grey rectangle: Hyprland's falloff is whole inside the shadow's box, so the 24 px of drop
+under a window were flat, then the fourth power fell steeply. A blurred box shadow (section 7's "0 24 60") is half as dark at
+the box's edge and fades on both sides of it.
+
+- The plugin still draws one `drawShadow` per elevation. It passes a box inset by 16/60 of the blur, a falloff over 84/60 of the
+  blur and 75 % of the opacity (`core/WindowShadow.hpp` `kInset`, `kRange`, `kShare`), with `render_power` 2: the profile follows
+  the Gaussian of sigma = blur / 2 within 5 % of the shadow's opacity everywhere the window does not cover it, and decreases from
+  the window's edge on (`WindowShadowTest`). The numbers are the best fit of one draw; two draws would reach 1.3 % at twice the fill.
+- `decoration.shadow.render_power` goes from 4 to 2 and `range` from 60 to 36: the session without the plugin keeps the amount of
+  shadow it had.
+- The decoration reaches 68/60 of the blur beyond the frame (it reached the blur): its extents and damage follow.
+- P3 is not measured here (no GPU in the audit's virtual machine): the number of draws is unchanged, the shaded ring is 8 px
+  wider.
