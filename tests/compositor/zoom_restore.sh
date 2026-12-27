@@ -18,7 +18,7 @@
 #     pointer at 25 % of the width and still on the titlebar;
 #   4 plain drag of the floating window -> moved by exactly the pointer delta;
 #   6 Option(Alt)+click on the zoom button (ADR-0015 P6, REQ-ADR0002-6): true full screen (fullscreen 2), not zoomed. Alt is
-#     held by scripts/dev/keys.sh (wtype -M alt, a pause, -m alt) while scripts/dev/pointer.sh clicks;
+#     held by tests/tools/vkbd until the click has been made, while scripts/dev/pointer.sh clicks;
 #   7 the pointer's way out of full screen (P6): a click where the zoom light of the revealed titlebar would be,
 #     with the pointer coming from below, is the window's (still full screen: negative control); the pointer at the top
 #     edge reveals the titlebar below the menu bar (`hyprctl layers`: grassfield-menubar's height on the output, 0
@@ -150,10 +150,12 @@ check "drag" $? "now ${w}x${h} at ($x,$y); expected at ($((x0 + 100)),$((y0 + 15
 
 say "6 Option(Alt)+click on the zoom button: true full screen"
 read -r x0 y0 w0 h0 fs0 < <(geom)
-"$root/scripts/dev/keys.sh" -M alt -s 1500 -m alt >>"$log" 2>&1 &
+hold=$(mktemp -d) # Alt is held until the click has been made, however slow the computer
+"$root/tests/tools/vkbd/vkbd.sh" down Alt_L mark "$hold/on" until "$hold/off" up Alt_L >>"$log" 2>&1 &
 keys=$!
-sleep 0.4
+for _ in $(seq 1 200); do [[ -e $hold/on ]] && break; sleep 0.05; done
 pointer abs $((x0 + GF_TB_ZOOM_X)) $((y0 - GF_TB_MID)) sleep 50 click sleep 700
+touch "$hold/off"
 wait "$keys" 2>/dev/null
 read -r x y w h fs < <(geom)
 [[ $fs == 2 ]]
