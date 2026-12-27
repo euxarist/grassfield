@@ -6617,7 +6617,7 @@
     <name>CardTags</name>
     <message>
         <source>Tags:</source>
-        <translation>Tags&#xa0;:</translation>
+        <translation>Étiquettes&#xa0;:</translation>
     </message>
     <message>
         <source>%1 (%2)</source>
