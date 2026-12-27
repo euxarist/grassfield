@@ -598,10 +598,6 @@ Window {
             browserWin.bannerItem = item;
             bannerTimer.stop();
         }
-        function onNoticed(message: string): void {
-            if (browserWin.manager.lastActiveWindow === browserWin)
-                browserWin.showNotice(message);
-        }
     }
 
     function folderName(url: url): string {

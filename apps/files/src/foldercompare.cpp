@@ -1,6 +1,7 @@
 #include "foldercompare.h"
 
 #include "filelogic.h"
+#include "serversession.h"
 #include "workers.h"
 
 #include <KIO/ListJob>
@@ -109,6 +110,7 @@ void FolderCompare::list(Side &side)
     side.done = false;
     KIO::ListJob *job = KIO::listRecursive(side.url, KIO::HideProgressInfo, KIO::ListJob::ListFlag::IncludeHidden);
     side.job = job;
+    ServerSession::join(job);
     job->setDetails(KIO::StatBasic | KIO::StatTime | KIO::StatResolveSymlink);
     connect(job, &KIO::ListJob::entries, this, [this, &side](KIO::Job *, const KIO::UDSEntryList &entries) {
         for (const KIO::UDSEntry &entry : entries) {

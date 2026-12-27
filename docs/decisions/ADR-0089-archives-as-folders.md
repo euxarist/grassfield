@@ -43,6 +43,7 @@ gigabytes of nothing.
 
 - A compressed tar is unpacked twice to be opened, once to be counted. For 500 MB of text that compresses badly (an archive of 380 MB), counting took 15 s
   with `xz`, 2.2 s with `gz` and 0.6 s with `zst` in the bench of the audit. The view turns meanwhile, and leaving it stops the count. A zip or a 7z has none of this.
-- An archive on a server is not opened as a folder: KIO's worker wants a file.
+- An archive on a server is not opened as a folder: KIO's worker wants a file. Neither is a `.rar`: KIO has no worker for it, so it is
+  expanded.
 - An item under a link that leaves the archive can't be opened: the worker refuses it.
 - Dragging an item to an application other than Files gives it an address that few of them read.

@@ -1,7 +1,7 @@
 import QtQuick
 import QtTest
 import Grassfield.Ui
-import "../../shell/services"
+import "../../shell/overlay"
 
 // The Help sheet's pages (A11-32; docs/specs/menubar.md, Help): each names only keys the session has, and has what a page needs.
 TestCase {

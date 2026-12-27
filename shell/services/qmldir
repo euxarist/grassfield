@@ -70,4 +70,3 @@ singleton AgentUsage 1.0 AgentUsage.qml
 AgentUsageRecord 1.0 AgentUsageRecord.qml
 singleton StatsSampler 1.0 StatsSampler.qml
 singleton PointerMarks 1.0 PointerMarks.qml
-HelpPages 1.0 HelpPages.qml

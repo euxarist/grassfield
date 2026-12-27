@@ -159,7 +159,7 @@ function systemCommands(t, act, lockOn) {
     ];
 }
 
-// ---- The Help (shell/services/HelpPages.qml) ------------------------------------------------------------------------------------
+// ---- The Help (shell/overlay/HelpPages.qml) ------------------------------------------------------------------------------------
 
 const HELP_MAX = 3;
 // The names of the Help, the words that ask for one of its pages ("how do I…"), and the small ones that go with them; folded, in English
