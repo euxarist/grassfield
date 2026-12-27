@@ -51,6 +51,34 @@ TestCase {
         return null;
     }
 
+    // The buttons show whenever the message has an action or details: made hidden and shown later (an error note, an update's
+    // note), or given them later (the update that ends with « terminal »).
+    function test_theButtonsOfAMessageMadeHidden() {
+        const m = make({visible: false, text: "The update goes on in the terminal.", actionText: "Update in Terminal…", details: "raw", leading: true});
+        m.visible = true;
+        verify(find(m, "stateAction").visible, "the action");
+        verify(find(m, "stateDisclose").visible, "Show Details");
+        actionSpy.target = m;
+        actionSpy.clear();
+        waitForRendering(m);
+        mouseClick(find(m, "stateAction"));
+        compare(actionSpy.count, 1);
+    }
+
+    function test_theButtonsThatComeLater() {
+        const m = make({text: "Could not read the list."});
+        verify(!find(m, "stateAction").visible);
+        const height = m.implicitHeight;
+        m.actionText = "Try Again";
+        verify(find(m, "stateAction").visible, "the action that came later");
+        m.details = "raw";
+        verify(find(m, "stateDisclose").visible);
+        tryVerify(() => m.implicitHeight > height, 1000, "and the message grew by their row");
+        m.actionText = "";
+        m.details = "";
+        tryCompare(m, "implicitHeight", height);
+    }
+
     function test_sentence() {
         const m = make({text: "No notifications"});
         const s = find(m, "stateSentence");
@@ -223,7 +251,7 @@ TestCase {
             {tag: "Files empty folder", path: "apps/files/qml/FolderState.qml", says: "This folder is empty.", scene: "folder"},
             {tag: "Settings layouts", path: "apps/settings/qml/LayoutPickerSheet.qml", says: "No layouts"},
             {tag: "Settings printers", path: "apps/settings/qml/AddPrinterSheet.qml", says: "Looking for printers…"},
-            {tag: "Settings applications", path: "apps/settings/qml/AppPickerSheet.qml", says: "No applications"},
+            {tag: "Settings applications", path: "apps/settings/qml/AppPickerSheet.qml", says: "No apps"},
             {tag: "Settings pictures", path: "apps/settings/qml/WallpaperPage.qml", says: "No pictures were found in the Pictures folder."},
             {tag: "Share picker", path: "shell/overlay/SharePickerPanel.qml", says: "No window can be shared."},
             {tag: "The Feed", path: "shell/notifications/NotificationList.qml", says: "No notifications", scene: "feed"},

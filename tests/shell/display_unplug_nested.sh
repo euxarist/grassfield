@@ -19,6 +19,8 @@ root=$(git -C "$(dirname "$0")" rev-parse --show-toplevel)
 dev=$root/.dev
 # shellcheck source=../../scripts/dev/pidfile.sh
 . "$root/scripts/dev/pidfile.sh"
+# shellcheck source=../compositor/settled.sh
+. "$root/tests/compositor/settled.sh"
 dev_nested_target "$dev" || { echo "SKIP display_unplug_nested: no nested session of this tree (scripts/dev/nested-up.sh, as a bare command)"; exit 0; }
 sock=$DEV_NESTED_SOCK sig=$DEV_NESTED_SIG
 main=$(cat "$dev/main.instance" 2>/dev/null || true)
@@ -56,7 +58,7 @@ open_foot() { # <app id> <output>
   warp "$2"
   WAYLAND_DISPLAY=$sock setsid "$root/scripts/dev/isolated.sh" foot --app-id "$1" >/dev/null 2>&1 </dev/null &
   pids+=($!)
-  sleep 1.8
+  settled ".class == \"$1\""
   NEWPID=$(active_pid)
 }
 close_test_windows() {

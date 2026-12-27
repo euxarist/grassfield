@@ -26,6 +26,9 @@ Item {
     // new), "memo" (the first memo), "" for none. It stands where the glyph would and wins over it; hidden while busy, in a
     // leading message and in a column narrower than the picture (the glyph shows then).
     property string scene: ""
+    // The height the message has, for a scene that shows only where the whole message fits with it (a memo's small window, a larger
+    // text size): the words come first. -1: the scene always shows.
+    property real sceneRoom: -1
     // The scene's dark form follows the appearance; a surface that stays light in both (a memo's paper) sets false.
     property bool sceneDark: Appearance.dark
     // Something is under way: the shared Spinner stands where the glyph would.
@@ -76,6 +79,8 @@ Item {
             pixelRatio: root.pixelRatio
             // Only in a centred message whose column has room for the whole picture (a narrow column of Files keeps the glyph).
             visible: !root.busy && illustration.known && !root.leading && root.columnWidth >= illustration.implicitWidth
+                && (root.sceneRoom < 0 || illustration.implicitHeight + sentence.implicitHeight + (detailLine.visible ? detailLine.implicitHeight + column.spacing : 0)
+                    + column.spacing + 2 * root.padding <= root.sceneRoom)
             x: root.leading ? 0 : PixelGrid.snap((parent.width - width) / 2, root.pixelRatio)
         }
 
@@ -136,6 +141,8 @@ Item {
         }
 
         Row {
+            // From the texts, never from the buttons' own `visible`: a child of a hidden Row reads false, so a message made hidden, or
+            // whose action or details came later, would never show its buttons.
             visible: root.actionText !== "" || root.details !== ""
             x: root.leading ? 0 : Math.round((parent.width - width) / 2)
             spacing: Tokens.stateMessageGap
