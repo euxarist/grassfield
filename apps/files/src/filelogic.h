@@ -104,6 +104,8 @@ QString remainingText(qulonglong seconds);
 // that would mean nothing: in the first 3 seconds, before 2 %, or beyond a day.
 qulonglong averageSpeed(qulonglong processed, qulonglong total, qint64 elapsedMs);
 
+// "128 of 340", "41.9 MB of 111.6 MB".
+QString amountOf(const QString &done, const QString &all);
 // The line under the bar: "41.9 MB of 111.6 MB – About 10 seconds" (no estimate while the speed is unknown), "Preparing…"
 // while the job tells no amount yet (it is still looking through the folders to copy), else "" (a job that only counts:
 // `percent` of 0..100, -1 when none).

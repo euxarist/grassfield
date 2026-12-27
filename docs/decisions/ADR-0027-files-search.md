@@ -81,7 +81,8 @@ Save makes a smart folder (`.savedSearch`), optionally in the sidebar.
 ## Amendment 1 (2026-12-25): the index speeds the search up, the disk completes it
 Status: Accepted in its rule (owner decision Q-68, R-6.13.4 and R-6.13.3: the index stays optional, what exists is found, an
 incomplete answer says so); the means below are the implementer's, for the owner to read in the pull request. Files audit of
-25 December 2026, defect 1 (line E1.1).
+25 December 2026, defect 1 (line E1.1). 1.0.0-rc16 came first with the disk's part of it, in Files and in the shell's Search (the
+"Consequences" above): this amendment builds on it.
 
 **What was wrong.** The backends were a chain: the first one that answered ended it. plocate's database is made once a day, on
 mains power only on Omarchy, so a document that arrived since was "No results"; localsearch skips folders that hold a `.git`,

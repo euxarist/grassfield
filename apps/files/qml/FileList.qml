@@ -18,16 +18,15 @@ FocusScope {
     required property var tab
     required property var model
 
-    // The folder's columns; the last one gives its place to what the list is sorted by when that has none of its own, for as long as it is
-    // (Nav.listColumnsSortedBy): the order in force can always be read on the list.
-    readonly property var ownColumns: root.tab.listColumns ?? Nav.defaultListColumns(false)
-    readonly property var columns: Nav.listColumnsSortedBy(root.ownColumns, root.tab.sortKey)
-    // Their names in a string: the rows' cells are made again when the columns change, never for a width.
-    readonly property string columnKey: root.columns.map(c => c.id).join(" ")
+    // The columns chosen for the folder and, when the list is sorted by something that has none of them, that one in the place of Kind: the
+    // order in force can always be read on the list. It is only lent: what is kept for the folder is what was chosen.
+    readonly property var shownColumns: Nav.shownListColumns(root.tab.listColumns ?? Nav.defaultListColumns(false), root.tab.sortKey)
+    // The columns' names in a string: the rows' cells are made again when the columns change, never for a width.
+    readonly property string columnKey: root.shownColumns.map(c => c.id).join(" ")
     readonly property var columnIds: root.columnKey === "" ? [] : root.columnKey.split(" ")
     // Their widths; those of the edge being dragged until it is let go, when they are kept for the folder.
     property var draggedWidths: null
-    readonly property var columnWidths: root.draggedWidths ?? root.columns.map(c => c.width > 0 ? c.width : root.defaultWidth(c.id))
+    readonly property var columnWidths: root.draggedWidths ?? root.shownColumns.map(c => c.width > 0 ? c.width : root.defaultWidth(c.id))
     readonly property real otherWidth: root.columnWidths.reduce((sum, w) => sum + w, 0)
     // Name takes what the others leave.
     readonly property real nameWidth: Math.max(Tokens.filesListNameMinWidth, list.width - root.otherWidth)
@@ -85,7 +84,6 @@ FocusScope {
         case "size":
             return qsTr("Size");
         case "kind":
-            // The Trash says when and from where (FolderModel, ModifiedTextRole and KindRole).
             return root.trashItself ? qsTr("Was in") : qsTr("Kind");
         case "created":
             return qsTr("Date Created");
@@ -98,6 +96,7 @@ FocusScope {
         case "comment":
             return qsTr("Comment");
         }
+        // The Trash says when each item went there, and from where (FolderModel, ModifiedRole and KindRole).
         return root.trashItself ? qsTr("Deleted") : qsTr("Date Modified");
     }
 
@@ -111,8 +110,10 @@ FocusScope {
 
     // The columns with new widths: a width equal to the column's own is not kept, so it follows that one.
     function keepWidths(widths: var): void {
-        root.tab.setListColumns(root.ownColumns.map((c, i) => {
-            const id = c.id;
+        root.tab.setListColumns(root.shownColumns.map((column, i) => {
+            if (column.instead !== undefined)
+                return column.instead;
+            const id = column.id;
             const w = Math.round(widths[i]);
             return w === root.defaultWidth(id) ? {id: id} : {id: id, width: w};
         }));
@@ -684,7 +685,7 @@ FocusScope {
             opacity: row.dimmed ? Tokens.materialDisabledOpacity : row.hidden || row.cut ? Tokens.filesHiddenOpacity : 1
             Accessible.role: Accessible.Row
             Accessible.name: row.gitText === "" ? DisplayName.text(row.name) : qsTr("%1, %2", "an item and what Git says of it").arg(DisplayName.text(row.name)).arg(row.gitText)
-            Accessible.description: root.columnIds.map(id => row.cellText(id)).concat(root.columnIds.indexOf("tags") >= 0 ? [] : [rowDots.names]).filter(t => t !== "").join(", ")
+            Accessible.description: root.columnIds.map(id => row.cellText(id)).concat(root.columnIds.includes("tags") ? "" : rowDots.names).filter(t => t !== "").join(", ")
             Accessible.selectable: true
             Accessible.selected: row.selected
             Accessible.expandable: root.expands && row.isDir

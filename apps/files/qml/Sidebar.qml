@@ -284,115 +284,115 @@ FocusScope {
         }
     }
 
-    // The rows scroll under this edge, not under the list's: the keyboard's ring stands outside its row and is not cut.
-    Item {
-        id: rows
-        readonly property real ring: Tokens.controlFocusOutline + Tokens.controlFocusGap
+    ListView {
+        id: list
+        // FocusRing.outset
+        property real pixelRatio: PixelGrid.ratio(Window.window, Screen.devicePixelRatio)
+        readonly property real ringRoom: PixelGrid.stroke(Tokens.controlFocusOutline, list.pixelRatio) + PixelGrid.stroke(Tokens.controlFocusGap, list.pixelRatio)
         anchors.fill: parent
-        anchors.topMargin: Math.max(root.topInset, Tokens.windowSidebarPanelInset) + Tokens.spacingSm - rows.ring
-        anchors.leftMargin: Tokens.windowSidebarPanelInset + Tokens.filesSidebarInset - rows.ring
-        anchors.rightMargin: Tokens.filesSidebarInset - rows.ring
-        anchors.bottomMargin: Tokens.windowSidebarPanelInset - rows.ring
+        anchors.topMargin: Math.max(root.topInset, Tokens.windowSidebarPanelInset) + Tokens.spacingSm - list.ringRoom
+        // Room for the whole focus ring outside the rows, its gap too, on every side (the list clips): the rows stand where they did.
+        anchors.leftMargin: Tokens.windowSidebarPanelInset + Tokens.filesSidebarInset - list.ringRoom
+        anchors.rightMargin: Tokens.filesSidebarInset - list.ringRoom
+        anchors.bottomMargin: Tokens.windowSidebarPanelInset
+        topMargin: list.ringRoom
+        bottomMargin: list.ringRoom
+        leftMargin: list.ringRoom
+        rightMargin: list.ringRoom
+        model: root.places
         clip: true
+        focus: true
+        activeFocusOnTab: true
+        keyNavigationEnabled: false
+        // The row the keys are on holds the list's focus: a screen reader says it (R-8.2).
+        currentIndex: list.activeFocus ? root.keyRow : root.currentRow
+        highlightFollowsCurrentItem: false
+        acceptedButtons: Qt.NoButton
+        boundsBehavior: Flickable.StopAtBounds
+        Accessible.role: Accessible.List
+        Accessible.name: qsTr("Sidebar")
 
-        ListView {
-            id: list
-            anchors.fill: parent
-            anchors.margins: rows.ring
-            model: root.places
-            focus: true
-            activeFocusOnTab: true
-            keyNavigationEnabled: false
-            // The row the keys are on holds the list's focus: a screen reader says it (R-8.2).
-            currentIndex: list.activeFocus ? root.keyRow : root.currentRow
-            highlightFollowsCurrentItem: false
-            acceptedButtons: Qt.NoButton
-            boundsBehavior: Flickable.StopAtBounds
-            Accessible.role: Accessible.List
-            Accessible.name: qsTr("Sidebar")
+        onCountChanged: Qt.callLater(root.updateEject)
 
-            onCountChanged: Qt.callLater(root.updateEject)
+        onActiveFocusChanged: {
+            if (activeFocus && root.keyRow < 0)
+                root.keyRow = Math.max(0, root.currentRow);
+            Qt.callLater(root.updateEject);
+        }
 
-            onActiveFocusChanged: {
-                if (activeFocus && root.keyRow < 0)
-                    root.keyRow = Math.max(0, root.currentRow);
-                Qt.callLater(root.updateEject);
+        Keys.onPressed: event => {
+            if (event.key === Qt.Key_Down) {
+                root.keyRow = Math.min(list.count - 1, root.keyRow + 1);
+                event.accepted = true;
+            } else if (event.key === Qt.Key_Up) {
+                root.keyRow = Math.max(0, root.keyRow - 1);
+                event.accepted = true;
+            } else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter || event.key === Qt.Key_Space) {
+                const item = list.itemAtIndex(root.keyRow) as PlaceRow;
+                if (item)
+                    root.openEntry(item);
+                event.accepted = true;
+            } else if (event.key === Qt.Key_Menu || (event.key === Qt.Key_F10 && (event.modifiers & Qt.ShiftModifier))) {
+                // The keyboard's way to a place's menu (Remove from Sidebar, Eject, a tag's).
+                const item = list.itemAtIndex(root.keyRow) as PlaceRow;
+                if (item) {
+                    const p = item.mapToItem(null, item.width / 2, item.height / 2);
+                    item.openMenu(p.x, p.y, true);
+                }
+                event.accepted = true;
             }
+        }
 
-            Keys.onPressed: event => {
-                if (event.key === Qt.Key_Down) {
-                    root.keyRow = Math.min(list.count - 1, root.keyRow + 1);
-                    event.accepted = true;
-                } else if (event.key === Qt.Key_Up) {
-                    root.keyRow = Math.max(0, root.keyRow - 1);
-                    event.accepted = true;
-                } else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter || event.key === Qt.Key_Space) {
-                    const item = list.itemAtIndex(root.keyRow) as PlaceRow;
-                    if (item)
-                        root.openEntry(item);
-                    event.accepted = true;
-                } else if (event.key === Qt.Key_Menu || (event.key === Qt.Key_F10 && (event.modifiers & Qt.ShiftModifier))) {
-                    // The keyboard's way to a place's menu (Remove from Sidebar, Eject, a tag's).
-                    const item = list.itemAtIndex(root.keyRow) as PlaceRow;
-                    if (item) {
-                        const p = item.mapToItem(null, item.width / 2, item.height / 2);
-                        item.openMenu(p.x, p.y, true);
-                    }
-                    event.accepted = true;
+        section.property: "section"
+        section.delegate: Item {
+            id: header
+            required property string section
+            width: ListView.view.width - 2 * list.ringRoom
+            // Recents has no heading.
+            height: header.section === "recents" ? 0 : Tokens.filesSidebarHeaderHeight
+            visible: header.section !== "recents"
+            // The Tags header has a menu (Show Hidden Tag) that a right click opens: the same menu through an accessible
+            // action (A11Y-09). The other headers are plain headings.
+            Accessible.role: header.section === "tags" && !root.choosing ? Accessible.Button : Accessible.Heading
+            Accessible.name: header.section === "favorites" ? qsTr("Favourites") : header.section === "tags" ? (root.choosing ? qsTr("Tags") : qsTr("Tags menu")) : qsTr("Locations")
+            Accessible.onPressAction: {
+                if (header.section === "tags") {
+                    const p = header.mapToItem(null, header.width / 2, header.height / 2);
+                    root.openTagMenu("", p.x, p.y);
                 }
             }
 
-            section.property: "section"
-            section.delegate: Item {
-                id: header
-                required property string section
-                width: ListView.view.width
-                // Recents has no heading.
-                height: header.section === "recents" ? 0 : Tokens.filesSidebarHeaderHeight
-                visible: header.section !== "recents"
-                // The Tags header has a menu (Show Hidden Tag) that a right click opens: the same menu through an accessible
-                // action (A11Y-09). The other headers are plain headings.
-                Accessible.role: header.section === "tags" && !root.choosing ? Accessible.Button : Accessible.Heading
-                Accessible.name: header.section === "favorites" ? qsTr("Favourites") : header.section === "tags" ? (root.choosing ? qsTr("Tags") : qsTr("Tags menu")) : qsTr("Locations")
-                Accessible.onPressAction: {
-                    if (header.section === "tags") {
-                        const p = header.mapToItem(null, header.width / 2, header.height / 2);
-                        root.openTagMenu("", p.x, p.y);
-                    }
-                }
-
-                MouseArea {
-                    anchors.fill: parent
-                    acceptedButtons: Qt.RightButton
-                    enabled: header.section === "tags" && !root.choosing
-                    onClicked: event => {
-                        const p = mapToItem(null, event.x, event.y);
-                        root.openTagMenu("", p.x, p.y);
-                    }
-                }
-
-                // The apps' one sidebar header (docs/design-system.md section 12.9).
-                SidebarHeader {
-                    anchors.fill: parent
-                    text: header.section === "favorites" ? qsTr("Favourites") : header.section === "tags" ? qsTr("Tags") : qsTr("Locations")
+            MouseArea {
+                anchors.fill: parent
+                acceptedButtons: Qt.RightButton
+                enabled: header.section === "tags" && !root.choosing
+                onClicked: event => {
+                    const p = mapToItem(null, event.x, event.y);
+                    root.openTagMenu("", p.x, p.y);
                 }
             }
 
-            delegate: PlaceRow {}
-
-            // The insertion line of a drag over Favorites (the Finder's: in the accent colour, where the folders will go).
-            Rectangle {
-                parent: list.contentItem
-                z: 5
-                readonly property real lineY: root.insertGap >= 0 ? root.gapY(root.insertGap) : -1
-                visible: lineY >= 0
-                x: Tokens.spacingXs
-                width: list.width - 2 * Tokens.spacingXs
-                height: Tokens.filesDropBorder
-                radius: height / 2
-                y: lineY - height / 2
-                color: Appearance.colors.accent
+            // The apps' one sidebar header (docs/design-system.md section 12.9).
+            SidebarHeader {
+                anchors.fill: parent
+                text: header.section === "favorites" ? qsTr("Favourites") : header.section === "tags" ? qsTr("Tags") : qsTr("Locations")
             }
+        }
+
+        delegate: PlaceRow {}
+
+        // The insertion line of a drag over Favorites (the Finder's: in the accent colour, where the folders will go).
+        Rectangle {
+            parent: list.contentItem
+            z: 5
+            readonly property real lineY: root.insertGap >= 0 ? root.gapY(root.insertGap) : -1
+            visible: lineY >= 0
+            x: Tokens.spacingXs
+            width: list.width - 2 * list.ringRoom - 2 * Tokens.spacingXs
+            height: Tokens.filesDropBorder
+            radius: height / 2
+            y: lineY - height / 2
+            color: Appearance.colors.accent
         }
     }
 
@@ -463,7 +463,7 @@ FocusScope {
             }
         }
 
-        width: ListView.view.width
+        width: ListView.view.width - 2 * list.ringRoom
         height: Tokens.filesSidebarItemHeight
         opacity: entry.unavailable ? Tokens.materialDisabledOpacity : 1
         Accessible.role: Accessible.ListItem

@@ -408,7 +408,7 @@ FocusScope {
 
     // The columns one can show, in the order of their menu, with the words of Sort By.
     readonly property var listColumnChoices: [
-        {id: "modified", text: qsTr("Date Modified")}, {id: "size", text: qsTr("Size")}, {id: "kind", text: qsTr("Kind")},
+        {id: "modified", text: root.isTrash ? qsTr("Deleted") : qsTr("Date Modified")}, {id: "size", text: qsTr("Size")}, {id: "kind", text: root.isTrash ? qsTr("Was in") : qsTr("Kind")},
         {id: "created", text: qsTr("Date Created")}, {id: "opened", text: qsTr("Date Last Opened")}, {id: "tags", text: qsTr("Tags")},
         {id: "application", text: qsTr("App")}, {id: "comment", text: qsTr("Comment")}
     ]
@@ -1555,7 +1555,7 @@ FocusScope {
         items.push({id: "open", text: qsTr("Open")});
         // An archive: what Open does not do (Files Settings > Archives).
         if (count === 1 && String(root.app.archiveFolder(model.selectedUrls()[0])) !== "")
-            items.push(root.app.archivesAsFolders ? {id: "expand", text: qsTr("Expand")} : {id: "openAsFolder", text: qsTr("Open as Folder")});
+            items.push(root.app.archivesAsFolders ? {id: "expand", text: qsTr("Expand"), enabled: !model.isSearch} : {id: "openAsFolder", text: qsTr("Open as Folder")});
         const allFiles = rows.every(r => !model.isDirAt(r));
         if (allFiles) {
             // Finder's submenu: the default application first, "(default)", then the type's other applications, then Other…, the

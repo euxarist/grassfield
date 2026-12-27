@@ -6205,6 +6205,10 @@
         <source>Width of the preview</source>
         <translation>Largeur de l’aperçu</translation>
     </message>
+    <message>
+        <source>Was in</source>
+        <translation>Venait de</translation>
+    </message>
 </context>
 <context>
     <name>BrowserWindow</name>
@@ -13312,40 +13316,6 @@
         </translation>
     </message>
     <message>
-        <source>Create PDF</source>
-        <translation>Créer un PDF</translation>
-    </message>
-    <message>
-        <source>Convert or Resize</source>
-        <translation>Convertir ou réduire</translation>
-    </message>
-    <message>
-        <source>Annotate a Copy</source>
-        <translation>Annoter une copie</translation>
-    </message>
-    <message>
-        <source>“%1” stays: it has changed since it was created.</source>
-        <translation>«&#xa0;%1&#xa0;» reste là&#xa0;: le fichier a changé depuis sa création.</translation>
-    </message>
-    <message numerus="yes">
-        <source>%n files stay: they have changed since they were created.</source>
-        <translation>
-            <numerusform>%n fichier reste là&#xa0;: il a changé depuis sa création.</numerusform>
-            <numerusform>%n fichiers restent là&#xa0;: ils ont changé depuis leur création.</numerusform>
-        </translation>
-    </message>
-    <message>
-        <source>“%1” stays: its original is gone.</source>
-        <translation>«&#xa0;%1&#xa0;» reste là&#xa0;: son original n’existe plus.</translation>
-    </message>
-    <message numerus="yes">
-        <source>%n files stay: their originals are gone.</source>
-        <translation>
-            <numerusform>%n fichier reste là&#xa0;: son original n’existe plus.</numerusform>
-            <numerusform>%n fichiers restent là&#xa0;: leurs originaux n’existent plus.</numerusform>
-        </translation>
-    </message>
-    <message>
         <source>Home</source>
         <translation>Dossier personnel</translation>
     </message>
@@ -14531,10 +14501,6 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     <message>
         <source>There isn’t enough room for this archive to be opened as a folder. Expand it instead.</source>
         <translation>Il n’y a pas assez de place pour ouvrir cette archive comme un dossier. Décompressez-la plutôt.</translation>
-    </message>
-    <message>
-        <source>Words inside documents can’t be searched yet.</source>
-        <translation>Les mots écrits dans les documents ne peuvent pas encore être cherchés.</translation>
     </message>
     <message>
         <source>Only text files were read: words inside other documents can’t be searched yet.</source>
@@ -16123,6 +16089,10 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     <message>
         <source>“%1” can’t have this name there.</source>
         <translation>«&#xa0;%1&#xa0;» ne peut pas garder ce nom à cet endroit.</translation>
+    </message>
+    <message>
+        <source>Its name can’t be used there</source>
+        <translation>Son nom n’y est pas possible</translation>
     </message>
 </context>
 <context>
@@ -22414,6 +22384,50 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <source>Copy the item it leads to instead.</source>
         <translation>Copiez plutôt l’élément auquel il mène.</translation>
     </message>
+    <message>
+        <source>%1 is still in use: close the documents and the Terminal windows open on it, then unmount it again.</source>
+        <translation>%1 est encore utilisé&#xa0;: fermez les documents et les fenêtres du Terminal ouverts dessus, puis démontez-le de nouveau.</translation>
+    </message>
+    <message>
+        <source>%1 could not be unmounted. Wait a moment, then try again.</source>
+        <translation>%1 n’a pas pu être démonté. Attendez un instant, puis réessayez.</translation>
+    </message>
+    <message>
+        <source>%1 stays locked. Check its password, then try again.</source>
+        <translation>%1 reste verrouillé. Vérifiez son mot de passe, puis réessayez.</translation>
+    </message>
+    <message>
+        <source>The disk was taken out</source>
+        <translation>Le disque a été débranché</translation>
+    </message>
+    <message>
+        <source>Can’t be read</source>
+        <translation>Ne peut pas être lu</translation>
+    </message>
+    <message>
+        <source>Can’t be written there</source>
+        <translation>Ne peut pas être écrit là-bas</translation>
+    </message>
+    <message>
+        <source>Isn’t there any more</source>
+        <translation>N’est plus là</translation>
+    </message>
+    <message>
+        <source>No room left</source>
+        <translation>Plus de place</translation>
+    </message>
+    <message>
+        <source>Links can’t be kept there</source>
+        <translation>Les liens n’y sont pas possibles</translation>
+    </message>
+    <message>
+        <source>The original can’t be deleted</source>
+        <translation>L’original ne peut pas être supprimé</translation>
+    </message>
+    <message>
+        <source>Something went wrong</source>
+        <translation>Un problème est survenu</translation>
+    </message>
 </context>
 <context>
     <name>OperationSheet</name>
@@ -23442,18 +23456,6 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <comment>a storage of a phone, then the phone</comment>
         <translation>%1 (%2)</translation>
     </message>
-    <message>
-        <source>“%1” is in use. Close what uses it, then try again.</source>
-        <translation>«&#xa0;%1&#xa0;» est utilisé. Fermez ce qui l’utilise, puis réessayez.</translation>
-    </message>
-    <message>
-        <source>“%1” stays locked. Check its password, then try again.</source>
-        <translation>«&#xa0;%1&#xa0;» reste verrouillé. Vérifiez son mot de passe, puis réessayez.</translation>
-    </message>
-    <message>
-        <source>The volume could not be unmounted.</source>
-        <translation>Le volume n’a pas pu être démonté.</translation>
-    </message>
 </context>
 <context>
     <name>Plateaus</name>
@@ -23744,10 +23746,6 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     <message>
         <source>A film or a slideshow is playing</source>
         <translation>Un film ou un diaporama est en cours</translation>
-    </message>
-    <message>
-        <source>This file is too large to preview (%1; limit %2).</source>
-        <translation>Ce fichier est trop volumineux pour l’aperçu (%1&#xa0;; limite de %2).</translation>
     </message>
     <message>
         <source>Folder</source>
@@ -25226,6 +25224,10 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     <message>
         <source>Open this page first: discover, section:&lt;id&gt;, category:&lt;id&gt;, app:&lt;id&gt;, search:&lt;words&gt;, installed, updates or translations.</source>
         <translation>Ouvrir d’abord cette page&#xa0;: discover, section:&lt;id&gt;, category:&lt;id&gt;, app:&lt;id&gt;, search:&lt;mots&gt;, installed, updates ou translations.</translation>
+    </message>
+    <message>
+        <source>Show each location, and open no file.</source>
+        <translation>Montrer chaque emplacement, sans ouvrir aucun fichier.</translation>
     </message>
 </context>
 <context>
@@ -28806,6 +28808,10 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     <message>
         <source>everyone</source>
         <translation>tout le monde</translation>
+    </message>
+    <message>
+        <source>Was in:</source>
+        <translation>Venait de&#xa0;:</translation>
     </message>
 </context>
 <context>
@@ -33634,6 +33640,17 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>
             <numerusform>la rotation de&#xa0;%n image</numerusform>
             <numerusform>la rotation de&#xa0;%n images</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Creation of “%1”</source>
+        <translation>la création de «&#xa0;%1&#xa0;»</translation>
+    </message>
+    <message numerus="yes">
+        <source>Creation of %n Pictures</source>
+        <translation>
+            <numerusform>la création de %n image</numerusform>
+            <numerusform>la création de %n images</numerusform>
         </translation>
     </message>
 </context>

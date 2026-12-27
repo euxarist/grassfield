@@ -8,7 +8,7 @@
 | **Périmètre** | Fichiers (`apps/files/`), Regard et la Visionneuse (`apps/preview/`), les panneaux Ouvrir et Enregistrer, et ce qui les relie à la session |
 | **Référentiel** | `docs/cahier-des-charges.md` v2.0, ADR-0068, `docs/design-system.md`, `docs/specs/files.md`, `docs/specs/preview.md`, `CLAUDE.md` |
 | **Langue** | Français, comme les audits du 9 et du 12 décembre : document de travail pour le propriétaire. |
-| **Statut** | Constat. Rien n'est corrigé ici. Les corrections suivent en pull requests (§ 8) ; la consigne de la session qui les mène est dans `docs/testing/files-audit-2026-12-25-prompt.md`. |
+| **Statut** | Constat. Rien n'est corrigé ici. Les corrections suivent en pull requests (§ 8). |
 
 ---
 
@@ -368,7 +368,7 @@ Le détail de chaque ligne est au § 4.
 
 | Id | Pull request | Dépend de | Taille | Suivi |
 |---|---|---|---|---|
-| E1.1 | Une recherche complète, qui dit ce qu'elle ne sait pas (Fichiers et Recherche du shell) | décision 3 ; amende l'ADR-0027 | M | PR n° 147 (noms) et n° 148 (contenu) |
+| E1.1 | Une recherche complète, qui dit ce qu'elle ne sait pas (Fichiers et Recherche du shell) | décision 3 ; amende l'ADR-0027 | M | PR n° 147 (noms, dans Fichiers) et n° 148 (contenu). La Recherche du shell est réparée par la rc16 |
 | E1.2 | « Afficher dans le dossier » dans Fichiers | décision 2 ; nouvel ADR | M | PR n° 149, **revue de sécurité** (ADR-0082) |
 | E1.3 | Regard sans impasse | — | M | PR n° 152 (ADR-0083) |
 | E1.4 | Clés USB, volumes verrouillés, Démonter | décision 6 ; R12 si `grassfield-askpass` change | M | PR n° 150 ; PR n° 151 pour le mot de passe, **revue R12**. Non vérifié sur un vrai disque : V2, V3 |
@@ -376,7 +376,7 @@ Le détail de chaque ligne est au § 4.
 | E1.6 | Une fiche pour plusieurs éléments | — | M | PR n° 145 |
 | E1.7 | La taille de la sélection | — | S | PR n° 143 |
 | E1.8 | Le nombre d'éléments glissés et le défilement au bord | — | S | PR n° 144. Non vérifié sous Wayland : V10 |
-| E1.9 | Les dépendances des vignettes | décision 6 | S | PR n° 146 (note sur EPS et Ghostscript pour la revue de sécurité) |
+| E1.9 | Les dépendances des vignettes | décision 6 | S | les trois dépendances sont fermes depuis la rc16 ; PR n° 146 pour `papers` et les textes (note sur EPS et Ghostscript pour la revue de sécurité) |
 
 ### 8.4 Étape 2 : égaler le Finder
 
@@ -388,7 +388,7 @@ Le détail de chaque ligne est au § 4.
 | E2.4 | Tout retrouver au lancement | Fenêtres et onglets rouverts ; un seul processus pour toutes les fenêtres | `main.cpp`, `filesapp.cpp` | E1.2 | M | PR n° 162 (un seul processus, ADR-0086) et n° 163 (fenêtres et onglets). Non vérifié après une vraie déconnexion : V17 |
 | E2.5 | Réglages de Fichiers | Dossier d'ouverture, corbeille à 30 jours, avertissement quand l'extension change, portée de recherche, barre latérale | `GlobalMenu.qml` (décision F-10), ADR-0020 | E1.1 | M | PR n° 164 (réglages) et n° 165 (corbeille à 30 jours) |
 | E2.6 | Métadonnées | Appareil photo, durée, pages, commentaires, nom et extension ; fiche qui suit la sélection ; Annuler pour les tags et les commentaires | `InfoWindow.qml`, `PreviewPane.qml`, `batchops.cpp` | E1.6 ; ADR si une dépendance s'ajoute | M | PR n° 166 (commentaires, Annuler), n° 167 (ce que porte le fichier), **revue de sécurité** (ADR-0087), et n° 168 (nom, fiche de sélection) |
-| E2.7 | Actions rapides | Annoter, découper, convertir ou réduire une image, créer un PDF ; Annuler pour la rotation | `imagerotate.cpp`, `PreviewPane.qml`, `batchops.cpp` | — | M | PR n° 169 (rotation, Annuler), n° 170 (convertir, réduire, PDF) et n° 171 (annoter, découper) |
+| E2.7 | Actions rapides | Annoter, découper, convertir ou réduire une image, créer un PDF ; Annuler pour la rotation | `imagerotate.cpp`, `PreviewPane.qml`, `batchops.cpp` | — | M | PR n° 169 (rotation dans les menus ; l'annuler est dans la rc16), n° 170 (convertir, réduire, PDF) et n° 171 (annoter, découper) |
 | E2.8 | Grands dossiers | Moins d'une seconde au repos pour 50 000 éléments dans le banc (2,63 s aujourd'hui), et moins de mémoire | `foldermodel.*`, `imageproviders.cpp` | E2.1 | M | PR n° 157. Dans le banc, 50 000 fichiers en liste : 4,59 s avant, **0,93 s** après ; mémoire : 316 Mo avant, 286 Mo après |
 | E2.9 | Largeurs réglables | Barre latérale, colonnes, volet d'aperçu | `BrowserWindow.qml:782-792`, `ColumnView.qml`, `PreviewPane.qml` | — | S | PR n° 172 |
 | E2.10 | Nouveau fichier et modèles | Le dossier Modèles de l'utilisateur ; « Ouvrir dans une nouvelle fenêtre » | `filesapp.cpp`, `BrowserTab.qml`, `GlobalMenu.qml` | — | S | PR n° 173 |
@@ -476,7 +476,7 @@ plugin.
 | V17 | Fenêtres retrouvées (n° 162, n° 163) | Deux fenêtres, trois onglets ; se déconnecter, revenir, ouvrir Fichiers. Puis « Afficher dans le dossier » d'un navigateur, Fichiers caché par une autre fenêtre | Tout revient ; la fenêtre de Fichiers passe devant ; `pgrep -xc grassfield-file` écrit 1 (le nom est coupé à 15 lettres) |
 | V18 | Réglages et corbeille (n° 164, n° 165) | Fichier › Réglages… dans la barre des menus ; une clé qui a sa propre corbeille, avec un élément de plus de 30 jours | La fenêtre s'ouvre au bon endroit ; Fichiers dit combien d'éléments, et demande avant de supprimer |
 | V19 | Fiche et commentaires (n° 166 à n° 168) | Une photo de téléphone (HEIC), un fichier RAW, un film ; Ctrl+Alt+I, puis taper dans la liste | L'appareil, la date et la durée sont là ; la fiche suit la sélection et rend le clavier à la liste |
-| V20 | Actions rapides (n° 169 à n° 171) | Fichier › Actions rapides dans la barre des menus ; convertir une photo HEIC, puis une photo d'une clé FAT ou exFAT ; « Annoter une copie » | Les copies sont là, Ctrl+Z les retire ; l'éditeur de Capture s'ouvre sur la copie |
+| V20 | Actions rapides (n° 169 à n° 171) | Fichier › Actions rapides dans la barre des menus ; convertir une photo HEIC, puis une photo d'une clé FAT ou exFAT ; « Annoter une copie » | Les copies sont là, Ctrl+Z les met à la corbeille ; l'éditeur de Capture s'ouvre sur la copie |
 | V21 | Lecteur d'écran, lignes E2.6 à E3.9 | Orca allumé : champ de commentaire et nom de la fiche, séparateurs de largeur, deux onglets face à face, bilan d'un transfert, liste de renommage, contenu d'une archive dans Regard, feuille « Compresser sous… », signes de Git, lignes de la comparaison et des doublons, feuille « Devenir propriétaire » | Chaque contrôle dit son nom et son état ; les lignes disent ce qui va leur arriver |
 | V22 | Deux dossiers et transferts (n° 174 à n° 177) | F3, puis Maj+F5 (copier) et Maj+F6 (déplacer), aussi sur un clavier à touche Fn ; tirer un fichier d'un dossier à l'autre ; une grosse copie : Pause et Reprendre depuis « En cours » du shell | La copie s'arrête, repart, et le bilan dit ce qui a manqué |
 | V23 | Actions de la personne (n° 179) | `mkdir -p ~/.local/share/grassfield/actions && printf "#!/bin/sh\nsleep 30; echo fini; exit 3\n" > ~/.local/share/grassfield/actions/Essai && chmod +x ~/.local/share/grassfield/actions/Essai`, puis Actions rapides › Essai sur un fichier, et Arrêter | Une question la première fois ; Arrêter arrête aussi `sleep` (`pgrep -a sleep`) ; sans arrêt, Fichiers montre « fini » et dit que l'action a échoué |
@@ -485,6 +485,9 @@ plugin.
 | V26 | Comparer, synchroniser, doublons (n° 188 à n° 190) | Deux dossiers face à face, l'un sur un partage SMB, puis Affichage › Comparer les dossiers…, puis « Mettre les deux à jour » ; comparer à nouveau | Plus aucune différence ; si le serveur ne garde pas les dates, la seconde comparaison le montre |
 | V27 | Git (n° 187) | Un vrai projet avec Git LFS ou un gros historique, ouvert dans Fichiers, puis `git commit` dans un terminal | Les signes suivent sans ralentir la liste |
 | V28 | Devenir propriétaire (n° 191, après la revue R12) | `mkdir -p ~/Essai/Dossier && echo a > ~/Essai/Dossier/a.txt && sudo touch ~/Essai/note.txt && sudo chown -R root:root ~/Essai/Dossier`, puis afficher la fiche de `note.txt` et de `Dossier` › « Devenir propriétaire… » ; le dossier une fois avec « Et tout ce qu'il contient » ; une fois en refermant la question du système. Après : `ls -lR ~/Essai` | La question vient du prompteur de Grassfield ; la fiche montre le nouveau propriétaire ; question refermée, rien ne change et la fiche le dit |
+
+**27 décembre.** La rc16 (PR n° 230) est entrée dans `main` avant ces pull requests. Elles l'intègrent toutes : ce qu'elle avait déjà réparé a été retiré d'elles, et la
+description de chacune dit ce qui a changé. Les vérifications ci-dessus se font sur une version qui a la rc16.
 
 ## 10. Documentation à corriger
 

@@ -217,7 +217,6 @@ private:
     void mountUdisks(const QString &path);
     void unlockUdisks(const QString &path, const QString &name);
     void unmountUdisks(const QString &path, const QString &name);
-    static QString inUseText(const QString &name);
     QList<Place> devicePlaces();
     QList<Place> phonePlaces() const;
 

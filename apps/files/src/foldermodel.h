@@ -91,7 +91,7 @@ class FolderModel : public QSortFilterProxyModel
     Q_PROPERTY(QString errorDetail READ errorDetail NOTIFY errorChanged)
     // The project of the folder shown, when it is in a Git repository: its branch and how many changes. "" otherwise.
     Q_PROPERTY(QString gitSummary READ gitSummary NOTIFY gitChanged)
-    // Asking again may do: the listing itself failed or was given up (a server, a phone, a disk), not the question asked of it.
+    // Asking again may bring the folder (a server, a phone, a disk).
     Q_PROPERTY(bool errorRetries READ errorRetries NOTIFY errorChanged)
     Q_PROPERTY(bool isTrash READ isTrash NOTIFY urlChanged)
     Q_PROPERTY(bool writable READ writable NOTIFY rootChanged)
@@ -104,11 +104,12 @@ class FolderModel : public QSortFilterProxyModel
     // Recents (Recents::locationUrl): a search-like flat list of the recently used files; isSearch is true too.
     Q_PROPERTY(bool isRecents READ isRecents NOTIFY urlChanged)
     // What the answer of a search (tag or text) lacks and what to do, "" when it is complete or still running: the views say it
-    // (FolderState, SearchNotice). searchUnanswered: it was not answered at all (a Contents row without the file index).
+    // (FolderState, SearchNotice). searchContentsUnavailable: it was not answered at all (a Contents row without the file index), which
+    // FolderState says by itself, with the button that installs the index (DocumentIndex).
     Q_PROPERTY(QString searchLack READ searchLack NOTIFY loadingChanged)
-    Q_PROPERTY(bool searchUnanswered READ searchUnanswered NOTIFY loadingChanged)
-    // The file index (DocumentIndex) would have answered more: FolderState offers it.
-    Q_PROPERTY(bool searchNeedsIndex READ searchNeedsIndex NOTIFY loadingChanged)
+    Q_PROPERTY(bool searchContentsUnavailable READ searchContentsUnavailable NOTIFY loadingChanged)
+    // The index would have read what this search did not (all of it, or the documents that are no text).
+    Q_PROPERTY(bool searchIndexHelps READ searchIndexHelps NOTIFY loadingChanged)
     // A search location (SearchLogic, ADR-0027): the matches of a text and criteria in the home folder or another; isSearch is
     // true too. searchBackend: FileSearch::Backend of the last search (0 the file index, 1 plocate's names, 2 a walk).
     Q_PROPERTY(bool isFileSearch READ isFileSearch NOTIFY urlChanged)
@@ -218,8 +219,8 @@ public:
     bool isSearch() const;
     bool isRecents() const;
     QString searchLack() const;
-    bool searchUnanswered() const;
-    bool searchNeedsIndex() const;
+    bool searchContentsUnavailable() const;
+    bool searchIndexHelps() const;
     bool isFileSearch() const;
     int searchBackend() const { return m_searchBackend; }
     // The folder a search stands for: a tag search's folder; a search's folder, or the root of "this computer".
@@ -309,7 +310,7 @@ public:
     // Select `url` (and ask the view to start renaming it) once it appears in the listing. Successive calls
     // before the items appear build one selection.
     Q_INVOKABLE void expect(const QUrl &url, bool rename);
-    // The same for the items of one command, some of which may be listed by now: they are selected together.
+    // The items of one command, selected together.
     void expectAll(const QList<QUrl> &urls);
     // The column view's wish for this listing (the folder its next column shows): `url` selected alone once it is listed,
     // as expect() would, but each call replaces the wish before it instead of adding to it, an empty URL drops it, and any
@@ -552,6 +553,7 @@ private:
     bool m_errorRetries = false;
     OperationError::Place m_place; // the removable volume it is on, as it was when it was read
     bool m_leaving = false; // volumeGone is on its way
+    bool m_listedOnce = false; // the shown folder was read, at least once since it is shown
     bool m_readsGit = false;
     std::shared_ptr<GitWatch> m_git;
     QMetaObject::Connection m_gitAnswers;
@@ -559,7 +561,6 @@ private:
     QString m_gitAskedFor; // the folder whose repository was looked for last
     quint64 m_gitAsked = 0;
     bool m_gitStale = false; // items moved while a listing was under way
-    bool m_listed = false; // the folder shown was listed once, whatever became of it since
     std::shared_ptr<std::atomic_bool> m_archiveCheck;
     QSet<QUrl> m_selected;
     // Measured when it is asked for, once per change of the selection; m_selectedSizeTimer gathers the changes of the items.

@@ -47,6 +47,10 @@ QString sentence(int kioError, const Facts &facts);
 // A volume that could not be opened (udisks2's error name and message), and one that could not be ejected (`busy`: something uses it).
 QString mountFailure(const QString &name, const QString &errorName, const QString &message);
 QString ejectFailure(const QString &name, bool busy);
+// An internal disk that could not be unmounted.
+QString unmountFailure(const QString &name, bool busy);
+// An encrypted volume that its password did not open.
+QString unlockFailure(const QString &name);
 // The facts of a finished `job`. `to` and `from` were read when it started: afterwards the volume may be gone. `amounts`: what it told while
 // it ran (a paste tells none itself: its copy does), read from the job where they are not given.
 struct Amounts {
@@ -68,6 +72,8 @@ Recognized recognize(const QString &text);
 // The characters of `name` that FAT, exFAT and NTFS refuse, each once and in the order they are met; and the name with "_" in their place.
 QString refusedCharacters(const QString &name);
 QString acceptedName(const QString &name);
+// Why one item among others was left where it was, in a few words for its line of the report (docs/specs/files.md, "Transfers").
+QString shortReason(int kioError, const Place &to);
 // The question for a name the destination refuses, and for a link where none can be: KIO's own explains buttons its dialog has.
 QString refusedName(const QString &name, const Place &to);
 QString refusedLink(const QString &name, const Place &to);

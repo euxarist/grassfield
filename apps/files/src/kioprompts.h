@@ -82,11 +82,11 @@ public:
 
 signals:
     void currentChanged();
+    // `job` leaves an item where it is: the person said Skip, for this one or for all. `reason` is why it failed, "" when it was in the way
+    // of one with its name. `source` and `name` are empty when KIO does not say which one it is.
+    void skipped(KJob *job, const QUrl &source, const QString &name, const QString &reason);
     // A copy to a volume that was pulled out left `path` unfinished on it, between these two times.
     void halfWritten(const QString &path, const QDateTime &from, const QDateTime &to);
-    // `job` leaves an item where it is: the person said Skip, for this one or for all. `source` is the item when KIO names it, and `reason`
-    // is what was said of it (OperationError), else it was in the way of one with its name.
-    void skipped(KJob *job, const QUrl &source, const QString &reason);
 
 private:
     QPointer<UndoBook> m_book;

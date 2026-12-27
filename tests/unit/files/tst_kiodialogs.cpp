@@ -211,8 +211,9 @@ TEST_F(KioDialogsTest, SkippingAllNamesEachItemAndStillAsksAboutAFailure)
     QFile closed(path(QStringLiteral("from/closed.txt")));
     const bool fails = !closed.open(QIODevice::ReadOnly);
     QStringList skipped, reasons;
-    const auto c = QObject::connect(s_prompts, &KioPrompts::skipped, [&](KJob *, const QUrl &source, const QString &reason) {
-        skipped << source.fileName();
+    const auto c = QObject::connect(s_prompts, &KioPrompts::skipped, [&](KJob *, const QUrl &source, const QString &name, const QString &reason) {
+        EXPECT_EQ(source, url(QStringLiteral("from/") + name));
+        skipped << name;
         reasons << reason;
     });
     answer({{QStringLiteral("button"), QStringLiteral("skip")}, {QStringLiteral("applyToAll"), true}});
@@ -226,8 +227,11 @@ TEST_F(KioDialogsTest, SkippingAllNamesEachItemAndStillAsksAboutAFailure)
     ASSERT_EQ(skipped.size(), fails ? 4 : 3);
     EXPECT_EQ(skipped.mid(0, 3).join(QLatin1Char(' ')).toStdString(), "a.txt b.txt c.txt");
     if (fails) {
-        EXPECT_TRUE(skipped.at(3).isEmpty()) << "KIO says it in words";
-        EXPECT_TRUE(reasons.at(3).contains(QLatin1String("closed.txt"))) << reasons.at(3).toStdString();
+        EXPECT_EQ(skipped.at(3).toStdString(), "closed.txt");
+        EXPECT_EQ(reasons.at(3).toStdString(), "Can’t be read");
+        // z.txt may be there by then: the question says nothing of the others.
+        const QString said = m_asked.at(1).value(QStringLiteral("text")).toString();
+        EXPECT_TRUE(said.contains(QStringLiteral("closed.txt")) && !said.contains(QStringLiteral("Nothing was copied"))) << said.toStdString();
     }
     EXPECT_EQ(read(QStringLiteral("to/b.txt")), QByteArray("old"));
     EXPECT_EQ(read(QStringLiteral("to/z.txt")), QByteArray("z")) << "what follows is copied";

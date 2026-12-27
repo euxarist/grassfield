@@ -216,6 +216,18 @@ QString ejectFailure(const QString &name, bool busy)
                 : tr("%1 could not be ejected. Wait a moment, then try again; don’t pull it out before.").arg(volume);
 }
 
+QString unmountFailure(const QString &name, bool busy)
+{
+    const QString volume = name.isEmpty() ? tr("This disk") : tr("“%1”").arg(shown(name));
+    return busy ? tr("%1 is still in use: close the documents and the Terminal windows open on it, then unmount it again.").arg(volume)
+                : tr("%1 could not be unmounted. Wait a moment, then try again.").arg(volume);
+}
+
+QString unlockFailure(const QString &name)
+{
+    return tr("%1 stays locked. Check its password, then try again.").arg(name.isEmpty() ? tr("This disk") : tr("“%1”").arg(shown(name)));
+}
+
 Facts factsOf(const KJob *job, const Place &to, const Place &from, const Amounts &amounts)
 {
     Facts f;
@@ -291,6 +303,38 @@ QString acceptedName(const QString &name)
     for (const QChar c : refusedCharacters(name))
         out.replace(c, QLatin1Char('_'));
     return out;
+}
+
+QString shortReason(int error, const Place &to)
+{
+    if (to.gone())
+        return tr("The disk was taken out");
+    switch (error) {
+    case KIO::ERR_ACCESS_DENIED:
+    case KIO::ERR_CANNOT_READ:
+    case KIO::ERR_CANNOT_OPEN_FOR_READING:
+    case KIO::ERR_CANNOT_ENTER_DIRECTORY:
+        return tr("Can’t be read");
+    case KIO::ERR_WRITE_ACCESS_DENIED:
+    case KIO::ERR_CANNOT_WRITE:
+    case KIO::ERR_CANNOT_OPEN_FOR_WRITING:
+    case KIO::ERR_CANNOT_MKDIR:
+        return tr("Can’t be written there");
+    case KIO::ERR_DOES_NOT_EXIST:
+    case KIO::ERR_CANNOT_STAT:
+        return tr("Isn’t there any more");
+    case KIO::ERR_DISK_FULL:
+        return tr("No room left");
+    case KIO::ERR_CANNOT_SYMLINK:
+    case KIO::ERR_SYMLINKS_NOT_SUPPORTED:
+        return tr("Links can’t be kept there");
+    case KIO::ERR_CANNOT_DELETE:
+    case KIO::ERR_CANNOT_RMDIR:
+    case KIO::ERR_CANNOT_DELETE_ORIGINAL:
+        return tr("The original can’t be deleted");
+    default:
+        return tr("Something went wrong");
+    }
 }
 
 QString refusedName(const QString &name, const Place &to)

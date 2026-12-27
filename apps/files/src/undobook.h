@@ -23,7 +23,7 @@ class UndoBook : public QObject
 public:
     explicit UndoBook(QObject *parent = nullptr);
 
-    enum class Kind { Copy, Move, Trash, Rename, NewFolder, Link, Duplicate, Compress, Expand, Rotate };
+    enum class Kind { Copy, Move, Trash, Rename, NewFolder, Link, Duplicate, Compress, Expand, Create, Rotate };
     // The words for a command, after "Undo", "Redo" or "Undone": "Copy of “x”", "Copy of 3 Items".
     static QString words(Kind kind, const QList<QUrl> &items);
 
