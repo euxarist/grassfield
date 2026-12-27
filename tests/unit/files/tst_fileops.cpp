@@ -44,6 +44,8 @@
 
 #include <gtest/gtest.h>
 
+#include <utility>
+
 #include <sys/stat.h>
 #include <unistd.h>
 
@@ -1521,6 +1523,7 @@ TEST_F(FileOps, AnApplicationThatCannotStartIsSaidInFilesWords)
 // both are on that volume and KIO named the original.
 TEST_F(FileOps, AVolumeThatIsBackLosesTheUnfinishedCopyAndNeverTheOriginal)
 {
+    // What is there once the volume is back, before anything else runs: {the original, what was at the destination}.
     const auto pulledOut = [this](const QString &named, int error, bool skipAll) {
         FilesApp app(QList<QUrl>{});
         KIO::CopyJob *job = KIO::copy(url(d("vol/from/notes.txt")), url(d("vol/to")), KIO::HideProgressInfo);
@@ -1535,22 +1538,24 @@ TEST_F(FileOps, AVolumeThatIsBackLosesTheUnfinishedCopyAndNeverTheOriginal)
         // (tst_kiodialogs' main has prompts of its own; in grassfield-files they are the application's)
         QObject::connect(KioDialogs::prompts(), &KioPrompts::halfWritten, qobject_cast<KioPrompts *>(app.prompts()), &KioPrompts::halfWritten);
         auto *ask = KIO::delegateExtension<KIO::AskUserActionInterface *>(job);
-        ASSERT_NE(ask, nullptr);
-        ask->askUserSkip(job, KIO::SkipDialog_MultipleItems, KIO::buildErrorString(error, named));
-        ASSERT_TRUE(QMetaObject::invokeMethod(app.places(), "mountsChanged", Q_ARG(QStringList, QStringList{d("vol")})));
+        EXPECT_NE(ask, nullptr);
+        if (ask)
+            ask->askUserSkip(job, KIO::SkipDialog_MultipleItems, KIO::buildErrorString(error, named));
+        EXPECT_TRUE(QMetaObject::invokeMethod(app.places(), "mountsChanged", Q_ARG(QStringList, QStringList{d("vol")})));
+        const std::pair<QByteArray, QByteArray> left{read(d("vol/from/notes.txt")), read(d("vol/to/notes.txt"))};
         job->kill();
         waitFor([] { return false; }, 100);
+        return left;
     };
     for (const bool skipAll : {false, true}) {
         SCOPED_TRACE(skipAll ? "skip for all" : "asked");
         ASSERT_TRUE(QDir().mkpath(d("vol/from")) && QDir().mkpath(d("vol/to")));
         write(d("vol/from/notes.txt"), "the only copy");
-        pulledOut(d("vol/from/notes.txt"), KIO::ERR_CANNOT_READ, skipAll);
-        EXPECT_EQ(read(d("vol/from/notes.txt")), "the only copy");
+        EXPECT_EQ(pulledOut(d("vol/from/notes.txt"), KIO::ERR_CANNOT_READ, skipAll).first, "the only copy");
 
         write(d("vol/to/notes.txt"), "the on");
-        pulledOut(d("vol/to/notes.txt"), KIO::ERR_CANNOT_WRITE, skipAll);
-        EXPECT_FALSE(present(d("vol/to/notes.txt")));
-        EXPECT_EQ(read(d("vol/from/notes.txt")), "the only copy");
+        const auto left = pulledOut(d("vol/to/notes.txt"), KIO::ERR_CANNOT_WRITE, skipAll);
+        EXPECT_EQ(left.first, "the only copy");
+        EXPECT_EQ(left.second, QByteArray()) << "the unfinished copy goes";
     }
 }
