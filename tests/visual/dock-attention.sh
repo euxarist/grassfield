@@ -126,8 +126,12 @@ if want autohide; then
   s=$(vs_ipc dock hidestate "$VS_OUTPUT")
   [[ $s == hidden* ]]; check "autohide: the Dock is hidden before the request ($s)" $?
   start_pair gfAask 3 || exit 1
-  sleep 3.6
-  s=$(vs_ipc dock hidestate "$VS_OUTPUT")
+  # Out for attentionReveal (3 s) from the bell, whenever a slow computer starts the client that rings it.
+  for _ in $(seq 1 60); do
+    s=$(vs_ipc dock hidestate "$VS_OUTPUT")
+    [[ $s == revealing* || $s == shown* ]] && break
+    sleep 0.2
+  done
   echo "after request: $s" > "$out/autohide.log"
   [[ $s == revealing* || $s == shown* ]]; check "autohide: the Dock came out for the request ($s)" $?
   sleep 6
