@@ -209,11 +209,11 @@ ShellRoot {
         check("Calm", run("calm") === "Turn Calm On");
         when("Calm", () => Notifications.calm, () => {
             check("without an end", Notifications.calmUntil === 0);
-            check("Calm off", run("calm") === "Turn Calm Off");
+            check("Calm off", run("turn calm off") === "Turn Calm Off");
             when("Calm off", () => !Notifications.calm, () => {
                 check("for an hour", run("calm for 1 hour") === "Calm for 1 Hour");
                 when("Calm for an hour", () => Notifications.calm && Notifications.calmUntil > Date.now(), () => {
-                    check("off again", run("calm") === "Turn Calm Off");
+                    check("off again", run("turn calm off") === "Turn Calm Off");
                     when("no deadline left", () => !Notifications.calm && Notifications.calmUntil === 0, night);
                 });
             });
@@ -223,7 +223,7 @@ ShellRoot {
     function night(): void {
         check("Night Light", run("night light") === "Turn Night Light On");
         when("Night Light", () => NightShift.on, () => {
-            check("Night Light off", run("night light") === "Turn Night Light Off");
+            check("Night Light off", run("turn night light off") === "Turn Night Light Off");
             when("Night Light off", () => !NightShift.on, windows);
         });
     }

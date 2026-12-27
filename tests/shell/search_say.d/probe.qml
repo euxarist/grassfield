@@ -16,6 +16,10 @@ ShellRoot {
     property string waited: ""
     property int ticks: 0
 
+    // The results without the ways on that Search offers when nothing is found (Search.elsewhere), and whether it says that nothing was.
+    readonly property var rows: search.items.filter(i => i.kind !== "elsewhere")
+    readonly property bool none: search.nothingFound || search.groups.some(g => g.id === "elsewhere")
+
     function check(name: string, ok: bool): void {
         if (!ok)
             failures.push(name);
@@ -149,7 +153,7 @@ ShellRoot {
             check("before Ask, under a word of its own", search.items.map(i => i.kind).slice(-2).join() === "say,ask" && search.groups.some(g => g.id === "say"));
             check("the row says where the sentence goes", row("say").title === "dark and paper left" && row("say").subtitle === "On this computer, with qwen3.5:4b. Shows the actions");
             search.setQuery("zqx zqy");
-            check("nothing found stays said, and nothing is chosen for the person", search.nothingFound && search.selected === -1 && search.items.length === 2);
+            check("nothing found stays said, and nothing is chosen for the person", root.none && search.selected === -1 && root.rows.length === 2);
             for (const none of ["dark", "is it dark now?", "why is it slow", "summarize this", "translate hello to French"]) {
                 search.setQuery(none);
                 check("no row for: " + none, row("say") === null);
@@ -230,7 +234,7 @@ ShellRoot {
                 check("one action: Undo", search.detail.actions[1].text === "Undo");
                 search.runDetailAction("keep");
                 check("Keep asks for a name, from the sentence: " + search.query, search.naming && search.query === "work mode" && search.detail === null);
-                search.activate(search.items[0], false);
+                search.activate(root.rows[0], false);
                 check("kept", !search.naming && search.items.some(i => i.kind === "command" && i.title === "work mode"));
                 say("work mode: light", () => read(() => {
                     search.runDetailAction("run");
