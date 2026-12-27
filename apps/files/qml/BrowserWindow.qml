@@ -446,7 +446,7 @@ Window {
     function showVersions(info: var): void {
         const path = info && info.url !== undefined ? browserWin.app.versions.pathOf(info.url) : "";
         if (path !== "")
-            browserWin.openOwnWindow(versionsComponent, {app: browserWin.app, path: path, name: info.name, iconName: info.iconName, browser: browserWin});
+            browserWin.openOwnWindow(versionsComponent, {app: browserWin.app, path: path, name: info.name, iconName: info.iconName, browser: browserWin}); // raw-name-ok (the window shows it through DisplayName)
     }
 
     // Shows a file in its folder, selected (a version that came back).
