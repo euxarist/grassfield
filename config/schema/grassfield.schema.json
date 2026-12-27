@@ -65,6 +65,11 @@
             "light"
           ],
           "default": "mist"
+        },
+        "lowered": {
+          "type": "boolean",
+          "description": "Set by the shell, never by a person: this computer draws without a graphics card (a virtual machine, a missing driver), so the shell chose the Opaque level and reduced motion once, in place of the defaults (cahier des charges 5.2). Settings > Appearance says so. When a graphics card draws again, the shell puts the two defaults back. Default false.",
+          "default": false
         }
       }
     },
@@ -102,9 +107,42 @@
           "description": "Magnification factor while zoom is on.",
           "default": 2
         },
+        "colorFilter": {
+          "type": "boolean",
+          "description": "Draw every picture through a colour filter (Hyprland decoration:screen_shader); toggled by Super+Alt+9.",
+          "default": false
+        },
+        "colorFilterKind": {
+          "type": "string",
+          "enum": [
+            "greyscale",
+            "red-green",
+            "green-red",
+            "blue-yellow"
+          ],
+          "description": "The colour filter: greyscale, or what helps where the red (red-green), the green (green-red) or the blue (blue-yellow) cones are missing.",
+          "default": "green-red"
+        },
+        "colorFilterStrength": {
+          "type": "number",
+          "minimum": 0.1,
+          "maximum": 1,
+          "description": "Strength of the colour filter, in tenths.",
+          "default": 1
+        },
+        "onScreenKeyboard": {
+          "type": "boolean",
+          "description": "Show squeekboard, a keyboard typed on with the pointer or a finger, at the foot of the screen (Settings and Quick Settings). Without it installed nothing happens.",
+          "default": false
+        },
         "visualAlert": {
           "type": "boolean",
           "description": "Flash the screen edge on an alert sound: every alert bell also lights the active display's edge in Highland Mist (cahier des charges section 13, Q-27).",
+          "default": false
+        },
+        "screenReader": {
+          "type": "boolean",
+          "description": "Read the screen aloud: the shell starts the Orca screen reader's own user service with the session and stops it when this is turned off; toggled by Super+F5. Without Orca installed it does nothing (cahier des charges R-8.2).",
           "default": false
         }
       }
@@ -618,7 +656,14 @@
         "preventSleep": {
           "type": "boolean",
           "default": true,
-          "description": "The computer does not go to sleep by itself once the displays are off for inactivity, on battery and on the power adapter alike (Settings > Energy, and Battery > Options…: Prevent automatic sleeping when the display is off; integrator decision 2026-11-04: it applies on battery too). Off: it sleeps a minute after the displays went off, only while its lock is confirmed. The displays still turn off and the session still locks as lock.* says; the only lock this key can add is the one before an automatic sleep. Default on: a Grassfield computer never went to sleep by itself before this key, and an unreadable value keeps it that way."
+          "description": "On the power adapter (and without a battery), the computer does not go to sleep by itself once the displays are off for inactivity (Settings > Energy, and Battery > Options…: Prevent automatic sleeping on power adapter when the display is off). Off: it sleeps a minute after the displays went off, only while its lock is confirmed. On battery, energy.batterySleepMinutes decides (owner decision Q-64 of 2026-12-24). The displays still turn off and the session still locks as lock.* says; the only lock this key can add is the one before an automatic sleep. Default on: a Grassfield computer never went to sleep by itself before this key, and an unreadable value keeps it that way."
+        },
+        "batterySleepMinutes": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 240,
+          "default": 15,
+          "description": "Minutes without input on battery before the computer goes to sleep (Settings > Battery > Options…: Sleep on battery); 0 = never. Only once the displays went off for lack of input, and only while the lock is confirmed (a session not locked yet is locked first). An app that keeps the displays on (a video, a presentation) or that asks the system not to sleep (a download) keeps the computer awake. Never read on the power adapter, where energy.preventSleep decides. Default 15: a laptop left on battery no longer runs until it is empty (owner decision Q-64 of 2026-12-24)."
         },
         "slowHiddenApps": {
           "type": "boolean",
@@ -756,6 +801,28 @@
         "showIcons": {
           "type": "boolean",
           "default": true
+        },
+        "iconSize": {
+          "type": "string",
+          "enum": ["small", "medium", "large"],
+          "default": "medium",
+          "description": "The size of the desktop's icons (docs/specs/desktop.md)."
+        },
+        "sortBy": {
+          "type": "string",
+          "enum": ["none", "name", "kind", "modified", "created", "size"],
+          "default": "none",
+          "description": "The order the desktop's icons keep by themselves (docs/specs/desktop.md); none: each stays where it is put."
+        },
+        "showVolumes": {
+          "type": "boolean",
+          "default": true,
+          "description": "Memory sticks and external drives in use are on the desktop, beside its files (docs/specs/desktop.md)."
+        },
+        "groupKinds": {
+          "type": "boolean",
+          "default": false,
+          "description": "The desktop's files are grouped by kind: one tile for each kind, which opens in place (docs/specs/desktop.md)."
         }
       }
     },
@@ -795,6 +862,16 @@
       "type": "object",
       "additionalProperties": false,
       "properties": {
+        "autoRotate": {
+          "type": "boolean",
+          "description": "Turn the built-in panel's picture with the computer (iio-sensor-proxy's accelerometer), while it is the only display on.",
+          "default": false
+        },
+        "rotationLocked": {
+          "type": "boolean",
+          "description": "Keep the picture as it is while autoRotate is on (Quick Settings, Rotation Lock).",
+          "default": false
+        },
         "main": {
           "type": "array",
           "description": "The main display (ADR-0044): one remembered choice per set of connected displays, newest first, at most 16. `set` is the sorted identities of the displays (model|serial, else model|connector, else the connector), `main` the one of them that holds the Dock, the desktop icons and the notifications. No entry for the connected set: the newest choice whose display is connected, else the built-in panel, else the first display.",
@@ -889,6 +966,25 @@
           "type": "boolean",
           "description": "Show the Screen Capture item in the menu bar: a click, or Return or Space from the keyboard, opens the capture toolbar as Shift-Super-5 does; Esc or the toolbar's Close button dismisses it. Optional (it gives way when the bar is crowded). Default false.",
           "default": false
+        },
+        "showWorldClock": {
+          "type": "boolean",
+          "description": "Show the World Clock item in the menu bar: a globe whose popover gives the time, the day, the daylight and the weather (wttr.in, asked only while the popover is open) of your own city and of the cities in menubar.worldClockZones. Optional (it gives way when the bar is crowded). Default false; Search's World Clock turns it on.",
+          "default": false
+        },
+        "worldClockZones": {
+          "type": "array",
+          "description": "The World Clock's cities besides your own, in order, by their time zone name (\"Asia/Tokyo\"; the city is the zone's): at most 12, each once. Added and removed from the World Clock popover.",
+          "items": {
+            "type": "string",
+            "pattern": "^[A-Za-z][A-Za-z0-9_+-]{0,31}(/[A-Za-z0-9_+-]{1,32}){0,2}$"
+          },
+          "maxItems": 12,
+          "uniqueItems": true,
+          "default": [],
+          "x-grassfield": {
+            "rule": "zoneIds"
+          }
         },
         "showDesktop": {
           "type": "boolean",
@@ -1059,6 +1155,15 @@
           "x-grassfield": {
             "rule": "plainText"
           }
+        },
+        "theme": {
+          "type": "string",
+          "pattern": "^([A-Za-z0-9][A-Za-z0-9 ._+-]{0,62})?$",
+          "description": "The Omarchy theme chosen in Settings while Match Appearance is off, as `omarchy-theme-list` names it: the shell runs `grassfield-terminal-theme own` when it changes, never at login. Default \"\": nothing was chosen here.",
+          "default": "",
+          "x-grassfield": {
+            "rule": "plainText"
+          }
         }
       }
     },
@@ -1200,6 +1305,18 @@
           "x-grassfield": {
             "rule": "pointerColor"
           }
+        },
+        "doubleClickMs": {
+          "type": "integer",
+          "minimum": 200,
+          "maximum": 1500,
+          "description": "The longest time between the two clicks of a double click, in milliseconds (Settings > Mouse and Trackpad > Double-click speed). Served to the apps by the Settings portal (org.gnome.desktop.peripherals.mouse double-click); the desktop's icons read it here.",
+          "default": 400
+        },
+        "openWithOneClick": {
+          "type": "boolean",
+          "description": "One click opens an item in Files and on the desktop (Settings > Mouse and Trackpad > Open with one click); a click with Shift or Control still selects. Default false: a double click opens.",
+          "default": false
         }
       }
     },
@@ -1238,11 +1355,21 @@
             "screenshots",
             "desktop",
             "documents",
+            "folder",
             "clipboard",
             "preview"
           ],
           "default": "screenshots",
-          "description": "Options > Save to (owner 2026-11-07: never the Desktop by default): `screenshots` the Screenshots folder in the Pictures folder (xdg-user-dir PICTURES; the folder named in the session's language, made on first use) for a screenshot and the Videos folder (xdg-user-dir VIDEOS) for a recording; the Desktop; the Documents folder; the clipboard only (screenshots; a recording then goes to the Videos folder); or Preview (the file is kept where `screenshots` puts it and opened in Preview). The toolbar writes it; the screenshot keys follow it too."
+          "description": "Options > Save to (owner 2026-11-07: never the Desktop by default): `screenshots` the Screenshots folder in the Pictures folder (xdg-user-dir PICTURES; the folder named in the session's language, made on first use) for a screenshot and the Videos folder (xdg-user-dir VIDEOS) for a recording; the Desktop; the Documents folder; the folder of `folder` (Other Folder…; the default place while it is not there); the clipboard only (screenshots; a recording then goes to the Videos folder); or Preview (the file is kept where `screenshots` puts it and opened in Preview). The toolbar writes it; the screenshot keys follow it too."
+        },
+        "folder": {
+          "type": "string",
+          "pattern": "^$|^/[^\\u0000-\\u001f\\u007f]{1,1023}$",
+          "default": "",
+          "description": "Options > Other Folder…: the folder the person chose for their captures (an absolute path), used while `location` is `folder`; \"\" for none. The toolbar writes it.",
+          "x-grassfield": {
+            "rule": "plainText"
+          }
         },
         "timer": {
           "type": "string",
@@ -1257,12 +1384,12 @@
         },
         "microphone": {
           "type": "string",
-          "enum": [
-            "none",
-            "default"
-          ],
+          "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.:@+-]{0,254}$",
           "default": "none",
-          "description": "Options > Microphone (recordings): none, or the default input. The desktop's own sound is never recorded."
+          "description": "Options > Microphone (recordings): `none`, `default` (the default input), or an input by its PipeWire node name (the default one while it is not connected). The desktop's own sound is never recorded.",
+          "x-grassfield": {
+            "rule": "plainText"
+          }
         },
         "showPointer": {
           "type": "boolean",
@@ -1305,9 +1432,10 @@
           "description": "The side of the display the floating thumbnail appears on: the bottom right corner (the default) or the bottom left one."
         },
         "freeze": {
-          "type": "boolean",
-          "default": false,
-          "description": "Options > Freeze Screen: Capture Selected Portion shows the screen as a still picture while the area is chosen, so that moving content is caught as it was."
+          "description": "Retired (audit 2, A2b-05): written by 1.0.0-rc15 and earlier with every new file, and read by nothing: no capture freezes the screen. Not a setting: no default, never written. Named here only so that such a file still validates; it keeps the key as it is. It comes back with what uses it (ADR-0066).",
+          "x-grassfield": {
+            "retired": true
+          }
         },
         "hideDesktopIcons": {
           "type": "boolean",
@@ -1315,9 +1443,10 @@
           "description": "Options > Hide Desktop Icons: the desktop icons are hidden while a capture is made and shown again afterwards."
         },
         "systemAudio": {
-          "type": "boolean",
-          "default": false,
-          "description": "Options > Record System Audio (recordings): the sound the computer plays is recorded with the microphone, if one is chosen. Off by default."
+          "description": "Retired (audit 2, A2b-05): written by 1.0.0-rc15 and earlier with every new file, and read by nothing: no recording takes the computer's own sound. Not a setting: no default, never written. Named here only so that such a file still validates; it keeps the key as it is. It comes back with what uses it (ADR-0066).",
+          "x-grassfield": {
+            "retired": true
+          }
         },
         "recordDnd": {
           "description": "Retired by Q-42: the former name of capture.recordCalm. A file that still has it and no capture.recordCalm reads it as capture.recordCalm.",
@@ -1332,38 +1461,28 @@
           "description": "Options > Calm While Recording: banners are held back while a recording runs (a runtime silence: calm.on is never written). Replaces capture.recordDnd (read from it when absent)."
         },
         "historyRetention": {
-          "type": "string",
-          "enum": [
-            "day",
-            "week",
-            "month"
-          ],
-          "default": "week",
-          "description": "How long Recent Captures keeps a capture and the picture as it was taken: one day, one week or one month. Older entries are removed when a capture is made and when the Screenshot app starts."
+          "description": "Retired (audit 2, A2b-05): written by 1.0.0-rc15 and earlier with every new file, and read by nothing: Recent Captures keeps its own time. Not a setting: no default, never written. Named here only so that such a file still validates; it keeps the key as it is. It comes back with what uses it (ADR-0066).",
+          "x-grassfield": {
+            "retired": true
+          }
         },
         "format": {
-          "type": "string",
-          "enum": [
-            "png",
-            "jpeg",
-            "webp"
-          ],
-          "default": "png",
-          "description": "The file format of a saved screenshot: PNG, JPEG or WebP (Screenshot app settings)."
+          "description": "Retired (audit 2, A2b-05): written by 1.0.0-rc15 and earlier with every new file, and read by nothing: a screenshot is a PNG. Not a setting: no default, never written. Named here only so that such a file still validates; it keeps the key as it is. It comes back with what uses it (ADR-0066).",
+          "x-grassfield": {
+            "retired": true
+          }
         },
         "standardResolution": {
-          "type": "boolean",
-          "default": false,
-          "description": "Save at Standard Resolution: on a scaled display a picture is saved at its logical size instead of its device pixels."
+          "description": "Retired (audit 2, A2b-05): written by 1.0.0-rc15 and earlier with every new file, and read by nothing: a picture is saved in the display's own pixels. Not a setting: no default, never written. Named here only so that such a file still validates; it keeps the key as it is. It comes back with what uses it (ADR-0066).",
+          "x-grassfield": {
+            "retired": true
+          }
         },
         "fps": {
-          "type": "integer",
-          "enum": [
-            30,
-            60
-          ],
-          "default": 60,
-          "description": "Frames per second of a screen recording: 30 or 60."
+          "description": "Retired (audit 2, A2b-05): written by 1.0.0-rc15 and earlier with every new file, and read by nothing: a recording follows the display. Not a setting: no default, never written. Named here only so that such a file still validates; it keeps the key as it is. It comes back with what uses it (ADR-0066).",
+          "x-grassfield": {
+            "retired": true
+          }
         }
       }
     },
@@ -1408,19 +1527,21 @@
           "description": "Search shows system commands (Lock Screen, Sleep, Restart, Shut Down, Log Out) (Settings > Search > Search Results: System Commands)."
         },
         "showMenuItems": {
-          "type": "boolean",
-          "default": true,
-          "description": "Search shows the menu items of the front application (Settings > Search > Search Results: Menu Items; ADR-0067 D-6)."
+          "description": "Retired (audit 2, A2b-05): written by 1.0.0-rc15 and earlier with every new file, and read by nothing: Search finds no menu items. Not a setting: no default, never written. Named here only so that such a file still validates; it keeps the key as it is. It comes back with what uses it (ADR-0067).",
+          "x-grassfield": {
+            "retired": true
+          }
         },
         "showSystemState": {
-          "type": "boolean",
-          "default": true,
-          "description": "Search shows the state of the system (Wi-Fi, Bluetooth, volume, brightness...) and its toggles (Settings > Search > Search Results: System State; ADR-0067)."
+          "description": "Retired (audit 2, A2b-05): written by 1.0.0-rc15 and earlier with every new file, and read by nothing: Search shows no system state. Not a setting: no default, never written. Named here only so that such a file still validates; it keeps the key as it is. It comes back with what uses it (ADR-0067).",
+          "x-grassfield": {
+            "retired": true
+          }
         },
         "showScripts": {
           "type": "boolean",
           "default": true,
-          "description": "Search shows the user's script commands (Settings > Search > Search Results: Scripts; ADR-0067 D-3). A script still needs the user's approval before it runs."
+          "description": "Reserved until scripts can run (ADR-0067 X3, X7; shell/search/Search.qml scriptRunner): Search will offer the person's own script commands. No page of Settings shows it before then: a switch that changes nothing is worse than none."
         },
         "scriptFolders": {
           "type": "array",
@@ -1429,7 +1550,7 @@
             "minLength": 1
           },
           "default": [],
-          "description": "Folders Search reads script commands from (Settings > Search > Scripts: Add Folder...), at most 12 absolute paths or ~/ ones. The default folder $XDG_DATA_HOME/grassfield/script-commands/ is always read and is not listed here.",
+          "description": "Reserved with showScripts: more folders of script commands, beside Search's own, each an absolute path or one from the home folder.",
           "x-grassfield": {
             "rule": "pathList"
           }
@@ -1483,29 +1604,9 @@
           }
         },
         "localModel": {
-          "type": "object",
-          "additionalProperties": false,
-          "description": "The local model in Search (ADR-0067 D-4): a model served on this computer only (loopback), never a remote one.",
-          "properties": {
-            "enabled": {
-              "type": "boolean",
-              "default": true,
-              "description": "Search offers Ask Local Model (Settings > Search > Local Model). Inert while no local model is found."
-            },
-            "model": {
-              "type": "string",
-              "pattern": "^[^\\u0000-\\u001f\\u007f-\\u009f\\u2028\\u2029\\u202a-\\u202e\\u2066-\\u2069]{0,128}$",
-              "default": "",
-              "description": "The local model Search asks, by the name the local server gives it. Empty = the first local model found.",
-              "x-grassfield": {
-                "rule": "plainText"
-              }
-            },
-            "keepConversations": {
-              "type": "boolean",
-              "default": false,
-              "description": "Search keeps conversations with the local model for 7 days (Settings > Search > Local Model). Off: they live in memory and end when Search closes."
-            }
+          "description": "Retired (audit 2, A2b-05): written by 1.0.0-rc15 and earlier with every new file, and read by nothing: Search asks no local model. Not a setting: no default, never written. Named here only so that such a file still validates; it keeps the key as it is. It comes back with what uses it (ADR-0067).",
+          "x-grassfield": {
+            "retired": true
           }
         }
       }
@@ -1588,10 +1689,26 @@
           "default": false,
           "description": "Play feedback when the volume is changed with the volume keys (once the keys rest)."
         },
+        "above100": {
+          "type": "boolean",
+          "default": false,
+          "description": "Allow more than 100%: the output's volume goes up to 150 %, amplified, for a sound that is too quiet; loud sounds may distort."
+        },
         "notifications": {
           "type": "boolean",
           "default": true,
           "description": "Play a sound when a notification banner is posted (cahier des charges section 13, Q-38): never for a low-urgency or silent notification, nor while Calm is on (unless its app is one of Calm's allowed apps)."
+        }
+      }
+    },
+    "session": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "reopenApps": {
+          "type": "boolean",
+          "description": "Start the apps that were open at the end of a session again at the next login (their desktop entries only).",
+          "default": false
         }
       }
     },
@@ -1817,6 +1934,24 @@
               },
               "shuffle": {
                 "type": "boolean"
+              },
+              "artwork": {
+                "type": "string",
+                "enum": [
+                  "grassfield",
+                  "meadow",
+                  "rows",
+                  "ridgeline"
+                ]
+              },
+              "artworkVariant": {
+                "type": "string",
+                "enum": [
+                  "timeOfDay",
+                  "automatic",
+                  "light",
+                  "dark"
+                ]
               }
             },
             "required": [

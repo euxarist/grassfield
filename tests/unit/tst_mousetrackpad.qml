@@ -21,6 +21,26 @@ TestCase {
             property var files: ({})
             property var writes: []
             property string failure: ""
+            property var queries: []
+            property string homeDir: "/home/awa"
+            property var acts: []
+            function hasCommand(name: string): bool {
+                return true;
+            }
+            function act(what: string, argv: var, tag: string): bool {
+                acts.push(argv);
+                return true;
+            }
+            signal finished(string tag, bool ok, string output)
+            signal fileChanged(string path)
+            property var watched: []
+            function watch(path: string): bool {
+                watched.push(path);
+                return true;
+            }
+            function query(argv: var, tag: string, timeoutMs: int, quiet: bool): void {
+                queries.push(tag);
+            }
             function readText(path: string): var {
                 return path in files ? {exists: true, ok: true, text: files[path]} : {exists: false, ok: false, text: ""};
             }
@@ -33,6 +53,11 @@ TestCase {
         }
     }
 
+    // An object that lives as long as the test case (a page reads it until it is gone).
+    function made(component: Component, properties: var): var {
+        return component.createObject(testCase, properties);
+    }
+
     function test_defaults() {
         compare(MT.parse("").sensitivity, 0);
         compare(MT.parse("").natural_scroll, true);
@@ -43,13 +68,15 @@ TestCase {
     }
 
     function test_roundtrip() {
-        const s = {sensitivity: -0.35, natural_scroll: false, mouse_natural_scroll: true, tap_to_click: false, secondary_click: "corner"};
+        const s = {sensitivity: -0.35, natural_scroll: false, mouse_natural_scroll: true, left_handed: true, tap_to_click: false, secondary_click: "corner"};
         const text = MT.serialize(s);
         verify(text.indexOf("return {") >= 0);
         const back = MT.parse(text);
         compare(back.sensitivity, -0.35);
         compare(back.natural_scroll, false);
         compare(back.mouse_natural_scroll, true);
+        compare(back.left_handed, true);
+        compare(MT.parse("").left_handed, false);
         compare(back.tap_to_click, false);
         compare(back.secondary_click, "corner");
     }
@@ -87,7 +114,7 @@ TestCase {
         const backend = createTemporaryObject(fakeBackend, testCase);
         const comp = Qt.createComponent(Qt.resolvedUrl("../../apps/settings/qml/MousePage.qml"));
         compare(comp.status, Component.Ready, comp.errorString());
-        const page = createTemporaryObject(comp, testCase, {backend: backend, width: 700, height: 900});
+        const page = createTemporaryObject(comp, testCase, {backend: backend, store: testCase.made(fakeStore, {}), width: 700, height: 900});
         compare(page.path, "/cfg/mouse-trackpad.lua");
         compare(page.title, "Mouse");
         compare(page.settings.tap_to_click, true);
@@ -103,10 +130,92 @@ TestCase {
         compare(page.writeError, "disk full");
     }
 
+    // The settings store of the clicks' own keys, on the contract's defaults.
+    Component {
+        id: fakeStore
+        QtObject {
+            property var data: ({})
+            function value(key: string): var {
+                return data[key] !== undefined ? data[key] : SettingsContract.DEFAULTS[key];
+            }
+            function set(key: string, v: var): bool {
+                if (SettingsContract.validate(key, v) !== "")
+                    return false;
+                data = Object.assign({}, data, {[key]: v});
+                return true;
+            }
+        }
+    }
+
+    function find(item, pred) {
+        for (const c of item.children) {
+            if (pred(c))
+                return c;
+            const hit = find(c, pred);
+            if (hit)
+                return hit;
+        }
+        return null;
+    }
+
+    // A8-14: a slow, shaking or left hand: the main button, the double click's speed with a folder to try it on, one click to open.
+    function test_clicks() {
+        compare(MT.DOUBLE_CLICK.length, 7);
+        compare(MT.DOUBLE_CLICK[MT.doubleClickIndex(400)], 400);
+        compare(MT.DOUBLE_CLICK[MT.doubleClickIndex(1500)], 1200);
+        compare(MT.clickPair(0, 5000, 400), "first");
+        compare(MT.clickPair(5000, 5400, 400), "double");
+        compare(MT.clickPair(5000, 5401, 400), "slow");
+        compare(MT.clickPair(5000, 6300, 400), "first");
+        const backend = createTemporaryObject(fakeBackend, testCase);
+        const store = testCase.made(fakeStore, {});
+        const comp = Qt.createComponent(Qt.resolvedUrl("../../apps/settings/qml/MousePage.qml"));
+        const page = createTemporaryObject(comp, testCase, {backend: backend, store: store, width: 700, height: 900});
+        const main = find(page, i => i.objectName === "mainButton");
+        compare(main.value, "left");
+        main.picked("right");
+        compare(MT.parse(backend.writes[0].text).left_handed, true);
+        compare(main.value, "right");
+        const group = find(page, i => i.tryClick !== undefined);
+        group.tryClick(5000);
+        group.tryClick(5600);
+        verify(!group.opened);
+        verify(group.answer.indexOf("too far apart") > 0, group.answer);
+        // Slower: the same two clicks open it.
+        const speed = find(page, i => i.objectName === "doubleClickSpeed");
+        compare(speed.slider.value, 4);
+        speed.moved(2);
+        compare(store.data["pointer.doubleClickMs"], 700);
+        compare(speed.slider.value, 2);
+        compare(group.answer, "");
+        group.tryClick(15000);
+        group.tryClick(15600);
+        verify(group.opened);
+        const folder = find(page, i => i.objectName === "tryFolder");
+        waitForRendering(page);
+        mouseClick(folder);
+        verify(group.answer.indexOf("One click") === 0, "the folder takes the clicks");
+        const one = find(page, i => i.objectName === "oneClick");
+        verify(!one.checked);
+        one.toggled(true);
+        compare(store.data["pointer.openWithOneClick"], true);
+        // The trackpad has them too, without the main button.
+        const tc = Qt.createComponent(Qt.resolvedUrl("../../apps/settings/qml/TrackpadPage.qml"));
+        const pad = createTemporaryObject(tc, testCase, {backend: backend, store: store, width: 700, height: 900});
+        const padClicks = find(pad, i => i.tryClick !== undefined);
+        verify(padClicks.visible && !padClicks.withMainButton);
+        pad.tab = "scroll";
+        verify(!padClicks.visible);
+        // The two pictures start and end with the groups under them (A2a-51).
+        const cards = find(pad, i => i.cardWidth !== undefined);
+        compare(cards.mapToItem(pad, 0, 0).x, padClicks.mapToItem(pad, 0, 0).x);
+        fuzzyCompare(2 * cards.cardWidth + Tokens.settingsGestureCardGap, padClicks.width, 0.01);
+    }
+
     function test_page_reads_an_existing_file() {
         const backend = createTemporaryObject(fakeBackend, testCase, {files: {"/cfg/mouse-trackpad.lua": MT.serialize({sensitivity: 0.25, secondary_click: "corner"})}});
         const comp = Qt.createComponent(Qt.resolvedUrl("../../apps/settings/qml/MousePage.qml"));
-        const page = createTemporaryObject(comp, testCase, {backend: backend, width: 700, height: 900});
+        const page = createTemporaryObject(comp, testCase, {backend: backend, store: testCase.made(fakeStore, {}), width: 700, height: 900});
         compare(page.settings.sensitivity, 0.25);
         compare(page.settings.secondary_click, "corner");
     }
@@ -134,29 +243,29 @@ TestCase {
         const usbTouchpadMouse = device("0003", "05ac", "0265", "USB Touchpad Mouse", "mouse8 event15", {PROP: "0", EV: "17", KEY: "70000 0 0 0 0", REL: "3"});
         const notPointer = device("0003", "3c52", "0003", "Keyboard Mouse", "kbd event16", {PROP: "0", EV: "17", KEY: "70000 0 0 0 0", REL: "3"});
         const all = list => list.join("\n");
-        compare(MT.pointers(""), {mouse: false, touchpad: false});
-        compare(MT.pointers(undefined), {mouse: false, touchpad: false});
-        compare(MT.pointers(all([lid, keyboard, touchpad, touchpadMouse])), {mouse: false, touchpad: true});
-        compare(MT.pointers(all([lid, keyboard, touchpad, touchpadMouse, usbMouse])), {mouse: true, touchpad: true});
-        compare(MT.pointers(all([keyboard, btMouse])), {mouse: true, touchpad: false});
-        compare(MT.pointers(all([keyboard, trackpoint, touchscreen, pen])), {mouse: false, touchpad: false});
-        compare(MT.pointers(all([usbTouchpad, usbTouchpadMouse])), {mouse: false, touchpad: true});
-        compare(MT.pointers(all([notPointer])), {mouse: false, touchpad: false});
+        compare(MT.pointers(""), {mouse: false, stick: false, touchpad: false});
+        compare(MT.pointers(undefined), {mouse: false, stick: false, touchpad: false});
+        compare(MT.pointers(all([lid, keyboard, touchpad, touchpadMouse])), {mouse: false, stick: false, touchpad: true});
+        compare(MT.pointers(all([lid, keyboard, touchpad, touchpadMouse, usbMouse])), {mouse: true, stick: false, touchpad: true});
+        compare(MT.pointers(all([keyboard, btMouse])), {mouse: true, stick: false, touchpad: false});
+        compare(MT.pointers(all([keyboard, trackpoint, touchscreen, pen])), {mouse: false, stick: true, touchpad: false});
+        compare(MT.pointers(all([usbTouchpad, usbTouchpadMouse])), {mouse: false, stick: false, touchpad: true});
+        compare(MT.pointers(all([notPointer])), {mouse: false, stick: false, touchpad: false});
         // The bitmaps: 64-bit words, the most significant first; a missing word is zero.
-        verify(MT.bit(["e520", "10000", "0", "0", "0", "0"], 0x145));
-        verify(MT.bit(["e520", "10000", "0", "0", "0", "0"], 0x110));
-        verify(!MT.bit(["e520", "10000", "0", "0", "0", "0"], 0x140));
-        verify(!MT.bit(["3"], 64));
-        verify(!MT.bit([], 0));
+        verify(PointerDevices.bit(["e520", "10000", "0", "0", "0", "0"], 0x145));
+        verify(PointerDevices.bit(["e520", "10000", "0", "0", "0", "0"], 0x110));
+        verify(!PointerDevices.bit(["e520", "10000", "0", "0", "0", "0"], 0x140));
+        verify(!PointerDevices.bit(["3"], 64));
+        verify(!PointerDevices.bit([], 0));
     }
 
     function test_paneFor() {
-        compare(MT.paneFor("mouse", {mouse: false, touchpad: true}), "trackpad");
-        compare(MT.paneFor("trackpad", {mouse: true, touchpad: false}), "mouse");
-        compare(MT.paneFor("mouse", {mouse: true, touchpad: true}), "mouse");
+        compare(MT.paneFor("mouse", {mouse: false, stick: false, touchpad: true}), "trackpad");
+        compare(MT.paneFor("trackpad", {mouse: true, stick: false, touchpad: false}), "mouse");
+        compare(MT.paneFor("mouse", {mouse: true, stick: false, touchpad: true}), "mouse");
         // Neither there: the pane asked for (its choices apply when a device comes).
-        compare(MT.paneFor("trackpad", {mouse: false, touchpad: false}), "trackpad");
-        compare(MT.paneFor("sound", {mouse: false, touchpad: true}), "sound");
+        compare(MT.paneFor("trackpad", {mouse: false, stick: false, touchpad: false}), "trackpad");
+        compare(MT.paneFor("sound", {mouse: false, stick: false, touchpad: true}), "sound");
     }
 
     function test_trackingStops() {
@@ -201,11 +310,41 @@ TestCase {
         compare(MT.fingersAt("nothing", 0), []);
     }
 
+    // The trackpad's own switch (A11-41): off only while something else moves the pointer, on whatever there is.
+    function test_trackpadSwitch() {
+        const list = "/proc/bus/input/devices", state = "/home/awa/.local/state/omarchy/toggles/hypr/touchpad-disabled-name";
+        const pad = device("0018", "04f3", "31ad", "ELAN Touchpad", "mouse0 event5", {PROP: "5", EV: "1b", KEY: "e520 10000 0 0 0 0", ABS: "2e0800000000003"});
+        const mouse = device("0003", "046d", "c077", "Logitech USB Optical Mouse", "mouse1 event9", {PROP: "0", EV: "17", KEY: "70000 0 0 0 0", REL: "903"});
+        const backend = createTemporaryObject(fakeBackend, testCase, {files: {[list]: pad}});
+        const comp = Qt.createComponent(Qt.resolvedUrl("../../apps/settings/qml/TrackpadPage.qml"));
+        const page = createTemporaryObject(comp, testCase, {backend: backend, store: testCase.made(fakeStore, {}), width: 700, height: 900});
+        const toggle = find(page, i => i.objectName === "trackpadSwitch");
+        verify(toggle.checked && !toggle.enabled, "no mouse: nothing would move the pointer");
+        backend.files = {[list]: pad + "\n" + mouse};
+        page.readSwitch();
+        verify(toggle.checked && toggle.enabled);
+        toggle.toggled(false);
+        compare(backend.acts, [["omarchy-device-touchpad", "off"]]);
+        // Omarchy's file says it; the mouse gone, the way back stays open.
+        backend.files = {[list]: pad, [state]: "elan-touchpad\n"};
+        backend.finished("trackpad.switch", true, "");
+        verify(!toggle.checked && toggle.enabled);
+        toggle.toggled(true);
+        compare(backend.acts[1], ["omarchy-device-touchpad", "on"]);
+        // The key, Search or the last mouse that went changes it while the page is open.
+        compare(backend.watched, [state]);
+        backend.files = {[list]: pad};
+        backend.fileChanged("/elsewhere");
+        verify(!toggle.checked, "another file says nothing");
+        backend.fileChanged(state);
+        verify(toggle.checked && !toggle.enabled);
+    }
+
     function test_trackpadPane() {
         const backend = createTemporaryObject(fakeBackend, testCase);
         const comp = Qt.createComponent(Qt.resolvedUrl("../../apps/settings/qml/TrackpadPage.qml"));
         compare(comp.status, Component.Ready, comp.errorString());
-        const page = createTemporaryObject(comp, testCase, {backend: backend, width: 700, height: 900});
+        const page = createTemporaryObject(comp, testCase, {backend: backend, store: testCase.made(fakeStore, {}), width: 700, height: 900});
         compare(page.title, "Trackpad");
         // Each tab shows its first row's gesture until a row is under the pointer or holds the focus.
         compare(page.gesture, "tracking");

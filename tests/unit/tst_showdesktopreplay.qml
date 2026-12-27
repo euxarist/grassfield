@@ -3,12 +3,17 @@ import QtTest
 import "../../shell/platform/ShowDesktopFlow.js" as Flow
 import "../../shell/platform/ShowDesktop.js" as SD
 
-// The Show Desktop flow replayed on event sequences RECORDED from a nested Hyprland 0.56.2 (tests/shell/show_desktop_record.sh,
+// The Show Desktop flow replayed on event sequences RECORDED from a nested Hyprland (0.56.2, and 0.57.2 for dispatcher.json;
+// tests/shell/show_desktop_record.sh,
 // tests/unit/fixtures/showdesktop/*.json): an app activating a parked window comes in two orders and the flow must give the
 // focus to the window that was activated in both.
-//  - dispatcher.json: the focus dispatcher (hl.dsp.focus) on a parked window: activespecial first, then activewindowv2 <A>;
+//  - dispatcher-0.56.json: the focus dispatcher (hl.dsp.focus) on a parked window: activespecial first, then activewindowv2 <A>;
+//  - dispatcher.json: the same on 0.57.2: activewindowv2 <the window used last>, activespecial, activewindowv2 <A>, and the workspace is
+//    shown once more as A leaves it (the focus goes to the next parked window), which names nobody;
 //  - xdgact.json: a real xdg-activation request by a client (tests/tools/xdgact): urgent, activewindowv2 <X> BEFORE activespecial;
 //    what follows the hide (the first window that comes back takes the focus) is a consequence of the ending, not the activation.
+//  - dispatcher-slow.json, xdgact-slow.json: both on 0.57.2 and a computer so busy that the windows left the parking workspace a
+//    second after they were asked to, when the flow had stopped looking, and the workspace was not shown again.
 // The recorded events include what the running shell caused (the hide, the moves, its own focus request): they are replayed as
 // they are, and the dispatches the flow returns are checked (the replay does not apply them: Hyprland already did, in the file).
 TestCase {
@@ -22,6 +27,7 @@ TestCase {
     property var wins: []
     property var deadlines: ({})
     property var hyprlandShows: ({})
+    property bool listLags: false
 
     function load(name) {
         const xhr = new XMLHttpRequest();
@@ -91,7 +97,7 @@ TestCase {
             clock = t0 + e.t;
             if (e.name === "movewindowv2") {
                 const w = wins.find(x => SD.sameAddress(x.address, e.data.split(",")[0]));
-                if (w)
+                if (w && !listLags)
                     w.parked = e.data.split(",")[2] === SD.PARKING;
             }
             // what Hyprland says about the parking workspace (the recorded events are its truth, our hide included)
@@ -111,10 +117,11 @@ TestCase {
     function toggles() { return out.filter(d => d.indexOf("toggle_special") >= 0).length; }
     function moves() { return out.filter(d => d.indexOf("window.move") >= 0); }
 
-    function check(fx) {
+    function check(fx, hides, again) {   // again: a window may be sent back more than once (the verify, on a slow computer)
         verify(out.length > 0 && out[0] === SD.hideParkingRequest(), "the hide is the first dispatch: " + JSON.stringify(out));
-        compare(toggles(), 1, "one hide only");
-        compare(moves().length, fx.windows.length, "every window goes back");
+        compare(toggles(), hides, "a hide for each time the workspace was shown");
+        if (!again)
+            compare(moves().length, fx.windows.length, "every window goes back");
         for (const w of fx.windows)
             verify(moves().some(m => m.indexOf("address:0x" + SD.address(w.address)) >= 0), "window " + w.address + " goes back");
         compare(st.records.length, 0, "Show Desktop is over");
@@ -123,14 +130,58 @@ TestCase {
         verify(wanted[0].indexOf("address:0x" + SD.address(fx.window)) >= 0, "for the window that was activated (" + fx.window + "): " + wanted[0]);
     }
 
-    function test_theFocusDispatcherOrderRecordedFromHyprland() {
-        const fx = load("dispatcher");
+    function test_theFocusDispatcherOrderRecordedFromHyprland056() {
+        const fx = load("dispatcher-0.56");
         verify(fx.events.length > 3);
         // the order is the one the review expected for this path: the workspace, then the window
         const names = fx.events.map(e => e.name);
         verify(names.indexOf("activespecial") < names.indexOf("activewindowv2"));
         replay(fx);
-        check(fx);
+        check(fx, 1);
+    }
+
+    function test_theFocusDispatcherOrderRecordedFromHyprland057() {
+        const fx = load("dispatcher");
+        const said = fx.events.map(e => e.name + ":" + e.data);
+        const named = said.indexOf("activewindowv2:" + SD.address(fx.window));
+        const shown = said.findIndex(e => e.startsWith("activespecial:special:desktop,"));
+        verify(said.findIndex(e => e.startsWith("activewindowv2:")) < shown && shown < named, "another window, the workspace, the window: " + JSON.stringify(said));
+        verify(said.findIndex((e, i) => i > named && e.startsWith("activespecial:special:desktop,")) > 0, "the workspace is shown once more");
+        replay(fx);
+        check(fx, 2);
+    }
+
+    // The windows leave twice as late: the flow has stopped looking at A by then, and still gives it the focus, once, when it is back.
+    function test_theFocusDispatcherOnASlowComputer() {
+        const fx = load("dispatcher");
+        fx.events.forEach(e => { e.t *= 2; });
+        replay(fx);
+        const wanted = focusRequests();
+        compare(wanted.length, 1, "exactly one focus request: " + JSON.stringify(wanted));
+        verify(wanted[0].indexOf("address:0x" + SD.address(fx.window)) >= 0, "for the window that was asked for (" + fx.window + "): " + wanted[0]);
+    }
+
+    // As recorded: nothing after the moves names the window that was activated, and it has the focus all the same.
+    function test_theActivationsRecordedOnASlowComputer_data() {
+        return [{tag: "dispatcher-slow"}, {tag: "xdgact-slow"}];
+    }
+    function test_theActivationsRecordedOnASlowComputer(row) {
+        const fx = load(row.tag);
+        const left = fx.events.find(e => e.name === "movewindowv2");
+        verify(left.t > 4 * checkMs, "the windows leave after the last look: " + left.t + " ms");
+        replay(fx);
+        check(fx, 1, true);
+    }
+
+    // The window list lags behind the events: it still calls the window parked at the next look.
+    function test_theWindowListLagsBehindTheEvents() {
+        const fx = load("dispatcher-slow");
+        listLags = true;
+        replay(fx);
+        listLags = false;
+        const wanted = focusRequests();
+        compare(wanted.length, 1, "exactly one focus request: " + JSON.stringify(wanted));
+        verify(wanted[0].indexOf("address:0x" + SD.address(fx.window)) >= 0, wanted[0]);
     }
 
     function test_aRealXdgActivationOrderRecordedFromHyprland() {
@@ -140,7 +191,7 @@ TestCase {
         const names = fx.events.map(e => e.name);
         verify(names.indexOf("activewindowv2") < names.indexOf("activespecial"));
         replay(fx);
-        check(fx);
+        check(fx, 1);
     }
 
     function test_theRecordedXdgActivationHasAConsequenceThatNamesAnotherWindow() {

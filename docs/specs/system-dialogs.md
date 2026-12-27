@@ -3,9 +3,9 @@
 Status: step 0 (docs only, owner brief 2026-10-27 « toutes les boîtes de dialogue au design Grassfield »); §6 is built
 (steps 2b and 2c), §4 (step 3), §9 (step 4a in Files, step 4b in the panels), §1 (step 4b) and §2's permission alerts (step
 5a; Open With is step 5b); §4b's notice is built but not active on Hyprland 0.56.2; §5's bridge (step 9a) and the shell's queue
-and secret sheets for gcr's prompts (step 9b) are built; the other sections are not built yet. Decisions and delivery order:
-`docs/decisions/ADR-0035-system-dialogs.md`. Inventory (every dialog of a Grassfield session, its provider and category):
-`docs/audits/dialogs-2026-10-27/inventory.md`. Row ids (P*, H*, S*, K*, O*, T*, G*) refer to that inventory; Q* are the
+and secret sheets for gcr's prompts (step 9b), the later steps 9c and 9e, the capture toolbar (step 10) and printing are built. Decisions and delivery order:
+`docs/decisions/ADR-0035-system-dialogs.md`. Row ids (P*, H*, S*, K*, O*, T*, G*) are those of the
+inventory of 27 October (every dialog of a Grassfield session, its provider and category), a private note whose results are in the ADR; Q* are the
 owner's decisions recorded in the ADR.
 
 This spec covers the surfaces Grassfield draws in place of another desktop's (category A of the inventory) and the toolkit
@@ -27,9 +27,10 @@ measurements.
    `apps/autoappearance.h` for processes outside the shell); the accent follows `accent.color`; Increase Contrast and Reduce
    Motion as the rest of the shell (crossfades ≤ 100 ms).
 3. **Keyboard.** Every control reachable with Tab and Shift+Tab, a visible focus ring (`Appearance.focusRingColor`), Return
-   activates the default button, Esc (and Cmd-.) cancels, Space activates the focused button. A destructive button is never
-   the default, with one written exception: the copy/move conflict sheet of Files (section 9), whose default is Replace, as
-   the Finder's (owner decision Q18, ADR-0035, 2026-10-28). Focus enters the surface when it maps and returns to the window that asked when it closes (the platform's
+   activates the default button (on a check box, a radio button or a switch too), Esc (and Cmd-.) cancels, Space activates the
+   focused button; Tab goes round the surface's own controls and never reaches what is behind it. A destructive button is never
+   the default; the copy/move conflict sheet of Files (section 9) follows it since 2026-12-24 (ADR-0035 Q18, amended): its
+   default is Keep Both. Focus enters the surface when it maps and returns to the window that asked when it closes (the platform's
    focus-return path, ADR-0012).
 4. **Accessibility.** `Accessible.role: Accessible.Dialog`, `Accessible.name` = the title, `Accessible.description` = the
    message; every control has a role and a name; secure fields expose no text (A1).
@@ -64,7 +65,7 @@ measurements.
 - Folder mode: only folders can be chosen; the default button reads "Open" or the app's label ("Choose").
 - Multiple selection when the app allows it (Shift/Cmd click, Cmd-A).
 - Save panel: compact by default (its labels, Save As and Where, right-aligned in a column as wide as the widest of them and never past `files.panelLabelMaxWidth`, eliding past it: UI audit 2026-12-09 § 10.2; Save As field with the name selected without its extension, Tags, Where pop-up with recent
-  places) with a disclosure button that expands it to the full browser (remembered per app). New Folder in the expanded panel.
+  places) with a disclosure button that expands it to the full browser, at once at its whole size (`files.panelWidth` × `files.panelHeight`; remembered per app). New Folder in the expanded panel.
   A Format pop-up when the app offers formats; changing it changes the extension. "Hide extension". Saving over an existing
   file asks "“name” already exists. Do you want to replace it?" with "A file or folder with the same name already exists in
   the folder “X”. Replacing it will overwrite its current contents.": Cancel (default) / Replace.
@@ -90,7 +91,8 @@ LibreOffice (ADR-0035 D-8); remote (KIO network) results; Tags editing in the Sa
 - FC5 the browser is Files': sidebar, the four views, path pop-up, search in the folder, Quick Look on Space, Go to Folder,
   hidden files, per-app last folder and view (state file listed in ADR-0020).
 - FC6 Options area: each `choices` entry is a pop-up (with options) or a check box (without).
-- FC7 never blocks: the UI shows within 3 s or the running process forwards the request to x-d-p-gtk's backend and relays its
+- FC7 never blocks: the UI shows within 3 s (12 s more for a panel that is made and only has to draw its first frame: a slow
+  computer just after the login) or the running process forwards the request to x-d-p-gtk's backend and relays its
   answer (ADR-0035 D-4). A crash during a request ends that request with an error (response 2); the next request starts a
   fresh process through D-Bus activation.
 - FC9 Files' KIO dialogs are Grassfield's in the panel too (ADR-0035 D-12, section 9 below).
@@ -102,16 +104,16 @@ Built in step 4b (`grassfield-portal`, `apps/files/qml/FilePanel.qml`; the decis
 - FC1–FC3 as written; an Open panel's default button chooses the selection, opens a selected folder in a file panel, and
   chooses the shown folder in a folder panel; SaveFiles asks about every name that exists in the chosen folder in one alert;
   a Save name that is a folder's is refused with a message (4b-6).
-- FC4: the panel carries the application's Wayland app id when the frontend names it, so it counts as that application's
-  window (Dock, menu bar, Force Quit), else Files'; modal (xdg-dialog) when the application asked and gave a Wayland parent,
+- FC4: the panel carries the application's Wayland app id when the frontend names it, else Files'; the Dock, the menu bar and the
+  switcher count it for the application of the window that opened it whatever that id is (docs/specs/dock.md 3b); modal (xdg-dialog) when the application asked and gave a Wayland parent,
   imported with xdg-foreign v2 through KWindowSystem (4b-3, 4b-4, 4b-13).
 - FC5: the views, sidebar, path pop-up (the toolbar's folder button), search, Glance on Space, Go to Folder, hidden files and,
   per application in `portal-filechooser.json`, the last folder, the view and whether the Save panel was expanded. Items a filter refuses
   are dimmed and cannot be selected (4b-5); a panel changes no file but New Folder (Save, folder Open, SaveFiles; 4b-7).
 - FC6: one filter shows no pop-up; several show "Show:" (Open) or "Format:" (Save, where the extension follows); each choice is
   a pop-up or a check box.
-- FC7: the UI loads at the first request; no first frame in 3 s, a QML that does not load, or no display: the call goes to
-  x-d-p-gtk; the process quits 60 s after its last request (4b-11). The panels never read the disk on the GUI thread: a
+- FC7: the UI loads at the first request; no window in 3 s, a window made that has not drawn 12 s later (`setDrawDeadlineMs`), a QML
+  that does not load, or no display: the call goes to x-d-p-gtk; the process quits 60 s after its last request (4b-11). The panels never read the disk on the GUI thread: a
   folder that has not answered for 1 s (5 s at most for many names; a share gone, a sleeping disk) is passed over when a
   panel opens, never hiding the application's own folder, is dimmed in the sidebar until it answers, and Save, Go to Folder
   and SaveFiles say "“name” isn't responding." there; another application's panel is never held up (4b-18).
@@ -120,7 +122,7 @@ Built in step 4b (`grassfield-portal`, `apps/files/qml/FilePanel.qml`; the decis
 - FC9: Files' KIO sheets, in the panel the user last worked in.
 - Keys: Return (default button; Cancel in a replace alert), Esc and Cmd-. (Cancel), Cmd-Shift-G, Cmd-L, "/" and "~" (Go to
   Folder), Cmd-[ and Cmd-] (back, forward), Cmd-Up, Cmd-Down and Cmd-O, Cmd-Shift-H, Cmd-Shift-D, Cmd-Shift-O, Cmd-Option-L,
-  Cmd-1 to Cmd-4, Cmd-Shift-. and Cmd-H (hidden files), Cmd-F, Cmd-A (several items), Cmd-Shift-N, Cmd-Y and Space (Glance),
+  Cmd-1 to Cmd-4, Cmd-H and Cmd-Shift-. (hidden files), Cmd-F, Cmd-A (several items), Cmd-Shift-N, Cmd-Y and Space (Glance),
   Cmd-Shift-P (preview), typing to select (Ctrl stands for Cmd, as in Files).
 
 ### Acceptance criteria (L0 unit, L1 nested)
@@ -155,7 +157,7 @@ flight fails (the app gets an error), D-Bus activation starts a new process at t
 forwarded to gtk. Files' KIO workers missing: local folders only, a note in the sidebar.
 
 ### Automated tests · Manual verification steps
-Unit (fake frontend, fake gtk peer, scratch HOME); nested (`tests/visual/flow-filechooser.sh`, Chromium and a GTK 4 test app);
+Unit (fake frontend, fake gtk peer, scratch HOME); nested (Chromium and a GTK 4 test app, by hand);
 manual: an Electron app (Obsidian) Open and Save, a Flatpak if installed.
 
 ### Performance · Accessibility · i18n
@@ -174,7 +176,7 @@ given.
   environment of the session's processes, the browser's included); GTK 4 (4.24 uses the portal by default; it has only a
   `no-portals` debug key, so `GDK_DEBUG=portals` changes nothing there any more); Chromium and Electron (the portal dialog
   whenever the frontend answers, GTK's only for a frontend older than FileChooser 3: read in Chromium's main branch on
-  2026-11-07, `ui/shell_dialogs/select_file_dialog_linux_portal.cc`, not in Chromium 155's own source; the 155 binary has the
+  2026-11-07, Chromium's `select_file_dialog_linux_portal.cc`, not in Chromium 155's own source; the 155 binary has the
   portal dialog's class and no kdialog arguments); Firefox (its "auto" mode follows `GTK_USE_PORTAL`; not installed here);
   Flatpaks; apps that call the portal themselves (Omarchy's hype: `org.freedesktop.portal.FileChooser` among its binary's
   strings). The panel takes everything they pass (filters and the current one, the folder, the
@@ -193,7 +195,12 @@ given.
     the backend receives the `QFileDialog`). Nested look at scale 1.25: the integrator's pass (visual NOT verified here).
   - LibreOffice under its GTK 3 plugin (it builds `GtkFileChooserDialog` itself, with its own controls). **ADR-0054:** the Grassfield
     session sets `SAL_USE_VCLPLUGIN=qt6` (when `libvclplug_qt6lo.so` is installed; no file of the user's LibreOffice profile is
-    touched), so LibreOffice runs its Qt 6 plugin: `QFileDialog` (the panel above) and the global menus.
+    touched), so LibreOffice runs its Qt 6 plugin, with the global menus. **Its Open and Save windows are not the panel**: LibreOffice
+    adds controls of its own to `QFileDialog` (Read-only, Version, Save with password), and Qt then draws the window itself; its
+    KDE 6 plugin does the same (seen with LibreOffice 26.8.3, 2026-12-26), and no setting of LibreOffice asks for the portal. What the
+    session does instead: the person's folders are among that window's places (`packaging/bin/grassfield-qt-places`: Qt's own list
+    in `~/.config/QtProject.conf`, written once at a login and only where there is none; `tests/shell/qt_places.sh`), and the
+    installation script adds LibreOffice's language pack, whose words the window takes.
   - Chromium and Electron apps whose first portal call comes while the frontend is still starting: Chromium keeps the failure
     for the life of the process and shows GTK's dialog from then on (read in Chromium's main branch on 2026-11-07,
     `components/dbus/xdg/portal.cc`: a failed setup is never retried; not observed here, not checked in Chromium 155's source).
@@ -220,7 +227,7 @@ parent and the look (A-FC2, A-FC3 nested, A-FC5) are the integrator's nested pas
   a search field, the recommended ones first under a section header, every other one added by a "Show all apps" switch row;
   Return opens with the selected app. No "Always Open With" (5b-3).
 - Privacy alert (TCC): the alert shape (app icon at the top left, bold title "“App” would like to access the camera.", the app's
-  purpose as the message), "Don't Allow" and "Allow" of equal width; for camera, microphone and screen recording neither is
+  purpose as the message), "Don’t Allow" and "Allow" of equal width; for camera, microphone and screen recording neither is
   the default (Return does nothing until a button has focus); asked once per app and category, the answer is changeable in
   System Settings > Privacy & Security; never over the lock screen.
 
@@ -232,7 +239,7 @@ parent and the look (A-FC2, A-FC3 nested, A-FC5) are the integrator's nested pas
   returns `choice` and `activation_token`.
 - AC1 `AccessDialog(handle, app_id, parent_window, title, subtitle, body, options{deny_label, grant_label, icon, choices})`:
   the alert with the app's icon (from `app_id`) and its name as the frontend's title gives it ("Allow Example to Use the
-  Camera?"; "Allow Apps to …" when it cannot name it), title/subtitle/body as given (plain text, capped), the labels given (else "Don't Allow"/"Allow"), `choices` as radio groups or check boxes; returns response
+  Camera?"; "Allow Apps to …" when it cannot name it), title/subtitle/body as given (plain text, capped), the labels given (else "Don’t Allow"/"Allow"), `choices` as radio groups or check boxes; returns response
   0 (grant) or 1 (deny) and the choices.
 - AC2 no default button on Camera and Screenshot alerts (the frontend's icon or title tells which: `camera-web-symbolic`,
   `applets-screenshooter-symbolic`); other alerts default to the grant label as the frontend's wording intends.
@@ -259,19 +266,19 @@ Built in step 5a (`grassfield-portal`'s Access, `apps/files/qml/AccessAlert.qml`
   Hyprland draws its border and shadow round that corner, the frame drawing square without an edge or an entrance of its own
   (AlertFrame `windowCut`; the compositor's window animation is the entrance; UI audit of 2026-12-12, O4: a round alert in a
   window cut at 17 left transparent crescents between the alert and its shadow), the frontend's title in bold, its question, its note in the secondary
-  colour, its choices (pop-ups and check boxes), "Don't Allow" and "Allow" (or the frontend's labels) of one width; the
+  colour, its choices (pop-ups and check boxes), "Don’t Allow" and "Allow" (or the frontend's labels) of one width; the
   application's icon from its desktop entry, the frontend's symbolic icon, in the text colour, for an application it cannot
-  name; the buttons one above the other when they do not fit side by side, the default on top ("Don't Allow" on top where
+  name; the buttons one above the other when they do not fit side by side, the default on top ("Don’t Allow" on top where
   neither is the default); one alert at a time, the others waiting in order; the frontend's own wording in Grassfield's language
   (5a-4, 5a-9).
 - AC2 for the camera and screen capture (the frontend's icon names them; xdg-desktop-portal 1.22.1 asks nothing about the
-  microphone); Return grants the other questions, as AC2 says; Esc and the window closed are "Don't Allow" (5a-6); the keyboard
+  microphone); Return grants the other questions, as AC2 says; Esc and the window closed are "Don’t Allow" (5a-6); the keyboard
   starts on the alert, never on a button, and no click, key or close answers for 500 ms each time the alert becomes the active
   window (a key meanwhile starts that time again), and an alert back after more than 1.5 s away (the lock, another window) takes
   keys only after a click, as at a late first activation; that click, armed or not, only ends the hold, and the hint stands in
   the buttons' place meanwhile (5a-5).
 - AC3 as above; a request that ends without the user's answer ends with a D-Bus error, so the frontend keeps nothing (5a-3).
-  FC7's forward: an alert that has not drawn in 3 s, or a process without a display, goes to x-d-p-gtk's Access.
+  FC7's forward: an alert that has not drawn in 3 s (12 s more once its window is there), or a process without a display, goes to x-d-p-gtk's Access.
 - Evidence: `tests/unit/portal/tst_access.cpp`, `tests/unit/tst_accessalert.qml`, and `tests/integration/portal_filechooser.sh`
   scenario 7: the camera asked through the real frontend on a private bus, the alert's answer back to the application and
   kept by the frontend's permission store ("yes" or "no"); A-AC1 in a nested session and A-AC2 are the integrator's.
@@ -279,7 +286,7 @@ Built in step 5a (`grassfield-portal`'s Access, `apps/files/qml/AccessAlert.qml`
 Built in step 5b (`grassfield-portal`'s AppChooser, Choose Application in `apps/files/qml/FilePanel.qml`; the decisions are
 ADR-0035 5b-1 to 5b-7):
 - OW1 (recomposed with the UI audit of 2026-12-09, 10.4, owner decision Q-35; step 5b built it as an Open panel with an
-  "Enable:" pop-up, now gone): the panel titled "Choose Application", the document named over the list ("Choose an
+  "Enable:" pop-up, now gone): the panel titled "Choose an App", the document named over the list ("Choose an
   application to open the document “notes.txt”."); one list of the Applications location in the list view whatever Files'
   view, under the search field, with no sidebar, no Back, Forward or location pop-up, no view controls and none of their keys
   (Go to Folder, the place keys, Back, Forward, Up, Ctrl+1 to Ctrl+4); the frontend's candidates and its last choice under
@@ -298,13 +305,13 @@ ADR-0035 5b-1 to 5b-7):
 Built in step 5c (Files' own Open With; ADR-0035 5c-1 to 5c-7):
 - OW2 Files' Open With, in the item menu and the File menu, lists the applications for the selected files' type, then Other…
   (Other… alone when none); Other… opens the same Choose Application panel, modal over the Files window the user worked in,
-  for the selection ("Choose an application to open the document “X”.", or "… the N selected documents."); the application
+  for the selection ("Choose an app to open the document “X”.", or "… the N selected documents."); the application
   chosen opens the documents; Cancel and Esc open nothing. No "Always Open With" box (5c-4).
-- OW3 A document whose type has no application (KIO's question in Files): Finder's alert, "There is no application set to open
+- OW3 A document whose type has no application (KIO's question in Files): Finder's alert, "There is no app set to open
   the document “X”.", with Choose Application… (the default, Return) and Cancel (Esc); Choose Application… opens the panel,
   and the application chosen opens the document. A job that ends takes its alert or panel away. With Grassfield Store
   installed (Store step 4, 5c-3's follow-up): "Search the Store" too, Finder's App Store button, and the message "Search
-  Grassfield Store for an app that opens it, or choose an application on this computer."; it opens the Store on the apps
+  Grassfield Store for an app that opens it, or choose an app on this computer."; it opens the Store on the apps
   that open the document's type (`grassfield-store --page=type:<type>`, ADR-0037 SD34) and the document stays closed.
 - The panel's line cuts a long name in its middle (its extension and the closing quote stay) and shows an address decoded,
   without its password.
@@ -460,10 +467,35 @@ it), Esc cancels; while sharing, the menu bar shows the screen-recording indicat
   - `tst_barhide.qml`: the indicator while the bar is away (7-14).
   - The indicator in a real share (Chromium) is the integrator's.
 
-### After rc6: a browser asked several times for one share (fix built, declined by the owner on 2026-11-08)
+### One choice for one share (audit of 2026-12-26, A11-05; URR-044, URR-045)
 
-Owner decision of 2026-11-08: Q14 stays as answered (the box opens unticked), so a browser that captures twice still
-shows the picker twice. This is an accepted known limitation of 1.0; the flag below stays false.
+- SP10 an app that asks to keep its choice only while it runs (the portal's persist_mode 1: every browser and every app made
+  with a browser's engine) gets xdph's token with the answer, though Remember this choice is not ticked: the answer has the `r`
+  flag. The browser shows its own preview with the first capture and gives the token back when the page starts: the picker opens
+  once, and the page has the picture at once. The token goes with the app; nothing is written in the permission store, and
+  Settings > Privacy > Screen Sharing lists nothing. The menu bar shows every share as before (SP8).
+- SP10a an app that asks for more (persist_mode 2, OBS's way) gets the token only from the box, which still opens unticked (Q14).
+  So does any app whose mode is not known for certain: the mode not read, or two apps waiting for a choice at once.
+- SP10c the panel says so before the choice is given: under the box, "This app can share your choice again without asking until you quit
+  it." (`SharePicker.keptUntilQuit`), which is also the description of Share for a screen reader. An app of SP10a is told nothing: there
+  the box decides.
+- SP10b choosing another screen from the browser's own dialog opens the picker again: the browser asks without the token.
+- How the mode is known: xdph gives its picker neither the app nor the mode. `shell/services/SharePicker.qml` keeps
+  `busctl --user monitor` running, narrowed to the portal's `SelectSources` call to xdph and to xdph's own answers
+  (`SharePicker.js portalAsks`): at the moment of the answer, the only call xdph has not answered is the one the picker is for
+  (`untilItQuits`). It reads nothing else of the bus, dies with the shell and is started again 30 s after it ends.
+- **What was seen** (2026-12-26, Chromium 159, xdg-desktop-portal 1.22.1, xdph 1.5.0, Hyprland 0.57, a page that calls
+  `getDisplayMedia`, in a virtual machine without a graphics card). Before: Share in the browser's dialog closes the first
+  capture, starts the page's stream, and opens the picker a second time behind it; until that second answer the page has a stream
+  without one picture, which is the white preview of URR-045. After: one picker, and the page's first pictures within seconds.
+- **Still to be seen on real hardware**: Google Meet itself (an account), and a capture that goes through a graphics card's
+  buffers. The five steps for the owner are in `docs/testing/user-reported-regressions.md`, URR-045.
+- **Tests:** `tst_sharepicker.qml` (`test_aChoiceKeptUntilTheAppQuits`); `share_picker_ipc.sh`, case 2b (the sentence).
+
+### After rc6: a browser asked several times for one share (the box ticked beforehand: declined by the owner on 2026-11-08)
+
+Owner decision of 2026-11-08: Q14 stays as answered (the box opens unticked). The flag below stays false. The second picker is
+gone all the same since SP10 above, which leaves the box alone.
 - **Report (owner, rc6):** "when I select the screen to share, the selection prompt comes back several times before it finally
   takes; in Google Meet the preview shows white".
 - **Cause:** Chromium's WebRTC capturer (Chrome, Chromium, Electron) captures twice for one share: once for its own picker's
@@ -530,7 +562,7 @@ display shows it (7-14).
 
 ### macOS reference behavior
 No alert. After a few seconds without event processing the pointer becomes the wait cursor over the app's windows; the app's
-Dock menu shows "Application Not Responding" and Force Quit in place of Quit; Force Quit Applications lists the app with
+Dock menu shows "App Not Responding" and Force Quit in place of Quit; Force Quit Applications lists the app with
 "(Not Responding)" in red; the system never kills an app on its own.
 
 ### Functional requirements
@@ -546,10 +578,10 @@ Dock menu shows "Application Not Responding" and Force Quit in place of Quit; Fo
 - NR2 the shell marks that pid as not responding while one of its stand-ins lives: Stop an App (Force Quit before lot 6;
   cahier R-4.8.5: its button and the Dock's item say Stop, fr « Arrêter ») lists the app with "(Not
   Responding)" (destructive colour); the selection follows a window, not a row: the user's choice is kept, and before the
-  user moves it the panel selects the first such app and never moves away from the app shown; the app's Dock menu starts with a disabled "Application Not Responding" item and offers "Force
+  user moves it the panel selects the first such app and never moves away from the app shown; the app's Dock menu starts with a disabled "App Not Responding" item and offers "Force
   Quit" in place of "Quit", for the marked processes only (Option + Force Quit: all of the app's); the app menu keeps "Quit"
   (owner decision Q16). At the confirmation a pid that no longer owns a window of the chosen class (pid reuse) is not
-  killed, and a notice says "The application had already quit."; the others are.
+  killed, and a notice says "The app had already quit."; the others are.
 - NR3 the mark clears within 1 s of the stand-in's end (the app answered, closed, or was killed): the shell waits for the
   stand-ins with one util-linux `waitpid` (pidfds, no polling; `kill -0` every 250 ms only where waitpid is missing)
   (adr/shell-core-ADR-0035-waitpid.md, `tests/shell/not_responding_wait`).
@@ -670,7 +702,7 @@ server “X”." with "Remember this password in my keychain", Cancel / Connect.
   GnuPG's or SSH's own words, never in the title's place, and nothing in the sheet vouches for it.
 - SC4 (built in step 9b: `shell/security/secret/SecretAgent.qml`, decisions 9-19, 9-22) security rules of the polkit sheet: nothing over the lock (a request that arrives while locked waits and is shown after
   the unlock without the keyboard until a click 500 ms after it appears); the field is cleared after each answer and on close;
-  `ImhSensitiveData`, no input method; Esc and Cancel answer "no"; the shell never logs any field. The surface's layer namespace
+  `ImhSensitiveData`: the input method is told neither its text nor the caret's place, and uses the layout of the keyboard alone (security.md, "Password fields"); Esc and Cancel answer "no"; the shell never logs any field. The surface's layer namespace
   `grassfield-secret` is hidden from screen sharing by a session layer rule (`no_screen_share`, accepted for layers by Hyprland
   0.56.2, `src/desktop/rule/layerRule/LayerRuleEffectContainer.cpp:23`).
 - SC5 socket protocol (bridge ↔ shell): one JSON object per line, versioned (`prompter/1`); the bridge accepts only the shell
@@ -684,7 +716,7 @@ server “X”." with "Remember this password in my keychain", Cancel / Connect.
   request in flight when the shell disconnects is answered "no" (gcr: cancelled; NetworkManager: `NoSecrets`; KIO: its
   AuthInfo unmodified, then `org.kde.kpasswdserver6` is released 1 s later, step 9e, decisions 9-36, 9-37).
 - SC7 udiskie (built in step 9c: `bridges/prompter/src/askpass.cpp`, decisions 9-25, 9-26): `grassfield-automount.service`
-  runs udiskie with `--password-prompt "/usr/lib/grassfield/grassfield-askpass udiskie {device_presentation}"`;
+  runs udiskie (through `packaging/bin/grassfield-automount`, which holds it while the session is locked) with `--password-prompt "/usr/lib/grassfield/grassfield-askpass udiskie {device_presentation}"`;
   `grassfield-askpass udiskie <device>` opens a gcr prompt (title "Encrypted Disk", message "Enter a password to unlock the
   disk “%1”." with the device flattened; French with the system catalog), prints the password and a newline on stdout
   straight from gcr's secure memory, exit 0; cancel or a prompt that ends without an answer: no output, exit 1 (udiskie then
@@ -701,7 +733,10 @@ server “X”." with "Remember this password in my keychain", Cancel / Connect.
   the flags allow interaction, with the sheet's Wi-Fi alert ("The Wi-Fi network “%1” requires a WPA2 password." / "… a WPA3
   password." / "… a WEP password." / "… requires WPA2 enterprise credentials.", "Asked by this computer’s network service."
   (NetworkManager under Details), "Username: …"
-  for enterprise (read-only), Show password (never selectable or copyable, 9-34), Cancel / Join), always held until a click
+  for enterprise (read-only), Show password (never selectable or copyable, 9-34), Cancel / Join; the sentence takes up to three
+  lines), and after a refused password (`REQUEST_NEW`: the prompt's `retry`) "The password was not accepted. Type it again.", or
+  for enterprise "The network’s server could not be verified, or it refused this account." (audit 2, A2a-01 and A2a-07), always
+  held until a click
   past the guard (9-28); Join answers the secrets, Cancel
   `UserCanceled`; `CancelGetSecrets` closes it (shown or queued, `AgentCanceled`); a request unanswered after 110 s is
   withdrawn (`NoSecrets`, NetworkManager stops waiting at 120 s); `SaveSecrets` is refused (`Failed`: nothing is stored in
@@ -718,8 +753,9 @@ server “X”." with "Remember this password in my keychain", Cancel / Connect.
   (flags 0: queued behind kiod6 when kiod6 holds it, replaced by nobody) only while a shell that draws kind `kio` is
   connected, or while kiod6 runs without it (9-36); it keeps kpasswdserver's rules (sequence numbers, the session cache and
   its quirks, one prompt per window and per server, checks that wait for a query of their server, the user's Cancel kept, a
-  changed name moving its entry) and shows the server sheet: "Enter your name and password for the server “%1”." (a host
-  name only, 9-42), who asked from the caller's credentials ("Asked by the file service for an app." for KIO's worker, KIO under
+  changed name moving its entry) and shows the server sheet: "Enter your name and password for this server.", the server
+  on a line of its own under it, always whole (a host name only, 9-42; since 2026-12-25: cut at the end of the title, two sheets could
+  not be told apart), who asked from the caller's credentials ("Asked by the file service for an app." for KIO's worker, KIO under
   Details, running only
   trusted code, an app's name, or an unidentified program and its executable, 9-43), the realm framed as the server's
   unverified words, the name field (read-only or absent as the caller says; a field of its own, unlike a network's read-only
@@ -1049,7 +1085,7 @@ Rules (fail closed: no answer is ever invented):
   `tests/visual/ipc.sh secrets state` says `ready owned`, build KIO's client (the `g++` line of `tests/security/kio_passwd.sh`)
   and run it on that bus (`env DBUS_SESSION_BUS_ADDRESS=$(cat .dev/bus.address) .dev/build/kio-passwd-client`), typing
   `query sftp://files.example/home - - keep skipcache`: `just shot server-sheet` (the globe glyph, "Enter your name and
-  password for the server “files.example”.", "Asked by the file service for an app.", Remember, held), click past the guard, type a
+  password for this server." with "files.example" under it, "Asked by the file service for an app.", Remember, held), click past the guard, type a
   name and a password, `just shot server-sheet-typed`, Connect (the client prints them); then the same query with
   `Login_failed` as its third field: `just shot server-sheet-retry` (the retry line); with a keyring without a password as
   the nested bus's Secret Service (gnome-keyring started on that bus in a scratch home holding Omarchy's plain-text
@@ -1150,9 +1186,8 @@ holds it, flattened, so two networks with look-alike names look alike (macOS sho
 characters that are not hexadecimal is refused by NetworkManager, not by the sheet; NetworkManager stops waiting at 120 s,
 so a Wi-Fi sheet left unanswered is withdrawn at 110 s; GDBus marshals a copy of a Wi-Fi secret into the reply it writes and
 frees it unwiped (the bridge is not dumpable and has no core file and no swap); a real NetworkManager and the Wi-Fi alert's
-look are not verified; until step 2a ships the session's `kwalletrc` (ADR-0035 Q17-b), KWallet's `ksecretd` can hold
-the Secret Service for a session when a KWallet client starts before gnome-keyring, and libsecret clients then meet KWallet's
-dialogs (inventory S12); a user `kwalletrc` that turns the key back on wins. The handover (SC10, step 2c) moves what
+look are not verified; the session's `kwalletrc` (ADR-0035 Q17-b, `packaging/xdg-config/kwalletrc`) keeps KWallet's `ksecretd` off
+the Secret Service; a user `kwalletrc` that turns the key back on wins. The handover (SC10, step 2c) moves what
 KWallet holds into the keychain, and makes a leftover ksecretd quit; what remains: a Chromium that made a new key before the
 handover keeps it, and what it saved under the old key stays unreadable (the handover never overwrites); an app opened
 while the handover waits for the answer to KWallet's password question, or an app of Open at Login (started alongside the
@@ -1259,6 +1294,9 @@ apply to every app.
   tokens for the portal's appearance and accent and followed at each change: window and views `windowBackground` (Q-48), text,
   buttons the control fill, placeholder, links blue, the accent's selection (`inactiveSelection` in a window that is not active),
   the `Accent` role; no widget class keeps a palette of the gtk3 base.
+- AP6b Text Size (Accessibility > Display) reaches Qt apps from elsewhere: the theme's fonts are the base theme's multiplied by the
+  portal's `text-scaling-factor` (GTK and Electron read it themselves, Qt does not), at the start and live (a theme change, then an
+  application font change, so what is on screen follows); a value that is no text size is 1. `tests/shell/qt_text_size.sh`.
 - AP6a KDE apps under the same theme take Grassfield's KDE colour scheme for what they draw with KColorScheme (view and header
   grounds, link, negative, neutral and positive text, focus and hover, the selection of a window that is not active): the plugin
   names `/usr/share/grassfield/color-schemes/Grassfield-<accent>[-hc][-dark].colors` (`ui/tools/gen-kde-colors.py`, the GTK
@@ -1356,7 +1394,10 @@ owner decision Q-35, `docs/design-system.md` sections 12.9, 12.10 and 13):
   - **Layout**: Orientation (Portrait, Landscape) and Scale (not for a document sent first: it is laid out already), **Both
     sides** (Off, Flip on the long edge, Flip on the short edge) and **Colour** (Colour, Black and white) when the printer has
     them;
-  - **Paper**: Paper size, then the printer's own **Paper source**, **Paper type** and **Quality** when it reports them;
+  - **Paper**: Paper size, then the printer's own **Paper source**, **Paper type** and **Quality** when it reports them. The sizes, the
+    paper types, the trays and the output bins have our own words ("A4 (210 × 297 mm)", "Plain paper", "Main tray":
+    `print::mediaDisplayName`, `PrintSheet.valueLabel`), the usual sizes first (`print::mediaRank`); CUPS's text, in English, stays for
+    what only the printer names. **Some pages** gives its field the keyboard, and the row says what to type while Print waits;
   - **Output**: the printer's own **Output tray** and **Finishing**, when it reports them (the group is hidden otherwise).
   No disclosure sections: a printer's options are rows like the others.
 - **Footer** (a hairline over `panel.sheetFooterHeight`): **Open in Viewer** at the leading edge; **Save as PDF…**, Cancel and
@@ -1502,7 +1543,7 @@ nothing is accepted silently.
 - BT2 (10-4 to 10-7, 10-10, 10-11) each Agent1 method is one form of the secret sheet: the device's glyph, "The Bluetooth
   device “Name” asks to connect" (the UI audit of 2026-12-09, section 10.5; "Connection Request from “Name”" before), "Device
   address: <address>" (kept on the sheet: a device names itself, its address tells two apart), then Grassfield's sentence:
-  - `RequestPinCode`: "Enter the device's PIN code.", a PIN field (1 to 16 letters and digits), Cancel / Connect;
+  - `RequestPinCode`: "Enter the device’s PIN code.", a PIN field (1 to 16 letters and digits), Cancel / Connect;
   - `RequestPasskey`: "Enter the code shown on the device.", a code field (6 digits), Cancel / Connect;
   - `DisplayPinCode`, `DisplayPasskey`: "Type this code on the device, then press Return on it.", the code large, for a
     passkey "Digits typed on the device: N of 6" updated on each `DisplayPasskey` of the same code without touching the
@@ -1598,8 +1639,8 @@ Other… opens the Choose Application panel. No progress window opens for Undo.
   while it runs (ADR-0035 4a-2: KIO gives its own sub-jobs and Undo's jobs a default delegate of their own, which
   `KIO::delegateExtension` reads before the parent's, `src/core/jobuidelegatefactory.h:102-126`; KIO's factory comes back when
   Files' prompts go):
-  - `AskUserActionInterface`: rename/overwrite (Keep Both / Skip at the leading edge, Stop / Replace at the trailing edge,
-    "Merge" for a folder onto a folder, Apply to All for several items; Keep Both names the new item as KIO does,
+  - `AskUserActionInterface`: rename/overwrite (Replace / Skip at the leading edge, Replace drawn as a destructive choice; Stop / Keep Both at the
+    trailing edge; without Keep Both, Skip takes its place; "Merge" for a folder onto a folder, Apply to All for several items; Keep Both names the new item as KIO does,
     `KFileUtils::suggestName`; Resume / Start Over / Stop for a copy that stopped part way), skip (Try Again, or Rename for characters the destination refuses, Stop, and for several
     items Skip and Apply to All; one item that can't be retried: OK), the permanent deletions KIO asks about (a plain move to the Trash is not asked), `requestUserMessageBox` as a sheet
     with the worker's buttons (Show Details for its details), `askIgnoreSslErrors` as the certificate sheet (Show Certificate
@@ -1623,8 +1664,10 @@ Other… opens the Choose Application panel. No progress window opens for Undo.
   KIO's progress window (4a-12).
 - KD5 Paste is offered for items only: text or an image on the clipboard is not pasted (4a-14).
 - KD6 Return never takes a warning's action or a deletion (Cancel, or the secondary action where there is no Cancel,
-  4a-17); in the copy/move conflict sheet Return replaces (Merge onto a folder, Resume for a copy that stopped part way),
-  as the Finder (owner decision Q18, the exception to common rule 3); a question takes no input for the double-click interval after it shows, a key's auto-repeat answers nothing,
+  4a-17); in the copy/move conflict sheet Return keeps both items, or skips the item where no other name is possible, and stops
+  where only Replace is left (Merge onto a folder, whose items are asked about one by one by the same rule; Resume for a copy
+  that stopped part way): no item is lost by habit, and the sheet says what becomes of a replaced item: to the Trash, from which Undo brings it back, or gone where nothing can keep it (ADR-0035 Q18,
+  amended on 2026-12-24); a question takes no input for the double-click interval after it shows, a key's auto-repeat answers nothing,
   and a question opens with the keyboard on the sheet,
   not on a button clicked before (4a-18); a long text scrolls inside the sheet, the buttons stay on screen (4a-19); names
   inside KIO's texts show their direction controls (4a-20).
@@ -1736,7 +1779,7 @@ of 2026-12-09, 5.8: the toolbar recomposed, owner decision Q-35).
     Capture, Record and Return act on its geometry.
   - Capture Selected Window: the window under the pointer is tinted with the accent (`capture.windowHighlightOpacity`, its
     corner the window's own superellipse, `capture.windowHighlightRadius` at `capture.windowHighlightPower`): the window drawn on top there among the shown Desktop's windows of
-    the platform's window list (`Compositor.windowsOn`), the most recently activated one, a full-screen window hiding those
+    the platform's window list (`Compositor.windowsOn`), the most recently focused one in Hyprland's focus order (`focusHistoryID`, re-read when the toolbar opens; Hyprland raises the window it focuses, and its order covers XWayland windows, which have no foreign-toplevel handle for the shell's own recency), a full-screen window hiding those
     activated before it, clipped to the display. A click captures that window; a click where no window is does nothing; Esc
     closes. Every display's surface takes the pointer in this mode (input only; the bar stays on the toolbar's display, the keyboard
     follows the pointer's display: a layer with Exclusive keyboard keeps the pointer on its own display in the compositor). Grassfield's cursor theme has no camera pointer, so the arrow shows. Return and Capture take the window under the
@@ -1749,8 +1792,12 @@ of 2026-12-09, 5.8: the toolbar recomposed, owner decision Q-35).
 - SC9 Options (the shared `PopupMenu` with section headers and check marks, opened above the button, inside the toolbar's
   surface), in Grassfield's words (UI audit 5.8: the former rows were another system's, word for word): Destination
   (Screenshots, Desktop, Documents, Clipboard, Viewer; a video lists Videos, Desktop, Documents and Viewer: Screenshots and
-  Videos are one choice, the default place, named after its folder), Delay (None, 3 Seconds, 5 Seconds, 10 Seconds),
-  Microphone for a video (None, and the default input by its name), then Options: Show a Thumbnail Afterwards, Keep the Last
+  Videos are one choice, the default place, named after its folder; then the person's own folder by its name once there is one,
+  and Other Folder…, which closes the toolbar, asks for a folder in the session's own panel (`grassfield-screenshot
+  --choose-folder`) and opens it again with the choice: `capture.folder`, and `capture.location` "folder"; a folder that is not
+  there falls back to the default place, nothing is lost), Delay (None, 3 Seconds, 5 Seconds, 10 Seconds),
+  Microphone for a video (None, the default input by its name and, with several inputs, each of them by its name; one that is not
+  connected is the default one), then Options: Show a Thumbnail Afterwards, Keep the Last
   Area (the area modes), Include the Pointer, Hide Icons on the Desktop, Calm While Recording (a video) and, for a picture of
   an area, the action Capture the Last Area Again (ADR-0066 A8; unavailable while Keep the Last Area is off). French: Destination,
   Délai, Microphone, Options; « Afficher une vignette ensuite », « Garder la dernière zone », « Inclure le pointeur »,
@@ -1789,20 +1836,24 @@ of 2026-12-09, 5.8: the toolbar recomposed, owner decision Q-35).
   left on a plate of Mist (`capture.countdownSize`, the panel class of the OSD, ADR-0068 lot 4, `grassfield-capture-countdown`, no keyboard, clicks pass
   through) centred on what will be captured, and drops it when the time is up; the picture or the recording waits half a
   second more, so the plate is in none (Hyprland draws the plate's layer without a fade, `windows.lua`). Ctrl-Super-Esc or
-  the session locking cancels a countdown: nothing is captured.
+  the session locking cancels a countdown: nothing is captured. The key is written under the plate ("Super+Ctrl+Esc to cancel", in
+  the device's style of shortcuts; audit of 2026-12-26, A11-46).
 
 ### Screen recording
 - SC13 Record Entire Screen records the display clicked, else the toolbar's display; Record Selected Portion the toolbar's
   frame (a frame that is a whole display is recorded as that display, an area as `WxH+X+Y`), with gpu-screen-recorder and the
   backend arguments of Omarchy's `omarchy-capture-screenrecording` (pinned): `-w <display> -s <its size, 4K at most>` or
   `-w WxH+X+Y`, `-k auto -f 60 -fm cfr -fallback-cpu-encoding yes`, `-cursor yes|no` (Include the Pointer), and the
-  microphone as `-a default_input -ac aac` when chosen. The desktop's sound is never recorded (macOS).
+  microphone as `-a default_input -ac aac` when chosen (or `-a <node name>`, an input chosen by its name and connected). The desktop's sound is never recorded (macOS).
 - SC14 The movie is written to a hidden file of the helper's in the destination (by default the Videos folder, xdg-user-dir's
   VIDEOS; the Desktop, Documents; the clipboard is not offered and means the Videos folder) and then takes the name "Screen
   Recording <date> at <time>.mp4" (the start time, « Enregistrement de l’écran … à … » in French), never replacing a file; a
   notice "Screen Recording", "Saved to Videos." (the folder by its name; "Saved to the Desktop.", "Saved to Documents.") with
   "Open" follows, whose click plays it in Preview; with Destination Viewer it opens in Preview at once. A
-  recorder that writes nothing leaves no file and a notice says the recording could not be saved.
+  recorder that writes nothing leaves no file, and a notice says so: "The recording could not start. The graphics driver may not
+  allow it: see Graphics in Settings, About." when it ended by itself at once (nothing was recorded, nothing is lost; audit of
+  2026-12-26, A4-39), else that the recording could not be saved. The floating thumbnail shows its first frame, "Recording", its
+  length and its folder (docs/specs/capture-suite.md § 3.2).
 - SC15 While it records, the menu bar shows a stop item at the left of the system items (`record-stop` and the elapsed time,
   m:ss, then h:mm:ss; never hidden when the bar is crowded, as a privacy indicator); a click stops the recording, and so does
   Ctrl-Super-Esc (`config/hypr/grassfield/system.lua`, `grassfield-capture stop`).
@@ -1890,21 +1941,22 @@ The capture toolbar and recording (ADR-0045 OC-1) differ from macOS 27 here:
 - The frame of the Selected Portion modes is drawn on the toolbar's display only (to frame another display, open the toolbar
   there); the readout shows only while dragging; the handles, the veil, the readout and the highlight are estimates of macOS
   27's (`capture.*`), not measurements.
-- Capture Selected Window captures the window's box as it is on screen (whatever covers it, without its shadow and without
-  Grassfield's title bar where the plugin draws one): macOS captures the window alone with its shadow. "On top" is the most
-  recently activated window, not Hyprland's stacking order (the shell's window list has no stacking): a window raised without
-  being activated, or a pinned one, may lose to another. A window's geometry is the window data the shell last read (read again
+- Capture Selected Window captures the window clicked by itself, as one sees it alone (audit of 2026-12-26, A11-18 and A4-37):
+  its content comes from `grim -T` with its foreign-toplevel identifier (Hyprland's `stableId`; the toolbar passes its address as
+  `--window`), so whatever covers it is left out; the title bar the plugin draws above it is read from the screen, the window
+  brought in front for that moment when something covers the bar (what was in front is in front again after it); its round
+  corners are clear, and its shadow is not in the picture. A click on a window with the crosshair (Super+Shift+4) takes the very
+  same picture: the crosshair's boxes hold the title bar too. A window gone meanwhile falls back to its box as it is on screen. "On top" is the most
+  recently focused window in Hyprland's focus order, not its stacking order (the shell's window list has no stacking): a
+  window raised without being focused, or a pinned one, may lose to another. A window's geometry is the window data the shell last read (read again
   when the toolbar opens and when the mode is chosen): a window that moved meanwhile is tinted where it was. There is no camera
   pointer (none in Grassfield's cursor theme): the arrow shows.
 - In the Entire Screen modes nothing marks the display under the pointer before the click.
-- No floating thumbnail after a capture (the notice stands for it); no Mail, Messages or Other Location in Destination (Other
-  Location needs a folder chooser the shell does not have: the portal's FileChooser answers on D-Bus asynchronously, and the
-  toolbar has no clean way to wait for it; not offered rather than half done); no
-  Keep the Last Area and no Show a Thumbnail Afterwards options; the microphone list holds the default input only.
+- Destination has no Mail or Messages.
 - Destination Viewer keeps the file in the Screenshots folder (Preview cannot save a document); macOS keeps it unsaved in Preview.
 - A stored `capture.saveTo` of Desktop from before 1.0.0-rc7 moves to the Screenshots folder even if it was chosen: it cannot
   be told from the default every file the shell created held. Choosing Desktop again keeps it (`capture.location`).
-- Recordings are MP4 (gpu-screen-recorder's container, as Omarchy's), not MOV; no system audio (as macOS); no mouse clicks
+- Recordings are MP4 (gpu-screen-recorder's container, as Omarchy's), not MOV; no mouse clicks
   shown. gpu-screen-recorder's `-cursor` option and its exit on SIGINT are taken from its documented behaviour and Omarchy's
   use, not run in the cloud session that built this (no recorder there): NOT VERIFIED until the owner's session.
 - Include the Pointer off: on a GPU where Hyprland draws the pointer in software, grim's picture holds the pointer all the

@@ -93,6 +93,49 @@ function parseUnfitZones(text) {
     return out;
 }
 
+// The windows another window opened, a panel or a dialog, of the same reply (`parents`): their address -> {parent: its opener's
+// address, modal: the opener waits for it}; {} from an older plugin, null when the reply does not read.
+// gfc1-reply: grassfield-tiling
+function parseParents(text) {
+    let msg = null;
+    try {
+        msg = JSON.parse(text);
+    } catch (e) {
+        return null;
+    }
+    if (!msg || msg.v !== "gfc/1" || msg.type !== "tiling")
+        return null;
+    const out = {};
+    (Array.isArray(msg.parents) ? msg.parents : []).forEach(w => {
+        const a = w && typeof w === "object" ? hexAddress(w.address) : "";
+        const p = a !== "" ? hexAddress(w.parent) : "";
+        if (p !== "" && p !== a)
+            out[a] = {parent: p, modal: w.modal === true};
+    });
+    return out;
+}
+
+// The window at the root of `address`'s openers (its own address when nothing opened it). A few levels at most: a dialog of a
+// dialog; a circle ends too.
+function ownerAddress(parents, address) {
+    let a = hexAddress(address);
+    for (let depth = 0; depth < 8 && a !== "" && parents && parents[a]; depth++)
+        a = parents[a].parent;
+    return a;
+}
+
+// The window that must stand over `address`: the modal window it opened, the last one down the chain; "" for none.
+function panelAddress(parents, address) {
+    let found = "";
+    let a = hexAddress(address);
+    for (let depth = 0; depth < 8 && a !== ""; depth++) {
+        a = Object.keys(parents || {}).find(k => parents[k].modal && parents[k].parent === a) || "";
+        if (a !== "")
+            found = a;
+    }
+    return found;
+}
+
 // What window `address` (any address form) does not fit, from parseUnfitZones' object (null or not listed: it fits
 // everything, noFit).
 function fitOf(unfitZones, address) {
@@ -241,6 +284,25 @@ function parseTitlebarReveal(data) {
     return {output: msg.output, revealed: msg.revealed};
 }
 
+// The plugin's titlebar-menu event: {address, x, y} (the compositor's layout), the other button pressed on a window's titlebar; null for
+// anything else.
+function parseTitlebarMenu(data) {
+    let msg = null;
+    try {
+        msg = JSON.parse(data);
+    } catch (e) {
+        return null;
+    }
+    const address = msg && msg.v === "gfc/1" && msg.type === "titlebar-menu" ? hexAddress(msg.address) : "";
+    return address !== "" && Number.isInteger(msg.x) && Number.isInteger(msg.y) ? {address: address, x: msg.x, y: msg.y} : null;
+}
+
+// The output a point of the compositor's layout is on, and the point in that output's coordinates: {screen, x, y}, or null.
+function pointOn(x, y, screens) {
+    const s = (screens || []).find(o => x >= o.x && x < o.x + o.width && y >= o.y && y < o.y + o.height);
+    return s ? {screen: s.name, x: x - s.x, y: y - s.y} : null;
+}
+
 // The outputs whose full-screen titlebar is revealed (names) after `reveal` (parseTitlebarReveal): a new list, each name once.
 function revealsAfter(reveals, reveal) {
     const out = (Array.isArray(reveals) ? reveals : []).filter(name => name !== reveal.output);
@@ -342,9 +404,15 @@ function gridStep(index, count, columns, key) {
 }
 
 // After a pick of the suggestions (TL28) the panel takes no second pick until the plugin's next suggestion; the `tiling`
-// notice of a refusal (reason "invalid": the zone was taken meanwhile; "locked") changed nothing: it takes a pick again.
+// notice of a refusal (refused) changed nothing: it takes a pick again.
 function pickPending(pending, reason) {
-    return pending === true && reason !== "invalid" && reason !== "locked";
+    return pending === true && !refused(reason);
+}
+
+// The reasons of a `tiling` notice that changed nothing: "invalid" (the zone was taken meanwhile), "locked", and "unfit" (the window is
+// larger than the place, D69; the OSD says so).
+function refused(reason) {
+    return reason === "invalid" || reason === "locked" || reason === "unfit";
 }
 
 // ---- tile groups (TL29; step 4b) ----
@@ -603,6 +671,32 @@ function numberDesktops(spaces, splits) {
         const split = splitOfWorkspace(splits, s.id) !== null;
         return Object.assign({}, s, {split: split, number: split ? 0 : ++n});
     });
+}
+
+// Where a key of the Desktops goes (Super+Ctrl+1..9, Super+Alt+Left/Right; bindings.lua): `where` is "previous", "next" or a number,
+// `desktops` the display's row (Compositor.desktopsOn: {id, active, number, windows (how many)}), `withWindow` when the window in
+// front goes along. The number is the one the row shows (a Split View Desktop has none), never Hyprland's own, which skips when a Desktop goes
+// (ADR-0070). Past the last Desktop: the last one when it is empty, else a new one, so empty Desktops never follow one another
+// (the three-finger swipe stops there too). {id} for a Desktop of the row, {id: 0} for a new one, null for nothing to do.
+function desktopTarget(desktops, where, withWindow) {
+    const row = Array.isArray(desktops) ? desktops : [];
+    const at = row.findIndex(d => d.active);
+    const number = typeof where === "string" && /^[1-9]$/.test(where) ? parseInt(where, 10) : 0;
+    let found = null;
+    if (number > 0)
+        found = row.find(d => d.number === number) ?? null;
+    else if (where === "previous" || where === "next")
+        found = at < 0 ? null : row[at + (where === "next" ? 1 : -1)] ?? null;
+    if (found)
+        return found.active ? null : {id: found.id};
+    if (where === "previous" || number === 0 && where !== "next")
+        return null;
+    const last = row[row.length - 1];
+    // What the last Desktop holds once the window in front has left it.
+    const left = last ? last.windows - (withWindow && last.active ? 1 : 0) : 1;
+    if (left > 0)
+        return {id: 0};
+    return last.active ? null : {id: last.id};
 }
 
 // The members of the tile group of the window `address` (any address form) in `groups` (parseGroups), itself included, in
