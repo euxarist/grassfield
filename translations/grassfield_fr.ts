@@ -31423,8 +31423,8 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Processus</translation>
     </message>
     <message>
-        <source>Processeur</source>
-        <translation>Processeur</translation>
+        <source>CPU</source>
+        <translation>CPU</translation>
     </message>
     <message>
         <source>GPU</source>
