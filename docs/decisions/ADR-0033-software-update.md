@@ -285,7 +285,7 @@ a rotation done wrong, the only key revoked, an upload caught half way. The defe
 7. **Where the key lives (O6, one key in CI).** It is a secret (`GRASSFIELD_SIGNING_KEY`, plus
    `GRASSFIELD_SIGNING_PASSPHRASE` if it has one) of a protected GitHub environment of grassfield-packages:
    - only the signing and publishing jobs use it, never on a `pull_request`;
-   - the owner approves each run;
+   - the owner approves each run (of stable only, since the amendment of 2026-12-27);
    - builds and tests sign with throwaway keys, and every CI build artifact carries the keyless `grassfield-keyring` (U23)
      until O11.
    The owner creates the environment and the secret after M5.
@@ -1713,3 +1713,16 @@ Status: proposed (usage audit of 2026-12-24, T4; R12 review required: the helper
 Tests: tests/shell/update_scan.sh, tests/shell/omarchy_migrations_allow.sh, tests/unit/tst_softwareupdate.qml,
 tests/unit/tst_settingssoftwareupdate.qml; tests/integration/update_helper.sh and update_migrate.sh carry the new words (they run
 bare, in a throw-away container and a virtual machine: NOT RUN for this change).
+
+## Amendment 2026-12-27: beta publishes without an approval (owner decision)
+
+Status: accepted by the owner. It changes who signs off a use of the signing key: R12 review due.
+
+- Amends b.7, h.2's note of 2026-11-03 and the activation of 2026-11-04. A run of `publish-stable` still waits for the owner's approval. A run of
+  `publish-beta` no longer does. Both environments keep `main` as their only deployment branch. The setting is the owner's, in GitHub.
+- So a merge to `main` of grassfield-packages, a new grassfield tag (its poll builds it) and a rebuild by the toolkit watch reach the people on
+  beta with nobody asked. A plain `vX.Y.Z` tag, which goes to both channels (O15), reaches beta before stable is approved.
+- One key signs both channels (O6), and pacman trusts it for every repository (b.6). Behind `publish-beta` it is now protected by who can write to
+  `main` of grassfield-packages, no longer by a person's yes. Requiring a pull request there is the guard that fits; not decided.
+- Creating a tag is therefore the act of publishing on beta. The rules for agents do not change: none creates a tag, starts a run or
+  announces.
