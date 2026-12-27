@@ -60,7 +60,12 @@ private:
     // What `destination` misses of `source`, with `made` in any case.
     QString copyFrom(const Repository &source, const Repository &destination, const QString &made);
     // Removes the locks that programs left behind: only when none is of the last half hour, whoever wrote it. False: one is, or it failed.
-    bool clearOldLocks(const Repository &repository, bool *some = nullptr);
+    bool clearOldLocks(const Repository &repository, bool *removed);
+    // Nothing else is at work there, so that things may be removed. Never when a lock was taken away less than ten minutes ago, now included:
+    // only a clock says that a lock is old, and it may be wrong. A program at work has then written its lock again.
+    bool isAlone(const Repository &repository);
+    // Whether the lock that was taken away there, if one was, is that long ago.
+    bool lockIsLongGone(const QString &destination);
     bool makeRoom(const Repository &repository, const QString &keep);
     // What the backup that did not fit adds, -1 when it is not known; `from`, `made`: as copyFrom's, or none.
     qint64 needs(const Repository &repository, const State &state, const Repository *from, const QString &made);

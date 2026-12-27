@@ -465,3 +465,34 @@ TEST(Names, Paths)
     EXPECT_FALSE(isWithin(QStringLiteral("/home/ab"), QStringLiteral("/home/a")));
     EXPECT_TRUE(isWithin(QStringLiteral("/x"), QStringLiteral("/")));
 }
+
+TEST(Backup, TheComputerThatWroteTheState)
+{
+    const QByteArray id("0123456789abcdef0123456789abcdef");
+    const QString mark = machineMark(id + '\n');
+    EXPECT_EQ(mark.size(), 32);
+    EXPECT_NE(mark, QString::fromLatin1(id)) << "the identifier itself is not to be given away";
+    EXPECT_EQ(machineMark(id), mark);
+    EXPECT_NE(machineMark("0123456789abcdef0123456789abcdee"), mark);
+    for (const char *none : {"", "uninitialized\n", "00000000000000000000000000000000", "0123"})
+        EXPECT_EQ(machineMark(none), QString()) << none;
+}
+
+TEST(Backup, ALockThatWasTakenAway)
+{
+    constexpr qint64 minute = 60 * 1000;
+    EXPECT_TRUE(lockHadTime(0, 5));
+    EXPECT_FALSE(lockHadTime(100 * minute, 100 * minute));
+    EXPECT_FALSE(lockHadTime(100 * minute, 109 * minute));
+    EXPECT_TRUE(lockHadTime(100 * minute, 110 * minute));
+    EXPECT_FALSE(lockHadTime(100 * minute, 3 * minute)) << "the computer started again since: three minutes at least";
+    EXPECT_TRUE(lockHadTime(100 * minute, 11 * minute));
+    EXPECT_TRUE(isExclusiveLock("{\"time\":\"2026-12-26T10:00:00Z\",\"exclusive\":true}"));
+    EXPECT_FALSE(isExclusiveLock("{\"time\":\"2026-12-26T10:00:00Z\",\"exclusive\":false}"));
+    EXPECT_TRUE(isExclusiveLock("nothing"));
+    Destination d;
+    d.unlocked = 7;
+    d.barred = true;
+    EXPECT_TRUE(toJson(d).value(QLatin1String("barred")).toBool());
+    EXPECT_EQ(toJson(d).value(QLatin1String("unlocked")).toInt(), 7);
+}

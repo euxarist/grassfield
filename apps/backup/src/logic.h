@@ -19,6 +19,9 @@ inline constexpr char kTag[] = "grassfield";
 // same name, and one place may serve both.
 inline constexpr char kOwnerTag[] = "grassfield-";
 bool isOwner(const QString &identifier); // 16 hexadecimal digits
+// What backup.json keeps of the computer that wrote it: from /etc/machine-id, made ours, since that identifier is not to be given away
+// (machine-id(5)). "" when there is none.
+QString machineMark(const QByteArray &machineId);
 // The folder made in the place the person picks.
 inline constexpr char kFolderName[] = "Grassfield Backups";
 // Unfinished restores: hidden, and left out of the backups.
@@ -67,6 +70,9 @@ struct Destination {
     int damaged = 0; // 1 when the last verification found a problem, or when a copy could not be read from it
     qint64 trouble = 0; // since when no backup reaches it, 0 while they do
     qint64 warned = 0;  // when that was said
+    // When a lock was taken away there (uptime()), 0 when that is long ago; `barred`: it was the lock of a program that removes things.
+    qint64 unlocked = 0;
+    bool barred = false;
 
     bool local() const { return kind == QLatin1String("folder") || kind == QLatin1String("disk"); }
     // Reached through rclone (ADR-0104 section 8).
@@ -112,8 +118,8 @@ QString escapePattern(const QString &path);
 // cannot be written there, or that restic could not say (a name that is not UTF-8), is `?`: any one character.
 QByteArray patternLine(const QString &pattern);
 // The lines for these items (relative, in the order of restic's list). Past `most`, folders stand for what they hold: the restore brings
-// more than is needed, and what does not differ is dropped before anything moves.
-QByteArray patternFile(const QStringList &items, int most = 5000);
+// more than was asked for, and only placing::place() knows what was.
+QByteArray patternFile(const QStringList &items, qsizetype most = 5000);
 // What is kept: "year" (retention()) or "all", until the space runs out.
 inline constexpr char kKeepYear[] = "year";
 inline constexpr char kKeepAll[] = "all";
@@ -145,6 +151,11 @@ QStringList toCopy(const QList<Snapshot> &source, const QList<Snapshot> &destina
 bool hasBackup(const QList<Snapshot> &destination, const QList<Snapshot> &source, const QString &id);
 // restic cat lock: when it was written, 0 when that cannot be read.
 qint64 lockTime(const QByteArray &json);
+// restic cat lock: of a program that removes things, or one that cannot be read.
+bool isExclusiveLock(const QByteArray &json);
+// Whether a program at work has had the time to write again the lock that was taken away at `then` (it does so every five minutes; twice
+// that). Both are the time since the computer started, which nobody sets; after a restart only the time since then is sure.
+bool lockHadTime(qint64 then, qint64 uptime);
 
 // The version of one item found in one backup.
 struct Found {

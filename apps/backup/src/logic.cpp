@@ -1,9 +1,11 @@
 #include "logic.h"
 
+#include <QCryptographicHash>
 #include <QDir>
 #include <QFileInfo>
 #include <QHash>
 #include <QJsonDocument>
+#include <QMessageAuthenticationCode>
 #include <QRegularExpression>
 #include <QSet>
 #include <QUrl>
@@ -85,6 +87,15 @@ bool isGoSpace(QChar c)
 bool isOwner(const QString &identifier)
 {
     return matches(identifier, "[0-9a-f]{16}");
+}
+
+QString machineMark(const QByteArray &machineId)
+{
+    const QByteArray id = machineId.trimmed();
+    if (!matches(QString::fromLatin1(id), "[0-9a-f]{32}") || id.count('0') == id.size())
+        return {};
+    // As sd_id128_get_machine_app_specific(): keyed with the identifier, over a name of our own.
+    return QString::fromLatin1(QMessageAuthenticationCode::hash("org.grassfield.backup.owner", QByteArray::fromHex(id), QCryptographicHash::Sha256).toHex().left(32));
 }
 
 qint64 nanoseconds(const QString &iso)
@@ -198,6 +209,9 @@ QJsonObject toJson(const Destination &d)
     count("damaged", d.damaged);
     count("trouble", d.trouble);
     count("warned", d.warned);
+    count("unlocked", d.unlocked);
+    if (d.barred)
+        o.insert(QStringLiteral("barred"), true);
     return o;
 }
 
@@ -232,6 +246,8 @@ Destination destinationFrom(const QJsonObject &o)
     d.damaged = int(number(o, "damaged"));
     d.trouble = number(o, "trouble");
     d.warned = number(o, "warned");
+    d.unlocked = number(o, "unlocked");
+    d.barred = o.value(QLatin1String("barred")).toBool();
     const bool valid = (d.local() && d.path.startsWith(QLatin1Char('/')) && !d.device.isEmpty())
         || ((d.kind == QLatin1String("s3") || d.kind == QLatin1String("sftp") || d.throughRclone()) && checkServer(d).isEmpty());
     const QString id = text(o, "id");
@@ -426,7 +442,7 @@ QByteArray patternLine(const QString &pattern)
     return out.toUtf8();
 }
 
-QByteArray patternFile(const QStringList &items, int most)
+QByteArray patternFile(const QStringList &items, qsizetype most)
 {
     QStringList kept = items; // many patterns are slow: restic tries each one on each file
     while (kept.size() > most) {
@@ -607,6 +623,17 @@ qint64 lockTime(const QByteArray &json)
     return msOf(QJsonDocument::fromJson(json).object().value(QLatin1String("time")).toString());
 }
 
+bool isExclusiveLock(const QByteArray &json)
+{
+    const QJsonObject lock = QJsonDocument::fromJson(json).object();
+    return lock.isEmpty() || lock.value(QLatin1String("exclusive")).toBool();
+}
+
+bool lockHadTime(qint64 then, qint64 uptime)
+{
+    return then <= 0 || (uptime >= then ? uptime - then : uptime) >= 10 * 60 * 1000;
+}
+
 QList<Found> parseFind(const QByteArray &json, const QString &path, const QString &destination, const QList<Snapshot> &snapshots)
 {
     QHash<QString, Snapshot> known;
@@ -652,7 +679,7 @@ QJsonArray mergeVersions(const QList<Found> &found, const QString &owner)
             versions << Version{f, {}, {}, false};
         }
         Version &v = versions[byKey.value(key)];
-        v.own = v.own || f.owner == owner;
+        v.own = v.own || (!owner.isEmpty() && f.owner == owner);
         if (v.destinations.contains(f.destination))
             continue; // the newest backup of a destination that has it is enough
         v.destinations.insert(f.destination);

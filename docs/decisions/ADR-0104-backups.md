@@ -93,11 +93,16 @@ Seven kinds, one or several at once (the last three go through rclone, section 8
   A date in the future (a clock that was wrong) is not believed, in the state or in a backup. Each place has its own warning.
 - **Several computers in one place.** Each computer and account has an identifier of 64 random bits, made at the first backup and kept in
   `backup.json`; it is a tag of each of its backups. Forgetting, copying and "the newest" only look at the backups of that identifier: two
-  computers of one name do not remove each other's. The lists show the others too, with their computer's name.
+  computers of one name do not remove each other's. The lists show the others too, with their computer's name. `backup.json` also keeps a
+  mark of the computer (an HMAC of a name of ours keyed with `/etc/machine-id`, as `sd_id128_get_machine_app_specific()` does): in a home that
+  was copied to another computer the mark differs, and that computer makes its own identifier. A disk cloned with its `/etc/machine-id` is not covered.
 - **Locks.** restic takes away the lock of a process that it cannot find, which may be that of another account or of another computer of
   the same name. So `grassfield-backup` never lets it judge: before it removes, tidies or verifies, every lock of the place must be more
   than 30 minutes old (restic renews its own every 5), by its content and, on this computer's places, by its file. Else that step waits for
-  the next run. On a folder or a disk exactly these files are then removed; on a server, `restic unlock`.
+  the next run. On a folder or a disk exactly these files are then removed; on a server, `restic unlock`. "Old" is
+  what a clock says, and this computer's may be wrong: a lock that was taken away stops every removal and verification for 10 minutes, counted
+  by the time since the computer started, which nobody sets. A program at work has written its lock again by then. When it was an exclusive
+  lock (another program was removing things), a new backup waits too: it could count on data that is just going.
 - An S3 or WebDAV server without encryption (`http://`) is refused until the person accepts it, for that address. SSH is given neither agent nor port
   forwarding.
 - A share that the system has mounted also works as a `folder`.
@@ -151,6 +156,10 @@ metered. "Back Up Now" does not wait.
 - An item that holds something to leave alone (the Vault's files, the state of the backups, a place in the home) is never replaced as a
   whole, also when a folder became a link or a link a folder: the running Vault would overwrite the first, an older version of the second
   would forget the destinations, and the third is the backup itself. A folder that is a link to a folder now is left as it is.
+- Past 5000 items restic is given the folders that hold them. What else it then brings stays in the hidden folder: `placing.h` gets the
+  chosen items and moves nothing else.
+- Files lose set-user-ID and set-group-ID in the hidden folder, before they go to their place: they were perhaps another account's, and they
+  are now the person's. Folders keep set-group-ID.
 - What restic could not read, and what was left alone for the reasons above, is listed by name (Settings), and the rest comes back.
 
 ### 7. When Omarchy has its own backup

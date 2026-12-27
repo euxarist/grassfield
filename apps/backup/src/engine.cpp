@@ -28,6 +28,7 @@
 #include <algorithm>
 #include <cerrno>
 #include <cstdio>
+#include <ctime>
 #include <fcntl.h>
 #include <sys/random.h>
 #include <sys/stat.h>
@@ -71,6 +72,13 @@ QStringList forgetArguments(const QString &owner)
 qint64 nowMs()
 {
     return QDateTime::currentMSecsSinceEpoch();
+}
+
+// Since the computer started, asleep or not. Nobody sets this one.
+qint64 uptimeMs()
+{
+    struct timespec t;
+    return ::clock_gettime(CLOCK_BOOTTIME, &t) == 0 ? qint64(t.tv_sec) * 1000 + t.tv_nsec / 1000000 + 1 : 1;
 }
 
 QJsonObject refuse(const QString &reason)
@@ -747,7 +755,7 @@ QString Engine::stage(const Repository &repository, const QString &snapshot, con
                                                        Restic::patternsPath()}, 0, {}, nullptr, patternFile({nameOf(path)}));
     *reason = r.reason;
     const QString item = folder + QLatin1Char('/') + nameOf(path);
-    if (reason->isEmpty() && (!exists(item) || r.errors > 0))
+    if (reason->isEmpty() && (!exists(item) || r.errors > 0 || !placing::dropPrivileges(folder)))
         *reason = QStringLiteral("failed");
     return reason->isEmpty() ? item : QString();
 }
@@ -954,7 +962,7 @@ QString Engine::copyFrom(const Repository &source, const Repository &destination
     return m_restic.run(destination, QStringList{QStringLiteral("copy")} + kRetryLock + missing, 0, {}, &source).reason;
 }
 
-bool Engine::clearOldLocks(const Repository &repository, bool *some)
+bool Engine::clearOldLocks(const Repository &repository, bool *removed)
 {
     const QString folder = repository.destination.local() ? repository.where + QStringLiteral("/locks/") : QString();
     if (!folder.isEmpty() && QDir(folder).isEmpty())
@@ -965,6 +973,7 @@ bool Engine::clearOldLocks(const Repository &repository, bool *some)
     if (!r.ok())
         return false;
     QStringList locks;
+    bool barred = false;
     const qint64 now = nowMs();
     for (const QByteArray &line : r.out.split('\n')) {
         const QString id = QString::fromLatin1(line.trimmed());
@@ -977,15 +986,49 @@ bool Engine::clearOldLocks(const Repository &repository, bool *some)
         if (!lock.ok() || since == 0 || now - since < kOldLock)
             return false;
         locks << id;
+        barred = barred || isExclusiveLock(lock.out);
     }
-    if (some)
-        *some = !locks.isEmpty();
+    *removed = !locks.isEmpty();
     if (locks.isEmpty())
         return true;
+    // Written down first: what comes after counts on it.
+    const qint64 up = uptimeMs();
+    bool known = false;
+    if (!updateState([&](State &s) {
+            if (Destination *d = s.find(repository.destination.id)) {
+                d->unlocked = up;
+                d->barred = d->barred || barred;
+                known = true;
+            }
+        }) || !known)
+        return false;
     if (folder.isEmpty())
         return m_restic.run(repository, {QStringLiteral("unlock")}).ok();
     // These, and not one that was made since.
     return std::all_of(locks.begin(), locks.end(), [&folder](const QString &id) { return QFile::remove(folder + id); });
+}
+
+bool Engine::lockIsLongGone(const QString &destination)
+{
+    std::optional<State> state = readState();
+    const Destination *d = state ? state->find(destination) : nullptr;
+    if (!d || !lockHadTime(d->unlocked, uptimeMs()))
+        return false;
+    if (d->unlocked == 0)
+        return true;
+    updateState([&destination](State &s) {
+        if (Destination *d = s.find(destination)) {
+            d->unlocked = 0;
+            d->barred = false;
+        }
+    });
+    return true;
+}
+
+bool Engine::isAlone(const Repository &repository)
+{
+    bool removed = false;
+    return clearOldLocks(repository, &removed) && !removed && lockIsLongGone(repository.destination.id);
 }
 
 // A full destination: what a backup that failed left there goes, and what the retention no longer keeps; never a backup that it keeps.
@@ -994,7 +1037,7 @@ bool Engine::makeRoom(const Repository &repository, const QString &keep)
 {
     progress(QStringLiteral("tidy"), repository.destination.name, -1);
     // Something else is at work there: what it writes is not yet part of a backup, and would go.
-    if (!clearOldLocks(repository))
+    if (!isAlone(repository))
         return false;
     if (keep != QLatin1String(kKeepAll))
         m_restic.run(repository, forgetArguments(m_owner));
@@ -1034,7 +1077,7 @@ bool Engine::dropOldest(const Repository &repository, qint64 needed)
     const qint64 room = repository.destination.local() ? places::freeBytes(repository.where) + places::folderBytes(repository.where) : repository.destination.bytes;
     if (needed < 0 || needed >= room)
         return false;
-    if (!clearOldLocks(repository)) // as makeRoom
+    if (!isAlone(repository)) // as makeRoom
         return false;
     QString reason;
     const QStringList ids = oldest(snapshotsOf(repository, &reason), m_owner);
@@ -1065,7 +1108,7 @@ void Engine::tidy(const Repository &repository, const QString &keep, Destination
     const bool local = repository.destination.local();
     // The backup is made: what fails here is tried again next time, and is no reason to call it failed. Removing and verifying want the
     // place for themselves: while something else is at work there, they wait for that next time too.
-    const bool alone = clearOldLocks(repository);
+    const bool alone = isAlone(repository);
     if (keep == QLatin1String(kKeepAll)) {
         QString reason;
         const QList<Snapshot> all = snapshotsOf(repository, &reason);
@@ -1174,6 +1217,8 @@ int Engine::run(bool scheduled)
             reason = QStringLiteral("sheet");
         } else if (!d.local() && metered) {
             reason = QStringLiteral("metered");
+        } else if (d.barred && !lockIsLongGone(d.id)) {
+            reason = QStringLiteral("busy"); // something may still be removing backups there: one that is written now could lose what it counts on
         } else if (open(d, scheduled ? Ask::Never : Ask::MayAsk, &repository, &reason)) {
             reason = verify(repository, d.local() ? kLocalAnswerMs : kServerAnswerMs);
             if (reason.isEmpty()) {
@@ -1191,9 +1236,10 @@ int Engine::run(bool scheduled)
                     return !unsure.isEmpty() ? unsure : there ? QString() : QStringLiteral("failed");
                 };
                 reason = once();
-                bool cleared = false;
-                if (reason == QLatin1String("busy") && clearOldLocks(repository, &cleared) && cleared)
-                    reason = once();
+                if (reason == QLatin1String("busy")) {
+                    bool removed = false; // its lock, when it is old: this place has its backup at the next run
+                    clearOldLocks(repository, &removed);
+                }
                 if (reason == QLatin1String("full") && makeRoom(repository, state->keep)) {
                     reason = once();
                     if (reason == QLatin1String("full") && state->keep == QLatin1String(kKeepAll)) {
@@ -1250,9 +1296,11 @@ int Engine::run(bool scheduled)
         result.lastResult = reason.isEmpty() ? QStringLiteral("ok") : reason;
         updateState([&result](State &s) {
             if (Destination *kept = s.find(result.id)) { // removed meanwhile: not brought back
-                const bool sheet = kept->sheet;
+                const Destination was = *kept;
                 *kept = result;
-                kept->sheet = sheet;
+                kept->sheet = was.sheet;
+                kept->unlocked = was.unlocked;
+                kept->barred = was.barred;
             }
         });
     }
@@ -1468,7 +1516,9 @@ Engine::Restored Engine::restoreInNewFolder(const Repository &repository, const 
         out.reason = QStringLiteral("readonly");
         return out;
     }
-    out.reason = restoreInto(repository, snapshot, staging, patternFile(items), &out.missed);
+    out.reason = restoreInto(repository, snapshot, staging, patternFile(items, items.size()), &out.missed); // nothing else is to be there
+    if (out.reason.isEmpty() && !placing::dropPrivileges(staging))
+        out.reason = QStringLiteral("failed");
     if (out.reason.isEmpty()) {
         ::chmod(QFile::encodeName(staging).constData(), 0700);
         placing::settle(staging);
@@ -1568,7 +1618,14 @@ Engine::Restored Engine::restoreInPlace(const Repository &repository, const Snap
         out.reason = QStringLiteral("readonly");
         return out;
     }
-    out.reason = restoreInto(repository, snapshot, staging, patternFile(take), &out.missed);
+    QStringList unread;
+    out.reason = restoreInto(repository, snapshot, staging, patternFile(take), &unread);
+    for (const QString &one : std::as_const(unread)) {
+        if (chosen(one) || leads(one)) // the patterns may have brought more than that
+            out.missed << one;
+    }
+    if (out.reason.isEmpty() && !placing::dropPrivileges(staging))
+        out.reason = QStringLiteral("failed");
     if (out.reason.isEmpty()) {
         placing::settle(staging);
         // 3. From here on files change places. Where the replaced ones go is written down before the first one: whatever comes, it is known.
@@ -1581,7 +1638,7 @@ Engine::Restored Engine::restoreInPlace(const Repository &repository, const Snap
         } else {
             QElapsedTimer looked;
             looked.start();
-            const placing::Outcome placed = placing::place(staging, m_home, out.folder, kept, [&] {
+            const placing::Outcome placed = placing::place(staging, m_home, out.folder, items, kept, [&] {
                 if (looked.elapsed() > 100) { // Stop is heard here too
                     QCoreApplication::processEvents();
                     looked.restart();
@@ -1591,6 +1648,7 @@ Engine::Restored Engine::restoreInPlace(const Repository &repository, const Snap
             out.replaced = placed.replaced;
             out.reason = placed.reason;
             out.missed << placed.left;
+            out.missed.removeDuplicates();
             if (out.replaced == 0 && placing::removeEmpty(out.folder))
                 out.folder.clear();
         }

@@ -36,9 +36,15 @@ struct Outcome {
     QString reason;   // "", "stopped", or "homefull"
 };
 
-// Moves what `staged` holds to the same places in `home`. A folder that is on both sides keeps its rights, and what is only in the home
+// What came out of a backup is written by the person's account, whoever it belonged to: a program that ran as its owner must not now run as
+// the person for everyone. Files in `folder` lose their set-user-ID and set-group-ID; a folder keeps the second, which only gives its group
+// to what is made in it. False: one could not.
+bool dropPrivileges(const QString &folder);
+
+// Moves what `staged` holds of `chosen` (relative; empty: everything) to the same places in `home`; what else it holds stays there. A folder that is on both sides keeps its rights, and what is only in the home
 // stays. An item that differs goes to the same path under `aside`, a folder made when it is needed. A folder that is a link to another
 // folder now stays that link. `stopped` is asked before each item.
-Outcome place(const QString &staged, const QString &home, const QString &aside, const QStringList &guarded, const std::function<bool()> &stopped);
+Outcome place(const QString &staged, const QString &home, const QString &aside, const QStringList &chosen, const QStringList &guarded,
+              const std::function<bool()> &stopped);
 
 } // namespace grassfield::backup::placing

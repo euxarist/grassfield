@@ -49,9 +49,9 @@ protected:
         struct stat st;
         return ::lstat(QFile::encodeName(path).constData(), &st) == 0 ? int(st.st_mode & 07777) : -1;
     }
-    Outcome place(const QStringList &guarded = {}, const std::function<bool()> &stopped = [] { return false; })
+    Outcome place(const QStringList &guarded = {}, const std::function<bool()> &stopped = [] { return false; }, const QStringList &chosen = {})
     {
-        return placing::place(staged, home, aside, guarded, stopped);
+        return placing::place(staged, home, aside, chosen, guarded, stopped);
     }
 };
 
@@ -215,4 +215,47 @@ TEST_F(Placing, Folders)
     write(aside + QStringLiteral("/y"), "y");
     EXPECT_FALSE(placing::moveNew(aside + QStringLiteral("/x"), aside + QStringLiteral("/y")));
     EXPECT_EQ(read(aside + QStringLiteral("/y")), "y");
+}
+
+TEST_F(Placing, OnlyWhatWasChosen)
+{
+    for (const char *one : {"/W/2026/client/f", "/W/2026/notes", "/W/diary", "/P/1", "/top"})
+        write(staged + QLatin1String(one), "old");
+    write(staged + QStringLiteral("/Gone/deep/in/f"), "old");
+    write(staged + QStringLiteral("/Gone/deep/other"), "old");
+    ::chmod(QFile::encodeName(staged + QStringLiteral("/Gone/deep")).constData(), 0750);
+    write(staged + QStringLiteral("/Empty/other"), "old");
+    for (const char *one : {"/W/2026/client/f", "/W/2026/notes", "/W/diary", "/top"})
+        write(home + QLatin1String(one), "today", 2000);
+    const Outcome o = place({}, [] { return false; }, {QStringLiteral("P"), QStringLiteral("W/2026/client"), QStringLiteral("Gone/deep/in"), QStringLiteral("Empty/not in it")});
+    EXPECT_EQ(o.reason, QString());
+    EXPECT_EQ(o.left, QStringList());
+    EXPECT_EQ(o.replaced, 1);
+    EXPECT_EQ(read(home + QStringLiteral("/W/2026/client/f")), "old");
+    EXPECT_EQ(read(home + QStringLiteral("/P/1")), "old");
+    for (const char *one : {"/W/2026/notes", "/W/diary", "/top"})
+        EXPECT_EQ(read(home + QLatin1String(one)), "today") << one;
+    // On the way to a chosen one: made as it was, with nothing else in it; and not made for nothing.
+    EXPECT_EQ(read(home + QStringLiteral("/Gone/deep/in/f")), "old");
+    EXPECT_EQ(mode(home + QStringLiteral("/Gone/deep")), 0750);
+    EXPECT_FALSE(placing::exists(home + QStringLiteral("/Gone/deep/other")));
+    EXPECT_FALSE(placing::exists(home + QStringLiteral("/Empty")));
+}
+
+TEST_F(Placing, NothingRunsAsAnotherAccount)
+{
+    write(staged + QStringLiteral("/program"), "x");
+    write(staged + QStringLiteral("/closed/program"), "x");
+    write(staged + QStringLiteral("/plain"), "x");
+    const auto give = [&](const char *name, mode_t to) { ASSERT_EQ(::chmod(QFile::encodeName(staged + QLatin1String(name)).constData(), to), 0); };
+    give("/program", 06755);
+    give("/closed/program", 04711);
+    give("/plain", 01640);
+    give("/closed", 02500);
+    EXPECT_TRUE(placing::dropPrivileges(staged));
+    EXPECT_EQ(mode(staged + QStringLiteral("/program")), 0755);
+    EXPECT_EQ(mode(staged + QStringLiteral("/plain")), 01640);
+    EXPECT_EQ(mode(staged + QStringLiteral("/closed")), 02500);
+    ::chmod(QFile::encodeName(staged + QStringLiteral("/closed")).constData(), 0700);
+    EXPECT_EQ(mode(staged + QStringLiteral("/closed/program")), 0711);
 }

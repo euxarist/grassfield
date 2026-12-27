@@ -78,8 +78,9 @@ Backing up
 - BK10. Kept per place: everything of the last day, then 24 hourly, 7 daily, 5 weekly and 12 monthly, and the first one of all until there
   are that many. Or everything, when the person chooses "Everything, until the space runs out". Only this account's own backups are counted and removed: each has a tag with an identifier made once, kept in
   `backup.json`. Two computers of one name can share a place. The backups of another one, of an earlier installation, or of this program
-  before it had the identifier, or of another program (restic itself, Déjà Dup), are listed ("from “moss”"), restored like the others, and never removed here. A copy of the whole home on a second computer
-  brings the identifier with it: the two then count as one.
+  before it had the identifier, or of another program (restic itself, Déjà Dup), are listed ("from “moss”"), restored like the others, and never removed here. A home copied to a
+  second computer makes an identifier of its own there: `backup.json` also names the computer that wrote it, by a value made from
+  `/etc/machine-id`. Not covered: a disk cloned whole, `/etc/machine-id` with it, whose two copies count as one.
 - BK26. A server that goes away during a backup has five minutes to come back; then it is `offline`, the other places have their turn, and the
   next run goes on from what was sent. One that refuses (full, the password, the share) is told after a quarter of a minute of refusals.
   Stop ends a run within 20 seconds, the server there or not.
@@ -88,11 +89,15 @@ Backing up
   all when that could not be enough. A file that a killed backup was writing goes a day later.
 - BK12. A place of this computer is tidied once a day, a server once a week. Each is verified once a month: all of its lists, and 5 %
   of the data of a folder or a disk. All three wait while a lock of the last 30 minutes is there: another computer is at work.
+  An older lock is taken away, and then they wait 10 minutes at least, which puts them in a later run: only a clock said that it was old, and
+  a program at work writes its lock again within 5. After the lock of a program that was removing things, the backup waits as long (`busy`).
 - BK13. After 10 seconds the backup shows in In Progress with Stop. A stop leaves what is saved valid and no lock.
 - BK14. No backup in a place for 7 days: one notification that names it, not another before a backup works there again.
 
 Getting back
 - BK15. A file's versions are the ones that differ by date or size. A folder has one per backup.
+- BK27. Accepted: while Previous Versions searches or gets a version, its path is in restic's arguments, which other accounts of this computer
+  can read (`ps`). No key, no contents, and nothing of the folders left out or of a full restore's choice. restic takes that path no other way.
 - BK16. "Restore Beside" names the version after its backup's date and never writes over anything. "Replace" moves the current one
   to the Trash first; when that fails nothing changes. The last step is a rename: whole or not at all.
 - BK17. A full restore goes into a new folder of the home by default. In place, missing files come back, and what differs goes, with
@@ -100,7 +105,8 @@ Getting back
   place with one rename. After a stop, a failure, a power cut or a full disk every file is whole, today's or the older one, and Settings names
   the folder where the replaced ones are. A folder that exists keeps its rights. The hidden folder of an interrupted restore goes a day later.
 - BK18. In place, the Vault's files, `backup.json` and the places in the home are left alone, whatever holds them has become since. A folder
-  that is a link to a folder now is left as it is, and what is on another disk. Files that are not in the backup stay. The items that did
+  that is a link to a folder now is left as it is, and what is on another disk. Files that are not in the backup stay. Only what was chosen changes. A program that
+  ran as its owner (set-user-ID, set-group-ID) comes back without that right, here, in a new folder and from Files. The items that did
   not come back are counted in a notification and named in Settings (the first 100); the others come back all the same.
 
 System snapshots (ADR-0105)

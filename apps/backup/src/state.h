@@ -19,7 +19,10 @@ struct State {
     QString keep = QLatin1String(kKeepYear); // or kKeepAll
     QStringList excludes; // absolute, in the home
     QList<Destination> destinations;
-    QString owner;           // this account of this computer in the tags of its backups (kOwnerTag); made once, at the first set-up
+    // This account of this computer in the tags of its backups (kOwnerTag), made at the first set-up. Read as "", so made again, in a home that
+    // was copied to another computer: two that share one would remove each other's backups.
+    QString owner;
+    QString machine; // the computer that wrote this (machineMark())
     QString waiting;         // why the last scheduled run waited: battery, metered, absent, vault, offline; "" otherwise
     // {time, mode, folder, replaced, missed, missedNames, reason}. "interrupted" is written before the first file moves: it is what stays
     // when nothing could be written after that; `told` when that was said.

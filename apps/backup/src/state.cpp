@@ -13,6 +13,20 @@
 
 namespace grassfield::backup {
 
+namespace {
+
+QString thisMachine()
+{
+    static const QString mark = [] {
+        const QString other = apps::runmode::devValue("BACKUP_MACHINE_ID"); // a test's own computers
+        QFile f(other.isEmpty() ? QStringLiteral("/etc/machine-id") : other);
+        return f.open(QIODevice::ReadOnly) ? machineMark(f.read(64)) : QString();
+    }();
+    return mark;
+}
+
+} // namespace
+
 Destination *State::find(const QString &id)
 {
     const auto it = std::find_if(destinations.begin(), destinations.end(), [&id](const Destination &d) { return d.id == id; });
@@ -49,6 +63,12 @@ std::optional<State> readState()
     if (o.value(QLatin1String("keep")).toString() == QLatin1String(kKeepAll))
         s.keep = QLatin1String(kKeepAll);
     s.owner = o.value(QLatin1String("owner")).toString();
+    s.machine = o.value(QLatin1String("machine")).toString();
+    if (const QString here = thisMachine(); !here.isEmpty()) {
+        if (!s.machine.isEmpty() && s.machine != here)
+            s.owner.clear();
+        s.machine = here;
+    }
     if (!isOwner(s.owner))
         s.owner.clear();
     const QJsonArray unfinished = o.value(QLatin1String("unfinished")).toArray();
@@ -90,7 +110,7 @@ bool updateState(const std::function<void(State &)> &change)
     const QJsonObject o{{QStringLiteral("version"), 1}, {QStringLiteral("automatic"), state->automatic}, {QStringLiteral("pausedUntil"), double(state->pausedUntil)},
                         {QStringLiteral("keep"), state->keep},
                         {QStringLiteral("excludes"), QJsonArray::fromStringList(state->excludes)}, {QStringLiteral("destinations"), destinations},
-                        {QStringLiteral("owner"), state->owner}, {QStringLiteral("unfinished"), QJsonArray::fromStringList(state->unfinished)},
+                        {QStringLiteral("owner"), state->owner}, {QStringLiteral("machine"), state->machine}, {QStringLiteral("unfinished"), QJsonArray::fromStringList(state->unfinished)},
                         {QStringLiteral("waiting"), state->waiting}, {QStringLiteral("lastRestore"), state->lastRestore}};
     return writePrivate(path, QJsonDocument(o).toJson(QJsonDocument::Indented));
 }

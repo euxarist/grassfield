@@ -85,6 +85,42 @@ back new
 is "a new folder is private" "$(mode "$(last folder)")" 700
 is "nothing replaces the Vault from Files either" "$(gb put <<<"$(jq -nc --arg d "$id" --arg s "$snapshot" --arg p "$home/.local/share" '{destination:$d,snapshot:$s,path:$p,target:$p,taken:1,mode:"replace"}')" | jq -r .reason)" kept
 
+# Thousands of items to bring back: restic is asked for their folders, and what else these hold stays as it is today.
+computer many
+mkdir -p "$home"/{Pictures,Work/2026/client/report}
+(cd "$home/Pictures" && seq 5100 | xargs touch)
+for one in Work/2026/client/report/f Work/2026/notes Work/diary top; do echo old >"$home/$one"; done
+place usb-many
+gb run
+snapshot=$(newest)
+rm "$home/Pictures"/*
+for one in Work/2026/client/report/f Work/2026/notes Work/diary top; do echo "today, longer" >"$home/$one"; done
+back place '["Pictures","Work/2026/client/report"]'
+is "what was chosen is back" "$(find "$home/Pictures" -type f | wc -l) $(cat "$home/Work/2026/client/report/f") $(last replaced)" "5100 old 1"
+is "and nothing that was not" "$(cat "$home/Work/2026/notes" "$home/Work/diary" "$home/top" | sort | uniq -c | xargs)" "3 today, longer"
+
+echo "a program that ran as its owner"
+computer suid
+mkdir -p "$home/team"
+echo x >"$home/program"
+echo x >"$home/team/program"
+chmod 4755 "$home/program"
+chmod 2755 "$home/team/program"
+chmod 2775 "$home/team"
+place usb-suid
+gb run
+snapshot=$(newest)
+rm "$home/program" "$home/team/program"
+rmdir "$home/team"
+back place
+is "comes back as a file like any other; a folder keeps its group" "$(mode "$home/program") $(mode "$home/team/program") $(mode "$home/team")" "755 755 2775"
+back new
+new=$(last folder)
+is "in a new folder too" "$(mode "$new/program") $(mode "$new/team/program") $(mode "$new/team")" "755 755 2775"
+chmod 4755 "$home/program"
+file=$(gb put <<<"$(jq -nc --arg d "$id" --arg s "$snapshot" --arg p "$home/program" '{destination:$d,snapshot:$s,path:$p,target:$p,taken:1798329912349,mode:"beside"}')" | jq -r .path)
+is "and beside the current one" "$(mode "$file") $(mode "$home/program")" "755 4755"
+
 echo "names that are not text"
 computer c
 name=$'caf\xe9.txt' folder=$'d\xe9p'
@@ -247,8 +283,30 @@ is "its date alone is not enough: the clock of the other computer may be wrong" 
 touch -d '2 hours ago' "$place/Grassfield Backups/locks"/*
 find "$place/Grassfield Backups/data" -name '*-tmp-*' -exec touch -d '2 days ago' {} + # what it was writing when it was killed
 due
+# The clock that says so may be wrong too, this one: a program at work writes its lock again within five minutes, and until then loses nothing.
 restic=$quick gb run 2>>"$c/said"
-is "an old one goes, and what no backup holds" "$(locks) $(find "$place/Grassfield Backups/data" -type f -size +1M | wc -l)" "0 0"
+is "an old one goes, and nothing else in the same run" "$(json '.destinations[0].lastResult') $(locks) $(($(written) == packs))" "ok 0 1"
+due
+restic=$quick gb run 2>>"$c/said"
+is "nor in one that comes just after" "$(json '.destinations[0].lastResult') $(($(written) == packs))" "ok 1"
+later() { jq 'del(.destinations[0].unlocked, .destinations[0].barred) | .destinations[0].lastPrune = 0' "$home/.local/state/grassfield/backup.json" >"$c/x" && cat "$c/x" >"$home/.local/state/grassfield/backup.json"; }
+later # ten minutes have gone (tst_logic.cpp: how they are counted)
+restic=$quick gb run 2>>"$c/said"
+is "ten minutes later, what no backup holds" "$(locks) $(find "$place/Grassfield Backups/data" -type f -size +1M | wc -l)" "0 0"
+# The lock of a program that removes things, taken for old: a backup made now could count on what it is removing.
+own backup --tag other "$t/other"
+RESTIC_PASSWORD=$key "$real" -q -r "$place/Grassfield Backups" --limit-download 2000 check --read-data >/dev/null 2>&1 &
+for _ in $(seq 400); do (($(locks) == 1)) && break; sleep 0.05; done
+kill -KILL $!
+wait $! 2>/dev/null
+touch -d '2 hours ago' "$place/Grassfield Backups/locks"/*
+restic=$quick gb run 2>>"$c/said"
+is "the lock of one that removes: no backup in the same run" "$(json '.destinations[0].lastResult') $(locks)" "busy 0"
+restic=$quick gb run 2>>"$c/said"
+is "nor just after" "$(json '.destinations[0].lastResult')" busy
+later
+restic=$quick gb run 2>>"$c/said"
+is "but ten minutes later" "$(json '.destinations[0].lastResult')" ok
 rm "$t/old-lock"
 # Two computers of one name: what one no longer keeps is its own.
 owner=$(json .owner)
@@ -260,6 +318,22 @@ for m in 05 15 25 35; do # one hour: its last one is kept, and the first of all
 done
 gb run
 is "a tidying only takes the backups of its own computer" "$(gb snapshots "$id" | jq -c '[.snapshots[] | select(.time < now * 1000 - 86400000) | .own] | group_by(.) | map(length)')" "[4,2]"
+
+# A home that was copied to a second computer, with its state and its Vault: two computers from then on.
+for m in 05 15 25; do
+  own backup --tag "grassfield,grassfield-$owner" --time "$(date -d '4 days ago' +%F) 09:$m:00" "$home" 2>/dev/null
+done
+theirs() { own snapshots --json --tag "grassfield-$owner" | jq length; }
+count=$(theirs)
+cp -a "$t/f" "$t/copied"
+rm "$t/copied/machine-id"
+computer copied
+is "in a copied home, the backups are the other computer's" "$(gb snapshots "$id" | jq -c '[.snapshots[].own] | unique')" "[false]"
+echo copied >"$home/f"
+gb run
+is "it makes its own, and removes none of the other's" "$([[ $(json .owner) != "$owner" ]] && echo new) $(theirs) $(gb snapshots "$id" | jq '[.snapshots[] | select(.own)] | length')" "new $count 1"
+gb run
+is "and stays itself after that" "$(gb snapshots "$id" | jq '[.snapshots[] | select(.own)] | length')" 2
 
 echo "a clock that was wrong"
 computer g

@@ -34,7 +34,7 @@ password='pass word-é$x'
 gb() {
   env -i PATH="$PATH" HOME="$home" XDG_RUNTIME_DIR="$c/run" LANG=C.UTF-8 GRASSFIELD_DEV=1 GRASSFIELD_LANG=en SSL_CERT_FILE="${certificates:-$t/ca.pem}" \
     GRASSFIELD_BACKUP_VAULT="$c/vault.json" GRASSFIELD_BACKUP_RESTIC="$t/restic" GRASSFIELD_BACKUP_RCLONE="$t/rclone" \
-    GRASSFIELD_POWER_SUPPLY="$c/power" "$bin" "$@" 2>>"$t/said"
+    GRASSFIELD_BACKUP_MACHINE_ID="$c/machine-id" GRASSFIELD_POWER_SUPPLY="$c/power" "$bin" "$@" 2>>"$t/said"
 }
 port() { python3 -I -c 'import socket; s = socket.socket(); s.bind(("127.0.0.1", 0)); print(s.getsockname()[1])'; }
 answers() { for _ in $(seq 100); do (exec 3<>"/dev/tcp/127.0.0.1/$1") 2>/dev/null && return 0; sleep 0.1; done; return 1; }
