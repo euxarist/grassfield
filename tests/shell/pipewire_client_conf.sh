@@ -42,9 +42,13 @@ check grep -qF 'SHELL_ONLY_ENV.concat(["systemd-run", "--user", "--scope"' "$roo
 desc="grassfield-security.service carries the same PIPEWIRE_CONFIG_NAME and generates nothing (no ExecStartPre= of the generator)"
 check bash -c 'grep -qx "Environment=PIPEWIRE_CONFIG_NAME=%t/grassfield/pipewire/client.conf" "$1" && ! grep -q "grassfield-pipewire-client" "$1"' _ "$root/packaging/systemd/grassfield-security.service"
 desc="the security process imports no PipeWire module and reaches none of the shell's PipeWire services (Audio, AppEnergy, SharePicker)"
-check python3 -I - "$root/shell" <<'PY'
+cat >"$tmp/reach.py" <<'PY'
+# The singletons of services/ that security.qml and security/ use, and those these use in turn: calls in the code, never a name
+# in a comment (a comment that said "Media.artShown" or "Cancel and Connect." once counted as a call).
 import os, re, sys
 shell = sys.argv[1]
+TOKEN = re.compile(r"""("(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|`(?:\\.|[^`\\])*`)|//[^\n]*|/\*[\s\S]*?\*/""")
+code = lambda text: TOKEN.sub(lambda m: m.group(1) or " ", text)
 services = os.path.join(shell, "services")
 singles = [l.split()[1] for l in open(os.path.join(services, "qmldir")) if l.startswith("singleton ")]
 clients = {s for s in singles if "Quickshell.Services.Pipewire" in open(os.path.join(services, s + ".qml")).read()}
@@ -55,7 +59,7 @@ for base, _, files in os.walk(os.path.join(shell, "security")):
 texts.append(open(os.path.join(shell, "security.qml")).read())
 if any("Quickshell.Services.Pipewire" in t for t in texts):
     sys.exit("a security file imports Quickshell.Services.Pipewire")
-used = lambda text: {s for s in singles if re.search(r"\b" + s + r"\.", text)}
+used = lambda text: {s for s in singles if re.search(r"\b" + s + r"\.", code(text))}
 todo, seen = set().union(*map(used, texts)), set()
 while todo:
     s = todo.pop()
@@ -65,6 +69,18 @@ while todo:
 if seen & clients:
     sys.exit("the security process reaches %s: it is a PipeWire client and its unit needs the shell's configuration" % sorted(seen & clients))
 PY
+check python3 -I "$tmp/reach.py" "$root/shell"
+# The scan sees a call, in the process itself and through a service it uses, and not a comment.
+mkdir "$tmp/scan"; cp -r "$root/shell/services" "$root/shell/security" "$root/shell/security.qml" "$tmp/scan/"
+desc="the scan does not take a comment for a call"
+printf '\n// Audio.muted\n/* Audio.muted */\n' >>"$tmp/scan/security.qml"
+check python3 -I "$tmp/reach.py" "$tmp/scan"
+desc="the scan sees a call after a URL on the same line"
+cp "$root/shell/security.qml" "$tmp/scan/"; printf '\nQtObject { property var a: ["https://a.example", Audio.muted] }\n' >>"$tmp/scan/security.qml"
+check bash -c '! python3 -I "$1" "$2" 2>/dev/null' _ "$tmp/reach.py" "$tmp/scan"
+desc="the scan sees a call through a service the security process uses (Settings)"
+cp "$root/shell/security.qml" "$tmp/scan/"; printf '\nQtObject { property var a: Audio.muted }\n' >>"$tmp/scan/services/Settings.qml"
+check bash -c '! python3 -I "$1" "$2" 2>/dev/null' _ "$tmp/reach.py" "$tmp/scan"
 
 # ---- 3. the generator on fake trees ----
 # A fake installation: DATA (/usr/share/pipewire), SYSCONF (/etc/pipewire), a home; `run` passes them as the generator's

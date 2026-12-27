@@ -30,7 +30,7 @@ import "Prompter.js" as Prompter
 // asked, from the bridge's requester (KIO's worker, an app, an unidentified program and its executable); the realm, the
 // server's own words, framed as unverified text; the name field (editable, shown only, or absent), the password field,
 // Remember this password (Grassfield's label) and, when the keyring that would keep it has no password, a line saying so
-// (decision 9-45); Cancel and Connect; a retry after a failed login says so in Grassfield's words (the worker's message is
+// (decision 9-45); Cancel and Connect. A retry after a failed login says so in Grassfield's words (the worker's message is
 // never sent to the shell, decision 9-40).
 //
 // A BlueZ pairing step (kind "bluetooth", step 10): the device's glyph, the title "The Bluetooth device “Name” asks to connect"
