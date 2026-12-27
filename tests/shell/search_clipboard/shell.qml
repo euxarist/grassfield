@@ -116,6 +116,7 @@ ShellRoot {
                     check("Super+Ctrl+V in the view closes Search, the view kept during the fade", !search.open && search.clipboardView);
                     search.released();
                     check("Super+Ctrl+V in the view closes Search", !search.open && search.view === "");
+                    check("...and none of its rows stays for the next opening", search.items.length === 0 && search.groups.length === 0);
                     search.toggleClipboard();
                     check("Super+Ctrl+V opens Search in the view", search.open && search.clipboardView);
                     search.clipAllow();
@@ -129,7 +130,7 @@ ShellRoot {
                         const j = command.indexOf("--pinned-cleared-at");
                         return i > 0 && command[i + 1] === Logic.clearTimeArg(Clipboard.clearedAt) && j > 0 && command[j + 1] === Logic.clearTimeArg(Clipboard.pinnedClearedAt);
                     };
-                    check("the helper is given the settings' clears", given(Clipboard.helper.command));
+                    check("the helper starts without the history: its settings come after", Clipboard.helper.command.indexOf("--keep-only") > 0);
                     check("--apply-clears is given them too", Clipboard.clearsApply.command.indexOf("--apply-clears") > 0 && given(Clipboard.clearsApply.command));
                     check("no helper in a dev session without the display", Clipboard.state === "dev-off");
                     Clipboard.handle(item(ids[0], 0, 1000, "alpha"));

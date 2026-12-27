@@ -92,6 +92,11 @@ function stripFieldCodes(command) {
     return out;
 }
 
+// The file: address of an absolute path, every part percent-encoded.
+function fileUrl(path) {
+    return "file://" + String(path).split("/").map(encodeURIComponent).join("/");
+}
+
 // What an "open this in an application" helper command asks for (dev open policy, ADR-0011).
 //   gio open T...   xdg-open T   gtk-launch APP [T...]  -> { targets: [T...] }
 //   gio launch ...  gtk-launch APP (no target)          -> { refuse: "application launch" }
@@ -100,6 +105,9 @@ function stripFieldCodes(command) {
 function openRequest(argv) {
     const a = Array.from(argv || []).map(String);
     const name = a.length > 0 ? a[0].replace(/^.*\//, "") : "";
+    // Files showing an item in its folder: a dev session opens the folder.
+    if (name === "grassfield-files" && a[1] === "--select")
+        return a.length > 3 ? {"targets": a.slice(3).map(path => path.substring(0, Math.max(1, path.lastIndexOf("/"))))} : {"refuse": "nothing to open"};
     if (name === "gio" && a[1] === "open")
         return a.length > 2 ? {"targets": a.slice(2)} : {"refuse": "nothing to open"};
     if (name === "gio" && a[1] === "launch")
@@ -108,20 +116,7 @@ function openRequest(argv) {
         return a.length > 1 ? {"targets": a.slice(1)} : {"refuse": "nothing to open"};
     if (name === "gtk-launch")
         return a.length > 2 ? {"targets": a.slice(2)} : {"refuse": "application launch"};
-    // A dev session opens the folder (its open policy knows folders and files, not a selection).
-    if (name === "grassfield-files" && a[1] === "--select")
-        return a.length > 3 ? {"targets": a.slice(3).map(folderOf)} : {"refuse": "nothing to open"};
     return null;
-}
-
-function folderOf(path) {
-    const at = path.lastIndexOf("/");
-    return at > 0 ? path.substring(0, at) : "/";
-}
-
-// Shows a file or a folder in its own folder, selected ("show in folder", ADR-0082): never opened.
-function selectArgv(path) {
-    return ["grassfield-files", "--select", "--", String(path)];
 }
 
 // Real-session open policy (docs/specs/files.md, "Default file manager"): `gio open T...` and `xdg-open T` become
@@ -224,4 +219,27 @@ function autostartText(entry) {
         text += "Icon=" + escapeValue(entry.icon) + "\n";
     text += "Terminal=" + (entry.runInTerminal === true ? "true" : "false") + "\n";
     return text;
+}
+
+// ---- opening an app that may already be open ------------------------------------------------------------------------------
+
+// The window a request for an open app brings forward: the most recently used one that is shown, else the most recently used
+// minimized one; -1 without any (the app is then started). `windows`: [{minimized, stamp}] (Compositor.windowInfo).
+function windowToShow(windows) {
+    let best = -1;
+    (windows || []).forEach((w, i) => {
+        const b = best >= 0 ? windows[best] : null;
+        if (!b || (b.minimized && !w.minimized) || (b.minimized === w.minimized && w.stamp > b.stamp))
+            best = i;
+    });
+    return best;
+}
+
+// The entry's own "new window" action (freedesktop has no fixed id: new-window, NewWindow, new_window are the usual ones), or null.
+function newWindowAction(actions) {
+    for (const a of actions || []) {
+        if (a && typeof a.id === "string" && /^new[-_ ]?window$/i.test(a.id))
+            return a;
+    }
+    return null;
 }

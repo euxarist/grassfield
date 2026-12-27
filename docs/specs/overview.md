@@ -27,6 +27,8 @@ reason for any value.
   line's colour where it holds 3.5:1 (`control.focusRingMinContrast`) on the Mist tint, else the text colour
   (`DesktopRow.ringColor`); the drag ghost keeps the accent. No ring on the current desktop unless the keyboard is there.
   A name too long for its place elides, the full name in a `Tooltip` under it (R-8.5).
+- **A window's layouts** (audit of 2026-12-25, A11-17): the other button on a window, or the Menu key on the selected one, closes the Overview on
+  that window and opens the layouts popover over it (docs/specs/tiling.md TL24, TL26), for every window, also one that draws its own bar.
 - **Rename in place**: a double click on a name, or Return on the name stop (keyboard below), opens a field over the name
   (`fieldFill` at `desktopIcon.renameFillOpacity`, `fieldText`, `radius.control`, the ring colour as border, at most
   `overview.desktopNameMax` characters) holding the current name, selected. Return, Tab or leaving the field (a click
@@ -60,6 +62,18 @@ reason for any value.
   its field, the open field kept on close), `tests/shell/overview_keyed.sh` (unchanged). **Not verified**: anything on a
   compositor (the nested scenarios, v2 with the plugin, the events' order on a real session, the frames of the staggered open,
   P3 on it), captures of the new row.
+
+**Named desktops stay (audit of 2026-12-24, U6; ADR-0070, amended).** A desktop the person named stays in the row with nothing on it,
+and comes back at the next login: Hyprland keeps it (a persistent workspace rule per name). A round x on its miniature's corner
+(under the pointer, or with the keyboard on it) or Delete removes an empty one that is not in front; renaming it to nothing does the
+same. "+" never takes the place of a named desktop.
+
+**A window's ring** lies on the dimmed wallpaper, not on the Mist: the horizon line's colour where it holds 3.5:1 there, else the
+better of the Dock line's two grounds (`DesktopRow.windowRing`; on the night hills the light appearance's ring was dark on dark).
+
+**Over a full-screen window (audit of 2026-12-24, D6).** The plugin leaves a full-screen desktop to the thumbnails; the surface then
+draws the output's wallpaper, dimmed, under them and takes the menu bar's strip too: the real windows stood sharp behind the
+thumbnails before. The same backdrop serves a session without the plugin.
 
 **Components (UI audit of 2026-12-12, K2, K5).** A desktop's name is renamed in the shared `TextField` (one fill, `control.fieldHeight`, the focus ring outside). In the minimized strip the keyboard's thumbnail wears the selection ring and the neutral selection, the pointer's the hover ink alone (at once, a fade out in motion.fast).
 
@@ -122,7 +136,7 @@ Tests: `tests/shell/overview_keyed.sh` (the real Overview offscreen, windows giv
   and 12.13; ADR-0068 lot 4: it was the clear "gallery" glass; full width, 164 pt with the menu bar, hairline under it, no dew
   rim at the screen's top edge), raised to the legibility floor over the backdrop, and its names use the primary text colour on it;
   the hovered window's name plate is the menu class (a small text plate under the pointer), so the old "overview captions" exemption is gone (the window count captions were removed).
-- v1 shows thumbnails, not the real windows moving; real-window transforms need the plugin (v2).
+- Without the plugin the Overview shows thumbnails; with it the real windows move ("v2" below).
 - v2 (plugin side): popups are not transformed, full-screen windows are not transformed, fractional scales and
   rotated outputs are not verified (see "Shell contract" item 8).
 - Close focus, what is left (R13 follow-up 2026-10-20):
@@ -168,7 +182,7 @@ Tests: `tests/shell/overview_keyed.sh` (the real Overview offscreen, windows giv
   its apps ("%1 and %2", one app's name alone, else Full Screen).
 - Desktops bar tiles (v1; since lot 5 the row of named desktops, "Direction and named desktops" above): "Desktop N", window count and up to 4 app icons; no capture of the workspace (the real
   tile thumbnails need v2). Click a tile: switch and close. "+": focus the next workspace id, Overview stays open.
-  macOS details (ADR-0024 lot 5, C-19; docs/audits/visual-tahoe-2026-10-25.md § Overview): N is the tile's position
+  macOS details (ADR-0024 lot 5, C-19): N is the tile's position
   (Desktop 1, 2, ... from the left), never the Hyprland workspace id (the Window menu's Move to Desktop numbers them the
   same way); the selection ring is drawn outside the 138 x 90 thumbnail, 1 clear of it (`overview.selectionWidth` 3,
   `ringGap` 1), whose top is `overview.barTopMargin` 21 below the bar; the name is `overview.tileLabelGap` 6 below; the "+"
@@ -283,9 +297,13 @@ Defects found and fixed during the spike (nested only, before any further run):
 Answers:
 - **(a) Windows.** The shell lists them; the plugin transforms a window only if it is mapped, not hidden, not pinned,
   on the active, non-special workspace of its monitor (minimized windows on `special:minimized` are excluded) and not
-  full screen (`FSMODE_FULLSCREEN`; maximized windows are transformed), and if its rect lies inside that monitor. A
-  window that closes, moves to another workspace, becomes full screen or pinned while the overview is shown goes back
-  to normal rendering at once. Popups are not transformed (Hyprland: "transformers for now only affect the main pass").
+  full screen, on a workspace that presents no window maximized or full screen (`FSMODE_MAXIMIZED` or `FSMODE_FULLSCREEN`:
+  Hyprland then draws only that window there, its floating windows skipped, so the others would be transformed into empty
+  places; the whole request ends with reason `fullscreen` (core `refusal`), also when another display's windows could be transformed, and the
+  shell shows every desktop with thumbnails (audit of 2026-12-25, A3-27);
+  `ov::transformsWorkspace`, `compositor/tests/OverviewTest.cpp`), and if its rect lies inside that monitor. A window that
+  closes, moves to another workspace, becomes maximized, full screen or pinned while the overview is shown goes back to
+  normal rendering at once. Popups are not transformed (Hyprland: "transformers for now only affect the main pass").
 - **(b) Layering.** The windows stay in Hyprland's normal window pass, between the Bottom and the Top layers. Chosen:
   the shell splits its overview in two surfaces: the backdrop (dim, and blur through `BackgroundEffect` if wanted) on
   the **Bottom** layer, above the wallpaper and the desktop icons (Background) and below the windows, and the chrome
@@ -565,7 +583,7 @@ Exclusive shell surface (macOS: Spotlight, Launchpad, menus and the switcher giv
    a hand-over such as Apps -> Search never fights over the focus: only the last close restores). The Overview is a holder
    with `restore=false` (it names its own target). Nothing is requested when the lock is up, no window was remembered, or
    another window is active at the decision (someone chose it); menu items that raise a window call `FocusReturn.skip()`
-   (`AppMenus` "window" and "bringAll", `Notifications.focusSender`), and a switcher commit passes `restore=false`.
+   (`AppMenus` "window" and "bringAll", `Notifications.activateDefault`), and a switcher commit passes `restore=false`.
    With the plugin capability `overview-focus`: ONE `{"target":"remembered","address","workspace"}` request (the plugin
    waits for the last Exclusive layer, and a later user focus supersedes it). Without it (C2): the shell's own focus
    after the hold, check and retry as described under "Close and keyboard" step 3, shared code (`FocusReturn.js`:
@@ -642,7 +660,9 @@ layout coordinates; `tests/unit/tst_overviewv2.qml`), `Minimized.overviewCall` (
 - Desktops bar: full-width Material band from the menu bar to 164 pt, thumbnails 138 x 90 centred with the Desktop name under
   each (13 pt), round 32 add button 18 pt from the right edge (tokens `overview.barHeight`, `tileLabelGap`, `addEdgeInset`).
 - Defect #10: the window that was active at open carries the selection ring and its name label at once (`OverviewWindow.marked`:
-  hover or keys' selection, else the remembered window); Return with nothing chosen activates it.
+  hover or keys' selection, else the remembered window); Return with nothing chosen activates it. The pointer chooses when it moves
+  (`shell/lib/PointerGate.js`), never a window that comes under it at rest: opened with the keyboard, the Overview is on the window in use,
+  wherever the pointer lies (audit of 2026-12-25, A3-35).
 - Side-by-side sheets against gs-066-145 (local only): geometry of band, thumbnails, names and add button matches within 2 pt.
   Desktop thumbnails still show the app icon, not a capture of the Desktop (needs plugin support, not done).
 

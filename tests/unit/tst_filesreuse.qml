@@ -150,7 +150,7 @@ TestCase {
         for (let i = 0; i < count; i++) {
             listing.append({name: "File " + i, url: "file:///sandbox/f" + i, iconName: "", thumbnail: test.thumbnailOf(i), emblem: "",
                             selected: false, isDir: false, folderColor: "", folderGlyph: "", canPreview: i % 3 !== 0, isPicture: i !== test.document, hidden: false,
-                            cut: false, dimmed: false, tagColors: [], modifiedText: "", sizeText: "", kind: "Plain text document"});
+                            cut: false, dimmed: false, tagColors: [], modifiedText: "", sizeText: "", kind: "Plain text document", application: "Viewer " + i});
         }
     }
 
@@ -284,5 +284,43 @@ TestCase {
         verify(test.cellsOf(list).length < 3000 / 4, "rows made for 3,000: " + test.cellsOf(list).length);
         verify(first.some(c => test.liveCells(list).indexOf(c) >= 0), "rows of the first page show the last one");
         compare(fakeTab.cancels, 1, "the rename shown by a pooled row is canceled");
+    }
+
+    // A row being renamed has no accent plate: the field was green on green, and the next row covered its ring (A5-16).
+    function test_aRowBeingRenamedHasNoPlate() {
+        fill(5);
+        listing.setProperty(1, "selected", true);
+        const view = createTemporaryObject(listComponent, test);
+        const list = test.findItem(view, i => i.reuseItems !== undefined && i.section !== undefined);
+        tryVerify(() => test.liveCells(list).length >= 5);
+        const row = test.liveCells(list).find(c => c.name === "File 1");
+        const plate = test.findItem(row, i => i.accented !== undefined);
+        verify(plate !== null && plate.visible, "the selected row's plate");
+        const z = row.z;
+        fakeTab.renameUrl = String(row.url);
+        verify(test.renameField(row) !== null);
+        compare(plate.visible, false);
+        compare(row.emphasized, false, "its other texts in the window's ink");
+        verify(row.z > z, "its ring over the next row");
+        fakeTab.renameUrl = "";
+        verify(plate.visible);
+    }
+
+    // Sorted by what has no column (Created, Last Opened, Tags, Application), the list shows it in the last one, with its arrow (A5-23).
+    function test_theOrderInForceIsAlwaysShown() {
+        fill(3);
+        const view = createTemporaryObject(listComponent, test);
+        const list = test.findItem(view, i => i.reuseItems !== undefined && i.section !== undefined);
+        tryVerify(() => test.liveCells(list).length === 3);
+        const said = text => test.findItem(view, i => i.text === text && i.visible) !== null;
+        verify(said("Kind") && said("Plain text document"));
+        fakeTab.sortKey = 7;
+        verify(said("App") && !said("Kind"));
+        verify(said("Viewer 1"), "each row's application");
+        const header = test.findItem(view, i => i.active === true && i.sortKey !== undefined);
+        verify(header !== null && header.sortKey === 7, "the header in force");
+        fakeTab.sortKey = 2;
+        verify(said("Kind"), "back with an order that has its column");
+        fakeTab.sortKey = 0;
     }
 }

@@ -13,7 +13,8 @@ Platform.MenuBar {
     // MemoWindow.qml.
     required property var win
     readonly property var editor: bar.win.editor
-    readonly property bool expanded: !bar.win.collapsed
+    // The text can be worked on: the memo is open, and no question of its own is up.
+    readonly property bool expanded: bar.win.editable
 
     Platform.Menu {
         title: qsTr("File")
@@ -23,8 +24,16 @@ Platform.MenuBar {
             shortcut: "Ctrl+N"
             onTriggered: bar.win.manager.newMemo()
         }
+        // The memos that were closed (they are kept) come back.
+        Platform.MenuItem {
+            text: qsTr("Show All Memos")
+            shortcut: "Ctrl+Shift+A"
+            enabled: bar.win.manager.someAway
+            onTriggered: bar.win.manager.showAll()
+        }
         Platform.MenuSeparator {}
-        // Print… (owner decision Q-32): Super+P, written "Meta+P" for Qt (Super is Qt's Meta), exported as Super+P.
+        // Print… (owner decision Q-32): shown and exported as Super+P, written "Meta+P" for Qt (Super is Qt's Meta). In the
+        // Grassfield session that chord arrives as Ctrl+P (ADR-0098), which the window answers too.
         Platform.MenuItem {
             text: qsTr("Print…")
             shortcut: "Meta+P"
@@ -36,6 +45,12 @@ Platform.MenuBar {
             text: qsTr("Close")
             shortcut: "Ctrl+W"
             onTriggered: bar.win.requestClose()
+        }
+        Platform.MenuSeparator {}
+        Platform.MenuItem {
+            text: qsTr("Delete Memo…")
+            shortcut: "Ctrl+Shift+Backspace"
+            onTriggered: bar.win.requestDelete()
         }
     }
 
@@ -79,6 +94,12 @@ Platform.MenuBar {
             shortcut: StandardKey.SelectAll
             enabled: bar.expanded
             onTriggered: bar.editor.selectAll()
+        }
+        Platform.MenuSeparator {}
+        Platform.MenuItem {
+            text: qsTr("Emoji & Characters…").replace("&", "&&")
+            enabled: bar.expanded
+            onTriggered: bar.win.backend.openEmojiPanel()
         }
     }
 
@@ -126,7 +147,7 @@ Platform.MenuBar {
     }
 
     Platform.Menu {
-        title: qsTr("Color")
+        title: qsTr("Colour")
 
         Platform.MenuItem {
             text: qsTr("Gold")

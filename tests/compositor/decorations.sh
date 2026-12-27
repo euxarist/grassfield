@@ -106,10 +106,10 @@ expect_tag() { # <title> <0|1> <case> <what>
   check "$3 $4" "$([[ $got == "$want" ]] && echo 0 || echo 1)" "tags '$(window_of "$t" | cut -d' ' -f2)', want the tag: $want"
 }
 # The plugin strip above a surface (client_chrome.sh's measure, in device px): 1 when both rows have the strip's colour.
-strip_above() { # <png> <x> <y> <w> (logical px relative to the output)
+strip_above() { # <png> <x> <y> <w> (logical px relative to the output); from the bar's third on: the controls hold the first 76 px of a small window
   local i r hexes=() px py
   for r in 4 $((GF_TB_HEIGHT - 4)); do
-    for i in 20 35 50 65 80; do
+    for i in 35 50 65 80 90; do
       px=$(awk -v x="$2" -v w="$4" -v i="$i" -v s="$mon_scale" 'BEGIN { printf "%d", (x + w * i / 100) * s }')
       py=$(awk -v y="$3" -v r="$r" -v s="$mon_scale" 'BEGIN { printf "%d", (y - r) * s }')
       hexes+=("$(magick "$1" -format "%[hex:p{$px,$py}]" info: 2>/dev/null | cut -c1-6)")

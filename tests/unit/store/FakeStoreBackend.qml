@@ -43,6 +43,14 @@ QtObject {
     property var entries: ({"photo.desktop": "org.example.Photo"}) // application entry -> app id (appForEntry)
     property var opened: []
     property bool openWorks: true
+    // "Update, Then Install" (ADR-0080 s3): the runner is there, and what the tests asked for.
+    property bool canUpdateFirst: false
+    property var updatedFor: []
+    signal confirmAfterUpdate(string app)
+    function updateThenInstall(id) {
+        updatedFor = updatedFor.concat([id]);
+        return true;
+    }
 
     signal appearanceChanged
     signal dataChanged
@@ -159,6 +167,10 @@ QtObject {
 
     function openSoftwareUpdate() {
         calls.push("openSoftwareUpdate");
+        return true;
+    }
+    function openStorage() {
+        calls.push("openStorage");
         return true;
     }
 
