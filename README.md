@@ -3,7 +3,8 @@
 A calm, complete desktop for [Omarchy](https://omarchy.org), in English and French. It installs beside Omarchy, not over it: nothing of
 Omarchy is changed, you choose which of the two starts, and you can go back or remove it at any time.
 
-**Status: beta.** Version 1.0.0 is not out; the release candidates are published on the beta channel.
+**Status: beta.** Version 1.0.0 is not out; the release candidates are published on the beta channel. Grassfield is free of charge, and its
+code is free software.
 
 ## What it is
 
@@ -52,10 +53,13 @@ curl -fsSL https://packages.grassfield.site/install/grassfield-install.sh | bash
   of Hyprland, a notice offers to build it again (Settings › Windows can do it by itself); until then windows have no title bar and
   Super+W closes one.
 - Apps that draw their own title bar (Chrome, some GTK apps) keep their own look there, without the layout menu.
-- The legal review of the visual identity comes before the public 1.0. Grassfield uses no Apple asset, and is affiliated neither with
-  Apple, nor with Arch Linux, nor with Omarchy.
 
 The limits of each part are at the end of its page in [`docs/specs/`](docs/specs/).
+
+## Your privacy
+
+No account, no advertising, no usage statistics. [`PRIVACY.md`](PRIVACY.md) ([français](PRIVACY.fr.md)) says what Grassfield sends, to whom, and what it
+keeps on your computer; Settings › Privacy & Security shows the same text.
 
 ## Help
 
@@ -75,3 +79,10 @@ checks to run; [`CLAUDE.md`](CLAUDE.md) holds the working rules for people and a
 
 Grassfield's code is under the MIT licence ([`LICENSE`](LICENSE)). Icons, wallpapers and sounds: [`branding/LICENSES.md`](branding/LICENSES.md).
 What comes from other projects, with its licence: [`THIRD_PARTY.md`](THIRD_PARTY.md).
+
+Much of the code, of the documentation and of the drawings was made with an AI assistant, Claude, under the direction of Grassfield's author, who
+publishes them under these licences.
+
+The name "Grassfield" and its logo say where the software comes from: [`TRADEMARKS.md`](TRADEMARKS.md) says how they may be used. Omarchy, Arch Linux,
+Hyprland, Quickshell, Qt, KDE, Apple, iPhone, Android, WhatsApp, Claude and the other names used here belong to their owners. Grassfield is an
+independent project, affiliated with none of them.

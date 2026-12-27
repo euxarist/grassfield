@@ -125,7 +125,7 @@ system file together 0.04 ms. Reading everything at every sample would cost 38â€
   GPU).
 - RLIMIT_NICE in the owner's session; the `cpu` controller in `app-graphical.slice`; the user journal holding the resource
   records of app scopes; Hyprland's client list carrying `inhibitingIdle`; UPower's history on the laptop.
-- A10's costs on the reference machine (i5-10400H): step 1 runs the same fixture there (d). Step 1 gathers this list in
+- A10's costs on the reference machine (an Intel laptop, 8 threads): step 1 runs the same fixture there (d). Step 1 gathers this list in
   one read-only script for the owner, `docs/audits/activity-2026-10-28/owner-checks.sh` (nothing is changed, nothing needs
   root); its output is recorded in `step1.md` when the owner sends it.
 - Whether systemd turns the `cpu` controller off again in `app.slice` once no unit sets a weight (step 4, g).

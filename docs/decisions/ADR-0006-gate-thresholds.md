@@ -3,7 +3,7 @@ Status: Accepted (owner delegation D-5, 2026-10-23; status before acceptance: Pr
 
 ## Context
 §10 thresholds are provisional until confirmed with M0 baselines on the reference machine
-(Precision 7550, UHD 630, 1080p60, scale 1).
+(a laptop with Intel UHD 630, 1080p60, scale 1).
 
 ## Baselines (spike S6, main session, read-only, 2026-10-17)
 | Metric | omarchy-shell (pid 7971, `quickshell -n -p /usr/share/omarchy/shell`) | How |

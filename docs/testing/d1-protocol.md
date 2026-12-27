@@ -91,3 +91,6 @@ of the tree.
 The legal review that master-prompt § 14 asked for, now on the new direction, before any public release. Its input: the D1a
 result, the D1b reports of both Dock forms, the list of habits kept (cahier § 1) and the forms that differ. This file draws no
 legal conclusion.
+
+The owner closed D1c on 2026-12-27 without a lawyer's opinion (cahier des charges, Q-155; ADR-0109). The packet stays for the day a reviewer is
+consulted, and D1b's reports still join it.

@@ -550,3 +550,8 @@ the locked dconf key, devenv.sh) is unchanged.
 - `org.gnome.Nautilus` resolved to the pack's `file-manager`, the drawing Grassfield Files wears. Layer 0 (ours) now holds a
   drawing of its own for it.
 - Checks: `tests/shell/icons_compose.sh` (fixture), `tests/shell/icons_real_pins.sh` (the pinned packs).
+
+## Amendment 2026-12-27: kept for the public 1.0 (owner decision Q-154, ADR-0109)
+The question the consequences above leave to a legal review was put to the owner again, with the proposal to remove both packs. The owner keeps the theme
+whole: MacTahoe with its drawings that resemble Apple's icons, and Pebble. `CLAUDE.md` section 3 names it as the one exception to its rule on
+Apple's icons. Apple's logos stay removed, as before.

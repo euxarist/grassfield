@@ -45,5 +45,5 @@ scope as quickly as the severity and our time allow. We do not promise a respons
 unless you prefer to stay anonymous, and we ask for coordinated disclosure: please give us a reasonable time to fix the issue
 before you publish.
 
-If GitHub's private reporting is unavailable to you, write to chapdel.kamga2@gmail.com with the word "security" in the subject and
+If GitHub's private reporting is unavailable to you, write to security@grassfield.site with the word "security" in the subject and
 no technical details in the first message; we will arrange a private channel.
