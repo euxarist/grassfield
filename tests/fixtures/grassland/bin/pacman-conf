@@ -1,0 +1,6 @@
+#!/bin/sh
+case "$*" in
+  --repo-list) printf 'core\nextra\nomarchy\n' ;;
+  HoldPkg) printf 'pacman\nglibc\n' ;;
+  "--repo "*" Server") echo "https://mirror.invalid/$2/os/x86_64" ;;
+esac

@@ -1,0 +1,26 @@
+#!/bin/sh
+# A pacman that answers from sync.txt and local.txt (tests/fixtures/grassland/make.sh): what `grassland` asks of the real one, and no more.
+here=$(cd "$(dirname "$0")/.." && pwd)
+# the records of the names given, from a file of records
+records() {
+  f=$1
+  shift
+  for n in "$@"; do
+    awk -v n="$n" 'BEGIN { RS = ""; ORS = "\n\n" } $0 ~ ("(^|\n)Name            : " n "\n") { print; found = 1 } END { exit !found }' "$f" ||
+      { echo "error: package '$n' was not found" >&2; bad=1; }
+  done
+}
+bad=0
+case "$1" in
+  -Si) shift; [ "${1:-}" = -- ] && shift; if [ $# -eq 0 ]; then cat "$here/sync.txt"; else records "$here/sync.txt" "$@"; fi ;;
+  -Qi) shift; [ "${1:-}" = -- ] && shift; if [ $# -eq 0 ]; then cat "$here/local.txt"; else records "$here/local.txt" "$@"; fi ;;
+  -Qq) sed -n 's/^Name            : //p' "$here/local.txt" ;;
+  -Qu | -Qk*) ;;
+  -Qoq)
+    case "$3" in
+      /usr/bin/rg) echo ripgrep ;;
+      *) echo "error: No package owns $3" >&2; exit 1 ;;
+    esac ;;
+  *) echo "fixture pacman: $*" >&2; exit 1 ;;
+esac
+exit $bad

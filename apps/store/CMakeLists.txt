@@ -54,7 +54,27 @@ target_link_libraries(grassfield-store PRIVATE grassfield-store-backend Qt6::Gui
     Qt6::Gui Qt6::Qml Qt6::Quick Qt6::DBus)
 target_compile_definitions(grassfield-store PRIVATE GRASSFIELD_STORE_QML_DIR="${CMAKE_INSTALL_PREFIX}/share/grassfield/store/qml")
 
-install(TARGETS grassfield-store RUNTIME DESTINATION bin)
+# grassland (ADR-0107, docs/specs/grassland.md): the Store's command in the terminal, on the same backend; its
+# modules are a library of their own, for the unit tests.
+add_library(grassland-commands STATIC
+    cli/apps.cpp cli/apps.h
+    cli/cli.cpp cli/cli.h
+    cli/commands.cpp cli/commands.h
+    cli/commands_help.cpp
+    cli/commands_read.cpp
+    cli/commands_update.cpp
+    cli/names.cpp cli/names.h
+    cli/packages.cpp cli/packages.h
+    cli/sources.cpp cli/sources.h
+    cli/system.cpp cli/system.h
+    cli/terminal.cpp cli/terminal.h
+    cli/words.h)
+target_include_directories(grassland-commands PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/cli)
+target_link_libraries(grassland-commands PUBLIC grassfield-store-backend)
+add_executable(grassland cli/main.cpp)
+target_link_libraries(grassland PRIVATE grassland-commands)
+
+install(TARGETS grassfield-store grassland RUNTIME DESTINATION bin)
 install(DIRECTORY qml/ DESTINATION share/grassfield/store/qml FILES_MATCHING PATTERN "*.qml" PATTERN "*.js")
 install(FILES org.grassfield.Store.desktop DESTINATION share/applications)
 install(FILES ${CMAKE_CURRENT_SOURCE_DIR}/../../branding/icons/apps/org.grassfield.Store.svg DESTINATION share/icons/hicolor/scalable/apps)
@@ -97,4 +117,15 @@ if(GTest_FOUND)
     target_link_libraries(store-unit-tests PRIVATE grassfield-store-backend Qt6::DBus Qt6::Quick GTest::gtest GTest::gtest_main)
     target_compile_definitions(store-unit-tests PRIVATE STORE_FIXTURES="${CMAKE_CURRENT_SOURCE_DIR}/../../tests/fixtures/store")
     add_test(NAME store-unit-tests COMMAND store-unit-tests)
+    add_executable(grassland-unit-tests
+        ../../tests/unit/grassland/tst_cli.cpp
+        ../../tests/unit/grassland/tst_names.cpp
+        ../../tests/unit/grassland/tst_packages.cpp
+        ../../tests/unit/grassland/tst_sources.cpp
+        ../../tests/unit/grassland/tst_terminal.cpp
+        ../../tests/unit/grassland/grasslandtest.h)
+    target_link_libraries(grassland-unit-tests PRIVATE grassland-commands GTest::gtest GTest::gtest_main)
+    target_compile_definitions(grassland-unit-tests PRIVATE GRASSFIELD_ROOT="${CMAKE_CURRENT_SOURCE_DIR}/../.."
+        GRASSLAND_FIXTURES="${CMAKE_CURRENT_SOURCE_DIR}/../../tests/fixtures/grassland")
+    add_test(NAME grassland-unit-tests COMMAND grassland-unit-tests)
 endif()

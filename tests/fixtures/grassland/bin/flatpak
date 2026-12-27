@@ -1,0 +1,8 @@
+#!/bin/sh
+# A flatpak whose user installation has Flathub and the apps of flatpaks.txt (one id a line).
+here=$(cd "$(dirname "$0")/.." && pwd)
+case "$*" in
+  "remotes --user --columns=name") echo flathub ;;
+  "list --user --app --columns=application") [ ! -f "$here/flatpaks.txt" ] || cat "$here/flatpaks.txt" ;;
+  *) echo "fixture flatpak: $*" >&2; exit 1 ;;
+esac

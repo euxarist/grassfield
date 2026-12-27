@@ -290,6 +290,7 @@ declare -A gtest_shard4=(
   [tests/unit/store]=1 [tests/unit/menu-bridge]=1 [tests/unit/timezones]=1
   [tests/unit/activity]=2 [tests/unit/prompter]=2 [tests/unit/stack-helper]=2
   [tests/unit/portal]=3 [tests/unit/settings]=3 [tests/unit/wallpaper-tool]=3 [tests/unit/clipboard-helper]=3 [tests/unit/screenshot]=3
+  [tests/unit/grassland]=3
 )
 gtest_position=0
 gtest_ran=0
@@ -372,6 +373,10 @@ gtest_suite tests/unit/settings "apps/settings/build-direct.sh --tests >/dev/nul
 # scratch paths), the merged model and search, the child-process limits. Built twice: plain, then with ASan and UBSan.
 gtest_suite tests/unit/store "apps/store/build-direct.sh --tests >/dev/null && apps/store/build-direct.sh --tests --asan" \
   ".dev/build/store-unit-tests --gtest_brief=1" ".dev/build/store-unit-tests-asan --gtest_brief=1"
+# grassland, the Store's command in the terminal (ADR-0107): the command line and every command of dnf, Fedora's names, the sources of
+# a name, the plans and refusals, what it writes; on fixtures (a fake pacman and flatpak). Built twice, as the Store's.
+gtest_suite tests/unit/grassland "apps/store/cli/build-direct.sh --tests >/dev/null && apps/store/cli/build-direct.sh --tests --asan >/dev/null" \
+  ".dev/build/grassland-unit-tests --gtest_brief=1" ".dev/build/grassland-unit-tests-asan --gtest_brief=1"
 # The activity monitor's sampler (ADR-0038 step 1): the /proc and /sys parsers on fixtures, the owners and kinds, the per-tab
 # reads and their turns, the kept descriptors, the TCP counters through sock_diag (the real kernel, loopback sockets of the
 # test), the names made safe to show. Its window's backend (step 2): the values, the columns, the table's views, search,
