@@ -99,7 +99,7 @@ TestCase {
     // the panels run their own exit, the bar's keyboard mode (nothing drawn) goes at once.
     function test_whatFadesOut() {
         for (const k of ["system", "app", "appfile", "appwindow", "appbridge", "tray", "volume", "network", "battery", "screenshare",
-                "input", "dock", "dockstack", "tiling", "tilingSuggest", "forcequit", "confirm", "appabout", "notice", "sharePicker"])
+                "input", "dock", "dockstack", "tiling", "tilingSuggest", "forcequit", "confirm", "appabout", "notice", "sharePicker", "shortcuts", "power"])
             verify(PopupKinds.fadesOut(k), k + " fades out");
         for (const k of PopupKinds.panels)
             verify(!PopupKinds.fadesOut(k), k + ": its own exit");
@@ -114,7 +114,7 @@ TestCase {
     // their source in the Overlay; the panels run their own entrance, the dialogs an alert's, the bar's keyboard mode draws nothing.
     function test_whatSprouts() {
         for (const k of ["system", "app", "appfile", "appwindow", "appbridge", "tray", "volume", "network", "battery", "screenshare",
-                "input", "dock", "dockstack", "tiling", "tilingSuggest", "nowplaying"])
+                "input", "dock", "dockstack", "tiling", "tilingSuggest", "nowplaying", "worldclock"])
             verify(PopupKinds.sprouts(k), k + " sprouts");
         for (const k of ["controlcenter", "ongoing", "emoji"].concat(PopupKinds.dialogs, ["barnav", "", "about"]))
             verify(!PopupKinds.sprouts(k), k + ": not the Overlay's sprout");
@@ -128,7 +128,7 @@ TestCase {
         const overlay = source("shell/overlay/Overlay.qml");
         verify(/const s = Popups\.data\.source;/.test(overlay), "the payload's source");
         verify(/transform: SproutScale \{\s*id: sprout/.test(overlay), "the shared transform");
-        verify(/opacity: \(item \? 1 : 0\) \* win\.menuFade \* sprout\.ink/.test(overlay), "its ink");
+        verify(/opacity: \(item\b.*\? 1 : 0\) \* win\.menuFade \* sprout\.ink/.test(overlay), "its ink");
         verify(/x: holder\.drawn\.x/.test(overlay) && /SproutPath\.drawnRect\(/.test(overlay), "the blur follows the drawn box");
         verify(/if \(win\.open && !holder\.swapping && PopupKinds\.sprouts\(Popups\.kind\)\)\s*sprout\.play\(\);/.test(overlay), "only a popup that opens on a closed overlay sprouts");
         const bar = source("shell/menubar/MenuBar.qml");
@@ -144,7 +144,7 @@ TestCase {
     function test_thePanelsAreTheOverlays() {
         const overlay = source("shell/overlay/Overlay.qml");
         const line = overlay.slice(overlay.indexOf("readonly property PanelMotion panelMotion:"), overlay.indexOf("\n", overlay.indexOf("readonly property PanelMotion panelMotion:")));
-        const types = {controlcenter: "QuickSettings", nowplaying: "NowPlayingPopover", ongoing: "OngoingPopover", emoji: "EmojiPanel"};
+        const types = {controlcenter: "QuickSettings", nowplaying: "NowPlayingPopover", worldclock: "WorldClockPopover", ongoing: "OngoingPopover", emoji: "EmojiPanel"};
         compare(PopupKinds.panels.slice().sort(), Object.keys(types).sort());
         for (const k of PopupKinds.panels)
             verify(line.indexOf("(holder.item as " + types[k] + ")?.panelMotion") > 0, k);
@@ -207,5 +207,54 @@ TestCase {
             for (const call of calls)
                 verify(/^Popups\.confirm\(qs(?:Tr|Translate)\((?:"(?:SystemMenu|Search)", )?"[^"]*"\)(\.arg\([A-Za-z.]*\))?, "", qs(?:Tr|Translate)\(/.test(call), call);
         }
+    }
+
+    // A4-01: a pointer at rest on a title never takes the menu back from Left and Right; one that moves switches menus.
+    function test_onlyAPointerThatMovedSwitchesMenus() {
+        verify(!PopupKinds.pointerMoved({x: 100, y: 12}, 100, 12, true), "reported again where it was");
+        verify(!PopupKinds.pointerMoved({x: 100, y: 12}, 100.4, 12, false));
+        verify(PopupKinds.pointerMoved({x: 100, y: 12}, 101, 12, false));
+        verify(PopupKinds.pointerMoved({x: 100, y: 12}, 100, 14, false));
+        // The first report on a surface that just mapped: a motion only when the pointer opened the popup.
+        verify(!PopupKinds.pointerMoved(null, 100, 12, false));
+        verify(PopupKinds.pointerMoved(null, 100, 12, true));
+        const overlay = source("shell/overlay/Overlay.qml");
+        verify(/pointerMoved\(win\.lastPointer, at\.x, at\.y, Popups\.openedByPointer\)/.test(overlay));
+        verify(/if \(win\.open && moved\)\s*strip\.pointerAt\(at\.x, at\.y\);/.test(overlay), "the strip hears of a motion only");
+        compare((overlay.match(/bar\.trackAt\(/g) || []).length, 1, "and nothing else tracks the bar's titles");
+    }
+
+    // A3-07: a centred sheet stays under the menu bar on the smallest screens, and its list gives way when there is no room.
+    function test_aCentredPopupStaysUnderTheMenuBar() {
+        const top = (output, popup) => PopupKinds.centredTop({output: output, popup: popup, raise: Tokens.panelDialogRaise, bar: Tokens.menubarHeight, margin: Tokens.panelPopupMargin});
+        compare(top(720, 576), Tokens.menubarHeight + Tokens.panelPopupMargin, "a 14-inch panel at 1.5");
+        verify(top(1080, 300) > 200, "a small alert keeps its place");
+        verify(top(1080, 300) < (1080 - 300) / 2, "raised a little");
+        const room = output => PopupKinds.listRoom({wanted: Tokens.panelShortcutsListHeight, least: 96, output: output, bar: Tokens.menubarHeight, margin: Tokens.panelPopupMargin, chrome: 216});
+        compare(room(1080), Tokens.panelShortcutsListHeight);
+        for (const output of [600, 640, 720, 768])
+            verify(room(output) + 216 + Tokens.menubarHeight + 2 * Tokens.panelPopupMargin <= output, "fits in " + output);
+        compare(room(200), 96);
+    }
+
+    // A1-26: Return does what waiting does; an action that never happens by itself keeps Cancel as its default.
+    function test_theCountdownsActionIsTheDefault() {
+        const dialog = source("shell/overlay/ConfirmDialog.qml");
+        verify(/readonly property bool cancelFirst: info\.destructive === true && !countsDown/.test(dialog));
+        compare((dialog.match(/focus: root\.cancelFirst/g) || []).length, 1);
+        compare((dialog.match(/focus: !root\.cancelFirst/g) || []).length, 1);
+        compare((dialog.match(/primary: !root\.cancelFirst/g) || []).length, 1);
+    }
+
+    // A panel that opens at the pointer stays clear of the menu bar on a laptop's screen (audit A4-27: 1280 x 720, the emoji panel 380
+    // tall over a pointer in the middle stood at 17, over the bar).
+    function test_aPanelAtThePointerStaysUnderTheBar() {
+        const top = (wanted, free, output) => PopupKinds.keptTop({wanted: wanted, output: output ?? 720, popup: 380, free: free, bar: 24, margin: 6});
+        compare(top(16, true), 30);
+        compare(top(200, true), 200);
+        compare(top(500, true), 334, "its foot above the bottom edge");
+        compare(top(24, false), 24, "a menu of the bar hangs right under it");
+        compare(top(-10, false), 0);
+        compare(top(300, true, 390), 30, "an output lower than the panel: the bar stays free");
     }
 }

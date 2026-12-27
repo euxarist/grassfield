@@ -82,7 +82,7 @@ env -u QT_QPA_PLATFORMTHEME -u WAYLAND_DISPLAY -u HYPRLAND_INSTANCE_SIGNATURE DB
   QT_QPA_PLATFORM=offscreen \
   setsid "$root/scripts/dev/isolated.sh" --name "$iso_name" -- "$bin" "$work/dir" >"$log" 2>&1 </dev/null &
 app=$!
-sleep 3
+for _ in $(seq 1 50); do kill -0 "$app" 2>/dev/null || break; [[ -s $log ]] && break; sleep 0.2; done; sleep 2
 kill -0 "$app" 2>/dev/null || { echo "FAIL: app exited"; cat "$log"; exit 1; }
 [[ $(count "registrar" "$log") == 0 ]] && pass "started without a registrar: no registrar message" || fail "unexpected registrar message before any registrar"
 if menu_exported; then fail "a menu bar existed without a registrar"; else pass "started without a registrar: no menu bar (the bar keeps the T0 menus)"; fi
@@ -91,7 +91,7 @@ if menu_exported; then fail "a menu bar existed without a registrar"; else pass 
 start_registrar "$work/registrar-1.log"
 wait_until 10 grep -aq "owning" "$work/registrar-1.log" || { echo "FAIL: stub registrar did not start"; cat "$work/registrar-1.log"; exit 1; }
 if wait_until 10 menu_exported; then pass "registrar appeared: the window creates its menu bar (menu appears)"; else fail "no menu bar after the registrar appeared"; fi
-app_says "global menu registrar available" 1 && pass "app log: registrar available" || fail "app log lacks 'registrar available'"
+wait_until 10 app_says "global menu registrar available" 1 && pass "app log: registrar available" || fail "app log lacks 'registrar available'"
 
 # 3. The registrar goes away abruptly (SIGKILL, like a crash): the app drops its menu bar.
 kill -9 "$reg" 2>/dev/null
@@ -105,7 +105,7 @@ kill -0 "$app" 2>/dev/null && pass "app still running after the crash of the reg
 start_registrar "$work/registrar-2.log"
 wait_until 10 grep -aq "owning" "$work/registrar-2.log" || { echo "FAIL: second stub registrar did not start"; exit 1; }
 if wait_until 10 menu_exported; then pass "new registrar: the window creates its menu bar again"; else fail "no menu bar at the new registrar"; fi
-app_says "global menu registrar available" 2 && pass "app log: registrar available again" || fail "app log lacks the second 'registrar available'"
+wait_until 10 app_says "global menu registrar available" 2 && pass "app log: registrar available again" || fail "app log lacks the second 'registrar available'"
 
 # 5. A clean exit of the registrar (SIGTERM) removes the menu as well.
 kill "$reg" 2>/dev/null

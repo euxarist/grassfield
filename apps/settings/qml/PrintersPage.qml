@@ -101,6 +101,12 @@ SettingsPage {
         return keyword;
     }
 
+    // The sheet of the printer named `name`, as it is now (null once it is gone): the sheet follows the printer while it is open.
+    function detailsOf(name: string): var {
+        const p = root.printers.find(q => q.name === name);
+        return p === undefined ? null : root.details(p);
+    }
+
     // What a printer's sheet shows.
     function details(printer: var): var {
         return {name: printer.name, title: root.displayName(printer), status: root.stateText(printer), message: printer.message,
@@ -264,7 +270,7 @@ SettingsPage {
                 inline: true
                 enabled: root.paperChoices.length > 0
                 accessibleName: qsTr("Default paper size")
-                model: root.paperChoices.length > 0 ? root.paperChoices.map(k => ({id: k, text: root.paperName(k)})) : [{id: "", text: qsTr("None")}]
+                model: root.paperChoices.length > 0 ? root.paperChoices.map(k => ({id: k, text: root.paperName(k)})) : [{id: "", text: qsTr("None", "a paper size")}]
                 value: root.paper.current
                 onPicked: id => {
                     if (id !== "")
@@ -316,6 +322,23 @@ SettingsPage {
     ErrorNote {
         system: root.system
         tag: "printers.act"
+        what: qsTr("The printers could not be changed")
+        advice: qsTr("Check that the printer is on and connected, then try again.")
+    }
+
+    SettingsGroup {
+        caption: qsTr("Scanners")
+
+        HelperAppRow {
+            place: "scan"
+            backend: root.backend
+            system: root.system
+            app: "scan"
+            appName: "Document Scanner"
+            title: qsTr("Scan a document")
+            installedText: qsTr("Document Scanner finds the scanners and the printers that scan, and saves a PDF or a picture.")
+            missingText: qsTr("Document Scanner, a free app, does it with a scanner or a printer that scans, and saves a PDF or a picture.")
+        }
     }
 
     DevNote {

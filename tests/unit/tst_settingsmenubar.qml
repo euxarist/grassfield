@@ -152,7 +152,7 @@ TestCase {
         compare(last(t.store), {"menubar.autoHide": "never"});
         named(t.page.contentItem, "Show menu bar background").toggled(true);
         compare(last(t.store), {"menubar.showBackground": true});
-        const recent = named(t.page.contentItem, "Recent documents and applications");
+        const recent = named(t.page.contentItem, "Recent documents and apps");
         compare(recent.model.map(m => m.id), ["0", "5", "10", "15", "20", "30", "50"]);
         recent.picked("20");
         compare(last(t.store), {"menubar.recentItems": 20});
@@ -169,7 +169,7 @@ TestCase {
     function test_controlsList() {
         const t = make(true);
         waitForRendering(t.page);
-        const keys = [["Desktop Name", "menubar.showDesktop"], ["Search", "menubar.showSearch"], ["Wi-Fi", "menubar.showWifi"], ["Battery", "menubar.showBattery"], ["Calm", "menubar.showCalm"], ["Sound", "menubar.showSound"], ["Now Playing", "menubar.showNowPlaying"]];
+        const keys = [["Desktop Name", "menubar.showDesktop"], ["Search", "menubar.showSearch"], ["Wi-Fi", "menubar.showWifi"], ["Battery", "menubar.showBattery"], ["Calm", "menubar.showCalm"], ["Sound", "menubar.showSound"], ["Now Playing", "menubar.showNowPlaying"], ["World Clock", "menubar.showWorldClock"]];
         for (const [title, key] of keys) {
             const box = named(t.page.contentItem, "Show " + title + " in the menu bar");
             verify(box, title);
@@ -177,11 +177,19 @@ TestCase {
             const row = rowOf(box);
             verify(row && row.check, title + ": a check row");
             compare(box.mapToItem(row, 0, 0).x, Tokens.settingsRowInset);
-            compare(row.height, Tokens.settingsRowHeight + 1);
+            // World Clock says where its weather comes from, under its name.
+            if (key === "menubar.showWorldClock") {
+                verify(row.subtitle.indexOf("wttr.in") >= 0, row.subtitle);
+                verify(row.height > Tokens.settingsRowHeight + 1);
+            } else {
+                compare(row.height, Tokens.settingsRowHeight + 1);
+            }
             verify(row.symbol !== "", title + ": its symbol, on no tile");
-            verify(box.checked, title);
+            // World Clock is off until it is asked for: it takes room, and its weather asks a service on the Internet.
+            const on = key !== "menubar.showWorldClock";
+            compare(box.checked, on, title);
             mouseClick(box);
-            compare(last(t.store), {[key]: false}, title);
+            compare(last(t.store), {[key]: !on}, title);
         }
         // The clock is always in the menu bar: its box is checked and cannot be changed, in the column of the others (UI audit of
         // 2026-12-09, 5.10: the row had no box, a hole in the column); its options.
@@ -237,7 +245,7 @@ TestCase {
 
     function test_trayItems() {
         const t = make();
-        named(t.page.contentItem, "Show status items of applications in the menu bar").toggled(false);
+        named(t.page.contentItem, "Show status items of apps in the menu bar").toggled(false);
         compare(last(t.store), {"menubar.showTrayItems": false});
     }
 }

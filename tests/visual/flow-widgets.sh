@@ -99,10 +99,11 @@ fl_check_wait "the gallery and the Center are closed" 5 center_is false
 # 4. remove: Remove Widget from the Calendar's context menu
 read -r kx ky kw kh <<<"$(rect_of calendar)"
 removed=""
-for n in 4 3 5 2 6; do
+for n in 0 1; do # Remove Widget is the last row (the move rows above it vary)
   vs_pointer abs $((kx + kw / 2)) $((ky + kh / 2)) sleep 300 rclick >/dev/null
   vs_sleep 0.8
-  for _ in $(seq 1 "$n"); do fl_tap Down; done
+  fl_tap End
+  for _ in $(seq 1 "$n"); do fl_tap Up; done
   fl_tap Return
   vs_sleep 1
   if [[ $(ws | jq 'length') == 1 ]]; then removed=$n; break; fi
@@ -110,7 +111,7 @@ for n in 4 3 5 2 6; do
   vs_pointer abs 300 700 click >/dev/null
   vs_sleep 0.5
 done
-fl_check "Remove Widget removes it (the menu row was Down x${removed:-?})" test -n "$removed"
+fl_check "Remove Widget removes it (${removed:-?} above the last row)" test -n "$removed"
 fl_check "the Clock is the one left" test "$(ws | jq -r '.[0].id')" = clock
 fl_check_wait "the removal is saved to widgets.json" 5 saved_count_is 1
 fl_shot removed >/dev/null

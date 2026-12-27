@@ -1,6 +1,7 @@
 pragma ComponentBehavior: Bound
 import QtQuick
 import Quickshell
+import Grassfield.Ui
 import qs.lib
 import qs.platform
 import qs.platform.shortcuts
@@ -10,7 +11,7 @@ import "BuiltinCommands.js" as Builtin
 import "../platform/Minimized.js" as Minimized
 
 // The built-in commands of Search beyond its five system ones (ADR-0067; docs/specs/command-palette.md slices S1, S3, S6):
-// Toggle Appearance, Trash, Show Desktop, volume and media; window commands for the window that was active when Search opened;
+// Toggle Appearance, Trash, Show Desktop, Emoji & Characters, volume and media; window commands for the window that was active when Search opened;
 // the Wi-Fi, Bluetooth, Airplane Mode, Calm and Night Light toggles. This file owns the qsTr calls and the services;
 // BuiltinCommands.js decides (titles that follow the state, availability, the guard under the lock). Every command calls the
 // function Control Center, the menu bar, the Window menu or the keys already call: no new privilege, no compositor request of
@@ -29,7 +30,7 @@ Scope {
             return "";
         const d = new Date(until);
         const same = d.toDateString() === new Date().toDateString();
-        return same ? Qt.locale().toString(d, Qt.locale().timeFormat(Locale.ShortFormat)) : Qt.locale().toString(d, Qt.locale().dateTimeFormat(Locale.ShortFormat));
+        return same ? Appearance.timeText(d) : Appearance.dateTimeText(d);
     }
 
     // ---- The remembered window (S3) -------------------------------------------------------------------------------------
@@ -55,6 +56,7 @@ Scope {
             saver: qsTr("Start Screen Saver"), saverWords: [qsTr("screensaver")],
             trashOpen: qsTr("Open Trash"), trashOpenWords: [qsTr("trash"), qsTr("bin")],
             showDesktop: qsTr("Show Desktop"), showDesktopWords: [qsTr("desktop"), qsTr("hide all windows")],
+            emoji: qsTr("Emoji & Characters"), emojiWords: [qsTr("emoji"), qsTr("smiley"), qsTr("symbol"), qsTr("special characters")],
             volumeUp: qsTr("Volume Up"), volumeUpWords: [qsTr("louder"), qsTr("sound")],
             volumeDown: qsTr("Volume Down"), volumeDownWords: [qsTr("quieter"), qsTr("sound")],
             mute: qsTr("Mute"), unmute: qsTr("Unmute"), muteWords: [qsTr("silence"), qsTr("sound")],
@@ -69,7 +71,7 @@ Scope {
             places: {
                 "left": qsTr("Left"), "right": qsTr("Right"), "top": qsTr("Top"), "bottom": qsTr("Bottom"),
                 "top-left": qsTr("Top Left"), "top-right": qsTr("Top Right"), "bottom-left": qsTr("Bottom Left"), "bottom-right": qsTr("Bottom Right"),
-                "fill": qsTr("Fill"), "center": qsTr("Center"), "previous": qsTr("Return to Previous Size")
+                "fill": qsTr("Fill"), "center": qsTr("Centre"), "previous": qsTr("Return to Previous Size")
             },
             layouts: {
                 "left-right": qsTr("Left & Right"), "right-left": qsTr("Right & Left"), "top-bottom": qsTr("Top & Bottom"), "bottom-top": qsTr("Bottom & Top"),
@@ -89,6 +91,10 @@ Scope {
             calmTurnOn: qsTr("Turn Calm On"), calmTurnOff: qsTr("Turn Calm Off"),
             calmHour: qsTr("Calm for 1 Hour"), calmTomorrow: qsTr("Calm Until Tomorrow"),
             calmName: qsTr("calm"), calmWords: [qsTr("quiet"), qsTr("do not disturb"), qsTr("focus"), qsTr("silence"), qsTr("notifications")],
+            cities: qsTr("World Clock"), citiesWords: [qsTr("time in other cities"), qsTr("time zones")], citiesHint: qsTr("Time and weather of your cities (weather from wttr.in)"),
+            hibernate: qsTr("Hibernate"), hibernateWords: [qsTr("hibernation")],
+            trackpadOn: qsTr("Turn Trackpad On"), trackpadOff: qsTr("Turn Trackpad Off"), trackpadWords: [qsTr("trackpad"), qsTr("touchpad")],
+            timer: qsTr("New Timer or Reminder"), timerWords: [qsTr("timer"), qsTr("reminder"), qsTr("alarm")], timerHint: qsTr("Or type it here: “timer 10 min”, “reminder 3 pm call Awa”"),
             nightLightTurnOn: qsTr("Turn Night Light On"), nightLightTurnOff: qsTr("Turn Night Light Off"), nightLightWords: [qsTr("warm colors"), qsTr("blue light")]
         };
         const refuses = () => SessionState.refuses("search");
@@ -109,8 +115,10 @@ Scope {
             emptyTrash: () => Popups.confirm(qsTr("Are you sure you want to permanently erase the items in the Trash?"), qsTr("You can’t undo this action."), qsTr("Empty Trash"), "emptytrash", {}, true, root.screenName),
             openTrash: () => Trash.open(),
             startSaver: () => root.startSaver(),
-            // The keys' own request, answered in process (platform/shortcuts): the volume keys, with their on-screen feedback, and Show Desktop.
+            // The keys' own request, answered in process (platform/shortcuts): the volume keys, with their on-screen feedback, Show Desktop
+            // and Emoji & Characters (the panel opens at the pointer, over the window Search opened over).
             showDesktop: () => Shortcuts.deliver({target: "windows", fn: "showDesktop", args: []}),
+            emoji: () => Shortcuts.deliver({target: "emoji", fn: "toggle", args: []}),
             volume: direction => Shortcuts.deliver({target: "volume", fn: direction, args: []}),
             media: verb => verb === "toggle" ? Media.togglePlaying() : verb === "next" ? Media.next() : Media.previous()
         };
@@ -145,7 +153,18 @@ Scope {
             calmFor: kind => Notifications.setCalmFor(kind),
             nightLight: on => NightShift.setOn(on)
         };
+        const stateTools = {
+            canHibernate: Power.canHibernate,
+            trackpad: {present: Touchpad.present, off: Touchpad.off}
+        };
+        const actTools = {
+            cities: () => Shortcuts.deliver({target: "menubar", fn: "open", args: ["worldclock", root.screenName]}),
+            hibernate: () => Power.hibernateNow(),
+            trackpad: off => Touchpad.setOff(off),
+            timer: () => Countdowns.openField(root.screenName)
+        };
         return Builtin.systemCommands(t, stateSystem, actSystem, refuses)
+            .concat(Builtin.toolCommands(t, stateTools, actTools, refuses))
             .concat(Builtin.windowCommands(t, ctx, actWindow, refuses))
             .concat(Builtin.toggleCommands(t, stateToggles, actToggles, refuses));
     }

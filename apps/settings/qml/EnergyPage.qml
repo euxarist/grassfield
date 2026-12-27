@@ -77,7 +77,8 @@ SettingsPage {
 
             ComboBox {
                 inline: true
-                enabled: root.pendingMode === "" && root.modes.length > 0
+                // Not while a choice is on its way (setMode refuses a second one): a disabled control gives its focus away.
+                enabled: root.modes.length > 0
                 accessibleName: qsTr("Energy Mode")
                 model: root.modes.map(id => ({id: id, text: root.modeNames[id]}))
                 value: root.mode
@@ -105,6 +106,7 @@ SettingsPage {
     ErrorNote {
         system: root.system
         tag: "energy.act"
+        what: qsTr("The energy mode could not be changed")
     }
 
     DevNote {

@@ -63,6 +63,12 @@ ShellRoot {
         ["dock.endTask", true, () => Settings.dockEndTask === true],
         ["dock.minimizeEffect", "shrink", () => Settings.dockMinimizeEffect === "shrink"],
         ["desktop.showIcons", false, () => Settings.desktopShowIcons === false],
+        ["desktop.iconSize", "large", () => Settings.desktopIconSize === "large"],
+        ["desktop.iconSize", "bogus", () => Settings.desktopIconSize === "medium"],
+        ["desktop.sortBy", "name", () => Settings.desktopSortBy === "name"],
+        ["desktop.sortBy", "bogus", () => Settings.desktopSortBy === "none"],
+        ["desktop.showVolumes", false, () => Settings.desktopShowVolumes === false],
+        ["desktop.groupKinds", true, () => Settings.desktopGroupKinds === true],
         ["menubar.showBackground", true, () => Settings.menubarShowBackground === true],
         ["menubar.autoHide", "always", () => Settings.menubarAutoHide === "always"],
         ["menubar.autoHide", "bogus", () => Settings.menubarAutoHide === "fullscreen"],
@@ -74,6 +80,8 @@ ShellRoot {
         ["menubar.showBatteryPercentage", false, () => Settings.menubarShowBatteryPercentage === false],
         ["menubar.showCalm", false, () => Settings.menubarShowCalm === false],
         ["menubar.showScreenCapture", true, () => Settings.menubarShowScreenCapture === true],
+        ["menubar.showWorldClock", true, () => Settings.menubarShowWorldClock === true],
+        ["menubar.worldClockZones", ["Asia/Tokyo"], () => Settings.menubarWorldClockZones.length === 1 && Settings.menubarWorldClockZones[0] === "Asia/Tokyo"],
         ["menubar.showDesktop", false, () => Settings.menubarShowDesktop === false],
         ["menubar.clockDate", "never", () => Settings.menubarClockDate === "never"],
         ["menubar.clockDate", "bogus", () => Settings.menubarClockDate === "auto"],
@@ -120,6 +128,7 @@ ShellRoot {
         ["lock.message", "Back at 3", () => Settings.lockMessage === "Back at 3"],
         ["lock.message", "two\nlines", () => Settings.lockMessage === ""],
         ["energy.preventSleep", false, () => Settings.energyPreventSleep === false],
+        ["energy.batterySleepMinutes", 30, () => Settings.energyBatterySleepMinutes === 30],
         ["search.showApps", false, () => Settings.searchShowApps === false],
         ["search.showDocuments", false, () => Settings.searchShowDocuments === false],
         ["search.showRecents", false, () => Settings.searchShowRecents === false],
@@ -164,7 +173,9 @@ ShellRoot {
         ["icons.folderColor", "#8e5bea", () => Settings.folderColor === "#8e5bea"],
         ["pointer.size", 48, () => Settings.pointerSize === 48],
         ["pointer.outlineColor", "#ff0000", () => Settings.pointerOutlineColor === "#ff0000"],
-        ["pointer.fillColor", "#00ff00", () => Settings.pointerFillColor === "#00ff00"]
+        ["pointer.fillColor", "#00ff00", () => Settings.pointerFillColor === "#00ff00"],
+        ["pointer.doubleClickMs", 900, () => Settings.doubleClickMs === 900],
+        ["pointer.openWithOneClick", true, () => Settings.openWithOneClick === true]
     ]
 
     // As shell.qml: the settings drive Appearance (appearance is "light" from the first step on).

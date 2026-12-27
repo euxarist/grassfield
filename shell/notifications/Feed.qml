@@ -11,7 +11,7 @@ import qs.widgets
 import "CenterLogic.js" as CenterLogic
 
 // Le Fil / The Feed (N7; cahier des charges § 6.7, R-4.8.5, R-7.7; docs/design-system.md sections 4.3, 8 and 12.11): the history
-// of the notifications, a column at the right of the screen under the menu bar, opened from the clock, SUPER+N or IPC. Every
+// of the notifications, a column at the right of the screen under the menu bar, opened from the clock, Super+Ctrl+H or IPC. Every
 // surface in it is Highland Mist of the notification class. From the top:
 //  * the head: one Mist plate with the name "The Feed" (Fraunces, the small heading: the Feed's own title, R-5.3.2), Calm's
 //    switch (Calm, the one mode: calm.on) and, while there are notifications, Clear All;
@@ -121,6 +121,11 @@ Variants {
 
         Region {
             id: passThrough
+        }
+
+        // The screen zoom follows the keyboard here.
+        ZoomFollow {
+            screen: win.modelData
         }
 
         KeyboardRelease {
@@ -326,6 +331,7 @@ Variants {
                 if (!Notifications.galleryWanted)
                     return;
                 Notifications.galleryWanted = false;
+                panelItem.galleryFromDesktop = true;
                 panelItem.galleryOpen = true;
             }
 
@@ -382,14 +388,16 @@ Variants {
                 // Widgets: the gallery overlay, the context menu of a placed widget and the Weather widget's Edit Location…
                 // popover (ADR-0045 OC-14), which opens where the menu was.
                 property bool galleryOpen: false
+                // The gallery was opened from the desktop's menu, not from the button below.
+                property bool galleryFromDesktop: false
                 property var menuEntry: null
                 property var editEntry: null
                 property real menuX: 0
                 property real menuY: 0
                 property Item menuReturn: null
                 // Room left of the cards for the x of a card, which sticks out of its top-left corner (the list is that
-                // much wider and taller; the cards keep their place).
-                readonly property int gutter: Math.ceil(Tokens.notificationCloseSize / 3)
+                // much wider and taller; the cards keep their place), and for the keyboard ring round that x: the list clips.
+                readonly property int gutter: Math.ceil(Tokens.notificationCloseSize / 3) + Tokens.controlFocusOutline
 
                 function openWidgetMenu(tile: Item, x: real, y: real, entry: var): void {
                     const p = tile.mapToItem(panelItem, x, y);
@@ -462,6 +470,13 @@ Variants {
                     onActivated: list.tabStep(false)
                 }
 
+                // Ctrl+Z takes the last clear back, as the head's Undo.
+                Shortcut {
+                    sequences: [StandardKey.Undo]
+                    enabled: win.open && Notifications.canUndoClear && !panelItem.galleryOpen && panelItem.menuEntry === null && panelItem.editEntry === null
+                    onActivated: Notifications.undoClear()
+                }
+
                 opacity: hostItem.panelMotion.opacity
 
                 // The head (docs/design-system.md 12.11, FeedHead.qml): one Mist plate across the column, always there while the
@@ -472,17 +487,29 @@ Variants {
                     width: parent.width
                     calm: Notifications.calm
                     clearShown: list.count > 0
+                    undoShown: Notifications.canUndoClear
                     // Over the head at rest, not where the sliding column was when the plate was made.
                     backdropRect: Qt.rect(panelItem.restRect.x, panelItem.restRect.y, panelItem.width, head.height)
                     onCalmToggled: on => Notifications.setCalm(on)
                     onClearAllRequested: Notifications.clearAll()
+                    onUndoRequested: Notifications.undoClear()
                     Component.onCompleted: hostItem.addSurface(head.plate, false, Tokens.radiusBanner, null)
+                }
+
+                // The clock's card: timers and reminders.
+                FeedCountdowns {
+                    id: countdowns
+                    objectName: "feedCountdowns"
+                    y: head.height + Tokens.notificationBannerGap
+                    width: parent.width
+                    backdropRect: Qt.rect(panelItem.restRect.x, panelItem.restRect.y + countdowns.y, panelItem.width, countdowns.height)
+                    Component.onCompleted: hostItem.addSurface(countdowns.plate, false, Tokens.radiusBanner, null)
                 }
 
                 NotificationList {
                     id: list
                     x: -panelItem.gutter
-                    y: head.height + Tokens.notificationBannerGap - panelItem.gutter
+                    y: countdowns.y + countdowns.height + Tokens.notificationBannerGap - panelItem.gutter
                     width: parent.width + panelItem.gutter
                     host: hostItem
                     panel: panelItem
@@ -490,6 +517,10 @@ Variants {
                     closeTarget: closeDisk
                     headTarget: head.calmSwitch
                     clearTarget: head.clearAllButton
+                    undoTarget: head.undoButton
+                    timersCard: countdowns
+                    timersTarget: countdowns.field
+                    timersLast: countdowns.lastStop
                     // As tall as its content (the area below the last card is outside the list, so a click there closes);
                     // the footer sits one spacing.lg below it, or at the bottom of the column when the list fills it.
                     bottomReserve: widgetsFooter.height + Tokens.spacingLg
@@ -571,7 +602,10 @@ Variants {
                         backdropRect: panelItem.restRect
                         anchors.verticalCenter: parent.verticalCenter
                         text: qsTr("Edit Widgets")
-                        onClicked: panelItem.galleryOpen = true
+                        onClicked: {
+                            panelItem.galleryFromDesktop = false;
+                            panelItem.galleryOpen = true;
+                        }
                     }
 
                     // Close: the footer's Mist disc with the shared compact icon button on it, round, the one close symbol
@@ -672,6 +706,7 @@ Variants {
                 sourceComponent: WidgetGallery {
                     screenName: (win.modelData ? win.modelData.name : "")
                     surfaceHost: hostItem
+                    fromDesktop: panelItem.galleryFromDesktop
                     onClosed: {
                         panelItem.galleryOpen = false;
                         panelItem.forceActiveFocus();

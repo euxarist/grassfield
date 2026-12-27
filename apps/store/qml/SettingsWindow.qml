@@ -37,16 +37,19 @@ Window {
     function catalogLine(): string {
         switch (root.catalog.problem) {
         case "unconfigured":
-            return qsTr("No catalog yet: this version of Grassfield has no catalog host.");
+            return qsTr("The catalogue isn’t online yet.");
         case "untrusted":
-            return qsTr("The catalog could not be verified: no trusted Grassfield key is installed yet.");
+            return qsTr("The catalogue could not be verified: no trusted Grassfield key is installed yet.");
         case "refused":
-            return qsTr("The catalog could not be verified.");
+            return qsTr("The catalogue could not be verified.");
         case "unavailable":
-            return root.catalog.inUse ? qsTr("The catalog could not be fetched; the copy from %1 is in use.").arg(root.catalog.date)
-                                      : qsTr("The catalog could not be fetched.");
+            return root.catalog.inUse ? qsTr("The catalogue could not be fetched; the copy from %1 is in use.").arg(root.catalog.date)
+                                      : qsTr("The catalogue could not be fetched.");
         }
-        return root.catalog.inUse ? qsTr("The catalog from %1, verified.").arg(root.catalog.date) : "";
+        // Older than 30 days (SR29): said here, where it is of use, not over the pages; Refresh fetches the newest there is.
+        if (root.catalog.inUse && root.catalog.old)
+            return qsTr("The catalogue from %1, verified. It may be out of date.").arg(root.catalog.date);
+        return root.catalog.inUse ? qsTr("The catalogue from %1, verified.").arg(root.catalog.date) : "";
     }
 
     function flatpakLine(): string {
@@ -138,10 +141,13 @@ Window {
                     onToggled: on => root.setPreference("store.sources.flathub", on)
                 }
 
-                // Turned on while Flathub could not be added (offline, or Flathub unreachable): it is, once it can be.
+                // Being added, a minute at most; then, when it could not be (offline, or Flathub unreachable): it is, once it can be.
                 SettingsLine {
-                    visible: root.sources.flatpak && root.sources.flathub && !root.sources.flathubReady && !root.backend.refreshing
+                    visible: root.sources.flatpak && root.sources.flathub && !root.sources.flathubReady
+                             && (!root.backend.refreshing || root.sources.flathubProblem === "adding")
+                    objectName: "flathubLine"
                     text: root.sources.flathubProblem === "dev" ? qsTr("dev: not applied")
+                        : root.sources.flathubProblem === "adding" || root.sources.flathubProblem === "" ? qsTr("Adding Flathub…")
                                                                 : qsTr("Flathub couldn’t be reached. The Store adds it once you’re online; Refresh tries again.")
                 }
 
@@ -183,7 +189,7 @@ Window {
             }
 
             SettingsGroup {
-                title: qsTr("Catalog")
+                title: qsTr("Catalogue")
 
                 SettingsLine {
                     text: qsTr("Channel: %1").arg(root.catalog.channel === "beta" ? qsTr("Beta") : qsTr("Stable"))
@@ -219,7 +225,7 @@ Window {
                 title: qsTr("What the Store fetches")
 
                 SettingsLine {
-                    text: qsTr("The Grassfield catalog, from Grassfield’s package host: when the Store opens, at most every 6 hours, and on Refresh.")
+                    text: qsTr("The Grassfield catalogue, from Grassfield’s package host: when the Store opens, at most every 6 hours, and on Refresh.")
                 }
 
                 SettingsLine {
