@@ -4,6 +4,7 @@
 #include "archivejob.h"
 #include "filelogic.h"
 #include "launchguard.h"
+#include "serversession.h"
 #include "workers.h"
 
 #include <KIO/FileCopyJob>
@@ -70,6 +71,7 @@ void LocalCopy::start()
     m_path = m_folder + QLatin1Char('/') + name;
     KIO::FileCopyJob *copy = KIO::file_copy(m_source, QUrl::fromLocalFile(m_path), 0600, KIO::HideProgressInfo);
     copy->setUiDelegate(nullptr);
+    ServerSession::join(copy);
     connect(copy, &KJob::processedAmountChanged, this, [this](KJob *job, KJob::Unit unit, qulonglong amount) {
         if (unit == KJob::Bytes && m_most >= 0 && amount > qulonglong(m_most)) {
             removeSubjob(job);
