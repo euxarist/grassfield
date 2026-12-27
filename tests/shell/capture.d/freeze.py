@@ -432,10 +432,14 @@ if st:
                 "cancelfalse": json.dumps({"v": 1, "token": tok, "cancel": False}),
                 "garbage": "{" * 4000, "notjson": "hello", "nonascii": json.dumps({"v": 1, "token": tok, "geometry": GOOD}) + "é",
                 "array": "[1]"}.get(kind, good)
+        # The helper reads all along: the mode is set before the content, and the bait keeps a second name of its own. Without it,
+        # taking the hard link away between the helper's open and its check left one name: a valid choice, and the wait ended.
         path = bait if kind in ("link", "hardlink") else choice
-        with open(path, "wb") as f:
+        with os.fdopen(os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, mode), "wb") as f:
+            os.fchmod(f.fileno(), mode)
             f.write(body.encode("utf-8"))
-        os.chmod(path, mode)
+        if not os.path.lexists(bait + ".kept"):
+            os.link(bait, bait + ".kept")
         if kind == "link":
             os.symlink(bait, choice)
         elif kind == "hardlink":
