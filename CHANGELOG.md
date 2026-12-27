@@ -4,7 +4,7 @@ All notable changes of Grassfield Desktop. The version of every package, library
 file at the repository root (`scripts/dev/check-version.sh`, part of `just check`, keeps the consumers equal to it).
 Format: one section per version, newest first.
 
-## 1.0.0-rc16 (release candidate, 2026-12-26)
+## 1.0.0-rc16 (release candidate, 2026-12-27)
 
 The second, complete audit of 25 December (docs/testing/ui-audit-2026-12-25.md: 514 findings, and the state of each). The choices it took are in
 the cahier des charges, section 13 (Q-84 to Q-127), and in docs/testing/decisions-2026-12-26.md for the owner.

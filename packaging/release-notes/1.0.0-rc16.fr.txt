@@ -2,7 +2,7 @@ Votre travail est à l’abri : serveurs, annulation, corbeille, rien ne se perd
 Fichiers fait plus : archives, deux dossiers côte à côte, aperçu de tout.
 Un Terminal propre à Grassfield s’ouvre là où foot s’ouvrait.
 La recherche range vos fenêtres, trouve un fichier avec une phrase, lance les menus.
-Des sauvegardes, dans Réglages : chaque heure, chiffrées, sur un disque ou un serveur.
+Des sauvegardes, dans Réglages : chaque heure, chiffrées, sur un disque, un partage ou un cloud.
 Connect, désactivé au départ, relie votre téléphone ou un autre ordinateur.
 Les raccourcis et les dispositions se changent, et une aide est dans le menu.
 Minuteurs, volume par app, filtres de couleur : chacun là où on le cherche.
