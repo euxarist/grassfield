@@ -110,7 +110,9 @@ part_one() {
   cp "$c/vault.kept" "$c/vault.json"
   head -c 60M /dev/urandom >"$home/Documents/large"
   before=$(snaps "$t/usb" | jq length)
-  gb run --scheduled &
+  # restic writes 4 MiB a second here: the stop comes while it works, however fast the computer.
+  printf '#!/bin/sh\nexec %q --limit-upload 4096 "$@"\n' "$restic" >"$t/slow-restic" && chmod +x "$t/slow-restic"
+  restic=$t/slow-restic gb run --scheduled &
   for _ in $(seq 500); do grep -qs '"phase":"backup"' "$c/run/grassfield/backup-progress.json" && break; sleep 0.02; done
   kill -TERM "$(jq -r .pid "$c/run/grassfield/backup-progress.json")"
   wait $!
