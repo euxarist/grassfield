@@ -29,7 +29,8 @@ struct PlannedPackage {
 
 // pacman -Qu: the packages whose update did not finish, those the user holds with IgnorePkg ("[ignored]") left out (S12).
 QStringList unfinishedUpdates(const QByteArray &pacmanQu);
-// pacman -S --print --print-format '%n %v %r %s %l': one package per line; a malformed line makes the whole plan empty.
+// pacman -S --print --print-format '%n %v %r %s %l': one package per line; a malformed line, or a version that is not written as one,
+// makes the whole plan empty.
 QList<PlannedPackage> parsePlan(const QByteArray &out);
 // pacman -Si of several packages: name -> installed size in bytes.
 QHash<QString, qint64> installedSizes(const QByteArray &pacmanSi);
@@ -191,5 +192,8 @@ RemovePlan checkSetupRemove(const QStringList &packages, const SetupCheck &setup
 // `info` asks the AUR (aur.h aurInfo). The repositories' packages are in `packages`, the AUR's in `built`.
 InstallPlan checkAurInstall(const QString &name, const SetupCheck &setup, const std::function<AurAnswer(const QStringList &)> &info,
                             const DenyList &deny, const PlanTools &tools, bool online, bool ownOperation);
+// Its second half, for packages of the AUR whose names are settled (an install's; those `grassland upgrade` updates): what building
+// `names` builds with them and brings from the repositories. The deny list is for what they bring.
+InstallPlan checkAurBuild(const QStringList &names, const std::function<AurAnswer(const QStringList &)> &info, const DenyList &deny, const PlanTools &tools, bool online);
 
 } // namespace grassfield::store
