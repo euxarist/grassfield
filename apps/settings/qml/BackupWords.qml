@@ -62,6 +62,8 @@ QtObject {
             return qsTr("Cannot be reached");
         case "full":
             return qsTr("Full");
+        case "homefull":
+            return qsTr("This computer’s disk is full");
         case "metered":
             return qsTr("Waiting for a connection that isn’t metered");
         }
@@ -127,6 +129,8 @@ QtObject {
             return qsTr("The battery is low: the backup waits for the power adapter.");
         case "full":
             return qsTr("There is no space left in this place.");
+        case "homefull":
+            return qsTr("There isn’t enough space left on this computer’s disk. Free some, then try again.");
         case "readonly":
             return qsTr("This place cannot be written to.");
         case "busy":
@@ -153,10 +157,23 @@ QtObject {
             return qsTr("This port isn’t valid.");
         case "folder":
             return qsTr("This folder isn’t valid.");
-        case "aside":
-            return qsTr("The current files could not be set aside, so nothing was replaced.");
+        case "plain":
+            return qsTr("This address isn’t encrypted: someone on the way could see and change what is sent. Use https://, or accept it below.");
+        case "onplace":
+            return qsTr("The backups are there: the sheet would be lost with them. Choose another disk or folder.");
+        case "interrupted":
+            return qsTr("The computer or the program stopped before the end.");
         }
         return qsTr("Something went wrong. Try again in a moment.");
+    }
+
+    // The last restore, in one line and the next ones: how it ended, and where the files it replaced are.
+    function restored(last: var): string {
+        const name = last.folder.substring(last.folder.lastIndexOf("/") + 1);
+        const where = name === "" ? "" : last.mode === "new" ? qsTr("The files are in “%1”, in your home folder.").arg(name)
+            : qsTr("The versions that were replaced are in “%1”, in your home folder.").arg(name);
+        const how = last.reason === "" ? qsTr("Last restore: %1").arg(when(last.time)) : qsTr("The last restore did not finish. %1").arg(reason(last.reason));
+        return where === "" ? how : how + "\n" + where;
     }
 
     // What a run does now.

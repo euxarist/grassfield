@@ -42,6 +42,12 @@ TestCase {
         compare(s.places.length, 1, "malformed places dropped");
         compare(s.places[0].damaged, false);
         compare(Backups.parseBackups({ok: true, snapshots: [{id: "abcdef0123", time: 5, host: "moss"}, {id: "zz", time: 5}, {id: "abcdef0123", time: 0}]}).length, 1);
+        // This computer's newest first of all, and whose the others are.
+        const list = Backups.parseBackups({ok: true, snapshots: [{id: "aaaaaaaa", time: 9, host: "moss"}, {id: "bbbbbbbb", time: 5, host: "moss", own: true}]});
+        compare(list.map(s => s.from), ["moss", ""]);
+        compare(Backups.firstBackup(list), "bbbbbbbb");
+        compare(Backups.firstBackup(list.slice(0, 1)), "aaaaaaaa");
+        compare(Backups.firstBackup([]), "");
     }
 
     function test_states() {
@@ -76,6 +82,10 @@ TestCase {
         const s3 = {endpoint: "https://e", bucket: "b", accessKey: "k"};
         compare(Backups.setupRequest("s3", s3, false), null);
         compare(Backups.setupRequest("s3", Object.assign({secretKey: "s"}, s3), false).secretKey, "s");
+        compare(Backups.setupRequest("s3", Object.assign({secretKey: "s"}, s3), false).plain, false);
+        const plain = Object.assign({secretKey: "s"}, s3, {endpoint: "HTTP://nas:9000"});
+        compare(Backups.setupRequest("s3", plain, false), null, "no encryption: the person has to accept it");
+        compare(Backups.setupRequest("s3", Object.assign({plain: true}, plain), false).plain, true);
         compare(Backups.setupRequest("sftp", {host: "h", user: "u", port: ""}, false).port, 0);
         compare(Backups.setupRequest("sftp", {host: "h", user: "u", port: "x"}, false), null);
         compare(Backups.setupRequest("tape", {}, false), null);
@@ -232,6 +242,28 @@ TestCase {
         compare(named(t.item, "backupsHeadline").subtitle, "Automatic backups start once the recovery sheet is saved.");
     }
 
+    function test_lastRestore() {
+        const t = make(pageComp);
+        const row = () => findAll(t.item, i => i.title === "Restore…")[0];
+        const show = extra => t.backend.finished("backup.state", true, stateJson({lastRestore: Object.assign({time: Date.now(), mode: "place", folder: "", replaced: 0, reason: ""}, extra)}));
+        show({});
+        verify(row().subtitle.startsWith("Last restore: "));
+        compare(named(t.item, "backupsMissed"), null);
+        show({folder: "/home/ada/Replaced by a restore (2026-12-26 10.00)", replaced: 4});
+        verify(row().subtitle.indexOf("replaced are in “Replaced by a restore (2026-12-26 10.00)”") > 0);
+        show({reason: "interrupted", folder: "/home/ada/Replaced by a restore (2026-12-26 10.00)"});
+        verify(row().subtitle.startsWith("The last restore did not finish. The computer or the program stopped"));
+        verify(row().subtitle.indexOf("are in “Replaced by a restore") > 0, "where the replaced files are is said whatever happened");
+        show({missed: 3, missedNames: ["Music", 7, "D/<b>film</b>"]});
+        const missed = named(t.item, "backupsMissed");
+        compare(missed.title, "3 items did not come back");
+        verify(missed.subtitle.indexOf("film") < 0);
+        button(missed, "Show").clicked();
+        verify(missed.subtitle.endsWith("\nMusic\nD/<b>film</b>\nand 1 more"));
+        t.backend.finished("backup.state", true, stateJson({running: true, lastRestore: {time: 5, missed: 3}}));
+        compare(named(t.item, "backupsMissed"), null, "nothing of the last one while another one runs");
+    }
+
     function test_running() {
         const t = make(pageComp);
         t.backend.finished("backup.state", true, stateJson({running: true, progress: {operation: "backup", phase: "backup", name: "Blue disk", fraction: 0.426}}));
@@ -248,7 +280,7 @@ TestCase {
         const t = make(pageComp);
         const unknown = t.item.words.reason("?");
         for (const code of ["absent", "missing", "other", "none", "needsKey", "key", "vault", "sheet", "offline", "login", "hostkey", "metered", "battery", "full", "readonly",
-                "busy", "occupied", "already", "outside", "aside", "stopped", "program", "state", "address", "bucket", "user", "port", "folder"])
+                "busy", "occupied", "already", "outside", "homefull", "onplace", "plain", "interrupted", "stopped", "program", "state", "address", "bucket", "user", "port", "folder"])
             verify(t.item.words.reason(code) !== unknown, code);
     }
 
@@ -278,6 +310,19 @@ TestCase {
         t.backend.finished(sheet.tag, true, '{"ok":true,"id":"0a1b2c3d","sheet":false}');
         verify(!sheet.shown);
         compare(added, [false]);
+        // Without encryption: said, accepted for this address only.
+        sheet.openFor(false);
+        sheet.kind = "s3";
+        sheet.form.endpointField.text = "http://nas:9000";
+        sheet.form.bucketField.text = "files";
+        sheet.form.accessKeyField.text = "AK";
+        sheet.form.secretKeyField.text = "s";
+        verify(!sheet.confirmEnabled);
+        sheet.form.plainSwitch.checked = true;
+        verify(sheet.confirmEnabled);
+        sheet.form.endpointField.text = "http://nas:9001";
+        verify(!sheet.confirmEnabled);
+        sheet.kind = "folder";
         // A folder that holds backups of another key: the key is asked for in the same sheet.
         sheet.openFor(false);
         compare(sheet.form.endpointField.text, "");
@@ -305,6 +350,9 @@ TestCase {
         t.item.confirm();
         verify(!t.item.shown);
         t.item.openSheet();
+        t.item.saveTo("/run/media/ada/Blue/sheet.txt");
+        t.backend.finished(t.item.tag, false, '{"ok":false,"reason":"onplace"}');
+        verify(t.item.shown && t.item.errorText.indexOf("lost with them") > 0, "not on the backup disk: another one can be chosen");
         t.item.saveTo("/run/media/ada/Key/sheet.txt");
         t.backend.finished(t.item.tag, true, '{"ok":true,"sameDisk":false}');
         verify(!t.item.shown);

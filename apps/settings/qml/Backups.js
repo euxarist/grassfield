@@ -4,6 +4,7 @@
 // requests sent to it. No I/O and no words here: the pane and its sheets ask through SystemService.backup, BackupWords.qml says it.
 
 const KINDS = ["folder", "disk", "s3", "sftp"];
+const MOST_NAMES = 100;
 
 // The answer of any verb: the program's object, or {ok: false, reason: "failed"} for anything that is not one.
 function parseAnswer(ok, text) {
@@ -68,7 +69,8 @@ function parseState(answer) {
         next: count(answer.next),
         running: answer.running === true,
         progress: answer.running === true ? progress : null,
-        lastRestore: count(r.time) > 0 ? {time: r.time, folder: text(r.folder), mode: text(r.mode), replaced: count(r.replaced), reason: text(r.reason)} : null
+        lastRestore: count(r.time) > 0 ? {time: r.time, folder: text(r.folder), mode: text(r.mode), replaced: count(r.replaced), reason: text(r.reason), missed: count(r.missed),
+            missedNames: (Array.isArray(r.missedNames) ? r.missedNames : []).filter(n => typeof n === "string" && n !== "").slice(0, MOST_NAMES)} : null
     };
 }
 
@@ -111,14 +113,21 @@ function outlook(state, now) {
     return state.next > now ? "next" : "";
 }
 
-// The request that adds a place, from the sheet's fields (all strings); null while one it needs is empty.
+// An online storage reached without encryption: the person has to accept it.
+function isPlain(endpoint) {
+    return /^\s*http:\/\//i.test(text(endpoint));
+}
+
+// The request that adds a place, from the sheet's fields (strings, and `plain`); null while one it needs is empty.
 function setupRequest(kind, f, connect) {
     const t = name => text(f[name]).trim();
     let r = null;
     if (kind === "folder" && t("path") !== "")
         r = {kind: "folder", path: f.path};
-    else if (kind === "s3" && t("endpoint") !== "" && t("bucket") !== "" && t("accessKey") !== "" && t("secretKey") !== "")
-        r = {kind: "s3", endpoint: t("endpoint"), bucket: t("bucket"), region: t("region"), folder: t("folder"), accessKey: t("accessKey"), secretKey: t("secretKey")};
+    else if (kind === "s3" && t("endpoint") !== "" && t("bucket") !== "" && t("accessKey") !== "" && t("secretKey") !== ""
+        && (f.plain === true || !isPlain(f.endpoint)))
+        r = {kind: "s3", endpoint: t("endpoint"), bucket: t("bucket"), region: t("region"), folder: t("folder"), accessKey: t("accessKey"), secretKey: t("secretKey"),
+            plain: isPlain(f.endpoint)};
     else if (kind === "sftp" && t("host") !== "" && t("user") !== "" && /^[0-9]{0,5}$/.test(t("port")))
         r = {kind: "sftp", host: t("host"), user: t("user"), port: Number(t("port")), folder: t("folder")};
     if (r === null)
@@ -136,12 +145,18 @@ function setupRequest(kind, f, connect) {
     return r;
 }
 
-// The backups of a place (`snapshots`), newest first.
+// The backups of a place (`snapshots`), newest first; `from`: the other computer that made it, "" for this one.
 function parseBackups(answer) {
     if (!answer.ok || !Array.isArray(answer.snapshots))
         return [];
     return answer.snapshots.filter(s => s && /^[0-9a-f]{8,64}$/.test(text(s.id)) && count(s.time) > 0)
-        .map(s => ({id: s.id, time: s.time, host: text(s.host), files: count(s.files), bytes: count(s.bytes)}));
+        .map(s => ({id: s.id, time: s.time, own: s.own === true, from: s.own === true ? "" : text(s.host), files: count(s.files), bytes: count(s.bytes)}));
+}
+
+// The one proposed first: the newest of this computer, else the newest.
+function firstBackup(list) {
+    const own = list.find(s => s.own);
+    return own !== undefined ? own.id : list.length > 0 ? list[0].id : "";
 }
 
 // "/home/ada/Videos" as "Videos", inside the home; the whole path elsewhere.

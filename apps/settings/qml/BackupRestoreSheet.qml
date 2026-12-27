@@ -59,7 +59,7 @@ Sheet {
             if (tag === root.listTag) {
                 const answer = Backups.parseAnswer(ok, output);
                 root.list = Backups.parseBackups(answer);
-                root.backupId = root.list.length > 0 ? root.list[0].id : "";
+                root.backupId = Backups.firstBackup(root.list);
                 if (!answer.ok)
                     root.errorText = words.reason(answer.reason);
                 else if (root.list.length === 0)
@@ -111,7 +111,7 @@ Sheet {
                         objectName: "backupPicker"
                         visible: root.list !== null && root.list.length > 0
                         accessibleName: qsTr("Backup")
-                        model: (root.list ?? []).map(s => ({id: s.id, text: words.whenAlone(s.time)}))
+                        model: (root.list ?? []).map(s => ({id: s.id, text: s.from === "" ? words.whenAlone(s.time) : qsTr("%1, from “%2”", "a date, another computer").arg(words.whenAlone(s.time)).arg(s.from)}))
                         value: root.backupId
                         onPicked: id => root.backupId = id
                     }

@@ -138,6 +138,10 @@ Window {
             return qsTr("There isn’t enough space on this disk.");
         case "readonly":
             return qsTr("This folder can’t be written to.");
+        case "homefull":
+            return qsTr("There isn’t enough space on this computer’s disk.");
+        case "kept":
+            return qsTr("The Vault or the settings of the backups are in this folder, so it can only come back beside the current one.");
         case "trash":
             return qsTr("The current version can’t go to the Trash, so nothing was replaced.");
         case "outside":
@@ -713,7 +717,8 @@ Window {
                     const names = Versions.placeNames(root.version, root.destinations);
                     const count = qsTr("%1 of %2").arg(root.versions.length - root.index).arg(root.versions.length);
                     const where = qsTr("Kept in: %1").arg(names.join(", "));
-                    return root.versions.length > 1 ? count + " · " + where : where;
+                    const from = root.version && root.version.from ? " · " + qsTr("From “%1”", "another computer").arg(root.version.from) : "";
+                    return (root.versions.length > 1 ? count + " · " + where : where) + from;
                 }
             }
 

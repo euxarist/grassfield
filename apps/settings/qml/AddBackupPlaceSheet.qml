@@ -26,7 +26,7 @@ Sheet {
         name: root.form.nameField.text, path: root.folderPath, endpoint: root.form.endpointField.text, bucket: root.form.bucketField.text,
         region: root.form.regionField.text, accessKey: root.form.accessKeyField.text, secretKey: root.form.secretKeyField.text,
         host: root.form.hostField.text, port: root.form.portField.text, user: root.form.userField.text, folder: root.form.folderField.text,
-        key: root.form.keyField.text, sheet: root.sheetPath}, root.connect)
+        plain: root.form.plainSwitch.checked, key: root.form.keyField.text, sheet: root.sheetPath}, root.connect)
 
     // The place is there. `sheetSaved`: its key is already on a saved recovery sheet.
     signal added(bool sheetSaved)
@@ -180,10 +180,12 @@ Sheet {
         readonly property alias userField: user
         readonly property alias folderField: folder
         readonly property alias keyField: key
+        readonly property alias plainSwitch: plain
 
         function clear(): void {
             for (const f of [name, endpoint, bucket, region, accessKey, secretKey, host, port, user, folder, key])
                 f.text = "";
+            plain.checked = false;
         }
 
         spacing: Tokens.spacingSm
@@ -218,6 +220,17 @@ Sheet {
             id: endpoint
             visible: root.kind === "s3"
             placeholderText: qsTr("Address (https://…)")
+            onTextChanged: plain.checked = false // said once, for one address
+        }
+        SettingsRow {
+            visible: root.kind === "s3" && Backups.isPlain(endpoint.text)
+            width: parent.width
+            title: qsTr("Connect without encryption")
+            subtitle: words.reason("plain")
+            Switch {
+                id: plain
+                accessibleName: qsTr("Connect without encryption")
+            }
         }
         Field {
             id: bucket

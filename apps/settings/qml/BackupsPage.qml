@@ -33,6 +33,9 @@ SettingsPage {
     readonly property bool setUp: root.backups !== null && root.backups.places.length > 0
     readonly property bool busy: root.system.busy("backup.act")
     readonly property bool running: root.backups !== null && root.backups.running
+    // How the last restore ended (Backups.parseState), null for none or while something runs; and whether its missing items are listed.
+    readonly property var lastRestore: root.setUp && !root.running ? root.backups.lastRestore : null
+    property bool showMissed: false
     readonly property string stateFile: root.backend.grassfieldStateDir + "/backup.json"
     // The time the words are for: they are read again with every answer.
     property double now: Date.now()
@@ -291,16 +294,29 @@ SettingsPage {
             navigation: true
             title: qsTr("Restore…")
             symbol: "rotate-left"
-            subtitle: {
-                const last = root.setUp ? root.backups.lastRestore : null;
-                if (last === null)
-                    return "";
-                if (last.reason !== "")
-                    return qsTr("The last restore did not finish. %1").arg(root.words.reason(last.reason));
-                return qsTr("Last restore: %1").arg(root.words.when(last.time));
-            }
+            subtitle: root.lastRestore === null ? "" : root.words.restored(root.lastRestore)
             enabled: !root.running
             onClicked: root.restoreRequested()
+        }
+        SettingsRow {
+            objectName: "backupsMissed"
+            visible: root.lastRestore !== null && root.lastRestore.missed > 0
+            title: root.lastRestore === null ? "" : qsTr("%n items did not come back", "", root.lastRestore.missed)
+            subtitle: {
+                if (root.lastRestore === null)
+                    return "";
+                const why = qsTr("They could not be read from the backup, or something else is in their place now. What is there was left as it is.");
+                if (!root.showMissed)
+                    return why;
+                const more = root.lastRestore.missed - root.lastRestore.missedNames.length;
+                return [why].concat(root.lastRestore.missedNames).concat(more > 0 ? [qsTr("and %n more", "", more)] : []).join("\n");
+            }
+            Button {
+                push: true
+                text: root.showMissed ? qsTr("Hide") : qsTr("Show")
+                Accessible.name: root.showMissed ? qsTr("Hide the items that did not come back") : qsTr("Show the items that did not come back")
+                onClicked: root.showMissed = !root.showMissed
+            }
         }
     }
 

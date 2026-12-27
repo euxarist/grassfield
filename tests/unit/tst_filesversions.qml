@@ -140,6 +140,9 @@ TestCase {
         compare([fakeVersions.of("fetch")[0].d, fakeVersions.of("fetch")[0].s, fakeVersions.of("fetch")[0].path], ["d", "d6000", "/old/ada/notes.txt"]);
         verify(t.at("versionsPlaces").text.indexOf("Cloud, Blue disk") >= 0);
         verify(t.at("versionsPlaces").text.indexOf("2 of 3") >= 0);
+        verify(t.at("versionsPlaces").text.indexOf("From") < 0);
+        t.win.versions = t.win.versions.map(v => Object.assign({}, v, {from: "moss"}));
+        verify(t.at("versionsPlaces").text.indexOf("From “moss”") >= 0, "a version that only another computer has");
         compare(t.at("versionsDates").current, 1);
         // Glance waits for the copy, then shows it.
         t.at("versionsGlance").clicked();
