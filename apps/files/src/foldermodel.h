@@ -282,9 +282,6 @@ public:
     // longer the one they were written for (`today`: the tests' day).
     void lookAtDay(const QDate &today = QDate::currentDate());
     Q_INVOKABLE bool isDirAt(int row) const;
-    // What the row is sorted by, as text, for a key that no column of the list shows (FileLogic::SortKey: Created, Opened, Tags,
-    // Application); "" for the others.
-    Q_INVOKABLE QString sortTextAt(int row, int key) const;
     Q_INVOKABLE int rowForUrl(const QUrl &url) const;
     // The folder at `row` shown expanded, what it holds under it, or no longer; ignored where nothing expands (expandable).
     Q_INVOKABLE void setExpanded(int row, bool on);
