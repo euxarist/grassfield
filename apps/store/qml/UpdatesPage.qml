@@ -4,8 +4,8 @@ import Grassfield.Ui
 import "Store.js" as Store
 
 // Updates (spec SR24, SR25; ADR-0037 d, step 4).
-//   - The state line (Store.updatesStatus) and Check Now: the shell's check (ADR-0033 d.7), pacman -Qu and Flathub's.
-//   - The system: what Software Update found (software-update.json): the Grassfield and Omarchy releases, the installed apps
+//   - Check Now on the title's line: the shell's check (ADR-0033 d.7), pacman -Qu and Flathub's.
+//   - The system, one card (ADR-0102): its state (Store.updatesState), then what Software Update found (software-update.json): the Grassfield and Omarchy releases, the installed apps
 //     the next system update upgrades, each "Updates with the system" (never one by one: no partial upgrade, S4, S12), the
 //     other system packages; Update All… opens Software Update, which updates the whole system with its password and its
 //     progress (SD32); Software Update… when only it can act (updates blocked, not set up).
@@ -32,162 +32,170 @@ ScrollPage {
     Accessible.role: Accessible.Pane
     Accessible.name: root.title
 
-    // The state line and Check Now.
-    Item {
-        width: root.contentWidth
-        implicitHeight: Math.max(status.implicitHeight, check.implicitHeight)
-
-        Text {
-            id: status
-            anchors.left: parent.left
-            anchors.right: check.left
-            anchors.rightMargin: Tokens.spacingMd
-            anchors.verticalCenter: parent.verticalCenter
-            textFormat: Text.PlainText
-            text: Store.updatesStatus(root.updates)
-            wrapMode: Text.Wrap
-            lineHeightMode: Text.FixedHeight
-            lineHeight: Tokens.typographyBodyLineHeight
-            color: Appearance.windowSecondary
-            font.family: Appearance.fontFamily
-            font.pixelSize: Tokens.storeBodySize
-            Accessible.role: Accessible.StaticText
-            Accessible.name: text
-        }
-
-        Button {
-            id: check
-            anchors.right: parent.right
-            anchors.verticalCenter: parent.verticalCenter
-            push: true
-            text: qsTr("Check Now")
-            enabled: !root.updates.checking && root.flatpak.state !== "checking"
-            onClicked: root.checkRequested()
-        }
+    // Asked again: on the title's line, for the system and Flathub both.
+    titleActions: Button {
+        push: true
+        text: qsTr("Check Now")
+        enabled: !root.updates.checking && root.flatpak.state !== "checking"
+        onClicked: root.checkRequested()
     }
 
-    // ---- The system (Software Update's).
-    SectionHeading {
-        width: root.contentWidth
-        visible: root.flatpak.on
-        text: qsTr("System")
-    }
-
-    // The releases Software Update names.
-    Repeater {
-        model: [{name: qsTr("Grassfield"), release: root.updates.grassfield}, {name: qsTr("Omarchy"), release: root.updates.omarchy}]
-            .filter(r => r.release && r.release.available)
-
-        delegate: Text {
-            required property var modelData
-            width: root.contentWidth
-            textFormat: Text.PlainText
-            text: qsTr("%1 %2 is available (installed: %3).").arg(modelData.name).arg(modelData.release.available).arg(modelData.release.installed || "?")
-            wrapMode: Text.Wrap
-            lineHeightMode: Text.FixedHeight
-            lineHeight: Tokens.typographyBodyLineHeight
-            color: Appearance.colors.text
-            font.family: Appearance.fontFamily
-            font.pixelSize: Tokens.storeBodySize
-        }
-    }
-
+    // ---- The system (Software Update's): one card, its state and its one button, the releases it names, the installed apps it
+    // updates, what else it holds.
     Column {
         width: root.contentWidth
-        visible: root.apps.length > 0
-        spacing: 0
+        spacing: Tokens.storeShelfTitleGap
 
-        Repeater {
-            model: root.apps
+        SectionHeading {
+            width: parent.width
+            visible: root.flatpak.on
+            text: qsTr("System")
+        }
 
-            delegate: Item {
-                id: entry
-                required property var modelData
-                required property int index
-                width: root.contentWidth
-                implicitHeight: lockup.implicitHeight
+        Rectangle {
+            objectName: "systemCard"
+            width: parent.width
+            implicitHeight: system.implicitHeight + 2 * Tokens.storeGroupPadding
+            radius: Tokens.storeGroupRadius
+            color: Appearance.colors.groupFill
+            // Increase Contrast outlines it, as a group of Settings.
+            border.width: Appearance.increaseContrast ? Tokens.controlBorderWidth : 0
+            border.color: Appearance.withAlpha(Appearance.colors.separator, Appearance.separatorOpacity)
 
-                AppLockup {
-                    id: lockup
+            Column {
+                id: system
+                readonly property var status: Store.updatesState(root.updates)
+                x: Tokens.storeGroupPadding
+                y: Tokens.storeGroupPadding
+                width: parent.width - 2 * Tokens.storeGroupPadding
+                spacing: Tokens.spacingMd
+
+                Item {
                     width: parent.width
-                    app: entry.modelData
-                    showButton: false
-                    separator: entry.index < root.apps.length - 1
-                    onOpened: id => root.opened(id)
+                    implicitHeight: Math.max(stateLines.implicitHeight, updateButton.visible ? updateButton.implicitHeight : 0)
+
+                    Column {
+                        id: stateLines
+                        anchors.left: parent.left
+                        anchors.right: updateButton.visible ? updateButton.left : parent.right
+                        anchors.rightMargin: updateButton.visible ? Tokens.spacingLg : 0
+                        anchors.verticalCenter: parent.verticalCenter
+
+                        Text {
+                            objectName: "updatesState"
+                            width: parent.width
+                            textFormat: Text.PlainText
+                            text: system.status.title
+                            wrapMode: Text.Wrap
+                            lineHeightMode: Text.FixedHeight
+                            lineHeight: Tokens.typographyBodyLineHeight
+                            color: Appearance.colors.text
+                            font.family: Appearance.fontFamily
+                            font.pixelSize: Tokens.storeBodySize
+                            font.weight: Tokens.typographyTitleWeight
+                            Accessible.role: Accessible.StaticText
+                            Accessible.name: text
+                        }
+
+                        Text {
+                            width: parent.width
+                            visible: text !== ""
+                            textFormat: Text.PlainText
+                            text: system.status.detail
+                            wrapMode: Text.Wrap
+                            lineHeightMode: Text.FixedHeight
+                            lineHeight: Tokens.typographyBodyLineHeight
+                            color: Appearance.windowSecondary
+                            font.family: Appearance.fontFamily
+                            font.pixelSize: Tokens.storeBodySize
+                        }
+                    }
+
+                    Button {
+                        id: updateButton
+                        anchors.right: parent.right
+                        anchors.verticalCenter: parent.verticalCenter
+                        visible: root.systemAction !== ""
+                        push: true
+                        primary: root.systemAction === "update"
+                        text: root.systemAction === "update" ? qsTr("Update All…") : qsTr("Updates…")
+                        Accessible.description: qsTr("Opens Updates in Settings, which updates the whole system.")
+                        onClicked: root.softwareUpdateRequested()
+                    }
+                }
+
+                // The releases Software Update names.
+                Repeater {
+                    model: [{name: qsTr("Grassfield"), release: root.updates.grassfield}, {name: qsTr("Omarchy"), release: root.updates.omarchy}]
+                        .filter(r => r.release && r.release.available)
+
+                    delegate: Text {
+                        required property var modelData
+                        width: system.width
+                        textFormat: Text.PlainText
+                        text: qsTr("%1 %2 is available (installed: %3).").arg(modelData.name).arg(modelData.release.available).arg(modelData.release.installed || "?")
+                        wrapMode: Text.Wrap
+                        lineHeightMode: Text.FixedHeight
+                        lineHeight: Tokens.typographyBodyLineHeight
+                        color: Appearance.colors.text
+                        font.family: Appearance.fontFamily
+                        font.pixelSize: Tokens.storeBodySize
+                    }
                 }
 
                 Column {
-                    anchors.right: parent.right
-                    anchors.verticalCenter: parent.verticalCenter
+                    width: parent.width
+                    visible: root.apps.length > 0
 
-                    Text {
-                        anchors.right: parent.right
-                        textFormat: Text.PlainText
-                        text: qsTr("Updates with the system")
-                        color: Appearance.windowSecondary
-                        font.family: Appearance.fontFamily
-                        font.pixelSize: Tokens.storeBadgeSize
-                    }
+                    Repeater {
+                        model: root.apps
 
-                    Text {
-                        anchors.right: parent.right
-                        textFormat: Text.PlainText
-                        text: qsTr("%1 → %2").arg(entry.modelData.from).arg(entry.modelData.to)
-                        color: Appearance.windowSecondary
-                        font.family: Appearance.fontFamily
-                        font.pixelSize: Tokens.storeBadgeSize
+                        delegate: UpdateRow {
+                            required property var modelData
+                            width: system.width
+                            app: modelData
+                            onOpened: id => root.opened(id)
+                        }
                     }
+                }
+
+                Text {
+                    width: parent.width
+                    visible: (root.updates.otherCount || 0) > 0
+                    textFormat: Text.PlainText
+                    text: root.apps.length > 0 ? qsTr("Other system packages: %1").arg(root.updates.otherCount) : qsTr("System packages: %1").arg(root.updates.otherCount)
+                    color: Appearance.windowSecondary
+                    font.family: Appearance.fontFamily
+                    font.pixelSize: Tokens.storeBodySize
+                }
+
+                // The last system update did not finish (S12): Software Update finishes it.
+                Text {
+                    width: Math.min(parent.width, Tokens.storeTextMaxWidth)
+                    visible: (root.updates.unfinished || 0) > 0 && !root.updates.running
+                    textFormat: Text.PlainText
+                    text: qsTr("Some packages are newer in the repositories than on this computer. Nothing installs from the repositories until the system update is finished.")
+                    wrapMode: Text.Wrap
+                    lineHeightMode: Text.FixedHeight
+                    lineHeight: Tokens.typographyBodyLineHeight
+                    color: Appearance.colors.text
+                    font.family: Appearance.fontFamily
+                    font.pixelSize: Tokens.storeBodySize
                 }
             }
         }
-    }
 
-    Text {
-        width: root.contentWidth
-        visible: (root.updates.otherCount || 0) > 0
-        textFormat: Text.PlainText
-        text: root.apps.length > 0 ? qsTr("Other system packages: %1").arg(root.updates.otherCount) : qsTr("System packages: %1").arg(root.updates.otherCount)
-        color: Appearance.windowSecondary
-        font.family: Appearance.fontFamily
-        font.pixelSize: Tokens.storeBodySize
-    }
-
-    // The last system update did not finish (S12): Software Update finishes it.
-    Text {
-        width: Math.min(root.contentWidth, Tokens.storeTextMaxWidth)
-        visible: (root.updates.unfinished || 0) > 0 && !root.updates.running
-        textFormat: Text.PlainText
-        text: qsTr("Some packages are newer in the repositories than on this computer. Nothing installs from the repositories until the system update is finished.")
-        wrapMode: Text.Wrap
-        lineHeightMode: Text.FixedHeight
-        lineHeight: Tokens.typographyBodyLineHeight
-        color: Appearance.colors.text
-        font.family: Appearance.fontFamily
-        font.pixelSize: Tokens.storeBodySize
-    }
-
-    Row {
-        spacing: Tokens.spacingMd
-        visible: root.systemAction !== ""
-
-        Button {
-            push: true
-            text: root.systemAction === "update" ? qsTr("Update All…") : qsTr("Updates…")
-            Accessible.description: qsTr("Opens Updates in Settings, which updates the whole system.")
-            onClicked: root.softwareUpdateRequested()
+        Text {
+            width: Math.min(root.contentWidth, Tokens.storeTextMaxWidth)
+            textFormat: Text.PlainText
+            text: qsTr("Apps from the repositories update with the whole system, in Settings › General › Updates.")
+            wrapMode: Text.Wrap
+            lineHeightMode: Text.FixedHeight
+            lineHeight: Tokens.typographyCalloutLineHeight
+            color: Appearance.windowSecondary
+            font.family: Appearance.fontFamily
+            font.pixelSize: Tokens.storeBadgeSize
         }
-    }
-
-    Text {
-        width: Math.min(root.contentWidth, Tokens.storeTextMaxWidth)
-        textFormat: Text.PlainText
-        text: qsTr("Apps from the repositories update with the whole system, in Settings › General › Updates.")
-        wrapMode: Text.Wrap
-        lineHeightMode: Text.FixedHeight
-        lineHeight: Tokens.typographyCalloutLineHeight
-        color: Appearance.windowSecondary
-        font.family: Appearance.fontFamily
-        font.pixelSize: Tokens.storeBadgeSize
     }
 
     // ---- Flatpak apps (Flathub on): each one updates on its own, in the user's own folder (ADR-0037 d).
@@ -244,25 +252,14 @@ ScrollPage {
         font.pixelSize: Tokens.storeBadgeSize
     }
 
-    Column {
+    // An update that asks for more (ADR-0049) says so where its summary is: Update All leaves it to its own Update.
+    AppGrid {
         width: root.contentWidth
         visible: root.flatpak.on && root.flatpakApps.length > 0
-        spacing: 0
-
-        Repeater {
-            model: root.flatpakApps
-
-            // An update that asks for more (ADR-0049) says so where its summary is: Update All leaves it to its own Update.
-            delegate: AppLockup {
-                id: flatpakLockup
-                required property var modelData
-                required property int index
-                readonly property string asks: Store.asksForMoreText(flatpakLockup.modelData)
-                width: root.contentWidth
-                app: flatpakLockup.asks === "" ? flatpakLockup.modelData : Object.assign({}, flatpakLockup.modelData, {summary: flatpakLockup.asks})
-                separator: index < root.flatpakApps.length - 1
-                onOpened: id => root.opened(id)
-            }
-        }
+        apps: root.flatpakApps.map(a => {
+            const asks = Store.asksForMoreText(a);
+            return asks === "" ? a : Object.assign({}, a, {summary: asks});
+        })
+        onOpened: id => root.opened(id)
     }
 }

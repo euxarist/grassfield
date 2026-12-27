@@ -1422,6 +1422,61 @@ class ContrastTokens(unittest.TestCase):
             self.assertGreaterEqual(wcag(mark, hex_rgb(self.tok.path("files.tag" + name))), 3.0, name)
 
 
+class StoreGrounds(unittest.TestCase):
+    """The Store's category grounds (docs/design-system.md sections 2.5 and 12.24, ADR-0102): white text on nine colours of
+    Grassfield's own, the same in both appearances, and the band of an app's page, the same colours light over the window."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.tok = Tokens(load_tokens())
+        cls.grounds = {name: hex_rgb(leaf["value"]) for name, leaf in cls.tok.data["color"]["category"].items()}
+        cls.white = hex_rgb(cls.tok.path("store.groundText"))
+
+    def test_the_nine_grounds_are_those_of_the_store(self):
+        with open(os.path.join(ROOT, "apps", "store", "qml", "Store.js"), encoding="utf-8") as f:
+            table = f.read().split("var GROUNDS = {", 1)[1].split("};", 1)[0]
+        named = dict(re.findall(r'"([a-z-]+)": "([A-Za-z]+)"', table))
+        self.assertEqual(sorted(named.values()), sorted(self.grounds), "one colour for each category, none unused")
+        self.assertEqual(len(self.grounds), 9)
+
+    def test_text_on_every_ground_and_on_the_far_hill(self):
+        # The text lies on the ground or on the far hill, never on the near one (tests/unit/tst_storediscover.qml); under the pointer's
+        # veil of ink the ground only gets darker, and the text stays white above it.
+        far = self.tok.path("store.groundHillFarOpacity")
+        for name, ground in self.grounds.items():
+            for bg, what in ((ground, "the ground"), (over(self.white, far, ground), "the far hill")):
+                self.assertGreaterEqual(wcag(self.white, bg), 4.5, "%s, %s: %.2f:1" % (name, what, wcag(self.white, bg)))
+            veil = over(hex_rgb(self.tok.path("color.brand.ink")), self.tok.path("store.groundHoverOpacity"), ground)
+            self.assertLess(lum(veil), lum(ground), name)
+
+    def test_the_plates_stand_out_from_every_ground(self):
+        # A light plate under every icon: at 3:1 against the ground and against both hills, so an icon of any colour has an edge.
+        plate = hex_rgb(self.tok.path("color.brand.surface"))
+        near = self.tok.path("store.groundHillNearOpacity")
+        far = self.tok.path("store.groundHillFarOpacity")
+        for name, ground in self.grounds.items():
+            both = over(self.white, near, over(self.white, far, ground))
+            self.assertGreaterEqual(wcag(plate, both), 3.0, "%s: %.2f:1" % (name, wcag(plate, both)))
+
+    def test_no_two_grounds_are_the_same_to_the_eye(self):
+        # The name says the category; the colours are still nine, not eight (CIE76 dE 12 between any two).
+        lab = ContrastTokens.lab
+        names = sorted(self.grounds)
+        for i, a in enumerate(names):
+            for b in names[i + 1:]:
+                de = sum((p - q) ** 2 for p, q in zip(lab(self.grounds[a]), lab(self.grounds[b]))) ** 0.5
+                self.assertGreaterEqual(de, 12, "%s and %s: dE %.1f" % (a, b, de))
+
+    def test_the_product_band_holds_its_text(self):
+        slate = hex_rgb(self.tok.path("color.brand.slate"))
+        for ap, token in (("light", "store.productBandOpacity"), ("dark", "store.productBandOpacityDark")):
+            c = lambda name: self.tok.color("colors", ap, name)
+            for name, ground in list(self.grounds.items()) + [("without a category", slate)]:
+                band = over(ground, self.tok.path(token), c("windowBackground"))
+                for role in ("text", "windowTextSecondary"):
+                    self.assertGreaterEqual(wcag(c(role), band), 4.5, "%s on the %s band, %s: %.2f:1" % (role, name, ap, wcag(c(role), band)))
+
+
 class WindowSurfacePairs(unittest.TestCase):
     """Visual audit 2026-10-25 (review of visual-audit-1): every foreground/background pair the opaque-window and Quick Settings
     changes introduced, in both appearances. `Appearance.windowSecondary` (windowTextSecondary) is for text drawn directly on the

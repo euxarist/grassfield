@@ -79,7 +79,7 @@ int main(int argc, char *argv[])
     parser.addHelpOption();
     parser.addVersionOption();
     const QCommandLineOption pageOption(QStringLiteral("page"),
-                                        QObject::tr("Open this page first: discover, section:<id>, categories, category:<id>, app:<id>, "
+                                        QObject::tr("Open this page first: discover, section:<id>, category:<id>, app:<id>, "
                                                     "search:<words>, installed, updates or translations."),
                                         QStringLiteral("page"));
     parser.addOption(pageOption);

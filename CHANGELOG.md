@@ -4,6 +4,20 @@ All notable changes of Grassfield Desktop. The version of every package, library
 file at the repository root (`scripts/dev/check-version.sh`, part of `just check`, keeps the consumers equal to it).
 Format: one section per version, newest first.
 
+## Unreleased
+
+The Store, by its categories (ADR-0102; the owner's choices to confirm are Q-129 to Q-133 of the cahier des charges):
+
+- Discover opens on nine coloured cards, one per category, each with three of its apps, then "Recently Updated", then games. It stands on its own
+  while the Grassfield catalogue is not published; with it, the catalogue's cards come first.
+- The categories are in the sidebar, above "On This Computer" (Updates, Installed). The page of categories is gone. **Changed keys**: in the Store, Ctrl+1, 2
+  and 3 open Discover, Updates and Installed.
+- A category opens on its colour, with its name and a sentence. An app's page opens on a light band of that colour, with one filled button and four
+  cards: source, version, download size, licence.
+- Updates: what the system updates is on one card with one button; Check Now is beside the title.
+- An installation, a removal or an update that ends well is said for a moment at the foot of the window.
+- Lists of apps are lighter: icons of 48, no rules between them.
+
 ## 1.0.0-rc16 (release candidate, 2026-12-26)
 
 The second, complete audit of 25 December (docs/testing/ui-audit-2026-12-25.md: 514 findings, and the state of each). The choices it took are in

@@ -142,7 +142,7 @@ TestCase {
             {tag: "sheet", path: "ui/Grassfield/Ui/Sheet.qml", classes: ["panel"], elevation: "alert"},
             {tag: "sidebar", path: "ui/Grassfield/Ui/SidebarPanel.qml", classes: ["sidebar"]},
             {tag: "Viewer's Info", path: "apps/preview/qml/Viewer.qml", classes: []},
-            {tag: "what the Viewer says it did", path: "apps/preview/qml/SaidCapsule.qml", classes: ["panel"]},
+            {tag: "what an app says it did", path: "ui/Grassfield/Ui/SaidCapsule.qml", classes: ["panel"]},
             {tag: "Viewer's play control", path: "apps/preview/qml/ImageView.qml", classes: ["panel"]},
             {tag: "Viewer's code chip", path: "apps/preview/qml/CodeChip.qml", classes: ["panel"]},
             {tag: "colour well", path: "apps/settings/qml/ColorWell.qml", classes: []},

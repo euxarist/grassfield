@@ -1,8 +1,8 @@
 import QtQuick
-import Grassfield.Ui
 
-// What was just done with the file, for a moment, over the foot of the view (docs/specs/preview.md P15, P16): "Copied", the name of a
-// copy. Nothing waits for an answer.
+// What was just done, for a moment, over the foot of a window's content (docs/design-system.md section 12.23): the Viewer's "Copied" and
+// the name of a copy (docs/specs/preview.md P15, P16), the Store's "“Krita” is installed" (docs/specs/store.md SR19). Nothing waits for an
+// answer; the host gives the text, takes it back after a while, and places the capsule.
 Item {
     id: root
 

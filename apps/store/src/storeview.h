@@ -40,7 +40,7 @@ QVariantMap summary(const StoreApp &app, const QString &language);
 
 // The product page's (SR9-SR12): the summary and description, developer, licence, homepage, bugtracker, screenshots and
 // their captions, releases (version, day as `locale` writes it, notes), languages (their own names, sorted), rating
-// (rated, and the level of each OARS group), categories (titles), packages, repository, desktop id, and for a setup its
+// (rated, and the level of each OARS group), categories (titles) and the first one's symbol, packages, repository, desktop id, and for a setup its
 // recipe and our texts, for a web app its address, for a Flatpak its app id, runtime ("org.gnome.Platform 50") and Flathub's
 // verified flag. `component` may be null (no AppStream data).
 QVariantMap detail(const StoreApp &app, const AppStreamComponent *component, const QList<CatalogCategory> &categories,
@@ -75,11 +75,6 @@ QList<CatalogCategory> builtInCategories();
 // heroTints: the tint of an app's hero card, by app id ("" when its icon gave none).
 QVariantList sections(const Catalog &catalog, const QList<StoreApp> &apps, const QHash<QString, int> &index,
                       const QHash<QString, QString> &heroTints, const QString &language);
-
-// Discover without the catalog's (SR2): one row per category that has apps, apps with an icon first, then by name; at most
-// `perRow` in each.
-QVariantMap builtInDiscover(const QList<StoreApp> &apps, const QList<CatalogCategory> &categories, const QString &language,
-                            int perRow = 12);
 
 // The tint behind an app's icon on a hero card: the icon's most saturated colours averaged, darkened until white text on it
 // holds `minContrast` (A2: the tint is darkened, never the text lightened). Invalid when the image has no colour to give.

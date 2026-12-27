@@ -102,6 +102,26 @@ Examples: `statusOff` `#D7372F` → `#D43C27`; `accentLight.green` `#6DB53C` →
 Measured on `design-tokens.json` merged into main `ffab149`: **181 chromatic colour tokens, 0 under ΔE 9; identity colours
 21.1 to 22.8**.
 
+### 2.5 Category grounds (Q-129, ADR-0102)
+
+The Store's nine categories each have a ground: the cards of Discover, the banner of the category's page and, light, the band of an app's
+page. One value in both appearances: a ground is a colour of the land, as a wallpaper is, not an interface role.
+
+| Category | Token | Hex | White text | From |
+|---|---|---|---|---|
+| Productivity | `color.category.productivity` | `#2F5878` | 7.5:1 | Lac |
+| Graphics | `color.category.graphics` | `#9B4A35` | 6.1:1 | Terre |
+| Photos and video | `color.category.photoVideo` | `#4F4A7A` | 8.1:1 | Bilberry (new) |
+| Music and audio | `color.category.musicAudio` | `#7A4668` | 7.2:1 | Heather (new) |
+| Development | `color.category.developerTools` | `#173C2B` | 12.2:1 | Forêt |
+| Games | `color.category.games` | `#27723F` | 5.9:1 | Vert Grassfield |
+| Internet | `color.category.internet` | `#1F6B6B` | 6.2:1 | Loch (new) |
+| Education | `color.category.education` | `#836431` | 5.5:1 | Ocre |
+| Utilities | `color.category.utilities` | `#5E4A3C` | 8.3:1 | Peat (new) |
+
+They are for the Store's categories only: never a state, a tag, a chart or an accent. A category is always named beside its colour (R-8.4).
+A category the catalogue adds and that is none of the nine takes Ardoise (`color.brand.slate`).
+
 ---
 
 ## 3. Space, size and density
@@ -606,7 +626,8 @@ too.
 under it up to `density.minHit`; in Settings a click anywhere on the row of one switch or one check box is that control's.
 
 **One button per role** (UI audit of 2026-12-12, K3): a push button is `Button` (the Store's Install, Open and Update are its
-variant: the accent ink at the title weight; disabled, the whole button dims), an icon button is `ToolButton` (`menuButton` when
+variant: the accent ink at the title weight; disabled, the whole button dims; on an app's page, where it is the one thing to do, it is the
+primary button: the accent fill, ADR-0102), an icon button is `ToolButton` (`menuButton` when
 it opens a menu, a caption with `text`). Nothing outside `Grassfield.Ui` draws a button of its own; a card, a tile, a cell or a
 row that is announced as a button says what it is (`tests/ci/buttons.py`, run by `just check-literals`).
 
@@ -632,7 +653,8 @@ floating corner (18) and place, the field as its first row (not a separate field
 13, line 12, rows of 48), group headers in Inter 13/600 (Fraunces is not used in Search; it is a list).
 
 ### 12.9 Sidebars and toolbars
-Sidebar edge to edge, `sidebarFill` with the sidebar class; section headers Inter 11/600 uppercase tracking +0.06 em;
+Sidebar edge to edge, `sidebarFill` with the sidebar class; section headers Inter 11/600 uppercase tracking +0.06 em
+(`SidebarHeader`, one component for Files and the Store; its words are written in sentence case, and read so by a screen reader);
 selection in `accent` (active) or `inactiveSelection`.
 
 **The one row** (UI audit of 2026-12-12, K1: five apps drew five selection rules and three row heights) is Grassfield.Ui's
@@ -884,11 +906,31 @@ accent (`screenshot.cropBorderWidth`), the rest is dimmed by `screenshot.cropScr
 is no room. Its two answers are buttons at the foot of the picture. The arrows do all of it.
 
 A picture shown other than as it is says so in one line under it, on a quiet strip (the Viewer's `contentNote`): turned on the screen only, read smaller, damaged, a text's beginning. A thing just done (Copied, saved as "name") is one line in a capsule of the panel class over the foot of the picture, which goes by
-itself. Neither is an alert: nothing waits for an answer.
+itself (`SaidCapsule`; the Store says so that an app is installed, uninstalled or updated, above its notices: Q-132). Neither is an alert: nothing waits for an answer.
 
 A recording's card (Capture) has the recording's first picture with a play mark on it, and under it "Recording · 0:07 · Videos": what it is, how
 long, where it went. The countdown before a capture names the keys that cancel it under its number. In a list that sums what it
 leaves out (Activity's Apps), the sum is the last line, apart from the sort, in the secondary colour, without an icon.
+
+### 12.24 The Store’s category cards
+What Discover is entered by (Q-129, ADR-0102; `apps/store/qml/CategoryMosaic.qml`, `CategoryCard.qml`, `Ground.qml`).
+
+- **Ground**: the category's colour (2.5), the card corner (`radius.group`), and two hills in white: the far one at `opacity.o05`, the near
+  one at `opacity.o10` over it. Text may lie on the far hill, never on the near one (A2). No gradient, no shadow, no blur. Increase
+  Contrast draws no hill and the control outline.
+- **Card**: 124 tall; the name (Title 15/600), the number of apps (Callout) at the top left; up to three app icons on plates of 44 at the bottom
+  right. A plate is `color.brand.surface` with the icon tile's corner in both appearances; the icon takes 0.74 of it, so an icon of any shape keeps
+  its margin. Never an icon alone on the colour.
+- **Large card**: two columns by two rows: the name at 26 in Inter Display (a card title is not a page title, R-5.3.2), its sentence, the
+  count; plates of 72, 72 and 116.
+- **Grid**: 16 between cards, two to four columns; the large card first, the others in the catalogue's order.
+- **Banner** of a category's page: 148 tall, the page title in Fraunces, white, and the sentence; three plates of 72. The words come first: the
+  plates that do not fit beside them, whole, are left out.
+- **States**: the pointer's card takes a veil of the brand ink (`opacity.o20`), at once, and loses it in `motion.fast` (Q-46): it darkens, so
+  the text gains contrast. The keyboard's ring stands outside. The arrows go from card to card, Return or Space opens. Nothing moves, grows or lifts.
+- **An app's page** has the ground as a band behind its header, 0.14 on the paper (0.25 in the dark appearance), from the top of the window: the text
+  colours stay the window's.
+- **The cards of facts** and the Updates page's card are quiet groups (`groupFill`); Increase Contrast outlines them, as a group of Settings.
 
 ## 13. Words
 
@@ -1524,6 +1566,15 @@ UI audit follow-up (2026-12-09, `docs/testing/ui-audit-2026-12-09.md`):
   1 and 4d plus `tst_portalvalues` (button-layout, text-scaling-factor, the sheet link); `tests/integration/qt_platform_theme.sh`
   A3 (Qt palette from the tokens through the real backend).
 
+- The Store by its categories (ADR-0102, Q-129 to Q-133, 2026-12-27; sections 2.5 and 12.24): `color.category.*` (nine grounds, four of them new
+  colours), `store.mosaic*`, `feature*`, `banner*`, `ground*`, `plateIconShare`, `productBand*`, `fact*`, `group*`, `updateRow*`, `saidBottom`,
+  `sidebarHeaderHeight` and `sidebar.headerTracking` (new); `store.lockupIconSize` 64 → 48, and a list of apps without rules between its rows;
+  `SaidCapsule` (from the Viewer) and `SidebarHeader` in Grassfield.Ui. Tests: `tst_storediscover`, `tst_sidebarheader`,
+  `tests/unit/store/tst_discover.cpp` (new); `test_contrast_tokens` StoreGrounds (white on the nine grounds and their far hill at 4.5:1, plates 3:1, the band's
+  text in both appearances, the grounds apart from each other); updated with what they pinned: `tst_storemain` (the sidebar's rows, Ctrl+1 to 3, the
+  categories page, the licence line), `tst_storefinish` (the rule between two apps), `tst_storetext` (`updatesStatus`, now `updatesState`), `tst_radiusroles`,
+  `tst_storeview.cpp` and `tst_storebackend.cpp` (the built-in Discover's nine rows).
+
 **Deferred to lot 2** (done in lot 2, above): `window.closeColor`, `window.minimizeColor` and `window.zoomColor` (Terre and the accent). They are the
 capsule's hover colours under a white glyph; merged in lot 1, the traffic lights would draw their black glyph over them at
 2.5:1, under A2's 3:1. Lot 1 merges the other 181 tokens (`scripts/dev/apply-design-tokens.py … --except
@@ -1547,6 +1598,7 @@ window.closeColor,window.minimizeColor,window.zoomColor`); lot 2 merges these th
 | The key window's horizon line: `UnifiedToolbar.horizonLine`, the file panel's line, the plugin titlebar's active line (Q-44) | owner request, 2026-12-12 |
 | The drawn toolbar chevron (`toolbar.navChevronWidth`, `navChevronHeight`, `navChevronStroke`), `files.viewPopupChevronOffset`; the computed colours' factors `files.tagDotOutlineDarker`, `store.heroGradientLift` | UI audit of 2026-12-12, T2 and T12 |
 | The Apps panel's overlay scroll indicator and `launcher.scrollbarWidth`, `scrollbarOpacity`, `scrollbarIdleMs`, `scrollbarMinLengthFactor` (its pages as dashes, `HorizonPager`); the pill progress bar and the slider's 6 px pill track (the horizon line, `HorizonProgress`) | owner decision Q-53, 2026-12-12 |
+| The Store's page of categories (`CategoriesPage.qml`, `store.category*`), the rule between two apps of a list, the source badge and the licence line of an app's header | ADR-0102 (Q-129, Q-131), 2026-12-27 |
 
 ---
 
@@ -1618,7 +1670,7 @@ although marked fixed (its D2). Its remediation plan is its section 7.
 | Lock and login | Gaps (R12) | 5.9 |
 | Settings | Pane headings and About Grassfield (2026-12-09); sidebar, About, resolution, Mist level, one row anatomy, fluid layout, Desktop & Dock split (2026-12-10); the sidebar, pickers and input sources on the one row rule, the colour well on `Popover`, the accent swatches on `Swatch` (2026-12-12, K1, K6, K12) | About keeps the opaque window, not the Mist panel class (ADR-0040 amendment 2026-12-09) |
 | Files | One close symbol, the toolbar grammar (2026-12-09); the sidebar and every view on the one row rule, the hand-made fields and the toolbar search on the shared fields, the scope bar's hover (2026-12-12, K1, K2, K5); the sidebar and the Open and Save panels on Grassfield's symbols, Group By on the grid, Show Card's cut labels with their tooltip (2026-12-12, T2, T3, T11) | 5.11; the tab close target is 16 px (R-5.4.3); the new sidebar symbols unverified on screen |
-| Store | Headings, button, sidebar, carousels in Grassfield's forms (2026-12-09); its body, sidebar, lockup names and hero text at 13 px (Q-50, 2026-12-12); the sidebar on the one row rule, rows of 32 (2026-12-12, K1); card titles on the scale's 26 with their line height, the hero's lift and the cards' wash drawn from tokens (2026-12-12, T6, T7, T12) | 5.12: the Store without a catalogue (owner decision 5) |
+| Store | Headings, button, sidebar, carousels in Grassfield's forms (2026-12-09); its body, sidebar, lockup names and hero text at 13 px (Q-50, 2026-12-12); the sidebar on the one row rule, rows of 32 (2026-12-12, K1); card titles on the scale's 26 with their line height, the hero's lift and the cards' wash drawn from tokens (2026-12-12, T6, T7, T12); the Store by its categories, which stands without a catalogue (2026-12-27, ADR-0102): nine grounds, "Recently Updated", the category's banner, an app's band and facts, Updates on one card | 5.12: the Grassfield catalogue itself is not published (owner decision 5); captures on Hyprland at 1 and 1.25 (offscreen only so far); Q-129 to Q-133 to be confirmed |
 | Activity, Memos, Viewer, Screenshot | Toolbar grammar and titles; Memos' titlebar, paper translucency and alerts (2026-12-09); Activity's and the Viewer's sidebars and Preview's thumbnails on the one row rule, the Viewer's Info on `Popover`, Screenshot's colours on `SwatchRow` (2026-12-12, K1, K6, K12) | 5.13: the shared symbol set (Memos' papers from the palette and Activity's three views and summary band done, 2026-12-10) |
 | Grassfield.Ui and tokens | Corners by role, token references (2026-12-09); one pixel grid, `PixelGrid`, with the window's ratio, adopted by the shared controls, the shell and the apps, `tst_pixelgrid` at 1, 1.25 and 2 and `tests/ci/pixel_grid.py` (2026-12-12, ADR-0073, C2, K10); app menus open without a selected row unless from the keyboard, hit targets at least 24 px, the concentric plates of Settings' groups, Glance's close on `CloseGlyph` (2026-12-12, K4, K9, K13, K15); the Popover's body and tail one shape, no row tinted twice (P11), the fields, the toolbar group and rows, the alert and the sheet on device pixels with a `tst_pixelgrid` scene each (P9); one component per role, part 1 (2026-12-12): `SidebarRow`, the one selection rule of sidebars and lists (K1), the floating popovers on `Popover` (K6), the hand-made fields on `TextField`, `SearchField` and `PasswordField` (K5), the overlay's alerts on `AlertFrame` (K7), the grids' keyboard selection on `SelectionRing` (K11), one swatch form, `Swatch` (K12), the off-scale hovers on the hover role (K2), locked by `tests/ci/components.py`; not seen on screen; one button per role, the hand-made buttons on `Button` and `ToolButton` with `tests/ci/buttons.py`, two icon-button sizes (28/20 and 24/16), `StateMessage` for the twelve hand-made states and its Highlands scene for the empty Feed, an empty folder, no search result and the first memo (2026-12-12, K3, K8, K14, Q-55; scenes unverified on Hyprland, each awaiting D1c) | T3, T4, 5.14 (lot B: spacing, opacity and type scales; shared components); typography (2026-12-12, T6, T7, T11, T12): every wrapping text on its role's line height (`line_heights.py`), Fraunces and the families held (`type_roles.py`), the menus and the last fixed sizes under Text Size, no computed colour left in QML; the R12 surfaces' 29 wrapping texts on their role's line height, the lock's date on the scale (26, Inter Display), its initials in the display cut and its fades on `motion.normal` (2026-12-12, R12 review pull request, T6, T7, M11; awaiting that review, not seen on screen); `radius.dialog` retired, system prompts on `AlertFrame` (R12 review pending); scales referenced, SelectionRing, SectionHeader, Popover (2026-12-10); SectionHeader adopted in Settings, Quick Settings, Files and the Store (left: Files' Group By headers, Search's group headers, Emoji categories); In Progress on Popover with its tail; the sound and layout menus stay menus |
 | Icons | Fallback tile, Appearance symbol (2026-12-09); symbols at the optical sizes 16 and 20 only (Q-49), the bar's overflow and Files' path and server buttons on shared symbols (2026-12-12, T1, T2); one chevron in two sizes, symbols that follow Text Size, Files' places on the set (2026-12-12, T2, T3) | 5.15 (owner decision 1); the Text Size growth of symbols unverified on a session at 1.3 |

@@ -5,7 +5,7 @@ import "Store.js" as Store
 
 // An app's button (spec SR13, SR17-SR19): "Install", "Open", "Update" or "Installed", Grassfield's push button in its Store
 // variant (the shared Button: the control's corner and height, the secondary fill, the label in the accent ink at the title
-// weight; docs/design-system.md section 12.7);
+// weight; docs/design-system.md section 12.7), and on the app's page (`large`) its one filled button while it can act (ADR-0102);
 // while the app's operation runs or waits in the queue, a progress ring in its place (a square in
 // it while it can still leave the queue, or stop: a Flatpak install that runs, SD26, or a repository app's while it only
 // downloads), and on the app's page (`large`) what it is doing in words beside it (SR18). Get asks the window for the confirmation sheet (Main.qml requestGet), Open starts
@@ -56,7 +56,8 @@ Item {
         visible: root.state_ !== "progress"
         text: Store.buttonText(root.state_)
         enabled: root.canAct
-        labelColor: Appearance.colors.accentInk
+        primary: root.large && root.canAct
+        labelColor: button.accentFill ? Appearance.colors.selectionText : Appearance.colors.accentInk
         labelWeight: Tokens.typographyTitleWeight
         implicitHeight: PixelGrid.snap(root.large ? Tokens.storeButtonLargeHeight : Tokens.storeButtonHeight, button.pixelRatio)
         implicitWidth: PixelGrid.snapUp(Math.max(root.large ? Tokens.storeButtonLargeMinWidth : Tokens.storeButtonMinWidth,

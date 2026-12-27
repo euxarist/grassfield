@@ -128,6 +128,8 @@ add SearchIndex
 add PointerDevices
 add InputMethods
 add OwnShortcuts
+add SidebarHeader
+add SaidCapsule
 ```
 
 ## Property changes of public types
@@ -412,6 +414,11 @@ Properties added to a public type (not machine-checked: the block above tracks t
   the lock's waking key) and `PasswordField.type(letter)` (a letter pressed on another control of the host goes to the field; control
   characters are ignored). `LockMessage.hint` (string, default "": a line that is not an error, under the message and the Caps Lock hint;
   the fingerprint reader). Tests: `tests/security/tst_passwordfield.qml`, `tst_lockmachine.qml`.
+
+- 2026-12-27 `SidebarHeader` added: the header over a sidebar's group of rows (docs/design-system.md section 12.9): `text`; in capitals
+  on screen, in its own case for a screen reader. Used by Files' and the Store's sidebars; Files drew it in sentence case, against
+  section 12.9 (ADR-0102). `SaidCapsule` added, moved from the Viewer: `text` ("" hides it) and `maximumWidth`; the Viewer and the Store.
+  Tests: `tests/unit/tst_sidebarheader.qml`, `tst_glassclasses.qml`.
 
 ## Compiled types of `Grassfield.I18n`
 `Grassfield.Ui` is QML and JS only; the one compiled plugin the shell loads is `Grassfield.I18n` (`ui/i18n`), so a compiled

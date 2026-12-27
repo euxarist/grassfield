@@ -54,6 +54,7 @@ QtObject {
 
     signal appearanceChanged
     signal dataChanged
+    signal operationDone(string app, string kind, string name)
     signal networkChanged
     signal packageInfo(string name, var facts)
     signal planReady(string app, string kind, var plan)
@@ -216,9 +217,16 @@ QtObject {
     // A large category (SU-06): the tests fill it.
     property var manyApps: []
 
+    property var categoryList: [{id: "graphics", title: "Graphics", symbol: "category-graphics", count: 2, icons: []},
+                                {id: "games", title: "Games", symbol: "category-games", count: 1, icons: []}]
     function categories() {
-        return [{id: "graphics", title: "Graphics", symbol: "category-graphics", count: 2},
-                {id: "games", title: "Games", symbol: "category-games", count: 1}];
+        return root.categoryList;
+    }
+
+    // "Recently Updated" (none, unless a test gives some): summaries with their version and day.
+    property var recentList: []
+    function recentApps() {
+        return root.recentList;
     }
 
     function categoryApps(id, kind) {
@@ -242,7 +250,7 @@ QtObject {
             return {};
         return Object.assign({}, a, {description: "A description.\n• A point", developer: "Example Developers", license: "GPL-3.0-or-later",
             homepage: "https://example.org/" + id, bugtracker: "", package: "paint", packages: ["paint"], desktopId: "paint.desktop",
-            inCatalog: true, screenshots: ["https://example.org/1.png"], captions: ["The main window"], categories: ["Graphics"],
+            inCatalog: true, screenshots: ["https://example.org/1.png"], captions: ["The main window"], categories: ["Graphics"], categorySymbol: "category-graphics",
             releases: [{version: "2.0", date: "October 1, 2026", notes: "Faster."}], languages: ["Deutsch", "français"],
             rated: true, rating: {social: 3}, webUrl: a.kind === "webapp" ? "https://mail.example.com/" : "", flatpakId: a.flatpakId || "",
             runtime: a.kind === "flatpak" ? "org.gnome.Platform 50" : "", verified: a.kind === "flatpak",

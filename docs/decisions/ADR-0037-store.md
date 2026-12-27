@@ -1409,3 +1409,9 @@ application entry, was refused by SD1's rule: LibreOffice and Firefox spoke Engl
 ## Consequences
 No new polkit action, no kept authorization, and the helper reads one word more than its argument vector. Tests:
 tests/shell/store_helper_e2e.sh (the whole script, with and without systemd), tst_operations.cpp, tst_storebackend.cpp, tst_translations.cpp.
+
+## Amendment to ADR-0037 (Grassfield Store), e.10 and SD6 to SD10: the Store by its categories
+Status: accepted (2026-12-27, on the owner's request) · The whole decision: ADR-0102.
+The page of categories and its sidebar row are gone; the categories are rows of the sidebar and coloured cards on Discover, which without a catalogue
+shows them, what was updated recently and one row of games. An app's page says its source, version, size and licence on four cards; Updates is one
+card for the system. Nothing changes in b (the paths that install), c, d, f or g, nor in the helper.

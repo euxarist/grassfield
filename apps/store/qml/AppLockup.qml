@@ -3,21 +3,14 @@ import QtQuick.Window
 import Grassfield.Ui
 import "Store.js" as Store
 
-// An app in a row, a list or the search results (spec SR5): its icon, name, summary and source, and its button. A click,
+// An app in a row, a list or the search results (spec SR5): its icon, name, summary and source, and its button; the space
+// between two of them is their only separation (ADR-0102). A click,
 // Return or Space opens its product page (an item without one, such as a web app our catalog does not list, opens nothing).
 FocusScope {
     id: root
-    // A rule or frame: one point (apps.borderWidth, ADR-0039 D5) in whole device pixels, 1 px at 1.25 where 1 pt drew a soft
-    // 1.25 px (UI audit 2026-11-05 U37); 1 px at 1x and 2 px at 2x as before.
-    // The window's device pixels per logical pixel, and the app border as whole device pixels (PixelGrid, ADR-0073; the screen's
-    // ratio is 2 on a 1.25 output, UI audit of 2026-12-12, C2).
-    property real pixelRatio: PixelGrid.ratio(Window.window, Screen.devicePixelRatio)
-    readonly property real hairline: PixelGrid.stroke(Tokens.appsBorderWidth, pixelRatio)
-
     required property var app
     property real iconSize: Tokens.storeLockupIconSize
     property bool showButton: true
-    property bool separator: true
     readonly property bool openable: root.app && root.app.page !== false
     // The focus ring is for the keyboard: a click that gives the focus shows none (CLAUDE.md §4).
     property bool clicked: false
@@ -129,16 +122,6 @@ FocusScope {
         anchors.right: parent.right
         anchors.verticalCenter: parent.verticalCenter
         app: root.app
-    }
-
-    Rectangle {
-        visible: root.separator
-        anchors.left: texts.left
-        anchors.right: parent.right
-        anchors.bottom: parent.bottom
-        // One point, as every separator of the apps (ADR-0039 D5, step 24; it was one device pixel).
-        height: root.hairline
-        color: Appearance.withAlpha(Appearance.colors.separator, Appearance.separatorOpacity)
     }
 
     HoverHandler {

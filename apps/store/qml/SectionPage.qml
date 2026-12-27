@@ -3,14 +3,19 @@ import QtQuick
 import Grassfield.Ui
 import "Store.js" as Store
 
-// Discover and the catalog's other sections (spec SR2, SR4): the section's blocks in order: hero carousels, cards, rows.
-// Without the catalog, Discover is the Store's own: one row per category, each with "See All". With nothing to show at all
-// (no catalog and no app data from Arch), the page says so and why, with Try Again when the sources cannot
-// be reached; never a blank page.
+// Discover and the catalog's other sections (spec SR2, SR4): the section's blocks in order: hero carousels, cards, rows. On
+// Discover the categories' cards and "Recently Updated" stand among them (Store.discoverBlocks, ADR-0102); without the catalog
+// it is those and one row, Games, with "See All". With nothing to show at all (no catalog and no app data from Arch), the page
+// says so and why, with Try Again when the sources cannot be reached; never a blank page.
 ScrollPage {
     id: root
 
     required property var section
+    // Discover's own (StoreBackend::categories, recentApps); empty on the catalog's other sections.
+    property var categories: []
+    property var recent: []
+    readonly property var blocks: root.section.id === "discover" ? Store.discoverBlocks(root.section.blocks, root.categories, root.recent)
+                                                                 : root.section.blocks || []
     // Main.qml: still loading (nothing said yet), and the backend's state for the reason.
     property bool loading: false
     property var catalog: ({})
@@ -30,9 +35,9 @@ ScrollPage {
     // The blocks keyed by their kind, title and place, kept in step in place (SU-06): a new snapshot of the same section
     // changes what each block shows, never the blocks' items (a carousel keeps its card, a row its delegates).
     function blockKeys(): var {
-        return (root.section.blocks || []).map((b, i) => (b.kind || "") + "|" + (b.title || "") + "|" + (b.category || "") + "|" + i);
+        return root.blocks.map((b, i) => (b.kind || "") + "|" + (b.title || "") + "|" + (b.category || "") + "|" + i);
     }
-    onSectionChanged: sectionKeys.sync(root.blockKeys())
+    onBlocksChanged: sectionKeys.sync(root.blockKeys())
     Component.onCompleted: sectionKeys.sync(root.blockKeys())
 
     KeyedModel {
@@ -45,9 +50,17 @@ ScrollPage {
         delegate: Loader {
             id: block
             required property int index
-            readonly property var modelData: (root.section.blocks || [])[block.index] || ({kind: "row", title: "", apps: []})
+            readonly property var modelData: root.blocks[block.index] || ({kind: "row", title: "", apps: []})
             width: root.contentWidth
-            sourceComponent: modelData.kind === "hero" ? hero : modelData.kind === "cards" ? cards : row
+            sourceComponent: modelData.kind === "hero" ? hero : modelData.kind === "cards" ? cards : modelData.kind === "categories" ? mosaic : row
+
+            Component {
+                id: mosaic
+                CategoryMosaic {
+                    categories: block.modelData.categories
+                    onCategoryRequested: id => root.categoryRequested(id)
+                }
+            }
 
             Component {
                 id: hero
@@ -95,7 +108,7 @@ ScrollPage {
     // Nothing to show.
     Column {
         id: unavailable
-        visible: !root.loading && (root.section.blocks || []).length === 0
+        visible: !root.loading && root.blocks.length === 0
         width: root.contentWidth
         topPadding: Tokens.storeEmptyTop
         spacing: Tokens.storeEmptyGap

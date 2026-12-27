@@ -1884,9 +1884,16 @@ TEST(StoreBackend, TheRingUntilTheNewStateIsRead)
         installAgain = installAgain || (!busy && !installed);
         settled = !busy && installed;
     };
+    // The end is said once, when the new state shows it (ADR-0102): the app, what was done, its name.
+    QStringList done;
+    QObject::connect(&backend, &StoreBackend::operationDone, &backend, [&](const QString &app, const QString &kind, const QString &name) {
+        done += app + QLatin1Char(' ') + kind + QLatin1Char(' ') + name + QLatin1Char(' ')
+              + (backend.actions(app).value(QStringLiteral("installed")).toBool() ? QStringLiteral("installed") : QStringLiteral("early"));
+    });
     QObject::connect(&backend, &StoreBackend::operationsChanged, &backend, look);
     QObject::connect(&backend, &StoreBackend::dataChanged, &backend, look);
     ASSERT_TRUE(turn([&] { return settled; }));
+    EXPECT_EQ(done, QStringList{paint + QStringLiteral(" install Paint installed")});
     EXPECT_FALSE(installAgain) << "the button said Install after the app was installed";
 
     // Dismissed: the button is back at once, the system is not read again.
@@ -1899,6 +1906,7 @@ TEST(StoreBackend, TheRingUntilTheNewStateIsRead)
     ASSERT_TRUE(turn([&] { return backend.operations().isEmpty(); }));
     EXPECT_EQ(reads, 0);
     EXPECT_FALSE(backend.loading() || backend.refreshing());
+    EXPECT_EQ(done.size(), 1) << "what was refused is not said done";
 }
 
 // The window closed while apps wait (audit 2, S2-21): they are installed in their turn; one that fails is said the next time

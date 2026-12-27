@@ -156,7 +156,8 @@ TestCase {
     function test_anEmptyCategorySaysSo() {
         const comp = Qt.createComponent(Qt.resolvedUrl("../../apps/store/qml/CategoryPage.qml"));
         compare(comp.status, Component.Ready, comp.errorString());
-        const page = createTemporaryObject(comp, testCase, {width: 600, height: 400, categoryTitle: "Games", apps: []});
+        const page = createTemporaryObject(comp, testCase, {width: 600, height: 400, apps: [],
+            category: {id: "games", title: "Games", symbol: "category-games", count: 0, icons: []}});
         verify(page !== null);
         const note = find(page, it => it.text === "No apps in this category.");
         verify(note !== null && note.visible, "an empty category says so");
@@ -177,14 +178,12 @@ TestCase {
 
     function test_theRestInTheSource() {
         const lockup = source("apps/store/qml/AppLockup.qml");
-        // One point through the token, in whole device pixels of the WINDOW (UI audit 2026-11-05 U37: 1 px at 1.25, not a soft
-        // 1.25 px; UI audit 2026-12-12 C2: the screen's ratio is 2 at 1.25, so the formula reads the window's, PixelGrid, ADR-0073).
-        verify(lockup.indexOf("height: root.hairline") > 0 && lockup.indexOf("PixelGrid.stroke(Tokens.appsBorderWidth, pixelRatio)") > 0
-               && lockup.indexOf("PixelGrid.ratio(Window.window, Screen.devicePixelRatio)") > 0,
-               "the separator is one point, through the token, snapped to the window's device pixels");
+        // No rule between two apps (ADR-0102; the separator of the UI audit 2026-11-05, U37, is retired): the space parts them.
+        verify(lockup.indexOf("separator") < 0 && lockup.indexOf("hairline") < 0, "a list of apps has no rules");
         // Its menu with the keyboard (audit of 2026-12-26, A8-29).
         verify(lockup.indexOf("event.key === Qt.Key_Menu || (event.key === Qt.Key_F10 && (event.modifiers & Qt.ShiftModifier))") > 0);
-        for (const [path, id] of [["apps/store/qml/CardShelf.qml", "shelfFocus"], ["apps/store/qml/CategoriesPage.qml", "tileFocus"],
+        for (const [path, id] of [["apps/store/qml/CardShelf.qml", "shelfFocus"], ["apps/store/qml/CategoryCard.qml", "cardFocus"],
+                                  ["apps/store/qml/UpdateRow.qml", "rowFocus"],
                                   ["apps/store/qml/HeroCarousel.qml", "heroFocus"], ["apps/store/qml/StoreButton.qml", "ringFocus"]]) {
             const text = source(path);
             verify(text.indexOf("id: " + id) > 0 && text.indexOf(id + ".active") > 0, path + ": its ring on keyboard focus only");
@@ -192,6 +191,6 @@ TestCase {
         verify(source("apps/settings/qml/MoreButton.qml").indexOf("MenuPopup {") > 0, "Settings' (…) button on the shared host");
         // The product page's (…) is the shared icon button, a menu button, its ring the keyboard's only (UI audit of 2026-12-12, K3).
         const product = source("apps/store/qml/ProductPage.qml");
-        verify(product.indexOf("ToolButton {\n                    id: more") > 0 && product.indexOf("menuButton: true") > 0, "the (…) is a ToolButton");
+        verify(/ToolButton \{\s+id: more/.test(product) && product.indexOf("menuButton: true") > 0, "the (…) is a ToolButton");
     }
 }

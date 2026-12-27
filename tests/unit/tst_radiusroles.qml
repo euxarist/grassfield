@@ -63,7 +63,7 @@ TestCase {
         compare(Tokens.searchRowRadius, Tokens.searchPanelRadius - Tokens.searchRowInset);
         compare(Tokens.searchPanelRadius, Tokens.radiusPanel);
         // Card: boxes in a window or a panel.
-        for (const r of [Tokens.quicksettingsRadiusTile, Tokens.quicksettingsRadiusSlider, Tokens.storeCardRadius, Tokens.storeHeroRadius, Tokens.storeCategoryRadius, Tokens.storeNoticeRadius, Tokens.storeLockupHoverRadius, Tokens.plateausRingRadius])
+        for (const r of [Tokens.quicksettingsRadiusTile, Tokens.quicksettingsRadiusSlider, Tokens.storeCardRadius, Tokens.storeHeroRadius, Tokens.storeGroundRadius, Tokens.storeFactRadius, Tokens.storeGroupRadius, Tokens.storeNoticeRadius, Tokens.storeLockupHoverRadius, Tokens.plateausRingRadius])
             compare(r, Tokens.radiusGroup);
         // Picture: 10, or the control's 6 under 64 px.
         for (const r of [Tokens.overviewThumbRadius, Tokens.settingsWallpaperTileRadius, Tokens.settingsWallpaperPreviewRadius, Tokens.settingsGlassPreviewRadius, Tokens.storeScreenshotRadius, Tokens.tilingSuggestThumbRadius])

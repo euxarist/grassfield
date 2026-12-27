@@ -2,9 +2,9 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import Grassfield.Ui
 
-// The Store's sidebar (spec SR1): edge to edge in Mist, the capsule over it, the search field under them, then Discover, the
-// catalog's sections, Categories, Updates and Installed (the selected row on the one sidebar row, SidebarRow, docs/design-system.md
-// section 12.9). There is no account: Installed is a row like the others (the UI audit of 2026-12-09,
+// The Store's sidebar (spec SR1): edge to edge in Mist, the capsule over it, the search field under them, then Discover and the
+// catalog's sections; the categories under their header; Updates and Installed under theirs, On This Computer (the selected row on the
+// one sidebar row, SidebarRow, the headers SidebarHeader: docs/design-system.md section 12.9, ADR-0102). There is no account: Installed is a row like the others (the UI audit of 2026-12-09,
 // 5.12: the user's picture and name at the bottom were another store's form).
 FocusScope {
     id: root
@@ -13,7 +13,7 @@ FocusScope {
     // The window looks key: the selected row takes the accent, else the inactive selection (SidebarRow; UI audit of 2026-12-12,
     // K1: it was a neutral of the Store's own).
     readonly property bool keyLook: Appearance.looksKey(root.Window.window, root.Window.active)
-    // [{key, title, icon}]
+    // [{key, title, icon, group, count}]: group "" (no header), "categories" or "computer"; the items of a group follow each other.
     property var items: []
     property string selectedKey: ""
     readonly property alias search: search
@@ -25,6 +25,10 @@ FocusScope {
 
     // As wide as its longest name asks (SidebarPanel.fittedWidth): the French names and a larger Text Size are not cut.
     width: panel.fittedWidth
+
+    function groupTitle(group: string): string {
+        return group === "categories" ? qsTr("Categories") : group === "computer" ? qsTr("On This Computer") : "";
+    }
 
     function step(direction: int): void {
         let index = root.items.findIndex(i => i.key === root.selectedKey);
@@ -112,6 +116,14 @@ FocusScope {
         // The selected row holds the list's focus: a screen reader says it, and each one the arrows reach (R-8.2).
         currentIndex: root.items.findIndex(i => i.key === root.selectedKey)
         highlightFollowsCurrentItem: false
+        // In a low window the list scrolls: the selected row stays in sight, whatever chose it, and when the items are read again.
+        onCurrentIndexChanged: Qt.callLater(list.showCurrent)
+        onModelChanged: Qt.callLater(list.showCurrent)
+        onHeightChanged: Qt.callLater(list.showCurrent)
+        function showCurrent(): void {
+            if (list.currentIndex >= 0 && list.currentIndex < list.count)
+                list.positionViewAtIndex(list.currentIndex, ListView.Contain);
+        }
         Accessible.role: Accessible.List
         Accessible.name: qsTr("Sidebar")
 
@@ -146,30 +158,56 @@ FocusScope {
             // The number of apps with an update, on the Updates row (SR25: the Store's only count; no Dock badge, ST8).
             readonly property int count: row.modelData.count || 0
 
+            // The first row of a group has the group's header over it.
+            readonly property string header: row.index === 0 || (root.items[row.index - 1] || {}).group !== row.modelData.group
+                                             ? root.groupTitle(row.modelData.group || "") : ""
+
             width: ListView.view.width - 2 * Tokens.controlFocusOutline
-            height: Tokens.storeSidebarRowHeight
+            height: Tokens.storeSidebarRowHeight + (row.header !== "" ? Tokens.storeSidebarHeaderHeight : 0)
             Accessible.role: Accessible.ListItem
             Accessible.name: row.count > 0 ? qsTr("%1, %2").arg(row.modelData.title).arg(row.count) : row.modelData.title
             Accessible.selectable: true
             Accessible.selected: row.selected
             Accessible.onPressAction: root.picked(row.modelData.key)
 
+            SidebarHeader {
+                objectName: "storeSidebarHeader"
+                visible: row.header !== ""
+                width: parent.width
+                height: Tokens.storeSidebarHeaderHeight
+                text: row.header
+            }
+
             // The one sidebar row (SidebarRow): the accent while the window is key, the inactive selection while it is not, the
             // hover ink under the pointer, the keyboard's focus ring outside the row.
             SidebarRow {
                 id: plate
                 objectName: "storeSidebarRow"
-                anchors.fill: parent
+                anchors.bottom: parent.bottom
+                width: parent.width
+                height: Tokens.storeSidebarRowHeight
                 selected: row.selected
                 hovered: hover.hovered
                 keyLook: root.keyLook
                 keyboardFocus: row.selected && list.activeFocus && list.keyboardRing
+
+                HoverHandler {
+                    id: hover
+                }
+
+                TapHandler {
+                    onTapped: {
+                        list.keyboardRing = false;
+                        list.forceActiveFocus(Qt.MouseFocusReason);
+                        root.picked(row.modelData.key);
+                    }
+                }
             }
 
             Icon {
                 id: glyph
                 x: Math.round(Tokens.storeSidebarIconCentre - Tokens.storeSidebarInset - width / 2)
-                anchors.verticalCenter: parent.verticalCenter
+                anchors.verticalCenter: plate.verticalCenter
                 name: row.modelData.icon
                 size: Tokens.storeSidebarIconSize
                 // Monochrome in the window's secondary ink, the selection's text colour on the accent (docs/design-system.md
@@ -179,7 +217,7 @@ FocusScope {
 
             ElidedText {
                 x: Tokens.storeSidebarLabelX - Tokens.storeSidebarInset
-                anchors.verticalCenter: parent.verticalCenter
+                anchors.verticalCenter: plate.verticalCenter
                 width: (count.visible ? count.x - Tokens.spacingSm : parent.width - Tokens.spacingSm) - x
                 textFormat: Text.PlainText
                 text: row.modelData.title
@@ -195,7 +233,7 @@ FocusScope {
                 id: count
                 anchors.right: parent.right
                 anchors.rightMargin: Tokens.spacingSm
-                anchors.verticalCenter: parent.verticalCenter
+                anchors.verticalCenter: plate.verticalCenter
                 visible: row.count > 0
                 textFormat: Text.PlainText
                 text: row.count
@@ -206,17 +244,6 @@ FocusScope {
                 font.features: {"tnum": 1}
             }
 
-            HoverHandler {
-                id: hover
-            }
-
-            TapHandler {
-                onTapped: {
-                    list.keyboardRing = false;
-                    list.forceActiveFocus(Qt.MouseFocusReason);
-                    root.picked(row.modelData.key);
-                }
-            }
         }
     }
 }

@@ -198,11 +198,16 @@ QVariantMap detail(const StoreApp &app, const AppStreamComponent *component, con
     out.insert(QStringLiteral("captions"), captions);
 
     QStringList titles;
+    QString symbol;
     for (const CatalogCategory &c : categories) {
-        if (app.categories.contains(c.id))
-            titles.append(c.title.pick(language));
+        if (!app.categories.contains(c.id))
+            continue;
+        titles.append(c.title.pick(language));
+        if (symbol.isEmpty())
+            symbol = c.symbol;
     }
     out.insert(QStringLiteral("categories"), titles);
+    out.insert(QStringLiteral("categorySymbol"), symbol); // the ground of its page's band (ADR-0102)
 
     QVariantList releases;
     QStringList languages;
@@ -385,37 +390,6 @@ QVariantList sections(const Catalog &catalog, const QList<StoreApp> &apps, const
                                {QStringLiteral("blocks"), blocks}});
     }
     return out;
-}
-
-QVariantMap builtInDiscover(const QList<StoreApp> &apps, const QList<CatalogCategory> &categories, const QString &language, int perRow)
-{
-    QVariantList blocks;
-    for (const CatalogCategory &c : categories) {
-        QList<const StoreApp *> in;
-        for (const StoreApp &a : apps) {
-            if (a.categories.contains(c.id))
-                in.append(&a);
-        }
-        // The model is sorted by name: a stable partition keeps that order inside each half.
-        std::stable_partition(in.begin(), in.end(), [](const StoreApp *a) { return !a->icon.isEmpty(); });
-        QVariantList shown;
-        for (const StoreApp *a : in) {
-            if (shown.size() >= perRow)
-                break;
-            shown.append(summary(*a, language));
-        }
-        if (shown.isEmpty())
-            continue;
-        blocks.append(QVariantMap{{QStringLiteral("kind"), QStringLiteral("row")},
-                                  {QStringLiteral("title"), c.title.pick(language)},
-                                  {QStringLiteral("category"), c.id},
-                                  {QStringLiteral("apps"), shown}});
-    }
-    return {{QStringLiteral("id"), QStringLiteral("discover")},
-            {QStringLiteral("title"), QString()},
-            {QStringLiteral("symbol"), QStringLiteral("discover")},
-            {QStringLiteral("builtIn"), true},
-            {QStringLiteral("blocks"), blocks}};
 }
 
 double contrast(const QColor &a, const QColor &b)
