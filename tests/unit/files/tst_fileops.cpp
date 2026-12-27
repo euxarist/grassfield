@@ -667,7 +667,7 @@ TEST_F(FileOps, ATurnIsUndoneAndRedone)
     app.rotateImages({url(d("a.png")), url(d("b.jpg"))}, true);
     EXPECT_FALSE(app.canUndo()) << "not before the pictures are written";
     app.undo(); // and pressed all the same, it takes back nothing else
-    ASSERT_TRUE(waitFor([&] { return app.undoText() == QLatin1String("Undo Rotate Right") && app.canUndo(); }));
+    ASSERT_TRUE(waitFor([&] { return app.undoText() == QLatin1String("Undo Rotation of 2 Pictures") && app.canUndo(); }));
     EXPECT_EQ(size("a.png"), QSize(20, 40));
     EXPECT_EQ(size("b.jpg"), QSize(20, 40));
     const QByteArray turnedJpeg = read(d("b.jpg"));
@@ -678,9 +678,9 @@ TEST_F(FileOps, ATurnIsUndoneAndRedone)
     EXPECT_EQ(QImage(d("a.png")).convertToFormat(QImage::Format_RGB32), picture) << "every pixel as before";
     EXPECT_EQ(size("b.jpg"), QSize(40, 20));
     EXPECT_EQ(app.canUndo(), m_kioUndoBefore) << "one step for both";
-    EXPECT_EQ(app.redoText(), QStringLiteral("Redo Rotate Right"));
+    EXPECT_EQ(app.redoText(), QStringLiteral("Redo Rotation of 2 Pictures"));
     app.redo();
-    ASSERT_TRUE(waitFor([&] { return app.undoText() == QLatin1String("Undo Rotate Right") && app.canUndo(); }));
+    ASSERT_TRUE(waitFor([&] { return app.undoText() == QLatin1String("Undo Rotation of 2 Pictures") && app.canUndo(); }));
     EXPECT_EQ(size("a.png"), QSize(20, 40));
     EXPECT_EQ(read(d("b.jpg")), turnedJpeg);
     EXPECT_FALSE(app.canRedo());
@@ -694,7 +694,7 @@ TEST_F(FileOps, ATurnIsUndoneAndRedone)
     ASSERT_EQ(told.messages.size(), 1);
     EXPECT_TRUE(told.messages.constFirst().contains(QStringLiteral("a.png")));
     app.redo();
-    ASSERT_TRUE(waitFor([&] { return app.undoText() == QLatin1String("Undo Rotate Right") && app.canUndo(); }));
+    ASSERT_TRUE(waitFor([&] { return app.undoText() == QStringLiteral("Undo Rotation of “b.jpg”") && app.canUndo(); })) << "named after the one that is left";
     EXPECT_EQ(told.messages.size(), 1);
     // None left: the command goes, and does not stand before the ones made earlier.
     ASSERT_TRUE(QFile::remove(d("b.jpg")));

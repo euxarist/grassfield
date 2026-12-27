@@ -106,7 +106,7 @@ Scope {
 
     function show(): void {
         // Nothing opens over the lock screen (GF-116): CTRL+UP, a screen corner, the swipe and IPC alike.
-        if (open || SessionState.refuses("overview"))
+        if (open || SessionState.refuses("overview") || SessionState.refusesUnderSheet("overview"))
             return;
         if (locked) {
             console.info("grassfield: overview refused: the session is locked");

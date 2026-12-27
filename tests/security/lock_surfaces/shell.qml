@@ -98,6 +98,14 @@ ShellRoot {
         SessionState.securityKeyboard = true;
         check("a security sheet that may hold the keyboard closes Notification Center", centerOpened && !Notifications.centerOpen);
         SessionState.securityKeyboard = false;
+        SessionState.sheetOpen = true;
+        search.show("");
+        check("search does not open under a password sheet", !search.open && SessionState.lastRefused === "search");
+        apps.show();
+        check("apps does not open under a password sheet", !apps.open && SessionState.lastRefused === "apps");
+        Notifications.toggleCenter("");
+        check("Notification Center does not open under a password sheet", !Notifications.centerOpen && SessionState.lastRefused === "notification center");
+        SessionState.sheetOpen = false;
         // The tiling popover's own guard, unlocked (integrator re-review of c92ccb2): never over Search, Apps, the polkit sheet or
         // the Dock's keyboard mode, and another window's popover closes before a new one opens while the same window's stays.
         // TilingHover.show says why it did not open (the harness has no plugin). Before the Overview, whose keyboard release is
