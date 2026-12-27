@@ -240,6 +240,7 @@ def main():
         do("lock", False)
         check("and the unlock", service.asked() == {"type": "lock", "locked": False, "authorizing": False})
         # A password is asked for: the service is told, and the helper goes on.
+        waits("the helper heard the unlock", lambda t: t[-1] == "R")
         heard = len(told())
         do("authorizing", True)
         check("a password is asked for", service.asked() == {"type": "lock", "locked": False, "authorizing": True})

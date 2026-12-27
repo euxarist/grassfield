@@ -5,7 +5,8 @@
 #      copy it holds back, a password, never does), and nothing comes or goes while the session is locked
 #   2  a phone's notification, under its own app's name; answered here, the answer reaches the phone; gone there, gone here
 #   3  files and a folder from Files' D-Bus call: they arrive whole, the folder as an archive; the transfer shows in the menu bar's
-#      activities, and its Stop stops it; nothing leaves while the session is locked, nor once files are switched off
+#      activities, and its Stop stops it; the lock stops what is under way, and nothing leaves while the session is
+#      locked, nor once files are switched off
 #
 # A Python program stands for the shell on its socket (connect/1). Where it runs: tests/integration/connect_engine.d/setup.sh.
 set -uo pipefail
@@ -119,13 +120,21 @@ echo "{\"type\":\"ongoing-action\",\"id\":\"$(jq -rs 'map(select(.type == "ongoi
 until_ok told '.type == "ongoing-end"'
 until_ok bash -c "[[ \$(grep -c '^received a b.bin' '$tmp/phone.log') == 2 ]]"
 check "Stop stops it" yes "$([[ $(stat -c %s "$tmp/phone/received/a b.bin") -lt 128000000 ]] && echo yes || echo no)"
-check "a relative path is refused" 1 "$(connect SendFiles "$phone" "['a b.bin']" | grep -c Error.Invalid)"
 : >"$tmp/shell"
+connect SendFiles "$phone" "['$HOME/a b.bin']" >/dev/null
+until_ok told '.type == "ongoing" and .kind == "transfer"'
+echo 'file cut.txt quiet' >&7
+until_ok bash -c "compgen -G '$HOME/Downloads/cut.txt*'"
 echo '{"type":"lock","locked":true}' >&6
 until_ok loads "$open_at_pairing"
+until_ok bash -c "[[ \$(grep -c '^received a b.bin' '$tmp/phone.log') == 3 ]]"
+sleep 2
+check "the lock stops what was leaving and what was coming" "cut  0" \
+  "$([[ $(stat -c %s "$tmp/phone/received/a b.bin") -lt 128000000 ]] && echo cut) $(ls "$HOME/Downloads") $(jq -s 'map(select(.title | startswith("Received"))) | length' "$tmp/notices")"
 check "nothing leaves while the session is locked" 1 "$(connect SendFiles "$phone" "['$HOME/a b.bin']" | grep -c 'Connect1.Error')"
 echo '{"type":"lock","locked":false}' >&6
-until_ok bash -c "gdbus call --session --dest org.kde.kdeconnect --object-path $K/devices/$phone --method org.kde.kdeconnect.device.loadedPlugins | grep -q kdeconnect_share"
+until_ok loads "$open_unlocked"
+check "a relative path is refused" 1 "$(connect SendFiles "$phone" "['a b.bin']" | grep -c Error.Invalid)"
 connect SetPermission "$phone" files false >/dev/null
 check "nothing leaves once files are switched off" 1 "$(connect SendFiles "$phone" "['$HOME/a b.bin']" | grep -c 'Connect1.Error')"
 
