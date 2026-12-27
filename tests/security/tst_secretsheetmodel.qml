@@ -200,7 +200,7 @@ TestCase {
         const m = createTemporaryObject(modelC, test);
         verify(m.heldNotice(new Date(), "waited").indexOf("while another one was open") >= 0);
         verify(m.heldNotice(new Date(), "locked").indexOf("locked") >= 0);
-        verify(m.heldNotice(new Date(), "confirm").indexOf("no key answers a confirmation") >= 0);
+        verify(m.heldNotice(new Date(), "confirm").indexOf("the keyboard doesn’t answer it before that") >= 0);
         verify(m.heldNotice(new Date(), "network").indexOf("nothing typed elsewhere goes into it") >= 0);
         // The opus delta review of S3, LOW: held for the security process's start alone, it says so, not the saver.
         verify(m.heldNotice(new Date(), "saver").indexOf("while the screen saver was on") >= 0);
@@ -237,6 +237,20 @@ TestCase {
         verify(!m.hasCallerText, "no caller text");
         compare(m.callerIntro, "");
         compare(m.showsIdentity, d.tag === "enterprise");
+    }
+
+    // A request that follows a refused password says so in the sheet; the first one says nothing.
+    function test_networkRetrySaysWhy() {
+        const refused = security => {
+            const r = network(security, security === "enterprise" ? "alice" : "");
+            r.network.retry = true;
+            return createTemporaryObject(modelC, test, {request: r}).error;
+        };
+        compare(createTemporaryObject(modelC, test, {request: network("wpa")}).error, "");
+        compare(refused("wpa"), "The password was not accepted. Type it again.");
+        compare(refused("wpa3"), "The password was not accepted. Type it again.");
+        // NetworkManager does not say which: a server whose certificate is refused, or the account.
+        compare(refused("enterprise"), "The network’s server could not be verified, or it refused this account.");
     }
 
     function test_networkSsidStaysAField() {
@@ -316,7 +330,8 @@ TestCase {
         verify(m.server);
         verify(m.asksPassword);
         verify(!m.network);
-        compare(m.title, "Enter your name and password for the server “example.org”.");
+        compare(m.title, "Enter your name and password for this server.");
+        compare(m.serverLine, "example.org", "the name has its own line");
         compare(m.requesterName, "KIO");
         compare(m.requesterDetail, "Asked by the file service for an app.");
         compare(m.requesterDetails, [{key: "program", label: "Program", value: "KIO"}]);
@@ -343,7 +358,8 @@ TestCase {
         compare(stranger.requesterDetail, "Asked by an unidentified program.");
         compare(stranger.requesterPath, "/home/u/evil");
         compare(stranger.glyph, "exclamationmark-triangle");
-        compare(stranger.title, "Enter your name and password for the server “example.org”.", "the server stays a field of Grassfield's sentence");
+        compare(stranger.title, "Enter your name and password for this server.");
+        compare(stranger.serverLine, "example.org", "the server never joins the program's words");
     }
 
     function test_serverRealmIsTheServersUnverifiedText() {
@@ -351,7 +367,7 @@ TestCase {
         verify(m.hasCallerText);
         compare(m.callerTitle, "Authentication required");
         compare(m.callerIntro, "The server describes this login as follows. It is not verified:");
-        compare(m.title, "Enter your name and password for the server “example.org”.", "never the realm in the title's place");
+        compare(m.title, "Enter your name and password for this server.", "never the realm in the title's place");
     }
 
     function test_serverNameModes() {
@@ -365,7 +381,7 @@ TestCase {
         compare(sent, [{ok: true, password: "pw", choice: false}], "no name in the answer: the caller's stays");
         m.request = server({nameMode: "none"});
         verify(!m.asksName);
-        compare(m.title, "Enter your password for the server “example.org”.");
+        compare(m.title, "Enter your password for this server.");
         compare(m.loginName, "");
     }
 
@@ -423,7 +439,7 @@ TestCase {
 
     function test_pairingSheet_data() {
         return [
-            {tag: "pin", p: {mode: "pin", code: ""}, message: "Enter the device's PIN code.", code: "", field: true, display: false, authorizes: false},
+            {tag: "pin", p: {mode: "pin", code: ""}, message: "Enter the device’s PIN code.", code: "", field: true, display: false, authorizes: false},
             {tag: "passkey", p: {mode: "passkey", code: ""}, message: "Enter the code shown on the device.", code: "", field: true, display: false, authorizes: false},
             {tag: "display-pin", p: {mode: "display-pin", code: "482913"}, message: "Type this code on the device, then press Return on it.", code: "482913", field: false, display: true, authorizes: false},
             {tag: "display-passkey", p: {mode: "display-passkey", code: "000042", entered: 2}, message: "Type this code on the device, then press Return on it.", code: "000042", field: false, display: true, authorizes: false},
@@ -525,7 +541,7 @@ TestCase {
         const m = createTemporaryObject(modelC, test, {request: pairing({mode: "pin", code: ""})});
         const at = new Date(2026, 10, 1, 9, 30);
         verify(m.heldNotice(at, "pairing-code").indexOf("Click the alert to type the code: nothing typed elsewhere goes into it.") >= 0);
-        verify(m.heldNotice(at, "pairing-answer").indexOf("no key answers it before that") >= 0);
+        verify(m.heldNotice(at, "pairing-answer").indexOf("the keyboard doesn’t answer it before that") >= 0);
         compare(m.heldNotice(at, "pairing-display"), "", "a code shown needs no click to be read");
     }
 }

@@ -1,0 +1,58 @@
+{
+  "scenario": "xdgact-slow",
+  "focusBefore": "0x5500072bd970",
+  "window": "0x5500011ba980",
+  "windows": [
+    {
+      "address": "0x5500011ba980",
+      "workspace": 32,
+      "x": 2280,
+      "y": 441,
+      "class": "gf-sd-act"
+    },
+    {
+      "address": "0x5500072bd970",
+      "workspace": 32,
+      "x": 2050,
+      "y": 265,
+      "class": "gf-sd-main"
+    }
+  ],
+  "events": [
+    {
+      "t": 0,
+      "name": "urgent",
+      "data": "5500011ba980"
+    },
+    {
+      "t": 0,
+      "name": "activewindowv2",
+      "data": "5500011ba980"
+    },
+    {
+      "t": 0,
+      "name": "activespecialv2",
+      "data": "special:desktop,special:desktop,GF-REF"
+    },
+    {
+      "t": 1033,
+      "name": "activespecialv2",
+      "data": ",,GF-REF"
+    },
+    {
+      "t": 1033,
+      "name": "movewindowv2",
+      "data": "5500072bd970,32,32"
+    },
+    {
+      "t": 1034,
+      "name": "movewindowv2",
+      "data": "5500011ba980,32,32"
+    },
+    {
+      "t": 1034,
+      "name": "activewindowv2",
+      "data": "5500072bd970"
+    }
+  ]
+}

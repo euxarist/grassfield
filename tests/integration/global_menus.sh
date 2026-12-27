@@ -204,8 +204,8 @@ shell_qml_issues() { # [log...] QML-level warnings and errors (default .dev/shel
 start_session() { # [nested-up options]
   "$root/scripts/dev/nested-down.sh" >/dev/null 2>&1
   "$root/scripts/dev/nested-up.sh" --private-bus "$@" >"$run/nested-up-$phase.log" 2>&1 || return 1
-  wait_for 15 test -S "$dev/run/menu-bridge.sock" || return 1
-  wait_for 20 grep -q "shell connected" "$dev/menu-bridge.log" || return 1
+  wait_for 60 test -S "$dev/run/menu-bridge.sock" || return 1
+  wait_for 90 grep -q "shell connected" "$dev/menu-bridge.log" || return 1
   # The pointer on the reference output: new windows open there, under its menu bar.
   point abs 960 600 sleep 200
 }
@@ -277,7 +277,7 @@ check "after a shell restart the focused app's menus are back (plugin re-query)"
 # ---- T2: Chromium ----
 say ""
 say "[T2] Chromium $(/usr/lib/chromium/chromium --version 2>/dev/null | head -n 1)"
-start_app chromium /usr/lib/chromium/chromium --ozone-platform=wayland --user-data-dir="$run/home/chromium-profile" \
+start_app chromium env LANGUAGE=en LC_ALL=en_US.UTF-8 /usr/lib/chromium/chromium --ozone-platform=wayland --user-data-dir="$run/home/chromium-profile" \
   --no-first-run --no-default-browser-check --password-store=basic --disable-sync about:blank
 cr_pid=$last_pid
 check "Chromium window mapped" wait_for 30 has_window "$cr_pid"

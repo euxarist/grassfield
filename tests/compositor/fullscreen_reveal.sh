@@ -29,6 +29,8 @@ dev=$root/.dev
 out=${FR_OUTPUT:-GF-REF}
 # shellcheck source=../../scripts/dev/pidfile.sh
 . "$root/scripts/dev/pidfile.sh"
+# shellcheck source=settled.sh
+. "$root/tests/compositor/settled.sh"
 # shellcheck source=titlebar_geometry.sh
 . "$root/tests/compositor/titlebar_geometry.sh" || exit 2
 dev_nested_target "$dev" || exit 2
@@ -85,7 +87,6 @@ WAYLAND_DISPLAY=$sock setsid "$root/scripts/dev/isolated.sh" foot -e sh -c \
   'stty raw -echo; printf "\033[?1000h\033[?1006h"; exec cat -v >"$0"' "$cap" >/dev/null 2>&1 </dev/null &
 pid=$!
 pids+=("$pid")
-sleep 1.5
 geom() { # "<x> <y> <w> <h> <fullscreen> <workspace>" of foot, x/y relative to the output
   query clients | jq -r --argjson p "$pid" --argjson mx "$mon_x" --argjson my "$mon_y" \
     '.[] | select(.pid == $p) | "\(.at[0] - $mx) \(.at[1] - $my) \(.size[0]) \(.size[1]) \(.fullscreen) \(.workspace.name)"' | head -1
@@ -93,17 +94,27 @@ geom() { # "<x> <y> <w> <h> <fullscreen> <workspace>" of foot, x/y relative to t
 sgr_since() { tail -c +"$(($2 + 1))" "$1" 2>/dev/null | grep -aoE '\[<[0-9]+;[0-9]+;[0-9]+[Mm]' | tr '\n' ' '; }
 size_of() { stat -c %s "$1" 2>/dev/null || echo 0; }
 
+settled ".pid == $pid"
 read -r x0 y0 w0 h0 fs0 _ < <(geom)
 [[ -n ${w0:-} && $fs0 == 0 ]] || { say "setup error: foot not found or not floating"; exit 2; }
 say "fullscreen_reveal: nested pid $hypr_pid, output $out ${mon_w}x${mon_h}; foot ${w0}x${h0} at ($x0,$y0)"
 
 # Full screen through the zoom light with Alt held (zoom_restore.sh case 6).
-"$root/scripts/dev/keys.sh" -M alt -s 1500 -m alt >>"$log" 2>&1 &
-keys=$!
-sleep 0.4
-pointer abs $((x0 + GF_TB_ZOOM_X)) $((y0 - GF_TB_MID)) sleep 50 click sleep 700
-wait "$keys" 2>/dev/null
-read -r _ _ _ _ fs _ < <(geom)
+fs=0
+for _ in 1 2 3; do # once more when Alt or the click came too late (a slow computer)
+  rm -f "$work/alt.on" "$work/alt.off"
+  "$root/tests/tools/vkbd/vkbd.sh" down Alt_L mark "$work/alt.on" until "$work/alt.off" up Alt_L >>"$log" 2>&1 &
+  keys=$!
+  for _ in $(seq 1 200); do [[ -e $work/alt.on ]] && break; sleep 0.05; done
+  pointer abs $((x0 + GF_TB_ZOOM_X)) $((y0 - GF_TB_MID)) sleep 50 click sleep 700
+  touch "$work/alt.off"
+  wait "$keys" 2>/dev/null
+  for _ in $(seq 1 20); do
+    read -r _ _ _ _ fs _ < <(geom)
+    [[ $fs == 2 ]] && break 2
+    sleep 0.2
+  done
+done
 [[ $fs == 2 ]] || { say "setup error: foot did not enter full screen (fullscreen ${fs:-?})"; exit 2; }
 
 inset=$(query layers | jq -r --arg o "$out" '[.[$o].levels[][]? | select(.namespace == "grassfield-menubar") | .h] | max // 0')
@@ -223,8 +234,11 @@ if [[ $locked == "locked secure" ]]; then
   [[ $fs == 2 ]]
   check "a click on the zoom light's place while locked changes nothing" $? "fullscreen ${fs:-?} after the unlock (want 2)"
   off=$(size_of "$cap")
-  pointer abs $((mon_w / 2)) $((mon_h / 2)) sleep 150 click sleep 400
-  ev=$(sgr_since "$cap" "$off")
+  for _ in 1 2 3 4 5; do # a click may come before the keyboard and the pointer are the window's again
+    pointer abs $((mon_w / 2)) $((mon_h / 2)) sleep 150 click sleep 400
+    ev=$(sgr_since "$cap" "$off")
+    [[ $ev == *M* && $ev == *m* ]] && break
+  done
   [[ $exited == 1 && $ev == *M* && $ev == *m* ]]
   check "unlocked again: the locker exited and a click in the content reaches foot" $? "locker exited: $exited, events: ${ev:-none}"
 else
