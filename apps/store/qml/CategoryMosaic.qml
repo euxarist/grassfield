@@ -3,7 +3,7 @@ import QtQuick
 import Grassfield.Ui
 import "Store.js" as Store
 
-// The categories as cards (spec SR4, SR8; docs/design-system.md section 12.24, ADR-0102): Graphics large, on two columns and two rows, the
+// The categories as cards (spec SR4, SR8; docs/design-system.md section 12.29, ADR-0107): Graphics large, on two columns and two rows, the
 // others around and under it, in the catalogue's order; two to four columns. The arrows go from card to card. The cards are keyed by
 // their category and kept in place (SU-06): a new snapshot changes what they say, never the cards nor the one with the focus.
 Item {

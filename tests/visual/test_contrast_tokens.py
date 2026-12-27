@@ -1423,7 +1423,7 @@ class ContrastTokens(unittest.TestCase):
 
 
 class StoreGrounds(unittest.TestCase):
-    """The Store's category grounds (docs/design-system.md sections 2.5 and 12.24, ADR-0102): white text on nine colours of
+    """The Store's category grounds (docs/design-system.md sections 2.5 and 12.29, ADR-0107): white text on nine colours of
     Grassfield's own, the same in both appearances, and the band of an app's page, the same colours light over the window."""
 
     @classmethod

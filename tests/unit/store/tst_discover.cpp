@@ -1,4 +1,4 @@
-// Discover without anyone's selection (ADR-0102, spec SR2, SR4): the category cards and which apps stand on them, "Recently
+// Discover without anyone's selection (ADR-0107, spec SR2, SR4): the category cards and which apps stand on them, "Recently
 // Updated" by the releases' own dates, and the one row of the built-in Discover. Pure: apps in, plain values out.
 #include "discover.h"
 #include "storeview.h"

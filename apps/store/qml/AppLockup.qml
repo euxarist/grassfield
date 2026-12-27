@@ -4,7 +4,7 @@ import Grassfield.Ui
 import "Store.js" as Store
 
 // An app in a row, a list or the search results (spec SR5): its icon, name, summary and source, and its button; the space
-// between two of them is their only separation (ADR-0102). A click,
+// between two of them is their only separation (ADR-0107). A click,
 // Return or Space opens its product page (an item without one, such as a web app our catalog does not list, opens nothing).
 FocusScope {
     id: root

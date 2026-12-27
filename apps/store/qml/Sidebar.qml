@@ -4,7 +4,7 @@ import Grassfield.Ui
 
 // The Store's sidebar (spec SR1): edge to edge in Mist, the capsule over it, the search field under them, then Discover and the
 // catalog's sections; the categories under their header; Updates and Installed under theirs, On This Computer (the selected row on the
-// one sidebar row, SidebarRow, the headers SidebarHeader: docs/design-system.md section 12.9, ADR-0102). There is no account: Installed is a row like the others (the UI audit of 2026-12-09,
+// one sidebar row, SidebarRow, the headers SidebarHeader: docs/design-system.md section 12.9, ADR-0107). There is no account: Installed is a row like the others (the UI audit of 2026-12-09,
 // 5.12: the user's picture and name at the bottom were another store's form).
 FocusScope {
     id: root

@@ -5,7 +5,7 @@ import "Store.js" as Store
 
 // Updates (spec SR24, SR25; ADR-0037 d, step 4).
 //   - Check Now on the title's line: the shell's check (ADR-0033 d.7), pacman -Qu and Flathub's.
-//   - The system, one card (ADR-0102): its state (Store.updatesState), then what Software Update found (software-update.json): the Grassfield and Omarchy releases, the installed apps
+//   - The system, one card (ADR-0107): its state (Store.updatesState), then what Software Update found (software-update.json): the Grassfield and Omarchy releases, the installed apps
 //     the next system update upgrades, each "Updates with the system" (never one by one: no partial upgrade, S4, S12), the
 //     other system packages; Update All… opens Software Update, which updates the whole system with its password and its
 //     progress (SD32); Software Update… when only it can act (updates blocked, not set up).

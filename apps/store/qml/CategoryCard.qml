@@ -3,7 +3,7 @@ import QtQuick
 import Grassfield.Ui
 import "Store.js" as Store
 
-// One category on Discover (spec SR4, SR8; docs/design-system.md section 12.24): its ground, its name, how many apps it has, and three of
+// One category on Discover (spec SR4, SR8; docs/design-system.md section 12.29): its ground, its name, how many apps it has, and three of
 // them on plates. The large one (`feature`) carries the category's sentence and larger plates, its first app the largest. A click,
 // Return or Space opens the category.
 FocusScope {

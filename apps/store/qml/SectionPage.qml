@@ -4,7 +4,7 @@ import Grassfield.Ui
 import "Store.js" as Store
 
 // Discover and the catalog's other sections (spec SR2, SR4): the section's blocks in order: hero carousels, cards, rows. On
-// Discover the categories' cards and "Recently Updated" stand among them (Store.discoverBlocks, ADR-0102); without the catalog
+// Discover the categories' cards and "Recently Updated" stand among them (Store.discoverBlocks, ADR-0107); without the catalog
 // it is those and one row, Games, with "See All". With nothing to show at all (no catalog and no app data from Arch), the page
 // says so and why, with Try Again when the sources cannot be reached; never a blank page.
 ScrollPage {

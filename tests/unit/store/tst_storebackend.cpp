@@ -1884,7 +1884,7 @@ TEST(StoreBackend, TheRingUntilTheNewStateIsRead)
         installAgain = installAgain || (!busy && !installed);
         settled = !busy && installed;
     };
-    // The end is said once, when the new state shows it (ADR-0102): the app, what was done, its name.
+    // The end is said once, when the new state shows it (ADR-0107): the app, what was done, its name.
     QStringList done;
     QObject::connect(&backend, &StoreBackend::operationDone, &backend, [&](const QString &app, const QString &kind, const QString &name) {
         done += app + QLatin1Char(' ') + kind + QLatin1Char(' ') + name + QLatin1Char(' ')

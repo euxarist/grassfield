@@ -417,7 +417,7 @@ Properties added to a public type (not machine-checked: the block above tracks t
 
 - 2026-12-27 `SidebarHeader` added: the header over a sidebar's group of rows (docs/design-system.md section 12.9): `text`; in capitals
   on screen, in its own case for a screen reader. Used by Files' and the Store's sidebars; Files drew it in sentence case, against
-  section 12.9 (ADR-0102). `SaidCapsule` added, moved from the Viewer: `text` ("" hides it) and `maximumWidth`; the Viewer and the Store.
+  section 12.9 (ADR-0107). `SaidCapsule` added, moved from the Viewer: `text` ("" hides it) and `maximumWidth`; the Viewer and the Store.
   Tests: `tests/unit/tst_sidebarheader.qml`, `tst_glassclasses.qml`.
 
 ## Compiled types of `Grassfield.I18n`

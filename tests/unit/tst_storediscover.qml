@@ -4,7 +4,7 @@ import Grassfield.Ui
 import "store"
 import "../../apps/store/qml/Store.js" as Store
 
-// The Store by its categories (ADR-0102, docs/specs/store.md SR1, SR4, SR8, SR11, SR19, SR24; docs/design-system.md section 12.24): where the
+// The Store by its categories (ADR-0107, docs/specs/store.md SR1, SR4, SR8, SR11, SR19, SR24; docs/design-system.md section 12.29): where the
 // cards go on two, three and four columns and where the arrows lead, the text of a card clear of its near hill at every text size, the
 // plates and the banner, the blocks of Discover, the sidebar's groups, the facts and the band of an app's page, the system card of
 // Updates and the words said when an operation ends.
@@ -349,7 +349,7 @@ TestCase {
 
     // ---- The sidebar.
 
-    // The three keys are the same from the first moment, before the first snapshot too (Q-130).
+    // The three keys are the same from the first moment, before the first snapshot too (Q-144).
     function test_theKeysBeforeTheFirstSnapshot() {
         const t = make({width: 1180, height: 820}, b => {
             b.revision = 0;

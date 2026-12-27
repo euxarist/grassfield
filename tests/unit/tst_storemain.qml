@@ -64,7 +64,7 @@ TestCase {
         return out;
     }
 
-    // The sidebar's three groups (SR1, ADR-0102): Discover and the catalog's other sections, the categories, this computer; Discover
+    // The sidebar's three groups (SR1, ADR-0107): Discover and the catalog's other sections, the categories, this computer; Discover
     // selected first.
     function test_sidebar() {
         const t = make();
@@ -612,7 +612,7 @@ TestCase {
         t.win.openPage("search:photo");
         compare(t.win.pageKind, "search");
         compare(t.win.searchField.text, "photo");
-        t.win.openPage("categories"); // the page of before ADR-0102: Discover has the categories now
+        t.win.openPage("categories"); // the page of before ADR-0107: Discover has the categories now
         compare(t.win.pageKind, "section");
         compare(t.win.page.section.id, "discover");
         compare(t.win.page.categories.length, 2);
@@ -653,7 +653,7 @@ TestCase {
     // The keyboard (spec "Keyboard").
     function test_shortcuts() {
         const t = make();
-        // Three keys for the three places of every day, whatever the catalogue adds between them (Q-130).
+        // Three keys for the three places of every day, whatever the catalogue adds between them (Q-144).
         keyClick(Qt.Key_2, Qt.ControlModifier);
         compare(t.win.pageKind, "updates");
         keyClick(Qt.Key_3, Qt.ControlModifier);

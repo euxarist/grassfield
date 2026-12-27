@@ -178,7 +178,7 @@ TestCase {
 
     function test_theRestInTheSource() {
         const lockup = source("apps/store/qml/AppLockup.qml");
-        // No rule between two apps (ADR-0102; the separator of the UI audit 2026-11-05, U37, is retired): the space parts them.
+        // No rule between two apps (ADR-0107; the separator of the UI audit 2026-11-05, U37, is retired): the space parts them.
         verify(lockup.indexOf("separator") < 0 && lockup.indexOf("hairline") < 0, "a list of apps has no rules");
         // Its menu with the keyboard (audit of 2026-12-26, A8-29).
         verify(lockup.indexOf("event.key === Qt.Key_Menu || (event.key === Qt.Key_F10 && (event.modifiers & Qt.ShiftModifier))") > 0);

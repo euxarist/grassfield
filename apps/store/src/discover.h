@@ -1,4 +1,4 @@
-// What Discover shows without anyone's selection (ADR-0102, docs/specs/store.md SR2, SR4): the category cards with their three
+// What Discover shows without anyone's selection (ADR-0107, docs/specs/store.md SR2, SR4): the category cards with their three
 // apps, the apps updated recently, and the one row of the built-in Discover. Pure: the model in, plain values out.
 #pragma once
 

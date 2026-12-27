@@ -6,7 +6,7 @@ Format: one section per version, newest first.
 
 ## Unreleased
 
-The Store, by its categories (ADR-0102; the owner's choices to confirm are Q-129 to Q-133 of the cahier des charges):
+The Store, by its categories (ADR-0107; the owner's choices to confirm are Q-143 to Q-147 of the cahier des charges):
 
 - Discover opens on nine coloured cards, one per category, each with three of its apps, then "Recently Updated", then games. It stands on its own
   while the Grassfield catalogue is not published; with it, the catalogue's cards come first.

@@ -37,7 +37,7 @@ Window {
     property var categories: []
     property var recent: []
 
-    // The sidebar's three groups (SR1, ADR-0102): what the catalogue offers, the categories, this computer. Discover is there before
+    // The sidebar's three groups (SR1, ADR-0107): what the catalogue offers, the categories, this computer. Discover is there before
     // the first snapshot too: the rows and the keys do not move when it comes.
     readonly property var sidebarItems: (root.sections.length > 0 ? root.sections : [{id: "discover", symbol: "discover", builtIn: true}]).map(s => ({
                 key: "section:" + s.id,
@@ -55,7 +55,7 @@ Window {
                 icon: Store.symbolIcon(c.symbol)
             })), [{key: "updates", page: "updates", id: "", group: "computer", title: qsTr("Updates"), icon: "arrow-down-circle", count: root.backend.updates.count || 0},
                 {key: "installed", page: "installed", id: "", group: "computer", title: qsTr("Installed"), icon: "checkmark"}])
-    // Those with a key, Ctrl+1 to Ctrl+3 (owner decision Q-130): the same whatever the catalogue adds between them.
+    // Those with a key, Ctrl+1 to Ctrl+3 (owner decision Q-144): the same whatever the catalogue adds between them.
     readonly property var keyItems: root.sidebarItems.filter(i => i.key === "section:discover" || i.key === "updates" || i.key === "installed")
 
     // A new snapshot (SU-06): the page shown is not made again; its data bindings read the backend again (dataRevision),
@@ -333,7 +333,7 @@ Window {
         interval: Tokens.storeNoticeLifetime
         onTriggered: root.transientNotice = ""
     }
-    // An operation that ended well (SR19, Q-132): said for a moment at the foot of the window. With the window closed, the backend's
+    // An operation that ended well (SR19, Q-146): said for a moment at the foot of the window. With the window closed, the backend's
     // notification says it.
     property string said: ""
     function say(text: string): void {

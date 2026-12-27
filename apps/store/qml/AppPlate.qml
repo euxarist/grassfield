@@ -1,7 +1,7 @@
 import QtQuick
 import Grassfield.Ui
 
-// An app's icon on a category's ground (docs/design-system.md section 12.24): never on the colour itself, but on a light plate with the icon
+// An app's icon on a category's ground (docs/design-system.md section 12.29): never on the colour itself, but on a light plate with the icon
 // tile's corner, the same in both appearances, with the margin an icon of any shape needs.
 Rectangle {
     id: root

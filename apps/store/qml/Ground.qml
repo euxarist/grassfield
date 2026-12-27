@@ -5,7 +5,7 @@ import QtQuick.Window
 import Grassfield.Ui
 import "Store.js" as Store
 
-// A category's ground (docs/design-system.md sections 2.5 and 12.24, ADR-0102): its colour, the card's corner and two hills in white, the
+// A category's ground (docs/design-system.md sections 2.5 and 12.29, ADR-0107): its colour, the card's corner and two hills in white, the
 // far one behind the near one. Text may lie on the far hill; the near one's crest stays under `nearCrest` of the height, below the text
 // (gate A2). The pointer's veil is the brand's ink, at once, fading out in motion.fast (Q-46). Increase Contrast: no hill, an outline.
 Item {

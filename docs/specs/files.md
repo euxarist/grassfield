@@ -26,7 +26,7 @@ Link** (« Créer un lien »; the link is named "%1 link", « %1 (lien) », and 
   `drive`, a volume `drive`, `drive-external` (removable, USB, card), `disc` (optical), `phone` or `camera` from its backend's
   icon name, Network `globe`, Trash `trash` or `trash-full`, Eject `eject`; never the installed theme's `-symbolic` icons; the
   Open and Save panels show the same; `tst_placesymbols.cpp`, `tst_filessidebar.qml`); they follow Text Size with the names;
-  32-pt rows under 34-pt section headers (`SidebarHeader`, shared with the Store: ADR-0102); the current place on the one sidebar row (`SidebarRow`: the accent while the window is
+  32-pt rows under 34-pt section headers (`SidebarHeader`, shared with the Store: ADR-0107); the current place on the one sidebar row (`SidebarRow`: the accent while the window is
   key, the inactive selection while it is not; UI audit of 2026-12-12, K1, which replaced Files' neutral fill). A selection in the
   views is the selection pair (white on the light accent in both appearances) while the window is key.
 - Icon view shows large icons or thumbnails with names below; a selected item gets a grey rounded backdrop and an

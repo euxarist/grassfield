@@ -47,7 +47,7 @@ function symbolIcon(symbol) {
     return SYMBOLS[symbol] || "apps";
 }
 
-// ---- The categories' cards (docs/design-system.md sections 2.5 and 12.24, ADR-0102).
+// ---- The categories' cards (docs/design-system.md sections 2.5 and 12.29, ADR-0107).
 
 // A category's ground by its symbol: its key in color.category; a category that is none of the nine takes the brand's slate.
 var GROUNDS = {
@@ -170,7 +170,7 @@ function mosaicStep(cells, index, dx, dy) {
     return best;
 }
 
-// Discover's blocks (SR4, ADR-0102): the catalogue's own cards when it opens with some, then the categories, then what was updated
+// Discover's blocks (SR4, ADR-0107): the catalogue's own cards when it opens with some, then the categories, then what was updated
 // recently, then the rest.
 function discoverBlocks(blocks, categories, recent) {
     const own = blocks || [];
@@ -805,7 +805,7 @@ function groupTitle(group) {
     return "";
 }
 
-// What the four cards of an app's page say (SR11, ADR-0102), by its source; "" for what is not known (yet). `facts`: pacman's or
+// What the four cards of an app's page say (SR11, ADR-0107), by its source; "" for what is not known (yet). `facts`: pacman's or
 // flatpak's, `aur`: the AUR's.
 function factCards(app, facts, aur) {
     const f = facts || {};

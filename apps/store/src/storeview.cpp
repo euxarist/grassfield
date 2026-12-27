@@ -207,7 +207,7 @@ QVariantMap detail(const StoreApp &app, const AppStreamComponent *component, con
             symbol = c.symbol;
     }
     out.insert(QStringLiteral("categories"), titles);
-    out.insert(QStringLiteral("categorySymbol"), symbol); // the ground of its page's band (ADR-0102)
+    out.insert(QStringLiteral("categorySymbol"), symbol); // the ground of its page's band (ADR-0107)
 
     QVariantList releases;
     QStringList languages;

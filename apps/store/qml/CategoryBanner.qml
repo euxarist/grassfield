@@ -3,7 +3,7 @@ import QtQuick
 import Grassfield.Ui
 import "Store.js" as Store
 
-// The head of a category's page (spec SR8; docs/design-system.md section 12.24): its ground, its name as the page's title, its sentence, and up
+// The head of a category's page (spec SR8; docs/design-system.md section 12.29): its ground, its name as the page's title, its sentence, and up
 // to three of its apps on plates; the words come first, and the plates that do not fit beside them are left out.
 Item {
     id: root

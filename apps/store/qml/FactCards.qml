@@ -2,7 +2,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import Grassfield.Ui
 
-// The facts one looks for first on an app's page (spec SR11, ADR-0102): four cards, each a label over its value, in one row, two or one
+// The facts one looks for first on an app's page (spec SR11, ADR-0107): four cards, each a label over its value, in one row, two or one
 // as the width allows (never three and one). `facts`: Store.factCards; a value not known yet is a dash.
 Grid {
     id: root

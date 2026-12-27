@@ -5,7 +5,7 @@ import Grassfield.Ui
 import "Store.js" as Store
 
 // An app's page (spec SR9-SR12): its icon, name, summary, developer and button on a band of its category's ground; four cards, the
-// source and the licence always among them (FactCards, ADR-0102);
+// source and the licence always among them (FactCards, ADR-0107);
 // the screenshots (when AppStream has them and they are on, owner ST6: fetched when the page opens); the description;
 // What's New (AppStream's releases, else the package's version and build date); and the Information list. An AUR app's
 // page asks for the AUR's facts when it opens (maintainer or orphaned, votes, popularity, last update, the out-of-date
@@ -44,7 +44,7 @@ ScrollPage {
 
     title: ""
     headerHeight: Tokens.storeProductTop
-    // The band behind the header: its category's ground, light, over the window's paper (docs/design-system.md section 12.24).
+    // The band behind the header: its category's ground, light, over the window's paper (docs/design-system.md section 12.29).
     bandColor: Appearance.withAlpha(Store.groundColour(Tokens, root.app.categorySymbol || ""),
                                     Appearance.dark ? Tokens.storeProductBandOpacityDark : Tokens.storeProductBandOpacity)
     bandHeight: !root.known ? 0 : Tokens.storeProductTop + head.implicitHeight + Tokens.storeProductBandBottom

@@ -18,7 +18,7 @@ icons in our catalog for apps without metadata.
 Decisions and evidence: `docs/decisions/ADR-0037-store.md` (probes S0 to S18). App id `org.grassfield.Store`, binary `grassfield-store`, package `grassfield-store`.
 Name: "Grassfield Store" in both languages (a product name). Never "App Store" or "Arcade" (§14). The name and the
 sidebar's structure need legal review (ADR-0037 e.10).
-The Store by its categories (ADR-0102, owner decisions Q-129 to Q-133, 2026-12-27): the categories in the sidebar and as coloured cards on
+The Store by its categories (ADR-0107, owner decisions Q-143 to Q-147, 2026-12-27): the categories in the sidebar and as coloured cards on
 Discover, "Recently Updated", a category's banner, an app's band and four facts, Updates on one card, three keys, and the end of an
 operation said in the window (SR1, SR2, SR4, SR4b, SR8, SR9, SR11, SR19, SR24, Keyboard).
 
@@ -52,7 +52,7 @@ Non-goals:
 
 ## Functional requirements
 Window and navigation (step 2)
-- SR1. One window `org.grassfield.Store` (first height: the token's (`store.windowHeight`), made smaller to fit the screen's free area, that is the screen's height less `placement.reservedHeight` (the menu bar, the Dock's default room and the title-bar margin that `config/hypr/grassfield/placement.lua`'s `fit` keeps; 638 at 1366 x 768), never under its minimum, set once at creation (`WindowActions.initialExtent`; UI audit 2026-12-09 § 10.2, R-8.5)): the sidebar edge to edge in Mist, the search field at its top, then three groups (ADR-0102): Discover and the catalog's sections;
+- SR1. One window `org.grassfield.Store` (first height: the token's (`store.windowHeight`), made smaller to fit the screen's free area, that is the screen's height less `placement.reservedHeight` (the menu bar, the Dock's default room and the title-bar margin that `config/hypr/grassfield/placement.lua`'s `fit` keeps; 638 at 1366 x 768), never under its minimum, set once at creation (`WindowActions.initialExtent`; UI audit 2026-12-09 § 10.2, R-8.5)): the sidebar edge to edge in Mist, the search field at its top, then three groups (ADR-0107): Discover and the catalog's sections;
   under the header "Categories" (« Catégories »), one row per category that has an app (Discover, Updates and Installed are there from the first moment, before the lists are read); under "On This Computer" (« Sur cet ordinateur »), Updates and
   **Installed**, a row like the others (there is no account: the user's picture and name at the
   bottom, which opened Installed, were another store's form; the UI audit of 2026-12-09, 5.12). The headers are Grassfield.Ui's
@@ -90,14 +90,14 @@ Discover and sections (step 2)
   takes the lines it needs, up to three: French is a third longer, R-8.5; audit 2, A6-07), `row` (a titled horizontal list of apps: icon,
   name, summary, button). Widths follow the window: the content keeps 40 pt margins; below the reference width the cards
   become one per row.
-- SR4b. Discover's order (ADR-0102; `Store.discoverBlocks`): the catalog's opening blocks (`hero`, `cards`) when it has some; the categories
-  (`CategoryMosaic`, docs/design-system.md section 12.24); "Recently Updated" (« Mises à jour récemment »); the catalog's other blocks, or,
+- SR4b. Discover's order (ADR-0107; `Store.discoverBlocks`): the catalog's opening blocks (`hero`, `cards`) when it has some; the categories
+  (`CategoryMosaic`, docs/design-system.md section 12.29); "Recently Updated" (« Mises à jour récemment »); the catalog's other blocks, or,
   without a catalog, one row, Games, with "See All". A category's card (`CategoryCard`): its ground (`color.category`, two hills;
   Increase Contrast: no hill, an outline), its name, its number of apps and three of its apps on light plates. Graphics is the large
   one, on two columns and two rows, with its sentence; the others follow in the catalog's order, on two, three or four columns
   (`store.mosaicMinWidth`), and nine cards leave no hole on any of them. At the larger text sizes the rows grow with the large card's words.
   A click, Return or Space opens the category; the arrows go from card to card. Which apps stand on a card
-  (`apps/store/src/discover.cpp`, Q-133): the catalog's own entries, then a short list of well-known free applications by AppStream id,
+  (`apps/store/src/discover.cpp`, Q-147): the catalog's own entries, then a short list of well-known free applications by AppStream id,
   then the category's by name; only apps offered here, with an icon, none on two cards. "Recently Updated": up to six apps by the date
   of the newest release in their AppStream data, the latest first, "Version 5.3 · December 8", none older than 120 days nor dated after
   today, one for apps of one project released together; no such date, no section. Nothing is counted or sent for any of it.
@@ -140,7 +140,7 @@ Search (step 2)
 - SR7b. Flathub apps (only when Flathub is turned on, ST2) are part of the local search (their AppStream is in the user's
   installation), each with the "Flathub" badge.
 
-Categories (step 2; ADR-0102)
+Categories (step 2; ADR-0107)
 - SR8. The catalog's categories, in the sidebar and on Discover (SR4b); there is no page of categories any more, and `--page=categories`, which
   versions before it opened, is Discover. A category's page opens on its ground (`CategoryBanner`): its name, the page's title in
   Fraunces, its sentence and up to three of its apps on plates, those that fit beside the title; then its apps, sorted by name, with a
@@ -150,7 +150,7 @@ Categories (step 2; ADR-0102)
 Product page (step 2)
 - SR9. Header: icon, name, summary, developer and the button (SR13), on a band of its category's ground, light, from the window's top
   (`store.productBandOpacity`, `store.productBandOpacityDark`; the brand's slate for an app without a category). The button is the page's one
-  filled button (the accent fill), "Install", "Open" or "Update"; a list's stays grey. Under the header, four cards (`FactCards`, Q-131):
+  filled button (the accent fill), "Install", "Open" or "Update"; a list's stays grey. Under the header, four cards (`FactCards`, Q-145):
   source, version, download size (an installed Flatpak's: its installed size, it has no download any more) and licence; a web app's say "Opens In" your browser and its address, an AUR package's its votes, a setup of several packages how
   many. A value not known yet is a dash, read out as "Not known"; "Not stated" (« Non indiquée ») only once the source has answered and gives
   no licence (the AUR's search gives none: its full answer does). The cards are four in a row, two and two, or one under the other, never three and one.
@@ -286,7 +286,7 @@ Install, Open, Uninstall (step 3; the paths of ADR-0037 b, owner ST4)
   install it." (« Il n’y a pas assez de place sur le disque pour l’installer. ») with "See Storage", a download cut "The connection
   was lost during the download. Check it, then try again." (« La connexion a été coupée pendant le téléchargement. Vérifiez-la,
   puis réessayez. »; A6-19). While the window is open, a success is said for a moment in one line at its foot, above the notices
-  (`SaidCapsule`, Q-132): "“Krita” is installed", "is uninstalled", "is updated", "Your Flatpak apps are updated", "The translations are
+  (`SaidCapsule`, Q-146): "“Krita” is installed", "is uninstalled", "is updated", "Your Flatpak apps are updated", "The translations are
   installed"; the backend's `operationDone`, sent once the new state is read. Otherwise one line under the button and a "Details" popover (pacman's message from the helper's log or the
   terminal, and what to do; it opens at the end, where the reason is); "Try Again" re-runs the same plan. The helper's exit code says which line (ADR-0037 b.1): 3
   another installation or an update is running, 4 finish the system update first, 5 update your system first, 6 the app
@@ -345,7 +345,7 @@ Installed (step 2 read-only, step 3 actions)
   protected (SR22), Uninstall…. Grouped by source, sorted by name.
 
 Updates (step 4; ADR-0037 d, owner ST8)
-- SR24. From ADR-0033's result (`software-update.json`, watched), on one card (ADR-0102): how many apps have an update ("3 apps have an
+- SR24. From ADR-0033's result (`software-update.json`, watched), on one card (ADR-0107): how many apps have an update ("3 apps have an
   update."), else "The system has an update.", "The system is up to date." or "Your apps are up to date.", with the last check under it, and at its right
   "Update All…" (« Tout mettre à jour… »), the page's filled button, which opens Updates (Settings > General),
   where Update Now updates the whole system with its password and its progress (SD32); "Updates…" (« Mises à jour… »)
@@ -444,7 +444,7 @@ Dev sessions (ADR-0019)
 ## Keyboard
 | Keys | Action |
 |---|---|
-| Ctrl+1, Ctrl+2, Ctrl+3 | Discover, Updates, Installed, whatever the catalog adds between them (Q-130); a section or a category has no key |
+| Ctrl+1, Ctrl+2, Ctrl+3 | Discover, Updates, Installed, whatever the catalog adds between them (Q-144); a section or a category has no key |
 | Ctrl+F | focus the search field |
 | Ctrl+R | refresh the catalog (and the page) |
 | Ctrl+[ / Ctrl+] , Alt+Left / Alt+Right | back / forward |
@@ -553,7 +553,7 @@ because the app menu is the shell's (ADR-0037 SD6); without a global menu bar th
   `GRASSFIELD_STORE_CATALOG_URL`, `GRASSFIELD_STORE_KEYRING`, `GRASSFIELD_STORE_FIXTURE`, `GRASSFIELD_STORE_OFFLINE` (`1`:
   offline whatever the network says; tested in `tst_storebackend.cpp` StoreEnv.OfflineOnlyInADevSession; step 3b2:
   `metered` online on a metered connection, `0` online and unmetered, used by StoreBackend.TheAur). Command line:
-  `--page` (`discover`, `section:<id>`, `category:<id>`, `app:<id>`, `search:<words>`, `installed`, `updates`, `translations`; `categories`, of versions before ADR-0102, opens Discover); `--translations` prints the installed apps whose translation can be
+  `--page` (`discover`, `section:<id>`, `category:<id>`, `app:<id>`, `search:<words>`, `installed`, `updates`, `translations`; `categories`, of versions before ADR-0107, opens Discover); `--translations` prints the installed apps whose translation can be
   added, for Settings (SR14b).
   Step 3a adds `GRASSFIELD_STORE_PKEXEC` (the program run in pkexec's place for the helper's operations) and
   `GRASSFIELD_STORE_INSTALLER` (the program run in place of Omarchy's commands and of Open's launchers: it gets the command's
