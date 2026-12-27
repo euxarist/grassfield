@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<components version="1.0" origin="archlinux-arch-extra">
+  <component type="desktop-application">
+    <id>org.mozilla.firefox</id>
+    <pkgname>firefox</pkgname>
+    <name>Firefox</name>
+    <summary>Fast, Private &amp; Safe Web Browser</summary>
+    <summary xml:lang="fr">Navigateur web rapide, privé et sûr</summary>
+    <launchable type="desktop-id">firefox.desktop</launchable>
+    <keywords><keyword>internet</keyword></keywords>
+    <releases><release version="162.0.2" date="2026-12-18"/></releases>
+  </component>
+  <component type="desktop-application">
+    <id>gimp.desktop</id>
+    <pkgname>gimp</pkgname>
+    <name>GNU Image Manipulation Program</name>
+    <name xml:lang="fr">Éditeur d’image GIMP</name>
+    <summary>Create images and edit photographs</summary>
+    <summary xml:lang="fr">Créer des images et retoucher des photographies</summary>
+    <launchable type="desktop-id">gimp.desktop</launchable>
+    <releases><release version="3.2.8" date="2026-11-02"><description><p>Bug fixes.</p></description></release></releases>
+  </component>
+  <component type="desktop-application">
+    <id>chromium.desktop</id>
+    <pkgname>chromium</pkgname>
+    <name>Chromium</name>
+    <summary>Access the Internet</summary>
+  </component>
+</components>

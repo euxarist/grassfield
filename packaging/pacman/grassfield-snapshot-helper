@@ -10,8 +10,8 @@
 #             next start is left as it is
 # The answer is one JSON object: {"ok":true,"starter":"systemd-boot|limine|none","armed":N,"startable":[N...],"snapshots":<snapper's
 # own JSON>}, "made":N besides after `create`; {"ok":true,"armed":N} after `boot` and `cancel`, where 0 is the current system;
-# {"ok":false,"reason":"<word>"} with exit 1. Reasons: config (snapper has no `root` configuration), snapper (it failed, or did not
-# answer in time), starter (not systemd-boot, or its partition is not there), entry (snapshot N cannot be started), restore (one of
+# {"ok":false,"reason":"<word>"} with exit 1. Reasons: config (snapper has no `root` configuration), software (`create` while
+# software is being installed or removed), snapper (it failed, or did not answer in time), starter (not systemd-boot, or its partition is not there), entry (snapshot N cannot be started), restore (one of
 # Omarchy's restores waits for the next start), failed. A wrong command line is exit 2.
 # It restores nothing, deletes no snapshot by number and writes no file. It runs no Omarchy script (ADR-0033 c): what Omarchy
 # knows of the start-up is read as data, from files that must be root's own, and anything not recognised there means "cannot be
@@ -33,6 +33,9 @@ GS_LIMINE=/usr/bin/limine-entry-tool
 GS_CONFIG=/etc/snapper/configs/root
 GS_SNAPSHOTS=/.snapshots
 GS_ENTRY_WAIT=120
+# pacman's lock, and the one of Grassfield's two programs that install and remove (grassfield-store-helper, grassland-helper).
+GS_PACMAN_LOCK=/var/lib/pacman/db.lck
+GS_SOFTWARE_LOCK=/run/grassfield-store/helper.lock
 # What systemd-boot reads for one start only (systemd's Boot Loader Interface): four bytes, then the entry in UTF-16.
 GS_ONESHOT=/sys/firmware/efi/efivars/LoaderEntryOneShot-4a67b082-0a4c-41cf-b6c7-440b29bb8c4f
 
@@ -116,6 +119,9 @@ answer() { # [the snapshot just made]
 
 create() {
   local number state
+  # Packages half replaced are no state to go back to.
+  [[ ! -e $GS_PACMAN_LOCK ]] || refuse software "pacman's database is locked"
+  [[ ! -f $GS_SOFTWARE_LOCK ]] || /usr/bin/flock -n -s "$GS_SOFTWARE_LOCK" /usr/bin/true || refuse software "Grassfield installs or removes software"
   number=$(snapper 600 -c root create -c number -d "Grassfield Settings" -p) || refuse snapper "snapper create failed"
   [[ $number =~ ^[1-9][0-9]{0,8}$ ]] || refuse snapper "snapper create gave no number"
   snapper 600 -c root cleanup number >/dev/null || echo "grassfield-snapshot-helper: snapper cleanup failed" >&2

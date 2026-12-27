@@ -1,0 +1,264 @@
+$ grassland info --json firefox
+{
+    "command": "info",
+    "results": [
+        {
+            "app": true,
+            "names": [
+                "firefox"
+            ],
+            "sources": [
+                {
+                    "downloadSize": 92788490,
+                    "homepage": "https://www.firefox.com/",
+                    "id": "firefox",
+                    "installed": false,
+                    "installedSize": 323108209,
+                    "license": "MPL-2.0",
+                    "packageVersion": "162.0.2-1",
+                    "recommended": true,
+                    "repository": "extra",
+                    "source": "arch"
+                }
+            ],
+            "summary": "Fast, Private & Safe Web Browser",
+            "title": "Firefox",
+            "typed": "firefox"
+        }
+    ],
+    "version": 1
+}
+[0]
+
+$ grassland search --json firefox
+{
+    "command": "search",
+    "query": "firefox",
+    "results": [
+        {
+            "installed": false,
+            "name": "firefox",
+            "packageVersion": "162.0.2-1",
+            "sources": [
+                {
+                    "id": "firefox",
+                    "source": "arch"
+                }
+            ],
+            "summary": "Fast, Private & Safe Web Browser",
+            "title": "Firefox"
+        },
+        {
+            "installed": false,
+            "name": "firefox-i18n-fr",
+            "packageVersion": "162.0.2-1",
+            "sources": [
+                {
+                    "id": "firefox-i18n-fr",
+                    "source": "arch"
+                }
+            ],
+            "summary": "French language pack for Firefox",
+            "title": ""
+        }
+    ],
+    "version": 1
+}
+[0]
+
+$ grassland list --json --installed
+{
+    "command": "list",
+    "results": [
+        {
+            "installed": true,
+            "name": "bash",
+            "packageVersion": "5.3.20-1",
+            "repository": "core",
+            "source": "arch"
+        },
+        {
+            "installed": true,
+            "name": "chromium",
+            "packageVersion": "143.0-1",
+            "repository": "extra",
+            "source": "arch"
+        },
+        {
+            "installed": true,
+            "name": "glibc",
+            "packageVersion": "2.42-1",
+            "repository": "core",
+            "source": "arch"
+        },
+        {
+            "installed": true,
+            "name": "grassfield-desktop",
+            "packageVersion": "1.0.0-1",
+            "repository": "aur",
+            "source": "aur"
+        },
+        {
+            "installed": true,
+            "name": "kio-extras",
+            "packageVersion": "26.12-1",
+            "repository": "aur",
+            "source": "aur"
+        },
+        {
+            "installed": true,
+            "name": "libfoo",
+            "packageVersion": "1.2-1",
+            "repository": "extra",
+            "source": "arch"
+        },
+        {
+            "installed": true,
+            "name": "linux",
+            "packageVersion": "6.18.2-1",
+            "repository": "core",
+            "source": "arch"
+        },
+        {
+            "installed": true,
+            "name": "pcre2",
+            "packageVersion": "10.47-1",
+            "repository": "extra",
+            "source": "arch"
+        },
+        {
+            "installed": true,
+            "name": "ripgrep",
+            "packageVersion": "15.1.0-1",
+            "repository": "extra",
+            "source": "arch"
+        },
+        {
+            "installed": true,
+            "name": "some-aur-tool",
+            "packageVersion": "0.3-1",
+            "repository": "aur",
+            "source": "aur"
+        }
+    ],
+    "version": 1
+}
+[0]
+
+$ grassland repo list --json
+{
+    "command": "repo",
+    "results": [
+        {
+            "id": "arch",
+            "name": "Arch",
+            "on": true
+        },
+        {
+            "id": "omarchy",
+            "name": "Omarchy",
+            "on": true
+        },
+        {
+            "id": "flathub",
+            "name": "Flathub",
+            "on": false
+        },
+        {
+            "id": "aur",
+            "name": "AUR",
+            "on": false
+        }
+    ],
+    "version": 1
+}
+[0]
+
+$ grassland provides --json rg
+{
+    "command": "provides",
+    "results": [
+        {
+            "asked": "rg",
+            "file": "/usr/bin/rg",
+            "installed": true,
+            "package": "ripgrep",
+            "source": "arch"
+        }
+    ],
+    "version": 1
+}
+[0]
+
+$ grassland why --json pcre2
+{
+    "command": "why",
+    "results": [
+        {
+            "asked": false,
+            "installedAt": "2026-12-20T08:00:00",
+            "installedSize": 8388608,
+            "leavesWith": [
+            ],
+            "name": "pcre2",
+            "neededBy": [
+                "ripgrep"
+            ],
+            "source": "arch",
+            "way": [
+                "ripgrep",
+                "pcre2"
+            ]
+        }
+    ],
+    "version": 1
+}
+[0]
+
+$ grassland leaves --json
+{
+    "command": "leaves",
+    "results": [
+        "bash",
+        "chromium",
+        "grassfield-desktop",
+        "kio-extras",
+        "libfoo",
+        "linux",
+        "ripgrep",
+        "some-aur-tool"
+    ],
+    "version": 1
+}
+[0]
+
+$ grassland history --json
+{
+    "command": "history",
+    "results": [
+    ],
+    "version": 1
+}
+[0]
+
+$ grassland check-upgrade --json
+{
+    "command": "check-upgrade",
+    "complete": true,
+    "results": [
+    ],
+    "version": 1
+}
+[0]
+
+$ grassland info --json nothing-of-that-name
+{
+    "command": "info",
+    "results": [
+    ],
+    "version": 1
+}
+(error) Nothing here is called “nothing-of-that-name”.
+(error) Flathub is off. To look there too: grassland repo enable flathub
+[1]
+

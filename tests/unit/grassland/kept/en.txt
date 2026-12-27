@@ -1,0 +1,237 @@
+$ grassland help
+grassland installs, updates and removes software, like dnf on Fedora. It shows where each thing comes from and lets you choose.
+
+  grassland <command> [names]
+
+As in dnf
+  install           Install software, from the source you choose
+  remove            Remove software and what only it needed
+  upgrade           Update the system and every app
+  check-upgrade     List the updates, without installing them
+  search            Search by name and description
+  info              Show the details, source by source
+  list              List what is installed or available
+  provides          Find which package holds a file or a command
+  reinstall         Install a package again, to repair its files
+  autoremove        Remove what nothing needs any more
+  mark              Say that a package is yours, or only a dependency
+  clean             Free the space of downloaded packages
+  repo              List the sources, turn Flathub or the AUR on or off
+  group             List, describe and install groups of packages
+  history           Show what was installed and removed, and undo it
+  needs-restarting  Say whether to restart or log out
+  leaves            List the packages that no other needs
+  repoquery         Ask about files and dependencies
+  swap              Replace one package by another
+  download          Download a package into this folder
+  changelog         Show what is new in an app
+
+Only here
+  why          Say why a package is on this computer
+  doctor       Find what is wrong with the software, and repair it
+  audit        List the known security flaws of the installed packages
+  switch       Move an app from one source to another
+  permissions  Show what an app can reach
+  webapp       Make an app of a website
+  channel      Show or change Grassfield’s channel, stable or beta
+  export       Write the list of your software to a file
+  import       Install the software of such a list
+  help         Explain a command, with examples
+
+Options
+  -y             answer yes to “Continue?” and take the recommended source
+  --assumeno     show what would be done, and do nothing
+  --from-repo=…  the source: arch, omarchy, flathub, aur, setup
+  --json         the answer for a program (the commands that only read)
+  -q             say less
+
+More on one command: grassland help install
+[0]
+
+$ grassland help install
+grassland install <name>…
+Install software, from the source you choose.
+Also: in
+
+  --no-translation  do not add the app’s translation and dictionary
+  --downloadonly    download, and install nothing
+
+For example:
+  grassland install firefox
+  grassland install --from-repo=flathub firefox
+[0]
+
+$ grassland help history
+grassland history [list | info <number> | undo <number>]
+Show what was installed and removed, and undo it.
+
+  --all  show every result
+
+For example:
+  grassland history
+  grassland history undo 12
+[0]
+
+$ grassland help webapp
+grassland webapp <address> [--name=<name>] [--icon=<file>]
+Make an app of a website.
+
+  --name=…  the app’s name
+  --icon=…  a picture on this computer, for its icon
+
+For example:
+  grassland webapp https://example.org
+  grassland webapp https://example.org --name Example
+[0]
+
+$ grassland install --assumeno firefox
+Flathub is off. To look there too: grassland repo enable flathub
+To install  Version    Source  Download
+firefox     162.0.2-1  Arch     92.8 MB
+Also installed, because they are needed (1):
+  dbus
+To download: 94.9 MB. On the disk: 331.5 MB.
+Nothing was changed.
+[1]
+
+$ grassland install --assumeno fd-find
+(error) Nothing here is called “fd-find”.
+(error) Flathub is off. To look there too: grassland repo enable flathub
+[1]
+
+$ grassland install -y nothing-of-that-name
+(error) Nothing here is called “nothing-of-that-name”.
+(error) Flathub is off. To look there too: grassland repo enable flathub
+[1]
+
+$ grassland install -y ./thing.rpm
+(error) ./thing.rpm is a file or an address. grassland installs from its sources only: what they hold is checked, and it is updated with the rest.
+(error) To look for it there: grassland search thing
+[1]
+
+$ grassland remove --assumeno ripgrep
+To remove  Version     Size
+ripgrep    15.1.0-1  8.4 MB
+Also removed, because nothing else needs them (1):
+  pcre2
+Space freed: 16.8 MB.
+Nothing was changed.
+[1]
+
+$ grassland remove -y glibc
+(error) glibc is part of the system: without it, this computer would not start or would not work. It is not removed.
+[1]
+
+$ grassland remove -y nothing-of-that-name
+(error) nothing-of-that-name is not installed. Nothing was changed.
+[1]
+
+$ grassland info firefox
+Firefox
+Fast, Private & Safe Web Browser
+
+Arch
+  Name               firefox
+  Version            162.0.2-1
+  Repository         extra
+  Download           92.8 MB
+  Installed size     323.1 MB
+  Published          Monday, December 21, 2026
+  License            MPL-2.0
+  Website            https://www.firefox.com/
+  Installed          no
+
+Flathub is off. To look there too: grassland repo enable flathub
+[0]
+
+$ grassland search firefox
+Name             Source    Description
+firefox          Arch      Fast, Private & Safe Web Browser
+firefox-i18n-fr  Arch      French language pack for Firefox
+
+Flathub is off. To look there too: grassland repo enable flathub
+[0]
+
+$ grassland list --installed
+Name                Version   Source
+bash                5.3.20-1  Arch
+chromium            143.0-1   Arch
+glibc               2.42-1    Arch
+grassfield-desktop  1.0.0-1   AUR
+kio-extras          26.12-1   AUR
+libfoo              1.2-1     Arch
+linux               6.18.2-1  Arch
+pcre2               10.47-1   Arch
+ripgrep             15.1.0-1  Arch
+some-aur-tool       0.3-1     AUR
+[0]
+
+$ grassland repo list
+Source   State  What it holds
+Arch     on     the system and most software (core, extra)
+Omarchy  on     Omarchy and the software it adds
+Flathub  off    apps isolated from the computer, for you alone
+AUR      off    recipes anyone may publish, built here
+
+To turn one on: grassland repo enable flathub
+[0]
+
+$ grassland provides rg
+Package  Source             File
+ripgrep  Arch    installed  /usr/bin/rg
+[0]
+
+$ grassland why pcre2
+pcre2 is here because other packages need it.
+  Needed by          ripgrep
+  The way to it      ripgrep → pcre2
+  Source             Arch
+  Installed          Sunday, December 20, 2026
+  Size               8.4 MB
+[0]
+
+$ grassland leaves
+bash
+chromium
+grassfield-desktop
+kio-extras
+libfoo
+linux
+ripgrep
+some-aur-tool
+[0]
+
+$ grassland repo enable aur
+The AUR holds recipes that people wrote for software Arch does not have. Anyone may publish one, and neither Arch, Omarchy nor Grassfield checks them. A recipe is built on this computer with your account, so a bad one can read and change your files.
+Turned on, its packages show in the results. Each one is explained and asked for on its own, and never recommended.
+(error) Only a person answers this question, in a terminal: grassland repo enable aur
+[1]
+
+$ grassland repo enable copr
+(error) There is no source called “copr”. To list them: grassland repo list
+[1]
+
+$ grassland repo disable arch
+(error) arch cannot be turned off: the system comes from there.
+[1]
+
+$ grassland history
+Nothing yet.
+[0]
+
+$ grassland history info 99
+(error) There is no change number 99. To list them: grassland history
+[1]
+
+$ grassland needs-restarting
+Nothing to do: no update waits for a restart.
+[0]
+
+$ grassland clean --assumeno
+Nothing to clean: no downloaded package is kept.
+[0]
+
+$ grassland mark user ripgrep
+It is so already.
+[0]
+

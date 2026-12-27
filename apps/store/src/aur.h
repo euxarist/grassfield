@@ -24,6 +24,7 @@ struct AurPackage {
     QString description;         // plain, at most 400 characters
     QString maintainer;          // "" when orphaned (Maintainer null)
     bool orphaned = false;
+    QString submitter;           // who created it; "" when the AUR does not say (its search does not)
     int votes = 0;
     double popularity = 0;
     QDateTime outOfDate;      // invalid: not flagged

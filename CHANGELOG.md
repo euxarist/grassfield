@@ -56,6 +56,16 @@ The Store, by its categories (ADR-0107, Q-143 to Q-147):
 - Lists of apps are lighter: icons of 48, no rules between them.
 - A link keeps its last letter at every text size (“Close” lost its “e” at the largest one).
 
+Software from the terminal, with the habits of Fedora's `dnf` (ADR-0108, Q-148 to Q-151):
+
+- `grassland install firefox` shows the version, the size and the source of each copy, recommends one and lets you choose; it installs every package of
+  Arch's and Omarchy's repositories, the apps of Flathub, and the AUR's packages once you turn the AUR on.
+- `upgrade`, `remove`, `search`, `info`, `list`, `provides`, `history` and `history undo`: every command of `dnf` answers here, or says what to type instead.
+  `httpd`, `golang` and 260 other names of Fedora lead to the right package.
+- Beyond `dnf`: `why` a package is here, `doctor` for what is wrong, `audit` for the known flaws, `switch` an app from one source to another, `permissions`,
+  `webapp`, `channel`, `export` and `import` of your software, `--json` for programs.
+- In the terminal of a Grassfield session, a command that is not there says how to install it, and `dnf`, typed by habit, shows the same command with `grassland`.
+
 The browser and the notebook, installed with this update:
 
 - Sanaga 0.7.0: downloads never replace a file and can be opened from the list; a page's question stays on its tab; what is chosen in a private tab is

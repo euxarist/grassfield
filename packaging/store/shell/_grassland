@@ -1,0 +1,10 @@
+#compdef grassland
+# The words Tab completes after `grassland`, in zsh (docs/specs/grassland.md GL42): grassland gives them, from this computer.
+# Installed in /usr/share/zsh/site-functions/.
+local -a answers
+answers=(${(f)"$(grassland --complete "${(@)words[2,CURRENT]}" 2>/dev/null)"})
+if (( ${#answers} )); then
+    compadd -a answers
+elif [[ ${words[2]} == (import|replay|export) ]]; then
+    _files
+fi

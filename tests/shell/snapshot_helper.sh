@@ -43,6 +43,7 @@ chmod +x "$tmp/bin/"*
 printf '{\n "root": [ {"number": 0, "date": "", "description": "current"}, {"number": 12, "date": "2026-12-26 20:02:06", "description": "4.5.0"} ]\n}\n' >"$tmp/list.json"
 sed -e "s#/usr/bin/snapper#$tmp/bin/snapper#g" -e "s#/usr/bin/bootctl#$tmp/bin/bootctl#g" -e "s#/usr/bin/systemctl#$tmp/bin/systemctl#g" \
   -e "s#^GS_STORE=.*#GS_STORE=$tmp/store#" -e "s#^GS_CONFIG=.*#GS_CONFIG=$tmp/root-config#" -e "s#^GS_SNAPSHOTS=.*#GS_SNAPSHOTS=$tmp/snapshots#" \
+  -e "s#^GS_PACMAN_LOCK=.*#GS_PACMAN_LOCK=$tmp/db.lck#" -e "s#^GS_SOFTWARE_LOCK=.*#GS_SOFTWARE_LOCK=$tmp/helper.lock#" \
   -e "s#^GS_ONESHOT=.*#GS_ONESHOT=$tmp/oneshot#" -e "s#^GS_PLUGIN=.*#GS_PLUGIN=$tmp/plugins/20-omarchy-boot#" -e "s#^GS_LIMINE=.*#GS_LIMINE=$tmp/bin/limine-entry-tool#" \
   -e "s#/usr/lib/grassfield/grassfield-snapshot-helper#$tmp/helper#" "$src" >"$tmp/helper"
 chmod +x "$tmp/helper"
@@ -132,6 +133,10 @@ expect "one snapshot of root, then snapper's own clean-up, then the list" "$(cal
   "snapper -c root create -c number -d Grassfield Settings -p|snapper -c root cleanup number|snapper --utc --iso --jsonout -c root list --columns number,date,description|"
 expect "its number" "$rc:$(field made)" "0:13"
 expect "its entry was waited for" "$(field startable)" "[13,12,9]"
+touch "$tmp/db.lck"; helper create; expect "pacman runs: no snapshot of packages half replaced" "$rc:$(field reason):$(calls)" '1:"software":'
+helper list; expect "the list is there all the same" "$rc" 0; rm "$tmp/db.lck"
+exec 8>"$tmp/helper.lock"; flock 8; helper create; expect "one of Grassfield's programs installs: none either" "$rc:$(field reason):$(calls)" '1:"software":'
+exec 8>&-; helper create; expect "it is over: a snapshot" "$rc:$(field made)" "0:13"
 touch "$tmp/snapper-fails"; helper create; expect "snapper failed: said, nothing after it" "$rc:$(field reason):$(calls)" '1:"snapper":snapper -c root create -c number -d Grassfield Settings -p|'
 helper list; expect "list too" "$rc:$(field reason)" '1:"snapper"'; rm "$tmp/snapper-fails"
 echo "garbage" >"$tmp/list.json"; helper list; expect "an answer that is no list" "$rc:$(field reason)" '1:"snapper"'

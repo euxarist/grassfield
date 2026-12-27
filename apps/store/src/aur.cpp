@@ -105,6 +105,9 @@ std::optional<AurPackage> readPackage(const QJsonObject &o)
     const QString m = maintainer.toString();
     if (matches(m, R"(\A[A-Za-z0-9][A-Za-z0-9._-]{0,63}\z)"))
         p.maintainer = m;
+    const QString creator = o.value(QStringLiteral("Submitter")).toString();
+    if (matches(creator, R"(\A[A-Za-z0-9][A-Za-z0-9._-]{0,63}\z)"))
+        p.submitter = creator;
     p.votes = std::clamp(o.value(QStringLiteral("NumVotes")).toInt(0), 0, 10000000);
     p.popularity = std::clamp(o.value(QStringLiteral("Popularity")).toDouble(0), 0.0, 1000000.0);
     p.outOfDate = aurTime(o.value(QStringLiteral("OutOfDate")));

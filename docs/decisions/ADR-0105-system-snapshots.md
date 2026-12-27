@@ -31,7 +31,7 @@ Read on 2026-12-26 in Omarchy's repository (ed8a3fcb, `bin/omarchy-snapshot`, `d
 | Verb | What it does |
 |---|---|
 | `list` | the snapshots of the `root` configuration as snapper's own JSON (number, date, description), what starts the computer, and the numbers it can start from |
-| `create` | one snapshot of `root`, described "Grassfield Settings", then snapper's own clean-up of the numbered ones; with systemd-boot, waits up to two minutes for its start-up entry; then the list again |
+| `create` | one snapshot of `root`, described "Grassfield Settings", then snapper's own clean-up of the numbered ones; with systemd-boot, waits up to two minutes for its start-up entry; then the list again. Refused (`software`) while pacman's database is locked or one of Grassfield's programs installs or removes (ADR-0037, ADR-0108): packages half replaced are no state to go back to |
 | `boot N` | systemd-boot only: arms the entry of snapshot N for the next start, once, after checking that the entry and its image exist and that no restore of Omarchy's waits for that start |
 | `cancel` | takes back what `boot` prepared, and nothing else: only when the next start is one of the snapshots' entries |
 

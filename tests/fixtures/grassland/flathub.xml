@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<components version="0.8" origin="flatpak">
+  <component type="desktop-application">
+    <id>org.mozilla.firefox</id>
+    <name>Firefox</name>
+    <summary>Fast, Private &amp; Safe Web Browser</summary>
+    <launchable type="desktop-id">org.mozilla.firefox.desktop</launchable>
+    <bundle type="flatpak" runtime="org.freedesktop.Platform/@ARCH@/25.08">app/org.mozilla.firefox/@ARCH@/stable</bundle>
+    <custom><value key="flathub::verification::verified">true</value></custom>
+    <releases><release version="162.0.2" timestamp="1766016000"/></releases>
+  </component>
+  <component type="desktop-application">
+    <id>org.gimp.GIMP</id>
+    <name>GNU Image Manipulation Program</name>
+    <summary>High-end image creation and manipulation</summary>
+    <launchable type="desktop-id">gimp.desktop</launchable>
+    <bundle type="flatpak" runtime="org.gnome.Platform/@ARCH@/50">app/org.gimp.GIMP/@ARCH@/stable</bundle>
+    <releases><release version="3.2.8" date="2026-11-02"/></releases>
+  </component>
+  <component type="desktop-application">
+    <id>io.example.Firefox</id>
+    <name>Fire Fox</name>
+    <summary>A game that is not the browser</summary>
+    <bundle type="flatpak" runtime="org.gnome.Platform/@ARCH@/50">app/io.example.Firefox/@ARCH@/stable</bundle>
+  </component>
+  <component type="desktop-application">
+    <id>com.example.Notes</id>
+    <name>Only On Flathub</name>
+    <summary>Notes</summary>
+    <bundle type="flatpak" runtime="org.gnome.Platform/@ARCH@/50">app/com.example.Notes/@ARCH@/stable</bundle>
+  </component>
+</components>

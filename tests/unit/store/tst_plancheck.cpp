@@ -89,6 +89,10 @@ TEST(PlanCheck, Parsers)
     EXPECT_TRUE(parsePlan("xterm 411-1 extra notasize https://m/x\n").isEmpty());
     EXPECT_TRUE(parsePlan("Xterm 411-1 extra 1 https://m/x\n").isEmpty());
     EXPECT_TRUE(parsePlan(":: Proceed? 1 2 3\n").isEmpty());
+    // A version is letters, digits and :._+~- alone, 128 at most: it is printed in a terminal.
+    EXPECT_EQ(parsePlan("xterm 1:4.1_1+r2~rc-1 extra 1 https://m/x\n").size(), 1);
+    EXPECT_TRUE(parsePlan("xterm 411\x1b[2K-1 extra 1 https://m/x\n").isEmpty());
+    EXPECT_TRUE(parsePlan("xterm " + QByteArray(129, '1') + " extra 1 https://m/x\n").isEmpty());
     const QHash<QString, qint64> sizes = installedSizes("Name            : xterm\nInstalled Size  : 2.50 MiB\n\nName : libxaw\nInstalled Size : 1.00 MiB\n");
     EXPECT_EQ(sizes.value(QStringLiteral("xterm")), qint64(2.5 * 1024 * 1024));
     EXPECT_EQ(sizes.value(QStringLiteral("libxaw")), 1024 * 1024);
@@ -615,6 +619,17 @@ TEST(PlanCheck, AurPlans)
     EXPECT_EQ(asked, (QList<QStringList>{{QStringLiteral("example-app-bin")}, {QStringLiteral("example-lib")}}));
     EXPECT_EQ(f.heads, (QStringList{QStringLiteral("https://mirror.example/extra/gtk3.pkg.tar.zst"), QStringLiteral("https://mirror.example/extra/gtk-common.pkg.tar.zst")}))
         << "the repositories' files, as any install's";
+    // The same, for packages whose names are settled (`grassland upgrade`): the deny list is for what they bring, not for them.
+    DenyList itself = deny, broughtIn = deny;
+    itself.omarchy.insert(QStringLiteral("example-app-bin"));
+    broughtIn.omarchy.insert(QStringLiteral("example-lib"));
+    const InstallPlan settled = checkAurBuild({QStringLiteral("example-app-bin")}, info, itself, f.tools, true);
+    EXPECT_EQ(settled.refusal, Refusal::None) << settled.detail.toStdString();
+    EXPECT_EQ(names(settled.built), names(p.built));
+    EXPECT_EQ(names(settled.packages), names(p.packages));
+    const InstallPlan brings = checkAurBuild({QStringLiteral("example-app-bin")}, info, broughtIn, f.tools, true);
+    EXPECT_EQ(brings.refusal, Refusal::Protected);
+    EXPECT_EQ(brings.protectedPackage, QStringLiteral("example-lib"));
     // A repository dependency gone from the mirror: refused as any install (the review of ff2fd83: the AUR's repository part
     // comes from the same databases), before yay is ever started.
     f.headStatus = 404;
