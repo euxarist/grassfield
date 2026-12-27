@@ -1031,6 +1031,8 @@ paste_is "kept: an insertion over a copy offered again gives it back" kc "$plain
 # Nothing says any more whose copy it was: a password manager's would be judged by the window in front now.
 check "kept: --announce: neither the emoji nor the copy given back is asked about" "$((asked + 1)) C" "$(count "$tmp/kcann.out" '^O\|') $(tail -n 1 "$tmp/kcann.out")"
 exec {hlp_kcann}>&-
+# i8 serves the copy it gave back until another one comes, and holds this input open, which it inherited: the announcer is told to end.
+kill "$pid_kcann" 2>/dev/null
 wait "$pid_kcann" 2>/dev/null
 
 # Clear History: what the person clears does not come back, and what was kept for them leaves the clipboard.
