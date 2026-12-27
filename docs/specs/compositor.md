@@ -71,12 +71,14 @@ rendering DBusMenu menus (that is `grassfield-menu-bridge` and the shell, step B
   `LANGUAGE=fr LANG=C.UTF-8` gives a French shell and English plugin notices (gettext's rule, kept on purpose);
   `tests/NoticesTest.cpp` fails when a notice is missing from the table's list or has no French text. They are Hyprland notifications, shown
   before any gfc/1 channel exists, so gfc/1 is unchanged.
-- **FR2** Every mapped floating window (not full screen, `decorate` rule not false, not X11
-  override-redirect) gets a titlebar decoration 32 px (logical) tall above its content; tiled and
-  full-screen windows get none (zero extents). A full-screen window's titlebar is revealed by the pointer at the top
+- **FR2** Every mapped window, floating or arranged by Hyprland's own layout (Super+Ctrl+G; audit of 2026-12-25, A3-10: such a
+  window had no close, minimize or zoom left), not full screen, `decorate` rule not false, not X11
+  override-redirect, gets a titlebar decoration 32 px (logical) tall above its content; a
+  full-screen window gets none (zero extents). A full-screen window's titlebar is revealed by the pointer at the top
   edge of its monitor (P6 below, macOS): it is the pointer's way out of full screen.
-- **FR3** The titlebar background is the window's own colour (`titlebar.background*`, the window tokens, ADR-0039 Q8) with a
-  one-point hairline at its foot (`titlebar.rule*`, the apps' toolbar rule), drawn inside the bar. It uses the window's corner radius and rounding power on its top corners,
+- **FR3** The titlebar background is the window's own colour (`titlebar.background*`, the window tokens, ADR-0039 Q8) down to
+  its last row: no line is drawn at its foot (docs/design-system.md section 12.1: "same capsule, no line"; the one-point hairline
+  of ADR-0039 step 21 is retired), so the bar and a content of the same colour read as one surface. It uses the window's corner radius and rounding power on its top corners,
   is square at the bottom, and the bar and the content join square (macOS: one shape, no curve where they meet);
   the window border and shadow wrap titlebar + content. Hyprland 0.56.2 rounds the surface's four corners with one
   radius, so under the surface the plugin fills the two cut top corners with the bar colour, then draws the content's
@@ -95,18 +97,21 @@ rendering DBusMenu menus (that is `grassfield-menu-bridge` and the shell, step B
   `radius.sheet`). The bar's top corners, the tiling preview and the rim (FR57) take that same int (core
   `windowCornerPx`): the bar rounded 32.5 px up to 33 before, a corner a device pixel rounder than the window's edge.
   The window shadow (lot 4 of ADR-0068; R-4.5.2, R-4.1.8; `docs/design-system.md` section 7, tokens `window.shadow*`) is
-  the active window's 0 24 60 at 28 %: `decoration.shadow` range 60 (`window.shadowActiveBlur`), offset 0 24
-  (`window.shadowActiveOffsetY`), black at alpha 71/255 (`window.shadowActiveOpacity`), render_power 4 (Hyprland's
-  falloff `(1 - d / range)^power` then holds as much shadow outside the window as a Gaussian of sigma = blur / 2 at that
-  opacity: range / (power + 1) against blur / (2 sqrt(2 pi)) = 0.1995 blur); an inactive window gets the reduced one,
+  the active window's 0 24 60 at 28 %: `decoration.shadow` range 36, offset 0 24 (`window.shadowActiveOffsetY`), black at
+  alpha 71/255 (`window.shadowActiveOpacity`), render_power 2 (without the plugin, Hyprland's falloff `(1 - d / range)^power`
+  then holds as much shadow outside the window as a Gaussian of sigma = blur / 2 at that opacity, `window.shadowActiveBlur`
+  60: range / (power + 1) against blur / (2 sqrt(2 pi)) = 0.1995 blur); an inactive window gets the reduced one,
   `color_inactive` at 41/255 (`window.shadowInactiveOpacity`). Before lot 4 it was a fit to measured captures (range 68,
   render_power 4, black 0.25, offset 0 16). Hyprland 0.56.2 and 0.57.2 hold one range and one offset for every window
   (their only shadow window rule is `no_shadow`), so with the plugin loaded the plugin draws the window shadow (ADR-0076;
   UI audit of 2026-12-12, O2): a decoration on Hyprland's BOTTOM layer (`CGrassfieldShadow`, one per window next to its
-  titlebar and rim) draws the renderer's own `drawShadow` at the key window's elevation, range `window.shadowActiveBlur` 60
+  titlebar and rim) draws the renderer's own `drawShadow` at the key window's elevation, blur `window.shadowActiveBlur` 60
   and drop `window.shadowActiveOffsetY` 24, or at the reduced one of a window that is not key, `window.shadowInactiveBlur` 28
-  and `window.shadowInactiveOffsetY` 10; the box is Hyprland's drop shadow's (the frame with the titlebar grown by the range,
-  moved by the drop, scaled and rounded as `CBox::round`), the corner Hyprland's (rounding plus border, its diagonal taken
+  and `window.shadowInactiveOffsetY` 10. The edge is soft (audit of 2026-12-24, D3): Hyprland's falloff is whole inside the
+  box and starts at its edge, which with the drop drew a flat 24 px band under every window; the plugin insets the box by
+  16/60 of the blur, runs the falloff over 84/60 of it and draws it at 75 % of the opacity, which at render_power 2 follows the
+  section's Gaussian within 5 % of that opacity, still in one draw. The box is laid out as Hyprland's drop shadow's (the frame
+  with the titlebar grown by the falloff's reach, moved by the drop, scaled and rounded as `CBox::round`), the corner Hyprland's (rounding plus border, its diagonal taken
   back under a power of 2), the opacity and colour Hyprland's `color` and `color_inactive` as the shell pushes them. A change
   of key window is a crossfade of `motion.reducedMax` (100 ms), its own Reduce Motion form. Hyprland's own drop shadow is
   turned off on each window with `no_shadow` at the set-prop priority, which no rule re-evaluation resets; a window's own
@@ -196,6 +201,10 @@ rendering DBusMenu menus (that is `grassfield-menu-bridge` and the shell, step B
   `window.capsuleInactiveGlyphOpacity`; under the pointer it takes the accent as FR4b. No bar wears a line along its top,
   focused or not: the horizon line of the key window was retired by owner decision Q-44 (R-4.1.8 as amended). A focus change damages the
   titlebars of the window that lost the focus and of the one that got it.
+- **FR4d** The other button (audit of 2026-12-25, A11-41): pressed anywhere on a titlebar the plugin draws, the capsule and a revealed
+  full-screen bar included, it brings the window to the front and posts `titlebar-menu` (its address, the place): the shell opens the
+  window's own Window menu at the pointer, Close Window at its end (`docs/specs/menubar.md`, 5). Its press and release never reach
+  another client; a finger has no other button. Grassfield's own applications draw their bar: the empty space of their toolbar opens a short menu of the same acts (Minimize, Fill the Screen or Go Back, Enter Full Screen, Close Window: `UnifiedToolbar`, `WindowActions.menuRows`). Limit: any other application that draws its own bar has its own menu there, or none.
 - **FR5** The title is centered on the bar and kept at least 8 px clear of the buttons (symmetric margins);
   it is limited to the remaining width.
 - **FR6** A left press on a button arms it; releasing over the same button activates it: close → close the
@@ -395,11 +404,11 @@ rendering DBusMenu menus (that is `grassfield-menu-bridge` and the shell, step B
   current state with `"reason":"invalid"`. Always returns `hl.dsp.no_op()`. Log lines go through the request log budget
   (FR24).
 - **FR26** For `on:true` each listed window is transformed only if it is mapped, not hidden, not pinned, on the active,
-  non-special workspace of its monitor, not full screen and not on a workspace that shows a full-screen window
-  (`FSMODE_FULLSCREEN`; maximized is allowed; decision 2026-10-18: on macOS a full-screen app is a Desktop of its own, and
-  Hyprland draws only the full-screen window on its workspace) and its rect lies inside that monitor (1 px tolerance);
+  non-special workspace of its monitor, and its rect lies inside that monitor (1 px tolerance);
   other entries are ignored (logged). If windows were listed and none qualifies, nothing changes and the current state is
-  posted with `"reason":"no-windows"`. Windows are transformed only while the shell's chrome covers them (R13 fix, relaxed
+  posted with `"reason":"no-windows"`. A request that lists a window whose workspace shows a full-screen or a maximized one is
+  refused as a whole, `"reason":"fullscreen"`: Hyprland does not draw what is behind, and the shell shows thumbnails
+  (`overview.md`). Windows are transformed only while the shell's chrome covers them (R13 fix, relaxed
   2026-10-18): every monitor of the qualifying windows has a mapped layer surface with namespace `grassfield-overview`
   (any keyboard interactivity), and the seat keyboard is on such a surface (or one of its popups) whose interactivity is
   `Exclusive` (the focused output's; with every chrome Exclusive, Hyprland refused to give the keyboard back after the
@@ -481,6 +490,19 @@ rendering DBusMenu menus (that is `grassfield-menu-bridge` and the shell, step B
   every 50 ms: its destruction drops the keyboard without any focus event, measured). A press, a new lock or the end of the
   window cancels it; `stop()` removes its event-loop callback and timer. Hyprland 0.56.2 alone refocuses at the cursor only,
   so with the pointer on the desktop or the menu bar the keys typed after an unlock reached no window.
+  (f) A window that opens while the desktop holds the keyboard gets it (audit of 2026-12-24, T2; seen on Hyprland 0.57.2:
+  4 openings of 4 came up without the keys, and what was typed was lost). Hyprland maps a window with no initial focus while a layer
+  surface that takes the keyboard has it, so a file opened from the desktop, or an app started after a click on it, was in front
+  and deaf while the menu bar still said "Desktop". On `window.open`, when the seat keyboard is on the desktop surface, one
+  attempt runs from the event loop: if the desktop itself still holds the keyboard (never its menu, a grab, an Exclusive layer or a
+  lock), the window (mapped, on a shown Desktop, takes input) gets it through the shared focus, reason `FOCUS_REASON_NEW_WINDOW`.
+  Left as they are: the Glance (`org.grassfield.Preview.Glance`: the desktop keeps the arrows, Space and Escape under it), a window
+  with a `no_initial_focus` rule, a dialog of another window. Nested case 9 of `tests/compositor/desktop_focus.sh`.
+  The pointer usually still rests on the icon that was opened, so on the desktop, which asks for the keyboard on demand: the pointer pass
+  Hyprland makes while it focuses the window gave the keys back to the desktop at once (0.57.2, 2026-12-25, GNOME Text Editor opening
+  beside the pointer; a window that opens under the pointer hid it). When Hyprland names the window as its focused one, so its own rules
+  accepted it, and the desktop holds the keys, the window's surface gets them with no pointer pass; for `kOpenedHold` (1 s) after the
+  opening it gets them again if the desktop takes them back without a press. A press, a lock or an Exclusive layer ends it.
   Decision logic pure (`core/DesktopFocus.*`: press table, target source, pending grant, unlock step).
 - **FR31** `desktop-focus` is advertised only when its listeners registered. `PLUGIN_EXIT` removes the button, layer,
   commit and focus listeners and any pending grant before the other teardown steps; the keyboard stays where it is.
@@ -842,6 +864,11 @@ rendering DBusMenu menus (that is `grassfield-menu-bridge` and the shell, step B
   per monitor and nothing else, answered while the session is locked too. The security process's display check uses it to
   tell a monitor Hyprland lists on, at its size, whose DPMS-on or modeset commit failed (black). Contract: "Monitor
   presented" below.
+- **FR63** Keys held (ADR-0097): while the seat's keyboard has the xkb option `grassfield:sticky_keys`, the plugin posts `keys-held`
+  when the modifiers that hold for the next key (xkb's latched ones) or until they are pressed again (locked) change: Shift, Control,
+  Alt, Super and AltGr, never Caps Lock or Num Lock. Looked at from the event loop after a key, after the
+  keyboard's own modifiers signal (an input method's keyboard sends them after the key) and after the configuration is read; it
+  reads the keyboard's modifiers, never which key was pressed. Without the option nothing runs; the bar shows it (`StickyKeys.qml`).
 
 ## Acceptance criteria (each mapped to a test or scenario; level L0/L1/L2)
 
@@ -850,9 +877,9 @@ rendering DBusMenu menus (that is `grassfield-menu-bridge` and the shell, step B
 | FR1 | Code review of `PLUGIN_INIT`; scripted mismatch test (C2) | L0 / L1 | match path verified (log); mismatch path NOT VERIFIED |
 | FR2 | nested: open foot → screenshot | L1 | verified (floating); tiled/full-screen hiding NOT VERIFIED |
 | FR3 | unit `ContentCornerPatch.*`; nested `tests/compositor/chrome.sh` (junction count, 4x corner crops) | L0 / L1 | 2026-10-22, Hyprland 0.56.2: pixels of the cut top corners that differ from the content 0 / 0 for foot (radius 12) and Settings (radius 26); before the content-texture corners 21 and 98 per corner (`.dev/chrome/run-20261022-101750` vs `run-20261022-133902`) |
-| FR4 | unit `TitlebarLayout.*`, `ButtonGroup.*`, `CapsuleLook.*`, `HorizonLine.*`, `AccentColors.*`, `Theme.*`, `ClientChromeTokens.*`; nested `tests/compositor/chrome.sh` (pending rewrite for the capsule, ADR-0068 lot 2) | L0 / L1 | lot 2 (2026-12-02, Omarchy stable image, Hyprland 0.56.2 headers): the capsule's unit tests pass; nested: NOT VERIFIED (no Hyprland session in the integrator's container). Before lot 2, for the retired lights: F2a geometry (32-px bar, 14-px lights, 23-px pitch, first centre (16, 16); radius 26 for org.grassfield.* (global decoration.rounding), 12 otherwise (rule gf-third-party-rounding)) 2026-10-22, Hyprland 0.56.2: `chrome.sh` PASS (lights within 0.05 px of their centres, 13.9 px across; 32 rows; getprop rounding 12 / 26; corner insets 4 px (radius 12) and 8 px (radius 26), the titlebar's top corners with them; C2 without the plugin: the same radii) |
-| FR4b | unit `ButtonGroup.*`, `GlyphSize.*`, `GlyphMask.*`; nested `tests/compositor/chrome.sh` | L0 / L1 | 2026-10-22: glyphs on all three lights with the pointer between two lights (active window, inactive window, Settings), none with the pointer away |
-| FR4c | unit `LightColor.*`; nested `tests/compositor/chrome.sh` | L0 / L1 | 2026-10-22: inactive foot 148 grey px per light and no glyph; coloured with glyphs while the pointer is on its lights; the active windows coloured |
+| FR4 | unit `TitlebarLayout.*`, `ButtonGroup.*`, `CapsuleLook.*`, `HorizonLine.*`, `AccentColors.*`, `Theme.*`, `ClientChromeTokens.*`; nested `tests/compositor/chrome.sh` (the capsule's box, place and tones; `tests/compositor/capsule_look.sh` holds what is expected, from the tokens) | L0 / L1 | 2026-12-26, Hyprland 0.57.2: `chrome.sh` PASS. One capsule of 72 x 26 at 4 px of the bar's side and middle, its symbols in the middle of their buttons (23 px apart), fill and outline the ink's shares over the bar, in the dark and the light appearance, with the controls on the right too; the bar 1 row of rim and 31 of its colour; Settings' own capsule 13 px from its corner |
+| FR4b | unit `ButtonGroup.*`, `GlyphSize.*`, `GlyphMask.*`; nested `tests/compositor/chrome.sh` | L0 / L1 | 2026-12-26: the three symbols always shown; under the pointer the capsule takes the accent's tint, close is Terre with a white symbol, zoom the accent with its text colour; on the capsule's edge the tint and no disc |
+| FR4c | unit `LightColor.*`; nested `tests/compositor/chrome.sh` | L0 / L1 | 2026-12-26: a window that is not active keeps the outline, no fill, and dimmed symbols; the pointer on its capsule gives it the look of an active one |
 | FR5 | unit `TitlebarLayout.Title*`; screenshot with long and short titles | L0 / L1 | verified |
 | FR6 | nested: virtual pointer clicks on close / zoom / minimize; press on close + release elsewhere; `tests/compositor/minimize.sh` | L1 | verified (close closed the window; zoom toggled `fullscreen` 0↔1; cancel kept the window). Minimize (2026-10-17): the button posted `minimize-request`, the shell answered with `hl.plugin.grassfield.minimize`, the window went to `special:minimized` (see FR14) |
 | FR7 | nested: virtual pointer drag, window position before/after; abandoned drag (pointer tool exits after `down drag`, its device is destroyed) then move and click elsewhere with a new pointer | L1 | verified: press (500,186) → release (600,286) moved the window (370,200) → (470,300), cursor not warped. Abandoned drag (2026-10-17): before the fix the window followed the unpressed pointer and jumped to the next click; after it the window stays where the drag left it, the next click lands on the desktop, log `titlebar gesture cancelled: no button held or a pointer device went away` |
@@ -909,6 +936,7 @@ not bound for the virtual keyboard in nested: foot received `ESC TAB`). Fixed bu
 | FR61 | unit `Instances.*` (another active copy found, the first copy alone, an inactive copy (answer or description) not blocking, an older active copy without the answer counting, this library and other plugins ignored); `Notices.*` (the notice in French and English) | L0 | 2026-12-01: unit PASS; a second load NOT RUN (no nested session in the agent sandbox) |
 | FR62 | unit `MonitorPresented.*` (unknown until a change or a frame, a change resets, only a frame really presented while the monitor is on counts, the reply: a boolean per valid name in order, unknown monitors, malformed and repeated names left out, the feature and the command); `tests/security/display_check.sh` (black: a monitor listed on without a presented frame re-applied alone; blind: a plugin without the feature, nothing sent) | L0 / L1 | 2026-12-01: unit PASS, ASan/UBSan PASS (Hyprland 0.56.2 build); display_check.sh PASS (5 runs), and its `black` run FAILS on the display check before this change; the listeners on a real output NOT RUN (no DRM output, no nested session in the agent sandbox): read in Hyprland 0.56.2's (`Monitor.cpp` onConnect, setDPMS, applyMonitorRule) and aquamarine 0.15.1's (`DRM.cpp` handlePF, invalidateFrame) sources |
 | FR59 | unit `CapturePrivacy.*` (17: capture state from Hyprland's counts, a protected window drawn only while not captured and only with the listeners, whole redraws when a capture begins and ends and at a load during one, the end of a share redrawing only a display whose capture ended and never for a window share, a capture dying before its first copy, the frame-by-frame grim scenario of 2026-11-09, the miniature's plate on whole pixels at 1, 1.25, 1.5 and 2 and over the subsurfaces, start() registering once even after a call that failed midway, the source scanner itself, every plugin function that draws a window's pixels or title asking in its own body with the functions and their uses pinned, and a new draw site of each of the 8 kinds the scan knows (texture, surface state, its texture or buffer, the title, `renderWindow`, `CSurfacePassElement`, the mirror texture) caught, guarded or not); nested `tests/security/lock_privacy.sh` step screenshare (no green px of the Bitwarden fixture's box, plugin loaded) and `tests/compositor/capture_privacy.sh` (still: no cyan px and a flat bar; overview, Stages strip and slow-motion minimize captured: no cyan px, the green twin's controls) | L0 / L1 | 2026-11-09, integrator's bare nested run of e21c2071 (Hyprland 0.56.2-4): `lock_privacy.sh` 38/38 with the plugin (the 98 px gone) and 38/38 without, `chrome.sh` 19/19, `genie.sh` 42/42. After the review of e21c2071 (end redraw filtered, end check, title, subsurfaces, per-function scan): unit PASS; `capture_privacy.sh` NOT RUN (the agent sandbox cannot start a nested session): pending the integrator's run |
+| FR63 | unit `StickyKeys.*` (the option among the others, the modifiers kept and said once, the event), `Quiet.*` (no log line on the key path); `tests/unit/tst_stickykeys.qml`; `tests/shell/sticky_keys.sh` (the option itself, in libxkbcommon) | L0 | |
 | HV1-HV5 (Hyprland 0.56 and 0.57) | build against 0.56.2 (installed) and 0.57.2 (`compositor/hypr-sysroot.sh`, CI job); unit suite on both builds; clang-tidy on the 0.56 build | L0 | 2026-11-19: both builds clean (0 errors, 0 warnings), unit 634/634 on each; tidy see docs/compat.md; runtime on 0.57 NOT VERIFIED |
 
 ## Interfaces / contracts (versions)
@@ -948,6 +976,7 @@ not bound for the virtual keyboard in nested: foot received `ESC TAB`). Fixed bu
 | plugin (no verb) | feature `layer-pointer`: the pointer focus is re-run at the cursor after a `grassfield-*` layer surface maps or takes the keyboard | FR51-FR52 |
 | shell → plugin | `hl.plugin.grassfield.monitors_reapply(name)` (feature `monitor-reapply`): `name` nil or `""` = every monitor, else exactly that monitor (1-64 of `[A-Za-z0-9._-]`) | returns a boolean (`true`: a reapply was scheduled; `false`: an unknown or malformed name, nothing done); FR60, "Monitor reapply" |
 | plugin → shell | socket2 event `grassfield` (one per monitor whose rule monitors_reapply applied again) | `{"v":"gfc/1","type":"monitor-reapplied","monitor":"<name>","dpms":true\|false}` (FR60) |
+| plugin → shell | socket2 event `grassfield` (what Sticky Keys holds changed) | `{"v":"gfc/1","type":"keys-held","latched":["shift"],"locked":["ctrl"]}`, names `ctrl alt shift super altgr` (FR63) |
 | security → plugin | `hyprctl -j grassfield-presented` (request socket: the line `j/grassfield-presented`; feature `monitor-presented`) | `{"v":"gfc/1","type":"presented","monitors":{"<name>":true\|false,…}}` (FR62, "Monitor presented") |
 | query | `hyprctl grassfield` | capabilities JSON |
 
@@ -1352,8 +1381,8 @@ plugin observes `input.mouse.button` and never cancels it, for presses and relea
 
 A window opened from its Dock tile should grow from that tile (cahier des charges R-7.2 and section 13, Q-54; docs/design-system.md
 section 8), as the shell's menus and panels already grow from their source (`docs/specs/menubar.md` 2e). Today Hyprland's
-`windowsIn` popin grows every new window from its own centre (`config/hypr/grassfield/looknfeel.lua`), and its styles take no
-origin. State of the work:
+`windowsIn` styles take no origin, so a new window has no visible source and only fades in at its size (Q-54: `popin 100%` on
+the fade's curve, `config/hypr/grassfield/looknfeel.lua`; it grew from its own centre past its size until 2026-12-18). State of the work:
 
 - **Done, core** (`src/core/Sprout.hpp`, `compositor/tests/SproutTest.cpp`, pure C++): the launch bookkeeping (`announce`: an app id
   checked like a desktop entry's, a tile that is a valid animation target as the fold's, a newer launch of the same app replacing
@@ -1538,7 +1567,7 @@ unchanged: 0.57's `__hyprland_api_get_client_hash` builds the same string with `
   true)`, else a non-empty name → `setCursorFromName(name, true)`, else `setCursorFromName("left_ptr", true)`.
   `shouldRenderCursor()` = `!m_cursorHidden && m_cursorHasSurface` (both protected).
 - Overview close focus (plugin 0.8.0-ovfocus, read from the 0.56.2 headers `desktop/state/FocusState.hpp`,
-  `config/shared/actions/ConfigActions.hpp`, `protocols/LayerShell.hpp`, `managers/SessionLockManager.hpp`,
+  Hyprland's `ConfigActions.hpp`, `protocols/LayerShell.hpp`, `managers/SessionLockManager.hpp`,
   `state/WorkspaceState.hpp`, `desktop/Workspace.hpp`; exported symbols checked with `nm -D /usr/bin/Hyprland`
   (`Config::Actions::focus`, `Config::Actions::changeWorkspace(PHLWORKSPACE)`); behaviour read from the binary with
   `objdump -d`, no source used): `Config::Actions::focus` runs `changeWorkspace` when needed, then
@@ -1838,6 +1867,17 @@ client's recent input, as other compositors do) and exposing the result, e.g. a 
 the window, the source (xdg-activation, X11, foreign toplevel) and the validity; the plugin decision would then be a small pure
 rule (valid and recent: focus; else `urgent` only) with graceful degradation (no event: Hyprland's behaviour).
 
+### Activation requests while the person types (2026-12-25, A11-09)
+
+Hyprland 0.57 gives the front only to a request whose token carries the serial of an input its application received, and marks the others
+urgent (the Dock shows it). It keeps the last few hundred serials, however old, and an X11 application's request carries none, so a message
+that arrives or a page that has loaded could still take the keyboard in the middle of a sentence. `hl.plugin.grassfield.typing()`
+(core/Typing.hpp `CTyping`: at least two typed keys within three seconds, no click, Return, Escape, function key or shortcut since) says whether the person types, and
+`config/hypr/grassfield/attention.lua` uses it: Hyprland emits `window.urgent` before it reads the window's own `focus_on_activate`, so the property is
+set there, and taken back once the person has stopped. The window keeps its mark; it takes the front by a click on its tile, as any other. A link
+followed or a file opened (a click, Return) brings its window forward as before. No key is stored: the class keeps two times.
+Tests: `compositor/tests/TypingTest.cpp`, `tests/shell/placement_windows.sh`.
+
 ## Plugin work item: client chrome (ADR-0015)
 Grassfield apps draw their own lights and toolbar (grassfield-ui `WindowControls` / `UnifiedToolbar`) and tag their window
 with an xdg-toplevel tag (`browser`, `settings`, `viewer`, `info`; apps/windowchrome.h). The plugin steps aside for those
@@ -1860,9 +1900,10 @@ when they run, P8 is re-evaluated there.
 | P8 | minimize capability (GF-056 part 2): GTK4 greys a minimize button the compositor does not offer, and Hyprland 0.56.2 sends every toplevel `wm_capabilities` fullscreen and maximize, once, from `CXDGToplevelResource`'s constructor (read from the binary). A tagged window, while the P5 bridge runs, is sent `wm_capabilities` again with minimize added (`core wmCapabilities`: fullscreen, maximize, minimize; the protocol's enum), then Hyprland's own full configure (`CXDGToplevelResource::setSize` with `m_pendingApply.size`: an `xdg_toplevel.configure` with its current states, then the `xdg_surface.configure`; no early return in the binary). A bare `xdg_surface.configure` is not enough: GTK4 then applied an empty state set (no longer activated or tiled). The toplevel's `wl_resource` is private: found among its client's resources (`wl_client_for_each_resource`, class `xdg_toplevel`, `CXDGToplevelResource::fromResource`); a resource is read with `fromResource` only when it is an `xdg_toplevel` of v5 or later that still has its user data (`core capabilityCandidate`: `fromResource` reads the user data without a check, and it is null while the resource is destroyed). Nothing below xdg_toplevel v5: a window whose resource is not found is remembered as unreachable and never walked again (`core needsTell`). Sent at map (`window.open`) and on `window.updateRules` only when the answer changes; on unload every window told minimize is told Hyprland's own capabilities again (C2: the button greys again), and so is a window told minimize when it unmaps (`window.close`; the event only, its next map carries it in a new configure sequence), so that a toolkit that hides a window and keeps its toplevel cannot keep a minimize button nothing answers after an unload. The click sends `set_minimized`, which P5 routes to the titlebar light's path | `ClientChromeCapabilities.*` GTests (the candidate test, told once, unreachable never again); `third_party_chrome.sh` (Nautilus's own minimize minimizes to the Dock tile and the tile restores it); nested by hand: unload and load with Nautilus open (WAYLAND_DEBUG `wm_capabilities` array[12] / array[8] / array[12], the button enabled / grey / enabled, the window stays active at its size) |
 | P9 | the decoration the client negotiated (owner report on 1.0.0-rc6: Telegram and the ArtCraft suite showed two title bars; Google Chrome, not in S1b, too). The protocol is read first, but it tags a window only when it proves the client draws a bar of its own (core `drawsOwnTitlebar`; review of 3ca47a4b, which tagged on any xdg client_side request and on "nothing negotiated", and so took the only bar from imv and from `foot -o csd.preferred=client`): a KDE server-decoration request for client mode (`org_kde_kwin_server_decoration.request_mode` client: GTK 3 and GTK 4 header bars, libadwaita), or a client that bound one of the two decoration managers (`zxdg_decoration_manager_v1`, `org_kde_kwin_server_decoration_manager`), holds no decoration object of either protocol and draws a frame of its own (Qt's frameless window with its own title bar: Telegram; manager and objects are found once at map by a walk of libwayland's public list of the client's resources, interface names compared, so this does not depend on Hyprland's private containers; a client whose other window is decorated through the protocol keeps the plugin's bar on its frameless one). A frame of its own (core `frameRead`, `CFrameEvidence`; rc7 audit R7-REQ-01, ADR-0015 amendment 2026-11-08): the window's xdg geometry (`CXDGSurfaceResource::m_current.geometry`, public) lies inside its surface (`CWLSurfaceResource::m_current.size`) by at least `kFrameInsetMin` (2 px) on one side or more and nowhere outside it. The read at the map decides, and a frame read at the first buffer (or on four consecutive commits) is kept for the window's life (the fixture of `frameless_chrome.sh` came back from a maximize without its margins, its bar still its own: F6); any other answer changes only after two consecutive commits that contradict it (a geometry reaching outside the surface proves nothing), and a bare geometry while the window is zoomed or in full screen does not count against a frame (a client drops its shadow there). The plugin's start over windows already mapped reads no first buffer: such a frame stays removable. QtWayland sends a shrinking window's geometry before its buffer (review of c36220a3), so one commit can read a frame that is not there: one read alone never tags a window; xdg-shell defines that geometry without client-side decoration parts such as shadows, and Telegram's lib_ui declares its shadow to QtWayland as custom margins. QtWayland negotiates the same for every frameless window, so a Qt frameless window that draws nothing (no margins: its geometry is its whole surface) keeps the plugin's titlebar. An xdg-decoration client_side request proves nothing on its own (imv and foot ask for it and draw no bar; Chromium tells its two title bar modes apart only through it, which P9c reads for the apps its session rule marks), nor does a client that bound no manager (a bare client): these keep the plugin's titlebar, as do a server_side request, an xdg mode left to the compositor, KDE server, and a KDE object without a client request. Invariant: no window ends up with neither the client's bar nor the plugin's; when the protocol cannot tell, the plugin's bar stays (a second bar can be fixed by S1b, a missing one cannot be fixed by the user). Frameless Electron stays in S1b; Chromium and Google Chrome are P9c's. Hyprland 0.56.2 answers server_side to every request of both (read from the binary: `xdgModeOnRequestCSD`, `kdeModeOnRequestCSD` return 2) and keeps the client's request in `CXDGDecoration::mostRecentlyRequested` and `CServerDecorationKDE::m_mostRecentlyRequested` (public); the objects themselves sit in private containers (`CXDGDecorationProtocol::m_decorations`, keyed by the `xdg_toplevel` resource; `CServerDecorationKDEProtocol::m_decos`), reached through an explicit instantiation's member pointers (C++ allows naming a private member there; the types are checked against the installed headers at compile time), read on the compositor thread only, never kept. The `xdg_toplevel` resource is found once per window by the P8 walk for any version (core `toplevelCandidate`) and only compared as the map key. Read at map, at a commit of the window's xdg surface that changes its surface size or its window geometry (every commit costs the watch entry's lookup, a scan of the watched windows, three weak-pointer locks, the frame read and two comparisons; xdg-decoration objects must exist before the first buffer, and the GTK 3 header bar's KDE request is there at map, decorations.sh D7; a later switch, or a frame drawn from a later commit, is read at that commit) and on `window.updateRules`. The surface and toplevel listeners hold the watch entry's key (the window's address), never a pointer of the window or its toplevel (rc7 Q1: clang-analyzer-cplusplus.NewDelete followed the release of such a copy into a use after free that could not happen; a closure without a counted pointer leaves nothing to follow). The plugin's tag is static (a rule evaluation keeps it), added only when no tag is there and the only one it removes (core `tagChange`): when the client asks for server-side decorations again, when the window closes and at unload (C2); S1b's rule tag is never removed. A tagged window's own maximize request is the plugin's whoever suppressed it (S2's rule suppresses every app id outside S1/S1b, so the plugin did not set the flag for Telegram). One DEBUG line per change (request budget). X11 windows keep `_MOTIF_WM_HINTS` through Hyprland (`m_X11DoesntWantBorders`) | `ClientChromeDecoration.*` GTests; nested `decorations.sh` (foot, foot with `csd.preferred=client`, imv, xdgact server_side, xdgact client_side, xdgact binding no manager, xdgact binding the manager without an object and drawing nothing else, a Qt frameless window that draws nothing, a plain Qt window and a plain GTK 3 window keep the strip; xdgact binding the manager without an object with a frame of its own and a GTK 3 header bar get the tag; a capture on the headless output: the strip above foot, foot csd, the unbound client and the Qt frameless window, none above the framed client; unload removes only the plugin's tag, reload adds it again); nested `frameless_chrome.sh` (a real QtWayland frameless window that draws nothing keeps the strip, one with its own bar and custom margins is tagged and stays so maximized; Firefox's own frame and its Title Bar mode as GTK 3 stand-ins; a capture) |
 | P9c | Chromium-family browsers (ADR-0015 amendment 2026-12-09; Omarchy 4.6 sets `browser.custom_chrome_frame = false`, "Use system title bar and borders", in every Chromium-family profile, and the class rule then left the browser with no controls at all). Since owner decision Q-43 (2026-12-12) the session's stand-in (`packaging/session-bin/chromium`) sets that pref back to true, while the browser is not running, so the browser draws its own frame and the capsule in its tab strip. Since owner decision OD-4 (2026-12-14, GF-RQ-100 and GF-RQ-402) it does so in the profile Chromium will open (`--profile-directory`, else `Local State`'s `profile.last_used`, else `Default`) and in every profile `Local State` lists (`profile.info_cache`, `profile.profiles_order`), and it imposes Grassfield's appearance there: `extensions.theme.system_theme` 1 (the GTK appearance, which draws the capsule) and the user's colour theme cleared (`extensions.theme.id` to "", `browser.theme.user_color2`, `color_variant2`, `is_grayscale2` removed; `color_scheme2` kept). **A custom Chromium theme is replaced by Grassfield's appearance**; the old file is first copied to `Preferences.grassfield-backup` beside it; a profile that does not parse, a link or one of another owner is left untouched with a line on stderr; `Local State` is only read; the plugin's capsule stays for a browser started otherwise or still running with the system title bar (tests/shell/browser_session.sh). The session rule `gf-csd-chrome` marks `chromium` and `google-chrome` with the tag `grassfield-csd-chrome` (core `kCsdTag`, not `kTag`: the mark alone never withholds the capsule). On a marked window with an xdg-decoration object, core `drawsOwnTitlebar` answers from the latest xdg request alone: client_side, its own frame and its own close, minimize and zoom in the tab strip, so the plugin adds `grassfield-client-chrome` as in P9; server_side (the system title bar), a mode left to the compositor or any other value, so the plugin's capsule. A KDE client request still proves a header bar first; without an xdg object the general P9 rules decide. Measured nested (Hyprland 0.57.2, Chromium 159.0.8154.58, `WAYLAND_DEBUG=client`, a throwaway `--user-data-dir` whose `Default/Preferences` holds `custom_chrome_frame`): false asks `set_mode(2)` and sets a whole-surface window geometry; true asks `set_mode(1)` and insets its geometry for its shadow; both bind `zxdg_decoration_manager_v1` and the KDE manager and make no KDE object. The request is the signal and not the frame read: Hyprland tells the browser it is maximized and tiled, and its own frame then drops its inset at once (`set_window_geometry(0, 0, 1036, 529)` measured) while still drawing its controls. The profile's `Preferences` is never read (it is the browser's private state, written back when it exits, and it says nothing about an `--app` window or a profile chosen by flag). Read at map, at a commit that changes the surface size or the window geometry and on `window.updateRules`. Known limit (measured): switching the option from the tab strip's menu sends no new `set_mode` and no new geometry for a window already open, so that window keeps what it opened with until it is closed (no controls after a switch to the system title bar, two sets after a switch back); a window opened afterwards (Ctrl+N: `set_mode(2)`, the capsule) and the next start follow the option. The browser keeps its maximize exemption (S2): its own zoom control, when it draws one, sends the request. Secondary windows (measured nested, Chromium 159, both modes): a `window.open` popup, detached DevTools and the Task Manager carry the class, ask server_side and draw no controls, so they get the capsule (one set); Picture in picture sets no app id (class ""), has a localized title (en-US "Picture in picture", fr "Mode PIP (Picture-in-Picture)", de "Bild im Bild", es "Imagen en imagen"), asks client_side in both modes and draws its own close and back-to-tab buttons; no rule can name it, so the plugin counts a window without an app id as marked when a mapped window of the same Wayland client carries the mark (core `csdChrome`) and tags it while it asks client_side (before, it showed the capsule as well: two sets). An empty class with client_side alone was rejected: a client without an app id that asks client_side and draws nothing would lose every bar. Limits (review of 57238e27): the window without an app id is read again only at its own size or geometry commit or its own `window.updateRules`, not when the marked window closes or loses its mark, so a Picture in picture left open after every marked window has closed gets the capsule at its next size change (two sets, never none); a `--app` web app started alone has only `chrome-*` windows, which carry no mark, so its Picture in picture keeps two sets (as before P9c); any other top-level window without an app id on a marked browser's connection follows its own xdg request the same way (none other was seen). The mark is on the window at the plugin's first read (window.open): the rule runs before it (`chromium_frame.sh` K0, from the plugin's DEBUG line after Hyprland's map line) | `ClientChromeDecoration.AMarkedBrowserDrawsItsOwnBarExactlyWhileItAsksClientSide`, `.TheCsdMarkDecidesOnlyForAMarkedWindowWithAnXdgObject`, `ClientChromeTag.TheCsdMarkIsNotTheClientChromeTag`, `ClientChromeDecoration.AWindowWithoutAppIdOfAMarkedBrowsersClientIsMarkedToo` GTests; `tests/shell/client_chrome_rules.sh`; nested `tests/compositor/chromium_frame.sh` (both modes: request, mark, first-read order, tag, strip, capture; Picture in picture in both modes and in French; a `--app` window as the negative control) |
+| P9d | clients that need to hear for a moment that they are not maximized, and the engine of a browser or an Electron app (audit of 2026-12-25, A3-36, A2b-04, A11-16). Hyprland tells every xdg window that it is maximized, floating or not (H21); a client then drops the shadow round its own frame, and it must stay so: Hyprland draws a surface whole, so a window told the truth showed its shadow's margin inside its box and lost as much on its right (measured with GNOME Calculator and Chrome). Chrome sends `unset_maximized` when its zoom button is pressed and nothing more until it sees an answer, so its button worked once: after the zoom the plugin answers "not maximized", then "maximized" again at the first commit that shows the answer. A GTK 4 app closed while it believed it was maximized asks for it at its next start and opens without its shadow, the proof that it draws its own bar, and got the plugin's bar too: a window whose client knows KDE's decoration protocol only and made no object (core `asksForFrame`) is told once at its map that it is not maximized; its shadow proves the frame and it is told again (at most `kNormalCommitsMax` commits); one that shows none keeps the plugin's bar. The app id is remembered for the session (`framedApps`). `gf-csd-chrome` names the other Chromium browsers (Brave, Edge, Vivaldi, Helium, the beta and dev builds). Another window of Chromium's engine (Electron) is known by the file beside its program (`chrome_100_percent.pak`, core `enginePakPath`), looked for once per window, never by a title; its xdg request then tells which bar it draws, as Chrome's; not a window of fixed size nor a browser's web app. Tests: `ClientChromeDecoration.*`; tried on Hyprland 0.57.2 |
 | D78 | Zoom is Fill for client chrome (ADR-0036 D78 amended, ADR-0015 amendment 2026-11-03): while `window-tiling` is advertised a tagged window's own maximize request (`set_maximized` / `unset_maximized`, which Hyprland toggles whatever its value) is the plugin's: `SUPPRESS_MAXIMIZE` set on the window by the plugin only when it was not set (core `ownsMaximize`), again at map, on `window.updateRules` and once the IPC registered, cleared only if the plugin set it, at unmap and at unload (C2: Hyprland's maximized mode again); the `stateChanged` listener (P5's) turns `requestsMaximize` into `gf::tiler::zoom` (Fill and back); a request in full screen is ignored, and one within `kMaximizeEchoMs` (1 s) of leaving full screen is the client's echo, swallowed (core `maximizeEcho`, as Hyprland's `m_suppressNextMaximize`) | `ClientChromeZoom.*` GTests; nested `zoom_fill_apps.sh` (Settings, Files), `client_chrome.sh`, `third_party_chrome.sh` |
 | S1 (done) | `config/hypr/grassfield/windows.lua`: `hl.window_rule({ name = "gf-client-chrome", match = { class = "^org\\.grassfield\\.(Files|Settings|Preview|Store|Activity)$", xdg_tag = ".+" }, tag = "+grassfield-client-chrome" })` | `tests/shell/client_chrome_rules.sh`; `just check-config`; `client_chrome.sh` assertion 2 |
-| S1b (done, GF-056; the fallback since P9) | `gf-client-chrome-third-party`: the same tag on third-party apps whose own close, minimize and zoom work (Evince, Nautilus, Obsidian; Sanaga, the session's browser, since the owner's report on 1.0.0-rc13 (GTK 4 binds no decoration protocol, so P9 cannot see its own controls; its controls not verified on the dev machine); Chromium's browser window and Google Chrome left for P9c on 2026-12-09, ADR-0015 amendment of that date: listed, their system title bar had no controls at all; Firefox left on the rc7 audit, ADR-0015 amendment 2026-11-08: listed, its "Title Bar" mode had no controls at all; P9 tells its two modes apart, and it keeps its maximize exemption; ADR-0015 amendment 2026-10-25 thought Hyprland 0.56.2 gave no usable per-window decoration signal, P9 reads it; kept as the fallback for these apps without the plugin's P9 and as their maximize exemption; Nautilus's minimize needs P8), exempt from the maximize suppression (Evince's zoom request was suppressed untagged); the session's GTK button layout is `close,minimize,maximize:` (packaging/dconf), locked in Grassfield's own dconf database since 2026-12-09 (Omarchy 4.6 writes `:` to the user's database; the Omarchy session keeps reading it) | `tests/shell/client_chrome_rules.sh`; `tests/shell/dconf_profile.sh`; `tests/compositor/third_party_chrome.sh` |
+| S1b (done, GF-056; the fallback since P9) | `gf-client-chrome-third-party`: the same tag on third-party apps whose own close, minimize and zoom work (Evince, Nautilus, Obsidian; Sanaga, the session's browser, since the owner's report on 1.0.0-rc13 (GTK 4 binds no decoration protocol, so P9 cannot see its own controls; its controls not verified on the dev machine); Claude Desktop, `com.anthropic.Claude`, since the owner's report of 2026-12-18 (Electron, frameless, its controls in its toolbar with no frame margin: ADR-0015's accepted trade-off; its controls not verified on the dev machine); Grassfield Notes since the audit of 2026-12-24 (a winit window draws no frame of its own; the app draws the capsule in its bar in a Grassfield session); Chromium's browser window and Google Chrome left for P9c on 2026-12-09, ADR-0015 amendment of that date: listed, their system title bar had no controls at all; Firefox left on the rc7 audit, ADR-0015 amendment 2026-11-08: listed, its "Title Bar" mode had no controls at all; P9 tells its two modes apart, and it keeps its maximize exemption; ADR-0015 amendment 2026-10-25 thought Hyprland 0.56.2 gave no usable per-window decoration signal, P9 reads it; kept as the fallback for these apps without the plugin's P9 and as their maximize exemption; Nautilus's minimize needs P8), exempt from the maximize suppression (Evince's zoom request was suppressed untagged); the session's GTK button layout is `close,minimize,maximize:` (packaging/dconf), locked in Grassfield's own dconf database since 2026-12-09 (Omarchy 4.6 writes `:` to the user's database; the Omarchy session keeps reading it) | `tests/shell/client_chrome_rules.sh`; `tests/shell/dconf_profile.sh`; `tests/compositor/third_party_chrome.sh` |
 | S2 (done) | `gf-no-maximize-event` matches every class but the S1 list, `gf-no-maximize-event-untagged` every window without an xdg tag: only an S1 window (a client-chrome one) is exempt (Q4: its zoom is honoured; another toolkit's tagged window is not, review 2026-10-23) | `client_chrome_rules.sh`; `client_chrome.sh` assertion 6 |
 | S3 (done) | windows of role `info`: `match = { class = "^org\\.grassfield\\.Files$", xdg_tag = "^info$" }, rounding = 12` (titlebar style, Q5) | `client_chrome_rules.sh`; `getprop rounding` |
 | H1 (done) | shell: `shell/overview/OverviewWindow.qml` band 0 for tagged windows when `client-chrome` is advertised (`ClientChrome.js`); P3 must use the same tag | `tests/unit/tst_clientchrome.qml` + nested Overview shot |
@@ -1904,10 +1945,19 @@ minimize a test window, `qs ipc -p shell call lock lock`, then `scripts/nestctl 
 'hl.plugin.grassfield.restore("0x<addr>",0,0,10,10)'` → Hyprland log `restore …: refused while the session is locked`, the
 window still on `special:minimized` (`scripts/nestctl -j clients`), keys typed with `wtype` reach only the lock field.
 
+## Drag picture
+The picture of a drag and drop stays where it was taken (audit of 2026-12-25, A4-14; `DragIcon.cpp`, `core/DragIcon.hpp`, `tests/DragIconTest.cpp`).
+Hyprland 0.57.2 draws it at the pointer plus the offset of the picture surface's last commit (`renderDND`), and loses that offset: a client asks
+for it with `wl_surface.offset`, then attaches the buffer, and Hyprland's handler of `wl_surface.attach` writes its x and y, always (0, 0) since version
+5, over it. An offset is also relative to the buffer before it (`wayland.xml`), so the picture stands at their sum. Every picture dragged from a Qt app had
+its corner at the pointer. The plugin reads the offsets from the requests (libwayland's public protocol logger, as the toplevel drag above: every other
+message leaves at the first comparison), adds them up and leaves the sum in the surface's state, which is what Hyprland reads. Every other surface is let go at its first commit with a role (Qt commits the picture once before it starts the drag). Without the plugin the picture
+is drawn as Hyprland does.
+
 ## Known limitations (honest, user-visible gaps vs macOS)
 
-- Activation (spike above): every activation request focuses its window (`focus_on_activate = true`); macOS lets only an
-  activation that follows user input take the focus. Not doable with Hyprland 0.56.2's plugin surface.
+- Activation: a request with an old serial, or of an X11 application, still takes the front when the person is not typing (Activation requests
+  above): Hyprland does not tell how old the input is.
 
 - Titlebar join (FR3): a thin 1-px arc remains on XWayland windows and translucent windows show lighter corner squares.
 - Capture privacy (FR59): macOS leaves a window hidden from captures as it is on screen; here, while a capture of the
@@ -1918,6 +1968,10 @@ window still on `special:minimized` (`scripts/nestctl -j clients`), keys typed w
   asks, or SUPER+drag) the window passes under the menu bar and is moved down at the release (about 23 px for Chromium's
   strip); macOS holds the title bar below the menu bar for the whole drag. Hyprland 0.56.2 offers no hook during its drag.
   Keyboard moves and resizes are not held.
+- A transformed window (the overview, a Stages thumbnail, minimize, sprout) draws its bar's background without a clip box, on under
+  the surface as far as its corners need: Hyprland 0.57 draws such a window into a canvas of its own and leaves a rect's clip box
+  where it was, so the bar lost its background there (audit of 2026-12-24, D5). A window whose surface is translucent shows that
+  overlap under its top corners.
 - One title bar per window (P9): the protocol tells "a bar of its own" only for a GTK header bar or any GTK client-side frame
   (KDE client request: Firefox's own frame) and a client that bound a decoration manager without asking for anything and
   draws its own frame (Qt's frameless window with its shadow margins: Telegram). A client that asks xdg client_side and
@@ -2009,15 +2063,6 @@ window still on `special:minimized` (`scripts/nestctl -j clients`), keys typed w
   request (`timeout`) and Hyprland's own refocus decides when it closes. The activation order behind the front window starts
   at the plugin load (before it, and after a reload, the stack order is used). A touch or tablet press during the close counts
   as a press into the Exclusive layer (it never retargets). Stages on during a close focus was not exercised in nested.
-- Funnel (FR44): the window bends under the menu bar and the Dock (drawn before the top layers, like the shrink
-  effect), so its neck disappears behind the Dock's material instead of pouring over the tile, a known difference from
-  macOS, deferred (R13 of the funnel, integrator decision): drawing above the Dock means drawing at
-  `RENDER_LAST_MOMENT`, after the top and overlay layers, which also runs while the session is locked, so it needs a
-  lock guard (nothing of a window may be drawn over the lock screen) and its own damage handling first. The snapshot is
-  sampled without colour management (correct on SDR outputs; an HDR output would show the window's colours unconverted
-  during the 0.5 s) and without mipmaps (the shrunk end of the funnel can shimmer slightly); each mesh quad is two affine
-  triangles (no visible seam at 32 x 96). A rotated or flipped snapshot monitor, a Dock tile behind the window's top
-  edge, or the Vulkan renderer use the shrink effect instead.
 - The animation shows a snapshot taken at the start: a window that changes while it animates (video) is
   frozen for 300 ms; translucent windows are drawn without their blur during the animation (Hyprland renders
   snapshots without blur).
@@ -2028,11 +2073,8 @@ window still on `special:minimized` (`scripts/nestctl -j clients`), keys typed w
 - `animations:enabled = false` in the Hyprland config does not disable the minimize animation.
 - A restoring window is transparent but still receives input during its 300 ms animation (as during
   Hyprland's own fade-in).
-- No hover glyphs (×, −, +), no grey inactive-window buttons, no pressed state.
 - Appearance follows the shell's light/dark appearance (FR53); before the shell's first push (a few hundred ms after a load)
   the titlebars are dark.
-- Titlebar drags don't snap to screen edges or other windows (SUPER+drag still does).
-- Client-side-decorated apps that ignore the server-side decoration request get a second titlebar.
 - Long titles are clamped to the available width by Hyprland's text renderer; ellipsis behaviour depends on it.
 - The square join (FR3) redraws the content's texture under the surface in the two corner squares. Translucent
   content is drawn twice in the part of each square inside the corner curve (slightly more opaque there); windows
@@ -2040,7 +2082,6 @@ window still on `special:minimized` (`scripts/nestctl -j clients`), keys typed w
   bar-coloured curve.
 - The titlebar sits above the client's requested position, so a centered window's titlebar extends 32 px
   above the centered area.
-- Fractional scaling: geometry is scaled by the monitor scale but only scale 1 was tested.
 - Runtime unload through `scripts/nestctl` is exercised by `tests/compositor/overview.sh` (unload during an open
   overview) and `tests/compositor/desktop_focus.sh` (unload while the desktop holds the keyboard), each followed by a
   load (Hyprland alive, features back); the appmenu pinning path (FR23) is still not verified with client objects alive,
@@ -2061,8 +2102,8 @@ window still on `special:minimized` (`scripts/nestctl -j clients`), keys typed w
   dragged one (counter-review finding, reproduced by `tests/compositor/input_consistency.sh`; an earlier
   version of this section wrongly stated that the next click was correct).
 - Appmenu: only Wayland clients that implement `org_kde_kwin_appmenu` (Qt 6.11, Chromium 152) and only when
-  `com.canonical.AppMenu.Registrar` is on their bus at start-up; X11 apps, GTK and Electron apps are not covered
-  (T0 menus). The plugin only links windows to DBusMenu addresses; reading and showing the menus is step B.
+  `com.canonical.AppMenu.Registrar` is on their bus at start-up; X11 and GTK apps are not covered
+  (T0 menus); Electron's are (docs/specs/menu-bridge.md MB17). The plugin only links windows to DBusMenu addresses; reading and showing the menus is step B.
 - The plugin library is never unloaded at runtime: its GNU_UNIQUE symbols keep the image mapped after `PLUGIN_EXIT`
   (and appmenu pins it as well when client objects are alive, FR23), so a load of the same path runs the image already
   in memory: a rebuilt plugin runs only after Hyprland restarts (in development: restart the nested session; details in
@@ -2085,7 +2126,7 @@ window still on `special:minimized` (`scripts/nestctl -j clients`), keys typed w
   <progress>` from Hyprland's Lua gesture callbacks (begin, updates per 1 %, end with commit or back, cancel). Until the
   Overview and Apps surfaces follow it, the shell opens or closes at a committed end.
 - Forwarded chords (`forwarding.lua`) decide terminal / Files by the keyboard's holder, `hl.plugin.grassfield.keyboard_holder()`
-  ("window:<class>", "layer", "none"); without the plugin a mapped exclusive layer holds the keys. Search open over a terminal
+  ("window:<class>", "layer:<namespace>", "none"); without the plugin a mapped exclusive layer holds the keys. Search open over a terminal
   gets Ctrl+Left for Alt+Left.
 - The config forks nothing on a reload: the plugin's `file_identity`, `read_file` and `list_files` (core/FileProbe: lstat, a
   non-blocking regular-file read, a plain sorted listing) replace `stat`, `[ -f ] && timeout head` and `find | sort`;
@@ -2117,6 +2158,11 @@ window still on `special:minimized` (`scripts/nestctl -j clients`), keys typed w
   changes focus (measured: press on the back window's visible part raises it, with and without the plugin), but not when
   focus arrives without a press (switcher, Dock, `focus` dispatcher, a program asking for focus): that window stayed behind
   the other one while being active, and a later press did nothing (no focus change, so no raise). The hook covers it.
+  A full-screen window that becomes active sends every other floating window drawn over it (`allowed_over_fullscreen`,
+  not pinned) behind it (`alter_zorder bottom`), so the full-screen window is shown again when focus returns to it by the
+  switcher or the Dock; activating one of those windows later brings it over the full-screen window again (owner report
+  2026-12-20: switching back to a full-screen game with Super+Tab left the terminals drawn above it). Hyprland 0.57 marks
+  a focused floating window allowed over full screen and does not clear it when a full-screen window takes the focus back.
 - Placement: a browser window (class list in `placement.lua`) that opens smaller than 72 % x 82 % of the monitor's usable
   area (output minus the menu bar and Dock) is grown to that size; larger sizes are kept, and the window is centred by
   Hyprland.

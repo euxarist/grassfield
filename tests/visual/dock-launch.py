@@ -63,7 +63,7 @@ def menu(after, before, x):
     """The Dock menu is on screen: many pixels above the Dock, around x, differ from the capture taken before the press."""
     import subprocess
     def crop(path):
-        return subprocess.run(["magick", path, "-crop", "360x260+%d+620" % (int(x) - 180), "+repage", "-depth", "8", "rgb:-"], capture_output=True, check=True).stdout
+        return subprocess.run(["magick", path, "-crop", "360x350+%d+650" % (int(x) - 180), "+repage", "-depth", "8", "rgb:-"], capture_output=True, check=True).stdout
     a, b = crop(after), crop(before)
     n = sum(1 for i in range(0, min(len(a), len(b)), 3) if abs(a[i] - b[i]) + abs(a[i + 1] - b[i + 1]) + abs(a[i + 2] - b[i + 2]) > 60)
     print("menu: %d pixels above the tile differ from the capture before the press" % n)

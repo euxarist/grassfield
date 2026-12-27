@@ -31,6 +31,8 @@ hypr_pid=$(cat "$dev/nested.pid" 2>/dev/null || true)
 # may name another worktree's session.
 # shellcheck source=../../scripts/dev/pidfile.sh
 . "$root/scripts/dev/pidfile.sh"
+# shellcheck source=settled.sh
+. "$root/tests/compositor/settled.sh"
 # shellcheck source=titlebar_geometry.sh
 . "$root/tests/compositor/titlebar_geometry.sh" || exit 2
 dev_nested_target "$dev" || exit 2
@@ -91,7 +93,7 @@ say "double_click_setting: nested pid $hypr_pid, output $out"
 pointer abs 960 360 sleep 50
 WAYLAND_DISPLAY=$sock setsid "$root/scripts/dev/isolated.sh" foot >/dev/null 2>&1 </dev/null &
 pid=$!
-sleep 1.5
+settled ".pid == $pid"
 read -r x0 y0 w0 h0 fs0 ws0 < <(geom)
 [[ -n ${w0:-} ]] || { say "double_click_setting: setup error: window not found"; exit 2; }
 bar_x=$((x0 + w0 / 2))
@@ -111,7 +113,7 @@ if [[ $ws == special:minimized ]]; then
   sleep 0.5
   WAYLAND_DISPLAY=$sock setsid "$root/scripts/dev/isolated.sh" foot >/dev/null 2>&1 </dev/null &
   pid=$!
-  sleep 1.5
+  settled ".pid == $pid"
   read -r x0 y0 w0 h0 fs0 ws0 < <(geom)
   bar_x=$((x0 + w0 / 2))
   bar_y=$((y0 - GF_TB_MID))
