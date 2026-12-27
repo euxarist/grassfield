@@ -32,8 +32,9 @@ program  {"cancel": 1}                (the agent gave the request up before the 
 - **The channel ends** with the program, when the session locks, when the switch is turned off, and with the shell. A program opens another one
   when it needs it.
 - The name is shown to the person as "a program that calls itself “…”": one line of 64 characters at most, without quotation marks (it could end its
-  own), without what does not draw (blank letters, joiners, variation selectors, tags) or reorders the text, and with three combining marks on a letter
-  at most.
+  own) or what looks like one (double primes, gershayim, the ditto mark, two apostrophes), without what does not draw (blank letters, joiners,
+  variation selectors, tags) or reorders the text, and with three combining marks on a letter at most, four in Burmese, which writes them
+  (`shell/agent/Marks.js`: the marks of every script).
 - The journal says that a channel opened or closed and how many are open, and one line for each change or refusal: the name the program gave, the
   tool, and `done`, `failed`, `declined` or `unanswered`. Never the values, a window or its app.
 
@@ -42,11 +43,13 @@ program  {"cancel": 1}                (the agent gave the request up before the 
 | `unknown` | the tool is not in the list |
 | `arguments` | an argument is missing, is not one of the tool's, or has a value that is not in the list |
 | `locked` | the session is locked |
-| `declined` | the person did not allow it, now or in the time after a refusal (section 4) |
+| `declined` | the person did not allow it, now or in the time after they refused this program (section 4) |
+| `paused` | the person is asked for no program for now, after a refusal or requests given up (section 4): try again later |
 | `unanswered` | the person did not answer in 30 s |
 | `cancelled` | the program gave this request up |
 | `later` | another request or popup is open, or a sheet that asks for a password: the person was not asked |
 | `window` | no window has this handle on this channel, or it is another application's by now |
+| `often` | the look of the whole screen changed less than a second ago: ask again in a second |
 | `unavailable` | this computer cannot do it now (no sound output, no player, no Night Light, no plugin) |
 | `failed` | the step was refused where it is done |
 
@@ -86,10 +89,12 @@ from its own, whatever the program says.
 - **A tool sets a state and never toggles one.** Each change is a step of the closed list of Search (`docs/specs/command-palette.md` section 3.9), set
   by `Steps.apply`, with Search open or not. Nothing opens an app, a link, a page or a file.
 - **What is so already is not asked**: a change to a state `read_desktop` gives, that changes nothing, answers `changed: false`.
+- **The look of the whole screen changes at most once a second**, `set_appearance` and `set_night_light` together, for all the channels, with an
+  agreement too: more than three such changes a second can harm (WCAG 2.3.1). One that comes too soon answers `often`.
 - **A handle** (`w` and 8 random hex digits) is made by `list_windows`, stays with its window, and is valid on that channel only: an agent's memory
-  of an earlier one names nothing. A handle stands for an address and an application. `list_windows` drops those of the windows that closed and gives
-  none of them again; a call, and the person's answer, look that the window is open and still of that application, since the address of a closed window
-  can be given to another.
+  of an earlier one names nothing. A handle stands for one window, by its address and its application. It names nothing from the moment that window
+  closes, even when another window of the same application opens at the same address, which gets a handle of its own; `list_windows` gives none
+  of the former ones again. A call, and the person's answer, look at that.
 
 ## 4. The person's agreement (slice 7.3, built)
 `shell/agent/Agreement.qml`; the panel is `shell/overlay/AgentRequestPanel.qml`, popup kind `agentRequest`, an alert (`docs/design-system.md` section
@@ -106,8 +111,10 @@ from its own, whatever the program says.
   500 ms of the key that moved the focus: the focus rests a moment on a button before its key counts. A click counts 500 ms after the last key.
 - **One request at a time**, and never over a popup the person has open: the program is told to try later. An agent that gives up its call, or ends,
   takes its request away.
-- **After a refusal no program is asked for**, whatever its name or its channel: 30 s, then twice as long after each other refusal, 8 min at most. The
-  count ends when the person allows something, or an hour after that time. Stop counts as a refusal. So does a request its program takes away, from the
+- **After a refusal the person is asked for no program**, whatever its name or its channel: 30 s, then twice as long after each other refusal, 8 min at
+  most. The program that was refused is told `declined`; the others `paused`, which says that the person is not asked for now, not that they refused.
+  The time is elapsed time: setting the clock changes nothing. The count ends when the person allows something, an hour after that time, or when the
+  switch in Settings is turned off. Stop counts as a refusal. So does a request its program takes away, from the
   second in a row without an answer of the person: giving up just in time must not ask again and again. The programs the person agreed to are not held.
 - **Never with a password.** While a sheet that asks for one is open, or its keys may still come (`SessionState.authorizing`, `securityKeyboard`), every
   call of the class "Ask first" answers `later`, with an agreement too. A request on the screen when it opens goes and answers `later`: it is not a

@@ -62,6 +62,10 @@ TestCase {
         compare(next, {w40000000: win("b2", "mail"), w00000000: win("c3", "paper")}, "a window keeps its handle; a closed one's is dropped, and not given to the next");
         const reused = Tools.handles(next, [win("b2", "paper"), win("c3", "paper")], draw([0.25, 0.75]));
         compare(reused, {wc0000000: win("b2", "paper"), w00000000: win("c3", "paper")}, "the address of a closed window, another app's now, is another window");
+        const top = {};
+        const one = Tools.handles({}, [Object.assign(win("a1", "paper"), {top: top})], () => 0);
+        compare(Object.keys(Tools.handles(one, [Object.assign(win("a1", "paper"), {top: top})], () => 0.5)), ["w00000000"], "the same window");
+        compare(Object.keys(Tools.handles(one, [Object.assign(win("a1", "paper"), {top: {}})], () => 0.5)), ["w80000000"], "another one, of the same app at the same address");
         compare(Tools.handles(next, [], () => 0), {});
         compare(Object.keys(first).length, 2);
         for (const h of Object.keys(next))

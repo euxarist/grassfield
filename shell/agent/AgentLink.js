@@ -1,4 +1,5 @@
 .pragma library
+.import "Marks.js" as Marks
 
 // The channel of Act (ADR-0094 D-6, docs/specs/act.md): what the shell accepts from grassfield-mcp, kept out of AgentLink.qml so that
 // tests/unit/tst_agentlink.qml reads it without Quickshell. The program asks with `agent open <id> <socket>`; the shell connects to
@@ -45,10 +46,12 @@ function _only(o, fields) {
 // What a name does not keep: the controls, what draws nothing (blank letters, variation selectors, tags) or reorders what is read, and the
 // quotation marks, since the name is shown between two of them and could end its own.
 const NO_TEXT = /[\u0000-\u001f\u007f-\u009f\u00ad\u034f\u061c\u115f\u1160\u17b4\u17b5\u180b-\u180f\u200b-\u200f\u2028-\u202e\u2060-\u206f\u2800\u3164\ufe00-\ufe0f\ufeff\uffa0\ufff0-\uffff]|\ud82f[\udca0-\udca3]|\ud834[\udd73-\udd7a]|[\udb40-\udb43][\udc00-\udfff]/g;
-const QUOTES = /["\u00ab\u00bb\u201c-\u201f\u2039\u203a\u275d\u275e\u276e\u276f\u2e42\u300a-\u300f\u301d-\u301f\ufe41-\ufe44\uff02\uff62\uff63]|\ud83d[\ude76-\ude78]/g;
+// What looks like one goes too: double primes, the Hebrew gershayim, the ditto mark, and two single marks side by side.
+const QUOTES = /["\u00ab\u00bb\u02ba\u02dd\u02ee\u05f4\u201c-\u201f\u2033\u2034\u2036\u2037\u2039\u203a\u2057\u275d\u275e\u276e\u276f\u2e42\u3003\u300a-\u300f\u301d-\u301f\ufe41-\ufe44\uff02\uff62\uff63]|\ud83d[\ude76-\ude78]|['`\u00b4\u02b9\u02bb-\u02bd\u02c8\u02ca\u02cb\u05f3\u2032\u2035]{2,}/g;
 const SINGLE_QUOTES = /[\u2018-\u201b\u275b\u275c\uff07]/g;
-// Marks drawn over the letter before them, more than three in a row: they would cover the lines around.
-const PILED = /[\u0300-\u036f\u0483-\u0489\u0591-\u05bd\u05bf-\u05c7\u0610-\u061a\u064b-\u065f\u0670\u06d6-\u06ed\u0900-\u0903\u093a-\u094f\u0e31\u0e34-\u0e3a\u0e47-\u0e4e\u0eb1\u0eb4-\u0ebc\u0ec8-\u0ece\u0f18-\u0f39\u0f71-\u0f87\u1ab0-\u1aff\u1dc0-\u1dff\u20d0-\u20ff\u302a-\u302f\u3099\u309a\ufe20-\ufe2f]{4,}/g;
+// Marks drawn over the letter before them, more than three in a row: they would cover the lines around. Burmese writes four on a letter.
+const PILED = new RegExp("[" + Marks.RANGES + "]{4,}", "gu");
+const BURMESE = /^[\u1000-\u109f]/;
 
 // The name a program gives itself, as it can be shown: one line of characters that draw something and do not reorder what is read. It
 // proves nothing: any program can give any name.
@@ -56,7 +59,7 @@ function cleanName(name) {
     if (typeof name !== "string")
         return "";
     // Short before it is read: what it loses does not count, but a name that long is none.
-    const text = name.slice(0, 1024).replace(NO_TEXT, " ").replace(SINGLE_QUOTES, "'").replace(QUOTES, " ").normalize("NFC").replace(PILED, marks => marks.slice(0, 3)).replace(/\s+/g, " ").trim();
+    const text = name.slice(0, 1024).normalize("NFC").replace(NO_TEXT, " ").replace(SINGLE_QUOTES, "'").replace(QUOTES, " ").replace(PILED, marks => [...marks].slice(0, BURMESE.test(marks) ? 4 : 3).join("")).replace(/\s+/g, " ").trim();
     const last = text.charCodeAt(MAX_NAME - 1);
     // Never half a character.
     return text.slice(0, last >= 0xd800 && last <= 0xdbff ? MAX_NAME - 1 : MAX_NAME).trim();

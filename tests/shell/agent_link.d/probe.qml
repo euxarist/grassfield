@@ -104,15 +104,13 @@ ShellRoot {
 
         // The time after a refusal is over, and what came before is forgotten.
         function forget(unused: string): string {
-            Agreement.refusedUntil = 0;
-            Agreement.refusals = 0;
-            Agreement.givenUp = 0;
+            Agreement.forget();
             return "ok";
         }
 
         // How long every program is refused from now, in seconds.
         function refused(unused: string): string {
-            return String(Math.max(0, Math.ceil((Agreement.refusedUntil - Date.now()) / 1000)));
+            return String(Math.max(0, Math.ceil((Agreement.refusedUntil - Agreement.clock.elapsedMs()) / 1000)));
         }
 
         // A sheet that asks for a password opens or closes.
@@ -144,6 +142,16 @@ ShellRoot {
                 values: fakeWindows.toplevels.values.map(t => t.address === address ? Object.assign({}, t, {
                             appId: app
                         }) : t)
+            };
+            return "ok";
+        }
+
+        // The window at `address` closes, and another one of the same application opens there at once.
+        function again(address: string): string {
+            const top = fakeWindows.toplevelByAddress(address);
+            gone(address);
+            fakeWindows.toplevels = {
+                values: fakeWindows.toplevels.values.concat([Object.assign({}, top)])
             };
             return "ok";
         }

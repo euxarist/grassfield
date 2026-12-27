@@ -93,6 +93,8 @@ TOLD = {
     "arguments": "The arguments are not those of the tool.",
     "declined": "The person did not allow this. Nothing changed. Do not ask again unless they tell you to.",
     "unanswered": "The person did not answer the desktop's request in time. Nothing changed. Tell them what you wanted to do, and wait for them.",
+    "paused": "The desktop asks the person nothing for now, whichever program wants it. Nothing changed. Try again in a few minutes.",
+    "often": "The look of the whole screen changes at most once a second. Nothing changed. Try again in a second.",
     "later": "The person has something else open, so the desktop could not ask them. Nothing changed. Try again later.",
     "window": "No window has this handle: it is closed, or the handle comes from an earlier connection. Call list_windows again.",
     "unavailable": "This computer cannot do this now.",

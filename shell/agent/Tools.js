@@ -61,13 +61,14 @@ function step(name, args, address, volume) {
     return null;
 }
 
-// The handles of a channel, {handle: {address, app}}, for the windows open now, `open` ([{address, app}]); `random()`: 0 to 1. A window keeps its
-// handle. The handle of a closed one is dropped and not given again: its address can be another window's later. The handle of one channel means
+// The handles of a channel, {handle: {address, app, top}}, for the windows open now, `open` ([{address, app, top}], `top` the window itself); `random()`:
+// 0 to 1. A window keeps its handle. The handle of a closed one is dropped and not given again: its address can be another window's later, of the
+// same app too. The handle of one channel means
 // nothing in the next, which an agent's memory could mix up if they were numbers.
 function handles(known, open, random) {
     const out = {};
     for (const w of open) {
-        let handle = Object.keys(known).find(h => known[h].address === w.address && known[h].app === w.app);
+        let handle = Object.keys(known).find(h => known[h].address === w.address && known[h].app === w.app && known[h].top === w.top);
         if (handle === undefined) {
             do
                 handle = "w" + Math.floor(random() * 0x100000000).toString(16).padStart(8, "0");

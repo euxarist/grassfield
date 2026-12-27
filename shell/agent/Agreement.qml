@@ -23,9 +23,17 @@ Singleton {
     // No answer in this time is a refusal.
     property int waitMs: 30000
     // After a refusal no program is asked for: all are refused without a request, but those the person agreed to. Whoever asks can open a new channel
-    // under another name. Each refusal makes that time longer, until the person allows something or an hour has passed without one.
+    // under another name. Each refusal makes that time longer, until the person allows something, an hour has passed without one, or the switch in
+    // Settings is turned off. In the milliseconds of `clock`: setting the computer's time changes nothing.
     property double refusedUntil: 0
     property int refusals: 0
+    // The channels that the person refused in that time: they are told so. The others are told that the person is not asked for now.
+    property var refused: []
+    readonly property ElapsedTimer clock: ElapsedTimer {}
+    // The time between two changes of what the whole screen looks like, agreed or not: the light and dark, and Night Light. More often than three
+    // times a second, such a change can harm (WCAG 2.3.1).
+    readonly property int screenMs: 1000
+    property double screenAt: -screenMs
     // The requests taken away by the programs that made them since the person last answered one. From the second, each counts as a refusal, or a
     // program would ask without end by giving up just in time.
     property int givenUp: 0
@@ -54,8 +62,8 @@ Singleton {
         }
         if (channel.agreed)
             return root.run(channel, asked, step);
-        if (Date.now() < root.refusedUntil)
-            return "declined";
+        if (root.clock.elapsedMs() < root.refusedUntil)
+            return root.refused.indexOf(channel) >= 0 ? "declined" : "paused";
         // Never in the place of what the person has open.
         if (root.current !== null || Popups.kind !== "")
             return "later";
@@ -90,23 +98,35 @@ Singleton {
         c.channel.answerLater(c.asked, gone ? "window" : root.run(c.channel, c.asked, c.step));
     }
 
-    // The window of the handle that `asked` names, while it is open and still of the app it had when the handle was given; else null.
+    // The window of the handle that `asked` names, while it is open and still of the app it had when the handle was given; else null. The window
+    // itself: another one of the same app can have its address the moment it closed.
     function windowOf(channel: var, asked: var): var {
         const known = channel.handles[asked.args.window];
         const top = known !== undefined ? Steps.windows.toplevelByAddress(known.address) : null;
-        return top !== null && Steps.appOf(top) === known.app ? top : null;
+        return top !== null && top === known.top && Steps.appOf(top) === known.app ? top : null;
     }
 
+    // "declined" by the person, or "unanswered".
     function refuse(c: var, why: string): void {
-        root.hold();
+        root.hold(why === "declined" ? c.channel : null);
         root.log(c.channel, c.asked, why);
         c.channel.answerLater(c.asked, why);
     }
 
-    function hold(): void {
-        const now = Date.now();
+    // No program is asked for, for a while; `channel`: the one the person refused, or null.
+    function hold(channel: var): void {
+        const now = root.clock.elapsedMs();
+        root.refused = (now < root.refusedUntil ? root.refused : []).concat(channel !== null ? [channel] : []);
         root.refusals = now - root.refusedUntil > 3600000 ? 1 : root.refusals + 1;
         root.refusedUntil = now + Tools.refusedMs(root.refusals);
+    }
+
+    // Nothing was refused: the switch in Settings was turned off.
+    function forget(): void {
+        root.refusedUntil = 0;
+        root.refusals = 0;
+        root.givenUp = 0;
+        root.refused = [];
     }
 
     // A sheet that asks for a password is open, or its keys may still come: the request goes, unanswered, and can be asked again.
@@ -145,15 +165,20 @@ Singleton {
     function giveUp(): void {
         root.finish();
         if (++root.givenUp > 1)
-            root.hold();
+            root.hold(null);
     }
 
     function run(channel: var, asked: var, step: var): var {
+        const screen = step !== null && (step.action === "appearance" || step.action === "nightlight");
+        if (screen && root.clock.elapsedMs() - root.screenAt < root.screenMs)
+            return "often";
         // As the volume keys: up gives a muted output its sound back, down leaves it silent.
         const done = step === null || Steps.apply(step, asked.args.direction !== "down");
         root.log(channel, asked, done ? "done" : "failed");
         if (!done)
             return "failed";
+        if (screen)
+            root.screenAt = root.clock.elapsedMs();
         return step === null ? {windows: root.list(channel)} : {done: true, changed: true};
     }
 
@@ -165,12 +190,13 @@ Singleton {
     // The windows, by application and display only: a title names documents (D-4).
     function list(channel: var): var {
         const all = (Steps.windows.toplevels ? Steps.windows.toplevels.values : []).map(t => ({
+                    top: t,
                     address: Steps.windows.addressOf(t),
                     id: Steps.appOf(t),
                     app: Apps.nameFor(Steps.appOf(t)),
                     display: t.workspace?.monitor?.name ?? null
                 })).filter(w => w.address !== "" && w.app !== "");
-        channel.handles = Tools.handles(channel.handles, all.map(w => ({address: w.address, app: w.id})), Math.random);
+        channel.handles = Tools.handles(channel.handles, all.map(w => ({address: w.address, app: w.id, top: w.top})), Math.random);
         const handleOf = a => Object.keys(channel.handles).find(h => channel.handles[h].address === a);
         return all.map(w => ({window: handleOf(w.address), app: w.app, display: w.display}));
     }
@@ -198,7 +224,7 @@ Singleton {
 
     function stop(channel: var): void {
         root.withdraw(channel);
-        root.hold();
+        root.hold(channel);
         console.info("grassfield: agent " + JSON.stringify(channel.name) + ": stopped by the person");
     }
 
